@@ -221,14 +221,31 @@ def part_of(types, name):
     return entry["group"] if entry and entry["group"] in PARTS else None
 
 
+# The split assembly's name where it is not part of a word such as
+# Assembly-CSharp-Editor.
+MENTION = re.compile(r"Assembly-CSharp(?![\w-])")
+
+
 def rewrite_qualified(text, types, where, problems):
+    """Rewrites each "T, Assembly-CSharp" to the part that defines T. Any
+    other mention of the assembly (a full identity with Version=, a bare
+    name, a comment) is a problem: the split only rewrites what it can
+    classify with certainty, the rest is rewritten by hand first."""
     def replace(match):
         part = part_of(types, match.group(1))
         if part is None:
             problems.append(f"{where}: {match.group(0)} names no type of the split")
             return match.group(0)
         return f'"{match.group(1)}{match.group(2)}{part}{match.group(3)}"'
-    return QUALIFIED.sub(replace, text)
+    new = QUALIFIED.sub(replace, text)
+    # A qualified name left as it was is reported above already.
+    reported = [m.span() for m in QUALIFIED.finditer(new)]
+    for match in MENTION.finditer(new):
+        if any(start <= match.start() < end for start, end in reported):
+            continue
+        line = new.count("\n", 0, match.start()) + 1
+        problems.append(f"{where}:{line}: names {FROM} in a form the split does not rewrite; rewrite it by hand first")
+    return new
 
 
 def rewrite_evals(types):
@@ -350,12 +367,17 @@ def self_test():
     rewrite_qualified('"Ns.C, Assembly-CSharp" "Ns.D, Assembly-CSharp"', types, "t", problems)
     if len(problems) != 2:
         failures.append(f"a name outside the split is not refused: {problems}")
+    for refused in ('GetType("Ns.A, Assembly-CSharp, Version=0.0.0.0")', 'Load("Assembly-CSharp")', '# reads Assembly-CSharp'):
+        problems = []
+        rewrite_qualified(refused, types, "t", problems)
+        if len(problems) != 1:
+            failures.append(f"{refused} is not refused: {problems}")
     for path, old, new in FOLLOW_UPS:
         if old == new or old not in new and path.endswith(".sh"):
             failures.append(f"{path}: a follow-up that keeps nothing of its anchor")
     for failure in failures:
         print("FAIL " + failure)
-    print("assembly_split self-test " + ("failed." if failures else "passed (4 cases)."))
+    print("assembly_split self-test " + ("failed." if failures else "passed (7 cases)."))
     return 1 if failures else 0
 
 

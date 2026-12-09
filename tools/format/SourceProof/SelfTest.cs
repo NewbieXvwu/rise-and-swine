@@ -988,9 +988,13 @@ internal static class SelfTest
 				strings: Entry("Game.Widget, Client, Version=0.0.0.0", "Game.Widget, Game, Version=1.0.0.0"),
 				userBase: Probe("Game.Widget, Client, Version=0.0.0.0"), userHead: Probe("Game.Widget, Game, Version=1.0.0.0")), same: false);
 			const string qualifiers = ", Version=0.0.0.0, Culture=neutral, PublicKeyToken=null";
-			Check("an entry for a version-qualified name", Prove("entry-qualified",
+			Check("an entry for a version-qualified name, which the split refuses", Prove("entry-qualified",
 				strings: Entry("Game.Widget, Client" + qualifiers, "Game.Widget, Game" + qualifiers),
-				userBase: Probe("Game.Widget, Client" + qualifiers), userHead: Probe("Game.Widget, Game" + qualifiers)), same: true);
+				userBase: Probe("Game.Widget, Client" + qualifiers), userHead: Probe("Game.Widget, Game" + qualifiers)), same: false);
+			Check("a full identity of the split assembly left in the head", Prove("full-identity", strings: none,
+				userBase: Probe("Game.Widget, Game", "Client" + qualifiers), userHead: Probe("Game.Widget, Game", "Client" + qualifiers)), same: false);
+			Check("a generic name holding the split assembly left in the head", Prove("generic-name", strings: none,
+				userBase: Probe("System.Collections.Generic.List`1[[Game.Widget, Client]], mscorlib"), userHead: Probe("System.Collections.Generic.List`1[[Game.Widget, Client]], mscorlib")), same: false);
 			const string described = "[System.ComponentModel.Description(\"Game.Widget, Client\")]\n";
 			Check("an attribute argument that still names the split assembly", Prove("attribute", strings: none,
 				userBase: described + Probe("Game.Widget, Game"), userHead: described + Probe("Game.Widget, Game")), same: false);

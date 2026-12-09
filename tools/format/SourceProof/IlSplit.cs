@@ -553,7 +553,7 @@ internal static class IlSplit
 
 		private void Check(string where, string text, List<string> problems)
 		{
-			if (!m_keepOldNames && (text == m_from || Regex.IsMatch(text, ",\\s*" + Regex.Escape(m_from) + "(?=\\s*(?:$|[,\\]]))")))
+			if (!m_keepOldNames && (text == m_from || Regex.IsMatch(text, "(?:^|,)\\s*" + Regex.Escape(m_from) + "\\s*(?=$|[,\\]])")))
 				problems.Add($"{where}: \"{text}\" still names {m_from}, which the head does not have");
 			if (Qualified(text) is not { } name || !m_parts.ContainsKey(name.Assembly))
 				return;
@@ -624,6 +624,10 @@ internal static class IlSplit
 					: updated.Value.Type != old.Type ? $"it names the type {updated.Value.Type}, not {old.Type}"
 					: !parts.Contains(updated.Value.Assembly) ? $"{updated.Value.Assembly} is not one of {string.Join(", ", parts)}"
 					: updated.Value.Qualifiers != old.Qualifiers ? $"its version, culture or key \"{updated.Value.Qualifiers}\" is not \"{old.Qualifiers}\""
+					// The split rewrites only "T, FROM" with certainty (AssemblySplit
+					// sites refuses the rest); a full identity is rewritten by hand
+					// before the split, so the allowlist never carries one.
+					: old.Qualifiers.Length > 0 ? $"\"{entry.Old}\" is a full identity, which the split does not rewrite"
 					: null;
 			}
 			else

@@ -51,6 +51,7 @@ internal static class Sites
 		var strings = new List<Dictionary<string, object>>();
 		var kept = new List<string>();
 		var problems = new List<string>();
+		var bareCounts = new Dictionary<string, int>(StringComparer.Ordinal);
 		foreach (var (project, compilation) in compilations.OrderBy(c => c.Key, StringComparer.Ordinal))
 		{
 			foreach (var tree in compilation.SyntaxTrees)
@@ -58,26 +59,32 @@ internal static class Sites
 				var path = Graph.Relative(workspace.Root, tree.FilePath);
 				var model = compilation.GetSemanticModel(tree);
 				foreach (var line in DisabledNames(tree.GetText().ToString(), ((CSharpParseOptions)tree.Options).PreprocessorSymbolNames))
-					problems.Add($"{path}:{line}: a string in an #if branch the Editor does not compile names {From}; the split cannot list it in the proof's allowlist, so rewrite it by hand first (typeof, or out of the #if)");
+					problems.Add($"{path}:{line}: an #if branch the Editor does not compile names {From}; the split cannot list it in the proof's allowlist, so rewrite it by hand first (typeof, or out of the #if; a comment counts too)");
 				foreach (var node in tree.GetRoot().DescendantNodes())
 				{
 					var where = $"{path}:{node.GetLocation().GetLineSpan().StartLinePosition.Line + 1}";
 					if (node is InterpolatedStringTextSyntax text && Names(text.TextToken.ValueText))
 						problems.Add($"{where}: an interpolated string names {From}; write it as a literal");
 					if (node is LiteralExpressionSyntax { RawKind: (int)SyntaxKind.StringLiteralExpression } literal && Names(literal.Token.ValueText))
-						Literal(literal, path, where, model, game, groups, workspace.Root, edits, kept, problems);
+						Literal(literal, path, where, model, game, groups, workspace.Root, edits, kept, problems, bareCounts);
 					if (node is ExpressionSyntax expression && Topmost(expression, model) is { } value && Names(value) && Emits(expression, model))
-						Ldstr(expression, value, project, where, model, game, groups, workspace.Root, strings, problems);
+						Ldstr(expression, value, project, path, where, model, game, groups, workspace.Root, strings, problems);
 					if (node is VariableDeclaratorSyntax { Parent.Parent: FieldDeclarationSyntax field } declarator
 						&& field.Modifiers.Any(SyntaxKind.ConstKeyword)
 						&& model.GetDeclaredSymbol(declarator) is IFieldSymbol { ConstantValue: string constant } symbol && Names(constant))
 					{
-						var target = Target(constant, game, groups, workspace.Root, where, problems);
+						// A refused constant is reported at its literal.
+						var target = Target(constant, path, game, groups, workspace.Root).Target;
 						if (target != null)
 							strings.Add(Entry(project, CecilName(symbol.ContainingType) + "::" + symbol.Name, constant, Replace(constant, target), where));
 					}
 				}
 			}
+		}
+		foreach (var (path, count) in s_bareSites)
+		{
+			if (!bareCounts.TryGetValue(path, out var seen) || seen != count)
+				problems.Add($"{path}: Sites.s_bareSites decided {count} bare \"{From}\" there, the code has {seen}; decide the change by hand and update the table");
 		}
 		strings = Widen(strings);
 		var types = new List<Dictionary<string, object>>();
@@ -142,18 +149,31 @@ internal static class Sites
 		Check("every entry is widened to the outermost type-level scope, whatever the order", widened.SequenceEqual(new[] { "T", "T", "T", "T", "U::H" }));
 		var other = Widen(new List<Dictionary<string, object>> { E("T"), new() { ["assembly"] = "A", ["member"] = "T::F", ["old"] = "X, Assembly-CSharp", ["new"] = "X, RiseAndSwine.Game", ["where"] = "" } });
 		Check("an entry of another text keeps its member", (string)other[1]["member"] == "T::F");
-		Check("a name without the space after the comma is qualified", Kind("Ns.T,Assembly-CSharp") == "qualified" && Kind("Ns.T ,  Assembly-CSharp, Version=1.0.0.0") == "qualified");
+		Check("a name with any spacing around the comma is qualified", Kind("Ns.T,Assembly-CSharp") == "qualified" && Kind("Ns.T ,  Assembly-CSharp") == "qualified");
+		Check("the appended fragment and the bare name", Kind(", Assembly-CSharp") == "fragment" && Kind("Assembly-CSharp") == "bare");
+		Check("a qualified name with a version is unclear", Kind("Ns.T, Assembly-CSharp, Version=0.0.0.0") == "unclear");
+		Check("a full assembly identity is unclear", Kind("Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null") == "unclear");
+		Check("a generic type name is unclear", Kind("System.Collections.Generic.List`1[[Ns.T, Assembly-CSharp]], mscorlib") == "unclear");
+		Check("prose is unclear", Kind("Assembly-CSharp is not loaded") == "unclear");
 		Check("Assembly-CSharp-Editor is not the split assembly", !Names("T, Assembly-CSharp-Editor") && Kind("T, Assembly-CSharp-Editor") == null);
+		Check("a bare name outside the decided sites is refused, inside them it is Game",
+			Target("Assembly-CSharp", "Assets/Tests/Other.cs", null!, null!, "") is (null, not null, true)
+			&& Target("Assembly-CSharp", "Assets/Tests/AnimationEditor/GameTypeByName.cs", null!, null!, "") is (Groups.Game, null, false));
+		Check("a full identity is refused, a decided message is kept",
+			Target("Assembly-CSharp, Version=1.0.0.0", "Assets/Tests/Other.cs", null!, null!, "") is (null, not null, true)
+			&& Target("Assembly-CSharp has no type named ", "Assets/Tests/AnimationEditor/GameTypeByName.cs", null!, null!, "") is (null, not null, false));
 		Check("a disabled branch's string is found", DisabledNames("#if FOO\nvar t = System.Type.GetType(\"T,Assembly-CSharp\");\n#endif\n").Count == 1);
-		Check("a disabled branch without such a string is not", DisabledNames("#if FOO\nvar t = \"Assembly-CSharp-Editor\";\n#endif\n").Count == 0);
+		Check("a disabled branch's comment is found too", DisabledNames("#if FOO\n// loads Assembly-CSharp by name\n#endif\n").Count == 1);
+		Check("a disabled branch naming only Assembly-CSharp-Editor is not", DisabledNames("#if FOO\nvar t = \"Assembly-CSharp-Editor\";\n#endif\n").Count == 0);
 		Console.WriteLine(failures == 0 ? "AssemblySplit self-test passed." : $"AssemblySplit self-test failed ({failures}).");
 		return failures == 0 ? 0 : 1;
 	}
 
 	// The lines of the #if branches a parse leaves out (disabled text) that
-	// hold a string naming Assembly-CSharp. The scan above binds strings with
-	// the Editor's symbols; one in a branch only a player compiles is never
-	// bound, so it is reported instead of being left as it is.
+	// name Assembly-CSharp. The scan above binds strings with the Editor's
+	// symbols; one in a branch only a player compiles is never bound, so it is
+	// reported instead of being left as it is. A comment there is reported
+	// too: disabled text is not parsed, and a refusal costs one hand edit.
 	internal static List<int> DisabledNames(string source, IEnumerable<string>? symbols = null)
 	{
 		var tree = CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(preprocessorSymbols: symbols));
@@ -164,7 +184,7 @@ internal static class Sites
 			var text = trivia.ToFullString().Split('\n');
 			for (var i = 0; i < text.Length; i++)
 			{
-				if (text[i].Contains('"') && Names(text[i]))
+				if (Names(text[i]))
 					lines.Add(start + i + 1);
 			}
 		}
@@ -201,7 +221,7 @@ internal static class Sites
 	}
 
 	private static void Literal(LiteralExpressionSyntax literal, string path, string where, SemanticModel model, CSharpCompilation game,
-		Groups groups, string root, List<Dictionary<string, object>> edits, List<string> kept, List<string> problems)
+		Groups groups, string root, List<Dictionary<string, object>> edits, List<string> kept, List<string> problems, Dictionary<string, int> bareCounts)
 	{
 		var constant = Topmost(literal, model) ?? literal.Token.ValueText;
 		var inAttribute = literal.Ancestors().OfType<AttributeSyntax>().FirstOrDefault();
@@ -219,13 +239,17 @@ internal static class Sites
 			problems.Add($"{where}: {literal.Token.Text} is a parameter default, which the allowlist cannot name");
 			return;
 		}
-		var target = Target(constant, game, groups, root, where, problems);
+		var (target, reason, problem) = Target(constant, path, game, groups, root);
 		if (target == null)
 		{
-			if (Kind(constant) == null)
-				kept.Add($"{where}: {literal.Token.Text}");
+			if (problem)
+				problems.Add($"{where}: {reason}");
+			else
+				kept.Add($"{where}: {literal.Token.Text}" + (reason == null ? "" : $" ({reason})"));
 			return;
 		}
+		if (Kind(constant) == "bare")
+			bareCounts[path] = bareCounts.TryGetValue(path, out var count) ? count + 1 : 1;
 		var span = literal.Token.GetLocation().GetLineSpan().StartLinePosition;
 		edits.Add(new Dictionary<string, object>
 		{
@@ -237,51 +261,73 @@ internal static class Sites
 		});
 	}
 
-	// "qualified" for "T, Assembly-CSharp[, …]", "fragment" for ", Assembly-CSharp…",
-	// "bare" for "Assembly-CSharp", null for other text.
-	private static string? Kind(string text)
+	// The forms the split rewrites with certainty, and nothing else:
+	//   "qualified"  "T, Assembly-CSharp": a type and the bare assembly name,
+	//                any spacing around the comma, nothing after it;
+	//   "fragment"   ", Assembly-CSharp", which code appends to a type name;
+	//   "bare"       "Assembly-CSharp" alone.
+	// Anything else that names Assembly-CSharp is "unclear": a full identity
+	// ("…, Version=…, Culture=…, PublicKeyToken=…", which Assembly.Load and
+	// the CLR's type lookup also accept), a generic type name with brackets,
+	// a message. The split refuses those; they are rewritten by hand first.
+	internal static string? Kind(string text)
 	{
+		if (!Names(text))
+			return null;
 		if (text == From)
 			return "bare";
-		var comma = text.IndexOf(',');
-		if (comma < 0)
-			return null;
-		var rest = text[(comma + 1)..].TrimStart();
-		var next = rest.IndexOf(',');
-		var assembly = (next < 0 ? rest : rest[..next]).Trim();
-		if (assembly != From)
-			return null;
-		return text[..comma].Trim().Length == 0 ? "fragment" : "qualified";
+		var parts = text.Split(',');
+		if (parts.Length != 2 || parts[1].Trim() != From || text.IndexOfAny(new[] { '[', ']' }) >= 0)
+			return "unclear";
+		return parts[0].Trim().Length == 0 ? "fragment" : "qualified";
 	}
 
+	// The bare "Assembly-CSharp" is the game's assembly found by name: an
+	// assembly list or a GetName().Name comparison. Where it is used for that
+	// was decided by hand, file by file with its count; a bare name anywhere
+	// else (Assembly.Load, AppDomain lookups, a new use) is refused, since
+	// which part it should become cannot be told from the string.
+	private static readonly Dictionary<string, int> s_bareSites = new(StringComparer.Ordinal)
+	{
+		["Assets/Tests/AnimationEditor/GameTypeByName.cs"] = 1,
+		["Assets/Tests/PlayModeSmoke/Editor/StaticStateResetTests.cs"] = 2,
+	};
+
+	// Text that names Assembly-CSharp in prose and stays for the follow-up
+	// commit (FOLLOW_UPS of assembly_split.py) to reword.
+	private static readonly HashSet<(string Path, string Text)> s_messages = new()
+	{
+		("Assets/Tests/AnimationEditor/GameTypeByName.cs", "Assembly-CSharp is not loaded; cannot find "),
+		("Assets/Tests/AnimationEditor/GameTypeByName.cs", "Assembly-CSharp has no type named "),
+	};
+
 	// The assembly a constant naming Assembly-CSharp names after the split,
-	// or null when it is left as it is.
-	private static string? Target(string text, CSharpCompilation game, Groups groups, string root, string where, List<string> problems)
+	// or null with the reason it is left as it is (a decided message) or
+	// refused (Problem true).
+	private static (string? Target, string? Reason, bool Problem) Target(string text, string path, CSharpCompilation game, Groups groups, string root)
 	{
 		switch (Kind(text))
 		{
-			case "bare":
 			case "fragment":
-				return Groups.Game;
+				return (Groups.Game, null, false);
+			case "bare":
+				return s_bareSites.ContainsKey(path) ? (Groups.Game, null, false)
+					: (null, $"\"{text}\" is the assembly's bare name outside the decided sites (Sites.s_bareSites); which part it means cannot be told, so rewrite it by hand first", true);
 			case "qualified":
 				var typeName = text[..text.IndexOf(',')].Trim();
 				var type = game.GetTypeByMetadataName(typeName);
 				if (type == null)
-				{
-					problems.Add($"{where}: \"{text}\" names no type of {From}");
-					return null;
-				}
+					return (null, $"\"{text}\" names no type of {From}", true);
 				for (var outer = type; outer.ContainingType != null; outer = outer.ContainingType)
 					type = outer.ContainingType;
 				var group = Graph.GroupOf(type, root, groups, null);
-				if (group is not (Groups.Game or Groups.Desktop))
-				{
-					problems.Add($"{where}: \"{text}\" names {typeName}, which the split puts in {group ?? "no assembly"}");
-					return null;
-				}
-				return group;
+				return group is Groups.Game or Groups.Desktop ? (group, null, false)
+					: (null, $"\"{text}\" names {typeName}, which the split puts in {group ?? "no assembly"}", true);
+			case "unclear":
+				return s_messages.Contains((path, text)) ? (null, "a message the follow-up rewords", false)
+					: (null, $"\"{text}\" names {From} in a form the split does not rewrite with certainty (a full identity, a generic name, prose); rewrite it by hand first", true);
 			default:
-				return null;
+				return (null, null, false);
 		}
 	}
 
@@ -315,10 +361,11 @@ internal static class Sites
 		return !expression.Ancestors().Any(a => a is AttributeSyntax or ParameterSyntax);
 	}
 
-	private static void Ldstr(ExpressionSyntax expression, string value, string project, string where, SemanticModel model, CSharpCompilation game,
+	private static void Ldstr(ExpressionSyntax expression, string value, string project, string path, string where, SemanticModel model, CSharpCompilation game,
 		Groups groups, string root, List<Dictionary<string, object>> strings, List<string> problems)
 	{
-		var target = Target(value, game, groups, root, where, problems);
+		// A refused constant is reported at its literal.
+		var target = Target(value, path, game, groups, root).Target;
 		if (target == null)
 			return;
 		var (member, copies) = Member(expression, model, where, problems);
