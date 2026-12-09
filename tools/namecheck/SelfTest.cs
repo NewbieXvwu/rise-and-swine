@@ -2469,6 +2469,14 @@ internal static class SelfTest
 				private class Target : MonoBehaviour, ITarget { }
 				private class lowerType { }
 				private int lowerProperty => 1;
+				private int BlockGetter { get { return 1; } }
+				private int this[int index] { get { return index; } set { } }
+				private int TwoStatements { get { var copy = lowerProperty; return copy; } }
+				private System.Action Anonymous() => delegate { };
+				private System.Func<int, int> Typed() => delegate (int value) { return value; };
+				private string Formatted(int value) => string.Format("{0} of {1}", value, "x") + System.String.Format(@"{0}", value);
+				private string Kept(string format, int value) => string.Format(format, value)
+					+ string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0}", value) + string.Format("{0}", new object[] { value });
 				private event System.Action lowerEvent;
 				private void lowerMethod() { }
 				private bool InterfaceCheck(ITarget target) => target is null;
@@ -2538,6 +2546,9 @@ internal static class SelfTest
 						reference = 2;
 					}
 					public int Health => m_health;
+					private int Getter { get => m_health; set => m_health = value; }
+					private System.Action Lambda() => () => { };
+					private string Interpolated(int value) => $"{value} of {m_health}";
 					private Vector3 m_position;
 					private ref Vector3 Position => ref m_position;
 					private Vector3 Copied => m_position;
@@ -2592,6 +2603,9 @@ internal static class SelfTest
 			["numeric-readonly"] = ["Probe.maximum", "Probe.s_input", "Probe.s_limit"],
 			["magic-number"] = ["3f", "-4.5f", "100f", "11", "40"],
 			["unresolved-unity-type"] = ["MissingLabel", "MissingButton"],
+			["block-getter"] = ["Probe.BlockGetter", "Probe.this[int]"],
+			["anonymous-delegate"] = ["delegate in Probe.Anonymous()", "delegate(int value) in Probe.Typed()"],
+			["string-format"] = ["\"{0} of {1}\"", "@\"{0}\""],
 		};
 		foreach (var (rule, items) in expected)
 		{
@@ -2636,6 +2650,7 @@ internal static class SelfTest
 		CheckStyleUntracked(Path.Combine(root, "style-untracked"), failures);
 		CheckStyleLayout(Path.Combine(root, "style-layout"), failures);
 		CheckStyleLegacyBase(Path.Combine(root, "style-legacy"), failures);
+		CheckStyleSyntaxLedger(Path.Combine(root, "style-syntax"), failures);
 		CheckKnownSerializedPathsBase(Path.Combine(root, "serialized-paths-base"), failures);
 		CheckSaveKeySources(root, failures);
 	}
@@ -3147,6 +3162,68 @@ internal static class SelfTest
 		if (!grown.Any(problem => problem.Contains("baseline grew for Assets/A.cs|field-name (1 → 2)", StringComparison.Ordinal)))
 		{
 			failures.Add($"style legacy: growth over a legacy base should fail; got {string.Join(" | ", grown)}");
+		}
+	}
+
+	// The syntax forms have their own directory: a base from before it seeds
+	// them, after that they may only shrink, the debt files never hold them,
+	// and the writer writes both directories or neither.
+	private static void CheckStyleSyntaxLedger(string root, List<string> failures)
+	{
+		Directory.CreateDirectory(Path.Combine(root, "Assets"));
+		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Vendor/**.cs]\ngenerated_code\t= true\n");
+		const string source = "namespace Fixture { internal class A { private int B { get { return 1; } } private System.Action C() => delegate { }; } }";
+		var code = Path.Combine(root, "Assets/A.cs");
+		File.WriteAllText(code, source);
+		StyleChecks.Git(root, "init", "-q");
+		Directory.CreateDirectory(Path.Combine(root, StyleChecks.BaselineDirectory));
+		File.WriteAllText(Path.Combine(root, StyleChecks.CategoriesFile), "");
+		Commit(root, "Debt baseline only");
+		var problems = new List<string>();
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", problems, []);
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		var syntax = Path.Combine(root, StyleChecks.Syntax.DebtFile("Assets/A.cs"));
+		var debt = Path.Combine(root, StyleChecks.Debt.DebtFile("Assets/A.cs"));
+		if (problems.Count > 0 || !File.Exists(syntax) || File.ReadAllText(syntax) != "anonymous-delegate|1\nblock-getter|1\n"
+			|| File.Exists(debt))
+		{
+			failures.Add($"style syntax: a base without the syntax directory should seed it, apart from the debt files: {string.Join(" | ", problems)}");
+		}
+		Commit(root, "Syntax baseline");
+
+		File.WriteAllText(code, source.Replace("private int B {", "private int D { get { return 2; } } private int B {"));
+		File.WriteAllText(syntax, "anonymous-delegate|1\nblock-getter|2\n");
+		problems.Clear();
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_breakages++;
+		if (!problems.Any(problem => problem.Contains("style-syntax/Assets/A.cs.txt: baseline grew for Assets/A.cs|block-getter (1 → 2)", StringComparison.Ordinal)))
+		{
+			failures.Add($"style syntax: growth over the base should fail; got {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Git(root, "reset", "-q", "--hard");
+
+		// A cleaned getter the writer would remove stays while the debt
+		// directory fails.
+		File.WriteAllText(code, source.Replace("private int B { get { return 1; } }", "private int bad;"));
+		problems.Clear();
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", problems, []);
+		s_breakages++;
+		if (!problems.Any(problem => problem.Contains("Assets/A.cs:1: field-name: Fixture.A.bad (1 found, 0 allowed)", StringComparison.Ordinal))
+			|| File.ReadAllText(syntax) != "anonymous-delegate|1\nblock-getter|1\n" || File.Exists(debt))
+		{
+			failures.Add($"style syntax: a failing debt directory should stop the writer for both; got {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Git(root, "reset", "-q", "--hard");
+		StyleChecks.Git(root, "clean", "-qfd");
+
+		File.Delete(Path.Combine(root, StyleChecks.Syntax.CategoriesFile));
+		problems.Clear();
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_breakages++;
+		if (!problems.Any(problem => problem.Contains("style-syntax/categories.txt: missing baseline", StringComparison.Ordinal)))
+		{
+			failures.Add($"style syntax: a missing syntax categories file should fail; got {string.Join(" | ", problems)}");
 		}
 	}
 

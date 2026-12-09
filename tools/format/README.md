@@ -11,6 +11,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `run_format.py` | Builds a temporary SDK project per Unity assembly from the Bee compiler response files and runs `dotnet format` on it with `--include` set to the first-party files. |
 | `SourceProof/` | `tokens`: compares two checkouts token by token. `il`: compares two builds of an assembly (`--split-names`: a build of the H4d assembly split, one assembly against its parts, see `IlSplit.cs`). `generated`, `symbols`: helpers for the scripts. `self-test`: runs both proofs on cases they must accept or reject (CI runs it). |
 | `DelegateRewrite/` | The H1.4 rewrite: `x = (T)Delegate.Combine(x, h);` → `x += h;` (Remove: `-=`) where the semantic model shows the IL is the same; lists every site it leaves and why. `--self-test` (CI runs it). |
+| `ModernizeSyntax/` | H3's IL-neutral syntax step: rewrites the old forms `tools/namecheck` counts in `style-syntax/` (block getters, anonymous methods, `string.Format` with a literal format) to their modern spelling, only where the IL stays the same; lists every site it leaves and why. `--self-test` (CI runs it). See "Modernizing syntax". |
 | `RenameLocals/` | H2: renames local variables from a mapping file with the semantic model, refusing anything unsafe; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming locals (H2)". |
 | `SourceProof paths` | H4: compares what one method does on every path in two builds, for control-flow rewrites whose IL differs. Evidence for the reviewer, not a proof. See "Control-flow rewrites (H4)". |
 | `RenameMembers/` | H3/H4: renames properties, fields, methods and events from a mapping file across every assembly Unity compiles, by the symbol each identifier binds to, refusing anything unsafe and any name the data stores (through `tools/namecheck`); inserts `[FormerlySerializedAs]`/`[LevelDataName]` when asked; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming members". |
@@ -282,6 +283,56 @@ still match.
   (rerun it on the parent and compare), and the PR body shows `apply` with no
   refusals, the token proof and the IL comparison.
 - Nothing outside locals changed: no parameters, fields or members.
+
+## Modernizing syntax (H3)
+
+H3's "IL-neutral syntax modernisation" step replaces three old forms, which
+`tools/namecheck` counts in its own baseline directory, `style-syntax/`
+(`tools/namecheck/README.md`, "Old syntax forms"):
+
+| Category | Old | New |
+|---|---|---|
+| `block-getter` | `get { return m_x; }` | `get => m_x;`, or `int X => m_x;` for a getter-only property or indexer |
+| `anonymous-delegate` | `delegate (int x) { ... }`, `delegate { ... }` | `(int x) => { ... }`, `() => { ... }` |
+| `string-format` | `string.Format("{0} of {1}", a, b)` | `$"{a} of {b}"` |
+
+```sh
+dotnet build tools/format/ModernizeSyntax/ModernizeSyntax.csproj -c Release
+MS="dotnet tools/format/ModernizeSyntax/bin/Release/net8.0/ModernizeSyntax.dll"
+$MS --root . --files-from /tmp/batch.txt            # list the sites
+$MS --root . --files-from /tmp/batch.txt --write    # rewrite them
+```
+
+`--forms` limits a run to some of the three. The tool rewrites only the
+cases that compiled to identical IL in every assembly and configuration, and
+lists every other site with the reason. The reasons, measured with
+`compare_il.py` on every first-party file on 2026-12-09, are in
+`.agents/notes/implemented/process/2026-12-09-syntax-modernization-ratchet.md`:
+
+- a `string.Format` whose arguments are all strings (with no alignment or
+  format) is left: an interpolated string of strings compiles to
+  `string.Concat`;
+- an anonymous method that creates another anonymous function is left: as a
+  lambda, the compiler caches the delegates it creates in a field of the
+  closure class;
+- a placeholder an interpolation would write differently (`{0, 4}`),
+  arguments out of order or used twice, an argument with quotes or braces, a
+  comment inside the site, and a getter's expression over several lines are
+  left too.
+
+Before writing, the tool compiles each changed assembly, and checks that
+every lambda converts to the same delegate type and every call that takes a
+rewritten site binds to the same overload. A batch is three commits, as in
+H2: the tool output (nothing else), the regenerated `style-syntax/` baseline,
+and the output commit's hash in `.git-blame-ignore-revs`. Its proof is
+`compare_il.py` without any option: 0 different.
+
+```sh
+python3 -I tools/format/compare_il.py --player-dag 200000P \
+    --base <parent> --head <output> --work /tmp/format-il
+```
+
+Rerunning `--write` on the parent must give the output commit byte for byte.
 
 ## Renaming members (H3, H4)
 
