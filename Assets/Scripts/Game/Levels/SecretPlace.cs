@@ -13,7 +13,7 @@ namespace RiseAndSwine.Levels
 		{
 			base.Start();
 			m_disablingGoal = false;
-			bool @bool = GameProgress.GetBool("SECRET_DISCOVERED_" + Singleton<GameManager>.Instance.CurrentSceneName, false, GameProgress.Location.Local, null);
+			bool @bool = GameProgress.GetBool(ProgressKeys.SecretPlaceDiscovered(Singleton<GameManager>.Instance.CurrentSceneName), false, GameProgress.Location.Local, null);
 			if (@bool)
 			{
 				DisableGoal(true);
@@ -67,7 +67,7 @@ namespace RiseAndSwine.Levels
 		public override void OnCollected()
 		{
 			StartCoroutine(ShowPopup());
-			GameProgress.SetBool("SECRET_DISCOVERED_" + Singleton<GameManager>.Instance.CurrentSceneName, true, GameProgress.Location.Local);
+			GameProgress.SetBool(ProgressKeys.SecretPlaceDiscovered(Singleton<GameManager>.Instance.CurrentSceneName), true, GameProgress.Location.Local);
 			GameProgress.AddSecretSkull();
 		}
 
