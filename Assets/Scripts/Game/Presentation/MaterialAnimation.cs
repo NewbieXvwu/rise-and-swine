@@ -10,14 +10,14 @@ namespace RiseAndSwine.Presentation
 	{
 		private void Awake()
 		{
-			renderer = GetComponent<Renderer>();
-			if (renderer == null || renderer.sharedMaterial == null)
+			m_renderer = GetComponent<Renderer>();
+			if (m_renderer == null || m_renderer.sharedMaterial == null)
 			{
 				return;
 			}
-			m_originalMaterial = renderer.sharedMaterial;
-			m_animationMaterial = new Material(renderer.sharedMaterial.shader);
-			m_animationMaterial.CopyPropertiesFromMaterial(renderer.sharedMaterial);
+			m_originalMaterial = m_renderer.sharedMaterial;
+			m_animationMaterial = new Material(m_renderer.sharedMaterial.shader);
+			m_animationMaterial.CopyPropertiesFromMaterial(m_renderer.sharedMaterial);
 			AtlasMaterials.Instance.AddMaterialInstance(m_animationMaterial);
 		}
 
@@ -43,7 +43,7 @@ namespace RiseAndSwine.Presentation
 			{
 				yield break;
 			}
-			renderer.sharedMaterial = m_animationMaterial;
+			m_renderer.sharedMaterial = m_animationMaterial;
 			m_isLooping = true;
 			Color prevColor = m_animationNodes[0].Color;
 			do
@@ -75,7 +75,7 @@ namespace RiseAndSwine.Presentation
 			}
 			while (m_loopsLeft >= 0);
 			m_isLooping = false;
-			renderer.sharedMaterial = m_originalMaterial;
+			m_renderer.sharedMaterial = m_originalMaterial;
 			yield break;
 		}
 
@@ -109,7 +109,7 @@ namespace RiseAndSwine.Presentation
 
 		private bool m_isLooping;
 
-		private Renderer renderer;
+		private Renderer m_renderer;
 
 		[Serializable]
 		public class AnimationNode
@@ -126,7 +126,7 @@ namespace RiseAndSwine.Presentation
 			{
 				get
 				{
-					return time;
+					return m_nodeTime;
 				}
 			}
 
@@ -134,8 +134,9 @@ namespace RiseAndSwine.Presentation
 			[SerializeField]
 			private Color m_color = Color.white;
 
+			[FormerlySerializedAs("time")]
 			[SerializeField]
-			private float time = 0.1f;
+			private float m_nodeTime = 0.1f;
 		}
 	}
 }

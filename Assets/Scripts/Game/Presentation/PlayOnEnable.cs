@@ -10,9 +10,9 @@ namespace RiseAndSwine.Presentation
 	{
 		private void OnEnable()
 		{
-			if (GetComponent<AnimationPlayback>() && !string.IsNullOrEmpty(animName))
+			if (GetComponent<AnimationPlayback>() && !string.IsNullOrEmpty(m_animationName))
 			{
-				GetComponent<AnimationPlayback>().Play(animName);
+				GetComponent<AnimationPlayback>().Play(m_animationName);
 			}
 			if (GetComponent<ParticleSystem>())
 			{
@@ -24,7 +24,8 @@ namespace RiseAndSwine.Presentation
 			}
 		}
 
-		public string animName;
+		[FormerlySerializedAs("animName")]
+		public string m_animationName;
 
 		[FormerlySerializedAs("soundEffect2d")]
 		public AudioSource m_soundEffect2d;

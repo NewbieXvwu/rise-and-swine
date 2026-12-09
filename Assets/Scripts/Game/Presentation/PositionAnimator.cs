@@ -48,7 +48,7 @@ namespace RiseAndSwine.Presentation
 						Transform obj = m_animStates[i].ObjectStates[j].TargetTransform;
 						if (!(obj == null))
 						{
-							if (m_animStates[i].ObjectStates[j].enabled)
+							if (m_animStates[i].ObjectStates[j].Enabled)
 							{
 								obj.gameObject.SetActive(true);
 								obj.localPosition = new Vector3(m_animStates[i].ObjectStates[j].TargetPosition.x, m_animStates[i].ObjectStates[j].TargetPosition.y, obj.localPosition.z);
@@ -81,8 +81,9 @@ namespace RiseAndSwine.Presentation
 			[SerializeField]
 			public Vector2 TargetPosition;
 
+			[FormerlySerializedAs("enabled")]
 			[SerializeField]
-			public bool enabled;
+			public bool Enabled;
 		}
 
 		[Serializable]

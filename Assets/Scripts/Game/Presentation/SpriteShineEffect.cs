@@ -27,7 +27,7 @@ namespace RiseAndSwine.Presentation
 					{
 						return;
 					}
-					m_shineMaterials[i].SetFloat("_Scale", 1f / width);
+					m_shineMaterials[i].SetFloat("_Scale", 1f / m_width);
 					m_shineMaterials[i].SetColor("_Color", m_shineColor);
 				}
 				m_initialized = true;
@@ -47,7 +47,7 @@ namespace RiseAndSwine.Presentation
 			{
 				return;
 			}
-			mat.SetFloat("_Center", Mathf.Lerp(m_offsetLeft - width, m_offsetRight + width, m_shineFade));
+			mat.SetFloat("_Center", Mathf.Lerp(m_offsetLeft - m_width, m_offsetRight + m_width, m_shineFade));
 		}
 
 		private void Update()
@@ -113,8 +113,9 @@ namespace RiseAndSwine.Presentation
 		[SerializeField]
 		private float m_offsetRight = 1f;
 
+		[FormerlySerializedAs("width")]
 		[SerializeField]
-		private float width = 0.1f;
+		private float m_width = 0.1f;
 
 		private Sprite[] m_sprites;
 

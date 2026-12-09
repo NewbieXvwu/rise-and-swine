@@ -10,13 +10,13 @@ namespace RiseAndSwine.Presentation
 		{
 			m_cachedTransform = transform;
 			m_original = m_cachedTransform.localPosition;
-			max = 6.28318548f;
+			m_max = 6.28318548f;
 		}
 
 		private void Update()
 		{
 			m_elapsed += Time.unscaledDeltaTime * m_speed;
-			m_elapsed %= max;
+			m_elapsed %= m_max;
 			m_cachedTransform.localPosition = m_original + new Vector3(0f, FloatMath.Sin(m_elapsed) * m_magnitude);
 		}
 
@@ -34,6 +34,6 @@ namespace RiseAndSwine.Presentation
 
 		private float m_elapsed;
 
-		private float max;
+		private float m_max;
 	}
 }

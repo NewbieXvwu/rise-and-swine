@@ -1,5 +1,6 @@
 ﻿using RiseAndSwine.Modding;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Presentation
 {
@@ -7,7 +8,7 @@ namespace RiseAndSwine.Presentation
 	{
 		private void Start()
 		{
-			if (!animation)
+			if (!m_animationPlayback)
 			{
 				Debug.LogError("UnscaledAnimation requires an AnimationPlayback.", this);
 			}
@@ -15,32 +16,33 @@ namespace RiseAndSwine.Presentation
 
 		private void Update()
 		{
-			if (!animation)
+			if (!m_animationPlayback)
 			{
 				return;
 			}
-			PlaybackState state = animation.GetState(animation.Clip);
+			PlaybackState state = m_animationPlayback.GetState(m_animationPlayback.Clip);
 			if (state == null)
 			{
 				return;
 			}
-			if (animation.IsPlaying && Time.timeScale != 1f)
+			if (m_animationPlayback.IsPlaying && Time.timeScale != 1f)
 			{
-				state.Time = (time += Time.unscaledDeltaTime);
-				animation.Sample();
+				state.Time = (m_elapsedTime += Time.unscaledDeltaTime);
+				m_animationPlayback.Sample();
 			}
-			if (state.Time > animation.Clip.length)
+			if (state.Time > m_animationPlayback.Clip.length)
 			{
-				animation.Stop();
-				time = 0f;
+				m_animationPlayback.Stop();
+				m_elapsedTime = 0f;
 			}
 		}
 
+		[FormerlySerializedAs("animation")]
 		[SerializeField]
-		private AnimationPlayback animation;
+		private AnimationPlayback m_animationPlayback;
 
 		private bool m_playing;
 
-		private float time;
+		private float m_elapsedTime;
 	}
 }

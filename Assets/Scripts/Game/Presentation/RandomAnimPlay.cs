@@ -17,15 +17,16 @@ namespace RiseAndSwine.Presentation
 			for (; ; )
 			{
 				yield return new WaitForSeconds(m_minTimeout + UnityEngine.Random.value * (m_maxTimeout - m_minTimeout));
-				if (animationName != null && !GetComponent<AnimationPlayback>().IsPlayingClip(animationName))
+				if (m_animationName != null && !GetComponent<AnimationPlayback>().IsPlayingClip(m_animationName))
 				{
-					GetComponent<AnimationPlayback>().Play(animationName);
+					GetComponent<AnimationPlayback>().Play(m_animationName);
 				}
 			}
 			yield break;
 		}
 
-		public string animationName;
+		[FormerlySerializedAs("animationName")]
+		public string m_animationName;
 
 		[FormerlySerializedAs("minTimeout")]
 		public float m_minTimeout = 2f;

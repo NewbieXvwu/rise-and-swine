@@ -28,7 +28,7 @@ namespace RiseAndSwine.Presentation
 		{
 			if (m_compactAnimation != null && m_compactAnimation.State != null)
 			{
-				m_compactAnimation.State.SetAnimation(0, animationName, false);
+				m_compactAnimation.State.SetAnimation(0, m_animationName, false);
 				m_compactAnimation.State.End -= OnCompactAnimationEnd;
 				m_compactAnimation.State.End += OnCompactAnimationEnd;
 				m_animationPlaying = true;
@@ -63,8 +63,9 @@ namespace RiseAndSwine.Presentation
 		[SerializeField]
 		private float m_interval;
 
+		[FormerlySerializedAs("animationName")]
 		[SerializeField]
-		private string animationName;
+		private string m_animationName;
 
 		private bool m_animationPlaying;
 
