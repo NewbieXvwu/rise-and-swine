@@ -41,11 +41,11 @@ namespace RiseAndSwine.Store
 				return;
 			}
 			burstRate = Mathf.Clamp(burstRate, 1f, float.PositiveInfinity);
-			float num = 0f;
+			float delayOffset = 0f;
 			for (int i = 0; i < burstAmount; i++)
 			{
-				parentButton.CurrencyEffect.AddParticle(transform.position, UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(20f, 25f), num);
-				num += 1f / burstRate;
+				parentButton.CurrencyEffect.AddParticle(transform.position, UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(20f, 25f), delayOffset);
+				delayOffset += 1f / burstRate;
 			}
 			CheckDestroy();
 		}

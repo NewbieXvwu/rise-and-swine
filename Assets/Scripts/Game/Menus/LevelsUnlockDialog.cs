@@ -9,14 +9,27 @@ namespace RiseAndSwine.Menus
 {
 	public class LevelsUnlockDialog : MonoBehaviour, ITextObjectUpdatedReceiver
 	{
+		// The dialog sits this far in front of the HUD camera.
+		private const float DialogForwardDistance = 5f;
+
+		// Every fifth level is a star level, so an episode has four normal
+		// levels for each star level.
+		private const int StarLevelInterval = 5;
+
+		// The 10-level unlock pack, and the offset of its last level from its
+		// first.
+		private const int UnlockPackSize = 10;
+
+		private const int LastLevelOffsetInPack = UnlockPackSize - 1;
+
 		public static GameObject Create()
 		{
 			Object dialogPrefab = Resources.Load("UI/PageLevelsLocked");
 			GameObject dialogObject = Instantiate(dialogPrefab) as GameObject;
 			dialogObject.name = "RegistrationDialog";
 			GameObject hudCameraObject = GameObject.FindGameObjectWithTag("HUDCamera");
-			dialogObject.transform.position = hudCameraObject.transform.position + Vector3.forward * 5f;
-			if (Singleton<GameManager>.Instance.LevelCount - Singleton<GameManager>.Instance.LevelCount / 5 < GameProgress.GetMinimumLockedLevel(Singleton<GameManager>.Instance.CurrentEpisodeIndex) + 10)
+			dialogObject.transform.position = hudCameraObject.transform.position + Vector3.forward * DialogForwardDistance;
+			if (Singleton<GameManager>.Instance.LevelCount - Singleton<GameManager>.Instance.LevelCount / StarLevelInterval < GameProgress.GetMinimumLockedLevel(Singleton<GameManager>.Instance.CurrentEpisodeIndex) + UnlockPackSize)
 			{
 				dialogObject.transform.FindChildRecursively("BuyButton10").gameObject.SetActive(false);
 				dialogObject.transform.FindChildRecursively("BuyButtonWholeEpisode").gameObject.SetActive(false);
@@ -82,7 +95,7 @@ namespace RiseAndSwine.Menus
 				}
 				string minimumLevelText = GameProgress.GetMinimumLockedLevel(Singleton<GameManager>.Instance.CurrentEpisodeIndex).ToString();
 				textMesh.text = textMesh.text.Replace("%1", minimumLevelText);
-				string maxLevelText = Mathf.Min(Singleton<GameManager>.Instance.LevelCount - Singleton<GameManager>.Instance.LevelCount / 5, int.Parse(minimumLevelText) + 9).ToString();
+				string maxLevelText = Mathf.Min(Singleton<GameManager>.Instance.LevelCount - Singleton<GameManager>.Instance.LevelCount / StarLevelInterval, int.Parse(minimumLevelText) + LastLevelOffsetInPack).ToString();
 				textMesh.text = textMesh.text.Replace("%2", maxLevelText);
 				if (minimumLevelText == maxLevelText)
 				{

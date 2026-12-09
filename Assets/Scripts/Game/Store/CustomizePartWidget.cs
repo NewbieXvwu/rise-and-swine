@@ -6,7 +6,6 @@ using RiseAndSwine.Levels;
 using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Rewards;
-using RiseAndSwine.Saves;
 using RiseAndSwine.Ui;
 using UnityEngine;
 
@@ -144,21 +143,6 @@ namespace RiseAndSwine.Store
 					scope.Add(levelManager.ConstructionUI.UnlockedParts[j].part.Id);
 				}
 			}
-		}
-
-		private bool IsRaceLevelUnlocked(ResourceId partId)
-		{
-			int starCount = GameProgress.GetAllStars() + GameProgress.GetRaceLevelUnlockedStars();
-			string currentLevelIdentifier = Singleton<GameManager>.Instance.CurrentLevelIdentifier;
-			RaceLevels.LevelUnlockablePartsData levelUnlockableData = WPFMonoBehaviour.gameData.m_raceLevels.GetLevelUnlockableData(currentLevelIdentifier);
-			foreach (RaceLevels.UnlockableTier unlockableTier in levelUnlockableData.m_tiers)
-			{
-				if (LegacyPartIds.ToId(unlockableTier.m_part) == partId)
-				{
-					return starCount >= unlockableTier.m_starLimit;
-				}
-			}
-			return true;
 		}
 
 		public void UpdateNewTagState()

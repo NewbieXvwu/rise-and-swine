@@ -78,7 +78,7 @@ namespace RiseAndSwine.Levels
 
 		private void FixedUpdate()
 		{
-			float num = Mathf.Abs(m_activatedAngle) - Mathf.Abs(m_joint.angle);
+			float angleDelta = Mathf.Abs(m_activatedAngle) - Mathf.Abs(m_joint.angle);
 			switch (m_rotationState)
 			{
 				case ActivatedHingeDoor.RotationState.Kinematic:
@@ -89,7 +89,7 @@ namespace RiseAndSwine.Levels
 					break;
 				case ActivatedHingeDoor.RotationState.Opening:
 					m_doorRigidbody.isKinematic = false;
-					if (num >= 1f)
+					if (angleDelta >= 1f)
 					{
 						m_doorRigidbody.AddTorque(m_activatedAngle * Vector3.forward * m_torque);
 					}
@@ -101,7 +101,7 @@ namespace RiseAndSwine.Levels
 					break;
 				case ActivatedHingeDoor.RotationState.Closing:
 					m_doorRigidbody.isKinematic = false;
-					if (Mathf.Abs(m_activatedAngle) - num > 1f)
+					if (Mathf.Abs(m_activatedAngle) - angleDelta > 1f)
 					{
 						m_doorRigidbody.AddTorque(-m_activatedAngle * Vector3.forward * m_torque);
 					}

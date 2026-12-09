@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Ui
 {
@@ -18,14 +19,14 @@ namespace RiseAndSwine.Ui
 			int count = m_symbols.Count;
 			for (int i = 0; i < count; i++)
 			{
-				if (m_symbols[i].spriteId != string.Empty)
+				if (m_symbols[i].SpriteId != string.Empty)
 				{
-					SpriteData spriteData = db.Find(m_symbols[i].spriteId);
-					m_symbols[i].spriteData = spriteData;
+					SpriteData spriteData = db.Find(m_symbols[i].SpriteId);
+					m_symbols[i].SpriteData = spriteData;
 					if (spriteData == null)
 					{
 					}
-					m_charToSpriteSymbol.Add(m_symbols[i].symbol[0], m_symbols[i]);
+					m_charToSpriteSymbol.Add(m_symbols[i].Symbol[0], m_symbols[i]);
 					Rect uv = spriteData.uv;
 					Vector2[] array = new Vector2[4];
 					array[0].x = uv.x;
@@ -36,32 +37,37 @@ namespace RiseAndSwine.Ui
 					array[2].y = uv.y + uv.height;
 					array[3].x = uv.x + uv.width;
 					array[3].y = uv.y;
-					m_symbols[i].uv = array;
+					m_symbols[i].UV = array;
 				}
 			}
 		}
 
-		public Dictionary<char, SpriteSymbol> m_charToSpriteSymbol = new Dictionary<char, SpriteSymbol>();
+		private Dictionary<char, SpriteSymbol> m_charToSpriteSymbol = new Dictionary<char, SpriteSymbol>();
 
-		public List<SpriteSymbol> m_symbols = new List<SpriteSymbol>();
+		[SerializeField]
+		private List<SpriteSymbol> m_symbols = new List<SpriteSymbol>();
 
 		[Serializable]
 		public class SpriteSymbol
 		{
-			public string symbol = string.Empty;
+			[FormerlySerializedAs("symbol")]
+			public string Symbol = string.Empty;
 
-			public string spriteId = string.Empty;
+			[FormerlySerializedAs("spriteId")]
+			public string SpriteId = string.Empty;
 
-			public float spriteScaleX = 1f;
+			[FormerlySerializedAs("spriteScaleX")]
+			public float SpriteScaleX = 1f;
 
-			public float spriteScaleY = 1f;
+			[FormerlySerializedAs("spriteScaleY")]
+			public float SpriteScaleY = 1f;
 
 			[NonSerialized]
-			public Vector2[] uv;
+			public Vector2[] UV;
 
 			[HideInInspector]
 			[NonSerialized]
-			public SpriteData spriteData;
+			public SpriteData SpriteData;
 		}
 	}
 }
