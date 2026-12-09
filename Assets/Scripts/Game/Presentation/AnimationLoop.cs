@@ -1,5 +1,6 @@
 ﻿using RiseAndSwine.SpineBake;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Presentation
 {
@@ -12,12 +13,12 @@ namespace RiseAndSwine.Presentation
 
 		private void Update()
 		{
-			if (animationPlaying)
+			if (m_animationPlaying)
 			{
 				return;
 			}
-			counter -= Time.deltaTime;
-			if (counter <= 0f)
+			m_counter -= Time.deltaTime;
+			if (m_counter <= 0f)
 			{
 				Play();
 			}
@@ -25,48 +26,50 @@ namespace RiseAndSwine.Presentation
 
 		private void Play()
 		{
-			if (compactAnimation != null && compactAnimation.State != null)
+			if (m_compactAnimation != null && m_compactAnimation.State != null)
 			{
-				compactAnimation.State.SetAnimation(0, animationName, false);
-				compactAnimation.State.End -= OnCompactAnimationEnd;
-				compactAnimation.State.End += OnCompactAnimationEnd;
-				animationPlaying = true;
+				m_compactAnimation.State.SetAnimation(0, animationName, false);
+				m_compactAnimation.State.End -= OnCompactAnimationEnd;
+				m_compactAnimation.State.End += OnCompactAnimationEnd;
+				m_animationPlaying = true;
 				return;
 			}
-			if (!reportedMissingPlayer)
+			if (!m_reportedMissingPlayer)
 			{
-				reportedMissingPlayer = true;
+				m_reportedMissingPlayer = true;
 				Debug.LogError("AnimationLoop on " + name + " has no animation player.", this);
 			}
 		}
 
 		private void OnDestroy()
 		{
-			if (compactAnimation != null && compactAnimation.State != null)
+			if (m_compactAnimation != null && m_compactAnimation.State != null)
 			{
-				compactAnimation.State.End -= OnCompactAnimationEnd;
+				m_compactAnimation.State.End -= OnCompactAnimationEnd;
 			}
 		}
 
 		private void OnCompactAnimationEnd(SpineCompactAnimationState state, int trackIndex)
 		{
-			counter = interval;
-			animationPlaying = false;
+			m_counter = m_interval;
+			m_animationPlaying = false;
 		}
 
+		[FormerlySerializedAs("compactAnimation")]
 		[SerializeField]
-		private SpineCompactPlayback compactAnimation;
+		private SpineCompactPlayback m_compactAnimation;
 
+		[FormerlySerializedAs("interval")]
 		[SerializeField]
-		private float interval;
+		private float m_interval;
 
 		[SerializeField]
 		private string animationName;
 
-		private bool animationPlaying;
+		private bool m_animationPlaying;
 
-		private bool reportedMissingPlayer;
+		private bool m_reportedMissingPlayer;
 
-		private float counter;
+		private float m_counter;
 	}
 }

@@ -2,6 +2,7 @@
 using RiseAndSwine.Core;
 using RiseAndSwine.Modding;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Presentation
 {
@@ -17,14 +18,15 @@ namespace RiseAndSwine.Presentation
 			{
 				GetComponent<ParticleSystem>().Play();
 			}
-			if (soundEffect2d)
+			if (m_soundEffect2d)
 			{
-				Singleton<AudioManager>.Instance.Play2dEffect(soundEffect2d);
+				Singleton<AudioManager>.Instance.Play2dEffect(m_soundEffect2d);
 			}
 		}
 
 		public string animName;
 
-		public AudioSource soundEffect2d;
+		[FormerlySerializedAs("soundEffect2d")]
+		public AudioSource m_soundEffect2d;
 	}
 }

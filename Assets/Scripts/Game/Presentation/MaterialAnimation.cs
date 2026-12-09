@@ -2,6 +2,7 @@
 using System.Collections;
 using RiseAndSwine.Core;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Presentation
 {
@@ -14,46 +15,46 @@ namespace RiseAndSwine.Presentation
 			{
 				return;
 			}
-			originalMaterial = renderer.sharedMaterial;
-			animationMaterial = new Material(renderer.sharedMaterial.shader);
-			animationMaterial.CopyPropertiesFromMaterial(renderer.sharedMaterial);
-			AtlasMaterials.Instance.AddMaterialInstance(animationMaterial);
+			m_originalMaterial = renderer.sharedMaterial;
+			m_animationMaterial = new Material(renderer.sharedMaterial.shader);
+			m_animationMaterial.CopyPropertiesFromMaterial(renderer.sharedMaterial);
+			AtlasMaterials.Instance.AddMaterialInstance(m_animationMaterial);
 		}
 
 		private void OnDestroy()
 		{
-			if (animationMaterial != null && AtlasMaterials.IsInstantiated)
+			if (m_animationMaterial != null && AtlasMaterials.IsInstantiated)
 			{
-				AtlasMaterials.Instance.AddMaterialInstance(animationMaterial);
+				AtlasMaterials.Instance.AddMaterialInstance(m_animationMaterial);
 			}
 		}
 
 		private void Start()
 		{
-			if (autoStart)
+			if (m_autoStart)
 			{
-				PlayAnimation(true, (autoStartLoopCount >= 0) ? autoStartLoopCount : int.MaxValue);
+				PlayAnimation(true, (m_autoStartLoopCount >= 0) ? m_autoStartLoopCount : int.MaxValue);
 			}
 		}
 
 		private IEnumerator Loop()
 		{
-			if (isLooping || animationNodes == null || animationNodes.Length == 0 || animationMaterial == null)
+			if (m_isLooping || m_animationNodes == null || m_animationNodes.Length == 0 || m_animationMaterial == null)
 			{
 				yield break;
 			}
-			renderer.sharedMaterial = animationMaterial;
-			isLooping = true;
-			Color prevColor = animationNodes[0].Color;
+			renderer.sharedMaterial = m_animationMaterial;
+			m_isLooping = true;
+			Color prevColor = m_animationNodes[0].Color;
 			do
 			{
-				for (int i = 0; i < animationNodes.Length; i++)
+				for (int i = 0; i < m_animationNodes.Length; i++)
 				{
-					if (!smoothTransition)
+					if (!m_smoothTransition)
 					{
-						animationMaterial.color = animationNodes[i].Color;
+						m_animationMaterial.color = m_animationNodes[i].Color;
 					}
-					float time = animationNodes[i].Time;
+					float time = m_animationNodes[i].Time;
 					if (Mathf.Approximately(time, 0f) || time < 0f)
 					{
 						time = 0.01f;
@@ -61,48 +62,52 @@ namespace RiseAndSwine.Presentation
 					float waitTime = time;
 					while (waitTime > 0f)
 					{
-						if (smoothTransition)
+						if (m_smoothTransition)
 						{
-							animationMaterial.color = Color.Lerp(prevColor, animationNodes[i].Color, waitTime / time);
+							m_animationMaterial.color = Color.Lerp(prevColor, m_animationNodes[i].Color, waitTime / time);
 						}
 						waitTime -= GameTime.RealTimeDelta;
 						yield return null;
 					}
-					prevColor = animationNodes[i].Color;
+					prevColor = m_animationNodes[i].Color;
 				}
-				loopsLeft--;
+				m_loopsLeft--;
 			}
-			while (loopsLeft >= 0);
-			isLooping = false;
-			renderer.sharedMaterial = originalMaterial;
+			while (m_loopsLeft >= 0);
+			m_isLooping = false;
+			renderer.sharedMaterial = m_originalMaterial;
 			yield break;
 		}
 
 		public void PlayAnimation(bool loop = false, int loopCount = 0)
 		{
-			loopsLeft = loopCount;
+			m_loopsLeft = loopCount;
 			StartCoroutine(Loop());
 		}
 
+		[FormerlySerializedAs("animationNodes")]
 		[SerializeField]
-		private AnimationNode[] animationNodes;
+		private AnimationNode[] m_animationNodes;
 
+		[FormerlySerializedAs("smoothTransition")]
 		[SerializeField]
-		private bool smoothTransition;
+		private bool m_smoothTransition;
 
+		[FormerlySerializedAs("autoStart")]
 		[SerializeField]
-		private bool autoStart;
+		private bool m_autoStart;
 
+		[FormerlySerializedAs("autoStartLoopCount")]
 		[SerializeField]
-		private int autoStartLoopCount;
+		private int m_autoStartLoopCount;
 
-		private Material animationMaterial;
+		private Material m_animationMaterial;
 
-		private Material originalMaterial;
+		private Material m_originalMaterial;
 
-		private int loopsLeft = -1;
+		private int m_loopsLeft = -1;
 
-		private bool isLooping;
+		private bool m_isLooping;
 
 		private Renderer renderer;
 
@@ -113,7 +118,7 @@ namespace RiseAndSwine.Presentation
 			{
 				get
 				{
-					return color;
+					return m_color;
 				}
 			}
 
@@ -125,8 +130,9 @@ namespace RiseAndSwine.Presentation
 				}
 			}
 
+			[FormerlySerializedAs("color")]
 			[SerializeField]
-			private Color color = Color.white;
+			private Color m_color = Color.white;
 
 			[SerializeField]
 			private float time = 0.1f;

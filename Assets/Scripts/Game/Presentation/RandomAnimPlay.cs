@@ -1,6 +1,7 @@
 ﻿using System.Collections;
 using RiseAndSwine.Modding;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Presentation
 {
@@ -15,7 +16,7 @@ namespace RiseAndSwine.Presentation
 		{
 			for (; ; )
 			{
-				yield return new WaitForSeconds(minTimeout + UnityEngine.Random.value * (maxTimeout - minTimeout));
+				yield return new WaitForSeconds(m_minTimeout + UnityEngine.Random.value * (m_maxTimeout - m_minTimeout));
 				if (animationName != null && !GetComponent<AnimationPlayback>().IsPlayingClip(animationName))
 				{
 					GetComponent<AnimationPlayback>().Play(animationName);
@@ -26,8 +27,10 @@ namespace RiseAndSwine.Presentation
 
 		public string animationName;
 
-		public float minTimeout = 2f;
+		[FormerlySerializedAs("minTimeout")]
+		public float m_minTimeout = 2f;
 
-		public float maxTimeout = 5f;
+		[FormerlySerializedAs("maxTimeout")]
+		public float m_maxTimeout = 5f;
 	}
 }

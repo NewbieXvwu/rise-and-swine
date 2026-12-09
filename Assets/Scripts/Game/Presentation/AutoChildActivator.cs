@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Presentation
 {
@@ -7,45 +8,48 @@ namespace RiseAndSwine.Presentation
 	{
 		private void Awake()
 		{
-			ActivateChild((activatedChild >= 0) ? activatedChild : UnityEngine.Random.Range(0, children.Count));
+			ActivateChild((m_activatedChild >= 0) ? m_activatedChild : UnityEngine.Random.Range(0, m_children.Count));
 		}
 
 		private void ActivateChild(int childIndex)
 		{
-			if (children == null || children.Count == 0)
+			if (m_children == null || m_children.Count == 0)
 			{
 				return;
 			}
-			for (int i = 0; i < children.Count; i++)
+			for (int i = 0; i < m_children.Count; i++)
 			{
 				if (i == childIndex)
 				{
-					children[i].SetActive(true);
+					m_children[i].SetActive(true);
 				}
 				else
 				{
-					children[i].SetActive(false);
+					m_children[i].SetActive(false);
 				}
 			}
-			activatedChild = childIndex;
+			m_activatedChild = childIndex;
 		}
 
 		private void LateUpdate()
 		{
-			if (persist)
+			if (m_persist)
 			{
-				ActivateChild(activatedChild);
+				ActivateChild(m_activatedChild);
 			}
 		}
 
+		[FormerlySerializedAs("children")]
 		[SerializeField]
-		private List<GameObject> children;
+		private List<GameObject> m_children;
 
+		[FormerlySerializedAs("persist")]
 		[SerializeField]
-		private bool persist;
+		private bool m_persist;
 
+		[FormerlySerializedAs("activatedChild")]
 		[SerializeField]
 		[HideInInspector]
-		private int activatedChild = -1;
+		private int m_activatedChild = -1;
 	}
 }

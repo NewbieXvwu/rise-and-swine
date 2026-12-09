@@ -1,5 +1,6 @@
 ﻿using RiseAndSwine.Core;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Presentation
 {
@@ -7,29 +8,31 @@ namespace RiseAndSwine.Presentation
 	{
 		private void Awake()
 		{
-			tf = transform;
-			original = tf.localPosition;
+			m_cachedTransform = transform;
+			m_original = m_cachedTransform.localPosition;
 			max = 6.28318548f;
 		}
 
 		private void Update()
 		{
-			t += Time.unscaledDeltaTime * speed;
-			t %= max;
-			tf.localPosition = original + new Vector3(0f, FloatMath.Sin(t) * magnitude);
+			m_elapsed += Time.unscaledDeltaTime * m_speed;
+			m_elapsed %= max;
+			m_cachedTransform.localPosition = m_original + new Vector3(0f, FloatMath.Sin(m_elapsed) * m_magnitude);
 		}
 
+		[FormerlySerializedAs("magnitude")]
 		[SerializeField]
-		private float magnitude;
+		private float m_magnitude;
 
+		[FormerlySerializedAs("speed")]
 		[SerializeField]
-		private float speed = 1f;
+		private float m_speed = 1f;
 
-		private Vector3 original;
+		private Vector3 m_original;
 
-		private Transform tf;
+		private Transform m_cachedTransform;
 
-		private float t;
+		private float m_elapsed;
 
 		private float max;
 	}

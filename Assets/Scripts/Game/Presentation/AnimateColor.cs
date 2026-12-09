@@ -1,6 +1,7 @@
 ﻿using System;
 using RiseAndSwine.Modding;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Presentation
 {
@@ -21,11 +22,11 @@ namespace RiseAndSwine.Presentation
 		private void Reset()
 		{
 			m_renderer = GetComponent<MeshRenderer>();
-			if (m_renderer != null && originalMaterial != null)
+			if (m_renderer != null && m_originalMaterial != null)
 			{
-				materialInstance = new Material(originalMaterial);
-				AtlasMaterials.Instance.AddMaterialInstance(materialInstance);
-				m_renderer.material = materialInstance;
+				m_materialInstance = new Material(m_originalMaterial);
+				AtlasMaterials.Instance.AddMaterialInstance(m_materialInstance);
+				m_renderer.material = m_materialInstance;
 			}
 		}
 
@@ -33,23 +34,25 @@ namespace RiseAndSwine.Presentation
 		{
 			if (AtlasMaterials.IsInstantiated)
 			{
-				AtlasMaterials.Instance.RemoveMaterialInstance(materialInstance);
+				AtlasMaterials.Instance.RemoveMaterialInstance(m_materialInstance);
 			}
 		}
 
 		private void Update()
 		{
-			if (materialInstance == null)
+			if (m_materialInstance == null)
 			{
 				return;
 			}
-			materialInstance.SetColor(colorName, color);
+			m_materialInstance.SetColor(m_colorName, color);
 		}
 
+		[FormerlySerializedAs("originalMaterial")]
 		[SerializeField]
-		private Material originalMaterial;
+		private Material m_originalMaterial;
 
-		public string colorName = "_Color";
+		[FormerlySerializedAs("colorName")]
+		public string m_colorName = "_Color";
 
 		// Sandbox_Toggle.anim animates this field by name.
 		public Color color = Color.white;
@@ -63,6 +66,6 @@ namespace RiseAndSwine.Presentation
 		private MeshRenderer m_renderer;
 
 		[NonSerialized]
-		private Material materialInstance;
+		private Material m_materialInstance;
 	}
 }

@@ -39,7 +39,7 @@ namespace RiseAndSwine.Presentation
 		[SerializeField]
 		private AnimationPlayback animation;
 
-		private bool playing;
+		private bool m_playing;
 
 		private float time;
 	}
