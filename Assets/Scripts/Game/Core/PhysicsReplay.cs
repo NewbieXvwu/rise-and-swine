@@ -1798,24 +1798,27 @@ namespace RiseAndSwine.Core
 			// The time spent writing the trace (the level source check's timing).
 			public TimeSpan TraceTime => m_traceTime.Elapsed;
 
+			// Open from the first step until Close, not reopened for each step.
+			private StreamWriter m_traceWriter;
 			private readonly Stopwatch m_traceTime = new();
 
-			private void Trace(Action<TextWriter> write, bool append)
+			private void Trace(Action<TextWriter> write)
 			{
 				if (TracePath == null)
 				{
 					return;
 				}
 				m_traceTime.Start();
-				using (var writer = new StreamWriter(TracePath, append))
-				{
-					write(writer);
-				}
+				m_traceWriter ??= new StreamWriter(TracePath, false);
+				write(m_traceWriter);
 				m_traceTime.Stop();
 			}
 
+			// Writes out the rest of the trace; call it before the file is read.
 			public void Close()
 			{
+				m_traceWriter?.Dispose();
+				m_traceWriter = null;
 			}
 
 			public Attempt(Scene scene, bool statistical, float timestep)
@@ -1831,11 +1834,11 @@ namespace RiseAndSwine.Core
 				if (Steps == 0)
 				{
 					RequireDarkLevelLightCollidersInitialized();
-					Trace(writer => PhysicsTrace.WriteSnapshot(scene, writer), false);
+					Trace(writer => PhysicsTrace.WriteSnapshot(scene, writer));
 				}
 				scene.GetPhysicsScene().Simulate(timestep);
 				Steps++;
-				Trace(writer => PhysicsTrace.WriteBodies(scene, Steps, writer), true);
+				Trace(writer => PhysicsTrace.WriteBodies(scene, Steps, writer));
 				if (statistical)
 				{
 					return;

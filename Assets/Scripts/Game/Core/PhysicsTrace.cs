@@ -44,11 +44,16 @@ namespace RiseAndSwine.Core
 		public static void WriteBodies(Scene scene, int step, TextWriter writer)
 		{
 			writer.WriteLine($"# after step {step}");
-			foreach (Transform transform in Transforms(scene))
+			// The bodies in the order of Transforms: a game object has at most
+			// one Rigidbody, and GetComponentsInChildren walks the hierarchy
+			// depth first as it does for the transforms. Every step of every
+			// attempt writes this, so it does not visit the thousands of
+			// objects that have no body.
+			foreach (Rigidbody body in Roots(scene).SelectMany(root => root.GetComponentsInChildren<Rigidbody>(true)))
 			{
-				if (transform.TryGetComponent(out Rigidbody body) && transform.gameObject.activeInHierarchy)
+				if (body.gameObject.activeInHierarchy)
 				{
-					writer.WriteLine($"{Path(transform)} pos={V(body.position)} rot={Q(body.rotation)} v={V(body.linearVelocity)} w={V(body.angularVelocity)} kin={body.isKinematic} sleeping={body.IsSleeping()}");
+					writer.WriteLine($"{Path(body.transform)} pos={V(body.position)} rot={Q(body.rotation)} v={V(body.linearVelocity)} w={V(body.angularVelocity)} kin={body.isKinematic} sleeping={body.IsSleeping()}");
 				}
 			}
 		}
@@ -57,9 +62,12 @@ namespace RiseAndSwine.Core
 		// reloads), each hierarchy depth first.
 		private static IEnumerable<Transform> Transforms(Scene scene)
 		{
-			return scene.GetRootGameObjects()
-				.OrderBy(root => root.name, StringComparer.Ordinal)
-				.SelectMany(root => root.GetComponentsInChildren<Transform>(true));
+			return Roots(scene).SelectMany(root => root.GetComponentsInChildren<Transform>(true));
+		}
+
+		private static IEnumerable<GameObject> Roots(Scene scene)
+		{
+			return scene.GetRootGameObjects().OrderBy(root => root.name, StringComparer.Ordinal);
 		}
 
 		private static string Describe(Component component)
