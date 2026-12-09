@@ -170,7 +170,9 @@ lambda cache and closure (`<M>d__5` becomes `<M>d__4`, `<>9__5_0` and
 `<M>b__5_0` become `4_0`, `<>c__DisplayClass5_0` becomes `4_0`). The flag
 pairs the base's and head's generated types and methods by owner, kind, stable
 lambda/local-function ordinal and, when several share that key, signature and
-body fingerprint, pairs a lambda's static delegate cache with the lambda, then
+body fingerprint (a signature's generated type names without their ordinal,
+since a local function takes its closure struct by reference), pairs a
+lambda's static delegate cache with the lambda, then
 writes the paired member's canonical name at every type, method and field
 reference. Roslyn lists a type's generated nested types by name, so an ordinal
 that gains a digit reorders them; the dump lists them in canonical order. It

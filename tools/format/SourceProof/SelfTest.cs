@@ -289,7 +289,7 @@ internal static class SelfTest
 			// Ten methods with a closure each, so that the shift takes one
 			// closure's ordinal from one digit to two and the compiler lists the
 			// closures in another order.
-			string Generated(string constant, string lambdaOp = "+", string closureOp = "+", string yielded = "1", string swap = "")
+			string Generated(string constant, string lambdaOp = "+", string closureOp = "+", string yielded = "1", string swap = "", string localOp = "+")
 			{
 				var members = new StringBuilder("using System; using System.Collections.Generic; class S { " + constant);
 				members.Append("int Get(Func<int, int> f) => f(1); ");
@@ -297,11 +297,14 @@ internal static class SelfTest
 				members.Append("int Pick(bool b) { Func<int, int> p = x => x + 3; Func<int, int> q = x => x + 4; return b ? " + (swap == "" ? "Get(p) : Get(q)" : "Get(q) : Get(p)") + "; } ");
 				for (var i = 0; i < 10; i++)
 					members.Append($"int B{i}(int y) => Get(x => x {(i == 9 ? closureOp : "+")} y + {i}); ");
+				// A local function that captures a local takes its closure (a struct
+				// whose name carries the ordinal) by reference.
+				members.Append($"int L(int y) {{ int z = y; int Inner() => z {localOp} 1; return Inner(); }} ");
 				members.Append($"IEnumerable<int> C() {{ yield return {yielded}; }} }}");
 				return members.ToString().Replace("ONE", constant.Length == 0 ? "1" : "K");
 			}
 			var shiftedSame = Shifted("shifted", Generated(""), Generated("const int K = 1; "));
-			Check("--generated-names pairs lambda caches, lambdas, closures and state machines whose ordinals a constant moved", shiftedSame == null);
+			Check("--generated-names pairs lambda caches, lambdas, closures, local functions and state machines whose ordinals a constant moved", shiftedSame == null);
 			if (shiftedSame != null)
 				Console.WriteLine("      " + shiftedSame.Replace("\n", " "));
 			Check("--generated-names still sees a changed lambda body after the shift",
@@ -310,6 +313,8 @@ internal static class SelfTest
 				Shifted("shifted-closure", Generated(""), Generated("const int K = 1; ", closureOp: "-")) != null);
 			Check("--generated-names still sees a changed state machine after the shift",
 				Shifted("shifted-iterator", Generated(""), Generated("const int K = 1; ", yielded: "2")) != null);
+			Check("--generated-names still sees a changed local function body after the shift",
+				Shifted("shifted-local", Generated(""), Generated("const int K = 1; ", localOp: "-")) != null);
 			Check("--generated-names still sees two cached lambdas swapped after the shift",
 				Shifted("shifted-swap", Generated(""), Generated("const int K = 1; ", swap: "swap")) != null);
 

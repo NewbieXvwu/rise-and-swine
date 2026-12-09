@@ -233,10 +233,14 @@ internal static class GeneratedNames
 		return type.Fields.FirstOrDefault(f => f.Name == name && f.IsStatic);
 	}
 
+	// The signature in a key leaves out the ordinals of generated types: a
+	// local function that captures a local takes its closure struct
+	// (`<>c__DisplayClass5_0`) by reference, so the ordinal is in its
+	// parameters too.
 	private static string MethodKey(MethodDefinition method)
 	{
 		var parsed = Parse(method.Name);
-		return $"{parsed.Prefix}|{parsed.Kind}|{parsed.Ordinal}|{Signature(method)}";
+		return $"{parsed.Prefix}|{parsed.Kind}|{parsed.Ordinal}|{Ordinal.Replace(Signature(method), "$1$2#")}";
 	}
 
 	private static string Signature(MethodReference method) =>
