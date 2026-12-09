@@ -367,11 +367,13 @@ class NamedTestTests(unittest.TestCase):
                                  env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         self.addCleanup(check.wait)
         self.addCleanup(check.kill)
-        deadline = time.monotonic() + 20
+        deadline = time.monotonic() + 30
+        # After its request it waits 60 s before the first poll; the signal
+        # comes during that wait or just before it, and must end it at once
+        # either way.
         while not os.path.exists(os.path.join(self.project, "requests.txt")):
             self.assertLess(time.monotonic(), deadline, "the check never made its request")
             time.sleep(0.05)
-        time.sleep(0.5)
         with open(pid_file, encoding="utf-8") as f:
             os.kill(int(f.read()), signal.SIGTERM)
         start = time.monotonic()
@@ -440,16 +442,16 @@ class NamedTestTests(unittest.TestCase):
                                  stderr=subprocess.PIPE, text=True)
         self.addCleanup(check.wait)
         self.addCleanup(check.kill)
-        deadline = time.monotonic() + 20
+        deadline = time.monotonic() + 30
+        # Its traps are set before it writes its PID.
         while not os.path.exists(pid_file):
             self.assertLess(time.monotonic(), deadline, "the script never started")
             time.sleep(0.05)
-        time.sleep(0.2)
         check.send_signal(signal.SIGTERM)
-        while not os.path.exists(marks):
-            self.assertLess(time.monotonic(), deadline, "the exit handler never ran")
+        # The second signal comes while the handler's nested call runs.
+        while subprocess.run(["pgrep", "-f", self.sleep("63.25")], capture_output=True).returncode != 0:
+            self.assertLess(time.monotonic(), deadline, "the exit handler's nested call never started")
             time.sleep(0.05)
-        time.sleep(0.2)
         start = time.monotonic()
         check.send_signal(signal.SIGTERM)
         _, err = check.communicate(timeout=30)

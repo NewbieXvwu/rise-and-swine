@@ -16,6 +16,14 @@ Status: implemented
 - journal 不再记时间，只记 `start <name>` / `end <name>`。每行一次追加，行的先后就是事件的先后，`spans()` 返回行号，“谁先谁后”的断言改比行号。`work()` 因此不再每行起一个 python3。
 - 两个替身文件里那些奇数时长的 sleep 末尾接上 `FAKE_TAG`（每个测试 9 位随机数字），比如 `exec sleep "66.5$FAKE_TAG"`；测试用 `self.sleep("66.5")` 拼出自己的那一条命令行再 `pgrep -f`，只认得出自己起的进程。
 
+### 12-09 晚：负载下的全面盘点
+
+#419 合并后，评审还偶尔报 `tools/ci` 失败，几乎都是 #419 修的那两个 editor_lock 信号测试（出现在还没合并 main 的分支上）。用 AST 盘点了 `tools/` 和 `.github/scripts` 下所有测试里的固定 `time.sleep`、`timeout=`、"N 秒内"断言和轮询截止时间，再在 main 上加压跑：`tools/ci`、`tools/screenshots`、`tools/physics-replay`、`physics-replay/sim`、`.github/scripts` 各自一起开 4 份、外加 8 个占满 CPU 的进程跑 3 轮（60 次目录运行，负载约 26），再开 8 份、16 个 CPU 进程、`/usr/bin/python3` 跑 2 轮（48 次，前三个目录）：全部通过。也就是说现在 main 上没有能复现的计时失败。
+
+即便如此，几个测试仍靠固定的 `sleep` 去猜"对方已经到某一步"，负载更高时仍可能猜错，改成等实际发生的事件：`test_editor_lock` 里等等待者的票进入队列（`wait_for_tickets`）、等锁文件写上某个 PID（`wait_for_holder`），不再 `sleep(0.3/0.5/0.8)`；清理死票的测试不再断言"8 秒内"，改给等待者 60 秒的 `--wait`，被死票挡住时它会以 75 退出，而通过时是 0，结果本身就证明了票已清掉。`test_unity_test_run` 的二次信号测试等退出处理里嵌套的那次慢调用（带 `FAKE_TAG` 的 `sleep 63.25`）真的开始了才发第二个信号，原来只睡 0.2 秒去猜；另两处信号前的固定 `sleep` 去掉（信号在等待前后到达都必须立即生效）。`test_capture_lock` 的下一个用户等它的票出现在锁的队列里。轮询截止时间放宽到 30 秒，只防挂死。测试数和 ID 不变（`tools/ci` 253、`physics-replay/sim` 62、`tools/screenshots` 22）。改完再按 8 份、16 个 CPU 进程、`/usr/bin/python3` 跑 2 轮（48 次）：全部通过。
+
+保留的计时断言都是在测"立即结束"本身（上限低于退化后要花的时间，取法见[等待不计睡眠](../bug-fix/2026-12-07-test-waits-across-sleep.md)），以及 `test_rs_sim` 里模拟"启动超过超时仍等它"的 1.5 秒；这些不是猜顺序。
+
 ## Alternatives considered
 
 - **放宽等待、发信号前多睡一会** — 改动最小。但 bash 那边的竞态和等多久无关（信号到时 `wait` 已经在等了），`pgrep` 那边是认错了进程，多等也一样认错。
