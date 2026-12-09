@@ -7,6 +7,58 @@ namespace RiseAndSwine.Parts
 {
 	public class Rope : BasePart
 	{
+		// A new rope is this many segments, zigzagging by BendAngle degrees with
+		// alternating sign so that it starts out slack.
+		private const int SegmentCount = 8;
+
+		private const float BendAngle = 74.4f;
+
+		// A rotated part turns the zigzag by a quarter turn.
+		private const float QuarterTurn = 90f;
+
+		// A touch without a position cuts the rope in the middle.
+		private const int MiddleSegment = SegmentCount / 2;
+
+		// The nearest-segment search starts farther away than any segment in reach.
+		private const float NoSegmentDistance = 1000f;
+
+		private const float LineWidth = 0.2f;
+
+		// The original colour, far outside Color's 0 to 1 range; it defines the
+		// rope's look, so it stays.
+		private const float ColorRed = 255f;
+
+		private const float ColorGreen = 60f;
+
+		private const float ColorBlue = 90f;
+
+		// Points sampled along the spline for each line renderer.
+		private const int SplineSamples = 20;
+
+		private const float LastSplineSample = SplineSamples - 1;
+
+		// The rope texture repeats this many times along a whole rope; each piece of
+		// a cut rope gets its share.
+		private const float TextureRepeats = 20f;
+
+		// ResponseCurve is the logistic curve over -4 to 4, rescaled to run from
+		// about 0 to 1: Sigmoid(-4) is 0.01798 and Sigmoid(4) - Sigmoid(-4) is 0.9641.
+		private const float ResponseSteepness = 8f;
+
+		private const float SigmoidAtStart = 0.01798f;
+
+		private const float SigmoidSpan = 0.9641f;
+
+		// A rope joined to another snaps its last node onto the next rope's first
+		// node once they drift this far apart.
+		private const float JoinSnapDistance = 0.1f;
+
+		// How far the rope stretches past its slack length before the pull saturates,
+		// and the pull at that stretch.
+		private const float MaxStretch = 0.4f;
+
+		private const float MaxPullForce = 750f;
+
 		public override Vector3 Position
 		{
 			get
@@ -101,9 +153,9 @@ namespace RiseAndSwine.Parts
 				m_lineRenderer = gameObject.AddComponent<LineRenderer>();
 			}
 			m_lineRenderer.useWorldSpace = true;
-			m_lineRenderer.startWidth = 0.2f;
-			m_lineRenderer.endWidth = 0.2f;
-			Color ropeColor = new Color(255f, 60f, 90f);
+			m_lineRenderer.startWidth = LineWidth;
+			m_lineRenderer.endWidth = LineWidth;
+			Color ropeColor = new Color(ColorRed, ColorGreen, ColorBlue);
 			m_lineRenderer.startColor = ropeColor;
 			m_lineRenderer.endColor = ropeColor;
 			m_lineRenderer.sharedMaterial = m_material;
@@ -120,9 +172,9 @@ namespace RiseAndSwine.Parts
 				}
 			}.AddComponent<LineRenderer>();
 			m_rightSegmentRenderer.useWorldSpace = true;
-			m_rightSegmentRenderer.startWidth = 0.2f;
-			m_rightSegmentRenderer.endWidth = 0.2f;
-			Color ropeColor = new Color(255f, 60f, 90f);
+			m_rightSegmentRenderer.startWidth = LineWidth;
+			m_rightSegmentRenderer.endWidth = LineWidth;
+			Color ropeColor = new Color(ColorRed, ColorGreen, ColorBlue);
 			m_rightSegmentRenderer.startColor = ropeColor;
 			m_rightSegmentRenderer.endColor = ropeColor;
 			m_rightSegmentRenderer.sharedMaterial = m_material;
@@ -146,7 +198,7 @@ namespace RiseAndSwine.Parts
 		public int FindInteractiveSegment(Vector3 position)
 		{
 			int bestIndex = -1;
-			float nearestDistance = 1000f;
+			float nearestDistance = NoSegmentDistance;
 			for (int nodeIndex = 0; nodeIndex < m_nodes.Count; nodeIndex++)
 			{
 				Vector3 nodePosition = m_nodes[nodeIndex].gameObject.transform.position;
@@ -182,7 +234,7 @@ namespace RiseAndSwine.Parts
 				}
 				else
 				{
-					Cut(4);
+					Cut(MiddleSegment);
 				}
 			}
 		}
@@ -221,10 +273,10 @@ namespace RiseAndSwine.Parts
 			}
 			if (m_splinePoints.Count > 1)
 			{
-				lineRenderer.positionCount = 20;
-				for (int sampleIndex = 0; sampleIndex < 20; sampleIndex++)
+				lineRenderer.positionCount = SplineSamples;
+				for (int sampleIndex = 0; sampleIndex < SplineSamples; sampleIndex++)
 				{
-					float sampleProgress = (float)sampleIndex / 19f;
+					float sampleProgress = (float)sampleIndex / LastSplineSample;
 					lineRenderer.SetPosition(sampleIndex, Rope.PositionOnSpline(m_splinePoints, sampleProgress));
 				}
 			}
@@ -261,13 +313,13 @@ namespace RiseAndSwine.Parts
 			m_rightPart = rightPart;
 			Vector3 segmentPosition = transform.position - 0.5f * transform.right;
 			Quaternion segmentRotation = transform.rotation;
-			float bendAngle = 74.4f;
+			float bendAngle = BendAngle;
 			segmentRotation = Quaternion.AngleAxis(-bendAngle, Vector3.forward);
 			if (m_gridRotation != BasePart.GridRotation.Deg_0)
 			{
-				segmentRotation *= Quaternion.AngleAxis(-90f, Vector3.forward);
+				segmentRotation *= Quaternion.AngleAxis(-QuarterTurn, Vector3.forward);
 			}
-			int segmentCount = 8;
+			int segmentCount = SegmentCount;
 			Joint pendingJoint = null;
 			if (leftPart && !leftPart.GetComponent<Rope>())
 			{
@@ -295,7 +347,7 @@ namespace RiseAndSwine.Parts
 				segmentRotation = ((segmentIndex % 2 != 0) ? Quaternion.AngleAxis(-bendAngle, Vector3.forward) : Quaternion.AngleAxis(bendAngle, Vector3.forward));
 				if (m_gridRotation != BasePart.GridRotation.Deg_0)
 				{
-					segmentRotation *= Quaternion.AngleAxis(-90f, Vector3.forward);
+					segmentRotation *= Quaternion.AngleAxis(-QuarterTurn, Vector3.forward);
 				}
 				segmentObject.transform.parent = transform;
 			}
@@ -314,9 +366,9 @@ namespace RiseAndSwine.Parts
 				m_cutIndex = nodeIndex;
 				CreateRightSegmentRenderer();
 				int segmentCount = m_cutIndex;
-				m_lineRenderer.material.mainTextureScale = new Vector2(20f * (float)(segmentCount - 1) / (float)(m_nodes.Count - 1), 1f);
+				m_lineRenderer.material.mainTextureScale = new Vector2(TextureRepeats * (float)(segmentCount - 1) / (float)(m_nodes.Count - 1), 1f);
 				segmentCount = m_nodes.Count - segmentCount;
-				m_rightSegmentRenderer.material.mainTextureScale = new Vector2(20f * (float)(segmentCount - 1) / (float)(m_nodes.Count - 1), 1f);
+				m_rightSegmentRenderer.material.mainTextureScale = new Vector2(TextureRepeats * (float)(segmentCount - 1) / (float)(m_nodes.Count - 1), 1f);
 				contraption.FindComponentsConnectedByRope();
 			}
 		}
@@ -328,7 +380,7 @@ namespace RiseAndSwine.Parts
 
 		private float ResponseCurve(float t)
 		{
-			return (Sigmoid(8f * (t - 0.5f)) - 0.01798f) / 0.9641f;
+			return (Sigmoid(ResponseSteepness * (t - 0.5f)) - SigmoidAtStart) / SigmoidSpan;
 		}
 
 		public void FixedUpdate()
@@ -343,7 +395,7 @@ namespace RiseAndSwine.Parts
 			{
 				Vector3 lastPosition = m_nodes[m_nodes.Count - 1].rigidbody.position;
 				Vector3 firstPosition = rightRope.FirstSegment.GetComponent<Rigidbody>().position;
-				if (Vector3.Distance(lastPosition, firstPosition) > 0.1f)
+				if (Vector3.Distance(lastPosition, firstPosition) > JoinSnapDistance)
 				{
 					rightRope.FirstSegment.GetComponent<Rigidbody>().position = lastPosition;
 				}
@@ -454,7 +506,7 @@ namespace RiseAndSwine.Parts
 			const float endpointSlackMultiplier = 1.18f;
 			float restLength = restLengthPerNode * (float)m_nodes.Count;
 			float stretchFactor = totalLength / (endpointSlackMultiplier * restLength) - 1f;
-			float maxStretch = 0.4f;
+			float maxStretch = MaxStretch;
 			stretchFactor = maxStretch * ResponseCurve(stretchFactor / maxStretch);
 			stretchFactor = Mathf.Clamp(stretchFactor, 0f, maxStretch);
 			float stretchDelta = stretchFactor - m_previousStretchFactor;
@@ -470,7 +522,7 @@ namespace RiseAndSwine.Parts
 					const float stretchRecoveryScale = 0.7f;
 					stretchFactor *= stretchRecoveryScale;
 				}
-				float maxPullForce = 750f;
+				float maxPullForce = MaxPullForce;
 				float forceMagnitude = maxPullForce * stretchFactor;
 				const float endpointForceCap = 300f;
 				forceMagnitude = Mathf.Clamp(forceMagnitude, 0f, endpointForceCap);
