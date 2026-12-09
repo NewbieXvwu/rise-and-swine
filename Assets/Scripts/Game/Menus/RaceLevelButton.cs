@@ -105,7 +105,7 @@ namespace RiseAndSwine.Menus
 					starObjects[starIndex].SetActive(starCollected && !useCoin);
 					starObjects[starIndex + 3].SetActive(starCollected && useCoin);
 				}
-				string levelSceneName = m_raceLevelSelector.m_raceLevels.GetLevelData(m_raceLevelIdentifier).SceneName;
+				string levelSceneName = m_raceLevelSelector.m_raceLevels.GetRequiredLevelData(m_raceLevelIdentifier).SceneName;
 				if (GameProgress.HasBestTime(levelSceneName))
 				{
 					float bestTimeSeconds = Mathf.Clamp(GameProgress.GetBestTime(levelSceneName), 0f, 3599.99f);

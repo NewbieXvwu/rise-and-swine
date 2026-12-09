@@ -128,7 +128,7 @@ namespace RiseAndSwine.Menus
 			}
 			else if (!sandboxUnlocked && m_starsText != null)
 			{
-				string arg = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
+				string arg = WPFMonoBehaviour.gameData.m_sandboxLevels.GetRequiredLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
 				m_starsText.text = string.Format("{0}/{1}", 0, arg);
 				for (int lockedIndex = 0; lockedIndex < hideOnContentLocked.Length; lockedIndex++)
 				{
