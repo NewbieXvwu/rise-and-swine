@@ -63169,7 +63169,8 @@ MonoBehaviour:
   audioMaterial: 1
   m_jointType: 0
   m_partTier: 0
-  m_partType: 10
+  m_partId:
+    m_value: rs:pig
   m_autoAlign: 0
   m_flipped: 0
   m_gridRotation: 0
@@ -63490,7 +63491,8 @@ MonoBehaviour:
   audioMaterial: 1
   m_jointType: 0
   m_partTier: 0
-  m_partType: 32
+  m_partId:
+    m_value: rs:king_pig
   m_autoAlign: 0
   m_flipped: 0
   m_gridRotation: 0
@@ -63742,7 +63744,8 @@ MonoBehaviour:
   audioMaterial: 1
   m_jointType: 0
   m_partTier: 1
-  m_partType: 10
+  m_partId:
+    m_value: rs:pig
   m_autoAlign: 0
   m_flipped: 0
   m_gridRotation: 0
@@ -65651,7 +65654,8 @@ MonoBehaviour:
   audioMaterial: 1
   m_jointType: 0
   m_partTier: 1
-  m_partType: 10
+  m_partId:
+    m_value: rs:pig
   m_autoAlign: 0
   m_flipped: 0
   m_gridRotation: 0
@@ -65989,7 +65993,8 @@ MonoBehaviour:
   audioMaterial: 1
   m_jointType: 0
   m_partTier: 3
-  m_partType: 10
+  m_partId:
+    m_value: rs:pig
   m_autoAlign: 0
   m_flipped: 0
   m_gridRotation: 0
@@ -66177,7 +66182,8 @@ MonoBehaviour:
   audioMaterial: 1
   m_jointType: 0
   m_partTier: 1
-  m_partType: 10
+  m_partId:
+    m_value: rs:pig
   m_autoAlign: 0
   m_flipped: 0
   m_gridRotation: 0
@@ -66528,7 +66534,8 @@ MonoBehaviour:
   audioMaterial: 1
   m_jointType: 0
   m_partTier: 1
-  m_partType: 9
+  m_partId:
+    m_value: rs:sandbag
   m_autoAlign: 0
   m_flipped: 0
   m_gridRotation: 0

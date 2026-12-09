@@ -88,7 +88,8 @@ MonoBehaviour:
   audioMaterial: 2
   m_jointType: 0
   m_partTier: 2
-  m_partType: 18
+  m_partId:
+    m_value: rs:metal_frame
   m_autoAlign: 0
   m_flipped: 0
   m_gridRotation: 0

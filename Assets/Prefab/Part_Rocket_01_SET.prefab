@@ -5059,7 +5059,8 @@ MonoBehaviour:
   audioMaterial: 1
   m_jointType: 0
   m_partTier: 0
-  m_partType: 17
+  m_partId:
+    m_value: rs:rocket
   m_autoAlign: 1
   m_flipped: 0
   m_gridRotation: 0

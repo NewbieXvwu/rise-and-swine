@@ -176,7 +176,8 @@ MonoBehaviour:
   audioMaterial: 1
   m_jointType: 0
   m_partTier: 0
-  m_partType: 38
+  m_partId:
+    m_value: rs:obsolete_wheel
   m_autoAlign: 1
   m_flipped: 0
   m_gridRotation: 0

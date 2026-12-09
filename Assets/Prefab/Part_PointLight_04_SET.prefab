@@ -307,7 +307,8 @@ MonoBehaviour:
   audioMaterial: 2
   m_jointType: 0
   m_partTier: 3
-  m_partType: 46
+  m_partId:
+    m_value: rs:point_light
   m_autoAlign: 0
   m_flipped: 0
   m_gridRotation: 0

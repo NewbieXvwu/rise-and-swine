@@ -2478,7 +2478,8 @@ MonoBehaviour:
   audioMaterial: 2
   m_jointType: 0
   m_partTier: 3
-  m_partType: 26
+  m_partId:
+    m_value: rs:engine_big
   m_autoAlign: 0
   m_flipped: 0
   m_gridRotation: 0

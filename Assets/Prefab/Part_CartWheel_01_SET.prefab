@@ -67,7 +67,8 @@ MonoBehaviour:
   audioMaterial: 1
   m_jointType: 0
   m_partTier: 0
-  m_partType: 7
+  m_partId:
+    m_value: rs:cart_wheel
   m_autoAlign: 1
   m_flipped: 0
   m_gridRotation: 0
