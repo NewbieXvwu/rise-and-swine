@@ -2753,11 +2753,18 @@ namespace RiseAndSwine.Desktop
 			RenderTexture.active = composite;
 			GL.Clear(true, true, Color.black);
 			RenderTexture.active = active;
-			List<(Renderer renderer, int order)> menuOrder = m_renderedScene == "MainMenu" || m_renderedScene == "CakeRaceMenu"
-				? PinMenuRenderOrder()
-				: null;
+			List<(Renderer renderer, int order)> menuOrder = null;
+			List<Renderer> nudgedTies = null;
 			try
 			{
+				if (m_renderedScene == "MainMenu" || m_renderedScene == "CakeRaceMenu")
+				{
+					menuOrder = PinMenuRenderOrder();
+				}
+				else if (WPFMonoBehaviour.levelManager != null)
+				{
+					nudgedTies = PinLevelSortTies();
+				}
 				foreach (Camera camera in ScreenshotCapture.ScreenCameras())
 				{
 					camera.targetTexture = composite;
@@ -2774,6 +2781,16 @@ namespace RiseAndSwine.Desktop
 						if (renderer != null)
 						{
 							renderer.sortingOrder = order;
+						}
+					}
+				}
+				if (nudgedTies != null)
+				{
+					foreach (Renderer renderer in nudgedTies)
+					{
+						if (renderer != null)
+						{
+							renderer.ResetBounds();
 						}
 					}
 				}
@@ -2831,6 +2848,111 @@ namespace RiseAndSwine.Desktop
 				order[i].renderer.sortingOrder = i;
 			}
 			return order;
+		}
+
+		// The most a tied renderer moves, in world units, and the smallest step
+		// still above float rounding, relative to the sort distance.
+		private const float MaxTieNudge = 1e-4f;
+
+		private const float TieNudgeResolution = 1e-6f;
+
+		// Decides the exact ties of a level's transparent sort in hierarchy order
+		// and changes nothing else. The pipeline breaks such a tie by the
+		// renderers' EntityId, which Unity 6.7 hands out from freed slots, so for
+		// objects made at run time it depends on what the session allocated
+		// before. A level's objects are all made at run time, so the game itself
+		// draws its ties either way: in the dark levels' backgrounds the fills of
+		// two layers at the same depth (BGLayerFurther's and BGLayerFarBottom's
+		// in 6-22 and the dark sandbox) swap over 6 to 20 % of the frame.
+		//
+		// Ranking every renderer, as the menus do, would also reorder draws that
+		// do not tie: one sorting order per renderer cannot keep the order of a
+		// renderer whose materials sit in different queues (the light pool's
+		// mesh, 3001 and 3002) against another one between them. So only the
+		// sort distance of the tied renderers moves: their world bounds are
+		// pulled towards the camera by a fraction of the gap to the next
+		// distance in the same sorting layer, order and queue, the first in
+		// hierarchy order the least, so it draws first, and put back after the
+		// shot. A tie is equal sorting layer, order, queue and bounds centre
+		// depth, which is the pipeline's sort distance while every camera is
+		// orthographic and looks along +z, as the level cameras do; with any
+		// other camera nothing is pinned. Not moved, and so left to the
+		// pipeline among themselves: renderers whose materials use more than one
+		// queue, skinned meshes, and text, whose bounds WorldTextLayout sets.
+		private List<Renderer> PinLevelSortTies()
+		{
+			List<Renderer> nudged = new List<Renderer>();
+			Camera[] cameras = Camera.allCameras;
+			foreach (Camera camera in cameras)
+			{
+				if (!camera.orthographic || camera.transform.forward != Vector3.forward)
+				{
+					Log("sort ties not pinned: camera " + camera.name + " is not orthographic along +z");
+					return nudged;
+				}
+			}
+			var draws = new List<(string bucket, float depth, Renderer renderer, bool movable)>();
+			foreach (Renderer renderer in FindObjectsByType<Renderer>())
+			{
+				if (!renderer.enabled || !renderer.gameObject.activeInHierarchy)
+				{
+					continue;
+				}
+				int camera = Array.FindIndex(cameras, c => (c.cullingMask & (1 << renderer.gameObject.layer)) != 0);
+				if (camera < 0)
+				{
+					continue;
+				}
+				List<int> queues = renderer.sharedMaterials
+					.Where(material => material != null && material.renderQueue >= RenderQueueRange.transparent.lowerBound && material.renderQueue <= RenderQueueRange.transparent.upperBound)
+					.Select(material => material.renderQueue)
+					.Distinct()
+					.ToList();
+				bool movable = queues.Count == 1
+					&& renderer.sharedMaterials.All(material => material != null && material.renderQueue == queues[0])
+					&& !(renderer is SkinnedMeshRenderer)
+					&& renderer.GetComponent<TMPro.TMP_Text>() == null
+					&& renderer.GetComponent<TMPro.TMP_SubMesh>() == null;
+				float depth = renderer.bounds.center.z - cameras[camera].transform.position.z;
+				foreach (int queue in queues)
+				{
+					string bucket = camera + "/" + SortingLayer.GetLayerValueFromID(renderer.sortingLayerID) + "/" + renderer.sortingOrder + "/" + queue;
+					draws.Add((bucket, depth, renderer, movable));
+				}
+			}
+			foreach (var bucket in draws.GroupBy(draw => draw.bucket))
+			{
+				List<float> depths = bucket.Select(draw => draw.depth).Distinct().OrderBy(depth => depth).ToList();
+				foreach (var tie in bucket.GroupBy(draw => draw.depth).Where(group => group.Count() > 1))
+				{
+					List<Renderer> movers = tie.Where(draw => draw.movable).Select(draw => draw.renderer)
+						.OrderBy(renderer => PathOf(renderer.transform), StringComparer.Ordinal)
+						.ThenBy(renderer => SiblingPath(renderer.transform), StringComparer.Ordinal)
+						.ToList();
+					if (movers.Count == 0)
+					{
+						continue;
+					}
+					// Nearer is a smaller distance; the movers must stay farther than
+					// the next nearer distance of the bucket.
+					int index = depths.IndexOf(tie.Key);
+					float gap = index > 0 ? tie.Key - depths[index - 1] : 1f;
+					float step = Mathf.Min(MaxTieNudge, gap / (2 * (movers.Count + 1)));
+					if (step < Mathf.Max(1f, Mathf.Abs(tie.Key)) * TieNudgeResolution)
+					{
+						Log("sort tie at distance " + tie.Key + " not pinned: the next distance is too close");
+						continue;
+					}
+					for (int i = 0; i < movers.Count; i++)
+					{
+						Bounds bounds = movers[i].bounds;
+						bounds.center -= new Vector3(0f, 0f, (i + 1) * step);
+						movers[i].bounds = bounds;
+						nudged.Add(movers[i]);
+					}
+				}
+			}
+			return nudged;
 		}
 
 		// Enabled Base cameras that draw to the screen, in the order the screen

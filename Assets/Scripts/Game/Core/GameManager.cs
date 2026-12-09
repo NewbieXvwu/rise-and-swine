@@ -487,7 +487,7 @@ namespace RiseAndSwine.Core
 			}
 			else if (m_currentEpisodeType == GameManager.EpisodeType.Race)
 			{
-				loaderPath = gameData.FindRaceLevel(m_currentRaceLevelIdentifier).m_levelLoaderPath.Remove(0, "Assets/Resources/".Length);
+				loaderPath = gameData.GetRequiredRaceLevel(m_currentRaceLevelIdentifier).m_levelLoaderPath.Remove(0, "Assets/Resources/".Length);
 			}
 			else
 			{
@@ -539,20 +539,20 @@ namespace RiseAndSwine.Core
 
 		private SandboxLevels.LevelData GetSandboxLevelData(string identifier)
 		{
-			return m_gameData.m_sandboxLevels.GetLevelData(identifier);
+			return m_gameData.m_sandboxLevels.GetRequiredLevelData(identifier);
 		}
 
 		public void LoadRaceLevel(string raceLevelIdentifier)
 		{
 			m_currentRaceLevelIdentifier = raceLevelIdentifier;
-			m_currentLevelName = gameData.FindRaceLevel(raceLevelIdentifier).SceneName;
+			m_currentLevelName = gameData.GetRequiredRaceLevel(raceLevelIdentifier).SceneName;
 			m_currentEpisodeType = GameManager.EpisodeType.Race;
 			Singleton<Loader>.Instance.LoadLevel("LevelStub", GameManager.GameState.Level, true, true);
 		}
 
 		public void LoadRaceLevelFromLevelCompleteMenu(string raceLevelIdentifier)
 		{
-			RaceLevels.LevelData raceLevelData = gameData.m_raceLevels.GetLevelData(raceLevelIdentifier);
+			RaceLevels.LevelData raceLevelData = gameData.m_raceLevels.GetRequiredLevelData(raceLevelIdentifier);
 			int levelIndex = gameData.m_raceLevels.GetLevelIndex(raceLevelIdentifier);
 			if (LevelInfo.IsContentLimited(-1, levelIndex))
 			{

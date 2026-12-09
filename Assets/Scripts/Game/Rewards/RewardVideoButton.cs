@@ -21,12 +21,12 @@ namespace RiseAndSwine.Rewards
 		{
 			if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Running && updateRunning)
 			{
-				float num = WPFMonoBehaviour.levelManager.TimeLimit - WPFMonoBehaviour.levelManager.TimeElapsed;
-				if (num < 0.3f)
+				float timeLeft = WPFMonoBehaviour.levelManager.TimeLimit - WPFMonoBehaviour.levelManager.TimeElapsed;
+				if (timeLeft < 0.3f)
 				{
-					if (num > 1.401298E-45f)
+					if (timeLeft > 1.401298E-45f)
 					{
-						transform.localScale = new Vector3(num / 0.3f, num / 0.3f, 1f);
+						transform.localScale = new Vector3(timeLeft / 0.3f, timeLeft / 0.3f, 1f);
 					}
 					else
 					{
@@ -67,16 +67,16 @@ namespace RiseAndSwine.Rewards
 			{
 				return;
 			}
-			Transform transform2 = transform.Find("TimeRewardCountShadow");
-			if (transform != null && transform2 != null)
+			Transform shadowTransform = transform.Find("TimeRewardCountShadow");
+			if (transform != null && shadowTransform != null)
 			{
 				TextMeshPro component = transform.GetComponent<TextMeshPro>();
-				TextMeshPro component2 = transform2.GetComponent<TextMeshPro>();
-				if (component != null && component2 != null)
+				TextMeshPro shadowText = shadowTransform.GetComponent<TextMeshPro>();
+				if (component != null && shadowText != null)
 				{
 					string text = string.Format(m_timeFormat, RewardVideoManager.TimeToReward);
 					component.text = text;
-					component2.text = text;
+					shadowText.text = text;
 				}
 			}
 		}

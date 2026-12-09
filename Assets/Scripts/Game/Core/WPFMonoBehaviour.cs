@@ -83,10 +83,10 @@ namespace RiseAndSwine.Core
 				{
 					return WPFMonoBehaviour.s_ingameCamera;
 				}
-				IngameCamera[] array = FindObjectsByType<IngameCamera>();
-				if (array.Length > 0)
+				IngameCamera[] cameras = FindObjectsByType<IngameCamera>();
+				if (cameras.Length > 0)
 				{
-					WPFMonoBehaviour.s_ingameCamera = array[0];
+					WPFMonoBehaviour.s_ingameCamera = cameras[0];
 				}
 				return WPFMonoBehaviour.s_ingameCamera;
 			}
@@ -113,10 +113,10 @@ namespace RiseAndSwine.Core
 				{
 					return WPFMonoBehaviour.s_hudCamera;
 				}
-				GameObject gameObject = GameObject.FindGameObjectWithTag("HUDCamera");
-				if (gameObject)
+				GameObject hudCameraObject = GameObject.FindGameObjectWithTag("HUDCamera");
+				if (hudCameraObject)
 				{
-					WPFMonoBehaviour.s_hudCamera = gameObject.GetComponent<Camera>();
+					WPFMonoBehaviour.s_hudCamera = hudCameraObject.GetComponent<Camera>();
 				}
 				return WPFMonoBehaviour.s_hudCamera;
 			}
@@ -147,10 +147,10 @@ namespace RiseAndSwine.Core
 				{
 					return null;
 				}
-				LevelManager[] array = FindObjectsByType<LevelManager>();
-				if (array.Length > 0)
+				LevelManager[] levelManagers = FindObjectsByType<LevelManager>();
+				if (levelManagers.Length > 0)
 				{
-					WPFMonoBehaviour.s_levelManager = array[0];
+					WPFMonoBehaviour.s_levelManager = levelManagers[0];
 				}
 				return WPFMonoBehaviour.s_levelManager;
 			}
@@ -164,10 +164,10 @@ namespace RiseAndSwine.Core
 				{
 					return WPFMonoBehaviour.s_effectManager;
 				}
-				EffectManager[] array = FindObjectsByType<EffectManager>();
-				if (array.Length > 0)
+				EffectManager[] effectManagers = FindObjectsByType<EffectManager>();
+				if (effectManagers.Length > 0)
 				{
-					WPFMonoBehaviour.s_effectManager = array[0];
+					WPFMonoBehaviour.s_effectManager = effectManagers[0];
 				}
 				return WPFMonoBehaviour.s_effectManager;
 			}
@@ -190,37 +190,37 @@ namespace RiseAndSwine.Core
 		{
 			if (WPFMonoBehaviour.ingameCamera && WPFMonoBehaviour.ingameCamera.GetComponent<Camera>().orthographic)
 			{
-				Camera mainCamera = WPFMonoBehaviour.mainCamera;
-				pos.z = mainCamera.farClipPlane;
-				Vector3 result = mainCamera.ScreenToWorldPoint(pos);
-				result.z = 0f;
-				return result;
+				Camera orthographicCamera = WPFMonoBehaviour.mainCamera;
+				pos.z = orthographicCamera.farClipPlane;
+				Vector3 orthographicPoint = orthographicCamera.ScreenToWorldPoint(pos);
+				orthographicPoint.z = 0f;
+				return orthographicPoint;
 			}
-			Camera mainCamera2 = WPFMonoBehaviour.mainCamera;
-			pos.z = mainCamera2.farClipPlane;
-			Vector3 result2 = mainCamera2.ScreenToWorldPoint(pos);
-			result2.z = 0f;
-			return result2;
+			Camera camera = WPFMonoBehaviour.mainCamera;
+			pos.z = camera.farClipPlane;
+			Vector3 worldPoint = camera.ScreenToWorldPoint(pos);
+			worldPoint.z = 0f;
+			return worldPoint;
 		}
 
 		public static T FindSceneObjectOfType<T>() where T : Object
 		{
-			T[] array = FindObjectsByType<T>();
-			if (array.Length > 0)
+			T[] objects = FindObjectsByType<T>();
+			if (objects.Length > 0)
 			{
-				return array[0];
+				return objects[0];
 			}
 			return (T)((object)null);
 		}
 
 		public static int GetNumberOfHighestBit(int val)
 		{
-			for (int i = 30; i >= 0; i--)
+			for (int bitIndex = 30; bitIndex >= 0; bitIndex--)
 			{
-				bool flag = (val & 1 << i) != 0;
-				if (flag)
+				bool isBitSet = (val & 1 << bitIndex) != 0;
+				if (isBitSet)
 				{
-					return i;
+					return bitIndex;
 				}
 			}
 			return -1;
@@ -228,78 +228,78 @@ namespace RiseAndSwine.Core
 
 		public static Vector3 ClipAgainstViewport(Vector3 pos1, Vector3 pos2)
 		{
-			Camera mainCamera = WPFMonoBehaviour.mainCamera;
-			Vector3 vector = mainCamera.WorldToViewportPoint(pos1);
-			Vector3 a = mainCamera.WorldToViewportPoint(pos2);
-			Vector3 a2 = a - vector;
-			float num = 1f;
-			if (a2.x < 0f)
+			Camera camera = WPFMonoBehaviour.mainCamera;
+			Vector3 viewportStart = camera.WorldToViewportPoint(pos1);
+			Vector3 viewportEnd = camera.WorldToViewportPoint(pos2);
+			Vector3 viewportDelta = viewportEnd - viewportStart;
+			float clipFraction = 1f;
+			if (viewportDelta.x < 0f)
 			{
-				float num2 = vector.x / -a2.x;
-				if (num2 < num)
+				float leftFraction = viewportStart.x / -viewportDelta.x;
+				if (leftFraction < clipFraction)
 				{
-					num = num2;
+					clipFraction = leftFraction;
 				}
 			}
-			if (a2.y < 0f)
+			if (viewportDelta.y < 0f)
 			{
-				float num3 = vector.y / -a2.y;
-				if (num3 < num)
+				float bottomFraction = viewportStart.y / -viewportDelta.y;
+				if (bottomFraction < clipFraction)
 				{
-					num = num3;
+					clipFraction = bottomFraction;
 				}
 			}
-			if (a2.x > 0f)
+			if (viewportDelta.x > 0f)
 			{
-				float num4 = (1f - vector.x) / a2.x;
-				if (num4 < num)
+				float rightFraction = (1f - viewportStart.x) / viewportDelta.x;
+				if (rightFraction < clipFraction)
 				{
-					num = num4;
+					clipFraction = rightFraction;
 				}
 			}
-			if (a2.y > 0f)
+			if (viewportDelta.y > 0f)
 			{
-				float num5 = (1f - vector.y) / a2.y;
-				if (num5 < num)
+				float topFraction = (1f - viewportStart.y) / viewportDelta.y;
+				if (topFraction < clipFraction)
 				{
-					num = num5;
+					clipFraction = topFraction;
 				}
 			}
-			return mainCamera.ViewportToWorldPoint(vector + a2 * num);
+			return camera.ViewportToWorldPoint(viewportStart + viewportDelta * clipFraction);
 		}
 
 		public T[] GetComponentsOnlyInChildren<T>() where T : Component
 		{
-			List<T> list = new List<T>();
-			for (int i = 0; i < transform.childCount; i++)
+			List<T> components = new List<T>();
+			for (int childIndex = 0; childIndex < transform.childCount; childIndex++)
 			{
-				list.AddRange(transform.GetChild(i).GetComponentsInChildren<T>());
+				components.AddRange(transform.GetChild(childIndex).GetComponentsInChildren<T>());
 			}
-			return list.ToArray();
+			return components.ToArray();
 		}
 
 		public List<T> GetActiveComponents<T>() where T : Component
 		{
-			List<T> list = new List<T>(GetComponentsInChildren<T>(true));
-			int i = 0;
-			while (i < list.Count)
+			List<T> activeComponents = new List<T>(GetComponentsInChildren<T>(true));
+			int index = 0;
+			while (index < activeComponents.Count)
 			{
-				T t = list[i];
-				PropertyInfo property = t.GetType().GetProperty("enabled");
-				bool flag = true;
-				if (property != null && property.PropertyType == typeof(bool))
+				T component = activeComponents[index];
+				PropertyInfo enabledProperty = component.GetType().GetProperty("enabled");
+				bool isEnabled = true;
+				if (enabledProperty != null && enabledProperty.PropertyType == typeof(bool))
 				{
-					flag = (bool)property.GetValue(list[i], null);
+					isEnabled = (bool)enabledProperty.GetValue(activeComponents[index], null);
 				}
-				if (!flag || !list[i].gameObject.activeSelf)
+				if (!isEnabled || !activeComponents[index].gameObject.activeSelf)
 				{
 					// Removing shifts the next element into i, so the loop stays on i.
-					list.RemoveAt(i);
+					activeComponents.RemoveAt(index);
 					continue;
 				}
-				i++;
+				index++;
 			}
-			return list;
+			return activeComponents;
 		}
 
 		private AnimationPlayback cachedPlayback;
