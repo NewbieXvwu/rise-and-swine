@@ -136,7 +136,10 @@ internal static class Rewriter
 				return Skip($"no parameter list, and the delegate type takes {parameters}: a lambda would have to name them");
 			return Edit([new TextChange(keyword.Span, open + (keyword.TrailingTrivia.Count == 0 ? "() => " : "() =>")), .. close]);
 		}
-		if (!Plain(keyword.TrailingTrivia))
+		// The edit removes everything from the keyword to the parameter list,
+		// so a comment on its own line before the list (the list's leading
+		// trivia) would go too.
+		if (!Plain(keyword.TrailingTrivia) || !Plain(anonymous.ParameterList.GetLeadingTrivia()))
 			return Skip("a comment after delegate");
 		return Edit([new TextChange(TextSpan.FromBounds(keyword.SpanStart, anonymous.ParameterList.SpanStart), open),
 			new TextChange(new TextSpan(anonymous.ParameterList.Span.End, 0),
