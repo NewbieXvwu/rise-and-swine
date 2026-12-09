@@ -5,6 +5,7 @@ using RiseAndSwine.Saves;
 using RiseAndSwine.Ui;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Menus
 {
@@ -43,9 +44,9 @@ namespace RiseAndSwine.Menus
 			{
 				return;
 			}
-			superGlueButton.SetActive(false);
-			turboChargeButton.SetActive(false);
-			superMagnetButton.SetActive(false);
+			m_superGlueButton.SetActive(false);
+			m_turboChargeButton.SetActive(false);
+			m_superMagnetButton.SetActive(false);
 			if (!WPFMonoBehaviour.levelManager.LevelAllowsSuperGlue && !WPFMonoBehaviour.levelManager.LevelAllowsSuperMagnet && !WPFMonoBehaviour.levelManager.LevelAllowsTurboCharge)
 			{
 				SendClose();
@@ -82,7 +83,7 @@ namespace RiseAndSwine.Menus
 					}
 					else
 					{
-						superGlueButton.SetActive(true);
+						m_superGlueButton.SetActive(true);
 						GameProgress.AddSuperGlue(1);
 					}
 					break;
@@ -93,7 +94,7 @@ namespace RiseAndSwine.Menus
 					}
 					else
 					{
-						turboChargeButton.SetActive(true);
+						m_turboChargeButton.SetActive(true);
 						GameProgress.AddTurboCharge(1);
 					}
 					break;
@@ -104,7 +105,7 @@ namespace RiseAndSwine.Menus
 					}
 					else
 					{
-						superMagnetButton.SetActive(true);
+						m_superMagnetButton.SetActive(true);
 						GameProgress.AddSuperMagnet(1);
 					}
 					break;
@@ -113,10 +114,13 @@ namespace RiseAndSwine.Menus
 
 		private System.Random m_random;
 
-		public GameObject superGlueButton;
+		[FormerlySerializedAs("superGlueButton")]
+		public GameObject m_superGlueButton;
 
-		public GameObject turboChargeButton;
+		[FormerlySerializedAs("turboChargeButton")]
+		public GameObject m_turboChargeButton;
 
-		public GameObject superMagnetButton;
+		[FormerlySerializedAs("superMagnetButton")]
+		public GameObject m_superMagnetButton;
 	}
 }

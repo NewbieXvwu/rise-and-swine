@@ -34,13 +34,13 @@ namespace RiseAndSwine.Menus
 		private void Awake()
 		{
 			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangeEvent));
-			timeCounter = transform.Find("TimeCounter").gameObject;
-			timeText = timeCounter.GetComponent<TextMeshPro>();
-			WorldText.SetMaterialColor(timeText, new Color(1f, 1f, 1f));
-			timeTextShadow = timeCounter.transform.Find("TimeCounterShadow").GetComponent<TextMeshPro>();
-			targetTime = transform.Find("TargetTime").gameObject;
-			targetTimeText = targetTime.GetComponent<TextMeshPro>();
-			targetTimeTextShadow = targetTime.transform.Find("TargetTimeShadow").GetComponent<TextMeshPro>();
+			m_timeCounter = transform.Find("TimeCounter").gameObject;
+			m_timeText = m_timeCounter.GetComponent<TextMeshPro>();
+			WorldText.SetMaterialColor(m_timeText, new Color(1f, 1f, 1f));
+			m_timeTextShadow = m_timeCounter.transform.Find("TimeCounterShadow").GetComponent<TextMeshPro>();
+			m_targetTimeObject = transform.Find("TargetTime").gameObject;
+			m_targetTimeText = m_targetTimeObject.GetComponent<TextMeshPro>();
+			m_targetTimeTextShadow = m_targetTimeObject.transform.Find("TargetTimeShadow").GetComponent<TextMeshPro>();
 			m_timeSeparator = transform.Find("TimeSeparator").gameObject;
 		}
 
@@ -85,7 +85,7 @@ namespace RiseAndSwine.Menus
 			{
 				m_currentTargetTime = targetSeconds;
 				targetSeconds = Mathf.Min(targetSeconds, MaximumTargetTime);
-				WorldText.SetMaterialColor(targetTimeText, m_colors[colorIndex]);
+				WorldText.SetMaterialColor(m_targetTimeText, m_colors[colorIndex]);
 				TimeSpan targetTimeSpan = TimeSpan.FromSeconds((double)targetSeconds);
 				string targetLabel;
 				if (targetSeconds >= 0f)
@@ -100,8 +100,8 @@ namespace RiseAndSwine.Menus
 						m_timeSeparator.SetActive(false);
 					}
 				}
-				targetTimeText.text = targetLabel;
-				targetTimeTextShadow.text = targetLabel;
+				m_targetTimeText.text = targetLabel;
+				m_targetTimeTextShadow.text = targetLabel;
 			}
 		}
 
@@ -114,11 +114,11 @@ namespace RiseAndSwine.Menus
 		{
 			if (newState.state == LevelManager.GameState.Running)
 			{
-				running = true;
+				m_running = true;
 			}
 			else
 			{
-				running = false;
+				m_running = false;
 			}
 		}
 
@@ -134,13 +134,13 @@ namespace RiseAndSwine.Menus
 		{
 			float elapsed = WPFMonoBehaviour.levelManager.TimeElapsed;
 			string formattedTime = RaceTimeCounter.FormatTime(elapsed);
-			timeText.text = formattedTime;
-			timeTextShadow.text = formattedTime;
+			m_timeText.text = formattedTime;
+			m_timeTextShadow.text = formattedTime;
 		}
 
 		private void Update()
 		{
-			if (running)
+			if (m_running)
 			{
 				UpdateTime();
 				UpdateTargetTime();
@@ -149,19 +149,19 @@ namespace RiseAndSwine.Menus
 
 		public Color[] m_colors = new Color[TimeLimitColorCount];
 
-		private GameObject timeCounter;
+		private GameObject m_timeCounter;
 
-		private TextMeshPro timeText;
+		private TextMeshPro m_timeText;
 
-		private TextMeshPro timeTextShadow;
+		private TextMeshPro m_timeTextShadow;
 
-		private GameObject targetTime;
+		private GameObject m_targetTimeObject;
 
-		private TextMeshPro targetTimeText;
+		private TextMeshPro m_targetTimeText;
 
-		private TextMeshPro targetTimeTextShadow;
+		private TextMeshPro m_targetTimeTextShadow;
 
-		private bool running;
+		private bool m_running;
 
 		private List<float> m_timeLimits;
 
