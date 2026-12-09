@@ -1,4 +1,3 @@
 field-name|3
 global-type|1
 magic-number|19
-missing-summary|1

@@ -2,6 +2,7 @@
 
 namespace RiseAndSwine.SpineBake
 {
+	/// <summary>A list whose array callers index directly.</summary>
 	// The parts of Spine's ExposedList (Assets/Scripts/Assembly-CSharp/Spine/ExposedList.cs)
 	// that AnimationState relies on: callers index Items directly, past Count
 	// when a listener has cleared the list, and Clear(true) zeroes the array.

@@ -11,6 +11,7 @@ using UnityEngine;
 using UnityEngine.TextCore;
 using UnityEngine.TextCore.LowLevel;
 
+/// <summary>Measures converted world text against the TextMesh it replaced.</summary>
 // Measures converted world text against TextMesh (WorldTextLayoutTests runs
 // both, and they print their numbers when run from the command line):
 //
@@ -33,6 +34,7 @@ public static class WorldTextParity
 
 	public static float LastLargestLayoutDifference;
 
+	/// <summary>One glyph of a legacy TextMesh layout: its pen position, baseline, quad and UVs.</summary>
 	public struct Element
 	{
 		public float Origin;

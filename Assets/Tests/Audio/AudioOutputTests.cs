@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
+/// <summary>Checks AudioOutput's silent clock.</summary>
 // The test assembly cannot reference Assembly-CSharp, so the layer is reached
 // by reflection. These tests pin the silent clock that the replay exercises.
 //

@@ -10,6 +10,7 @@ using UnityEngine;
 using UnityEngine.LowLevel;
 using UnityEngine.TestTools;
 
+/// <summary>Checks that AnimationPlayback plays, cross-fades, stops, samples and fires events as the legacy Animation did.</summary>
 public sealed class AnimationPlaybackParityTests
 {
 	private const float Delta = 1f / 60f;

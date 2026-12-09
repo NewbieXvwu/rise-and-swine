@@ -1,4 +1,3 @@
 global-type|7
 magic-number|77
-missing-summary|1
 public-unity-field|2

@@ -13,6 +13,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>The strict and statistical physics replays.</summary>
 // Edit Mode tests that enter Play mode themselves. Strict and Statistical
 // replays split work into Play-session batches so each attempt starts from a
 // deterministic Time.time determined by its canonical level/blueprint slot.

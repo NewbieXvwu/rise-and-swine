@@ -11,6 +11,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Checks the AnimationPlayback fixes against the legacy Animation: once wrapping, Play without sampling, reverse events.</summary>
 public sealed class AnimationPlaybackParityFixTests
 {
 	private const float Delta = 1f / 60f;

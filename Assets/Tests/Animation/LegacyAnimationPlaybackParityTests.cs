@@ -7,6 +7,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Asks for a playback state from its own Awake, before the playback has woken.</summary>
 public sealed class GetStateFirstProbe : MonoBehaviour
 {
 	public AnimationPlayback Playback;
@@ -19,6 +20,7 @@ public sealed class GetStateFirstProbe : MonoBehaviour
 	}
 }
 
+/// <summary>Checks the legacy Animation calls the game makes against AnimationPlayback: manual enable and sample, cross-fades, AddClip and calls on inactive objects.</summary>
 public sealed class LegacyAnimationPlaybackParityTests
 {
 	[Test]

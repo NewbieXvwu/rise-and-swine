@@ -1898,6 +1898,7 @@ public static class AnimationPlaybackConverter
 		public readonly Dictionary<AnimationClip, float> RecordedLength = new Dictionary<AnimationClip, float>();
 	}
 
+	/// <summary>What converting one asset did: how many owners were converted, which references were rewired and which remain.</summary>
 	public sealed class ConversionReport
 	{
 		public ConversionReport(string path)

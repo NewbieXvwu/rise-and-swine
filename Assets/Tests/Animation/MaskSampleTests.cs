@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Checks the converted mask clip against values sampled from the legacy one.</summary>
 // The mask clip moves the mask root and fades its Visualization material.
 // The expected values were sampled from the legacy Animation component on all
 // six prefabs before the cutover; every mask shares the same clip and layout.
