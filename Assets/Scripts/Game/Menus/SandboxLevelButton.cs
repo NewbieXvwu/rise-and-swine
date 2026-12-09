@@ -24,7 +24,7 @@ namespace RiseAndSwine.Menus
 				}
 				Button button = GetComponent<Button>();
 				button.MethodToCall.SetMethod(m_sandboxSelector, nameof(SandboxSelector.LoadSandboxLevel), m_sandboxIdentifier);
-				string starBoxCount = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
+				string starBoxCount = WPFMonoBehaviour.gameData.m_sandboxLevels.GetRequiredLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
 				m_starsText.text = GameProgress.SandboxStarCount(m_sandboxSelector.FindLevelFile(m_sandboxIdentifier)).ToString() + "/" + starBoxCount;
 				for (int unlockedIndex = 0; unlockedIndex < hideOnContentUnlocked.Length; unlockedIndex++)
 				{
@@ -119,7 +119,7 @@ namespace RiseAndSwine.Menus
 				}
 				Button button = GetComponent<Button>();
 				button.MethodToCall.SetMethod(m_sandboxSelector, nameof(SandboxSelector.LoadSandboxLevel), m_sandboxIdentifier);
-				string starBoxCount = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
+				string starBoxCount = WPFMonoBehaviour.gameData.m_sandboxLevels.GetRequiredLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
 				m_starsText.text = GameProgress.SandboxStarCount(m_sandboxSelector.FindLevelFile(m_sandboxIdentifier)).ToString() + "/" + starBoxCount;
 				for (int unlockedIndex = 0; unlockedIndex < hideOnContentUnlocked.Length; unlockedIndex++)
 				{
@@ -128,7 +128,7 @@ namespace RiseAndSwine.Menus
 			}
 			else if (!sandboxUnlocked && m_starsText != null)
 			{
-				string arg = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
+				string arg = WPFMonoBehaviour.gameData.m_sandboxLevels.GetRequiredLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
 				m_starsText.text = string.Format("{0}/{1}", 0, arg);
 				for (int lockedIndex = 0; lockedIndex < hideOnContentLocked.Length; lockedIndex++)
 				{
