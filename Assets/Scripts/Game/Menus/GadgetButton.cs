@@ -183,7 +183,8 @@ namespace RiseAndSwine.Menus
 
 		public BasePart.PartTier m_partTier;
 
-		public SpriteAnimation m_buttonAnimationPrefab;
+		[SerializeField]
+		private SpriteAnimation m_buttonAnimationPrefab;
 
 		private float m_placementOrder;
 

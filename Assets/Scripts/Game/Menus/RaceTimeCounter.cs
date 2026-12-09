@@ -147,7 +147,8 @@ namespace RiseAndSwine.Menus
 			}
 		}
 
-		public Color[] m_colors = new Color[TimeLimitColorCount];
+		[SerializeField]
+		private Color[] m_colors = new Color[TimeLimitColorCount];
 
 		private GameObject m_timeCounter;
 

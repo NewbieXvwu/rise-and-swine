@@ -190,28 +190,36 @@ namespace RiseAndSwine.Menus
 		}
 
 		[FormerlySerializedAs("buildMenuPrefab")]
-		public GameObject m_buildMenuPrefab;
+		[SerializeField]
+		private GameObject m_buildMenuPrefab;
 
 		[FormerlySerializedAs("flightMenuPrefab")]
-		public GameObject m_flightMenuPrefab;
+		[SerializeField]
+		private GameObject m_flightMenuPrefab;
 
 		[FormerlySerializedAs("previewMenuPrefab")]
-		public GameObject m_previewMenuPrefab;
+		[SerializeField]
+		private GameObject m_previewMenuPrefab;
 
 		[FormerlySerializedAs("pauseMenuPrefab")]
-		public GameObject m_pauseMenuPrefab;
+		[SerializeField]
+		private GameObject m_pauseMenuPrefab;
 
 		[FormerlySerializedAs("levelCompleteMenuPrefab")]
-		public GameObject m_levelCompleteMenuPrefab;
+		[SerializeField]
+		private GameObject m_levelCompleteMenuPrefab;
 
 		[FormerlySerializedAs("tutorialBookMenuPrefab")]
-		public GameObject m_tutorialBookMenuPrefab;
+		[SerializeField]
+		private GameObject m_tutorialBookMenuPrefab;
 
 		[FormerlySerializedAs("mechanicGiftScreenPrefab")]
-		public GameObject m_mechanicGiftScreenPrefab;
+		[SerializeField]
+		private GameObject m_mechanicGiftScreenPrefab;
 
 		[FormerlySerializedAs("cakeRaceCompleteMenuPrefab")]
-		public GameObject m_cakeRaceCompleteMenuPrefab;
+		[SerializeField]
+		private GameObject m_cakeRaceCompleteMenuPrefab;
 
 		private GameObject m_buildMenuObject;
 

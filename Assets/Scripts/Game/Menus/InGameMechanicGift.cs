@@ -115,12 +115,15 @@ namespace RiseAndSwine.Menus
 		private System.Random m_random;
 
 		[FormerlySerializedAs("superGlueButton")]
-		public GameObject m_superGlueButton;
+		[SerializeField]
+		private GameObject m_superGlueButton;
 
 		[FormerlySerializedAs("turboChargeButton")]
-		public GameObject m_turboChargeButton;
+		[SerializeField]
+		private GameObject m_turboChargeButton;
 
 		[FormerlySerializedAs("superMagnetButton")]
-		public GameObject m_superMagnetButton;
+		[SerializeField]
+		private GameObject m_superMagnetButton;
 	}
 }

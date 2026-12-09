@@ -125,7 +125,8 @@ namespace RiseAndSwine.Menus
 		}
 
 		[FormerlySerializedAs("superContraptionIndexButton")]
-		public Button m_superContraptionIndexButton;
+		[SerializeField]
+		private Button m_superContraptionIndexButton;
 
 		[FormerlySerializedAs("cheatButton1Star")]
 		[SerializeField]

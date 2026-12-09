@@ -101,7 +101,8 @@ namespace RiseAndSwine.Menus
 		}
 
 		[FormerlySerializedAs("rewardTimeCounterObject")]
-		public GameObject m_rewardTimeCounterObject;
+		[SerializeField]
+		private GameObject m_rewardTimeCounterObject;
 
 		private RewardTimeCounter m_rewardTimeCounter;
 
