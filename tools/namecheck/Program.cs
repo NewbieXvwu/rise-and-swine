@@ -65,6 +65,7 @@ internal static class Program
 	{
 		var root = FindRoot();
 		var selfTest = false;
+		var formerNames = false;
 		int? selfTestWorkers = null;
 		(int Index, int Count)? selfTestShard = null;
 		TimeSpan? selfTestTimeout = null;
@@ -134,6 +135,12 @@ internal static class Program
 					// migration to the key catalogues.
 					saveKeySites = true;
 					break;
+				case "--former-names":
+					// The H3c verifier: old serialized keys that only a
+					// [FormerlySerializedAs] keeps readable (FormerNames); run
+					// after every argument is read, so a later --root counts.
+					formerNames = true;
+					break;
 				case "--static-state-report":
 					// Prints every mutable static member StaticStateChecks finds,
 					// with its initializer, resets, writes and whether its type
@@ -152,7 +159,7 @@ internal static class Program
 					return staticProblems.Count == 0 ? 0 : 1;
 				case "--help":
 				case "-h":
-					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test [--self-test-workers <n>] [--self-test-timeout <minutes>]] [--update-snapshots] [--level-init-report] [--save-key-sites] [--static-state-report] [--static-state [<list>...]] [--write-style-baseline] [--style-base <ref>]");
+					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test [--self-test-workers <n>] [--self-test-timeout <minutes>]] [--update-snapshots] [--level-init-report] [--save-key-sites] [--static-state-report] [--static-state [<list>...]] [--former-names] [--write-style-baseline] [--style-base <ref>]");
 					return 0;
 				default:
 					Console.Error.WriteLine($"namecheck: unknown argument: {args[i]}");
@@ -160,6 +167,10 @@ internal static class Program
 			}
 		}
 
+		if (formerNames)
+		{
+			return FormerNames.Report(root, Console.Out);
+		}
 		if (selfTest)
 		{
 			return SelfTest.Run(root, selfTestWorkers, selfTestShard, selfTestTimeout);
@@ -240,6 +251,7 @@ internal static class Program
 		AnimationChecks.Run(root, model, problems);
 		model.Check = "";
 		ReflectionSites.Run(root, problems);
+		SerializedPropertyPaths.Run(root, baseRef, problems);
 		SaveDirectoryChecks.Run(root, problems);
 		PlayerPrefsChecks.Run(root, problems);
 		RenderingChecks.Run(root, problems);
