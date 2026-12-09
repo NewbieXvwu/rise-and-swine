@@ -57,16 +57,16 @@ namespace RiseAndSwine.Presentation
 				}
 				foreach (AnimationInfo animationInfo in m_currentState.animations)
 				{
-					bool flag = true;
+					bool shouldStop = true;
 					foreach (AnimationInfo animationInfo2 in animationState.animations)
 					{
 						if (AnimationObject(animationInfo2) == AnimationObject(animationInfo))
 						{
-							flag = false;
+							shouldStop = false;
 							break;
 						}
 					}
-					if (flag && animationInfo.playback)
+					if (shouldStop && animationInfo.playback)
 					{
 						animationInfo.playback.Stop();
 					}

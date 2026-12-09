@@ -1,6 +1,11 @@
 <linker>
     <!-- AssetBundle components and MethodCaller events can reference script methods by name. -->
     <assembly fullname="Assembly-CSharp" preserve="all"/>
+    <!-- Level data adds MentalTools' BezierCurve and BezierMesh by class name
+         and sets their fields by name; the e2d terrain was preserved with
+         Assembly-CSharp before it got its own assembly. -->
+    <assembly fullname="RiseAndSwine.ThirdParty.E2d" preserve="all"/>
+    <assembly fullname="RiseAndSwine.ThirdParty.MentalTools" preserve="all"/>
 
     <!-- SimHost's describe reads engine component fields and properties by
          reflection; IL2CPP must not strip the modules those components live in. -->

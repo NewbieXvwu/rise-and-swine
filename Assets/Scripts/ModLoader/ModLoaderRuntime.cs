@@ -35,12 +35,25 @@ namespace RiseAndSwine.ModLoader
 			BeginStartup(saveRoot, mode, stageHandler, log, null);
 		}
 
+		/// <summary>
+		/// Starts the session, creating the stage handler with <paramref name="stageHandlerFactory" />
+		/// only when a mod profile session reaches stage 1.
+		/// </summary>
+		internal static void BeginStartup(
+			string saveRoot,
+			ModSessionStartMode mode,
+			Func<IModSessionStageHandler> stageHandlerFactory)
+		{
+			BeginStartup(saveRoot, mode, null, null, null, stageHandlerFactory);
+		}
+
 		internal static void BeginStartup(
 			string saveRoot,
 			ModSessionStartMode mode,
 			IModSessionStageHandler stageHandler,
 			IModLog log,
-			Action beforeSessionStartForTests)
+			Action beforeSessionStartForTests,
+			Func<IModSessionStageHandler> stageHandlerFactory = null)
 		{
 			s_pendingSaveRoot = saveRoot;
 			s_saveDirectorySettled = false;
@@ -59,7 +72,8 @@ namespace RiseAndSwine.ModLoader
 					{
 						s_settledSaveDirectory = directory;
 						s_saveDirectorySettled = true;
-					});
+					},
+					stageHandlerFactory: stageHandlerFactory);
 			}
 			catch (Exception ex)
 			{
