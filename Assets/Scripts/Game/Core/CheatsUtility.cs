@@ -722,6 +722,10 @@ namespace RiseAndSwine.Core
 					versionText = versionText + " (" + revision + ")";
 				}
 			}
+			if (ModLoader.ModLoaderRuntime.Session.IsProfile)
+			{
+				versionText += " modded";
+			}
 			titleBlock.Add(RuntimeUi.Text(versionText, 12f, CheatsUtility.Muted));
 			header.Add(titleBlock);
 			m_search = new TextField();

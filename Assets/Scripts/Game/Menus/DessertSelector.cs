@@ -28,39 +28,39 @@ namespace RiseAndSwine.Menus
 			m_hudCam = Singleton<GuiManager>.Instance.FindCamera();
 			m_mainCam = GameObject.FindGameObjectWithTag("MainCamera").GetComponent<Camera>();
 			m_kingPig = (FindAnyObjectByType(typeof(KingPig)) as KingPig).gameObject;
-			CapsuleCollider component = GameObject.FindGameObjectWithTag("KingPigMouth").GetComponent<CapsuleCollider>();
-			component.enabled = true;
+			CapsuleCollider mouthCollider = GameObject.FindGameObjectWithTag("KingPigMouth").GetComponent<CapsuleCollider>();
+			mouthCollider.enabled = true;
 			m_CurGrowScale = GameProgress.GetFloat(ProgressKeys.KingPigFeedScale, m_InitialScale, GameProgress.Location.Local, null);
 			m_kingPig.transform.parent.localScale = m_CurGrowScale * Vector3.one;
-			int value = Singleton<GameConfigurationManager>.Instance.GetValue<int>("king_pig_prize_probabilities", "Prize");
-			if (value > 0)
+			int configuredPrizePercent = Singleton<GameConfigurationManager>.Instance.GetValue<int>("king_pig_prize_probabilities", "Prize");
+			if (configuredPrizePercent > 0)
 			{
-				m_PrizeProbability = (float)value / 100f;
+				m_PrizeProbability = (float)configuredPrizePercent / 100f;
 			}
-			float num = 0f;
-			List<FeedingPrize> list;
+			float totalRangeWidth = 0f;
+			List<FeedingPrize> prizes;
 			if (Singleton<BuildCustomizationLoader>.Instance.IsChina)
 			{
-				list = m_FeedingPrizesChina;
+				prizes = m_FeedingPrizesChina;
 			}
 			else if (Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)
 			{
-				list = m_FeedingPrizesOdyssey;
+				prizes = m_FeedingPrizesOdyssey;
 			}
 			else
 			{
-				list = m_FeedingPrizes;
+				prizes = m_FeedingPrizes;
 			}
-			foreach (FeedingPrize feedingPrize in list)
+			foreach (FeedingPrize prize in prizes)
 			{
-				int value2 = Singleton<GameConfigurationManager>.Instance.GetValue<int>("king_pig_prize_probabilities", feedingPrize.type.ToString());
-				if (value2 > 0)
+				int configuredPrizeWeight = Singleton<GameConfigurationManager>.Instance.GetValue<int>("king_pig_prize_probabilities", prize.type.ToString());
+				if (configuredPrizeWeight > 0)
 				{
-					feedingPrize.rangeWidth = (float)value2;
+					prize.rangeWidth = (float)configuredPrizeWeight;
 				}
-				num += feedingPrize.rangeWidth;
+				totalRangeWidth += prize.rangeWidth;
 			}
-			m_totalRangeWidth = num;
+			m_totalRangeWidth = totalRangeWidth;
 			ScrapButton.Instance.EnableButton(false);
 		}
 
@@ -79,27 +79,27 @@ namespace RiseAndSwine.Menus
 		private void CreateDessertButtonList()
 		{
 			availableDessertsCount = 0;
-			foreach (GameObject gameObject in m_gameData.m_desserts)
+			foreach (GameObject dessert in m_gameData.m_desserts)
 			{
-				int num = GameProgress.DessertCount(gameObject.GetComponent<Dessert>().saveId);
-				availableDessertsCount += num;
-				if (num > 0)
+				int dessertCount = GameProgress.DessertCount(dessert.GetComponent<Dessert>().saveId);
+				availableDessertsCount += dessertCount;
+				if (dessertCount > 0)
 				{
-					GameObject gameObject2 = Instantiate<GameObject>(m_dessertButtonPrefab);
-					GameObject gameObject3 = Instantiate<GameObject>(gameObject.GetComponent<Dessert>().prefabIcon);
-					gameObject3.transform.parent = gameObject2.transform;
-					gameObject3.transform.localScale = new Vector3(1.75f, 1.75f, 1f);
-					gameObject3.transform.localPosition = new Vector3(0f, 0f, -0.1f);
-					gameObject3.GetComponent<MeshRenderer>().sortingOrder = 1;
-					gameObject2.GetComponent<DraggableButton>().Icon = gameObject3;
-					gameObject2.GetComponent<DraggableButton>().DragIconPrefab = gameObject3;
-					gameObject2.GetComponent<DraggableButton>().DragIconScale = 1.75f;
-					gameObject2.GetComponent<DraggableButton>().DragObject = gameObject;
-					Transform transform = gameObject2.transform.Find("PartCount");
-					transform.GetComponent<TextMeshPro>().text = num.ToString();
-					transform.GetComponent<MeshRenderer>().sortingOrder = 3;
-					gameObject2.transform.parent = m_scrollList.transform;
-					m_scrollList.AddButton(gameObject2.GetComponent<Widget>());
+					GameObject button = Instantiate<GameObject>(m_dessertButtonPrefab);
+					GameObject icon = Instantiate<GameObject>(dessert.GetComponent<Dessert>().prefabIcon);
+					icon.transform.parent = button.transform;
+					icon.transform.localScale = new Vector3(1.75f, 1.75f, 1f);
+					icon.transform.localPosition = new Vector3(0f, 0f, -0.1f);
+					icon.GetComponent<MeshRenderer>().sortingOrder = 1;
+					button.GetComponent<DraggableButton>().Icon = icon;
+					button.GetComponent<DraggableButton>().DragIconPrefab = icon;
+					button.GetComponent<DraggableButton>().DragIconScale = 1.75f;
+					button.GetComponent<DraggableButton>().DragObject = dessert;
+					Transform partCountTransform = button.transform.Find("PartCount");
+					partCountTransform.GetComponent<TextMeshPro>().text = dessertCount.ToString();
+					partCountTransform.GetComponent<MeshRenderer>().sortingOrder = 3;
+					button.transform.parent = m_scrollList.transform;
+					m_scrollList.AddButton(button.GetComponent<Widget>());
 				}
 			}
 		}
@@ -111,11 +111,11 @@ namespace RiseAndSwine.Menus
 		public void StartDrag(Widget widget, object targetObject)
 		{
 			SetIdle(false);
-			KingPig component = m_kingPig.GetComponent<KingPig>();
-			component.FollowMouse = true;
+			KingPig kingPig = m_kingPig.GetComponent<KingPig>();
+			kingPig.FollowMouse = true;
 			if (!IsEating())
 			{
-				component.SetExpression(Pig.Expressions.WaitForFood);
+				kingPig.SetExpression(Pig.Expressions.WaitForFood);
 			}
 			m_defaultExpression = Pig.Expressions.WaitForFood;
 			EventManager.Send(new DragStartedEvent(PartIds.Balloon));
@@ -153,52 +153,52 @@ namespace RiseAndSwine.Menus
 			m_kingPig.GetComponent<KingPig>().FollowMouse = false;
 			m_defaultExpression = Pig.Expressions.Normal;
 			m_draggingDessert = false;
-			Vector3 vector = m_hudCam.WorldToScreenPoint(position);
-			Vector3 position2 = m_mainCam.ScreenToWorldPoint(vector);
-			position2.z = m_kingPig.transform.position.z;
-			Rect rect = new Rect(0f, 0f, (float)m_hudCam.pixelWidth, (float)m_hudCam.pixelHeight);
-			if (m_FoodPrefab && rect.Contains(vector))
+			Vector3 screenPoint = m_hudCam.WorldToScreenPoint(position);
+			Vector3 worldPoint = m_mainCam.ScreenToWorldPoint(screenPoint);
+			worldPoint.z = m_kingPig.transform.position.z;
+			Rect screenRect = new Rect(0f, 0f, (float)m_hudCam.pixelWidth, (float)m_hudCam.pixelHeight);
+			if (m_FoodPrefab && screenRect.Contains(screenPoint))
 			{
-				GameObject gameObject = Instantiate<GameObject>(m_FoodPrefab, position2, Quaternion.identity);
-				gameObject.GetComponent<DessertFood>().m_DessertButton = widget;
-				gameObject.GetComponent<DessertFood>().m_DessertSelector = this;
-				GameObject gameObject2 = Instantiate<GameObject>(widget.GetComponent<DraggableButton>().Icon, position2, Quaternion.identity);
-				gameObject2.transform.parent = gameObject.transform;
-				gameObject2.layer = 0;
-				gameObject2.transform.localScale = new Vector3(2.5f, 2.5f, 1f);
-				m_dessertInScene = gameObject;
+				GameObject food = Instantiate<GameObject>(m_FoodPrefab, worldPoint, Quaternion.identity);
+				food.GetComponent<DessertFood>().m_DessertButton = widget;
+				food.GetComponent<DessertFood>().m_DessertSelector = this;
+				GameObject icon = Instantiate<GameObject>(widget.GetComponent<DraggableButton>().Icon, worldPoint, Quaternion.identity);
+				icon.transform.parent = food.transform;
+				icon.layer = 0;
+				icon.transform.localScale = new Vector3(2.5f, 2.5f, 1f);
+				m_dessertInScene = food;
 			}
 		}
 
 		private void SetButtonCount(Widget button, int count)
 		{
-			Transform transform = button.transform.Find("PartCount");
-			transform.GetComponent<TextMeshPro>().text = count.ToString();
+			Transform partCountTransform = button.transform.Find("PartCount");
+			partCountTransform.GetComponent<TextMeshPro>().text = count.ToString();
 		}
 
 		private FeedingPrize SelectFeedingPrize()
 		{
-			float num = UnityEngine.Random.value * m_totalRangeWidth;
-			float num2 = 0f;
-			List<FeedingPrize> list;
+			float randomWidth = UnityEngine.Random.value * m_totalRangeWidth;
+			float accumulatedWidth = 0f;
+			List<FeedingPrize> prizes;
 			if (Singleton<BuildCustomizationLoader>.Instance.IsChina)
 			{
-				list = m_FeedingPrizesChina;
+				prizes = m_FeedingPrizesChina;
 			}
 			else if (Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)
 			{
-				list = m_FeedingPrizesOdyssey;
+				prizes = m_FeedingPrizesOdyssey;
 			}
 			else
 			{
-				list = m_FeedingPrizes;
+				prizes = m_FeedingPrizes;
 			}
-			foreach (FeedingPrize feedingPrize in list)
+			foreach (FeedingPrize prize in prizes)
 			{
-				num2 += feedingPrize.rangeWidth;
-				if (num <= num2)
+				accumulatedWidth += prize.rangeWidth;
+				if (randomWidth <= accumulatedWidth)
 				{
-					return feedingPrize;
+					return prize;
 				}
 			}
 			return null;
@@ -206,47 +206,47 @@ namespace RiseAndSwine.Menus
 
 		private FeedingPrize.PrizeType GiveReward(GameObject dessert)
 		{
-			FeedingPrize.PrizeType result = FeedingPrize.PrizeType.None;
-			int num = GameProgress.EatenDessertsCount();
-			if (UnityEngine.Random.value < m_PrizeProbability || num <= 1 || dessert.name == "GoldenCake")
+			FeedingPrize.PrizeType rewardPrizeType = FeedingPrize.PrizeType.None;
+			int eatenDessertsCount = GameProgress.EatenDessertsCount();
+			if (UnityEngine.Random.value < m_PrizeProbability || eatenDessertsCount <= 1 || dessert.name == "GoldenCake")
 			{
-				FeedingPrize feedingPrize;
-				if (num <= 1)
+				FeedingPrize selectedPrize;
+				if (eatenDessertsCount <= 1)
 				{
-					feedingPrize = null;
-					foreach (FeedingPrize x in m_FeedingPrizes)
+					selectedPrize = null;
+					foreach (FeedingPrize candidatePrize in m_FeedingPrizes)
 					{
-						if (x.type == FeedingPrize.PrizeType.SuperGlue)
+						if (candidatePrize.type == FeedingPrize.PrizeType.SuperGlue)
 						{
-							feedingPrize = x;
+							selectedPrize = candidatePrize;
 							break;
 						}
 					}
 				}
 				else
 				{
-					feedingPrize = SelectFeedingPrize();
+					selectedPrize = SelectFeedingPrize();
 				}
-				FeedingPrize feedingPrize2 = feedingPrize;
-				if (dessert.name == "GoldenCake" && feedingPrize2.type == FeedingPrize.PrizeType.Junk)
+				FeedingPrize prize = selectedPrize;
+				if (dessert.name == "GoldenCake" && prize.type == FeedingPrize.PrizeType.Junk)
 				{
-					feedingPrize2 = m_FeedingPrizes[1];
+					prize = m_FeedingPrizes[1];
 				}
-				if (feedingPrize2 != null)
+				if (prize != null)
 				{
-					if (feedingPrize2.type != FeedingPrize.PrizeType.Junk && feedingPrize2.type != FeedingPrize.PrizeType.None)
+					if (prize.type != FeedingPrize.PrizeType.Junk && prize.type != FeedingPrize.PrizeType.None)
 					{
-						GameObject gameObject = m_Reward.transform.Find("Offset/AnimationNode").gameObject;
-						if (gameObject.transform.childCount > 0)
+						GameObject animationNode = m_Reward.transform.Find("Offset/AnimationNode").gameObject;
+						if (animationNode.transform.childCount > 0)
 						{
-							Destroy(gameObject.transform.GetChild(0).gameObject);
+							Destroy(animationNode.transform.GetChild(0).gameObject);
 						}
-						GameObject gameObject2 = Instantiate<GameObject>(feedingPrize2.icon, gameObject.transform.position, gameObject.transform.rotation);
-						gameObject2.transform.parent = gameObject.transform;
-						gameObject2.transform.localScale = Vector3.one * feedingPrize2.iconScale;
-						CurrencyParticleBurst burst = null;
-						string text = "King Pig feeding prize";
-						switch (feedingPrize2.type)
+						GameObject icon = Instantiate<GameObject>(prize.icon, animationNode.transform.position, animationNode.transform.rotation);
+						icon.transform.parent = animationNode.transform;
+						icon.transform.localScale = Vector3.one * prize.iconScale;
+						CurrencyParticleBurst particleBurst = null;
+						string rewardDescription = "King Pig feeding prize";
+						switch (prize.type)
 						{
 							case FeedingPrize.PrizeType.SuperGlue:
 								GameProgress.AddSuperGlue(1);
@@ -265,74 +265,74 @@ namespace RiseAndSwine.Menus
 								break;
 							case FeedingPrize.PrizeType.SnoutCoins:
 								{
-									int value = Singleton<GameConfigurationManager>.Instance.GetValue<int>("king_pig_snout_reward", "min");
-									int value2 = Singleton<GameConfigurationManager>.Instance.GetValue<int>("king_pig_snout_reward", "max");
-									int num2 = UnityEngine.Random.Range(value, value2 + 1);
-									if (num2 > 0)
+									int minimumCoins = Singleton<GameConfigurationManager>.Instance.GetValue<int>("king_pig_snout_reward", "min");
+									int maximumCoins = Singleton<GameConfigurationManager>.Instance.GetValue<int>("king_pig_snout_reward", "max");
+									int coinAmount = UnityEngine.Random.Range(minimumCoins, maximumCoins + 1);
+									if (coinAmount > 0)
 									{
 										if (Singleton<DoubleRewardManager>.Instance.HasDoubleReward)
 										{
-											num2 *= 2;
+											coinAmount *= 2;
 										}
-										GameProgress.AddSnoutCoins(num2);
-										GameObject gameObject3 = GameObject.FindGameObjectWithTag("KingPigMouth");
-										if (gameObject3 != null)
+										GameProgress.AddSnoutCoins(coinAmount);
+										GameObject mouthObject = GameObject.FindGameObjectWithTag("KingPigMouth");
+										if (mouthObject != null)
 										{
-											Camera main = Camera.main;
-											Camera camera = Singleton<GuiManager>.Instance.FindCamera();
-											if (main == null || camera == null)
+											Camera mainCamera = Camera.main;
+											Camera hudCamera = Singleton<GuiManager>.Instance.FindCamera();
+											if (mainCamera == null || hudCamera == null)
 											{
 												break;
 											}
-											Vector3 a = gameObject3.transform.position * (1f / main.orthographicSize);
-											gameObject2.transform.parent = null;
-											gameObject2.transform.position = a * camera.orthographicSize;
+											Vector3 mouthPosition = mouthObject.transform.position * (1f / mainCamera.orthographicSize);
+											icon.transform.parent = null;
+											icon.transform.position = mouthPosition * hudCamera.orthographicSize;
 										}
-										burst = gameObject2.GetComponent<CurrencyParticleBurst>();
-										if (burst != null)
+										particleBurst = icon.GetComponent<CurrencyParticleBurst>();
+										if (particleBurst != null)
 										{
-											burst.SetBurst(num2, 10f, true);
+											particleBurst.SetBurst(coinAmount, 10f, true);
 										}
 									}
 									break;
 								}
 							case FeedingPrize.PrizeType.Scrap:
 								{
-									int value3 = Singleton<GameConfigurationManager>.Instance.GetValue<int>("king_pig_scrap_reward", "min");
-									int value4 = Singleton<GameConfigurationManager>.Instance.GetValue<int>("king_pig_scrap_reward", "max");
-									int num3 = UnityEngine.Random.Range(value3, value4 + 1);
-									if (num3 > 0)
+									int minimumScrap = Singleton<GameConfigurationManager>.Instance.GetValue<int>("king_pig_scrap_reward", "min");
+									int maximumScrap = Singleton<GameConfigurationManager>.Instance.GetValue<int>("king_pig_scrap_reward", "max");
+									int scrapAmount = UnityEngine.Random.Range(minimumScrap, maximumScrap + 1);
+									if (scrapAmount > 0)
 									{
-										GameProgress.AddScrap(num3);
-										GameObject gameObject4 = GameObject.FindGameObjectWithTag("KingPigMouth");
-										if (gameObject4 != null)
+										GameProgress.AddScrap(scrapAmount);
+										GameObject mouthObject = GameObject.FindGameObjectWithTag("KingPigMouth");
+										if (mouthObject != null)
 										{
-											Camera main2 = Camera.main;
-											Camera camera2 = Singleton<GuiManager>.Instance.FindCamera();
-											if (main2 == null || camera2 == null)
+											Camera mainCamera = Camera.main;
+											Camera hudCamera = Singleton<GuiManager>.Instance.FindCamera();
+											if (mainCamera == null || hudCamera == null)
 											{
 												break;
 											}
-											Vector3 a2 = gameObject4.transform.position * (1f / main2.orthographicSize);
-											gameObject2.transform.parent = null;
-											gameObject2.transform.position = a2 * camera2.orthographicSize;
+											Vector3 mouthPosition = mouthObject.transform.position * (1f / mainCamera.orthographicSize);
+											icon.transform.parent = null;
+											icon.transform.position = mouthPosition * hudCamera.orthographicSize;
 										}
-										burst = gameObject2.GetComponent<CurrencyParticleBurst>();
-										if (burst != null)
+										particleBurst = icon.GetComponent<CurrencyParticleBurst>();
+										if (particleBurst != null)
 										{
-											burst.SetBurst(num3, 10f, true);
+											particleBurst.SetBurst(scrapAmount, 10f, true);
 										}
 									}
 									break;
 								}
 						}
-						if (feedingPrize2.type == FeedingPrize.PrizeType.SnoutCoins || feedingPrize2.type == FeedingPrize.PrizeType.Scrap)
+						if (prize.type == FeedingPrize.PrizeType.SnoutCoins || prize.type == FeedingPrize.PrizeType.Scrap)
 						{
 							DelayAction(delegate
 							{
-								if (burst != null)
+								if (particleBurst != null)
 								{
-									burst.Burst();
+									particleBurst.Burst();
 								}
 							}, 1.3f);
 						}
@@ -345,18 +345,18 @@ namespace RiseAndSwine.Menus
 						}
 						if (PlayerProgressBar.Instance != null && Singleton<PlayerProgress>.IsInstantiated())
 						{
-							GameObject gameObject5 = GameObject.FindGameObjectWithTag("KingPigMouth");
-							Vector3 vector = gameObject5.transform.position * (1f / m_mainCam.orthographicSize);
-							vector *= m_hudCam.orthographicSize;
+							GameObject mouthObject = GameObject.FindGameObjectWithTag("KingPigMouth");
+							Vector3 mouthPosition = mouthObject.transform.position * (1f / m_mainCam.orthographicSize);
+							mouthPosition *= m_hudCam.orthographicSize;
 							PlayerProgressBar.Instance.DelayUpdate();
-							int amount = Singleton<PlayerProgress>.Instance.AddExperience(PlayerProgress.ExperienceType.KingBurp);
-							PlayerProgressBar.Instance.AddParticles(vector, amount, 1.3f, 0f, null);
+							int experienceGained = Singleton<PlayerProgress>.Instance.AddExperience(PlayerProgress.ExperienceType.KingBurp);
+							PlayerProgressBar.Instance.AddParticles(mouthPosition, experienceGained, 1.3f, 0f, null);
 						}
 					}
-					result = feedingPrize2.type;
+					rewardPrizeType = prize.type;
 				}
 			}
-			return result;
+			return rewardPrizeType;
 		}
 
 		public bool IsEating()
@@ -378,52 +378,52 @@ namespace RiseAndSwine.Menus
 
 		private IEnumerator PlayChewingAnim(float time)
 		{
-			KingPig kp = m_kingPig.GetComponent<KingPig>();
+			KingPig kingPig = m_kingPig.GetComponent<KingPig>();
 			PlayKingPigExpressionAudioEffect(Pig.Expressions.Chew);
-			yield return StartCoroutine(kp.PlayAnimation(Pig.Expressions.Chew, time));
-			kp.SetExpression(m_defaultExpression);
+			yield return StartCoroutine(kingPig.PlayAnimation(Pig.Expressions.Chew, time));
+			kingPig.SetExpression(m_defaultExpression);
 			yield break;
 		}
 
 		private IEnumerator PlayChewThenShrinkAndBurpAnim(float chewTime, float burpTime, FeedingPrize.PrizeType prizeType)
 		{
-			KingPig kp = m_kingPig.GetComponent<KingPig>();
+			KingPig kingPig = m_kingPig.GetComponent<KingPig>();
 			PlayKingPigExpressionAudioEffect(Pig.Expressions.Chew);
-			yield return StartCoroutine(kp.PlayAnimation(Pig.Expressions.Chew, chewTime));
+			yield return StartCoroutine(kingPig.PlayAnimation(Pig.Expressions.Chew, chewTime));
 			DelayAction(delegate
 			{
 				scaleAnimTime = 0f;
 				if (prizeType == FeedingPrize.PrizeType.Junk || prizeType == FeedingPrize.PrizeType.None)
 				{
-					GameObject gameObject = GameObject.FindGameObjectWithTag("KingPigMouth");
-					int num = UnityEngine.Random.Range(0, m_JunkPrizes.Length);
-					Vector3 position = gameObject.transform.position;
-					position.z = -2f;
-					Instantiate<GameObject>(m_JunkPrizes[num], position, Quaternion.identity);
+					GameObject mouthObject = GameObject.FindGameObjectWithTag("KingPigMouth");
+					int junkPrizeIndex = UnityEngine.Random.Range(0, m_JunkPrizes.Length);
+					Vector3 spawnPosition = mouthObject.transform.position;
+					spawnPosition.z = -2f;
+					Instantiate<GameObject>(m_JunkPrizes[junkPrizeIndex], spawnPosition, Quaternion.identity);
 				}
 			}, 0.2f);
 			PlayKingPigExpressionAudioEffect(Pig.Expressions.Burp);
-			yield return StartCoroutine(kp.PlayAnimation(Pig.Expressions.Burp, burpTime));
-			kp.SetExpression(m_defaultExpression);
+			yield return StartCoroutine(kingPig.PlayAnimation(Pig.Expressions.Burp, burpTime));
+			kingPig.SetExpression(m_defaultExpression);
 			yield break;
 		}
 
 		private IEnumerator PlayMissAnim(float time)
 		{
-			KingPig kp = m_kingPig.GetComponent<KingPig>();
+			KingPig kingPig = m_kingPig.GetComponent<KingPig>();
 			PlayKingPigExpressionAudioEffect(Pig.Expressions.Fear);
-			yield return StartCoroutine(kp.PlayAnimation(Pig.Expressions.Fear, time));
-			kp.SetExpression(m_defaultExpression);
+			yield return StartCoroutine(kingPig.PlayAnimation(Pig.Expressions.Fear, time));
+			kingPig.SetExpression(m_defaultExpression);
 			yield break;
 		}
 
 		private IEnumerator PlayIdleAnim()
 		{
-			KingPig kp = m_kingPig.GetComponent<KingPig>();
-			Pig.Expressions idleExp = m_IdleExpressions[UnityEngine.Random.Range(0, m_IdleExpressions.Length)];
-			PlayKingPigExpressionAudioEffect(idleExp);
-			yield return StartCoroutine(kp.PlayAnimation(idleExp));
-			kp.SetExpression(m_defaultExpression);
+			KingPig kingPig = m_kingPig.GetComponent<KingPig>();
+			Pig.Expressions idleExpression = m_IdleExpressions[UnityEngine.Random.Range(0, m_IdleExpressions.Length)];
+			PlayKingPigExpressionAudioEffect(idleExpression);
+			yield return StartCoroutine(kingPig.PlayAnimation(idleExpression));
+			kingPig.SetExpression(m_defaultExpression);
 			yield break;
 		}
 
@@ -441,11 +441,11 @@ namespace RiseAndSwine.Menus
 				}
 			}
 			PigExpressionSound pigExpressionSound = null;
-			foreach (PigExpressionSound x in expressionSounds)
+			foreach (PigExpressionSound candidateSound in expressionSounds)
 			{
-				if (x.Expression == expr)
+				if (candidateSound.Expression == expr)
 				{
-					pigExpressionSound = x;
+					pigExpressionSound = candidateSound;
 					break;
 				}
 			}
@@ -474,13 +474,13 @@ namespace RiseAndSwine.Menus
 				return;
 			}
 			isEating = true;
-			GameObject gameObject = (GameObject)widget.GetComponent<DraggableButton>().DragObject;
-			GameProgress.EatDesserts(gameObject.GetComponent<Dessert>().saveId, 1);
-			int num = GameProgress.DessertCount(gameObject.GetComponent<Dessert>().saveId);
-			SetButtonCount(widget, num);
+			GameObject dessert = (GameObject)widget.GetComponent<DraggableButton>().DragObject;
+			GameProgress.EatDesserts(dessert.GetComponent<Dessert>().saveId, 1);
+			int remainingDesserts = GameProgress.DessertCount(dessert.GetComponent<Dessert>().saveId);
+			SetButtonCount(widget, remainingDesserts);
 			availableDessertsCount--;
 			StartCoroutine(PlayChewingAnim(1f));
-			if (num <= 0)
+			if (remainingDesserts <= 0)
 			{
 				if (widget.GetComponent<DraggableButton>().isDragging)
 				{
@@ -488,7 +488,7 @@ namespace RiseAndSwine.Menus
 				}
 				m_scrollList.RemoveButton(widget);
 			}
-			FeedingPrize.PrizeType prizeType = GiveReward(gameObject);
+			FeedingPrize.PrizeType prizeType = GiveReward(dessert);
 			m_CurGrowScale = m_CurGrowScale * m_GrowStepMul + m_GrowStepAdd;
 			if (m_CurGrowScale > m_GrowLimit || prizeType != FeedingPrize.PrizeType.None)
 			{
@@ -551,14 +551,14 @@ namespace RiseAndSwine.Menus
 			if (m_draggingDessert)
 			{
 				GuiManager.Pointer pointer = GuiManager.GetPointer();
-				Vector3 position = m_mainCam.ScreenToWorldPoint(pointer.position);
-				EventManager.Send(new DraggingPartEvent(PartIds.Balloon, position));
-				KingPig component = m_kingPig.GetComponent<KingPig>();
-				if (component.CurrentExpression == Pig.Expressions.Normal)
+				Vector3 pointerPosition = m_mainCam.ScreenToWorldPoint(pointer.position);
+				EventManager.Send(new DraggingPartEvent(PartIds.Balloon, pointerPosition));
+				KingPig kingPig = m_kingPig.GetComponent<KingPig>();
+				if (kingPig.CurrentExpression == Pig.Expressions.Normal)
 				{
-					component.SetExpression(Pig.Expressions.WaitForFood);
+					kingPig.SetExpression(Pig.Expressions.WaitForFood);
 				}
-				if (component.CurrentExpression == Pig.Expressions.WaitForFood)
+				if (kingPig.CurrentExpression == Pig.Expressions.WaitForFood)
 				{
 					m_waitForFoodTimer -= Time.deltaTime;
 					if (m_waitForFoodTimer <= 0f)
@@ -570,8 +570,8 @@ namespace RiseAndSwine.Menus
 			}
 			else if (m_dessertInScene)
 			{
-				Vector3 position2 = m_dessertInScene.transform.position;
-				EventManager.Send(new DraggingPartEvent(PartIds.Balloon, position2));
+				Vector3 dessertPosition = m_dessertInScene.transform.position;
+				EventManager.Send(new DraggingPartEvent(PartIds.Balloon, dessertPosition));
 			}
 		}
 

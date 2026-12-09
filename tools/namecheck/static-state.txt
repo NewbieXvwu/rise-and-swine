@@ -59,6 +59,9 @@ LevelSelector.romanNumeralStrings	const	A fixed array of numerals that is only i
 [Assets/Scripts/Game/Menus/MainMenu.cs]
 MainMenu.s_optionsBubbleShowed	const	Nothing assigns it, so it is always false.
 
+[Assets/Scripts/Game/Menus/ModsSection.cs]
+ModsSection.s_strings	const	A fixed table of translations that is only read with TryGetValue.
+
 [Assets/Scripts/Game/Menus/SandboxSelector.cs]
 SandboxSelector.SANDBOX_BUNDLE	const	A bundle name that nothing assigns.
 SandboxSelector.SANDBOX_BUNDLE_2	const	A bundle name that nothing assigns.
@@ -103,6 +106,7 @@ RcasRendererFeature.s_lastBaseCamera	cleared	FindLastBaseCamera rewrites it from
 SimHost.s_strict	const	The JSON load settings are built once and only passed to JToken.Parse, never changed.
 
 [Assets/Scripts/Game/Replay/SimWorld.cs]
+SimWorld.s_describedAssemblies	const	The fixed assemblies whose components reports describe; only read with Array.IndexOf.
 SimWorld.s_mutatingProperties	const	A fixed set of engine property names that is only read with Contains.
 
 [Assets/Scripts/Game/Rewards/DailyChallenge.cs]

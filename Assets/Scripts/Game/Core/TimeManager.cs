@@ -160,7 +160,7 @@ namespace RiseAndSwine.Core
 		private void SaveTimers()
 		{
 			List<string> list = new List<string>();
-			List<string> list2 = new List<string>();
+			List<string> savedTimerIds = new List<string>();
 			foreach (string text in timers.Keys)
 			{
 				if (timers[text].Remove)
@@ -169,7 +169,7 @@ namespace RiseAndSwine.Core
 				}
 				else
 				{
-					list2.Add(text);
+					savedTimerIds.Add(text);
 				}
 			}
 			for (int i = 0; i < list.Count; i++)
@@ -177,10 +177,10 @@ namespace RiseAndSwine.Core
 				timers.Remove(list[i]);
 				GameProgress.RemoveTimerData(list[i]);
 			}
-			GameProgress.SetTimerIds(list2.ToArray());
-			for (int j = 0; j < list2.Count; j++)
+			GameProgress.SetTimerIds(savedTimerIds.ToArray());
+			for (int j = 0; j < savedTimerIds.Count; j++)
 			{
-				GameProgress.SetTimerData(list2[j], TimeManager.ConvertDateTime2Seconds(timers[list2[j]].Date));
+				GameProgress.SetTimerData(savedTimerIds[j], TimeManager.ConvertDateTime2Seconds(timers[savedTimerIds[j]].Date));
 			}
 		}
 
@@ -252,9 +252,9 @@ namespace RiseAndSwine.Core
 			{
 				return GameProgress.GetInt(ProgressKeys.TimeOffset, 0, GameProgress.Location.Local, null);
 			}
-			int num = (int)DateTime.Now.Subtract(ServerTime).TotalSeconds;
-			GameProgress.SetInt(ProgressKeys.TimeOffset, num, GameProgress.Location.Local);
-			return num;
+			int timeOffsetSeconds = (int)DateTime.Now.Subtract(ServerTime).TotalSeconds;
+			GameProgress.SetInt(ProgressKeys.TimeOffset, timeOffsetSeconds, GameProgress.Location.Local);
+			return timeOffsetSeconds;
 		}
 
 		public static DateTime ConvertSeconds2DateTime(int seconds)
