@@ -133,7 +133,7 @@ public sealed class ButtonShakeCutoverTests
 		{
 			using (var serialized = new SerializedObject(unscaled))
 			{
-				AnimationPlayback playback = serialized.FindProperty("animation").objectReferenceValue as AnimationPlayback;
+				AnimationPlayback playback = serialized.FindProperty("m_animationPlayback").objectReferenceValue as AnimationPlayback;
 				Assert.IsNotNull(playback, "UnscaledAnimation must be rebound to a playback");
 				Assert.AreEqual("ButtonShake", playback.Clip.name, "UnscaledAnimation points at the wrong clip");
 			}
