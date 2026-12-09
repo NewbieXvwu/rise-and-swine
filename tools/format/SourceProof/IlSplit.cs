@@ -189,7 +189,13 @@ internal static class IlSplit
 		try
 		{
 			build.MonoScript = IlNamespaces.MonoScript(module, null, problems);
-			// MonoScript checks the table's TotalFiles and TotalTypes against its entries.
+			// MonoScript checks the table's TotalFiles and TotalTypes against its
+			// entries and writes them as 0. The short and long forms of the
+			// constants changed the offsets and size: count them again.
+			var get = module.Types.FirstOrDefault(t => t.Name == "UnitySourceGeneratedAssemblyMonoScriptTypes_v1" && t.Namespace.Length == 0)
+				?.Methods.FirstOrDefault(m => m.Name == "Get" && m.HasBody);
+			if (get != null)
+				RemoveInstructions(get, _ => false, always: true);
 			build.Registrations = Registrations(module, names, problems);
 			build.Header = Header(assembly, names, split: true);
 			foreach (var type in module.Types)
