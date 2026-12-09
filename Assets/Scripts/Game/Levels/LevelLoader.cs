@@ -474,12 +474,12 @@ namespace RiseAndSwine.Levels
 
 		private Color ReadColor(BinaryReader reader)
 		{
-			uint num = reader.ReadUInt32();
+			uint rgba = reader.ReadUInt32();
 			Color result;
-			result.r = (num >> 24 & 255U) * 0.003921569f;
-			result.g = (num >> 16 & 255U) * 0.003921569f;
-			result.b = (num >> 8 & 255U) * 0.003921569f;
-			result.a = (num & 255U) * 0.003921569f;
+			result.r = (rgba >> 24 & 255U) * 0.003921569f;
+			result.g = (rgba >> 16 & 255U) * 0.003921569f;
+			result.b = (rgba >> 8 & 255U) * 0.003921569f;
+			result.a = (rgba & 255U) * 0.003921569f;
 			return result;
 		}
 
@@ -743,12 +743,12 @@ namespace RiseAndSwine.Levels
 					vertices[i] = ReadVector2(reader);
 				}
 				Vector2[] uv = new Vector2[vertices.Length];
-				float num2 = 1f / terrain.FillTextureTileWidth;
-				float num3 = 1f / terrain.FillTextureTileHeight;
+				float inverseTileWidth = 1f / terrain.FillTextureTileWidth;
+				float inverseTileHeight = 1f / terrain.FillTextureTileHeight;
 				for (int j = 0; j < uv.Length; j++)
 				{
-					uv[j].x = (vertices[j].x - terrain.FillTextureTileOffsetX) * num2;
-					uv[j].y = (vertices[j].y - terrain.FillTextureTileOffsetY) * num3;
+					uv[j].x = (vertices[j].x - terrain.FillTextureTileOffsetX) * inverseTileWidth;
+					uv[j].y = (vertices[j].y - terrain.FillTextureTileOffsetY) * inverseTileHeight;
 				}
 				mesh.vertices = vertices;
 				mesh.uv = uv;
@@ -763,15 +763,15 @@ namespace RiseAndSwine.Levels
 					colors[k].r = (float)((k + 1) % 2);
 				}
 				Vector2[] uv = new Vector2[vertices.Length];
-				int num4 = count / 2;
-				float num5 = 0f;
-				for (int l = 1; l < num4; l++)
+				int pairCount = count / 2;
+				float pathLength = 0f;
+				for (int l = 1; l < pairCount; l++)
 				{
-					int num6 = l;
-					int num7 = 2 * num6;
-					float magnitude = (vertices[num7] - vertices[num7 - 2]).magnitude;
-					num5 += magnitude;
-					uv[num7] = (uv[num7 + 1] = new Vector2(num5, (float)num6));
+					int pairIndex = l;
+					int vertexIndex = 2 * pairIndex;
+					float magnitude = (vertices[vertexIndex] - vertices[vertexIndex - 2]).magnitude;
+					pathLength += magnitude;
+					uv[vertexIndex] = (uv[vertexIndex + 1] = new Vector2(pathLength, (float)pairIndex));
 				}
 				mesh.vertices = vertices;
 				mesh.colors = colors;
@@ -810,16 +810,16 @@ namespace RiseAndSwine.Levels
 			int[] triangles = new int[6 * polygon.Length];
 			for (int i = 0; i < polygon.Length; i++)
 			{
-				int num = 2 * i;
-				vertices[num] = new Vector3(polygon[i].x, polygon[i].y, -0.5f * e2dConstants.COLLISION_MESH_Z_DEPTH);
-				vertices[num + 1] = new Vector3(polygon[i].x, polygon[i].y, 0.5f * e2dConstants.COLLISION_MESH_Z_DEPTH);
-				int num2 = 6 * i;
-				triangles[num2] = num % vertices.Length;
-				triangles[num2 + 1] = (num + 1) % vertices.Length;
-				triangles[num2 + 2] = (num + 2) % vertices.Length;
-				triangles[num2 + 3] = (num + 2) % vertices.Length;
-				triangles[num2 + 4] = (num + 1) % vertices.Length;
-				triangles[num2 + 5] = (num + 3) % vertices.Length;
+				int vertexIndex = 2 * i;
+				vertices[vertexIndex] = new Vector3(polygon[i].x, polygon[i].y, -0.5f * e2dConstants.COLLISION_MESH_Z_DEPTH);
+				vertices[vertexIndex + 1] = new Vector3(polygon[i].x, polygon[i].y, 0.5f * e2dConstants.COLLISION_MESH_Z_DEPTH);
+				int triangleIndex = 6 * i;
+				triangles[triangleIndex] = vertexIndex % vertices.Length;
+				triangles[triangleIndex + 1] = (vertexIndex + 1) % vertices.Length;
+				triangles[triangleIndex + 2] = (vertexIndex + 2) % vertices.Length;
+				triangles[triangleIndex + 3] = (vertexIndex + 2) % vertices.Length;
+				triangles[triangleIndex + 4] = (vertexIndex + 1) % vertices.Length;
+				triangles[triangleIndex + 5] = (vertexIndex + 3) % vertices.Length;
 			}
 			Transform transform = obj.transform.Find(e2dConstants.COLLIDER_MESH_NAME);
 			MeshCollider collider = transform.GetComponent<MeshCollider>();

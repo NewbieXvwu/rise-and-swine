@@ -207,18 +207,18 @@ namespace RiseAndSwine.TestSupport
 				BasePart pig = manager.ContraptionRunning.FindPart(PartIds.Pig);
 				Require(pig != null, "The running contraption has no pig.");
 
-				GameObject flag = (GameObject)typeof(GoalBox).GetField("m_flagObject", PrivateInstance).GetValue(goal);
+				GameObject flagObject = (GameObject)typeof(GoalBox).GetField("m_flagObject", PrivateInstance).GetValue(goal);
 				GameObject map = (GameObject)typeof(GoalBox).GetField("m_goalAchievement", PrivateInstance).GetValue(goal);
-				Require(flag != null, "GoalBox has no flag.");
+				Require(flagObject != null, "GoalBox has no flag.");
 				Require(map != null, "GoalArea_01 has no map.");
-				AnimationPlayback flagPlayback = flag.GetComponent<AnimationPlayback>();
+				AnimationPlayback flagPlayback = flagObject.GetComponent<AnimationPlayback>();
 				AnimationPlayback mapPlayback = map.GetComponent<AnimationPlayback>();
 				Require(flagPlayback != null, "The goal flag has no AnimationPlayback.");
 				Require(mapPlayback != null, "The goal map has no AnimationPlayback.");
-				Renderer flagRenderer = flag.GetComponent<Renderer>();
+				Renderer flagRenderer = flagObject.GetComponent<Renderer>();
 				Require(flagRenderer != null, "The goal flag has no renderer.");
 				Material flagMaterial = flagRenderer.material;
-				var probe = flag.AddComponent<GoalProbe>();
+				var probe = flagObject.AddComponent<GoalProbe>();
 				probe.Material = flagMaterial;
 				probe.Playback = flagPlayback;
 				yield return WaitFor(() => probe.Samples > 0, "the goal probe's first LateUpdate", 5f);
