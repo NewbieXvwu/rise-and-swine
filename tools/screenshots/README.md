@@ -81,15 +81,28 @@ cutscenes, and only a few dozen of 263 `/run` frames. What still varies:
   reset it. Once one level's run diverges, the runs after it differ too, and
   so do construction screens where something moves during the preview (the
   6-15 bridge rebuilds its joints then).
-- In dark levels the darkness mask and the lanterns flicker with
-  `Time.realtimeSinceStartup`, which the harness does not pin (6-22, 6-25, the
-  dark sandbox).
-- Coplanar translucent sprites that tie in the pipeline's sort (overlapping
-  ground pieces and props) do not always draw in the same order: a few pixel
-  levels at their seams, more of them later in a run. The menus below pin
-  these ties in hierarchy order, but neither that order nor sibling order is
-  the game's elsewhere: applied to every scene, both hide the episode cards'
-  pictures on the episode selection.
+- Coplanar translucent meshes tie in the pipeline's sort, which breaks the
+  tie by EntityId. Unity 6.7 reuses freed EntityId slots, so for objects
+  made at run time the order depends on what the session allocated before.
+  The dark levels showed it most: the background fills of two parallax
+  layers at the same depth swapped over 6 to 20 % of the frame (6-22, 6-25,
+  the dark sandbox). It was taken for a realtime flicker of the darkness
+  mask; the mask and its lights hold still in every shot, and no lantern is
+  lit in any of them. In every level (a scene with a `LevelManager`, whose
+  objects are all made at run time, so the game itself draws its ties either
+  way) the harness decides the exact ties in hierarchy order and nothing
+  else: it moves the world bounds of the tied renderers towards the camera
+  by a fraction of the gap to the next sort distance, and puts them back
+  after the shot. A tie is equal sorting layer, order, queue and bounds
+  centre depth, which is the pipeline's sort distance while every camera is
+  orthographic and looks along +z (with any other camera nothing is pinned
+  and the log says so). Renderers whose materials use more than one queue,
+  skinned meshes and text are not moved, so their ties among themselves
+  stay open. The main menu and Cake Race menu rank all their transparent
+  renderers in hierarchy order instead (below). The other menus keep the
+  pipeline's order: hierarchy or sibling order would hide the episode cards'
+  pictures on the episode selection, and their tie noise (sprite seams,
+  below) keeps their masks under the 2 % limit.
 - `ui/credits` frames the list from its text bounds and differs by a few
   hundred faint pixels between Editor processes, so the credits entry of
   `baselines/menus.json` does not reproduce.
@@ -121,11 +134,10 @@ on a save that has one on screen.
 Startup stops with a manifest failure if the settings, initial main menu, or
 daily challenge do not load.
 
-Judge the `/run` frames against the noise floor (two runs of the same build,
-compare.py's `--noise`) and by eye, not against the plain threshold: when a
-contraption crashes or explodes, PhysX contact order amplifies the smallest
-difference, including the state carried over from earlier levels, within the
-0.5 s, and with it HUD state such as the gadget buttons.
+Do not judge the `/run` frames against the plain threshold or the per-pixel
+mask: they differ between runs of the same build (see "Run frames" under
+"Comparing"). With `--noise-runs`, judge them by the run envelope
+(`--envelope '/run$'`); with `--noise`, against the noise floor and by eye.
 
 Captures taken before the level teardown fix
 (`.agents/notes/implemented/bug-fix/2026-11-30-level-teardown-events.md`),
@@ -263,11 +275,22 @@ the six into baseline, k noise runs and candidate):
   grown by 16 px still left 551 pixels of the episode selection outside).
   The masks themselves stay small: at most 1.32 % (E6 level selection),
   0.22 % for the other menus, 0.05 % for 1-41.
-- The dark levels (6-22 to 6-25, the dark sandbox) flip their darkness tint
-  with `Time.realtimeSinceStartup`: a run is in one of two states over 7 to
-  31 % of the frame. Their masks are over the limit, so a pair of them that
-  differs fails as "noise mask too large" and is judged by eye until the
-  harness pins that clock.
+- The dark levels (6-22 to 6-25, the dark sandbox) were in one of a few
+  states over 7 to 31 % of the frame: sort ties between background fills,
+  not a clock (see "Determinism"). Since the harness decides the exact ties
+  of level scenes (measured 2026-12-08 on `6cc6d0d9d` and on `bdac481da`,
+  six runs each of the 22 shots of
+  `^level/(Episode6LevelSelection/2[2-5]|sandbox/)`: one baseline, four
+  noise runs, one candidate), every construction screen of 6-22 to 6-25,
+  all 14 sandboxes and 6-22's `/run` frame are bit-identical in all six
+  runs; before, the masks were 13.3 % (6-22), 10.3 % (6-25), 9.6 % (dark
+  sandbox) and 7.5 % (6-22 `/run`), and 0.04 % at most for S-1, S-2, S-6 and
+  S-F. Against three runs from before the change, the construction screens
+  of 6-22, 6-25 and the dark sandbox differ only inside the earlier runs'
+  own noise mask. The `/run` frames of 6-23 to 6-25 still differ by 13 to
+  24 % of the frame: the physics of the session diverges at 6-23 (the
+  contraption stands about 0.005 units apart), the camera follows it and
+  every edge moves by a fraction of a pixel. Those pairs are judged by eye.
 
 So take at least four noise runs. When a pair fails with a few pixels
 outside the mask, take another noise run and compare again with it added:
@@ -275,6 +298,66 @@ noise moves to the next run's sites and is covered, a real difference is
 there in every candidate run and stays outside. Do not raise
 `--max-mask-percent` to pass a pair; say in the PR which pairs were judged
 by eye and why.
+
+### Run frames
+
+No number of noise runs makes the `/run` frames (25 frames into the
+level's one-star blueprint) repeatable, so they are judged by the run
+envelope instead: `compare.py ... --noise-runs ... --envelope '/run$'`.
+
+Why they vary (measured 2026-12-09 on `9a763303b`, Editor capture of
+`^level/Episode1LevelSelection/(17|20|28|33|41|45)`, four runs per
+setting): right before Play, game time, the `UnityEngine.Random` state and
+every body's pose are the same in every run. One frame after Play, the
+contraption's bodies already differ by a few ulps, and 25 frames later the
+camera that follows them has moved by a fraction of a pixel, so every edge
+of the frame differs a little. What differs before that first step is the
+order the engine holds the contraption's objects in: the EntityId order of
+its parts and the order `FindObjectsByType<Joint>` returns its joints change
+from run to run, because loads take a different number of frames in every
+run and the engine reuses the slots of whatever was freed meanwhile (the
+same allocation history the dynamic object order fix was about, see
+`tools/physics-replay/README.md`, "Template order"). Pinning that needs the
+game to sort those objects, which a capture harness must not change.
+Neither of the harness-side suspects removed it: timing AudioManager's
+sound repeat limit on game time (the physics replay's
+`ReplayDeterministicAudioClock`) and running every job on the main thread
+(`ReplayJobWorkers`, which does make sandbox replays repeatable) left the
+same two or three states per shot.
+
+The envelope asks that the candidate look like another run of the
+baseline's build. Each noise run is left out in turn and compared with the
+baseline under the mask of the others: how many of its pixels lie outside
+that mask. The candidate passes when it leaves no more pixels outside the
+mask of all the noise runs than the second largest of those counts, and its
+mean difference is no larger than the second largest between two runs of
+the baseline's build (the baseline and the noise runs). Second largest, not
+largest, so that one unusual run cannot set the limit: an E1 run frame
+whose noise runs left out 0 to 673 pixels each could otherwise admit a
+change of any size up to the one odd run. The mask size limit does not apply.
+Take at least six noise runs; the comparison refuses fewer, an `--envelope`
+that matches no shot, and one that is not a regular expression.
+
+How it behaves, measured 2026-12-09 on the E1 captures of #418 (one
+binary baseline, six binary noise runs, two baked candidates, 45 `/run`
+frames):
+
+- Both baked candidates pass, and so would they with the old rule; with
+  four noise runs the comparison now refuses.
+- It is lenient. A 6x6 block one level brighter, added to two `/run`
+  frames of a candidate, fails on `41/run` (193 pixels outside, limit 180)
+  and passes on `33/run`, where the noise runs leave out up to 564 pixels
+  besides one odd run's 6887. A change smaller than what a shot's own runs
+  do among themselves passes; the envelope says a `/run` frame is not
+  obviously wrong. That a level plays the same is shown by the physics
+  replays (byte-for-byte traces and hashes), not by screenshots.
+- It fails some same-build runs. With the seven binary runs rotated (every
+  baseline and candidate pair, the other five as noise), a run of the
+  same build fails about 8 % of the `/run` shots, against about 5 % when
+  the largest count sets the limit; the failures sit on shots with one
+  unusual run. When a `/run` frame fails, take two more noise runs and
+  compare again: a real difference stays outside, noise moves. A shot that
+  still fails is judged by eye, and the PR says which.
 
 ### World text pairs
 

@@ -155,7 +155,7 @@ namespace RiseAndSwine.Rewards
 			{
 				RewardSystem.CurrentRewardStatus.TimerMode = 0;
 			}
-			GameProgress.SetInt("AmazonTimerMode", RewardSystem.CurrentRewardStatus.TimerMode, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.AmazonTimerMode, RewardSystem.CurrentRewardStatus.TimerMode, GameProgress.Location.Local);
 			RewardSystem.CurrentRewardStatus = LoadSavedData();
 		}
 
@@ -188,32 +188,32 @@ namespace RiseAndSwine.Rewards
 
 		private int GetSavedTimerMode()
 		{
-			return GameProgress.GetInt("AmazonTimerMode", 0, GameProgress.Location.Local, null);
+			return GameProgress.GetInt(ProgressKeys.AmazonTimerMode, 0, GameProgress.Location.Local, null);
 		}
 
 		private int GetSavedRewardLevel()
 		{
-			return GameProgress.GetInt("AmazonRewardLevel", 0, GameProgress.Location.Local, null);
+			return GameProgress.GetInt(ProgressKeys.AmazonRewardLevel, 0, GameProgress.Location.Local, null);
 		}
 
 		private int GetSavedRewardTime()
 		{
-			return GameProgress.GetInt("AmazonRewardTime", 0, GameProgress.Location.Local, null);
+			return GameProgress.GetInt(ProgressKeys.AmazonRewardTime, 0, GameProgress.Location.Local, null);
 		}
 
 		private int GetSavedResetTime()
 		{
-			return GameProgress.GetInt("AmazonResetTime", 0, GameProgress.Location.Local, null);
+			return GameProgress.GetInt(ProgressKeys.AmazonResetTime, 0, GameProgress.Location.Local, null);
 		}
 
 		private int GetSavedRandomSeed()
 		{
-			return GameProgress.GetInt("AmazonRandomRewardSeed", UnityEngine.Random.Range(0, int.MaxValue), GameProgress.Location.Local, null);
+			return GameProgress.GetInt(ProgressKeys.AmazonRandomRewardSeed, UnityEngine.Random.Range(0, int.MaxValue), GameProgress.Location.Local, null);
 		}
 
 		private int GetSavedPendingRewardLevel()
 		{
-			return GameProgress.GetInt("AmazonPendingRewardLevel", 0, GameProgress.Location.Local, null);
+			return GameProgress.GetInt(ProgressKeys.AmazonPendingRewardLevel, 0, GameProgress.Location.Local, null);
 		}
 
 		public bool IsRewardReady()
@@ -245,12 +245,12 @@ namespace RiseAndSwine.Rewards
 
 		private void SaveData(RewardDataHolder data)
 		{
-			GameProgress.SetInt("AmazonPendingRewardLevel", data.PendingRewardLevel, GameProgress.Location.Local);
-			GameProgress.SetInt("AmazonRandomRewardSeed", data.RandomSeed, GameProgress.Location.Local);
-			GameProgress.SetInt("AmazonRewardTime", data.RewardTime, GameProgress.Location.Local);
-			GameProgress.SetInt("AmazonResetTime", data.ResetTime, GameProgress.Location.Local);
-			GameProgress.SetInt("AmazonRewardLevel", data.Level, GameProgress.Location.Local);
-			GameProgress.SetInt("AmazonTimerMode", data.TimerMode, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.AmazonPendingRewardLevel, data.PendingRewardLevel, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.AmazonRandomRewardSeed, data.RandomSeed, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.AmazonRewardTime, data.RewardTime, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.AmazonResetTime, data.ResetTime, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.AmazonRewardLevel, data.Level, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.AmazonTimerMode, data.TimerMode, GameProgress.Location.Local);
 		}
 
 		private void GiveReward(DailyRewardBundle rewardBundle)
@@ -268,22 +268,22 @@ namespace RiseAndSwine.Rewards
 			{
 				DailyReward dailyReward = list[i];
 				string customTypeOfGain = "Odyssey daily reward";
-				switch (dailyReward.prize)
+				switch (dailyReward.Prize)
 				{
 					case PrizeType.SuperGlue:
-						GameProgress.AddSuperGlue(dailyReward.prizeCount);
+						GameProgress.AddSuperGlue(dailyReward.PrizeCount);
 						break;
 					case PrizeType.SuperMagnet:
-						GameProgress.AddSuperMagnet(dailyReward.prizeCount);
+						GameProgress.AddSuperMagnet(dailyReward.PrizeCount);
 						break;
 					case PrizeType.TurboCharge:
-						GameProgress.AddTurboCharge(dailyReward.prizeCount);
+						GameProgress.AddTurboCharge(dailyReward.PrizeCount);
 						break;
 					case PrizeType.SuperMechanic:
-						GameProgress.AddBluePrints(dailyReward.prizeCount);
+						GameProgress.AddBluePrints(dailyReward.PrizeCount);
 						break;
 					case PrizeType.NightVision:
-						GameProgress.AddNightVision(dailyReward.prizeCount);
+						GameProgress.AddNightVision(dailyReward.PrizeCount);
 						break;
 				}
 			}

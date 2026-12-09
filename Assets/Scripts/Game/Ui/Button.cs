@@ -27,6 +27,36 @@ namespace RiseAndSwine.Ui
 
 		public PressAction Action => m_action;
 
+		/// <summary>
+		/// Gives a button made at run time its action, as code called
+		/// MethodCaller.SetMethod on it before (LevelSelector's level buttons).
+		/// The action is on the button's GameObject and has its target set.
+		/// </summary>
+		public void SetAction(PressAction action)
+		{
+			m_action = action;
+		}
+
+		/// <summary>
+		/// The action of type T for code to set and pass to SetAction, where it
+		/// called MethodCaller.SetMethod on the button before. SetMethod
+		/// changed the button's one MethodCaller, however often it was called
+		/// (from OnEnable, say), so the T already on the button's GameObject is
+		/// reused and keeps the arguments the caller does not set; only a
+		/// GameObject without one gets a new one. The action's Set throws on a
+		/// missing target before it changes anything, as SetMethod did, so
+		/// SetAction(ActionOf&lt;T&gt;().Set(...)) leaves the button as it was.
+		/// </summary>
+		public T ActionOf<T>() where T : PressAction
+		{
+			T action = GetComponent<T>();
+			if (action == null)
+			{
+				action = gameObject.AddComponent<T>();
+			}
+			return action;
+		}
+
 		public void Lock(bool lockState)
 		{
 			m_locked = lockState;

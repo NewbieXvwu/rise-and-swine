@@ -1,0 +1,11 @@
+{
+	"format": 1,
+	"id": "slice",
+	"version": "0.1.0",
+	"name": "Slice",
+	"description": "The vertical-slice data mod that proves the mod loader, one content type at a time.",
+	"authors": [
+		"Rise and Swine"
+	],
+	"api": "^0.2.0"
+}

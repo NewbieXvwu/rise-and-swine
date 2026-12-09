@@ -5,6 +5,22 @@ namespace RiseAndSwine.Presentation
 {
 	public class ParallaxManager : MonoBehaviour
 	{
+		// How far each layer moves for each unit the camera moves sideways: 1 follows
+		// the camera exactly, smaller values lag behind (farther away), and the foreground
+		// moves against the camera because it is closer than the play plane.
+		private const float ForegroundSpeedX = 0.4f;
+
+		private const float FurtherSpeedX = 0.7f;
+
+		private const float FarSpeedX = 0.6f;
+
+		private const float NearSpeedX = 0.4f;
+
+		private const float SkySpeedX = 0.8f;
+
+		// The foreground slides down by this fraction of the camera's vertical movement.
+		private const float ForegroundSpeedY = 0.2f;
+
 		private void Start()
 		{
 			m_backgroundLayerFurther = GameObject.FindGameObjectsWithTag("ParallaxLayerFurther");
@@ -12,37 +28,37 @@ namespace RiseAndSwine.Presentation
 			m_backgroundLayerNear = GameObject.FindGameObjectsWithTag("ParallaxLayerNear");
 			m_backgroundLayerSky = GameObject.FindGameObjectsWithTag("ParallaxLayerSky");
 			m_backgroundLayerFixedFollowCamera = GameObject.FindGameObjectsWithTag("ParallaxLayerFixedFollowCamera");
-			int num = GameObject.FindGameObjectsWithTag("ParallaxLayerForeground").Length;
+			int foregroundCount = GameObject.FindGameObjectsWithTag("ParallaxLayerForeground").Length;
 			m_backgroundLayerForeground = GameObject.FindGameObjectsWithTag("ParallaxLayerForeground");
-			foreach (GameObject gameObject in m_backgroundLayerForeground)
+			foreach (GameObject foregroundLayer in m_backgroundLayerForeground)
 			{
-				gameObject.AddComponent<BaseTransform>();
+				foregroundLayer.AddComponent<BaseTransform>();
 			}
-			foreach (GameObject gameObject2 in m_backgroundLayerFar)
+			foreach (GameObject farLayer in m_backgroundLayerFar)
 			{
-				gameObject2.AddComponent<BaseTransform>();
+				farLayer.AddComponent<BaseTransform>();
 			}
-			foreach (GameObject gameObject3 in m_backgroundLayerNear)
+			foreach (GameObject nearLayer in m_backgroundLayerNear)
 			{
-				gameObject3.AddComponent<BaseTransform>();
+				nearLayer.AddComponent<BaseTransform>();
 			}
-			foreach (GameObject gameObject4 in m_backgroundLayerFurther)
+			foreach (GameObject furtherLayer in m_backgroundLayerFurther)
 			{
-				gameObject4.AddComponent<BaseTransform>();
+				furtherLayer.AddComponent<BaseTransform>();
 			}
-			foreach (GameObject gameObject5 in m_backgroundLayerSky)
+			foreach (GameObject skyLayer in m_backgroundLayerSky)
 			{
-				gameObject5.AddComponent<BaseTransform>();
+				skyLayer.AddComponent<BaseTransform>();
 			}
-			foreach (GameObject gameObject6 in m_backgroundLayerFixedFollowCamera)
+			foreach (GameObject fixedFollowCameraLayer in m_backgroundLayerFixedFollowCamera)
 			{
-				gameObject6.AddComponent<BaseTransform>();
+				fixedFollowCameraLayer.AddComponent<BaseTransform>();
 			}
-			foreach (ParallaxCustomLayer parallaxCustomLayer in m_miscellanousLayer)
+			foreach (ParallaxCustomLayer customLayer in m_miscellanousLayer)
 			{
-				parallaxCustomLayer.layer.AddComponent<BaseTransform>();
+				customLayer.layer.AddComponent<BaseTransform>();
 			}
-			if (num > 0)
+			if (foregroundCount > 0)
 			{
 				m_fgLimitY = m_backgroundLayerForeground[0].transform.position.y;
 			}
@@ -51,50 +67,50 @@ namespace RiseAndSwine.Presentation
 
 		private void SetHorizontalPosition(GameObject[] objects, float scale)
 		{
-			foreach (GameObject gameObject in objects)
+			foreach (GameObject layer in objects)
 			{
-				Vector3 position = gameObject.transform.position;
-				position.x = gameObject.GetComponent<BaseTransform>().position.x + m_offset.x * scale;
-				gameObject.transform.position = position;
+				Vector3 layerPosition = layer.transform.position;
+				layerPosition.x = layer.GetComponent<BaseTransform>().position.x + m_offset.x * scale;
+				layer.transform.position = layerPosition;
 			}
 		}
 
 		private void Update()
 		{
-			float num = transform.position.x - m_oldPosition.x;
-			float num2 = transform.position.y - m_oldPosition.y;
-			m_offset.x = m_offset.x + num;
-			if (num != 0f)
+			float deltaX = transform.position.x - m_oldPosition.x;
+			float deltaY = transform.position.y - m_oldPosition.y;
+			m_offset.x = m_offset.x + deltaX;
+			if (deltaX != 0f)
 			{
-				SetHorizontalPosition(m_backgroundLayerForeground, -0.4f);
-				SetHorizontalPosition(m_backgroundLayerFurther, 0.7f);
-				SetHorizontalPosition(m_backgroundLayerFar, 0.6f);
-				SetHorizontalPosition(m_backgroundLayerNear, 0.4f);
-				SetHorizontalPosition(m_backgroundLayerSky, 0.8f);
+				SetHorizontalPosition(m_backgroundLayerForeground, -ForegroundSpeedX);
+				SetHorizontalPosition(m_backgroundLayerFurther, FurtherSpeedX);
+				SetHorizontalPosition(m_backgroundLayerFar, FarSpeedX);
+				SetHorizontalPosition(m_backgroundLayerNear, NearSpeedX);
+				SetHorizontalPosition(m_backgroundLayerSky, SkySpeedX);
 				SetHorizontalPosition(m_backgroundLayerFixedFollowCamera, 1f);
-				for (int i = 0; i < m_miscellanousLayer.Count; i++)
+				for (int customLayerIndex = 0; customLayerIndex < m_miscellanousLayer.Count; customLayerIndex++)
 				{
-					ParallaxCustomLayer parallaxCustomLayer = m_miscellanousLayer[i];
-					Vector3 position = parallaxCustomLayer.layer.transform.position;
-					position.x = parallaxCustomLayer.layer.GetComponent<BaseTransform>().position.x + m_offset.x * parallaxCustomLayer.speedX;
-					parallaxCustomLayer.layer.transform.position = position;
+					ParallaxCustomLayer customLayer = m_miscellanousLayer[customLayerIndex];
+					Vector3 layerPosition = customLayer.layer.transform.position;
+					layerPosition.x = customLayer.layer.GetComponent<BaseTransform>().position.x + m_offset.x * customLayer.speedX;
+					customLayer.layer.transform.position = layerPosition;
 				}
 			}
-			if (num2 != 0f)
+			if (deltaY != 0f)
 			{
-				for (int j = 0; j < m_backgroundLayerForeground.Length; j++)
+				for (int foregroundIndex = 0; foregroundIndex < m_backgroundLayerForeground.Length; foregroundIndex++)
 				{
-					GameObject gameObject = m_backgroundLayerForeground[j];
-					Vector3 vector = gameObject.transform.position;
-					if (vector.y <= m_fgLimitY)
+					GameObject foregroundLayer = m_backgroundLayerForeground[foregroundIndex];
+					Vector3 foregroundPosition = foregroundLayer.transform.position;
+					if (foregroundPosition.y <= m_fgLimitY)
 					{
-						vector -= Vector3.up * num2 * 0.2f;
+						foregroundPosition -= Vector3.up * deltaY * ForegroundSpeedY;
 					}
 					else
 					{
-						vector.y = m_fgLimitY;
+						foregroundPosition.y = m_fgLimitY;
 					}
-					gameObject.transform.position = vector;
+					foregroundLayer.transform.position = foregroundPosition;
 				}
 			}
 			m_oldPosition = transform.position;

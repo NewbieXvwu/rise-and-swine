@@ -8,15 +8,29 @@ namespace RiseAndSwine.CakeRace
 {
 	public class CakeRaceTutorial : MonoBehaviour
 	{
+		// How far below its target the pointer starts: further for the
+		// buttons than for a crate slot.
+		private const float ButtonPointerStartDistance = 15f;
+
+		private const float SlotPointerStartDistance = 10f;
+
+		// Timeline of each pointer hint, in seconds: a short pause, the move
+		// up to the target, and the pause after the release before it hides.
+		private const float PointerStartDelay = 0.1f;
+
+		private const float PointerMoveSeconds = 2.5f;
+
+		private const float PointerHideDelay = 0.75f;
+
 		private bool StartTutorialShown
 		{
 			get
 			{
-				return GameProgress.GetBool("CakeRaceStartTutorialShown", false, GameProgress.Location.Local, null);
+				return GameProgress.GetBool(ProgressKeys.CakeRaceStartTutorialShown, false, GameProgress.Location.Local, null);
 			}
 			set
 			{
-				GameProgress.SetBool("CakeRaceStartTutorialShown", value, GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.CakeRaceStartTutorialShown, value, GameProgress.Location.Local);
 			}
 		}
 
@@ -24,11 +38,11 @@ namespace RiseAndSwine.CakeRace
 		{
 			get
 			{
-				return GameProgress.GetBool("LootCrateTutorialShown", false, GameProgress.Location.Local, null);
+				return GameProgress.GetBool(ProgressKeys.LootCrateTutorialShown, false, GameProgress.Location.Local, null);
 			}
 			set
 			{
-				GameProgress.SetBool("LootCrateTutorialShown", value, GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.LootCrateTutorialShown, value, GameProgress.Location.Local);
 			}
 		}
 
@@ -36,11 +50,11 @@ namespace RiseAndSwine.CakeRace
 		{
 			get
 			{
-				return GameProgress.GetBool("BeginOpeninTutorialShown", false, GameProgress.Location.Local, null);
+				return GameProgress.GetBool(ProgressKeys.BeginOpeningTutorialShown, false, GameProgress.Location.Local, null);
 			}
 			set
 			{
-				GameProgress.SetBool("BeginOpeninTutorialShown", value, GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.BeginOpeningTutorialShown, value, GameProgress.Location.Local);
 			}
 		}
 
@@ -133,14 +147,14 @@ namespace RiseAndSwine.CakeRace
 		{
 			Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(pointer);
 			List<Vector3> waypoints = new List<Vector3>();
-			waypoints.Add(findOpponentButton.position + 15f * Vector3.down + Vector3.back);
+			waypoints.Add(findOpponentButton.position + ButtonPointerStartDistance * Vector3.down + Vector3.back);
 			waypoints.Add(findOpponentButton.position + Vector3.back);
-			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.1f));
-			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(waypoints, 2.5f));
+			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(PointerStartDelay));
+			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(waypoints, PointerMoveSeconds));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Press());
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.5f));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Release());
-			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.75f));
+			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(PointerHideDelay));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Hide());
 			return pointerTimeLine;
 		}
@@ -149,14 +163,14 @@ namespace RiseAndSwine.CakeRace
 		{
 			Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(pointer);
 			List<Vector3> waypoints = new List<Vector3>();
-			waypoints.Add(slotTf.position + 10f * Vector3.down + Vector3.back);
+			waypoints.Add(slotTf.position + SlotPointerStartDistance * Vector3.down + Vector3.back);
 			waypoints.Add(slotTf.position + Vector3.back);
-			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.1f));
-			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(waypoints, 2.5f));
+			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(PointerStartDelay));
+			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(waypoints, PointerMoveSeconds));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Press());
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.5f));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Release());
-			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.75f));
+			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(PointerHideDelay));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Hide());
 			return pointerTimeLine;
 		}
@@ -165,14 +179,14 @@ namespace RiseAndSwine.CakeRace
 		{
 			Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(pointer);
 			List<Vector3> waypoints = new List<Vector3>();
-			waypoints.Add(buttonTf.position + 15f * Vector3.down + Vector3.back);
+			waypoints.Add(buttonTf.position + ButtonPointerStartDistance * Vector3.down + Vector3.back);
 			waypoints.Add(buttonTf.position + Vector3.back);
-			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.1f));
-			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(waypoints, 2.5f));
+			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(PointerStartDelay));
+			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(waypoints, PointerMoveSeconds));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Press());
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.5f));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Release());
-			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.75f));
+			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(PointerHideDelay));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Hide());
 			return pointerTimeLine;
 		}

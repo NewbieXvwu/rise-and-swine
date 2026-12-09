@@ -33,7 +33,7 @@ namespace RiseAndSwine.Levels
 
 		protected bool CheckIfPartReachedGoal(BasePart part, Collider collider, BasePart.PartType targetType)
 		{
-			BasePart basePart = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPart(targetType);
+			BasePart basePart = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPart(LegacyPartIds.ToId(targetType));
 			if (!basePart)
 			{
 				return false;

@@ -214,7 +214,8 @@ namespace RiseAndSwine.ModLoader
 			SemVer? gameVersion = null,
 			string bundleTarget = null,
 			bool? codeModsSupported = null,
-			Action<string> onSaveDirectorySettled = null)
+			Action<string> onSaveDirectorySettled = null,
+			Func<IModSessionStageHandler> stageHandlerFactory = null)
 		{
 			IModLog effectiveLog = log ?? UnityModLog.Default;
 			string trackedProfileName = null;
@@ -308,6 +309,12 @@ namespace RiseAndSwine.ModLoader
 				}
 
 				ModProfileConfig profile = profileRead.Profile;
+				// Only a profile session gets this far, so vanilla and automation sessions
+				// never create the handler or anything it holds.
+				if (stageHandler == null && stageHandlerFactory != null)
+				{
+					stageHandler = stageHandlerFactory();
+				}
 				ModDiscoveryResult discovery = ModDiscovery.Scan(ModProfileStore.GetModsDirectory(saveRoot), effectiveLog);
 				ModResolveOptions resolveOptions = BuildResolveOptions(
 					profile.EnabledMods,

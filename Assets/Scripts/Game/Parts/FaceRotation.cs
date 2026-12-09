@@ -9,6 +9,16 @@ namespace RiseAndSwine.Parts
 {
 	public class FaceRotation : MonoBehaviour
 	{
+		// When the face follows the mouse, the offset from the face to the pointer is
+		// scaled by this, so the face reaches its full turn about 3.3 units away.
+		private const float MouseFollowScale = 0.3f;
+
+		// Default for how far the face features move at full turn.
+		private const float DefaultMaxMove = 0.2f;
+
+		// Default depth of the rotation pivot behind the face features (used negated).
+		private const float DefaultPivotDepth = 0.5f;
+
 		public void SetTargetDirection(Vector3 direction)
 		{
 			if (!m_followMouse)
@@ -58,7 +68,7 @@ namespace RiseAndSwine.Parts
 				Vector3 a = camera.ScreenToWorldPoint(InputManager.MousePosition);
 				Vector3 a2 = a - transform.position;
 				a2.z = 0f;
-				m_normalizedDirection = 0.3f * a2;
+				m_normalizedDirection = MouseFollowScale * a2;
 			}
 			if (m_targetDirectionSet)
 			{
@@ -70,8 +80,8 @@ namespace RiseAndSwine.Parts
 				m_normalizedDirection.Normalize();
 			}
 			Vector3 vector = m_maxMove * m_normalizedDirection;
-			Vector3 vector2 = new Vector3(vector.x, vector.y, m_zOffset);
-			Vector3 normalized = vector2.normalized;
+			Vector3 rotationAxis = new Vector3(vector.x, vector.y, m_zOffset);
+			Vector3 normalized = rotationAxis.normalized;
 			Quaternion rotation = Quaternion.FromToRotation(new Vector3(0f, 0f, m_zOffset), normalized);
 			for (int i = 0; i < m_targets.Count; i++)
 			{
@@ -89,8 +99,8 @@ namespace RiseAndSwine.Parts
 			targetPosition.z = info.ZOffset;
 			Vector3 vector = rotation * targetPosition;
 			Quaternion rotation2 = Quaternion.FromToRotation(targetPosition, vector);
-			Vector3 vector2 = rotation2 * Vector3.right;
-			Vector3 vector3 = rotation2 * Vector3.up;
+			Vector3 rotatedRight = rotation2 * Vector3.right;
+			Vector3 rotatedUp = rotation2 * Vector3.up;
 			Vector3 one = Vector3.one;
 			if (info.IgnoreX)
 			{
@@ -98,7 +108,7 @@ namespace RiseAndSwine.Parts
 			}
 			else
 			{
-				one.x = vector2.x;
+				one.x = rotatedRight.x;
 			}
 			if (info.IgnoreY)
 			{
@@ -106,7 +116,7 @@ namespace RiseAndSwine.Parts
 			}
 			else
 			{
-				one.y = vector3.y;
+				one.y = rotatedUp.y;
 			}
 			vector.z = info.TargetPosition.z;
 			info.TargetObject.transform.localPosition = vector;
@@ -117,10 +127,10 @@ namespace RiseAndSwine.Parts
 		private bool m_followMouse;
 
 		[SerializeField]
-		private float m_maxMove = 0.2f;
+		private float m_maxMove = DefaultMaxMove;
 
 		[SerializeField]
-		private float m_zOffset = -0.5f;
+		private float m_zOffset = -DefaultPivotDepth;
 
 		[SerializeField]
 		private List<TargetInfo> m_targets;

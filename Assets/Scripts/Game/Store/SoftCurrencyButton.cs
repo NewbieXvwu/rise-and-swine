@@ -11,6 +11,39 @@ namespace RiseAndSwine.Store
 {
 	public class SoftCurrencyButton : MonoBehaviour, ICurrencyParticleEffectTarget
 	{
+		// The shine is scaled down to this instead of zero while hidden.
+		private const float HiddenShineScale = 0.001f;
+
+		// The shine turns this far while it grows and shrinks, then pauses for a
+		// random time in this range.
+		private const float ShineTurnDegrees = 540f;
+
+		private const float MinShinePause = 10f;
+
+		private const float MaxShinePause = 15f;
+
+		// The counting sound rises while the count goes up and falls while it goes down.
+		private const float CountUpPitch = 1.5f;
+
+		private const float CountDownPitch = 0.8f;
+
+		// The counter moves by a random step that grows with how far it has to go:
+		// above each threshold, from half the threshold to the threshold.
+		private const int HugeDifference = 1000;
+
+		private const int LargeDifference = 100;
+
+		private const int MediumDifference = 20;
+
+		private const int SmallDifference = 5;
+
+		// Speed range of the particles of a burst.
+		private const float MinBurstSpeed = 20f;
+
+		private const float MaxBurstSpeed = 25f;
+
+		private const float DefaultUpdateInterval = 0.02f;
+
 		public float ScreenPlacementFromTop
 		{
 			get
@@ -92,7 +125,7 @@ namespace RiseAndSwine.Store
 			isShining = false;
 			if (shinyEffect != null)
 			{
-				shinyEffect.localScale = Vector3.one * 0.001f;
+				shinyEffect.localScale = Vector3.one * HiddenShineScale;
 			}
 			ButtonDisabled();
 		}
@@ -129,19 +162,19 @@ namespace RiseAndSwine.Store
 			while (fade < 1f)
 			{
 				fade += Time.deltaTime;
-				shinyEffect.localEulerAngles = Vector3.forward * fade * 540f;
+				shinyEffect.localEulerAngles = Vector3.forward * fade * ShineTurnDegrees;
 				if (fade <= 0.5f)
 				{
-					shinyEffect.localScale = Vector3.Lerp(Vector3.one * 0.001f, Vector3.one, fade * 2f);
+					shinyEffect.localScale = Vector3.Lerp(Vector3.one * HiddenShineScale, Vector3.one, fade * 2f);
 				}
 				else
 				{
-					shinyEffect.localScale = Vector3.Lerp(Vector3.one, Vector3.one * 0.001f, (fade - 0.5f) * 2f);
+					shinyEffect.localScale = Vector3.Lerp(Vector3.one, Vector3.one * HiddenShineScale, (fade - 0.5f) * 2f);
 				}
 				yield return null;
 			}
-			shinyEffect.localScale = Vector3.one * 0.001f;
-			yield return new WaitForSeconds(UnityEngine.Random.Range(10f, 15f));
+			shinyEffect.localScale = Vector3.one * HiddenShineScale;
+			yield return new WaitForSeconds(UnityEngine.Random.Range(MinShinePause, MaxShinePause));
 			isShining = false;
 			yield break;
 		}
@@ -171,15 +204,15 @@ namespace RiseAndSwine.Store
 					counterLoopSource = Singleton<AudioManager>.Instance.SpawnLoopingEffect(loopSound, transform).GetComponent<AudioSource>();
 				}
 			}
-			int num = targetAmount - currentAmount;
+			int amountDifference = targetAmount - currentAmount;
 			float b;
-			if (num > 0)
+			if (amountDifference > 0)
 			{
-				b = 1.5f;
+				b = CountUpPitch;
 			}
 			else
 			{
-				b = 0.8f;
+				b = CountDownPitch;
 			}
 			if (counterLoopSource != null)
 			{
@@ -200,23 +233,23 @@ namespace RiseAndSwine.Store
 
 		public static int GetDeltaAmount(int current, int target)
 		{
-			int num = Mathf.Abs(target - current);
+			int difference = Mathf.Abs(target - current);
 			int result = 1;
-			if (num > 1000)
+			if (difference > HugeDifference)
 			{
-				result = UnityEngine.Random.Range(500, 1000);
+				result = UnityEngine.Random.Range(HugeDifference / 2, HugeDifference);
 			}
-			else if (num > 100)
+			else if (difference > LargeDifference)
 			{
-				result = UnityEngine.Random.Range(50, 100);
+				result = UnityEngine.Random.Range(LargeDifference / 2, LargeDifference);
 			}
-			else if (num > 20)
+			else if (difference > MediumDifference)
 			{
-				result = UnityEngine.Random.Range(10, 20);
+				result = UnityEngine.Random.Range(MediumDifference / 2, MediumDifference);
 			}
-			else if (num > 5)
+			else if (difference > SmallDifference)
 			{
-				result = UnityEngine.Random.Range(1, 5);
+				result = UnityEngine.Random.Range(1, SmallDifference);
 			}
 			return result;
 		}
@@ -267,17 +300,17 @@ namespace RiseAndSwine.Store
 			{
 				return;
 			}
-			float num = 0f;
+			float delayOffset = 0f;
 			for (int i = 0; i < amount; i++)
 			{
 				if (!Mathf.Approximately(burstRate, 0f) && burstRate > 0f)
 				{
-					num += 1f / burstRate;
+					delayOffset += 1f / burstRate;
 				}
 				Vector2 velocity;
 				if (random == null)
 				{
-					velocity = UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(20f, 25f);
+					velocity = UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(MinBurstSpeed, MaxBurstSpeed);
 				}
 				else
 				{
@@ -285,10 +318,10 @@ namespace RiseAndSwine.Store
 					// this burst is cosmetic and must not advance the global sequence the
 					// contraption seed is drawn from.
 					double angle = random.NextDouble() * System.Math.PI * 2.0;
-					float distance = 20f + (float)random.NextDouble() * 5f;
+					float distance = MinBurstSpeed + (float)random.NextDouble() * (MaxBurstSpeed - MinBurstSpeed);
 					velocity = new Vector2((float)System.Math.Cos(angle), (float)System.Math.Sin(angle)) * distance;
 				}
-				currencyEffect.AddParticle(target.transform, velocity, delay + num, random);
+				currencyEffect.AddParticle(target.transform, velocity, delay + delayOffset, random);
 			}
 		}
 
@@ -353,7 +386,7 @@ namespace RiseAndSwine.Store
 
 		private int currentAmount;
 
-		public static float updateInterval = 0.02f;
+		public static float updateInterval = DefaultUpdateInterval;
 
 		protected float nextUpdate;
 

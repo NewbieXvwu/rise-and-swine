@@ -5,6 +5,14 @@ namespace RiseAndSwine.Store
 {
 	public class CurrencyParticleBurst : WPFMonoBehaviour
 	{
+		// Each particle flies out in a random direction at a random speed in this range.
+		private const float ParticleMinSpeed = 20f;
+
+		private const float ParticleMaxSpeed = 25f;
+
+		// Default number of particles sent per second.
+		private const float DefaultBurstRate = 20f;
+
 		private void Start()
 		{
 			CurrencyType currencyType = this.currencyType;
@@ -41,11 +49,11 @@ namespace RiseAndSwine.Store
 				return;
 			}
 			burstRate = Mathf.Clamp(burstRate, 1f, float.PositiveInfinity);
-			float num = 0f;
+			float delayOffset = 0f;
 			for (int i = 0; i < burstAmount; i++)
 			{
-				parentButton.CurrencyEffect.AddParticle(transform.position, UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(20f, 25f), num);
-				num += 1f / burstRate;
+				parentButton.CurrencyEffect.AddParticle(transform.position, UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(ParticleMinSpeed, ParticleMaxSpeed), delayOffset);
+				delayOffset += 1f / burstRate;
 			}
 			CheckDestroy();
 		}
@@ -67,7 +75,7 @@ namespace RiseAndSwine.Store
 		private int burstAmount = 1;
 
 		[SerializeField]
-		private float burstRate = 20f;
+		private float burstRate = DefaultBurstRate;
 
 		[SerializeField]
 		private bool selfDestruct = true;
