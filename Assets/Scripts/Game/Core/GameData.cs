@@ -176,14 +176,16 @@ namespace RiseAndSwine.Core
 		}
 
 		// The first prefab whose part has this member name (PartReactions.bytes
-		// names parts as the part enum did), or None.
+		// names parts as the part enum did), or None. A part outside the frozen
+		// table (a mod's) has no such name, so it is passed over without the
+		// error SaveName would log for it.
 		private ResourceId PartNameToId(string name)
 		{
 			ResourceId result = ResourceId.None;
 			foreach (GameObject gameObject in m_parts)
 			{
 				ResourceId partId = gameObject.GetComponent<BasePart>().Id;
-				if (LegacyPartIds.SaveName(partId).ToString() == name)
+				if (LegacyPartIds.TryToLegacy(partId, out _) && LegacyPartIds.SaveName(partId).ToString() == name)
 				{
 					result = partId;
 					break;
