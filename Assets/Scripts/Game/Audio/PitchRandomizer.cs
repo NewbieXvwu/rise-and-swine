@@ -12,8 +12,10 @@ namespace RiseAndSwine.Audio
 			GetComponent<AudioSource>().pitch = UnityEngine.Random.Range(m_pitchMin, m_pitchMax);
 		}
 
-		public float m_pitchMin;
+		[SerializeField]
+		private float m_pitchMin;
 
-		public float m_pitchMax;
+		[SerializeField]
+		private float m_pitchMax;
 	}
 }
