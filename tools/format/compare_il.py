@@ -112,9 +112,12 @@ than the assembly's own response files is refused. --synthesize-split builds
 each part from FROM's arguments, so it also refuses a head whose new asmdefs
 are not exactly the plan's (a head that adds none is the dry run before the
 split exists): one per part in its folder, with the plan's
-references by name and no key but name, rootNamespace, references and an
-empty includePlatforms. Each side's source list is checked against its own
-revision's tree.
+references by name and no key but name, rootNamespace and references, or one
+of Unity's other asmdef keys at its default value (the split tool writes them
+all). A file option is keyed by its path, and one in the .rsp2 (which reaches
+the compiler as it is, in the exported tree) is read from the revision;
+SourceProof compares embedded resources by contents. Each side's source list
+is checked against its own revision's tree.
 """
 import argparse
 import hashlib
@@ -517,7 +520,12 @@ def split_input_refusals(base, head):
                   if path in changed and not (status == "A" and path.endswith(".asmdef")))
 
 
-SYNTHESIZED_ASMDEF_KEYS = {"name", "rootNamespace", "references", "includePlatforms"}
+SYNTHESIZED_ASMDEF_KEYS = {"name", "rootNamespace", "references"}
+# Keys an asmdef may also spell out with Unity's default value (the H4d split
+# tool writes them all); any other value changes the compiler's arguments.
+ASMDEF_DEFAULTS = {"includePlatforms": [], "excludePlatforms": [], "allowUnsafeCode": False, "overrideReferences": False,
+                   "precompiledReferences": [], "autoReferenced": True, "defineConstraints": [], "versionDefines": [],
+                   "noEngineReferences": False}
 
 
 def synthesized_asmdef_refusals(base, head, split, plan_path):
@@ -550,11 +558,10 @@ def synthesized_asmdef_refusals(base, head, split, plan_path):
         folder = planned.get(name, {}).get("folder", "").rstrip("/")
         if os.path.dirname(path) != folder:
             problems.append(f"{path}: {name} is planned in {folder}")
-        other = sorted(set(data) - SYNTHESIZED_ASMDEF_KEYS)
+        other = sorted(k for k in set(data) - SYNTHESIZED_ASMDEF_KEYS if k not in ASMDEF_DEFAULTS or data[k] != ASMDEF_DEFAULTS[k])
         if other:
-            problems.append(f"{path}: {', '.join(other)} would change {name}'s arguments; the dry run cannot build that")
-        if data.get("includePlatforms"):
-            problems.append(f"{path}: includePlatforms {data['includePlatforms']}; the dry run builds {name} for every platform")
+            problems.append(f"{path}: {', '.join(f'{k} = {json.dumps(data[k])}' for k in other)} would change {name}'s "
+                            "arguments; the dry run cannot build that")
         references = data.get("references", [])
         if any(not isinstance(r, str) or r.startswith("GUID:") for r in references):
             problems.append(f"{path}: references by GUID; the dry run compares them by name")
@@ -568,6 +575,12 @@ def synthesized_asmdef_refusals(base, head, split, plan_path):
     return problems
 
 
+def blob_digest(rev, path):
+    """The SHA-256 of a file in a revision, or None when it has none."""
+    result = subprocess.run(["git", "show", f"{rev}:{path}"], cwd=ROOT, capture_output=True)
+    return hashlib.sha256(result.stdout).hexdigest() if result.returncode == 0 else None
+
+
 def file_digest(path):
     """The SHA-256 of a file, or None when the snapshot does not have it."""
     try:
@@ -577,7 +590,7 @@ def file_digest(path):
         return None
 
 
-def split_arg_view(args, project, split_names, built, own=None):
+def split_arg_view(args, project, split_names, built, own=None, rev=None, extra=()):
     """A csc command line without what an assembly split changes on purpose:
     (the other options, sorted; the define symbols; {(option, file name):
     content digest} for every file option). Sources, outputs and the
@@ -587,7 +600,7 @@ def split_arg_view(args, project, split_names, built, own=None):
     file, a plugin, an engine or package assembly or an analyzer, is compared
     by content, since each side reads it from its own snapshot."""
     options, defines, files = [], set(), {}
-    for arg in args:
+    for arg, from_rsp2 in [(a, False) for a in args] + [(a, True) for a in extra]:
         if is_source(arg):
             continue
         if is_define(arg):
@@ -610,9 +623,16 @@ def split_arg_view(args, project, split_names, built, own=None):
                 # part still reads FROM's): matched by that role, and by content.
                 files[(option, "<assembly>" + UNITY_ADDITIONAL_FILE)] = file_digest(
                     value if os.path.isabs(value) else os.path.join(project, value))
+            elif from_rsp2 and not os.path.isabs(value):
+                # The .rsp2 is passed as it is; the compiler runs in the
+                # exported tree, so a relative path is the revision's file.
+                files[(option, value)] = blob_digest(rev, value)
             else:
-                files[(option, os.path.basename(value))] = file_digest(
-                    value if os.path.isabs(value) else os.path.join(project, value))
+                # Keyed by where the file is (two files may share a name):
+                # inside the snapshot by its path there, else absolute.
+                full = value if os.path.isabs(value) else os.path.join(project, value)
+                inside = os.path.relpath(full, project)
+                files[(option, full if inside.startswith("..") else inside)] = file_digest(full)
             continue
         options.append(arg)
     return sorted(options), defines, files
@@ -649,7 +669,7 @@ def action_view(job, project, problems, where):
     return tokens, extra
 
 
-def split_arg_refusals(jobs, head_jobs, split, base_project, head_project):
+def split_arg_refusals(jobs, head_jobs, split, base_project, head_project, base_rev=None, head_rev=None):
     """Where the head's compiler inputs differ from the base's beyond the split:
     each head assembly against its base assembly (FROM for a part, the same
     name otherwise) in each configuration must have the same options and
@@ -664,7 +684,7 @@ def split_arg_refusals(jobs, head_jobs, split, base_project, head_project):
         configuration, name = job[0], job[1]
         others = [p for p in parts if (configuration, p) in heads] if name == source else [name]
         base_action, base_extra = action_view(job, base_project, problems, f"{configuration}: {name} (base)")
-        options, defines, files = split_arg_view(job[3] + base_extra, base_project, split_names, built, name)
+        options, defines, files = split_arg_view(job[3], base_project, split_names, built, name, base_rev, base_extra)
         for other in others:
             if (configuration, other) not in heads:
                 continue
@@ -673,7 +693,7 @@ def split_arg_refusals(jobs, head_jobs, split, base_project, head_project):
             action, extra = action_view(head_job, head_project, problems, where)
             if action != base_action:
                 problems.append(f"{where}: another compiler command: {' '.join(action)} (base: {' '.join(base_action)})")
-            o, d, f = split_arg_view(head_job[3] + extra, head_project, split_names, built, other)
+            o, d, f = split_arg_view(head_job[3], head_project, split_names, built, other, head_rev, extra)
             if o != options:
                 problems.append(f"{where}: other options: {sorted(set(o) ^ set(options)) or 'their order or count'}")
             if d != defines:
@@ -1189,7 +1209,7 @@ def main():
     else:
         head_jobs = jobs
     if split:
-        problems = split_arg_refusals(jobs, head_jobs, split, base_project, head_project)
+        problems = split_arg_refusals(jobs, head_jobs, split, base_project, head_project, args.base, args.head)
         if problems:
             sys.exit("compare_il.py: the head's compiler inputs differ from the base's beyond the split:\n  "
                      + "\n  ".join(problems[:20]) + ("\n  ..." if len(problems) > 20 else ""))
