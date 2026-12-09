@@ -155,6 +155,9 @@ namespace RiseAndSwine.TestSupport
 				{
 					Object.DestroyImmediate(late);
 				}
+				// The 277 loader prefabs and what they reference were loaded only
+				// for this check.
+				UnityEditor.EditorUtility.UnloadUnusedAssetsImmediate();
 			}
 			return errors.Count == 0 ? null : string.Join("\n", errors);
 		}

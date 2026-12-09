@@ -8,6 +8,12 @@ namespace RiseAndSwine.Menus
 {
 	public class SandboxSelector : MonoBehaviour
 	{
+		/// <summary>
+		/// The scene name FindLevelFile returns for an identifier without a
+		/// sandbox, after logging the miss; save keys are built from it.
+		/// </summary>
+		public const string UndefinedLevelFile = "UndefinedSandboxFile";
+
 		public List<SandboxLevels.LevelData> Levels
 		{
 			get
@@ -31,7 +37,7 @@ namespace RiseAndSwine.Menus
 			// The original returns a placeholder scene name; callers build save
 			// keys and level loads from it, so it stays, but the miss is logged.
 			Debug.LogError($"SandboxSelector has no sandbox level with the identifier '{identifier}'.", this);
-			return "UndefinedSandboxFile";
+			return UndefinedLevelFile;
 		}
 
 		private void Awake()

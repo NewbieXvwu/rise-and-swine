@@ -800,7 +800,9 @@ namespace RiseAndSwine.Core
 		private void SetCurrentLevelName(string sceneName)
 		{
 			m_currentLevelName = sceneName;
-			m_currentLevelId = LegacyLevelIds.FromSceneName(sceneName);
+			// SandboxSelector has already logged the missing sandbox behind its
+			// placeholder name.
+			m_currentLevelId = sceneName == SandboxSelector.UndefinedLevelFile ? ResourceId.None : LegacyLevelIds.FromSceneName(sceneName);
 		}
 
 		private void SetCurrentSandboxIdentifier(string identifier)

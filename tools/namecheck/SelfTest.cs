@@ -1884,7 +1884,7 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"change a save key a field gets through a private setter",
-				() => Replace(sandboxSelector, "return \"UndefinedSandboxFile\";", "return \"UndefinedSandboxLevelFile\";"),
+				() => Replace(sandboxSelector, "UndefinedLevelFile = \"UndefinedSandboxFile\";", "UndefinedLevelFile = \"UndefinedSandboxLevelFile\";"),
 				Restorer(sandboxSelector),
 				"UndefinedSandboxLevelFile_stars\" is new",
 				"\"UndefinedSandboxFile_completed\" is listed but no longer used",

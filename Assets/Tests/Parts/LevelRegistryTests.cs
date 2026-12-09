@@ -31,9 +31,12 @@ namespace RiseAndSwine.Tests.Parts
 			LevelRegistryTests.Check(s_support.GetMethod("CheckTablesMatchGameData"), LevelRegistryTests.GameData());
 		}
 
+		// The check registers one more level to see that the registry is
+		// frozen, which the registry logs.
 		[Test]
 		public void RegistriesFollowGameDataAndFindTheLoaders()
 		{
+			LogAssert.Expect(LogType.Error, "Registry<LevelDefinition> is frozen and cannot register 'rs:level_registry_test/late'.");
 			LevelRegistryTests.Check(s_support.GetMethod("CheckRegistries"), LevelRegistryTests.GameData());
 		}
 

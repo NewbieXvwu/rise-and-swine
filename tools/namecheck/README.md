@@ -246,7 +246,9 @@ a snapshot change.
 Save keys (`gameprogress`, `usersettings`) are collected as patterns. The first
 argument is followed through constants, `+`, `string.Format`, interpolated
 strings, the initializer and assignments of a local or of a non-serialized
-field of the same class, and the return values of a game method that builds the
+field of the same class (a field assigned from a parameter of a private method
+of that class, a setter such as `GameManager.SetCurrentLevelName`, takes the
+arguments the class calls that method with), and the return values of a game method that builds the
 key (`LootCrateSlot.GetSlotIdentifier(index)` is `LootCrateSlot_{}`) or of a
 game property's getter (`PartBox.TutorialShownKey` is
 `IsPartTutorialShown_{BasePart.PartType}`, `GameManager.CurrentSceneName` adds
@@ -651,6 +653,38 @@ without being in the table. Then:
 - with a base, every row of the base's snapshot is still there unchanged, so
   a row is never removed or changed and an ID never reused. A new part
   integer gets a new row.
+
+### 20b. The frozen level and episode tables, and the current level
+
+`LegacyLevelIds` and `LegacyEpisodeIds` (`Assets/Scripts/Game/Levels`) map
+the game's own levels and episodes to their resource IDs (the level and
+episode definitions note, I3 D1). Save keys are built from the scene names,
+identifiers and episode names in them, and saves store the indices, so they
+are checked as the part table is (`LevelIdTables.cs`): `s_rows` is
+`private static readonly`, written nowhere else, and initialized with rows of
+literals, `new Row("rs:episode_1/level_05", "Level_05", "", 1)` and
+`new Row("rs:episode_1", "Episode1LevelSelection", 0)`; no `Row` of either
+table is made anywhere else. Then:
+
+- every ID is a valid `rs:` resource ID; IDs and names do not repeat in a
+  table, nor do the sandbox and race identifiers or the main episodes'
+  indices (`-1`, no index, may);
+- every level ID is under an episode ID of `LegacyEpisodeIds`;
+- the rows are `expected/legacy-level-ids.txt` and
+  `expected/legacy-episode-ids.txt` (tab-separated, in table order), which
+  `--update-snapshots` rewrites;
+- with a base, every row of the base's snapshots is still there unchanged.
+
+That the tables describe `GameData.asset` (names, indices, identifiers, 277
+levels and 8 episodes) needs Unity: `LevelRegistryTests` checks it.
+
+The check also keeps `GameManager`'s current level in one place: only
+`SetCurrentLevelIndex`, `SetCurrentLevelName` (which also sets the level ID),
+`SetCurrentSandboxIdentifier` and `SetCurrentRaceLevelIdentifier` assign
+`m_currentLevel`, `m_currentLevelName`, `m_currentLevelId`,
+`m_currentSandboxIdentifier` and `m_currentRaceLevelIdentifier` (bound with
+Roslyn, by assignment, increment and `ref`/`out`; a field of the same name in
+another class does not count).
 
 ### 21. Static state without a domain reload
 
