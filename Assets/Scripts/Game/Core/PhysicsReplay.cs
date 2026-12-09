@@ -1226,7 +1226,17 @@ namespace RiseAndSwine.Core
 			}
 			finally
 			{
-				attempt?.Close();
+				// Only a failed batch still has a trace open here. Closing flushes it and
+				// can throw (full disk); that must not skip the restores below or hide
+				// the failure that got us here.
+				try
+				{
+					attempt?.Close();
+				}
+				catch (Exception error)
+				{
+					Debug.LogException(error);
+				}
 				attempt = null;
 				stepFailure = null;
 				ReplayFixture.Scene = null;
