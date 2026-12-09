@@ -99,6 +99,8 @@ d82d96e4cf031033910a4467eaef9ff1bd05cb86
 3e032b47a433e8eddb422a46e213e7f7f09bf966
 # Rename pig and king pig members from the H3 mapping
 4a3021bda75f7a3300c1d4fd0755cf8fb9152f30
+# Rename the high-debt locals (H2)
+7e1c77c53896f252ab44d4bdc94511ede1919ef1
 # Rename the UI widgets locals from the H2 mapping (H2)
 793024d0cc915ef33daee7e984d19a3e5e950922
 # Rename the menus locals
@@ -120,3 +122,17 @@ ffdba3f00e814b43f5e6b6f43e28a5eec8d9a738
 be8f2e119d321dc99a1d8e0fa314ef6990add725
 # Rename the rest of the menus locals from the H2 mapping (H2)
 f76ac71e493b980cac658e4393f503299e8b0517
+# Rename the daily challenge members (H3)
+d9de2811ea382aa4f7b2c887d8bf05b79b78b62e
+# Rename the sprite members (H3)
+0438e14ac3e06e05251b0739c501e9236c93058f
+
+# Rename the core, levels, localization, online, rewards and store locals
+b1626539bb4257f4cf0327f2812b748d2504d26d
+# Rename the construction, parts, presentation, rewards and store locals
+21f8853ff29b657853a575f63c673599afeebe65
+
+# Rename the audio members (H3)
+0837b16969614ae026198d3fa339c13c2deb509b
+# Rename SpriteData.uv (H3)
+24bc13c1998cf0a7b51d26d823f069929d0d85ef

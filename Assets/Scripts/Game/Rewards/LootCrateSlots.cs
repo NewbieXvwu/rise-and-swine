@@ -12,6 +12,26 @@ namespace RiseAndSwine.Rewards
 {
 	public class LootCrateSlots : MonoBehaviour
 	{
+		// Default unlock times of each crate type, in hours, used when the
+		// app config sets none.
+		private const float WoodUnlockHours = 8f;
+
+		private const float MetalUnlockHours = 24f;
+
+		private const float GoldUnlockHours = 48f;
+
+		private const float GlassUnlockHours = 4f;
+
+		private const float BronzeUnlockHours = 16f;
+
+		private const float MarbleUnlockHours = 28f;
+
+		// Unlock time of any other crate type.
+		private const float OtherUnlockHours = 72f;
+
+		// Number of crate slots unless the prefab sets another.
+		private const int DefaultSlotCount = 4;
+
 		// Without a domain reload, put back what the type initializer set.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
@@ -145,8 +165,8 @@ namespace RiseAndSwine.Rewards
 				if (!LootCrateSlots.IsSlotOccupied(i))
 				{
 					LootCrateSlots.AddLootCrateToSlot(i, crateType);
-					int addedCount = GameProgress.GetInt("loot_crates_added_to_slots", 0, GameProgress.Location.Local, null);
-					GameProgress.SetInt("loot_crates_added_to_slots", ++addedCount, GameProgress.Location.Local);
+					int addedCount = GameProgress.GetInt(ProgressKeys.LootCratesAddedToSlots, 0, GameProgress.Location.Local, null);
+					GameProgress.SetInt(ProgressKeys.LootCratesAddedToSlots, ++addedCount, GameProgress.Location.Local);
 					if (LootCrateSlots.s_instance != null)
 					{
 						LootCrateSlots.s_instance.ShowFullBubble(LootCrateSlots.AreSlotsFull());
@@ -175,7 +195,7 @@ namespace RiseAndSwine.Rewards
 			{
 				DateTime openTime = Singleton<TimeManager>.Instance.CurrentTime.AddSeconds((double)LootCrateSlots.GetOpenTimeForCrate(crateType));
 				Singleton<TimeManager>.Instance.CreateTimer(slotIdentifier, openTime, onCrateUnlocked);
-				GameProgress.SetString("LootCrateSlotOpening", slotIdentifier, GameProgress.Location.Local);
+				GameProgress.SetString(ProgressKeys.LootCrateSlotOpening, slotIdentifier, GameProgress.Location.Local);
 				if (LootCrateSlots.s_instance != null)
 				{
 					LootCrateSlots.s_instance.ShowFullBubble(LootCrateSlots.AreSlotsFull());
@@ -187,14 +207,14 @@ namespace RiseAndSwine.Rewards
 
 		public static bool IsUnlockingInProgress()
 		{
-			return GameProgress.HasKey("LootCrateSlotOpening", GameProgress.Location.Local, null);
+			return GameProgress.HasKey(ProgressKeys.LootCrateSlotOpening, GameProgress.Location.Local, null);
 		}
 
 		public static void InformCrateUnlocked(string identifier, LootCrateType crateType, int snoutCoinCost = 0)
 		{
-			if (GameProgress.GetString("LootCrateSlotOpening", string.Empty, GameProgress.Location.Local, null).Equals(identifier))
+			if (GameProgress.GetString(ProgressKeys.LootCrateSlotOpening, string.Empty, GameProgress.Location.Local, null).Equals(identifier))
 			{
-				GameProgress.DeleteKey("LootCrateSlotOpening", GameProgress.Location.Local);
+				GameProgress.DeleteKey(ProgressKeys.LootCrateSlotOpening, GameProgress.Location.Local);
 			}
 			if (LootCrateSlots.s_instance != null)
 			{
@@ -204,8 +224,8 @@ namespace RiseAndSwine.Rewards
 
 		private void SendLootCrateUnlockedFlurryEvent(LootCrateType crateType, int snoutCoinCost, string unlockType)
 		{
-			int unlockedCount = GameProgress.GetInt("loot_crates_unlocked_from_slots", 0, GameProgress.Location.Local, null);
-			GameProgress.SetInt("loot_crates_unlocked_from_slots", ++unlockedCount, GameProgress.Location.Local);
+			int unlockedCount = GameProgress.GetInt(ProgressKeys.LootCratesUnlockedFromSlots, 0, GameProgress.Location.Local, null);
+			GameProgress.SetInt(ProgressKeys.LootCratesUnlockedFromSlots, ++unlockedCount, GameProgress.Location.Local);
 		}
 
 		public static void InformCrateOpened(string identifier, LootCrateType crateType)
@@ -230,21 +250,21 @@ namespace RiseAndSwine.Rewards
 			switch (crateType)
 			{
 				case LootCrateType.Wood:
-					return LootCrateSlots.HoursToSeconds(8f);
+					return LootCrateSlots.HoursToSeconds(WoodUnlockHours);
 				case LootCrateType.Metal:
-					return LootCrateSlots.HoursToSeconds(24f);
+					return LootCrateSlots.HoursToSeconds(MetalUnlockHours);
 				case LootCrateType.Gold:
-					return LootCrateSlots.HoursToSeconds(48f);
+					return LootCrateSlots.HoursToSeconds(GoldUnlockHours);
 				case LootCrateType.Cardboard:
 					return LootCrateSlots.HoursToSeconds(2f);
 				case LootCrateType.Glass:
-					return LootCrateSlots.HoursToSeconds(4f);
+					return LootCrateSlots.HoursToSeconds(GlassUnlockHours);
 				case LootCrateType.Bronze:
-					return LootCrateSlots.HoursToSeconds(16f);
+					return LootCrateSlots.HoursToSeconds(BronzeUnlockHours);
 				case LootCrateType.Marble:
-					return LootCrateSlots.HoursToSeconds(28f);
+					return LootCrateSlots.HoursToSeconds(MarbleUnlockHours);
 				default:
-					return LootCrateSlots.HoursToSeconds(72f);
+					return LootCrateSlots.HoursToSeconds(OtherUnlockHours);
 			}
 		}
 
@@ -266,7 +286,7 @@ namespace RiseAndSwine.Rewards
 
 		[FormerlySerializedAs("slotCount")]
 		[SerializeField]
-		private int m_slotCount = 4;
+		private int m_slotCount = DefaultSlotCount;
 
 		[FormerlySerializedAs("unlockCrateSlotDialogPrefab")]
 		[SerializeField]

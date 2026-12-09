@@ -15,6 +15,7 @@ script under test runs under it unless a test says otherwise.
 
 import json
 import os
+import random
 import shutil
 import signal
 import subprocess
@@ -33,8 +34,20 @@ FAKE_UNITY = r"""#!/usr/bin/env bash
 [[ -z "$FAKE_IGNORE_ALARM" ]] || trap '' ALRM
 status="$FAKE_PROJECT/Temp/pipeline_test_status.json"
 # A call that never returns: the same process, so its time limit ends it.
-if [[ "$1 $2" == "command slow" ]]; then exec sleep 63.25; fi
-if [[ "$1 $2 $3" == "command test status" && -n "$FAKE_STALL" ]]; then exec sleep 64.75; fi
+# FAKE_TAG's digits end the odd lengths, so a test finds its own sleep and not
+# one of a run of these tests in another checkout at the same time.
+if [[ "$1 $2" == "command slow" ]]; then exec sleep "63.25$FAKE_TAG"; fi
+if [[ "$1 $2 $3" == "command test status" && -n "$FAKE_STALL" ]]; then exec sleep "64.75$FAKE_TAG"; fi
+# A call that dies of SIGTERM before the check has the same signal, as when
+# editor_lock.py signals the group and the CLI gets it first. With
+# FAKE_SHELL_SIGNAL_DELAY, the check's own SIGTERM follows that many seconds
+# later: the check started the call (interruptibly), so it is the parent.
+if [[ "$1 $2" == "command dies-first" ]]; then
+    if [[ -n "$FAKE_SHELL_SIGNAL_DELAY" ]]; then
+        (sleep "$FAKE_SHELL_SIGNAL_DELAY"; kill -TERM "$PPID") </dev/null >/dev/null 2>&1 &
+    fi
+    kill -TERM $$
+fi
 # A status request that takes FAKE_SLOW_STATUS seconds and then answers.
 if [[ "$1 $2 $3" == "command test status" && -n "$FAKE_SLOW_STATUS" ]]; then
     sleep "$FAKE_SLOW_STATUS"
@@ -105,6 +118,7 @@ class NamedTestTests(unittest.TestCase):
         os.chmod(unity, 0o755)
         self.path = bin_dir + os.pathsep + os.environ.get("PATH", "")
         self.lock = os.path.join(self.root, "rs-local-check.flock")
+        self.tag = "%09d" % random.randrange(10 ** 9)
         # The previous run in the Editor: the full rebake, passed.
         self.write_status(PREVIOUS_REBAKE)
         # The Editor: a process with the project open (editor_gone).
@@ -112,6 +126,10 @@ class NamedTestTests(unittest.TestCase):
                                         "-batchmode", "-projectPath", self.project])
         self.addCleanup(self.editor.wait)
         self.addCleanup(self.editor.kill)
+
+    def sleep(self, seconds):
+        """The command line of the stand-in's sleep of that odd length."""
+        return f"sleep {seconds}{self.tag}"
 
     def editor_exits(self):
         self.editor.kill()
@@ -125,7 +143,7 @@ class NamedTestTests(unittest.TestCase):
             return len(f.read().split())
 
     def env(self, **extra):
-        env = dict(os.environ, PATH=self.path, FAKE_PROJECT=self.project, RS_EDITOR_LOCK_FILE=self.lock,
+        env = dict(os.environ, PATH=self.path, FAKE_PROJECT=self.project, FAKE_TAG=self.tag, RS_EDITOR_LOCK_FILE=self.lock,
                    RS_EDITOR_LEGACY_LOCK=os.path.join(self.root, "rs-local-check.lock"),
                    UNITY_TEST_POLL_SECONDS="0", UNITY_TEST_POLL_LIMIT="3", UNITY_TEST_FAST_POLLS="0",
                    UNITY_STOP_POLL_SECONDS="0", RS_EDITOR_LOG="/logs/int-editor.log", TMPDIR=self.root)
@@ -315,9 +333,11 @@ class NamedTestTests(unittest.TestCase):
         # the deadline was looked at.
         start = time.monotonic()
         outcome = self.run_named(PARITY, run_status={"status": "running"}, poll_limit="720",
-                                 UNITY_TEST_POLL_SECONDS="30", UNITY_NAMED_TEST_TIMEOUT="1")
+                                 UNITY_TEST_POLL_SECONDS="50", UNITY_NAMED_TEST_TIMEOUT="1")
         self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.BakedLevelsMatchBytes did not finish: timed out"), outcome)
-        self.assertLess(time.monotonic() - start, 10)
+        # A slept poll interval takes 50 s; the bound leaves room for a
+        # loaded machine.
+        self.assertLess(time.monotonic() - start, 25)
 
     def test_no_poll_starts_after_the_deadline(self):
         # GPT's third review of #352: the first poll started once the time
@@ -366,7 +386,9 @@ class NamedTestTests(unittest.TestCase):
             os.kill(int(f.read()), signal.SIGTERM)
         start = time.monotonic()
         out, err = check.communicate(timeout=30)
-        self.assertLess(time.monotonic() - start, 10)
+        # The poll it interrupts sleeps 60 s; the bound leaves room for a
+        # loaded machine.
+        self.assertLess(time.monotonic() - start, 25)
         self.assertEqual(check.returncode, 143, err)
         self.assertNotIn("not reached", out)
 
@@ -441,12 +463,14 @@ class NamedTestTests(unittest.TestCase):
         start = time.monotonic()
         check.send_signal(signal.SIGTERM)
         _, err = check.communicate(timeout=30)
-        self.assertLess(time.monotonic() - start, 10)
+        # The nested call it cuts short sleeps 63.25 s; the bound leaves room
+        # for a loaded machine.
+        self.assertLess(time.monotonic() - start, 25)
         self.assertEqual(check.returncode, 143, err)
         self.assertIn("Second signal", err)
         with open(marks, encoding="utf-8") as f:
             self.assertEqual(f.read().split(), ["handler"])
-        self.assert_nothing_left("sleep 63.25")
+        self.assert_nothing_left(self.sleep("63.25"))
         self.assertEqual([name for name in os.listdir(self.root) if name.startswith("rs-unity-read")], [])
 
     def assert_nothing_left(self, pattern):
@@ -475,17 +499,58 @@ class NamedTestTests(unittest.TestCase):
         self.addCleanup(check.wait)
         self.addCleanup(check.kill)
         deadline = time.monotonic() + 20
-        while subprocess.run(["pgrep", "-f", "sleep 63.25"], capture_output=True).returncode != 0:
+        while subprocess.run(["pgrep", "-f", self.sleep("63.25")], capture_output=True).returncode != 0:
             self.assertLess(time.monotonic(), deadline, "the slow call never started")
             time.sleep(0.05)
         start = time.monotonic()
         with open(pid_file, encoding="utf-8") as f:
             os.kill(int(f.read()), signal.SIGTERM)
         out, err = check.communicate(timeout=30)
-        self.assertLess(time.monotonic() - start, 10)
+        # The slow call sleeps 63.25 s; the bound leaves room for a loaded
+        # machine.
+        self.assertLess(time.monotonic() - start, 25)
         self.assertEqual(check.returncode, 143, err)
         self.assertNotIn("not reached", out)
-        self.assert_nothing_left("sleep 63.25")
+        self.assert_nothing_left(self.sleep("63.25"))
+
+    def test_a_signal_that_reaches_the_check_after_its_call_died_of_it_still_stops_the_check(self):
+        # 12-09: editor_lock.py signals the whole group, and the CLI can die
+        # of the TERM before the check's shell has it. bash 3.2's `wait` then
+        # returned the CLI's 143 with no trap pending, and the check went on
+        # as if the call had failed. Here the shell's TERM comes 0.5 s after
+        # the CLI died: the check waits for it and stops then, long before
+        # its 30 s grace is up, runs nothing after the call, and its exit
+        # handler ends the grace's sleep.
+        script = (
+            f'source "{HELPER}"\n'
+            "trap 'exit 143' TERM\n"
+            "trap 'end_descendants TERM' EXIT\n"
+            'target=(--project-path "$FAKE_PROJECT" --no-banner)\n'
+            'unity_within 120 command dies-first >/dev/null\n'
+            'echo "not reached"\n'
+        )
+        start = time.monotonic()
+        result = subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=60,
+                                env=self.env(FAKE_SHELL_SIGNAL_DELAY="0.5", UNITY_SIGNAL_GRACE_SECONDS="30." + self.tag))
+        self.assertEqual(result.returncode, 143, result.stderr)
+        self.assertNotIn("not reached", result.stdout)
+        self.assertLess(time.monotonic() - start, 20)
+        self.assert_nothing_left(self.sleep("30."))
+
+    def test_a_call_killed_alone_is_returned_once_no_signal_follows(self):
+        # Nothing in the check kills a call by itself, but one that dies of a
+        # TERM the check never gets costs only the grace.
+        script = (
+            f'source "{HELPER}"\n'
+            "trap 'exit 143' TERM\n"
+            'target=(--project-path "$FAKE_PROJECT" --no-banner)\n'
+            'unity_within 120 command dies-first >/dev/null\n'
+            'echo "status $?"\n'
+        )
+        result = subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=60,
+                                env=self.env(UNITY_SIGNAL_GRACE_SECONDS="0.5"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.split("\n")[0], "status 143")
 
     def test_stopping_an_editor_whose_calls_stall_ends_at_its_time_limit(self):
         # Each call gets no more than the time left, not its own limit.
@@ -495,10 +560,12 @@ class NamedTestTests(unittest.TestCase):
             'project="$FAKE_PROJECT"\n'
             'stop_editor_work; echo "exit $?"\n'
         )
-        env = self.env(FAKE_STALL="1", UNITY_STOP_TIMEOUT="2", UNITY_STOP_CALL_SECONDS="20")
+        env = self.env(FAKE_STALL="1", UNITY_STOP_TIMEOUT="2", UNITY_STOP_CALL_SECONDS="50")
         start = time.monotonic()
         result = subprocess.run(["bash", "-c", script], env=env, capture_output=True, text=True, timeout=60)
-        self.assertLess(time.monotonic() - start, 6)
+        # A call given its own 50 s instead of the 2 s left takes 50 s; the
+        # bound leaves room for a loaded machine.
+        self.assertLess(time.monotonic() - start, 25)
         self.assertEqual(result.stdout.strip(), "exit 0", result.stderr)
         self.assertIn("did not say it stopped", result.stderr)
 

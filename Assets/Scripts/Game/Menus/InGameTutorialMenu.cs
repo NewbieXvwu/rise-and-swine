@@ -26,7 +26,7 @@ namespace RiseAndSwine.Menus
 			if (WPFMonoBehaviour.levelManager.ShowPowerupTutorial)
 			{
 				WPFMonoBehaviour.levelManager.ShowPowerupTutorial = false;
-				GameProgress.SetBool("PowerupTutorialShown", true, GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.PowerupTutorialShown, true, GameProgress.Location.Local);
 			}
 			Resources.UnloadUnusedAssets();
 		}

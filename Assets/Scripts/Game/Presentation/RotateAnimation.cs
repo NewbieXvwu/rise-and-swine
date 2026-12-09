@@ -7,9 +7,9 @@ namespace RiseAndSwine.Presentation
 		private void Update()
 		{
 			float realtimeSinceStartup = Time.realtimeSinceStartup;
-			float num = Time.realtimeSinceStartup - lastRealtimeSinceStartup;
+			float deltaTime = Time.realtimeSinceStartup - lastRealtimeSinceStartup;
 			lastRealtimeSinceStartup = realtimeSinceStartup;
-			transform.Rotate(Vector3.back, num * speed);
+			transform.Rotate(Vector3.back, deltaTime * speed);
 		}
 
 		public float speed = 90f;

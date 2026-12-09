@@ -1,0 +1,326 @@
+{
+    "Batch": 5,
+    "Sites": [
+        {
+            "Asset": "Assets/Prefab/EpisodeButtonForest.prefab",
+            "Owner": "EpisodeButtonForest",
+            "OwnerFileId": 114489223359857070,
+            "Component": "EpisodeButton",
+            "Method": "GoToLevelSelection",
+            "StoredParameters": 1,
+            "EffectiveParameters": 1,
+            "State": "migrated",
+            "ActionType": "RiseAndSwine.Menus.EpisodeButtonAction",
+            "ActionScriptGuid": "ec54a2b017b341efa83a79fbf052bd84",
+            "ActionFileId": 9052182617769079439,
+            "TargetFileId": 114392204707968623,
+            "Kind": -1,
+            "Arguments": [
+                "Episode2LevelSelection"
+            ],
+            "ArgumentFields": [
+                "m_levelSelectionPage"
+            ]
+        },
+        {
+            "Asset": "Assets/Prefab/EpisodeButtonHalloween.prefab",
+            "Owner": "EpisodeButtonHalloween",
+            "OwnerFileId": 114968650268389321,
+            "Component": "EpisodeButton",
+            "Method": "GoToLevelSelection",
+            "StoredParameters": 1,
+            "EffectiveParameters": 1,
+            "State": "migrated",
+            "ActionType": "RiseAndSwine.Menus.EpisodeButtonAction",
+            "ActionScriptGuid": "ec54a2b017b341efa83a79fbf052bd84",
+            "ActionFileId": -1908566734432549696,
+            "TargetFileId": 114451034167198412,
+            "Kind": -1,
+            "Arguments": [
+                "Episode5LevelSelection"
+            ],
+            "ArgumentFields": [
+                "m_levelSelectionPage"
+            ]
+        },
+        {
+            "Asset": "Assets/Prefab/EpisodeButtonJungle.prefab",
+            "Owner": "EpisodeButtonJungle",
+            "OwnerFileId": 114790941390124068,
+            "Component": "EpisodeButton",
+            "Method": "GoToLevelSelection",
+            "StoredParameters": 1,
+            "EffectiveParameters": 1,
+            "State": "migrated",
+            "ActionType": "RiseAndSwine.Menus.EpisodeButtonAction",
+            "ActionScriptGuid": "ec54a2b017b341efa83a79fbf052bd84",
+            "ActionFileId": -4673364694934640123,
+            "TargetFileId": 114912232392531346,
+            "Kind": -1,
+            "Arguments": [
+                "Episode1LevelSelection"
+            ],
+            "ArgumentFields": [
+                "m_levelSelectionPage"
+            ]
+        },
+        {
+            "Asset": "Assets/Prefab/EpisodeButtonMM.prefab",
+            "Owner": "EpisodeButtonMM",
+            "OwnerFileId": 114303648045358127,
+            "Component": "EpisodeButton",
+            "Method": "GoToLevelSelection",
+            "StoredParameters": 1,
+            "EffectiveParameters": 1,
+            "State": "migrated",
+            "ActionType": "RiseAndSwine.Menus.EpisodeButtonAction",
+            "ActionScriptGuid": "ec54a2b017b341efa83a79fbf052bd84",
+            "ActionFileId": -3569714494995873803,
+            "TargetFileId": 114811255338687971,
+            "Kind": -1,
+            "Arguments": [
+                "Episode6LevelSelection"
+            ],
+            "ArgumentFields": [
+                "m_levelSelectionPage"
+            ]
+        },
+        {
+            "Asset": "Assets/Prefab/EpisodeButtonNight.prefab",
+            "Owner": "EpisodeButtonNight",
+            "OwnerFileId": 114829224232690364,
+            "Component": "EpisodeButton",
+            "Method": "GoToLevelSelection",
+            "StoredParameters": 1,
+            "EffectiveParameters": 1,
+            "State": "migrated",
+            "ActionType": "RiseAndSwine.Menus.EpisodeButtonAction",
+            "ActionScriptGuid": "ec54a2b017b341efa83a79fbf052bd84",
+            "ActionFileId": 7294751624881407791,
+            "TargetFileId": 114106669369565891,
+            "Kind": -1,
+            "Arguments": [
+                "Episode4LevelSelection"
+            ],
+            "ArgumentFields": [
+                "m_levelSelectionPage"
+            ]
+        },
+        {
+            "Asset": "Assets/Prefab/EpisodeButtonPlateau.prefab",
+            "Owner": "EpisodeButtonPlateau",
+            "OwnerFileId": 114647562984588840,
+            "Component": "EpisodeButton",
+            "Method": "GoToLevelSelection",
+            "StoredParameters": 1,
+            "EffectiveParameters": 1,
+            "State": "migrated",
+            "ActionType": "RiseAndSwine.Menus.EpisodeButtonAction",
+            "ActionScriptGuid": "ec54a2b017b341efa83a79fbf052bd84",
+            "ActionFileId": 5395974958765224546,
+            "TargetFileId": 114111159471626225,
+            "Kind": -1,
+            "Arguments": [
+                "Episode3LevelSelection"
+            ],
+            "ArgumentFields": [
+                "m_levelSelectionPage"
+            ]
+        },
+        {
+            "Asset": "Assets/Prefab/EpisodeButtonRace.prefab",
+            "Owner": "EpisodeButtonRace",
+            "OwnerFileId": 114025223075162640,
+            "Component": "EpisodeButton",
+            "Method": "GoToLevelSelection",
+            "StoredParameters": 1,
+            "EffectiveParameters": 1,
+            "State": "migrated",
+            "ActionType": "RiseAndSwine.Menus.EpisodeButtonAction",
+            "ActionScriptGuid": "ec54a2b017b341efa83a79fbf052bd84",
+            "ActionFileId": 2326059639751996269,
+            "TargetFileId": 114335845756051312,
+            "Kind": -1,
+            "Arguments": [
+                "RaceLevelSelection"
+            ],
+            "ArgumentFields": [
+                "m_levelSelectionPage"
+            ]
+        },
+        {
+            "Asset": "Assets/Scene/Scenes/UI/LevelSelection/RaceLevelSelection.unity",
+            "Owner": "RaceLevelSelector/HomeButton",
+            "OwnerFileId": 1082,
+            "Component": "RaceLevelSelector",
+            "Method": "GoToEpisodeSelection",
+            "StoredParameters": 0,
+            "EffectiveParameters": 0,
+            "State": "migrated",
+            "ActionType": "RiseAndSwine.Menus.RaceLevelSelectorAction",
+            "ActionScriptGuid": "463980a7f57a4f13a4533cac0f548f39",
+            "ActionFileId": 2048039414,
+            "TargetFileId": 1101,
+            "Kind": 1,
+            "Arguments": [],
+            "ArgumentFields": []
+        },
+        {
+            "Asset": "Assets/Scene/Scenes/UI/LevelSelection/RaceLevelSelection.unity",
+            "Owner": "RaceLevelSelector/LeaderboardButton",
+            "OwnerFileId": 1088,
+            "Component": "RaceLevelSelector",
+            "Method": "OpenLeaderboard",
+            "StoredParameters": 0,
+            "EffectiveParameters": 0,
+            "State": "migrated",
+            "ActionType": "RiseAndSwine.Menus.RaceLevelSelectorAction",
+            "ActionScriptGuid": "463980a7f57a4f13a4533cac0f548f39",
+            "ActionFileId": 1604292188,
+            "TargetFileId": 1101,
+            "Kind": 2,
+            "Arguments": [],
+            "ArgumentFields": []
+        },
+        {
+            "Asset": "Assets/Scene/Scenes/UI/LevelSelection/RaceLevelSelection.unity",
+            "Owner": "RaceLevelSelector/RightButtons/ShopButton",
+            "OwnerFileId": 1286,
+            "Component": "ShopOpener",
+            "Method": "OpenShop",
+            "StoredParameters": 0,
+            "EffectiveParameters": 0,
+            "State": "migrated",
+            "ActionType": "RiseAndSwine.Store.ShopOpenerAction",
+            "ActionScriptGuid": "7f3b2d88fcbc4cf9b800cb2599508eab",
+            "ActionFileId": 1291,
+            "TargetFileId": 1284,
+            "Kind": -1,
+            "Arguments": [],
+            "ArgumentFields": []
+        },
+        {
+            "Asset": "Assets/Scene/Scenes/UI/LevelSelection/SandboxLevelSelection.unity",
+            "Owner": "SandboxSelector/HomeButton",
+            "OwnerFileId": 1226,
+            "Component": "SandboxSelector",
+            "Method": "GoToEpisodeSelection",
+            "StoredParameters": 0,
+            "EffectiveParameters": 0,
+            "State": "migrated",
+            "ActionType": "RiseAndSwine.Menus.SandboxSelectorAction",
+            "ActionScriptGuid": "684b630a07664a11bd8224f31f0a4502",
+            "ActionFileId": 1156389828,
+            "TargetFileId": 1181,
+            "Kind": 1,
+            "Arguments": [],
+            "ArgumentFields": []
+        },
+        {
+            "Asset": "Assets/Scene/Scenes/UI/LevelSelection/SandboxLevelSelection.unity",
+            "Owner": "SandboxSelector/NextPageButton",
+            "OwnerFileId": 1249,
+            "Component": "PageSelector",
+            "Method": "NextPage",
+            "StoredParameters": 0,
+            "EffectiveParameters": 0,
+            "State": "migrated",
+            "ActionType": "RiseAndSwine.Ui.PageSelectorAction",
+            "ActionScriptGuid": "a99c3cdf260642bb8c2a620761958c17",
+            "ActionFileId": 1604292188,
+            "TargetFileId": 1182,
+            "Kind": 1,
+            "Arguments": [],
+            "ArgumentFields": []
+        },
+        {
+            "Asset": "Assets/Scene/Scenes/UI/LevelSelection/SandboxLevelSelection.unity",
+            "Owner": "SandboxSelector/PreviousPageButton",
+            "OwnerFileId": 1119,
+            "Component": "PageSelector",
+            "Method": "PreviousPage",
+            "StoredParameters": 0,
+            "EffectiveParameters": 0,
+            "State": "migrated",
+            "ActionType": "RiseAndSwine.Ui.PageSelectorAction",
+            "ActionScriptGuid": "a99c3cdf260642bb8c2a620761958c17",
+            "ActionFileId": 2048039414,
+            "TargetFileId": 1182,
+            "Kind": 2,
+            "Arguments": [],
+            "ArgumentFields": []
+        },
+        {
+            "Asset": "Assets/Scene/Scenes/UI/LevelSelection/SandboxLevelSelection.unity",
+            "Owner": "SandboxSelector/RightButtons/ShopButton",
+            "OwnerFileId": 1109,
+            "Component": "ShopOpener",
+            "Method": "OpenShop",
+            "StoredParameters": 0,
+            "EffectiveParameters": 0,
+            "State": "migrated",
+            "ActionType": "RiseAndSwine.Store.ShopOpenerAction",
+            "ActionScriptGuid": "7f3b2d88fcbc4cf9b800cb2599508eab",
+            "ActionFileId": 262454232,
+            "TargetFileId": 1107,
+            "Kind": -1,
+            "Arguments": [],
+            "ArgumentFields": []
+        },
+        {
+            "Asset": "Assets/Scene/Scenes/UI/Prefabs/EpisodeSelection.unity",
+            "Owner": "EpisodeSelector/HomeButton",
+            "OwnerFileId": 122,
+            "Component": "CompactEpisodeSelector",
+            "Method": "GoToMainMenu",
+            "StoredParameters": 0,
+            "EffectiveParameters": 0,
+            "State": "migrated",
+            "ActionType": "RiseAndSwine.Menus.CompactEpisodeSelectorAction",
+            "ActionScriptGuid": "098c08f26ade464b9636f1c2d456d3ce",
+            "ActionFileId": 262454232,
+            "TargetFileId": 123,
+            "Kind": 1,
+            "Arguments": [],
+            "ArgumentFields": []
+        },
+        {
+            "Asset": "Assets/Scene/Scenes/UI/Prefabs/EpisodeSelection.unity",
+            "Owner": "EpisodeSelector/RightButtons/ShopButton",
+            "OwnerFileId": 105,
+            "Component": "ShopOpener",
+            "Method": "OpenShop",
+            "StoredParameters": 0,
+            "EffectiveParameters": 0,
+            "State": "migrated",
+            "ActionType": "RiseAndSwine.Store.ShopOpenerAction",
+            "ActionScriptGuid": "7f3b2d88fcbc4cf9b800cb2599508eab",
+            "ActionFileId": 2048039414,
+            "TargetFileId": 103,
+            "Kind": -1,
+            "Arguments": [],
+            "ArgumentFields": []
+        },
+        {
+            "Asset": "Assets/Scene/Scenes/UI/Prefabs/EpisodeSelection.unity",
+            "Owner": "EpisodeSelector/RightButtons/SandboxToggle",
+            "OwnerFileId": 108,
+            "Component": "CompactEpisodeSelector",
+            "Method": "ReleaseRotation",
+            "StoredParameters": 1,
+            "EffectiveParameters": 1,
+            "State": "migrated",
+            "ActionType": "RiseAndSwine.Menus.CompactEpisodeSelectorAction",
+            "ActionScriptGuid": "098c08f26ade464b9636f1c2d456d3ce",
+            "ActionFileId": 1604292188,
+            "TargetFileId": 123,
+            "Kind": 2,
+            "Arguments": [
+                "true"
+            ],
+            "ArgumentFields": [
+                "m_toggleRotation"
+            ]
+        }
+    ]
+}

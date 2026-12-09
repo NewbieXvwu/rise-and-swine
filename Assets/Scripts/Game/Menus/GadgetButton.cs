@@ -1,5 +1,6 @@
 ﻿using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Ui;
 using UnityEngine;
@@ -8,6 +9,13 @@ namespace RiseAndSwine.Menus
 {
 	public class GadgetButton : Button
 	{
+		/// <summary>
+		/// The part the button drives. The prefab stores it as the part's old
+		/// integer (<see cref="m_partType" />) until I2-7 of the resource IDs
+		/// note.
+		/// </summary>
+		public ResourceId Id => LegacyPartIds.ToId(m_partType);
+
 		public bool Enabled
 		{
 			get
@@ -73,7 +81,7 @@ namespace RiseAndSwine.Menus
 		protected override void OnActivate()
 		{
 			base.OnActivate();
-			EventManager.Send(new GadgetControlEvent(LegacyPartIds.ToId(m_partType), m_direction));
+			EventManager.Send(new GadgetControlEvent(Id, m_direction));
 		}
 
 		private void OnEnable()
@@ -93,7 +101,7 @@ namespace RiseAndSwine.Menus
 			if (m_partsEnabled)
 			{
 				m_enabledTimer += Time.deltaTime;
-				if (m_partType == BasePart.PartType.Bellows)
+				if (Id == PartIds.Bellows)
 				{
 					Vector3 gadgetScale = m_gadgetSprite.transform.localScale;
 					gadgetScale.y = Bellows.CompressionScale(m_enabledTimer);
@@ -112,7 +120,7 @@ namespace RiseAndSwine.Menus
 
 		public void UpdateState()
 		{
-			if (m_partType != BasePart.PartType.Engine)
+			if (Id != PartIds.Engine)
 			{
 				UpdateGadgetState();
 			}
@@ -137,7 +145,7 @@ namespace RiseAndSwine.Menus
 			{
 				return;
 			}
-			bool partsEnabled = (m_partTier != BasePart.PartTier.Regular) ? levelManager.ContraptionRunning.AnyPartsEnabled(m_partType, m_partTier, m_direction) : levelManager.ContraptionRunning.AnyPartsEnabled(m_partType, m_direction);
+			bool partsEnabled = (m_partTier != BasePart.PartTier.Regular) ? levelManager.ContraptionRunning.AnyPartsEnabled(Id, m_partTier, m_direction) : levelManager.ContraptionRunning.AnyPartsEnabled(Id, m_direction);
 			if (!partsEnabled && m_partsEnabled)
 			{
 				m_gadgetSprite.transform.localPosition = new Vector3(0f, 0f, -0.1f);
@@ -156,11 +164,11 @@ namespace RiseAndSwine.Menus
 				}
 			}
 			m_partsEnabled = partsEnabled;
-			if (m_partType != BasePart.PartType.Engine)
+			if (Id != PartIds.Engine)
 			{
 				if (!levelManager.ShowOnlyEngineButton)
 				{
-					Enabled = levelManager.ContraptionRunning.HasActiveParts(m_partType, m_direction);
+					Enabled = levelManager.ContraptionRunning.HasActiveParts(Id, m_direction);
 				}
 				else
 				{
