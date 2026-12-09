@@ -40,8 +40,8 @@ namespace RiseAndSwine.Levels
 				{
 					m_originalHingeJointValues = new HingeJointValues();
 				}
-				m_originalHingeJointValues.connectedBody = m_hingeJoint.connectedBody;
-				m_originalHingeJointValues.anchor = m_hingeJoint.anchor;
+				m_originalHingeJointValues.ConnectedBody = m_hingeJoint.connectedBody;
+				m_originalHingeJointValues.Anchor = m_hingeJoint.anchor;
 				m_originalHingeJointValues.Axis = m_hingeJoint.axis;
 				m_originalHingeJointValues.ConnectedAnchor = m_hingeJoint.connectedAnchor;
 				m_originalHingeJointValues.AutoConfigureConnectedAnchor = m_hingeJoint.autoConfigureConnectedAnchor;
@@ -50,7 +50,7 @@ namespace RiseAndSwine.Levels
 				m_originalHingeJointValues.UseSpring = m_hingeJoint.useSpring;
 				m_originalHingeJointValues.Spring = m_hingeJoint.spring;
 				m_originalHingeJointValues.UseLimits = m_hingeJoint.useLimits;
-				m_originalHingeJointValues.limits = m_hingeJoint.limits;
+				m_originalHingeJointValues.Limits = m_hingeJoint.limits;
 				m_originalHingeJointValues.BreakForce = m_hingeJoint.breakForce;
 				m_originalHingeJointValues.BreakTorque = m_hingeJoint.breakTorque;
 			}
@@ -93,15 +93,15 @@ namespace RiseAndSwine.Levels
 				return;
 			}
 			m_hingeJoint.autoConfigureConnectedAnchor = m_originalHingeJointValues.AutoConfigureConnectedAnchor;
-			m_hingeJoint.connectedBody = m_originalHingeJointValues.connectedBody;
-			m_hingeJoint.anchor = m_originalHingeJointValues.anchor;
+			m_hingeJoint.connectedBody = m_originalHingeJointValues.ConnectedBody;
+			m_hingeJoint.anchor = m_originalHingeJointValues.Anchor;
 			m_hingeJoint.axis = m_originalHingeJointValues.Axis;
 			m_hingeJoint.connectedAnchor = m_originalHingeJointValues.ConnectedAnchor;
 			m_hingeJoint.motor = m_originalHingeJointValues.Motor;
 			m_hingeJoint.useMotor = m_originalHingeJointValues.UseMotor;
 			m_hingeJoint.spring = m_originalHingeJointValues.Spring;
 			m_hingeJoint.useSpring = m_originalHingeJointValues.UseSpring;
-			m_hingeJoint.limits = m_originalHingeJointValues.limits;
+			m_hingeJoint.limits = m_originalHingeJointValues.Limits;
 			m_hingeJoint.useLimits = m_originalHingeJointValues.UseLimits;
 			m_hingeJoint.breakForce = m_originalHingeJointValues.BreakForce;
 			m_hingeJoint.breakTorque = m_originalHingeJointValues.BreakTorque;

@@ -17,7 +17,7 @@ namespace RiseAndSwine.Levels
 				m_targetAltitude = transform.position.y;
 			}
 			m_ropeVisual = GetComponent<RopeVisualization>();
-			collected = false;
+			m_collected = false;
 			m_rope = GetComponent<SpringJoint>();
 			if (m_box.IsDisabled())
 			{
@@ -53,7 +53,7 @@ namespace RiseAndSwine.Levels
 
 		private void FixedUpdate()
 		{
-			if (collected || transform.position.y < m_targetAltitude)
+			if (m_collected || transform.position.y < m_targetAltitude)
 			{
 				CachedRigidbody.AddForce(Vector3.up * m_upForce);
 			}
@@ -66,7 +66,7 @@ namespace RiseAndSwine.Levels
 
 		private void PartBoxCollected(PartBox partbox)
 		{
-			collected = true;
+			m_collected = true;
 			if (m_popOnCollect)
 			{
 				Pop();
@@ -127,7 +127,7 @@ namespace RiseAndSwine.Levels
 			transform.rotation = m_originalRotation;
 			gameObject.SetActive(true);
 			m_ropeVisual.enabled = true;
-			collected = false;
+			m_collected = false;
 			LoadSpringJointValues();
 		}
 
@@ -187,7 +187,7 @@ namespace RiseAndSwine.Levels
 
 		private RopeVisualization m_ropeVisual;
 
-		private bool collected;
+		private bool m_collected;
 
 		private PartBox m_partBox;
 
