@@ -64,6 +64,17 @@ RULES = {
     "actionlint": (".github/",),
 }
 
+# Files under a rule's paths that its self-test never reads. The name
+# checker's self-test builds its fixture from Assets/Scripts, a fixed list of
+# assets and the tool's other lists (SelfTest.BuildFixture), and its style
+# cases write baselines of their own; the H2/H3 PRs that only update the
+# style baselines (12 of the 38 merged PRs of 12-07 to 12-09 that ran this
+# 13-23 minute self-test) cannot change its result. A wrong entry here shows
+# up on main, where the self-test always runs.
+RULE_UNREAD = {
+    "namecheck-selftest": ("tools/namecheck/style-debt/", "tools/namecheck/README.md"),
+}
+
 # The full level rebake (LevelBakeTests.RebakingEveryLevelChangesNoFile) is
 # [Explicit] and takes minutes, so the Unity check runs it only when a change
 # can alter what LevelBaker.BakeAll() writes: a level's data, loader or
@@ -173,7 +184,7 @@ def affected(check, paths, inputs_path=None):
                 return True, f"{path} is read by Unity"
         elif path.startswith(SELF):
             return True, f"{path} changes how checks are chosen"
-        elif path.startswith(RULES[check]):
+        elif path.startswith(RULES[check]) and not path.startswith(RULE_UNREAD.get(check, ())):
             return True, f"{path} is part of what {check} covers"
     return False, f"none of the {len(paths)} changed file(s) can affect {check}"
 

@@ -51,6 +51,16 @@ class ToolTests(unittest.TestCase):
         self.assertFalse(needed("namecheck-selftest", "Assets/Scripts/A.cs", "docs/x.md"))
         self.assertTrue(needed("namecheck-selftest", "tools/namecheck/YamlChecks.cs"))
 
+    def test_namecheck_selftest_skips_the_style_baselines_and_readme(self):
+        self.assertFalse(needed("namecheck-selftest", "tools/namecheck/style-debt/Assets/Scripts/Game/A.cs.txt",
+                                "tools/namecheck/style-debt/categories.txt", "tools/namecheck/README.md"))
+        # The other lists are copied into its fixture.
+        self.assertTrue(needed("namecheck-selftest", "tools/namecheck/style-debt/categories.txt", "tools/namecheck/static-state.txt"))
+        self.assertTrue(needed("namecheck-selftest", "tools/namecheck/expected/event-enums.txt"))
+        # The formatter tools compile the checker's code, not its baselines,
+        # but their rule is not narrowed.
+        self.assertTrue(needed("format-selftests", "tools/namecheck/style-debt/categories.txt"))
+
     def test_format_selftests_follow_namecheck(self):
         self.assertTrue(needed("format-selftests", "tools/namecheck/YamlChecks.cs"))
         self.assertTrue(needed("format-selftests", "tools/format/SourceProof/Program.cs"))

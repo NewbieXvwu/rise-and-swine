@@ -67,6 +67,8 @@ internal static class Program
 		var selfTest = false;
 		int? selfTestWorkers = null;
 		(int Index, int Count)? selfTestShard = null;
+		(int Index, int Count)? selfTestPart = null;
+		string? selfTestReport = null;
 		TimeSpan? selfTestTimeout = null;
 		var updateSnapshots = false;
 		var writeStyleBaseline = false;
@@ -114,6 +116,30 @@ internal static class Program
 					selfTest = true;
 					selfTestShard = (index, count);
 					break;
+				case "--self-test-part" when i + 1 < args.Length:
+					// Part index/count of --self-test, for CI jobs that run the
+					// parts side by side; --self-test-combine checks their reports.
+					var part = args[++i].Split('/');
+					if (part.Length != 2 || !int.TryParse(part[0], out var partIndex) || !int.TryParse(part[1], out var partCount)
+						|| partIndex < 0 || partIndex >= partCount)
+					{
+						Console.Error.WriteLine($"namecheck: --self-test-part needs index/count, not {args[i]}");
+						return 2;
+					}
+					selfTestPart = (partIndex, partCount);
+					break;
+				case "--self-test-report" when i + 1 < args.Length:
+					selfTestReport = Path.GetFullPath(args[++i]);
+					break;
+				case "--self-test-combine":
+					// The rest of the arguments are the reports of every part.
+					var reports = args.Skip(i + 1).ToList();
+					if (reports.Count == 0)
+					{
+						Console.Error.WriteLine("namecheck: --self-test-combine needs the report of every part");
+						return 2;
+					}
+					return SelfTestShards.Combine(reports);
 				case "--update-snapshots":
 					updateSnapshots = true;
 					break;
@@ -152,7 +178,7 @@ internal static class Program
 					return staticProblems.Count == 0 ? 0 : 1;
 				case "--help":
 				case "-h":
-					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test [--self-test-workers <n>] [--self-test-timeout <minutes>]] [--update-snapshots] [--level-init-report] [--save-key-sites] [--static-state-report] [--static-state [<list>...]] [--write-style-baseline] [--style-base <ref>]");
+					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test [--self-test-workers <n>] [--self-test-timeout <minutes>] [--self-test-part <i>/<n> --self-test-report <file>]] [--self-test-combine <report>...] [--update-snapshots] [--level-init-report] [--save-key-sites] [--static-state-report] [--static-state [<list>...]] [--write-style-baseline] [--style-base <ref>]");
 					return 0;
 				default:
 					Console.Error.WriteLine($"namecheck: unknown argument: {args[i]}");
@@ -160,9 +186,16 @@ internal static class Program
 			}
 		}
 
+		if (selfTestPart != null && (!selfTest || selfTestShard != null || selfTestWorkers == null || selfTestReport == null))
+		{
+			// Every part must start the same number of workers, whatever the
+			// runner's processor count, for the parts to add up.
+			Console.Error.WriteLine("namecheck: --self-test-part goes with --self-test, --self-test-workers and --self-test-report");
+			return 2;
+		}
 		if (selfTest)
 		{
-			return SelfTest.Run(root, selfTestWorkers, selfTestShard, selfTestTimeout);
+			return SelfTest.Run(root, selfTestWorkers, selfTestShard, selfTestTimeout, selfTestPart, selfTestReport);
 		}
 		if (saveKeySites)
 		{
