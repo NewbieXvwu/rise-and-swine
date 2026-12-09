@@ -131,5 +131,8 @@ d9de2811ea382aa4f7b2c887d8bf05b79b78b62e
 b1626539bb4257f4cf0327f2812b748d2504d26d
 # Rename the construction, parts, presentation, rewards and store locals
 21f8853ff29b657853a575f63c673599afeebe65
+
+# Rename the audio members (H3)
+0837b16969614ae026198d3fa339c13c2deb509b
 # Rename SpriteData.uv (H3)
 24bc13c1998cf0a7b51d26d823f069929d0d85ef
