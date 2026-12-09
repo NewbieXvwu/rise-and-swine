@@ -115,7 +115,7 @@ namespace RiseAndSwine.Menus
 
 		private float m_lastTimeUpdate;
 
-		private const bool m_showScoreFloaters = false;
+		private const bool ShowScoreFloaters = false;
 
 		private bool m_isTimerRed;
 	}

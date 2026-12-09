@@ -25,14 +25,14 @@ namespace RiseAndSwine.Menus
 			set
 			{
 				m_colliders = GetComponentsInChildren<Collider>();
-				renderers = GetComponentsInChildren<Renderer>();
+				m_renderers = GetComponentsInChildren<Renderer>();
 				for (int colliderIndex = 0; colliderIndex < m_colliders.Length; colliderIndex++)
 				{
 					m_colliders[colliderIndex].enabled = value;
 				}
-				for (int rendererIndex = 0; rendererIndex < renderers.Length; rendererIndex++)
+				for (int rendererIndex = 0; rendererIndex < m_renderers.Length; rendererIndex++)
 				{
-					renderers[rendererIndex].enabled = value;
+					m_renderers[rendererIndex].enabled = value;
 				}
 				m_enabled = value;
 			}
@@ -74,7 +74,7 @@ namespace RiseAndSwine.Menus
 			}
 			m_levelManager = WPFMonoBehaviour.levelManager;
 			m_colliders = GetComponentsInChildren<Collider>();
-			renderers = GetComponentsInChildren<Renderer>();
+			m_renderers = GetComponentsInChildren<Renderer>();
 			m_visibilityCondition = GetComponent<VisibilityCondition>();
 		}
 
@@ -203,7 +203,7 @@ namespace RiseAndSwine.Menus
 
 		private Collider[] m_colliders;
 
-		private Renderer[] renderers;
+		private Renderer[] m_renderers;
 
 		private VisibilityCondition m_visibilityCondition;
 	}
