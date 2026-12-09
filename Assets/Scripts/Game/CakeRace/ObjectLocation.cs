@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.CakeRace
 {
+	/// <summary>A prefab and where a cake race track places it.</summary>
 	[Serializable]
 	public struct ObjectLocation
 	{

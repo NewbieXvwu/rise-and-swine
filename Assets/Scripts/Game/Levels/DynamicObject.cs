@@ -5,8 +5,7 @@ using UnityEngine.SceneManagement;
 
 namespace RiseAndSwine.Levels
 {
-	// Marks a level object (birds, slingshot) that LevelManager keeps as an inactive
-	// template and clones afresh for every attempt.
+	/// <summary>Marks a level object (birds, slingshot) that LevelManager keeps as an inactive template and clones afresh for every attempt.</summary>
 	public class DynamicObject : MonoBehaviour
 	{
 		// The LevelLoader record that instantiated this object, counted as the

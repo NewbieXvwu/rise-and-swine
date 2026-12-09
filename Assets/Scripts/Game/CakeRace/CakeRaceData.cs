@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.CakeRace
 {
+	/// <summary>The cake race tracks, found by level and track index or by identifier.</summary>
 	[Serializable]
 	public class CakeRaceData : ScriptableObject
 	{

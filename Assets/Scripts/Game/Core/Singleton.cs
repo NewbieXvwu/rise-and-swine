@@ -2,6 +2,7 @@
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>The base of the game's one-instance components. Instance finds the object in the scene on first use; it does not create one.</summary>
 	public class Singleton<T> : MonoBehaviour where T : MonoBehaviour
 	{
 		// Without a domain reload the last Play session's instance would stay
