@@ -63,7 +63,10 @@ Status: implemented
 
 逐个文件、各自一个进程以后，测试之间少共享了一样东西：同一目录的测试文件原来在一个进程里跑，前一个文件留下的模块状态能影响后一个。现在不能了。这只可能让一个"靠别的文件留下的状态才失败"的测试不再失败，不会让一个真正失败的测试通过。同时跑的测试也不能互相干扰：`tools/ci` 的测试都用自己的临时目录，锁文件和 Editor 进程的匹配路径都由环境变量指到临时目录（`RS_EDITOR_LOCK_FILE`、`RS_EDITOR_LEGACY_LOCK`、`-projectPath <临时目录>`），读仓库的只有 `git worktree list` 这类只读命令。
 
+**合并时的 check.py 提前跑并记账（队列脚本，仓库外）。** 合并要检查的 tree 在 Unity 检查还在跑时就已确定：批次里第 i 个 PR 合进的是"main 加上它前面的成员"，12-05 到 12-09 main 上 137 个 GitHub 合并提交的 tree 都和 `git merge-tree` 对它的两个父提交算出的一样，12-08 夜里 main 的 24 次合并全部来自队列。所以 `~/rs-logs/checkpy-prefixes.sh` 在 Unity 检查期间按队列顺序在本地搭出这条链，对每一环跑 `tools/check.py`（上一环作 `--base`）；`checkpy-cache.sh` 把通过记进 `~/rs-logs/checkpy-passed.txt`，key 是 HEAD 的 tree、`merge-base(base, HEAD)` 的 tree（check.py 对它比空白、风格棘轮读它）和 check.py 用的工具（python3、两个 dotnet 候选和它们的 SDK、node）。`merge-h2.sh` 和 `catch-up.sh` 把 main 钉住后调用它：key 相同就不再跑，任何一处不同（main 被别人动过、PR head 变了、前面的成员没合进去、工作区有任何改动）都照常跑 check.py。复用只发生在输入逐字节相同时，所以不会合并一个没检查过的 tree。说明和安装步骤在 `~/rs-logs/README-checkpy-ledger.md`；12-09 实测：同一条链的第二个 PR 命中（换了提交者身份、tree 相同），main 动过之后不命中并照常跑。提前跑的 check.py 不用 `nice`：工具测试里有墙钟上限，降了优先级在忙的机器上会超时（12-09 试跑时负载 27、`nice -n 10` 下 `test_unity_test_run.py` 失败过一次），失败只是少一次复用。
+
 **看过、没有改的。**
+- **下一批的检查在合并收尾时就开始**：有了上面的记账和本节的并行，合并循环每合并一个 PR 约 1–2 分钟，加上 `snapshot-main.sh`，一个三人批次的检查间隔约 4–7 分钟，而检查本身 12–30 分钟。安全的做法要三处改动：`local-unity-check.sh` 能在指定的基底（上一批测过的合并）上测、不贴状态、只记已通过的 tree；`passed-trees.txt` 要能按整批的合并查（现在只查 main 加一个 PR）；队列在后台合并，之后对下一批正常再跑一次，main 恰好如预想时命中已通过的 tree，否则整次照跑。成员合并失败或 main 被别处动过时整次推测作废，`snapshot-main.sh` 也要排在它后面等 Editor。收益小、改动大，先不做；记账装上之后，检查间隔仍占队列忙碌时间的约 15% 以上时再看。
 - **全量 parity 仍是最大的单项**（跑了时 10–24 分钟），但能让它少跑的，只有"这次改动不可能让烘焙和二进制两侧不同"的结构化证明。12-09 跑 parity 的检查测的都是 H2/H3 改代码的 PR，它们改的正是关卡组件的脚本，而 parity 要抓的就是改名之后关卡数据读不回来。没有这样的规则，parity 照跑；按关卡缩小也在 12-09 否决了（#449 的 `rejected/process/2026-12-09-per-level-rebake-parity.md`）。
 - **少做 domain reload**（进入 Play 模式时不重载域）：一次检查只花约 2 分钟在 reload 上；不重载会把一批关卡的静态状态带进下一批，回放比较的就不再是游戏真实的加载方式。
 - **Unity 的阶段并行**：一个项目目录只能开一个 Editor，见下面的备选方案。
