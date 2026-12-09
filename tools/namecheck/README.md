@@ -657,7 +657,7 @@ without being in the table. Then:
 From Unity 6.8, entering Play mode does not reload the scripting domain, so
 static members keep what the last Play session left in them
 (`StaticStateChecks.cs`; the decision note is
-`.agents/notes/proposed/architecture/2026-12-07-static-state-without-domain-reload.md`).
+`.agents/notes/implemented/architecture/2026-12-07-static-state-without-domain-reload.md`).
 The check reads first-party runtime code (`Assets/Scripts` outside `Editor`
 folders, vendored code excluded) parsed with the Editor's symbols, since a
 player always starts with a fresh domain, and binds it with Roslyn against
