@@ -60,6 +60,9 @@ LevelSelector.romanNumeralStrings	const	A fixed array of numerals that is only i
 [Assets/Scripts/Game/Menus/MainMenu.cs]
 MainMenu.s_optionsBubbleShowed	const	Nothing assigns it, so it is always false.
 
+[Assets/Scripts/Game/Menus/ModsSection.cs]
+ModsSection.s_strings	const	A fixed table of translations that is only read with TryGetValue.
+
 [Assets/Scripts/Game/Menus/SandboxSelector.cs]
 SandboxSelector.SANDBOX_BUNDLE	const	A bundle name that nothing assigns.
 SandboxSelector.SANDBOX_BUNDLE_2	const	A bundle name that nothing assigns.

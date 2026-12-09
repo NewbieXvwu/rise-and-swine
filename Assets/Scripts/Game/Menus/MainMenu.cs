@@ -157,6 +157,7 @@ namespace RiseAndSwine.Menus
 		private void Start()
 		{
 			ModLoaderBootstrap.NotifyMainMenuReached();
+			DesktopSettingsPanel.ShowModsIfBlocked();
 			EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
 			creditsMenuInstance = Instantiate<GameObject>(creditsMenu);
 			creditsMenuInstance.SetActive(false);
