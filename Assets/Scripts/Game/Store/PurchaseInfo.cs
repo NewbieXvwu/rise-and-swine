@@ -15,14 +15,14 @@ namespace RiseAndSwine.Store
 			Sprite sprite = null;
 			Sprite sprite2 = null;
 			Transform transform = base.transform.Find("Icon");
-			Transform transform2 = base.transform.Find("Deco");
+			Transform decoTransform = base.transform.Find("Deco");
 			if (transform != null)
 			{
 				sprite = transform.GetComponent<Sprite>();
 			}
-			if (transform2 != null)
+			if (decoTransform != null)
 			{
-				sprite2 = transform2.GetComponent<Sprite>();
+				sprite2 = decoTransform.GetComponent<Sprite>();
 			}
 			if (sprite != null)
 			{
