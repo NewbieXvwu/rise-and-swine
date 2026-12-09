@@ -9,17 +9,17 @@ was allowed to. Each pass lands as its own commit, recorded in
 |---|---|
 | `first_party_files.py` | Lists the tracked C# the passes may touch. `--excluded` lists the rest with the reason: vendored code, as marked in `/.editorconfig`, and generated files. |
 | `run_format.py` | Builds a temporary SDK project per Unity assembly from the Bee compiler response files and runs `dotnet format` on it with `--include` set to the first-party files. |
-| `SourceProof/` | `tokens`: compares two checkouts token by token. `il`: compares two builds of an assembly. `generated`, `symbols`: helpers for the scripts. `self-test`: runs both proofs on cases they must accept or reject (CI runs it). |
+| `SourceProof/` | `tokens`: compares two checkouts token by token. `il`: compares two builds of an assembly (`--split-names`: a build of the H4d assembly split, one assembly against its parts, see `IlSplit.cs`). `generated`, `symbols`: helpers for the scripts. `self-test`: runs both proofs on cases they must accept or reject (CI runs it). |
 | `DelegateRewrite/` | The H1.4 rewrite: `x = (T)Delegate.Combine(x, h);` → `x += h;` (Remove: `-=`) where the semantic model shows the IL is the same; lists every site it leaves and why. `--self-test` (CI runs it). |
 | `RenameLocals/` | H2: renames local variables from a mapping file with the semantic model, refusing anything unsafe; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming locals (H2)". |
 | `SourceProof paths` | H4: compares what one method does on every path in two builds, for control-flow rewrites whose IL differs. Evidence for the reviewer, not a proof. See "Control-flow rewrites (H4)". |
-| `RenameMembers/` | H3/H4: renames properties, fields, methods and events from a mapping file across every assembly Unity compiles, by the symbol each identifier binds to, refusing anything unsafe and any name the data stores (through `tools/namecheck`); inserts `[FormerlySerializedAs]`/`[LevelDataName]` when asked; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming members". |
+| `RenameMembers/` | H3/H4: renames properties, fields, methods and events from a mapping file across every assembly Unity compiles, by the symbol each identifier binds to, refusing anything unsafe and any name the data stores (through `tools/namecheck`); inserts `[FormerlySerializedAs]`/`[LevelDataName]` when asked; `list` writes a mapping to start from; `strip-formerly-serialized-as` deletes every `[FormerlySerializedAs]` once `NameCheck --former-names` finds no old key and lists the same attributes, one by one by file, line and name (H3c; `--skip-data-check` is a dry run that cannot be combined with `--write`). `--self-test` (CI runs it). See "Renaming members". |
 | `renames/` | The H2 local and H3/H4 member mapping files, one per slice, kept as the input of each rename commit. |
 | `NamespacePass/` | H3 step 3: moves every first-party file to its folder and namespace from `namespaces/layout.json`, adds the usings, aliases and qualifications that keep every name bound as before, and proves it (bindings in every configuration, a text proof per file); `audit` lists every site where a namespace or a move can reach data. `--self-test` (CI runs it). See "Folders and namespaces". |
 | `namespaces/` | The layout of the namespace pass: the folder and namespace of every first-party file. |
 | `namespace_pass.py` | The real namespace pass as one command: the moves, the rewrite with everything that depends on the old paths and names, the blame entry, and every check. See "Folders and namespaces". |
 | `snapshot_inputs.py` | Makes, finds and prunes compile-input snapshots, so the tools never need the integration worktree. See "Inputs". |
-| `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass, `--partial-split` and `--member-moves` for H3g; a C# file the head adds goes to the assembly Unity compiles it into, see "New files"). |
+| `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass; `--partial-split` and `--member-moves` for H3g; a C# file the head adds goes to the assembly Unity compiles it into, and `--added PATH=ASSEMBLY` asserts which, see "New files"; `--split FROM=TO,...` with `--base-inputs`, `--head-inputs` and `--strings` for the H4d assembly split, `--synthesize-split PLAN` for its dry run; `--drop-attribute TYPE` leaves one attribute type out of both builds, for H3c). |
 | `SplitPartial/` | H3g: moves named member declarations of a type, verbatim, into a new `partial` file of the same type, refusing anything that would change the compiled type. `--self-test` (CI runs it). See "Splitting a class into partial files". |
 
 The formatter settings live in `/.editorconfig`. Its sections with
@@ -858,11 +858,30 @@ the move and another one, or none, after it.
 
 A head that adds C# files compiles them, which the compile-input snapshot
 cannot know about. `compare_il.py` puts each new file in the assembly Unity
-would compile it into: the nearest folder above it with an `.asmdef` names
-the assembly, and a file under no `.asmdef` goes to Assembly-CSharp, with
-`-Editor` under an `Editor` folder and `-firstpass` under `Assets/Plugins`,
-`Assets/Standard Assets` or `Assets/Pro Standard Assets` (an `.asmref` is
-refused: the game has none). `--partial-split` and `--member-moves` add every
+would compile it into. Unity assigns whole folders, so when the snapshot's DAG
+compiles other files of the new file's folder, their assembly is the answer
+(Unity 6.7 compiles `Assets/Plugins/Editor` into the Editor firstpass
+assembly even beside an `Assets/Plugins` `.asmdef`); a folder the DAG
+compiles into two assemblies is refused. Otherwise the nearest folder above it with an `.asmdef` names
+the assembly (matched without case), and a file under no `.asmdef` goes to
+the predefined assembly Unity's `EditorBuildRules` (6.7) choose on the
+ASCII-lowercased path: `-firstpass` under `Assets/Plugins`, `Standard
+Assets`, `Pro Standard Assets` or `iPhone Standard Assets`, `-Editor` under a
+folder named `editor` in any case, `-Editor-firstpass` for both, else
+Assembly-CSharp. An `.asmref` is refused (the game has none), and so is a new
+file in a folder Unity skips (a name starting with `.` or ending with `~`).
+One compile plan builds both sides, so a head that changes an `.asmdef` or
+`.asmref`, a response file or a plugin `.dll` (or its `.meta`, which marks a
+source generator or analyzer) under `Assets`, anything under `Packages` or
+`ProjectSettings/ProjectSettings.asset` relative to the base is refused in
+every mode, with a live `--unity-project` too; with a snapshot, so is either
+revision that changes them relative to the snapshot's revision; which assemblies a player includes comes from
+the base's asmdefs, with Unity's `||` define constraints, and includes the
+runtime Assembly-CSharp-firstpass. Which assemblies hold first-party code
+comes from the files of the two revisions compared (`first_party_files.py`'s
+rules on each revision's `.editorconfig` and blobs), not the checkout, which
+could lack files and drop an assembly from the proof. Git paths are read
+NUL-separated, so a non-ASCII folder name is not quoted. `--partial-split` and `--member-moves` add every
 C# file the head adds that way. Any other comparison adds only the files
 `--added PATH=ASSEMBLY` names; `ASSEMBLY` is an assertion that must be the
 inferred one, so a wrong name fails instead of compiling the file into
