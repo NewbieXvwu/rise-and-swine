@@ -124,6 +124,24 @@
 		public const string AmazonResetTime = "AmazonResetTime";
 		public const string AmazonRandomRewardSeed = "AmazonRandomRewardSeed";
 		public const string AmazonPendingRewardLevel = "AmazonPendingRewardLevel";
+		// The China build's content limit: set when the next level is limited,
+		// shown and cleared by the level and episode selectors.
+		public const string ShowContentLimitPopup = "show_content_limit_popup";
+		// The prefab name of the main menu's background (LevelManager, GameManager).
+		public const string MenuBackground = "MenuBackground";
+		// The branded reward's gifts: when the first was given and how many since.
+		public const string BrandedRewardGiftTime = "branded_reward_gift_time";
+		public const string BrandedRewardGiftsToday = "branded_reward_gifts_today";
+		// The king pig's feeding (DessertSelector, KingPigFeedButton).
+		public const string KingPigFeedScale = "KingPigFeedScale";
+		public const string LastDessertCount = "LastDessertCount";
+		public const string KingPigVisited = "Kingpig_Visited";
+		public const string CakeRaceIntroShown = "CakeRaceIntroShown";
+		// Read by Pig but never written by this version of the game.
+		public const string TraveledDistance = "traveledDistance";
+		public const string RolledDistance = "rolledDistance";
+		// LevelStars of the scene scenario_31, which ComicPlayer reads by name.
+		public const string Scenario31Stars = "scenario_31_stars";
 
 		public static string LevelCompleted(string levelName) => levelName + "_completed";
 
@@ -189,6 +207,31 @@
 		public static string PartBoxCollected(string levelName, string partBoxName) => levelName + "_part_" + partBoxName;
 
 		public static string PartBoxesCollected(string levelName) => levelName + "_parts";
+
+		// Where a sandbox's desserts were placed (BaseGameMode, LevelManager).
+		public static string DessertPlacement(string levelName) => levelName + "_dessert_placement";
+
+		public static string SecretPlaceDiscovered(string levelName) => "SECRET_DISCOVERED_" + levelName;
+
+		public static string SecretStatueDiscovered(string levelName) => "SECRET_DISCOVERED_" + levelName + "_statue";
+
+		public static string RotationTutorialCompleted(string levelName) => levelName + "_Rotation_Tutorial_Completed";
+
+		// A cutscene scene played to its end.
+
+		// An episode bundle's new content not yet seen (EpisodeButton).
+		public static string EpisodeNewContent(string bundleName) => bundleName + "_new_content";
+
+		// An AnimatedButton's unlock animation played, by the button's GameObject name.
+		public static string UnlockShown(string buttonName) => string.Format("UnlockShown_{0}", buttonName);
+
+		// A PartSecret found, under the key set on it in its prefab or scene:
+		// SecretWilfred, SecretPineapple, and SecretPumpkin in the main menu.
+		public static string PartSecretFound(string secretKey) => secretKey;
+
+		// A level selector's one-time cutscene shown, under the saveId set in its
+		// scene (Episode2LevelSelection's is ChiefPigExploded).
+		public static string OneTimeCutsceneShown(string saveId) => saveId;
 
 		// A dessert's count is stored under the dessert's own name.
 		public static string Dessert(string dessertName) => dessertName;

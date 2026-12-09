@@ -25,7 +25,7 @@ namespace RiseAndSwine.Menus
 			if (levelIndex > 0)
 			{
 				RaceLevels.LevelData levelData = m_raceLevelSelector.m_raceLevels.Levels[levelIndex - 1];
-				int previousLevelStars = GameProgress.GetInt(levelData.SceneName + "_stars", 0, GameProgress.Location.Local, null);
+				int previousLevelStars = GameProgress.GetInt(ProgressKeys.LevelStars(levelData.SceneName), 0, GameProgress.Location.Local, null);
 				if (GameProgress.GetRaceLevelUnlocked(levelData.m_identifier) && previousLevelStars > 0)
 				{
 					previousLevelCleared = true;
@@ -70,8 +70,8 @@ namespace RiseAndSwine.Menus
 			if ((levelUnlocked && !contentLimited) || !transform.Find("Lock"))
 			{
 				Button button = GetComponent<Button>();
-				button.MethodToCall.SetMethod(m_raceLevelSelector.gameObject.GetComponent<RaceLevelSelector>(), nameof(RaceLevelSelector.LoadRaceLevel), m_raceLevelIdentifier);
-				string sceneName = WPFMonoBehaviour.gameData.FindRaceLevel(m_raceLevelIdentifier).SceneName;
+				button.SetAction(button.ActionOf<RaceLevelSelectorAction>().Set(m_raceLevelSelector.gameObject.GetComponent<RaceLevelSelector>(), RaceLevelSelectorAction.Kind.LoadRaceLevel, m_raceLevelIdentifier));
+				string sceneName = WPFMonoBehaviour.gameData.GetRequiredRaceLevel(m_raceLevelIdentifier).SceneName;
 				int collectedStars = GameProgress.GetInt(m_raceLevelSelector.FindLevelFile(m_raceLevelIdentifier) + "_stars", 0, GameProgress.Location.Local, null);
 				bool firstCoinCollected = GameProgress.HasCollectedSnoutCoins(sceneName, 0);
 				bool secondCoinCollected = GameProgress.HasCollectedSnoutCoins(sceneName, 1);
@@ -105,7 +105,7 @@ namespace RiseAndSwine.Menus
 					starObjects[starIndex].SetActive(starCollected && !useCoin);
 					starObjects[starIndex + 3].SetActive(starCollected && useCoin);
 				}
-				string levelSceneName = m_raceLevelSelector.m_raceLevels.GetLevelData(m_raceLevelIdentifier).SceneName;
+				string levelSceneName = m_raceLevelSelector.m_raceLevels.GetRequiredLevelData(m_raceLevelIdentifier).SceneName;
 				if (GameProgress.HasBestTime(levelSceneName))
 				{
 					float bestTimeSeconds = Mathf.Clamp(GameProgress.GetBestTime(levelSceneName), 0f, 3599.99f);
@@ -139,8 +139,9 @@ namespace RiseAndSwine.Menus
 				confirmButton.transform.localRotation = Quaternion.identity;
 				confirmButton.GetComponent<BoxCollider>().size = base.gameObject.GetComponent<BoxCollider>().size;
 				TextDialog dialog = dialogObject.GetComponent<TextDialog>();
-				button.MethodToCall.SetMethod(dialog, nameof(TextDialog.Open));
-				confirmButton.GetComponent<Button>().MethodToCall.SetMethod(dialog, nameof(TextDialog.Open));
+				button.SetAction(button.ActionOf<TextDialogAction>().Set(dialog, TextDialogAction.Kind.Open));
+				Button confirm = confirmButton.GetComponent<Button>();
+				confirm.SetAction(confirm.ActionOf<TextDialogAction>().Set(dialog, TextDialogAction.Kind.Open));
 				dialog.ConfirmButtonText = string.Format("[snout] {0}", price);
 				dialog.ShowConfirmEnabled = (() => true);
 				dialog.Close();
@@ -192,5 +193,9 @@ namespace RiseAndSwine.Menus
 
 		[SerializeField]
 		private AnimationClip shake;
+
+		// Read by the PlayMode smoke test's SelectionButtonActionCheck, which
+		// replays the MethodCaller.SetMethod calls this class made.
+		internal RaceLevelSelector Selector => m_raceLevelSelector;
 	}
 }

@@ -1,4 +1,3 @@
 field-name|6
-magic-number|27
 missing-summary|1
 public-unity-field|3
