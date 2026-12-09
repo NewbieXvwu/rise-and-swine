@@ -6,6 +6,56 @@ namespace RiseAndSwine.Parts
 {
 	public class Sandbag : BasePart
 	{
+		// The collider a sandbag gets when its prefab has none.
+		private const float ColliderRadius = 0.13f;
+
+		private const float ColliderCenterY = -0.1f;
+
+		// Heavy angular damping keeps a hanging bag from spinning.
+		private const float AngularDamping = 10f;
+
+		// Position Z and rotation X and Y frozen: the bag moves in the level's plane.
+		private const RigidbodyConstraints PlanarConstraints = (RigidbodyConstraints)56;
+
+		// A part placed with several sandbags spawns one bag per count, each hung at
+		// its own offset with its own string length so the bags do not overlap.
+		private const float OneBagOffsetX = -0.15f;
+
+		private const float OneBagOffsetY = -0.15f;
+
+		private const float OneBagOffsetZ = -0.01f;
+
+		private const float OneBagMaxDistance = 0.5f;
+
+		private const float TwoBagsOffsetX = 0.35f;
+
+		private const float TwoBagsOffsetY = -0.3f;
+
+		private const float TwoBagsOffsetZ = -0.02f;
+
+		private const float TwoBagsMaxDistance = 0.55f;
+
+		private const float ManyBagsOffsetY = -0.35f;
+
+		private const float ManyBagsOffsetZ = -0.03f;
+
+		private const float ManyBagsMaxDistance = 0.65f;
+
+		// The string's spring joint.
+		private const float StringSpring = 100f;
+
+		private const float StringDamper = 10f;
+
+		private const float StringWidth = 0.05f;
+
+		// The string is drawn from this far above the bag's centre.
+		private const float StringTopOffset = 0.4f;
+
+		// When the bag drops, the part it hung from is kicked up and the bag down.
+		private const float DropReleaseImpulse = 5f;
+
+		private const float DropFallImpulse = 4f;
+
 		public override void Awake()
 		{
 			base.Awake();
@@ -64,8 +114,8 @@ namespace RiseAndSwine.Parts
 			if (!gameObject.GetComponent<SphereCollider>())
 			{
 				SphereCollider sphereCollider = gameObject.AddComponent<SphereCollider>();
-				sphereCollider.radius = 0.13f;
-				sphereCollider.center = new Vector3(0f, -0.1f, 0f);
+				sphereCollider.radius = ColliderRadius;
+				sphereCollider.center = new Vector3(0f, ColliderCenterY, 0f);
 			}
 			if (!CachedRigidbody)
 			{
@@ -73,8 +123,8 @@ namespace RiseAndSwine.Parts
 			}
 			CachedRigidbody.mass = m_mass;
 			CachedRigidbody.linearDamping = 1f;
-			CachedRigidbody.angularDamping = 10f;
-			CachedRigidbody.constraints = (RigidbodyConstraints)56;
+			CachedRigidbody.angularDamping = AngularDamping;
+			CachedRigidbody.constraints = PlanarConstraints;
 			if (m_connectedPart)
 			{
 				Vector3 originalPosition = transform.position;
@@ -89,31 +139,31 @@ namespace RiseAndSwine.Parts
 				{
 					if (balloonCount != 2)
 					{
-						balloonOffset = new Vector3(0f, -0.35f, -0.03f);
-						maxDistance = 0.65f;
+						balloonOffset = new Vector3(0f, ManyBagsOffsetY, ManyBagsOffsetZ);
+						maxDistance = ManyBagsMaxDistance;
 					}
 					else
 					{
-						balloonOffset = new Vector3(0.35f, -0.3f, -0.02f);
-						maxDistance = 0.55f;
+						balloonOffset = new Vector3(TwoBagsOffsetX, TwoBagsOffsetY, TwoBagsOffsetZ);
+						maxDistance = TwoBagsMaxDistance;
 					}
 				}
 				else
 				{
-					balloonOffset = new Vector3(-0.15f, -0.15f, -0.01f);
-					maxDistance = 0.5f;
+					balloonOffset = new Vector3(OneBagOffsetX, OneBagOffsetY, OneBagOffsetZ);
+					maxDistance = OneBagMaxDistance;
 				}
 				springJoint.minDistance = 0f;
 				springJoint.maxDistance = maxDistance;
 				springJoint.anchor = Vector3.up * 0.5f;
-				springJoint.spring = 100f;
-				springJoint.damper = 10f;
+				springJoint.spring = StringSpring;
+				springJoint.damper = StringDamper;
 				transform.position = originalPosition + balloonOffset;
 				LineRenderer lineRenderer = gameObject.AddComponent<LineRenderer>();
 				lineRenderer.material = m_stringMaterial;
 				lineRenderer.positionCount = 2;
-				lineRenderer.startWidth = 0.05f;
-				lineRenderer.endWidth = 0.05f;
+				lineRenderer.startWidth = StringWidth;
+				lineRenderer.endWidth = StringWidth;
 				lineRenderer.startColor = Color.black;
 				lineRenderer.endColor = Color.black;
 			}
@@ -125,16 +175,16 @@ namespace RiseAndSwine.Parts
 				{
 					if (balloonCount != 2)
 					{
-						balloonOffset = new Vector3(0f, -0.35f, -0.03f);
+						balloonOffset = new Vector3(0f, ManyBagsOffsetY, ManyBagsOffsetZ);
 					}
 					else
 					{
-						balloonOffset = new Vector3(0.35f, -0.3f, -0.02f);
+						balloonOffset = new Vector3(TwoBagsOffsetX, TwoBagsOffsetY, TwoBagsOffsetZ);
 					}
 				}
 				else
 				{
-					balloonOffset = new Vector3(-0.15f, -0.15f, -0.01f);
+					balloonOffset = new Vector3(OneBagOffsetX, OneBagOffsetY, OneBagOffsetZ);
 				}
 				transform.position += balloonOffset;
 			}
@@ -155,8 +205,8 @@ namespace RiseAndSwine.Parts
 				gameObject.layer = LayerMask.NameToLayer("DroppedSandbag");
 				if (joint && joint.connectedBody)
 				{
-					joint.connectedBody.AddForce(5f * Vector3.up, ForceMode.Impulse);
-					CachedRigidbody.AddForce(-4f * Vector3.up, ForceMode.Impulse);
+					joint.connectedBody.AddForce(DropReleaseImpulse * Vector3.up, ForceMode.Impulse);
+					CachedRigidbody.AddForce(-DropFallImpulse * Vector3.up, ForceMode.Impulse);
 				}
 				if (joint)
 				{
@@ -179,7 +229,7 @@ namespace RiseAndSwine.Parts
 				return;
 			}
 			LineRenderer line = GetComponent<LineRenderer>();
-			Vector3 topPosition = transform.position + transform.up * 0.4f;
+			Vector3 topPosition = transform.position + transform.up * StringTopOffset;
 			if (joint.connectedBody)
 			{
 				Vector3 anchorPosition = joint.connectedBody.transform.TransformPoint(m_attachmentLocalPosition);
