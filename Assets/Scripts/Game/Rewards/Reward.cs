@@ -51,8 +51,8 @@ namespace RiseAndSwine.Rewards
 				{
 					return;
 				}
-				rewardIcon = Instantiate<GameObject>(GetRewardPrefab(rewards[0].prize)).GetComponent<RewardIcon>();
-				SetRewardCount(rewards[0].prizeCount, "x");
+				rewardIcon = Instantiate<GameObject>(GetRewardPrefab(rewards[0].Prize)).GetComponent<RewardIcon>();
+				SetRewardCount(rewards[0].PrizeCount, "x");
 			}
 			rewardIcon.transform.parent = transform;
 			rewardIcon.transform.localPosition = rewardPosition.localPosition;

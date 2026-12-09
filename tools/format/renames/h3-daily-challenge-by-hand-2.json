@@ -1,0 +1,6 @@
+[
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Rewards.DailyChallenge.OnInitialize", "new": "<OnInitialize>k__BackingField" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Rewards.DailyChallenge.OnDailyChallengeChanged", "new": "<OnDailyChallengeChanged>k__BackingField" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Rewards.DailyChallengeLoader.OnImageReady", "new": "<OnImageReady>k__BackingField" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Rewards.DailyChallengeLoader.OnImageLoading", "new": "<OnImageLoading>k__BackingField" }
+]
