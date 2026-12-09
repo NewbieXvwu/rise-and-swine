@@ -14,7 +14,7 @@ namespace RiseAndSwine.Levels
 	{
 		private void Awake()
 		{
-			if (GameProgress.GetBool(key, false, GameProgress.Location.Local, null))
+			if (GameProgress.GetBool(ProgressKeys.PartSecretFound(key), false, GameProgress.Location.Local, null))
 			{
 				Destroy(gameObject);
 			}
@@ -73,7 +73,7 @@ namespace RiseAndSwine.Levels
 
 		public void SetSecret()
 		{
-			GameProgress.SetBool(key, true, GameProgress.Location.Local);
+			GameProgress.SetBool(ProgressKeys.PartSecretFound(key), true, GameProgress.Location.Local);
 			UnityEngine.Debug.Log(key + " set");
 			Collect();
 		}

@@ -429,7 +429,7 @@ public class WorldTextLayoutTests
 		var problems = new List<string>();
 		for (int i = 0; i < icons.arraySize; i++)
 		{
-			string tag = icons.GetArrayElementAtIndex(i).FindPropertyRelative("tag").stringValue;
+			string tag = icons.GetArrayElementAtIndex(i).FindPropertyRelative("Tag").stringValue;
 			if (TMP_SpriteAsset.SearchForSpriteByHashCode(sprites, TMP_TextUtilities.GetHashCode(tag), true, out int _) == null)
 			{
 				problems.Add(tag);
