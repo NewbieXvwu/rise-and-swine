@@ -43,8 +43,8 @@ namespace RiseAndSwine.Ui
 				char character = m_text[i];
 				SpriteFont.SpriteSymbol symbol = m_font.GetSymbol(character);
 				SpriteData spriteData = symbol.SpriteData;
-				float symbolWidth = symbol.SpriteScaleX * (float)spriteData.width * 0.026041666f;
-				float symbolHeight = symbol.SpriteScaleY * (float)spriteData.height * 0.026041666f;
+				float symbolWidth = symbol.SpriteScaleX * (float)spriteData.Width * 0.026041666f;
+				float symbolHeight = symbol.SpriteScaleY * (float)spriteData.Height * 0.026041666f;
 				totalWidth += symbolWidth + letterSpacing;
 				if (symbolHeight > maxHeight)
 				{
@@ -73,8 +73,8 @@ namespace RiseAndSwine.Ui
 				char character = m_text[i];
 				SpriteFont.SpriteSymbol symbol = m_font.GetSymbol(character);
 				SpriteData spriteData = symbol.SpriteData;
-				float symbolWidth = symbol.SpriteScaleX * (float)spriteData.width * 0.026041666f;
-				float symbolHeight = symbol.SpriteScaleY * (float)spriteData.height * 0.026041666f;
+				float symbolWidth = symbol.SpriteScaleX * (float)spriteData.Width * 0.026041666f;
+				float symbolHeight = symbol.SpriteScaleY * (float)spriteData.Height * 0.026041666f;
 				float letterOffsetY = verticalOffset + ((m_letterVerticalAlignment != SpriteText.VerticalAlignment.Center) ? ((m_letterVerticalAlignment != SpriteText.VerticalAlignment.Top) ? 0f : (textSize.y - symbolHeight)) : ((textSize.y - symbolHeight) / 2f));
 				vertices[vertexIndex] = new Vector3(cursorX + horizontalOffset, cursorY + letterOffsetY, 0f);
 				vertices[vertexIndex + 1] = new Vector3(cursorX + horizontalOffset, cursorY + letterOffsetY + symbolHeight, 0f);
@@ -90,13 +90,13 @@ namespace RiseAndSwine.Ui
 				float borderInsetY = 0f;
 				if (spriteData.OpaqueBorderPixels > 0)
 				{
-					borderInsetX = (float)spriteData.OpaqueBorderPixels * spriteData.uv.width / (float)spriteData.width;
-					borderInsetY = (float)spriteData.OpaqueBorderPixels * spriteData.uv.height / (float)spriteData.height;
+					borderInsetX = (float)spriteData.OpaqueBorderPixels * spriteData.UV.width / (float)spriteData.Width;
+					borderInsetY = (float)spriteData.OpaqueBorderPixels * spriteData.UV.height / (float)spriteData.Height;
 				}
-				uvs[vertexIndex] = new Vector2(spriteData.uv.x + borderInsetX, spriteData.uv.y + borderInsetY);
-				uvs[vertexIndex + 1] = new Vector2(spriteData.uv.x + borderInsetX, spriteData.uv.y + spriteData.uv.height - 1f * borderInsetY);
-				uvs[vertexIndex + 2] = new Vector2(spriteData.uv.x + spriteData.uv.width - 1f * borderInsetX, spriteData.uv.y + spriteData.uv.height - 1f * borderInsetY);
-				uvs[vertexIndex + 3] = new Vector2(spriteData.uv.x + spriteData.uv.width - 1f * borderInsetX, spriteData.uv.y + borderInsetY);
+				uvs[vertexIndex] = new Vector2(spriteData.UV.x + borderInsetX, spriteData.UV.y + borderInsetY);
+				uvs[vertexIndex + 1] = new Vector2(spriteData.UV.x + borderInsetX, spriteData.UV.y + spriteData.UV.height - 1f * borderInsetY);
+				uvs[vertexIndex + 2] = new Vector2(spriteData.UV.x + spriteData.UV.width - 1f * borderInsetX, spriteData.UV.y + spriteData.UV.height - 1f * borderInsetY);
+				uvs[vertexIndex + 3] = new Vector2(spriteData.UV.x + spriteData.UV.width - 1f * borderInsetX, spriteData.UV.y + borderInsetY);
 				vertexIndex += 4;
 				triangleIndex += 6;
 				cursorX += symbolWidth + letterSpacing;

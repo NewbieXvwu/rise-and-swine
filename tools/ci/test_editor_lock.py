@@ -311,14 +311,17 @@ class EditorLockTests(unittest.TestCase):
         # check it runs is still in its exit handler. The whole group gets
         # the signal, and the lock is held until the check is done.
         check = " ".join(f'"{arg}"' for arg in self.with_handler("check", 0.8))
-        holder = self.start("bash", "-c", f'{check}; echo "wrapper done"')
+        holder = self.start("bash", "-c", f'{check}; echo "end wrapper" >>"$JOURNAL"')
         self.wait_for_journal("start check")
         next_one = self.start(*self.work("next", 0))
         time.sleep(0.3)
         holder.send_signal(signal.SIGTERM)
-        holder.wait(timeout=30)
+        self.assertEqual(holder.wait(timeout=30), 143)
         self.assertEqual(next_one.wait(timeout=30), 0)
         spans = self.spans()
+        # The wrapper died with the signal, before the check it waited for:
+        # only the drain held the lock through the check's cleanup.
+        self.assertNotIn("wrapper", spans, "the wrapper outlived its check, so the drain was not tested")
         self.assertLessEqual(spans["cleanup"]["end"], spans["next"]["start"])
 
     def test_a_terminated_holder_keeps_the_lock_until_its_command_has_cleaned_up(self):

@@ -111,11 +111,11 @@ SimWorld.s_describedAssemblies	const	The fixed assemblies whose components repor
 SimWorld.s_mutatingProperties	const	A fixed set of engine property names that is only read with Contains.
 
 [Assets/Scripts/Game/Rewards/DailyChallenge.cs]
-DailyChallenge+ChallengeInfo.jokerLevelNames	const	The Roman numerals the joker level names index; never written.
-DailyChallenge+ChallengeInfo.episodes	const	The episode numbers the challenge names index; never written.
+DailyChallenge+ChallengeInfo.s_jokerLevelNames	const	The Roman numerals the joker level names index; never written.
+DailyChallenge+ChallengeInfo.s_episodes	const	The episode numbers the challenge names index; never written.
 
 [Assets/Scripts/Game/Rewards/DailyChallengeDialog.cs]
-DailyChallengeDialog.LevelSelectionPages	const	The level selection scene names indexed by episode; never written.
+DailyChallengeDialog.s_levelSelectionPages	const	The level selection scene names indexed by episode; never written.
 
 [Assets/Scripts/Game/Rewards/LootCrateRewards.cs]
 LootCrateRewards.s_initialized	cache	Set once the static constructor has parsed the loot crate reward table from Resources/rawAppConfig, which does not change between Play sessions; the constructor does not run again, so a reset would leave the table empty.
@@ -254,6 +254,10 @@ PartSampleTestSupport.s_setLastUsed	const	A reflection lookup of CustomizationMa
 PartSampleTestSupport.s_getLastUsed	const	A reflection lookup of CustomizationManager.GetLastUsedPartIndex, which does not change while the domain lives.
 PartSampleTestSupport.s_partBoxType	const	A reflection lookup of PartBox.partType, which does not change while the domain lives.
 PartSampleTestSupport.s_sandbox	cleared	Only Edit-mode PartSampleTests use it, and their Run calls Begin and End in one synchronous try/finally, so it is null again before any Play mode starts.
+
+[Assets/Scripts/Game/TestSupport/PressActionDispatch.cs]
+PressActionDispatch.s_opCodes	cache	Every OpCode the runtime defines, keyed by value: computed from System.Reflection.Emit.OpCodes, which does not change.
+PressActionDispatch+Value.This	const	The marker for the action itself on Invoke's evaluation stack; its fields are set by its initializer and never written.
 
 [Assets/Scripts/Game/Ui/ArtScale.cs]
 ArtScale.OriginalSizes	const	The source texture sizes; only TryGetValue reads it.

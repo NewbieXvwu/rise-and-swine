@@ -6,14 +6,14 @@ namespace RiseAndSwine.Audio
 	{
 		private void Start()
 		{
-			cachedTransform = transform;
+			m_cachedTransform = transform;
 		}
 
 		private void Update()
 		{
-			cachedTransform.localPosition = new Vector3(0f, 0f, cachedTransform.parent.transform.InverseTransformPoint(Vector3.zero).z + -1f);
+			m_cachedTransform.localPosition = new Vector3(0f, 0f, m_cachedTransform.parent.transform.InverseTransformPoint(Vector3.zero).z + -1f);
 		}
 
-		private Transform cachedTransform;
+		private Transform m_cachedTransform;
 	}
 }
