@@ -41,6 +41,33 @@ Status: implemented
 
 批量大小保持 3。从 60 次运行看，在真正跑了 Unity 的批次里，11 次通过、4 次失败（约 27%）。按单个 PR 失败率约 10% 估算，每个 PR 的平均成本在 3–4 个一批时最低（3 个：0.53 个单次运行；4 个：0.52；5 个：0.54）。改成先快后慢以后失败的批次便宜了，这个最优点也不变。批量的真正损失在冲突：多数"通过"的批次实际只测了一个 PR，其余成员和 main 或批内成员冲突后被剔除，回去单独跑。`.git-blame-ignore-revs` 在 12-06 18:32 已改为 union 合并，之后本机检查里没再因为它冲突；现在的热点是 `tools/namecheck/known-style-debt.txt`（每个 H2 PR 都删其中几行）。同类 PR 放在一批（都要 parity 或都不要）现在最多省约 7 分钟：parity 批多跑 21 分钟，但少跑 14 分钟已被覆盖的回放。这里不改队列的选批方式。队列脚本（仓库外的 `~/rs-logs/queue.sh`）有三处改动：通过的批次里被剔除、自己又没失败的成员回到队首时不标 solo，可以和下一批一起跑；只有在被测合并里的成员没合进 main 时，才拦住后面的成员；从批次带回来的成功状态记在 `~/rs-logs/stale-success.txt`，在那个 head 上有更晚的检查之前，`already checked on this head` 和合并都不认它。最后这一处补的是评审发现的一个漏洞：一个成员是叠在另一个没合并的成员上测的，它带着这个成功状态回来，就能在真正的 main 上一次都没跑过就被合并。
 
+## 检查之间的时间：`tools/check.py` 并行跑工具测试（12-09）
+
+**测量。** 最近 24 次真正跑了 Unity 的本机检查（12-08 08:06 到 12-09 07:17，`~/rs-logs/local-check-*.log` 的 `Timing:` 行，结束时间取 `queue.log` 里这一批的 `exit` 行），每次检查平均 21 分钟，各阶段平均每次（括号里是跑了这一项时的范围）：
+
+| 阶段 | 平均每次 | 跑了时 |
+|---|---|---|
+| 快 Edit Mode 测试（`Uncategorized`） | 288 秒 | 215–420 秒，24 次都跑 |
+| Play Mode 测试 | 197 秒 | 141–228 秒 |
+| 全量重烘 | 40 秒 | 82–147 秒，9 次 |
+| `PhysicsReplay` 回放 | 121 秒 | 95–176 秒 |
+| parity 覆盖的回放（parity 不跑时） | 91 秒 | 146–339 秒，11 次 |
+| 全量 parity | 420 秒 | 591–1468 秒，12 次 |
+| 其余（合并、换新 Editor、编译、冒烟） | 91 秒 | 53–151 秒 |
+
+等锁不在其中：合并队列以高优先级拿锁，夜里没有别的持有者。每次检查前都换了新 Editor（`editor-restarts.log`），一次带 parity 的检查只有 74 次 domain reload，共 115 秒。所以 `Uncategorized` 从 215 到 420 秒的波动和 Editor 用了多久无关，可能是同时跑的别的代理占了机器，没有查实。
+
+**检查之外的时间更多。** 12-08 21:14 到 12-09 07:17 队列一直有活：16 次检查共 352 分钟，检查和检查之间共 200 分钟，占 36%。这段时间 Editor 空着，队列在合并：`merge-h2.sh` 每合并一个 PR，先在它和 main 的合并上跑一遍 `tools/check.py`，`catch-up.sh` 也跑。同一批里相邻两次合并相隔 5–9 分钟，这个窗口里合并了 23 个 PR。`tools/check.py` 本机单独跑一次 368 秒，其中 `tools/ci` 的工具测试 289 秒（`test_local_unity_check_editor_exit.py` 140、`test_editor_lock.py` 88、`test_editor_reset.py` 32、`test_unity_test_run.py` 26、`test_local_unity_check.py` 18 秒），名称检查 89 秒，其余目录的测试合计约 40 秒。这些测试大部分时间在等它们测的子进程和时钟（368 秒墙钟只用了 207 秒 CPU），而且一个接一个地跑。
+
+**决定。** `tools/check.py` 把工具测试按文件拆开，每个文件一个 `unittest discover -s <目录> -p <文件>` 进程，并行跑（最多 `max(8, 核数)` 个）；名称检查和笔记校验也各在自己的线程里和它们同时跑。问题列表的顺序和以前一样：按 `CHECKS` 的顺序，工具测试按目录、目录内按文件名。测试目录都没有 `__init__.py`，discover 在一个目录里只会找到这个目录自己的 `test_*.py`（文件名要是合法模块名），所以逐个文件跑的是同一批测试；目录不存在、或者里面没有这样的文件时，照旧对整个目录跑一次 discover，以前失败的情况现在照样失败。实测 `tools/check.py` 从 368 秒降到 130–148 秒（连跑 4 次都通过）。合并队列里每合并一个 PR 少等约 4 分钟，上面那个窗口能省约 90 分钟，代理每次提交前也少等 4 分钟。
+
+逐个文件、各自一个进程以后，测试之间少共享了一样东西：同一目录的测试文件原来在一个进程里跑，前一个文件留下的模块状态能影响后一个。现在不能了。这只可能让一个"靠别的文件留下的状态才失败"的测试不再失败，不会让一个真正失败的测试通过。同时跑的测试也不能互相干扰：`tools/ci` 的测试都用自己的临时目录，锁文件和 Editor 进程的匹配路径都由环境变量指到临时目录（`RS_EDITOR_LOCK_FILE`、`RS_EDITOR_LEGACY_LOCK`、`-projectPath <临时目录>`），读仓库的只有 `git worktree list` 这类只读命令。
+
+**看过、没有改的。**
+- **全量 parity 仍是最大的单项**（跑了时 10–24 分钟），但能让它少跑的，只有"这次改动不可能让烘焙和二进制两侧不同"的结构化证明。12-09 跑 parity 的检查测的都是 H2/H3 改代码的 PR，它们改的正是关卡组件的脚本，而 parity 要抓的就是改名之后关卡数据读不回来。没有这样的规则，parity 照跑；按关卡缩小也在 12-09 否决了（#449 的 `rejected/process/2026-12-09-per-level-rebake-parity.md`）。
+- **少做 domain reload**（进入 Play 模式时不重载域）：一次检查只花约 2 分钟在 reload 上；不重载会把一批关卡的静态状态带进下一批，回放比较的就不再是游戏真实的加载方式。
+- **Unity 的阶段并行**：一个项目目录只能开一个 Editor，见下面的备选方案。
+
 ## Alternatives considered
 
 - **把慢回放标成 `[Explicit]`，由脚本按名字请求** — 不需要新的 category 约定，过滤器也够用。但 `[Explicit]` 会让 GitHub 的 Linux Unity 工作流和每个开发者的 Test Runner 默认不再跑 `Strict`，削弱的是所有地方，而不只是本机检查。category 不改变任何地方的默认行为。
@@ -58,6 +85,7 @@ Status: implemented
   - 失败时，快测试的失败约 5 分钟内报出（原来约 28 分钟），Play Mode 测试的失败约 9 分钟内。
   - 每次请求少等约 5 秒的轮询。
   - 测过的 tree 被再次提交时，状态几秒钟内贴好。按 GitHub 状态重放历史，三天里有 14 次运行测的是已经通过的 tree。这个数是按旧规则（也算前缀和 PR 自己的 tree）估的，现在只认整次跑完的 tree 加当前 main 的合并，实际命中会少一些。
+  - `tools/check.py` 并行跑工具测试（12-09）：一次从约 6 分钟降到约 2.2 分钟，合并队列每合并一个 PR 少等约 4 分钟（12-08 夜里 23 次合并，约 90 分钟），每次提交前也一样。
   - 合计：带 parity 的检查从约 57 分钟（12-06 23:45 那批，Editor 已有约 375 次 reload）降到约 25–30 分钟（新 Editor：编译 2、快测试 4、Play Mode 3–4、重烘 2、回放 10、parity 约 10–21、冒烟 2）；不带 parity 的检查降到约 22–25 分钟。
 - **代价与已知上限**：
   - parity 运行时，`Library/PhysicsReplay/osxeditor-arm64.strict.json`（`Strict` 写的报告）不再更新；需要它的人单独跑 `Strict`。
@@ -65,9 +93,11 @@ Status: implemented
   - category 名在 `PhysicsReplayTests.cs` 和 `unity_test_plan.py` 里各写一遍，没有检查把两边绑在一起。改了名的后果只是失去跳过和排序：测试仍然全部会跑，`test_unity_test_plan.py` 证明了这一点。
   - 已通过 tree 的记录信任通过时的结果；不稳定的测试在那一次碰巧通过，后来同内容的 head 不会再暴露它（这和对同一个 head 不重跑是同一个约定）。
   - Edit Mode 拆成几次请求后，测试的先后顺序、以及哪些测试同在一次运行里都变了。一个只因别的测试漏下的状态而失败的测试，现在可能不再失败。这和产品行为无关。
+  - `tools/check.py` 的工具测试同时跑多个进程（本机 15 个）。一个依赖墙钟的测试在机器忙时更容易超时（12-09 单线运行时 `test_editor_lock.py` 就超时过一次）；这样的失败是假失败，不是假通过，修法是放宽那个测试的等待，不是退回串行。各测试文件不再共享一个进程。
   - 需要重新审视的信号：检查里出现新的慢测试（看 `Timing:` 行，考虑给它加 category）；reload 的变慢被修好（这时可以放宽 N）；parity 不再覆盖 `Strict`，比如二进制一侧不再对基线比较、或者改成按 filter 抽样，这时 `COVERED_BY_PARITY` 必须清空。
 
 ## Verification
 
 - `python3 -I -B -m unittest discover -s tools/ci -p 'test_*.py'`：`test_unity_test_plan.py`（分组、跳过、退回一次请求、两种列表格式，`--verify` 发现漏跑、重复和计划外的测试），`test_editor_reset.py`（达到 N 次 reload 时先请退出再换新 Editor，不到 N 或不给参数时保留），`test_local_unity_check.py`（合并 main 后同一个 tree 命中；换 checks key、main 动了之后的旧 head 和合进新 main 的 head、冲突、提交不存在时都不命中；checks key 随脚本和存档基线的有无、内容而变；记录只保留最新若干行），`test_unity_test_run.py`（快轮询不计入上限），`test_affected.py`（`unity_test_plan.py` 选中 Unity 和 parity，它的测试文件不选中）。
+- `tools/test_check.py` 的 `ToolTestsTest`：每个测试文件一个进程，目录不存在或没有测试文件时照旧对整个目录跑 discover；失败按目录、文件的顺序报出，带目录前缀；全部通过时没有问题。另外手工加一个必然失败的 `tools/ci/test_zz_tmp.py`，`tools/check.py` 报出 `tools/ci: FAIL: test_x (test_zz_tmp.T.test_x)`。
 - 合入后每次检查的日志里有 `Timing:` 行，`~/rs-logs/editor-restarts.log` 里有 `has reloaded its domain N times` 行；`Logs/local-unity-check/editor.json` 每行一次请求，带每个测试的时长。

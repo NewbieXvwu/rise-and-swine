@@ -12,6 +12,7 @@ because agents run this before `git add` as well as before the commit: a
 new file must be checked exactly like a committed one.
 """
 import argparse
+import fnmatch
 import importlib.util
 import json
 import os
@@ -19,6 +20,8 @@ import re
 import shutil
 import subprocess
 import sys
+import unittest.loader
+from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -356,19 +359,53 @@ def check_replay_guides(files):
     return module.check_all(ROOT)
 
 
-def check_tool_tests(files):
-    """The standard-library unit tests of the Python tools (test_*.py)."""
-    problems = []
+def tool_test_runs():
+    """(folder, pattern) per unittest process: one per test file.
+
+    The folders have no __init__.py, so discovery in a folder finds exactly
+    its own test_*.py files that are module names; one process per file runs
+    the same tests. Most of their time is waiting on the subprocesses and
+    clocks they test (tools/ci alone took about 290 of check.py's 370 s run
+    one after another), so the files run side by side. A folder without such
+    files, or one that is missing, keeps its one discovery run, which then
+    fails as it did before.
+    """
+    runs = []
     for directory in TOOL_TEST_DIRS:
-        result = subprocess.run(
-            [sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", directory, "-p", "test_*.py"],
-            cwd=ROOT, capture_output=True, text=True,
-        )
-        if result.returncode != 0:
-            lines = result.stderr.strip().splitlines()
-            failed = [line for line in lines if line.startswith(("FAIL:", "ERROR:"))]
-            problems += [f"{directory}: {line}" for line in failed + lines[-1:]]
-    return problems
+        try:
+            names = sorted(name for name in os.listdir(os.path.join(ROOT, directory))
+                           if fnmatch.fnmatchcase(name, "test_*.py") and unittest.loader.VALID_MODULE_NAME.match(name)
+                           and os.path.isfile(os.path.join(ROOT, directory, name)))
+        except OSError:
+            names = []
+        runs += [(directory, name) for name in names] or [(directory, "test_*.py")]
+    return runs
+
+
+def run_tool_tests(directory, pattern):
+    result = subprocess.run(
+        [sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", directory, "-p", pattern],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+    if result.returncode == 0:
+        return []
+    lines = result.stderr.strip().splitlines()
+    failed = [line for line in lines if line.startswith(("FAIL:", "ERROR:"))]
+    return [f"{directory}: {line}" for line in failed + lines[-1:]] or [f"{directory}: {pattern} exited with {result.returncode}"]
+
+
+def check_tool_tests(files, pool=None):
+    """The standard-library unit tests of the Python tools (test_*.py), in parallel; problems in file order."""
+    if pool is None:
+        with ThreadPoolExecutor(max_workers=TOOL_TEST_WORKERS) as own:
+            return check_tool_tests(files, own)
+    futures = [pool.submit(run_tool_tests, directory, pattern) for directory, pattern in tool_test_runs()]
+    return [problem for future in futures for problem in future.result()]
+
+
+# The test processes mostly wait, so more of them than cores is fine; the
+# limit keeps a small CI runner from starting every file at once.
+TOOL_TEST_WORKERS = max(8, os.cpu_count() or 1)
 
 
 CHECKS = [check_meta_files, check_duplicate_guids, check_offline_cake_race, check_blame_ignore, check_replay_guides, check_tool_tests]
@@ -393,11 +430,18 @@ def main():
 
     files = project_files()
     problems = []
-    for check in CHECKS:
-        problems += check(files)
-    problems += check_whitespace(args.base)
-    problems += check_namecheck(args.base)
-    problems += check_decision_notes()
+    # The tool tests, the name checker and the note verifiers are separate
+    # processes that share nothing; they run while the quick checks do, and
+    # the problems are listed in the same order as when they ran in turn.
+    with ThreadPoolExecutor(max_workers=TOOL_TEST_WORKERS) as tests, ThreadPoolExecutor(max_workers=3) as others:
+        tool_tests = others.submit(check_tool_tests, files, tests)
+        namecheck = others.submit(check_namecheck, args.base)
+        notes = others.submit(check_decision_notes)
+        for check in CHECKS:
+            problems += tool_tests.result() if check is check_tool_tests else check(files)
+        problems += check_whitespace(args.base)
+        problems += namecheck.result()
+        problems += notes.result()
 
     for p in problems:
         print(p)

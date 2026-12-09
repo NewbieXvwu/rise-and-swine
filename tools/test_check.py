@@ -1,4 +1,4 @@
-"""Tests for check.py's file list and untracked whitespace check.
+"""Tests for check.py's file list, untracked whitespace check and tool test runs.
 
 `tools/check.py` runs them with the other tool tests. The name checker's
 untracked-style case lives in `tools/namecheck/SelfTest.cs`, where it can run
@@ -80,6 +80,59 @@ class CheckTest(unittest.TestCase):
             any(problem.startswith("untracked.cs:1:") and "trailing whitespace" in problem for problem in problems),
             problems,
         )
+
+
+class ToolTestsTest(unittest.TestCase):
+    """check_tool_tests runs one process per test file and reports as one per folder did."""
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="rs-check-tools-")
+        self.addCleanup(shutil.rmtree, self.root)
+        self.check = load_check()
+        self.check.ROOT = self.root
+        self.check.TOOL_TEST_DIRS = ["a", "b", "missing"]
+
+    def write(self, name, text):
+        path = os.path.join(self.root, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
+
+    def write_case(self, name, body):
+        self.write(name, f"import unittest\n\nclass T(unittest.TestCase):\n    def test_it(self):\n        {body}\n")
+
+    def test_one_run_per_test_file_and_folder_runs_where_there_is_none(self):
+        self.write_case("a/test_two.py", "pass")
+        self.write_case("a/test_one.py", "pass")
+        self.write("a/helper.py", "")
+        self.write("a/test_not-a-module.py", "")
+        os.mkdir(os.path.join(self.root, "a", "test_folder.py"))
+        os.mkdir(os.path.join(self.root, "b"))
+        self.assertEqual(self.check.tool_test_runs(), [
+            ("a", "test_one.py"), ("a", "test_two.py"), ("b", "test_*.py"), ("missing", "test_*.py"),
+        ])
+
+    def test_failures_are_reported_in_file_order_with_their_folder(self):
+        self.check.TOOL_TEST_DIRS = ["a", "b"]
+        self.write_case("a/test_one.py", "self.fail('one')")
+        self.write_case("a/test_two.py", "pass")
+        self.write_case("b/test_three.py", "raise RuntimeError('three')")
+        problems = self.check.check_tool_tests(set())
+        self.assertEqual([p.split(" ")[:2] for p in problems],
+                         [["a:", "FAIL:"], ["a:", "FAILED"], ["b:", "ERROR:"], ["b:", "FAILED"]], problems)
+        self.assertIn("test_one.T", problems[0])
+        self.assertIn("test_three.T", problems[2])
+
+    def test_passing_files_report_nothing(self):
+        self.check.TOOL_TEST_DIRS = ["a"]
+        self.write_case("a/test_one.py", "pass")
+        self.write_case("a/test_two.py", "pass")
+        self.assertEqual(self.check.check_tool_tests(set()), [])
+
+    def test_a_missing_folder_still_fails(self):
+        self.check.TOOL_TEST_DIRS = ["missing"]
+        problems = self.check.check_tool_tests(set())
+        self.assertTrue(problems and all(p.startswith("missing: ") for p in problems), problems)
 
 
 if __name__ == "__main__":
