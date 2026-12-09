@@ -1,0 +1,14 @@
+[
+  {"assembly": "Assembly-CSharp", "member": "P:RiseAndSwine.Ui.Sprite.renderer", "new": "Renderer"},
+  {"assembly": "Assembly-CSharp", "member": "P:RiseAndSwine.Ui.UnmanagedSprite.renderer", "new": "Renderer"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.SpriteAnimation.Animation.name", "new": "Name", "formerlySerializedAs": true},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.SpriteAnimation.Animation.frames", "new": "Frames", "formerlySerializedAs": true},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.SpriteAnimation.FrameTiming.id", "new": "Id", "formerlySerializedAs": true},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.SpriteAnimation.FrameTiming.time", "new": "Time", "formerlySerializedAs": true},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.SpriteAnimation.FrameTiming.mesh", "new": "Mesh"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.SpriteData.id", "new": "Id"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.SpriteData.name", "new": "Name"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.SpriteData.material", "new": "Material"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.SpriteIconData.SpriteIcon.tag", "new": "Tag", "formerlySerializedAs": true},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.SpriteText.text", "new": "m_text", "formerlySerializedAs": true}
+]

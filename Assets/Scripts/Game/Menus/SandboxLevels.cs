@@ -62,6 +62,8 @@ namespace RiseAndSwine.Menus
 			}
 		}
 
+		// A miss is normal for some callers (StarsCounter),
+		// so it is not logged here; callers that need the level use GetRequiredLevelData.
 		public LevelData GetLevelData(string identifier)
 		{
 			foreach (LevelData levelData in m_levels)
@@ -72,6 +74,18 @@ namespace RiseAndSwine.Menus
 				}
 			}
 			return null;
+		}
+
+		// For callers that cannot do without the level: a miss is logged, and
+		// the null still goes back, so the caller fails the way it always did.
+		public LevelData GetRequiredLevelData(string identifier)
+		{
+			LevelData levelData = GetLevelData(identifier);
+			if (levelData == null)
+			{
+				Debug.LogError($"SandboxLevels has no level with the identifier '{identifier}'.", this);
+			}
+			return levelData;
 		}
 
 		[SerializeField]
