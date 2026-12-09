@@ -94,6 +94,23 @@ class SplitInputsTest(unittest.TestCase):
             {"name": "GamePart", "versionDefines": [{"name": "com.unity.inputsystem", "expression": "1.0", "define": "BOOST"}]})))
         cls.misplaced = cls.variant("asmdef outside its folder", lambda: cls.git("mv", ASMDEF, "Assets/GamePart.asmdef"))
         cls.no_asmdef = cls.variant("no asmdef", lambda: cls.git("rm", "-q", ASMDEF))
+        # The H4d split tool (assembly_split.asmdef_text) writes every key, at
+        # Unity's default unless the plan says otherwise.
+        written = {"name": "GamePart", "references": [], "includePlatforms": [], "excludePlatforms": [], "allowUnsafeCode": False,
+                   "overrideReferences": False, "precompiledReferences": [], "autoReferenced": True, "defineConstraints": [],
+                   "versionDefines": [], "noEngineReferences": False}
+        cls.defaults_spelled_out = cls.variant("defaults spelled out", lambda: cls.write(cls.repo, ASMDEF, json.dumps(written, indent=4) + "\n"))
+        cls.unsafe_code = cls.variant("unsafe code", lambda: cls.write(cls.repo, ASMDEF, json.dumps(dict(written, allowUnsafeCode=True)) + "\n"))
+        # Two references with the same file name: a package's and the plugin, which changed.
+        auxiliary = cls.plugin("auxiliary", 99)
+        def with_package_copy(project):
+            os.makedirs(os.path.join(project, "Library/PackageCache/extra"), exist_ok=True)
+            shutil.copyfile(auxiliary, os.path.join(project, "Library/PackageCache/extra/Motion.dll"))
+            return project
+        cls.base_two_motion_inputs = with_package_copy(cls.snapshot("base-two-motion", cls.base, "Assembly-CSharp", [GAME], old_dll,
+                                                                    extra_args=["-reference:Library/PackageCache/extra/Motion.dll"]))
+        cls.split_two_motion_inputs = with_package_copy(cls.snapshot("split-two-motion", cls.split, "GamePart", [GAME], new_dll,
+                                                                     extra_args=["-reference:Library/PackageCache/extra/Motion.dll"]))
         cls.editor_version = cls.variant("another Editor", lambda: cls.write(cls.repo, "ProjectSettings/ProjectVersion.txt",
                                                                              "m_EditorVersion: 6000.1.0f1\n"))
 
@@ -135,12 +152,16 @@ class SplitInputsTest(unittest.TestCase):
         return os.path.join(folder, "Motion.dll")
 
     @classmethod
-    def snapshot(cls, label, rev, assembly, sources, dll, define=None, additional=None, action_extra=""):
+    def snapshot(cls, label, rev, assembly, sources, dll, define=None, additional=None, action_extra="", extra_args=(), rsp2=None):
         project = os.path.join(cls.scratch, label)
         bee = f"Library/Bee/artifacts/{DAG}.dag"
         cls.write(project, "manifest.json", json.dumps({"rev": rev}))
         rsp = f"{bee}/{assembly}.rsp"
         action = shlex.join([cls.dotnet, cls.csc, "-noconfig", "@" + rsp]) + action_extra
+        if rsp2 is not None:
+            # A second response file, which Bee passes as it is.
+            cls.write(project, f"{bee}/{assembly}.rsp2", rsp2)
+            action += " " + shlex.quote(f"@{bee}/{assembly}.rsp2")
         extra = []
         if additional is not None:
             # Unity's per-assembly additional file, named after the assembly.
@@ -150,14 +171,14 @@ class SplitInputsTest(unittest.TestCase):
                   json.dumps({"Nodes": [{"Annotation": f"Csc {bee}/{assembly}.dll", "Action": action}]}))
         cls.write(project, rsp, "\n".join(["-nologo", "-nostdlib+", "-target:library", "-optimize+", f"-out:{assembly}.dll",
                                          f"-reference:{cls.corelib}", f"-reference:{PLUGIN}",
-                                         *([f"-define:{define}"] if define else []), *extra, *sources]))
+                                         *([f"-define:{define}"] if define else []), *extra, *extra_args, *sources]))
         os.makedirs(os.path.dirname(os.path.join(project, PLUGIN)), exist_ok=True)
         shutil.copyfile(dll, os.path.join(project, PLUGIN))
         return project
 
-    def compare(self, label, head, *args, base_inputs=None):
+    def compare(self, label, head, *args, base_inputs=None, base=None):
         """(exit code or message, output) of compare_il.py --split for the base and head."""
-        argv = ["compare_il.py", "--base", self.base, "--head", head, "--work", os.path.join(self.scratch, label),
+        argv = ["compare_il.py", "--base", base or self.base, "--head", head, "--work", os.path.join(self.scratch, label),
                 "--base-inputs", base_inputs or self.base_inputs, "--split", "Assembly-CSharp=GamePart", *args]
         out = io.StringIO()
         old = sys.argv
@@ -203,7 +224,7 @@ class SplitInputsTest(unittest.TestCase):
 
     def test_head_snapshot_with_another_plugin_is_refused(self):
         self.assertRefused(self.compare("snapshot-plugin", self.split, "--head-inputs", self.split_plugin_inputs),
-                           "reference:Motion.dll has other contents than the base's")
+                           "reference:Assets/Plugins/Motion.dll has other contents than the base's")
 
     def test_head_source_list_from_its_own_revision(self):
         # The new file is in the head's tree and its snapshot, not in the checkout's or the base's.
@@ -213,7 +234,7 @@ class SplitInputsTest(unittest.TestCase):
         # The dry run builds the part from FROM's arguments; the asmdef's
         # version define would add BOOST in Unity.
         self.assertRefused(self.compare("version-defines", self.version_defines, "--synthesize-split", os.path.join(self.scratch, "plan.json")),
-                           "versionDefines would change GamePart's arguments")
+                           "versionDefines = [{\"name\": \"com.unity.inputsystem\"")
 
     def test_synthesized_split_with_the_asmdef_elsewhere_is_refused(self):
         self.assertRefused(self.compare("misplaced", self.misplaced, "--synthesize-split", os.path.join(self.scratch, "plan.json")),
@@ -240,6 +261,33 @@ class SplitInputsTest(unittest.TestCase):
     def test_reference_in_the_compiler_command_is_refused(self):
         self.assertRefused(self.compare("action-reference", self.split, "--head-inputs", self.split_action_inputs),
                            "another compiler command")
+
+    def test_synthesized_split_accepts_unity_defaults_spelled_out(self):
+        self.assertEqual(self.compare("defaults", self.defaults_spelled_out, "--synthesize-split", os.path.join(self.scratch, "plan.json"))[0], 0)
+
+    def test_synthesized_split_with_a_value_other_than_the_default_is_refused(self):
+        self.assertRefused(self.compare("unsafe", self.unsafe_code, "--synthesize-split", os.path.join(self.scratch, "plan.json")),
+                           "allowUnsafeCode = true would change GamePart's arguments")
+
+    def test_references_with_the_same_file_name_are_compared_by_path(self):
+        # The package's Motion.dll is the same on both sides; the plugin's is not.
+        self.assertRefused(self.compare("two-motion", self.split, "--head-inputs", self.split_two_motion_inputs,
+                                        base_inputs=self.base_two_motion_inputs),
+                           "reference:Assets/Plugins/Motion.dll has other contents")
+
+    def test_resource_read_through_the_rsp2_is_compared_in_the_revision(self):
+        # The compiler reads a relative .rsp2 path in the exported tree, not the snapshot.
+        old_dll = os.path.join(self.scratch, "old", "Motion.dll")
+        self.git("checkout", "--detach", "-q", self.base)
+        self.write(self.repo, "Assets/Game/Motion.txt", "base resource contents")
+        base = self.commit("base with a resource")
+        self.write(self.repo, ASMDEF, '{"name":"GamePart"}\n')
+        self.write(self.repo, "Assets/Game/Motion.txt", "head resource contents")
+        head = self.commit("split, and the resource changed")
+        base_inputs = self.snapshot("base-resource", base, "Assembly-CSharp", [GAME], old_dll, rsp2="-resource:Assets/Game/Motion.txt\n")
+        head_inputs = self.snapshot("head-resource", head, "GamePart", [GAME], old_dll, rsp2="-resource:Assets/Game/Motion.txt\n")
+        self.assertRefused(self.compare("resource", head, "--head-inputs", head_inputs, base_inputs=base_inputs, base=base),
+                           "resource:Assets/Game/Motion.txt has other contents")
 
     def test_split_with_drop_attribute_is_refused(self):
         self.assertRefused(self.compare("drop", self.split, "--head-inputs", self.split_inputs,
