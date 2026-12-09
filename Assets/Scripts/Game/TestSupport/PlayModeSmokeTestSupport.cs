@@ -324,6 +324,7 @@ namespace RiseAndSwine.TestSupport
 				yield return WaitFor(
 					() =>
 					{
+						LevelPreviewWait.End();
 						LevelManager activeManager = ActiveLevelManager();
 						return activeManager != null && activeManager.gameState == LevelManager.GameState.Building;
 					},

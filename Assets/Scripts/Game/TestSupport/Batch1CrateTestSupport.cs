@@ -180,7 +180,7 @@ namespace RiseAndSwine.TestSupport
 				if (Mode == "level")
 				{
 					Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel("Episode1LevelSelection", 0);
-					yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, "the build screen", 60f);
+					yield return WaitFor(() => { LevelPreviewWait.End(); return WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building; }, "the build screen", 60f);
 					// A crate is collected by a running contraption: build level
 					// 1-1's shipped contraption and press the build screen's play
 					// button, as the PlayMode smoke test does.
@@ -232,6 +232,19 @@ namespace RiseAndSwine.TestSupport
 					}
 				}
 				Require(watched.Count > 0, "The crate gave no duplicate rare or epic part.");
+				// ScrapDuplicateParts ends by showing the hidden scrap icon under each
+				// duplicate's icon root, indexed by its place in rewardElements.
+				var iconRoots = (Transform[])typeof(LootCrateButton).GetField("m_iconRoots", PrivateInstance).GetValue(crate);
+				var duplicateRoots = new List<Transform>();
+				for (int index = 0; index < elements.Count; index++)
+				{
+					if (elements[index].IsDuplicatePart)
+					{
+						Transform root = iconRoots[index];
+						Require(root != null && HasInactiveChild(root), "The icon root of duplicate " + elements[index].name + " has no hidden scrap icon.");
+						duplicateRoots.Add(root);
+					}
+				}
 
 				FieldInfo canBeHit = typeof(LootCrateButton).GetField("canBeHit", PrivateInstance);
 				var crateCollider = crate.GetComponent<Collider>();
@@ -292,16 +305,12 @@ namespace RiseAndSwine.TestSupport
 					}
 				}
 				Require(jumpedFirst > 0, "No duplicate jumped before its scrap.");
-				// ScrapDuplicateParts waits two real-time seconds after the last
-				// scrap before it shows the scrap icons again. It counts
-				// GameTime.RealTimeDelta, at most a second a frame; TestTimeout
-				// counts the same way, so a system sleep cannot end this wait
-				// before the game's.
-				var settle = new TestTimeout(2.5);
-				while (!settle.Expired())
-				{
-					yield return null;
-				}
+				// ScrapDuplicateParts waits two real-time seconds after each scrap
+				// starts, then shows that duplicate's scrap icons; after the last
+				// one it is done. Wait for those icons rather than a fixed 2.5 s:
+				// the last scrap's two seconds have usually passed by the time its
+				// Scrap1 ends, so this returns at once instead of 2.5 s later.
+				yield return WaitFor(() => duplicateRoots.TrueForAll(root => !HasInactiveChild(root)), "ScrapDuplicateParts to show the scrap icons", 15f);
 
 				if (Mode == "escape")
 				{
@@ -379,6 +388,18 @@ namespace RiseAndSwine.TestSupport
 				widget.SendInput(new InputEvent(InputEvent.EventType.Press, screen));
 				widget.SendInput(new InputEvent(InputEvent.EventType.Release, screen));
 				return true;
+			}
+
+			private static bool HasInactiveChild(Transform root)
+			{
+				for (int i = 0; i < root.childCount; i++)
+				{
+					if (!root.GetChild(i).gameObject.activeSelf)
+					{
+						return true;
+					}
+				}
+				return false;
 			}
 
 			private static void Require(bool condition, string message)
