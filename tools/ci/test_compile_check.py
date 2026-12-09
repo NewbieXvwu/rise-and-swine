@@ -205,6 +205,15 @@ class SnapshotInputTests(unittest.TestCase):
                              ("/Users/someone/rise-and-swine-int",))
         self.assertEqual((out / "root.txt").read_text(encoding="utf-8"), f"{compile_check.ROOT}\n")
 
+    def test_no_integration_worktree_fails_the_player_configuration(self):
+        # DeepSeek's review of #452: it skipped the player and passed.
+        def missing(explicit):
+            raise SystemExit(2)
+        compile_check.find_project = missing
+        with self.assertRaises(SystemExit) as raised:
+            compile_check.live_player_dag()
+        self.assertEqual(raised.exception.code, 2)
+
     def test_the_compiler_is_the_snapshots_unity(self):
         _, manifest = self.snapshot([])
         scripting = self.root / "unity" / "DotNetSdk"

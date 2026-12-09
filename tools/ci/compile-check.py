@@ -263,6 +263,19 @@ def find_snapshot():
 	return path and (Path(path), read_json(Path(path) / "manifest.json"))
 
 
+def live_player_dag():
+	"""(project, player DAG) of the live integration worktree, the player
+	template when the Editor command lines come from a snapshot. Without
+	that worktree the player configuration cannot be checked: that fails
+	rather than passing on the Editor alone."""
+	try:
+		project = find_project(None)
+	except SystemExit:
+		fail(f"the player configuration needs the player response file of the {INTEGRATION_WORKTREE} worktree "
+			 "(its engine references and defines), and there is none; pass --no-player to check the Editor configuration only")
+	return project, find_dags(project)[1]
+
+
 def choose_editor_inputs(explicit, sources):
 	"""(project, label, snapshot manifest or None) the Editor command lines come from; see the module docstring."""
 	if explicit:
@@ -684,11 +697,7 @@ def main():
 		# live worktree's full response file (engine-level only).
 		player_dag = None
 		if not args.no_player:
-			try:
-				player_project = find_project(None)
-				player_dag = find_dags(player_project)[1]
-			except SystemExit:
-				player_dag = None
+			player_project, player_dag = live_player_dag()
 			if player_dag is not None:
 				note(f"player engine references and defines from {player_dag}")
 	else:
