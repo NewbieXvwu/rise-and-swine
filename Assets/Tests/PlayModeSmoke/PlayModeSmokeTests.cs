@@ -30,12 +30,28 @@ public sealed class PlayModeSmokeTests
 		yield return Run(true);
 	}
 
-	private static IEnumerator Run(bool workshop)
+	// An episode's opening cutscene loads that episode's bundle, not the one
+	// of the level played last (the level and episode definitions note).
+	[UnityTest]
+	[Timeout(120_000)]
+	public IEnumerator EpisodeCutsceneLoadsItsEpisodesBundle()
+	{
+		yield return Run(false, "BeginEpisodeCutscene");
+	}
+
+	private static IEnumerator Run(bool workshop, string begin = null)
 	{
 		string profile = Path.GetFullPath(Path.Combine(
 			Application.dataPath, "..", "Library", "PlayModeSmoke", Guid.NewGuid().ToString("N")));
 		Directory.CreateDirectory(profile);
-		Invoke("Begin", profile, workshop);
+		if (begin == null)
+		{
+			Invoke("Begin", profile, workshop);
+		}
+		else
+		{
+			Invoke(begin, profile);
+		}
 		try
 		{
 			while (!(bool)Property("Finished"))
@@ -51,7 +67,7 @@ public sealed class PlayModeSmokeTests
 				"PlayModeSmoke must not write Editor PlayerPrefs hatch_install_id.");
 			Assert.That(Property("NoLoaderPathsAtMainMenu"), Is.True,
 				"Reaching MainMenu without active.json must not create mod loader folders or crash markers.");
-			if (workshop) yield break;
+			if (workshop || begin != null) yield break;
 			Assert.That(Property("SavedLevel"), Is.EqualTo("Level_21"), "The smoke run completed a different level.");
 			Assert.That(Property("SavedCompleted"), Is.True,
 				"Progress.dat did not record Level_21 as completed after the results screen.");

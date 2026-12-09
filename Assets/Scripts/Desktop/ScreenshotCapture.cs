@@ -2290,9 +2290,9 @@ namespace RiseAndSwine.Desktop
 		{
 			Stage(id, "bundles");
 			List<string> bundleIds = new List<string>();
-			for (int episodeIndex = 0; episodeIndex <= 5; episodeIndex++)
+			foreach (EpisodeDefinition episode in LevelRegistry.MainEpisodes)
 			{
-				string bundleId = Bundle.GetAssetBundleID(episodeIndex);
+				string bundleId = episode.DefaultBundle;
 				if (Bundle.HasBundle(bundleId))
 				{
 					bundleIds.Add(bundleId);

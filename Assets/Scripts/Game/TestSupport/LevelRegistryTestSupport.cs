@@ -7,16 +7,18 @@ using RiseAndSwine.Levels;
 using RiseAndSwine.Menus;
 using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
+using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
 namespace RiseAndSwine.TestSupport
 {
 	/// <summary>
-	/// Edit mode checks of the level and episode tables and registries (the
-	/// level and episode definitions note, I3 D1) for LevelRegistryTests, which
-	/// lives in an asmdef and calls these through reflection. Each check
-	/// returns what went wrong, or null, and destroys the definitions it made.
+	/// Edit mode checks of the level and episode tables, definition assets and
+	/// registries (the level and episode definitions note, I3) for
+	/// LevelRegistryTests, which lives in an asmdef and calls these through
+	/// reflection. Each check returns what went wrong, or null, and destroys
+	/// the definitions it made in memory, never GameData's assets.
 	/// </summary>
 	public static class LevelRegistryTestSupport
 	{
@@ -30,74 +32,69 @@ namespace RiseAndSwine.TestSupport
 		private const int Episode5UnreadLimits = 3;
 		private const int RaceIdentifierPrefixLength = 2;
 
+		// The bundle each episode button fell back to before the definitions:
+		// Bundle.GetAssetBundleID's table for a main episode's index, and the
+		// two names EpisodeButton wrote for the race levels and the sandboxes.
+		private static readonly string[] s_mainEpisodeBundles =
+		{
+			"Episode_1_Levels", "Episode_3_Levels", "Episode_4_Levels", "Episode_2_Levels", "Episode_5_Levels", "Episode_6_Levels",
+		};
+		private const string RaceBundle = "Episode_Race_Levels";
+		private const string SandboxBundle = "Episode_Sandbox_Levels";
+		private const int EpisodeButtonCount = 16;
+
 		/// <summary>
-		/// The frozen tables describe GameData exactly: each main episode's name
-		/// and index in m_episodeLevels, each level's scene name and index in its
-		/// episode's list, each race level's and sandbox's identifier and index,
-		/// every level ID under its episode's ID, and no row for anything else.
+		/// The frozen tables describe GameData's definitions exactly: the
+		/// episodes in table order, the main episodes Normal and in index
+		/// order, then the race levels and the sandboxes; each episode's levels
+		/// the table's rows of that episode in index order, under the episode's
+		/// ID; and GameData's levels those, episode by episode.
 		/// </summary>
 		public static string CheckTablesMatchGameData(Object asset)
 		{
 			GameData gameData = (GameData)asset;
 			List<string> errors = new List<string>();
-			HashSet<ResourceId> levelsSeen = new HashSet<ResourceId>();
-			HashSet<ResourceId> episodesSeen = new HashSet<ResourceId>();
-			void Episode(string name, int index, IEnumerable<(string Scene, string Identifier)> levels)
+			List<ResourceId> episodes = gameData.Episodes.Select(episode => episode != null ? episode.Id : ResourceId.None).ToList();
+			if (!episodes.SequenceEqual(LegacyEpisodeIds.InTableOrder.Select(row => row.Id)) || LegacyEpisodeIds.InTableOrder.Count != EpisodeCount)
 			{
-				LegacyEpisodeIds.Row episode = LegacyEpisodeIds.InTableOrder.FirstOrDefault(row => row.Name == name);
-				if (!episode.Id.IsValid)
-				{
-					errors.Add($"the episode {name} has no row");
-					return;
-				}
-				episodesSeen.Add(episode.Id);
-				if (episode.Index != index)
-				{
-					errors.Add($"{name} is index {index} in GameData, {episode.Index} in the table");
-				}
-				int levelIndex = 0;
-				foreach ((string scene, string identifier) in levels)
-				{
-					LegacyLevelIds.Row level = LegacyLevelIds.InTableOrder.FirstOrDefault(row => row.SceneName == scene);
-					if (!level.Id.IsValid)
-					{
-						errors.Add($"{name}'s level {scene} has no row");
-					}
-					else
-					{
-						levelsSeen.Add(level.Id);
-						if (level.Index != levelIndex || level.Identifier != identifier ||
-							!level.Id.ToString().StartsWith(episode.Id + "/", StringComparison.Ordinal))
-						{
-							errors.Add($"{scene}: GameData has it at {levelIndex} in {episode.Id} as '{identifier}', the table '{level.Id}' at {level.Index} as '{level.Identifier}'");
-						}
-					}
-					levelIndex++;
-				}
+				errors.Add($"GameData lists the episodes {string.Join(", ", episodes)}, the table {string.Join(", ", LegacyEpisodeIds.InTableOrder.Select(row => row.Id))}");
+				return string.Join("\n", errors);
 			}
-			for (int i = 0; i < gameData.m_episodeLevels.Count; i++)
+			List<ResourceId> listed = new List<ResourceId>();
+			foreach (EpisodeDefinition episode in gameData.Episodes)
 			{
-				Episode episode = gameData.m_episodeLevels[i];
-				Episode(episode.Name, i, episode.LevelInfos.Select(level => (level.sceneName, string.Empty)));
+				LegacyEpisodeIds.TryGetRow(episode.Id, out LegacyEpisodeIds.Row row);
+				EpisodeKind kind = row.Index != LegacyEpisodeIds.NoIndex ? EpisodeKind.Normal : episode.Id == LegacyEpisodeIds.Race ? EpisodeKind.Race : EpisodeKind.Sandbox;
+				if (episode.Kind != kind)
+				{
+					errors.Add($"'{episode.Id}' is {episode.Kind}, not {kind}");
+				}
+				if (row.Index != LegacyEpisodeIds.NoIndex && LegacyEpisodeIds.MainEpisodes[row.Index] != episode.Id)
+				{
+					errors.Add($"'{episode.Id}' is not the main episode {row.Index}");
+				}
+				List<ResourceId> tableLevels = LegacyLevelIds.InTableOrder.Where(level => level.Id.ToString().StartsWith(episode.Id + "/", StringComparison.Ordinal))
+					.OrderBy(level => level.Index).Select(level => level.Id).ToList();
+				if (!episode.Levels.SequenceEqual(tableLevels))
+				{
+					errors.Add($"'{episode.Id}' lists {string.Join(", ", episode.Levels)}, the table {string.Join(", ", tableLevels)}");
+				}
+				listed.AddRange(episode.Levels);
 			}
-			Episode(gameData.m_raceLevels.Name, LegacyEpisodeIds.NoIndex, gameData.m_raceLevels.Levels.Select(level => (level.SceneName, level.m_identifier)));
-			Episode(gameData.m_sandboxLevels.Name, LegacyEpisodeIds.NoIndex, gameData.m_sandboxLevels.Levels.Select(level => (level.SceneName, level.m_identifier)));
-			if (levelsSeen.Count != LevelCount || LegacyLevelIds.InTableOrder.Count != LevelCount)
+			List<ResourceId> levels = gameData.Levels.Select(level => level != null ? level.Id : ResourceId.None).ToList();
+			if (!levels.SequenceEqual(listed) || !listed.SequenceEqual(LegacyLevelIds.InTableOrder.Select(row => row.Id)) || listed.Count != LevelCount)
 			{
-				errors.Add($"GameData lists {levelsSeen.Count} of the table's levels; the table has {LegacyLevelIds.InTableOrder.Count}, the game {LevelCount}");
-			}
-			if (episodesSeen.Count != EpisodeCount || LegacyEpisodeIds.InTableOrder.Count != EpisodeCount)
-			{
-				errors.Add($"GameData lists {episodesSeen.Count} of the table's episodes; the table has {LegacyEpisodeIds.InTableOrder.Count}, the game {EpisodeCount}");
+				errors.Add($"GameData lists {levels.Count} levels, its episodes {listed.Count}, the table {LegacyLevelIds.InTableOrder.Count}; not the same, in the same order");
 			}
 			return errors.Count == 0 ? null : string.Join("\n", errors);
 		}
 
 		/// <summary>
-		/// The registries list the episodes in table order and each episode's
-		/// levels in its GameData list's order; every level's content is the
-		/// loader path GameData stores, and loading it as the game does finds a
-		/// loader of that level's scene. Both registries are frozen.
+		/// The registries hold GameData's definitions in its order and are
+		/// frozen. Every level's content is the path of one asset, as it is on
+		/// disk, a loader of the level's scene that loading it as the game does
+		/// finds; and its bundle, its own or its episode's default, is the one
+		/// that loader names.
 		/// </summary>
 		public static string CheckRegistries(Object asset)
 		{
@@ -106,40 +103,32 @@ namespace RiseAndSwine.TestSupport
 			(Registry<EpisodeDefinition> episodes, Registry<LevelDefinition> levels) = LevelRegistry.Build(gameData);
 			try
 			{
-				List<ResourceId> tableEpisodes = LegacyEpisodeIds.InTableOrder.Select(row => row.Id).ToList();
-				if (!episodes.All.Select(episode => episode.Id).SequenceEqual(tableEpisodes))
+				if (!episodes.All.SequenceEqual(gameData.Episodes) || !levels.All.SequenceEqual(gameData.Levels))
 				{
-					errors.Add($"the episodes are {string.Join(", ", episodes.All.Select(episode => episode.Id))}, the table's {string.Join(", ", tableEpisodes)}");
+					errors.Add("the registries do not hold GameData's definitions in its order");
 				}
-				List<ResourceId> listed = episodes.All.SelectMany(episode => episode.Levels).ToList();
-				if (!levels.All.Select(level => level.Id).SequenceEqual(listed))
+				foreach (EpisodeDefinition episode in episodes.All)
 				{
-					errors.Add("the levels are not registered in the episodes' order");
-				}
-				if (!listed.SequenceEqual(LegacyLevelIds.InTableOrder.Select(row => row.Id)))
-				{
-					errors.Add("the episodes' levels are not the table's, in its order");
-				}
-				Dictionary<string, string> loaderPaths = gameData.m_episodeLevels.SelectMany(episode => episode.LevelInfos)
-					.Select(level => (level.sceneName, level.levelLoaderPath))
-					.Concat(gameData.m_raceLevels.Levels.Select(level => (level.SceneName, level.m_levelLoaderPath)))
-					.Concat(gameData.m_sandboxLevels.Levels.Select(level => (level.SceneName, level.m_levelLoaderPath)))
-					.ToDictionary(level => level.Item1, level => level.Item2, StringComparer.Ordinal);
-				foreach (LevelDefinition level in levels.All)
-				{
-					LegacyLevelIds.TryGetRow(level.Id, out LegacyLevelIds.Row row);
-					if (!loaderPaths.TryGetValue(row.SceneName ?? string.Empty, out string path) || level.Content != path)
+					foreach (ResourceId id in episode.Levels)
 					{
-						errors.Add($"'{level.Id}' has the content '{level.Content}', GameData the loader '{path}'");
-						continue;
-					}
-					// As GameManager.CurrentLevelLoader loads it.
-					string resource = path.Remove(0, "Assets/Resources/".Length);
-					resource = resource.Remove(resource.LastIndexOf('.'));
-					GameObject loader = Resources.Load<GameObject>(resource);
-					if (loader == null || !loader.TryGetComponent(out LevelLoader levelLoader) || levelLoader.SceneName != row.SceneName)
-					{
-						errors.Add($"'{level.Id}': {resource} is not a loader of {row.SceneName}");
+						LevelDefinition level = levels.Get(id);
+						string onDisk = AssetDatabase.GUIDToAssetPath(AssetDatabase.AssetPathToGUID(level.Content));
+						if (onDisk != level.Content)
+						{
+							errors.Add($"'{id}': the content '{level.Content}' is '{onDisk}' on disk");
+							continue;
+						}
+						GameObject loader = LevelRegistry.LoadContent(level);
+						if (loader == null || !loader.TryGetComponent(out LevelLoader levelLoader) || levelLoader.SceneName != level.SceneName())
+						{
+							errors.Add($"'{id}': {level.Content} is not a loader of {level.SceneName()}");
+							continue;
+						}
+						string bundle = level.Bundle.Length > 0 ? level.Bundle : episode.DefaultBundle;
+						if (bundle != levelLoader.AssetBundleName)
+						{
+							errors.Add($"'{id}' loads the bundle {bundle}, its loader names {levelLoader.AssetBundleName}");
+						}
 					}
 				}
 				try
@@ -153,10 +142,7 @@ namespace RiseAndSwine.TestSupport
 			}
 			finally
 			{
-				foreach (ContentDefinition definition in episodes.All.Cast<ContentDefinition>().Concat(levels.All))
-				{
-					Object.DestroyImmediate(definition);
-				}
+				// The definitions are GameData's assets; only the one made here goes.
 				foreach (LevelDefinition late in Resources.FindObjectsOfTypeAll<LevelDefinition>().Where(level => level.Id.ToString() == "rs:level_registry_test/late"))
 				{
 					Object.DestroyImmediate(late);
@@ -167,6 +153,97 @@ namespace RiseAndSwine.TestSupport
 			}
 			return errors.Count == 0 ? null : string.Join("\n", errors);
 		}
+
+		/// <summary>
+		/// Each of the 16 episode button prefabs makes itself unavailable on
+		/// the bundle it did before the definitions: its own when it names one
+		/// (the four sandboxes in Episode_Sandbox_Levels_2), otherwise its main
+		/// episode's, the race levels' or the sandboxes'.
+		/// </summary>
+		public static string CheckEpisodeButtons(Object asset)
+		{
+			GameData gameData = (GameData)asset;
+			List<string> errors = new List<string>();
+			(Registry<EpisodeDefinition> episodes, Registry<LevelDefinition> _) = LevelRegistry.Build(gameData);
+			List<EpisodeDefinition> mainEpisodes = LegacyEpisodeIds.MainEpisodes.Select(episodes.Get).ToList();
+			int buttons = 0;
+			// The 16 buttons are there; the count below catches one moved away.
+			foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefab" }))
+			{
+				GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid));
+				if (prefab == null || !prefab.TryGetComponent(out EpisodeButton button))
+				{
+					continue;
+				}
+				buttons++;
+				string expected = !string.IsNullOrEmpty(button.OwnBundleName) ? button.OwnBundleName
+					: button.Type == GameManager.EpisodeType.Normal ? s_mainEpisodeBundles[button.Index]
+					: button.Type == GameManager.EpisodeType.Race ? RaceBundle
+					: button.Type == GameManager.EpisodeType.Sandbox ? SandboxBundle
+					: button.OwnBundleName;
+				string actual = EpisodeButton.BundleName(button.Type, button.Index, button.OwnBundleName, mainEpisodes, episodes);
+				if (actual != expected)
+				{
+					errors.Add($"{prefab.name} waits for {actual}, before the definitions {expected}");
+				}
+			}
+			if (buttons != EpisodeButtonCount)
+			{
+				errors.Add($"{buttons} prefabs have an EpisodeButton, not {EpisodeButtonCount}");
+			}
+			return errors.Count == 0 ? null : string.Join("\n", errors);
+		}
+
+		/// <summary>
+		/// Every definition asset holds what the episode prefabs held, read as
+		/// the game read them (LevelRegistry.BuildFromEpisodePrefabs): only a
+		/// level's content (now as on disk) and the bundles (CheckRegistries)
+		/// differ. It goes with the episode prefabs.
+		/// </summary>
+		public static string CheckAssetsMatchEpisodePrefabs(Object asset)
+		{
+			GameData gameData = (GameData)asset;
+			List<string> errors = new List<string>();
+			(Registry<EpisodeDefinition> episodes, Registry<LevelDefinition> levels) = LevelRegistry.BuildFromEpisodePrefabs(gameData);
+			try
+			{
+				if (!gameData.Episodes.Select(episode => episode.Id).SequenceEqual(episodes.All.Select(episode => episode.Id)) ||
+					!gameData.Levels.Select(level => level.Id).SequenceEqual(levels.All.Select(level => level.Id)))
+				{
+					errors.Add("the assets are not the episode prefabs' episodes and levels in their order");
+					return string.Join("\n", errors);
+				}
+				foreach (EpisodeDefinition episode in gameData.Episodes)
+				{
+					EpisodeDefinition old = episodes.Get(episode.Id);
+					if (episode.Kind != old.Kind || episode.Label != old.Label || !episode.Levels.SequenceEqual(old.Levels) || episode.TotalLevelCount != old.TotalLevelCount ||
+						episode.ShowStarLevelTransition != old.ShowStarLevelTransition || !Same(episode.InFlightMusic, old.InFlightMusic) || !Same(episode.BuildingMusic, old.BuildingMusic))
+					{
+						errors.Add($"'{episode.Id}' is not what {old.name} held");
+					}
+				}
+				foreach (LevelDefinition level in gameData.Levels)
+				{
+					LevelDefinition old = levels.Get(level.Id);
+					if (!string.Equals(level.Content, old.Content, StringComparison.OrdinalIgnoreCase) || level.StarsToUnlock != old.StarsToUnlock ||
+						level.StarBoxCount != old.StarBoxCount || level.LeaderboardId != old.LeaderboardId ||
+						!level.UnlockableParts.Select(part => (part.Part, part.Stars)).SequenceEqual(old.UnlockableParts.Select(part => (part.Part, part.Stars))))
+					{
+						errors.Add($"'{level.Id}' is not what {old.name} held");
+					}
+				}
+			}
+			finally
+			{
+				foreach (ContentDefinition definition in episodes.All.Cast<ContentDefinition>().Concat(levels.All))
+				{
+					Object.DestroyImmediate(definition);
+				}
+			}
+			return errors.Count == 0 ? null : string.Join("\n", errors);
+		}
+
+		private static bool Same(BundledAsset a, BundledAsset b) => a.Bundle == b.Bundle && a.Name == b.Name;
 
 		/// <summary>
 		/// Every definition holds what its episode prefab says: a main
@@ -182,7 +259,7 @@ namespace RiseAndSwine.TestSupport
 		{
 			GameData gameData = (GameData)asset;
 			List<string> errors = new List<string>();
-			(Registry<EpisodeDefinition> episodes, Registry<LevelDefinition> levels) = LevelRegistry.Build(gameData);
+			(Registry<EpisodeDefinition> episodes, Registry<LevelDefinition> levels) = LevelRegistry.BuildFromEpisodePrefabs(gameData);
 			try
 			{
 				int unreadLimits = 0;

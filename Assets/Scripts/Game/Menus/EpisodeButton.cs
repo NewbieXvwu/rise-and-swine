@@ -1,4 +1,5 @@
-﻿using RiseAndSwine.Core;
+﻿using System.Collections.Generic;
+using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
 using RiseAndSwine.Modding;
 using RiseAndSwine.Presentation;
@@ -21,28 +22,7 @@ namespace RiseAndSwine.Menus
 
 		private void Awake()
 		{
-			if (string.IsNullOrEmpty(m_episodeBundleName))
-			{
-				GameManager.EpisodeType episodeType = m_type;
-				if (episodeType != GameManager.EpisodeType.Normal)
-				{
-					if (episodeType != GameManager.EpisodeType.Race)
-					{
-						if (episodeType == GameManager.EpisodeType.Sandbox)
-						{
-							m_episodeBundleName = "Episode_Sandbox_Levels";
-						}
-					}
-					else
-					{
-						m_episodeBundleName = "Episode_Race_Levels";
-					}
-				}
-				else
-				{
-					m_episodeBundleName = Bundle.GetAssetBundleID(m_episodeLevelsGameDataIndex);
-				}
-			}
+			m_episodeBundleName = EpisodeButton.BundleName(m_type, m_episodeLevelsGameDataIndex, m_episodeBundleName);
 			if (m_contentLock)
 			{
 				GameObject contentLock = Instantiate<GameObject>(m_contentLock);
@@ -133,6 +113,41 @@ namespace RiseAndSwine.Menus
 				episodeAnimation.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder = 1;
 			}
 		}
+
+		/// <summary>
+		/// The bundle whose absence makes a button unavailable: its own, when
+		/// it names one (four sandbox buttons do), or its episode's default.
+		/// </summary>
+		public static string BundleName(GameManager.EpisodeType type, int episodeIndex, string ownBundle)
+		{
+			return EpisodeButton.BundleName(type, episodeIndex, ownBundle, LevelRegistry.MainEpisodes, LevelRegistry.Episodes);
+		}
+
+		// BundleName over given registries, for LevelRegistryTestSupport.
+		internal static string BundleName(GameManager.EpisodeType type, int episodeIndex, string ownBundle,
+			IReadOnlyList<EpisodeDefinition> mainEpisodes, Registry<EpisodeDefinition> episodes)
+		{
+			if (!string.IsNullOrEmpty(ownBundle))
+			{
+				return ownBundle;
+			}
+			switch (type)
+			{
+				case GameManager.EpisodeType.Normal:
+					return mainEpisodes[episodeIndex].DefaultBundle;
+				case GameManager.EpisodeType.Race:
+					return episodes.Get(LegacyEpisodeIds.Race).DefaultBundle;
+				case GameManager.EpisodeType.Sandbox:
+					return episodes.Get(LegacyEpisodeIds.Sandbox).DefaultBundle;
+				default:
+					return ownBundle;
+			}
+		}
+
+		// The serialized fields BundleName reads, for LevelRegistryTestSupport.
+		internal GameManager.EpisodeType Type => m_type;
+
+		internal string OwnBundleName => m_episodeBundleName;
 
 		private void OnDestroy()
 		{

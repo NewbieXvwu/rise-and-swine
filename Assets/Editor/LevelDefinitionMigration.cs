@@ -20,7 +20,7 @@ namespace RiseAndSwine.EditorTools
 	/// with the episode prefabs.
 	///
 	/// Plan() only reads. It builds the registries from GameData's episode
-	/// prefabs as the game does (LevelRegistry.Build), then adds what only the
+	/// prefabs as the game did (LevelRegistry.BuildFromEpisodePrefabs), then adds what only the
 	/// Editor can read: each level's loader at its path as it is on disk (the
 	/// prefabs' paths differ in case), and the bundle that loader names, which
 	/// a level keeps only where it is not its episode's default. An episode's
@@ -86,7 +86,7 @@ namespace RiseAndSwine.EditorTools
 				}
 				paths.Add(path);
 			}
-			(Registry<EpisodeDefinition> episodes, Registry<LevelDefinition> levels) = LevelRegistry.Build(gameData);
+			(Registry<EpisodeDefinition> episodes, Registry<LevelDefinition> levels) = LevelRegistry.BuildFromEpisodePrefabs(gameData);
 			List<Entry> entries = new List<Entry>();
 			try
 			{

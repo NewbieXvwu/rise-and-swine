@@ -449,13 +449,33 @@ namespace RiseAndSwine.Core
 			LoadLevel(NextLevel());
 		}
 
+		public LevelLoader CurrentLevelLoader()
+		{
+			if (!TryGetCurrentLevel(out LevelDefinition level))
+			{
+				return null;
+			}
+			GameObject loaderObject = LevelRegistry.LoadContent(level);
+			return loaderObject.GetComponent<LevelLoader>();
+		}
+
+		/// <summary>
+		/// The bundle Loader loads before LevelStub and the cutscenes: the
+		/// current level's (<see cref="LevelRegistry.BundleOf" />), or none
+		/// when the current index is past the opened episode's levels.
+		/// </summary>
+		public string CurrentLevelBundle()
+		{
+			return TryGetCurrentLevel(out LevelDefinition level) ? LevelRegistry.BundleOf(level) : string.Empty;
+		}
+
 		// A main episode's level is the opened episode's level at the current
 		// index, which an episode's own cutscenes leave from the last level
 		// played: Loader loads that level's bundle, the one their pages are in
-		// (the level and episode definitions note).
-		public LevelLoader CurrentLevelLoader()
+		// (the level and episode definitions note). A sandbox or race level
+		// that is not found is null, which its reader fails on as before.
+		private bool TryGetCurrentLevel(out LevelDefinition level)
 		{
-			LevelDefinition level;
 			if (m_currentEpisodeType == GameManager.EpisodeType.Sandbox)
 			{
 				level = LevelRegistry.GetRequiredByIdentifier(LevelRegistry.Sandbox, m_currentSandboxIdentifier);
@@ -468,12 +488,12 @@ namespace RiseAndSwine.Core
 			{
 				if (m_currentLevel >= m_levels.Count)
 				{
-					return null;
+					level = null;
+					return false;
 				}
 				level = m_levels[m_currentLevel];
 			}
-			GameObject loaderObject = LevelRegistry.LoadContent(level);
-			return loaderObject.GetComponent<LevelLoader>();
+			return true;
 		}
 
 		public void LoadLevel(int index)

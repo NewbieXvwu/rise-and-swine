@@ -11,21 +11,18 @@ namespace RiseAndSwine.Levels
 {
 	/// <summary>
 	/// The game's episodes and levels by resource ID (the level and episode
-	/// definitions note, I3 D1): one <see cref="EpisodeDefinition" /> per main
-	/// episode of <see cref="GameData.m_episodeLevels" />, in that list's
-	/// order, then the race levels and the sandboxes; one
-	/// <see cref="LevelDefinition" /> per level, episode by episode in each
-	/// episode's order. Both registries are frozen once built.
+	/// definitions note, I3): the definition assets <see cref="GameData" />
+	/// lists, the main episodes in their index order, then the race levels and
+	/// the sandboxes, and the levels episode by episode in each episode's
+	/// order. Both registries are frozen once built.
 	/// </summary>
 	/// <remarks>
 	/// <see cref="GameManager" /> builds them in <c>Awake</c>, next to the part
-	/// registry. Building reads the episode prefabs' serialized lists only: it
+	/// registry. Building registers the definitions GameData already holds: it
 	/// loads no level, instantiates nothing, runs no component callback and
-	/// calls no <c>UnityEngine.Random</c>. A level's or episode's ID comes from
-	/// the frozen tables (<see cref="LegacyLevelIds" />,
-	/// <see cref="LegacyEpisodeIds" />); a name without a row logs an error
-	/// and is left out. The definitions are in memory until the definition
-	/// assets replace the episode prefabs (D2); their order stays the lists'.
+	/// calls no <c>UnityEngine.Random</c>. A level's content stays a path
+	/// until the level is entered (<see cref="LoadContent" />), so the list of
+	/// every level loads none of them.
 	/// The game reads episodes and levels only through here: the main
 	/// episodes by their index (<see cref="MainEpisodes" />), the race levels
 	/// and sandboxes by their episodes, and each episode's levels resolved
@@ -42,6 +39,7 @@ namespace RiseAndSwine.Levels
 			s_levels = null;
 			s_mainEpisodes = null;
 			s_episodeLevels = null;
+			s_episodeOfLevel = null;
 		}
 
 		// Every row of five levels of a main episode ends in its star level.
@@ -53,6 +51,8 @@ namespace RiseAndSwine.Levels
 		private static ReadOnlyCollection<EpisodeDefinition> s_mainEpisodes;
 		// Lookups only: nothing enumerates it, so no order depends on a hash.
 		private static Dictionary<ResourceId, ReadOnlyCollection<LevelDefinition>> s_episodeLevels;
+		// Lookups only, as above: the first episode that lists each level.
+		private static Dictionary<ResourceId, EpisodeDefinition> s_episodeOfLevel;
 
 		/// <summary>
 		/// The episodes: the main episodes in <see cref="GameData.m_episodeLevels" />
@@ -174,6 +174,27 @@ namespace RiseAndSwine.Levels
 		}
 
 		/// <summary>
+		/// The asset bundle the game loads before it enters
+		/// <paramref name="level" />: the level's own
+		/// (<see cref="LevelDefinition.Bundle" />), or the default of the
+		/// first episode that lists it. A level no episode lists logs an error
+		/// and has none.
+		/// </summary>
+		public static string BundleOf(LevelDefinition level)
+		{
+			if (level.Bundle.Length > 0)
+			{
+				return level.Bundle;
+			}
+			if (s_episodeOfLevel == null || !s_episodeOfLevel.TryGetValue(level.Id, out EpisodeDefinition episode))
+			{
+				Debug.LogError($"{nameof(LevelRegistry)}: no episode lists '{level.Id}', so it has no bundle.");
+				return string.Empty;
+			}
+			return episode.DefaultBundle;
+		}
+
+		/// <summary>
 		/// Loads the content of <paramref name="level" /> (<see cref="LevelDefinition.Content" />),
 		/// the level's loader prefab in <c>Resources</c>. A level whose content
 		/// is not there logs an error and returns null.
@@ -229,6 +250,7 @@ namespace RiseAndSwine.Levels
 			}
 			s_mainEpisodes = new ReadOnlyCollection<EpisodeDefinition>(mainEpisodes);
 			s_episodeLevels = new Dictionary<ResourceId, ReadOnlyCollection<LevelDefinition>>();
+			s_episodeOfLevel = new Dictionary<ResourceId, EpisodeDefinition>();
 			foreach (EpisodeDefinition episode in s_episodes.All)
 			{
 				List<LevelDefinition> levels = new List<LevelDefinition>();
@@ -237,6 +259,7 @@ namespace RiseAndSwine.Levels
 					if (s_levels.TryGet(id, out LevelDefinition level))
 					{
 						levels.Add(level);
+						s_episodeOfLevel.TryAdd(id, episode);
 					}
 					else
 					{
@@ -249,11 +272,54 @@ namespace RiseAndSwine.Levels
 		}
 
 		/// <summary>
-		/// New frozen registries of the episodes and levels of
-		/// <paramref name="gameData" />. Null <paramref name="gameData" /> logs
+		/// New frozen registries of the definitions <paramref name="gameData" />
+		/// lists, in its order. An empty entry or a second definition of an ID
+		/// logs an error and is left out; null <paramref name="gameData" /> logs
 		/// an error and throws.
 		/// </summary>
 		public static (Registry<EpisodeDefinition> Episodes, Registry<LevelDefinition> Levels) Build(GameData gameData)
+		{
+			if (gameData == null)
+			{
+				Debug.LogError($"{nameof(LevelRegistry)}: there is no {nameof(GameData)} to build the levels from.");
+				throw new ArgumentNullException(nameof(gameData));
+			}
+			Registry<EpisodeDefinition> episodes = new Registry<EpisodeDefinition>();
+			Registry<LevelDefinition> levels = new Registry<LevelDefinition>();
+			Register(episodes, gameData.Episodes);
+			Register(levels, gameData.Levels);
+			episodes.Freeze();
+			levels.Freeze();
+			return (episodes, levels);
+		}
+
+		private static void Register<T>(Registry<T> registry, IReadOnlyList<T> definitions) where T : ContentDefinition
+		{
+			foreach (T definition in definitions)
+			{
+				if (definition == null)
+				{
+					Debug.LogError($"{nameof(LevelRegistry)}: {nameof(GameData)} lists an empty {typeof(T).Name}.");
+				}
+				else if (registry.TryGet(definition.Id, out _))
+				{
+					Debug.LogError($"{nameof(LevelRegistry)}: {nameof(GameData)} lists '{definition.Id}' twice; the first one counts.");
+				}
+				else
+				{
+					registry.Register(definition);
+				}
+			}
+		}
+
+		/// <summary>
+		/// New frozen registries built in memory from GameData's episode
+		/// prefabs, as the game read them before the definition assets, for
+		/// LevelDefinitionMigration and the check of its assets. Each level has
+		/// the loader path the prefab stores and no bundle of its own; each
+		/// episode no default bundle. It goes with the episode prefabs.
+		/// </summary>
+		public static (Registry<EpisodeDefinition> Episodes, Registry<LevelDefinition> Levels) BuildFromEpisodePrefabs(GameData gameData)
 		{
 			if (gameData == null)
 			{

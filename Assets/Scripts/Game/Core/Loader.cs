@@ -39,8 +39,9 @@ namespace RiseAndSwine.Core
 			yield return null;
 			if (!levelName.Equals("DailyChallenge") && !levelName.Equals("CakeRaceIntro") && (levelName.Equals("LevelStub") || nextState == GameManager.GameState.Cutscene || nextState == GameManager.GameState.StarLevelCutscene))
 			{
-				LevelLoader levelLoader = Singleton<GameManager>.instance.CurrentLevelLoader();
-				string bundleId = (!(levelLoader != null)) ? string.Empty : levelLoader.AssetBundleName;
+				// The bundle comes from the level's definition; the loader is
+				// loaded only when LevelStub instantiates it.
+				string bundleId = Singleton<GameManager>.instance.CurrentLevelBundle();
 				if (!string.IsNullOrEmpty(bundleId) && Bundle.HasBundle(bundleId))
 				{
 					Bundle.LoadBundleAsync(bundleId, null);

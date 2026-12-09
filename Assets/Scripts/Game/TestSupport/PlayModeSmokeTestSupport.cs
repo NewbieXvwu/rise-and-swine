@@ -9,6 +9,7 @@ using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
 using RiseAndSwine.Menus;
+using RiseAndSwine.Modding;
 using RiseAndSwine.ModLoader;
 using RiseAndSwine.Online;
 using RiseAndSwine.Parts;
@@ -35,6 +36,10 @@ namespace RiseAndSwine.TestSupport
 		private const string ProgressKey = "56SA%FG42Dv5#4aG67f2";
 		private const string LevelSelectionScene = "Episode1LevelSelection";
 		private const string ExpectedLevel = "Level_21";
+		// Episode 2, whose opening cutscene the bundle check opens after a
+		// level of episode 1.
+		private const int OtherEpisodeIndex = 3;
+		private const float StepTimeout = 30f;
 
 		// Without a domain reload, put back what the type initializer set.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -76,6 +81,30 @@ namespace RiseAndSwine.TestSupport
 
 		public static void Begin(string profileDirectory, bool workshop)
 		{
+			Begin(profileDirectory, workshop ? Mode.Workshop : Mode.Level);
+		}
+
+		/// <summary>
+		/// Starts the bundle check of the level and episode definitions note:
+		/// enter level 1-1, go back to the episode selection, open episode 2's
+		/// level selection and its opening cutscene, and require that the
+		/// bundle loaded for the cutscene is episode 2's, which its pages are
+		/// in, not that of the level played last.
+		/// </summary>
+		public static void BeginEpisodeCutscene(string profileDirectory)
+		{
+			Begin(profileDirectory, Mode.EpisodeCutscene);
+		}
+
+		private enum Mode
+		{
+			Level,
+			Workshop,
+			EpisodeCutscene,
+		}
+
+		private static void Begin(string profileDirectory, Mode mode)
+		{
 			Finished = false;
 			Failure = null;
 			SavedLevel = null;
@@ -98,7 +127,7 @@ namespace RiseAndSwine.TestSupport
 			var host = new GameObject("PlayMode smoke");
 			UnityEngine.Object.DontDestroyOnLoad(host);
 			s_runner = host.AddComponent<Runner>();
-			s_runner.Workshop = workshop;
+			s_runner.RunMode = mode;
 		}
 
 		public static void End()
@@ -124,19 +153,19 @@ namespace RiseAndSwine.TestSupport
 
 		private sealed class Runner : MonoBehaviour
 		{
-			public bool Workshop;
+			public Mode RunMode;
 
 			private void Start()
 			{
-				StartCoroutine(Run(Workshop));
+				StartCoroutine(Run(RunMode));
 			}
 
-			private static IEnumerator Run(bool workshop)
+			private static IEnumerator Run(Mode mode)
 			{
 				// Step nested iterators here, as PhysicsReplay does, so an exception
 				// can be reported without yielding inside a try/catch.
 				var stack = new Stack<IEnumerator>();
-				stack.Push(Drive(workshop));
+				stack.Push(Drive(mode));
 				while (stack.Count > 0)
 				{
 					object current;
@@ -172,7 +201,7 @@ namespace RiseAndSwine.TestSupport
 				Finished = true;
 			}
 
-			private static IEnumerator Drive(bool workshop)
+			private static IEnumerator Drive(Mode mode)
 			{
 				// The previous test may have left MainMenu loaded, and LoadScene only
 				// replaces it on the next frame; wait for a new one.
@@ -190,7 +219,7 @@ namespace RiseAndSwine.TestSupport
 					&& !Directory.Exists(ModProfileStore.GetProfilesDirectory(saveDirectory))
 					&& !File.Exists(Path.Combine(saveDirectory, ModProfileStore.CrashMarkerFileName));
 
-				if (workshop)
+				if (mode == Mode.Workshop)
 				{
 					yield return DriveWorkshop();
 					yield break;
@@ -248,6 +277,11 @@ namespace RiseAndSwine.TestSupport
 						return activeManager != null && activeManager.gameState == LevelManager.GameState.Building;
 					},
 					"level 1-1 to reach the build screen", 30f);
+				if (mode == Mode.EpisodeCutscene)
+				{
+					yield return DriveEpisodeCutscene();
+					yield break;
+				}
 
 				LevelManager manager = ActiveLevelManager();
 				Require(manager != null, "Level 1-1 did not create a LevelManager.");
@@ -330,6 +364,39 @@ namespace RiseAndSwine.TestSupport
 				saved.Load();
 				SavedCompleted = saved.GetInt(levelName + "_completed", 0) == 1;
 				SavedStars = saved.GetInt(levelName + "_stars", 0);
+			}
+
+			// From level 1-1 of episode 1: back to the episode selection, then
+			// episode 2's opening cutscene. The cutscene sets no current level,
+			// so Loader takes the bundle of the opened episode's level at the
+			// index level 1-1 left; episode 1's would leave its pages blank.
+			private static IEnumerator DriveEpisodeCutscene()
+			{
+				GameManager gameManager = Singleton<GameManager>.Instance;
+				gameManager.LoadEpisodeSelection(false);
+				yield return WaitFor(() => SceneManager.GetActiveScene().name == "EpisodeSelection" && !Loader.isLoadingLevel,
+					"the episode selection after level 1-1", StepTimeout);
+				EpisodeDefinition episode = LevelRegistry.MainEpisodes[OtherEpisodeIndex];
+				string levelSelection = episode.SceneName();
+				gameManager.LoadLevelSelection(levelSelection, false);
+				LevelSelector selector = null;
+				yield return WaitFor(
+					() =>
+					{
+						selector = SceneManager.GetActiveScene().name == levelSelection && !Loader.isLoadingLevel
+							? UnityEngine.Object.FindAnyObjectByType<LevelSelector>() : null;
+						return selector != null && selector.Levels.Count > 0 && gameManager.CurrentEpisodeIndex == OtherEpisodeIndex;
+					},
+					levelSelection, StepTimeout);
+				string cutscene = selector.OpeningCutscene;
+				Require(!string.IsNullOrEmpty(cutscene), levelSelection + " has no opening cutscene.");
+				selector.LoadOpeningCutscene("0");
+				yield return WaitFor(() => SceneManager.GetActiveScene().name == cutscene && !Loader.isLoadingLevel,
+					"the opening cutscene " + cutscene, StepTimeout);
+				string bundle = gameManager.CurrentLevelBundle();
+				Require(bundle == episode.DefaultBundle,
+					$"The opening cutscene of {levelSelection} loaded the bundle {bundle}, not its episode's {episode.DefaultBundle}.");
+				Require(!Bundle.HasBundle(bundle) || Bundle.IsBundleLoaded(bundle), $"The bundle {bundle} was not loaded for {cutscene}.");
 			}
 
 			private static LevelManager ActiveLevelManager()

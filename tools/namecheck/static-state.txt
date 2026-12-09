@@ -247,6 +247,9 @@ ContraptionSampleTestSupport.s_activatePartType	const	A reflection lookup of Con
 ContraptionSampleTestSupport.s_blueprints	const	A fixed list of blueprint paths that is only enumerated.
 ContraptionSampleTestSupport.s_extraBlueprint	const	The fixed extra blueprint, only enumerated.
 
+[Assets/Scripts/Game/TestSupport/LevelRegistryTestSupport.cs]
+LevelRegistryTestSupport.s_mainEpisodeBundles	const	The fixed table of the bundles the main episodes' buttons used before the definitions, only read.
+
 [Assets/Scripts/Game/TestSupport/PartSampleTestSupport.cs]
 PartSampleTestSupport.s_restoredSlotValues	const	A fixed list of saved slot values that is only enumerated.
 PartSampleTestSupport.s_hintSlotValues	const	A fixed list of saved slot values that is only enumerated.
