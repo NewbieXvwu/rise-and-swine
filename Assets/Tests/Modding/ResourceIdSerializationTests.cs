@@ -69,5 +69,18 @@ namespace RiseAndSwine.Modding.Tests
 			Assert.IsTrue(parsed == loaded);
 			Assert.AreEqual(parsed.GetHashCode(), loaded.GetHashCode());
 		}
+
+		[Test]
+		public void AValueLoadedFromJsonIsInterned()
+		{
+			// Built at run time, so no literal has interned this text before.
+			string text = "rs:interning_probe_" + Guid.NewGuid().ToString("N");
+			Assert.IsNull(string.IsInterned(text));
+
+			ResourceId loaded = JsonUtility.FromJson<Holder>("{\"Id\":{\"m_value\":\"" + text + "\"}}").Id;
+
+			Assert.AreEqual(text, loaded.ToString());
+			Assert.AreSame(string.IsInterned(text), loaded.ToString());
+		}
 	}
 }

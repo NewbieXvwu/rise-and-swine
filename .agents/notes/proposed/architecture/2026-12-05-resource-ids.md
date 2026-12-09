@@ -86,7 +86,7 @@ Status: proposed
 
 放在已有的 `RiseAndSwine.Modding` 程序集（今天只装 `AnimationPlayback`，只引用 Unity），I4 拆 asmdef 时不用再搬：
 
-- `ResourceId`：`[Serializable] struct`，`IEquatable<ResourceId>`，只有一个 `[SerializeField] private string m_value`，没有修改它的成员。**不写成 C# `readonly struct`**：Unity 不序列化 readonly 字段，而 I2-7 要把它放进 prefab。`Parse` 校验格式后驻留（intern）字符串，相等先比引用再按序数比较，不分配；`ToString()` 返回原串。`GetHashCode` 是字符串的哈希，CoreCLR 上每个进程不同，所以任何顺序都不能依赖它。
+- `ResourceId`：`[Serializable] struct`，`IEquatable<ResourceId>`，只有一个 `[SerializeField] private string m_value`，没有修改它的成员。**不写成 C# `readonly struct`**：Unity 不序列化 readonly 字段，而 I2-7 要把它放进 prefab。`Parse` 校验格式后驻留（intern）字符串，Unity 反序列化时也在 `OnAfterDeserialize` 里驻留（I2-7a），相等先比引用再按序数比较，不分配；`ToString()` 返回原串。`GetHashCode` 是字符串的哈希，CoreCLR 上每个进程不同，所以任何顺序都不能依赖它。
 - `ContentDefinition : ScriptableObject`，只有 `Id`。
 - `Registry<T> where T : ContentDefinition`：`Register`（ID 重复或无效：记错误并抛异常）、`Freeze`（之后 `Register` 抛异常）、`TryGet`、`Get`（查不到：记错误并抛异常）、`All`（`IReadOnlyList<T>`，注册顺序）。字典只用于查找，枚举永远走 `All`。`Override` 留给 I5。
 - `PartDefinition : ContentDefinition`：I2 只有 `Id` 和 `Prefab`。档位、类别与标签、建造菜单顺序、猪的反应、皮肤在 I3 加进来。
@@ -120,7 +120,7 @@ Status: proposed
 5. 线性扫描改成字典时，保留"第一个匹配胜出"。46 个 prefab 今天没有重复，测试钉住这一点。
 6. 注册表构建、`ResourceId.Parse`、表查询都**不得**调 `UnityEngine.Random`、实例化对象或触发组件回调。
 7. 查不到的 ID、整数或名字必须记错误日志，不得静默跳过；但出错后的控制流与今天相同。
-8. 热路径上只比较已驻留的 `ResourceId`，不在 `FixedUpdate`/`Update` 里 `Parse`。
+8. 热路径上只比较已驻留的 `ResourceId`，不在 `FixedUpdate`/`Update` 里 `Parse`。从资产反序列化出来的值也算：`ResourceId` 实现 `ISerializationCallbackReceiver`，在 `OnAfterDeserialize` 里驻留（I2-7a）。
 
 ### 其他身份
 
@@ -268,7 +268,7 @@ I2-7a 落地：`BasePart` 的序列化身份从 `public BasePart.PartType m_part
 - 覆盖面：任何资产都没有覆盖 `BasePart.m_partType`；烘焙关卡里 79 处 `propertyPath: m_partType` 全是 `DontUsePartChallenge.prefab` 的字段，属于 I2-7b，所以烘焙关卡和 bundle 都不变。两个场景里原有的 `m_partType` 全是 `BasePart`，改完以后场景里不再有这个键（场景不在测试里打开，这一条由迁移脚本和逐行核对保证）。namecheck 拒绝不是序列化字段的 YAML 键，所以哪个 prefab 或场景漏改都会报错。
 - 证明：(1) `PartFieldsMatch` 样本期望文件一个字节不变：`s_formerNames` 把 `BasePart.m_partId` 记回旧名 `m_partType`，`ResourceId` 经 `ToInteger` 写出；(2) 逐行核对 302 处替换都是 `新 == LegacyPartIds.ToId(旧)`；(3) `GameDataPartsTests` 改读 `m_partId`，经表得出旧名字和整数，断言不变。
 - 读身份的几处：`PartRegistry` 读 `part.Id`，没有 ID 的 prefab 报 "has no resource ID"；表外的合法 ID 现在可以注册（原来 `ToId` 对 `MAX` 之类的值给 `None`），测试里原来的 `MAX` 例子换成一个模组零件。`GameData` 解析 `PartReactions.bytes` 的 `PartNameToType` 换成 `PartNameToId`：按 `m_parts` 的顺序找第一个 `SaveName(part.Id)` 等于名字的 prefab，结果与原来按 `m_partType.ToString()` 比较相同。`PartCounter.Id` 加了 setter（它自己的 `m_partType` 是 I2-7b 的字段），经 `TryToLegacy` 写回，表外 ID 记错误；`PartSelector` 改为赋 `partDesc.part.Id`。样本和测试支撑（`PartSampleTestSupport`、`SimNameTestSupport`、`PartRegistryTestSupport`）经反射写 `m_partId`，样本的错误日志条数不变。
-- 代价：从资产反序列化出来的 `ResourceId` 不驻留，相等先比引用不中，再按序数比较字符串。比较结果与比较枚举相同，只是多了字符串比较的开销，行为不变。
+- 驻留（不变量 8）：在这之前，从资产反序列化出来的 `ResourceId` 不驻留，prefab 上的 `Id` 比较时先比引用不中，再按序数比较字符串。结果虽然相同，但违反了不变量 8。所以 `ResourceId` 实现了 `ISerializationCallbackReceiver`（显式实现，公开成员不增加），在 `OnAfterDeserialize` 里把非空的 `m_value` 换成 `string.Intern` 的结果。这样每个从资产或 `Instantiate` 读出的 ID 都驻留，不只是零件。Unity 可能在加载线程上调用这个回调，`string.Intern` 是线程安全的（IL2CPP 的驻留表有读写锁，Mono 和 CoreCLR 也一样），而且不碰 Unity API，不调 `Random`，也不改任何物理顺序。这里不校验格式，格式由注册表校验。模组 API 快照多了一行 `implements`，`ModdingApi.Version` 升到 `0.2.2`。测试：`Parts/PartIdInterningTests` 检查 `GameData.m_parts` 每个 prefab 的 `m_partId` 都是驻留的那个字符串（经反射读字段，不跑游戏代码）；`ResourceIdSerializationTests.AValueLoadedFromJsonIsInterned` 用运行时拼出的 ID 走 `JsonUtility`，检查读出的字符串就是驻留实例。经反射构造的值（`RegistryTests` 的非驻留用例）仍走按序数比较这条后备路径。
 - 引用清单：`GameData` 10→4，`BasePart` 5→3（都在 `BaseType` 的枚举重载里，留给 I2-1b 的逐值样本）。
 
 ### 落地时要同步的文档

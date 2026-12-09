@@ -1,4 +1,4 @@
-version 0.2.1
+version 0.2.2
 class RiseAndSwine.Modding.AnimationPlayback | base | UnityEngine.MonoBehaviour
 class RiseAndSwine.Modding.AnimationPlayback | member | public AnimationPlayback()
 class RiseAndSwine.Modding.AnimationPlayback | member | public RiseAndSwine.Modding.PlaybackClock Clock { get; set; }
@@ -114,6 +114,7 @@ enum RiseAndSwine.Modding.PlaybackWrapMode | type | public enum RiseAndSwine.Mod
 interface RiseAndSwine.Modding.IPlaybackColorTarget | member | public UnityEngine.Color PlaybackColor { get; set; }
 interface RiseAndSwine.Modding.IPlaybackColorTarget | type | public interface RiseAndSwine.Modding.IPlaybackColorTarget
 struct RiseAndSwine.Modding.ResourceId | implements | System.IEquatable<RiseAndSwine.Modding.ResourceId>
+struct RiseAndSwine.Modding.ResourceId | implements | UnityEngine.ISerializationCallbackReceiver
 struct RiseAndSwine.Modding.ResourceId | member | public ResourceId()
 struct RiseAndSwine.Modding.ResourceId | member | public override readonly bool Equals(object obj)
 struct RiseAndSwine.Modding.ResourceId | member | public override readonly int GetHashCode()
