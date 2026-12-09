@@ -10,9 +10,9 @@ namespace RiseAndSwine.CakeRace
 	{
 		private void Awake()
 		{
-			if (anim != null)
+			if (m_spinePlayback != null)
 			{
-				anim.gameObject.SetActive(false);
+				m_spinePlayback.gameObject.SetActive(false);
 			}
 		}
 
@@ -52,10 +52,10 @@ namespace RiseAndSwine.CakeRace
 			tierBackground.transform.parent = m_partContainer;
 			tierBackground.transform.localScale = Vector3.one * 0.5f;
 			tierBackground.transform.localPosition = Vector3.zero;
-			if (anim != null)
+			if (m_spinePlayback != null)
 			{
-				anim.gameObject.SetActive(true);
-				anim.State.SetAnimation(0, "Intro1", false);
+				m_spinePlayback.gameObject.SetActive(true);
+				m_spinePlayback.State.SetAnimation(0, "Intro1", false);
 			}
 		}
 
@@ -77,8 +77,9 @@ namespace RiseAndSwine.CakeRace
 		[SerializeField]
 		private GameObject[] m_partTierBackgrounds;
 
+		[FormerlySerializedAs("anim")]
 		[SerializeField]
-		private SpineCompactPlayback anim;
+		private SpineCompactPlayback m_spinePlayback;
 
 		private KingsFavoriteDialog m_dialog;
 	}

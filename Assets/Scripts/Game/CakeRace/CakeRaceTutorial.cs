@@ -53,10 +53,10 @@ namespace RiseAndSwine.CakeRace
 			}
 			else
 			{
-				GameObject pointerObject = Instantiate<GameObject>(pointerPrefab);
+				GameObject pointerObject = Instantiate<GameObject>(m_pointerPrefab);
 				LayerHelper.SetSortingLayer(pointerObject, "Popup", true);
 				LayerHelper.SetOrderInLayer(pointerObject, 0, true);
-				GameObject clickObject = Instantiate<GameObject>(clickPrefab);
+				GameObject clickObject = Instantiate<GameObject>(m_clickPrefab);
 				LayerHelper.SetSortingLayer(clickObject, "Popup", true);
 				LayerHelper.SetOrderInLayer(clickObject, 0, true);
 				clickObject.SetActive(false);
@@ -81,7 +81,7 @@ namespace RiseAndSwine.CakeRace
 
 		private void Update()
 		{
-			if (active && m_currentTutorial != null)
+			if (m_active && m_currentTutorial != null)
 			{
 				m_currentTutorial.Update();
 				if (m_currentTutorial.IsFinished())
@@ -126,7 +126,7 @@ namespace RiseAndSwine.CakeRace
 
 		public void SetActive(bool active)
 		{
-			this.active = active;
+			m_active = active;
 			m_pointer.Show(active);
 		}
 
@@ -178,11 +178,13 @@ namespace RiseAndSwine.CakeRace
 			return pointerTimeLine;
 		}
 
+		[FormerlySerializedAs("pointerPrefab")]
 		[SerializeField]
-		private GameObject pointerPrefab;
+		private GameObject m_pointerPrefab;
 
+		[FormerlySerializedAs("clickPrefab")]
 		[SerializeField]
-		private GameObject clickPrefab;
+		private GameObject m_clickPrefab;
 
 		[FormerlySerializedAs("findOpponentButton")]
 		[SerializeField]
@@ -194,7 +196,7 @@ namespace RiseAndSwine.CakeRace
 
 		private Tutorial.Pointer m_pointer;
 
-		private bool active;
+		private bool m_active;
 
 		private Tutorial.PointerTimeLine m_currentTutorial;
 	}

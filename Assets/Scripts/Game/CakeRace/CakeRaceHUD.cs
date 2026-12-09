@@ -18,7 +18,7 @@ namespace RiseAndSwine.CakeRace
 		{
 			if (m_timer != null)
 			{
-				timerLabel = m_timer.GetComponentsInChildren<TextMeshPro>();
+				m_timerLabel = m_timer.GetComponentsInChildren<TextMeshPro>();
 			}
 			if (m_cakeBarAnimation != null)
 			{
@@ -192,7 +192,7 @@ namespace RiseAndSwine.CakeRace
 
 		private void SetTimerLabel(float totalSeconds)
 		{
-			if (timerLabel == null || timerLabel.Length < 2)
+			if (m_timerLabel == null || m_timerLabel.Length < 2)
 			{
 				return;
 			}
@@ -200,8 +200,8 @@ namespace RiseAndSwine.CakeRace
 			int minutes = Mathf.FloorToInt(totalSeconds / 60f);
 			int seconds = Mathf.FloorToInt(totalSeconds % 60f);
 			int hundredths = (int)(100f * (totalSeconds - (float)(minutes * 60 + seconds)));
-			timerLabel[0].text = string.Format("{0:00}:{1:00}:{2:00}", minutes, seconds, hundredths);
-			timerLabel[1].text = timerLabel[0].text;
+			m_timerLabel[0].text = string.Format("{0:00}:{1:00}:{2:00}", minutes, seconds, hundredths);
+			m_timerLabel[1].text = m_timerLabel[0].text;
 		}
 
 		private void OnScoreUpdate(int newScore)
@@ -251,7 +251,7 @@ namespace RiseAndSwine.CakeRace
 
 		private CakeRaceMode m_cakeRaceMode;
 
-		private TextMeshPro[] timerLabel;
+		private TextMeshPro[] m_timerLabel;
 
 		public enum TimerMode
 		{
