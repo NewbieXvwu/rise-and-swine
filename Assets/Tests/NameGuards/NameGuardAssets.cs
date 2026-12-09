@@ -45,10 +45,59 @@ internal static class NameGuardAssets
 	}
 
 	// The prefabs that use any of the given assets, directly or through
-	// another asset (a controller).
+	// another asset (a controller): the prefabs whose recursive dependencies
+	// (AssetDatabase.GetDependencies(path, true), which include the path
+	// itself) contain one of them. Asking that for each of the 2,456 prefabs
+	// walked the shared materials, textures and fonts again for every prefab;
+	// this reads each asset's direct dependencies once and walks the graph
+	// backwards from the given assets instead.
 	public static void ForEachPrefabUsing(ICollection<string> assetPaths, Action<string, GameObject> visit)
 	{
-		NameGuardAssets.ForEachPrefab(NameGuardAssets.Paths(".prefab").Where(path => NameGuardAssets.Uses(path, assetPaths)), visit);
+		List<string> prefabs = NameGuardAssets.Paths(".prefab");
+		HashSet<string> users = NameGuardAssets.Users(prefabs, assetPaths);
+		NameGuardAssets.ForEachPrefab(prefabs.Where(users.Contains), visit);
+	}
+
+	// Every asset reachable from roots through direct dependencies that
+	// depends on one of targets, directly or not, and the targets themselves.
+	internal static HashSet<string> Users(IEnumerable<string> roots, ICollection<string> targets)
+	{
+		Dictionary<string, List<string>> dependents = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+		HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+		Stack<string> pending = new Stack<string>(roots);
+		while (pending.Count > 0)
+		{
+			string path = pending.Pop();
+			if (!seen.Add(path))
+			{
+				continue;
+			}
+			foreach (string dependency in AssetDatabase.GetDependencies(path, false))
+			{
+				if (!dependents.TryGetValue(dependency, out List<string> list))
+				{
+					dependents[dependency] = list = new List<string>();
+				}
+				list.Add(path);
+				pending.Push(dependency);
+			}
+		}
+		HashSet<string> users = new HashSet<string>(targets, StringComparer.Ordinal);
+		Queue<string> queue = new Queue<string>(users);
+		while (queue.Count > 0)
+		{
+			if (dependents.TryGetValue(queue.Dequeue(), out List<string> list))
+			{
+				foreach (string dependent in list)
+				{
+					if (users.Add(dependent))
+					{
+						queue.Enqueue(dependent);
+					}
+				}
+			}
+		}
+		return users;
 	}
 
 	// Whether a scene uses an asset; scenes are not opened (see above).
