@@ -1081,7 +1081,15 @@ the end. The workers must all count the same cases, together run each
 once, and report each of those groups once. A worker that has not finished
 after `--self-test-timeout` minutes (35 by default) is stopped and the
 last case it started is reported. `--self-test-shard` only runs as a worker
-started by `--self-test`. Every check reuses the syntax tree
+started by `--self-test`. CI splits the workers over four jobs:
+`--self-test --self-test-part k/4 --self-test-workers 4 --self-test-report
+<file>` starts the workers numbered k modulo 4 of the 16 (part 0 also runs
+the cases the process runs itself) and writes their reports to the file
+once they all passed; `--self-test-combine <report>...` then checks the
+reports of all the parts as one `--self-test` checks its workers, and
+prints the same final line. The breakage and harmless-change totals depend
+on the number of workers (some are counted in the setup every worker
+runs), so compare runs with the same total. Every check reuses the syntax tree
 of a file it or another check already parsed from the same text
 (`Sources.Parse`), and the `#if` symbol sets of the same text
 (`PhysicsQueryChecks.SymbolSets`), so a case parses only the files it
