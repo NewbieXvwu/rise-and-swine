@@ -6,7 +6,6 @@ using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
 using RiseAndSwine.Menus;
 using RiseAndSwine.Modding;
-using RiseAndSwine.Parts;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -24,17 +23,13 @@ namespace RiseAndSwine.TestSupport
 	{
 		private const int LevelCount = 277;
 		private const int EpisodeCount = 8;
-		// Episode 2 is fourth in GameData.m_episodeLevels (episodes 1, 3, 4, 2, 5, 6).
+		// Episode 2 is fourth of the main episodes (episodes 1, 3, 4, 2, 5, 6).
 		private const int Episode2Index = 3;
-		private const int LevelsPerRow = 5;
-		private const int Episode5Index = 4;
-		// Episode 5 lists nine star level limits for its six star levels.
-		private const int Episode5UnreadLimits = 3;
-		private const int RaceIdentifierPrefixLength = 2;
 
 		// The bundle each episode button fell back to before the definitions:
-		// Bundle.GetAssetBundleID's table for a main episode's index, and the
-		// two names EpisodeButton wrote for the race levels and the sandboxes.
+		// the table Bundle.GetAssetBundleID had for a main episode's index, and
+		// the two names EpisodeButton wrote for the race levels and the
+		// sandboxes.
 		private static readonly string[] s_mainEpisodeBundles =
 		{
 			"Episode_1_Levels", "Episode_3_Levels", "Episode_4_Levels", "Episode_2_Levels", "Episode_5_Levels", "Episode_6_Levels",
@@ -192,158 +187,6 @@ namespace RiseAndSwine.TestSupport
 				errors.Add($"{buttons} prefabs have an EpisodeButton, not {EpisodeButtonCount}");
 			}
 			return errors.Count == 0 ? null : string.Join("\n", errors);
-		}
-
-		/// <summary>
-		/// Every definition asset holds what the episode prefabs held, read as
-		/// the game read them (LevelRegistry.BuildFromEpisodePrefabs): only a
-		/// level's content (now as on disk) and the bundles (CheckRegistries)
-		/// differ. It goes with the episode prefabs.
-		/// </summary>
-		public static string CheckAssetsMatchEpisodePrefabs(Object asset)
-		{
-			GameData gameData = (GameData)asset;
-			List<string> errors = new List<string>();
-			(Registry<EpisodeDefinition> episodes, Registry<LevelDefinition> levels) = LevelRegistry.BuildFromEpisodePrefabs(gameData);
-			try
-			{
-				if (!gameData.Episodes.Select(episode => episode.Id).SequenceEqual(episodes.All.Select(episode => episode.Id)) ||
-					!gameData.Levels.Select(level => level.Id).SequenceEqual(levels.All.Select(level => level.Id)))
-				{
-					errors.Add("the assets are not the episode prefabs' episodes and levels in their order");
-					return string.Join("\n", errors);
-				}
-				foreach (EpisodeDefinition episode in gameData.Episodes)
-				{
-					EpisodeDefinition old = episodes.Get(episode.Id);
-					if (episode.Kind != old.Kind || episode.Label != old.Label || !episode.Levels.SequenceEqual(old.Levels) || episode.TotalLevelCount != old.TotalLevelCount ||
-						episode.ShowStarLevelTransition != old.ShowStarLevelTransition || !Same(episode.InFlightMusic, old.InFlightMusic) || !Same(episode.BuildingMusic, old.BuildingMusic))
-					{
-						errors.Add($"'{episode.Id}' is not what {old.name} held");
-					}
-				}
-				foreach (LevelDefinition level in gameData.Levels)
-				{
-					LevelDefinition old = levels.Get(level.Id);
-					if (!string.Equals(level.Content, old.Content, StringComparison.OrdinalIgnoreCase) || level.StarsToUnlock != old.StarsToUnlock ||
-						level.StarBoxCount != old.StarBoxCount || level.LeaderboardId != old.LeaderboardId ||
-						!level.UnlockableParts.Select(part => (part.Part, part.Stars)).SequenceEqual(old.UnlockableParts.Select(part => (part.Part, part.Stars))))
-					{
-						errors.Add($"'{level.Id}' is not what {old.name} held");
-					}
-				}
-			}
-			finally
-			{
-				foreach (ContentDefinition definition in episodes.All.Cast<ContentDefinition>().Concat(levels.All))
-				{
-					Object.DestroyImmediate(definition);
-				}
-			}
-			return errors.Count == 0 ? null : string.Join("\n", errors);
-		}
-
-		private static bool Same(BundledAsset a, BundledAsset b) => a.Bundle == b.Bundle && a.Name == b.Name;
-
-		/// <summary>
-		/// Every definition holds what its episode prefab says: a main
-		/// episode's label, total level count, star level transition and own
-		/// music, and its star levels' limits (every fifth level; the limits
-		/// past the last star level are only episode 5's three, which the game
-		/// never read); each sandbox's star boxes; each race level's
-		/// leaderboard and unlockable parts, listed in the race levels' order
-		/// with the level number the game showed, the identifier without its
-		/// "R-".
-		/// </summary>
-		public static string CheckDefinitionData(Object asset)
-		{
-			GameData gameData = (GameData)asset;
-			List<string> errors = new List<string>();
-			(Registry<EpisodeDefinition> episodes, Registry<LevelDefinition> levels) = LevelRegistry.BuildFromEpisodePrefabs(gameData);
-			try
-			{
-				int unreadLimits = 0;
-				for (int i = 0; i < gameData.m_episodeLevels.Count; i++)
-				{
-					Episode episode = gameData.m_episodeLevels[i];
-					EpisodeDefinition definition = episodes.Get(LegacyEpisodeIds.FromName(episode.Name));
-					if (definition.Kind != EpisodeKind.Normal || definition.Label != episode.Label || definition.TotalLevelCount != episode.TotalLevelCount ||
-						definition.ShowStarLevelTransition != episode.m_showStarLevelTransition || definition.DefaultBundle.Length != 0)
-					{
-						errors.Add($"'{definition.Id}' is not {episode.Name}");
-					}
-					CheckMusic(errors, definition.Id + " in flight", definition.InFlightMusic, episode.OverrideInFlightMusic, episode.InFlightMusicAsset);
-					CheckMusic(errors, definition.Id + " building", definition.BuildingMusic, episode.OverrideBuildMusic, episode.BuildingMusicAsset);
-					int starLevels = 0;
-					for (int j = 0; j < definition.Levels.Count; j++)
-					{
-						LevelDefinition level = levels.Get(definition.Levels[j]);
-						int expected = 0;
-						if (j % LevelsPerRow == LevelsPerRow - 1)
-						{
-							if (starLevels >= episode.StarLevelLimits.Count)
-							{
-								errors.Add($"{episode.Name} has no limit for its star level {j}");
-							}
-							else
-							{
-								expected = episode.StarLevelLimits[starLevels];
-							}
-							starLevels++;
-						}
-						if (level.StarsToUnlock != expected || level.StarBoxCount != 0 || level.LeaderboardId.Length != 0 || level.UnlockableParts.Count != 0 || level.Bundle.Length != 0)
-						{
-							errors.Add($"'{level.Id}' needs {level.StarsToUnlock} stars, {episode.Name} says {expected}");
-						}
-					}
-					unreadLimits += Math.Max(0, episode.StarLevelLimits.Count - starLevels);
-				}
-				Episode episode5 = gameData.m_episodeLevels[Episode5Index];
-				if (unreadLimits != Episode5UnreadLimits || episode5.StarLevelLimits.Count - episode5.LevelInfos.Count / LevelsPerRow != Episode5UnreadLimits)
-				{
-					errors.Add($"{unreadLimits} star level limits are past the last star level, not episode 5's three");
-				}
-				foreach (SandboxLevels.LevelData sandbox in gameData.m_sandboxLevels.Levels)
-				{
-					LevelDefinition level = levels.Get(LegacyLevelIds.FromSceneName(sandbox.SceneName));
-					if (level.StarBoxCount != sandbox.m_starBoxCount || level.Identifier() != sandbox.m_identifier || level.StarsToUnlock != 0 || level.UnlockableParts.Count != 0)
-					{
-						errors.Add($"'{level.Id}' has {level.StarBoxCount} star boxes, {sandbox.m_identifier} {sandbox.m_starBoxCount}");
-					}
-				}
-				if (!gameData.m_raceLevels.LevelUnlockables.Select(unlockables => unlockables.m_identifier).SequenceEqual(gameData.m_raceLevels.Levels.Select(race => race.m_identifier)))
-				{
-					errors.Add("the race levels' unlockable parts are not listed in the race levels' order");
-				}
-				foreach (RaceLevels.LevelData race in gameData.m_raceLevels.Levels)
-				{
-					LevelDefinition level = levels.Get(LegacyLevelIds.FromSceneName(race.SceneName));
-					RaceLevels.LevelUnlockablePartsData unlockables = gameData.m_raceLevels.GetLevelUnlockableData(race.m_identifier);
-					if (level.LeaderboardId != race.m_leaderboardId || level.Identifier() != race.m_identifier || unlockables == null ||
-						unlockables.m_levelNumber != race.m_identifier.Substring(RaceIdentifierPrefixLength) ||
-						!level.UnlockableParts.Select(part => (part.Part, part.Stars)).SequenceEqual(unlockables.m_tiers.Select(tier => (LegacyPartIds.ToId(tier.m_part), tier.m_starLimit))))
-					{
-						errors.Add($"'{level.Id}' is not the race level {race.m_identifier}");
-					}
-				}
-			}
-			finally
-			{
-				foreach (ContentDefinition definition in episodes.All.Cast<ContentDefinition>().Concat(levels.All))
-				{
-					Object.DestroyImmediate(definition);
-				}
-			}
-			return errors.Count == 0 ? null : string.Join("\n", errors);
-		}
-
-		private static void CheckMusic(List<string> errors, string what, BundledAsset music, bool overridden, BundleDataObject data)
-		{
-			BundledAsset expected = overridden ? new BundledAsset(data.AssetBundle, data.AssetName) : default;
-			if (music.Bundle != expected.Bundle || music.Name != expected.Name || music.IsEmpty == overridden)
-			{
-				errors.Add($"{what}: '{music.Bundle}/{music.Name}', the episode overrides it ({overridden}) with '{data.AssetBundle}/{data.AssetName}'");
-			}
 		}
 
 		/// <summary>

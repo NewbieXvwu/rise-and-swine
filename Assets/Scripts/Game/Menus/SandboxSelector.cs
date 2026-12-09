@@ -83,9 +83,5 @@ namespace RiseAndSwine.Menus
 		public static string SANDBOX_BUNDLE = "Episode_Sandbox_Levels";
 
 		public static string SANDBOX_BUNDLE_2 = "Episode_Sandbox_Levels_2";
-
-		// Read by nothing: the sandboxes come from LevelRegistry. It goes with
-		// the episode prefabs, once the scenes no longer name it.
-		public SandboxLevels m_sandboxLevels;
 	}
 }

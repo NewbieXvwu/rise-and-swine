@@ -718,7 +718,6 @@ MonoBehaviour:
   m_bgcolor: {r: 0.3921569, g: 0.5882353, b: 0.9803922, a: 1}
   m_type: 1
   m_episodeLevelsGameDataIndex: 2
-  m_newContent: {fileID: 0}
   m_contentLock: {fileID: 1949514557127638, guid: 1e5d096d9de0f58d4aff379d7a2f8584, type: 3}
   m_contentNotAvailable: {fileID: 1942618218745131, guid: 139433a629ecbeb44dd44247bca0aae3, type: 3}
   pageTwoComingSoon: 0

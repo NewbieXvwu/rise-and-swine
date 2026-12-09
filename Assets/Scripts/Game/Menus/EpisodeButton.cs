@@ -51,20 +51,6 @@ namespace RiseAndSwine.Menus
 					}
 				}
 			}
-			if (m_newContent && Bundle.HasBundle(m_episodeBundleName) && GameProgress.GetBool(m_episodeBundleName + "_new_content", true, GameProgress.Location.Local, null))
-			{
-				Transform newTag = base.transform.Find("NewTag");
-				if (newTag)
-				{
-					m_newContent = Instantiate<GameObject>(m_newContent);
-					m_newContent.transform.parent = newTag;
-					m_newContent.transform.localPosition = Vector3.zero;
-				}
-				else
-				{
-					m_newContent = null;
-				}
-			}
 			Transform background = transform.Find("Background");
 			if (background != null)
 			{
@@ -159,10 +145,6 @@ namespace RiseAndSwine.Menus
 
 		public void GoToLevelSelection(string levelSelectionPage)
 		{
-			if (m_newContent)
-			{
-				GameProgress.SetBool(m_episodeBundleName + "_new_content", false, GameProgress.Location.Local);
-			}
 			UserSettings.SetString(SettingsKeys.CurrentEpisode, gameObject.name);
 			Singleton<GameManager>.Instance.LoadLevelSelection(levelSelectionPage, false);
 		}
@@ -204,9 +186,6 @@ namespace RiseAndSwine.Menus
 
 		[SerializeField]
 		private int m_episodeLevelsGameDataIndex;
-
-		[SerializeField]
-		private GameObject m_newContent;
 
 		[SerializeField]
 		private GameObject m_contentLock;

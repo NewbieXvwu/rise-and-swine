@@ -75,10 +75,5 @@ namespace RiseAndSwine.Menus
 				GoToEpisodeSelection();
 			}
 		}
-
-		// Read by nothing: the race levels come from LevelRegistry. It goes
-		// with the episode prefabs, once the scene no longer names it.
-		public RaceLevels m_raceLevels;
-
 	}
 }

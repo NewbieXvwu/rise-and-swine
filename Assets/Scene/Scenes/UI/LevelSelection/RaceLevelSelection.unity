@@ -40409,7 +40409,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 72712ba154f7ddb84f7bf56e878168a8, type: 3}
   m_Name:
   m_EditorClassIdentifier:
-  m_raceLevels: {fileID: 114012155161454132, guid: fe452039bee278ae42e4991ff573a652, type: 3}
 --- !u!114 &1102
 MonoBehaviour:
   m_ObjectHideFlags: 0

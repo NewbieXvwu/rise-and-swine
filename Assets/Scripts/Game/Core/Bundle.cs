@@ -184,32 +184,6 @@ namespace RiseAndSwine.Core
 			return Bundle.bundleObjects != null && Bundle.bundleObjects.ContainsKey(bundleId) && !string.IsNullOrEmpty(Bundle.bundleObjects[bundleId].BundleLocation);
 		}
 
-		public static string GetAssetBundleID(int episodeIndex)
-		{
-			return Bundle.GetAssetBundleID(Bundle.instance.assetBundles, episodeIndex);
-		}
-
-		// The table of GetAssetBundleID over a Bundle's list, which
-		// LevelDefinitionMigration reads from the Bundle prefab.
-		public static string GetAssetBundleID(List<LoadObject> assetBundles, int episodeIndex)
-		{
-			switch (episodeIndex)
-			{
-				default:
-					return assetBundles[0].assetBundleId;
-				case 1:
-					return assetBundles[2].assetBundleId;
-				case 2:
-					return assetBundles[3].assetBundleId;
-				case 3:
-					return assetBundles[1].assetBundleId;
-				case 4:
-					return assetBundles[4].assetBundleId;
-				case 5:
-					return assetBundles[5].assetBundleId;
-			}
-		}
-
 		public static T LoadObject<T>(string bundleId, string objectName) where T : UnityEngine.Object
 		{
 			if (string.IsNullOrEmpty(objectName))

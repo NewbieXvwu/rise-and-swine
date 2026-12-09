@@ -41,18 +41,6 @@ namespace RiseAndSwine.Tests.Parts
 			LevelRegistryTests.Check(s_support.GetMethod("CheckRegistries"), LevelRegistryTests.GameData());
 		}
 
-		[Test]
-		public void DefinitionsHoldTheEpisodePrefabsData()
-		{
-			LevelRegistryTests.Check(s_support.GetMethod("CheckDefinitionData"), LevelRegistryTests.GameData());
-		}
-
-		[Test]
-		public void AssetsMatchTheEpisodePrefabs()
-		{
-			LevelRegistryTests.Check(s_support.GetMethod("CheckAssetsMatchEpisodePrefabs"), LevelRegistryTests.GameData());
-		}
-
 		// An episode button is unavailable while its bundle is missing.
 		[Test]
 		public void EpisodeButtonsWaitForTheBundlesTheyDid()

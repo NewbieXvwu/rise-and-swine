@@ -5174,9 +5174,6 @@ internal static class SelfTest
 			Path.Combine(root, "Assets/Prefab/PartButton.prefab"),
 			Path.Combine(fixture, "Assets/Prefab/PartButton.prefab"));
 		CopyFile(
-			Path.Combine(root, "Assets/Prefab/EpisodeSandboxLevels.prefab"),
-			Path.Combine(fixture, "Assets/Prefab/EpisodeSandboxLevels.prefab"));
-		CopyFile(
 			Path.Combine(root, "Assets/Scene/Scenes/UI/Workshop.unity"),
 			Path.Combine(fixture, "Assets/Scene/Scenes/UI/Workshop.unity"));
 		// Animation clips with an event (played in a scene) and a script curve

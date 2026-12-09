@@ -780,15 +780,6 @@ MonoBehaviour:
     - {fileID: 114046444276500224, guid: d16a0b5769f32f824da2acb2b216d39b, type: 3}
     - {fileID: 114135964935728926, guid: 8ff06926150c89af412429fb79061774, type: 3}
     - {fileID: 114495995088116513, guid: 37a99ae5678d5baf43c428c08836837a, type: 3}
-  m_episodeLevels:
-  - {fileID: 114880838247998023, guid: a9658a8b291238904d13a5eb8df3b0fb, type: 3}
-  - {fileID: 114694540113240584, guid: afcb4b2da89f8eae4befd0761ef870be, type: 3}
-  - {fileID: 114296821892712973, guid: 8c946a86661daf844fc308d995213573, type: 3}
-  - {fileID: 114024980214488407, guid: f5197e176c6bc2a149ab31156592d7e6, type: 3}
-  - {fileID: 114831449048376727, guid: 7833ad3ea4cac2b540ae96d71bc9acad, type: 3}
-  - {fileID: 114243194325057955, guid: 1abb0b749bbef7a24d33da95f611ab82, type: 3}
-  m_sandboxLevels: {fileID: 114899624038428348, guid: 7b3a66837edc77ae40a65287cc721daf, type: 3}
-  m_raceLevels: {fileID: 114012155161454132, guid: fe452039bee278ae42e4991ff573a652, type: 3}
   m_desserts:
   - {fileID: 1682930605037823, guid: 7de516fec789d3af48965925542a80be, type: 3}
   - {fileID: 1181805084489597, guid: 85449bb0606d20a44fc5049cbc3f3986, type: 3}

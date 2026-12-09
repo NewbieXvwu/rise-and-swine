@@ -11,8 +11,8 @@ namespace RiseAndSwine.Levels
 	/// IDs (the level and episode definitions note, I3). An episode's name is
 	/// its level selection scene, which save keys are built from
 	/// (<c>Episode1LevelSelection_3starred</c>); a main episode's index is its
-	/// place in <c>GameData.m_episodeLevels</c>, which is episodes 1, 3, 4, 2,
-	/// 5, 6 in that order, and which save keys and saved values use
+	/// place in the game's old list of episodes, which was episodes 1, 3, 4,
+	/// 2, 5, 6 in that order, and which save keys and saved values use
 	/// (<c>MinimumLockedLevel1</c> is episode 3's). Every old value enters and
 	/// leaves through this table only.
 	/// </summary>
@@ -133,7 +133,7 @@ namespace RiseAndSwine.Levels
 			/// <summary>The episode's name: its level selection scene.</summary>
 			public string Name { get; }
 
-			/// <summary>The episode's index in <c>GameData.m_episodeLevels</c>, or <see cref="NoIndex" />.</summary>
+			/// <summary>The episode's index among the main episodes, or <see cref="NoIndex" />.</summary>
 			public int Index { get; }
 		}
 	}

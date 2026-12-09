@@ -2,9 +2,7 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using RiseAndSwine.Core;
-using RiseAndSwine.Menus;
 using RiseAndSwine.Modding;
-using RiseAndSwine.Parts;
 using UnityEngine;
 
 namespace RiseAndSwine.Levels
@@ -42,9 +40,6 @@ namespace RiseAndSwine.Levels
 			s_episodeOfLevel = null;
 		}
 
-		// Every row of five levels of a main episode ends in its star level.
-		private const int LevelsPerRow = 5;
-
 		private static GameData s_source;
 		private static Registry<EpisodeDefinition> s_episodes;
 		private static Registry<LevelDefinition> s_levels;
@@ -55,8 +50,8 @@ namespace RiseAndSwine.Levels
 		private static Dictionary<ResourceId, EpisodeDefinition> s_episodeOfLevel;
 
 		/// <summary>
-		/// The episodes: the main episodes in <see cref="GameData.m_episodeLevels" />
-		/// order, then the race levels and the sandboxes. Null, with an error,
+		/// The episodes: the main episodes in their index order, then the race
+		/// levels and the sandboxes. Null, with an error,
 		/// before <see cref="Initialize" /> has run.
 		/// </summary>
 		public static Registry<EpisodeDefinition> Episodes
@@ -310,122 +305,6 @@ namespace RiseAndSwine.Levels
 					registry.Register(definition);
 				}
 			}
-		}
-
-		/// <summary>
-		/// New frozen registries built in memory from GameData's episode
-		/// prefabs, as the game read them before the definition assets, for
-		/// LevelDefinitionMigration and the check of its assets. Each level has
-		/// the loader path the prefab stores and no bundle of its own; each
-		/// episode no default bundle. It goes with the episode prefabs.
-		/// </summary>
-		public static (Registry<EpisodeDefinition> Episodes, Registry<LevelDefinition> Levels) BuildFromEpisodePrefabs(GameData gameData)
-		{
-			if (gameData == null)
-			{
-				Debug.LogError($"{nameof(LevelRegistry)}: there is no {nameof(GameData)} to build the levels from.");
-				throw new ArgumentNullException(nameof(gameData));
-			}
-			Registry<EpisodeDefinition> episodes = new Registry<EpisodeDefinition>();
-			Registry<LevelDefinition> levels = new Registry<LevelDefinition>();
-			foreach (Episode episode in gameData.m_episodeLevels)
-			{
-				if (episode == null)
-				{
-					Debug.LogError($"{nameof(LevelRegistry)}: {nameof(GameData)}.{nameof(GameData.m_episodeLevels)} has an empty entry.");
-					continue;
-				}
-				List<ResourceId> levelIds = new List<ResourceId>();
-				for (int i = 0; i < episode.LevelInfos.Count; i++)
-				{
-					// Every fifth level is a star level, unlocked by the stars of
-					// the four before it; the limits are in star level order.
-					// Episode 5 lists 9 limits for its 6 star levels: the last
-					// three were never read.
-					int starLevel = i / LevelsPerRow;
-					int starsToUnlock = i % LevelsPerRow == LevelsPerRow - 1 && starLevel < episode.StarLevelLimits.Count ? episode.StarLevelLimits[starLevel] : 0;
-					EpisodeLevelInfo level = episode.LevelInfos[i];
-					Add(levels, levelIds, level.sceneName, LevelDefinition.Create(LegacyLevelIds.FromSceneName(level.sceneName), level.levelLoaderPath, string.Empty, starsToUnlock, 0, string.Empty, null));
-				}
-				Add(episodes, episode.Name, LegacyEpisodeIds.FromName(episode.Name), id => EpisodeDefinition.Create(id, EpisodeKind.Normal, episode.Label, levelIds, string.Empty, episode.TotalLevelCount, episode.m_showStarLevelTransition,
-					Music(episode.OverrideInFlightMusic, episode.InFlightMusicAsset), Music(episode.OverrideBuildMusic, episode.BuildingMusicAsset)));
-			}
-			if (gameData.m_raceLevels != null)
-			{
-				List<ResourceId> levelIds = new List<ResourceId>();
-				foreach (RaceLevels.LevelData level in gameData.m_raceLevels.Levels)
-				{
-					List<PartUnlock> parts = new List<PartUnlock>();
-					RaceLevels.LevelUnlockablePartsData unlockables = gameData.m_raceLevels.GetLevelUnlockableData(level.m_identifier);
-					if (unlockables != null)
-					{
-						foreach (RaceLevels.UnlockableTier tier in unlockables.m_tiers)
-						{
-							parts.Add(new PartUnlock(LegacyPartIds.ToId(tier.m_part), tier.m_starLimit));
-						}
-					}
-					Add(levels, levelIds, level.SceneName, LevelDefinition.Create(LegacyLevelIds.FromSceneName(level.SceneName), level.m_levelLoaderPath, string.Empty, 0, 0, level.m_leaderboardId, parts));
-				}
-				Add(episodes, gameData.m_raceLevels.Name, LegacyEpisodeIds.FromName(gameData.m_raceLevels.Name), id => EpisodeDefinition.Create(id, EpisodeKind.Race, gameData.m_raceLevels.Label, levelIds));
-			}
-			else
-			{
-				Debug.LogError($"{nameof(LevelRegistry)}: {nameof(GameData)} has no race levels.");
-			}
-			if (gameData.m_sandboxLevels != null)
-			{
-				List<ResourceId> levelIds = new List<ResourceId>();
-				foreach (SandboxLevels.LevelData level in gameData.m_sandboxLevels.Levels)
-				{
-					Add(levels, levelIds, level.SceneName, LevelDefinition.Create(LegacyLevelIds.FromSceneName(level.SceneName), level.m_levelLoaderPath, string.Empty, 0, level.m_starBoxCount, string.Empty, null));
-				}
-				Add(episodes, gameData.m_sandboxLevels.Name, LegacyEpisodeIds.FromName(gameData.m_sandboxLevels.Name), id => EpisodeDefinition.Create(id, EpisodeKind.Sandbox, gameData.m_sandboxLevels.Label, levelIds));
-			}
-			else
-			{
-				Debug.LogError($"{nameof(LevelRegistry)}: {nameof(GameData)} has no sandboxes.");
-			}
-			episodes.Freeze();
-			levels.Freeze();
-			return (episodes, levels);
-		}
-
-		private static BundledAsset Music(bool overridden, BundleDataObject music)
-		{
-			return overridden ? new BundledAsset(music.AssetBundle, music.AssetName) : default;
-		}
-
-		private static void Add(Registry<LevelDefinition> levels, List<ResourceId> levelIds, string sceneName, LevelDefinition definition)
-		{
-			ResourceId id = definition.Id;
-			if (!id.IsValid)
-			{
-				return;
-			}
-			if (levels.TryGet(id, out _))
-			{
-				Debug.LogError($"{nameof(LevelRegistry)}: the level '{id}' ({sceneName}) is listed twice; the first one counts.");
-				return;
-			}
-			definition.name = sceneName;
-			levels.Register(definition);
-			levelIds.Add(id);
-		}
-
-		private static void Add(Registry<EpisodeDefinition> episodes, string name, ResourceId id, Func<ResourceId, EpisodeDefinition> create)
-		{
-			if (!id.IsValid)
-			{
-				return;
-			}
-			if (episodes.TryGet(id, out _))
-			{
-				Debug.LogError($"{nameof(LevelRegistry)}: the episode '{id}' ({name}) is listed twice; the first one counts.");
-				return;
-			}
-			EpisodeDefinition definition = create(id);
-			definition.name = name;
-			episodes.Register(definition);
 		}
 	}
 }
