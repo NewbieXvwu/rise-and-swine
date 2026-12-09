@@ -16,9 +16,9 @@ namespace RiseAndSwine.Presentation
 					GameObject gameObject = Resources.Load<GameObject>("Utility/AtlasMaterials");
 					if (gameObject != null)
 					{
-						GameObject gameObject2 = Instantiate<GameObject>(gameObject);
-						DontDestroyOnLoad(gameObject2);
-						AtlasMaterials.s_instance = gameObject2.GetComponent<AtlasMaterials>();
+						GameObject instanceObject = Instantiate<GameObject>(gameObject);
+						DontDestroyOnLoad(instanceObject);
+						AtlasMaterials.s_instance = instanceObject.GetComponent<AtlasMaterials>();
 					}
 				}
 				return AtlasMaterials.s_instance;
@@ -95,61 +95,61 @@ namespace RiseAndSwine.Presentation
 			{
 				return null;
 			}
-			int num = -1;
+			int materialIndex = -1;
 			for (int i = normalMaterials.Count - 1; i >= 0; i--)
 			{
 				if (source.name.StartsWith(normalMaterials[i].name))
 				{
-					num = i;
+					materialIndex = i;
 					break;
 				}
 			}
-			if (num < 0)
+			if (materialIndex < 0)
 			{
 				return null;
 			}
 			switch (materialType)
 			{
 				case AtlasMaterials.MaterialType.Normal:
-					if (num < normalMaterials.Count)
+					if (materialIndex < normalMaterials.Count)
 					{
-						return normalMaterials[num];
+						return normalMaterials[materialIndex];
 					}
 					break;
 				case AtlasMaterials.MaterialType.Dimmed:
-					if (num < dimmedRenderQueueMaterials.Count)
+					if (materialIndex < dimmedRenderQueueMaterials.Count)
 					{
-						return dimmedRenderQueueMaterials[num];
+						return dimmedRenderQueueMaterials[materialIndex];
 					}
 					break;
 				case AtlasMaterials.MaterialType.PartRender:
-					if (num < renderQueueMaterials.Count)
+					if (materialIndex < renderQueueMaterials.Count)
 					{
-						return renderQueueMaterials[num];
+						return renderQueueMaterials[materialIndex];
 					}
 					break;
 				case AtlasMaterials.MaterialType.PartZ:
-					if (num < partQueueZMaterials.Count)
+					if (materialIndex < partQueueZMaterials.Count)
 					{
-						return partQueueZMaterials[num];
+						return partQueueZMaterials[materialIndex];
 					}
 					break;
 				case AtlasMaterials.MaterialType.Gray:
-					if (num < grayMaterials.Count)
+					if (materialIndex < grayMaterials.Count)
 					{
-						return grayMaterials[num];
+						return grayMaterials[materialIndex];
 					}
 					break;
 				case AtlasMaterials.MaterialType.Shiny:
-					if (num < shineMaterials.Count)
+					if (materialIndex < shineMaterials.Count)
 					{
-						return shineMaterials[num];
+						return shineMaterials[materialIndex];
 					}
 					break;
 				case AtlasMaterials.MaterialType.Alpha:
-					if (num < alphaMaterials.Count)
+					if (materialIndex < alphaMaterials.Count)
 					{
-						return alphaMaterials[num];
+						return alphaMaterials[materialIndex];
 					}
 					break;
 			}

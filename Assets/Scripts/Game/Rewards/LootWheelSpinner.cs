@@ -8,6 +8,15 @@ namespace RiseAndSwine.Rewards
 {
 	public class LootWheelSpinner
 	{
+		// One full turn of the wheel, in degrees.
+		private const float FullTurnDegrees = 360f;
+
+		// The needle swings this many degrees when a slot edge passes it, at this
+		// many full swings per second.
+		private const float NeedleSwingDegrees = 80f;
+
+		private const float NeedleSwingRate = 5f;
+
 		public LootWheelSpinner(Rigidbody wheel, Transform needle, LootWheel.WheelSlot[] slots)
 		{
 			m_wheel = wheel;
@@ -45,7 +54,7 @@ namespace RiseAndSwine.Rewards
 			float slotSpan = target.RotationBegin - target.RotationEnd;
 			if (slotSpan < 0f)
 			{
-				slotSpan += 360f;
+				slotSpan += FullTurnDegrees;
 			}
 			float offset = UnityEngine.Random.Range(slotEdgeMarginDegrees, slotSpan - slotEdgeMarginDegrees);
 			CoroutineRunner.Instance.StartCoroutine(SpinRoutine(initialSpin, velocity, target.RotationBegin - offset, deceleration, tickingRate, OnSpinEnd));
@@ -61,12 +70,12 @@ namespace RiseAndSwine.Rewards
 			float decelerationAngle;
 			if (decelerationDist > targetRotation)
 			{
-				decelerationAngle = (targetRotation + decelerationDist) % 360f;
+				decelerationAngle = (targetRotation + decelerationDist) % FullTurnDegrees;
 			}
 			else
 			{
-				float num = Mathf.Ceil((targetRotation - decelerationDist) / -360f);
-				decelerationAngle = targetRotation - decelerationDist + num * 360f;
+				float extraTurns = Mathf.Ceil((targetRotation - decelerationDist) / -FullTurnDegrees);
+				decelerationAngle = targetRotation - decelerationDist + extraTurns * FullTurnDegrees;
 			}
 			CoroutineRunner.Instance.StartCoroutine(PlayTickSounds(tickingRate));
 			CoroutineRunner.Instance.StartCoroutine(MoveNeedle());
@@ -112,12 +121,12 @@ namespace RiseAndSwine.Rewards
 		{
 			velocity = 0f;
 			iterations = 0;
-			float angularDistance = (current <= target) ? (360f - (target - current)) : (current - target);
+			float angularDistance = (current <= target) ? (FullTurnDegrees - (target - current)) : (current - target);
 			while (velocity < min || velocity > max)
 			{
 				iterations = Mathf.CeilToInt(angularDistance / max);
 				velocity = angularDistance / (float)iterations;
-				angularDistance += 360f;
+				angularDistance += FullTurnDegrees;
 			}
 		}
 
@@ -157,9 +166,9 @@ namespace RiseAndSwine.Rewards
 			Vector3 wheelRotation = m_wheel.rotation.eulerAngles;
 			float nextTick = NextSlotBegin(wheelRotation.z);
 			float initialRotation = needleRotation.z;
-			float range = 80f;
+			float range = NeedleSwingDegrees;
 			float t = 0f;
-			float rate = 5f;
+			float rate = NeedleSwingRate;
 			bool rising = false;
 			float previousRotation = wheelRotation.z;
 			while (m_spinning)
@@ -217,7 +226,7 @@ namespace RiseAndSwine.Rewards
 		{
 			if (begin < end)
 			{
-				return (value < begin && value >= 0f) || (value < 360f && value > end);
+				return (value < begin && value >= 0f) || (value < FullTurnDegrees && value > end);
 			}
 			return value < begin && value > end;
 		}

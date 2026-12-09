@@ -74,6 +74,10 @@ namespace RiseAndSwine.Construction
 			EventManager.Disconnect<CustomizePartUI.PartCustomizationEvent>(new EventManager.OnEvent<CustomizePartUI.PartCustomizationEvent>(OnPartCustomization));
 		}
 
+		/// <summary>
+		/// <see cref="FindPartDesc(ResourceId)" /> by part type, for the callers
+		/// that still hold one (GameMode until I2-5f of the resource IDs note).
+		/// </summary>
 		public ConstructionUI.PartDesc FindPartDesc(BasePart.PartType partType)
 		{
 			return FindPartDesc(LegacyPartIds.ToId(partType));
@@ -102,16 +106,16 @@ namespace RiseAndSwine.Construction
 			m_partSelector.SetMaxRows(rows);
 		}
 
-		public GameObject FindPartButton(BasePart.PartType partType)
+		public GameObject FindPartButton(ResourceId partId)
 		{
-			return m_partSelector.FindPartButton(FindPartDesc(partType));
+			return m_partSelector.FindPartButton(FindPartDesc(partId));
 		}
 
-		public void AddUnlockedPart(BasePart.PartType partType, int count)
+		public void AddUnlockedPart(ResourceId partId, int count)
 		{
 			foreach (ConstructionUI.PartDesc partDesc in m_partDescriptors)
 			{
-				if (partDesc.part.m_partType == partType)
+				if (partDesc.part.Id == partId)
 				{
 					partDesc.maxCount += count;
 					EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.Id, partDesc.CurrentCount));
@@ -406,7 +410,7 @@ namespace RiseAndSwine.Construction
 								partDesc.tex = mainTexture;
 								partDesc.coordX = columnIndex;
 								partDesc.coordY = rowIndex;
-								partDesc.useCount = WPFMonoBehaviour.levelManager.ContraptionProto.GetPartCount(basePart.m_partType);
+								partDesc.useCount = WPFMonoBehaviour.levelManager.ContraptionProto.GetPartCount(basePart.Id);
 								partDesc.maxCount = partTypeCount;
 								partDesc.customPartIndex = 0;
 								if (WPFMonoBehaviour.levelManager.IsSandbox)
@@ -750,7 +754,7 @@ namespace RiseAndSwine.Construction
 				BasePart customPart = null;
 				if (m_draggingFromContraption)
 				{
-					customPart = WPFMonoBehaviour.gameData.GetCustomPart(m_partDescriptors[element].part.m_partType, m_draggedPartCustomizationIndex);
+					customPart = WPFMonoBehaviour.gameData.GetCustomPart(m_partDescriptors[element].part.Id, m_draggedPartCustomizationIndex);
 				}
 				if (customPart != null)
 				{
@@ -793,7 +797,7 @@ namespace RiseAndSwine.Construction
 		{
 			for (int partIndex = 0; partIndex < m_partDescriptors.Count; partIndex++)
 			{
-				if (m_partDescriptors[partIndex].part.m_partType == part.m_partType)
+				if (m_partDescriptors[partIndex].part.Id == part.Id)
 				{
 					return partIndex;
 				}
@@ -812,7 +816,7 @@ namespace RiseAndSwine.Construction
 
 		private void OnPartListingClosed()
 		{
-			OnCustomPartListClosed(BasePart.PartType.Unknown);
+			OnCustomPartListClosed(ResourceId.None);
 		}
 
 		private void HandleDragging()
@@ -884,7 +888,7 @@ namespace RiseAndSwine.Construction
 				int dragStartGridX = Mathf.RoundToInt(dragStartOffset.x);
 				int dragStartGridY = Mathf.RoundToInt(dragStartOffset.y);
 				BasePart partAtDragStart = m_contraption.FindPartAt(dragStartGridX, dragStartGridY);
-				if (!partAtDragStart || (partAtDragStart.m_partType != BasePart.PartType.Rope && partAtDragStart.m_partType != BasePart.PartType.Spring))
+				if (!partAtDragStart || (partAtDragStart.Id != PartIds.Rope && partAtDragStart.Id != PartIds.Spring))
 				{
 					ResolveLargePartAnchorCell(ref dragStartGridX, ref dragStartGridY);
 				}
@@ -897,7 +901,7 @@ namespace RiseAndSwine.Construction
 					m_draggedPartFlipped = removedPart.m_flipped;
 					for (int partIndex = 0; partIndex < m_partDescriptors.Count; partIndex++)
 					{
-						if (m_partDescriptors[partIndex].part.m_partType == removedPart.m_partType)
+						if (m_partDescriptors[partIndex].part.Id == removedPart.Id)
 						{
 							m_dragStartedFromContraption = true;
 							SetDraggedPart(partIndex, true, dragStartGridX, dragStartGridY);
@@ -950,7 +954,7 @@ namespace RiseAndSwine.Construction
 						BasePart partToPlace = partDesc.part;
 						if (m_draggingFromContraption)
 						{
-							partToPlace = WPFMonoBehaviour.gameData.GetCustomPart(partToPlace.m_partType, m_draggedPartCustomizationIndex);
+							partToPlace = WPFMonoBehaviour.gameData.GetCustomPart(partToPlace.Id, m_draggedPartCustomizationIndex);
 						}
 						BasePart placedPart = SetPartAt(gridX, gridY, partToPlace, true);
 						RefreshMoveButtonsAfterPartChange(gridX, gridY);
@@ -980,7 +984,7 @@ namespace RiseAndSwine.Construction
 						AddMove();
 					}
 				}
-				else if (partAtCell && partAtCell.CanEncloseParts() && selectedPartDesc.part.CanBeEnclosed() && pointer.up && (!partAtCell.enclosedPart || selectedPartDesc.part.m_partType != partAtCell.enclosedPart.m_partType) && selectedPartDesc.useCount < selectedPartDesc.maxCount)
+				else if (partAtCell && partAtCell.CanEncloseParts() && selectedPartDesc.part.CanBeEnclosed() && pointer.up && (!partAtCell.enclosedPart || selectedPartDesc.part.Id != partAtCell.enclosedPart.Id) && selectedPartDesc.useCount < selectedPartDesc.maxCount)
 				{
 					bool enclosed = TryPlacePartAtGridCell(gridX, gridY, selectedPartDesc);
 					if (enclosed)
@@ -1012,7 +1016,7 @@ namespace RiseAndSwine.Construction
 						EventManager.Send<PartRemovedEvent>(new PartRemovedEvent(removedPart.Id, removedPart.transform.position));
 						for (int partIndex = 0; partIndex < m_partDescriptors.Count; partIndex++)
 						{
-							if (m_partDescriptors[partIndex].part.m_partType == removedPart.m_partType)
+							if (m_partDescriptors[partIndex].part.Id == removedPart.Id)
 							{
 								ConstructionUI.PartDesc removedPartDesc = m_partDescriptors[partIndex];
 								removedPartDesc.useCount--;
@@ -1074,11 +1078,11 @@ namespace RiseAndSwine.Construction
 			return keyboard != null && (keyboard.altKey.isPressed || keyboard.ctrlKey.isPressed);
 		}
 
-		private void OnCustomPartListClosed(BasePart.PartType partType = BasePart.PartType.Unknown)
+		private void OnCustomPartListClosed(ResourceId partId = default)
 		{
-			if (m_dragStartedFromContraption && partType != BasePart.PartType.Unknown && m_currentCustomizablePartType == partType)
+			if (m_dragStartedFromContraption && partId != ResourceId.None && m_currentCustomizablePartId == partId)
 			{
-				ConstructionUI.PartDesc partDesc = FindPartDesc(partType);
+				ConstructionUI.PartDesc partDesc = FindPartDesc(partId);
 				partDesc.useCount++;
 				EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.Id, partDesc.CurrentCount));
 				BasePart placedPart = SetPartAt(m_dragStartedX, m_dragStartedY, partDesc.part, true);
@@ -1140,7 +1144,7 @@ namespace RiseAndSwine.Construction
 				partAtCell = m_contraption.RemovePartAt(coordX, coordY);
 				for (int partIndex = 0; partIndex < m_partDescriptors.Count; partIndex++)
 				{
-					if (m_partDescriptors[partIndex].part.m_partType == partAtCell.m_partType)
+					if (m_partDescriptors[partIndex].part.Id == partAtCell.Id)
 					{
 						ConstructionUI.PartDesc partDesc = m_partDescriptors[partIndex];
 						partDesc.useCount--;
@@ -1175,10 +1179,10 @@ namespace RiseAndSwine.Construction
 				{
 					if (partX != 0 || partY != 0)
 					{
-						if (part.m_partType == BasePart.PartType.GoldenPig)
+						if (part.Id == PartIds.GoldenPig)
 						{
 							BasePart partAtCell = m_contraption.FindPartAt(coordX + partX, coordY + partY);
-							if (partAtCell && (partAtCell.m_partType == BasePart.PartType.Rope || partAtCell.m_partType == BasePart.PartType.Spring))
+							if (partAtCell && (partAtCell.Id == PartIds.Rope || partAtCell.Id == PartIds.Spring))
 							{
 								continue;
 							}
@@ -1200,9 +1204,9 @@ namespace RiseAndSwine.Construction
 							{
 								neighborPart = neighborPart.enclosedPart;
 							}
-							if (neighborPart.m_partType == BasePart.PartType.KingPig || neighborPart.m_partType == BasePart.PartType.GoldenPig)
+							if (neighborPart.Id == PartIds.KingPig || neighborPart.Id == PartIds.GoldenPig)
 							{
-								if ((part.m_partType != BasePart.PartType.Rope && part.m_partType != BasePart.PartType.Spring) || neighborPart.m_partType != BasePart.PartType.GoldenPig)
+								if ((part.Id != PartIds.Rope && part.Id != PartIds.Spring) || neighborPart.Id != PartIds.GoldenPig)
 								{
 									ClearNonChassisPart(coordX + offsetX, coordY + offsetY);
 								}
@@ -1241,7 +1245,7 @@ namespace RiseAndSwine.Construction
 			}
 			foreach (ConstructionUI.PartDesc partDesc in m_partDescriptors)
 			{
-				if (partDesc != null && partDesc.part != null && partDesc.part.m_partType == part.m_partType)
+				if (partDesc != null && partDesc.part != null && partDesc.part.Id == part.Id)
 				{
 					partDesc.useCount--;
 					EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.Id, partDesc.CurrentCount));
@@ -1443,7 +1447,7 @@ namespace RiseAndSwine.Construction
 
 		private bool m_disableFunctionality;
 
-		private BasePart.PartType m_currentCustomizablePartType;
+		private ResourceId m_currentCustomizablePartId;
 
 		public class PartDesc
 		{

@@ -20,22 +20,43 @@ public sealed class PlayModeSmokeTests
 	[Timeout(120_000)]
 	public IEnumerator MainMenuToLevelCompleteAndSave()
 	{
-		yield return Run(false);
+		yield return Run(profile => Invoke("Begin", profile, false), true);
 	}
 
 	[UnityTest]
 	[Timeout(120_000)]
 	public IEnumerator WorkshopConvertsToAlien()
 	{
-		yield return Run(true);
+		yield return Run(profile => Invoke("Begin", profile, true), false);
 	}
 
-	private static IEnumerator Run(bool workshop)
+	// The buttons that code gives their actions in the episode, race and
+	// sandbox selections call what the MethodCaller.SetMethod calls they
+	// replaced would have called.
+	[UnityTest]
+	[Timeout(120_000)]
+	public IEnumerator SelectionButtonsMatchTheirOldSetMethodCalls()
+	{
+		// The run checks the logged errors itself: the legacy sandbox level
+		// selection throws exceptions of its own that it lets through.
+		bool previousIgnore = LogAssert.ignoreFailingMessages;
+		LogAssert.ignoreFailingMessages = true;
+		try
+		{
+			yield return Run(profile => Invoke("BeginSelections", profile), false);
+		}
+		finally
+		{
+			LogAssert.ignoreFailingMessages = previousIgnore;
+		}
+	}
+
+	private static IEnumerator Run(Action<string> begin, bool checkSave)
 	{
 		string profile = Path.GetFullPath(Path.Combine(
 			Application.dataPath, "..", "Library", "PlayModeSmoke", Guid.NewGuid().ToString("N")));
 		Directory.CreateDirectory(profile);
-		Invoke("Begin", profile, workshop);
+		begin(profile);
 		try
 		{
 			while (!(bool)Property("Finished"))
@@ -51,7 +72,7 @@ public sealed class PlayModeSmokeTests
 				"PlayModeSmoke must not write Editor PlayerPrefs hatch_install_id.");
 			Assert.That(Property("NoLoaderPathsAtMainMenu"), Is.True,
 				"Reaching MainMenu without active.json must not create mod loader folders or crash markers.");
-			if (workshop) yield break;
+			if (!checkSave) yield break;
 			Assert.That(Property("SavedLevel"), Is.EqualTo("Level_21"), "The smoke run completed a different level.");
 			Assert.That(Property("SavedCompleted"), Is.True,
 				"Progress.dat did not record Level_21 as completed after the results screen.");

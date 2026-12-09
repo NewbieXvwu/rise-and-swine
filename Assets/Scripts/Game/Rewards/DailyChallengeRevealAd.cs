@@ -2,6 +2,7 @@
 using UnityEngine;
 using TMPro;
 using RiseAndSwine.Core;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Rewards
 {
@@ -9,10 +10,10 @@ namespace RiseAndSwine.Rewards
 	{
 		private void Awake()
 		{
-			adLoading.SetActive(false);
-			adDisabled.SetActive(false);
-			adEnabled.SetActive(false);
-			adWatched.SetActive(false);
+			m_adLoading.SetActive(false);
+			m_adDisabled.SetActive(false);
+			m_adEnabled.SetActive(false);
+			m_adWatched.SetActive(false);
 		}
 
 		private void OnDestroy()
@@ -28,25 +29,25 @@ namespace RiseAndSwine.Rewards
 
 		private void Initialize()
 		{
-			if (initialized || !Singleton<DailyChallenge>.Instance.Initialized)
+			if (m_initialized || !Singleton<DailyChallenge>.Instance.Initialized)
 			{
 				return;
 			}
 			Singleton<DailyChallenge>.Instance.OnInitialize = (Action)Delegate.Remove(Singleton<DailyChallenge>.Instance.OnInitialize, new Action(Initialize));
 			DailyChallenge dailyChallenge = Singleton<DailyChallenge>.Instance;
 			dailyChallenge.OnDailyChallengeChanged += new Action(Refresh);
-			initialized = true;
+			m_initialized = true;
 			Refresh();
 		}
 
 		private void Refresh()
 		{
-			if (Singleton<DailyChallenge>.Instance.Challenges[challengeIndex].collected)
+			if (Singleton<DailyChallenge>.Instance.Challenges[m_challengeIndex].Collected)
 			{
-				adDisabled.SetActive(false);
-				adEnabled.SetActive(false);
-				adLoading.SetActive(false);
-				adWatched.SetActive(false);
+				m_adDisabled.SetActive(false);
+				m_adEnabled.SetActive(false);
+				m_adLoading.SetActive(false);
+				m_adWatched.SetActive(false);
 			}
 			else
 			{
@@ -54,12 +55,12 @@ namespace RiseAndSwine.Rewards
 				// instead of asking for a video that this fork cannot play.
 				EnableLevelButton();
 			}
-			debugLootCrateLocation.text = Singleton<DailyChallenge>.Instance.Challenges[challengeIndex].Location;
+			m_debugLootCrateLocation.text = Singleton<DailyChallenge>.Instance.Challenges[m_challengeIndex].Location;
 		}
 
 		private void OnEnable()
 		{
-			if (initialized)
+			if (m_initialized)
 			{
 				Refresh();
 				return;
@@ -80,15 +81,15 @@ namespace RiseAndSwine.Rewards
 
 		private void EnableLevelButton()
 		{
-			adDisabled.SetActive(false);
-			adEnabled.SetActive(false);
-			adLoading.SetActive(false);
-			Singleton<DailyChallenge>.Instance.SetLocationRevealed(challengeIndex);
+			m_adDisabled.SetActive(false);
+			m_adEnabled.SetActive(false);
+			m_adLoading.SetActive(false);
+			Singleton<DailyChallenge>.Instance.SetLocationRevealed(m_challengeIndex);
 			// The reveal no longer downloads a challenge image, so the loader never
 			// reaches ImageReady and waiting for it kept the play button hidden.
-			adWatched.SetActive(!Singleton<DailyChallenge>.Instance.DailyChallengeCollected(challengeIndex));
-			debugLootCrateLocation.transform.parent.gameObject.SetActive(!Singleton<DailyChallenge>.Instance.DailyChallengeCollected(challengeIndex));
-			debugLootCrateLocation.text = Singleton<DailyChallenge>.Instance.Challenges[challengeIndex].Location;
+			m_adWatched.SetActive(!Singleton<DailyChallenge>.Instance.DailyChallengeCollected(m_challengeIndex));
+			m_debugLootCrateLocation.transform.parent.gameObject.SetActive(!Singleton<DailyChallenge>.Instance.DailyChallengeCollected(m_challengeIndex));
+			m_debugLootCrateLocation.text = Singleton<DailyChallenge>.Instance.Challenges[m_challengeIndex].Location;
 		}
 
 		public void WatchAd()
@@ -96,24 +97,30 @@ namespace RiseAndSwine.Rewards
 			EnableLevelButton();
 		}
 
+		[FormerlySerializedAs("adEnabled")]
 		[SerializeField]
-		private GameObject adEnabled;
+		private GameObject m_adEnabled;
 
+		[FormerlySerializedAs("adDisabled")]
 		[SerializeField]
-		private GameObject adDisabled;
+		private GameObject m_adDisabled;
 
+		[FormerlySerializedAs("adWatched")]
 		[SerializeField]
-		private GameObject adWatched;
+		private GameObject m_adWatched;
 
+		[FormerlySerializedAs("adLoading")]
 		[SerializeField]
-		private GameObject adLoading;
+		private GameObject m_adLoading;
 
+		[FormerlySerializedAs("challengeIndex")]
 		[SerializeField]
-		private int challengeIndex;
+		private int m_challengeIndex;
 
+		[FormerlySerializedAs("debugLootCrateLocation")]
 		[SerializeField]
-		private TMP_Text debugLootCrateLocation;
+		private TMP_Text m_debugLootCrateLocation;
 
-		private bool initialized;
+		private bool m_initialized;
 	}
 }

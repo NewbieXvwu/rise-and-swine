@@ -1,5 +1,6 @@
 ﻿using System;
 using RiseAndSwine.Core;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Presentation;
 using RiseAndSwine.Ui;
@@ -23,7 +24,7 @@ namespace RiseAndSwine.Construction
 
 		private void ReceivePartCountChangedEvent(PartCountChanged data)
 		{
-			if (data.partId == LegacyPartIds.ToId(m_partType))
+			if (data.partId == Id)
 			{
 				m_text.text = data.count.ToString();
 				GameObject icon = transform.parent.GetComponent<DraggableButton>().Icon;
@@ -43,40 +44,47 @@ namespace RiseAndSwine.Construction
 
 		private Material GetAtlasMaterial(Material currentAtlasMaterial, int index)
 		{
-			int num = 0;
+			int atlasIndex = 0;
 			if (currentAtlasMaterial != null)
 			{
 				if (currentAtlasMaterial.name.StartsWith("IngameAtlas2"))
 				{
-					num = 1;
+					atlasIndex = 1;
 				}
 				else if (currentAtlasMaterial.name.StartsWith("IngameAtlas3"))
 				{
-					num = 2;
+					atlasIndex = 2;
 				}
 			}
 			Material result;
 			if (index == 0)
 			{
-				if (num == 0)
+				if (atlasIndex == 0)
 				{
 					result = transform.parent.GetComponent<Renderer>().sharedMaterials[1];
 				}
 				else
 				{
-					result = AtlasMaterials.Instance.GrayMaterials[num];
+					result = AtlasMaterials.Instance.GrayMaterials[atlasIndex];
 				}
 			}
-			else if (num == 0)
+			else if (atlasIndex == 0)
 			{
 				result = transform.parent.GetComponent<Renderer>().sharedMaterials[0];
 			}
 			else
 			{
-				result = AtlasMaterials.Instance.RenderQueueMaterials[num];
+				result = AtlasMaterials.Instance.RenderQueueMaterials[atlasIndex];
 			}
 			return result;
 		}
+
+		/// <summary>
+		/// The part whose count the counter shows. PartSelector sets it as the
+		/// part's old integer (<see cref="m_partType" />) until I2-7 of the
+		/// resource IDs note.
+		/// </summary>
+		public ResourceId Id => LegacyPartIds.ToId(m_partType);
 
 		public BasePart.PartType m_partType;
 

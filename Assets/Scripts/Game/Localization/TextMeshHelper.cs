@@ -10,6 +10,14 @@ namespace RiseAndSwine.Localization
 {
 	public class TextMeshHelper : MonoBehaviour, ITextObjectUpdatedReceiver
 	{
+		// Length of "<sprite", the opening of a TextMesh Pro sprite tag.
+		private const int SpriteTagOpeningLength = 7;
+
+		// Default row widths, in characters, for Latin-script and for kanji text.
+		private const int DefaultMaxCharacters = 24;
+
+		private const int DefaultMaxKanjiCharacters = 20;
+
 		public void TextUpdated(GameObject go)
 		{
 			if (go != null && go == gameObject)
@@ -33,11 +41,11 @@ namespace RiseAndSwine.Localization
 			{
 				return;
 			}
-			for (int i = 0; i < texts.Length; i++)
+			for (int textIndex = 0; textIndex < texts.Length; textIndex++)
 			{
-				if (texts[i] != null)
+				if (texts[textIndex] != null)
 				{
-					TextMeshHelper.Wrap(texts[i], maxCharactersOnRow, false);
+					TextMeshHelper.Wrap(texts[textIndex], maxCharactersOnRow, false);
 				}
 			}
 		}
@@ -56,15 +64,15 @@ namespace RiseAndSwine.Localization
 			// Chinese and Japanese do not separate words with spaces, so a manual
 			// line break there must not turn into a stray space.
 			bool kanji = TextMeshHelper.UsesKanjiCharacters();
-			string newValue = (!kanji) ? " " : string.Empty;
+			string spaceReplacement = (!kanji) ? " " : string.Empty;
 			text = text.Replace("\r\n", "\n");
-			text = text.Replace("\n", newValue);
-			text = text.Replace("\r", newValue);
+			text = text.Replace("\n", spaceReplacement);
+			text = text.Replace("\r", spaceReplacement);
 			if (kanji)
 			{
-				StringBuilder cjk = new StringBuilder();
-				TextMeshHelper.WrapCjk(text, maxCharactersOnRow, cjk);
-				return cjk.ToString();
+				StringBuilder cjkBuilder = new StringBuilder();
+				TextMeshHelper.WrapCjk(text, maxCharactersOnRow, cjkBuilder);
+				return cjkBuilder.ToString();
 			}
 			return TextMeshHelper.WrapLatin(text, maxCharactersOnRow, splitHyphen);
 		}
@@ -77,73 +85,73 @@ namespace RiseAndSwine.Localization
 			// the tags back afterwards (ProtectSpriteTags).
 			List<string> spriteTags = new List<string>();
 			text = TextMeshHelper.ProtectSpriteTags(text, spriteTags);
-			StringBuilder stringBuilder = new StringBuilder();
-			int num = 0;
-			bool flag = false;
-			char[] array2;
+			StringBuilder builder = new StringBuilder();
+			int lineLength = 0;
+			bool inSpriteTag = false;
+			char[] separatorCharacters;
 			if (splitHyphen)
 			{
-				char[] array = new char[2];
-				array[0] = ' ';
-				array2 = array;
-				array[1] = '-';
+				char[] hyphenSeparatorCharacters = new char[2];
+				hyphenSeparatorCharacters[0] = ' ';
+				separatorCharacters = hyphenSeparatorCharacters;
+				hyphenSeparatorCharacters[1] = '-';
 			}
 			else
 			{
-				(array2 = new char[1])[0] = ' ';
+				(separatorCharacters = new char[1])[0] = ' ';
 			}
-			char[] separator = array2;
-			string[] array3 = text.Split(separator);
-			int num2 = 0;
-			foreach (string text2 in array3)
+			char[] separators = separatorCharacters;
+			string[] words = text.Split(separators);
+			int wordIndex = 0;
+			foreach (string word in words)
 			{
-				bool flag2 = false;
-				if (!flag && text2.Contains("<quad"))
+				bool breakAfterWord = false;
+				if (!inSpriteTag && word.Contains("<quad"))
 				{
-					flag = true;
+					inSpriteTag = true;
 				}
-				if (!flag)
+				if (!inSpriteTag)
 				{
-					num2++;
-					num += text2.Length;
-					if (num2 > 1 && num >= maxCharactersOnRow)
+					wordIndex++;
+					lineLength += word.Length;
+					if (wordIndex > 1 && lineLength >= maxCharactersOnRow)
 					{
-						num = text2.Length;
-						stringBuilder.Append('\n');
+						lineLength = word.Length;
+						builder.Append('\n');
 					}
 				}
-				else if (text2.Contains("/>"))
+				else if (word.Contains("/>"))
 				{
-					num++;
-					if (num2 > 1 && num >= maxCharactersOnRow)
+					lineLength++;
+					if (wordIndex > 1 && lineLength >= maxCharactersOnRow)
 					{
-						num = 1;
-						flag2 = true;
+						lineLength = 1;
+						breakAfterWord = true;
 					}
-					if (!text2.Contains("/><quad"))
+					if (!word.Contains("/><quad"))
 					{
-						flag = false;
+						inSpriteTag = false;
 					}
 				}
-				if (text2.Contains("/><quad") && flag2)
+				if (word.Contains("/><quad") && breakAfterWord)
 				{
-					stringBuilder.Append(text2.Replace("><", ">\n<"));
-					flag2 = false;
+					builder.Append(word.Replace("><", ">\n<"));
+					breakAfterWord = false;
 				}
 				else
 				{
-					stringBuilder.Append(text2);
+					builder.Append(word);
 				}
-				if (flag2)
+				if (breakAfterWord)
 				{
-					stringBuilder.Append('\n');
+					builder.Append('\n');
 				}
-				if (num2 < array3.Length)
+				if (wordIndex < words.Length)
 				{
-					stringBuilder.Append(' ');
+					builder.Append(' ');
 				}
 			}
-			return TextMeshHelper.RestoreSpriteTags(stringBuilder.ToString(), spriteTags);
+			return TextMeshHelper.RestoreSpriteTags(builder.ToString(), spriteTags);
 		}
 
 		// The <quad> an icon used to be was one word of one character. TextMeshPro
@@ -160,23 +168,23 @@ namespace RiseAndSwine.Localization
 			{
 				return text;
 			}
-			StringBuilder stringBuilder = new StringBuilder(text.Length);
-			for (int i = 0; i < text.Length; i++)
+			StringBuilder builder = new StringBuilder(text.Length);
+			for (int textIndex = 0; textIndex < text.Length; textIndex++)
 			{
-				if (string.CompareOrdinal(text, i, "<sprite", 0, 7) == 0)
+				if (string.CompareOrdinal(text, textIndex, "<sprite", 0, SpriteTagOpeningLength) == 0)
 				{
-					int end = text.IndexOf('>', i);
-					if (end > i)
+					int tagEnd = text.IndexOf('>', textIndex);
+					if (tagEnd > textIndex)
 					{
-						spriteTags.Add(text.Substring(i, end - i + 1));
-						stringBuilder.Append(TextMeshHelper.SpritePlaceholder);
-						i = end;
+						spriteTags.Add(text.Substring(textIndex, tagEnd - textIndex + 1));
+						builder.Append(TextMeshHelper.SpritePlaceholder);
+						textIndex = tagEnd;
 						continue;
 					}
 				}
-				stringBuilder.Append(text[i]);
+				builder.Append(text[textIndex]);
 			}
-			return stringBuilder.ToString();
+			return builder.ToString();
 		}
 
 		private static string RestoreSpriteTags(string text, List<string> spriteTags)
@@ -185,21 +193,21 @@ namespace RiseAndSwine.Localization
 			{
 				return text;
 			}
-			StringBuilder stringBuilder = new StringBuilder(text.Length);
-			int tag = 0;
-			for (int i = 0; i < text.Length; )
+			StringBuilder builder = new StringBuilder(text.Length);
+			int tagIndex = 0;
+			for (int textIndex = 0; textIndex < text.Length; )
 			{
-				if (tag < spriteTags.Count && string.CompareOrdinal(text, i, TextMeshHelper.SpritePlaceholder, 0, TextMeshHelper.SpritePlaceholder.Length) == 0)
+				if (tagIndex < spriteTags.Count && string.CompareOrdinal(text, textIndex, TextMeshHelper.SpritePlaceholder, 0, TextMeshHelper.SpritePlaceholder.Length) == 0)
 				{
-					stringBuilder.Append(spriteTags[tag]);
-					tag++;
-					i += TextMeshHelper.SpritePlaceholder.Length;
+					builder.Append(spriteTags[tagIndex]);
+					tagIndex++;
+					textIndex += TextMeshHelper.SpritePlaceholder.Length;
 					continue;
 				}
-				stringBuilder.Append(text[i]);
-				i++;
+				builder.Append(text[textIndex]);
+				textIndex++;
 			}
-			return stringBuilder.ToString();
+			return builder.ToString();
 		}
 
 		// Chinese / Japanese line breaking. Instead of cutting after every N
@@ -210,63 +218,63 @@ namespace RiseAndSwine.Localization
 		// rich-text tags take no room.
 		private static void WrapCjk(string text, int maxColumns, StringBuilder output)
 		{
-			List<string> list = new List<string>();
-			int i = 0;
-			while (i < text.Length)
+			List<string> segments = new List<string>();
+			int segmentStart = 0;
+			while (segmentStart < text.Length)
 			{
-				char c = text[i];
-				int num = i + 1;
-				if (c == '<')
+				char character = text[segmentStart];
+				int segmentEnd = segmentStart + 1;
+				if (character == '<')
 				{
-					int num2 = text.IndexOf('>', i);
-					num = ((num2 >= 0) ? (num2 + 1) : text.Length);
+					int tagEnd = text.IndexOf('>', segmentStart);
+					segmentEnd = ((tagEnd >= 0) ? (tagEnd + 1) : text.Length);
 				}
-				else if (TextMeshHelper.IsWordChar(c))
+				else if (TextMeshHelper.IsWordChar(character))
 				{
-					while (num < text.Length && TextMeshHelper.IsWordChar(text[num]))
+					while (segmentEnd < text.Length && TextMeshHelper.IsWordChar(text[segmentEnd]))
 					{
-						num++;
+						segmentEnd++;
 					}
 				}
-				list.Add(text.Substring(i, num - i));
-				i = num;
+				segments.Add(text.Substring(segmentStart, segmentEnd - segmentStart));
+				segmentStart = segmentEnd;
 			}
-			float num3 = 0f;
-			bool flag = true;
-			for (int j = 0; j < list.Count; j++)
+			float lineWidth = 0f;
+			bool atLineStart = true;
+			for (int segmentIndex = 0; segmentIndex < segments.Count; segmentIndex++)
 			{
-				string text2 = list[j];
-				float num4 = TextMeshHelper.CjkWidth(text2);
-				if (text2 == " " && flag)
+				string segment = segments[segmentIndex];
+				float segmentWidth = TextMeshHelper.CjkWidth(segment);
+				if (segment == " " && atLineStart)
 				{
 					continue;
 				}
-				bool flag2 = text2.Length == 1 && TextMeshHelper.NoLineStart.IndexOf(text2[0]) >= 0;
+				bool cannotStartLine = segment.Length == 1 && TextMeshHelper.NoLineStart.IndexOf(segment[0]) >= 0;
 				// Keep an opening bracket together with what follows it.
-				float num5 = num4;
-				if (text2.Length == 1 && TextMeshHelper.NoLineEnd.IndexOf(text2[0]) >= 0 && j + 1 < list.Count)
+				float requiredWidth = segmentWidth;
+				if (segment.Length == 1 && TextMeshHelper.NoLineEnd.IndexOf(segment[0]) >= 0 && segmentIndex + 1 < segments.Count)
 				{
-					num5 += TextMeshHelper.CjkWidth(list[j + 1]);
+					requiredWidth += TextMeshHelper.CjkWidth(segments[segmentIndex + 1]);
 				}
-				if (!flag && !flag2 && num3 + num5 > (float)maxColumns)
+				if (!atLineStart && !cannotStartLine && lineWidth + requiredWidth > (float)maxColumns)
 				{
 					while (output.Length > 0 && output[output.Length - 1] == ' ')
 					{
 						output.Length--;
 					}
 					output.Append('\n');
-					num3 = 0f;
-					flag = true;
-					if (text2 == " ")
+					lineWidth = 0f;
+					atLineStart = true;
+					if (segment == " ")
 					{
 						continue;
 					}
 				}
-				output.Append(text2);
-				num3 += num4;
-				if (num4 > 0f)
+				output.Append(segment);
+				lineWidth += segmentWidth;
+				if (segmentWidth > 0f)
 				{
-					flag = false;
+					atLineStart = false;
 				}
 			}
 		}
@@ -282,12 +290,12 @@ namespace RiseAndSwine.Localization
 			{
 				return 0f;
 			}
-			float num = 0f;
-			for (int i = 0; i < token.Length; i++)
+			float width = 0f;
+			for (int characterIndex = 0; characterIndex < token.Length; characterIndex++)
 			{
-				num += ((token[i] >= '\u2e80') ? 1f : 0.5f);
+				width += ((token[characterIndex] >= '\u2e80') ? 1f : 0.5f);
 			}
-			return num;
+			return width;
 		}
 
 		private const string NoLineStart = "，。、！？；：）」』》〉】〕…—·%,.!?;:)]}ー々～";
@@ -303,11 +311,11 @@ namespace RiseAndSwine.Localization
 			{
 				return;
 			}
-			for (int i = 0; i < texts.Length; i++)
+			for (int textIndex = 0; textIndex < texts.Length; textIndex++)
 			{
-				if (texts[i] != null && texts[i].GetComponent<TextMeshLocale>() == null)
+				if (texts[textIndex] != null && texts[textIndex].GetComponent<TextMeshLocale>() == null)
 				{
-					texts[i].gameObject.AddComponent<TextMeshLocale>();
+					texts[textIndex].gameObject.AddComponent<TextMeshLocale>();
 				}
 			}
 		}
@@ -318,18 +326,18 @@ namespace RiseAndSwine.Localization
 			{
 				return;
 			}
-			for (int i = 0; i < texts.Length; i++)
+			for (int textIndex = 0; textIndex < texts.Length; textIndex++)
 			{
-				if (texts[i] != null)
+				if (texts[textIndex] != null)
 				{
-					texts[i].text = ((!string.IsNullOrEmpty(text)) ? text : string.Empty);
+					texts[textIndex].text = ((!string.IsNullOrEmpty(text)) ? text : string.Empty);
 				}
 				if (refreshTranslations)
 				{
-					TextMeshLocale component = texts[i].GetComponent<TextMeshLocale>();
-					if (component != null)
+					TextMeshLocale textMeshLocale = texts[textIndex].GetComponent<TextMeshLocale>();
+					if (textMeshLocale != null)
 					{
-						component.RefreshTranslation(null);
+						textMeshLocale.RefreshTranslation(null);
 					}
 				}
 			}
@@ -338,31 +346,31 @@ namespace RiseAndSwine.Localization
 		public static void ForceWrapText(TMP_Text[] texts, string text, int linebreak)
 		{
 			string wrapped = TextMeshHelper.ForceWrap(text, linebreak);
-			for (int j = 0; j < texts.Length; j++)
+			for (int textIndex = 0; textIndex < texts.Length; textIndex++)
 			{
-				texts[j].text = wrapped;
+				texts[textIndex].text = wrapped;
 			}
 		}
 
 		private static string ForceWrap(string text, int linebreak)
 		{
-			List<char> list = new List<char>();
-			for (int i = 0; i < text.Length; i++)
+			List<char> characters = new List<char>();
+			for (int characterIndex = 0; characterIndex < text.Length; characterIndex++)
 			{
-				if (i != 0 && i % linebreak == 0)
+				if (characterIndex != 0 && characterIndex % linebreak == 0)
 				{
-					list.Add('\n');
+					characters.Add('\n');
 				}
-				list.Add(text[i]);
+				characters.Add(text[characterIndex]);
 			}
-			return new string(list.ToArray());
+			return new string(characters.ToArray());
 		}
 
 		[SerializeField]
-		private int maxCharacters = 24;
+		private int maxCharacters = DefaultMaxCharacters;
 
 		[SerializeField]
-		private int maxKanjiCharacters = 20;
+		private int maxKanjiCharacters = DefaultMaxKanjiCharacters;
 
 		[SerializeField]
 		private bool splitHyphen;

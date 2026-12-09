@@ -20,7 +20,7 @@ namespace RiseAndSwine.SaveCompatTests
 
 		// Scene, level, button, sandbox and dessert names as the game has them,
 		// plus the empty string and null, which concatenate as empty.
-		private static readonly string[] s_names = { "Level_01", "S-F", "R-1", "RaceLevelButton_R-1", "Episode2LevelSelection", "StarBox0", "Cupcake", "daily_challenge_timer", "LootCrateSlot_2", "a b,c", string.Empty, null };
+		private static readonly string[] s_names = { "Level_01", "S-F", "R-1", "RaceLevelButton_R-1", "Episode2LevelSelection", "StarBox0", "Cupcake", "daily_challenge_timer", "LootCrateSlot_2", "0042_2026", "a b,c", string.Empty, null };
 
 		private static readonly int[] s_numbers = { 0, 1, 2, 3, 7, 15, 123456, -4, int.MaxValue, int.MinValue };
 
@@ -102,6 +102,7 @@ namespace RiseAndSwine.SaveCompatTests
 			CompareNames("ProgressKeys", "LevelStars", levelName => levelName + "_stars");
 			CompareNames("ProgressKeys", "BestTime", levelName => levelName + "_time");
 			CompareNames("ProgressKeys", "EpisodeThreeStarred", episode => episode + "_3starred");
+			CompareNames("ProgressKeys", "CutscenePlayed", cutscene => cutscene + "_played");
 			CompareNames("ProgressKeys", "SandboxUnlocked", sandboxIdentifier => "sandbox_unlocked_" + sandboxIdentifier);
 			CompareNames("ProgressKeys", "RaceLevelUnlocked", levelIdentifier => "race_level_unlocked_" + levelIdentifier);
 			CompareNames("ProgressKeys", "ButtonUnlockState", buttonId => "button_unlock_" + buttonId);
@@ -111,6 +112,26 @@ namespace RiseAndSwine.SaveCompatTests
 			// TimeManager passed "date" as GameProgress's timerValue.
 			CompareNames("ProgressKeys", "TimerDate", timerId => string.Format("{0}_{1}", timerId, "date"));
 			CompareNames("SettingsKeys", "ActivePage", sceneName => sceneName + "_active_page");
+			CompareNames("ProgressKeys", "LevelTutorialPromoted", sceneName => string.Format("{0}_{1}", "Tutorial_Promotion_Count", sceneName));
+			CompareNames("ProgressKeys", "LevelMechanicPromoted", sceneName => string.Format("{0} {1}", "Mechanic_Promotion_Count", sceneName));
+			CompareNames("ProgressKeys", "AutoBuildAvailable", sceneName => sceneName + "_autobuild_available");
+			CompareNames("ProgressKeys", "LastLoadedContraptionSlot", sceneName => string.Format("{0}_LastLoadedContraptionSlotIndex", sceneName));
+			CompareNames("ProgressKeys", "CakeRaceLastLoadedContraptionSlot", sceneName => string.Format("cr_{0}_LastLoadedContraptionSlotIndex", sceneName));
+			CompareNames("ProgressKeys", "CakeRaceSeasonWins", seasonId => string.Format("Season_{0}_wins", seasonId));
+			CompareNames("ProgressKeys", "CakeRaceSeasonLosses", seasonId => string.Format("Season_{0}_losses", seasonId));
+			// CustomizationManager's new and used marks, by the skin's prefab name.
+			CompareNames("ProgressKeys", "CustomPartNew", partName => string.Format("{0}_isNew", partName));
+			CompareNames("ProgressKeys", "CustomPartUsed", partName => string.Format("{0}_isUsed", partName));
+			// The campaign and menu keys of H3e-4's UI batch.
+			CompareNames("ProgressKeys", "DessertPlacement", sceneName => sceneName + "_dessert_placement");
+			CompareNames("ProgressKeys", "SecretPlaceDiscovered", sceneName => "SECRET_DISCOVERED_" + sceneName);
+			CompareNames("ProgressKeys", "SecretStatueDiscovered", sceneName => "SECRET_DISCOVERED_" + sceneName + "_statue");
+			CompareNames("ProgressKeys", "RotationTutorialCompleted", sceneName => sceneName + "_Rotation_Tutorial_Completed");
+			CompareNames("ProgressKeys", "CutscenePlayed", sceneName => sceneName + "_played");
+			CompareNames("ProgressKeys", "EpisodeNewContent", episodeBundleName => episodeBundleName + "_new_content");
+			CompareNames("ProgressKeys", "UnlockShown", name => string.Format("UnlockShown_{0}", name));
+			CompareNames("ProgressKeys", "PartSecretFound", key => key);
+			CompareNames("ProgressKeys", "OneTimeCutsceneShown", saveId => saveId);
 		}
 
 		[Test]
@@ -118,6 +139,15 @@ namespace RiseAndSwine.SaveCompatTests
 		{
 			CompareNumbers("ProgressKeys", "MinimumLockedLevel", episode => "MinimumLockedLevel" + episode);
 			CompareNumbers("ProgressKeys", "LootCrateSlot", index => string.Format("LootCrateSlot_{0}", index));
+			CompareNumbers("ProgressKeys", "CakeRacePersonalBestReplay", trackIndex => string.Format("cake_race_track_{0}_pb_replay", trackIndex));
+			// DailyChallenge's save, load and delete of the challenge at an index.
+			CompareNumbers("ProgressKeys", "DailyChallengeLevelName", index => string.Format("DailyChallenge_{0}_LevelName", index));
+			CompareNumbers("ProgressKeys", "DailyChallengeEpisodeIndex", index => string.Format("DailyChallenge_{0}_EpisodeIndex", index));
+			CompareNumbers("ProgressKeys", "DailyChallengeLevelIndex", index => string.Format("DailyChallenge_{0}_LevelIndex", index));
+			CompareNumbers("ProgressKeys", "DailyChallengePositionIndex", index => string.Format("DailyChallenge_{0}_PositionIndex", index));
+			CompareNumbers("ProgressKeys", "DailyChallengeCollected", index => string.Format("DailyChallenge_{0}_Collected", index));
+			CompareNumbers("ProgressKeys", "DailyChallengeRevealed", index => string.Format("DailyChallenge_{0}_Revealed", index));
+			CompareNumbers("ProgressKeys", "DailyChallengeAdRevealed", index => string.Format("DailyChallenge_{0}_AdRevealed", index));
 			// The data format 1 upgrade passes the sandbox number as i.ToString().
 			foreach (int i in s_numbers)
 			{
@@ -136,6 +166,9 @@ namespace RiseAndSwine.SaveCompatTests
 				{
 					Assert.That(Family("ProgressKeys", "SandboxStar", s_twoNames, levelName, second), Is.EqualTo(levelName + "_star_" + second));
 					Assert.That(Family("ProgressKeys", "PartBoxCollected", s_twoNames, levelName, second), Is.EqualTo(levelName + "_part_" + second));
+					// PartBox.OnDataLoaded built the same two keys with string.Format.
+					Assert.That(Family("ProgressKeys", "SandboxStar", s_twoNames, levelName, second), Is.EqualTo(string.Format("{0}_star_{1}", levelName, second)));
+					Assert.That(Family("ProgressKeys", "PartBoxCollected", s_twoNames, levelName, second), Is.EqualTo(string.Format("{0}_part_{1}", levelName, second)));
 				}
 				foreach (int challengeNumber in s_numbers)
 				{
@@ -156,6 +189,14 @@ namespace RiseAndSwine.SaveCompatTests
 						"_row_",
 						row
 					})));
+				}
+			}
+			// CakeRaceMode.GetCurrentSeasonID.
+			foreach (int week in s_numbers)
+			{
+				foreach (int year in s_numbers)
+				{
+					Assert.That(Family("ProgressKeys", "CakeRaceSeasonId", s_twoNumbers, week, year), Is.EqualTo(string.Format("{0:0000}_{1:0000}", week, year)));
 				}
 			}
 		}

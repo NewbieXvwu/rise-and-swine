@@ -1,0 +1,10 @@
+# Paths given to FindProperty or FindPropertyRelative, or compared with a
+# propertyPath, that SerializedPropertyPaths (check 23) cannot resolve but a
+# reviewer has found right, one line per call:
+#
+# <member, as reflection-sites.txt writes it><TAB><call><TAB><why the path is right>
+#
+# Prefer fixing the path, nameof(Type.field), or a reviewed line in
+# unity-serialized-fields.txt for a field of a Unity class the assets do not
+# show. A listed call whose path resolves, or that is gone, is reported:
+# the list only shrinks.
