@@ -1,0 +1,63 @@
+using System;
+using System.Reflection;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
+
+namespace RiseAndSwine.Tests.Parts
+{
+	/// <summary>
+	/// The frozen level and episode tables (LegacyLevelIds, LegacyEpisodeIds)
+	/// describe GameData exactly, and the level registry (LevelRegistry, the
+	/// level and episode definitions note I3 D1) lists the episodes and their
+	/// levels in GameData's order, with each level's content where the game
+	/// loads it from. Save keys and saved values are built from the tables'
+	/// names and indices, so a table that drifts from the data changes the
+	/// player's progress. The game code is in the predefined Assembly-CSharp,
+	/// so the checks are called through reflection (LevelRegistryTestSupport);
+	/// they build registries in memory and destroy them, and open no scene.
+	/// </summary>
+	public sealed class LevelRegistryTests
+	{
+		private const string GameDataPath = "Assets/ScriptableObject/GameData.asset";
+
+		private static readonly Type s_support = Type.GetType("RiseAndSwine.TestSupport.LevelRegistryTestSupport, Assembly-CSharp", throwOnError: true);
+
+		[Test]
+		public void TablesMatchGameData()
+		{
+			LevelRegistryTests.Check(s_support.GetMethod("CheckTablesMatchGameData"), LevelRegistryTests.GameData());
+		}
+
+		[Test]
+		public void RegistriesFollowGameDataAndFindTheLoaders()
+		{
+			LevelRegistryTests.Check(s_support.GetMethod("CheckRegistries"), LevelRegistryTests.GameData());
+		}
+
+		// A scene or episode name without a row logs an error once each.
+		[Test]
+		public void LookupsFindTheirRowsAndLogMisses()
+		{
+			LogAssert.Expect(LogType.Error, "LegacyLevelIds: 'NotALevel' is not one of the game's own levels.");
+			LogAssert.Expect(LogType.Error, "LegacyEpisodeIds: 'NotAnEpisode' is not one of the game's own episodes.");
+			LevelRegistryTests.Check(s_support.GetMethod("CheckLookups"));
+		}
+
+		private static void Check(MethodInfo check, params object[] arguments)
+		{
+			Assert.IsNotNull(check, "LevelRegistryTestSupport has no such check");
+			string error = (string)check.Invoke(null, arguments);
+			Assert.IsNull(error, error);
+		}
+
+		private static Object GameData()
+		{
+			Object gameData = AssetDatabase.LoadMainAssetAtPath(GameDataPath);
+			Assert.IsNotNull(gameData, GameDataPath + " not found");
+			return gameData;
+		}
+	}
+}
