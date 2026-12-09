@@ -18,6 +18,8 @@ Status: implemented
 - 玩家再按构建脚本加的每组宏各编一遍，配置名如 `player+RS_PLAYER_REPLAY`。2026-12-06 [#278](https://github.com/NewbieXvwu/rise-and-swine/pull/278) 让 `PhysicsReplay.cs`（`#if UNITY_EDITOR || RS_PLAYER_REPLAY`）引用了只在 Editor 编译的 `LevelSourceComparison`，回放玩家（`MacReplayBuild`，`extraScriptingDefines = { "RS_PLAYER_REPLAY" }`）从此编不过；默认的检查只编不带这个宏的玩家，`--define` 要人记得加，所以没发现。现在宏组来自 `tools/namecheck/expected/player-defines.txt`：名字检查器（`PlayerBuildDefines.cs`，Roslyn，读 `Assets` 下每个 `new BuildPlayerOptions { ... }` 的所有 `#if` 分支）记下每个构建的 `extraScriptingDefines`，`options` 含 `BuildOptions.Development` 时加 `DEVELOPMENT_BUILD`；读不出来的写法（宏是变量、在初始化器外赋值、`options` 不是 `BuildOptions` 成员用 `|` 连起来、调 `PlayerSettings.SetScriptingDefineSymbols`）都报问题。`tools/check.py` 保证快照与构建脚本一致，`compile-check.py` 只读快照，不用自己解析 C#。`--define` 改为再加一个玩家配置。
 - 只打印错误（`路径:行:列: error CSxxxx: 消息 (程序集, 配置)`，路径相对调用者的检出，两种配置都报的同一错误合并成一行），`--warnings` 才打印警告；有错误退出码 1。
 
+- **Editor rsp 取自 main 的编译输入快照（2026-12-09）**：集成 worktree 并不总在 main 上。持编辑器锁的会话可能把它切到自己的分支，比如 I3 作者停在 `ca028efda`（早于 #348），那里 Unity 还没编过 `RiseAndSwine.ThirdParty.E2d` 和 `MentalTools`，所有子代理的检查都报 `e2dTerrain` 找不到。现在 Editor rsp 先取 `tools/format/snapshot_inputs.py` 的快照：HEAD 第一父历史上第一个 Assets、Packages、ProjectSettings 三棵树有快照的提交（通常是 `~/rs-logs/snapshot-main.sh` 给 origin/main 做的那份），引用和分析器都是快照里的副本，编译器用 manifest 记下的那个 Unity。没有快照、快照缺调用者检出里的某个第一方程序集，或者给了 `--project` 时，才读活的集成 worktree。第一行打印用的是哪一份。快照只留玩家 rsp 的宏，所以玩家配置的模板仍是活 worktree 里完整的玩家 rsp；它只贡献引擎层面的差别（玩家宏、引擎和包的引用、分析器），第一方程序集仍来自快照的 Editor rsp 和调用者的 `.asmdef`，不受活 worktree 停在哪个提交影响。快照 rsp 里 Bee 输出是绝对路径的副本（`files/project/Library/Bee/...`），也按第一方程序集换成本次的输出；分析器的附加文件里写的项目根换成调用者的检出。
+
 AGENTS.md 要求子代理在每次推送 C# 改动前跑它。它不进 `tools/check.py`：`check.py` 必须在没装 Unity 的 Linux CI 上照跑。
 
 ## Alternatives considered
@@ -27,6 +29,8 @@ AGENTS.md 要求子代理在每次推送 C# 改动前跑它。它不进 `tools/c
 - **直接用集成 Library 里的玩家 rsp** — 最省事；但它只在构建玩家时更新，现在那份缺 `RiseAndSwine.Modding`，Assembly-CSharp 会编不过。从 Editor rsp 推导只依赖"Editor 与玩家差在哪"，这部分只随 Unity 版本和平台设置变。
 - **在 `compile-check.py` 旁手写一份宏清单** — 最简单；但构建脚本改了宏没人记得改清单，和 `--define` 一样靠人记。
 - **`compile-check.py` 自己用正则读构建脚本** — 不用经过名字检查器；但正则会匹配注释和字符串、看不懂 `#if`，违反 AGENTS.md 的检查要按结构解析。
+- **始终读活的集成 worktree，等它回到 main** — 不用碰快照；但谁在持锁、切到哪个提交不由子代理控制，一个长会话（I3）停在旧提交上就让所有人的检查报假错，子代理只能等或误修。
+- **把玩家 rsp 也做进快照** — 快照就完全不依赖活 worktree 了；但 `snapshot_inputs.py` 的格式由 `compare_il.py` 和开着的 #406 共用，那里只读玩家宏，而 Unity 只在构建玩家时写玩家 rsp。玩家模板只提供随 Unity 版本和平台设置变化的部分，和集成 worktree 停在哪个提交无关，所以先不改快照格式。
 - **依赖失败时拿集成 worktree 的旧输出继续编下游** — 一次能多报几个程序集的错；但下游对着旧接口编译，报出的错可能根本不存在，子代理会去修假问题。
 
 ## Consequences
