@@ -13,12 +13,12 @@ namespace RiseAndSwine.Core
 
 		public int FindSet(int x)
 		{
-			int num = parents[x];
-			if (x == num)
+			int parent = parents[x];
+			if (x == parent)
 			{
-				return num;
+				return parent;
 			}
-			return parents[x] = FindSet(num);
+			return parents[x] = FindSet(parent);
 		}
 
 		public void Union(int x, int y)

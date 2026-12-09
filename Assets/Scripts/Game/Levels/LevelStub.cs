@@ -7,7 +7,15 @@ namespace RiseAndSwine.Levels
 	{
 		private void Awake()
 		{
-			GameObject gameObject = Singleton<GameManager>.Instance.CurrentLevelLoader().gameObject;
+			// CurrentLevelLoader gives null when the episode has no level at the
+			// current index, which Loader takes as "no bundle to load"; the stub
+			// needs the level, so the miss is logged before it fails as it always did.
+			LevelLoader levelLoader = Singleton<GameManager>.Instance.CurrentLevelLoader();
+			if (levelLoader == null)
+			{
+				Debug.LogError($"LevelStub got no level loader for the current level (episode level index {Singleton<GameManager>.Instance.CurrentLevel}).", this);
+			}
+			GameObject gameObject = levelLoader.gameObject;
 			Instantiate<GameObject>(gameObject);
 			Destroy(base.gameObject);
 		}

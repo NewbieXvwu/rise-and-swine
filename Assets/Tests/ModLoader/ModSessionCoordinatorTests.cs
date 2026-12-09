@@ -165,6 +165,33 @@ namespace RiseAndSwine.ModLoaderTests
 		}
 
 		[Test]
+		public void StageHandlerFactoryRunsOnlyInAProfileSession()
+		{
+			int created = 0;
+			Func<IModSessionStageHandler> factory = () =>
+			{
+				created++;
+				return new RecordingStageHandler(null, null);
+			};
+			using (ModLoaderRuntime.OverrideSessionForTests(null, false))
+			{
+				// No active.json, forced vanilla, automation: the factory is never called.
+				ModLoaderRuntime.BeginStartup(m_temp.RootPath, ModSessionStartMode.AutoFromSaveRoot, factory);
+				Assert.That(ModLoaderRuntime.Session.Kind, Is.EqualTo(ModSessionKind.Vanilla));
+				ModLoaderRuntime.BeginStartup(m_temp.RootPath, ModSessionStartMode.ForceVanilla, factory);
+				ModLoaderRuntime.BeginStartup(m_temp.RootPath, ModSessionStartMode.Automation, factory);
+				Assert.That(created, Is.EqualTo(0));
+
+				m_temp.WriteModManifest("mod_a", ValidManifestJson("mod_a", "Mod A"));
+				Assert.That(ModProfileStore.CreateProfile(m_temp.RootPath, "alpha", ModProfileCreationMode.Blank, null, new[] { "mod_a" }).IsSuccess, Is.True);
+				Assert.That(ModProfileStore.SetActiveProfile(m_temp.RootPath, "alpha").IsSuccess, Is.True);
+				ModLoaderRuntime.BeginStartup(m_temp.RootPath, ModSessionStartMode.AutoFromSaveRoot, factory);
+				Assert.That(ModLoaderRuntime.Session.Kind, Is.EqualTo(ModSessionKind.Profile), ModLoaderRuntime.Session.BlockMessage);
+				Assert.That(created, Is.EqualTo(1));
+			}
+		}
+
+		[Test]
 		public void StageOneFailureBlocksBeforeTouchingProfileAndClearsBlockedScratch()
 		{
 			m_temp.WriteModManifest("mod_a", ValidManifestJson("mod_a", "Mod A"));
