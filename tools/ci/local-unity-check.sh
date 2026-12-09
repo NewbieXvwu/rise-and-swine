@@ -101,6 +101,7 @@ mkdir -p "$results"
 # shellcheck source=tools/ci/local-unity-check-worktree.sh
 source "$(dirname "$0")/local-unity-check-worktree.sh"
 passed_trees="$results/passed-trees.txt"
+passed_level_inputs="$results/passed-level-inputs.txt"
 
 # Test requests (run_tests, run_named_test, named_test_passed) and
 # stop_editor_work.
@@ -628,6 +629,27 @@ for i in "${!check_prs[@]}"; do
         parity=yes
     fi
 done
+# A rebake or parity check that passed on the same Unity inputs, under the
+# same checks key, is not run again (record_passed_level_inputs explains
+# why that is safe). With the parity check left out, the replays it covers
+# run in the Edit Mode tests, as for any check that does not need it. The
+# tree's own affected.py computes the key; a tree without the command
+# gives none and runs both as chosen. LOCAL_UNITY_CHECK_FORCE=1 reuses no
+# earlier pass: it runs the phases chosen above, and does not add one that
+# the PR's files do not select.
+level_key="$(python3 -I "$project/tools/ci/affected.py" unity-inputs-key "$project" 2>/dev/null || true)"
+checks="$(checks_key "$(dirname "$0")")"
+bake_reused="" parity_reused=""
+if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 && -n "$level_key" ]]; then
+    if [[ "$bake" == yes ]] && bake_reused="$(passed_level_inputs "$level_key" "$checks" bake)"; then
+        bake=no
+        echo "Full level rebake: not run, the same Unity inputs passed it in $bake_reused"
+    fi
+    if [[ "$parity" == yes ]] && parity_reused="$(passed_level_inputs "$level_key" "$checks" parity)"; then
+        parity=no
+        echo "Full baked level parity check: not run, the same Unity inputs passed it in $parity_reused"
+    fi
+fi
 
 # Tests (the test assemblies may not exist yet on older branches), through
 # unity-test-run.sh, sourced above: a request that never started must not
@@ -790,7 +812,9 @@ else
 fi
 summary="$summary, $playmode_passed playmode tests passed"
 [[ "$bake" == no ]] || summary="$summary, every level rebaked to the same bytes"
+[[ -z "$bake_reused" ]] || summary="$summary, the same Unity inputs rebaked as in $bake_reused"
 [[ "$parity" == no ]] || summary="$summary, every baked level loads as its binary data"
+[[ -z "$parity_reused" ]] || summary="$summary, level parity as in $parity_reused"
 [[ "$save_dir_set" == false ]] || summary="$summary (with the maintainer's save)"
 
 # Smoke test: splash screen to main menu without console errors. Each wait
@@ -863,6 +887,11 @@ else
 fi
 record_passed_tree "$tested_tree" "$(checks_key "$(dirname "$0")")" "$tested" ||
     echo "Could not record the tree that passed in $passed_trees" >&2
+level_checks=""
+[[ "$bake" == no ]] || level_checks="bake"
+[[ "$parity" == no ]] || level_checks="${level_checks:+$level_checks,}parity"
+record_passed_level_inputs "$level_key" "$checks" "$level_checks" "$tested" ||
+    echo "Could not record the level inputs that passed in $passed_level_inputs" >&2
 
 if [[ "$batch" == true ]]; then
     for i in "${!check_prs[@]}"; do

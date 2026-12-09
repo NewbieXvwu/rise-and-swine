@@ -60,6 +60,9 @@ LevelSelector.romanNumeralStrings	const	A fixed array of numerals that is only i
 [Assets/Scripts/Game/Menus/MainMenu.cs]
 MainMenu.s_optionsBubbleShowed	const	Nothing assigns it, so it is always false.
 
+[Assets/Scripts/Game/Menus/ModsSection.cs]
+ModsSection.s_strings	const	A fixed table of translations that is only read with TryGetValue.
+
 [Assets/Scripts/Game/Menus/SandboxSelector.cs]
 SandboxSelector.SANDBOX_BUNDLE	const	A bundle name that nothing assigns.
 SandboxSelector.SANDBOX_BUNDLE_2	const	A bundle name that nothing assigns.
@@ -108,11 +111,11 @@ SimWorld.s_describedAssemblies	const	The fixed assemblies whose components repor
 SimWorld.s_mutatingProperties	const	A fixed set of engine property names that is only read with Contains.
 
 [Assets/Scripts/Game/Rewards/DailyChallenge.cs]
-DailyChallenge+ChallengeInfo.jokerLevelNames	const	The Roman numerals the joker level names index; never written.
-DailyChallenge+ChallengeInfo.episodes	const	The episode numbers the challenge names index; never written.
+DailyChallenge+ChallengeInfo.s_jokerLevelNames	const	The Roman numerals the joker level names index; never written.
+DailyChallenge+ChallengeInfo.s_episodes	const	The episode numbers the challenge names index; never written.
 
 [Assets/Scripts/Game/Rewards/DailyChallengeDialog.cs]
-DailyChallengeDialog.LevelSelectionPages	const	The level selection scene names indexed by episode; never written.
+DailyChallengeDialog.s_levelSelectionPages	const	The level selection scene names indexed by episode; never written.
 
 [Assets/Scripts/Game/Rewards/LootCrateRewards.cs]
 LootCrateRewards.s_initialized	cache	Set once the static constructor has parsed the loot crate reward table from Resources/rawAppConfig, which does not change between Play sessions; the constructor does not run again, so a reset would leave the table empty.

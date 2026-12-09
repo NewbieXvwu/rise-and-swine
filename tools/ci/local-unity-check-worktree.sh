@@ -166,11 +166,41 @@ clean_merge_tree() {
 # PASSED_TREES_KEEP entries.
 PASSED_TREES_KEEP="${PASSED_TREES_KEEP:-500}"
 
+# The Unity Editor that has the worktree open, as it is: the version and
+# build number in its app's Info.plist and a hash of its executable, found
+# through the process (its command line ends the folder with a space; the
+# asset import workers are left out). It may be any install, not one under
+# the Hub's version-named folders (RS_UNITY_EDITOR), so the path says
+# nothing. Fails when no such Editor runs.
+editor_identity() {
+    local pid exe app version
+    pid="$(ps -A -ww -o pid=,command= | awk -v open="-projectPath $project " '
+        !found && index($0, open) && $2 !~ /(^|\/)(awk|grep)$/ && $0 !~ /AssetImportWorker/ { print $1; found = 1 }')"
+    [[ -n "$pid" ]] || return 1
+    # macOS gives the executable's path as the command name; Linux (the
+    # tests on GitHub's runners) only through /proc.
+    if [[ -e "/proc/$pid/exe" ]]; then
+        exe="$(readlink "/proc/$pid/exe")"
+    else
+        exe="$(ps -p "$pid" -o comm=)"
+    fi
+    [[ -f "$exe" ]] || return 1
+    app="${exe%%.app/*}.app"
+    version=""
+    if [[ -f "$app/Contents/Info.plist" ]]; then
+        version="$(python3 -I -c 'import plistlib, sys
+with open(sys.argv[1], "rb") as f:
+    info = plistlib.load(f)
+print(info.get("CFBundleVersion", ""), info.get("UnityBuildNumber", ""))' "$app/Contents/Info.plist" 2>/dev/null || true)"
+    fi
+    printf '%s %s\n' "$version" "$(shasum -a 256 <"$exe" | cut -c1-64)"
+}
+
 # The checks key: what a check's result depends on besides the tree it
 # tests. The check scripts in folder $1, the Unity Editor that runs it
-# (started from the worktree's ProjectVersion.txt when it started, not from
-# the tree under test; its command line ends the folder with a space), the
-# macOS version (the strict replay hashes are platform-sensitive), and the
+# (editor_identity; started from the worktree's ProjectVersion.txt when it
+# started, not from the tree under test; when none runs, a key that matches
+# no other, so nothing is reused), the macOS version (the strict replay hashes are platform-sensitive), and the
 # maintainer's save baseline outside the repository (RS_SAVE_BASELINE, default
 # ~/rs-save-baseline), which a test reads when it is there. A tree that
 # passed under another key has not passed this one.
@@ -180,7 +210,7 @@ checks_key() {
         (cd "$scripts" && cat local-unity-check.sh local-unity-check-worktree.sh unity-test-run.sh \
             unity_test_plan.py explicit-tests.eval staged_bundles.py affected.py editor_reset.py unity_audio.py)
         echo "macOS $(sw_vers -productVersion 2>/dev/null || true)"
-        echo "Editor $( (ps -A -ww -o command= | grep -F -- "-projectPath $project " | grep -o '/Editor/[^/]*/Unity.app' | head -n 1) || true)"
+        echo "Editor $(editor_identity || echo "unknown $(date +%s) $$ $RANDOM")"
         if [[ -d "$save" ]]; then
             echo "save baseline"
             (cd "$save" && find . -type f -print0 | LC_ALL=C sort -z |
@@ -204,6 +234,39 @@ record_passed_tree() {
     printf '%s %s %s %s\n' "$1" "$2" "$(date +%s)" "$3" >>"$passed_trees" || return 1
     if [[ "$(wc -l <"$passed_trees")" -gt "$PASSED_TREES_KEEP" ]]; then
         tail -n "$PASSED_TREES_KEEP" "$passed_trees" >"$passed_trees.new" && mv "$passed_trees.new" "$passed_trees"
+    fi
+}
+
+# The Unity inputs that passed the slow level checks, in $passed_level_inputs,
+# one per line:
+#   <Unity inputs key> <checks key> <unix time> <checks> <what passed>
+# where <checks> is "bake", "parity" or "bake,parity", the ones that ran. A
+# tree whose Unity inputs (affected.py unity-inputs-key: the paths and
+# contents of every file Unity reads) are those of a tree on which a check
+# ran them and passed, under the same checks key (the same scripts, Editor,
+# macOS and save baseline), gets the same result from them: a PR that passed
+# and then merged a main that moved only outside what Unity reads (notes,
+# docs, most of tools/). The key covers all of Unity's side, not only the
+# files that choose the phases (affected.py level-bake and level-parity):
+# the phases also read the replay test assemblies, the project settings and
+# everything a level loads (GPT's review of #442). Only checks that passed
+# end to end are recorded, with the checks that ran in them.
+
+# Prints what passed check $3 on Unity inputs key $1 under checks key $2.
+passed_level_inputs() {
+    [[ -f "$passed_level_inputs" && -n "$1" ]] || return 1
+    awk -v level="$1" -v key="$2" -v check="$3" '
+        $1 == level && $2 == key && ("," $4 ",") ~ ("," check ",") { found = $0 }
+        END { if (found == "") exit 1; sub(/^[^ ]+ [^ ]+ [^ ]+ [^ ]+ /, "", found); print found }' "$passed_level_inputs"
+}
+
+# Records that the checks $3 passed on Unity inputs key $1 under checks key
+# $2; $4 says what passed.
+record_passed_level_inputs() {
+    [[ -n "$1" && -n "$3" ]] || return 0
+    printf '%s %s %s %s %s\n' "$1" "$2" "$(date +%s)" "$3" "$4" >>"$passed_level_inputs" || return 1
+    if [[ "$(wc -l <"$passed_level_inputs")" -gt "$PASSED_TREES_KEEP" ]]; then
+        tail -n "$PASSED_TREES_KEEP" "$passed_level_inputs" >"$passed_level_inputs.new" && mv "$passed_level_inputs.new" "$passed_level_inputs"
     fi
 }
 
