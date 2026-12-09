@@ -71,7 +71,7 @@ namespace RiseAndSwine.Menus
 			{
 				Button button = GetComponent<Button>();
 				button.SetAction(button.ActionOf<RaceLevelSelectorAction>().Set(m_raceLevelSelector.gameObject.GetComponent<RaceLevelSelector>(), RaceLevelSelectorAction.Kind.LoadRaceLevel, m_raceLevelIdentifier));
-				string sceneName = WPFMonoBehaviour.gameData.FindRaceLevel(m_raceLevelIdentifier).SceneName;
+				string sceneName = WPFMonoBehaviour.gameData.GetRequiredRaceLevel(m_raceLevelIdentifier).SceneName;
 				int collectedStars = GameProgress.GetInt(m_raceLevelSelector.FindLevelFile(m_raceLevelIdentifier) + "_stars", 0, GameProgress.Location.Local, null);
 				bool firstCoinCollected = GameProgress.HasCollectedSnoutCoins(sceneName, 0);
 				bool secondCoinCollected = GameProgress.HasCollectedSnoutCoins(sceneName, 1);
@@ -105,7 +105,7 @@ namespace RiseAndSwine.Menus
 					starObjects[starIndex].SetActive(starCollected && !useCoin);
 					starObjects[starIndex + 3].SetActive(starCollected && useCoin);
 				}
-				string levelSceneName = m_raceLevelSelector.m_raceLevels.GetLevelData(m_raceLevelIdentifier).SceneName;
+				string levelSceneName = m_raceLevelSelector.m_raceLevels.GetRequiredLevelData(m_raceLevelIdentifier).SceneName;
 				if (GameProgress.HasBestTime(levelSceneName))
 				{
 					float bestTimeSeconds = Mathf.Clamp(GameProgress.GetBestTime(levelSceneName), 0f, 3599.99f);

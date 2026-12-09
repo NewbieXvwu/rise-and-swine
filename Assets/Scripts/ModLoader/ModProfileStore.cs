@@ -848,6 +848,58 @@ namespace RiseAndSwine.ModLoader
 		}
 
 		/// <summary>
+		/// Replaces the enabled mod IDs in <c>profile.json</c>, keeping every other field.
+		/// The IDs are written sorted and without duplicates; the load order comes from
+		/// the manifests, never from this list. Takes effect at the next start.
+		/// </summary>
+		public static ModProfileOperationResult SetEnabledMods(
+			string saveRoot,
+			string profileName,
+			IReadOnlyCollection<string> enabledModIds)
+		{
+			if (enabledModIds == null)
+			{
+				return ModProfileOperationResult.Failure("Enabled mod IDs must not be null.");
+			}
+			var ids = new SortedSet<string>(StringComparer.Ordinal);
+			foreach (string id in enabledModIds)
+			{
+				if (!ModManifestParser.IsValidIdSyntax(id))
+				{
+					return ModProfileOperationResult.Failure("'" + id + "' is not a valid mod ID.");
+				}
+				ids.Add(id);
+			}
+			ModProfileReadResult read = ReadProfile(saveRoot, profileName);
+			// A leftover crash marker does not stop the player from changing the mods.
+			if (read.Profile == null || (!read.IsSuccess && read.BlockReason != ModSessionBlockReason.CrashMarkerPresent))
+			{
+				return ModProfileOperationResult.Failure(read.ErrorMessage ?? ("Failed to read profile '" + profileName + "'."));
+			}
+
+			var updated = new ModProfileConfig(
+				read.Profile.Format,
+				read.Profile.Name,
+				read.Profile.DirectoryPath,
+				read.Profile.CreationMode,
+				read.Profile.InstallId,
+				new List<string>(ids),
+				read.Profile.LastVersions,
+				read.Profile.Warnings);
+			try
+			{
+				ModJsonReader.WriteAtomicUtf8(
+					Path.Combine(read.Profile.DirectoryPath, ProfileFileName),
+					SerializeProfile(updated));
+				return ModProfileOperationResult.Success(updated);
+			}
+			catch (Exception ex) when (ex is UnauthorizedAccessException || ex is IOException || ex is ArgumentException || ex is NotSupportedException)
+			{
+				return ModProfileOperationResult.Failure("Failed to update the enabled mods of profile '" + profileName + "': " + ex.Message);
+			}
+		}
+
+		/// <summary>
 		/// Empties and recreates <c>profiles/.blocked/</c> under <paramref name="saveRoot" />.
 		/// </summary>
 		public static bool PrepareBlockedDirectory(

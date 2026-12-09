@@ -130,6 +130,14 @@ namespace RiseAndSwine.SaveCompatTests
 			CompareNumbers("ProgressKeys", "MinimumLockedLevel", episode => "MinimumLockedLevel" + episode);
 			CompareNumbers("ProgressKeys", "LootCrateSlot", index => string.Format("LootCrateSlot_{0}", index));
 			CompareNumbers("ProgressKeys", "CakeRacePersonalBestReplay", trackIndex => string.Format("cake_race_track_{0}_pb_replay", trackIndex));
+			// DailyChallenge's save, load and delete of the challenge at an index.
+			CompareNumbers("ProgressKeys", "DailyChallengeLevelName", index => string.Format("DailyChallenge_{0}_LevelName", index));
+			CompareNumbers("ProgressKeys", "DailyChallengeEpisodeIndex", index => string.Format("DailyChallenge_{0}_EpisodeIndex", index));
+			CompareNumbers("ProgressKeys", "DailyChallengeLevelIndex", index => string.Format("DailyChallenge_{0}_LevelIndex", index));
+			CompareNumbers("ProgressKeys", "DailyChallengePositionIndex", index => string.Format("DailyChallenge_{0}_PositionIndex", index));
+			CompareNumbers("ProgressKeys", "DailyChallengeCollected", index => string.Format("DailyChallenge_{0}_Collected", index));
+			CompareNumbers("ProgressKeys", "DailyChallengeRevealed", index => string.Format("DailyChallenge_{0}_Revealed", index));
+			CompareNumbers("ProgressKeys", "DailyChallengeAdRevealed", index => string.Format("DailyChallenge_{0}_AdRevealed", index));
 			// The data format 1 upgrade passes the sandbox number as i.ToString().
 			foreach (int i in s_numbers)
 			{

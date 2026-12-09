@@ -293,11 +293,13 @@ namespace RiseAndSwine.TestSupport
 				}
 				Require(jumpedFirst > 0, "No duplicate jumped before its scrap.");
 				// ScrapDuplicateParts waits two real-time seconds after the last
-				// scrap before it shows the scrap icons again.
-				float wait = 2.5f;
-				while (wait > 0f)
+				// scrap before it shows the scrap icons again. It counts
+				// GameTime.RealTimeDelta, at most a second a frame; TestTimeout
+				// counts the same way, so a system sleep cannot end this wait
+				// before the game's.
+				var settle = new TestTimeout(2.5);
+				while (!settle.Expired())
 				{
-					wait -= Time.unscaledDeltaTime;
 					yield return null;
 				}
 
