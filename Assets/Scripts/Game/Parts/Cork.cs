@@ -6,6 +6,9 @@ namespace RiseAndSwine.Parts
 {
 	public class Cork : WPFMonoBehaviour
 	{
+		// A popped cork flies by hand, under this gravity.
+		private const float Gravity = 9.81f;
+
 		public void Fly(Vector3 velocity, float rotation, float lifetime)
 		{
 			this.velocity = velocity;
@@ -19,7 +22,7 @@ namespace RiseAndSwine.Parts
 		{
 			if (flying)
 			{
-				transform.position += Time.deltaTime * (velocity + Time.deltaTime * 9.81f * Vector3.down);
+				transform.position += Time.deltaTime * (velocity + Time.deltaTime * Gravity * Vector3.down);
 				transform.rotation *= Quaternion.AngleAxis(Time.deltaTime * rotation, Vector3.forward);
 				lifetime -= Time.deltaTime;
 				if (lifetime <= 0f)

@@ -8,6 +8,8 @@ namespace RiseAndSwine.Levels
 {
 	public class PressureButton : WPFMonoBehaviour, IDataLoadedReceiver
 	{
+		private const float ReleaseDelay = 0.1f;
+
 		public void OnDataLoaded()
 		{
 			if (!m_button)
@@ -52,7 +54,7 @@ namespace RiseAndSwine.Levels
 		{
 			if ((!m_oneTimer && other.gameObject.layer == LayerMask.NameToLayer("Contraption")) || other.gameObject.tag == "Dynamic")
 			{
-				StartCoroutine(ReleaseDelayed(0.1f));
+				StartCoroutine(ReleaseDelayed(ReleaseDelay));
 			}
 		}
 

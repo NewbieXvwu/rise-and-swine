@@ -5,6 +5,14 @@ namespace RiseAndSwine.Saves
 {
 	public class CryptoUtility
 	{
+		// The original save format's key derivation: PBKDF2-SHA1 with 1000
+		// iterations, giving an AES-256 key and a 128-bit IV.
+		private const int KeyIterations = 1000;
+
+		private const int KeyBytes = 32;
+
+		private const int IvBytes = 16;
+
 		public CryptoUtility(string key)
 		{
 			byte[] salt = new byte[]
@@ -25,10 +33,10 @@ namespace RiseAndSwine.Saves
 			};
 			// The explicit 1000 iterations and SHA1 match the defaults the old
 			// two-argument constructor used, so the derived key and IV stay the same.
-			using (Rfc2898DeriveBytes keyDerivation = new Rfc2898DeriveBytes(key, salt, 1000, HashAlgorithmName.SHA1))
+			using (Rfc2898DeriveBytes keyDerivation = new Rfc2898DeriveBytes(key, salt, KeyIterations, HashAlgorithmName.SHA1))
 			{
-				m_keyBytes = keyDerivation.GetBytes(32);
-				m_ivBytes = keyDerivation.GetBytes(16);
+				m_keyBytes = keyDerivation.GetBytes(KeyBytes);
+				m_ivBytes = keyDerivation.GetBytes(IvBytes);
 			}
 		}
 

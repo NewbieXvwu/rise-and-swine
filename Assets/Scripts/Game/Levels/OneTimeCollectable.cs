@@ -11,6 +11,9 @@ namespace RiseAndSwine.Levels
 {
 	public abstract class OneTimeCollectable : WPFMonoBehaviour
 	{
+		// A part of the same contraption this close to the collecting part also counts.
+		private const float CollectRadius = 2.5f;
+
 		public bool Disabled
 		{
 			get
@@ -93,7 +96,7 @@ namespace RiseAndSwine.Levels
 					for (int i = 0; i < parts.Count; i++)
 					{
 						BasePart basePart3 = parts[i];
-						if (basePart3 != null && basePart3.ConnectedComponent == basePart.ConnectedComponent && Vector3.Distance(basePart3.transform.position, basePart2.transform.position) < 2.5f)
+						if (basePart3 != null && basePart3.ConnectedComponent == basePart.ConnectedComponent && Vector3.Distance(basePart3.transform.position, basePart2.transform.position) < CollectRadius)
 						{
 							Collect();
 							break;

@@ -10,6 +10,9 @@ namespace RiseAndSwine.Audio
 	// source from native play-on-awake to the stand-in clock.
 	public sealed class SilentAudioWatcher : MonoBehaviour
 	{
+		// The silence check runs once every this many frames.
+		private const int CheckIntervalFrames = 15;
+
 		// Without a domain reload, put back what the type initializer set.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
@@ -71,7 +74,7 @@ namespace RiseAndSwine.Audio
 				return;
 			}
 			AudioOutput.Tick();
-			if (Time.frameCount % 15 != 0)
+			if (Time.frameCount % CheckIntervalFrames != 0)
 			{
 				return;
 			}

@@ -7,6 +7,9 @@ namespace RiseAndSwine.Parts
 {
 	public class GoldenPig : BasePart
 	{
+		// How fast the rolling sound's volume follows its target.
+		private const float VolumeFollowRate = 5f;
+
 		public override bool CanBeEnclosed()
 		{
 			return true;
@@ -36,7 +39,7 @@ namespace RiseAndSwine.Parts
 				return;
 			}
 			m_targetVolume = ((!m_isOnGround) ? 0f : (Mathf.Clamp01(CachedRigidbody.linearVelocity.magnitude) / 1f));
-			m_loopingRollingSound.volume = Mathf.Lerp(m_loopingRollingSound.volume, m_targetVolume, Time.deltaTime * 5f);
+			m_loopingRollingSound.volume = Mathf.Lerp(m_loopingRollingSound.volume, m_targetVolume, Time.deltaTime * VolumeFollowRate);
 		}
 
 		private AudioSource m_loopingRollingSound;

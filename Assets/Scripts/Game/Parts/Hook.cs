@@ -6,6 +6,12 @@ namespace RiseAndSwine.Parts
 {
 	public class Hook : MonoBehaviour
 	{
+		// The hook only checks for a surface when it moves at least this far in a step.
+		private const float MinTravelDistance = 0.1f;
+
+		// Position Z and rotation X and Y frozen: the hook moves in the level's plane.
+		private const RigidbodyConstraints PlanarConstraints = (RigidbodyConstraints)56;
+
 		public bool activeInHierarchy
 		{
 			get
@@ -23,7 +29,7 @@ namespace RiseAndSwine.Parts
 		private void FixedUpdate()
 		{
 			float travelDistance = m_rigidbody.linearVelocity.magnitude * Time.fixedDeltaTime;
-			if (travelDistance > 0.1f)
+			if (travelDistance > MinTravelDistance)
 			{
 				Ray ray = new Ray(transform.position, transform.right);
 				LayerMask layerMask = 1 << LayerMask.NameToLayer("Light");
@@ -128,7 +134,7 @@ namespace RiseAndSwine.Parts
 
 		public void Reset()
 		{
-			m_rigidbody.constraints = (RigidbodyConstraints)56;
+			m_rigidbody.constraints = PlanarConstraints;
 			if (m_dynamicJoint != null)
 			{
 				Destroy(m_dynamicJoint);

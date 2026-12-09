@@ -119,7 +119,7 @@ namespace RiseAndSwine.Core
 
 		private void DisableScreenSleep(bool disable)
 		{
-			Screen.sleepTimeout = ((!disable) ? -2 : -1);
+			Screen.sleepTimeout = ((!disable) ? SleepTimeout.SystemSetting : SleepTimeout.NeverSleep);
 		}
 
 		// Without a domain reload, put back what the type initializer set.

@@ -9,6 +9,9 @@ namespace RiseAndSwine.SpineBake
 	// keeps the same storage and growth.
 	public sealed class SpineCompactExposedList<T>
 	{
+		// The smallest capacity a list grows to.
+		private const int MinCapacity = 4;
+
 		public T[] Items = Array.Empty<T>();
 
 		public int Count;
@@ -20,7 +23,7 @@ namespace RiseAndSwine.SpineBake
 				int needed = Count + 1;
 				if (needed > Items.Length)
 				{
-					Array.Resize(ref Items, Math.Max(Math.Max(Items.Length * 2, 4), needed));
+					Array.Resize(ref Items, Math.Max(Math.Max(Items.Length * 2, MinCapacity), needed));
 				}
 			}
 			Items[Count++] = item;

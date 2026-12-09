@@ -9,6 +9,9 @@ namespace RiseAndSwine.Parts
 {
 	public class PigHat : MonoBehaviour
 	{
+		// The hat is destroyed after its fly-away animation.
+		private const float FlyAwaySeconds = 1.2f;
+
 		private void Start()
 		{
 			m_transform = transform;
@@ -105,7 +108,7 @@ namespace RiseAndSwine.Parts
 			StartCoroutine(DelayedAction(delegate
 			{
 				Destroy(gameObject);
-			}, 1.2f));
+			}, FlyAwaySeconds));
 		}
 
 		public void Show(bool show)

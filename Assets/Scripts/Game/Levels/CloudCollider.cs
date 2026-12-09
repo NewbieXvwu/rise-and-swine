@@ -9,6 +9,9 @@ namespace RiseAndSwine.Levels
 {
 	public class CloudCollider : WPFMonoBehaviour
 	{
+		// Seconds before the level goes back to the build screen.
+		private const float BackToBuildingDelay = 5f;
+
 		private void Start()
 		{
 			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
@@ -65,7 +68,7 @@ namespace RiseAndSwine.Levels
 			{
 				WPFMonoBehaviour.effectManager.CreateParticles(particleEffect, component.transform.position, true);
 				Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.pigFall, other.transform.position);
-				StartCoroutine(DelayedToBuilding(5f));
+				StartCoroutine(DelayedToBuilding(BackToBuildingDelay));
 			}
 		}
 

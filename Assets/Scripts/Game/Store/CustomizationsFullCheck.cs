@@ -8,6 +8,9 @@ namespace RiseAndSwine.Store
 {
 	public class CustomizationsFullCheck : WPFMonoBehaviour
 	{
+		// The override driver is parked far off screen.
+		private const float OffscreenX = 10000f;
+
 		public bool AllCommon
 		{
 			get
@@ -65,7 +68,7 @@ namespace RiseAndSwine.Store
 			driver.SetParent(bone.parent, false);
 			driver.localRotation = bone.localRotation;
 			driver.localScale = bone.localScale;
-			driver.position = new Vector3(10000f, 0f, 0f);
+			driver.position = new Vector3(OffscreenX, 0f, 0f);
 			lamp.Source = driver;
 			lamp.Position = lamp.Rotation = lamp.Scale = true;
 		}

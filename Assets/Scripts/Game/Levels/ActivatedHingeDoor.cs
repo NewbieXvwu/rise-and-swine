@@ -6,6 +6,8 @@ namespace RiseAndSwine.Levels
 {
 	public class ActivatedHingeDoor : MonoBehaviour, IDataLoadedReceiver
 	{
+		private const float DefaultTorque = 100f;
+
 		public void OnDataLoaded()
 		{
 			m_door = transform.Find("Door");
@@ -124,7 +126,7 @@ namespace RiseAndSwine.Levels
 		private bool m_inverted;
 
 		[SerializeField]
-		private float m_torque = 100f;
+		private float m_torque = DefaultTorque;
 
 		private Transform m_door;
 

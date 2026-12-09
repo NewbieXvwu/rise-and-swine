@@ -6,6 +6,9 @@ namespace RiseAndSwine.Menus
 {
 	public class ResourceBarItem : WPFMonoBehaviour
 	{
+		// A hidden item sits this far above its shown position.
+		private const float HiddenOffset = 3f;
+
 		public float Width
 		{
 			get
@@ -44,7 +47,7 @@ namespace RiseAndSwine.Menus
 		{
 			this.show = show;
 			IsEnabled = enable;
-			transform.localPosition = Vector3.right * transform.localPosition.x + Vector3.up * ((!show) ? 3f : 0f);
+			transform.localPosition = Vector3.right * transform.localPosition.x + Vector3.up * ((!show) ? HiddenOffset : 0f);
 			if (enabledObjects != null)
 			{
 				enabledObjects.SetActive(enable);
