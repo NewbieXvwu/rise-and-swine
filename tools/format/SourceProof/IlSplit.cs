@@ -253,7 +253,7 @@ internal static class IlSplit
 			.Distinct().OrderBy(r => r, StringComparer.Ordinal));
 		lines.AddRange(module.ModuleReferences.Select(r => $"moduleref {r.Name}").OrderBy(r => r, StringComparer.Ordinal));
 		lines.AddRange(module.ExportedTypes.Select(e => $"exported {e.FullName} {e.Attributes} from {IlProof.Scope(e.Scope)}"));
-		lines.AddRange(module.Resources.Select(r => $"resource {r.Name} {r.ResourceType} {r.Attributes}"));
+		lines.AddRange(module.Resources.Select(IlProof.ResourceLine));
 		return lines;
 	}
 
