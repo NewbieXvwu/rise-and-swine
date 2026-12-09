@@ -13,13 +13,13 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `DelegateRewrite/` | The H1.4 rewrite: `x = (T)Delegate.Combine(x, h);` → `x += h;` (Remove: `-=`) where the semantic model shows the IL is the same; lists every site it leaves and why. `--self-test` (CI runs it). |
 | `RenameLocals/` | H2: renames local variables from a mapping file with the semantic model, refusing anything unsafe; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming locals (H2)". |
 | `SourceProof paths` | H4: compares what one method does on every path in two builds, for control-flow rewrites whose IL differs. Evidence for the reviewer, not a proof. See "Control-flow rewrites (H4)". |
-| `RenameMembers/` | H3/H4: renames properties, fields, methods and events from a mapping file across every assembly Unity compiles, by the symbol each identifier binds to, refusing anything unsafe and any name the data stores (through `tools/namecheck`); inserts `[FormerlySerializedAs]`/`[LevelDataName]` when asked; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming members". |
+| `RenameMembers/` | H3/H4: renames properties, fields, methods and events from a mapping file across every assembly Unity compiles, by the symbol each identifier binds to, refusing anything unsafe and any name the data stores (through `tools/namecheck`); inserts `[FormerlySerializedAs]`/`[LevelDataName]` when asked; `list` writes a mapping to start from; `strip-formerly-serialized-as` deletes every `[FormerlySerializedAs]` once `NameCheck --former-names` finds no old key and lists the same attributes, one by one by file, line and name (H3c; `--skip-data-check` is a dry run that cannot be combined with `--write`). `--self-test` (CI runs it). See "Renaming members". |
 | `renames/` | The H2 local and H3/H4 member mapping files, one per slice, kept as the input of each rename commit. |
 | `NamespacePass/` | H3 step 3: moves every first-party file to its folder and namespace from `namespaces/layout.json`, adds the usings, aliases and qualifications that keep every name bound as before, and proves it (bindings in every configuration, a text proof per file); `audit` lists every site where a namespace or a move can reach data. `--self-test` (CI runs it). See "Folders and namespaces". |
 | `namespaces/` | The layout of the namespace pass: the folder and namespace of every first-party file. |
 | `namespace_pass.py` | The real namespace pass as one command: the moves, the rewrite with everything that depends on the old paths and names, the blame entry, and every check. See "Folders and namespaces". |
 | `snapshot_inputs.py` | Makes, finds and prunes compile-input snapshots, so the tools never need the integration worktree. See "Inputs". |
-| `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass; `--added PATH=ASSEMBLY` for a C# file the head adds, which the DAG cannot compile yet; `--split FROM=TO,...` with `--base-inputs`, `--head-inputs` and `--strings` for the H4d assembly split, `--synthesize-split PLAN` for its dry run). |
+| `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass; `--added PATH=ASSEMBLY` for a C# file the head adds, which the DAG cannot compile yet; `--split FROM=TO,...` with `--base-inputs`, `--head-inputs` and `--strings` for the H4d assembly split, `--synthesize-split PLAN` for its dry run; `--drop-attribute TYPE` leaves one attribute type out of both builds, for H3c). |
 
 The formatter settings live in `/.editorconfig`. Its sections with
 `generated_code = true` are the list of vendored C#: Roslyn analyzers, code
@@ -163,16 +163,25 @@ Editor's inputs for the assemblies a player includes. The script first prints
 every symbol the sources test with `#if` and whether each configuration
 defines it; check that table when the code starts testing a new symbol.
 
-`--generated-names` handles the compiler's numbering of generated type names:
-deleting a private method that has no generated code moves the ordinal of
-every later iterator and lambda (`<M>d__5` becomes `<M>d__4`). The flag pairs
-the base's and head's generated types and methods by owner, kind, stable
+`--generated-names` handles the compiler's numbering of generated names:
+deleting a private method that has no generated code, or adding a field
+(H4a's constants), moves the method ordinal of every later iterator, lambda,
+lambda cache and closure (`<M>d__5` becomes `<M>d__4`, `<>9__5_0` and
+`<M>b__5_0` become `4_0`, `<>c__DisplayClass5_0` becomes `4_0`). The flag
+pairs the base's and head's generated types and methods by owner, kind, stable
 lambda/local-function ordinal and, when several share that key, signature and
-body fingerprint, then writes the paired member's canonical name at every
-type and member reference. It never rewrites text, so a string literal is
-still compared; `<M>b__0` and `<M>b__1` keep separate names; an ambiguous or
-unpaired pair fails instead of being merged. The removed method and its own
-generated types are still differences.
+body fingerprint (a signature's generated type names without their ordinal,
+since a local function takes its closure struct by reference), pairs a
+lambda's static delegate cache with the lambda, then
+writes the paired member's canonical name at every type, method and field
+reference. Roslyn lists a type's generated nested types by name, so an ordinal
+that gains a digit reorders them; the dump lists them in canonical order. It
+never rewrites text, so a string literal is still compared; `<M>b__0` and
+`<M>b__1` keep separate names; an ambiguous or unpaired pair fails instead of
+being merged, and a cache on one side only keeps its own name. The removed
+method and its own generated types are still differences, and a changed body
+in a lambda, closure or state machine still shows (the self-test shifts every
+kind with a constant and changes each one).
 
 `SourceProof self-test` builds small before/after cases with Roslyn and
 shows that each proof accepts what a whitespace pass may do and catches, among
