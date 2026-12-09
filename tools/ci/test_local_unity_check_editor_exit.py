@@ -422,7 +422,7 @@ class EditorExitTests(unittest.TestCase):
     def test_a_ready_wait_ends_at_its_deadline_whatever_the_cli_does(self):
         # The call is cut at the time left, not 30 s past it. The stand-in
         # hangs past its own --timeout, so only the check's watchdog ends it.
-        check = self.start_check_and_wait_for("sleep 69.5", FAKE_READY_HANGS="1", EDITOR_READY_SECONDS="3")
+        check = self.start_check_and_wait_for(self.sleep("69.5"), FAKE_READY_HANGS="1", EDITOR_READY_SECONDS="3")
         start = time.monotonic()
         out, _ = check.communicate(timeout=120)
         # Timed from the hang, which starts the 3 s wait: a call given the
@@ -438,7 +438,7 @@ class EditorExitTests(unittest.TestCase):
         # Each eval gets the time left of the 5 s, not 30 s and a minute. A
         # 5 s wait leaves time for the eval after the first 2 s pause; the
         # stand-in hangs past its --timeout, so only the watchdog ends it.
-        check = self.start_check_and_wait_for("sleep 70.5", FAKE_SMOKE_HANGS="1", SMOKE_WAIT_SECONDS="5",
+        check = self.start_check_and_wait_for(self.sleep("70.5"), FAKE_SMOKE_HANGS="1", SMOKE_WAIT_SECONDS="5",
                                               LOCAL_UNITY_CHECK_FORCE="1")
         start = time.monotonic()
         out, _ = check.communicate(timeout=120)
