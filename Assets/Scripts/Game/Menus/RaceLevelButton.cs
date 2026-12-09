@@ -25,7 +25,7 @@ namespace RiseAndSwine.Menus
 			if (levelIndex > 0)
 			{
 				RaceLevels.LevelData levelData = m_raceLevelSelector.m_raceLevels.Levels[levelIndex - 1];
-				int previousLevelStars = GameProgress.GetInt(levelData.SceneName + "_stars", 0, GameProgress.Location.Local, null);
+				int previousLevelStars = GameProgress.GetInt(ProgressKeys.LevelStars(levelData.SceneName), 0, GameProgress.Location.Local, null);
 				if (GameProgress.GetRaceLevelUnlocked(levelData.m_identifier) && previousLevelStars > 0)
 				{
 					previousLevelCleared = true;

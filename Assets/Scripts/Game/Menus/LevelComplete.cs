@@ -486,7 +486,7 @@ namespace RiseAndSwine.Menus
 				AddExperienceParticles(m_starThree, count5, thirdStarTime + coinEffectDelay);
 			}
 			bool wasRowThreeStarred = Singleton<GameManager>.Instance.CurrentStarLevelUnlocked();
-			GameProgress.SetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_stars", totalStars, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.LevelStars(Singleton<GameManager>.Instance.CurrentSceneName), totalStars, GameProgress.Location.Local);
 			bool isRowThreeStarred = Singleton<GameManager>.Instance.CurrentStarLevelUnlocked();
 			m_jokerLevelUnlocked = (isRowThreeStarred && !wasRowThreeStarred);
 			StartCoroutine(StartMusic(thirdStarTime + 1f, WPFMonoBehaviour.gameData.commonAudioCollection.starLoops[totalStars - 1]));
@@ -730,23 +730,23 @@ namespace RiseAndSwine.Menus
 						{
 							Button cutsceneButton = array[(int)nextButtonState].GetComponent<Button>();
 							cutsceneButton.SetAction(cutsceneButton.ActionOf<LevelCompleteAction>().Set(this, LevelCompleteAction.Kind.LoadEndingCutscene));
-							if (Singleton<BuildCustomizationLoader>.Instance.IsChina && GameProgress.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_stars", 0, GameProgress.Location.Local, null) != 3)
+							if (Singleton<BuildCustomizationLoader>.Instance.IsChina && GameProgress.GetInt(ProgressKeys.LevelStars(Singleton<GameManager>.Instance.CurrentSceneName), 0, GameProgress.Location.Local, null) != 3)
 							{
 								array[(int)nextButtonState].gameObject.SetActive(false);
 								return;
 							}
-							GameProgress.SetInt(Singleton<GameManager>.Instance.EndingCutscene + "_played", 1, GameProgress.Location.Local);
+							GameProgress.SetInt(ProgressKeys.CutscenePlayed(Singleton<GameManager>.Instance.EndingCutscene), 1, GameProgress.Location.Local);
 						}
 						else if (Singleton<GameManager>.Instance.HasMidCutsceneEnabled())
 						{
 							Button cutsceneButton = array[(int)nextButtonState].GetComponent<Button>();
 							cutsceneButton.SetAction(cutsceneButton.ActionOf<LevelCompleteAction>().Set(this, LevelCompleteAction.Kind.LoadMidCutscene));
-							if (Singleton<BuildCustomizationLoader>.Instance.IsChina && GameProgress.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_stars", 0, GameProgress.Location.Local, null) != 3)
+							if (Singleton<BuildCustomizationLoader>.Instance.IsChina && GameProgress.GetInt(ProgressKeys.LevelStars(Singleton<GameManager>.Instance.CurrentSceneName), 0, GameProgress.Location.Local, null) != 3)
 							{
 								array[(int)nextButtonState].gameObject.SetActive(false);
 								return;
 							}
-							GameProgress.SetInt(Singleton<GameManager>.Instance.MidCutscene + "_played", 1, GameProgress.Location.Local);
+							GameProgress.SetInt(ProgressKeys.CutscenePlayed(Singleton<GameManager>.Instance.MidCutscene), 1, GameProgress.Location.Local);
 						}
 						array[(int)nextButtonState].position -= Vector3.forward * 8f;
 					}
@@ -782,7 +782,7 @@ namespace RiseAndSwine.Menus
 		public void ResumeAnimations()
 		{
 			SetNextLevelButtons();
-			int @int = GameProgress.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_stars", 0, GameProgress.Location.Local, null);
+			int @int = GameProgress.GetInt(ProgressKeys.LevelStars(Singleton<GameManager>.Instance.CurrentSceneName), 0, GameProgress.Location.Local, null);
 			if (!GameProgress.IsChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, m_challenges[0].ChallengeNumber))
 			{
 				m_starTwo.GetComponent<Renderer>().enabled = false;

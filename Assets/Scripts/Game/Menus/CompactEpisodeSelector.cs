@@ -157,9 +157,9 @@ namespace RiseAndSwine.Menus
 
 		private void Start()
 		{
-			if (GameProgress.GetBool("show_content_limit_popup", false, GameProgress.Location.Local, null))
+			if (GameProgress.GetBool(ProgressKeys.ShowContentLimitPopup, false, GameProgress.Location.Local, null))
 			{
-				GameProgress.DeleteKey("show_content_limit_popup", GameProgress.Location.Local);
+				GameProgress.DeleteKey(ProgressKeys.ShowContentLimitPopup, GameProgress.Location.Local);
 				LevelInfo.DisplayContentLimitNotification();
 			}
 			Transform toggleTransform = base.transform.Find("RightButtons/SandboxToggle/SandBox_Toggle(Clone)");
