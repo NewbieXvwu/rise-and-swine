@@ -66,7 +66,8 @@ namespace RiseAndSwine.Presentation
 		}
 
 		[FormerlySerializedAs("animStates")]
-		public List<AnimState> m_animStates;
+		[SerializeField]
+		private List<AnimState> m_animStates;
 
 		private bool m_animating;
 

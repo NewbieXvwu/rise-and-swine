@@ -26,12 +26,15 @@ namespace RiseAndSwine.Presentation
 		}
 
 		[FormerlySerializedAs("animationName")]
-		public string m_animationName;
+		[SerializeField]
+		private string m_animationName;
 
 		[FormerlySerializedAs("minTimeout")]
-		public float m_minTimeout = 2f;
+		[SerializeField]
+		private float m_minTimeout = 2f;
 
 		[FormerlySerializedAs("maxTimeout")]
-		public float m_maxTimeout = 5f;
+		[SerializeField]
+		private float m_maxTimeout = 5f;
 	}
 }

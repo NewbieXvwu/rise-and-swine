@@ -25,9 +25,11 @@ namespace RiseAndSwine.Presentation
 		}
 
 		[FormerlySerializedAs("animName")]
-		public string m_animationName;
+		[SerializeField]
+		private string m_animationName;
 
 		[FormerlySerializedAs("soundEffect2d")]
-		public AudioSource m_soundEffect2d;
+		[SerializeField]
+		private AudioSource m_soundEffect2d;
 	}
 }

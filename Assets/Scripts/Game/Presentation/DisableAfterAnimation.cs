@@ -45,9 +45,11 @@ namespace RiseAndSwine.Presentation
 		private string m_clipName;
 
 		[FormerlySerializedAs("target")]
-		public GameObject m_targetObject;
+		[SerializeField]
+		private GameObject m_targetObject;
 
 		[FormerlySerializedAs("animName")]
-		public string m_animationName;
+		[SerializeField]
+		private string m_animationName;
 	}
 }

@@ -14,7 +14,8 @@ namespace RiseAndSwine.Presentation
 		}
 
 		[FormerlySerializedAs("speed")]
-		public float m_speed = 90f;
+		[SerializeField]
+		private float m_speed = 90f;
 
 		private float m_lastRealtimeSinceStartup;
 	}

@@ -35,7 +35,8 @@ namespace RiseAndSwine.Presentation
 		}
 
 		[FormerlySerializedAs("children")]
-		public List<GameObject> m_children;
+		[SerializeField]
+		private List<GameObject> m_children;
 
 		// Without a domain reload, put back what the type initializer set.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -44,6 +45,6 @@ namespace RiseAndSwine.Presentation
 			RandomChildActivator.s_indexToActivate = 0;
 		}
 
-		public static int s_indexToActivate;
+		private static int s_indexToActivate;
 	}
 }

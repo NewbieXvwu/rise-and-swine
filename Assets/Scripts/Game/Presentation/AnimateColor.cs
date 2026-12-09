@@ -52,7 +52,8 @@ namespace RiseAndSwine.Presentation
 		private Material m_originalMaterial;
 
 		[FormerlySerializedAs("colorName")]
-		public string m_colorName = "_Color";
+		[SerializeField]
+		private string m_colorName = "_Color";
 
 		// Sandbox_Toggle.anim animates this field by name.
 		public Color color = Color.white;

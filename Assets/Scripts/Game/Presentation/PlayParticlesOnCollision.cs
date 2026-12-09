@@ -99,31 +99,40 @@ namespace RiseAndSwine.Presentation
 		private float m_lastPlayTime;
 
 		[FormerlySerializedAs("m_ActionList")]
-		public List<Action> m_actionList = new List<Action>();
+		[SerializeField]
+		private List<Action> m_actionList = new List<Action>();
 
 		[FormerlySerializedAs("m_ParticlesPrefab")]
-		public GameObject m_particlesPrefab;
+		[SerializeField]
+		private GameObject m_particlesPrefab;
 
 		[FormerlySerializedAs("m_AudioOneShotEffect")]
-		public AudioSource m_audioOneShotEffect;
+		[SerializeField]
+		private AudioSource m_audioOneShotEffect;
 
 		[FormerlySerializedAs("m_CollisionLayerMask")]
-		public LayerMask m_collisionLayerMask;
+		[SerializeField]
+		private LayerMask m_collisionLayerMask;
 
 		[FormerlySerializedAs("m_Timeout")]
-		public float m_timeout;
+		[SerializeField]
+		private float m_timeout;
 
 		[FormerlySerializedAs("m_PlayOnEachContact")]
-		public bool m_playOnEachContact;
+		[SerializeField]
+		private bool m_playOnEachContact;
 
 		[FormerlySerializedAs("m_CollisionEvent")]
-		public CollisionEvent m_collisionEvent;
+		[SerializeField]
+		private CollisionEvent m_collisionEvent;
 
 		[FormerlySerializedAs("m_MinRelativeSpeed")]
-		public float m_minRelativeSpeed;
+		[SerializeField]
+		private float m_minRelativeSpeed;
 
 		[FormerlySerializedAs("m_ZOffset")]
-		public float m_particleZOffset;
+		[SerializeField]
+		private float m_particleZOffset;
 
 		public enum CollisionEvent
 		{
