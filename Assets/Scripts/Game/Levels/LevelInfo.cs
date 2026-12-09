@@ -59,7 +59,7 @@ namespace RiseAndSwine.Levels
 			current = 0;
 			for (int previousLevelOffset = 1; previousLevelOffset < 5; previousLevelOffset++)
 			{
-				current += GameProgress.GetInt(levelNames[levelIndex - previousLevelOffset] + "_stars", 0, GameProgress.Location.Local, null);
+				current += GameProgress.GetInt(ProgressKeys.LevelStars(levelNames[levelIndex - previousLevelOffset]), 0, GameProgress.Location.Local, null);
 			}
 			limit = LevelInfo.GetStarLevelLimit(episodeIndex, levelIndex);
 		}
@@ -74,7 +74,7 @@ namespace RiseAndSwine.Levels
 		public static int GetStars(int episodeIndex, int levelIndex)
 		{
 			List<string> levelNames = LevelInfo.GetLevelNames(episodeIndex);
-			return GameProgress.GetInt(levelNames[levelIndex] + "_stars", 0, GameProgress.Location.Local, null);
+			return GameProgress.GetInt(ProgressKeys.LevelStars(levelNames[levelIndex]), 0, GameProgress.Location.Local, null);
 		}
 
 		public static bool IsLevelUnlocked(int episodeIndex, int levelIndex)

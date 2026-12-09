@@ -33,6 +33,10 @@ internal sealed class SaveKeys
 	private readonly List<SyntaxNode> _roots;
 	private readonly Dictionary<ISymbol, List<ExpressionSyntax>> _symbolValues = new(SymbolEqualityComparer.Default);
 	private int _enumPlaceholders;
+	// The save key site listing (StringChecks.KeySites) names each run-time
+	// value by its expression, `{week:0000}` rather than `{:0000}`, so swapping
+	// two arguments or passing another value changes the listing.
+	private readonly bool _identities;
 	// The arguments of the call being followed into a wrapper (PatternsThrough).
 	private Dictionary<IParameterSymbol, ExpressionSyntax?>? _bindings;
 	private int _bindingUses;
@@ -40,6 +44,10 @@ internal sealed class SaveKeys
 	// the other catalogues, see SaveKeySources), so a family call gives the
 	// same patterns its expression gave at the call site.
 	private Dictionary<IParameterSymbol, ExpressionSyntax?> _familyBindings = new(SymbolEqualityComparer.Default);
+	// For the listing only: the arguments of the key helpers being followed
+	// (`GetSlotIdentifier(index + 1)` lists `LootCrateSlot_{index + 1}`). A
+	// helper argument costs depth, so a recursive helper ends.
+	private Dictionary<IParameterSymbol, ExpressionSyntax?> _helperBindings = new(SymbolEqualityComparer.Default);
 	private readonly HashSet<ModelType> _enums = new();
 	private readonly Dictionary<(string Type, string Method), List<MethodDeclarationSyntax>> _methods = new();
 
@@ -47,8 +55,10 @@ internal sealed class SaveKeys
 		Dictionary<(string Type, string Field), string> constants,
 		ExpressionTypes types,
 		CodeModel model,
-		IEnumerable<CompilationUnitSyntax> units)
+		IEnumerable<CompilationUnitSyntax> units,
+		bool identities = false)
 	{
+		_identities = identities;
 		_constants = constants;
 		_types = types;
 		_model = model;
@@ -86,6 +96,15 @@ internal sealed class SaveKeys
 				yield return pattern;
 			}
 		}
+	}
+
+	/// <summary>
+	/// Every pattern of a key, those that are only `{}` included (the save key
+	/// site listing, StringChecks.KeySites).
+	/// </summary>
+	public IEnumerable<string> AllPatterns(ExpressionSyntax expression)
+	{
+		return Build(expression, 0).Distinct(StringComparer.Ordinal).OrderBy(p => p, StringComparer.Ordinal);
 	}
 
 	/// <summary>
@@ -156,10 +175,8 @@ internal sealed class SaveKeys
 						InterpolatedStringTextSyntax text => new List<string> { text.TextToken.ValueText },
 						// `{x:D4}` and `{x,5}` change the text, so they are kept.
 						InterpolationSyntax { FormatClause: null, AlignmentClause: null } interpolation => Build(interpolation.Expression, depth + 1),
-						InterpolationSyntax interpolation => new List<string>
-						{
-							Formatted(interpolation.AlignmentClause?.Value.ToString(), interpolation.FormatClause?.FormatStringToken.ValueText),
-						},
+						InterpolationSyntax interpolation => FormattedValue(interpolation.Expression,
+							interpolation.AlignmentClause?.Value.ToString(), interpolation.FormatClause?.FormatStringToken.ValueText, depth),
 						_ => new List<string> { "{}" },
 					});
 				}
@@ -171,6 +188,11 @@ internal sealed class SaveKeys
 			_familyBindings.TryGetValue(familyParameter.OriginalDefinition, out var familyArgument))
 		{
 			return familyArgument == null ? new List<string> { "{}" } : Build(familyArgument, depth);
+		}
+		if (expression is IdentifierNameSyntax && _helperBindings.Count > 0 && Bound(expression) is IParameterSymbol helperParameter &&
+			_helperBindings.TryGetValue(helperParameter.OriginalDefinition, out var helperArgument))
+		{
+			return helperArgument == null ? new List<string> { "{}" } : Build(helperArgument, depth + 1);
 		}
 		if (StringChecks.ConstantValue(expression, _constants) is { } constant)
 		{
@@ -207,7 +229,7 @@ internal sealed class SaveKeys
 			}
 			if (method == "ToString" && StringChecks.ConstantValue(arguments[0].Expression, _constants) is { } toStringFormat)
 			{
-				return new List<string> { Formatted(null, toStringFormat) };
+				return FormattedValue(access.Expression, null, toStringFormat, depth);
 			}
 			if (method == "Format" && access.Expression.ToString() is "string" or "String" or "System.String" &&
 				arguments.Count > 0 && StringChecks.ConstantValue(arguments[0].Expression, _constants) is { } format)
@@ -230,7 +252,7 @@ internal sealed class SaveKeys
 		if (Bound(invocation) is IMethodSymbol table && SaveNameTables.IsOf(table))
 		{
 			_enumPlaceholders++;
-			return new List<string> { "{" + table.ContainingType.Name + "}" };
+			return new List<string> { "{" + table.ContainingType.Name + (_identities && arguments.Count > 0 ? "=" + Text(arguments[0].Expression) : "") + "}" };
 		}
 		// A key family of a catalogue, or a value of the value catalogue: its
 		// expression with the call's arguments.
@@ -257,11 +279,28 @@ internal sealed class SaveKeys
 		// A helper that builds the key (LootCrateSlot.GetSlotIdentifier):
 		// the values it returns, with its parameters as `{}` or `{Enum}`.
 		var returns = Callees(invocation).SelectMany(ReturnValues).ToList();
+		if (returns.Count > 0 && _identities && Bound(invocation) is IMethodSymbol helper)
+		{
+			var outer = _helperBindings;
+			_helperBindings = new Dictionary<IParameterSymbol, ExpressionSyntax?>(outer, SymbolEqualityComparer.Default);
+			foreach (var parameter in helper.Parameters)
+			{
+				_helperBindings[parameter.OriginalDefinition] = ArgumentFor(arguments, parameter)?.Expression;
+			}
+			try
+			{
+				return returns.SelectMany(r => Build(r, depth + 1)).ToList();
+			}
+			finally
+			{
+				_helperBindings = outer;
+			}
+		}
 		if (returns.Count > 0)
 		{
 			return returns.SelectMany(r => Build(r, depth + 1)).ToList();
 		}
-		return new List<string> { "{}" };
+		return new List<string> { _identities ? "{" + Text(invocation) + "}" : "{}" };
 	}
 
 	// The game methods an invocation can call, matched by owner type and name
@@ -401,7 +440,10 @@ internal sealed class SaveKeys
 			result = Concat(result, new List<string> { text.ToString() });
 			text.Clear();
 			result = Concat(result,
-				comma >= 0 || colon >= 0 ? new List<string> { Formatted(comma < 0 ? null : head[(comma + 1)..], colon < 0 ? null : item[(colon + 1)..]) }
+				comma >= 0 || colon >= 0
+					? int.TryParse(number.Trim(), out var formattedIndex) && formattedIndex < arguments.Count
+						? FormattedValue(arguments[formattedIndex], comma < 0 ? null : head[(comma + 1)..], colon < 0 ? null : item[(colon + 1)..], depth)
+						: new List<string> { Formatted(comma < 0 ? null : head[(comma + 1)..], colon < 0 ? null : item[(colon + 1)..]) }
 				: int.TryParse(number.Trim(), out var index) && index < arguments.Count ? Build(arguments[index], depth + 1)
 				: new List<string> { "{}" });
 			i = end;
@@ -440,23 +482,41 @@ internal sealed class SaveKeys
 	private string Placeholder(ExpressionSyntax expression)
 	{
 		var type = _types.TypeOf(expression) ?? _model.FromSymbol(Semantics(expression)?.GetTypeInfo(expression).Type);
+		var identity = _identities ? Text(expression) : "";
 		if (type is { IsEnum: true })
 		{
 			_enums.Add(type);
 			_enumPlaceholders++;
-			return "{" + Display(type) + "}";
+			return "{" + Display(type) + (_identities ? "=" + identity : "") + "}";
 		}
 		// A key family's SaveName parameter: some name table's text.
 		if (type?.FullName == SaveNameType)
 		{
-			return "{SaveName}";
+			return "{SaveName" + (_identities ? "=" + identity : "") + "}";
 		}
-		return "{}";
+		return "{" + identity + "}";
 	}
+
+	// An expression's source text on one line, naming a run-time value.
+	private static string Text(SyntaxNode expression) =>
+		string.Join(" ", expression.ToString().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
 	private const string SaveNameType = "RiseAndSwine.Saves.SaveName";
 
 	private SemanticModel? Semantics(SyntaxNode node) => _model.Semantics(node.SyntaxTree);
+
+	// A value with a format or alignment: `{:D4}` for the snapshots, or with
+	// the value's own patterns for the listing (`{week:0000}`).
+	private List<string> FormattedValue(ExpressionSyntax value, string? alignment, string? format, int depth)
+	{
+		var formatted = Formatted(alignment, format);
+		if (!_identities)
+		{
+			return new List<string> { formatted };
+		}
+		return Build(value, depth + 1).Select(pattern =>
+			"{" + (pattern.Length > 1 && pattern[0] == '{' && pattern[^1] == '}' ? pattern[1..^1] : pattern) + formatted[1..]).ToList();
+	}
 
 	// `{,5}` / `{:D4}`: a value whose text a format or alignment changes.
 	private static string Formatted(string? alignment, string? format) =>

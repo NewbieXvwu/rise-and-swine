@@ -164,7 +164,7 @@ namespace RiseAndSwine.Store
 					GameProgress.SetFullVersionUnlocked(true);
 					break;
 				case ShopProduct.UnlockSpecialSandbox:
-					TryGiveFreeCrate("S-F_GoldenCrate", "fod");
+					TryGiveFreeCrate(ProgressKeys.SpecialSandboxGoldenCrate, "fod");
 					if (GameProgress.GetSandboxUnlocked("S-F"))
 					{
 						return false;
@@ -273,7 +273,7 @@ namespace RiseAndSwine.Store
 			}
 		}
 
-		private void TryGiveFreeCrate(string key, string analyticName)
+		private void TryGiveFreeCrate([SaveKey] string key, string analyticName)
 		{
 			if (!GameProgress.GetBool(key, false, GameProgress.Location.Local, null))
 			{

@@ -27,7 +27,7 @@ namespace RiseAndSwine.Presentation
 		{
 			if (m_spriteAnimation)
 			{
-				m_spriteAnimation.onPlay = new SpriteAnimation.OnPlay(OnPlay);
+				m_spriteAnimation.PlayCallback = new SpriteAnimation.OnPlay(OnPlay);
 				m_spriteAnimation.Play(name);
 			}
 			else
@@ -47,7 +47,7 @@ namespace RiseAndSwine.Presentation
 			if (m_spriteAnimation)
 			{
 				SpriteAnimation spriteAnimation = m_spriteAnimation;
-				spriteAnimation.onPlay -= new SpriteAnimation.OnPlay(OnPlay);
+				spriteAnimation.PlayCallback -= new SpriteAnimation.OnPlay(OnPlay);
 			}
 			if (m_currentState != null)
 			{
@@ -57,16 +57,16 @@ namespace RiseAndSwine.Presentation
 				}
 				foreach (AnimationInfo animationInfo in m_currentState.animations)
 				{
-					bool flag = true;
+					bool shouldStop = true;
 					foreach (AnimationInfo animationInfo2 in animationState.animations)
 					{
 						if (AnimationObject(animationInfo2) == AnimationObject(animationInfo))
 						{
-							flag = false;
+							shouldStop = false;
 							break;
 						}
 					}
-					if (flag && animationInfo.playback)
+					if (shouldStop && animationInfo.playback)
 					{
 						animationInfo.playback.Stop();
 					}

@@ -229,7 +229,7 @@ namespace RiseAndSwine.Rewards
 			if (Singleton<RewardSystem>.Instance.IsRewardReady())
 			{
 				claimBtnTxt.text = string.Empty;
-				claimButtonSprite.m_id = claimButtonInactiveSprite;
+				claimButtonSprite.Id = claimButtonInactiveSprite;
 				claimButtonSprite.RebuildMesh();
 				claimButtonRenderer.gameObject.SetActive(false);
 				SetDayActive(RewardSystem.CurrentLevel, false);
@@ -346,8 +346,8 @@ namespace RiseAndSwine.Rewards
 			for (int i = 0; i < dayTexts.Length; i++)
 			{
 				dayTexts[i].transform.parent.gameObject.SetActive((day == 0 && i == 1) || day > 0);
-				int num = day + i;
-				if (num < 1 || num > 30)
+				int dayNumber = day + i;
+				if (dayNumber < 1 || dayNumber > 30)
 				{
 					dayTexts[i].text = "-";
 				}
@@ -359,7 +359,7 @@ namespace RiseAndSwine.Rewards
 				else
 				{
 					dayTexts[i].transform.localScale = Vector3.one * GetLocalizationScale(false);
-					SetDayText(dayTexts[i], "REWARD_DAY", num);
+					SetDayText(dayTexts[i], "REWARD_DAY", dayNumber);
 				}
 			}
 		}
@@ -421,7 +421,7 @@ namespace RiseAndSwine.Rewards
 				Transform rewardTf = null;
 				if (isBundle)
 				{
-					GameObject gameObject = Instantiate<GameObject>(reward.GetRewardPrefab(rew.prize), reward.RewardIcon.transform.position, Quaternion.identity);
+					GameObject gameObject = Instantiate<GameObject>(reward.GetRewardPrefab(rew.Prize), reward.RewardIcon.transform.position, Quaternion.identity);
 					rewardTf = gameObject.transform;
 				}
 				else
@@ -434,7 +434,7 @@ namespace RiseAndSwine.Rewards
 				float startYIcon = originalIconPosition.y;
 				Vector3 originalCountPosition = reward.RewardCount.transform.localPosition;
 				float startYCount = originalCountPosition.y;
-				reward.SetRewardCount(rew.prizeCount, "+");
+				reward.SetRewardCount(rew.PrizeCount, "+");
 				float fade = 0f;
 				while (fade < 1f)
 				{
@@ -463,9 +463,9 @@ namespace RiseAndSwine.Rewards
 			}
 			for (int i = 0; i < dailyRewards.Length; i++)
 			{
-				float num = Mathf.Clamp(Mathf.Abs(dailyRewards[i].position.x - transform.position.x), 0f, 11f) / 11f;
-				num = scalingCurve.Evaluate(num);
-				dailyRewards[i].localScale = new Vector3(num, num, 1f);
+				float scale = Mathf.Clamp(Mathf.Abs(dailyRewards[i].position.x - transform.position.x), 0f, 11f) / 11f;
+				scale = scalingCurve.Evaluate(scale);
+				dailyRewards[i].localScale = new Vector3(scale, scale, 1f);
 			}
 		}
 
@@ -475,22 +475,22 @@ namespace RiseAndSwine.Rewards
 			{
 				return;
 			}
-			int num = Singleton<RewardSystem>.Instance.SecondsToNextReward();
-			if (num == lastTimeUpdated)
+			int secondsToNextReward = Singleton<RewardSystem>.Instance.SecondsToNextReward();
+			if (secondsToNextReward == lastTimeUpdated)
 			{
 				return;
 			}
-			lastTimeUpdated = num;
-			if (num > 0)
+			lastTimeUpdated = secondsToNextReward;
+			if (secondsToNextReward > 0)
 			{
-				TimeSpan timeSpan = new TimeSpan(0, 0, num);
+				TimeSpan timeSpan = new TimeSpan(0, 0, secondsToNextReward);
 				sb.Remove(0, sb.Length);
-				int num2 = Mathf.RoundToInt((float)timeSpan.TotalHours);
+				int hours = Mathf.RoundToInt((float)timeSpan.TotalHours);
 				int minutes = timeSpan.Minutes;
 				int seconds = timeSpan.Seconds;
-				if (num2 > 0)
+				if (hours > 0)
 				{
-					sb.Append(string.Format("{0}h ", num2));
+					sb.Append(string.Format("{0}h ", hours));
 				}
 				if (minutes > 0)
 				{
@@ -502,7 +502,7 @@ namespace RiseAndSwine.Rewards
 				}
 				claimBtnTxt.transform.localScale = Vector3.one * 0.16f;
 				claimBtnTxt.text = sb.ToString();
-				claimButtonSprite.m_id = claimButtonInactiveSprite;
+				claimButtonSprite.Id = claimButtonInactiveSprite;
 				claimButtonSprite.RebuildMesh();
 			}
 			else
@@ -515,7 +515,7 @@ namespace RiseAndSwine.Rewards
 		{
 			waitingToClaimReward = true;
 			closeButton.gameObject.SetActive(false);
-			claimButtonSprite.m_id = claimButtonActiveSprite;
+			claimButtonSprite.Id = claimButtonActiveSprite;
 			claimButtonSprite.RebuildMesh();
 			claimBtnTxt.gameObject.SetActive(true);
 			UpdateTextMeshLocale(claimBtnTxt, "REWARD_CLAIM", -1, string.Empty);
@@ -529,7 +529,7 @@ namespace RiseAndSwine.Rewards
 			component.SetState(RewardSystem.GetRewardStateForDay(currentLevel));
 			List<DailyReward> rewards = Singleton<RewardSystem>.Instance.Rewards[currentLevel].GetRewards(currentLevel);
 			bool isBundle = rewards.Count > 1;
-			SetInfoText(rewards[0].prize, isBundle);
+			SetInfoText(rewards[0].Prize, isBundle);
 		}
 
 		private void HandleKeyReleased(KeyCode obj)

@@ -70,7 +70,7 @@ namespace RiseAndSwine.Menus
 					}
 				}
 			}
-			if (m_newContent && Bundle.HasBundle(m_episodeBundleName) && GameProgress.GetBool(m_episodeBundleName + "_new_content", true, GameProgress.Location.Local, null))
+			if (m_newContent && Bundle.HasBundle(m_episodeBundleName) && GameProgress.GetBool(ProgressKeys.EpisodeNewContent(m_episodeBundleName), true, GameProgress.Location.Local, null))
 			{
 				Transform newTag = base.transform.Find("NewTag");
 				if (newTag)
@@ -145,7 +145,7 @@ namespace RiseAndSwine.Menus
 		{
 			if (m_newContent)
 			{
-				GameProgress.SetBool(m_episodeBundleName + "_new_content", false, GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.EpisodeNewContent(m_episodeBundleName), false, GameProgress.Location.Local);
 			}
 			UserSettings.SetString(SettingsKeys.CurrentEpisode, gameObject.name);
 			Singleton<GameManager>.Instance.LoadLevelSelection(levelSelectionPage, false);
@@ -156,7 +156,7 @@ namespace RiseAndSwine.Menus
 			int starCount = 0;
 			foreach (EpisodeLevelInfo episodeLevelInfo in WPFMonoBehaviour.gameData.m_episodeLevels[m_episodeLevelsGameDataIndex].LevelInfos)
 			{
-				starCount += GameProgress.GetInt(episodeLevelInfo.sceneName + "_stars", 0, GameProgress.Location.Local, null);
+				starCount += GameProgress.GetInt(ProgressKeys.LevelStars(episodeLevelInfo.sceneName), 0, GameProgress.Location.Local, null);
 			}
 			return starCount;
 		}
@@ -166,7 +166,7 @@ namespace RiseAndSwine.Menus
 			int starCount = 0;
 			foreach (SandboxLevels.LevelData levelData in WPFMonoBehaviour.gameData.m_sandboxLevels.Levels)
 			{
-				starCount += GameProgress.GetInt(levelData.SceneName + "_stars", 0, GameProgress.Location.Local, null);
+				starCount += GameProgress.GetInt(ProgressKeys.LevelStars(levelData.SceneName), 0, GameProgress.Location.Local, null);
 			}
 			return starCount;
 		}
@@ -176,7 +176,7 @@ namespace RiseAndSwine.Menus
 			int starCount = 0;
 			foreach (RaceLevels.LevelData levelData in WPFMonoBehaviour.gameData.m_raceLevels.Levels)
 			{
-				starCount += GameProgress.GetInt(levelData.SceneName + "_stars", 0, GameProgress.Location.Local, null);
+				starCount += GameProgress.GetInt(ProgressKeys.LevelStars(levelData.SceneName), 0, GameProgress.Location.Local, null);
 			}
 			return starCount;
 		}

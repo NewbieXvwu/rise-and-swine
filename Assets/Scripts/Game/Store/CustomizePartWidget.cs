@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Rewards;
-using RiseAndSwine.Saves;
 using RiseAndSwine.Ui;
 using UnityEngine;
 
@@ -46,9 +46,7 @@ namespace RiseAndSwine.Store
 
 		private void OnPartSelected(PartSelectedEvent evnt)
 		{
-			// The part listing still centres on a part type until I2-5c of the
-			// resource IDs note; an ID without one (a mod's part) is Unknown.
-			LegacyPartIds.TryToLegacy(evnt.partId, out centerPart);
+			centerPart = evnt.partId;
 		}
 
 		private void OnLootCrateDelivered(LootCrateOpenDialog.LootCrateDelivered data)
@@ -56,12 +54,12 @@ namespace RiseAndSwine.Store
 			UpdateNewTagState();
 		}
 
-		public void OpenCustomizationForPart(BasePart part, Action<BasePart.PartType> onClose = null)
+		public void OpenCustomizationForPart(BasePart part, Action<ResourceId> onClose = null)
 		{
 			onPartListClose = onClose;
 			if (part)
 			{
-				centerPart = part.m_partType;
+				centerPart = part.Id;
 			}
 			OpenPartList();
 		}
@@ -108,7 +106,7 @@ namespace RiseAndSwine.Store
 			}
 			customizeMenu.customPartWidget = this;
 			customizeMenu.InitButtons(partListing, onPartListClose);
-			centerPart = BasePart.PartType.Unknown;
+			centerPart = ResourceId.None;
 		}
 
 		private void CreatePartListing()
@@ -133,33 +131,18 @@ namespace RiseAndSwine.Store
 			{
 				return;
 			}
-			scope = new List<BasePart.PartType>();
+			scope = new List<ResourceId>();
 			for (int i = 0; i < levelManager.ConstructionUI.PartDescriptors.Count; i++)
 			{
-				scope.Add(levelManager.ConstructionUI.PartDescriptors[i].part.m_partType);
+				scope.Add(levelManager.ConstructionUI.PartDescriptors[i].part.Id);
 			}
 			for (int j = 0; j < levelManager.ConstructionUI.UnlockedParts.Count; j++)
 			{
-				if (!scope.Contains(levelManager.ConstructionUI.UnlockedParts[j].part.m_partType))
+				if (!scope.Contains(levelManager.ConstructionUI.UnlockedParts[j].part.Id))
 				{
-					scope.Add(levelManager.ConstructionUI.UnlockedParts[j].part.m_partType);
+					scope.Add(levelManager.ConstructionUI.UnlockedParts[j].part.Id);
 				}
 			}
-		}
-
-		private bool IsRaceLevelUnlocked(BasePart.PartType type)
-		{
-			int starCount = GameProgress.GetAllStars() + GameProgress.GetRaceLevelUnlockedStars();
-			string currentLevelIdentifier = Singleton<GameManager>.Instance.CurrentLevelIdentifier;
-			RaceLevels.LevelUnlockablePartsData levelUnlockableData = WPFMonoBehaviour.gameData.m_raceLevels.GetLevelUnlockableData(currentLevelIdentifier);
-			foreach (RaceLevels.UnlockableTier unlockableTier in levelUnlockableData.m_tiers)
-			{
-				if (unlockableTier.m_part == type)
-				{
-					return starCount >= unlockableTier.m_starLimit;
-				}
-			}
-			return true;
 		}
 
 		public void UpdateNewTagState()
@@ -175,7 +158,11 @@ namespace RiseAndSwine.Store
 			}
 			for (int i = 0; i < scope.Count; i++)
 			{
-				List<BasePart> customParts = CustomizationManager.GetCustomParts(scope[i], false);
+				// CustomizationManager takes the part type until I2-5d of the
+				// resource IDs note. The scope holds the build menu's parts, which
+				// all have one.
+				LegacyPartIds.TryToLegacy(scope[i], out BasePart.PartType partType);
+				List<BasePart> customParts = CustomizationManager.GetCustomParts(partType, false);
 				for (int j = 0; j < customParts.Count; j++)
 				{
 					if (CustomizationManager.IsPartNew(customParts[j]))
@@ -199,10 +186,10 @@ namespace RiseAndSwine.Store
 
 		private CustomizePartUI customizeMenu;
 
-		private BasePart.PartType centerPart;
+		private ResourceId centerPart;
 
-		private List<BasePart.PartType> scope;
+		private List<ResourceId> scope;
 
-		private Action<BasePart.PartType> onPartListClose;
+		private Action<ResourceId> onPartListClose;
 	}
 }

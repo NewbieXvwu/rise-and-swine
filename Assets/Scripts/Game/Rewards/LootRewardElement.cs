@@ -12,6 +12,16 @@ namespace RiseAndSwine.Rewards
 {
 	public class LootRewardElement : MonoBehaviour
 	{
+		// The element counts as settled once it is this close to its parent.
+		private const float SettleDistance = 0.1f;
+
+		// The opening effect sits this far to the right of the element.
+		private const float OpeningEffectOffset = 1.5f;
+
+		private const int ScrapParticleCount = 10;
+
+		private const float SalvageSoundDelay = 0.85f;
+
 		public Transform IconRoot
 		{
 			get
@@ -61,7 +71,7 @@ namespace RiseAndSwine.Rewards
 				waitTimeLeft -= GameTime.RealTimeDelta;
 				yield return null;
 			}
-			while (transform.parent.localPosition.magnitude > 0.1f)
+			while (transform.parent.localPosition.magnitude > SettleDistance)
 			{
 				yield return null;
 			}
@@ -80,7 +90,7 @@ namespace RiseAndSwine.Rewards
 				GameObject go = Instantiate<GameObject>(m_openingEffect, transform.position, Quaternion.identity);
 				go.transform.parent = transform.parent;
 				go.transform.localScale = Vector3.one;
-				go.transform.localPosition = Vector3.right * 1.5f - Vector3.forward * 2f;
+				go.transform.localPosition = Vector3.right * OpeningEffectOffset - Vector3.forward * 2f;
 				m_openingEffectAnimation = go.GetComponentInChildren<SpineCompactPlayback>();
 				if (m_openingEffectAnimation != null)
 				{
@@ -149,13 +159,13 @@ namespace RiseAndSwine.Rewards
 			{
 				m_skeletonAnimation.State.SetAnimation(0, "Scrap1", false);
 			}
-			ScrapButton.Instance.AddParticles(gameObject, 10, 1f, 0f);
+			ScrapButton.Instance.AddParticles(gameObject, ScrapParticleCount, 1f, 0f);
 			StartCoroutine(DelaySalvageSound());
 		}
 
 		private IEnumerator DelaySalvageSound()
 		{
-			float waitTime = 0.85f;
+			float waitTime = SalvageSoundDelay;
 			while (waitTime > 0f)
 			{
 				waitTime -= GameTime.RealTimeDelta;

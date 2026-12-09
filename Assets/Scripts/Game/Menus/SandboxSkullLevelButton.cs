@@ -51,7 +51,7 @@ namespace RiseAndSwine.Menus
 			if (unlocked)
 			{
 				Button button = GetComponent<Button>();
-				button.MethodToCall.SetMethod(m_sandboxSelector.gameObject.GetComponent<SandboxSelector>(), nameof(SandboxSelector.LoadSandboxLevel), m_sandboxIdentifier);
+				button.SetAction(button.ActionOf<SandboxSelectorAction>().Set(m_sandboxSelector.gameObject.GetComponent<SandboxSelector>(), SandboxSelectorAction.Kind.LoadSandboxLevel, m_sandboxIdentifier));
 				if (collectSet != null)
 				{
 					collectSet.gameObject.SetActive(false);
@@ -60,7 +60,7 @@ namespace RiseAndSwine.Menus
 				{
 					starSet.gameObject.SetActive(true);
 				}
-				string starBoxCount = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
+				string starBoxCount = WPFMonoBehaviour.gameData.m_sandboxLevels.GetRequiredLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
 				m_starsText.text = GameProgress.SandboxStarCount(m_sandboxSelector.FindLevelFile(m_sandboxIdentifier)).ToString() + "/" + starBoxCount;
 			}
 			else
@@ -90,7 +90,7 @@ namespace RiseAndSwine.Menus
 					if (tooltipInfo != null)
 					{
 						Button actionButton = GetComponent<Button>();
-						actionButton.MethodToCall.SetMethod(tooltipInfo, nameof(TooltipInfo.Show));
+						actionButton.SetAction(actionButton.ActionOf<TooltipInfoAction>().Set(tooltipInfo));
 						actionButton.Lock(false);
 					}
 				}
@@ -116,7 +116,7 @@ namespace RiseAndSwine.Menus
 				GameObject dialogObject = Instantiate<GameObject>(gameData.m_specialSandboxUnlockDialog);
 				SpecialSandboxUnlockDialog dialog = dialogObject.GetComponent<SpecialSandboxUnlockDialog>();
 				dialogObject.transform.position = new Vector3(0f, 0f, -10f);
-				button.MethodToCall.SetMethod(dialog, nameof(SpecialSandboxUnlockDialog.Open));
+				button.SetAction(button.ActionOf<SpecialSandboxUnlockDialogAction>().Set(dialog, SpecialSandboxUnlockDialogAction.Kind.Open));
 				dialog.Type = ((!collectable.Equals("Skulls")) ? SpecialSandboxUnlockDialog.UnlockType.Statue : SpecialSandboxUnlockDialog.UnlockType.Skull);
 				dialog.Collected = collected;
 				dialog.Required = required;
@@ -185,5 +185,15 @@ namespace RiseAndSwine.Menus
 		private Transform starSet;
 
 		private Transform collectSet;
+
+		// Read by the PlayMode smoke test's SelectionButtonActionCheck, which
+		// replays the MethodCaller.SetMethod calls this class made.
+		internal SandboxSelector Selector => m_sandboxSelector;
+
+		internal CollectableType Collectable => collectableType;
+
+		internal int Limit => m_Limit;
+
+		internal TextMeshPro CountText => m_Text;
 	}
 }

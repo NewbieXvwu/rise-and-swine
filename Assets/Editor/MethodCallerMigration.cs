@@ -89,6 +89,40 @@ namespace RiseAndSwine.EditorTools
 				"Assets/Resources/optionbuttons/moregamesbutton.prefab",
 				"Assets/Scene/Scenes/UI/MainMenu.unity",
 			},
+			// The six episodes' level selection: LevelSelector's cutscene,
+			// page and back buttons, one with two arguments (LoadMidCutscene),
+			// and each scene's shop button. LevelSelector itself gives the
+			// level buttons their actions at run time, where it called
+			// MethodCaller.SetMethod before.
+			new[]
+			{
+				"Assets/Scene/Scenes/UI/LevelSelection/Episode1LevelSelection.unity",
+				"Assets/Scene/Scenes/UI/LevelSelection/Episode2LevelSelection.unity",
+				"Assets/Scene/Scenes/UI/LevelSelection/Episode3LevelSelection.unity",
+				"Assets/Scene/Scenes/UI/LevelSelection/Episode4LevelSelection.unity",
+				"Assets/Scene/Scenes/UI/LevelSelection/Episode5LevelSelection.unity",
+				"Assets/Scene/Scenes/UI/LevelSelection/Episode6LevelSelection.unity",
+			},
+			// The sandbox, race and episode selections: their back, page,
+			// leaderboard, shop and sandbox toggle buttons, and the seven
+			// episode buttons, which the episode selection scene holds as
+			// prefab instances (so the prefabs go first). The sandbox and
+			// race level buttons, ContentLock and TooltipInfo give buttons
+			// their actions at run time, where they called
+			// MethodCaller.SetMethod before.
+			new[]
+			{
+				"Assets/Prefab/EpisodeButtonForest.prefab",
+				"Assets/Prefab/EpisodeButtonHalloween.prefab",
+				"Assets/Prefab/EpisodeButtonJungle.prefab",
+				"Assets/Prefab/EpisodeButtonMM.prefab",
+				"Assets/Prefab/EpisodeButtonNight.prefab",
+				"Assets/Prefab/EpisodeButtonPlateau.prefab",
+				"Assets/Prefab/EpisodeButtonRace.prefab",
+				"Assets/Scene/Scenes/UI/LevelSelection/RaceLevelSelection.unity",
+				"Assets/Scene/Scenes/UI/LevelSelection/SandboxLevelSelection.unity",
+				"Assets/Scene/Scenes/UI/Prefabs/EpisodeSelection.unity",
+			},
 		};
 
 		// Stored (component, method) pair → action. The types and method names are
@@ -148,6 +182,21 @@ namespace RiseAndSwine.EditorTools
 			Mapping.Of<FreeCrateAdReward, FreeCrateAdRewardAction>(nameof(FreeCrateAdReward.ClaimFreeCrate)),
 			Mapping.Of<CreditsMenu, CreditsMenuAction>(nameof(CreditsMenu.CloseCredits)),
 			Mapping.Of<CreditsScroller, CreditsScrollerAction>(nameof(CreditsScroller.LaunchPrivacyPolicy)),
+			Mapping.Of<LevelSelector, LevelSelectorAction>(nameof(LevelSelector.LoadOpeningCutscene), LevelSelectorAction.Kind.LoadOpeningCutscene, "m_levelOrCutscene"),
+			Mapping.Of<LevelSelector, LevelSelectorAction>(nameof(LevelSelector.LoadMidCutscene), LevelSelectorAction.Kind.LoadMidCutscene, "m_levelOrCutscene", "m_isStartedFromLevelSelection"),
+			Mapping.Of<LevelSelector, LevelSelectorAction>(nameof(LevelSelector.LoadEndingCutscene), LevelSelectorAction.Kind.LoadEndingCutscene, "m_levelOrCutscene"),
+			Mapping.Of<LevelSelector, LevelSelectorAction>(nameof(LevelSelector.NextPage), LevelSelectorAction.Kind.NextPage),
+			Mapping.Of<LevelSelector, LevelSelectorAction>(nameof(LevelSelector.PreviousPage), LevelSelectorAction.Kind.PreviousPage),
+			Mapping.Of<LevelSelector, LevelSelectorAction>(nameof(LevelSelector.GoToEpisodeSelection), LevelSelectorAction.Kind.GoToEpisodeSelection),
+			Mapping.Of<ShopOpener, ShopOpenerAction>(nameof(ShopOpener.OpenShop)),
+			Mapping.Of<EpisodeButton, EpisodeButtonAction>(nameof(EpisodeButton.GoToLevelSelection), "m_levelSelectionPage"),
+			Mapping.Of<CompactEpisodeSelector, CompactEpisodeSelectorAction>(nameof(CompactEpisodeSelector.GoToMainMenu), CompactEpisodeSelectorAction.Kind.GoToMainMenu),
+			Mapping.Of<CompactEpisodeSelector, CompactEpisodeSelectorAction>(nameof(CompactEpisodeSelector.ReleaseRotation), CompactEpisodeSelectorAction.Kind.ReleaseRotation, "m_toggleRotation"),
+			Mapping.Of<PageSelector, PageSelectorAction>(nameof(PageSelector.NextPage), PageSelectorAction.Kind.NextPage),
+			Mapping.Of<PageSelector, PageSelectorAction>(nameof(PageSelector.PreviousPage), PageSelectorAction.Kind.PreviousPage),
+			Mapping.Of<RaceLevelSelector, RaceLevelSelectorAction>(nameof(RaceLevelSelector.GoToEpisodeSelection), RaceLevelSelectorAction.Kind.GoToEpisodeSelection),
+			Mapping.Of<RaceLevelSelector, RaceLevelSelectorAction>(nameof(RaceLevelSelector.OpenLeaderboard), RaceLevelSelectorAction.Kind.OpenLeaderboard),
+			Mapping.Of<SandboxSelector, SandboxSelectorAction>(nameof(SandboxSelector.GoToEpisodeSelection), SandboxSelectorAction.Kind.GoToEpisodeSelection),
 		};
 
 		private sealed class Mapping
@@ -164,6 +213,14 @@ namespace RiseAndSwine.EditorTools
 			public static Mapping Of<TTarget, TAction>(string method) where TTarget : Component where TAction : PressAction
 			{
 				return new Mapping { TargetType = typeof(TTarget), ActionType = typeof(TAction), Method = method };
+			}
+
+			// An action without a Kind whose one method takes arguments.
+			public static Mapping Of<TTarget, TAction>(string method, string argument, params string[] arguments) where TTarget : Component where TAction : PressAction
+			{
+				Mapping mapping = Of<TTarget, TAction>(method);
+				mapping.Arguments = new[] { argument }.Concat(arguments).ToArray();
+				return mapping;
 			}
 
 			public static Mapping Of<TTarget, TAction>(string method, Enum kind, params string[] arguments) where TTarget : Component where TAction : PressAction
@@ -572,7 +629,7 @@ namespace RiseAndSwine.EditorTools
 					SerializedProperty method = new SerializedObject(behaviour).FindProperty("methodToCall");
 					if (method != null && !string.IsNullOrEmpty(method.stringValue))
 					{
-						errors.Add(owner + ": PullButton.methodToCall is migrated with batch 7");
+						errors.Add(owner + ": PullButton.methodToCall is migrated with batch 8");
 					}
 					continue;
 				}

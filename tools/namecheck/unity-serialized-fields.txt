@@ -1,0 +1,20 @@
+# Serialized fields of Unity's own classes that no prefab, scene or asset of
+# the project shows, for SerializedPropertyPaths (check 23). The check reads
+# the names Unity writes for its classes from the assets themselves; a class
+# the assets no longer have needs its fields here.
+#
+# Format: <Unity class><TAB><path of keys, dot-separated>
+# Add a line only with the YAML Unity wrote for that class (say where it is
+# from); never to let a path through that Unity does not have. A line the
+# assets show again is reported as redundant.
+
+# The legacy Animation component, as Unity 6 wrote it in
+# Assets/Prefab/Bird_Black_01.prefab before 1ac5590b4 replaced it with
+# AnimationPlayback (git show 1ac5590b4^:Assets/Prefab/Bird_Black_01.prefab).
+Animation	m_Animation
+Animation	m_Animations
+Animation	m_WrapMode
+Animation	m_PlayAutomatically
+Animation	m_AnimatePhysics
+Animation	m_UpdateMode
+Animation	m_CullingType

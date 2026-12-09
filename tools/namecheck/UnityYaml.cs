@@ -138,42 +138,50 @@ internal static class UnityYaml
 			};
 			i++;
 
-			if (value.Length == 0)
-			{
-				if (i < lines.Count && !lines[i].text.StartsWith("---", StringComparison.Ordinal))
-				{
-					var nextIndent = Indent(lines[i].text);
-					var nextTrimmed = lines[i].text.TrimStart();
-					if (nextIndent > indent)
-					{
-						if (nextTrimmed.StartsWith("- ", StringComparison.Ordinal) || nextTrimmed == "-")
-						{
-							node.Items.AddRange(ReadSequence(lines, ref i, nextIndent));
-						}
-						else
-						{
-							node.Children.AddRange(ReadMapping(lines, ref i));
-						}
-					}
-					else if (nextIndent == indent &&
-							 (nextTrimmed.StartsWith("- ", StringComparison.Ordinal) || nextTrimmed == "-"))
-					{
-						node.Items.AddRange(ReadSequence(lines, ref i, indent));
-					}
-				}
-			}
-			else if (value is "|" or ">")
-			{
-				// Block scalar: skip its indented body.
-				while (i < lines.Count && Indent(lines[i].text) > indent)
-				{
-					i++;
-				}
-			}
+			ReadValue(lines, ref i, node);
 
 			result.Add(node);
 		}
 		return result;
+	}
+
+	// Reads what belongs to a key: a nested mapping or sequence for an empty
+	// value, nothing else but the body of a block scalar.
+	private static void ReadValue(List<(string text, int index)> lines, ref int i, YamlNode node)
+	{
+		var indent = node.Indent;
+		if (node.Value.Length == 0)
+		{
+			if (i < lines.Count && !lines[i].text.StartsWith("---", StringComparison.Ordinal))
+			{
+				var nextIndent = Indent(lines[i].text);
+				var nextTrimmed = lines[i].text.TrimStart();
+				if (nextIndent > indent)
+				{
+					if (nextTrimmed.StartsWith("- ", StringComparison.Ordinal) || nextTrimmed == "-")
+					{
+						node.Items.AddRange(ReadSequence(lines, ref i, nextIndent));
+					}
+					else
+					{
+						node.Children.AddRange(ReadMapping(lines, ref i));
+					}
+				}
+				else if (nextIndent == indent &&
+						 (nextTrimmed.StartsWith("- ", StringComparison.Ordinal) || nextTrimmed == "-"))
+				{
+					node.Items.AddRange(ReadSequence(lines, ref i, indent));
+				}
+			}
+		}
+		else if (node.Value is "|" or ">")
+		{
+			// Block scalar: skip its indented body.
+			while (i < lines.Count && Indent(lines[i].text) > indent)
+			{
+				i++;
+			}
+		}
 	}
 
 	private static List<YamlNode> ReadSequence(List<(string text, int index)> lines, ref int i, int indent)
@@ -214,6 +222,11 @@ internal static class UnityYaml
 						Line = item.Line,
 					};
 					item.Children.Add(inline);
+					// What follows "- key:" belongs to that key, not to the
+					// element: a sequence at the key's indentation or deeper
+					// lines. The element's other keys come after it, back at
+					// the key's indentation.
+					ReadValue(lines, ref i, inline);
 				}
 				else
 				{

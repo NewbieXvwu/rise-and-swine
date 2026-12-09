@@ -187,16 +187,16 @@ namespace RiseAndSwine.Core
 		public object[] CreateParameterObjects()
 		{
 			List<Parameter> parameters = GetParameters();
-			int num = 0;
+			int typedParameterCount = 0;
 			for (int i = 0; i < parameters.Count; i++)
 			{
 				if (parameters[i].type != null)
 				{
-					num++;
+					typedParameterCount++;
 				}
 			}
-			object[] array = new object[num];
-			for (int j = 0; j < num; j++)
+			object[] array = new object[typedParameterCount];
+			for (int j = 0; j < typedParameterCount; j++)
 			{
 				Parameter parameter = parameters[j];
 				if (parameter.type.IsSubclassOf(typeof(Enum)))
