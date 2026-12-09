@@ -15,7 +15,7 @@ namespace RiseAndSwine.Levels
 
 		public override bool IsCompleted()
 		{
-			return !WPFMonoBehaviour.levelManager.ContraptionProto.HasPart(m_partType);
+			return !WPFMonoBehaviour.levelManager.ContraptionProto.HasPart(LegacyPartIds.ToId(m_partType));
 		}
 
 		private void Start()

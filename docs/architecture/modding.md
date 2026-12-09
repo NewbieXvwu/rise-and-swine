@@ -85,7 +85,7 @@ All 277 levels bake this way, with no failure, into 12.3 MB in git (today's `.by
 
 Activating a whole baked hierarchy at once can change what each initializer sees, so a baked level does not wake as one hierarchy. A `LevelLoader` set to `DataSource.Baked` hands the level to `BakedLevelLoader`, which makes the records one at a time in the binary loader's order under the same loading flag and sends the same `OnDataLoaded` to the same objects at the same points. Groups, records without prefab overrides and terrain come from the baked record table through `LevelLoader`'s own code; only a record with prefab overrides comes from a nested prefab instance in the baked prefab, woken as described below. A baked level that fails its checks before it makes anything loads the binary data instead; one that fails after that stops with an error, since what its woken objects did cannot be undone.
 
-**Until the baked levels are in the episode bundles, only the Editor can load them.** The loaders refer to their baked levels by project path, which a player cannot load: a player logs an error and loads the binary data. No shipping loader may be switched to `Baked` before the bundles carry the baked levels.
+**Baked levels reach the player with their loaders, not in the episode bundles yet.** Each loader refers to its baked level directly (`LevelLoader.BakedLevel`), so the baked prefab and its terrain sections ship in Resources with the loader, next to the templates and assets the loader already refers to; a bundle would have needed a second copy of those templates while any loader still reads `.bytes` ([note](../../.agents/notes/proposed/architecture/2026-12-05-baked-levels-in-bundles.md)). The Editor and players load a baked level the same way. Episodes switch to `Baked` one at a time, each with the player and screenshot evidence that note lists.
 
 Start with a pilot of three levels before converting all 277: one terrain-heavy level, one override-heavy level with late initialization, and one race or sandbox level. Keep both loaders selectable until full parity.
 
@@ -189,7 +189,7 @@ Fixed replacement rules, applied when a real replaceable service appears:
 - Install ID (`hatch_install_id`) is stored per session kind: vanilla reads/writes `PlayerPrefs`, mod profiles store it in `profile.json` (copied from vanilla when duplicating a profile), and automation/blocked sessions keep an ephemeral in-memory ID.
 - Online features remain read-only in every profile (phase C), and the version label shows `"modded"` in profile sessions.
 
-**Mod workspace / SDK:** starts inside this repository under `Assets/Mods/<id>/` with an Editor "Build Mod" menu outputting to `Library/ModBuilds/<id>/`; the standalone SDK template project is deferred to milestone 10 (public mod launch).
+**Mod workspace / SDK:** starts inside this repository under `Assets/Mods/<id>/` with an Editor menu (`Tools/Rise and Swine/Mods/Build Workspace Mods`, `ModWorkspaceBuilder`) outputting to `Library/ModBuilds/<id>/`; the standalone SDK template project is deferred to milestone 10 (public mod launch).
 
 **Security:** be honest. A code mod runs with the game's full permissions (files, network), and there is no sandbox.
 - The Mods screen says so, naming the mod and its version, the first time a code mod is enabled.
@@ -216,7 +216,7 @@ See [desktop scripting backend](../../.agents/notes/proposed/architecture/2026-1
 
 Data-only mods (platform-scoped AssetBundles using existing game component types, plus JSON localization tables) are the only mods delivered during Unity 6.7 and land before code-mod assembly loading (which waits for I6):
 
-- **Localization:** `Localizer` (`Localizer.cs:196-206`) gets `RegisterTable(locale, IReadOnlyDictionary<string,string>)` for namespaced keys (`bigwheels:part.name`) and explicit vanilla key overrides (`en-EN` fallback).
+- **Localization (I5 L4, implemented):** `localization/<locale>.json` holds a flat table of the mod's own keys (`bigwheels:part.name`) and explicit vanilla key overrides. Stage 1 validates every table (`ModLocalizationLoader`); stage 2 publishes them in load order (`ModLocalization`), and `Localizer` lays them over the vanilla texts. A new key falls back to the mod's `en-EN` text; an override applies only in the locales the mod translates; when two mods override the same text, the later one wins with a warning.
 - **UI:** new screens (Mods page) use UI Toolkit inside the settings panel, with all player-facing text localized in all 8 languages.
 - **Testing:** strict replay with no mods must equal the hashes from before the loader existed, proving the loader is inert when empty; a validation mod (`slice`) grows step by step across content types.
 
@@ -233,9 +233,9 @@ Data-only mods (platform-scoped AssetBundles using existing game component types
 6. **Desktop JIT backend (I6):** CoreCLR verification on Unity 7.0 (or Mono if delivered earlier), statistical comparison.
 7. **Loader (L1–L7, then C1–C2):**
    - **L1 (done):** `RiseAndSwine.ModLoader` (`ModManifest`, `ModManifestParser`, `SemVer`, `VersionRange`, `ModPathSafety`, `ModDiscovery`, `ModResolver`, `ModLoaderCapabilities`) and EditMode error/ordering tests (`RiseAndSwine.ModLoaderTests`).
-   - **L2–L7 (IL2CPP mainline):** `WPFPrefs.SaveRoot` and mod profiles, `InstallId`, UI Toolkit Mods page, `Localizer.RegisterTable` + in-repo mod workspace (`slice` steps 1–4), parts, levels/episodes/overrides, mobile file access.
+   - **L2–L7 (IL2CPP mainline):** `WPFPrefs.SaveRoot` and mod profiles, `InstallId`, UI Toolkit Mods page, mod localization tables + in-repo mod workspace (`slice` steps 1–4), parts, levels/episodes/overrides, mobile file access.
    - **C1–C2 (after I6):** code-mod assembly loading, `Mod` lifecycle, Harmony, `RS_CODE_MODS`, `slice` step 5 in a release-format macOS player.
-8. **In-repo mod workspace and validation slice:** `Assets/Mods/slice/` built via the Editor "Build Mod" menu and tested in PlayMode checks.
+8. **In-repo mod workspace and validation slice:** `Assets/Mods/slice/` built by `ModWorkspaceBuilder` and tested in PlayMode checks.
 9. **CoreCLR spike:** runs alongside 6–8 and feeds the 7.0 canary.
 10. **Public mod launch:** export standalone SDK template project, freeze `ModdingApi` at `1.0.0`, and publish `harmony-targets.txt` baseline.
 

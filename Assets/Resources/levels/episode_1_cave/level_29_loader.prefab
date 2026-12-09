@@ -110,7 +110,5 @@ MonoBehaviour:
   m_data:
     assetBundle: Episode_1_Levels
     assetName: Level_29_data
-  m_dataSource: 0
-  m_bakedLevel:
-    assetBundle: 
-    assetName: Assets/LevelBaked/episode_1_cave/level_29.prefab
+  m_dataSource: 1
+  m_bakedLevel: {fileID: 4412678211706583086, guid: 423481cda9cfa43388346682a0dfce6b, type: 3}

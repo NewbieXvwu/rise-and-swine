@@ -171,9 +171,9 @@ namespace RiseAndSwine.Store
 					counterLoopSource = Singleton<AudioManager>.Instance.SpawnLoopingEffect(loopSound, transform).GetComponent<AudioSource>();
 				}
 			}
-			int num = targetAmount - currentAmount;
+			int amountDifference = targetAmount - currentAmount;
 			float b;
-			if (num > 0)
+			if (amountDifference > 0)
 			{
 				b = 1.5f;
 			}
@@ -200,21 +200,21 @@ namespace RiseAndSwine.Store
 
 		public static int GetDeltaAmount(int current, int target)
 		{
-			int num = Mathf.Abs(target - current);
+			int difference = Mathf.Abs(target - current);
 			int result = 1;
-			if (num > 1000)
+			if (difference > 1000)
 			{
 				result = UnityEngine.Random.Range(500, 1000);
 			}
-			else if (num > 100)
+			else if (difference > 100)
 			{
 				result = UnityEngine.Random.Range(50, 100);
 			}
-			else if (num > 20)
+			else if (difference > 20)
 			{
 				result = UnityEngine.Random.Range(10, 20);
 			}
-			else if (num > 5)
+			else if (difference > 5)
 			{
 				result = UnityEngine.Random.Range(1, 5);
 			}
@@ -267,12 +267,12 @@ namespace RiseAndSwine.Store
 			{
 				return;
 			}
-			float num = 0f;
+			float delayOffset = 0f;
 			for (int i = 0; i < amount; i++)
 			{
 				if (!Mathf.Approximately(burstRate, 0f) && burstRate > 0f)
 				{
-					num += 1f / burstRate;
+					delayOffset += 1f / burstRate;
 				}
 				Vector2 velocity;
 				if (random == null)
@@ -288,7 +288,7 @@ namespace RiseAndSwine.Store
 					float distance = 20f + (float)random.NextDouble() * 5f;
 					velocity = new Vector2((float)System.Math.Cos(angle), (float)System.Math.Sin(angle)) * distance;
 				}
-				currencyEffect.AddParticle(target.transform, velocity, delay + num, random);
+				currencyEffect.AddParticle(target.transform, velocity, delay + delayOffset, random);
 			}
 		}
 

@@ -103,7 +103,8 @@ namespace RiseAndSwine.TestSupport
 		// loads it again and returns what was read back.
 		public static string SaveAndLoadPersonalBest(string replay, string path)
 		{
-			const string key = "cake_race_track_3_pb_replay";
+			const int trackIndex = 3;
+			string key = ProgressKeys.CakeRacePersonalBestReplay(trackIndex);
 			var data = new SettingsData(path, true, ProgressKey);
 			data.SetString(key, replay);
 			if (!data.Save())

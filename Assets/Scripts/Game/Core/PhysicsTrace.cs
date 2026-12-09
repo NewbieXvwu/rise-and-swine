@@ -1,4 +1,4 @@
-#if UNITY_EDITOR || RS_PLAYER_REPLAY
+﻿#if UNITY_EDITOR || RS_PLAYER_REPLAY
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -101,10 +101,34 @@ namespace RiseAndSwine.Core
 							$" motor={hinge.useMotor}:{F(hinge.motor.targetVelocity)},{F(hinge.motor.force)},{hinge.motor.freeSpin}" +
 							$" spring={hinge.useSpring}:{F(hinge.spring.spring)},{F(hinge.spring.damper)},{F(hinge.spring.targetPosition)} extended={hinge.extendedLimits}";
 					}
+					else if (j is SpringJoint spring)
+					{
+						joint += $" spring={F(spring.spring)} damper={F(spring.damper)} distance={F(spring.minDistance)}..{F(spring.maxDistance)} tolerance={F(spring.tolerance)}";
+					}
+					else if (j is ConfigurableJoint configurable)
+					{
+						joint += Configurable(configurable);
+					}
 					return joint;
 			}
 			return null;
 		}
+
+		// Every setting of a ConfigurableJoint that PhysX gets.
+		private static string Configurable(ConfigurableJoint j) =>
+			$" secondaryAxis={V(j.secondaryAxis)} motion={j.xMotion},{j.yMotion},{j.zMotion} angularMotion={j.angularXMotion},{j.angularYMotion},{j.angularZMotion}" +
+			$" linearLimit={Limit(j.linearLimit)} linearLimitSpring={LimitSpring(j.linearLimitSpring)}" +
+			$" angularX={Limit(j.lowAngularXLimit)}..{Limit(j.highAngularXLimit)} angularXSpring={LimitSpring(j.angularXLimitSpring)}" +
+			$" angularY={Limit(j.angularYLimit)} angularZ={Limit(j.angularZLimit)} angularYZSpring={LimitSpring(j.angularYZLimitSpring)}" +
+			$" drives={Drive(j.xDrive)},{Drive(j.yDrive)},{Drive(j.zDrive)} angularDrives={Drive(j.angularXDrive)},{Drive(j.angularYZDrive)},{Drive(j.slerpDrive)} rotationDrive={j.rotationDriveMode}" +
+			$" target={V(j.targetPosition)}/{V(j.targetVelocity)}/{Q(j.targetRotation)}/{V(j.targetAngularVelocity)}" +
+			$" projection={j.projectionMode}:{F(j.projectionDistance)},{F(j.projectionAngle)} worldSpace={j.configuredInWorldSpace} swapBodies={j.swapBodies}";
+
+		private static string Limit(SoftJointLimit limit) => $"{F(limit.limit)}:{F(limit.bounciness)}:{F(limit.contactDistance)}";
+
+		private static string LimitSpring(SoftJointLimitSpring spring) => $"{F(spring.spring)}:{F(spring.damper)}";
+
+		private static string Drive(JointDrive drive) => $"{F(drive.positionSpring)}:{F(drive.positionDamper)}:{F(drive.maximumForce)}:{drive.useAcceleration}";
 
 		private static string MeshDigest(Mesh mesh)
 		{

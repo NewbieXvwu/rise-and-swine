@@ -60,6 +60,9 @@ LevelSelector.romanNumeralStrings	const	A fixed array of numerals that is only i
 [Assets/Scripts/Game/Menus/MainMenu.cs]
 MainMenu.s_optionsBubbleShowed	const	Nothing assigns it, so it is always false.
 
+[Assets/Scripts/Game/Menus/ModsSection.cs]
+ModsSection.s_strings	const	A fixed table of translations that is only read with TryGetValue.
+
 [Assets/Scripts/Game/Menus/SandboxSelector.cs]
 SandboxSelector.SANDBOX_BUNDLE	const	A bundle name that nothing assigns.
 SandboxSelector.SANDBOX_BUNDLE_2	const	A bundle name that nothing assigns.
@@ -71,7 +74,7 @@ WorkshopMenu.SALVAGE_PRICE_CONFIG_KEY	const	A configuration key that nothing ass
 [Assets/Scripts/Game/Parts/LegacyPartIds.cs]
 LegacyPartIds.s_rows	const	The fixed table of the 48 legacy part rows, only read.
 LegacyPartIds.s_inLegacyOrder	const	A read-only view of s_rows.
-LegacyPartIds.s_byInteger	const	Filled from s_rows by the static constructor and only read with TryGetValue afterwards.
+LegacyPartIds.s_idByInteger	const	Filled from s_rows by the static constructor and only read afterwards.
 LegacyPartIds.s_bySaveName	const	Filled from s_rows by the static constructor and only read with TryGetValue afterwards.
 LegacyPartIds.s_byId	const	Filled from s_rows by the static constructor and only read with TryGetValue afterwards.
 
@@ -104,6 +107,7 @@ RcasRendererFeature.s_lastBaseCamera	cleared	FindLastBaseCamera rewrites it from
 SimHost.s_strict	const	The JSON load settings are built once and only passed to JToken.Parse, never changed.
 
 [Assets/Scripts/Game/Replay/SimWorld.cs]
+SimWorld.s_describedAssemblies	const	The fixed assemblies whose components reports describe; only read with Array.IndexOf.
 SimWorld.s_mutatingProperties	const	A fixed set of engine property names that is only read with Contains.
 
 [Assets/Scripts/Game/Rewards/DailyChallenge.cs]
@@ -161,6 +165,74 @@ BalloonSandbagSampleTestSupport.s_oneShotPartAmount	const	A reflection lookup of
 BalloonSandbagSampleTestSupport.s_balancerJoint	const	A reflection lookup of BalloonBalancer.m_joint, which does not change while the domain lives.
 BalloonSandbagSampleTestSupport.s_balancerCount	const	A reflection lookup of BalloonBalancer.m_balloonCount, which does not change while the domain lives.
 BalloonSandbagSampleTestSupport.s_blueprint	const	The fixed blueprint of the sample contraption, only enumerated.
+
+[Assets/Scripts/Game/TestSupport/BuildUiSampleTestSupport.cs]
+BuildUiSampleTestSupport.s_enableAutoSave	const	A reflection lookup of GameProgress.EnableAutoSave, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_progressData	const	A reflection lookup of GameProgress.m_data, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_currentPlayer	const	A reflection lookup of GameProgress.m_currentPlayer, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_settingsData	const	A reflection lookup of UserSettings.m_data, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_settingsEntries	const	A reflection lookup of SettingsData.m_data, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_partEnum	const	A reflection lookup of BasePart.PartType, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_findPartButton	const	A reflection lookup of ConstructionUI.FindPartButton, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_addUnlockedPart	const	A reflection lookup of ConstructionUI.AddUnlockedPart, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_findPartIndex	const	A reflection lookup of ConstructionUI.FindPartIndex, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_getPartTierInstances	const	A reflection lookup of PartListing.GetPartTierInstances, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_canListPartType	const	A reflection lookup of PartListing.CanListPartType, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_openCustomization	const	A reflection lookup of CustomizePartWidget.OpenCustomizationForPart, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_buttonForHotkey	const	A reflection lookup of GadgetButtonList.ButtonForHotkey, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_gadgetPart	const	A reflection lookup of GadgetButton.m_partType, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_counterPart	const	A reflection lookup of PartCounter.m_partType, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_partSelector	const	A reflection lookup of ConstructionUI.m_partSelector, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_selectorOrder	const	A reflection lookup of PartSelector.m_partOrder, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_selectorDescriptors	const	A reflection lookup of PartSelector.m_partDescriptors, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_selectorScrollList	const	A reflection lookup of PartSelector.m_partButtonScrollList, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_scrollListButtons	const	A reflection lookup of ExtendedScrollList.m_buttons, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_listingParts	const	A reflection lookup of PartListing.parts, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_listingOrder	const	A reflection lookup of PartListing.partOrder, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_listingScope	const	A reflection lookup of PartListing.customPartScope, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_listingCenter	const	A reflection lookup of PartListing.centerPart, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_listingPivot	const	A reflection lookup of PartListing.scrollPivot, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_listingColumns	const	A reflection lookup of PartListing.columnPositions, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_listingWidth	const	A reflection lookup of PartListing.totalWidth, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_listingInstance	const	A reflection lookup of PartListing.instance, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_widgetListing	const	A reflection lookup of CustomizePartWidget.partListing, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_widgetScope	const	A reflection lookup of CustomizePartWidget.scope, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_widgetCenter	const	A reflection lookup of CustomizePartWidget.centerPart, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_widgetMenu	const	A reflection lookup of CustomizePartWidget.customizeMenu, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_tutorialParts	const	A reflection lookup of RotationTutorial.m_acceptablePartsList, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_tutorialObjects	const	A fixed list of reflection lookups of RotationTutorial's created objects, only enumerated.
+BuildUiSampleTestSupport.s_addSandboxParts	const	A reflection lookup of GameProgress.AddSandboxParts, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_addLevelSandboxParts	const	A reflection lookup of GameProgress.AddSandboxParts, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_flightBlueprints	const	A fixed list of blueprint paths that is only enumerated.
+BuildUiSampleTestSupport.s_placements	const	The fixed list of placements, only enumerated.
+
+[Assets/Scripts/Game/TestSupport/ContraptionSampleTestSupport.cs]
+ContraptionSampleTestSupport.s_enableAutoSave	const	A reflection lookup of GameProgress.EnableAutoSave, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_progressData	const	A reflection lookup of GameProgress.m_data, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_currentPlayer	const	A reflection lookup of GameProgress.m_currentPlayer, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_saveNamespaces	const	A reflection lookup of WPFPrefs.SaveNamespaces, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_pig	const	A reflection lookup of Contraption.m_pig, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_cameraTarget	const	A reflection lookup of Contraption.m_cameraTarget, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_jointMap	const	A reflection lookup of Contraption.m_jointMap, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_connectedComponents	const	A reflection lookup of Contraption.m_connectedComponents, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_componentsConnectedByRope	const	A reflection lookup of Contraption.m_componentsConnectedByRope, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_countFields	const	A fixed list of reflection lookups of Contraption's count dictionaries, only enumerated.
+ContraptionSampleTestSupport.s_partEnum	const	A reflection lookup of BasePart.PartType, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_hasPart	const	A reflection lookup of Contraption.HasPart, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_hasPartOfTier	const	A reflection lookup of Contraption.HasPart, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_getPartCount	const	A reflection lookup of Contraption.GetPartCount, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_findPart	const	A reflection lookup of Contraption.FindPart, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_findPartOfType	const	A reflection lookup of Contraption.FindPartOfType, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_isPartTypeAt	const	A reflection lookup of Contraption.IsPartTypeAt, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_hasActiveParts	const	A reflection lookup of Contraption.HasActiveParts, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_hasOneShotParts	const	A reflection lookup of Contraption.HasOneShotParts, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_hasPoweredParts	const	A reflection lookup of Contraption.HasPoweredParts, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_hasPushableParts	const	A reflection lookup of Contraption.HasPushableParts, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_anyPartsEnabled	const	A reflection lookup of Contraption.AnyPartsEnabled, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_anyPartsOfTierEnabled	const	A reflection lookup of Contraption.AnyPartsEnabled, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_activatePartType	const	A reflection lookup of Contraption.ActivatePartType, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_blueprints	const	A fixed list of blueprint paths that is only enumerated.
+ContraptionSampleTestSupport.s_extraBlueprint	const	The fixed extra blueprint, only enumerated.
 
 [Assets/Scripts/Game/TestSupport/PartSampleTestSupport.cs]
 PartSampleTestSupport.s_restoredSlotValues	const	A fixed list of saved slot values that is only enumerated.

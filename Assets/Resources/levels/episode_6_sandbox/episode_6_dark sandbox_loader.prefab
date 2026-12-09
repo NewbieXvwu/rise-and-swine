@@ -705,6 +705,4 @@ MonoBehaviour:
     assetBundle: Episode_Sandbox_Levels_2
     assetName: Episode_6_Dark Sandbox_data
   m_dataSource: 0
-  m_bakedLevel:
-    assetBundle: 
-    assetName: Assets/LevelBaked/episode_6_sandbox/episode_6_dark sandbox.prefab
+  m_bakedLevel: {fileID: 4412678211706583086, guid: 9d135620d69a341d4b36e0f60ff6f1c6, type: 3}

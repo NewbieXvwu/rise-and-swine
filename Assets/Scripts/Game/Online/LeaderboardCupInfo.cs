@@ -115,18 +115,18 @@ namespace RiseAndSwine.Online
 			{
 				return;
 			}
-			int num = cup - PlayFabLeaderboard.Leaderboard.CakeRaceCupF;
-			if (num >= 0 && num < cups.Length && cups[num] != null)
+			int cupIndex = cup - PlayFabLeaderboard.Leaderboard.CakeRaceCupF;
+			if (cupIndex >= 0 && cupIndex < cups.Length && cups[cupIndex] != null)
 			{
-				Transform transform = cups[num].Find("BarYou");
-				Transform transform2 = cups[num].Find("Shine");
+				Transform transform = cups[cupIndex].Find("BarYou");
+				Transform shineTransform = cups[cupIndex].Find("Shine");
 				if (transform)
 				{
 					transform.gameObject.SetActive(enable);
 				}
-				if (transform2)
+				if (shineTransform)
 				{
-					transform2.gameObject.SetActive(enable);
+					shineTransform.gameObject.SetActive(enable);
 				}
 			}
 		}

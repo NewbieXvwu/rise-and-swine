@@ -121,25 +121,25 @@ namespace RiseAndSwine.Online
 					{
 						if (i == 2)
 						{
-							num = GameProgress.GetInt("cake_race_bronze_trophies_won", 0, GameProgress.Location.Local, null);
+							num = GameProgress.GetInt(ProgressKeys.CakeRaceBronzeTrophiesWon, 0, GameProgress.Location.Local, null);
 						}
 					}
 					else
 					{
-						num = GameProgress.GetInt("cake_race_silver_trophies_won", 0, GameProgress.Location.Local, null);
+						num = GameProgress.GetInt(ProgressKeys.CakeRaceSilverTrophiesWon, 0, GameProgress.Location.Local, null);
 					}
 				}
 				else
 				{
-					num = GameProgress.GetInt("cake_race_gold_trophies_won", 0, GameProgress.Location.Local, null);
+					num = GameProgress.GetInt(ProgressKeys.CakeRaceGoldTrophiesWon, 0, GameProgress.Location.Local, null);
 				}
 				trophyIcons[i].gameObject.SetActive(num > 0);
 				TextMeshHelper.UpdateTextMeshes(trophyAmountLabels[i], (num <= 0) ? string.Empty : num.ToString(), false);
 			}
-			int @int = GameProgress.GetInt("cake_race_coins_won", 0, GameProgress.Location.Local, null);
+			int @int = GameProgress.GetInt(ProgressKeys.CakeRaceCoinsWon, 0, GameProgress.Location.Local, null);
 			TextMeshHelper.UpdateTextMeshes(totalCoinsWonLabel, string.Format("[snout] {0}", @int), false);
 			TextMeshSpriteIcons.EnsureSpriteIcon(totalCoinsWonLabel);
-			int int2 = GameProgress.GetInt("cake_race_highest_rank", 0, GameProgress.Location.Local, null);
+			int int2 = GameProgress.GetInt(ProgressKeys.CakeRaceHighestRank, 0, GameProgress.Location.Local, null);
 			TextMeshHelper.UpdateTextMeshes(highestRankLabel, (int2 <= 0) ? "-" : int2.ToString(), false);
 		}
 

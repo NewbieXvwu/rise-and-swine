@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -153,6 +153,77 @@ public static class LevelBaker
 		WriteInputs(loaders);
 		return string.Join("\n", lines);
 	}
+
+	// The loader folders whose levels load from their baked levels
+	// (m_dataSource Baked); every other level loads its binary data. Units
+	// switch one pull request at a time, each with its evidence (the baked
+	// levels note, I3): add the unit's folders here and run
+	// ApplyDataSources(). The baker itself never writes m_dataSource, so a
+	// rebake never switches a level back.
+	public static readonly string[] BakedFolders =
+	{
+		"episode_1",
+		"episode_1_cave",
+	};
+
+	// Sets every loader's m_dataSource to what BakedFolders says, through
+	// Unity's serialization, and returns the loaders it changed.
+	// unity command script eval 'return LevelBaker.ApplyDataSources();'
+	public static string ApplyDataSources()
+	{
+		var changed = new List<string>();
+		foreach (string path in AllLoaders())
+		{
+			GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+			var serialized = new SerializedObject(prefab.GetComponent<LevelLoader>());
+			SerializedProperty source = serialized.FindProperty("m_dataSource");
+			Require(source != null, path + " has no serialized m_dataSource.");
+			int wanted = (int)DataSourceFor(path);
+			if (source.intValue == wanted)
+			{
+				continue;
+			}
+			source.intValue = wanted;
+			serialized.ApplyModifiedPropertiesWithoutUndo();
+			AssetDatabase.SaveAssetIfDirty(prefab);
+			changed.Add(path + ": " + (LevelLoader.DataSource)wanted);
+		}
+		return changed.Count == 0 ? "Every loader already selects its source." : string.Join("\n", changed);
+	}
+
+	// Null when every loader selects the source BakedFolders gives it,
+	// otherwise each one that does not. LevelBakeTests runs it.
+	public static string CheckDataSources()
+	{
+		var problems = new List<string>();
+		var badFolders = new List<string>();
+		string[] loaders = AllLoaders();
+		foreach (string path in loaders)
+		{
+			var serialized = new SerializedObject(AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<LevelLoader>());
+			SerializedProperty source = serialized.FindProperty("m_dataSource");
+			LevelLoader.DataSource wanted = DataSourceFor(path);
+			if (source == null || source.intValue != (int)wanted)
+			{
+				problems.Add(path + " selects " + (source == null ? "nothing" : ((LevelLoader.DataSource)source.intValue).ToString()) + ", not " + wanted + ".");
+			}
+		}
+		foreach (string folder in BakedFolders.Where(folder => !loaders.Any(path => LoaderFolder(path) == folder)))
+		{
+			badFolders.Add("LevelBaker.BakedFolders names " + folder + ", which has no level loader: correct the list.");
+		}
+		if (problems.Count != 0)
+		{
+			badFolders.Add("Run LevelBaker.ApplyDataSources():\n" + string.Join("\n", problems));
+		}
+		return badFolders.Count == 0 ? null : string.Join("\n", badFolders);
+	}
+
+	private static LevelLoader.DataSource DataSourceFor(string loaderPath) =>
+		BakedFolders.Contains(LoaderFolder(loaderPath)) ? LevelLoader.DataSource.Baked : LevelLoader.DataSource.Bytes;
+
+	// "Assets/Resources/levels/episode_1/level_05_loader.prefab" → "episode_1".
+	private static string LoaderFolder(string loaderPath) => Path.GetFileName(Path.GetDirectoryName(loaderPath));
 
 	// The files a level's bake writes (those that exist), with their .meta.
 	private static IEnumerable<string> OutputFiles(string loaderPath)
@@ -634,18 +705,20 @@ public static class LevelBaker
 		return sources;
 	}
 
-	// The pilot levels are not in the episode bundles, so the loader refers to
-	// its baked level by project path (BakedLevelLoader.LoadAsset). The level
-	// keeps loading its binary data until its data source is switched.
+	// The loader refers to its baked level directly, so the level reaches a
+	// player with the loader (LevelLoader.BakedLevel). Only m_bakedLevel is
+	// written: the level keeps loading the source its loader selects
+	// (m_dataSource), and a rebake never switches a level back.
 	private static void SetBakedLevelReference(string loaderPath, string prefabPath)
 	{
 		GameObject loaderPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(loaderPath);
 		LevelLoader loader = loaderPrefab.GetComponent<LevelLoader>();
-		if (loader.BakedLevel.AssetBundle == string.Empty && loader.BakedLevel.AssetName == prefabPath)
+		BakedLevel level = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath).GetComponent<BakedLevel>();
+		if (loader.BakedLevel == level)
 		{
 			return;
 		}
-		loader.SetBakedLevel(new BundleDataObject(string.Empty, prefabPath));
+		loader.SetBakedLevel(level);
 		EditorUtility.SetDirty(loader);
 		AssetDatabase.SaveAssetIfDirty(loaderPrefab);
 	}

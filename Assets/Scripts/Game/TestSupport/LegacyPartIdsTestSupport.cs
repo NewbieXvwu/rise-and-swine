@@ -58,6 +58,10 @@ namespace RiseAndSwine.TestSupport
 				{
 					errors.Add($"{where}: TryToLegacy gives {type}");
 				}
+				if (LegacyPartIds.ToInteger(row.Id) != row.Integer)
+				{
+					errors.Add($"{where}: ToInteger gives {LegacyPartIds.ToInteger(row.Id)}");
+				}
 				if (LegacyPartIds.SaveName(row.Id) != row.SaveName)
 				{
 					errors.Add($"{where}: SaveName gives {LegacyPartIds.SaveName(row.Id)}");
@@ -89,6 +93,10 @@ namespace RiseAndSwine.TestSupport
 			{
 				errors.Add($"TryToLegacy(None) gives {type}");
 			}
+			if (LegacyPartIds.ToInteger(ResourceId.None) != (int)BasePart.PartType.Unknown)
+			{
+				errors.Add($"ToInteger(None) gives {LegacyPartIds.ToInteger(ResourceId.None)}");
+			}
 			if (LegacyPartIds.SaveName(ResourceId.None) != BasePart.PartType.Unknown.ToString())
 			{
 				errors.Add($"SaveName(None) gives {LegacyPartIds.SaveName(ResourceId.None)}");
@@ -103,12 +111,14 @@ namespace RiseAndSwine.TestSupport
 		/// <summary>
 		/// Integers and names without a row give None and an empty name; each
 		/// lookup logs one error, which the test expects. An ID without a row
-		/// is not legacy, without an error.
+		/// has no save name and stores 0, each with an error, and is not
+		/// legacy, without one.
 		/// </summary>
 		public static string CheckUndefined()
 		{
 			List<string> errors = new List<string>();
-			foreach (int integer in new[] { (int)BasePart.PartType.MAX, -1, int.MaxValue })
+			// Both ends of the table's integer range and beyond it.
+			foreach (int integer in new[] { (int)BasePart.PartType.MAX, (int)BasePart.PartType.MAX + 1, -1, int.MaxValue, int.MinValue })
 			{
 				if (LegacyPartIds.ToId(integer) != ResourceId.None)
 				{
@@ -128,9 +138,40 @@ namespace RiseAndSwine.TestSupport
 			{
 				errors.Add($"SaveName(mod:part) gives {LegacyPartIds.SaveName(modPart)}");
 			}
+			if (LegacyPartIds.ToInteger(modPart) != (int)BasePart.PartType.Unknown)
+			{
+				errors.Add($"ToInteger(mod:part) gives {LegacyPartIds.ToInteger(modPart)}");
+			}
 			if (LegacyPartIds.TryToLegacy(modPart, out BasePart.PartType type) || type != BasePart.PartType.Unknown)
 			{
 				errors.Add($"TryToLegacy(mod:part) gives {type}");
+			}
+			return Report(errors);
+		}
+
+		/// <summary>
+		/// Every BasePart.PartType value, Unknown and MAX included, gives
+		/// through both ToId overloads the ID of the row with its integer, found
+		/// by a plain search of the rows, or None without one. MAX has no row,
+		/// so it logs one error per overload, which the test expects.
+		/// </summary>
+		public static string CheckEveryPartType()
+		{
+			List<string> errors = new List<string>();
+			foreach (BasePart.PartType member in Enum.GetValues(typeof(BasePart.PartType)))
+			{
+				ResourceId expected = ResourceId.None;
+				foreach (LegacyPartIds.Row row in LegacyPartIds.InLegacyOrder)
+				{
+					if (row.Integer == (int)member)
+					{
+						expected = row.Id;
+					}
+				}
+				if (LegacyPartIds.ToId(member) != expected || LegacyPartIds.ToId((int)member) != expected)
+				{
+					errors.Add($"ToId({member}) gives {LegacyPartIds.ToId(member)}, expected '{expected}'");
+				}
 			}
 			return Report(errors);
 		}

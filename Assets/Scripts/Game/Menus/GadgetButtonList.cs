@@ -114,7 +114,7 @@ namespace RiseAndSwine.Menus
 			{
 				for (int visibleIndex = 0; visibleIndex < m_visibleButtons.Count; visibleIndex++)
 				{
-					if (m_visibleButtons[visibleIndex].m_partType == BasePart.PartType.Engine)
+					if (m_visibleButtons[visibleIndex].Id == PartIds.Engine)
 					{
 						return m_visibleButtons[visibleIndex];
 					}
