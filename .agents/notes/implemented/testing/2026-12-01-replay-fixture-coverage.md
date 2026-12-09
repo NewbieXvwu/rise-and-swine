@@ -42,7 +42,7 @@ GPT 的确定性审计（`replay-determinism-audit.md`）发现现有严格/统�
 
 #266 的 `a57e12a63` 补回这两项，原计划等 Unity 7.0 主线决定时一起重录，那个决定是暂不迁移，所以当时没有落地。现在移植到当前的 `PhysicsReplay.cs`：
 
-- 搭好装置后，由 `ReplayFixture.HudInput` 在 `GuiManager.Update`（玩家按 Play 到达游戏的输入阶段）发 `UIEvent.Play`；事件没有启动装置时再设 `Running`，和 `SimAttempt` 一样。钩子在同一帧只执行一次，并且要求它确实执行过（否则报错，不会悄悄退回旧路径）。
+- 搭好装置后，由 `ReplayFixture.HudInput` 在 `GuiManager.Update`（玩家按 Play 到达游戏的输入阶段）发 `UIEvent.Play`。钩子在同一帧只执行一次，并且要求它确实执行过；Play 没有启动装置就判这次尝试失败，不再像 `SimAttempt` 那样补设 `Running`（GPT 评审：游戏在 `ConstructionUI` 报告拖动时会拒绝 Play，补设会把这种回归藏起来，有 `RigidbodyFreezer` 的关卡还会在补设之前就读到空的装置）。严格层全量没有一行因此失败，说明录基线时这条补设从未执行；拖动状态与种子无关，统计层用的是同一批蓝图。
 - 每次尝试前删掉并重建 `<fixture>/attempt`，`PhysicsReplay.ProfilePath` 和 `ReplayFixture.ProfilePath` 都指向它，重载 `GameProgress` 和 `PlayerProgress`；尝试的场景卸载后换回这一批的目录。`CleanupSession` 也清 `PhysicsReplay.ProfilePath`，原来它会活过会话，指向已删除的目录。
 - 只改测试夹具，不改游戏代码；`UnityEngine.Random` 的调用顺序和次数不变（`PrepareAttempt` 在 `Random.InitState` 之前）。
 
@@ -56,7 +56,7 @@ GPT 的确定性审计（`replay-determinism-audit.md`）发现现有严格/统�
 | 新夹具，Linux CI，Intel Xeon 6975P-C（runs 48149646603、48149679809，两次相同）、6973P（48129584206）、AMD EPYC 7763（48149662848） | 每个 CPU 都与各自的旧基线恰好在同样的 142 行不同，步数和结果不变 |
 | 统计层，IL2CPP 回放播放器全量（旧夹具 run 48219136331，新夹具 run 48219141986，50 种子、30,350 次尝试） | 607 个蓝图全部在容差内；通关 7,810 → 7,820；13 个蓝图的通过数有变化，最大的是 `episode_6/episode_6_level_36/three-star` 31 → 36、`episode_4/level_54/one-star` 32 → 36；完成时间中位变化 0 步 |
 
-统计层按播放器对播放器判断，这是[无头播放器回放](../../proposed/testing/2026-11-30-headless-player-replay.md)定下的手感门槛：玩家拿到的是 IL2CPP，Editor 的 Mono 运行时没有发行版在用。严格基线（`osxeditor-arm64`、`linuxeditor-x64.intel-xeon-6975p-c`、AMD）由各平台的工具记录后原样提交；AMD 基线按惯例以记录它的 CPU 命名（`amd-epyc-7763-64-core-processor`，此前 9V45、9V74 与它逐行一致）。
+统计层按播放器对播放器判断，这是[无头播放器回放](../../proposed/testing/2026-11-30-headless-player-replay.md)定下的手感门槛：玩家拿到的是 IL2CPP，Editor 的 Mono 运行时没有发行版在用。严格基线（`osxeditor-arm64`、`linuxeditor-x64.intel-xeon-6975p-c`、AMD）由各平台的工具记录后原样提交；AMD 基线保留原来的文件名 `amd-epyc-9v74-80-core-processor`，内容是 EPYC 7763 的报告（AMD 各型号此前逐行一致）。文件名不能改：`TryPrepareFilteredStrictCheck` 按本机 CPU 找基线，改名后 9V74 runner 上的过滤严格检查会找不到它而跳过比较（GPT 评审）。
 
 **Editor 统计基线。** 仓库里的 `osxeditor-arm64.statistical.json` 698 行里有 581 行还是批处理之前的时钟（`staleClock`），对比工具拒绝比较这些行，所以它早已不是可用的门槛。本次在本机集成 Editor 上分 47 段（每段 6 关，每段持锁 4 到 12 分钟）用新夹具重录，再用 `compare_statistical.py --merged` 合并成全量报告（698 行，按规范顺序，没有过期时钟的行；合并后 `selection` 记为 `.*`，这是唯一的手工改动）。新报告和旧基线比，有 27 个蓝图超出容差，但旧基线的这些行是旧时钟录的：在同一个 main 提交上用旧夹具重放这 23 关，和旧基线比有 26 个蓝图超差，和新夹具比 0 个超差、73 行里 70 行通过数完全相同（差别最大的 `episode_4/level_54/one-star` 26 → 31，在容差内）。所以这些变化来自时钟，不是夹具。较早在旧 main 提交上录的前 31 关（81 行）与新报告逐行相同。没有放到 CI：macOS runner 的 Editor 带图形时比本机慢约 6 倍（run 48146863949 的 97 关在 220 分钟内没跑完）；`-nographics` 速度与本机相当，统计行也一致，但第 6 章的 10 行暗关严格哈希与本机不同（run 48219131073），所以不能用来记录基线。
 

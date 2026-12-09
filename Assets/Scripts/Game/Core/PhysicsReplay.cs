@@ -1153,14 +1153,6 @@ namespace RiseAndSwine.Core
 									}
 									launched = true;
 									EventManager.Send(new UIEvent(UIEvent.Type.Play));
-									// A real Play can be refused while ConstructionUI
-									// believes a drag is active; the fixture has no
-									// pointer, so start the built contraption if the
-									// event did not. Fans and freezers saw the Play.
-									if (!manager.ContraptionRunning && manager.gameState == LevelManager.GameState.Building)
-									{
-										manager.SetGameState(LevelManager.GameState.Running);
-									}
 								};
 								try
 								{
@@ -1172,7 +1164,10 @@ namespace RiseAndSwine.Core
 									AttemptSeed = null;
 								}
 								Require(launched, $"GuiManager.Update did not run the launch of {result.key}.");
-								Require(manager.ContraptionRunning, $"Game did not start {result.key}.");
+								// No fallback to setting Running: a Play the game refuses
+								// (GameMode ignores it while ConstructionUI reports a drag)
+								// is a failure to look at, not something to start anyway.
+								Require(manager.ContraptionRunning, $"Play did not start {result.key}.");
 								if (flushDeferredLightInit && manager.LightManager != null)
 								{
 									FlushPendingLightUpdates(manager.LightManager);
@@ -1269,6 +1264,14 @@ namespace RiseAndSwine.Core
 				attempt = null;
 				stepFailure = null;
 				ReplayFixture.Scene = null;
+				// The attempt's save folder. A player whose batch fails quits
+				// without CompleteSession, which deletes the rest of the
+				// session's profile root.
+				string attemptProfile = Path.Combine(session.profileRoot, "attempt");
+				if (Directory.Exists(attemptProfile))
+				{
+					Directory.Delete(attemptProfile, true);
+				}
 				AudioManager.ReplayDeterministicAudioClock = oldDeterministicAudioClock;
 				if (Singleton<AudioManager>.Instance)
 				{
