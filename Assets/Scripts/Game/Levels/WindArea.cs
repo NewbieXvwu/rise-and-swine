@@ -102,11 +102,13 @@ namespace RiseAndSwine.Levels
 		[FormerlySerializedAs("windDirectionHandle")]
 		[LevelDataName("windDirectionHandle")]
 		[SerializeField]
-		public Vector3 m_windDirectionHandle = Vector3.up;
+		private Vector3 m_windDirectionHandle = Vector3.up;
 
-		public float m_windPowerFactor = 1f;
+		[SerializeField]
+		private float m_windPowerFactor = 1f;
 
-		public bool m_calculateParticleValues = true;
+		[SerializeField]
+		private bool m_calculateParticleValues = true;
 
 		private List<BasePart> m_affectedParts = new List<BasePart>();
 

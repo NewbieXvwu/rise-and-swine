@@ -102,10 +102,12 @@ namespace RiseAndSwine.Levels
 		}
 
 		[FormerlySerializedAs("sqrDistanceLimit")]
-		public float m_sqrDistanceLimit = 500f;
+		[SerializeField]
+		private float m_sqrDistanceLimit = 500f;
 
 		[FormerlySerializedAs("unfreezeOnce")]
-		public bool m_unfreezeOnce = true;
+		[SerializeField]
+		private bool m_unfreezeOnce = true;
 
 		private const string ContraptionName = "Part_Pig_01_SET(Clone)(Clone)";
 

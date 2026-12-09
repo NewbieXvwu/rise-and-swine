@@ -165,23 +165,29 @@ namespace RiseAndSwine.Levels
 		}
 
 		[FormerlySerializedAs("popOnCollect")]
-		public bool m_popOnCollect;
+		[SerializeField]
+		private bool m_popOnCollect;
 
 		[FormerlySerializedAs("useTargetAltitude")]
 		[LevelDataName("useTargetAltitude")]
-		public bool m_useTargetAltitude;
+		[SerializeField]
+		private bool m_useTargetAltitude;
 
 		[FormerlySerializedAs("targetAltitude")]
-		public float m_targetAltitude;
+		[SerializeField]
+		private float m_targetAltitude;
 
 		[FormerlySerializedAs("upForce")]
-		public float m_upForce;
+		[SerializeField]
+		private float m_upForce;
 
 		[FormerlySerializedAs("breakForce")]
-		public float m_breakForce;
+		[SerializeField]
+		private float m_breakForce;
 
 		[FormerlySerializedAs("box")]
-		public OneTimeCollectable m_box;
+		[SerializeField]
+		private OneTimeCollectable m_box;
 
 		private SpringJoint m_rope;
 

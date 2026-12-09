@@ -413,35 +413,47 @@ namespace RiseAndSwine.Levels
 			}
 		}
 
+		// Protected, not private: BridgeStep derives from this class and reads some of
+		// them, and ObjectDeserializer looks level data names up on a record's own
+		// type, where GetField does not return a base class's private fields.
 		[FormerlySerializedAs("breakForce")]
-		public float m_breakForce = float.PositiveInfinity;
+		[SerializeField]
+		protected float m_breakForce = float.PositiveInfinity;
 
 		[FormerlySerializedAs("breakOnlyByGoldenPig")]
 		[LevelDataName("breakOnlyByGoldenPig")]
-		public bool m_breakOnlyByGoldenPig;
+		[SerializeField]
+		protected bool m_breakOnlyByGoldenPig;
 
 		[FormerlySerializedAs("breakOnlyByBird")]
 		[LevelDataName("breakOnlyByBird")]
-		public bool m_breakOnlyByBird;
+		[SerializeField]
+		protected bool m_breakOnlyByBird;
 
 		[FormerlySerializedAs("chainReactionBreaking")]
-		public bool m_chainReactionBreaking;
+		[SerializeField]
+		protected bool m_chainReactionBreaking;
 
 		[FormerlySerializedAs("breakEffect")]
-		public ParticleSystem m_breakEffect;
+		[SerializeField]
+		protected ParticleSystem m_breakEffect;
 
 		[FormerlySerializedAs("lockPosition")]
 		[LevelDataName("lockPosition")]
-		public bool m_lockPosition;
+		[SerializeField]
+		protected bool m_lockPosition;
 
 		[FormerlySerializedAs("freezeOnEnd")]
-		public bool m_freezeOnEnd = true;
+		[SerializeField]
+		protected bool m_freezeOnEnd = true;
 
 		[FormerlySerializedAs("audioMaterial")]
-		public AudioManager.AudioMaterial m_audioMaterial;
+		[SerializeField]
+		protected AudioManager.AudioMaterial m_audioMaterial;
 
 		[FormerlySerializedAs("isRock")]
-		public bool m_isRock;
+		[SerializeField]
+		protected bool m_isRock;
 
 		private bool m_originalIsKinematic;
 
