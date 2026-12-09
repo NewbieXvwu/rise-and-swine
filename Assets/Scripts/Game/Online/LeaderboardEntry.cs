@@ -6,6 +6,7 @@ using RiseAndSwine.Ui;
 using TMPro;
 using UnityEngine;
 using GridLayout = RiseAndSwine.Ui.GridLayout;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Online
 {
@@ -24,65 +25,65 @@ namespace RiseAndSwine.Online
 			transform = base.transform.Find("ScoreLabel");
 			if (transform != null)
 			{
-				scoreLabel = transform.GetComponentsInChildren<TMP_Text>();
+				m_scoreLabel = transform.GetComponentsInChildren<TMP_Text>();
 			}
 			transform = base.transform.Find("RankLabel");
 			if (transform != null)
 			{
-				rankLabel = transform.GetComponentsInChildren<TextMeshPro>();
+				m_rankLabel = transform.GetComponentsInChildren<TextMeshPro>();
 			}
 			transform = base.transform.Find("Background");
 			if (transform != null)
 			{
-				otherPlayerBackground = transform.GetComponent<MeshRenderer>();
+				m_otherPlayerBackground = transform.GetComponent<MeshRenderer>();
 			}
 			transform = base.transform.Find("BackgroundYou");
 			if (transform != null)
 			{
-				currentPlayerBackground = transform.GetComponent<MeshRenderer>();
+				m_currentPlayerBackground = transform.GetComponent<MeshRenderer>();
 			}
 			transform = base.transform.Find("BackgroundYou/InfoButton");
 			if (transform != null)
 			{
-				currentPlayerInfoButton = transform.GetComponent<MeshRenderer>();
+				m_currentPlayerInfoButton = transform.GetComponent<MeshRenderer>();
 			}
-			coinPrizeContainer = base.transform.Find("CoinPrize");
-			transform = coinPrizeContainer.Find("Amount");
+			m_coinPrizeContainer = base.transform.Find("CoinPrize");
+			transform = m_coinPrizeContainer.Find("Amount");
 			if (transform != null)
 			{
-				coinPrizeLabel = transform.GetComponentsInChildren<TMP_Text>();
+				m_coinPrizeLabel = transform.GetComponentsInChildren<TMP_Text>();
 			}
-			coinPrizeContainer.gameObject.SetActive(false);
+			m_coinPrizeContainer.gameObject.SetActive(false);
 		}
 
 		public void Init(LeaderboardDialog parentDialog)
 		{
-			dialog = parentDialog;
+			m_dialog = parentDialog;
 			gameObject.SetActive(false);
-			heightAdded = false;
+			m_heightAdded = false;
 		}
 
 		public void Show(bool show = true)
 		{
 			gameObject.SetActive(show);
-			if (show && !heightAdded)
+			if (show && !m_heightAdded)
 			{
-				dialog.IncreaseLeaderboardScrollerHeight(ParentGrid.VerticalGap);
-				heightAdded = true;
+				m_dialog.IncreaseLeaderboardScrollerHeight(ParentGrid.VerticalGap);
+				m_heightAdded = true;
 			}
-			else if (!show && heightAdded)
+			else if (!show && m_heightAdded)
 			{
-				dialog.DecreaseLeaderboardScrollerHeight(ParentGrid.VerticalGap);
-				heightAdded = false;
+				m_dialog.DecreaseLeaderboardScrollerHeight(ParentGrid.VerticalGap);
+				m_heightAdded = false;
 			}
 		}
 
 		public void SetInfo(string playFabId, string name, int score, int rank)
 		{
-			this.playFabId = playFabId;
+			this.m_playFabId = playFabId;
 			playerName = name;
-			playerScore = score;
-			playerRank = rank;
+			m_playerScore = score;
+			m_playerRank = rank;
 			if (string.IsNullOrEmpty(playFabId))
 			{
 				Show(false);
@@ -108,7 +109,7 @@ namespace RiseAndSwine.Online
 				playerName = string.Format(format, name);
 			}
 			TextMeshHelper.UpdateTextMeshes(nameLabel, playerName, false);
-			TextMeshHelper.UpdateTextMeshes(scoreLabel, string.Format("{0:n0}", score), false);
+			TextMeshHelper.UpdateTextMeshes(m_scoreLabel, string.Format("{0:n0}", score), false);
 			if (rank >= 0)
 			{
 				SetRank(rank + 1);
@@ -117,55 +118,55 @@ namespace RiseAndSwine.Online
 			{
 				SetRank(rank);
 			}
-			if (otherPlayerBackground != null)
+			if (m_otherPlayerBackground != null)
 			{
-				otherPlayerBackground.enabled = !isCurrentPlayer;
+				m_otherPlayerBackground.enabled = !isCurrentPlayer;
 			}
-			if (currentPlayerBackground != null)
+			if (m_currentPlayerBackground != null)
 			{
-				currentPlayerBackground.enabled = isCurrentPlayer;
+				m_currentPlayerBackground.enabled = isCurrentPlayer;
 			}
-			if (currentPlayerInfoButton != null)
+			if (m_currentPlayerInfoButton != null)
 			{
-				currentPlayerInfoButton.enabled = isCurrentPlayer;
+				m_currentPlayerInfoButton.enabled = isCurrentPlayer;
 			}
 		}
 
 		public void SetRewards(LootCrateType crateType, int coinAmount)
 		{
-			for (int i = 0; i < crateIcons.Length; i++)
+			for (int i = 0; i < m_crateIcons.Length; i++)
 			{
-				if (crateIcons[i] != null)
+				if (m_crateIcons[i] != null)
 				{
-					crateIcons[i].SetActive(crateType != LootCrateType.None && i == Mathf.Clamp((int)crateType, 0, 6));
+					m_crateIcons[i].SetActive(crateType != LootCrateType.None && i == Mathf.Clamp((int)crateType, 0, 6));
 				}
 			}
-			if (coinPrizeContainer != null)
+			if (m_coinPrizeContainer != null)
 			{
-				TextMeshHelper.UpdateTextMeshes(coinPrizeLabel, coinAmount.ToString(), false);
-				coinPrizeContainer.gameObject.SetActive(coinAmount > 0);
+				TextMeshHelper.UpdateTextMeshes(m_coinPrizeLabel, coinAmount.ToString(), false);
+				m_coinPrizeContainer.gameObject.SetActive(coinAmount > 0);
 			}
 		}
 
 		private void SetRank(int rank)
 		{
-			TextMeshHelper.ForceWrapText(rankLabel, (rank >= 0) ? rank.ToString() : "-", 3);
-			rankLabel[0].transform.localScale = ((rank < 100) ? new Vector3(0.12f, 0.12f) : new Vector3(0.09f, 0.09f));
-			if (rankIcons != null && trophyIcons != null)
+			TextMeshHelper.ForceWrapText(m_rankLabel, (rank >= 0) ? rank.ToString() : "-", 3);
+			m_rankLabel[0].transform.localScale = ((rank < 100) ? new Vector3(0.12f, 0.12f) : new Vector3(0.09f, 0.09f));
+			if (m_rankIcons != null && m_trophyIcons != null)
 			{
 				if (rank < 0)
 				{
 					rank = 4;
 				}
-				for (int i = 0; i < rankIcons.Length; i++)
+				for (int i = 0; i < m_rankIcons.Length; i++)
 				{
-					if (rankIcons[i] != null)
+					if (m_rankIcons[i] != null)
 					{
-						rankIcons[i].enabled = (i + 1 == Mathf.Clamp(rank, 1, 4));
+						m_rankIcons[i].enabled = (i + 1 == Mathf.Clamp(rank, 1, 4));
 					}
-					if (i < trophyIcons.Length && trophyIcons[i] != null)
+					if (i < m_trophyIcons.Length && m_trophyIcons[i] != null)
 					{
-						trophyIcons[i].enabled = (i + 1 == Mathf.Clamp(rank, 1, 4));
+						m_trophyIcons[i].enabled = (i + 1 == Mathf.Clamp(rank, 1, 4));
 					}
 				}
 			}
@@ -179,47 +180,50 @@ namespace RiseAndSwine.Online
 
 		public void VerticalScrollButtonActivate()
 		{
-			if (dialog != null && !string.IsNullOrEmpty(playFabId))
+			if (m_dialog != null && !string.IsNullOrEmpty(m_playFabId))
 			{
-				dialog.ShowPlayerInfo(playerName, playerScore, playerRank, playFabId);
+				m_dialog.ShowPlayerInfo(playerName, m_playerScore, m_playerRank, m_playFabId);
 			}
 		}
 
+		[FormerlySerializedAs("rankIcons")]
 		[SerializeField]
-		private MeshRenderer[] rankIcons;
+		private MeshRenderer[] m_rankIcons;
 
+		[FormerlySerializedAs("trophyIcons")]
 		[SerializeField]
-		private MeshRenderer[] trophyIcons;
+		private MeshRenderer[] m_trophyIcons;
 
+		[FormerlySerializedAs("crateIcons")]
 		[SerializeField]
-		private GameObject[] crateIcons;
+		private GameObject[] m_crateIcons;
 
-		private string playFabId = string.Empty;
+		private string m_playFabId = string.Empty;
 
 		private string playerName = string.Empty;
 
-		private int playerRank = int.MaxValue;
+		private int m_playerRank = int.MaxValue;
 
-		private int playerScore;
+		private int m_playerScore;
 
 		private TMP_Text[] nameLabel;
 
-		private TMP_Text[] scoreLabel;
+		private TMP_Text[] m_scoreLabel;
 
-		private TextMeshPro[] rankLabel;
+		private TextMeshPro[] m_rankLabel;
 
-		private TMP_Text[] coinPrizeLabel;
+		private TMP_Text[] m_coinPrizeLabel;
 
-		private MeshRenderer otherPlayerBackground;
+		private MeshRenderer m_otherPlayerBackground;
 
-		private MeshRenderer currentPlayerBackground;
+		private MeshRenderer m_currentPlayerBackground;
 
-		private MeshRenderer currentPlayerInfoButton;
+		private MeshRenderer m_currentPlayerInfoButton;
 
-		private Transform coinPrizeContainer;
+		private Transform m_coinPrizeContainer;
 
-		private LeaderboardDialog dialog;
+		private LeaderboardDialog m_dialog;
 
-		private bool heightAdded;
+		private bool m_heightAdded;
 	}
 }
