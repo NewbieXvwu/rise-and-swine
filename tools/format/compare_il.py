@@ -86,11 +86,20 @@ compiled the split: the head is built from the base's inputs (its strings
 still name FROM, which the proof otherwise rejects), FROM's files
 divided by the folders of PLAN's asmdefs (tools/analysis/AssemblySplit/
 plan.json) and each part given the references its asmdef names, the way
-Unity derives an asmdef's command line from Assembly-CSharp's. A split
-changes what Unity compiles on purpose, so each side is only refused when its
-compile inputs differ from those of its own snapshot's revision.
+Unity derives an asmdef's command line from Assembly-CSharp's. A split may
+change what Unity compiles only by adding .asmdef files: any other compile
+input that differs between base and head (a changed asmdef, an .asmref, a
+plugin, a response file, Packages, the player settings) is refused, so is a
+side whose compile inputs differ from those of its own snapshot's revision,
+and so is a head assembly whose compiler arguments differ from its base
+assembly's (FROM's for a part) beyond its sources, outputs and references
+among the split assemblies: other options or defines, or a file option
+(plugin, engine or package assembly, analyzer) the base does not read with
+the same contents. Each side's source list is checked against its own
+revision's tree.
 """
 import argparse
+import hashlib
 import json
 import os
 import shlex
@@ -449,6 +458,96 @@ def compile_input_diff(old, new):
     return compile_input_changes(git_z("diff", "--name-only", "-z", old, new, "--", "Assets", "Packages", "ProjectSettings"))
 
 
+def split_input_refusals(base, head):
+    """The compile-input changes (compile_input_changes) between the base and
+    the head of an assembly split that the split does not imply. The split
+    only adds .asmdef files (the new assemblies and their references to each
+    other); a changed or deleted asmdef, an .asmref, a plugin, a response
+    file, Packages or the player settings would change what compiles beyond
+    the split, which a comparison with each side's own compile inputs would
+    take as part of it."""
+    rows = name_status(base, head, "Assets", "Packages", "ProjectSettings")
+    changed = set(compile_input_changes([path for _, path in rows]))
+    return sorted(f"{path} ({status})" for status, path in rows
+                  if path in changed and not (status == "A" and path.endswith(".asmdef")))
+
+
+def file_digest(path):
+    """The SHA-256 of a file, or None when the snapshot does not have it."""
+    try:
+        with open(path, "rb") as f:
+            return hashlib.sha256(f.read()).hexdigest()
+    except OSError:
+        return None
+
+
+def split_arg_view(args, project, split_names, built):
+    """A csc command line without what an assembly split changes on purpose:
+    (the other options, sorted; the define symbols; {(option, file name):
+    content digest} for every file option). Sources, outputs and the
+    references among the split assemblies differ by design. A reference to
+    an assembly the proof builds itself (built) is compared by name: it is
+    rebuilt from the compared sources, with a new MVID each time. Any other
+    file, a plugin, an engine or package assembly or an analyzer, is compared
+    by content, since each side reads it from its own snapshot."""
+    options, defines, files = [], set(), {}
+    for arg in args:
+        if is_source(arg):
+            continue
+        if is_define(arg):
+            defines.update(d for d in define_value(arg).split(";") if d)
+            continue
+        key, sep, value = arg.partition(":")
+        option = key.lstrip("-/").lower()
+        if sep and option in ("out", "refout", "doc", "pdb", "errorlog", "generatedfilesout"):
+            continue
+        if sep and option in PATH_OPTIONS:
+            value = value.strip('"')
+            option = "reference" if option == "r" else option
+            if option == "reference" and assembly_of(value) in split_names:
+                continue
+            if option == "reference" and assembly_of(value) in built:
+                files[(option, assembly_of(value))] = "built"
+            else:
+                files[(option, os.path.basename(value))] = file_digest(
+                    value if os.path.isabs(value) else os.path.join(project, value))
+            continue
+        options.append(arg)
+    return sorted(options), defines, files
+
+
+def split_arg_refusals(jobs, head_jobs, split, base_project, head_project):
+    """Where the head's compiler inputs differ from the base's beyond the split:
+    each head assembly against its base assembly (FROM for a part, the same
+    name otherwise) in each configuration must have the same options and
+    defines, and read no file the base does not read with the same content
+    (a part may read fewer: an asmdef names its references)."""
+    source, parts = split
+    split_names = {source, *parts}
+    built = {job[1] for job in jobs} | {job[1] for job in head_jobs}
+    heads = {(job[0], job[1]): job for job in head_jobs}
+    problems = []
+    for job in jobs:
+        configuration, name = job[0], job[1]
+        others = [p for p in parts if (configuration, p) in heads] if name == source else [name]
+        options, defines, files = split_arg_view(job[3], base_project, split_names, built)
+        for other in others:
+            if (configuration, other) not in heads:
+                continue
+            o, d, f = split_arg_view(heads[(configuration, other)][3], head_project, split_names, built)
+            where = f"{configuration}: {other}" + (f" (from {name})" if other != name else "")
+            if o != options:
+                problems.append(f"{where}: other options: {sorted(set(o) ^ set(options)) or 'their order or count'}")
+            if d != defines:
+                problems.append(f"{where}: other defines: {', '.join(sorted(d ^ defines))}")
+            for key, digest in sorted(f.items()):
+                if key not in files:
+                    problems.append(f"{where}: reads {key[0]}:{key[1]}, which the base does not")
+                elif files[key] != digest:
+                    problems.append(f"{where}: {key[0]}:{key[1]} has other contents than the base's")
+    return problems
+
+
 def check_compile_inputs(snapshot, base, head):
     """Refuse compile-input changes between the compared revisions, in every
     mode (a live Unity project has no revision to compare with), and, for a
@@ -542,8 +641,14 @@ def plan(unity_project, dag, players, moves=None, added=(), rev="HEAD", revs=Non
     # A DAG from a revision with fewer files still compiles, without them.
     compiled = {a for name in nodes for a in read_rsp(rsp_path(unity_project, dag, name)) if is_source(a)}
     compiled |= {moves[a] for a in compiled if a in moves}
-    tracked = subprocess.run(["git", "ls-files", "-z", "--", "Assets/*.cs"], cwd=ROOT,
-                             capture_output=True, check=True).stdout.decode("utf-8").split("\0")
+    # The compared revisions' files, not the checkout's: in a split each side
+    # is planned from its own revision (and snapshot).
+    present = {p for r in revs for p in tree_files(r, "Assets")} if revs else None
+    if present is not None:
+        tracked = sorted(p for p in present if p.endswith(".cs") and not unity_ignores(p))
+    else:
+        tracked = subprocess.run(["git", "ls-files", "-z", "--", "Assets/*.cs"], cwd=ROOT,
+                                 capture_output=True, check=True).stdout.decode("utf-8").split("\0")
     missing = sorted(p for p in tracked if p and p not in compiled and p not in added)
     if missing:
         sys.exit(f"compare_il.py: the {dag} DAG compiles none of these files, so it is from another revision; "
@@ -554,9 +659,10 @@ def plan(unity_project, dag, players, moves=None, added=(), rev="HEAD", revs=Non
         sources = [a for a in args if is_source(a)]
         if not first_party.intersection(sources):
             continue
-        if any(not os.path.isfile(os.path.join(ROOT, s)) and not os.path.isfile(os.path.join(ROOT, moves.get(s, s)))
+        if any(s not in present and moves.get(s, s) not in present if present is not None
+               else not os.path.isfile(os.path.join(ROOT, s)) and not os.path.isfile(os.path.join(ROOT, moves.get(s, s)))
                for s in sources):
-            sys.exit(f"compare_il.py: {dag}/{name}.rsp lists files this checkout does not have; "
+            sys.exit(f"compare_il.py: {dag}/{name}.rsp lists files the compared revision does not have; "
                      "let Unity compile this revision there first")
         jobs.append(("editor", name, node, args, sources))
         for configuration, defines in players.items():
@@ -814,7 +920,7 @@ def main():
     if not split and (args.base_inputs or args.head_inputs or args.strings or args.synthesize_split):
         sys.exit("compare_il.py: --base-inputs, --head-inputs, --strings and --synthesize-split go with --split")
     if split and (args.namespace_map or args.member_renames or args.generated_names or args.local_names or args.paths
-                  or args.added or layout_change):
+                  or args.added or args.drop_attribute or layout_change):
         sys.exit("compare_il.py: --split is a proof of its own")
     if args.synthesize_split and args.head_inputs:
         sys.exit("compare_il.py: --synthesize-split builds the head from the base's inputs; drop --head-inputs")
@@ -828,8 +934,13 @@ def main():
     added = new_files(args.base, args.head, args.added, layout_change, dag_owners(base_project, args.dag))
     added_paths = {path for paths in added.values() for path in paths}
     if split:
-        # The split changes what Unity compiles on purpose, so each side is
-        # held only to the snapshot it is built from.
+        # The split changes what Unity compiles on purpose, but only by its new
+        # asmdefs: anything else is refused, and each side is held to the
+        # snapshot it is built from.
+        refused = split_input_refusals(args.base, args.head)
+        if refused:
+            sys.exit(f"compare_il.py: {args.head} changes what Unity compiles beyond the split, relative to {args.base} "
+                     f"({', '.join(refused[:5])}{' ...' if len(refused) > 5 else ''}). Prove that change separately.")
         check_snapshot_inputs(base_project, (args.base,))
         if not args.synthesize_split:
             check_snapshot_inputs(head_project, (args.head,))
@@ -843,7 +954,8 @@ def main():
             check_snapshot(head_project, (args.head,))
 
     players = player_defines(base_project, args.player_dag) if args.player_dag else {}
-    jobs = plan(base_project, args.dag, players, moves, added_paths, args.base, (args.base, args.head))
+    jobs = plan(base_project, args.dag, players, moves, added_paths, args.base,
+                (args.base,) if split else (args.base, args.head))
     unknown = sorted(set(added) - {job[1] for job in jobs})
     if unknown:
         sys.exit(f"compare_il.py: the head adds files to assemblies the DAG does not compile: {', '.join(unknown)}")
@@ -854,6 +966,11 @@ def main():
         head_jobs = plan(head_project, args.dag, head_players, rev=args.head, revs=(args.head,))
     else:
         head_jobs = jobs
+    if split:
+        problems = split_arg_refusals(jobs, head_jobs, split, base_project, head_project)
+        if problems:
+            sys.exit("compare_il.py: the head's compiler inputs differ from the base's beyond the split:\n  "
+                     + "\n  ".join(problems[:20]) + ("\n  ..." if len(problems) > 20 else ""))
     dotnet = find_dotnet()
     subprocess.run([dotnet, "build", PROOF_PROJECT, "-c", "Release", "-v", "q", "--nologo"],
                    check=True, capture_output=True)
