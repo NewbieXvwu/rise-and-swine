@@ -37,6 +37,7 @@ internal static class SelfTest
 				if (part is not { Index: > 0 })
 				{
 					failures = GameCodeParity(root);
+					failures.AddRange(FormerNameCases());
 					var parityFailures = failures.Count;
 					CheckStyle(fixture, failures);
 					CheckPartReports(fixture + "-parts", failures);
@@ -4196,6 +4197,352 @@ internal static class SelfTest
 			}
 		}
 		throw new InvalidOperationException($"{Path.GetFileName(path)} has no {oldText} after {anchor}");
+	}
+
+	// The H3c verifier (FormerNames) on a small project: old keys in a
+	// component, in a nested serializable class and in a list of them, in a
+	// file with a byte order mark and in a test fixture; in prefab
+	// modifications of an object of the source prefab (a quoted path too), of
+	// a stripped object and of an object in a prefab nested in the source;
+	// attributes written through an alias, with a constant, and in another
+	// partial part. Current names, another type's field of the same name,
+	// another namespace's attribute of the same name, engine components, test
+	// scripts and package scripts are not hits. A missing target is
+	// unresolved; a missing script and a serialized asset that is not YAML are
+	// problems, except a missing script in a test fixture.
+	private static List<string> FormerNameCases()
+	{
+		var failures = new List<string>();
+		var root = Path.Combine(Path.GetTempPath(), "namecheck-former-names-" + Guid.NewGuid().ToString("N"));
+		try
+		{
+			const string thingGuid = "5e1f7e57c0de4e5a9d0e0000000000b1", otherGuid = "5e1f7e57c0de4e5a9d0e0000000000b2";
+			const string sourceGuid = "5e1f7e57c0de4e5a9d0e0000000000b3", outerGuid = "5e1f7e57c0de4e5a9d0e0000000000b4";
+			const string partialGuid = "5e1f7e57c0de4e5a9d0e0000000000b6", probeGuid = "5e1f7e57c0de4e5a9d0e0000000000b7";
+			const string packageGuid = "5e1f7e57c0de4e5a9d0e0000000000b8", missingGuid = "5e1f7e57c0de4e5a9d0e0000000000b9";
+			void Write(string relative, string text, string? guid = null, bool bom = false)
+			{
+				var path = Path.Combine(root, relative);
+				Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+				File.WriteAllText(path, text, new UTF8Encoding(bom));
+				if (guid != null)
+				{
+					File.WriteAllText(path + ".meta", $"fileFormatVersion: 2\nguid: {guid}\n");
+				}
+			}
+			Write("tools/namecheck/package-scripts.txt", $"# Format: <guid><TAB><package path>\n{packageGuid}\tPackages/com.example/Runtime/Thing.cs\n");
+			Write("tools/namecheck/known-unresolved.txt", "# Format: <type><TAB><member><TAB><reason>\n");
+			Write("Assets/Scripts/Thing.cs", """
+				using System;
+				using System.Collections.Generic;
+				using UnityEngine;
+				using UnityEngine.Serialization;
+				using FSA = UnityEngine.Serialization.FormerlySerializedAsAttribute;
+				namespace Other { public sealed class FormerlySerializedAsAttribute : System.Attribute { public FormerlySerializedAsAttribute(string o) { } } }
+				public class Thing : MonoBehaviour
+				{
+					private const string OldConstant = "oldConstant";
+					[Serializable]
+					public class Inner
+					{
+						[FormerlySerializedAs("x")]
+						public int X;
+					}
+					[FormerlySerializedAs("oldName")]
+					public int NewName;
+					public Inner Nested;
+					public List<Inner> Items;
+					[FSA("oldAlias")]
+					public int AliasField;
+					[FormerlySerializedAs(OldConstant)]
+					public int ConstantField;
+					[Other.FormerlySerializedAs("otherNamespace")]
+					public int OtherField;
+				}
+				""", thingGuid);
+			Write("Assets/Scripts/Other.cs", "using UnityEngine;\npublic class Other : MonoBehaviour\n{\n\tpublic int oldName;\n}\n", otherGuid);
+			Write("Assets/Scripts/PartialThing.cs", "using UnityEngine;\npublic partial class PartialThing : MonoBehaviour\n{\n}\n", partialGuid);
+			Write("Assets/Scripts/PartialThing.More.cs",
+				"using UnityEngine.Serialization;\npublic partial class PartialThing\n{\n\t[FormerlySerializedAs(\"oldPartial\")]\n\tpublic int PartialField;\n}\n", "5e1f7e57c0de4e5a9d0e0000000000ba");
+			Write("Assets/Tests/Probe.cs", "using UnityEngine;\npublic class Probe : MonoBehaviour\n{\n\tpublic int oldName;\n}\n", probeGuid);
+			// A partial base class whose field is in another part, sorted
+			// before the part that names the base; a field whose type is a
+			// using alias; a nested field formerly called like a Unity key; a
+			// [SerializeReference] value; an Editor object holding a game type.
+			Write("Assets/Scripts/A.BaseFields.cs", "using UnityEngine.Serialization;\npublic partial class Base\n{\n\t[FormerlySerializedAs(\"oldBase\")]\n\tpublic int BaseField;\n}\n");
+			Write("Assets/Scripts/Base.cs", "using UnityEngine;\npublic partial class Base : MonoBehaviour\n{\n}\n");
+			Write("Assets/Scripts/Host.cs", "public class Host : Base\n{\n}\n", "5e1f7e57c0de4e5a9d0e0000000000c1");
+			Write("Assets/Scripts/Data.cs", """
+				using System;
+				using UnityEngine;
+				using UnityEngine.Serialization;
+				namespace Data
+				{
+					[Serializable]
+					public class Record
+					{
+						[FormerlySerializedAs("old")]
+						public int Current;
+					}
+					[Serializable]
+					public class Item
+					{
+						[FormerlySerializedAs("m_Name")]
+						public string Label;
+					}
+					[Serializable]
+					public class Entry
+					{
+						[FormerlySerializedAs("oldEntry")]
+						public int Value;
+					}
+					[Serializable]
+					public class Wrapper<T>
+					{
+						[FormerlySerializedAs("oldValue")]
+						public T Value;
+					}
+					[Serializable]
+					public class Box<T, U>
+					{
+						public T Value;
+						public U Other;
+					}
+					public class Base2 : MonoBehaviour
+					{
+						[FormerlySerializedAs("oldBase2")]
+						public int B2;
+					}
+					[Serializable]
+					public class Step
+					{
+						[FormerlySerializedAs("oldStep")]
+						public int S;
+					}
+					[Serializable]
+					public class Phase
+					{
+						public System.Collections.Generic.List<Step> Steps;
+						public int After;
+					}
+					[Serializable]
+					public class Slot
+					{
+						public Record First;
+						public int old;
+					}
+				}
+				""");
+			Write("Assets/Scripts/Holder.cs", """
+				using System.Collections.Generic;
+				using UnityEngine;
+				using ValueType = Data.Record;
+				public class Holder : ScriptableObject
+				{
+					public ValueType Value;
+					public List<Data.Item> Items;
+					[SerializeReference]
+					public object Reference;
+					public Data.Wrapper<Data.Record> W;
+					public Data.Box<Data.Record, int> B;
+					[SerializeReference, UnityEngine.Serialization.FormerlySerializedAs("oldRef")]
+					private Data.Entry m_ref;
+					[field: SerializeField, UnityEngine.Serialization.FormerlySerializedAs("oldProp")]
+					public int Prop { get; set; }
+					[UnityEngine.Serialization.FormerlySerializedAs("oldPair")]
+					public int PairA, PairB;
+					public List<Data.Phase> Phases;
+					public List<Data.Slot> Slots;
+				}
+				""", "5e1f7e57c0de4e5a9d0e0000000000c2");
+			// A base class through a using alias, in an enclosing namespace
+			// beside a decoy of the same name, and a generic base.
+			Write("Assets/Scripts/Host2.cs", "using BaseAlias = Data.Base2;\npublic class Host2 : BaseAlias\n{\n}\n", "5e1f7e57c0de4e5a9d0e0000000000c4");
+			Write("Assets/Scripts/Base3.cs", "using UnityEngine.Serialization;\nnamespace RiseAndSwine\n{\n\tpublic class Base3 : UnityEngine.MonoBehaviour\n\t{\n\t\t[FormerlySerializedAs(\"oldBase3\")]\n\t\tpublic int B3;\n\t}\n}\n");
+			Write("Assets/Scripts/Host3.cs", "namespace RiseAndSwine.Desktop\n{\n\tpublic class Host3 : Base3\n\t{\n\t}\n}\n", "5e1f7e57c0de4e5a9d0e0000000000c5");
+			Write("Assets/Tests/Decoy.cs", "namespace Aaa\n{\n\tpublic class Base3 : UnityEngine.MonoBehaviour\n\t{\n\t}\n}\n");
+			Write("Assets/Scripts/Host4.cs", "using UnityEngine;\nusing UnityEngine.Serialization;\npublic class GenBase<T> : MonoBehaviour\n{\n\t[FormerlySerializedAs(\"oldGen\")]\n\tpublic int G;\n}\npublic class Host4 : GenBase<Host4>\n{\n}\n", "5e1f7e57c0de4e5a9d0e0000000000c6");
+			Write("Assets/Editor/EditorHolder.cs", "using UnityEngine;\npublic class EditorHolder : ScriptableObject\n{\n\tpublic Data.Record Record;\n}\n", "5e1f7e57c0de4e5a9d0e0000000000c3");
+			const string header = "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n";
+			string Behaviour(long id, string guid, string body) => $"--- !u!114 &{id}\nMonoBehaviour:\n  m_Script: {{fileID: 11500000, guid: {guid}, type: 3}}\n{body}";
+			Write("Assets/Source.prefab", header
+				+ Behaviour(11, thingGuid, "  oldName: 1\n  Nested:\n    x: 2\n  Items:\n  - x: 3\n  - X: 4\n  oldAlias: 5\n  oldConstant: 6\n  otherNamespace: 7\n")
+				+ Behaviour(12, otherGuid, "  oldName: 5\n")
+				+ Behaviour(13, thingGuid, "  NewName: 6\n")
+				+ "--- !u!4 &14\nTransform:\n  m_LocalPosition: {x: 0, y: 0, z: 0}\n"
+				+ Behaviour(15, partialGuid, "  oldPartial: 1\n")
+				+ Behaviour(16, probeGuid, "  oldName: 2\n")
+				+ Behaviour(17, packageGuid, "  oldName: 3\n"), sourceGuid);
+			// With a byte order mark, which Unity reads.
+			Write("Assets/Marked.prefab", header + Behaviour(31, thingGuid, "  oldName: 1\n"), "5e1f7e57c0de4e5a9d0e0000000000bb", bom: true);
+			Write("Assets/Tests/Things/Fixtures/Broken.prefab", header + Behaviour(41, missingGuid, "  oldName: 1\n") + Behaviour(42, thingGuid, "  oldName: 1\n"));
+			// Outer nests Source as instance 100: Source's object 11 is
+			// 100 ^ 11 in Outer, and 21 is a stripped copy of it.
+			Write("Assets/Outer.prefab", header + $$"""
+				--- !u!1001 &100
+				PrefabInstance:
+				  m_SourcePrefab: {fileID: 100100000, guid: {{sourceGuid}}, type: 3}
+				--- !u!114 &21 stripped
+				MonoBehaviour:
+				  m_CorrespondingSourceObject: {fileID: 11, guid: {{sourceGuid}}, type: 3}
+				  m_PrefabInstance: {fileID: 100}
+
+				""", outerGuid);
+			Write("Assets/Variant.prefab", header + $$"""
+				--- !u!1001 &200
+				PrefabInstance:
+				  m_Modification:
+				    m_Modifications:
+				    - target: {fileID: 11, guid: {{sourceGuid}}, type: 3}
+				      propertyPath: oldName
+				      value: 7
+				    - target: {fileID: 11, guid: {{sourceGuid}}, type: 3}
+				      propertyPath: 'Items.Array.data[0].x'
+				      value: 8
+				    - target: {fileID: 12, guid: {{sourceGuid}}, type: 3}
+				      propertyPath: oldName
+				      value: 9
+				    - target: {fileID: 14, guid: {{sourceGuid}}, type: 3}
+				      propertyPath: m_LocalPosition.x
+				      value: 1
+				    - target: {fileID: 21, guid: {{outerGuid}}, type: 3}
+				      propertyPath: Nested.x
+				      value: 10
+				    - target: {fileID: {{100 ^ 11}}, guid: {{outerGuid}}, type: 3}
+				      propertyPath: oldName
+				      value: 11
+				    - target: {fileID: 999, guid: {{sourceGuid}}, type: 3}
+				      propertyPath: NewName
+				      value: 12
+				    - target: {fileID: 11, guid: {{sourceGuid}}, type: 3}
+				      propertyPath: m_Enabled
+				      value: 0
+				  m_SourcePrefab: {fileID: 100100000, guid: {{sourceGuid}}, type: 3}
+
+				""", "5e1f7e57c0de4e5a9d0e0000000000b5");
+			File.WriteAllBytes(Path.Combine(root, "Assets/Binary.asset"), new byte[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 });
+			Write("Assets/Host.prefab", header + Behaviour(61, "5e1f7e57c0de4e5a9d0e0000000000c1", "  oldBase: 1\n"));
+			Write("Assets/Holder.asset", header + Behaviour(71, "5e1f7e57c0de4e5a9d0e0000000000c2",
+				"  Value:\n    old: 2\n  Items:\n  - m_Name: x\n  Reference:\n    rid: 5\n  references:\n    version: 2\n    RefIds:\n"
+				+ "    - rid: 5\n      type: {class: Entry, ns: Data, asm: Assembly-CSharp}\n      data:\n        oldEntry: 3\n"
+				+ "  W:\n    oldValue:\n      Current: 1\n  B:\n    Value:\n      old: 2\n    Other: 3\n  oldRef:\n    rid: 5\n  oldProp: 4\n  oldPair: 5\n"
+				// A list or a nested mapping under an element's first key belongs
+				// to that key; Slot's own field old is no hit.
+				+ "  Phases:\n  - Steps:\n    - oldStep: 1\n    After: 2\n  Slots:\n  - First:\n      old: 3\n    old: 4\n"));
+			Write("Assets/Hosts.prefab", header + Behaviour(101, "5e1f7e57c0de4e5a9d0e0000000000c4", "  oldBase2: 1\n")
+				+ Behaviour(102, "5e1f7e57c0de4e5a9d0e0000000000c5", "  oldBase3: 1\n")
+				+ Behaviour(103, "5e1f7e57c0de4e5a9d0e0000000000c6", "  oldGen: 1\n"));
+			Write("Assets/EditorHolder.asset", header + Behaviour(81, "5e1f7e57c0de4e5a9d0e0000000000c3", "  Record:\n    old: 4\n"));
+			var problems = new List<string>();
+			var model = FormerNames.LoadModel(root, problems);
+			var result = FormerNames.Find(root, model, problems);
+			var found = result.Hits.Select(h => $"{h.Asset}:{h.Owner}.{h.Field}:{h.Old}:{(h.Override ? "override" : "key")}").OrderBy(h => h, StringComparer.Ordinal).ToList();
+			var expected = new[]
+			{
+				"Assets/EditorHolder.asset:Record.Current:old:key",
+				"Assets/Holder.asset:Holder.PairA:oldPair:key",
+				"Assets/Holder.asset:Holder.Prop:oldProp:key",
+				"Assets/Holder.asset:Holder.m_ref:oldRef:key",
+				"Assets/Holder.asset:Record.Current:old:key",
+				"Assets/Holder.asset:Wrapper.Value:oldValue:key",
+				"Assets/Holder.asset:Entry.Value:oldEntry:key",
+				"Assets/Holder.asset:Item.Label:m_Name:key",
+				"Assets/Holder.asset:Record.Current:old:key",
+				"Assets/Holder.asset:Record.Current:old:key",
+				"Assets/Holder.asset:Step.S:oldStep:key",
+				"Assets/Host.prefab:Base.BaseField:oldBase:key",
+				"Assets/Hosts.prefab:Base2.B2:oldBase2:key",
+				"Assets/Hosts.prefab:Base3.B3:oldBase3:key",
+				"Assets/Hosts.prefab:GenBase.G:oldGen:key",
+				"Assets/Marked.prefab:Thing.NewName:oldName:key",
+				"Assets/Source.prefab:PartialThing.PartialField:oldPartial:key",
+				"Assets/Source.prefab:Thing+Inner.X:x:key",
+				"Assets/Source.prefab:Thing+Inner.X:x:key",
+				"Assets/Source.prefab:Thing.AliasField:oldAlias:key",
+				"Assets/Source.prefab:Thing.ConstantField:oldConstant:key",
+				"Assets/Source.prefab:Thing.NewName:oldName:key",
+				"Assets/Tests/Things/Fixtures/Broken.prefab:Thing.NewName:oldName:key",
+				"Assets/Variant.prefab:Thing+Inner.X:x:override",
+				"Assets/Variant.prefab:Thing+Inner.X:x:override",
+				"Assets/Variant.prefab:Thing.NewName:oldName:override",
+				"Assets/Variant.prefab:Thing.NewName:oldName:override",
+			};
+			if (!found.SequenceEqual(expected.OrderBy(e => e, StringComparer.Ordinal)))
+			{
+				failures.Add($"former names: found [{string.Join(", ", found)}], expected [{string.Join(", ", expected)}]");
+			}
+			if (result.Unresolved.Count != 1 || !result.Unresolved[0].Contains("fileID: 999", StringComparison.Ordinal))
+			{
+				failures.Add($"former names: the modification of a missing object is not the one unresolved: [{string.Join(", ", result.Unresolved)}]");
+			}
+			// Another namespace's attribute is no alias, so its key is one no
+			// field reads.
+			var expectedProblems = new[] { "Assets/Binary.asset: not text YAML", "Assets/Source.prefab:14: Thing has no serialized field otherNamespace" };
+			if (problems.Count != expectedProblems.Length || !expectedProblems.All(e => problems.Any(p => p.Contains(e, StringComparison.Ordinal))))
+			{
+				failures.Add($"former names: problems [{string.Join(", ", problems)}], expected [{string.Join(", ", expectedProblems)}]");
+			}
+			// The reader itself: what follows "- key:" belongs to that key, and the
+			// element's next key comes back to the element.
+			var shapes = Path.Combine(root, "shapes.yaml");
+			File.WriteAllText(shapes, "--- !u!114 &1\nMonoBehaviour:\n  Phases:\n  - Steps:\n    - a: 1\n    After: 2\n  - First:\n      b: 3\n    c: 4\n");
+			var phases = UnityYaml.Read(shapes)[0].Child("Phases");
+			var first = phases?.Items.ElementAtOrDefault(0);
+			var second = phases?.Items.ElementAtOrDefault(1);
+			if (phases?.Items.Count != 2
+				|| first?.Child("Steps")?.Items.SingleOrDefault()?.ChildValue("a") != "1" || first.Items.Count != 0 || first.ChildValue("After") != "2"
+				|| second?.Child("First")?.ChildValue("b") != "3" || second.Child("b") != null || second.ChildValue("c") != "4")
+			{
+				failures.Add("former names: the YAML reader does not give an element's first key what follows it");
+			}
+			// Each attribute once, where it is written: one for two variables,
+			// one on an auto-property's backing field.
+			var attributes = FormerNames.Attributes(root, model);
+			if (attributes.Count(a => a.Old == "oldPair") != 1 || attributes.Count(a => a.Old == "oldProp" && a.Field == "Prop") != 1)
+			{
+				failures.Add($"former names: the attribute list [{string.Join(", ", attributes.Select(a => $"{a.File}:{a.Line} {a.Old}"))}]");
+			}
+			// A key that matches no field is a problem, unless known-unresolved.txt lists it.
+			Write("Assets/Stray.asset", header + Behaviour(111, "5e1f7e57c0de4e5a9d0e0000000000c2", "  nothing: 1\n"));
+			problems.Clear();
+			FormerNames.Find(root, model, problems);
+			if (!problems.Any(p => p.Contains("Assets/Stray.asset", StringComparison.Ordinal) && p.Contains("no serialized field nothing", StringComparison.Ordinal)))
+			{
+				failures.Add($"former names: a key that matches no field is not a problem: [{string.Join(", ", problems)}]");
+			}
+			Write("tools/namecheck/known-unresolved.txt", "# Format: <type><TAB><member><TAB><reason>\nHolder\tnothing\ta self-test entry\n");
+			problems.Clear();
+			FormerNames.Find(root, model, problems);
+			if (problems.Any(p => p.Contains("Assets/Stray.asset", StringComparison.Ordinal)))
+			{
+				failures.Add($"former names: a listed key that matches no field is a problem: [{string.Join(", ", problems)}]");
+			}
+			File.Delete(Path.Combine(root, "Assets/Stray.asset"));
+			// A managed reference of a first-party type the model does not know
+			// is a problem.
+			Write("Assets/Unknown.asset", header + Behaviour(91, "5e1f7e57c0de4e5a9d0e0000000000c2",
+				"  references:\n    version: 2\n    RefIds:\n    - rid: 1\n      type: {class: Gone, ns: Data, asm: Assembly-CSharp}\n      data:\n        x: 1\n"));
+			problems.Clear();
+			FormerNames.Find(root, model, problems);
+			if (!problems.Any(p => p.Contains("Assets/Unknown.asset", StringComparison.Ordinal) && p.Contains("Data.Gone", StringComparison.Ordinal)))
+			{
+				failures.Add($"former names: an unknown managed reference type is not a problem: [{string.Join(", ", problems)}]");
+			}
+			File.Delete(Path.Combine(root, "Assets/Unknown.asset"));
+			// A missing script outside a fixture is a problem.
+			Write("Assets/Lost.prefab", header + Behaviour(51, missingGuid, "  oldName: 1\n"));
+			problems.Clear();
+			FormerNames.Find(root, model, problems);
+			if (!problems.Any(p => p.Contains("Assets/Lost.prefab", StringComparison.Ordinal) && p.Contains("script is missing", StringComparison.Ordinal)))
+			{
+				failures.Add($"former names: a missing script is not a problem: [{string.Join(", ", problems)}]");
+			}
+		}
+		finally
+		{
+			Directory.Delete(root, recursive: true);
+		}
+		return failures;
 	}
 
 	// GameCode ports tools/format/first_party_files.py; both must say the same

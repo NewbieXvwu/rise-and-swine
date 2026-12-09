@@ -737,6 +737,38 @@ checks:
   third-party assembly therefore needs this check changed, not the list
   regenerated.
 
+### Former serialized names (`--former-names`, H3c)
+
+Not part of the normal run: `--former-names` is the gate before H3c deletes
+the `[FormerlySerializedAs]` attributes (H3c note). It models all C# under
+`Assets` (game, Editor and test code, with `UNITY_EDITOR`) and walks types
+with the semantic model (stand-ins for `[SerializeField]`,
+`[SerializeReference]` and `[FormerlySerializedAs]`), so base classes,
+partial parts, using aliases and generic arguments resolve as the compiler
+resolves them, and a field is serialized by Unity's rule (public,
+`[SerializeField]` or `[SerializeReference]`; an auto-property's backing
+field with `[field: SerializeField]`). It reads every file under `Assets`
+(test fixtures included) with an extension Unity writes as a serialized
+asset, which must be text YAML (a byte order mark is allowed; anything else
+is a problem), and any other file that starts with `%YAML`. In them it
+reports each place that still stores a serialized field under a name only
+its `[FormerlySerializedAs]` keeps readable: keys of MonoBehaviour and
+ScriptableObject documents and of the values they hold (an array or
+`List<T>` holds `T`, any other type holds itself), `[SerializeReference]`
+values (`references.RefIds`, by their stored type), and the (unquoted)
+`propertyPath` of prefab modifications, whose target is resolved through
+stripped objects and nested prefab instances. A key that matches no
+serialized field of a type the code declares is a problem unless
+`known-unresolved.txt` lists it; so is a missing script (outside test
+fixtures), a value of a type parameter it cannot resolve, and a managed
+reference of an unknown type from an assembly this tree defines. A target or
+path segment that cannot be resolved fails the run. With any problem or
+unresolved modification the summary says "cannot tell" and the exit code is
+1. `RenameMembers strip-formerly-serialized-as` refuses unless its
+attributes are exactly the ones this lists (`FormerNames.Attributes`, file,
+line and name). `FormerNameCases` in the self-test covers it on a small
+project of its own.
+
 ### 23. Serialized property paths
 
 `SerializedObject.FindProperty`, `SerializedProperty.FindPropertyRelative`
