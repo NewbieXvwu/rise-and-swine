@@ -81,7 +81,7 @@ namespace RiseAndSwine.CakeRace
 			FetchRandomSeed();
 		}
 
-		public Action OnPartAcquired;
+		public Action OnPartAcquired { get; set; }
 
 		private bool m_isFetchingSeed;
 

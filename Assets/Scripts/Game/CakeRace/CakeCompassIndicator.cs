@@ -137,7 +137,8 @@ namespace RiseAndSwine.CakeRace
 
 		private GameObject m_hudCamera;
 
-		public float m_offset;
+		[SerializeField]
+		private float m_offset;
 
 		public const float DefaultCameraSize = 10f;
 
