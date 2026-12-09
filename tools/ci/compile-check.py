@@ -36,8 +36,23 @@ checker (tools/check.py) keeps equal to what the build scripts under Assets
 pass. --define SYMBOL compiles one more player configuration with those
 defines.
 
-The integration worktree is only read: outputs go to a scratch directory under
-/private/tmp that is deleted at the end.
+The Editor's command lines come from the compile-input snapshot of this
+checkout's history (tools/format/snapshot_inputs.py: the first commit on
+HEAD's first-parent history whose Assets, Packages and ProjectSettings trees
+have one, normally origin/main's, which ~/rs-logs/snapshot-main.sh keeps), so
+the result does not depend on which commit the integration Editor has open
+(a session holding the editor lock may have an older branch there, without
+assemblies main has since added). The live integration worktree is used
+instead when there is no snapshot, when the snapshot lacks a first-party
+assembly this checkout has, or with --project; the first line printed says
+which. The player configuration needs a full player response file, which a
+snapshot does not keep (only its defines): its template is the live
+worktree's player response file in either case, and that file only adds the
+engine-level difference (player defines, engine and package references,
+analyzers), not first-party assemblies.
+
+The integration worktree and the snapshot are only read: outputs go to a
+scratch directory under /private/tmp that is deleted at the end.
 
 Prints only errors, as `path:line:col: error CSxxxx: message (assembly, config)`
 with paths relative to this checkout; --warnings adds warnings.
@@ -85,7 +100,9 @@ PLAYER_PLATFORM = "macOSStandalone"
 # (tools/namecheck/PlayerBuildDefines.cs).
 PLAYER_DEFINES = ROOT / "tools" / "namecheck" / "expected" / "player-defines.txt"
 
-BEE_OUTPUT = re.compile(r"^Library/Bee/artifacts/[^/]+\.dag/(?P<name>.+?)(?:\.ref)?\.dll$")
+# A Bee output: relative in a Unity project's response files, absolute (a
+# copy under files/project/) in a compile-input snapshot's.
+BEE_OUTPUT = re.compile(r"^(?:.*/)?Library/Bee/artifacts/[^/]+\.dag/(?P<name>[^/]+?)(?:\.ref)?\.dll$")
 DIAGNOSTIC = re.compile(r"^(?P<file>.+?)\((?P<line>\d+),(?P<col>\d+)(?:,\d+,\d+)?\): (?P<sev>error|warning) (?P<code>\w+): (?P<msg>.*)$")
 GLOBAL_DIAGNOSTIC = re.compile(r"^(?:(?P<origin>[^:]*): )?(?P<sev>error|warning) (?P<code>\w+): (?P<msg>.*)$")
 
@@ -213,6 +230,56 @@ def find_compiler(rsp):
 	if not dotnet.is_file() or not compilers:
 		fail(f"no dotnet and Roslyn csc.dll under {scripting}; is that Unity version still installed?")
 	return dotnet, compilers[-1]
+
+
+def compiler_of_snapshot(manifest):
+	"""Unity's dotnet and Roslyn csc.dll for a snapshot: the Unity install it records."""
+	dotnets = manifest.get("unity") or []
+	if len(dotnets) != 1:
+		fail(f"the compile-input snapshot names {len(dotnets)} compilers ({dotnets}); expected one")
+	scripting = Path(dotnets[0]).parent
+	dotnet = scripting / "dotnet"
+	compilers = sorted(scripting.glob("sdk/*/Roslyn/bincore/csc.dll"), key=lambda p: [int(part) if part.isdigit() else part for part in re.split(r"[.-]", p.parts[-4])])
+	if not dotnet.is_file() or not compilers:
+		fail(f"no dotnet and Roslyn csc.dll under {scripting}; is the snapshot's Unity version still installed?")
+	return dotnet, compilers[-1]
+
+
+def find_snapshot():
+	"""(path, manifest) of the compile-input snapshot for this checkout's history, or None."""
+	sys.path.insert(0, str(ROOT / "tools" / "format"))
+	try:
+		import snapshot_inputs
+	except ImportError as error:
+		note(f"cannot read compile-input snapshots: {error}")
+		return None
+	finally:
+		sys.path.pop(0)
+	try:
+		path = snapshot_inputs.find((), "HEAD")
+	except (OSError, subprocess.CalledProcessError) as error:
+		note(f"cannot look for a compile-input snapshot: {error}")
+		return None
+	return path and (Path(path), read_json(Path(path) / "manifest.json"))
+
+
+def choose_editor_inputs(explicit, sources):
+	"""(project, label, snapshot manifest or None) the Editor command lines come from; see the module docstring."""
+	if explicit:
+		project = find_project(explicit)
+		return project, f"the Unity project {project} (--project)", None
+	found = find_snapshot()
+	if found:
+		path, manifest = found
+		missing = sorted(name for name in sources if name not in set(manifest.get("assemblies") or []))
+		label = f"the compile-input snapshot {path.name[:12]} of {manifest.get('rev', '?')[:9]} ({path})"
+		if not missing:
+			return path, label, manifest
+		note(f"{label} lacks {', '.join(missing)}, which this checkout has")
+	else:
+		note("no compile-input snapshot for this checkout's history (python3 -I tools/format/snapshot_inputs.py list)")
+	project = find_project(None)
+	return project, f"the live integration worktree {project}, at whatever commit it has open", None
 
 
 def ignored(name):
@@ -362,7 +429,7 @@ def add_first_party_references(name, references, compiled, present, deps, refs, 
 			refs.append(str(out_dir / f"{dep}.ref.dll"))
 
 
-def plan_editor(project, rsps, sources, references, scratch):
+def plan_editor(project, rsps, sources, references, scratch, origins=()):
 	built = {name for name, rsp in rsps.items() if rsp.first_party() and sources.get(name)}
 	jobs = []
 	for name in sorted(built):
@@ -380,7 +447,7 @@ def plan_editor(project, rsps, sources, references, scratch):
 				continue
 			refs.append(absolute(project, ref))
 		add_first_party_references(name, references, built, present, deps, refs, scratch / "editor")
-		jobs.append(Job("editor", name, render(rsp, scratch / "editor", rsp.defines, rsp.analyzers, refs, sources[name], project), deps))
+		jobs.append(Job("editor", name, render(rsp, scratch / "editor", rsp.defines, rsp.analyzers, refs, sources[name], project, origins), deps))
 	return jobs
 
 
@@ -411,8 +478,13 @@ def player_config(defines):
 	return "+".join(("player", *defines))
 
 
-def plan_player(project, editor_rsps, player_dag, sources, asmdefs, references, scratch, extra_defines=()):
-	"""Player response files derived from the Editor ones, see the module docstring."""
+def plan_player(project, editor_rsps, player_dag, sources, asmdefs, references, scratch, extra_defines=(), origins=()):
+	"""Player response files derived from the Editor ones, see the module docstring.
+
+	project is the Unity project of player_dag, against which its relative
+	paths resolve; the Editor response files may come from a snapshot, whose
+	paths are absolute.
+	"""
 	config = player_config(extra_defines)
 	editor_template = game_template(editor_rsps)
 	# The same assembly's player response file, so the difference is only the
@@ -473,11 +545,13 @@ def plan_player(project, editor_rsps, player_dag, sources, asmdefs, references, 
 				continue
 			refs.append(player_ref(absolute(project, ref)))
 		add_first_party_references(name, references, candidates, present, deps, refs, scratch / config)
-		jobs.append(Job(config, name, render(rsp, scratch / config, defines, analyzers, refs, sources[name], project), deps))
+		jobs.append(Job(config, name, render(rsp, scratch / config, defines, analyzers, refs, sources[name], project, origins), deps))
 	return jobs
 
 
-def render(rsp, out_dir, defines, analyzers, refs, sources, project):
+def render(rsp, out_dir, defines, analyzers, refs, sources, project, origins=()):
+	"""The command line; origins are the project folders Unity wrote the
+	response files in, besides project (a snapshot's source worktree)."""
 	lines = [f'-out:"{out_dir / rsp.name}.dll"', f'-refout:"{out_dir / rsp.name}.ref.dll"']
 	lines += [f"-define:{define}" for define in defines]
 	lines += [f'-r:"{ref}"' for ref in dict.fromkeys(refs)]
@@ -489,7 +563,10 @@ def render(rsp, out_dir, defines, analyzers, refs, sources, project):
 		source = Path(absolute(project, additional))
 		copy = out_dir / source.name
 		try:
-			copy.write_text(source.read_text(encoding="utf-8-sig").replace(str(project), str(ROOT)), encoding="utf-8")
+			text = source.read_text(encoding="utf-8-sig")
+			for origin in (str(project), *origins):
+				text = text.replace(origin, str(ROOT))
+			copy.write_text(text, encoding="utf-8")
 		except OSError:
 			continue
 		lines.append(f'/additionalfile:"{copy}"')
@@ -591,13 +668,31 @@ def main():
 	args = parser.parse_args()
 
 	started = time.monotonic()
-	project = find_project(args.project)
+	sources, asmdefs, references = assign_sources(ROOT)
+	project, label, manifest = choose_editor_inputs(args.project, sources)
+	note(f"Editor command lines from {label}")
 	editor_dag, player_dag = find_dags(project)
 	if editor_dag is None:
 		fail(f"no Editor response files under {project}/Library/Bee/artifacts; let Unity compile the project once")
 	editor_rsps = load_rsps(editor_dag)
-	dotnet, csc = find_compiler(game_template(editor_rsps))
-	sources, asmdefs, references = assign_sources(ROOT)
+	origins = ()
+	player_project = project
+	if manifest is not None:
+		dotnet, csc = compiler_of_snapshot(manifest)
+		origins = (manifest.get("source") or "",)
+		# A snapshot keeps only the player's defines; the player template is the
+		# live worktree's full response file (engine-level only).
+		player_dag = None
+		if not args.no_player:
+			try:
+				player_project = find_project(None)
+				player_dag = find_dags(player_project)[1]
+			except SystemExit:
+				player_dag = None
+			if player_dag is not None:
+				note(f"player engine references and defines from {player_dag}")
+	else:
+		dotnet, csc = find_compiler(game_template(editor_rsps))
 
 	known = {name for name, rsp in editor_rsps.items() if rsp.first_party()}
 	for name in sorted(set(sources) - known):
@@ -606,18 +701,18 @@ def main():
 	scratch = Path(f"/private/tmp/rs-compile-check-{os.getpid()}")
 	try:
 		(scratch / "editor").mkdir(parents=True)
-		jobs = plan_editor(project, editor_rsps, sources, references, scratch)
+		jobs = plan_editor(project, editor_rsps, sources, references, scratch, origins)
 		if args.no_player:
 			pass
 		elif player_dag is None:
-			note("no player response files in the integration Library, so the player configuration is not checked")
+			note("no player response files in the integration worktree's Library, so the player configuration is not checked")
 		else:
 			define_sets = player_define_sets()
 			if args.define and tuple(sorted(set(args.define))) not in define_sets:
 				define_sets.append(tuple(sorted(set(args.define))))
 			for defines in define_sets:
 				(scratch / player_config(defines)).mkdir()
-				jobs += plan_player(project, editor_rsps, player_dag, sources, asmdefs, references, scratch, defines)
+				jobs += plan_player(player_project, editor_rsps, player_dag, sources, asmdefs, references, scratch, defines, origins)
 		outputs = run_jobs(jobs, dotnet, csc, scratch, args.verbose)
 	finally:
 		shutil.rmtree(scratch, ignore_errors=True)
