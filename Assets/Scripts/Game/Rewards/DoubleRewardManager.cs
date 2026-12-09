@@ -138,7 +138,7 @@ namespace RiseAndSwine.Rewards
 			return true;
 		}
 
-		public Action OnRewardClaimed;
+		public Action OnRewardClaimed { get; set; }
 
 		private int m_rewardTime;
 

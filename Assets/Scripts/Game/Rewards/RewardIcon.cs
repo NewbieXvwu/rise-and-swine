@@ -51,13 +51,17 @@ namespace RiseAndSwine.Rewards
 			}
 		}
 
+		public GameObject DisabledSprite => m_disabledSprite;
+
+		public GameObject ClaimNowSprite => m_claimNowSprite;
+
 		[FormerlySerializedAs("disabledSprite")]
 		[SerializeField]
-		public GameObject m_disabledSprite;
+		private GameObject m_disabledSprite;
 
 		[FormerlySerializedAs("claimNowSprite")]
 		[SerializeField]
-		public GameObject m_claimNowSprite;
+		private GameObject m_claimNowSprite;
 
 		private State m_buttonState;
 

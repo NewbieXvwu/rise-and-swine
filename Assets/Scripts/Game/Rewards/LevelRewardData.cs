@@ -7,8 +7,11 @@ namespace RiseAndSwine.Rewards
 {
 	public class LevelRewardData : MonoBehaviour
 	{
+		public List<SandboxUnlock> SandboxUnlocks => m_sandboxUnlocks;
+
 		[FormerlySerializedAs("sandboxUnlocks")]
-		public List<SandboxUnlock> m_sandboxUnlocks;
+		[SerializeField]
+		private List<SandboxUnlock> m_sandboxUnlocks;
 
 		[Serializable]
 		public class SandboxUnlock

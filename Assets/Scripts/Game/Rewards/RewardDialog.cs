@@ -428,8 +428,8 @@ namespace RiseAndSwine.Rewards
 				{
 					rewardTf = reward.RewardIcon.transform;
 				}
-				reward.RewardIcon.m_claimNowSprite.SetActive(true);
-				reward.RewardIcon.m_disabledSprite.SetActive(false);
+				reward.RewardIcon.ClaimNowSprite.SetActive(true);
+				reward.RewardIcon.DisabledSprite.SetActive(false);
 				Vector3 originalIconPosition = rewardTf.localPosition;
 				float startYIcon = originalIconPosition.y;
 				Vector3 originalCountPosition = reward.RewardCount.transform.localPosition;

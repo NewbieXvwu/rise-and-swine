@@ -156,17 +156,20 @@ namespace RiseAndSwine.Store
 		public ShopProduct purchaseItem;
 
 		[FormerlySerializedAs("saleItem")]
-		public ShopProduct m_saleItem;
+		[SerializeField]
+		private ShopProduct m_saleItem;
 
 		public CurrencyType currencyType = CurrencyType.SnoutCoin;
 
 		public bool doUpdatePrice = true;
 
 		[FormerlySerializedAs("isSaleItem")]
-		public bool m_isSaleItem;
+		[SerializeField]
+		private bool m_isSaleItem;
 
 		[FormerlySerializedAs("xOffsetOnDisable")]
-		public float m_xOffsetOnDisable;
+		[SerializeField]
+		private float m_xOffsetOnDisable;
 
 		private int m_currentCount;
 
