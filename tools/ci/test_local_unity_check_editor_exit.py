@@ -235,7 +235,10 @@ class EditorExitTests(unittest.TestCase):
         self.env["FAKE_INT"] = self.project
         self.git(None, "clone", "-q", origin, self.project)
         self.git(self.project, "checkout", "-q", "--detach", "origin/main")
-        subprocess.run(["bash", "-c", '"$1" -c "import time; time.sleep(300)" -batchmode -projectPath "$2" '
+        # More arguments follow the project path, as with Unity, so that
+        # editor_identity (which looks for "-projectPath <path> ") finds it
+        # and a passed tree's checks key can match again.
+        subprocess.run(["bash", "-c", '"$1" -c "import time; time.sleep(300)" -batchmode -projectPath "$2" -logFile - '
                         '>/dev/null 2>&1 & echo $! >"$3"',
                         "bash", sys.executable, self.project, os.path.join(self.root, "editor.pid")], check=True)
         self.addCleanup(self.stop_editor)
