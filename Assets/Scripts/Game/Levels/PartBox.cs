@@ -69,7 +69,7 @@ namespace RiseAndSwine.Levels
 					}
 				}
 			}
-			if (GameProgress.HasKey(string.Format("{0}_star_{1}", Singleton<GameManager>.Instance.CurrentSceneName, NameKey), GameProgress.Location.Local, null) && !GameProgress.HasKey(string.Format("{0}_part_{1}", Singleton<GameManager>.Instance.CurrentSceneName, NameKey), GameProgress.Location.Local, null))
+			if (GameProgress.HasKey(ProgressKeys.SandboxStar(Singleton<GameManager>.Instance.CurrentSceneName, NameKey), GameProgress.Location.Local, null) && !GameProgress.HasKey(ProgressKeys.PartBoxCollected(Singleton<GameManager>.Instance.CurrentSceneName, NameKey), GameProgress.Location.Local, null))
 			{
 				GameProgress.AddPartBox(Singleton<GameManager>.Instance.CurrentSceneName, NameKey);
 				// The enum overload, as in TutorialShownKey.

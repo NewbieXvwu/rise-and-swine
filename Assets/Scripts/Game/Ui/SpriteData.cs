@@ -6,60 +6,60 @@ namespace RiseAndSwine.Ui
 	{
 		public SpriteData(string id, string name, string materialId, Material material, int selectionX, int selectionY, int selectionWidth, int selectionHeight, int pivotX, int pivotY, int UVx, int UVy, int width, int height, int subdivisions, int opaqueBorderPixels, string atlasMaterialPath, Rect uv)
 		{
-			this.id = id;
-			this.name = name;
-			this.materialId = materialId;
-			this.material = material;
-			this.selectionX = selectionX;
-			this.selectionY = selectionY;
-			this.selectionWidth = selectionWidth;
-			this.selectionHeight = selectionHeight;
-			this.pivotX = pivotX;
-			this.pivotY = pivotY;
+			Id = id;
+			Name = name;
+			this.MaterialId = materialId;
+			Material = material;
+			this.SelectionX = selectionX;
+			this.SelectionY = selectionY;
+			this.SelectionWidth = selectionWidth;
+			this.SelectionHeight = selectionHeight;
+			this.PivotX = pivotX;
+			this.PivotY = pivotY;
 			this.UVx = UVx;
 			this.UVy = UVy;
-			this.width = width;
-			this.height = height;
-			this.subdivisions = subdivisions;
-			this.opaqueBorderPixels = opaqueBorderPixels;
-			this.atlasMaterialPath = atlasMaterialPath;
-			this.uv = uv;
+			Width = width;
+			Height = height;
+			this.Subdivisions = subdivisions;
+			this.OpaqueBorderPixels = opaqueBorderPixels;
+			this.AtlasMaterialPath = atlasMaterialPath;
+			this.UV = uv;
 		}
 
-		public string id;
+		public string Id;
 
-		public string name;
+		public string Name;
 
-		public string materialId;
+		public string MaterialId;
 
-		public Material material;
+		public Material Material;
 
-		public int selectionX;
+		public int SelectionX;
 
-		public int selectionY;
+		public int SelectionY;
 
-		public int selectionWidth;
+		public int SelectionWidth;
 
-		public int selectionHeight;
+		public int SelectionHeight;
 
-		public int pivotX;
+		public int PivotX;
 
-		public int pivotY;
+		public int PivotY;
 
 		public int UVx;
 
 		public int UVy;
 
-		public int width = 16;
+		public int Width = 16;
 
-		public int height = 16;
+		public int Height = 16;
 
-		public int subdivisions = 16;
+		public int Subdivisions = 16;
 
-		public int opaqueBorderPixels;
+		public int OpaqueBorderPixels;
 
-		public string atlasMaterialPath;
+		public string AtlasMaterialPath;
 
-		public Rect uv;
+		public Rect UV;
 	}
 }

@@ -111,11 +111,11 @@ SimWorld.s_describedAssemblies	const	The fixed assemblies whose components repor
 SimWorld.s_mutatingProperties	const	A fixed set of engine property names that is only read with Contains.
 
 [Assets/Scripts/Game/Rewards/DailyChallenge.cs]
-DailyChallenge+ChallengeInfo.jokerLevelNames	const	The Roman numerals the joker level names index; never written.
-DailyChallenge+ChallengeInfo.episodes	const	The episode numbers the challenge names index; never written.
+DailyChallenge+ChallengeInfo.s_jokerLevelNames	const	The Roman numerals the joker level names index; never written.
+DailyChallenge+ChallengeInfo.s_episodes	const	The episode numbers the challenge names index; never written.
 
 [Assets/Scripts/Game/Rewards/DailyChallengeDialog.cs]
-DailyChallengeDialog.LevelSelectionPages	const	The level selection scene names indexed by episode; never written.
+DailyChallengeDialog.s_levelSelectionPages	const	The level selection scene names indexed by episode; never written.
 
 [Assets/Scripts/Game/Rewards/LootCrateRewards.cs]
 LootCrateRewards.s_initialized	cache	Set once the static constructor has parsed the loot crate reward table from Resources/rawAppConfig, which does not change between Play sessions; the constructor does not run again, so a reset would leave the table empty.
@@ -306,6 +306,9 @@ SimNameTestSupport.s_undefinedParts	const	A fixed list of part numbers that is o
 SimNameTestSupport.s_otherPartTexts	const	A fixed list of action texts that is only enumerated.
 SimNameTestSupport.s_partIdTexts	const	A fixed list of action texts that is only enumerated.
 SimNameTestSupport.s_partIdField	const	A reflection lookup of BasePart.m_partId, which does not change while the domain lives.
+[Assets/Scripts/Game/TestSupport/PressActionDispatch.cs]
+PressActionDispatch.s_opCodes	cache	Every OpCode the runtime defines, keyed by value: computed from System.Reflection.Emit.OpCodes, which does not change.
+PressActionDispatch+Value.This	const	The marker for the action itself on Invoke's evaluation stack; its fields are set by its initializer and never written.
 
 [Assets/Scripts/Game/Ui/ArtScale.cs]
 ArtScale.OriginalSizes	const	The source texture sizes; only TryGetValue reads it.

@@ -21,22 +21,14 @@ namespace RiseAndSwine.Levels
 		{
 			get
 			{
-				return string.Format("{0}_{1}", "Tutorial_Promotion_Count", Singleton<GameManager>.Instance.CurrentSceneName);
-			}
-		}
-
-		private string MechanicPromotionCount
-		{
-			get
-			{
-				return string.Format("{0} {1}", "Mechanic_Promotion_Count", Singleton<GameManager>.Instance.CurrentSceneName);
+				return ProgressKeys.LevelTutorialPromoted(Singleton<GameManager>.Instance.CurrentSceneName);
 			}
 		}
 
 		public override void OnDataLoadedStart()
 		{
 			PartListing.Create().Close();
-			int lastGiftTime = GameProgress.GetInt("branded_reward_gift_time", 0, GameProgress.Location.Local, null);
+			int lastGiftTime = GameProgress.GetInt(ProgressKeys.BrandedRewardGiftTime, 0, GameProgress.Location.Local, null);
 			const int defaultGiftCooldownSeconds = 86400;
 			int giftCooldownSeconds = defaultGiftCooldownSeconds;
 			if (Singleton<GameConfigurationManager>.IsInstantiated() && Singleton<GameConfigurationManager>.Instance.HasValue("branded_reward_cooldown", "time"))
@@ -45,8 +37,8 @@ namespace RiseAndSwine.Levels
 			}
 			if (lastGiftTime > 0 && Singleton<TimeManager>.Instance.CurrentEpochTime - lastGiftTime > giftCooldownSeconds)
 			{
-				GameProgress.DeleteKey("branded_reward_gift_time", GameProgress.Location.Local);
-				GameProgress.DeleteKey("branded_reward_gifts_today", GameProgress.Location.Local);
+				GameProgress.DeleteKey(ProgressKeys.BrandedRewardGiftTime, GameProgress.Location.Local);
+				GameProgress.DeleteKey(ProgressKeys.BrandedRewardGiftsToday, GameProgress.Location.Local);
 			}
 		}
 
@@ -120,7 +112,7 @@ namespace RiseAndSwine.Levels
 
 		private void PlaceDesserts(bool forceFillAllPlaces = false)
 		{
-			if (!GameProgress.GetBool("ChiefPigExploded", false, GameProgress.Location.Local, null) && !forceFillAllPlaces)
+			if (!GameProgress.GetBool(ProgressKeys.ChiefPigExploded, false, GameProgress.Location.Local, null) && !forceFillAllPlaces)
 			{
 				return;
 			}
@@ -181,7 +173,7 @@ namespace RiseAndSwine.Levels
 							placementIndex++;
 						}
 						string placementText = string.Join(";", placementEntries);
-						string placementKey = Singleton<GameManager>.Instance.CurrentSceneName + "_dessert_placement";
+						string placementKey = ProgressKeys.DessertPlacement(Singleton<GameManager>.Instance.CurrentSceneName);
 						GameProgress.SetString(placementKey, placementText, GameProgress.Location.Local);
 					}
 				}
@@ -235,21 +227,21 @@ namespace RiseAndSwine.Levels
 						if (retries == tutorialOfferRetry && !levelManager.IsSandbox && !tutorialBookOpened)
 						{
 							const int tutorialOfferLimit = 3;
-							int tutorialPromotionCount = GameProgress.GetInt("Tutorial_Promotion_Count", 0, GameProgress.Location.Local, null);
+							int tutorialPromotionCount = GameProgress.GetInt(ProgressKeys.TutorialPromotionCount, 0, GameProgress.Location.Local, null);
 							if (tutorialPromotionCount < tutorialOfferLimit && !GameProgress.IsLevelCompleted(Singleton<GameManager>.Instance.CurrentSceneName) && GameProgress.GetInt(TutorialPromotionCount, 0, GameProgress.Location.Local, null) == 0)
 							{
 								openTutorial = true;
 								tutorialPromotionCount++;
-								GameProgress.SetInt("Tutorial_Promotion_Count", tutorialPromotionCount, GameProgress.Location.Local);
+								GameProgress.SetInt(ProgressKeys.TutorialPromotionCount, tutorialPromotionCount, GameProgress.Location.Local);
 								GameProgress.SetInt(TutorialPromotionCount, 1, GameProgress.Location.Local);
 							}
 						}
-						bool autoBuildAvailable = GameProgress.GetBool(Singleton<GameManager>.Instance.CurrentSceneName + "_autobuild_available", false, GameProgress.Location.Local, null);
-						bool hasPermanentBlueprint = GameProgress.GetBool("PermanentBlueprint", false, GameProgress.Location.Local, null);
+						bool autoBuildAvailable = GameProgress.GetBool(ProgressKeys.AutoBuildAvailable(Singleton<GameManager>.Instance.CurrentSceneName), false, GameProgress.Location.Local, null);
+						bool hasPermanentBlueprint = GameProgress.GetBool(ProgressKeys.PermanentBlueprint, false, GameProgress.Location.Local, null);
 						const int mechanicGiftRetryInterval = 5;
 						if (!levelManager.IsSandbox && retries % mechanicGiftRetryInterval == 0)
 						{
-							int giftsToday = GameProgress.GetInt("branded_reward_gifts_today", 0, GameProgress.Location.Local, null);
+							int giftsToday = GameProgress.GetInt(ProgressKeys.BrandedRewardGiftsToday, 0, GameProgress.Location.Local, null);
 							const int defaultDailyMechanicGiftLimit = 2;
 							int dailyGiftLimit = defaultDailyMechanicGiftLimit;
 							if (Singleton<GameConfigurationManager>.IsInstantiated() && Singleton<GameConfigurationManager>.Instance.HasValue("branded_reward_gift_count", "count"))
@@ -258,11 +250,11 @@ namespace RiseAndSwine.Levels
 							}
 							if (giftsToday < dailyGiftLimit)
 							{
-								if (!GameProgress.HasKey("branded_reward_gift_time", GameProgress.Location.Local, null))
+								if (!GameProgress.HasKey(ProgressKeys.BrandedRewardGiftTime, GameProgress.Location.Local, null))
 								{
-									GameProgress.SetInt("branded_reward_gift_time", Singleton<TimeManager>.Instance.CurrentEpochTime, GameProgress.Location.Local);
+									GameProgress.SetInt(ProgressKeys.BrandedRewardGiftTime, Singleton<TimeManager>.Instance.CurrentEpochTime, GameProgress.Location.Local);
 								}
-								GameProgress.SetInt("branded_reward_gifts_today", giftsToday + 1, GameProgress.Location.Local);
+								GameProgress.SetInt(ProgressKeys.BrandedRewardGiftsToday, giftsToday + 1, GameProgress.Location.Local);
 								openMechanicGift = true;
 							}
 						}
@@ -277,7 +269,7 @@ namespace RiseAndSwine.Levels
 					{
 						levelManager.ConstructionUI.SetEnabled(true, true);
 					}
-					if (GameProgress.GetString("REPLAY_LEVEL", string.Empty, GameProgress.Location.Local, null) == SceneManager.GetActiveScene().name && LightManager.enabledLightPositions != null && LightManager.enabledLightPositions.Count > 0)
+					if (GameProgress.GetString(ProgressKeys.ReplayLevel, string.Empty, GameProgress.Location.Local, null) == SceneManager.GetActiveScene().name && LightManager.enabledLightPositions != null && LightManager.enabledLightPositions.Count > 0)
 					{
 						PointLightSource[] lightSources = UnityEngine.Object.FindObjectsByType<PointLightSource>();
 						for (int i = 0; i < lightSources.Length; i++)
@@ -287,7 +279,7 @@ namespace RiseAndSwine.Levels
 								lightSources[i].isEnabled = true;
 							}
 						}
-						GameProgress.SetString("REPLAY_LEVEL", string.Empty, GameProgress.Location.Local);
+						GameProgress.SetString(ProgressKeys.ReplayLevel, string.Empty, GameProgress.Location.Local);
 					}
 					break;
 				case LevelManager.GameState.Preview:
@@ -475,11 +467,11 @@ namespace RiseAndSwine.Levels
 				case UIEvent.Type.Pause:
 					break;
 				case UIEvent.Type.Blueprint:
-					if (GameProgress.GetBool("PermanentBlueprint", false, GameProgress.Location.Local, null))
+					if (GameProgress.GetBool(ProgressKeys.PermanentBlueprint, false, GameProgress.Location.Local, null))
 					{
 						if (levelManager.ThreeStarContraptions.Count == 1)
 						{
-							GameProgress.SetBool(Singleton<GameManager>.Instance.CurrentSceneName + "_autobuild_available", true, GameProgress.Location.Local);
+							GameProgress.SetBool(ProgressKeys.AutoBuildAvailable(Singleton<GameManager>.Instance.CurrentSceneName), true, GameProgress.Location.Local);
 						}
 						levelManager.SetGameState(LevelManager.GameState.AutoBuilding);
 					}
@@ -500,7 +492,7 @@ namespace RiseAndSwine.Levels
 					const float superBlueprintCameraTolerance = 1f;
 					if (levelManager.SuperBlueprintsAllowed && levelManager.ThreeStarContraptions.Count > 0 && levelManager.gameState == LevelManager.GameState.Building && WPFMonoBehaviour.ingameCamera.IsShowingBuildGrid(superBlueprintCameraTolerance))
 					{
-						bool autoBuildAvailable = GameProgress.GetBool(Singleton<GameManager>.Instance.CurrentSceneName + "_autobuild_available", false, GameProgress.Location.Local, null);
+						bool autoBuildAvailable = GameProgress.GetBool(ProgressKeys.AutoBuildAvailable(Singleton<GameManager>.Instance.CurrentSceneName), false, GameProgress.Location.Local, null);
 						int blueprintCount = GameProgress.BluePrintCount();
 						if (blueprintCount == 0 && !autoBuildAvailable)
 						{
@@ -512,7 +504,7 @@ namespace RiseAndSwine.Levels
 							if (!autoBuildAvailable && blueprintCount > 0)
 							{
 								GameProgress.SetBluePrintCount(--blueprintCount);
-								GameProgress.SetBool(Singleton<GameManager>.Instance.CurrentSceneName + "_autobuild_available", true, GameProgress.Location.Local);
+								GameProgress.SetBool(ProgressKeys.AutoBuildAvailable(Singleton<GameManager>.Instance.CurrentSceneName), true, GameProgress.Location.Local);
 								autoBuildAvailable = true;
 								GameProgress.Save();
 								EventManager.Send(new InGameBuildMenu.AutoBuildEvent(blueprintCount, true));
