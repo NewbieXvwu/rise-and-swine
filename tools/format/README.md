@@ -870,10 +870,12 @@ Assets`, `Pro Standard Assets` or `iPhone Standard Assets`, `-Editor` under a
 folder named `editor` in any case, `-Editor-firstpass` for both, else
 Assembly-CSharp. An `.asmref` is refused (the game has none), and so is a new
 file in a folder Unity skips (a name starting with `.` or ending with `~`).
-The compile plan is the snapshot's, so a compared revision that changes an
-`.asmdef` or `.asmref`, a response file under `Assets`, anything under
-`Packages` or `ProjectSettings/ProjectSettings.asset` relative to the
-snapshot's revision is refused; which assemblies a player includes comes from
+One compile plan builds both sides, so a head that changes an `.asmdef` or
+`.asmref`, a response file or a plugin `.dll` (or its `.meta`, which marks a
+source generator or analyzer) under `Assets`, anything under `Packages` or
+`ProjectSettings/ProjectSettings.asset` relative to the base is refused in
+every mode, with a live `--unity-project` too; with a snapshot, so is either
+revision that changes them relative to the snapshot's revision; which assemblies a player includes comes from
 the base's asmdefs, with Unity's `||` define constraints, and includes the
 runtime Assembly-CSharp-firstpass. Which assemblies hold first-party code
 comes from the files of the two revisions compared (`first_party_files.py`'s

@@ -65,9 +65,11 @@ script .meta an execution order, is refused.
 
 The compile plan is the snapshot's: its response files, and the asmdefs of
 the base for which assemblies a player includes (with Unity's `||` define
-constraints). A compared revision that changes what Unity compiles or how
-relative to the snapshot's revision (an .asmdef or .asmref, a response file
-under Assets, anything under Packages, the player settings) is refused.
+constraints). A head that changes what Unity compiles or how relative to the
+base (an .asmdef or .asmref, a response file or plugin .dll under Assets,
+anything under Packages, the player settings) is refused in every mode, and
+with a snapshot so is a compared revision that changes them relative to the
+snapshot's revision.
 Paths are read from git NUL-separated, so non-ASCII folders are not quoted.
 """
 import argparse
@@ -414,22 +416,37 @@ def compile_input_changes(paths):
     """The changed paths that change what Unity compiles or how, which the
     snapshot's compile plan would not see: an .asmdef or .asmref (a new
     nested one, other references, platforms or define constraints), a
-    response file under Assets (csc.rsp), anything under Packages (the
-    manifest, the lock file, embedded packages) and the player settings
-    (scripting define symbols)."""
-    return sorted(p for p in paths if p.endswith((".asmdef", ".asmref")) or p.startswith("Assets/") and p.endswith(".rsp")
+    response file under Assets (csc.rsp), a plugin assembly under Assets
+    (a .dll, or its .meta: a reference, or a RoslynAnalyzer-labelled source
+    generator or analyzer), anything under Packages (the manifest, the lock
+    file, embedded packages) and the player settings (scripting define
+    symbols)."""
+    return sorted(p for p in paths if p.endswith((".asmdef", ".asmref"))
+                  or p.startswith("Assets/") and p.endswith((".rsp", ".dll", ".dll.meta"))
                   or p.startswith("Packages/") or p == "ProjectSettings/ProjectSettings.asset")
 
 
-def check_compile_inputs(snapshot, revs):
-    """Refuse a compared revision whose compile inputs differ from the snapshot's revision."""
+def compile_input_diff(old, new):
+    """compile_input_changes between two revisions."""
+    return compile_input_changes(git_z("diff", "--name-only", "-z", old, new, "--", "Assets", "Packages", "ProjectSettings"))
+
+
+def check_compile_inputs(snapshot, base, head):
+    """Refuse compile-input changes between the compared revisions, in every
+    mode (a live Unity project has no revision to compare with), and, for a
+    snapshot, between its revision and each compared one."""
+    changed = compile_input_diff(base, head)
+    if changed:
+        sys.exit(f"compare_il.py: {head} changes what Unity compiles or how, relative to {base} "
+                 f"({', '.join(changed[:5])}{' ...' if len(changed) > 5 else ''}); one compile plan cannot build both. "
+                 "Prove the code change and the compile-input change separately.")
     manifest = os.path.join(snapshot, "manifest.json")
     if not os.path.isfile(manifest):
         return
     with open(manifest, encoding="utf-8") as f:
         snapshot_rev = json.load(f)["rev"]
-    for rev in revs:
-        changed = compile_input_changes(git_z("diff", "--name-only", "-z", snapshot_rev, rev, "--", "Assets", "Packages", "ProjectSettings"))
+    for rev in (base, head):
+        changed = compile_input_diff(snapshot_rev, rev)
         if changed:
             sys.exit(f"compare_il.py: {rev} changes what Unity compiles or how, relative to the compile-input snapshot's "
                      f"revision {snapshot_rev[:12]} ({', '.join(changed[:5])}{' ...' if len(changed) > 5 else ''}); the snapshot's "
@@ -648,8 +665,8 @@ def main():
     unity_project = snapshot_inputs.resolve(args.inputs, args.unity_project, (args.base, args.head))
     added = new_files(args.base, args.head, args.added, layout_change, dag_owners(unity_project, args.dag))
     added_paths = {path for paths in added.values() for path in paths}
+    check_compile_inputs(unity_project, args.base, args.head)
     if not args.unity_project:
-        check_compile_inputs(unity_project, (args.base, args.head))
         check_snapshot(unity_project, (args.base, args.head), moves, added_paths)
 
     players = player_defines(unity_project, args.player_dag) if args.player_dag else {}

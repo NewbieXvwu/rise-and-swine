@@ -179,9 +179,38 @@ class PlanRulesTest(unittest.TestCase):
             "Assets/Scripts/Game/Construction/Contraption.cs", "Assets/Scripts/Game/Construction/Contraption.Grid.cs.meta",
             "Assets/Scripts/Game/Nested/Nested.asmdef", "Assets/Scripts/Game/X.asmref", "Assets/csc.rsp",
             "Packages/manifest.json", "Packages/com.example.local/Runtime/A.cs", "ProjectSettings/ProjectSettings.asset",
-            "ProjectSettings/AudioManager.asset",
-        ]), ["Assets/Scripts/Game/Nested/Nested.asmdef", "Assets/Scripts/Game/X.asmref", "Assets/csc.rsp",
-             "Packages/com.example.local/Runtime/A.cs", "Packages/manifest.json", "ProjectSettings/ProjectSettings.asset"])
+            "ProjectSettings/AudioManager.asset", "Assets/Plugins/Generator.dll", "Assets/Plugins/Generator.dll.meta",
+            "Assets/Textures/A.png.meta",
+        ]), ["Assets/Plugins/Generator.dll", "Assets/Plugins/Generator.dll.meta", "Assets/Scripts/Game/Nested/Nested.asmdef",
+             "Assets/Scripts/Game/X.asmref", "Assets/csc.rsp", "Packages/com.example.local/Runtime/A.cs", "Packages/manifest.json",
+             "ProjectSettings/ProjectSettings.asset"])
+
+    def test_compile_inputs_checked_without_a_snapshot(self):
+        # A live Unity project has no manifest.json: base and head are still compared.
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            def git(*args):
+                subprocess.run(["git", *args], cwd=folder, check=True, capture_output=True)
+
+            def commit(path, text):
+                os.makedirs(os.path.dirname(os.path.join(folder, path)), exist_ok=True)
+                with open(os.path.join(folder, path), "w", encoding="utf-8") as f:
+                    f.write(text)
+                git("add", "-A")
+                git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", path)
+            git("init", "-q")
+            commit("Assets/Scripts/A.cs", "class A { }\n")
+            commit("Assets/Scripts/Game.asmdef", '{ "name": "Game", "defineConstraints": ["UNITY_IOS"] }\n')
+            old = compare_il.ROOT
+            compare_il.ROOT = folder
+            try:
+                with self.assertRaises(SystemExit) as raised:
+                    compare_il.check_compile_inputs(folder, "HEAD~1", "HEAD")
+                self.assertIn("Assets/Scripts/Game.asmdef", str(raised.exception))
+                compare_il.check_compile_inputs(folder, "HEAD", "HEAD")
+            finally:
+                compare_il.ROOT = old
 
 
 class GitPathsTest(unittest.TestCase):
