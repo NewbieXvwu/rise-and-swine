@@ -9,6 +9,13 @@ namespace RiseAndSwine.Presentation
 {
 	public class MeshCombine : Singleton<MeshCombine>
 	{
+		// A combined mesh uses 16-bit indices, so a batch stays below 65535 vertices.
+		private const int VERTEX_LIMIT = 65534;
+
+		// Depths are compared in hundredths of a world unit, as whole numbers, so that
+		// grounds and props at nearly the same z share a layer.
+		private const float DepthUnitsPerWorldUnit = 100f;
+
 		private void Awake()
 		{
 			SceneManager.sceneLoaded += OnSceneLoaded;
@@ -102,9 +109,9 @@ namespace RiseAndSwine.Presentation
 			while (hasRemaining)
 			{
 				List<MeshFilter> batch = new List<MeshFilter>();
-				while (meshFilters.Count > 0 && vertexCount + meshFilters[0].sharedMesh.vertexCount < 65534)
+				while (meshFilters.Count > 0 && vertexCount + meshFilters[0].sharedMesh.vertexCount < VERTEX_LIMIT)
 				{
-					MeshFilter meshFilter = FindMeshFilter(meshFilters, 65534 - vertexCount);
+					MeshFilter meshFilter = FindMeshFilter(meshFilters, VERTEX_LIMIT - vertexCount);
 					if (!(meshFilter != null))
 					{
 						break;
@@ -228,7 +235,7 @@ namespace RiseAndSwine.Presentation
 			List<string> groundNames = new List<string>();
 			for (int i = 0; i < grounds.Count; i++)
 			{
-				int depth = (int)(grounds[i].transform.position.z * 100f);
+				int depth = (int)(grounds[i].transform.position.z * DepthUnitsPerWorldUnit);
 				bool depthKnown = false;
 				for (int j = 0; j < groundDepths.Count; j++)
 				{
@@ -301,13 +308,13 @@ namespace RiseAndSwine.Presentation
 				List<GameObject> propGroup = new List<GameObject>();
 				for (int k = 0; k < props.Count; k++)
 				{
-					int depth = (int)(props[k].transform.position.z * 100f);
+					int depth = (int)(props[k].transform.position.z * DepthUnitsPerWorldUnit);
 					if (!groupUsed[k] && depth < groundDepths[j])
 					{
 						int insertIndex = -1;
 						for (int l = 0; l < propGroup.Count; l++)
 						{
-							int otherDepth = (int)(propGroup[l].transform.position.z * 100f);
+							int otherDepth = (int)(propGroup[l].transform.position.z * DepthUnitsPerWorldUnit);
 							if (otherDepth < depth)
 							{
 								insertIndex = l;
@@ -342,8 +349,6 @@ namespace RiseAndSwine.Presentation
 			}
 			yield break;
 		}
-
-		private const int VERTEX_LIMIT = 65534;
 
 		private List<int> groundDepths;
 	}
