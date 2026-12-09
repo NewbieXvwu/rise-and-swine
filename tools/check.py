@@ -331,7 +331,7 @@ def check_decision_notes():
 # unittest discovery does not enter folders without __init__.py, so the
 # controller's and the sandbox's folders are listed on their own. The root
 # holds the tests of the blame ignore check.
-TOOL_TEST_DIRS = ["tools", os.path.join("tools", "analysis"), os.path.join("tools", "screenshots"), os.path.join("tools", "physics-replay"),
+TOOL_TEST_DIRS = ["tools", os.path.join("tools", "analysis"), os.path.join("tools", "format"), os.path.join("tools", "screenshots"), os.path.join("tools", "physics-replay"),
                   os.path.join("tools", "physics-replay", "sim"), os.path.join("tools", "physics-replay", "sandbox"), os.path.join("tools", "ci"),
                   os.path.join(".github", "scripts")]
 

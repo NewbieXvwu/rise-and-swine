@@ -22,6 +22,9 @@ internal static class GeneratedNames
 	{
 		public Dictionary<string, string> Types { get; } = new(StringComparer.Ordinal);
 		public Dictionary<string, string> Methods { get; } = new(StringComparer.Ordinal);
+		// The lambda cache fields of a `<>c` class (`<>9__12_0`, named after
+		// the lambda `<M>b__12_0` they cache), by "Type::field".
+		public Dictionary<string, string> Fields { get; } = new(StringComparer.Ordinal);
 	}
 
 	internal sealed record Entry(TypeDefinition Type, string Key, string Fingerprint);
@@ -45,7 +48,12 @@ internal static class GeneratedNames
 			resolver.AddSearchDirectory(directory);
 		var parameters = new ReaderParameters { ReadSymbols = false, ReadingMode = ReadingMode.Immediate, AssemblyResolver = resolver };
 		using var assembly = AssemblyDefinition.ReadAssembly(path, parameters);
-		var module = assembly.MainModule;
+		return Build(assembly.MainModule);
+	}
+
+	// The same for a module already read (and changed in memory, IlMoves).
+	public static (List<Entry> Types, List<MethodEntry> Methods) Build(ModuleDefinition module)
+	{
 		var entries = new List<Entry>();
 		var methods = new List<MethodEntry>();
 		foreach (var type in module.GetTypes())
@@ -199,8 +207,23 @@ internal static class GeneratedNames
 				var canonical = $"{parsed.Prefix}{parsed.Kind}#{methodIndex++}";
 				maps.Base.Methods[baseMethod.FullName] = canonical;
 				maps.Head.Methods[headMethod.FullName] = canonical;
+				CacheField(baseType, baseMethod, canonical, maps.Base);
+				CacheField(headType, headMethod, canonical, maps.Head);
 			}
 		}
+	}
+
+	// A `<>c` class caches each lambda that captures nothing in a static
+	// field named with the lambda's ordinals (`<>9__12_0` for `<M>b__12_0`),
+	// so the field follows the lambda's pairing.
+	private static void CacheField(TypeDefinition type, MethodDefinition lambda, string canonical, Map map)
+	{
+		var suffix = lambda.Name.IndexOf(">b__", StringComparison.Ordinal);
+		if (suffix < 0)
+			return;
+		var field = type.Fields.FirstOrDefault(f => f.Name == "<>9__" + lambda.Name[(suffix + 4)..]);
+		if (field != null)
+			map.Fields[type.FullName + "::" + field.Name] = "<>9__" + canonical;
 	}
 
 	private static string MethodKey(MethodDefinition method)

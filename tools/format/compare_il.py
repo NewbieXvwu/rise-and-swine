@@ -4,7 +4,8 @@
 Usage:
   python3 -I tools/format/compare_il.py [--inputs SNAPSHOT | --unity-project DIR] [--dag 200b0aE] \
       [--player-dag 200000P] [--local-names] [--generated-names] [--member-renames JSON] [--namespace-map JSON] \
-      [--paths TYPE::METHOD ...] --base REV --head REV --work DIR
+      [--paths TYPE::METHOD ...] [--added PATH=ASSEMBLY ...] [--partial-split | --member-moves JSON] \
+      --base REV --head REV --work DIR
 
 For each first-party assembly in a Bee DAG (`200b0aE` is the Editor), the
 script runs the exact `csc` command Bee ran (from `Library/Bee/<dag>.dag.json`
@@ -41,11 +42,35 @@ the namespace pass: its sources are the base's with each moved file at its new
 path, sorted by path as Unity sorts them, and SourceProof compares the base
 under the new type names (IlNamespaces).
 
-With --added PATH=ASSEMBLY (repeatable), the head adds the C# file PATH, which
-the DAG cannot compile yet: the head build of ASSEMBLY compiles it too, in
-every configuration that has ASSEMBLY, in Unity's source order. The base must
-not have the file and the head must, and nothing else about the DAG's file
-list may differ.
+The head may add C# files the DAG cannot compile yet. Each belongs to the
+assembly Unity would compile it into: the nearest folder above it with an
+.asmdef names it (matched without case), and a file under no .asmdef goes to
+the predefined assembly Unity's EditorBuildRules choose on the lowercased
+path (Assembly-CSharp; -Editor under a folder named editor in any case;
+-firstpass under Assets/Plugins, Standard Assets, Pro Standard Assets or
+iPhone Standard Assets; -Editor-firstpass for both). A file in a folder Unity
+skips (a name starting with '.' or ending with '~') is refused. The head build of that assembly compiles the file too, in
+every configuration that has the assembly, in Unity's source order. With
+--added PATH=ASSEMBLY (repeatable), the head adds exactly the files named,
+and ASSEMBLY must be the one inferred: it is an assertion, so a mistake fails
+instead of compiling the file elsewhere. The base must not have the file and
+the head must, and nothing else about the DAG's file list may differ.
+
+With --partial-split (a class split into partial files, H3g) or
+--member-moves (members moved to other types), every C# file the head adds is
+added that way without --added, and SourceProof compares the builds as a
+layout change (IlLayout, IlMoves). A layout change only adds files: a head
+that deletes a C# file, changes or deletes a script's .meta, or gives a new
+script .meta an execution order, is refused.
+
+The compile plan is the snapshot's: its response files, and the asmdefs of
+the base for which assemblies a player includes (with Unity's `||` define
+constraints). A head that changes what Unity compiles or how relative to the
+base (an .asmdef or .asmref, a response file or plugin .dll under Assets,
+anything under Packages, the player settings) is refused in every mode, and
+with a snapshot so is a compared revision that changes them relative to the
+snapshot's revision.
+Paths are read from git NUL-separated, so non-ASCII folders are not quoted.
 """
 import argparse
 import json
@@ -157,21 +182,27 @@ def player_defines(unity_project, player_dag):
     return configurations
 
 
-def asmdefs():
-    """name -> asmdef JSON for every tracked asmdef."""
-    listed = subprocess.run(["git", "ls-files", "-z", "--", "*.asmdef"], cwd=ROOT,
-                            capture_output=True, check=True).stdout.decode("utf-8")
+def asmdefs(rev):
+    """name -> asmdef JSON for every asmdef of a revision."""
     found = {}
-    for path in (p for p in listed.split("\0") if p):
-        with open(os.path.join(ROOT, path), encoding="utf-8-sig") as f:
-            data = json.load(f)
-        found[data["name"]] = data
+    for path in tree_files(rev):
+        if path.endswith(".asmdef"):
+            data = json.loads(git_text(rev, path))
+            found[data["name"]] = data
     return found
+
+
+def constraint_holds(constraint, defines):
+    """Whether one entry of an asmdef's defineConstraints holds, as Unity reads
+    it: alternatives joined by `||`, each a symbol or `!symbol`."""
+    alternatives = [a.strip() for a in constraint.split("||")]
+    return any((a[1:].strip() not in defines) if a.startswith("!") else (a in defines) for a in alternatives if a)
 
 
 def in_player(name, platform, defines, definitions):
     """Whether Unity compiles the assembly into a player for this platform."""
-    if name == "Assembly-CSharp":
+    # The predefined runtime assemblies; their -Editor siblings never are.
+    if name in ("Assembly-CSharp", "Assembly-CSharp-firstpass"):
         return True
     data = definitions.get(name)
     if data is None:
@@ -181,11 +212,7 @@ def in_player(name, platform, defines, definitions):
     include = data.get("includePlatforms") or []
     if include and platform not in include or platform in (data.get("excludePlatforms") or []):
         return False
-    for constraint in data.get("defineConstraints") or []:
-        wanted = not constraint.startswith("!")
-        if (constraint.lstrip("!") in defines) != wanted:
-            return False
-    return True
+    return all(constraint_holds(c, defines) for c in data.get("defineConstraints") or [])
 
 
 def load_moves(path):
@@ -201,19 +228,229 @@ def moved(sources, moves):
     return sorted((moves.get(s, s) for s in sources), key=lambda s: s.encode("utf-8"))
 
 
-def load_added(values, base, head):
-    """assembly -> [path] from --added PATH=ASSEMBLY, each checked against the two revisions."""
-    added = {}
+def git_z(*args):
+    """The NUL-separated fields of a git command run with -z: paths as they
+    are, never quoted (git quotes a non-ASCII path in line output)."""
+    output = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, check=True).stdout.decode("utf-8")
+    return [field for field in output.split("\0") if field]
+
+
+def tree_files(rev, *pathspec):
+    """Every file of a revision (under the pathspec)."""
+    return git_z("ls-tree", "-r", "-z", "--name-only", rev, "--", *(pathspec or ("Assets",)))
+
+
+def name_status(base, head, *pathspec):
+    """[status, path] rows of `git diff --name-status --no-renames` between two revisions."""
+    fields = git_z("diff", "--name-status", "--no-renames", "-z", base, head, "--", *pathspec)
+    return [[fields[i], fields[i + 1]] for i in range(0, len(fields), 2)]
+
+
+def git_text(rev, path):
+    return subprocess.run(["git", "show", f"{rev}:{path}"], cwd=ROOT, capture_output=True, check=True).stdout.decode("utf-8-sig")
+
+
+# Unity's predefined script assemblies, as EditorBuildRules in Unity 6.7
+# chooses one for a file that no .asmdef claims: the path, with '/' and
+# ASCII-lowercased (ScriptPathToLowerCase), gets a score from each assembly's
+# path filter, in this order, and the first highest score wins. firstpass
+# scores the length of the first of its folders the path starts with;
+# Assembly-CSharp scores 0; Editor scores the end of the first "/editor/"
+# (case-sensitive on the lowered path, so any case of Editor); Editor-firstpass
+# scores Editor's score when firstpass matches.
+FIRSTPASS_PREFIXES = ("/assets/plugins/", "/assets/standard assets/", "/assets/pro standard assets/", "/assets/iphone standard assets/")
+
+
+def unity_lower(path):
+    return "/" + "".join(c.lower() if "A" <= c <= "Z" else c for c in path.replace("\\", "/"))
+
+
+def predefined_assembly(path):
+    """The predefined assembly Unity compiles a file outside every .asmdef into."""
+    lower = unity_lower(path)
+    firstpass = next((len(p) for p in FIRSTPASS_PREFIXES if lower.startswith(p)), -1)
+    editor_at = lower.find("/editor/")
+    editor = -1 if editor_at < 0 else editor_at + len("/editor/")
+    candidates = [("Assembly-CSharp-firstpass", firstpass), ("Assembly-CSharp", 0),
+                  ("Assembly-CSharp-Editor-firstpass", -1 if firstpass < 0 else editor), ("Assembly-CSharp-Editor", editor)]
+    best, score = None, -1
+    for name, value in candidates:
+        if value > score:
+            best, score = name, value
+    return best
+
+
+def unity_ignores(path):
+    """Whether Unity's asset database skips the file, so it compiles in no assembly:
+    a folder or file whose name starts with '.' or ends with '~', or a folder named cvs."""
+    parts = path.split("/")
+    return any(p.startswith(".") or p.endswith("~") or p.lower() == "cvs" for p in parts) or path.lower().endswith(".tmp")
+
+
+def unity_assembly(path, asmdef_folders):
+    """The assembly Unity compiles a C# file into.
+
+    asmdef_folders: folder -> the name of the .asmdef in it. The nearest
+    folder above the file with one names the assembly, matched without case
+    as Unity matches it; otherwise predefined_assembly."""
+    lowered = {unity_lower(folder): name for folder, name in asmdef_folders.items()}
+    folder = os.path.dirname(path)
+    while folder:
+        if unity_lower(folder) in lowered:
+            return lowered[unity_lower(folder)]
+        folder = os.path.dirname(folder)
+    return predefined_assembly(path)
+
+
+def asmdef_folders(rev):
+    """folder -> asmdef name at a revision. An .asmref would put its folder in
+    another asmdef's assembly; the game has none, so one is refused rather
+    than guessed."""
+    folders = {}
+    for path in tree_files(rev):
+        if path.endswith(".asmref"):
+            sys.exit(f"compare_il.py: {path}: .asmref folders are not supported when inferring the assembly of a new file")
+        if path.endswith(".asmdef"):
+            folders[os.path.dirname(path)] = json.loads(git_text(rev, path))["name"]
+    return folders
+
+
+def layout_refusals(changes, read=None):
+    """What a layout change may not do, from `git diff --name-status --no-renames` rows.
+
+    It only adds C# files and their new .meta files: a deleted script, or a
+    script .meta that changed or went away, is refused. A script's .meta holds
+    the GUID prefabs and scenes bind the component by and its execution order
+    (LevelManager.cs.meta sets -190), which no IL comparison sees. read(path)
+    returns a new file's text: a new script .meta must keep the default
+    execution order, since a part file's MonoScript may carry the type too."""
+    refused = []
+    for status, path in changes:
+        if status == "A" and path.endswith(".cs.meta") and read is not None:
+            orders = [line.split(":", 1)[1].strip() for line in read(path).splitlines()
+                      if line.strip().startswith("executionOrder:")]
+            if orders != ["0"]:
+                refused.append(f"a new script .meta keeps the default execution order 0, but {path} has {orders or 'none'}")
+    deleted = sorted(path for status, path in changes if status == "D" and path.endswith(".cs"))
+    if deleted:
+        refused.append("a layout change only adds C# files, but the head deletes " + ", ".join(deleted))
+    metas = sorted(path for status, path in changes if status != "A" and path.endswith(".cs.meta"))
+    if metas:
+        refused.append("a layout change keeps every existing script .meta (its GUID binds the component, it sets the "
+                       "execution order), but the head changes " + ", ".join(metas))
+    return refused
+
+
+def new_file_assembly(path, folders, owners):
+    """(assembly, problem) for a new C# file: the assembly the snapshot's DAG
+    compiles the other files of its folder into, which Unity chose (it
+    assigns whole folders), else the inference (unity_assembly). owners:
+    source path -> assembly, from the DAG."""
+    folder = os.path.dirname(path)
+    beside = sorted({assembly for source, assembly in (owners or {}).items() if os.path.dirname(source) == folder})
+    if len(beside) > 1:
+        return None, f"{path}: the snapshot compiles the files of its folder into several assemblies ({', '.join(beside)})"
+    return (beside[0] if beside else unity_assembly(path, folders)), None
+
+
+def resolve_added(values, new_files, folders, layout, owners=None):
+    """(assembly -> [path], problems) for the C# files the head adds.
+
+    values: the --added PATH=ASSEMBLY arguments; new_files: the C# files the
+    head adds; folders: asmdef_folders of the head; owners: source path ->
+    assembly from the snapshot's DAG. Every file is compiled into the
+    assembly Unity compiles it into (new_file_assembly); an --added assembly
+    is an assertion that must agree. A layout change adds every new file,
+    any other comparison only the ones --added names."""
+    problems = [f"{path}: Unity does not compile it (a hidden or '~' folder or file)" for path in sorted(new_files) if unity_ignores(path)]
+    new_files = [path for path in new_files if not unity_ignores(path)]
+    assemblies = {}
+    for path in new_files:
+        assembly, problem = new_file_assembly(path, folders, owners)
+        if problem:
+            problems.append(problem)
+        else:
+            assemblies[path] = assembly
+    new_files = [path for path in new_files if path in assemblies]
+    named = []
     for value in values:
         path, sep, assembly = value.partition("=")
         if not sep or not path.endswith(".cs") or not assembly:
-            sys.exit(f"compare_il.py: --added {value}: expected PATH.cs=ASSEMBLY")
-        for rev, wanted in ((base, False), (head, True)):
-            present = subprocess.run(["git", "cat-file", "-e", f"{rev}:{path}"], cwd=ROOT, capture_output=True).returncode == 0
-            if present != wanted:
-                sys.exit(f"compare_il.py: --added {path}: {rev} {'does not have' if wanted else 'already has'} it")
-        added.setdefault(assembly, []).append(path)
+            problems.append(f"--added {value}: expected PATH.cs=ASSEMBLY")
+            continue
+        if path not in new_files:
+            problems.append(f"--added {path}: the head does not add it (the base has it, or the head does not)")
+            continue
+        if assemblies[path] != assembly:
+            problems.append(f"--added {path}={assembly}: Unity compiles it into {assemblies[path]} "
+                            "(the assembly of the files beside it, or the nearest .asmdef and the folder rules)")
+            continue
+        named.append(path)
+    added = {}
+    for path in sorted(set(new_files) if layout else set(named)):
+        added.setdefault(assemblies[path], []).append(path)
+    return added, problems
+
+
+def dag_owners(unity_project, dag):
+    """source path -> the assembly whose response file in the DAG lists it."""
+    return {source: name for name in csc_nodes(unity_project, dag)
+            for source in read_rsp(rsp_path(unity_project, dag, name)) if is_source(source)}
+
+
+def new_files(base, head, values, layout, owners=None):
+    """assembly -> [path] of the C# files the head adds that the head build compiles (resolve_added)."""
+    changes = name_status(base, head, "Assets")
+    if layout:
+        refused = layout_refusals(changes, lambda path: git_text(head, path))
+        if refused:
+            sys.exit("compare_il.py: " + "; ".join(refused))
+    added, problems = resolve_added(values, [path for status, path in changes if status == "A" and path.endswith(".cs")],
+                                    asmdef_folders(head), layout, owners)
+    if problems:
+        sys.exit("compare_il.py: " + "; ".join(problems))
     return added
+
+
+def compile_input_changes(paths):
+    """The changed paths that change what Unity compiles or how, which the
+    snapshot's compile plan would not see: an .asmdef or .asmref (a new
+    nested one, other references, platforms or define constraints), a
+    response file under Assets (csc.rsp), a plugin assembly under Assets
+    (a .dll, or its .meta: a reference, or a RoslynAnalyzer-labelled source
+    generator or analyzer), anything under Packages (the manifest, the lock
+    file, embedded packages) and the player settings (scripting define
+    symbols)."""
+    return sorted(p for p in paths if p.endswith((".asmdef", ".asmref"))
+                  or p.startswith("Assets/") and p.endswith((".rsp", ".dll", ".dll.meta"))
+                  or p.startswith("Packages/") or p == "ProjectSettings/ProjectSettings.asset")
+
+
+def compile_input_diff(old, new):
+    """compile_input_changes between two revisions."""
+    return compile_input_changes(git_z("diff", "--name-only", "-z", old, new, "--", "Assets", "Packages", "ProjectSettings"))
+
+
+def check_compile_inputs(snapshot, base, head):
+    """Refuse compile-input changes between the compared revisions, in every
+    mode (a live Unity project has no revision to compare with), and, for a
+    snapshot, between its revision and each compared one."""
+    changed = compile_input_diff(base, head)
+    if changed:
+        sys.exit(f"compare_il.py: {head} changes what Unity compiles or how, relative to {base} "
+                 f"({', '.join(changed[:5])}{' ...' if len(changed) > 5 else ''}); one compile plan cannot build both. "
+                 "Prove the code change and the compile-input change separately.")
+    manifest = os.path.join(snapshot, "manifest.json")
+    if not os.path.isfile(manifest):
+        return
+    with open(manifest, encoding="utf-8") as f:
+        snapshot_rev = json.load(f)["rev"]
+    for rev in (base, head):
+        changed = compile_input_diff(snapshot_rev, rev)
+        if changed:
+            sys.exit(f"compare_il.py: {rev} changes what Unity compiles or how, relative to the compile-input snapshot's "
+                     f"revision {snapshot_rev[:12]} ({', '.join(changed[:5])}{' ...' if len(changed) > 5 else ''}); the snapshot's "
+                     "compile plan would not show it. Make a snapshot of that revision.")
 
 
 def check_snapshot(snapshot, revs, moves=None, added=()):
@@ -230,9 +467,7 @@ def check_snapshot(snapshot, revs, moves=None, added=()):
                     if moves and arg in moves:
                         sources.add(moves[arg])
     for rev in revs:
-        tracked = {p for p in subprocess.run(
-            ["git", "ls-tree", "-r", "--name-only", rev, "--", "Assets"],
-            cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines() if p.endswith(".cs")}
+        tracked = {p for p in tree_files(rev) if p.endswith(".cs") and not unity_ignores(p)}
         missing = sorted(tracked - sources - set(added))
         if missing:
             sys.exit(
@@ -241,12 +476,44 @@ def check_snapshot(snapshot, revs, moves=None, added=()):
                 f"Run:\n  python3 -I tools/format/snapshot_inputs.py refresh --unity-project <your worktree> --rev {rev}")
 
 
-def plan(unity_project, dag, players, moves=None, added=()):
+def first_party_at(revs):
+    """The first-party C# files of the compared revisions (first_party_files'
+    rules with each revision's .editorconfig and blobs), not the checkout's,
+    which may lack files and so drop an assembly from the plan."""
+    found = set()
+    for rev in revs:
+        paths = [p for p in tree_files(rev, "Assets") if p.endswith(".cs")]
+        blobs = git_blobs(rev, paths)
+        included, _ = first_party_files.classify_files(
+            paths, first_party_files.parse_vendored_globs(git_text(rev, ".editorconfig")), header=lambda path: blobs[path])
+        found.update(included)
+    return found
+
+
+def git_blobs(rev, paths):
+    """path -> the bytes of each file at a revision, read in one `git cat-file --batch`."""
+    request = "".join(f"{rev}:{path}\n" for path in paths).encode("utf-8")
+    output = subprocess.run(["git", "cat-file", "--batch"], cwd=ROOT, input=request, capture_output=True, check=True).stdout
+    blobs, offset = {}, 0
+    for path in paths:
+        newline = output.index(b"\n", offset)
+        header = output[offset:newline].split()
+        if len(header) != 3 or header[1] != b"blob":
+            sys.exit(f"compare_il.py: git cat-file cannot read {rev}:{path}")
+        size = int(header[2])
+        blobs[path] = output[newline + 1:newline + 1 + size]
+        offset = newline + 1 + size + 1
+    return blobs
+
+
+def plan(unity_project, dag, players, moves=None, added=(), rev="HEAD", revs=None):
     """(configuration, assembly name, csc node, rsp args, sources) for each first-party assembly."""
     moves = moves or {}
     back = {new: old for old, new in moves.items()}
-    first_party = {back.get(f, f) for f in first_party_files.classify(ROOT)[0]}
-    definitions = asmdefs()
+    first_party = {back.get(f, f) for f in (first_party_at(revs) if revs else first_party_files.classify(ROOT)[0])}
+    # The asmdefs of a compared revision, which check_compile_inputs keeps the
+    # snapshot's, not of the checkout.
+    definitions = asmdefs(rev)
     nodes = csc_nodes(unity_project, dag)
     # A DAG from a revision with fewer files still compiles, without them.
     compiled = {a for name in nodes for a in read_rsp(rsp_path(unity_project, dag, name)) if is_source(a)}
@@ -275,10 +542,11 @@ def plan(unity_project, dag, players, moves=None, added=()):
     return jobs
 
 
-def print_symbols(jobs, dotnet, game, moves=None):
+def print_symbols(jobs, dotnet, game, moves=None, added=()):
     """The symbols the compiled sources test, and whether the game's assembly defines them in each configuration."""
     moves = moves or {}
-    sources = sorted({s if os.path.isfile(os.path.join(ROOT, s)) else moves.get(s, s) for job in jobs for s in job[4]})
+    sources = sorted({s if os.path.isfile(os.path.join(ROOT, s)) else moves.get(s, s) for job in jobs for s in job[4]}
+                     | {a for a in added if os.path.isfile(os.path.join(ROOT, a))})
     listed = subprocess.run([dotnet, PROOF_DLL, "symbols", "--root", ROOT, *sources],
                             capture_output=True, text=True, check=True).stdout.split()
     configurations = {}
@@ -372,7 +640,15 @@ def main():
                              "that assembly's IL comparison and SourceProof paths compares its paths instead, "
                              "in every configuration (repeatable)")
     parser.add_argument("--added", action="append", default=[], metavar="PATH=ASSEMBLY",
-                        help="a C# file the head adds, compiled into the head build of ASSEMBLY (repeatable)")
+                        help="a C# file the head adds, compiled into the head build of ASSEMBLY, which must be the "
+                             "assembly Unity compiles it into (repeatable)")
+    layout = parser.add_mutually_exclusive_group()
+    layout.add_argument("--partial-split", action="store_true",
+                        help="a class split into partial files (H3g): every C# file the head adds is compiled, members are "
+                             "compared as sets, fields in order, generated names paired, MonoScript tables decoded (IlLayout)")
+    layout.add_argument("--member-moves",
+                        help="member move mapping (H3g): the base's members are moved to their new types and names, then "
+                             "compared as --partial-split does (IlMoves)")
     parser.add_argument("--base", required=True)
     parser.add_argument("--head", required=True)
     parser.add_argument("--work", required=True, help="scratch folder outside the repository")
@@ -382,24 +658,30 @@ def main():
         sys.exit("compare_il.py: --work must be outside the repository")
     if args.namespace_map and (args.member_renames or args.generated_names or args.paths):
         sys.exit("compare_il.py: --namespace-map is a proof of its own")
+    layout_change = bool(args.partial_split or args.member_moves)
+    if layout_change and (args.namespace_map or args.member_renames or args.generated_names or args.paths):
+        sys.exit("compare_il.py: --partial-split and --member-moves are proofs of their own")
     moves = load_moves(args.namespace_map)
-    added = load_added(args.added, args.base, args.head)
-    added_paths = {path for paths in added.values() for path in paths}
     unity_project = snapshot_inputs.resolve(args.inputs, args.unity_project, (args.base, args.head))
+    added = new_files(args.base, args.head, args.added, layout_change, dag_owners(unity_project, args.dag))
+    added_paths = {path for paths in added.values() for path in paths}
+    check_compile_inputs(unity_project, args.base, args.head)
     if not args.unity_project:
         check_snapshot(unity_project, (args.base, args.head), moves, added_paths)
 
     players = player_defines(unity_project, args.player_dag) if args.player_dag else {}
-    jobs = plan(unity_project, args.dag, players, moves, added_paths)
+    jobs = plan(unity_project, args.dag, players, moves, added_paths, args.base, (args.base, args.head))
     unknown = sorted(set(added) - {job[1] for job in jobs})
     if unknown:
-        sys.exit(f"compare_il.py: --added names assemblies the DAG does not compile: {', '.join(unknown)}")
+        sys.exit(f"compare_il.py: the head adds files to assemblies the DAG does not compile: {', '.join(unknown)}")
     dotnet = find_dotnet()
     subprocess.run([dotnet, "build", PROOF_PROJECT, "-c", "Release", "-v", "q", "--nologo"],
                    check=True, capture_output=True)
     # The --paths methods are the game's, whatever its assembly is called.
     game = game_name({job[1] for job in jobs})
-    print_symbols(jobs, dotnet, game, moves)
+    print_symbols(jobs, dotnet, game, moves, added_paths)
+    for name, files in sorted(added.items()):
+        print(f"New in the head, compiled into {name}: {', '.join(files)}")
     tree = os.path.join(work, "tree")
     for side, rev in (("base", args.base), ("head", args.head)):
         print(f"Building {side} ({rev})", flush=True)
@@ -423,6 +705,8 @@ def main():
              *(["--generated-names"] if args.generated_names else []),
              *(["--member-renames", os.path.abspath(args.member_renames)] if args.member_renames else []),
              *(["--namespace-map", os.path.abspath(args.namespace_map)] if args.namespace_map else []),
+             *(["--partial-split"] if args.partial_split else []),
+             *(["--member-moves", os.path.abspath(args.member_moves)] if args.member_moves else []),
              # Only the game's assembly, where the paths are compared below;
              # every other assembly must stay identical.
              *[a for method in (args.paths if name == game else []) for a in ("--skip-body", method)],

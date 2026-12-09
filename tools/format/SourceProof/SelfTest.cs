@@ -6,7 +6,7 @@ namespace SourceProof;
 
 // Shows that each proof catches what it must catch and accepts what a
 // whitespace pass may do. Every case is a small before/after pair.
-internal static class SelfTest
+internal static partial class SelfTest
 {
 	private const string Bom = "\uFEFF";
 
@@ -196,6 +196,8 @@ internal static class SelfTest
 		failures += GeneratedNameCase();
 		failures += IlRenameCases();
 		failures += NamespaceCases();
+		failures += LayoutCases();
+		failures += MoveCases();
 		Console.WriteLine(failures == 0 ? "Self-test passed." : $"Self-test: {failures} cases failed.");
 		return failures == 0 ? 0 : 1;
 	}

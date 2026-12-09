@@ -65,6 +65,7 @@ internal static class StyleChecks
 		var firstParty = sources.Where(file => GameCode.ExclusionReason(root, file.Relative, vendored) == null)
 			.Select(file => file.Path).ToHashSet(StringComparer.Ordinal);
 		var trees = sources.Select(file => CSharpSyntaxTree.ParseText(Sources.Read(file.Path), options, file.Path)).ToArray();
+		var groups = PartialGroups.Of(sources.Zip(trees, (file, tree) => (file.Relative, tree)));
 		var hits = Scan(root, trees, firstParty).ToLookup(hit => hit.Key.Rule switch
 		{
 			"formerly-serialized-as" or "level-data-name" => "alias",
@@ -109,12 +110,24 @@ internal static class StyleChecks
 			}
 			if (write)
 			{
-				allowed = previous;
+				allowed = new Dictionary<Key, int>(previous);
 				foreach (var group in actual)
 				{
 					if (!baseCategories.Contains(group.Key.Rule))
 					{
 						allowed[group.Key] = group.Count();
+					}
+					// A class split into partial files takes its debt along:
+					// the files of one partial type share their allowance.
+					else if (group.Count() > allowed.GetValueOrDefault(group.Key)
+						&& PartialGroups.WithinGroup(groups, group.Key.File, file => actual[group.Key with { File = file }].Count(),
+							file => previous.GetValueOrDefault(group.Key with { File = file }), out _, out _, out var members))
+					{
+						foreach (var member in members)
+						{
+							var key = group.Key with { File = member };
+							allowed[key] = Math.Max(allowed.GetValueOrDefault(key), actual[key].Count());
+						}
 					}
 				}
 			}
@@ -122,9 +135,18 @@ internal static class StyleChecks
 			{
 				foreach (var (key, count) in allowed.Where(entry => entry.Value > previous.GetValueOrDefault(entry.Key)))
 				{
-					if (baseCategories.Contains(key.Rule))
+					if (!baseCategories.Contains(key.Rule))
 					{
-						problems.Add($"{DebtFile(key.File)}: baseline grew for {key} ({previous.GetValueOrDefault(key)} → {count})");
+						continue;
+					}
+					// Allowance moved between the files of one partial type,
+					// with their total no larger than the base's, is not growth.
+					var within = PartialGroups.WithinGroup(groups, key.File, file => allowed.GetValueOrDefault(key with { File = file }),
+						file => previous.GetValueOrDefault(key with { File = file }), out var now, out var before, out var members);
+					if (!within)
+					{
+						problems.Add($"{DebtFile(key.File)}: baseline grew for {key} ({previous.GetValueOrDefault(key)} → {count})"
+							+ (members.Count == 0 ? "" : $"; the files of its partial type ({string.Join(", ", members)}) together grew {before} → {now}"));
 					}
 				}
 			}
