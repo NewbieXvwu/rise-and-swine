@@ -6,6 +6,19 @@ namespace RiseAndSwine.Ui
 {
 	public class ButtonList : MonoBehaviour
 	{
+		// Half the camera's 20 world units of height; with the aspect ratio it
+		// gives half the visible width.
+		private const float HalfReferenceScreenHeight = 10f;
+
+		// When the buttons do not fit, the spacing between them shrinks to
+		// this fraction before the whole list is scaled down.
+		private const float CompressedSpacingFactor = 0.25f;
+
+		// The screen size the editor gizmo lays the buttons out for.
+		private const float GizmoScreenWidth = 1024f;
+
+		private const float GizmoScreenHeight = 768f;
+
 		public IEnumerable<GameObject> Buttons
 		{
 			get
@@ -56,12 +69,12 @@ namespace RiseAndSwine.Ui
 			Vector3 buttonPosition = transform.position - 0.5f * ((float)(enabledCount - 1) * stepWidth) * Vector3.right;
 			float horizontalScale = 1f;
 			float firstButtonOffset = buttonPosition.x - transform.position.x;
-			float halfVisibleWidth = 10f * screenWidth / screenHeight - 0.5f * stepWidth;
+			float halfVisibleWidth = HalfReferenceScreenHeight * screenWidth / screenHeight - 0.5f * stepWidth;
 			if (firstButtonOffset < -halfVisibleWidth)
 			{
-				stepWidth = m_spriteSize.x + 0.25f * m_spacing;
+				stepWidth = m_spriteSize.x + CompressedSpacingFactor * m_spacing;
 				firstButtonOffset = (transform.position - 0.5f * ((float)(enabledCount - 1) * stepWidth) * Vector3.right).x - transform.position.x;
-				halfVisibleWidth = 10f * screenWidth / screenHeight - 0.5f * stepWidth;
+				halfVisibleWidth = HalfReferenceScreenHeight * screenWidth / screenHeight - 0.5f * stepWidth;
 			}
 			if (firstButtonOffset < -halfVisibleWidth)
 			{
@@ -89,7 +102,7 @@ namespace RiseAndSwine.Ui
 			if (m_refreshPlacementInEditor)
 			{
 				Start();
-				PlaceButtons(1024f, 768f);
+				PlaceButtons(GizmoScreenWidth, GizmoScreenHeight);
 				m_refreshPlacementInEditor = false;
 			}
 		}
