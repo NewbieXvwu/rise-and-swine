@@ -124,28 +124,28 @@ namespace RiseAndSwine.Presentation
 				BeamLightMask beamLightMask = component as BeamLightMask;
 				beamLightMask.angle = _lightSource.beamAngle;
 				beamLightMask.cutHeight = _lightSource.beamCut;
-				GameObject gameObject2 = Instantiate<GameObject>(pointLightPrefab);
-				gameObject2.name = string.Format("BeamLightBase{0:00}", id);
-				gameObject2.transform.parent = transform;
-				gameObject2.transform.localPosition = Vector3.zero;
-				gameObject2.transform.localScale = Vector3.one;
-				gameObject2.transform.localRotation = Quaternion.identity;
-				PointLightMask component2 = gameObject2.GetComponent<PointLightMask>();
-				component2.border = Instantiate<GameObject>(borderPrefab);
-				component2.border.transform.parent = transform;
-				component2.border.transform.localPosition = new Vector3(0f, 0f, 0.1f);
-				component2.border.transform.localScale = Vector3.one;
-				component2.border.transform.localRotation = Quaternion.identity;
-				component2.border.name = string.Format("Border{0:00}", id);
-				component2.radius = 0.5f;
-				component2.borderWidth = 0.5f;
-				component2.lightSource = _lightSource.transform;
-				component2.vertexCount = _lightSource.vertexCount;
-				_lightSource.baseLightTransform = component2.transform;
-				component2.lightType = PointLightMask.LightType.PointLight;
-				component2.UpdateMesh();
-				_lightSource.colliderSize = component2.radius + component2.borderWidth;
-				lights.Add(component2);
+				GameObject baseLightObject = Instantiate<GameObject>(pointLightPrefab);
+				baseLightObject.name = string.Format("BeamLightBase{0:00}", id);
+				baseLightObject.transform.parent = transform;
+				baseLightObject.transform.localPosition = Vector3.zero;
+				baseLightObject.transform.localScale = Vector3.one;
+				baseLightObject.transform.localRotation = Quaternion.identity;
+				PointLightMask baseLight = baseLightObject.GetComponent<PointLightMask>();
+				baseLight.border = Instantiate<GameObject>(borderPrefab);
+				baseLight.border.transform.parent = transform;
+				baseLight.border.transform.localPosition = new Vector3(0f, 0f, 0.1f);
+				baseLight.border.transform.localScale = Vector3.one;
+				baseLight.border.transform.localRotation = Quaternion.identity;
+				baseLight.border.name = string.Format("Border{0:00}", id);
+				baseLight.radius = 0.5f;
+				baseLight.borderWidth = 0.5f;
+				baseLight.lightSource = _lightSource.transform;
+				baseLight.vertexCount = _lightSource.vertexCount;
+				_lightSource.baseLightTransform = baseLight.transform;
+				baseLight.lightType = PointLightMask.LightType.PointLight;
+				baseLight.UpdateMesh();
+				_lightSource.colliderSize = baseLight.radius + baseLight.borderWidth;
+				lights.Add(baseLight);
 			}
 			component.UpdateMesh();
 			if (component.lightType == PointLightMask.LightType.BeamLight)
@@ -166,36 +166,36 @@ namespace RiseAndSwine.Presentation
 			int count = lights.Count;
 			Transform[] array = new Transform[count * 2];
 			List<BoneWeight> list = new List<BoneWeight>();
-			List<Matrix4x4> list2 = new List<Matrix4x4>();
-			List<Vector3> list3 = new List<Vector3>();
-			List<int> list4 = new List<int>();
-			List<int> list5 = new List<int>();
-			List<Vector2> list6 = new List<Vector2>();
-			int num = 0;
-			int num2 = 0;
+			List<Matrix4x4> bindPoses = new List<Matrix4x4>();
+			List<Vector3> vertices = new List<Vector3>();
+			List<int> lightTriangles = new List<int>();
+			List<int> borderTriangles = new List<int>();
+			List<Vector2> uvs = new List<Vector2>();
+			int vertexOffset = 0;
+			int lightIndex = 0;
 			for (int i = 0; i < count; i++)
 			{
 				PointLightMask pointLightMask = lights[i];
 				MeshFilter meshFilter = pointLightMask.meshFilter;
 				Transform transform = pointLightMask.transform;
-				array[num2] = transform;
-				list2.Add(array[num2].worldToLocalMatrix * root.localToWorldMatrix);
+				array[lightIndex] = transform;
+				bindPoses.Add(array[lightIndex].worldToLocalMatrix * root.localToWorldMatrix);
 				for (int j = 0; j < meshFilter.sharedMesh.vertexCount; j++)
 				{
-					list3.Add(transform.localPosition + meshFilter.sharedMesh.vertices[j]);
-					list6.Add(meshFilter.sharedMesh.uv[j]);
+					vertices.Add(transform.localPosition + meshFilter.sharedMesh.vertices[j]);
+					uvs.Add(meshFilter.sharedMesh.uv[j]);
 					list.Add(new BoneWeight
 					{
-						boneIndex0 = num2,
+						boneIndex0 = lightIndex,
 						weight0 = 1f
 					});
 				}
 				for (int k = 0; k < meshFilter.sharedMesh.triangles.Length; k++)
 				{
-					list4.Add(num + meshFilter.sharedMesh.triangles[k]);
+					lightTriangles.Add(vertexOffset + meshFilter.sharedMesh.triangles[k]);
 				}
-				num += meshFilter.sharedMesh.vertexCount;
-				num2++;
+				vertexOffset += meshFilter.sharedMesh.vertexCount;
+				lightIndex++;
 			}
 			for (int l = 0; l < count; l++)
 			{
@@ -203,36 +203,36 @@ namespace RiseAndSwine.Presentation
 				if (!(pointLightMask2.border == null))
 				{
 					MeshFilter component = pointLightMask2.border.GetComponent<MeshFilter>();
-					Transform transform2 = pointLightMask2.border.transform;
-					array[num2] = transform2;
-					list2.Add(array[num2].worldToLocalMatrix * root.localToWorldMatrix);
+					Transform borderTransform = pointLightMask2.border.transform;
+					array[lightIndex] = borderTransform;
+					bindPoses.Add(array[lightIndex].worldToLocalMatrix * root.localToWorldMatrix);
 					for (int m = 0; m < component.sharedMesh.vertexCount; m++)
 					{
-						list3.Add(transform2.localPosition + component.sharedMesh.vertices[m]);
-						list6.Add(component.sharedMesh.uv[m]);
+						vertices.Add(borderTransform.localPosition + component.sharedMesh.vertices[m]);
+						uvs.Add(component.sharedMesh.uv[m]);
 						list.Add(new BoneWeight
 						{
-							boneIndex0 = num2,
+							boneIndex0 = lightIndex,
 							weight0 = 1f
 						});
 					}
 					for (int n = 0; n < component.sharedMesh.triangles.Length; n++)
 					{
-						list5.Add(num + component.sharedMesh.triangles[n]);
+						borderTriangles.Add(vertexOffset + component.sharedMesh.triangles[n]);
 					}
-					num += component.sharedMesh.vertexCount;
-					num2++;
+					vertexOffset += component.sharedMesh.vertexCount;
+					lightIndex++;
 				}
 			}
 			Mesh mesh = new Mesh();
 			mesh.name = "LightCompoundMesh";
-			mesh.vertices = list3.ToArray();
+			mesh.vertices = vertices.ToArray();
 			mesh.subMeshCount = 2;
-			mesh.SetTriangles(list4.ToArray(), 0);
-			mesh.SetTriangles(list5.ToArray(), 1);
-			mesh.uv = list6.ToArray();
+			mesh.SetTriangles(lightTriangles.ToArray(), 0);
+			mesh.SetTriangles(borderTriangles.ToArray(), 1);
+			mesh.uv = uvs.ToArray();
 			mesh.boneWeights = list.ToArray();
-			mesh.bindposes = list2.ToArray();
+			mesh.bindposes = bindPoses.ToArray();
 			mesh.RecalculateNormals();
 			mesh.RecalculateBounds();
 			Material[] sharedMaterials = new Material[]

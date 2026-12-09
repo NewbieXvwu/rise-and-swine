@@ -7,6 +7,16 @@ namespace RiseAndSwine.Ui
 {
 	public class PageScroller : MonoBehaviour
 	{
+		// A horizontal swipe shorter than this fraction of the screen is a drag,
+		// not a page turn.
+		private const int SwipeWidthDivisor = 16;
+
+		// Below this squared distance the page has settled.
+		private const float SettleDistanceSquared = 1E-05f;
+
+		// Fraction of the remaining distance the page covers per unscaled second.
+		private const float SettleSpeed = 4f;
+
 		public event PageChanged OnPageChanged;
 
 		public int PageCount
@@ -106,7 +116,7 @@ namespace RiseAndSwine.Ui
 			if (pointer.up)
 			{
 				float swipeDistance = m_lastInputPos.x - m_pointerDownPos.x;
-				if (Mathf.Abs(swipeDistance) > (float)(Screen.width / 16))
+				if (Mathf.Abs(swipeDistance) > (float)(Screen.width / SwipeWidthDivisor))
 				{
 					int previousPage = m_page;
 					m_page += ((swipeDistance >= 0f) ? -1 : 1);
@@ -121,9 +131,9 @@ namespace RiseAndSwine.Ui
 			if (!pointer.down && !pointer.dragging && !m_trackpadSwipe.Active)
 			{
 				Vector3 targetPosition = GetTargetPosition(m_page);
-				if (Vector3.SqrMagnitude(targetPosition - m_scrollPivot.localPosition) > 1E-05f)
+				if (Vector3.SqrMagnitude(targetPosition - m_scrollPivot.localPosition) > SettleDistanceSquared)
 				{
-					m_scrollPivot.localPosition += (targetPosition - m_scrollPivot.localPosition) * Time.unscaledDeltaTime * 4f;
+					m_scrollPivot.localPosition += (targetPosition - m_scrollPivot.localPosition) * Time.unscaledDeltaTime * SettleSpeed;
 				}
 			}
 		}
