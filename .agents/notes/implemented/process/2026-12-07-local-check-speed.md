@@ -83,11 +83,32 @@ Status: implemented
 - **少做 domain reload**（进入 Play 模式时不重载域）：一次检查只花约 2 分钟在 reload 上；不重载会把一批关卡的静态状态带进下一批，回放比较的就不再是游戏真实的加载方式。
 - **Unity 的阶段并行**：一个项目目录只能开一个 Editor，见下面的备选方案。
 
+## 全量 parity 少做重复的事（12-10）
+
+**测量。** 12-10 两次队列检查的全量 parity 是 583 秒和 621 秒（12-08 以来 573–1146 秒），`Strict` 同时期 116–147 秒，而 parity 的回放部分就是两遍 `Strict`。多出来的时间在 parity 自己的活上：每关加载后两侧各写一份场景快照（`LevelSceneSnapshot`，一关约 13 MB、30 万行，`episode_6_level_10` 有 2522 个对象、10460 个组件、7050 处资产引用、16095 处场景组件引用），每次回放的每一步写一行行物理轨迹（`PhysicsTrace.WriteBodies`），再加每批两次 Play 会话。为了以后不靠猜，`CompleteLevelSourceCheck` 在 `level-source-check.md` 末尾写一行 `Time in the batches: … s, of which … s writing the loaded scenes, … s writing the physics traces, … s comparing the two runs' files.`，`local-unity-check.sh` 把它作为 `Timing: level parity batches …` 打出来；测试总时间减去这一行的批内时间，就是进出 Play 模式的时间。
+
+**决定。** 只改写文件的方式，写出的每个字节不变，比较的内容和严格程度不变：
+
+- `LevelSceneSnapshot`：快照是同步写完的，期间不跑游戏代码，所以同一份快照里资产引用的文字（`AssetDatabase` 的路径和本地 ID、类型名、名字）、一个对象的组件列表、类型的全名各只读一次，存在字典里；属性路径只取一次（原来写值时又向原生层要了一遍）；一行分几段直接写进 writer，不再先拼成字符串。
+- `PhysicsTrace.WriteBodies`：每一步只取 `GetComponentsInChildren<Rigidbody>(true)`，不再遍历场景的全部 Transform 再逐个 `TryGetComponent`。一个对象至多一个 `Rigidbody`，两者都是深度优先先序，根仍按名字排序，顺序相同。
+- `PhysicsReplay.Attempt`：轨迹文件从第一步开到回放结束（`Close`），不再每一步打开、追加、关闭一次；比较前和批次的 `finally` 里都先 `Close`。
+
+**结果（12-10，集成 Editor，一个 Unity 会话）。** 试点六关两侧都设 `PHYSICS_REPLAY_TRACE` 保留全部文件，旧代码（只加计时）和新代码各跑一遍：32 个文件（场景快照和轨迹）逐字节相同；批内写快照 5 → 4 秒、写轨迹 2 → 1 秒。新代码跑全量 `BakedLevelsMatchBytes`：通过，491 秒（同日改前 583、621 秒），批内 425 秒：写快照 184 秒、写轨迹 36 秒、比较文件 5 秒，其余约 200 秒是加载关卡和回放；进出 28 次 Play 模式约 66 秒。
+
+**剩下的。** 写快照仍占批内时间的四成多，一份 0.33 秒，几乎都是 `SerializedObject` 逐属性读原生值（每行约 1 微秒）。再快只能少写属性，那就是少比较，不做。
+
+**`SimHostInvariance` 不改。** 80 秒里约 40 秒是 `rs_sim.py selftest --pause 2` 在 20 个断点上各等 2 秒真实时间，其余主要是每次新尝试都要的新 Play 会话（哈希取决于起始的 `Time.time`，同一会话里时钟不能倒回）。它要证明的正是"真实时间流逝不影响轨迹"，游戏里读真实时间的阈值有 0.15 秒（音效重复限制）到 1 秒（`LootCrateSlot`）乃至按整秒取整（`RewardSystem`）的，缩短或减少暂停就是放过一部分泄漏。
+
 ## Alternatives considered
 
 - **parity 只跑受改动影响的关卡** — 一个只改了某个零件脚本的 PR 只需要比较用到这个零件的那几十关，parity 能从 10 分钟降到一两分钟，是剩下最大的一块。但现在烘焙器只写出全部关卡输入的并集（`level-bake-inputs.txt`），没有每关的输入；要按关挑选，得先让 `LevelBaker` 为每关写输入清单（一次全量重烘），并重新论证"其他关卡不受影响"，包括加载顺序、共享模板和关卡间的静态状态。12-09 按合并历史量过之后否决：12-04 以来选中 parity 的 58 次合并没有一次只改了个别关卡的输入，见[按关卡重烘和比对 parity](../../rejected/process/2026-12-09-per-level-rebake-parity.md)。
 - **在两个 Editor 里并行跑 parity 和其余测试** — 同一个项目目录只能有一个 Editor，第二个 worktree 要自己的 `Library`（10 GB 以上，首次导入十多分钟），维护者的 Mac 也放不下两份同时跑的 Unity。
 - **给 `WorldTextLayoutTests` 这类慢的资产扫描测试也按输入缓存** — 它读遍所有带世界文字的 prefab、字体和文字代码，输入没法像关卡输入那样由一个已有的规则准确列出，猜一个清单就是在没有依据的地方跳过测试。
+
+- **parity 写快照和轨迹的哈希而不是全文** — 不再写 13 MB 的文件、也不再读回比较，能省下文件读写。但 12-10 测得比较文件只占 5 秒，时间在读属性而不在写文件；有差别时还得带着 `PHYSICS_REPLAY_TRACE` 重跑才知道差在哪一行。
+- **烘焙一侧边写边和二进制一侧的文件比，不落盘** — 同上，省的只是那 5 秒和写盘，换来一个会比较的 `TextWriter` 和"第一处不同之后改为写文件"的分支。
+- **`SimHostInvariance` 把 `--pause 2` 降到 0.5 秒，或只在部分断点暂停** — 能省约 30 秒。否掉：见上一节，暂停的长短和位置正是它要覆盖的东西。
+- **进 Play 模式时不重载域，省下 parity 每批两次的 reload** — 见上面"看过、没有改的"：跨批带着静态状态，比较的就不是游戏真实的加载。
 
 - **把慢回放标成 `[Explicit]`，由脚本按名字请求** — 不需要新的 category 约定，过滤器也够用。但 `[Explicit]` 会让 GitHub 的 Linux Unity 工作流和每个开发者的 Test Runner 默认不再跑 `Strict`，削弱的是所有地方，而不只是本机检查。category 不改变任何地方的默认行为。
 - **每个程序集或每个测试单独一次请求，从而排除 `Strict`** — 不用改测试代码。但 Edit Mode 有 13 个程序集，`PhysicsReplayTests` 里还要按名字拆；子串过滤可能误选别的测试，要逐一核对；每次请求约 10 秒开销，二十多次请求每次检查要多花 2–3 分钟，没有 parity 的检查也要付。
@@ -97,6 +118,8 @@ Status: implemented
 - **把批量加到 4–5** — 见上一节：失败率之下收益在 3–4 之间就到顶了，而且现在的瓶颈是冲突剔除，不是批量大小。
 
 ## Consequences
+
+- **12-10 的 parity 提速**：全量 parity 从同日的 583–621 秒降到 491 秒（约 15–20%），写出的文件逐字节不变，以后每次 parity 的 `Timing:` 行都带着各部分的时间。代价：轨迹文件在回放进行中不再每步落盘，Unity 在回放中途崩溃时，最后不到一个缓冲区的轨迹会丢（异常仍走 `finally`，照常写完）；计时只用 `Stopwatch`，不碰物理、随机数和帧。
 
 - **12-09 的相同 Unity 输入复用**：命中时检查从约 25 分钟降到约 14 分钟。key 放宽到 Unity 的全部输入以后，12-09 夜里那两次（批次成员单独重跑）不再命中，只剩"main 只动了 Unity 不读的文件"那种情况，省下的时间比最初估算的每晚 25–30 分钟少。代价是又一个记录文件，以及每次检查读一遍 Editor 可执行文件。
 
@@ -121,4 +144,5 @@ Status: implemented
 
 - `python3 -I -B -m unittest discover -s tools/ci -p 'test_*.py'`：`test_unity_test_plan.py`（分组、跳过、退回一次请求、两种列表格式，`--verify` 发现漏跑、重复和计划外的测试），`test_editor_reset.py`（达到 N 次 reload 时先请退出再换新 Editor，不到 N 或不给参数时保留），`test_local_unity_check.py`（合并 main 后同一个 tree 命中；换 checks key、main 动了之后的旧 head 和合进新 main 的 head、冲突、提交不存在时都不命中；checks key 随脚本和存档基线的有无、内容而变；记录只保留最新若干行），`test_unity_test_run.py`（快轮询不计入上限），`test_affected.py`（`unity_test_plan.py` 选中 Unity 和 parity，它的测试文件不选中）。
 - `tools/test_check.py` 的 `ToolTestsTest`：每个测试文件一个进程；目录不存在、没有测试文件、本身是包或有包子目录时照旧对整个目录跑 discover（包里失败的测试会报出）；失败按目录、文件的顺序报出，带目录和文件名；没有测试的单个文件不算失败，整个目录都没有时失败；不打印汇总就以 0 退出（`sys.exit(0)`、`os._exit(0)`）和被杀的进程都报出文件名；`stop_children` 杀掉正在跑的测试和它启动的进程、之后不再启动新的。另外手工把 `check.py` 本身用 SIGINT 中断，在一个 30 秒的测试跑到一半时 0.0 秒内退出，没有留下子进程。另外手工加一个必然失败的 `tools/ci/test_zz_tmp.py`，`tools/check.py` 报出 `tools/ci: FAIL: test_x (test_zz_tmp.T.test_x)`。
+- 12-10 parity 提速：`python3 -I tools/ci/editor_lock.py -- session.sh <A> <B>`（一个 Unity 会话，集成 Editor）：A（只加计时）和 B（提速）各跑 `BakedPilotLevelsMatchBytes`，`PHYSICS_REPLAY_TRACE` 保留全部文件，`diff -r` 两个目录的 32 个文件无差别；B 跑 `BakedLevelsMatchBytes` 通过（491 秒）。`python3 -I tools/ci/compile-check.py`：no errors。
 - 合入后每次检查的日志里有 `Timing:` 行，`~/rs-logs/editor-restarts.log` 里有 `has reloaded its domain N times` 行；`Logs/local-unity-check/editor.json` 每行一次请求，带每个测试的时长。
