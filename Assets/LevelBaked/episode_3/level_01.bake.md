@@ -78,7 +78,7 @@ Grouped by type: where each value went, how many records set it. BakedLevelLoade
 | Vector3 | `windDirectionHandle/y` | field | 1 |
 | Vector3 | `windDirectionHandle/z` | field | 1 |
 | WindArea | `m_windPowerFactor` | field | 1 |
-| WindArea | `windDirectionHandle` | field | 1 |
+| WindArea | `windDirectionHandle` | [LevelDataName] field | 1 |
 
 ## Override text the game never reads
 

@@ -48,7 +48,7 @@ Grouped by type: where each value went, how many records set it. BakedLevelLoade
 | HingeJoint | `m_Axis` | skipped | 1 |
 | HingeJoint | `m_ConnectedAnchor` | skipped | 16 |
 | HingeJoint | `m_ConnectedBody` | skipped | 1 |
-| LevelBalloon | `useTargetAltitude` | field | 7 |
+| LevelBalloon | `useTargetAltitude` | [LevelDataName] field | 7 |
 | LevelManager | `m_Enabled` | engine | 1 |
 | LevelManager | `m_cameraLimits` | field | 1 |
 | LevelManager | `m_cameraOffset` | field | 1 |

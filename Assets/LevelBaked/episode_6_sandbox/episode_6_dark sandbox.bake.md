@@ -57,7 +57,7 @@ Grouped by type: where each value went, how many records set it. BakedLevelLoade
 | Color | `m_BackGroundColor/r` | field | 1 |
 | HingeJoint | `m_ConnectedAnchor` | skipped | 2 |
 | HingeJoint | `m_ConnectedBody` | skipped | 1 |
-| LevelBalloon | `useTargetAltitude` | field | 2 |
+| LevelBalloon | `useTargetAltitude` | [LevelDataName] field | 2 |
 | LevelManager | `m_DessertsCount` | [LevelDataName] field | 1 |
 | LevelManager | `m_Enabled` | engine | 1 |
 | LevelManager | `m_cameraLimits` | field | 1 |

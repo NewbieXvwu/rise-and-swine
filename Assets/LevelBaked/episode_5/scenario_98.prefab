@@ -1673,15 +1673,15 @@ PrefabInstance:
       value: 0.465
       objectReference: {fileID: 0}
     - target: {fileID: 114020382018763825, guid: f3b0c429959eaa8545e616e52fa469f7, type: 3}
-      propertyPath: windDirectionHandle.x
+      propertyPath: m_windDirectionHandle.x
       value: -43.29499
       objectReference: {fileID: 0}
     - target: {fileID: 114020382018763825, guid: f3b0c429959eaa8545e616e52fa469f7, type: 3}
-      propertyPath: windDirectionHandle.y
+      propertyPath: m_windDirectionHandle.y
       value: 15.9
       objectReference: {fileID: 0}
     - target: {fileID: 114020382018763825, guid: f3b0c429959eaa8545e616e52fa469f7, type: 3}
-      propertyPath: windDirectionHandle.z
+      propertyPath: m_windDirectionHandle.z
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []

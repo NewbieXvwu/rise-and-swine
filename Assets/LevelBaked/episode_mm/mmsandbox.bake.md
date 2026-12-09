@@ -64,7 +64,7 @@ Grouped by type: where each value went, how many records set it. BakedLevelLoade
 | Keyframe | `spinupRamp/m_Time` | field | 1 |
 | Keyframe | `spinupRamp/outSlope` | field | 2 |
 | Keyframe | `spinupRamp/value` | property | 1 |
-| LevelBalloon | `useTargetAltitude` | field | 1 |
+| LevelBalloon | `useTargetAltitude` | [LevelDataName] field | 1 |
 | LevelManager | `m_DessertsCount` | [LevelDataName] field | 1 |
 | LevelManager | `m_Enabled` | engine | 1 |
 | LevelManager | `m_cameraLimits` | field | 1 |
@@ -83,7 +83,7 @@ Grouped by type: where each value went, how many records set it. BakedLevelLoade
 | LevelManager | `m_previewZoomOut` | field | 1 |
 | LevelManager | `m_sandbox` | field | 1 |
 | LevelManager | `m_tutorialBookPagePrefab` | field | 1 |
-| LevelRigidbody | `lockPosition` | field | 62 |
+| LevelRigidbody | `lockPosition` | [LevelDataName] field | 62 |
 | PartBox | `count` | field | 40 |
 | PartBox | `partType` | field | 40 |
 | PartBox | `tutoPage` | field | 1 |
