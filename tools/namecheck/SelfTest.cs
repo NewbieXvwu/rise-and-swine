@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -1613,32 +1613,43 @@ internal static class SelfTest
 				Restorer(Script(fixture, "TimeChallenge.cs")),
 				"TimeChallenge.(component) resolves to nothing in ObjectDeserializer");
 
-			var tooltip = Script(fixture, "TooltipInfo.cs");
+			// TooltipInfo and SandboxLevelSpecialButton gave their buttons
+			// actions instead of SetMethod calls (press action batch 5); the
+			// SetMethod cases use calls that are still there.
+			var scrollbar = Script(fixture, "PartListingScrollbar.cs");
 			Check(
 				fixture,
 				failures,
 				"name a SetMethod target with a string",
-				() => Replace(tooltip, "nameof(Show)", "\"Show\""),
-				Restorer(tooltip),
-				"SetMethod names its method with \"Show\"; use nameof(...)");
+				() => Replace(scrollbar, "nameof(OnNewPartButtonPressed)", "\"OnNewPartButtonPressed\""),
+				Restorer(scrollbar),
+				"SetMethod names its method with \"OnNewPartButtonPressed\"; use nameof(...)");
 
 			Check(
 				fixture,
 				failures,
 				"make a SetMethod target private",
+				() => Replace(scrollbar, "public void OnNewPartButtonPressed(", "private void OnNewPartButtonPressed("),
+				Restorer(scrollbar),
+				"SetMethod calls PartListingScrollbar.OnNewPartButtonPressed, which is not a public method");
+
+			var tooltip = Script(fixture, "TooltipInfo.cs");
+			Check(
+				fixture,
+				failures,
+				"make a press action's target method private",
 				() => Replace(tooltip, "public void Show(", "private void Show("),
 				Restorer(tooltip),
-				"SetMethod calls TooltipInfo.Show, which is not a public method",
 				"TooltipInfoAction.Invoke calls TooltipInfo.Show, which is not a public or internal method");
 
-			var sandboxButton = Script(fixture, "SandboxLevelSpecialButton.cs");
+			var levelComplete = Script(fixture, "LevelComplete.cs");
 			Check(
 				fixture,
 				failures,
 				"qualify a SetMethod nameof with the wrong class",
-				() => Replace(sandboxButton, "nameof(SandboxSelector.LoadSandboxLevel)", "nameof(TooltipInfo.Show)"),
-				Restorer(sandboxButton),
-				"SetMethod calls Show on SandboxSelector, but nameof names TooltipInfo");
+				() => Replace(levelComplete, "nameof(LevelComplete.LoadJokerLevel)", "nameof(TooltipInfo.Show)"),
+				Restorer(levelComplete),
+				"SetMethod calls Show on LevelComplete, but nameof names TooltipInfo");
 
 			var contraption = Script(fixture, "ContraptionDataset.cs");
 			Check(
