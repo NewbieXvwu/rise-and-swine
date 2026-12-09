@@ -622,7 +622,11 @@ What the pass does not rewrite, it refuses, so the real run must not need it:
   namespace too.
 
 It also refuses a layout that misses a first-party file under
-`Assets/Scripts`, a partial type split over namespaces, a third-party file
+`Assets/Scripts` (unless `--partial`: then it places only the files the
+layout lists and leaves every other file where and as it is, adding a using
+where one names a placed type, even in a file with types both inside and
+outside a namespace; the later pass over the test and Editor code uses
+`namespaces/layout-tests-editor.json`), a partial type split over namespaces, a third-party file
 that would need an edit (`--allow-third-party` lets a dry run go on and
 prints it as a BLOCKER), an `#if` the namespace braces would cross, any
 compile error, and more warnings of any kind in a file than before. Each
@@ -692,7 +696,11 @@ attributes, `typeof`, explicit interface implementation names, Unity's
 constants), and compares the tables Unity's source generators compile into
 each assembly decoded: the MonoScript table (each source file and its types)
 and the `TypeManagerV2` factory registrations (`*__SFR`, named by what they do
-and for which type, and their calls as one sorted list). Top-level types and
+and for which type, and their calls as one sorted list; in an assembly with
+few types `Register` calls them itself and they are put in name order there;
+an assembly's name in a key has `_` for `-` and `__` for `.`; the table
+arrays' lengths are blanked and the offsets recomputed, so a table that grows
+past 127 bytes compares the same). Top-level types and
 assembly references are compared in name order, because moves change the
 order they are defined in; the proof prints how many moved. Constants passed
 to `[CallerFilePath]` and `[CallerLineNumber]` parameters are where a call is

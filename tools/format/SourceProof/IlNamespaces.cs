@@ -50,6 +50,14 @@ internal static class IlNamespaces
 
 	private const string MonoScriptType = "UnitySourceGeneratedAssemblyMonoScriptTypes_v1";
 
+	// Methods whose instructions this class rewrote and whose offsets it
+	// recomputed: their dumped size is the sum of their instructions, not the
+	// size the compiler wrote.
+	[ThreadStatic]
+	private static HashSet<MethodDefinition>? s_rewritten;
+
+	public static HashSet<MethodDefinition> Rewritten => s_rewritten ??= new HashSet<MethodDefinition>();
+
 	// Replaces the MonoScript table's arrays in the module by placeholders and
 	// returns the decoded table, mapped if a map is given.
 	public static List<string> MonoScript(ModuleDefinition module, Map? map, List<string> problems)
@@ -77,6 +85,16 @@ internal static class IlNamespaces
 			length.Operand = 0;
 			removed.Add(data);
 		}
+		// The lengths are written as ldc.i4 0, so a table that grew past 127
+		// bytes (ldc.i4.s before) does not move the offsets after it; the
+		// method's size is then the sum of its instructions (Rewritten).
+		var offset = 0;
+		foreach (var instruction in instructions)
+		{
+			instruction.Offset = offset;
+			offset += instruction.GetSize();
+		}
+		Rewritten.Add(get);
 		if (!arrays.TryGetValue("FilePathsData", out var paths) || !arrays.TryGetValue("TypesData", out var types))
 		{
 			problems.Add($"{MonoScriptType}.Get has no FilePathsData and TypesData arrays");
@@ -206,6 +224,28 @@ internal static class IlNamespaces
 			code.Clear();
 			code.Add(Instruction.Create(OpCodes.Ret));
 		}
+		// An assembly with few types gets no chunks: Register calls each
+		// registration itself, between opening and disposing its scope. Those
+		// calls are put in name order in place; each is a call with no
+		// arguments and no result, so the order is all that changes.
+		foreach (var method in type.Methods.Where(m => m.HasBody && m.Name == "Register"))
+		{
+			var code = method.Body.Instructions;
+			var calls = code.Select((instruction, index) => (instruction, index))
+				.Where(c => c.instruction.OpCode == OpCodes.Call && c.instruction.Operand is MethodDefinition { Name: var callee }
+					&& callee.StartsWith("register ", StringComparison.Ordinal)).ToList();
+			if (calls.Count == 0)
+				continue;
+			var between = Enumerable.Range(calls[0].index, calls[^1].index - calls[0].index + 1).Select(i => code[i]);
+			if (!between.All(i => i.OpCode == OpCodes.Nop || calls.Any(c => c.instruction == i)))
+			{
+				problems.Add($"{type.Name}::Register does something between its registrations");
+				continue;
+			}
+			var sorted = calls.Select(c => c.instruction.Operand).Cast<MethodDefinition>().OrderBy(m => m.Name, StringComparer.Ordinal).ToList();
+			for (var i = 0; i < calls.Count; i++)
+				calls[i].instruction.Operand = sorted[i];
+		}
 		chunks.Sort(StringComparer.Ordinal);
 		var methods = type.Methods.OrderBy(m => m.Name, StringComparer.Ordinal).ToList();
 		type.Methods.Clear();
@@ -217,7 +257,7 @@ internal static class IlNamespaces
 	// A string that names a moved type, written for its new name: an
 	// assembly-qualified name ("CakeRaceHUD+TimerModePair, Assembly-CSharp")
 	// or a TypeManagerV2 key ("Assembly_CSharp____CakeRaceHUD__TimerModePair":
-	// the assembly with '_' for '-' and '.', four underscores, then the full
+	// the assembly with '_' for '-' and "__" for '.', four underscores, then the full
 	// name with "__" for each '.' and each nesting).
 	private static string MapTypeString(string text, Map map)
 	{
@@ -237,7 +277,8 @@ internal static class IlNamespaces
 		string? best = null, replacement = null;
 		foreach (var ((assembly, old), renamedType) in map.Types)
 		{
-			if (assembly.Replace('-', '_').Replace('.', '_') != prefix)
+			// '-' becomes "_" and '.' "__" (Assembly_CSharp, RiseAndSwine__AnimationTests).
+			if (assembly.Replace("-", "_").Replace(".", "__") != prefix)
 				continue;
 			var key = prefix + "____" + old.Replace(".", "__");
 			if ((text == key || text.StartsWith(key + "__", StringComparison.Ordinal)) && (best == null || key.Length > best.Length))

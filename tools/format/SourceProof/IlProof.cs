@@ -367,7 +367,8 @@ internal static class IlProof
 			return;
 		}
 		var body = method.Body;
-		lines.Add($"    body maxstack={body.MaxStackSize} initlocals={body.InitLocals} size={body.CodeSize}");
+		var size = IlNamespaces.Rewritten.Contains(method) ? body.Instructions.Sum(i => i.GetSize()) : body.CodeSize;
+		lines.Add($"    body maxstack={body.MaxStackSize} initlocals={body.InitLocals} size={size}");
 		foreach (var local in body.Variables)
 			lines.Add($"      local {local.Index} {Name(local.VariableType)}");
 		foreach (var instruction in body.Instructions)
