@@ -160,7 +160,11 @@ absolute source paths into each assembly. The release players use IL2CPP, and
 Unity writes no compiler inputs for a player until one is built, so
 `--player-dag 200000P` takes the macOS player's define set from that DAG and
 edits it into `macos-il2cpp` and `ios-il2cpp` configurations, built from the
-Editor's inputs for the assemblies a player includes. The script first prints
+Editor's inputs for the assemblies a player includes. The macOS player is
+built once more for every define set a build script adds
+(`tools/namecheck/expected/player-defines.txt`), such as
+`macos-il2cpp+RS_PLAYER_REPLAY` for the replay player, so code that only those
+players compile is compared too. The script first prints
 every symbol the sources test with `#if` and whether each configuration
 defines it; check that table when the code starts testing a new symbol.
 
@@ -797,8 +801,8 @@ its own parent, though that parent has part files the compile-input snapshot
 does not list. A base file the snapshot's DAG lacks is accepted only when it
 is a part file: `<Type>.<Part>.cs` beside a `<Type>.cs` the DAG compiles,
 whose top-level types are all partial types that file declares partial
-(`SourceProof partials` reads both with Roslyn, in both branches of each
-`#if`), so an unrelated class with a part's name is refused. It is compiled
+(`SourceProof partials` reads both with Roslyn, in every `#if`, `#elif` and
+`#else` branch), so an unrelated class with a part's name is refused. It is compiled
 on both sides into the primary file's assembly as the DAG records it (a
 partial type is in one assembly), and the script prints it as "In the base
 but not in the snapshot". Any other file
@@ -887,7 +891,9 @@ file in a folder Unity skips (a name starting with `.` or ending with `~`).
 One compile plan builds both sides, so a head that changes an `.asmdef` or
 `.asmref`, a response file or a plugin `.dll` (or its `.meta`, which marks a
 source generator or analyzer) under `Assets`, anything under `Packages` or
-`ProjectSettings/ProjectSettings.asset` relative to the base is refused in
+`ProjectSettings/ProjectSettings.asset` or `ProjectSettings/ProjectVersion.txt`
+(the Unity version, which decides the compiler and the engine's reference
+assemblies) relative to the base is refused in
 every mode, with a live `--unity-project` too; with a snapshot, so is either
 revision that changes them relative to the snapshot's revision; which assemblies a player includes comes from
 the base's asmdefs, with Unity's `||` define constraints, and includes the

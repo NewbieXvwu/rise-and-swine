@@ -372,7 +372,7 @@ internal static partial class SelfTest
 		try
 		{
 			File.WriteAllText(Path.Combine(directory, "A", "W.Part.cs"),
-				"namespace N { public partial class W<T> { class Inner { } } }\n#if UNITY_EDITOR\nclass Editor { }\n#else\nclass Player { }\n#endif\n");
+				"namespace N { public partial class W<T> { class Inner { } } }\n#if UNITY_EDITOR\nclass Editor { }\n#elif REVIEW_B\nclass OnlyB { }\n#else\nclass Player { }\n#endif\n");
 			var output = new StringWriter();
 			var previous = Console.Out;
 			Console.SetOut(output);
@@ -387,10 +387,11 @@ internal static partial class SelfTest
 			var lines = output.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries);
 			var expected = new[]
 			{
-				"A/W.Part.cs\tEditor\tplain\ttop", "A/W.Part.cs\tN.W`1\tpartial\ttop", "A/W.Part.cs\tN.W`1.Inner\tplain\tnested", "A/W.Part.cs\tPlayer\tplain\ttop",
+				"A/W.Part.cs\tEditor\tplain\ttop", "A/W.Part.cs\tN.W`1\tpartial\ttop", "A/W.Part.cs\tN.W`1.Inner\tplain\tnested", "A/W.Part.cs\tOnlyB\tplain\ttop",
+				"A/W.Part.cs\tPlayer\tplain\ttop",
 			};
 			var ok = lines.SequenceEqual(expected);
-			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} partials: top-level and nested types, partial or not, in both #if branches: {string.Join(" | ", lines)}");
+			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} partials: top-level and nested types, partial or not, in every #if, #elif and #else branch: {string.Join(" | ", lines)}");
 			return ok ? 0 : 1;
 		}
 		finally

@@ -180,10 +180,36 @@ class PlanRulesTest(unittest.TestCase):
             "Assets/Scripts/Game/Nested/Nested.asmdef", "Assets/Scripts/Game/X.asmref", "Assets/csc.rsp",
             "Packages/manifest.json", "Packages/com.example.local/Runtime/A.cs", "ProjectSettings/ProjectSettings.asset",
             "ProjectSettings/AudioManager.asset", "Assets/Plugins/Generator.dll", "Assets/Plugins/Generator.dll.meta",
-            "Assets/Textures/A.png.meta",
+            "Assets/Textures/A.png.meta", "ProjectSettings/ProjectVersion.txt",
         ]), ["Assets/Plugins/Generator.dll", "Assets/Plugins/Generator.dll.meta", "Assets/Scripts/Game/Nested/Nested.asmdef",
              "Assets/Scripts/Game/X.asmref", "Assets/csc.rsp", "Packages/com.example.local/Runtime/A.cs", "Packages/manifest.json",
-             "ProjectSettings/ProjectSettings.asset"])
+             "ProjectSettings/ProjectSettings.asset", "ProjectSettings/ProjectVersion.txt"])
+
+    def test_player_configurations_include_the_build_scripts_defines(self):
+        # The replay and capture players add defines to a macOS player; code
+        # only they compile (RS_PLAYER_REPLAY) must be in a compared configuration.
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            dag = os.path.join(folder, "Library", "Bee", "artifacts", "200000P.dag")
+            os.makedirs(dag)
+            with open(os.path.join(dag, "Assembly-CSharp.rsp"), "w", encoding="utf-8") as f:
+                f.write("-define:UNITY_STANDALONE_OSX\n-define:UNITY_STANDALONE\n-define:ENABLE_MONO\n")
+            listed = os.path.join(folder, "player-defines.txt")
+            with open(listed, "w", encoding="utf-8") as f:
+                f.write("# header\nCaptureBuild DEVELOPMENT_BUILD\nIosReleaseBuild\nMacReplayBuild RS_PLAYER_REPLAY\nOther RS_PLAYER_REPLAY\n")
+            sets = compare_il.build_define_sets(listed)
+            self.assertEqual(sets, [("DEVELOPMENT_BUILD",), ("RS_PLAYER_REPLAY",)])
+            configurations = compare_il.player_defines(folder, "200000P", sets)
+            self.assertEqual(sorted(configurations), ["ios-il2cpp", "macos-il2cpp", "macos-il2cpp+DEVELOPMENT_BUILD", "macos-il2cpp+RS_PLAYER_REPLAY"])
+            replay = configurations["macos-il2cpp+RS_PLAYER_REPLAY"]
+            self.assertIn("RS_PLAYER_REPLAY", replay)
+            self.assertIn("ENABLE_IL2CPP", replay)
+            self.assertNotIn("ENABLE_MONO", replay)
+            self.assertNotIn("RS_PLAYER_REPLAY", configurations["macos-il2cpp"])
+            self.assertNotIn("RS_PLAYER_REPLAY", configurations["ios-il2cpp"])
+            self.assertEqual(compare_il.platform_of("macos-il2cpp+RS_PLAYER_REPLAY"), "macOSStandalone")
+        # The checked-in list is read the same way: the replay player is in it.
+        self.assertIn(("RS_PLAYER_REPLAY",), compare_il.build_define_sets())
 
     def test_compile_inputs_checked_without_a_snapshot(self):
         # A live Unity project has no manifest.json: base and head are still compared.
