@@ -198,6 +198,7 @@ internal static partial class SelfTest
 		failures += NamespaceCases();
 		failures += LayoutCases();
 		failures += MoveCases();
+		failures += PartialsCase();
 		Console.WriteLine(failures == 0 ? "Self-test passed." : $"Self-test: {failures} cases failed.");
 		return failures == 0 ? 0 : 1;
 	}

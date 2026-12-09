@@ -795,9 +795,13 @@ into (see "New files"), sorted into its sources by path.
 A slice stacked on another split that has not merged yet is proved against
 its own parent, though that parent has part files the compile-input snapshot
 does not list. A base file the snapshot's DAG lacks is accepted only when it
-is a part file, `<Type>.<Part>.cs` beside a `<Type>.cs` the DAG compiles; it
-is compiled on both sides into the assembly Unity compiles it into, and the
-script prints it as "In the base but not in the snapshot". Any other file
+is a part file: `<Type>.<Part>.cs` beside a `<Type>.cs` the DAG compiles,
+whose top-level types are all partial types that file declares partial
+(`SourceProof partials` reads both with Roslyn, in both branches of each
+`#if`), so an unrelated class with a part's name is refused. It is compiled
+on both sides into the primary file's assembly as the DAG records it (a
+partial type is in one assembly), and the script prints it as "In the base
+but not in the snapshot". Any other file
 the DAG lacks, or a DAG file the base lacks, means the snapshot is from
 another revision and is refused. The DAG's file list is checked against the
 two revisions compared, not the checkout, so the proof runs from any branch. A head that

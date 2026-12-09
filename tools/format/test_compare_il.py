@@ -237,28 +237,62 @@ class GitPathsTest(unittest.TestCase):
 
 
 class ResolveStackedTest(unittest.TestCase):
-    DAG = ["Assets/Scripts/Game/Construction/Contraption.cs", "Assets/Scripts/Game/Menus/GadgetButton.cs"]
+    OWNERS = {"Assets/Scripts/Game/Construction/Contraption.cs": "Assembly-CSharp", "Assets/Scripts/Game/Menus/GadgetButton.cs": "Assembly-CSharp",
+              "Assets/Plugins/Editor/Foo.cs": "Assembly-CSharp-Editor-firstpass"}
+    PRIMARY = ("RiseAndSwine.Construction.Contraption", True, False)
+
+    def declarations(self, **parts):
+        found = {"Assets/Scripts/Game/Construction/Contraption.cs": [self.PRIMARY, ("RiseAndSwine.Construction.Contraption.Kind", False, True)],
+                 "Assets/Plugins/Editor/Foo.cs": [("Foo", True, False)]}
+        found.update({k.replace("__", "/").replace("_", "."): v for k, v in parts.items()})
+        return found
 
     def test_base_part_files_the_snapshot_lacks(self):
-        base = self.DAG + ["Assets/Scripts/Game/Construction/Contraption.Parts.cs", "Assets/Scripts/Game/Construction/Contraption.Boosts.cs"]
-        extras, problems = compare_il.resolve_stacked(self.DAG, base, FOLDERS)
+        parts = ["Assets/Scripts/Game/Construction/Contraption.Parts.cs", "Assets/Scripts/Game/Construction/Contraption.Boosts.cs"]
+        declarations = self.declarations()
+        for part in parts:
+            # A nested type inside the partial type is part of it.
+            declarations[part] = [self.PRIMARY, ("RiseAndSwine.Construction.Contraption.Cache", False, True)]
+        extras, problems = compare_il.resolve_stacked(self.OWNERS, list(self.OWNERS) + parts, declarations)
         self.assertEqual(problems, [])
-        self.assertEqual(extras, {"RiseAndSwine.Game": ["Assets/Scripts/Game/Construction/Contraption.Boosts.cs",
-                                                        "Assets/Scripts/Game/Construction/Contraption.Parts.cs"]})
+        self.assertEqual(extras, {"Assembly-CSharp": sorted(parts)})
+
+    def test_part_goes_to_its_primary_files_assembly(self):
+        # Unity 6.7 puts Assets/Plugins/Editor in the Editor firstpass
+        # assembly beside an Assets/Plugins .asmdef (GPT's repro on #444):
+        # the DAG's assembly of the primary file decides, not folders.
+        part = "Assets/Plugins/Editor/Foo.Part.cs"
+        declarations = self.declarations()
+        declarations[part] = [("Foo", True, False)]
+        extras, problems = compare_il.resolve_stacked(self.OWNERS, list(self.OWNERS) + [part], declarations)
+        self.assertEqual(problems, [])
+        self.assertEqual(extras, {"Assembly-CSharp-Editor-firstpass": [part]})
 
     def test_base_that_is_the_snapshot(self):
-        self.assertEqual(compare_il.resolve_stacked(self.DAG, self.DAG, FOLDERS), ({}, []))
+        self.assertEqual(compare_il.resolve_stacked(self.OWNERS, list(self.OWNERS), self.declarations()), ({}, []))
 
     def test_base_file_that_is_not_a_part(self):
-        _, problems = compare_il.resolve_stacked(self.DAG, self.DAG + ["Assets/Scripts/Game/Construction/Gadget.cs"], FOLDERS)
+        _, problems = compare_il.resolve_stacked(self.OWNERS, list(self.OWNERS) + ["Assets/Scripts/Game/Construction/Gadget.cs"], self.declarations())
         self.assertIn("not a part file", problems[0])
 
     def test_part_of_a_type_the_snapshot_does_not_compile(self):
-        _, problems = compare_il.resolve_stacked(self.DAG, self.DAG + ["Assets/Scripts/Game/Construction/Widget.Parts.cs"], FOLDERS)
+        _, problems = compare_il.resolve_stacked(self.OWNERS, list(self.OWNERS) + ["Assets/Scripts/Game/Construction/Widget.Parts.cs"],
+                                                 self.declarations())
         self.assertIn("no Assets/Scripts/Game/Construction/Widget.cs", problems[0])
 
+    def test_file_named_like_a_part_with_an_unrelated_class(self):
+        # GPT's repro: DeviceInfo.Extra.cs declaring only `class Unrelated`.
+        part = "Assets/Scripts/Game/Construction/Contraption.Extra.cs"
+        for declared in ([("Unrelated", False, False)], [self.PRIMARY, ("Unrelated", False, False)],
+                         [("RiseAndSwine.Construction.Contraption", False, False)], [("Other", True, False)], []):
+            declarations = self.declarations()
+            declarations[part] = declared
+            _, problems = compare_il.resolve_stacked(self.OWNERS, list(self.OWNERS) + [part], declarations)
+            self.assertEqual(len(problems), 1, declared)
+            self.assertIn("is named like a part of", problems[0])
+
     def test_snapshot_file_the_base_lacks(self):
-        _, problems = compare_il.resolve_stacked(self.DAG, self.DAG[:1], FOLDERS)
+        _, problems = compare_il.resolve_stacked(self.OWNERS, list(self.OWNERS)[1:], self.declarations())
         self.assertIn("which the base does not have", problems[0])
 
 

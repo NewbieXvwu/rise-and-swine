@@ -84,6 +84,7 @@ import os
 import shlex
 import shutil
 import subprocess
+import tempfile
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -459,37 +460,70 @@ def check_compile_inputs(snapshot, base, head):
                      "compile plan would not show it. Make a snapshot of that revision.")
 
 
-def resolve_stacked(dag_sources, base_files, folders):
+def resolve_stacked(owners, base_files, declarations=None):
     """(assembly -> [path], problems) for a layout change's base that the snapshot does not compile as it is.
 
     A slice stacked on another split that has not merged yet has a base with
-    part files the snapshot's DAG does not list (dag_sources: every source
-    file the DAG's response files list; base_files: the base's C# files under
-    Assets). Each such file is compiled into the assembly Unity compiles it
-    into (unity_assembly, folders of the base), on both sides. Only a part
-    file is accepted: `<Type>.<Part>.cs` beside a `<Type>.cs` the DAG
-    compiles. Any other file the DAG lacks, or a file the DAG lists that the
+    part files the snapshot's DAG does not list (owners: source path ->
+    assembly for every file the DAG's response files list; base_files: the
+    base's C# files under Assets). Only a part file is accepted:
+    `<Type>.<Part>.cs` beside a `<Type>.cs` the DAG compiles, whose top-level
+    types are all partial types the primary file declares partial
+    (declarations: path -> [(full name, partial, nested)] of the part and
+    primary files, from `SourceProof partials`), so an unrelated class with
+    a part's name is refused. A part is compiled on both sides into its
+    primary file's assembly as the DAG records it: a partial type is in one
+    assembly. Any other file the DAG lacks, or a file the DAG lists that the
     base lacks, means the snapshot is from another revision, which is
     refused."""
     problems = [f"the compile-input snapshot compiles {path}, which the base does not have: it is from another revision"
-                for path in sorted(set(dag_sources) - set(base_files))]
+                for path in sorted(set(owners) - set(base_files))]
     extras = {}
-    for path in sorted(set(base_files) - set(dag_sources)):
+    for path in sorted(set(base_files) - set(owners)):
         name = os.path.basename(path)
         primary = f"{os.path.dirname(path)}/{name.split('.')[0]}.cs"
-        if name.count(".") < 2 or primary not in dag_sources:
+        if name.count(".") < 2 or primary not in owners:
             problems.append(f"the compile-input snapshot does not compile {path}, which is not a part file of a type it compiles "
                             f"(no {primary}): it is from another revision")
             continue
-        extras.setdefault(unity_assembly(path, folders), []).append(path)
+        if declarations is not None:
+            top = [(type_name, partial) for type_name, partial, nested in declarations.get(path, []) if not nested]
+            primary_partials = {type_name for type_name, partial, nested in declarations.get(primary, []) if partial and not nested}
+            strays = sorted(type_name for type_name, partial in top if not partial or type_name not in primary_partials)
+            if not top or strays:
+                problems.append(f"{path} is named like a part of {primary}, but declares {', '.join(strays) or 'no type'}, which is not a partial "
+                                "type that file declares: the snapshot is from another revision")
+                continue
+        extras.setdefault(owners[primary], []).append(path)
     return extras, problems
 
 
-def stacked_base(base, unity_project, dag):
+def declarations_at(rev, paths):
+    """path -> [(full name, partial, nested)] of the type declarations of files at a revision (SourceProof partials)."""
+    if not paths:
+        return {}
+    dotnet = find_dotnet()
+    subprocess.run([dotnet, "build", PROOF_PROJECT, "-c", "Release", "-v", "q", "--nologo"], check=True, capture_output=True)
+    with tempfile.TemporaryDirectory(prefix="rs-compare-il-partials-") as folder:
+        for path, text in git_blobs(rev, sorted(paths)).items():
+            os.makedirs(os.path.dirname(os.path.join(folder, path)), exist_ok=True)
+            with open(os.path.join(folder, path), "wb") as f:
+                f.write(text)
+        output = subprocess.run([dotnet, PROOF_DLL, "partials", "--root", folder, *sorted(paths)],
+                                capture_output=True, text=True, check=True).stdout
+    found = {}
+    for line in output.splitlines():
+        path, name, partial, nested = line.split("\t")
+        found.setdefault(path, []).append((name, partial == "partial", nested == "nested"))
+    return found
+
+
+def stacked_base(base, owners):
     """resolve_stacked for the base revision, exiting on its problems."""
-    sources = {a for name in csc_nodes(unity_project, dag) for a in read_rsp(rsp_path(unity_project, dag, name)) if is_source(a)}
     files = [p for p in tree_files(base) if p.endswith(".cs") and not unity_ignores(p)]
-    extras, problems = resolve_stacked(sources, files, asmdef_folders(base))
+    candidates = sorted(set(files) - set(owners))
+    primaries = {f"{os.path.dirname(p)}/{os.path.basename(p).split('.')[0]}.cs" for p in candidates}
+    extras, problems = resolve_stacked(owners, files, declarations_at(base, set(candidates) | (primaries & set(files))))
     if problems:
         sys.exit("compare_il.py: " + "; ".join(problems))
     return extras
@@ -724,7 +758,7 @@ def main():
     added = new_files(args.base, args.head, args.added, layout_change, owners)
     # A layout change stacked on another split that has not merged: the base's
     # part files the snapshot lacks are compiled on both sides.
-    stacked = stacked_base(args.base, unity_project, args.dag) if layout_change else {}
+    stacked = stacked_base(args.base, owners) if layout_change else {}
     head_extra = joined(stacked, added)
     added_paths = {path for paths in head_extra.values() for path in paths}
     check_compile_inputs(unity_project, args.base, args.head)
