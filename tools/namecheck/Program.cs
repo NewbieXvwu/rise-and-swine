@@ -251,6 +251,7 @@ internal static class Program
 		AnimationChecks.Run(root, model, problems);
 		model.Check = "";
 		ReflectionSites.Run(root, problems);
+		SerializedPropertyPaths.Run(root, baseRef, problems);
 		SaveDirectoryChecks.Run(root, problems);
 		PlayerPrefsChecks.Run(root, problems);
 		RenderingChecks.Run(root, problems);

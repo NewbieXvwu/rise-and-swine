@@ -144,6 +144,16 @@ internal static class IlProof
 	[ThreadStatic]
 	private static string? s_thisAssembly;
 
+	// Set while a build is dumped for the assembly split (IlSplit): the names
+	// of the split assembly and of the assemblies it splits into, whose types
+	// are written with the scope "<split>", and whether the module being
+	// dumped is one of them (its own types are then "<split>" too, not "this").
+	[ThreadStatic]
+	internal static HashSet<string>? s_splitNames;
+
+	[ThreadStatic]
+	internal static bool s_splitThis;
+
 	// Set while either side of a namespace pass is dumped: types are dumped in
 	// name order, followed by the decoded MonoScript table.
 	[ThreadStatic]
@@ -278,14 +288,14 @@ internal static class IlProof
 	}
 
 	// A type and its nested types, in the order Cecil's GetTypes lists them.
-	private static IEnumerable<TypeDefinition> WithNested(TypeDefinition type)
+	internal static IEnumerable<TypeDefinition> WithNested(TypeDefinition type)
 	{
 		yield return type;
 		foreach (var nested in type.NestedTypes.SelectMany(WithNested))
 			yield return nested;
 	}
 
-	private static void AddType(List<string> lines, TypeDefinition type)
+	internal static void AddType(List<string> lines, TypeDefinition type)
 	{
 		lines.Add($"type {Name(type)} {type.Attributes} base={(type.BaseType == null ? "-" : Name(type.BaseType))} pack={type.PackingSize} size={type.ClassSize}");
 		AddGenericParameters(lines, "  ", type);
@@ -388,9 +398,11 @@ internal static class IlProof
 
 	// Where a type comes from: its assembly (with version and key), a module of
 	// this assembly, or "this" for the module being dumped.
-	private static string Scope(IMetadataScope? scope) => scope switch
+	internal static string Scope(IMetadataScope? scope) => scope switch
 	{
+		AssemblyNameReference assembly when s_splitNames != null && s_splitNames.Contains(assembly.Name) => IlSplit.Marker,
 		AssemblyNameReference assembly => assembly.FullName,
+		ModuleDefinition when s_splitThis => IlSplit.Marker,
 		ModuleDefinition => "this",
 		ModuleReference module => "module " + module.Name,
 		null => "?",
@@ -454,7 +466,7 @@ internal static class IlProof
 		return $" marshal({info.NativeType}{detail})";
 	}
 
-	private static void AddSecurity(List<string> lines, string indent, ISecurityDeclarationProvider provider)
+	internal static void AddSecurity(List<string> lines, string indent, ISecurityDeclarationProvider provider)
 	{
 		if (!provider.HasSecurityDeclarations)
 			return;
@@ -482,7 +494,7 @@ internal static class IlProof
 		}
 	}
 
-	private static void AddAttributes(List<string> lines, string indent, ICustomAttributeProvider provider)
+	internal static void AddAttributes(List<string> lines, string indent, ICustomAttributeProvider provider)
 	{
 		if (!provider.HasCustomAttributes)
 			return;
