@@ -47,25 +47,20 @@ namespace RiseAndSwine.Parts
 		/// at run time, not the ID of the prefab it came from.
 		/// </summary>
 		/// <remarks>
-		/// The setter writes the part type, the serialized field Instantiate
-		/// copies, so a copy made after the rewrite starts with the rewritten
-		/// identity. An ID without a part type cannot be stored before I2-7 of
-		/// the resource IDs note: it logs an error and leaves the part as it was.
+		/// It is the serialized field Instantiate copies, so a copy made after
+		/// the rewrite starts with the rewritten identity. Since I2-7a of the
+		/// resource IDs note the prefabs store the ID itself; the legacy integer
+		/// only appears in contraption XML and level data, through LegacyPartIds.
 		/// </remarks>
 		public ResourceId Id
 		{
 			get
 			{
-				return LegacyPartIds.ToId(m_partType);
+				return m_partId;
 			}
 			protected set
 			{
-				if (!LegacyPartIds.TryToLegacy(value, out BasePart.PartType partType))
-				{
-					Debug.LogError($"{name}: '{value}' has no part type to store; the part stays {m_partType}.");
-					return;
-				}
-				m_partType = partType;
+				m_partId = value;
 			}
 		}
 
@@ -1020,10 +1015,8 @@ namespace RiseAndSwine.Parts
 
 		public BasePart.PartTier m_partTier;
 
-		public BasePart.PartType m_partType;
-
-		// The part's resource ID (I2-7a of the resource IDs note). Filled from
-		// m_partType by PartIdMigration; the next commit removes m_partType.
+		// The part's resource ID (Id), m_partType (the part enum's integer)
+		// before I2-7a of the resource IDs note.
 		[SerializeField]
 		private ResourceId m_partId;
 

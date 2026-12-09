@@ -162,12 +162,12 @@ namespace RiseAndSwine.Core
 					string text3 = array3[0].Trim();
 					if (text3 != string.Empty)
 					{
-						BasePart.PartType partType = PartNameToType(text3);
-						if (partType != BasePart.PartType.Unknown)
+						ResourceId partId = PartNameToId(text3);
+						if (partId != ResourceId.None)
 						{
 							float fun = float.Parse(array3[1], CultureInfo.InvariantCulture);
 							float fear = float.Parse(array3[2], CultureInfo.InvariantCulture);
-							m_partReactions[LegacyPartIds.ToId(partType)] = new PartReaction(fun, fear);
+							m_partReactions[partId] = new PartReaction(fun, fear);
 						}
 					}
 				}
@@ -175,15 +175,17 @@ namespace RiseAndSwine.Core
 			}
 		}
 
-		private BasePart.PartType PartNameToType(string name)
+		// The first prefab whose part has this member name (PartReactions.bytes
+		// names parts as the part enum did), or None.
+		private ResourceId PartNameToId(string name)
 		{
-			BasePart.PartType result = BasePart.PartType.Unknown;
+			ResourceId result = ResourceId.None;
 			foreach (GameObject gameObject in m_parts)
 			{
-				BasePart.PartType partType = gameObject.GetComponent<BasePart>().m_partType;
-				if (partType.ToString() == name)
+				ResourceId partId = gameObject.GetComponent<BasePart>().Id;
+				if (LegacyPartIds.SaveName(partId).ToString() == name)
 				{
-					result = partType;
+					result = partId;
 					break;
 				}
 			}
