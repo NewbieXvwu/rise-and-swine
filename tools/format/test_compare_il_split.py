@@ -80,6 +80,29 @@ class SplitInputsTest(unittest.TestCase):
         shutil.copyfile(new_dll, os.path.join(cls.repo, PLUGIN))
         cls.plugin_change = cls.commit("change Motion.Tune from 10 to 20")
         cls.plugin_inputs = cls.snapshot("plugin-inputs", cls.plugin_change, "GamePart", [GAME], new_dll)
+        # Unity's additional file, renamed with the assembly: the same and other contents.
+        cls.base_additional_inputs = cls.snapshot("base-additional", cls.base, "Assembly-CSharp", [GAME], old_dll, additional="/project")
+        cls.split_additional_inputs = cls.snapshot("split-additional", cls.split, "GamePart", [GAME], old_dll, additional="/project")
+        cls.split_other_additional_inputs = cls.snapshot("split-other-additional", cls.split, "GamePart", [GAME], old_dll,
+                                                         additional="/elsewhere")
+        # A reference in the Csc node's command line instead of its response file.
+        cls.split_action_inputs = cls.snapshot("split-action", cls.split, "GamePart", [GAME], old_dll,
+                                               action_extra=" " + shlex.quote(f"-reference:{new_dll}"))
+        # Heads whose new asmdef is not the plan's: version defines, another
+        # folder, none at all; and one that changes the Editor version.
+        cls.version_defines = cls.variant("version defines", lambda: cls.write(cls.repo, ASMDEF, json.dumps(
+            {"name": "GamePart", "versionDefines": [{"name": "com.unity.inputsystem", "expression": "1.0", "define": "BOOST"}]})))
+        cls.misplaced = cls.variant("asmdef outside its folder", lambda: cls.git("mv", ASMDEF, "Assets/GamePart.asmdef"))
+        cls.no_asmdef = cls.variant("no asmdef", lambda: cls.git("rm", "-q", ASMDEF))
+        cls.editor_version = cls.variant("another Editor", lambda: cls.write(cls.repo, "ProjectSettings/ProjectVersion.txt",
+                                                                             "m_EditorVersion: 6000.1.0f1\n"))
+
+    @classmethod
+    def variant(cls, label, change):
+        """A head made from the split commit by change()."""
+        cls.git("checkout", "--detach", "-q", cls.split)
+        change()
+        return cls.commit(label)
 
     @classmethod
     def tearDownClass(cls):
@@ -112,25 +135,30 @@ class SplitInputsTest(unittest.TestCase):
         return os.path.join(folder, "Motion.dll")
 
     @classmethod
-    def snapshot(cls, label, rev, assembly, sources, dll, define=None):
+    def snapshot(cls, label, rev, assembly, sources, dll, define=None, additional=None, action_extra=""):
         project = os.path.join(cls.scratch, label)
         bee = f"Library/Bee/artifacts/{DAG}.dag"
         cls.write(project, "manifest.json", json.dumps({"rev": rev}))
         rsp = f"{bee}/{assembly}.rsp"
-        action = shlex.join([cls.dotnet, cls.csc, "-noconfig", "@" + rsp])
+        action = shlex.join([cls.dotnet, cls.csc, "-noconfig", "@" + rsp]) + action_extra
+        extra = []
+        if additional is not None:
+            # Unity's per-assembly additional file, named after the assembly.
+            cls.write(project, f"{bee}/{assembly}.UnityAdditionalFile.txt", additional)
+            extra.append(f"-additionalfile:{bee}/{assembly}.UnityAdditionalFile.txt")
         cls.write(project, f"Library/Bee/{DAG}.dag.json",
                   json.dumps({"Nodes": [{"Annotation": f"Csc {bee}/{assembly}.dll", "Action": action}]}))
         cls.write(project, rsp, "\n".join(["-nologo", "-nostdlib+", "-target:library", "-optimize+", f"-out:{assembly}.dll",
                                          f"-reference:{cls.corelib}", f"-reference:{PLUGIN}",
-                                         *([f"-define:{define}"] if define else []), *sources]))
+                                         *([f"-define:{define}"] if define else []), *extra, *sources]))
         os.makedirs(os.path.dirname(os.path.join(project, PLUGIN)), exist_ok=True)
         shutil.copyfile(dll, os.path.join(project, PLUGIN))
         return project
 
-    def compare(self, label, head, *args):
+    def compare(self, label, head, *args, base_inputs=None):
         """(exit code or message, output) of compare_il.py --split for the base and head."""
         argv = ["compare_il.py", "--base", self.base, "--head", head, "--work", os.path.join(self.scratch, label),
-                "--base-inputs", self.base_inputs, "--split", "Assembly-CSharp=GamePart", *args]
+                "--base-inputs", base_inputs or self.base_inputs, "--split", "Assembly-CSharp=GamePart", *args]
         out = io.StringIO()
         old = sys.argv
         sys.argv = argv
@@ -180,6 +208,38 @@ class SplitInputsTest(unittest.TestCase):
     def test_head_source_list_from_its_own_revision(self):
         # The new file is in the head's tree and its snapshot, not in the checkout's or the base's.
         self.assertEqual(self.compare("real-added-file", self.added, "--head-inputs", self.added_inputs)[0], 0)
+
+    def test_synthesized_split_with_version_defines_is_refused(self):
+        # The dry run builds the part from FROM's arguments; the asmdef's
+        # version define would add BOOST in Unity.
+        self.assertRefused(self.compare("version-defines", self.version_defines, "--synthesize-split", os.path.join(self.scratch, "plan.json")),
+                           "versionDefines would change GamePart's arguments")
+
+    def test_synthesized_split_with_the_asmdef_elsewhere_is_refused(self):
+        self.assertRefused(self.compare("misplaced", self.misplaced, "--synthesize-split", os.path.join(self.scratch, "plan.json")),
+                           "GamePart is planned in Assets/Game")
+
+    def test_synthesized_split_before_the_asmdefs_exist_is_the_dry_run(self):
+        # The runbook's first step: the head adds no asmdef (its tree is the
+        # base's), and the parts come from the plan alone.
+        self.assertEqual(self.compare("no-asmdef", self.no_asmdef, "--synthesize-split", os.path.join(self.scratch, "plan.json"))[0], 0)
+
+    def test_another_editor_version_is_refused(self):
+        self.assertRefused(self.compare("editor-version", self.editor_version, "--synthesize-split", os.path.join(self.scratch, "plan.json")),
+                           "ProjectSettings/ProjectVersion.txt (")
+
+    def test_unity_additional_file_renamed_with_its_assembly_is_the_same(self):
+        self.assertEqual(self.compare("additional", self.split, "--head-inputs", self.split_additional_inputs,
+                                      base_inputs=self.base_additional_inputs)[0], 0)
+
+    def test_unity_additional_file_with_other_contents_is_refused(self):
+        self.assertRefused(self.compare("other-additional", self.split, "--head-inputs", self.split_other_additional_inputs,
+                                        base_inputs=self.base_additional_inputs),
+                           "additionalfile:<assembly>.UnityAdditionalFile.txt has other contents")
+
+    def test_reference_in_the_compiler_command_is_refused(self):
+        self.assertRefused(self.compare("action-reference", self.split, "--head-inputs", self.split_action_inputs),
+                           "another compiler command")
 
     def test_split_with_drop_attribute_is_refused(self):
         self.assertRefused(self.compare("drop", self.split, "--head-inputs", self.split_inputs,
