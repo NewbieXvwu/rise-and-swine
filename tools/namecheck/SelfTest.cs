@@ -105,6 +105,40 @@ internal static class SelfTest
 					File.Delete(workshopPart);
 				});
 
+			// Only declarations of the same type merge: a generic type of the
+			// same name, or a part in another assembly, is another type, so a
+			// method only they have is not the component's.
+			var workshopScene = Path.Combine(fixture, "Assets/Scene/Scenes/UI/Workshop.unity");
+			var workshopNamespace = NamespacePrefix(workshop).TrimEnd('.');
+			// The generic type's file sorts after WorkshopMenu.cs, so a lookup by
+			// the simple name still finds the component first; the part in
+			// another assembly goes to RiseAndSwine.Messages.
+			foreach (var (what, file, declaration, method) in new[]
+			{
+				("a generic type of the same name", Path.Combine(fixture, ProbeFolder, "SelfTestGenericWorkshopMenu.cs"), "public partial class WorkshopMenu<T>", "SelfTestGenericOnly"),
+				("a part in another assembly", Path.Combine(fixture, "Assets/Scripts/Messages/WorkshopMenu.Other.cs"), "public partial class WorkshopMenu", "SelfTestOtherAssemblyOnly"),
+			})
+			{
+				var restoreScene = Restorer(workshopScene);
+				Check(
+					fixture,
+					failures,
+					$"call a method only {what} declares",
+					() =>
+					{
+						Replace(workshop, "public class WorkshopMenu : MonoBehaviour", "public partial class WorkshopMenu : MonoBehaviour");
+						File.WriteAllText(file, "namespace " + workshopNamespace + "\n{\n\t" + declaration + "\n\t{\n\t\tpublic void " + method + "() { }\n\t}\n}\n", new UTF8Encoding(false));
+						Replace(workshopScene, "m_methodToInvoke: OpenShop", "m_methodToInvoke: " + method);
+					},
+					() =>
+					{
+						restoreWorkshop();
+						restoreScene();
+						File.Delete(file);
+					},
+					$"MethodCaller calls WorkshopMenu.{method}, which does not exist or is not public");
+			}
+
 			var mask = Path.Combine(fixture, ProbeFolder, "SelfTestMask.cs");
 			CheckClean(
 				fixture,
