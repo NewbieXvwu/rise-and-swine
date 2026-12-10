@@ -106,6 +106,7 @@ namespace RiseAndSwine.Tests.NameGuards
 					bundled.TryAdd(path, bundle);
 				}
 			}
+			Assert.IsNotEmpty(bundled, "No asset bundle carries any asset; the check would compare the baked levels against nothing.");
 			List<string> problems = new List<string>();
 			foreach ((string path, SerializedObject loader) in Loaders())
 			{

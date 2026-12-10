@@ -4,7 +4,7 @@ Status: proposed
 
 ## Problem
 
-I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/architecture/2026-12-04-level-baker-pilot.md)）已经把 277 关全部烘焙进 `Assets/LevelBaked/`，#278 证明每一关从烘焙 prefab 加载与从 `.bytes` 加载在 Editor 里逐字节相同（加载后的场景快照、PhysX 快照、607 条严格回放和完整物理轨迹）。剩下三件事挡在"删掉 `ObjectDeserializer` 和 `.bytes`"之前：
+I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/architecture/2026-12-04-level-baker-pilot.md)）已经把 277 关全部烘焙进 `Assets/LevelBaked/`，#278 证明每一关从烘焙 prefab 加载与从 `.bytes` 加载在 Editor 里逐字节相同（加载后的场景快照、PhysX 快照、607 条严格回放和完整物理轨迹）。下面三件事曾是"删掉 `ObjectDeserializer` 和 `.bytes`"之前的障碍，后来都已解决，第 (d) 步也删掉了这两者（[删掉二进制关卡路径](../../implemented/architecture/2026-12-10-delete-binary-level-path.md)）；本节保留为当时的记录：
 
 1. **player 加载不了烘焙关卡。** loader 的 `m_bakedLevel` 是 `BundleDataObject`，烘焙器写进去的是项目路径（`Assets/LevelBaked/episode_1/level_05.prefab`），只有 `BakedLevelLoader.LoadAsset` 的 Editor 分支能用 `AssetDatabase` 加载；player 走 `BundleDataObject.LoadValue`，在已加载的 bundle 里按名字找不到，记一条错误后改读 `.bytes`。所以今天把任何发货 loader 切到 `Baked`，player 里只是多一条错误。
 2. **切换要在 player 里证明。** #278 的证据全部来自 Editor；player 的加载路径（Resources、bundle、IL2CPP）没有被比较过。
@@ -160,7 +160,7 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 ## Risks
 
 - **过渡期体积。** player 同时带 `.bytes` 和烘焙数据，直到第 (d) 步（已删 `.bytes`）；`.bytes` 版本的关卡也随 loader 加载自己的烘焙 prefab（每关最多约 1 MB 内存，离开关卡即释放）。
-- **改 loader 的序列化字段。** 属于名字是数据的第 6 类：一个 loader 没被重写，它的烘焙关卡就是空引用，`LoadBakedLevel` 记错误后回退 `.bytes`（第 (d) 步之后是记错误、什么都不加载）。名字守护与全量重烘比对都会拦住；仍按规则由主代理批准、另一家模型评审。
+- **改 loader 的序列化字段。** 属于名字是数据的第 6 类：名字一改，旧 YAML 的值就读不进来，loader 的烘焙关卡成空引用，`LoadBakedLevel` 记错误、什么都不加载（第 (d) 步之后没有 `.bytes` 可回退）。名字守护 `BakedLevelReferenceTests`（每个 loader 都指向自己场景的烘焙关卡）会拦住 `m_bakedLevel`/`m_sceneName` 的改名；烘焙器和全量重烘比对已随第 (d) 步删掉，其余字段按第 6 类规则加 `[FormerlySerializedAs]`。仍按规则由主代理批准、另一家模型评审。
 - **player 证据只有 macOS IL2CPP。** iOS、Android、Web、Windows、Linux player 的两源一致没有直接测；它们与 macOS 走同一份 C# 和同一个序列化引用，差别只可能来自各平台的资源加载，Linux 每日构建的 Play 模式与回放能看到一部分。
 - **沙盒证据最弱。** 沙盒没有自己的蓝图，切换靠加载后的场景与 PhysX 快照（player 里只有后者），加上一份借用蓝图的回放：计划里每个没有自己蓝图的关卡都回放它，所以选中的沙盒在 player 里都会跑借用蓝图；它们排在最后。#278 里借用蓝图的回放在两次二进制加载之间会分开，切换前要确认 #280（回放不用 job worker）之后不再分开；仍会分开，借用回放就只用来证明"跑进了 `Running`"，不比哈希。
 - **灯池排序改变画面，也改变光照触发器进 PhysX 的先后。** 120 步回放对池顺序不敏感已有实测；更长的影响由统计层看，超出容差就停下来查，不改基线了事。`fix/light-pool-order`（`#305`）与跟进 PR `fix/light-batch-order` 按 `CreationKey` 覆盖全部加载池、批间先后与 `LightManager` 批内顺序，A0 采样的六个目标（含多灯批次与暗沙盒）均与原版逐项一致。
