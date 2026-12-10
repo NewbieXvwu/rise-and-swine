@@ -4892,8 +4892,11 @@ internal static class SelfTest
 	// EventTopology on a small tree: the bus with both Connect overloads, a
 	// wrapper, method groups, a handler held in a field, a lambda, an #if
 	// branch that declares an event type of its own and connects with an
-	// owner whose type another file's branch declares, and an event type
-	// nothing uses; then the page is current, stale and missing in turn.
+	// owner whose type another file's branch declares, an owned Connect with
+	// no Disconnect (listed apart from the leaks), a TestSupport probe that
+	// connects and disconnects unmatched (left out of the summary), and an
+	// event type nothing uses; then the page is current, stale and missing
+	// in turn.
 	private static List<string> EventTopologyCases()
 	{
 		var failures = new List<string>();
@@ -4941,6 +4944,7 @@ internal static class SelfTest
 							EventManager.Connect<Ping>(OnPing); // connect method group
 							EventManager.Connect(s_handler); // connect field
 							EventManager.Connect<Ping>(this, OnPing); // connect owned
+							EventManager.Connect<Holder.Pong>(this, OnPong); // connect owned, never disconnected
 						}
 						private void OnEnable() => EventManager.Connect<Holder.Pong>(pong => { }); // connect lambda
 						private void Start() => Relay(new Ping()); // send through Relay
@@ -4956,6 +4960,7 @@ internal static class SelfTest
 						private void OnDestroy() => EventManager.Disconnect(new EventManager.OnEvent<Ping>(OnPing)); // disconnect
 						private static void Relay<T>(T data) where T : EventManager.Event => EventManager.Send(data);
 						private void OnPing(Ping ping) { }
+						private void OnPong(Holder.Pong pong) { }
 						private static void OnStatic(Ping ping) { }
 					}
 				}
@@ -4970,6 +4975,23 @@ internal static class SelfTest
 			// argument count.
 			File.WriteAllText(Path.Combine(root, "Assets/Scripts/Game/Probes/BranchOwner.cs"),
 				"#if PROBE_BRANCH\nnamespace RiseAndSwine.Probes { public class BranchOwner : UnityEngine.MonoBehaviour { } }\n#endif\n");
+			const string testSupport = "Assets/Scripts/Game/TestSupport/ProbeTestSupport.cs";
+			Directory.CreateDirectory(Path.Combine(root, "Assets/Scripts/Game/TestSupport"));
+			File.WriteAllText(Path.Combine(root, testSupport), """
+				using RiseAndSwine.Core;
+				using RiseAndSwine.Probes;
+				namespace RiseAndSwine.TestSupport
+				{
+					public static class ProbeTestSupport
+					{
+						public static void Check()
+						{
+							EventManager.Connect<Ping>(ping => { }); // a probe that never disconnects
+							EventManager.Disconnect<Ping>(ping => { }); // a probe that disconnects what it never connected
+						}
+					}
+				}
+				""");
 			var problems = new List<string>();
 			var topology = EventTopology.Read(root, problems);
 			if (topology == null || problems.Count > 0)
@@ -4984,22 +5006,25 @@ internal static class SelfTest
 				failures.Add($"event topology: expected every event type to have its declaration, also one declared in an #if branch; {undeclared} has none");
 			}
 			var sites = topology.Sites
-				.Select(site => $"{site.Kind} {names[site.Event]} by {site.Owner} #{site.Ordinal} in {site.Place.File} via {site.Via ?? "-"} handler {site.Handler?.Text ?? "-"}")
+				.Select(site => $"{site.Kind} {names[site.Event]} by {site.Owner} #{site.Ordinal} in {site.Place.File} via {site.Via ?? "-"} handler {site.Handler?.Text ?? "-"} owner {site.OwnerType ?? "-"}")
 				.OrderBy(site => site, StringComparer.Ordinal)
 				.ToList();
 			const string file = "Assets/Scripts/Game/Probes/Probe.cs";
 			var expected = new[]
 			{
-				$"Connect Holder.Pong by Probe.OnEnable #0 in {file} via - handler lambda",
-				$"Connect Ping by Probe.Awake #1 in {file} via - handler Probe.OnPing",
-				$"Connect Ping by Probe.Awake #2 in {file} via - handler s_handler = Probe.OnStatic",
-				$"Connect Ping by Probe.Awake #3 in {file} via - handler Probe.OnPing",
-				$"Send Branch by Probe.Fire #0 in {file} via - handler -",
-				$"Connect Branch by Probe.Fire #0 in {file} via - handler s_onBranch = lambda",
-				$"Disconnect Ping by Probe.OnDestroy #0 in {file} via - handler Probe.OnPing",
-				$"Send Holder.Pong by Probe.Fire #0 in {file} via EventManager.SendOnNextUpdate handler -",
-				$"Send Ping by Probe.Fire #0 in {file} via - handler -",
-				$"Send Ping by Probe.Start #0 in {file} via Probe.Relay handler -",
+				$"Connect Holder.Pong by Probe.OnEnable #0 in {file} via - handler lambda owner -",
+				$"Connect Holder.Pong by Probe.Awake #0 in {file} via - handler Probe.OnPong owner Probe",
+				$"Connect Ping by Probe.Awake #1 in {file} via - handler Probe.OnPing owner -",
+				$"Connect Ping by Probe.Awake #2 in {file} via - handler s_handler = Probe.OnStatic owner -",
+				$"Connect Ping by Probe.Awake #3 in {file} via - handler Probe.OnPing owner Probe",
+				$"Connect Ping by ProbeTestSupport.Check #0 in {testSupport} via - handler lambda owner -",
+				$"Send Branch by Probe.Fire #0 in {file} via - handler - owner -",
+				$"Connect Branch by Probe.Fire #0 in {file} via - handler s_onBranch = lambda owner BranchOwner",
+				$"Disconnect Ping by Probe.OnDestroy #0 in {file} via - handler Probe.OnPing owner -",
+				$"Disconnect Ping by ProbeTestSupport.Check #0 in {testSupport} via - handler lambda owner -",
+				$"Send Holder.Pong by Probe.Fire #0 in {file} via EventManager.SendOnNextUpdate handler - owner -",
+				$"Send Ping by Probe.Fire #0 in {file} via - handler - owner -",
+				$"Send Ping by Probe.Start #0 in {file} via Probe.Relay handler - owner -",
 			}.OrderBy(site => site, StringComparer.Ordinal).ToList();
 			if (!sites.SequenceEqual(expected))
 			{
@@ -5011,21 +5036,37 @@ internal static class SelfTest
 				failures.Add($"event topology: expected the wrappers SendCoroutine, SendOnNextUpdate and Relay, got {wrappers}");
 			}
 			var page = EventTopology.Render(topology);
+			// The leaks are the two receivers with neither an owner nor a
+			// Disconnect; the owned ones are listed apart with their owner, and
+			// the TestSupport probe's Connect and Disconnect are in neither list.
 			foreach (var text in new[]
 					 {
-						 "- 4 event types, 4 send sites, 5 connect sites, 1 disconnect site.",
+						 "- 4 event types, 4 send sites, 7 connect sites (3 with an owner), 2 disconnect sites.",
 						 "- Event types nothing outside `TestSupport` sends (1): [`Silent`](#silent).",
 						 "- Event types nothing outside `TestSupport` receives (1): [`Silent`](#silent).",
-						 "### Receivers with no matching Disconnect (3)",
-						 $"| `Probe.OnPing` ([Probe.cs](../{file})) | `Probe.Awake` (1st) ([Probe.cs](../{file})) | Awake | `Probe.OnDestroy` ([Probe.cs](../{file})) |",
-						 $"| `s_handler = Probe.OnStatic` ([Probe.cs](../{file})) | `Probe.Awake` (2nd) ([Probe.cs](../{file})) | Awake | **no Disconnect** |",
-						 "| OnEnable | **no Disconnect** |",
+						 "### Receivers with no owner and no matching Disconnect (2)",
+						 $"| [`Holder.Pong`](#holderpong) | `lambda` ([Probe.cs](../{file})) | `Probe.OnEnable` ([Probe.cs](../{file})) |",
+						 $"| [`Ping`](#ping) | `s_handler = Probe.OnStatic` ([Probe.cs](../{file})) | `Probe.Awake` (2nd) ([Probe.cs](../{file})) |",
+						 "### Receivers that end with their owner and have no matching Disconnect (2)",
+						 $"| [`Branch`](#branch) | `s_onBranch = lambda` ([Probe.cs](../{file})) | `BranchOwner` | `Probe.Fire` ([Probe.cs](../{file})) |",
+						 $"| [`Holder.Pong`](#holderpong) | `Probe.OnPong` ([Probe.cs](../{file})) | `Probe` | `Probe.Awake` ([Probe.cs](../{file})) |",
+						 $"| `Probe.OnPing` ([Probe.cs](../{file})) | `Probe.Awake` (1st) ([Probe.cs](../{file})) | none | Awake | `Probe.OnDestroy` ([Probe.cs](../{file})) |",
+						 $"| `s_handler = Probe.OnStatic` ([Probe.cs](../{file})) | `Probe.Awake` (2nd) ([Probe.cs](../{file})) | none | Awake | **no Disconnect** |",
+						 $"| `Probe.OnPing` ([Probe.cs](../{file})) | `Probe.Awake` (3rd) ([Probe.cs](../{file})) | `Probe` | Awake | `Probe.OnDestroy` ([Probe.cs](../{file})) |",
+						 $"| `Probe.OnPong` ([Probe.cs](../{file})) | `Probe.Awake` ([Probe.cs](../{file})) | `Probe` | Awake | none; ends with its owner |",
+						 "| none | OnEnable | **no Disconnect** |",
+						 $"| `lambda` ([ProbeTestSupport.cs](../{testSupport})) | `ProbeTestSupport.Check` ([ProbeTestSupport.cs](../{testSupport})) | none | elsewhere | **no Disconnect** |",
 					 })
 			{
 				if (!page.Contains(text, StringComparison.Ordinal))
 				{
 					failures.Add($"event topology: the page does not contain \"{text}\":\n{page}");
 				}
+			}
+			var summary = page[..page.IndexOf("\n## Probes", StringComparison.Ordinal)];
+			if (summary.Contains("ProbeTestSupport", StringComparison.Ordinal) || summary.Contains("Disconnects with no matching Connect", StringComparison.Ordinal))
+			{
+				failures.Add($"event topology: expected the summary to leave out the TestSupport probe's Connect and Disconnect:\n{summary}");
 			}
 
 			// The check: a current page passes, also after lines move; a new

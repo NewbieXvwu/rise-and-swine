@@ -6,36 +6,28 @@
 
 It is generated from the code under `Assets/Scripts` (every `#if` branch; tests under `Assets/Tests` are left out). Regenerate it with `python3 -I tools/check.py --write-events-doc`; `python3 -I tools/check.py` fails when it is stale.
 
-A call through a generic helper that hands its type argument on to the bus is listed where the helper is called, with the helper's name. A receiver's matching `Disconnect` is one for the same event type that names the same method (directly or through a variable that holds it), or the same variable when that holds a lambda. "Connected in" is `Awake`, `OnEnable` or `Start` when the `Connect` call is in one of those methods, else `elsewhere`. A call is named by its file and the member it is in, with "(2nd)" and so on when that member makes several such calls for the same event type, and never by line, so the page only changes when the topology does.
+A call through a generic helper that hands its type argument on to the bus is listed where the helper is called, with the helper's name. A receiver's matching `Disconnect` is one for the same event type that names the same method (directly or through a variable that holds it), or the same variable when that holds a lambda. "Owner" is the type of the owner a `Connect(owner, handler)` passes (`this` is the type the call is in): that subscription ends when the owner is destroyed. "Connected in" is `Awake`, `OnEnable` or `Start` when the `Connect` call is in one of those methods, else `elsewhere`. A call is named by its file and the member it is in, with "(2nd)" and so on when that member makes several such calls for the same event type, and never by line, so the page only changes when the topology does.
 
 ## Summary
 
-- 37 event types, 154 send sites, 151 connect sites, 149 disconnect sites.
+- 37 event types, 154 send sites, 151 connect sites (31 with an owner), 149 disconnect sites.
 - Helpers that pass their type argument on to the bus: `EventManager.SendCoroutine`, `EventManager.SendOnNextUpdate`, `PartEventTestSupport.RoundTrip`, `SimAttempt.SubscribeTo`.
 - Helpers no code calls, so their events are not listed below (they may be called through reflection): `SimAttempt.SubscribeTo`.
 - Event types nothing outside `TestSupport` sends (1): [`OwnedEventTestSupport.ProbeEvent`](#ownedeventtestsupportprobeevent).
 - Event types nothing outside `TestSupport` receives (1): [`OwnedEventTestSupport.ProbeEvent`](#ownedeventtestsupportprobeevent).
 
-An event type with no sender or no receiver may be dead code. A receiver with no matching `Disconnect` stays connected after its object is destroyed, unless it lives as long as the game does or was connected with an owner (`Connect(owner, handler)` ends when the owner is destroyed); check each one before you rely on it.
+An event type with no sender or no receiver may be dead code. A receiver connected without an owner and with no matching `Disconnect` stays connected after its object is destroyed, unless it lives as long as the game does; check each one before you rely on it. One connected with an owner ends when the owner is destroyed, so it is listed apart. Calls in `TestSupport` are left out of these lists; they are in the event sections below.
 
-### Receivers with no matching Disconnect (6)
+### Receivers with no owner and no matching Disconnect (2)
 
 | Event | Handler | Connected by |
 |---|---|---|
 | [`LoadLevelEvent`](#loadlevelevent) | `MusicManager.ReceiveLoadingLevelEvent` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) | `MusicManager.Awake` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) |
 | [`GameStateChanged`](#gamestatechanged) | `MusicManager.ReceiveGameStateChanged` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) | `MusicManager.Awake` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) |
-| [`OwnedEventTestSupport.ProbeEvent`](#ownedeventtestsupportprobeevent) | `one + two` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckCombinedDelegates` (1st) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| [`OwnedEventTestSupport.ProbeEvent`](#ownedeventtestsupportprobeevent) | `victimHandler = Record(calls, "victim")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (24th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| [`OwnedEventTestSupport.ProbeEvent`](#ownedeventtestsupportprobeevent) | `nestedHandler = Record(calls, "victim")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (27th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| [`OwnedEventTestSupport.ProbeEvent`](#ownedeventtestsupportprobeevent) | `sceneHandler = Record(calls, "scene")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (29th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
 
-### Disconnects with no matching Connect (3)
+### Receivers that end with their owner and have no matching Disconnect (0)
 
-| Event | Handler | Disconnected by |
-|---|---|---|
-| [`OwnedEventTestSupport.ProbeEvent`](#ownedeventtestsupportprobeevent) | `one + two` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckCombinedDelegates` (1st) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| [`OwnedEventTestSupport.ProbeEvent`](#ownedeventtestsupportprobeevent) | `one + two` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckCombinedDelegates` (3rd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| [`OwnedEventTestSupport.ProbeEvent`](#ownedeventtestsupportprobeevent) | `null` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (18th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+None.
 
 ## Construction
 
@@ -53,10 +45,10 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `Pig.ReceiveDragStartedEvent` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) | `Pig.OnEnable` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) | OnEnable | `Pig.OnDisable` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) |
-| `handler inside PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | elsewhere | `PartEventTestSupport.CheckEventsDeliverTheirPart` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `Pig.ReceiveDragStartedEvent` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) | `Pig.OnEnable` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) | none | OnEnable | `Pig.OnDisable` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) |
+| `handler inside PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | none | elsewhere | `PartEventTestSupport.CheckEventsDeliverTheirPart` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) |
 
 ### `DraggingPartEvent`
 
@@ -73,10 +65,10 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `Pig.ReceiveDraggingPartEvent` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) | `Pig.OnEnable` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) | OnEnable | `Pig.OnDisable` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) |
-| `handler inside PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | elsewhere | `PartEventTestSupport.CheckEventsDeliverTheirPart` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `Pig.ReceiveDraggingPartEvent` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) | `Pig.OnEnable` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) | none | OnEnable | `Pig.OnDisable` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) |
+| `handler inside PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | none | elsewhere | `PartEventTestSupport.CheckEventsDeliverTheirPart` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) |
 
 ### `PartCountChanged`
 
@@ -106,11 +98,11 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `PartCounter.ReceivePartCountChangedEvent` ([PartCounter.cs](../Assets/Scripts/Game/Construction/PartCounter.cs)) | `PartCounter.Awake` ([PartCounter.cs](../Assets/Scripts/Game/Construction/PartCounter.cs)) | Awake | `PartCounter.OnDestroy` ([PartCounter.cs](../Assets/Scripts/Game/Construction/PartCounter.cs)) |
-| `s_onCountChanged = BuildUiSampleTestSupport.OnCountChanged` ([BuildUiSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/BuildUiSampleTestSupport.cs)) | `BuildUiSampleTestSupport.Begin` ([BuildUiSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/BuildUiSampleTestSupport.cs)) | elsewhere | `BuildUiSampleTestSupport.End` ([BuildUiSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/BuildUiSampleTestSupport.cs)) |
-| `handler inside PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | elsewhere | `PartEventTestSupport.CheckEventsDeliverTheirPart` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `PartCounter.ReceivePartCountChangedEvent` ([PartCounter.cs](../Assets/Scripts/Game/Construction/PartCounter.cs)) | `PartCounter.Awake` ([PartCounter.cs](../Assets/Scripts/Game/Construction/PartCounter.cs)) | none | Awake | `PartCounter.OnDestroy` ([PartCounter.cs](../Assets/Scripts/Game/Construction/PartCounter.cs)) |
+| `s_onCountChanged = BuildUiSampleTestSupport.OnCountChanged` ([BuildUiSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/BuildUiSampleTestSupport.cs)) | `BuildUiSampleTestSupport.Begin` ([BuildUiSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/BuildUiSampleTestSupport.cs)) | none | elsewhere | `BuildUiSampleTestSupport.End` ([BuildUiSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/BuildUiSampleTestSupport.cs)) |
+| `handler inside PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | none | elsewhere | `PartEventTestSupport.CheckEventsDeliverTheirPart` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) |
 
 ### `PartPlacedEvent`
 
@@ -128,11 +120,11 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `InGameBuildMenu.OnPartPlaced` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | `InGameBuildMenu.Awake` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | Awake | `InGameBuildMenu.OnDestroy` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) |
-| `Pig.ReceivePartPlacedEvent` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) | `Pig.OnEnable` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) | OnEnable | `Pig.OnDisable` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) |
-| `handler inside PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | elsewhere | `PartEventTestSupport.CheckEventsDeliverTheirPart` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `InGameBuildMenu.OnPartPlaced` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | `InGameBuildMenu.Awake` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | none | Awake | `InGameBuildMenu.OnDestroy` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) |
+| `Pig.ReceivePartPlacedEvent` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) | `Pig.OnEnable` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) | none | OnEnable | `Pig.OnDisable` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) |
+| `handler inside PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | none | elsewhere | `PartEventTestSupport.CheckEventsDeliverTheirPart` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) |
 
 ### `PartRemovedEvent`
 
@@ -149,12 +141,12 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `InGameBuildMenu.OnPartRemoved` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | `InGameBuildMenu.Awake` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | Awake | `InGameBuildMenu.OnDestroy` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) |
-| `Pig.ReceivePartRemovedEvent` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) | `Pig.OnEnable` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) | OnEnable | `Pig.OnDisable` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) |
-| `s_onRemoved = BuildUiSampleTestSupport.OnRemoved` ([BuildUiSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/BuildUiSampleTestSupport.cs)) | `BuildUiSampleTestSupport.Begin` ([BuildUiSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/BuildUiSampleTestSupport.cs)) | elsewhere | `BuildUiSampleTestSupport.End` ([BuildUiSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/BuildUiSampleTestSupport.cs)) |
-| `handler inside PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | elsewhere | `PartEventTestSupport.CheckEventsDeliverTheirPart` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `InGameBuildMenu.OnPartRemoved` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | `InGameBuildMenu.Awake` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | none | Awake | `InGameBuildMenu.OnDestroy` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) |
+| `Pig.ReceivePartRemovedEvent` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) | `Pig.OnEnable` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) | none | OnEnable | `Pig.OnDisable` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) |
+| `s_onRemoved = BuildUiSampleTestSupport.OnRemoved` ([BuildUiSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/BuildUiSampleTestSupport.cs)) | `BuildUiSampleTestSupport.Begin` ([BuildUiSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/BuildUiSampleTestSupport.cs)) | none | elsewhere | `BuildUiSampleTestSupport.End` ([BuildUiSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/BuildUiSampleTestSupport.cs)) |
+| `handler inside PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | none | elsewhere | `PartEventTestSupport.CheckEventsDeliverTheirPart` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) |
 
 ### `PartSelectedEvent`
 
@@ -169,10 +161,10 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `CustomizePartWidget.OnPartSelected` ([CustomizePartWidget.cs](../Assets/Scripts/Game/Store/CustomizePartWidget.cs)) | `CustomizePartWidget.Start` ([CustomizePartWidget.cs](../Assets/Scripts/Game/Store/CustomizePartWidget.cs)) | Start | `CustomizePartWidget.OnDestroy` ([CustomizePartWidget.cs](../Assets/Scripts/Game/Store/CustomizePartWidget.cs)) |
-| `handler inside PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | elsewhere | `PartEventTestSupport.CheckEventsDeliverTheirPart` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `CustomizePartWidget.OnPartSelected` ([CustomizePartWidget.cs](../Assets/Scripts/Game/Store/CustomizePartWidget.cs)) | `CustomizePartWidget.Start` ([CustomizePartWidget.cs](../Assets/Scripts/Game/Store/CustomizePartWidget.cs)) | none | Start | `CustomizePartWidget.OnDestroy` ([CustomizePartWidget.cs](../Assets/Scripts/Game/Store/CustomizePartWidget.cs)) |
+| `handler inside PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | none | elsewhere | `PartEventTestSupport.CheckEventsDeliverTheirPart` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) |
 
 ## Core
 
@@ -188,10 +180,10 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `AudioManager.ReceiveGameTimePaused` ([AudioManager.cs](../Assets/Scripts/Game/Audio/AudioManager.cs)) | `AudioManager.Awake` ([AudioManager.cs](../Assets/Scripts/Game/Audio/AudioManager.cs)) | Awake | `AudioManager.OnDestroy` ([AudioManager.cs](../Assets/Scripts/Game/Audio/AudioManager.cs)) |
-| `ConstructionUI.ReceiveGameTimePaused` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) | `ConstructionUI.OnEnable` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) | OnEnable | `ConstructionUI.OnDisable` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `AudioManager.ReceiveGameTimePaused` ([AudioManager.cs](../Assets/Scripts/Game/Audio/AudioManager.cs)) | `AudioManager.Awake` ([AudioManager.cs](../Assets/Scripts/Game/Audio/AudioManager.cs)) | none | Awake | `AudioManager.OnDestroy` ([AudioManager.cs](../Assets/Scripts/Game/Audio/AudioManager.cs)) |
+| `ConstructionUI.ReceiveGameTimePaused` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) | `ConstructionUI.OnEnable` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) | none | OnEnable | `ConstructionUI.OnDisable` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) |
 
 ### `LevelLoadedEvent`
 
@@ -205,15 +197,15 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `AudioManager.OnLevelLoaded` ([AudioManager.cs](../Assets/Scripts/Game/Audio/AudioManager.cs)) | `AudioManager.Awake` ([AudioManager.cs](../Assets/Scripts/Game/Audio/AudioManager.cs)) | Awake | `AudioManager.OnDestroy` ([AudioManager.cs](../Assets/Scripts/Game/Audio/AudioManager.cs)) |
-| `PlayerProgressBar.OnLevelLoaded` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) | `PlayerProgressBar.Awake` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) | Awake | `PlayerProgressBar.OnDestroy` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) |
-| `RaceLevelButton.DelayedPurchaseSound` ([RaceLevelButton.cs](../Assets/Scripts/Game/Menus/RaceLevelButton.cs)) | `RaceLevelButton.AddRoadHogsUnlockDialog` ([RaceLevelButton.cs](../Assets/Scripts/Game/Menus/RaceLevelButton.cs)) | elsewhere | `RaceLevelButton.DelayedPurchaseSound` ([RaceLevelButton.cs](../Assets/Scripts/Game/Menus/RaceLevelButton.cs)) |
-| `SandboxLevelButton.DelayedPurchaseSound` ([SandboxLevelButton.cs](../Assets/Scripts/Game/Menus/SandboxLevelButton.cs)) | `SandboxLevelButton.AddSandboxUnlockDialog` ([SandboxLevelButton.cs](../Assets/Scripts/Game/Menus/SandboxLevelButton.cs)) | elsewhere | `SandboxLevelButton.DelayedPurchaseSound` ([SandboxLevelButton.cs](../Assets/Scripts/Game/Menus/SandboxLevelButton.cs)) |
-| `SandboxSkullLevelButton.DelayedPurchaseSound` ([SandboxSkullLevelButton.cs](../Assets/Scripts/Game/Menus/SandboxSkullLevelButton.cs)) | `SandboxSkullLevelButton.AddUnlockPopup` ([SandboxSkullLevelButton.cs](../Assets/Scripts/Game/Menus/SandboxSkullLevelButton.cs)) | elsewhere | `SandboxSkullLevelButton.DelayedPurchaseSound` ([SandboxSkullLevelButton.cs](../Assets/Scripts/Game/Menus/SandboxSkullLevelButton.cs)) |
-| `ShopManager.OnLevelLoadedEvent` ([ShopManager.cs](../Assets/Scripts/Game/Store/ShopManager.cs)) | `ShopManager.Awake` ([ShopManager.cs](../Assets/Scripts/Game/Store/ShopManager.cs)) | Awake | `ShopManager.OnDestroy` ([ShopManager.cs](../Assets/Scripts/Game/Store/ShopManager.cs)) |
-| `ComplexVisibilityManager.OnLevelLoaded` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) | `ComplexVisibilityManager.Awake` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) | Awake | `ComplexVisibilityManager.OnDestroy` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `AudioManager.OnLevelLoaded` ([AudioManager.cs](../Assets/Scripts/Game/Audio/AudioManager.cs)) | `AudioManager.Awake` ([AudioManager.cs](../Assets/Scripts/Game/Audio/AudioManager.cs)) | none | Awake | `AudioManager.OnDestroy` ([AudioManager.cs](../Assets/Scripts/Game/Audio/AudioManager.cs)) |
+| `PlayerProgressBar.OnLevelLoaded` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) | `PlayerProgressBar.Awake` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) | none | Awake | `PlayerProgressBar.OnDestroy` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) |
+| `RaceLevelButton.DelayedPurchaseSound` ([RaceLevelButton.cs](../Assets/Scripts/Game/Menus/RaceLevelButton.cs)) | `RaceLevelButton.AddRoadHogsUnlockDialog` ([RaceLevelButton.cs](../Assets/Scripts/Game/Menus/RaceLevelButton.cs)) | none | elsewhere | `RaceLevelButton.DelayedPurchaseSound` ([RaceLevelButton.cs](../Assets/Scripts/Game/Menus/RaceLevelButton.cs)) |
+| `SandboxLevelButton.DelayedPurchaseSound` ([SandboxLevelButton.cs](../Assets/Scripts/Game/Menus/SandboxLevelButton.cs)) | `SandboxLevelButton.AddSandboxUnlockDialog` ([SandboxLevelButton.cs](../Assets/Scripts/Game/Menus/SandboxLevelButton.cs)) | none | elsewhere | `SandboxLevelButton.DelayedPurchaseSound` ([SandboxLevelButton.cs](../Assets/Scripts/Game/Menus/SandboxLevelButton.cs)) |
+| `SandboxSkullLevelButton.DelayedPurchaseSound` ([SandboxSkullLevelButton.cs](../Assets/Scripts/Game/Menus/SandboxSkullLevelButton.cs)) | `SandboxSkullLevelButton.AddUnlockPopup` ([SandboxSkullLevelButton.cs](../Assets/Scripts/Game/Menus/SandboxSkullLevelButton.cs)) | none | elsewhere | `SandboxSkullLevelButton.DelayedPurchaseSound` ([SandboxSkullLevelButton.cs](../Assets/Scripts/Game/Menus/SandboxSkullLevelButton.cs)) |
+| `ShopManager.OnLevelLoadedEvent` ([ShopManager.cs](../Assets/Scripts/Game/Store/ShopManager.cs)) | `ShopManager.Awake` ([ShopManager.cs](../Assets/Scripts/Game/Store/ShopManager.cs)) | none | Awake | `ShopManager.OnDestroy` ([ShopManager.cs](../Assets/Scripts/Game/Store/ShopManager.cs)) |
+| `ComplexVisibilityManager.OnLevelLoaded` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) | `ComplexVisibilityManager.Awake` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) | none | Awake | `ComplexVisibilityManager.OnDestroy` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) |
 
 ### `LoadLevelEvent`
 
@@ -227,12 +219,12 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `MusicManager.ReceiveLoadingLevelEvent` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) | `MusicManager.Awake` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) | Awake | **no Disconnect** |
-| `Bundle.OnLoadLevelEvent` ([Bundle.cs](../Assets/Scripts/Game/Core/Bundle.cs)) | `Bundle.Awake` ([Bundle.cs](../Assets/Scripts/Game/Core/Bundle.cs)) | Awake | `Bundle.OnDestroy` ([Bundle.cs](../Assets/Scripts/Game/Core/Bundle.cs)) |
-| `GameProgress.ReceiveLoadingLevelEvent` ([GameProgress.cs](../Assets/Scripts/Game/Saves/GameProgress.cs)) | `GameProgress.Awake` ([GameProgress.cs](../Assets/Scripts/Game/Saves/GameProgress.cs)) | Awake | `GameProgress.OnDestroy` ([GameProgress.cs](../Assets/Scripts/Game/Saves/GameProgress.cs)) |
-| `ComplexVisibilityManager.OnLoadlevel` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) | `ComplexVisibilityManager.Awake` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) | Awake | `ComplexVisibilityManager.OnDestroy` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `MusicManager.ReceiveLoadingLevelEvent` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) | `MusicManager.Awake` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) | none | Awake | **no Disconnect** |
+| `Bundle.OnLoadLevelEvent` ([Bundle.cs](../Assets/Scripts/Game/Core/Bundle.cs)) | `Bundle.Awake` ([Bundle.cs](../Assets/Scripts/Game/Core/Bundle.cs)) | none | Awake | `Bundle.OnDestroy` ([Bundle.cs](../Assets/Scripts/Game/Core/Bundle.cs)) |
+| `GameProgress.ReceiveLoadingLevelEvent` ([GameProgress.cs](../Assets/Scripts/Game/Saves/GameProgress.cs)) | `GameProgress.Awake` ([GameProgress.cs](../Assets/Scripts/Game/Saves/GameProgress.cs)) | none | Awake | `GameProgress.OnDestroy` ([GameProgress.cs](../Assets/Scripts/Game/Saves/GameProgress.cs)) |
+| `ComplexVisibilityManager.OnLoadlevel` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) | `ComplexVisibilityManager.Awake` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) | none | Awake | `ComplexVisibilityManager.OnDestroy` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) |
 
 ### `UIEvent`
 
@@ -308,25 +300,25 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `CakeRaceHUD.OnUIEvent` ([CakeRaceHUD.cs](../Assets/Scripts/Game/CakeRace/CakeRaceHUD.cs)) | `CakeRaceHUD.Awake` ([CakeRaceHUD.cs](../Assets/Scripts/Game/CakeRace/CakeRaceHUD.cs)) | Awake | `CakeRaceHUD.OnDestroy` ([CakeRaceHUD.cs](../Assets/Scripts/Game/CakeRace/CakeRaceHUD.cs)) |
-| `ConstructionUI.ReceiveUIEvent` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) | `ConstructionUI.Awake` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) | Awake | `ConstructionUI.OnDestroy` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) |
-| `SchematicButton.OnReceivedEvent` ([SchematicButton.cs](../Assets/Scripts/Game/Construction/SchematicButton.cs)) | `SchematicButton.OnEnable` ([SchematicButton.cs](../Assets/Scripts/Game/Construction/SchematicButton.cs)) | OnEnable | `SchematicButton.OnDisable` ([SchematicButton.cs](../Assets/Scripts/Game/Construction/SchematicButton.cs)) |
-| `GameManager.OnReceivedUIEvent` ([GameManager.cs](../Assets/Scripts/Game/Core/GameManager.cs)) | `GameManager.Awake` ([GameManager.cs](../Assets/Scripts/Game/Core/GameManager.cs)) | Awake | `GameManager.OnDestroy` ([GameManager.cs](../Assets/Scripts/Game/Core/GameManager.cs)) |
-| `GameMode.ReceiveUIEvent` ([GameMode.cs](../Assets/Scripts/Game/Levels/GameMode.cs)) | `GameMode.Initialize` ([GameMode.cs](../Assets/Scripts/Game/Levels/GameMode.cs)) | elsewhere | `GameMode.CleanUp` ([GameMode.cs](../Assets/Scripts/Game/Levels/GameMode.cs)) |
-| `OneTimeCollectable.OnUIEvent` ([OneTimeCollectable.cs](../Assets/Scripts/Game/Levels/OneTimeCollectable.cs)) | `OneTimeCollectable.Start` ([OneTimeCollectable.cs](../Assets/Scripts/Game/Levels/OneTimeCollectable.cs)) | Start | `OneTimeCollectable.OnDestroy` ([OneTimeCollectable.cs](../Assets/Scripts/Game/Levels/OneTimeCollectable.cs)) |
-| `RigidbodyFreezer.ReceiveUIEvent` ([RigidbodyFreezer.cs](../Assets/Scripts/Game/Levels/RigidbodyFreezer.cs)) | `RigidbodyFreezer.Start` ([RigidbodyFreezer.cs](../Assets/Scripts/Game/Levels/RigidbodyFreezer.cs)) | Start | `RigidbodyFreezer.OnDestroy` ([RigidbodyFreezer.cs](../Assets/Scripts/Game/Levels/RigidbodyFreezer.cs)) |
-| `AlienCraftingMachineConverter.OnUIEvenet` ([AlienCraftingMachineConverter.cs](../Assets/Scripts/Game/Menus/AlienCraftingMachineConverter.cs)) | `AlienCraftingMachineConverter.Start` ([AlienCraftingMachineConverter.cs](../Assets/Scripts/Game/Menus/AlienCraftingMachineConverter.cs)) | Start | `AlienCraftingMachineConverter.OnDestroy` ([AlienCraftingMachineConverter.cs](../Assets/Scripts/Game/Menus/AlienCraftingMachineConverter.cs)) |
-| `KingPigFeedButton.OnUIEvent` ([KingPigFeedButton.cs](../Assets/Scripts/Game/Menus/KingPigFeedButton.cs)) | `KingPigFeedButton.ButtonAwake` ([KingPigFeedButton.cs](../Assets/Scripts/Game/Menus/KingPigFeedButton.cs)) | elsewhere | `KingPigFeedButton.OnDestroy` ([KingPigFeedButton.cs](../Assets/Scripts/Game/Menus/KingPigFeedButton.cs)) |
-| `LevelSelector.ReceiveUIEvent` ([LevelSelector.cs](../Assets/Scripts/Game/Menus/LevelSelector.cs)) | `LevelSelector.OnEnable` ([LevelSelector.cs](../Assets/Scripts/Game/Menus/LevelSelector.cs)) | OnEnable | `LevelSelector.OnDisable` ([LevelSelector.cs](../Assets/Scripts/Game/Menus/LevelSelector.cs)) |
-| `PlayerProgressBar.OnReceivedUIEvent` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) | `PlayerProgressBar.Awake` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) | Awake | `PlayerProgressBar.OnDestroy` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) |
-| `Tutorial.ReceiveUIEvent` ([Tutorial.cs](../Assets/Scripts/Game/Menus/Tutorial.cs)) | `Tutorial.Start` ([Tutorial.cs](../Assets/Scripts/Game/Menus/Tutorial.cs)) | Start | `Tutorial.OnDestroy` ([Tutorial.cs](../Assets/Scripts/Game/Menus/Tutorial.cs)) |
-| `LeaderboardDialog.OnReceivedUIEvent` ([LeaderboardDialog.cs](../Assets/Scripts/Game/Online/LeaderboardDialog.cs)) | `LeaderboardDialog.OnEnable` ([LeaderboardDialog.cs](../Assets/Scripts/Game/Online/LeaderboardDialog.cs)) | OnEnable | `LeaderboardDialog.OnDisable` ([LeaderboardDialog.cs](../Assets/Scripts/Game/Online/LeaderboardDialog.cs)) |
-| `ExplodingGrapplingHookProjectile.OnUIEvent` ([ExplodingGrapplingHookProjectile.cs](../Assets/Scripts/Game/Parts/ExplodingGrapplingHookProjectile.cs)) | `ExplodingGrapplingHookProjectile.Start` ([ExplodingGrapplingHookProjectile.cs](../Assets/Scripts/Game/Parts/ExplodingGrapplingHookProjectile.cs)) | Start | `ExplodingGrapplingHookProjectile.OnDestroy` ([ExplodingGrapplingHookProjectile.cs](../Assets/Scripts/Game/Parts/ExplodingGrapplingHookProjectile.cs)) |
-| `Fan.ReceiveUIEvent` ([Fan.cs](../Assets/Scripts/Game/Parts/Fan.cs)) | `Fan.Start` ([Fan.cs](../Assets/Scripts/Game/Parts/Fan.cs)) | Start | `Fan.OnDestroy` ([Fan.cs](../Assets/Scripts/Game/Parts/Fan.cs)) |
-| `WheelTraceTestSupport.CountClose` ([WheelTraceTestSupport.cs](../Assets/Scripts/Game/TestSupport/WheelTraceTestSupport.cs)) | `WheelTraceTestSupport.CloseWheelDuringTeardown` ([WheelTraceTestSupport.cs](../Assets/Scripts/Game/TestSupport/WheelTraceTestSupport.cs)) | elsewhere | `WheelTraceTestSupport.CloseWheelDuringTeardown` ([WheelTraceTestSupport.cs](../Assets/Scripts/Game/TestSupport/WheelTraceTestSupport.cs)) |
-| `ComplexVisibilityManager.OnReceivedUIEvent` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) | `ComplexVisibilityManager.Awake` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) | Awake | `ComplexVisibilityManager.OnDestroy` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `CakeRaceHUD.OnUIEvent` ([CakeRaceHUD.cs](../Assets/Scripts/Game/CakeRace/CakeRaceHUD.cs)) | `CakeRaceHUD.Awake` ([CakeRaceHUD.cs](../Assets/Scripts/Game/CakeRace/CakeRaceHUD.cs)) | none | Awake | `CakeRaceHUD.OnDestroy` ([CakeRaceHUD.cs](../Assets/Scripts/Game/CakeRace/CakeRaceHUD.cs)) |
+| `ConstructionUI.ReceiveUIEvent` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) | `ConstructionUI.Awake` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) | none | Awake | `ConstructionUI.OnDestroy` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) |
+| `SchematicButton.OnReceivedEvent` ([SchematicButton.cs](../Assets/Scripts/Game/Construction/SchematicButton.cs)) | `SchematicButton.OnEnable` ([SchematicButton.cs](../Assets/Scripts/Game/Construction/SchematicButton.cs)) | none | OnEnable | `SchematicButton.OnDisable` ([SchematicButton.cs](../Assets/Scripts/Game/Construction/SchematicButton.cs)) |
+| `GameManager.OnReceivedUIEvent` ([GameManager.cs](../Assets/Scripts/Game/Core/GameManager.cs)) | `GameManager.Awake` ([GameManager.cs](../Assets/Scripts/Game/Core/GameManager.cs)) | none | Awake | `GameManager.OnDestroy` ([GameManager.cs](../Assets/Scripts/Game/Core/GameManager.cs)) |
+| `GameMode.ReceiveUIEvent` ([GameMode.cs](../Assets/Scripts/Game/Levels/GameMode.cs)) | `GameMode.Initialize` ([GameMode.cs](../Assets/Scripts/Game/Levels/GameMode.cs)) | none | elsewhere | `GameMode.CleanUp` ([GameMode.cs](../Assets/Scripts/Game/Levels/GameMode.cs)) |
+| `OneTimeCollectable.OnUIEvent` ([OneTimeCollectable.cs](../Assets/Scripts/Game/Levels/OneTimeCollectable.cs)) | `OneTimeCollectable.Start` ([OneTimeCollectable.cs](../Assets/Scripts/Game/Levels/OneTimeCollectable.cs)) | none | Start | `OneTimeCollectable.OnDestroy` ([OneTimeCollectable.cs](../Assets/Scripts/Game/Levels/OneTimeCollectable.cs)) |
+| `RigidbodyFreezer.ReceiveUIEvent` ([RigidbodyFreezer.cs](../Assets/Scripts/Game/Levels/RigidbodyFreezer.cs)) | `RigidbodyFreezer.Start` ([RigidbodyFreezer.cs](../Assets/Scripts/Game/Levels/RigidbodyFreezer.cs)) | none | Start | `RigidbodyFreezer.OnDestroy` ([RigidbodyFreezer.cs](../Assets/Scripts/Game/Levels/RigidbodyFreezer.cs)) |
+| `AlienCraftingMachineConverter.OnUIEvenet` ([AlienCraftingMachineConverter.cs](../Assets/Scripts/Game/Menus/AlienCraftingMachineConverter.cs)) | `AlienCraftingMachineConverter.Start` ([AlienCraftingMachineConverter.cs](../Assets/Scripts/Game/Menus/AlienCraftingMachineConverter.cs)) | none | Start | `AlienCraftingMachineConverter.OnDestroy` ([AlienCraftingMachineConverter.cs](../Assets/Scripts/Game/Menus/AlienCraftingMachineConverter.cs)) |
+| `KingPigFeedButton.OnUIEvent` ([KingPigFeedButton.cs](../Assets/Scripts/Game/Menus/KingPigFeedButton.cs)) | `KingPigFeedButton.ButtonAwake` ([KingPigFeedButton.cs](../Assets/Scripts/Game/Menus/KingPigFeedButton.cs)) | none | elsewhere | `KingPigFeedButton.OnDestroy` ([KingPigFeedButton.cs](../Assets/Scripts/Game/Menus/KingPigFeedButton.cs)) |
+| `LevelSelector.ReceiveUIEvent` ([LevelSelector.cs](../Assets/Scripts/Game/Menus/LevelSelector.cs)) | `LevelSelector.OnEnable` ([LevelSelector.cs](../Assets/Scripts/Game/Menus/LevelSelector.cs)) | none | OnEnable | `LevelSelector.OnDisable` ([LevelSelector.cs](../Assets/Scripts/Game/Menus/LevelSelector.cs)) |
+| `PlayerProgressBar.OnReceivedUIEvent` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) | `PlayerProgressBar.Awake` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) | none | Awake | `PlayerProgressBar.OnDestroy` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) |
+| `Tutorial.ReceiveUIEvent` ([Tutorial.cs](../Assets/Scripts/Game/Menus/Tutorial.cs)) | `Tutorial.Start` ([Tutorial.cs](../Assets/Scripts/Game/Menus/Tutorial.cs)) | none | Start | `Tutorial.OnDestroy` ([Tutorial.cs](../Assets/Scripts/Game/Menus/Tutorial.cs)) |
+| `LeaderboardDialog.OnReceivedUIEvent` ([LeaderboardDialog.cs](../Assets/Scripts/Game/Online/LeaderboardDialog.cs)) | `LeaderboardDialog.OnEnable` ([LeaderboardDialog.cs](../Assets/Scripts/Game/Online/LeaderboardDialog.cs)) | none | OnEnable | `LeaderboardDialog.OnDisable` ([LeaderboardDialog.cs](../Assets/Scripts/Game/Online/LeaderboardDialog.cs)) |
+| `ExplodingGrapplingHookProjectile.OnUIEvent` ([ExplodingGrapplingHookProjectile.cs](../Assets/Scripts/Game/Parts/ExplodingGrapplingHookProjectile.cs)) | `ExplodingGrapplingHookProjectile.Start` ([ExplodingGrapplingHookProjectile.cs](../Assets/Scripts/Game/Parts/ExplodingGrapplingHookProjectile.cs)) | none | Start | `ExplodingGrapplingHookProjectile.OnDestroy` ([ExplodingGrapplingHookProjectile.cs](../Assets/Scripts/Game/Parts/ExplodingGrapplingHookProjectile.cs)) |
+| `Fan.ReceiveUIEvent` ([Fan.cs](../Assets/Scripts/Game/Parts/Fan.cs)) | `Fan.Start` ([Fan.cs](../Assets/Scripts/Game/Parts/Fan.cs)) | none | Start | `Fan.OnDestroy` ([Fan.cs](../Assets/Scripts/Game/Parts/Fan.cs)) |
+| `WheelTraceTestSupport.CountClose` ([WheelTraceTestSupport.cs](../Assets/Scripts/Game/TestSupport/WheelTraceTestSupport.cs)) | `WheelTraceTestSupport.CloseWheelDuringTeardown` ([WheelTraceTestSupport.cs](../Assets/Scripts/Game/TestSupport/WheelTraceTestSupport.cs)) | none | elsewhere | `WheelTraceTestSupport.CloseWheelDuringTeardown` ([WheelTraceTestSupport.cs](../Assets/Scripts/Game/TestSupport/WheelTraceTestSupport.cs)) |
+| `ComplexVisibilityManager.OnReceivedUIEvent` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) | `ComplexVisibilityManager.Awake` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) | none | Awake | `ComplexVisibilityManager.OnDestroy` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) |
 
 ### `UserInputEvent`
 
@@ -343,9 +335,9 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `Pig.ReceiveUserInputEvent` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) | `Pig.OnEnable` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) | OnEnable | `Pig.OnDisable` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `Pig.ReceiveUserInputEvent` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) | `Pig.OnEnable` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) | none | OnEnable | `Pig.OnDisable` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) |
 
 ## Levels
 
@@ -361,9 +353,9 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `IngameCamera.ReceiveBirdWakeUpEvent` ([IngameCamera.cs](../Assets/Scripts/Game/Cameras/IngameCamera.cs)) | `IngameCamera.OnEnable` ([IngameCamera.cs](../Assets/Scripts/Game/Cameras/IngameCamera.cs)) | OnEnable | `IngameCamera.OnDisable` ([IngameCamera.cs](../Assets/Scripts/Game/Cameras/IngameCamera.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `IngameCamera.ReceiveBirdWakeUpEvent` ([IngameCamera.cs](../Assets/Scripts/Game/Cameras/IngameCamera.cs)) | `IngameCamera.OnEnable` ([IngameCamera.cs](../Assets/Scripts/Game/Cameras/IngameCamera.cs)) | none | OnEnable | `IngameCamera.OnDisable` ([IngameCamera.cs](../Assets/Scripts/Game/Cameras/IngameCamera.cs)) |
 
 ### `Dessert.DessertCollectedEvent`
 
@@ -377,10 +369,10 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `LevelManager.ReceiveDessertCollected` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) | `LevelManager.OnEnable` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) | OnEnable | `LevelManager.OnDisable` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) |
-| `DessertsCounter.ReceiveDessertCollected` ([DessertsCounter.cs](../Assets/Scripts/Game/Menus/DessertsCounter.cs)) | `DessertsCounter.Start` ([DessertsCounter.cs](../Assets/Scripts/Game/Menus/DessertsCounter.cs)) | Start | `DessertsCounter.OnDestroy` ([DessertsCounter.cs](../Assets/Scripts/Game/Menus/DessertsCounter.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `LevelManager.ReceiveDessertCollected` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) | `LevelManager.OnEnable` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) | none | OnEnable | `LevelManager.OnDisable` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) |
+| `DessertsCounter.ReceiveDessertCollected` ([DessertsCounter.cs](../Assets/Scripts/Game/Menus/DessertsCounter.cs)) | `DessertsCounter.Start` ([DessertsCounter.cs](../Assets/Scripts/Game/Menus/DessertsCounter.cs)) | `DessertsCounter` | Start | `DessertsCounter.OnDestroy` ([DessertsCounter.cs](../Assets/Scripts/Game/Menus/DessertsCounter.cs)) |
 
 ### `GameLevelLoaded`
 
@@ -394,9 +386,9 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `DailyChallenge.OnLevelLoaded` ([DailyChallenge.cs](../Assets/Scripts/Game/Rewards/DailyChallenge.cs)) | `DailyChallenge.Awake` ([DailyChallenge.cs](../Assets/Scripts/Game/Rewards/DailyChallenge.cs)) | Awake | `DailyChallenge.OnDestroy` ([DailyChallenge.cs](../Assets/Scripts/Game/Rewards/DailyChallenge.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `DailyChallenge.OnLevelLoaded` ([DailyChallenge.cs](../Assets/Scripts/Game/Rewards/DailyChallenge.cs)) | `DailyChallenge.Awake` ([DailyChallenge.cs](../Assets/Scripts/Game/Rewards/DailyChallenge.cs)) | none | Awake | `DailyChallenge.OnDestroy` ([DailyChallenge.cs](../Assets/Scripts/Game/Rewards/DailyChallenge.cs)) |
 
 ### `GameStateChanged`
 
@@ -410,28 +402,28 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `MusicManager.ReceiveGameStateChanged` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) | `MusicManager.Awake` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) | Awake | **no Disconnect** |
-| `AncestorPig.OnGameStateChanged` ([AncestorPig.cs](../Assets/Scripts/Game/Levels/AncestorPig.cs)) | `AncestorPig.Start` ([AncestorPig.cs](../Assets/Scripts/Game/Levels/AncestorPig.cs)) | Start | `AncestorPig.OnDestroy` ([AncestorPig.cs](../Assets/Scripts/Game/Levels/AncestorPig.cs)) |
-| `Bridge.OnGameStateChanged` ([Bridge.cs](../Assets/Scripts/Game/Levels/Bridge.cs)) | `Bridge.Awake` ([Bridge.cs](../Assets/Scripts/Game/Levels/Bridge.cs)) | Awake | `Bridge.OnDestroy` ([Bridge.cs](../Assets/Scripts/Game/Levels/Bridge.cs)) |
-| `CloudCollider.OnGameStateChanged` ([CloudCollider.cs](../Assets/Scripts/Game/Levels/CloudCollider.cs)) | `CloudCollider.Start` ([CloudCollider.cs](../Assets/Scripts/Game/Levels/CloudCollider.cs)) | Start | `CloudCollider.OnDestroy` ([CloudCollider.cs](../Assets/Scripts/Game/Levels/CloudCollider.cs)) |
-| `Goal.OnGameStateChanged` ([Goal.cs](../Assets/Scripts/Game/Levels/Goal.cs)) | `Goal.Start` ([Goal.cs](../Assets/Scripts/Game/Levels/Goal.cs)) | Start | `Goal.OnDestroy` ([Goal.cs](../Assets/Scripts/Game/Levels/Goal.cs)) |
-| `LevelBalloon.OnGameStateChanged` ([LevelBalloon.cs](../Assets/Scripts/Game/Levels/LevelBalloon.cs)) | `LevelBalloon.Start` ([LevelBalloon.cs](../Assets/Scripts/Game/Levels/LevelBalloon.cs)) | Start | `LevelBalloon.OnDestroy` ([LevelBalloon.cs](../Assets/Scripts/Game/Levels/LevelBalloon.cs)) |
-| `LevelRigidbody.OnGameStateChanged` ([LevelRigidbody.cs](../Assets/Scripts/Game/Levels/LevelRigidbody.cs)) | `LevelRigidbody.Awake` ([LevelRigidbody.cs](../Assets/Scripts/Game/Levels/LevelRigidbody.cs)) | Awake | `LevelRigidbody.OnDestroy` ([LevelRigidbody.cs](../Assets/Scripts/Game/Levels/LevelRigidbody.cs)) |
-| `OneTimeCollectable.OnGameStateChanged` ([OneTimeCollectable.cs](../Assets/Scripts/Game/Levels/OneTimeCollectable.cs)) | `OneTimeCollectable.Start` ([OneTimeCollectable.cs](../Assets/Scripts/Game/Levels/OneTimeCollectable.cs)) | Start | `OneTimeCollectable.OnDestroy` ([OneTimeCollectable.cs](../Assets/Scripts/Game/Levels/OneTimeCollectable.cs)) |
-| `PressureButton.OnGameStateChanged` ([PressureButton.cs](../Assets/Scripts/Game/Levels/PressureButton.cs)) | `PressureButton.OnDataLoaded` ([PressureButton.cs](../Assets/Scripts/Game/Levels/PressureButton.cs)) | elsewhere | `PressureButton.OnDestroy` ([PressureButton.cs](../Assets/Scripts/Game/Levels/PressureButton.cs)) |
-| `WindArea.ReceiveGameStateChangeEvent` ([WindArea.cs](../Assets/Scripts/Game/Levels/WindArea.cs)) | `WindArea.Awake` ([WindArea.cs](../Assets/Scripts/Game/Levels/WindArea.cs)) | Awake | `WindArea.OnDestroy` ([WindArea.cs](../Assets/Scripts/Game/Levels/WindArea.cs)) |
-| `InGameGUI.ReceiveGameStateChangedEvent` ([InGameGUI.cs](../Assets/Scripts/Game/Menus/InGameGUI.cs)) | `InGameGUI.OnEnable` ([InGameGUI.cs](../Assets/Scripts/Game/Menus/InGameGUI.cs)) | OnEnable | `InGameGUI.OnDisable` ([InGameGUI.cs](../Assets/Scripts/Game/Menus/InGameGUI.cs)) |
-| `RaceTimeCounter.ReceiveGameStateChangeEvent` ([RaceTimeCounter.cs](../Assets/Scripts/Game/Menus/RaceTimeCounter.cs)) | `RaceTimeCounter.Awake` ([RaceTimeCounter.cs](../Assets/Scripts/Game/Menus/RaceTimeCounter.cs)) | Awake | `RaceTimeCounter.OnDestroy` ([RaceTimeCounter.cs](../Assets/Scripts/Game/Menus/RaceTimeCounter.cs)) |
-| `RotationTutorial.ReceiveGameStateChanged` ([RotationTutorial.cs](../Assets/Scripts/Game/Menus/RotationTutorial.cs)) | `RotationTutorial.Start` ([RotationTutorial.cs](../Assets/Scripts/Game/Menus/RotationTutorial.cs)) | Start | `RotationTutorial.OnDestroy` ([RotationTutorial.cs](../Assets/Scripts/Game/Menus/RotationTutorial.cs)) |
-| `ScoreCounters.ReceiveGameStateChangeEvent` ([ScoreCounters.cs](../Assets/Scripts/Game/Menus/ScoreCounters.cs)) | `ScoreCounters.Awake` ([ScoreCounters.cs](../Assets/Scripts/Game/Menus/ScoreCounters.cs)) | Awake | `ScoreCounters.OnDestroy` ([ScoreCounters.cs](../Assets/Scripts/Game/Menus/ScoreCounters.cs)) |
-| `Tutorial.ReceiveGameStateChanged` ([Tutorial.cs](../Assets/Scripts/Game/Menus/Tutorial.cs)) | `Tutorial.Start` ([Tutorial.cs](../Assets/Scripts/Game/Menus/Tutorial.cs)) | Start | `Tutorial.OnDestroy` ([Tutorial.cs](../Assets/Scripts/Game/Menus/Tutorial.cs)) |
-| `TimeBomb.OnGameStateChanged` ([TimeBomb.cs](../Assets/Scripts/Game/Parts/TimeBomb.cs)) | `TimeBomb.Initialize` ([TimeBomb.cs](../Assets/Scripts/Game/Parts/TimeBomb.cs)) | elsewhere | `TimeBomb.Explode` ([TimeBomb.cs](../Assets/Scripts/Game/Parts/TimeBomb.cs)), `TimeBomb.OnDestroy` ([TimeBomb.cs](../Assets/Scripts/Game/Parts/TimeBomb.cs)), `TimeBomb.OnGameStateChanged` ([TimeBomb.cs](../Assets/Scripts/Game/Parts/TimeBomb.cs)) |
-| `LightManager.OnGameStateChanged` ([LightManager.cs](../Assets/Scripts/Game/Presentation/LightManager.cs)) | `LightManager.Awake` ([LightManager.cs](../Assets/Scripts/Game/Presentation/LightManager.cs)) | Awake | `LightManager.OnDestroy` ([LightManager.cs](../Assets/Scripts/Game/Presentation/LightManager.cs)) |
-| `RewardTimeCounter.ReceiveGameStateChangeEvent` ([RewardTimeCounter.cs](../Assets/Scripts/Game/Rewards/RewardTimeCounter.cs)) | `RewardTimeCounter.Awake` ([RewardTimeCounter.cs](../Assets/Scripts/Game/Rewards/RewardTimeCounter.cs)) | Awake | `RewardTimeCounter.OnDestroy` ([RewardTimeCounter.cs](../Assets/Scripts/Game/Rewards/RewardTimeCounter.cs)) |
-| `RewardVideoButton.ReceiveGameStateChange` ([RewardVideoButton.cs](../Assets/Scripts/Game/Rewards/RewardVideoButton.cs)) | `RewardVideoButton.Awake` ([RewardVideoButton.cs](../Assets/Scripts/Game/Rewards/RewardVideoButton.cs)) | Awake | `RewardVideoButton.OnDestroy` ([RewardVideoButton.cs](../Assets/Scripts/Game/Rewards/RewardVideoButton.cs)) |
-| `ComplexVisibilityManager.OnGameStateChanged` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) | `ComplexVisibilityManager.Awake` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) | Awake | `ComplexVisibilityManager.OnDestroy` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `MusicManager.ReceiveGameStateChanged` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) | `MusicManager.Awake` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) | none | Awake | **no Disconnect** |
+| `AncestorPig.OnGameStateChanged` ([AncestorPig.cs](../Assets/Scripts/Game/Levels/AncestorPig.cs)) | `AncestorPig.Start` ([AncestorPig.cs](../Assets/Scripts/Game/Levels/AncestorPig.cs)) | none | Start | `AncestorPig.OnDestroy` ([AncestorPig.cs](../Assets/Scripts/Game/Levels/AncestorPig.cs)) |
+| `Bridge.OnGameStateChanged` ([Bridge.cs](../Assets/Scripts/Game/Levels/Bridge.cs)) | `Bridge.Awake` ([Bridge.cs](../Assets/Scripts/Game/Levels/Bridge.cs)) | none | Awake | `Bridge.OnDestroy` ([Bridge.cs](../Assets/Scripts/Game/Levels/Bridge.cs)) |
+| `CloudCollider.OnGameStateChanged` ([CloudCollider.cs](../Assets/Scripts/Game/Levels/CloudCollider.cs)) | `CloudCollider.Start` ([CloudCollider.cs](../Assets/Scripts/Game/Levels/CloudCollider.cs)) | none | Start | `CloudCollider.OnDestroy` ([CloudCollider.cs](../Assets/Scripts/Game/Levels/CloudCollider.cs)) |
+| `Goal.OnGameStateChanged` ([Goal.cs](../Assets/Scripts/Game/Levels/Goal.cs)) | `Goal.Start` ([Goal.cs](../Assets/Scripts/Game/Levels/Goal.cs)) | none | Start | `Goal.OnDestroy` ([Goal.cs](../Assets/Scripts/Game/Levels/Goal.cs)) |
+| `LevelBalloon.OnGameStateChanged` ([LevelBalloon.cs](../Assets/Scripts/Game/Levels/LevelBalloon.cs)) | `LevelBalloon.Start` ([LevelBalloon.cs](../Assets/Scripts/Game/Levels/LevelBalloon.cs)) | none | Start | `LevelBalloon.OnDestroy` ([LevelBalloon.cs](../Assets/Scripts/Game/Levels/LevelBalloon.cs)) |
+| `LevelRigidbody.OnGameStateChanged` ([LevelRigidbody.cs](../Assets/Scripts/Game/Levels/LevelRigidbody.cs)) | `LevelRigidbody.Awake` ([LevelRigidbody.cs](../Assets/Scripts/Game/Levels/LevelRigidbody.cs)) | none | Awake | `LevelRigidbody.OnDestroy` ([LevelRigidbody.cs](../Assets/Scripts/Game/Levels/LevelRigidbody.cs)) |
+| `OneTimeCollectable.OnGameStateChanged` ([OneTimeCollectable.cs](../Assets/Scripts/Game/Levels/OneTimeCollectable.cs)) | `OneTimeCollectable.Start` ([OneTimeCollectable.cs](../Assets/Scripts/Game/Levels/OneTimeCollectable.cs)) | none | Start | `OneTimeCollectable.OnDestroy` ([OneTimeCollectable.cs](../Assets/Scripts/Game/Levels/OneTimeCollectable.cs)) |
+| `PressureButton.OnGameStateChanged` ([PressureButton.cs](../Assets/Scripts/Game/Levels/PressureButton.cs)) | `PressureButton.OnDataLoaded` ([PressureButton.cs](../Assets/Scripts/Game/Levels/PressureButton.cs)) | none | elsewhere | `PressureButton.OnDestroy` ([PressureButton.cs](../Assets/Scripts/Game/Levels/PressureButton.cs)) |
+| `WindArea.ReceiveGameStateChangeEvent` ([WindArea.cs](../Assets/Scripts/Game/Levels/WindArea.cs)) | `WindArea.Awake` ([WindArea.cs](../Assets/Scripts/Game/Levels/WindArea.cs)) | none | Awake | `WindArea.OnDestroy` ([WindArea.cs](../Assets/Scripts/Game/Levels/WindArea.cs)) |
+| `InGameGUI.ReceiveGameStateChangedEvent` ([InGameGUI.cs](../Assets/Scripts/Game/Menus/InGameGUI.cs)) | `InGameGUI.OnEnable` ([InGameGUI.cs](../Assets/Scripts/Game/Menus/InGameGUI.cs)) | none | OnEnable | `InGameGUI.OnDisable` ([InGameGUI.cs](../Assets/Scripts/Game/Menus/InGameGUI.cs)) |
+| `RaceTimeCounter.ReceiveGameStateChangeEvent` ([RaceTimeCounter.cs](../Assets/Scripts/Game/Menus/RaceTimeCounter.cs)) | `RaceTimeCounter.Awake` ([RaceTimeCounter.cs](../Assets/Scripts/Game/Menus/RaceTimeCounter.cs)) | none | Awake | `RaceTimeCounter.OnDestroy` ([RaceTimeCounter.cs](../Assets/Scripts/Game/Menus/RaceTimeCounter.cs)) |
+| `RotationTutorial.ReceiveGameStateChanged` ([RotationTutorial.cs](../Assets/Scripts/Game/Menus/RotationTutorial.cs)) | `RotationTutorial.Start` ([RotationTutorial.cs](../Assets/Scripts/Game/Menus/RotationTutorial.cs)) | none | Start | `RotationTutorial.OnDestroy` ([RotationTutorial.cs](../Assets/Scripts/Game/Menus/RotationTutorial.cs)) |
+| `ScoreCounters.ReceiveGameStateChangeEvent` ([ScoreCounters.cs](../Assets/Scripts/Game/Menus/ScoreCounters.cs)) | `ScoreCounters.Awake` ([ScoreCounters.cs](../Assets/Scripts/Game/Menus/ScoreCounters.cs)) | none | Awake | `ScoreCounters.OnDestroy` ([ScoreCounters.cs](../Assets/Scripts/Game/Menus/ScoreCounters.cs)) |
+| `Tutorial.ReceiveGameStateChanged` ([Tutorial.cs](../Assets/Scripts/Game/Menus/Tutorial.cs)) | `Tutorial.Start` ([Tutorial.cs](../Assets/Scripts/Game/Menus/Tutorial.cs)) | none | Start | `Tutorial.OnDestroy` ([Tutorial.cs](../Assets/Scripts/Game/Menus/Tutorial.cs)) |
+| `TimeBomb.OnGameStateChanged` ([TimeBomb.cs](../Assets/Scripts/Game/Parts/TimeBomb.cs)) | `TimeBomb.Initialize` ([TimeBomb.cs](../Assets/Scripts/Game/Parts/TimeBomb.cs)) | none | elsewhere | `TimeBomb.Explode` ([TimeBomb.cs](../Assets/Scripts/Game/Parts/TimeBomb.cs)), `TimeBomb.OnDestroy` ([TimeBomb.cs](../Assets/Scripts/Game/Parts/TimeBomb.cs)), `TimeBomb.OnGameStateChanged` ([TimeBomb.cs](../Assets/Scripts/Game/Parts/TimeBomb.cs)) |
+| `LightManager.OnGameStateChanged` ([LightManager.cs](../Assets/Scripts/Game/Presentation/LightManager.cs)) | `LightManager.Awake` ([LightManager.cs](../Assets/Scripts/Game/Presentation/LightManager.cs)) | none | Awake | `LightManager.OnDestroy` ([LightManager.cs](../Assets/Scripts/Game/Presentation/LightManager.cs)) |
+| `RewardTimeCounter.ReceiveGameStateChangeEvent` ([RewardTimeCounter.cs](../Assets/Scripts/Game/Rewards/RewardTimeCounter.cs)) | `RewardTimeCounter.Awake` ([RewardTimeCounter.cs](../Assets/Scripts/Game/Rewards/RewardTimeCounter.cs)) | none | Awake | `RewardTimeCounter.OnDestroy` ([RewardTimeCounter.cs](../Assets/Scripts/Game/Rewards/RewardTimeCounter.cs)) |
+| `RewardVideoButton.ReceiveGameStateChange` ([RewardVideoButton.cs](../Assets/Scripts/Game/Rewards/RewardVideoButton.cs)) | `RewardVideoButton.Awake` ([RewardVideoButton.cs](../Assets/Scripts/Game/Rewards/RewardVideoButton.cs)) | none | Awake | `RewardVideoButton.OnDestroy` ([RewardVideoButton.cs](../Assets/Scripts/Game/Rewards/RewardVideoButton.cs)) |
+| `ComplexVisibilityManager.OnGameStateChanged` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) | `ComplexVisibilityManager.Awake` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) | none | Awake | `ComplexVisibilityManager.OnDestroy` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) |
 
 ### `ObjectiveAchieved`
 
@@ -449,10 +441,10 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `KingPig.ReceiveObjectiveAchieved` ([KingPig.cs](../Assets/Scripts/Game/Parts/KingPig.cs)) | `KingPig.OnEnable` ([KingPig.cs](../Assets/Scripts/Game/Parts/KingPig.cs)) | OnEnable | `KingPig.OnDisable` ([KingPig.cs](../Assets/Scripts/Game/Parts/KingPig.cs)) |
-| `Pig.ReceiveObjectiveAchieved` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) | `Pig.OnEnable` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) | OnEnable | `Pig.OnDisable` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `KingPig.ReceiveObjectiveAchieved` ([KingPig.cs](../Assets/Scripts/Game/Parts/KingPig.cs)) | `KingPig.OnEnable` ([KingPig.cs](../Assets/Scripts/Game/Parts/KingPig.cs)) | none | OnEnable | `KingPig.OnDisable` ([KingPig.cs](../Assets/Scripts/Game/Parts/KingPig.cs)) |
+| `Pig.ReceiveObjectiveAchieved` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) | `Pig.OnEnable` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) | none | OnEnable | `Pig.OnDisable` ([Pig.cs](../Assets/Scripts/Game/Parts/Pig.cs)) |
 
 ### `PressureButtonPressed`
 
@@ -466,9 +458,9 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `ActivatedHingeDoor.OnPressurePlatePress` ([ActivatedHingeDoor.cs](../Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs)) | `ActivatedHingeDoor.OnDataLoaded` ([ActivatedHingeDoor.cs](../Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs)) | elsewhere | `ActivatedHingeDoor.OnDestroy` ([ActivatedHingeDoor.cs](../Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `ActivatedHingeDoor.OnPressurePlatePress` ([ActivatedHingeDoor.cs](../Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs)) | `ActivatedHingeDoor.OnDataLoaded` ([ActivatedHingeDoor.cs](../Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs)) | none | elsewhere | `ActivatedHingeDoor.OnDestroy` ([ActivatedHingeDoor.cs](../Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs)) |
 
 ### `PressureButtonReleased`
 
@@ -482,9 +474,9 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `ActivatedHingeDoor.OnPressurePlateReleased` ([ActivatedHingeDoor.cs](../Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs)) | `ActivatedHingeDoor.OnDataLoaded` ([ActivatedHingeDoor.cs](../Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs)) | elsewhere | `ActivatedHingeDoor.OnDestroy` ([ActivatedHingeDoor.cs](../Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `ActivatedHingeDoor.OnPressurePlateReleased` ([ActivatedHingeDoor.cs](../Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs)) | `ActivatedHingeDoor.OnDataLoaded` ([ActivatedHingeDoor.cs](../Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs)) | none | elsewhere | `ActivatedHingeDoor.OnDestroy` ([ActivatedHingeDoor.cs](../Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs)) |
 
 ## Localization
 
@@ -500,12 +492,12 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `RefreshLocalizer.ReloadLocalization` ([RefreshLocalizer.cs](../Assets/Scripts/Game/Localization/RefreshLocalizer.cs)) | `RefreshLocalizer constructor` ([RefreshLocalizer.cs](../Assets/Scripts/Game/Localization/RefreshLocalizer.cs)) | elsewhere | `RefreshLocalizer.Dispose` ([RefreshLocalizer.cs](../Assets/Scripts/Game/Localization/RefreshLocalizer.cs)) |
-| `SpriteLocalizer.RefreshSpriteLocale` ([SpriteLocalizer.cs](../Assets/Scripts/Game/Localization/SpriteLocalizer.cs)) | `SpriteLocalizer.OnEnable` ([SpriteLocalizer.cs](../Assets/Scripts/Game/Localization/SpriteLocalizer.cs)) | OnEnable | `SpriteLocalizer.OnDisable` ([SpriteLocalizer.cs](../Assets/Scripts/Game/Localization/SpriteLocalizer.cs)) |
-| `TextMeshLocale.ReceiveLocalizationReloaded` ([TextMeshLocale.cs](../Assets/Scripts/Game/Localization/TextMeshLocale.cs)) | `TextMeshLocale.Init` ([TextMeshLocale.cs](../Assets/Scripts/Game/Localization/TextMeshLocale.cs)) | elsewhere | `TextMeshLocale.OnDestroy` ([TextMeshLocale.cs](../Assets/Scripts/Game/Localization/TextMeshLocale.cs)) |
-| `WorldTextFontFallbacks.OnLocalizationReloaded` ([WorldTextFontFallbacks.cs](../Assets/Scripts/Game/Ui/WorldTextFontFallbacks.cs)) | `WorldTextFontFallbacks.Install` ([WorldTextFontFallbacks.cs](../Assets/Scripts/Game/Ui/WorldTextFontFallbacks.cs)) | elsewhere | `WorldTextFontFallbacks.RestoreEditorFallbacks` ([WorldTextFontFallbacks.cs](../Assets/Scripts/Game/Ui/WorldTextFontFallbacks.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `RefreshLocalizer.ReloadLocalization` ([RefreshLocalizer.cs](../Assets/Scripts/Game/Localization/RefreshLocalizer.cs)) | `RefreshLocalizer constructor` ([RefreshLocalizer.cs](../Assets/Scripts/Game/Localization/RefreshLocalizer.cs)) | `TMP_Text` | elsewhere | `RefreshLocalizer.Dispose` ([RefreshLocalizer.cs](../Assets/Scripts/Game/Localization/RefreshLocalizer.cs)) |
+| `SpriteLocalizer.RefreshSpriteLocale` ([SpriteLocalizer.cs](../Assets/Scripts/Game/Localization/SpriteLocalizer.cs)) | `SpriteLocalizer.OnEnable` ([SpriteLocalizer.cs](../Assets/Scripts/Game/Localization/SpriteLocalizer.cs)) | `SpriteLocalizer` | OnEnable | `SpriteLocalizer.OnDisable` ([SpriteLocalizer.cs](../Assets/Scripts/Game/Localization/SpriteLocalizer.cs)) |
+| `TextMeshLocale.ReceiveLocalizationReloaded` ([TextMeshLocale.cs](../Assets/Scripts/Game/Localization/TextMeshLocale.cs)) | `TextMeshLocale.Init` ([TextMeshLocale.cs](../Assets/Scripts/Game/Localization/TextMeshLocale.cs)) | none | elsewhere | `TextMeshLocale.OnDestroy` ([TextMeshLocale.cs](../Assets/Scripts/Game/Localization/TextMeshLocale.cs)) |
+| `WorldTextFontFallbacks.OnLocalizationReloaded` ([WorldTextFontFallbacks.cs](../Assets/Scripts/Game/Ui/WorldTextFontFallbacks.cs)) | `WorldTextFontFallbacks.Install` ([WorldTextFontFallbacks.cs](../Assets/Scripts/Game/Ui/WorldTextFontFallbacks.cs)) | none | elsewhere | `WorldTextFontFallbacks.RestoreEditorFallbacks` ([WorldTextFontFallbacks.cs](../Assets/Scripts/Game/Ui/WorldTextFontFallbacks.cs)) |
 
 ## Menus
 
@@ -522,10 +514,10 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `LevelManager.ReceiveGadgetControlEvent` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) | `LevelManager.OnEnable` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) | OnEnable | `LevelManager.OnDisable` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) |
-| `handler inside PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | elsewhere | `PartEventTestSupport.CheckEventsDeliverTheirPart` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `LevelManager.ReceiveGadgetControlEvent` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) | `LevelManager.OnEnable` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) | none | OnEnable | `LevelManager.OnDisable` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) |
+| `handler inside PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | none | elsewhere | `PartEventTestSupport.CheckEventsDeliverTheirPart` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) |
 
 ### `InGameBuildMenu.ApplyNightVisionEvent`
 
@@ -541,9 +533,9 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `InGameBuildMenu.SetNightVisionButtonAmount` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | `InGameBuildMenu.OnEnable` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | OnEnable | `InGameBuildMenu.OnDisable` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `InGameBuildMenu.SetNightVisionButtonAmount` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | `InGameBuildMenu.OnEnable` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | none | OnEnable | `InGameBuildMenu.OnDisable` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) |
 
 ### `InGameBuildMenu.ApplySuperGlueEvent`
 
@@ -558,9 +550,9 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `InGameBuildMenu.SetSuperGlueButtonAmount` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | `InGameBuildMenu.OnEnable` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | OnEnable | `InGameBuildMenu.OnDisable` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `InGameBuildMenu.SetSuperGlueButtonAmount` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | `InGameBuildMenu.OnEnable` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | none | OnEnable | `InGameBuildMenu.OnDisable` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) |
 
 ### `InGameBuildMenu.ApplySuperMagnetEvent`
 
@@ -575,9 +567,9 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `InGameBuildMenu.SetSuperMagnetButtonAmount` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | `InGameBuildMenu.OnEnable` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | OnEnable | `InGameBuildMenu.OnDisable` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `InGameBuildMenu.SetSuperMagnetButtonAmount` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | `InGameBuildMenu.OnEnable` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | none | OnEnable | `InGameBuildMenu.OnDisable` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) |
 
 ### `InGameBuildMenu.ApplyTurboChargeEvent`
 
@@ -592,9 +584,9 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `InGameBuildMenu.SetTurboChargeButtonAmount` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | `InGameBuildMenu.OnEnable` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | OnEnable | `InGameBuildMenu.OnDisable` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `InGameBuildMenu.SetTurboChargeButtonAmount` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | `InGameBuildMenu.OnEnable` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | none | OnEnable | `InGameBuildMenu.OnDisable` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) |
 
 ### `InGameBuildMenu.AutoBuildEvent`
 
@@ -608,9 +600,9 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `InGameBuildMenu.SetSuperAutoBuildButtonAmount` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | `InGameBuildMenu.OnEnable` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | OnEnable | `InGameBuildMenu.OnDisable` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `InGameBuildMenu.SetSuperAutoBuildButtonAmount` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | `InGameBuildMenu.OnEnable` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) | none | OnEnable | `InGameBuildMenu.OnDisable` ([InGameBuildMenu.cs](../Assets/Scripts/Game/Menus/InGameBuildMenu.cs)) |
 
 ### `WorkshopMenu.CraftingMachineEvent`
 
@@ -628,12 +620,12 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `AlienCraftingMachineConverter.OnCraftingMachineEvent` ([AlienCraftingMachineConverter.cs](../Assets/Scripts/Game/Menus/AlienCraftingMachineConverter.cs)) | `AlienCraftingMachineConverter.Start` ([AlienCraftingMachineConverter.cs](../Assets/Scripts/Game/Menus/AlienCraftingMachineConverter.cs)) | Start | `AlienCraftingMachineConverter.OnCraftingMachineEvent` ([AlienCraftingMachineConverter.cs](../Assets/Scripts/Game/Menus/AlienCraftingMachineConverter.cs)), `AlienCraftingMachineConverter.OnDestroy` ([AlienCraftingMachineConverter.cs](../Assets/Scripts/Game/Menus/AlienCraftingMachineConverter.cs)) |
-| `WorkshopMenu.OnCraftingMachineEvent` ([WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs)) | `WorkshopMenu.OnEnable` ([WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs)) | OnEnable | `WorkshopMenu.OnDisable` ([WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs)) |
-| `WorkshopTutorial.OnCraftingMachineEvent` ([WorkshopTutorial.cs](../Assets/Scripts/Game/Menus/WorkshopTutorial.cs)) | `WorkshopTutorial.Awake` ([WorkshopTutorial.cs](../Assets/Scripts/Game/Menus/WorkshopTutorial.cs)) | Awake | `WorkshopTutorial.OnDestroy` ([WorkshopTutorial.cs](../Assets/Scripts/Game/Menus/WorkshopTutorial.cs)) |
-| `ScrapButton.OnCraftingMachineEvent` ([ScrapButton.cs](../Assets/Scripts/Game/Store/ScrapButton.cs)) | `ScrapButton.ButtonEnabled` ([ScrapButton.cs](../Assets/Scripts/Game/Store/ScrapButton.cs)) | elsewhere | `ScrapButton.ButtonDisabled` ([ScrapButton.cs](../Assets/Scripts/Game/Store/ScrapButton.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `AlienCraftingMachineConverter.OnCraftingMachineEvent` ([AlienCraftingMachineConverter.cs](../Assets/Scripts/Game/Menus/AlienCraftingMachineConverter.cs)) | `AlienCraftingMachineConverter.Start` ([AlienCraftingMachineConverter.cs](../Assets/Scripts/Game/Menus/AlienCraftingMachineConverter.cs)) | none | Start | `AlienCraftingMachineConverter.OnCraftingMachineEvent` ([AlienCraftingMachineConverter.cs](../Assets/Scripts/Game/Menus/AlienCraftingMachineConverter.cs)), `AlienCraftingMachineConverter.OnDestroy` ([AlienCraftingMachineConverter.cs](../Assets/Scripts/Game/Menus/AlienCraftingMachineConverter.cs)) |
+| `WorkshopMenu.OnCraftingMachineEvent` ([WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs)) | `WorkshopMenu.OnEnable` ([WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs)) | none | OnEnable | `WorkshopMenu.OnDisable` ([WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs)) |
+| `WorkshopTutorial.OnCraftingMachineEvent` ([WorkshopTutorial.cs](../Assets/Scripts/Game/Menus/WorkshopTutorial.cs)) | `WorkshopTutorial.Awake` ([WorkshopTutorial.cs](../Assets/Scripts/Game/Menus/WorkshopTutorial.cs)) | none | Awake | `WorkshopTutorial.OnDestroy` ([WorkshopTutorial.cs](../Assets/Scripts/Game/Menus/WorkshopTutorial.cs)) |
+| `ScrapButton.OnCraftingMachineEvent` ([ScrapButton.cs](../Assets/Scripts/Game/Store/ScrapButton.cs)) | `ScrapButton.ButtonEnabled` ([ScrapButton.cs](../Assets/Scripts/Game/Store/ScrapButton.cs)) | none | elsewhere | `ScrapButton.ButtonDisabled` ([ScrapButton.cs](../Assets/Scripts/Game/Store/ScrapButton.cs)) |
 
 ## Parts
 
@@ -649,9 +641,9 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `GameMode.OnPigOutOfBounds` ([GameMode.cs](../Assets/Scripts/Game/Levels/GameMode.cs)) | `GameMode.Initialize` ([GameMode.cs](../Assets/Scripts/Game/Levels/GameMode.cs)) | elsewhere | `GameMode.CleanUp` ([GameMode.cs](../Assets/Scripts/Game/Levels/GameMode.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `GameMode.OnPigOutOfBounds` ([GameMode.cs](../Assets/Scripts/Game/Levels/GameMode.cs)) | `GameMode.Initialize` ([GameMode.cs](../Assets/Scripts/Game/Levels/GameMode.cs)) | none | elsewhere | `GameMode.CleanUp` ([GameMode.cs](../Assets/Scripts/Game/Levels/GameMode.cs)) |
 
 ### `TimeBomb.BombOutOfBounds`
 
@@ -665,9 +657,9 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `CakeRaceMode.OnBombOutOfBounds` ([CakeRaceMode.cs](../Assets/Scripts/Game/CakeRace/CakeRaceMode.cs)) | `CakeRaceMode.InitGameMode` ([CakeRaceMode.cs](../Assets/Scripts/Game/CakeRace/CakeRaceMode.cs)) | elsewhere | `CakeRaceMode.CleanUp` ([CakeRaceMode.cs](../Assets/Scripts/Game/CakeRace/CakeRaceMode.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `CakeRaceMode.OnBombOutOfBounds` ([CakeRaceMode.cs](../Assets/Scripts/Game/CakeRace/CakeRaceMode.cs)) | `CakeRaceMode.InitGameMode` ([CakeRaceMode.cs](../Assets/Scripts/Game/CakeRace/CakeRaceMode.cs)) | none | elsewhere | `CakeRaceMode.CleanUp` ([CakeRaceMode.cs](../Assets/Scripts/Game/CakeRace/CakeRaceMode.cs)) |
 
 ### `TimeBombExplodeEvent`
 
@@ -682,9 +674,9 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `CakeRaceMode.OnTimeBombExplode` ([CakeRaceMode.cs](../Assets/Scripts/Game/CakeRace/CakeRaceMode.cs)) | `CakeRaceMode.StartRace` ([CakeRaceMode.cs](../Assets/Scripts/Game/CakeRace/CakeRaceMode.cs)) | elsewhere | `CakeRaceMode.CleanUp` ([CakeRaceMode.cs](../Assets/Scripts/Game/CakeRace/CakeRaceMode.cs)), `CakeRaceMode.EndRace` ([CakeRaceMode.cs](../Assets/Scripts/Game/CakeRace/CakeRaceMode.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `CakeRaceMode.OnTimeBombExplode` ([CakeRaceMode.cs](../Assets/Scripts/Game/CakeRace/CakeRaceMode.cs)) | `CakeRaceMode.StartRace` ([CakeRaceMode.cs](../Assets/Scripts/Game/CakeRace/CakeRaceMode.cs)) | none | elsewhere | `CakeRaceMode.CleanUp` ([CakeRaceMode.cs](../Assets/Scripts/Game/CakeRace/CakeRaceMode.cs)), `CakeRaceMode.EndRace` ([CakeRaceMode.cs](../Assets/Scripts/Game/CakeRace/CakeRaceMode.cs)) |
 
 ## Rewards
 
@@ -700,9 +692,9 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `CustomizePartWidget.OnLootCrateDelivered` ([CustomizePartWidget.cs](../Assets/Scripts/Game/Store/CustomizePartWidget.cs)) | `CustomizePartWidget.Start` ([CustomizePartWidget.cs](../Assets/Scripts/Game/Store/CustomizePartWidget.cs)) | Start | `CustomizePartWidget.OnDestroy` ([CustomizePartWidget.cs](../Assets/Scripts/Game/Store/CustomizePartWidget.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `CustomizePartWidget.OnLootCrateDelivered` ([CustomizePartWidget.cs](../Assets/Scripts/Game/Store/CustomizePartWidget.cs)) | `CustomizePartWidget.Start` ([CustomizePartWidget.cs](../Assets/Scripts/Game/Store/CustomizePartWidget.cs)) | none | Start | `CustomizePartWidget.OnDestroy` ([CustomizePartWidget.cs](../Assets/Scripts/Game/Store/CustomizePartWidget.cs)) |
 
 ## Saves
 
@@ -718,10 +710,10 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `WorkshopMenu.OnPlayerLevelUp` ([WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs)) | `WorkshopMenu.WaitForReward` ([WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs)) | elsewhere | `WorkshopMenu.CollectReward` ([WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs)) |
-| `LootWheelPopup.OnLevelUpEvent` ([LootWheelPopup.cs](../Assets/Scripts/Game/Rewards/LootWheelPopup.cs)) | `LootWheelPopup.Awake` ([LootWheelPopup.cs](../Assets/Scripts/Game/Rewards/LootWheelPopup.cs)) | Awake | `LootWheelPopup.OnDestroy` ([LootWheelPopup.cs](../Assets/Scripts/Game/Rewards/LootWheelPopup.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `WorkshopMenu.OnPlayerLevelUp` ([WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs)) | `WorkshopMenu.WaitForReward` ([WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs)) | none | elsewhere | `WorkshopMenu.CollectReward` ([WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs)) |
+| `LootWheelPopup.OnLevelUpEvent` ([LootWheelPopup.cs](../Assets/Scripts/Game/Rewards/LootWheelPopup.cs)) | `LootWheelPopup.Awake` ([LootWheelPopup.cs](../Assets/Scripts/Game/Rewards/LootWheelPopup.cs)) | none | Awake | `LootWheelPopup.OnDestroy` ([LootWheelPopup.cs](../Assets/Scripts/Game/Rewards/LootWheelPopup.cs)) |
 
 ### `PlayerChangedEvent`
 
@@ -735,17 +727,17 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `CakeRaceMenu.OnPlayerChanged` ([CakeRaceMenu.cs](../Assets/Scripts/Game/CakeRace/CakeRaceMenu.cs)) | `CakeRaceMenu.Awake` ([CakeRaceMenu.cs](../Assets/Scripts/Game/CakeRace/CakeRaceMenu.cs)) | Awake | `CakeRaceMenu.OnDestroy` ([CakeRaceMenu.cs](../Assets/Scripts/Game/CakeRace/CakeRaceMenu.cs)) |
-| `TimeManager.OnPlayerChanged` ([TimeManager.cs](../Assets/Scripts/Game/Core/TimeManager.cs)) | `TimeManager.Awake` ([TimeManager.cs](../Assets/Scripts/Game/Core/TimeManager.cs)) | Awake | `TimeManager.OnDestroy` ([TimeManager.cs](../Assets/Scripts/Game/Core/TimeManager.cs)) |
-| `MainMenu.OnPlayerChanged` ([MainMenu.cs](../Assets/Scripts/Game/Menus/MainMenu.cs)) | `MainMenu.Start` ([MainMenu.cs](../Assets/Scripts/Game/Menus/MainMenu.cs)) | Start | `MainMenu.OnDestroy` ([MainMenu.cs](../Assets/Scripts/Game/Menus/MainMenu.cs)) |
-| `PlayerProgressBar.OnPlayerChanged` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) | `PlayerProgressBar.Awake` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) | Awake | `PlayerProgressBar.OnDestroy` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) |
-| `SettingsPopup.OnPlayerChanged` ([SettingsPopup.cs](../Assets/Scripts/Game/Menus/SettingsPopup.cs)) | `SettingsPopup.Awake` ([SettingsPopup.cs](../Assets/Scripts/Game/Menus/SettingsPopup.cs)) | Awake | `SettingsPopup.OnDestroy` ([SettingsPopup.cs](../Assets/Scripts/Game/Menus/SettingsPopup.cs)) |
-| `DailyChallenge.OnPlayerChanged` ([DailyChallenge.cs](../Assets/Scripts/Game/Rewards/DailyChallenge.cs)) | `DailyChallenge.Awake` ([DailyChallenge.cs](../Assets/Scripts/Game/Rewards/DailyChallenge.cs)) | Awake | `DailyChallenge.OnDestroy` ([DailyChallenge.cs](../Assets/Scripts/Game/Rewards/DailyChallenge.cs)) |
-| `PlayerProgress.OnPlayerChanged` ([PlayerProgress.cs](../Assets/Scripts/Game/Saves/PlayerProgress.cs)) | `PlayerProgress.Awake` ([PlayerProgress.cs](../Assets/Scripts/Game/Saves/PlayerProgress.cs)) | Awake | `PlayerProgress.OnDestroy` ([PlayerProgress.cs](../Assets/Scripts/Game/Saves/PlayerProgress.cs)) |
-| `ShopManager.OnPlayerChanged` ([ShopManager.cs](../Assets/Scripts/Game/Store/ShopManager.cs)) | `ShopManager.Awake` ([ShopManager.cs](../Assets/Scripts/Game/Store/ShopManager.cs)) | Awake | `ShopManager.OnDestroy` ([ShopManager.cs](../Assets/Scripts/Game/Store/ShopManager.cs)) |
-| `SoftCurrencyButton.OnPlayerChanged` ([SoftCurrencyButton.cs](../Assets/Scripts/Game/Store/SoftCurrencyButton.cs)) | `SoftCurrencyButton.Awake` ([SoftCurrencyButton.cs](../Assets/Scripts/Game/Store/SoftCurrencyButton.cs)) | Awake | `SoftCurrencyButton.OnDestroy` ([SoftCurrencyButton.cs](../Assets/Scripts/Game/Store/SoftCurrencyButton.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `CakeRaceMenu.OnPlayerChanged` ([CakeRaceMenu.cs](../Assets/Scripts/Game/CakeRace/CakeRaceMenu.cs)) | `CakeRaceMenu.Awake` ([CakeRaceMenu.cs](../Assets/Scripts/Game/CakeRace/CakeRaceMenu.cs)) | none | Awake | `CakeRaceMenu.OnDestroy` ([CakeRaceMenu.cs](../Assets/Scripts/Game/CakeRace/CakeRaceMenu.cs)) |
+| `TimeManager.OnPlayerChanged` ([TimeManager.cs](../Assets/Scripts/Game/Core/TimeManager.cs)) | `TimeManager.Awake` ([TimeManager.cs](../Assets/Scripts/Game/Core/TimeManager.cs)) | `TimeManager` | Awake | `TimeManager.OnDestroy` ([TimeManager.cs](../Assets/Scripts/Game/Core/TimeManager.cs)) |
+| `MainMenu.OnPlayerChanged` ([MainMenu.cs](../Assets/Scripts/Game/Menus/MainMenu.cs)) | `MainMenu.Start` ([MainMenu.cs](../Assets/Scripts/Game/Menus/MainMenu.cs)) | `MainMenu` | Start | `MainMenu.OnDestroy` ([MainMenu.cs](../Assets/Scripts/Game/Menus/MainMenu.cs)) |
+| `PlayerProgressBar.OnPlayerChanged` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) | `PlayerProgressBar.Awake` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) | none | Awake | `PlayerProgressBar.OnDestroy` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) |
+| `SettingsPopup.OnPlayerChanged` ([SettingsPopup.cs](../Assets/Scripts/Game/Menus/SettingsPopup.cs)) | `SettingsPopup.Awake` ([SettingsPopup.cs](../Assets/Scripts/Game/Menus/SettingsPopup.cs)) | none | Awake | `SettingsPopup.OnDestroy` ([SettingsPopup.cs](../Assets/Scripts/Game/Menus/SettingsPopup.cs)) |
+| `DailyChallenge.OnPlayerChanged` ([DailyChallenge.cs](../Assets/Scripts/Game/Rewards/DailyChallenge.cs)) | `DailyChallenge.Awake` ([DailyChallenge.cs](../Assets/Scripts/Game/Rewards/DailyChallenge.cs)) | none | Awake | `DailyChallenge.OnDestroy` ([DailyChallenge.cs](../Assets/Scripts/Game/Rewards/DailyChallenge.cs)) |
+| `PlayerProgress.OnPlayerChanged` ([PlayerProgress.cs](../Assets/Scripts/Game/Saves/PlayerProgress.cs)) | `PlayerProgress.Awake` ([PlayerProgress.cs](../Assets/Scripts/Game/Saves/PlayerProgress.cs)) | none | Awake | `PlayerProgress.OnDestroy` ([PlayerProgress.cs](../Assets/Scripts/Game/Saves/PlayerProgress.cs)) |
+| `ShopManager.OnPlayerChanged` ([ShopManager.cs](../Assets/Scripts/Game/Store/ShopManager.cs)) | `ShopManager.Awake` ([ShopManager.cs](../Assets/Scripts/Game/Store/ShopManager.cs)) | none | Awake | `ShopManager.OnDestroy` ([ShopManager.cs](../Assets/Scripts/Game/Store/ShopManager.cs)) |
+| `SoftCurrencyButton.OnPlayerChanged` ([SoftCurrencyButton.cs](../Assets/Scripts/Game/Store/SoftCurrencyButton.cs)) | `SoftCurrencyButton.Awake` ([SoftCurrencyButton.cs](../Assets/Scripts/Game/Store/SoftCurrencyButton.cs)) | none | Awake | `SoftCurrencyButton.OnDestroy` ([SoftCurrencyButton.cs](../Assets/Scripts/Game/Store/SoftCurrencyButton.cs)) |
 
 ### `PlayerProgressEvent`
 
@@ -759,10 +751,10 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `PlayerProgressBar.OnPlayerProgress` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) | `PlayerProgressBar.Awake` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) | Awake | `PlayerProgressBar.OnDestroy` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) |
-| `PlayerLevelRequirement.OnPlayerProgressEvent` ([PlayerLevelRequirement.cs](../Assets/Scripts/Game/Saves/PlayerLevelRequirement.cs)) | `PlayerLevelRequirement.OnEnable` ([PlayerLevelRequirement.cs](../Assets/Scripts/Game/Saves/PlayerLevelRequirement.cs)) | OnEnable | `PlayerLevelRequirement.OnDisable` ([PlayerLevelRequirement.cs](../Assets/Scripts/Game/Saves/PlayerLevelRequirement.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `PlayerProgressBar.OnPlayerProgress` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) | `PlayerProgressBar.Awake` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) | none | Awake | `PlayerProgressBar.OnDestroy` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) |
+| `PlayerLevelRequirement.OnPlayerProgressEvent` ([PlayerLevelRequirement.cs](../Assets/Scripts/Game/Saves/PlayerLevelRequirement.cs)) | `PlayerLevelRequirement.OnEnable` ([PlayerLevelRequirement.cs](../Assets/Scripts/Game/Saves/PlayerLevelRequirement.cs)) | `PlayerLevelRequirement` | OnEnable | `PlayerLevelRequirement.OnDisable` ([PlayerLevelRequirement.cs](../Assets/Scripts/Game/Saves/PlayerLevelRequirement.cs)) |
 
 ## Store
 
@@ -779,12 +771,12 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `ConstructionUI.OnPartCustomization` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) | `ConstructionUI.Awake` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) | Awake | `ConstructionUI.OnDestroy` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) |
-| `PartSelector.OnPartCustomized` ([PartSelector.cs](../Assets/Scripts/Game/Construction/PartSelector.cs)) | `PartSelector.Awake` ([PartSelector.cs](../Assets/Scripts/Game/Construction/PartSelector.cs)) | Awake | `PartSelector.OnDestroy` ([PartSelector.cs](../Assets/Scripts/Game/Construction/PartSelector.cs)) |
-| `s_onCustomized = BuildUiSampleTestSupport.OnCustomized` ([BuildUiSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/BuildUiSampleTestSupport.cs)) | `BuildUiSampleTestSupport.Begin` ([BuildUiSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/BuildUiSampleTestSupport.cs)) | elsewhere | `BuildUiSampleTestSupport.End` ([BuildUiSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/BuildUiSampleTestSupport.cs)) |
-| `handler inside PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | elsewhere | `PartEventTestSupport.CheckEventsDeliverTheirPart` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `ConstructionUI.OnPartCustomization` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) | `ConstructionUI.Awake` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) | none | Awake | `ConstructionUI.OnDestroy` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) |
+| `PartSelector.OnPartCustomized` ([PartSelector.cs](../Assets/Scripts/Game/Construction/PartSelector.cs)) | `PartSelector.Awake` ([PartSelector.cs](../Assets/Scripts/Game/Construction/PartSelector.cs)) | none | Awake | `PartSelector.OnDestroy` ([PartSelector.cs](../Assets/Scripts/Game/Construction/PartSelector.cs)) |
+| `s_onCustomized = BuildUiSampleTestSupport.OnCustomized` ([BuildUiSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/BuildUiSampleTestSupport.cs)) | `BuildUiSampleTestSupport.Begin` ([BuildUiSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/BuildUiSampleTestSupport.cs)) | none | elsewhere | `BuildUiSampleTestSupport.End` ([BuildUiSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/BuildUiSampleTestSupport.cs)) |
+| `handler inside PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | none | elsewhere | `PartEventTestSupport.CheckEventsDeliverTheirPart` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) |
 
 ### `ShopManager.PurchaseEvent`
 
@@ -798,9 +790,9 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `Shop.OnPurchaseItem` ([Shop.cs](../Assets/Scripts/Game/Store/Shop.cs)) | `Shop.Awake` ([Shop.cs](../Assets/Scripts/Game/Store/Shop.cs)) | Awake | `Shop.OnDestroy` ([Shop.cs](../Assets/Scripts/Game/Store/Shop.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `Shop.OnPurchaseItem` ([Shop.cs](../Assets/Scripts/Game/Store/Shop.cs)) | `Shop.Awake` ([Shop.cs](../Assets/Scripts/Game/Store/Shop.cs)) | none | Awake | `Shop.OnDestroy` ([Shop.cs](../Assets/Scripts/Game/Store/Shop.cs)) |
 
 ## TestSupport
 
@@ -818,46 +810,46 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `one + two` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckCombinedDelegates` (1st) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | **no Disconnect** |
-| `three = Record(calls, "3")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckCombinedDelegates` (2nd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckCombinedDelegates` (2nd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `one = Record(calls, "1")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckCombinedDelegates` (3rd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckCombinedDelegates` (4th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `two = Record(calls, "2")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckCombinedDelegates` (4th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckCombinedDelegates` (5th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `one = Record(calls, "1")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckCombinedDelegates` (5th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckCombinedDelegates` (4th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `two = Record(calls, "2")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckCombinedDelegates` (6th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckCombinedDelegates` (5th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `one = Record(calls, "1")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (1st) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (1st) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (12th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (19th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (22nd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `two = Record(calls, "2")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (2nd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (2nd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (20th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `three = Record(calls, "3")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (3rd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (3rd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (24th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (26th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `four = Record(calls, "4")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (4th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (4th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `late = Record(calls, "late")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (5th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (7th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `changer = lambda` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (6th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (6th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `gone = Record(calls, "gone")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (7th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (5th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `twice = Record(calls, "twice")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (8th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (8th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (9th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (10th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (11th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (13th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (14th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (15th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (16th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (17th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `twice = Record(calls, "twice")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (9th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (8th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (9th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (10th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (11th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (13th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (14th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (15th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (16th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (17th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `one = Record(calls, "1")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (10th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (1st) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (12th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (19th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (22nd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `twice = Record(calls, "twice")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (11th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (8th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (9th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (10th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (11th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (13th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (14th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (15th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (16th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (17th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `twice = Record(calls, "twice")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (12th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (8th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (9th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (10th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (11th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (13th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (14th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (15th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (16th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (17th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `twice = Record(calls, "twice")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (13th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (8th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (9th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (10th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (11th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (13th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (14th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (15th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (16th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (17th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `twice = Record(calls, "twice")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (14th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (8th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (9th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (10th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (11th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (13th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (14th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (15th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (16th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (17th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `twice = Record(calls, "twice")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (15th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (8th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (9th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (10th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (11th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (13th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (14th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (15th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (16th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (17th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `twice = Record(calls, "twice")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (16th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (8th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (9th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (10th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (11th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (13th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (14th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (15th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (16th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (17th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `one = Record(calls, "1")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (17th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (1st) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (12th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (19th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (22nd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `two = Record(calls, "2")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (18th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (2nd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (20th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `once = null` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (19th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (21st) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `one = Record(calls, "1")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (20th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (1st) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (12th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (19th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (22nd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `one = Record(calls, "1")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (21st) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (1st) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (12th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (19th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (22nd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `one = Record(calls, "1")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (22nd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (1st) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (12th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (19th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (22nd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `killer = lambda` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (23rd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (23rd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `victimHandler = Record(calls, "victim")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (24th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | **no Disconnect** |
-| `three = Record(calls, "3")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (25th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (3rd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (24th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (26th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `nester = lambda` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (26th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (25th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `nestedHandler = Record(calls, "victim")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (27th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | **no Disconnect** |
-| `three = Record(calls, "3")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (28th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (3rd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (24th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (26th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `sceneHandler = Record(calls, "scene")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (29th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | **no Disconnect** |
-| `persistentHandler = Record(calls, "persistent")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (30th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (27th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `handler = lambda` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.ConnectToMissingOwner` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.ConnectToMissingOwner` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
-| `own = Record(calls, "own")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.MeasureTeardown` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | elsewhere | `OwnedEventTestSupport.MeasureTeardown` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `one + two` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckCombinedDelegates` (1st) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventOwner` | elsewhere | none; ends with its owner |
+| `three = Record(calls, "3")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckCombinedDelegates` (2nd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventOwner` | elsewhere | `OwnedEventTestSupport.CheckCombinedDelegates` (2nd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `one = Record(calls, "1")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckCombinedDelegates` (3rd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | none | elsewhere | `OwnedEventTestSupport.CheckCombinedDelegates` (4th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `two = Record(calls, "2")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckCombinedDelegates` (4th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | none | elsewhere | `OwnedEventTestSupport.CheckCombinedDelegates` (5th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `one = Record(calls, "1")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckCombinedDelegates` (5th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventOwner` | elsewhere | `OwnedEventTestSupport.CheckCombinedDelegates` (4th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `two = Record(calls, "2")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckCombinedDelegates` (6th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventOwner` | elsewhere | `OwnedEventTestSupport.CheckCombinedDelegates` (5th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `one = Record(calls, "1")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (1st) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | none | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (1st) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (12th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (19th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (22nd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `two = Record(calls, "2")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (2nd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventOwner` | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (2nd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (20th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `three = Record(calls, "3")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (3rd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | none | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (3rd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (24th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (26th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `four = Record(calls, "4")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (4th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventOwner` | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (4th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `late = Record(calls, "late")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (5th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventOwner` | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (7th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `changer = lambda` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (6th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventOwner` | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (6th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `gone = Record(calls, "gone")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (7th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventOwner` | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (5th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `twice = Record(calls, "twice")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (8th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | none | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (8th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (9th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (10th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (11th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (13th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (14th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (15th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (16th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (17th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `twice = Record(calls, "twice")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (9th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | none | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (8th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (9th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (10th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (11th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (13th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (14th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (15th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (16th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (17th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `one = Record(calls, "1")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (10th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | none | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (1st) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (12th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (19th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (22nd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `twice = Record(calls, "twice")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (11th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventOwner` | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (8th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (9th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (10th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (11th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (13th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (14th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (15th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (16th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (17th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `twice = Record(calls, "twice")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (12th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventOwner` | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (8th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (9th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (10th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (11th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (13th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (14th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (15th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (16th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (17th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `twice = Record(calls, "twice")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (13th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventOwner` | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (8th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (9th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (10th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (11th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (13th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (14th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (15th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (16th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (17th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `twice = Record(calls, "twice")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (14th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | none | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (8th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (9th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (10th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (11th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (13th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (14th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (15th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (16th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (17th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `twice = Record(calls, "twice")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (15th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | none | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (8th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (9th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (10th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (11th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (13th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (14th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (15th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (16th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (17th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `twice = Record(calls, "twice")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (16th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventOwner` | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (8th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (9th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (10th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (11th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (13th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (14th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (15th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (16th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (17th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `one = Record(calls, "1")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (17th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | none | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (1st) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (12th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (19th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (22nd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `two = Record(calls, "2")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (18th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventOwner` | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (2nd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (20th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `once = null` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (19th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventOwner` | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (21st) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `one = Record(calls, "1")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (20th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventOwner` | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (1st) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (12th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (19th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (22nd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `one = Record(calls, "1")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (21st) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventOwner` | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (1st) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (12th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (19th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (22nd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `one = Record(calls, "1")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (22nd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventOwner` | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (1st) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (12th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (19th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (22nd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `killer = lambda` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (23rd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | none | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (23rd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `victimHandler = Record(calls, "victim")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (24th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventOwner` | elsewhere | none; ends with its owner |
+| `three = Record(calls, "3")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (25th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | none | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (3rd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (24th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (26th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `nester = lambda` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (26th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | none | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (25th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `nestedHandler = Record(calls, "victim")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (27th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventOwner` | elsewhere | none; ends with its owner |
+| `three = Record(calls, "3")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (28th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventOwner` | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (3rd) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (24th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)), `OwnedEventTestSupport.CheckSubscriptions` (26th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `sceneHandler = Record(calls, "scene")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (29th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventOwner` | elsewhere | none; ends with its owner |
+| `persistentHandler = Record(calls, "persistent")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.CheckSubscriptions` (30th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventOwner` | elsewhere | `OwnedEventTestSupport.CheckSubscriptions` (27th) ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `handler = lambda` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.ConnectToMissingOwner` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventOwner` | elsewhere | `OwnedEventTestSupport.ConnectToMissingOwner` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
+| `own = Record(calls, "own")` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventTestSupport.MeasureTeardown` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) | `OwnedEventOwner` | elsewhere | `OwnedEventTestSupport.MeasureTeardown` ([OwnedEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/OwnedEventTestSupport.cs)) |
 
 ## Ui
 
@@ -878,6 +870,6 @@ Sent by:
 
 Received by:
 
-| Handler | Connected by | Connected in | Disconnected by |
-|---|---|---|---|
-| `ButtonPulse.ReceivePulseButtonEvent` ([ButtonPulse.cs](../Assets/Scripts/Game/Ui/ButtonPulse.cs)) | `ButtonPulse.Initialize` ([ButtonPulse.cs](../Assets/Scripts/Game/Ui/ButtonPulse.cs)) | elsewhere | `ButtonPulse.OnDisable` ([ButtonPulse.cs](../Assets/Scripts/Game/Ui/ButtonPulse.cs)) |
+| Handler | Connected by | Owner | Connected in | Disconnected by |
+|---|---|---|---|---|
+| `ButtonPulse.ReceivePulseButtonEvent` ([ButtonPulse.cs](../Assets/Scripts/Game/Ui/ButtonPulse.cs)) | `ButtonPulse.Initialize` ([ButtonPulse.cs](../Assets/Scripts/Game/Ui/ButtonPulse.cs)) | none | elsewhere | `ButtonPulse.OnDisable` ([ButtonPulse.cs](../Assets/Scripts/Game/Ui/ButtonPulse.cs)) |

@@ -148,7 +148,7 @@ namecheck 加风格规则 `event-owner`，进 `tools/namecheck/style-debt/` 的�
 - 硬错误 `event-owner-null`：`Connect(owner, …)` 的属主参数是常量 null（`null`、`default`、它们的强制转换）。
 - 不报告：纯 C# 类型和静态类里的单参数 `Connect`。它们是否有属主要看语义，规则判断不了；本篇上表把今天的 12 处逐一定了去向，新增的纯 C# 订阅由审查决定。
 
-[事件拓扑文档](../../../../docs/plans/phase-h5.md)（H5 1b）在迁移开始后多列一项"属主"，审查时一眼能看出哪些订阅还没有属主。
+[事件拓扑文档](../../implemented/process/2026-12-10-event-topology-doc.md)（`docs/events.md`，H5 1b）的接收者表有一列"Owner"（属主的类型），摘要把随属主结束的订阅和真正没有退订的分开列，审查时一眼能看出哪些订阅还没有属主。每个迁移批次合并后重新生成页面（`python3 -I tools/check.py --write-events-doc`）。
 
 ### 与其他笔记的关系（审计）
 
