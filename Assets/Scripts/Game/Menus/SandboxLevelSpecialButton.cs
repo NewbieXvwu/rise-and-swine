@@ -1,4 +1,5 @@
 ﻿using RiseAndSwine.Core;
+using RiseAndSwine.Levels;
 using RiseAndSwine.Saves;
 using RiseAndSwine.Store;
 using RiseAndSwine.Ui;
@@ -56,7 +57,7 @@ namespace RiseAndSwine.Menus
 			Button component = GetComponent<Button>();
 			component.SetAction(component.ActionOf<SandboxSelectorAction>().Set(m_sandboxSelector.gameObject.GetComponent<SandboxSelector>(), SandboxSelectorAction.Kind.LoadSandboxLevel, m_sandboxIdentifier));
 			transform.Find("Finger").gameObject.SetActive(false);
-			string str = WPFMonoBehaviour.gameData.m_sandboxLevels.GetRequiredLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
+			string str = LevelRegistry.GetRequiredByIdentifier(LevelRegistry.Sandbox, m_sandboxIdentifier).StarBoxCount.ToString();
 			m_starsText.text = GameProgress.SandboxStarCount(m_sandboxSelector.FindLevelFile(m_sandboxIdentifier)).ToString() + "/" + str;
 		}
 

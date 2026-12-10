@@ -238,7 +238,7 @@ internal static class Graph
 	// the first-party assemblies.
 	public static string? GroupOf(INamedTypeSymbol type, string root, Groups groups, Dictionary<string, SortedSet<string>>? spans)
 	{
-		if (type.ContainingAssembly?.Name is Groups.Messages or Groups.Modding && type.DeclaringSyntaxReferences.Length == 0)
+		if (type.ContainingAssembly?.Name is Groups.Messages or Groups.Modding or Groups.ModLoader && type.DeclaringSyntaxReferences.Length == 0)
 			return type.ContainingAssembly.Name;
 		if (type.DeclaringSyntaxReferences.Length == 0)
 			return null;

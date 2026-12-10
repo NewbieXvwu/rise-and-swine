@@ -30,6 +30,15 @@ public sealed class PlayModeSmokeTests
 		yield return Run(profile => Invoke("Begin", profile, true), false);
 	}
 
+	// An episode's opening cutscene loads that episode's bundle, not the one
+	// of the level played last (the level and episode definitions note).
+	[UnityTest]
+	[Timeout(120_000)]
+	public IEnumerator EpisodeCutsceneLoadsItsEpisodesBundle()
+	{
+		yield return Run(profile => Invoke("BeginEpisodeCutscene", profile), false);
+	}
+
 	// The buttons that code gives their actions in the episode, race and
 	// sandbox selections call what the MethodCaller.SetMethod calls they
 	// replaced would have called.

@@ -79,22 +79,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aa6ccb033e9568bd4527839177043b09, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  lootCrateAnimation: {fileID: 1863130964500685, guid: 462673d2b18607854616fdcaa1a2aa7c, type: 3}
+  m_lootCrateAnimation: {fileID: 1863130964500685, guid: 462673d2b18607854616fdcaa1a2aa7c, type: 3}
   closeBtnAnimation: {fileID: 8185746137021373599}
   closeButton: {fileID: 1877026539100812}
   closeButtonGfx: {fileID: 1403342775597116}
-  powerUpIcons:
+  m_powerUpIcons:
   - {fileID: 1798774362566156, guid: 8d3570a6c7514599401b5ef2c9d70c7d, type: 3}
   - {fileID: 1694773528975502, guid: fcf4f3fb46d242bc405a6fdcde0c1e19, type: 3}
   - {fileID: 1371392177219326, guid: 3f08a228eb7a24b04559a55564be54cd, type: 3}
   - {fileID: 1985868478639875, guid: 013791c6e14758af41d7cf74576e55a1, type: 3}
   - {fileID: 1970443930257825, guid: f040cd120dab498246fc3d99a45501c3, type: 3}
-  scrapIcons:
+  m_scrapIcons:
   - {fileID: 1369892210900588, guid: 03055c464223009c4aa8e5a0a0d66fdf, type: 3}
-  dessertIcons:
+  m_dessertIcons:
   - {fileID: 1188083674169446, guid: 1c80d491df92d3a8473b71115aabaa80, type: 3}
   - {fileID: 1516375201564413, guid: 49c04291e2c9e6a94a33ca05ec03d398, type: 3}
-  coinIcons:
+  m_coinIcons:
   - {fileID: 1213971063223932, guid: adf8241acb9317a948622416dafe1037, type: 3}
 --- !u!1 &1279404139121462
 GameObject:
@@ -821,6 +821,7 @@ GameObject:
   - component: {fileID: 33766505633021408}
   - component: {fileID: 23255683529815101}
   - component: {fileID: 8185746137021373599}
+  - component: {fileID: -2520079164691315282}
   m_Layer: 10
   m_Name: CloseButton
   m_TagString: Untagged
@@ -879,10 +880,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1222631179061742}
-    m_targetComponent: LootCrateOpenDialog
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -2520079164691315282}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: GoToMainMenu
@@ -978,6 +980,19 @@ MonoBehaviour:
   m_TimeSource: 1
   m_DefaultMix: 0.2
   m_InitialSkinName: default
+--- !u!114 &-2520079164691315282
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1877026539100812}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c6ed6e79fd3043bfa373911ff3551f81, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.LootCrateOpenDialogAction
+  m_target: {fileID: 114696100802352665}
 --- !u!1 &1952001819395564
 GameObject:
   m_ObjectHideFlags: 0

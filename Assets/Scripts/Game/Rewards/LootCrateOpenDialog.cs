@@ -27,7 +27,7 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return LootCrateOpenDialog.s_dialogOpen;
+				return s_dialogOpen;
 			}
 		}
 
@@ -35,12 +35,12 @@ namespace RiseAndSwine.Rewards
 
 		public static LootCrateOpenDialog CreateLootCrateOpenDialog()
 		{
-			if (LootCrateOpenDialog.s_instance == null && WPFMonoBehaviour.gameData.m_lootcrateOpenDialog != null)
+			if (s_instance == null && WPFMonoBehaviour.gameData.m_lootcrateOpenDialog != null)
 			{
 				GameObject dialogObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_lootcrateOpenDialog, Vector3.zero, Quaternion.identity);
-				LootCrateOpenDialog.s_instance = dialogObject.GetComponent<LootCrateOpenDialog>();
+				s_instance = dialogObject.GetComponent<LootCrateOpenDialog>();
 			}
-			return LootCrateOpenDialog.s_instance;
+			return s_instance;
 		}
 
 		private void Awake()
@@ -344,7 +344,7 @@ namespace RiseAndSwine.Rewards
 				ResourceBar.Instance.LockItem(ResourceBar.Item.SnoutCoin, true, false, true);
 			}
 			ResourceBar.Instance.LockItem(ResourceBar.Item.Scrap, true, false, true);
-			LootCrateOpenDialog.s_dialogOpen = true;
+			s_dialogOpen = true;
 		}
 
 		private void OnDisable()
@@ -364,7 +364,7 @@ namespace RiseAndSwine.Rewards
 				ResourceBar.Instance.ReleaseItem(ResourceBar.Item.SnoutCoin);
 			}
 			ResourceBar.Instance.ReleaseItem(ResourceBar.Item.Scrap);
-			LootCrateOpenDialog.s_dialogOpen = false;
+			s_dialogOpen = false;
 		}
 
 		private void HandleKeyReleased(KeyCode obj)
@@ -383,8 +383,8 @@ namespace RiseAndSwine.Rewards
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			LootCrateOpenDialog.s_dialogOpen = false;
-			LootCrateOpenDialog.s_instance = null;
+			s_dialogOpen = false;
+			s_instance = null;
 		}
 
 		private static bool s_dialogOpen;

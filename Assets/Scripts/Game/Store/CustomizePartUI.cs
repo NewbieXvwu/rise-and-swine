@@ -29,9 +29,9 @@ namespace RiseAndSwine.Store
 			}
 			// In the old part integer order, as the loop over the enum's values
 			// was. That loop also visited Unknown and MAX, for which the listing
-			// has no icons. A button passes the old integer, because a
-			// MethodCaller argument can only be an int, a bool, a string or an
-			// enum.
+			// has no icons. A button passes the old integer, as its
+			// MethodCaller did (a MethodCaller argument could only be an int, a
+			// bool, a string or an enum); CustomizePartUIAction keeps it.
 			foreach (LegacyPartIds.Row row in LegacyPartIds.InLegacyOrder)
 			{
 				for (int j = 0; j < Enum.GetNames(typeof(BasePart.PartTier)).Length; j++)
@@ -52,11 +52,7 @@ namespace RiseAndSwine.Store
 							{
 								boxCollider.enabled = isEnabled;
 								Button button = partTierInstances[k].GetComponent<Button>();
-								button.MethodToCall.SetMethod(this, nameof(CustomButtonPressed), new object[]
-								{
-									row.Integer,
-									customPartIndex
-								});
+								button.SetAction(button.ActionOf<CustomizePartUIAction>().Set(this, row.Integer, customPartIndex));
 							}
 						}
 					}
