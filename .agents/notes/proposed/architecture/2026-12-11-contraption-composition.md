@@ -147,13 +147,23 @@ IL2CPP 把方法搬到别的类型、加一层转发后，生成的 C++ 和内�
 | D `refactor/h5-contraption-dead-members`（已做） | 删了问题第 9 条的 7 个死成员和它们独占的 4 个字段（`m_integralParts`、`m_contraptionHangingFromHook`、`m_numberOfSwings`、`m_timeLastCollided`；都不序列化，prefab 和场景里没有这几个键）。两个只写这些字段的方法 `SetHangingFromHook`、`SetSwings` 也删了，连同 `GrapplingHook` 里的 5 处调用；其中 `Winding` 分支的 `if (contraption.IsConnectedToPig(this, GetComponent<Collider>()))` 只用来挑 `SetHangingFromHook` 的实参，两边删空后整个 `if`/`else` 一起删。这个查询对钩子本身（不是绳子）只读 `m_componentsConnectedByRope.Contains`，`GetComponent`、`Id`、`GetEntityId` 都没有副作用；`contraption` 在运行的零件上不会是 null（`StartContraption` 给每个零件赋值），所以删掉的调用也不会再抛空引用。`StartContraption` 里 `IsIntegralPart()` 和 `m_integralParts.Add` 删除后，`BasePart.IsIntegralPart` 和 7 个重写没有调用方了，按"废弃趁早删"一起删掉。核对过：没有调用方（编译通过即证明），不是 Unity 消息、动画事件或 UnityEvent 目标，`Assets/Tests`、`TestSupport`、`tools/` 里没有按名字反射它们，模组 API 和加载器不用它们，`expected/` 快照里没有它们（`tools/format/renames/h2-contraption-workshop.json` 里 `GetBytesFromString` 那一条是 H2 的改名记录，不再被检查读取） | `compare_il.py --player-dag 200000P --player-define-sets`：差异只有删掉的成员、`Contraption` 构造函数里两个字段初始化器、`StartContraption` 的那一段和 `GrapplingHook.OnTouch`/`FixedUpdate` 里删掉的调用；审查逐条核对 | 本机检查（严格回放、冒烟、五个样本，在合并队列里跑） |
 | T `ci/h5-member-moves-proof` | `SourceProof il --member-moves` 和 `compare_il.py` 的入口（上节规则和自测）；两个样本支撑改成按字段路径（如 `m_joints.m_jointMap`）逐级反射，路径表集中在一处；长严格回放的录制和比较脚本，含噪声测量 | 工具自测；样本支撑改动后输出逐字节相同 | 本机检查（样本支撑是 C#） |
 | S `test/h5-grid-samples` | 计划 3c 已定：在旧代码上录清空、蓝图存取、翻转的样本（现有样本没覆盖的部分）。可与 T 并行，不碰 `Contraption*.cs` | 样本在旧代码上稳定（连跑两次相同） | 本机检查 |
-| X1 `refactor/h5-contraption-joints` | `ContraptionJoints` | 上节 1-5 | 全部 |
+| X1 `refactor/h5-contraption-joints`（草稿，见下文"X1 状态"） | `ContraptionJoints` | 上节 1-5 | 全部 |
 | X2 `refactor/h5-contraption-power` | `ContraptionPower` | 上节 1-5 | 全部 |
 | X3 `refactor/h5-contraption-grid` | `ContraptionGrid`；之后跑上节 6 | 上节 1-6 | 全部 |
 | E（可选）`refactor/h5-contraption-start-sections` | 把 `StartContraption` 的关节创建段、`Update` 的断开循环提取到关节对象；写这两条序列的"为什么"注释（计划规则 5） | 无 IL 证明，只靠严格回放（含长回放）、播放器逐行和样本；X3 后再定做不做 | 全部 |
 | R（第 4 步内） | `Contraption` 暴露 `Grid`、`Power`、`Joints` 三个只读属性，被搬方法的 `Contraption` 外调用点（文本匹配约 140 处、38 个文件，含 `BasePart.CanConnectTo` 这类同名方法，是上界）改成直接调辅助对象，删转发；与第 4 步"无副作用查询变属性"在同一批改，同一个调用点只动一次 | `--member-moves` 对调用方的规则（调用目标换宿主、多一次属性读取） | 全部 |
 
 每个 X 切片约 400-700 行改动（搬动按删一行加一行算），在规则 2 的 1,500 行以内。X1 先做：它的状态全是私有、不序列化的，H3g 已经把它列为第一候选；物理路径最多，工具的毛病最早暴露在最需要它的地方。X2 是三片里收益最小的（自有状态只有三张计数表），X1 之后如果证明成本明显高于预期，X2 第一个放弃，结论写回本篇。
+
+**X1 状态（2026-12-11，草稿 PR，叠在 D 上）**：按上面的归属全部搬完，没有哪个成员因语句顺序搬不动。
+
+- 搬进 `ContraptionJoints` 的字段：`m_jointMap`（`protected` 改 `private`）、`m_ropes`、`m_connectedComponents`、`m_componentsConnectedByRope`、`m_connectionSearchState`；嵌套类型 `JointConnection`（`protected` 改 `internal`，`Update` 的断开循环要用）、`ConnectedComponent`、`ConnectionSearchState`。主人只经内部属性 `Connections`、`Ropes`、`ComponentsConnectedByRope` 访问前者里的三张表（`StartContraption`、`Update`、`BoundingBox`），另两个字段主人不再碰。
+- 搬走的 20 个方法体逐句不变，只有上面证明规则允许的改写：`FindConnectedComponents` 追加 `m_parts`、`m_enginePowerFactor`，`FindComponentsConnectedByRope` 追加 `m_pig`，`Destroy` 写成 `Object.Destroy`（同一个静态调用）。16 个公开方法在 `Contraption` 留一行转发；`AddCustomConnectionBetweenParts`、`AddFixedJoint`、`FindConnectedComponents`、`FindRopeConnections` 原本就是私有的，不留转发，主人里的调用直接调 `m_joints`。`IsConnectedTo(part1, collider1, part2)` 按边界情况留下。`Update` 的断开序列和三参 `IsConnectedTo` 各加了一段"为什么"注释（风险里那两条）。
+- 样本支撑 `ContraptionSampleTestSupport` 先读 `Contraption.m_joints`，再读 `ContraptionJoints` 的三个字段；T 的路径表还没做，这里是最小改动。
+- 风格棘轮：嵌套结构体的 13 个旧字段名债务随文件搬到 `ContraptionJoints.cs`，而它不是 `Contraption` 的 partial 文件，按文件计的棘轮会当成增长。改了设施：`PartialGroups` 读 `tools/format/moves/*.json` 的搬家计划，把每个辅助对象的文件并进主人的文件组，组内总数不增即可；计划指向不存在的文件算问题；自测加了接受和拒绝用例。X2、X3 同样适用。
+- 计划文件 `tools/format/moves/h5-x1-contraption-joints.json`，格式按 T（#554）的 "Moving members into helpers"。
+- IL 证明（T 的 `compare_il.py --member-moves`，五种配置）：现有快照只编译没有 partial 文件的版本，所以照 D 的做法走一条链。B 是把 D 的六个 partial 文件按固定顺序拼回一个 `Contraption.cs` 的临时提交，H 是对本分支（去掉样本支撑那一处）做同样拼接的临时提交。`--partial-split B → D`：44 个程序集 0 处不同；`--member-moves B → H`：44 个程序集里只有 `Assembly-CSharp` 在五种配置下各差一行，都是 `FinishConnectedComponentSearch` 的方法头 `initlocals` 由 False 变 True，指令逐条相同。原因：方法体变长，超出小方法头能放的 63 字节，编译器改用大方法头并照例设 `localsinit`；这个方法没有局部变量，这个标志不起作用。这是工具的缺口，已报给 T：没有局部变量时应忽略这个标志。拼接本身没有对本分支单独证明（带辅助对象文件的提交做基点会被判为快照过期），依据是 B 用同一个拼接脚本、`B → D` 已证明拼接只改布局。
+- 还要跑：T 合并（并补上 `initlocals` 规则）后在真实分支上重跑证明；合并队列里的严格回放、五个样本逐字节相同、PlayMode 冒烟；macOS 回放播放器三个后端逐行比合并基点；1000 步长严格回放。
 
 ### 模组看到什么
 
