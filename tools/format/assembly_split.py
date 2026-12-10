@@ -117,6 +117,21 @@ FOLLOW_UPS = (
     ("Assets/Tests/AnimationEditor/GameTypeByName.cs",
      '"Assembly-CSharp has no type named "',
      '"RiseAndSwine.Game has no type named "'),
+    # The split rewrote the bare name to Game, which the prefix test that
+    # follows it covers already.
+    ("Assets/Scripts/Game/TestSupport/PartFieldSampleTestSupport.cs",
+     "\t\t// The game's own assemblies: the predefined Assembly-CSharp and the\n"
+     "\t\t// RiseAndSwine asmdefs, not Unity's, packages' or third-party code.\n"
+     "\t\tprivate static bool FirstParty(Type type)\n"
+     "\t\t{\n"
+     "\t\t\tstring assembly = type.Assembly.GetName().Name;\n"
+     "\t\t\treturn assembly == \"RiseAndSwine.Game\" || assembly.StartsWith(",
+     "\t\t// The game's own assemblies, the RiseAndSwine asmdefs: not Unity's,\n"
+     "\t\t// packages' or third-party code.\n"
+     "\t\tprivate static bool FirstParty(Type type)\n"
+     "\t\t{\n"
+     "\t\t\tstring assembly = type.Assembly.GetName().Name;\n"
+     "\t\t\treturn assembly.StartsWith("),
     ("tools/ci/local-unity-check.sh", CAPTURE_ANCHOR, CAPTURE_ANCHOR + CAPTURE_BLOCK),
 )
 

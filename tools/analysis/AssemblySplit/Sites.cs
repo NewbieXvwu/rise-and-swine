@@ -294,6 +294,9 @@ internal static class Sites
 	{
 		["Assets/Tests/AnimationEditor/GameTypeByName.cs"] = 1,
 		["Assets/Tests/PlayModeSmoke/Editor/StaticStateResetTests.cs"] = 2,
+		// FirstParty's name comparison: Game, which its RiseAndSwine. prefix
+		// test covers as well; the follow-up drops the redundant comparison.
+		["Assets/Scripts/Game/TestSupport/PartFieldSampleTestSupport.cs"] = 1,
 	};
 
 	// Text that names Assembly-CSharp in prose and stays for the follow-up
