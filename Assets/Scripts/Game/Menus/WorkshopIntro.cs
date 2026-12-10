@@ -66,9 +66,9 @@ namespace RiseAndSwine.Menus
 			int scrapReward = Mathf.Clamp(reward, 0, MaxScrapParticles);
 			ScrapButton.Instance.AddParticles(gameObject, scrapReward, 0f, (float)scrapReward);
 			GameProgress.AddScrap(reward);
-			if (WorkshopIntro.OnPressedOk != null)
+			if (OnPressedOk != null)
 			{
-				WorkshopIntro.OnPressedOk();
+				OnPressedOk();
 			}
 		}
 
@@ -93,7 +93,7 @@ namespace RiseAndSwine.Menus
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			WorkshopIntro.OnPressedOk = null;
+			OnPressedOk = null;
 		}
 
 		public static Action OnPressedOk;

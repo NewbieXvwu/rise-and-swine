@@ -44,7 +44,7 @@ namespace RiseAndSwine.Presentation
 
 		public static float Scale(float logicalPixels)
 		{
-			return logicalPixels * DisplayMetrics.PixelsPerPoint;
+			return logicalPixels * PixelsPerPoint;
 		}
 	}
 }

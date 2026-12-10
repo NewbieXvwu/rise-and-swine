@@ -67,7 +67,7 @@ namespace RiseAndSwine.Menus
 				bool partAvailable = false;
 				for (int partIndex = 0; partIndex < parts.Count; partIndex++)
 				{
-					if (InGameFlightMenu.CombinedTypeForGadgetButtonOrdering(parts[partIndex].partId) == gadgetButtons[buttonIndex].Id && parts[partIndex].direction == gadgetButtons[buttonIndex].m_direction)
+					if (CombinedTypeForGadgetButtonOrdering(parts[partIndex].partId) == gadgetButtons[buttonIndex].Id && parts[partIndex].direction == gadgetButtons[buttonIndex].m_direction)
 					{
 						gadgetButtons[buttonIndex].PlacementOrder = (float)partIndex;
 						if (parts[partIndex].count > 0)
@@ -80,7 +80,7 @@ namespace RiseAndSwine.Menus
 				}
 				gadgetButtons[buttonIndex].Enabled = partAvailable;
 			}
-			m_buttonList.Sort(new InGameFlightMenu.PartButtonOrder((float)enabledButtonCount / 2f + ((enabledButtonCount % 2 != 0) ? 0.5f : 0f)));
+			m_buttonList.Sort(new PartButtonOrder((float)enabledButtonCount / 2f + ((enabledButtonCount % 2 != 0) ? 0.5f : 0f)));
 		}
 
 		public static ResourceId CombinedTypeForGadgetButtonOrdering(ResourceId originalId)
