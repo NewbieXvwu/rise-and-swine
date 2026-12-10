@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Levels
 {
+	/// <summary>A hinged door that a pressure plate swings: pressing the plate with the door's id opens it (closes it when inverted), and releasing the plate does the opposite.</summary>
 	public class ActivatedHingeDoor : MonoBehaviour, IDataLoadedReceiver
 	{
 		public void OnDataLoaded()

@@ -8,6 +8,13 @@ namespace RiseAndSwine.Levels
 	[ExecuteInEditMode]
 	public class WindArea : MonoBehaviour
 	{
+		// Scale from the wind force direction to the wind velocity a part
+		// reports (WindVelocity), used by particles and other wind effects.
+		private const float WindVelocityScale = 4f;
+
+		// Spacing of the arrows drawn as gizmos over the wind area, in world units.
+		private const float GizmoArrowSpacing = 8f;
+
 		private void Awake()
 		{
 			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangeEvent));
@@ -70,7 +77,7 @@ namespace RiseAndSwine.Levels
 						{
 							rigidbody.AddForce(a * m_windPowerFactor);
 						}
-						basePart.WindVelocity = 4f * a.normalized * m_windPowerFactor;
+						basePart.WindVelocity = WindVelocityScale * a.normalized * m_windPowerFactor;
 					}
 				}
 			}
@@ -89,9 +96,9 @@ namespace RiseAndSwine.Levels
 		private void OnDrawGizmos()
 		{
 			Bounds bounds = GetComponent<BoxCollider>().bounds;
-			for (float gizmoY = bounds.min.y; gizmoY <= bounds.max.y; gizmoY += 8f)
+			for (float gizmoY = bounds.min.y; gizmoY <= bounds.max.y; gizmoY += GizmoArrowSpacing)
 			{
-				for (float gizmoX = bounds.min.x; gizmoX <= bounds.max.x; gizmoX += 8f)
+				for (float gizmoX = bounds.min.x; gizmoX <= bounds.max.x; gizmoX += GizmoArrowSpacing)
 				{
 					GizmoUtils.DrawArrow(new Vector3(gizmoX, gizmoY, transform.position.z), WindDirection());
 				}

@@ -2883,7 +2883,7 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 114056752923634498, guid: f99f5ad3cb85baa942dfe1000fdd2386, type: 3}
-      propertyPath: forceEnd
+      propertyPath: m_forceEnd
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 114056752923634498, guid: f99f5ad3cb85baa942dfe1000fdd2386, type: 3}
@@ -3117,18 +3117,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Cameras.CameraPreview
   m_easing: 0
   m_controlPoints:
-  - position: {x: -169.3136, y: -3.68795}
-    zoom: 9
-    easing: 3
-  - position: {x: -173.4345, y: 35.21384}
-    zoom: 10
-    easing: 3
-  - position: {x: -173.1364, y: 55.70769}
-    zoom: 8
-    easing: 3
-  - position: {x: -177.1919, y: 99.87252}
-    zoom: 6
-    easing: 3
+  - Position: {x: -169.3136, y: -3.68795}
+    Zoom: 9
+    Easing: 3
+  - Position: {x: -173.4345, y: 35.21384}
+    Zoom: 10
+    Easing: 3
+  - Position: {x: -173.1364, y: 55.70769}
+    Zoom: 8
+    Easing: 3
+  - Position: {x: -177.1919, y: 99.87252}
+    Zoom: 6
+    Easing: 3
   m_animationTime: 6
 --- !u!20 &8427074034174918678 stripped
 Camera:

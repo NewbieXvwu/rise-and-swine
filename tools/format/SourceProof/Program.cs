@@ -27,8 +27,9 @@ namespace SourceProof;
 // names the folders of its references, which Cecil reads to decode enum
 // attribute arguments; --local-names ignores the names of the fields the
 // compiler makes for hoisted and captured locals (see IlProof);
-// --generated-names ignores the compiler's ordinal in generated type names
-// (see IlProof); --member-renames renames the base's members as a
+// --generated-names ignores the compiler's ordinal in generated type, method
+// and lambda cache names and the order it puts in generated types (see
+// GeneratedNames); --member-renames renames the base's members as a
 // RenameMembers mapping says
 // and lets the head add the attributes it asks for (see IlRenames);
 // --namespace-map compares the base under the new full names of a

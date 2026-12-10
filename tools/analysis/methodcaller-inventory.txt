@@ -7,44 +7,38 @@ Regenerate: python3 tools/analysis/methodcaller_inventory.py --text tools/analys
 Assets scanned:          3424 (.prefab, .unity, .asset under Assets; Tests/Fixtures skipped)
 Assets with sites:       105
 Sites:                   483 (481 MethodCaller, 2 PullButton)
-  active                 136
-  empty                  345
-  runtime (null target)  2
+  active                 70
+  empty                  413
+  runtime (null target)  0
   partial                0
-Distinct (component, method) pairs: 81 serialized (80 carry a call, 1 empty slot shape)
-  MethodCaller pairs:    79
+Distinct (component, method) pairs: 43 serialized (42 carry a call, 1 empty slot shape)
+  MethodCaller pairs:    41
   PullButton pairs:      2
-Active sites with parameters: 22, without: 114
-Known stale parameter entries: 6
-Code MethodCaller.SetMethod call sites: 24 (25 method names)
+Active sites with parameters: 8, without: 62
+Known stale parameter entries: 2
+Code MethodCaller.SetMethod call sites: 27 (28 method names)
 PullButton.methodToCall code reads: 2
 Warnings:                0
 
 Notable cases
 -------------
-2 slots have no target object. MethodCaller.Call returns before invoking them, so they do nothing today:
-  Assets/Prefab/InGameCakeRaceCompleteMenu.prefab:815  RewardVideoButton.AddRewardOnRetryLevel  (owner /InGameCakeRaceCompleteMenu/ControlsPanel/RetryButton)
-  Assets/Prefab/InGameCakeRaceCompleteMenu.prefab:4447  RewardVideoButton.AddRewardOnRetryLevel  (owner /InGameCakeRaceCompleteMenu/ControlsPanel/PlayNextButton)
 2 active targets do not have the named component attached; a press logs an error and then throws NullReferenceException today:
   Assets/SpineBaked/Wheel_Parent/LootWheel_Baked.prefab:3191  LootWheelPopup.Close  (target /LootWheel_Baked)
   Assets/SpineBaked/Wheel_Parent/LootWheel_Baked.prefab:11936  LootWheel.Spin  (target /LootWheel_Baked/SkeletonUtility-Root/root/BN_Shake/LootWheel)
-6 sites have known stale parameters (MethodCaller.PrepareCall drops the extras):
-  DailyChallengeButton.OnPress: 2 site(s), stored string, effective (+1 stored ignored)
-  DailyChallengeDialog.ChangeDays: 1 site(s), stored int, effective (+1 stored ignored)
-  LeaderboardDialog.OpenCupView: 1 site(s), stored string,string, effective (+2 stored ignored)
+2 sites have known stale parameters (MethodCaller.PrepareCall drops the extras):
   LootWheelPopup.Close: 1 site(s), stored bool, effective (+1 stored ignored)
   UnlockRoadHogsParts.Confirm: 1 site(s), stored string, effective (+1 stored ignored)
 
 Assets
 ------
-Assets/Prefab/CakeRaceLocked.prefab	methodcaller=3 pullbutton=0 active=3 empty=0 runtime=0 partial=0
-Assets/Prefab/CakeRaceTutorialBook.prefab	methodcaller=5 pullbutton=0 active=4 empty=1 runtime=0 partial=0
-Assets/Prefab/CakeRaceUnlocked.prefab	methodcaller=3 pullbutton=0 active=3 empty=0 runtime=0 partial=0
+Assets/Prefab/CakeRaceLocked.prefab	methodcaller=3 pullbutton=0 active=0 empty=3 runtime=0 partial=0
+Assets/Prefab/CakeRaceTutorialBook.prefab	methodcaller=5 pullbutton=0 active=0 empty=5 runtime=0 partial=0
+Assets/Prefab/CakeRaceUnlocked.prefab	methodcaller=3 pullbutton=0 active=0 empty=3 runtime=0 partial=0
 Assets/Prefab/CommonPart.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/ContentNotAvailable.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/CreditsMenu.prefab	methodcaller=3 pullbutton=0 active=0 empty=3 runtime=0 partial=0
 Assets/Prefab/CrossPromotionOverlay.prefab	methodcaller=7 pullbutton=0 active=7 empty=0 runtime=0 partial=0
-Assets/Prefab/DailyChallengeDialog.prefab	methodcaller=17 pullbutton=0 active=17 empty=0 runtime=0 partial=0
+Assets/Prefab/DailyChallengeDialog.prefab	methodcaller=17 pullbutton=0 active=0 empty=17 runtime=0 partial=0
 Assets/Prefab/EpicPart.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/EpisodeButtonFODSandbox.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/EpisodeButtonForest.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
@@ -62,21 +56,21 @@ Assets/Prefab/EpisodeButtonPlateauSandbox.prefab	methodcaller=2 pullbutton=0 act
 Assets/Prefab/EpisodeButtonRace.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/EpisodeButtonSkullSandbox.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/EpisodeButtonStatueSandbox.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
-Assets/Prefab/EpisodeLootCrate.prefab	methodcaller=2 pullbutton=0 active=2 empty=0 runtime=0 partial=0
+Assets/Prefab/EpisodeLootCrate.prefab	methodcaller=2 pullbutton=0 active=0 empty=2 runtime=0 partial=0
 Assets/Prefab/GenericButton.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/GetMoreScrapPopup.prefab	methodcaller=4 pullbutton=0 active=0 empty=4 runtime=0 partial=0
-Assets/Prefab/InGameBuildMenu.prefab	methodcaller=27 pullbutton=0 active=5 empty=22 runtime=0 partial=0
-Assets/Prefab/InGameCakeRaceCompleteMenu.prefab	methodcaller=3 pullbutton=0 active=0 empty=1 runtime=2 partial=0
-Assets/Prefab/InGameFlightMenu.prefab	methodcaller=77 pullbutton=0 active=3 empty=74 runtime=0 partial=0
-Assets/Prefab/InGameLevelCompleteMenu.prefab	methodcaller=18 pullbutton=0 active=10 empty=8 runtime=0 partial=0
+Assets/Prefab/InGameBuildMenu.prefab	methodcaller=27 pullbutton=0 active=0 empty=27 runtime=0 partial=0
+Assets/Prefab/InGameCakeRaceCompleteMenu.prefab	methodcaller=3 pullbutton=0 active=0 empty=3 runtime=0 partial=0
+Assets/Prefab/InGameFlightMenu.prefab	methodcaller=77 pullbutton=0 active=0 empty=77 runtime=0 partial=0
+Assets/Prefab/InGameLevelCompleteMenu.prefab	methodcaller=18 pullbutton=0 active=0 empty=18 runtime=0 partial=0
 Assets/Prefab/InGameMechanicGiftScreen.prefab	methodcaller=2 pullbutton=0 active=0 empty=2 runtime=0 partial=0
-Assets/Prefab/InGamePauseMenu.prefab	methodcaller=5 pullbutton=0 active=3 empty=2 runtime=0 partial=0
-Assets/Prefab/InGamePreviewMenu.prefab	methodcaller=5 pullbutton=0 active=4 empty=1 runtime=0 partial=0
+Assets/Prefab/InGamePauseMenu.prefab	methodcaller=5 pullbutton=0 active=0 empty=5 runtime=0 partial=0
+Assets/Prefab/InGamePreviewMenu.prefab	methodcaller=5 pullbutton=0 active=0 empty=5 runtime=0 partial=0
 Assets/Prefab/InGameTutorialMenu.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/KingPigFeedButton.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
-Assets/Prefab/KingsFavoritePopup.prefab	methodcaller=3 pullbutton=0 active=3 empty=0 runtime=0 partial=0
+Assets/Prefab/KingsFavoritePopup.prefab	methodcaller=3 pullbutton=0 active=0 empty=3 runtime=0 partial=0
 Assets/Prefab/LPASandboxUnlock.prefab	methodcaller=4 pullbutton=0 active=0 empty=4 runtime=0 partial=0
-Assets/Prefab/LeaderboardDialog.prefab	methodcaller=2 pullbutton=0 active=2 empty=0 runtime=0 partial=0
+Assets/Prefab/LeaderboardDialog.prefab	methodcaller=2 pullbutton=0 active=0 empty=2 runtime=0 partial=0
 Assets/Prefab/LegendaryPart.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/LevelButton.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/LevelJokerButton.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
@@ -95,7 +89,7 @@ Assets/Prefab/RoadHogsUnlockDialog.prefab	methodcaller=4 pullbutton=0 active=3 e
 Assets/Prefab/SandboxUnlock.prefab	methodcaller=3 pullbutton=0 active=3 empty=0 runtime=0 partial=0
 Assets/Prefab/ScrapButton.prefab	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
 Assets/Prefab/ScrollbarItem.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
-Assets/Prefab/SeasonEndDialog.prefab	methodcaller=2 pullbutton=0 active=2 empty=0 runtime=0 partial=0
+Assets/Prefab/SeasonEndDialog.prefab	methodcaller=2 pullbutton=0 active=0 empty=2 runtime=0 partial=0
 Assets/Prefab/Shop.prefab	methodcaller=40 pullbutton=0 active=0 empty=40 runtime=0 partial=0
 Assets/Prefab/Slot.prefab	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
 Assets/Prefab/SpecialSandboxUnlock.prefab	methodcaller=4 pullbutton=0 active=3 empty=1 runtime=0 partial=0
@@ -128,7 +122,7 @@ Assets/Scene/Scenes/Cutscenes/Episode5_Start.unity	methodcaller=1 pullbutton=0 a
 Assets/Scene/Scenes/Cutscenes/Episode6_End.unity	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
 Assets/Scene/Scenes/Cutscenes/Episode6_Mid.unity	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
 Assets/Scene/Scenes/Cutscenes/Episode6_Start.unity	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
-Assets/Scene/Scenes/UI/CakeRaceMenu.unity	methodcaller=5 pullbutton=0 active=5 empty=0 runtime=0 partial=0
+Assets/Scene/Scenes/UI/CakeRaceMenu.unity	methodcaller=5 pullbutton=0 active=0 empty=5 runtime=0 partial=0
 Assets/Scene/Scenes/UI/KingPigFeed.unity	methodcaller=7 pullbutton=0 active=5 empty=2 runtime=0 partial=0
 Assets/Scene/Scenes/UI/LevelSelection/Episode1LevelSelection.unity	methodcaller=8 pullbutton=0 active=0 empty=8 runtime=0 partial=0
 Assets/Scene/Scenes/UI/LevelSelection/Episode2LevelSelection.unity	methodcaller=8 pullbutton=0 active=0 empty=8 runtime=0 partial=0
@@ -146,60 +140,24 @@ Assets/SpineBaked/Wheel_Parent/LootWheel_Baked.prefab	methodcaller=3 pullbutton=
 Pairs
 -----
 kind	component	method	sites	assets	argument kinds	resolutions
-methodcaller			345	70	none	=345
+methodcaller			413	78	none	=413
 methodcaller	ComicPlayer	Continue	15	15	none	ok=15
-methodcaller	TextDialog	Close	7	4	none	ok=7
 methodcaller	CrossPromotionOverlay	OpenUrl	6	1	enum:LinkType	ok=6
-methodcaller	DailyChallengeDialog	OpenChallengeLevel	6	1	int	ok=6
-methodcaller	DailyChallengeRevealAd	WatchAd	6	1	none	ok=6
-methodcaller	LevelComplete	OpenObjectiveTutorial	3	1	string	ok=3
-methodcaller	PreviewMenu	OpenObjectiveTutorial	3	1	string	ok=3
-methodcaller	RewardVideoButton	AddRewardOnRetryLevel	3	2	none	ok=3
-methodcaller	RewardVideoButton	StartRewardVideo	3	3	none	ok=3
-methodcaller	AudioButton	ToggleAudio	2	1	none	ok=2
-methodcaller	CakeRaceTutorialBook	TurnPageLeft	2	1	none	ok=2
-methodcaller	CakeRaceTutorialBook	TurnPageRight	2	1	none	ok=2
-methodcaller	CakeRaceUnlockedDialog	Close	2	1	none	ok=2
+methodcaller	TextDialog	Close	3	2	none	ok=3
 methodcaller	ComicPlayer	ShowConfirmationPopup	2	1	none	ok=2
-methodcaller	DailyChallengeButton	OnPress	2	2	string	param-count (known)=2
-methodcaller	DoubleRewardButton	ClaimDoubleReward	2	2	none	ok=2
-methodcaller	KingsFavoriteDialog	Close	2	1	none	ok=2
-methodcaller	LeaderboardSeasonEndDialog	Close	2	1	none	ok=2
 methodcaller	SandboxUnlockDialog	Close	2	1	none	ok=2
 methodcaller	SpecialSandboxUnlockDialog	Close	2	1	none	ok=2
 methodcaller	TutorialBook	TurnPageLeft	2	1	none	ok=2
 methodcaller	TutorialBook	TurnPageRight	2	1	none	ok=2
 methodcaller	UnlockLootCrateSlotDialog	Close	2	1	none	ok=2
 methodcaller	UnlockRoadHogsParts	Close	2	1	none	ok=2
-methodcaller	CakeRaceMenu	GoToMainMenu	1	1	none	ok=1
-methodcaller	CakeRaceMenu	OpenLeaderboardDialog	1	1	none	ok=1
-methodcaller	CakeRaceMenu	StartRace	1	1	none	ok=1
-methodcaller	CakeRaceUnlockedDialog	TryNow	1	1	none	ok=1
-methodcaller	CheatsToggle	Toggle	1	1	none	ok=1
 methodcaller	ComicPlayer	CrossPromoLink	1	1	none	ok=1
 methodcaller	CrossPromotionOverlay	CloseDialog	1	1	none	ok=1
-methodcaller	CustomizePartWidget	OpenPartList	1	1	none	ok=1
 methodcaller	Cutscene	Continue	1	1	none	ok=1
-methodcaller	DailyChallengeButton	CreateNewChallenge	1	1	none	ok=1
-methodcaller	DailyChallengeDialog	ChangeDays	1	1	int	param-count (known)=1
-methodcaller	DailyChallengeDialog	ChangeLootCrate	1	1	none	ok=1
-methodcaller	DailyChallengeDialog	Close	1	1	none	ok=1
-methodcaller	DailyChallengeDialog	OpenLootCrateShop	1	1	none	ok=1
 methodcaller	Dialog	Close	1	1	none	ok=1
-methodcaller	ExtendedScrollList	ScrollLeft	1	1	none	ok=1
-methodcaller	ExtendedScrollList	ScrollRight	1	1	none	ok=1
-methodcaller	ExtraCoinsRewardButton	OnPress	1	1	none	ok=1
-methodcaller	FreeCrateAdReward	ClaimFreeCrate	1	1	none	ok=1
-methodcaller	InGameFlightMenu	CompleteLevelWithOneStar	1	1	none	ok=1
-methodcaller	InGameFlightMenu	CompleteLevelWithThreeStars	1	1	none	ok=1
+methodcaller	DoubleRewardButton	ClaimDoubleReward	1	1	none	ok=1
 methodcaller	KingPigFeedLevel	GoBack	1	1	none	ok=1
 methodcaller	KingPigFeedLevel	OpenShop	1	1	none	ok=1
-methodcaller	KingsFavoriteBubble	OpenDialog	1	1	none	ok=1
-methodcaller	LeaderboardDialog	Close	1	1	none	ok=1
-methodcaller	LeaderboardDialog	OpenCupView	1	1	string,string	param-count (known)=1
-methodcaller	LevelComplete	LoadEndingCutscene	1	1	none	ok=1
-methodcaller	LevelComplete	LoadRaceLevel	1	1	string	ok=1
-methodcaller	LevelComplete	LoadSandboxLevelSelection	1	1	string	ok=1
 methodcaller	LootCrateOpenDialog	Close	1	1	none	ok=1
 methodcaller	LootCrateSlot	OnSlotPressed	1	1	none	ok=1
 methodcaller	LootWheel	Spin	1	1	none	ok=1
@@ -210,13 +168,11 @@ methodcaller	PartListing	OpenShop	1	1	none	ok=1
 methodcaller	PartListing	ToggleScope	1	1	none	ok=1
 methodcaller	RewardPigRescuePopup	ClaimReward	1	1	none	ok=1
 methodcaller	SandboxUnlockDialog	Confirm	1	1	none	ok=1
-methodcaller	SchematicButton	OnPressed	1	1	none	ok=1
 methodcaller	ScrapButton	OpenWorkshop	1	1	none	ok=1
 methodcaller	ScrollList	ScrollLeft	1	1	none	ok=1
 methodcaller	ScrollList	ScrollRight	1	1	none	ok=1
 methodcaller	SpecialSandboxUnlockDialog	Confirm	1	1	none	ok=1
 methodcaller	TextDialog	Confirm	1	1	none	ok=1
-methodcaller	ToolboxButton	OnPressed	1	1	none	ok=1
 methodcaller	UnlockLootCrateSlotDialog	StartUnlockingNow	1	1	none	ok=1
 methodcaller	UnlockLootCrateSlotDialog	TryToUnlock	1	1	none	ok=1
 methodcaller	UnlockRoadHogsParts	Confirm	1	1	string	param-count (known)=1
@@ -231,17 +187,17 @@ pullbutton	WorkshopMenu	CraftSelectedPart	1	1	none	ok=1
 Sites
 -----
 state	asset:line	owner	owner path	field	target path	target component(receiver)	attached	method	args	values	effective	resolution	trigger	event
-active	Assets/Prefab/CakeRaceLocked.prefab:807	Button	/CakeRaceLocked/SkeletonUtility-Root/root/BN_Shake/OKButton	methodToCall	/CakeRaceLocked	TextDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/CakeRaceLocked.prefab:3067	Button	/CakeRaceLocked/BackgroundBox	methodToCall	/CakeRaceLocked	TextDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/CakeRaceLocked.prefab:3243	Button	/CakeRaceLocked/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	/CakeRaceLocked	TextDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/CakeRaceTutorialBook.prefab:132	Button	/CakeRaceTutorialBook/Buttons/NextPageButton	methodToCall	/CakeRaceTutorialBook	CakeRaceTutorialBook	yes	TurnPageRight	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/CakeRaceTutorialBook.prefab:296	Button	/CakeRaceTutorialBook/RightPages	methodToCall	/CakeRaceTutorialBook	CakeRaceTutorialBook	yes	TurnPageRight	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/CakeRaceTutorialBook.prefab:643	Button	/CakeRaceTutorialBook/Buttons/PreviousPageButton	methodToCall	/CakeRaceTutorialBook	CakeRaceTutorialBook	yes	TurnPageLeft	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/CakeRaceTutorialBook.prefab:995	Button	/CakeRaceTutorialBook/Hinge/LeftPages	methodToCall	/CakeRaceTutorialBook	CakeRaceTutorialBook	yes	TurnPageLeft	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Prefab/CakeRaceTutorialBook.prefab:1284	Button	/CakeRaceTutorialBook/Buttons/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-active	Assets/Prefab/CakeRaceUnlocked.prefab:73	Button	/CakeRaceUnlocked/BackgroundBox	methodToCall	/CakeRaceUnlocked	CakeRaceUnlockedDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/CakeRaceUnlocked.prefab:884	Button	/CakeRaceUnlocked/SkeletonUtility-Root/root/BN_Shake/OKButton	methodToCall	/CakeRaceUnlocked	CakeRaceUnlockedDialog	yes	TryNow	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/CakeRaceUnlocked.prefab:1683	Button	/CakeRaceUnlocked/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	/CakeRaceUnlocked	CakeRaceUnlockedDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/CakeRaceLocked.prefab:808	Button	/CakeRaceLocked/SkeletonUtility-Root/root/BN_Shake/OKButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/CakeRaceLocked.prefab:3083	Button	/CakeRaceLocked/BackgroundBox	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/CakeRaceLocked.prefab:3274	Button	/CakeRaceLocked/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/CakeRaceTutorialBook.prefab:133	Button	/CakeRaceTutorialBook/Buttons/NextPageButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/CakeRaceTutorialBook.prefab:313	Button	/CakeRaceTutorialBook/RightPages	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/CakeRaceTutorialBook.prefab:677	Button	/CakeRaceTutorialBook/Buttons/PreviousPageButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/CakeRaceTutorialBook.prefab:1047	Button	/CakeRaceTutorialBook/Hinge/LeftPages	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/CakeRaceTutorialBook.prefab:1351	Button	/CakeRaceTutorialBook/Buttons/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/CakeRaceUnlocked.prefab:74	Button	/CakeRaceUnlocked/BackgroundBox	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/CakeRaceUnlocked.prefab:901	Button	/CakeRaceUnlocked/SkeletonUtility-Root/root/BN_Shake/OKButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/CakeRaceUnlocked.prefab:1716	Button	/CakeRaceUnlocked/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/CommonPart.prefab:305	Button	/CommonPart	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/ContentNotAvailable.prefab:780	Button	/ContentNotAvailable	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/CreditsMenu.prefab:6341	Button	/CreditsMenu/CreditsScrollerNew/11HeadofAudio/GameObject/PrivacyPolicyButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
@@ -254,23 +210,23 @@ active	Assets/Prefab/CrossPromotionOverlay.prefab:961	Button	/CrossPromotionOver
 active	Assets/Prefab/CrossPromotionOverlay.prefab:1210	Button	/CrossPromotionOverlay/Layout/ClassicButton	methodToCall	/CrossPromotionOverlay	CrossPromotionOverlay	yes	OpenUrl	enum:LinkType	10	10	ok	Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/CrossPromotionOverlay.prefab:1390	Button	/CrossPromotionOverlay/Layout/GoButton	methodToCall	/CrossPromotionOverlay	CrossPromotionOverlay	yes	OpenUrl	enum:LinkType	20	20	ok	Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/CrossPromotionOverlay.prefab:1620	Button	/CrossPromotionOverlay/Layout/ShopButton	methodToCall	/CrossPromotionOverlay	CrossPromotionOverlay	yes	OpenUrl	enum:LinkType	13	13	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/DailyChallengeDialog.prefab:588	Button	/DailyChallengeDialog/Ads/WatchAd_1/Enabled	methodToCall	/DailyChallengeDialog/Ads/WatchAd_1	DailyChallengeRevealAd	yes	WatchAd	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/DailyChallengeDialog.prefab:792	Button	/DailyChallengeDialog/BackButton	methodToCall	/DailyChallengeDialog	DailyChallengeDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/DailyChallengeDialog.prefab:1594	Button	/DailyChallengeDialog/GoToLevelCheats/GoToLevelCheat_2	methodToCall	/DailyChallengeDialog	DailyChallengeDialog	yes	OpenChallengeLevel	int	2	2	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/DailyChallengeDialog.prefab:1781	Button	/DailyChallengeDialog/ToggleCheats	methodToCall	/DailyChallengeDialog/ToggleCheats	CheatsToggle	yes	Toggle	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/DailyChallengeDialog.prefab:2351	Button	/DailyChallengeDialog/GoToLevelCheats/GoToLevelCheat_0	methodToCall	/DailyChallengeDialog	DailyChallengeDialog	yes	OpenChallengeLevel	int	0	0	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/DailyChallengeDialog.prefab:4090	Button	/DailyChallengeDialog/GoToLevelCheats/GoToLevelCheat_1	methodToCall	/DailyChallengeDialog	DailyChallengeDialog	yes	OpenChallengeLevel	int	1	1	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/DailyChallengeDialog.prefab:4427	Button	/DailyChallengeDialog/Ads/WatchAd_0/Loading	methodToCall	/DailyChallengeDialog/Ads/WatchAd_0	DailyChallengeRevealAd	yes	WatchAd	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/DailyChallengeDialog.prefab:5085	Button	/DailyChallengeDialog/Ads/WatchAd_2/Watched/Button	methodToCall	/DailyChallengeDialog	DailyChallengeDialog	yes	OpenChallengeLevel	int	2	2	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/DailyChallengeDialog.prefab:5629	Button	/DailyChallengeDialog/MoreCratesButton	methodToCall	/DailyChallengeDialog	DailyChallengeDialog	yes	OpenLootCrateShop	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/DailyChallengeDialog.prefab:7945	Button	/DailyChallengeDialog/Ads/WatchAd_1/Loading	methodToCall	/DailyChallengeDialog/Ads/WatchAd_1	DailyChallengeRevealAd	yes	WatchAd	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/DailyChallengeDialog.prefab:8302	Button	/DailyChallengeDialog/Ads/WatchAd_0/Watched/Button	methodToCall	/DailyChallengeDialog	DailyChallengeDialog	yes	OpenChallengeLevel	int	0	0	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/DailyChallengeDialog.prefab:8811	Button	/DailyChallengeDialog/NextLevelCheat	methodToCall	/DailyChallengeDialog	DailyChallengeDialog	yes	ChangeDays	int	0	(+1 stored ignored)	param-count (known)	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/DailyChallengeDialog.prefab:9699	Button	/DailyChallengeDialog/Ads/WatchAd_0/Enabled	methodToCall	/DailyChallengeDialog/Ads/WatchAd_0	DailyChallengeRevealAd	yes	WatchAd	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/DailyChallengeDialog.prefab:11082	Button	/DailyChallengeDialog/Ads/WatchAd_2/Loading	methodToCall	/DailyChallengeDialog/Ads/WatchAd_2	DailyChallengeRevealAd	yes	WatchAd	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/DailyChallengeDialog.prefab:12823	Button	/DailyChallengeDialog/NextLootCrateCheat	methodToCall	/DailyChallengeDialog	DailyChallengeDialog	yes	ChangeLootCrate	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/DailyChallengeDialog.prefab:14872	Button	/DailyChallengeDialog/Ads/WatchAd_1/Watched/Button	methodToCall	/DailyChallengeDialog	DailyChallengeDialog	yes	OpenChallengeLevel	int	1	1	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/DailyChallengeDialog.prefab:15106	Button	/DailyChallengeDialog/Ads/WatchAd_2/Enabled	methodToCall	/DailyChallengeDialog/Ads/WatchAd_2	DailyChallengeRevealAd	yes	WatchAd	none	-	-	ok	Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/DailyChallengeDialog.prefab:589	Button	/DailyChallengeDialog/Ads/WatchAd_1/Enabled	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/DailyChallengeDialog.prefab:808	Button	/DailyChallengeDialog/BackButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/DailyChallengeDialog.prefab:1627	Button	/DailyChallengeDialog/GoToLevelCheats/GoToLevelCheat_2	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/DailyChallengeDialog.prefab:1826	Button	/DailyChallengeDialog/ToggleCheats	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/DailyChallengeDialog.prefab:2411	Button	/DailyChallengeDialog/GoToLevelCheats/GoToLevelCheat_0	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/DailyChallengeDialog.prefab:4162	Button	/DailyChallengeDialog/GoToLevelCheats/GoToLevelCheat_1	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/DailyChallengeDialog.prefab:4512	Button	/DailyChallengeDialog/Ads/WatchAd_0/Loading	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/DailyChallengeDialog.prefab:5187	Button	/DailyChallengeDialog/Ads/WatchAd_2/Watched/Button	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/DailyChallengeDialog.prefab:5744	Button	/DailyChallengeDialog/MoreCratesButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/DailyChallengeDialog.prefab:8078	Button	/DailyChallengeDialog/Ads/WatchAd_1/Loading	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/DailyChallengeDialog.prefab:8451	Button	/DailyChallengeDialog/Ads/WatchAd_0/Watched/Button	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/DailyChallengeDialog.prefab:8972	Button	/DailyChallengeDialog/NextLevelCheat	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/DailyChallengeDialog.prefab:9872	Button	/DailyChallengeDialog/Ads/WatchAd_0/Enabled	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/DailyChallengeDialog.prefab:11270	Button	/DailyChallengeDialog/Ads/WatchAd_2/Loading	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/DailyChallengeDialog.prefab:13027	Button	/DailyChallengeDialog/NextLootCrateCheat	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/DailyChallengeDialog.prefab:15093	Button	/DailyChallengeDialog/Ads/WatchAd_1/Watched/Button	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/DailyChallengeDialog.prefab:15339	Button	/DailyChallengeDialog/Ads/WatchAd_2/Enabled	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/EpicPart.prefab:165	Button	/EpicPart	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/EpisodeButtonFODSandbox.prefab:1066	Button	/EpisodeButtonFODSandbox	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/EpisodeButtonForest.prefab:964	Button	/EpisodeButtonForest	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
@@ -293,161 +249,161 @@ empty	Assets/Prefab/EpisodeButtonPlateauSandbox.prefab:4061	Button	/EpisodeButto
 empty	Assets/Prefab/EpisodeButtonRace.prefab:3265	Button	/EpisodeButtonRace	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/EpisodeButtonSkullSandbox.prefab:3530	Button	/EpisodeButtonSkullSandbox	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/EpisodeButtonStatueSandbox.prefab:634	Button	/EpisodeButtonStatueSandbox	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/EpisodeLootCrate.prefab:2240	Button	/EpisodeLootCrate/CheatButton	methodToCall	/EpisodeLootCrate	DailyChallengeButton	yes	CreateNewChallenge	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/EpisodeLootCrate.prefab:3709	Button	/EpisodeLootCrate	methodToCall	/EpisodeLootCrate	DailyChallengeButton	yes	OnPress	string	Episode1LevelSelection	(+1 stored ignored)	param-count (known)	Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/EpisodeLootCrate.prefab:2241	Button	/EpisodeLootCrate/CheatButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/EpisodeLootCrate.prefab:3727	Button	/EpisodeLootCrate	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/GenericButton.prefab:72	Button	/GenericButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/GetMoreScrapPopup.prefab:530	Button	/GetMoreScrapPopup/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/GetMoreScrapPopup.prefab:2343	Button	/GetMoreScrapPopup/BackgroundBox	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/GetMoreScrapPopup.prefab:2537	Button	/GetMoreScrapPopup/SkeletonUtility-Root/root/BN_Shake/OKButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/GetMoreScrapPopup.prefab:6671	Button	/GetMoreScrapPopup/SkeletonUtility-Root/root/BN_Shake/DisabledOKButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/InGameBuildMenu.prefab:254	Button	/InGameBuildMenu/MoveButtons/MoveDownButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-empty	Assets/Prefab/InGameBuildMenu.prefab:753	Button	/InGameBuildMenu/PartSelector/ToolBox/ToolBoxButton/SuperGlueButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-empty	Assets/Prefab/InGameBuildMenu.prefab:1229	Button	/InGameBuildMenu/Schematics/SchematicsButton/Slot02	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-empty	Assets/Prefab/InGameBuildMenu.prefab:1451	Button	/InGameBuildMenu/MoveButtons/MoveLeftButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-active	Assets/Prefab/InGameBuildMenu.prefab:1565	Button	/InGameBuildMenu/PartSelector/ToolBox/Button	methodToCall	/InGameBuildMenu/PartSelector/ToolBox/ToolBoxButton	ToolboxButton	yes	OnPressed	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Prefab/InGameBuildMenu.prefab:2087	Button	/InGameBuildMenu/PartSelector/ScrollButtonOffset/ScrollLeftButton/ZBufferMask	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-empty	Assets/Prefab/InGameBuildMenu.prefab:2810	Button	/InGameBuildMenu/PauseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-empty	Assets/Prefab/InGameBuildMenu.prefab:3019	Button	/InGameBuildMenu/MoveButtons/MoveRightButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-active	Assets/Prefab/InGameBuildMenu.prefab:3132	Button	/InGameBuildMenu/PartSelector/PartList/Button	methodToCall	/InGameBuildMenu/PartSelector/PartList/Button	CustomizePartWidget	yes	OpenPartList	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Prefab/InGameBuildMenu.prefab:4349	Button	/InGameBuildMenu/PreviewButtonRegular	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-active	Assets/Prefab/InGameBuildMenu.prefab:4640	Button	/InGameBuildMenu/PartSelector/ScrollButtonOffset/ScrollRightButton/Button	methodToCall	/InGameBuildMenu/PartSelector/ScrollList	ExtendedScrollList	yes	ScrollRight	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Prefab/InGameBuildMenu.prefab:4914	Button	/InGameBuildMenu/PartSelector/ScrollButtonOffset/ScrollRightButton/ZBufferMask	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-empty	Assets/Prefab/InGameBuildMenu.prefab:5066	Button	/InGameBuildMenu/PartSelector/ToolBox/ToolBoxButton/NightVisionButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-empty	Assets/Prefab/InGameBuildMenu.prefab:5359	Button	/InGameBuildMenu/PartSelector/ToolBox/ToolBoxButton/SuperAutoBuildButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-empty	Assets/Prefab/InGameBuildMenu.prefab:5797	Button	/InGameBuildMenu/MoveButtons/MoveUpButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-empty	Assets/Prefab/InGameBuildMenu.prefab:5970	Button	/InGameBuildMenu/SuperBuildSelectionButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-empty	Assets/Prefab/InGameBuildMenu.prefab:6200	Button	/InGameBuildMenu/AutoBuildButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-empty	Assets/Prefab/InGameBuildMenu.prefab:6574	Button	/InGameBuildMenu/PlayButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-empty	Assets/Prefab/InGameBuildMenu.prefab:6772	Button	/InGameBuildMenu/PreviewButtonCakeRace	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-empty	Assets/Prefab/InGameBuildMenu.prefab:7124	Button	/InGameBuildMenu/Schematics/SchematicsButton/Slot03	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-empty	Assets/Prefab/InGameBuildMenu.prefab:7547	Button	/InGameBuildMenu/ClearButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-empty	Assets/Prefab/InGameBuildMenu.prefab:7749	Button	/InGameBuildMenu/PartSelector/ToolBox/ToolBoxButton/TurboChargeButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-active	Assets/Prefab/InGameBuildMenu.prefab:8109	Button	/InGameBuildMenu/Schematics/Button	methodToCall	/InGameBuildMenu/Schematics/SchematicsButton	SchematicButton	yes	OnPressed	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Prefab/InGameBuildMenu.prefab:8699	Button	/InGameBuildMenu/PartSelector/ToolBox/ToolBoxButton/SuperMagnetButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-empty	Assets/Prefab/InGameBuildMenu.prefab:9218	Button	/InGameBuildMenu/Schematics/SchematicsButton/Slot01	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-empty	Assets/Prefab/InGameBuildMenu.prefab:10122	Button	/InGameBuildMenu/HintButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-active	Assets/Prefab/InGameBuildMenu.prefab:10495	Button	/InGameBuildMenu/PartSelector/ScrollButtonOffset/ScrollLeftButton/Button	methodToCall	/InGameBuildMenu/PartSelector/ScrollList	ExtendedScrollList	yes	ScrollLeft	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-runtime	Assets/Prefab/InGameCakeRaceCompleteMenu.prefab:815	Button	/InGameCakeRaceCompleteMenu/ControlsPanel/RetryButton	methodToCall	(none)	RewardVideoButton	no	AddRewardOnRetryLevel	none	-	-	ok	Button.OnActivate (code-or-parent)	1
-empty	Assets/Prefab/InGameCakeRaceCompleteMenu.prefab:1116	Button	/InGameCakeRaceCompleteMenu/ControlsPanel/HomeButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-runtime	Assets/Prefab/InGameCakeRaceCompleteMenu.prefab:4447	Button	/InGameCakeRaceCompleteMenu/ControlsPanel/PlayNextButton	methodToCall	(none)	RewardVideoButton	no	AddRewardOnRetryLevel	none	-	-	ok	Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGameBuildMenu.prefab:754	Button	/InGameBuildMenu/PartSelector/ToolBox/ToolBoxButton/SuperGlueButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGameBuildMenu.prefab:1231	Button	/InGameBuildMenu/Schematics/SchematicsButton/Slot02	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGameBuildMenu.prefab:1454	Button	/InGameBuildMenu/MoveButtons/MoveLeftButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGameBuildMenu.prefab:1570	Button	/InGameBuildMenu/PartSelector/ToolBox/Button	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGameBuildMenu.prefab:2106	Button	/InGameBuildMenu/PartSelector/ScrollButtonOffset/ScrollLeftButton/ZBufferMask	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGameBuildMenu.prefab:2830	Button	/InGameBuildMenu/PauseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGameBuildMenu.prefab:3040	Button	/InGameBuildMenu/MoveButtons/MoveRightButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGameBuildMenu.prefab:3155	Button	/InGameBuildMenu/PartSelector/PartList/Button	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGameBuildMenu.prefab:4386	Button	/InGameBuildMenu/PreviewButtonRegular	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGameBuildMenu.prefab:4679	Button	/InGameBuildMenu/PartSelector/ScrollButtonOffset/ScrollRightButton/Button	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGameBuildMenu.prefab:4968	Button	/InGameBuildMenu/PartSelector/ScrollButtonOffset/ScrollRightButton/ZBufferMask	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGameBuildMenu.prefab:5121	Button	/InGameBuildMenu/PartSelector/ToolBox/ToolBoxButton/NightVisionButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGameBuildMenu.prefab:5415	Button	/InGameBuildMenu/PartSelector/ToolBox/ToolBoxButton/SuperAutoBuildButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGameBuildMenu.prefab:5854	Button	/InGameBuildMenu/MoveButtons/MoveUpButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGameBuildMenu.prefab:6028	Button	/InGameBuildMenu/SuperBuildSelectionButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGameBuildMenu.prefab:6259	Button	/InGameBuildMenu/AutoBuildButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGameBuildMenu.prefab:6634	Button	/InGameBuildMenu/PlayButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGameBuildMenu.prefab:6833	Button	/InGameBuildMenu/PreviewButtonCakeRace	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGameBuildMenu.prefab:7186	Button	/InGameBuildMenu/Schematics/SchematicsButton/Slot03	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGameBuildMenu.prefab:7610	Button	/InGameBuildMenu/ClearButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGameBuildMenu.prefab:7813	Button	/InGameBuildMenu/PartSelector/ToolBox/ToolBoxButton/TurboChargeButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGameBuildMenu.prefab:8175	Button	/InGameBuildMenu/Schematics/Button	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGameBuildMenu.prefab:8779	Button	/InGameBuildMenu/PartSelector/ToolBox/ToolBoxButton/SuperMagnetButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGameBuildMenu.prefab:9299	Button	/InGameBuildMenu/Schematics/SchematicsButton/Slot01	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGameBuildMenu.prefab:10204	Button	/InGameBuildMenu/HintButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGameBuildMenu.prefab:10579	Button	/InGameBuildMenu/PartSelector/ScrollButtonOffset/ScrollLeftButton/Button	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGameCakeRaceCompleteMenu.prefab:815	Button	/InGameCakeRaceCompleteMenu/ControlsPanel/RetryButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGameCakeRaceCompleteMenu.prefab:1117	Button	/InGameCakeRaceCompleteMenu/ControlsPanel/HomeButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGameCakeRaceCompleteMenu.prefab:4449	Button	/InGameCakeRaceCompleteMenu/ControlsPanel/PlayNextButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
 empty	Assets/Prefab/InGameFlightMenu.prefab:749	GadgetButton	/InGameFlightMenu/PartButtons/205_UmbrellasButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:1611	GadgetButton	/InGameFlightMenu/PartButtons/210_RotorsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:1994	GadgetButton	/InGameFlightMenu/PartButtons/316_GrapplingHookButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:2271	GadgetButton	/InGameFlightMenu/PartButtons/112_SodaBottleButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:3307	GadgetButton	/InGameFlightMenu/PartButtons/260_PropellersButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:4051	GadgetButton	/InGameFlightMenu/PartButtons/313_SpringBoxingGloveButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:4437	GadgetButton	/InGameFlightMenu/PartButtons/130_PropellersButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:4886	GadgetButton	/InGameFlightMenu/PartButtons/300_EnginesButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:6211	GadgetButton	/InGameFlightMenu/PartButtons/321_GrapplingHookButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:7250	GadgetButton	/InGameFlightMenu/PartButtons/108_PoweredUmbrellasButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:10262	GadgetButton	/InGameFlightMenu/PartButtons/328_SpotLightButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:10430	GadgetButton	/InGameFlightMenu/PartButtons/250_PropellersButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:11106	GadgetButton	/InGameFlightMenu/PartButtons/110_RedRocketsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:11335	GadgetButton	/InGameFlightMenu/PartButtons/110_RedRocketsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:12758	GadgetButton	/InGameFlightMenu/PartButtons/325_KickerButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:13035	GadgetButton	/InGameFlightMenu/PartButtons/310_SpringBoxingGloveButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:13312	GadgetButton	/InGameFlightMenu/PartButtons/121_SmallWheelsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:13480	GadgetButton	/InGameFlightMenu/PartButtons/108_PoweredUmbrellasButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:13648	GadgetButton	/InGameFlightMenu/PartButtons/311_SpringBoxingGloveButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:14479	GadgetButton	/InGameFlightMenu/PartButtons/109_RocketsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:14868	GadgetButton	/InGameFlightMenu/PartButtons/120_WheelsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:15145	GadgetButton	/InGameFlightMenu/PartButtons/327_PointLightButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:15640	GadgetButton	/InGameFlightMenu/PartButtons/318_GrapplingHookButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:16511	GadgetButton	/InGameFlightMenu/PartButtons/112_SodaBottleButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:16819	GadgetButton	/InGameFlightMenu/PartButtons/160_FansButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:17186	GadgetButton	/InGameFlightMenu/PartButtons/312_SpringBoxingGloveButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-active	Assets/Prefab/InGameFlightMenu.prefab:17464	Button	/InGameFlightMenu/CheatButton1Star	methodToCall	/InGameFlightMenu	InGameFlightMenu	yes	CompleteLevelWithOneStar	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:18287	GadgetButton	/InGameFlightMenu/PartButtons/111_CokeBottleButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:18564	GadgetButton	/InGameFlightMenu/PartButtons/320_GrapplingHookButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:18766	GadgetButton	/InGameFlightMenu/PartButtons/230_FansButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:18934	GadgetButton	/InGameFlightMenu/PartButtons/108_PoweredUmbrellasButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:19358	GadgetButton	/InGameFlightMenu/PartButtons/170_RotorsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:19526	GadgetButton	/InGameFlightMenu/PartButtons/110_RedRocketsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:19803	GadgetButton	/InGameFlightMenu/PartButtons/315_GrapplingHookButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:19971	GadgetButton	/InGameFlightMenu/PartButtons/202_BellowsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:20340	GadgetButton	/InGameFlightMenu/PartButtons/322_KickerButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:20508	GadgetButton	/InGameFlightMenu/PartButtons/206_UmbrellasButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:20876	GadgetButton	/InGameFlightMenu/PartButtons/326_GearboxButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:21044	GadgetButton	/InGameFlightMenu/PartButtons/190_UmbrellasButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:21757	GadgetButton	/InGameFlightMenu/PartButtons/109_RocketsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:21925	GadgetButton	/InGameFlightMenu/PartButtons/108_PoweredUmbrellasButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-active	Assets/Prefab/InGameFlightMenu.prefab:22094	Button	/InGameFlightMenu/CheatButton3Stars	methodToCall	/InGameFlightMenu	InGameFlightMenu	yes	CompleteLevelWithThreeStars	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:22595	GadgetButton	/InGameFlightMenu/PartButtons/314_GrapplingHookButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:22763	GadgetButton	/InGameFlightMenu/PartButtons/220_RotorsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:22931	GadgetButton	/InGameFlightMenu/PartButtons/113_BalloonButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:23520	GadgetButton	/InGameFlightMenu/PartButtons/200_BellowsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:23753	GadgetButton	/InGameFlightMenu/PartButtons/121_MonsterWheelsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:24276	GadgetButton	/InGameFlightMenu/PartButtons/140_PropellersButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:25449	GadgetButton	/InGameFlightMenu/PartButtons/319_GrapplingHookButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:25835	GadgetButton	/InGameFlightMenu/PartButtons/109_RocketsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:26327	GadgetButton	/InGameFlightMenu/PartButtons/109_RocketsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:26495	GadgetButton	/InGameFlightMenu/PartButtons/317_GrapplingHookButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:26971	GadgetButton	/InGameFlightMenu/PartButtons/110_RedRocketsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:27139	GadgetButton	/InGameFlightMenu/PartButtons/112_SodaBottleButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:27307	GadgetButton	/InGameFlightMenu/PartButtons/111_CokeBottleButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:28052	GadgetButton	/InGameFlightMenu/PartButtons/114_SandbagButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:28220	GadgetButton	/InGameFlightMenu/PartButtons/203_BellowsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:28605	Button	/InGameFlightMenu/LeftButtons/PauseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-active	Assets/Prefab/InGameFlightMenu.prefab:28776	Button	/InGameFlightMenu/RewardVideoButton	methodToCall	/InGameFlightMenu/RewardVideoButton	RewardVideoButton	yes	StartRewardVideo	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:29090	GadgetButton	/InGameFlightMenu/PartButtons/111_CokeBottleButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:29583	GadgetButton	/InGameFlightMenu/PartButtons/270_RopeButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:29753	Button	/InGameFlightMenu/LeftButtons/ReplayButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-empty	Assets/Prefab/InGameFlightMenu.prefab:30085	GadgetButton	/InGameFlightMenu/PartButtons/122_StickyWheelsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:30471	Button	/InGameFlightMenu/EditorButtons/SaveAsMechanicContraption	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:30635	Button	/InGameFlightMenu/EditorButtons/SaveAsSuperMechanicContraption	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:30799	GadgetButton	/InGameFlightMenu/PartButtons/112_TNTButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:31186	GadgetButton	/InGameFlightMenu/PartButtons/324_KickerButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:31888	GadgetButton	/InGameFlightMenu/PartButtons/191_UmbrellasButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:32533	Button	/InGameFlightMenu/LeftButtons/CakeExplodeButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	2
-empty	Assets/Prefab/InGameFlightMenu.prefab:32721	GadgetButton	/InGameFlightMenu/PartButtons/201_BellowsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:33725	GadgetButton	/InGameFlightMenu/PartButtons/150_FansButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:34111	Button	/InGameFlightMenu/EditorButtons/SuperContraptionIndex	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:34903	GadgetButton	/InGameFlightMenu/PartButtons/111_CokeBottleButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:35071	GadgetButton	/InGameFlightMenu/PartButtons/240_FansButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:38062	GadgetButton	/InGameFlightMenu/PartButtons/323_KickerButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:38230	GadgetButton	/InGameFlightMenu/PartButtons/112_SodaBottleButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
-empty	Assets/Prefab/InGameFlightMenu.prefab:38398	GadgetButton	/InGameFlightMenu/PartButtons/180_RotorsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:1612	GadgetButton	/InGameFlightMenu/PartButtons/210_RotorsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:1996	GadgetButton	/InGameFlightMenu/PartButtons/316_GrapplingHookButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:2274	GadgetButton	/InGameFlightMenu/PartButtons/112_SodaBottleButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:3311	GadgetButton	/InGameFlightMenu/PartButtons/260_PropellersButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:4056	GadgetButton	/InGameFlightMenu/PartButtons/313_SpringBoxingGloveButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:4443	GadgetButton	/InGameFlightMenu/PartButtons/130_PropellersButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:4893	GadgetButton	/InGameFlightMenu/PartButtons/300_EnginesButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:6219	GadgetButton	/InGameFlightMenu/PartButtons/321_GrapplingHookButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:7259	GadgetButton	/InGameFlightMenu/PartButtons/108_PoweredUmbrellasButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:10272	GadgetButton	/InGameFlightMenu/PartButtons/328_SpotLightButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:10441	GadgetButton	/InGameFlightMenu/PartButtons/250_PropellersButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:11118	GadgetButton	/InGameFlightMenu/PartButtons/110_RedRocketsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:11348	GadgetButton	/InGameFlightMenu/PartButtons/110_RedRocketsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:12772	GadgetButton	/InGameFlightMenu/PartButtons/325_KickerButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:13050	GadgetButton	/InGameFlightMenu/PartButtons/310_SpringBoxingGloveButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:13328	GadgetButton	/InGameFlightMenu/PartButtons/121_SmallWheelsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:13497	GadgetButton	/InGameFlightMenu/PartButtons/108_PoweredUmbrellasButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:13666	GadgetButton	/InGameFlightMenu/PartButtons/311_SpringBoxingGloveButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:14498	GadgetButton	/InGameFlightMenu/PartButtons/109_RocketsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:14888	GadgetButton	/InGameFlightMenu/PartButtons/120_WheelsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:15166	GadgetButton	/InGameFlightMenu/PartButtons/327_PointLightButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:15662	GadgetButton	/InGameFlightMenu/PartButtons/318_GrapplingHookButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:16534	GadgetButton	/InGameFlightMenu/PartButtons/112_SodaBottleButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:16843	GadgetButton	/InGameFlightMenu/PartButtons/160_FansButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:17211	GadgetButton	/InGameFlightMenu/PartButtons/312_SpringBoxingGloveButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:17491	Button	/InGameFlightMenu/CheatButton1Star	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:18329	GadgetButton	/InGameFlightMenu/PartButtons/111_CokeBottleButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:18607	GadgetButton	/InGameFlightMenu/PartButtons/320_GrapplingHookButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:18810	GadgetButton	/InGameFlightMenu/PartButtons/230_FansButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:18979	GadgetButton	/InGameFlightMenu/PartButtons/108_PoweredUmbrellasButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:19404	GadgetButton	/InGameFlightMenu/PartButtons/170_RotorsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:19573	GadgetButton	/InGameFlightMenu/PartButtons/110_RedRocketsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:19851	GadgetButton	/InGameFlightMenu/PartButtons/315_GrapplingHookButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:20020	GadgetButton	/InGameFlightMenu/PartButtons/202_BellowsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:20390	GadgetButton	/InGameFlightMenu/PartButtons/322_KickerButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:20559	GadgetButton	/InGameFlightMenu/PartButtons/206_UmbrellasButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:20928	GadgetButton	/InGameFlightMenu/PartButtons/326_GearboxButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:21097	GadgetButton	/InGameFlightMenu/PartButtons/190_UmbrellasButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:21811	GadgetButton	/InGameFlightMenu/PartButtons/109_RocketsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:21980	GadgetButton	/InGameFlightMenu/PartButtons/108_PoweredUmbrellasButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:22151	Button	/InGameFlightMenu/CheatButton3Stars	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:22667	GadgetButton	/InGameFlightMenu/PartButtons/314_GrapplingHookButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:22836	GadgetButton	/InGameFlightMenu/PartButtons/220_RotorsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:23005	GadgetButton	/InGameFlightMenu/PartButtons/113_BalloonButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:23595	GadgetButton	/InGameFlightMenu/PartButtons/200_BellowsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:23829	GadgetButton	/InGameFlightMenu/PartButtons/121_MonsterWheelsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:24353	GadgetButton	/InGameFlightMenu/PartButtons/140_PropellersButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:25527	GadgetButton	/InGameFlightMenu/PartButtons/319_GrapplingHookButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:25914	GadgetButton	/InGameFlightMenu/PartButtons/109_RocketsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:26407	GadgetButton	/InGameFlightMenu/PartButtons/109_RocketsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:26576	GadgetButton	/InGameFlightMenu/PartButtons/317_GrapplingHookButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:27053	GadgetButton	/InGameFlightMenu/PartButtons/110_RedRocketsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:27222	GadgetButton	/InGameFlightMenu/PartButtons/112_SodaBottleButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:27391	GadgetButton	/InGameFlightMenu/PartButtons/111_CokeBottleButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:28137	GadgetButton	/InGameFlightMenu/PartButtons/114_SandbagButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:28306	GadgetButton	/InGameFlightMenu/PartButtons/203_BellowsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:28692	Button	/InGameFlightMenu/LeftButtons/PauseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGameFlightMenu.prefab:28865	Button	/InGameFlightMenu/RewardVideoButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:29194	GadgetButton	/InGameFlightMenu/PartButtons/111_CokeBottleButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:29688	GadgetButton	/InGameFlightMenu/PartButtons/270_RopeButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:29859	Button	/InGameFlightMenu/LeftButtons/ReplayButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGameFlightMenu.prefab:30192	GadgetButton	/InGameFlightMenu/PartButtons/122_StickyWheelsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:30579	Button	/InGameFlightMenu/EditorButtons/SaveAsMechanicContraption	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:30744	Button	/InGameFlightMenu/EditorButtons/SaveAsSuperMechanicContraption	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:30909	GadgetButton	/InGameFlightMenu/PartButtons/112_TNTButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:31297	GadgetButton	/InGameFlightMenu/PartButtons/324_KickerButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:32000	GadgetButton	/InGameFlightMenu/PartButtons/191_UmbrellasButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:32646	Button	/InGameFlightMenu/LeftButtons/CakeExplodeButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	2
+empty	Assets/Prefab/InGameFlightMenu.prefab:32835	GadgetButton	/InGameFlightMenu/PartButtons/201_BellowsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:33840	GadgetButton	/InGameFlightMenu/PartButtons/150_FansButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:34227	Button	/InGameFlightMenu/EditorButtons/SuperContraptionIndex	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:35020	GadgetButton	/InGameFlightMenu/PartButtons/111_CokeBottleButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:35189	GadgetButton	/InGameFlightMenu/PartButtons/240_FansButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:38181	GadgetButton	/InGameFlightMenu/PartButtons/323_KickerButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:38350	GadgetButton	/InGameFlightMenu/PartButtons/112_SodaBottleButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
+empty	Assets/Prefab/InGameFlightMenu.prefab:38519	GadgetButton	/InGameFlightMenu/PartButtons/180_RotorsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (press)	-
 empty	Assets/Prefab/InGameLevelCompleteMenu.prefab:2361	Button	/InGameLevelCompleteMenu/ControlsPanel/ButtonList/UnlockNextLevelButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-active	Assets/Prefab/InGameLevelCompleteMenu.prefab:3764	Button	/InGameLevelCompleteMenu/ControlsPanel/ButtonList/CutsceneButton	methodToCall	/InGameLevelCompleteMenu	LevelComplete	yes	LoadEndingCutscene	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Prefab/InGameLevelCompleteMenu.prefab:3929	Button	/InGameLevelCompleteMenu/Rewards/BonusLevelUnlock/Open/JokerLevelButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-empty	Assets/Prefab/InGameLevelCompleteMenu.prefab:9442	Button	/InGameLevelCompleteMenu/Rewards/BonusLevelUnlockGolden/Open/JokerLevelButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/InGameLevelCompleteMenu.prefab:10119	Button	/InGameLevelCompleteMenu/Rewards/UnlockRaceLevelPart/Open/RaceLevelButton	methodToCall	/InGameLevelCompleteMenu	LevelComplete	yes	LoadRaceLevel	string	""	""	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/InGameLevelCompleteMenu.prefab:11775	Button	/InGameLevelCompleteMenu/StarPanel/ObjectiveSlot3	methodToCall	/InGameLevelCompleteMenu	LevelComplete	yes	OpenObjectiveTutorial	string	3	3	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Prefab/InGameLevelCompleteMenu.prefab:14958	Button	/InGameLevelCompleteMenu/ControlsPanel/ButtonList/HomeButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-empty	Assets/Prefab/InGameLevelCompleteMenu.prefab:19007	Button	/InGameLevelCompleteMenu/ControlsPanel/ButtonList/NextLevelButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-empty	Assets/Prefab/InGameLevelCompleteMenu.prefab:27019	KingPigFeedButton	/InGameLevelCompleteMenu/ControlsPanel/KingPigFeedButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/InGameLevelCompleteMenu.prefab:27193	Button	/InGameLevelCompleteMenu/StarPanel/ObjectiveSlot1	methodToCall	/InGameLevelCompleteMenu	LevelComplete	yes	OpenObjectiveTutorial	string	1	1	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/InGameLevelCompleteMenu.prefab:29876	Button	/InGameLevelCompleteMenu/StarPanel/ObjectiveSlot2	methodToCall	/InGameLevelCompleteMenu	LevelComplete	yes	OpenObjectiveTutorial	string	2	2	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/InGameLevelCompleteMenu.prefab:30453	Button	/InGameLevelCompleteMenu/ControlsPanel/ButtonList/RewardVideoButton	methodToCall	/InGameLevelCompleteMenu/ControlsPanel/ButtonList/RewardVideoButton	RewardVideoButton	yes	StartRewardVideo	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/InGameLevelCompleteMenu.prefab:32116	Button	/InGameLevelCompleteMenu/Rewards/UnlockPart/Open/Sandbox	methodToCall	/InGameLevelCompleteMenu	LevelComplete	yes	LoadSandboxLevelSelection	string	""	""	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Prefab/InGameLevelCompleteMenu.prefab:32285	Button	/InGameLevelCompleteMenu/Rewards/BonusLevelUnlockHalloween/Open/JokerLevelButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/InGameLevelCompleteMenu.prefab:36560	Button	/InGameLevelCompleteMenu/ControlsPanel/ButtonList/ExtraCoinsRewardButton	methodToCall	/InGameLevelCompleteMenu/ControlsPanel/ButtonList/ExtraCoinsRewardButton	ExtraCoinsRewardButton	yes	OnPress	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Prefab/InGameLevelCompleteMenu.prefab:40166	Button	/InGameLevelCompleteMenu/Rewards/SandboxUnlock/Open/Sandbox	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/InGameLevelCompleteMenu.prefab:43971	Button	/InGameLevelCompleteMenu/ControlsPanel/DoubleRewardButton/Root/root/EpicWow/DoubleRewardButton/Button	methodToCall	/InGameLevelCompleteMenu/ControlsPanel/DoubleRewardButton/Root/root/EpicWow/DoubleRewardButton	DoubleRewardButton	yes	ClaimDoubleReward	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/InGameLevelCompleteMenu.prefab:44594	Button	/InGameLevelCompleteMenu/ControlsPanel/ButtonList/RetryButton	methodToCall	/InGameLevelCompleteMenu/ControlsPanel/ButtonList/RewardVideoButton	RewardVideoButton	yes	AddRewardOnRetryLevel	none	-	-	ok	Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGameLevelCompleteMenu.prefab:3766	Button	/InGameLevelCompleteMenu/ControlsPanel/ButtonList/CutsceneButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGameLevelCompleteMenu.prefab:3947	Button	/InGameLevelCompleteMenu/Rewards/BonusLevelUnlock/Open/JokerLevelButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGameLevelCompleteMenu.prefab:9461	Button	/InGameLevelCompleteMenu/Rewards/BonusLevelUnlockGolden/Open/JokerLevelButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGameLevelCompleteMenu.prefab:10140	Button	/InGameLevelCompleteMenu/Rewards/UnlockRaceLevelPart/Open/RaceLevelButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGameLevelCompleteMenu.prefab:11808	Button	/InGameLevelCompleteMenu/StarPanel/ObjectiveSlot3	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGameLevelCompleteMenu.prefab:15002	Button	/InGameLevelCompleteMenu/ControlsPanel/ButtonList/HomeButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGameLevelCompleteMenu.prefab:19052	Button	/InGameLevelCompleteMenu/ControlsPanel/ButtonList/NextLevelButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGameLevelCompleteMenu.prefab:27065	KingPigFeedButton	/InGameLevelCompleteMenu/ControlsPanel/KingPigFeedButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGameLevelCompleteMenu.prefab:27241	Button	/InGameLevelCompleteMenu/StarPanel/ObjectiveSlot1	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGameLevelCompleteMenu.prefab:29936	Button	/InGameLevelCompleteMenu/StarPanel/ObjectiveSlot2	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGameLevelCompleteMenu.prefab:30525	Button	/InGameLevelCompleteMenu/ControlsPanel/ButtonList/RewardVideoButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGameLevelCompleteMenu.prefab:32204	Button	/InGameLevelCompleteMenu/Rewards/UnlockPart/Open/Sandbox	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGameLevelCompleteMenu.prefab:32384	Button	/InGameLevelCompleteMenu/Rewards/BonusLevelUnlockHalloween/Open/JokerLevelButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGameLevelCompleteMenu.prefab:36661	Button	/InGameLevelCompleteMenu/ControlsPanel/ButtonList/ExtraCoinsRewardButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGameLevelCompleteMenu.prefab:40281	Button	/InGameLevelCompleteMenu/Rewards/SandboxUnlock/Open/Sandbox	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGameLevelCompleteMenu.prefab:44088	Button	/InGameLevelCompleteMenu/ControlsPanel/DoubleRewardButton/Root/root/EpicWow/DoubleRewardButton/Button	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGameLevelCompleteMenu.prefab:44726	Button	/InGameLevelCompleteMenu/ControlsPanel/ButtonList/RetryButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
 empty	Assets/Prefab/InGameMechanicGiftScreen.prefab:1175	Button	/InGameMechanicGiftScreen/Panel/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
 empty	Assets/Prefab/InGameMechanicGiftScreen.prefab:2957	Button	/InGameMechanicGiftScreen/Panel/GiftBox	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-empty	Assets/Prefab/InGamePauseMenu.prefab:2811	Button	/InGamePauseMenu/LevelSelectionButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-active	Assets/Prefab/InGamePauseMenu.prefab:3138	Button	/InGamePauseMenu/AudioButton/AudioOffButton	methodToCall	/InGamePauseMenu/AudioButton	AudioButton	yes	ToggleAudio	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Prefab/InGamePauseMenu.prefab:3561	Button	/InGamePauseMenu/PlayButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-active	Assets/Prefab/InGamePauseMenu.prefab:4024	Button	/InGamePauseMenu/EpisodeLootCrate	methodToCall	/InGamePauseMenu/EpisodeLootCrate	DailyChallengeButton	yes	OnPress	string	Episode1LevelSelection	(+1 stored ignored)	param-count (known)	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/InGamePauseMenu.prefab:4530	Button	/InGamePauseMenu/AudioButton/AudioOnButton	methodToCall	/InGamePauseMenu/AudioButton	AudioButton	yes	ToggleAudio	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/InGamePreviewMenu.prefab:148	Button	/InGamePreviewMenu/ObjectivePanel/ObjectiveSlot1	methodToCall	/InGamePreviewMenu	PreviewMenu	yes	OpenObjectiveTutorial	string	1	1	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Prefab/InGamePreviewMenu.prefab:1454	Button	/InGamePreviewMenu/PlayButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-active	Assets/Prefab/InGamePreviewMenu.prefab:3967	Button	/InGamePreviewMenu/ObjectivePanel/ObjectiveSlot2	methodToCall	/InGamePreviewMenu	PreviewMenu	yes	OpenObjectiveTutorial	string	2	2	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/InGamePreviewMenu.prefab:5185	Button	/InGamePreviewMenu/ObjectivePanel/RewardVideoButton	methodToCall	/InGamePreviewMenu/ObjectivePanel/RewardVideoButton	RewardVideoButton	yes	StartRewardVideo	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/InGamePreviewMenu.prefab:5965	Button	/InGamePreviewMenu/ObjectivePanel/ObjectiveSlot3	methodToCall	/InGamePreviewMenu	PreviewMenu	yes	OpenObjectiveTutorial	string	3	3	ok	Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGamePauseMenu.prefab:2812	Button	/InGamePauseMenu/LevelSelectionButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGamePauseMenu.prefab:3141	Button	/InGamePauseMenu/AudioButton/AudioOffButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGamePauseMenu.prefab:3578	Button	/InGamePauseMenu/PlayButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGamePauseMenu.prefab:4043	Button	/InGamePauseMenu/EpisodeLootCrate	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGamePauseMenu.prefab:4560	Button	/InGamePauseMenu/AudioButton/AudioOnButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGamePreviewMenu.prefab:149	Button	/InGamePreviewMenu/ObjectivePanel/ObjectiveSlot1	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGamePreviewMenu.prefab:1465	Button	/InGamePreviewMenu/PlayButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/InGamePreviewMenu.prefab:3980	Button	/InGamePreviewMenu/ObjectivePanel/ObjectiveSlot2	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGamePreviewMenu.prefab:5209	Button	/InGamePreviewMenu/ObjectivePanel/RewardVideoButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/InGamePreviewMenu.prefab:6005	Button	/InGamePreviewMenu/ObjectivePanel/ObjectiveSlot3	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/InGameTutorialMenu.prefab:193	Button	/InGameTutorialMenu/LevelFade	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
 empty	Assets/Prefab/KingPigFeedButton.prefab:181	KingPigFeedButton	/KingPigFeedButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/KingsFavoritePopup.prefab:378	Button	/KingsFavoritePopup/BackgroundBox	methodToCall	/KingsFavoritePopup	TextDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/KingsFavoritePopup.prefab:719	Button	/KingsFavoritePopup/SkeletonUtility-Root/root/BN_Shake/OKButton	methodToCall	/KingsFavoritePopup	KingsFavoriteDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/KingsFavoritePopup.prefab:1839	Button	/KingsFavoritePopup/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	/KingsFavoritePopup	KingsFavoriteDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/KingsFavoritePopup.prefab:379	Button	/KingsFavoritePopup/BackgroundBox	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/KingsFavoritePopup.prefab:735	Button	/KingsFavoritePopup/SkeletonUtility-Root/root/BN_Shake/OKButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/KingsFavoritePopup.prefab:1870	Button	/KingsFavoritePopup/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/LPASandboxUnlock.prefab:1740	Button	/LPASandboxUnlock/BackgroundBox	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/LPASandboxUnlock.prefab:1964	Button	/LPASandboxUnlock/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/LPASandboxUnlock.prefab:2146	Button	/LPASandboxUnlock/SkeletonUtility-Root/root/BN_Shake/DisabledOKButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/LPASandboxUnlock.prefab:2421	Button	/LPASandboxUnlock/SkeletonUtility-Root/root/BN_Shake/OKButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/LeaderboardDialog.prefab:13371	Button	/LeaderboardDialog/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	/LeaderboardDialog	LeaderboardDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/LeaderboardDialog.prefab:29388	Button	/LeaderboardDialog/SkeletonUtility-Root/root/BN_Shake/OpenCakeRaceCups	methodToCall	/LeaderboardDialog	LeaderboardDialog	yes	OpenCupView	string,string	""|""	(+2 stored ignored)	param-count (known)	Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/LeaderboardDialog.prefab:13372	Button	/LeaderboardDialog/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/LeaderboardDialog.prefab:29405	Button	/LeaderboardDialog/SkeletonUtility-Root/root/BN_Shake/OpenCakeRaceCups	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/LegendaryPart.prefab:292	Button	/LegendaryPart	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/LevelButton.prefab:611	Button	/LevelButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/LevelJokerButton.prefab:1468	Button	/LevelJokerButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
@@ -481,8 +437,8 @@ active	Assets/Prefab/SandboxUnlock.prefab:2806	Button	/SandboxUnlock/SkeletonUti
 active	Assets/Prefab/SandboxUnlock.prefab:3187	Button	/SandboxUnlock/BackgroundBox	methodToCall	/SandboxUnlock	SandboxUnlockDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/ScrapButton.prefab:2680	Button	/ScrapButton	methodToCall	/ScrapButton	ScrapButton	yes	OpenWorkshop	none	-	-	ok	Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/ScrollbarItem.prefab:150	Button	/ScrollbarItem	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/SeasonEndDialog.prefab:1574	Button	/SeasonEndDialog/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	/SeasonEndDialog	LeaderboardSeasonEndDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/SeasonEndDialog.prefab:2158	Button	/SeasonEndDialog/SkeletonUtility-Root/root/BN_Shake/RewardContainer/OKButton	methodToCall	/SeasonEndDialog	LeaderboardSeasonEndDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/SeasonEndDialog.prefab:1575	Button	/SeasonEndDialog/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/SeasonEndDialog.prefab:2174	Button	/SeasonEndDialog/SkeletonUtility-Root/root/BN_Shake/RewardContainer/OKButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/Shop.prefab:548	Button	/Shop/ShopItems/Pages/Bundles/Starter	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/Shop.prefab:5721	Button	/Shop/ShopItems/Pages/BluePrints/Item0/Buy	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/Shop.prefab:6847	Button	/Shop/ShopItems/Pages/LootCrates/Offset/FreeWooden	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
@@ -573,11 +529,11 @@ active	Assets/Scene/Scenes/Cutscenes/Episode5_Start.unity:784	Button	/Episode5_S
 active	Assets/Scene/Scenes/Cutscenes/Episode6_End.unity:632	Button	/Episode6_End/ContinueButton	methodToCall	/Episode6_End	ComicPlayer	yes	Continue	none	-	-	ok	Button.OnActivate (code-or-parent)	-
 active	Assets/Scene/Scenes/Cutscenes/Episode6_Mid.unity:3026	Button	/Episode6_Mid/ContinueButton	methodToCall	/Episode6_Mid	ComicPlayer	yes	Continue	none	-	-	ok	Button.OnActivate (code-or-parent)	-
 active	Assets/Scene/Scenes/Cutscenes/Episode6_Start.unity:702	Button	/Episode6_Start/ContinueButton	methodToCall	/Episode6_Start	ComicPlayer	yes	Continue	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/CakeRaceMenu.unity:63575	Button	/CakeRaceMenu/KingsFavorite/BubbleAnimation/root/EpicWow/Bubble	methodToCall	/CakeRaceMenu/KingsFavorite	KingsFavoriteBubble	yes	OpenDialog	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/CakeRaceMenu.unity:64171	Button	/CakeRaceMenu/HomeButton	methodToCall	/CakeRaceMenu	CakeRaceMenu	yes	GoToMainMenu	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/CakeRaceMenu.unity:64418	Button	/CakeRaceMenu/RightButtons/Leaderboard	methodToCall	/CakeRaceMenu	CakeRaceMenu	yes	OpenLeaderboardDialog	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/CakeRaceMenu.unity:64651	Button	/FreeCrateAd	methodToCall	/FreeCrateAd	FreeCrateAdReward	yes	ClaimFreeCrate	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/CakeRaceMenu.unity:66967	Button	/CakeRaceMenu/StartRace	methodToCall	/CakeRaceMenu	CakeRaceMenu	yes	StartRace	none	-	-	ok	Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/CakeRaceMenu.unity:63580	Button	/CakeRaceMenu/KingsFavorite/BubbleAnimation/root/EpicWow/Bubble	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/CakeRaceMenu.unity:64177	Button	/CakeRaceMenu/HomeButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/CakeRaceMenu.unity:64425	Button	/CakeRaceMenu/RightButtons/Leaderboard	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/CakeRaceMenu.unity:64659	Button	/FreeCrateAd	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/CakeRaceMenu.unity:66976	Button	/CakeRaceMenu/StartRace	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 active	Assets/Scene/Scenes/UI/KingPigFeed.unity:26242	Button	/KingPigFeedMenu/ScrollButtonOffset/ScrollLeftButton/Button	methodToCall	/KingPigFeedMenu/ScrollList	ScrollList	yes	ScrollLeft	none	-	-	ok	Button.OnActivate (code-or-parent)	-
 active	Assets/Scene/Scenes/UI/KingPigFeed.unity:26291	Button	/KingPigFeedMenu/ScrollButtonOffset/ScrollRightButton/Button	methodToCall	/KingPigFeedMenu/ScrollList	ScrollList	yes	ScrollRight	none	-	-	ok	Button.OnActivate (code-or-parent)	-
 active	Assets/Scene/Scenes/UI/KingPigFeed.unity:27744	Button	/LowerRightButtons/Shop	methodToCall	/KingPigFeedMenu	KingPigFeedLevel	yes	OpenShop	none	-	-	ok	Button.OnActivate (code-or-parent)	1
@@ -719,29 +675,32 @@ MethodCaller.SetMethod calls
 ----------------------------
 asset:line	containing	receiver	target	target type	method name	args	arg count	name kind
 Assets/Scripts/Game/Construction/PartListingScrollbar.cs:88	PartListingScrollbar.SetNewPartButton	component.MethodToCall	this	RiseAndSwine.Construction.PartListingScrollbar	OnNewPartButtonPressed	buttonId	1	nameof
-Assets/Scripts/Game/Menus/LevelComplete.cs:633	LevelComplete.ShowRewards	component.MethodToCall	gameObject.GetComponent<LevelComplete>()	LevelComplete	LevelComplete.LoadJokerLevel	currentRowJokerLevel.sceneName	1	nameof
-Assets/Scripts/Game/Menus/LevelComplete.cs:658	LevelComplete.ShowRewards	component2.MethodToCall	gameObject.GetComponent<LevelComplete>()	LevelComplete	LevelComplete.LoadSandboxLevelSelection		0	nameof
-Assets/Scripts/Game/Menus/LevelComplete.cs:731	LevelComplete.SetNextLevelButtons	array[(int)nextButtonState].GetComponent<Button>().MethodToCall	this	RiseAndSwine.Menus.LevelComplete	LoadEndingCutscene		0	nameof
-Assets/Scripts/Game/Menus/LevelComplete.cs:741	LevelComplete.SetNextLevelButtons	array[(int)nextButtonState].GetComponent<Button>().MethodToCall	this	RiseAndSwine.Menus.LevelComplete	LoadMidCutscene		0	nameof
 Assets/Scripts/Game/Store/CustomizePartUI.cs:51	CustomizePartUI.InitButtons	button.MethodToCall	this	RiseAndSwine.Store.CustomizePartUI	CustomButtonPressed	new object[] { i, customPartIndex }	2	nameof
+Assets/Scripts/Game/TestSupport/CakeRaceMenuButtonActionCheck.cs:70	CakeRaceMenuButtonActionCheck.Problem	expected	menu	CakeRaceMenu	CakeRaceMenu.OpenLeaderboardDialog		0	nameof
 Assets/Scripts/Game/TestSupport/LevelButtonActionCheck.cs:62	LevelButtonActionCheck.Compare	expected	selector	LevelSelector	LevelSelector.LoadLevel, LevelSelector.LoadStarLevel	index.ToString()	1	nameof
 Assets/Scripts/Game/TestSupport/LevelButtonActionCheck.cs:65	LevelButtonActionCheck.Compare	expected	expected.TargetObject.GetComponent(expected.TargetComponent)	LevelSelector	LevelSelector.LoadOpeningCutscene		0	nameof
 Assets/Scripts/Game/TestSupport/LevelButtonActionCheck.cs:69	LevelButtonActionCheck.Compare	expected	expected.TargetObject.GetComponent(expected.TargetComponent)	LevelSelector	LevelSelector.LoadMidCutscene		0	nameof
-Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:56	SelectionButtonActionCheck.Check	expected => expected	contentLock	ContentLock	ContentLock.ShowContentLimitNotification		0	nameof
-Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:70	SelectionButtonActionCheck.Check	expected => expected	tooltip	TooltipInfo	TooltipInfo.Show		0	nameof
-Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:91	SelectionButtonActionCheck.Check	expected => expected	dialog	TextDialog	TextDialog.Open		0	nameof
-Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:97	SelectionButtonActionCheck.Check	expected => expected	sandbox	SandboxLevelButton	SandboxLevelButton.OpenFieldOfDreamsShopPage		0	nameof
-Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:101	SelectionButtonActionCheck.Check	expected => expected	sandbox	SandboxLevelButton	SandboxLevelButton.OpenSandboxUnlockDialog		0	nameof
-Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:108	SelectionButtonActionCheck.Check	expected => expected	tooltip	TooltipInfo	TooltipInfo.Show		0	nameof
-Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:115	SelectionButtonActionCheck.Check	expected => expected	sandbox.Selector	SandboxSelector	SandboxSelector.LoadSandboxLevel	identifier	1	nameof
-Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:124	SelectionButtonActionCheck.Check	expected => expected	special.Selector.gameObject.GetComponent<SandboxSelector>()	SandboxSelector	SandboxSelector.LoadSandboxLevel	special.SandboxIdentifier	1	nameof
-Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:128	SelectionButtonActionCheck.Check	expected => expected	special.Selector	SandboxSelector	SandboxSelector.OpenIapPopup		0	nameof
-Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:148	SelectionButtonActionCheck.Check	expected => expected	skull.Selector.gameObject.GetComponent<SandboxSelector>()	SandboxSelector	SandboxSelector.LoadSandboxLevel	identifier	1	nameof
-Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:160	SelectionButtonActionCheck.Check	expected => expected	tooltip	TooltipInfo	TooltipInfo.Show		0	nameof
-Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:168	SelectionButtonActionCheck.Check	expected => expected	dialog	SpecialSandboxUnlockDialog	SpecialSandboxUnlockDialog.Open		0	nameof
-Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:281	SelectionButtonActionCheck.ReplayRaceLevelButton	expected => expected	dialog	TextDialog	TextDialog.Open		0	nameof
+Assets/Scripts/Game/TestSupport/LevelCompleteButtonActionCheck.cs:68	LevelCompleteButtonActionCheck.Check	expected => expected	screen.gameObject.GetComponent<LevelComplete>()	LevelComplete	LevelComplete.LoadJokerLevel	sceneName	1	nameof
+Assets/Scripts/Game/TestSupport/LevelCompleteButtonActionCheck.cs:86	LevelCompleteButtonActionCheck.Check	expected, target, arguments) => expected	target	LevelComplete	LevelComplete.LoadRaceLevel	arguments	1	nameof
+Assets/Scripts/Game/TestSupport/LevelCompleteButtonActionCheck.cs:94	LevelCompleteButtonActionCheck.Check	expected => expected	screen.gameObject.GetComponent<LevelComplete>()	LevelComplete	LevelComplete.LoadSandboxLevelSelection		0	nameof
+Assets/Scripts/Game/TestSupport/LevelCompleteButtonActionCheck.cs:106	LevelCompleteButtonActionCheck.Check	expected, target, arguments) => expected	target	LevelComplete	LevelComplete.LoadEndingCutscene	arguments	1	nameof
+Assets/Scripts/Game/TestSupport/LevelCompleteButtonActionCheck.cs:109	LevelCompleteButtonActionCheck.Check	expected => expected	screen	LevelComplete	LevelComplete.LoadEndingCutscene		0	nameof
+Assets/Scripts/Game/TestSupport/LevelCompleteButtonActionCheck.cs:113	LevelCompleteButtonActionCheck.Check	expected => expected	screen	LevelComplete	LevelComplete.LoadMidCutscene		0	nameof
+Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:57	SelectionButtonActionCheck.Check	expected => expected	contentLock	ContentLock	ContentLock.ShowContentLimitNotification		0	nameof
+Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:71	SelectionButtonActionCheck.Check	expected => expected	tooltip	TooltipInfo	TooltipInfo.Show		0	nameof
+Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:92	SelectionButtonActionCheck.Check	expected => expected	dialog	TextDialog	TextDialog.Open		0	nameof
+Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:98	SelectionButtonActionCheck.Check	expected => expected	sandbox	SandboxLevelButton	SandboxLevelButton.OpenFieldOfDreamsShopPage		0	nameof
+Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:102	SelectionButtonActionCheck.Check	expected => expected	sandbox	SandboxLevelButton	SandboxLevelButton.OpenSandboxUnlockDialog		0	nameof
+Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:109	SelectionButtonActionCheck.Check	expected => expected	tooltip	TooltipInfo	TooltipInfo.Show		0	nameof
+Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:116	SelectionButtonActionCheck.Check	expected => expected	sandbox.Selector	SandboxSelector	SandboxSelector.LoadSandboxLevel	identifier	1	nameof
+Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:125	SelectionButtonActionCheck.Check	expected => expected	special.Selector.gameObject.GetComponent<SandboxSelector>()	SandboxSelector	SandboxSelector.LoadSandboxLevel	special.SandboxIdentifier	1	nameof
+Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:129	SelectionButtonActionCheck.Check	expected => expected	special.Selector	SandboxSelector	SandboxSelector.OpenIapPopup		0	nameof
+Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:149	SelectionButtonActionCheck.Check	expected => expected	skull.Selector.gameObject.GetComponent<SandboxSelector>()	SandboxSelector	SandboxSelector.LoadSandboxLevel	identifier	1	nameof
+Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:161	SelectionButtonActionCheck.Check	expected => expected	tooltip	TooltipInfo	TooltipInfo.Show		0	nameof
+Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:169	SelectionButtonActionCheck.Check	expected => expected	dialog	SpecialSandboxUnlockDialog	SpecialSandboxUnlockDialog.Open		0	nameof
 Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:282	SelectionButtonActionCheck.ReplayRaceLevelButton	expected => expected	dialog	TextDialog	TextDialog.Open		0	nameof
-Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:287	SelectionButtonActionCheck.ReplayRaceLevelButton	expected => expected	selector.gameObject.GetComponent<RaceLevelSelector>()	RaceLevelSelector	RaceLevelSelector.LoadRaceLevel	identifier	1	nameof
+Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:283	SelectionButtonActionCheck.ReplayRaceLevelButton	expected => expected	dialog	TextDialog	TextDialog.Open		0	nameof
+Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:288	SelectionButtonActionCheck.ReplayRaceLevelButton	expected => expected	selector.gameObject.GetComponent<RaceLevelSelector>()	RaceLevelSelector	RaceLevelSelector.LoadRaceLevel	identifier	1	nameof
 
 PullButton.methodToCall reads
 -----------------------------
@@ -753,19 +712,17 @@ Assets/Scripts/Game/Ui/PullButton.cs:196	PullButton.(initializer)	declaration	Se
 Other MethodCaller code reads
 -----------------------------
 asset:line	containing	kind	expression
-Assets/Scripts/Game/CakeRace/CakeRaceMenu.cs:174	CakeRaceMenu.OnEnable	read.Reset	).MethodToCall.Reset()
 Assets/Scripts/Game/Construction/PartListingScrollbar.cs:88	PartListingScrollbar.SetNewPartButton	read.SetMethod	component.MethodToCall.SetMethod(this
-Assets/Scripts/Game/Menus/LevelComplete.cs:633	LevelComplete.ShowRewards	read.SetMethod	component.MethodToCall.SetMethod(gameObject
-Assets/Scripts/Game/Menus/LevelComplete.cs:658	LevelComplete.ShowRewards	read.SetMethod	component2.MethodToCall.SetMethod(gameObject
-Assets/Scripts/Game/Menus/LevelComplete.cs:731	LevelComplete.SetNextLevelButtons	read.SetMethod	).MethodToCall.SetMethod(this
-Assets/Scripts/Game/Menus/LevelComplete.cs:741	LevelComplete.SetNextLevelButtons	read.SetMethod	).MethodToCall.SetMethod(this
-Assets/Scripts/Game/Menus/LevelComplete.cs:904	LevelComplete.ShowUnlockedRaceLevelPart	read.SetParameter	).MethodToCall.SetParameter(m_raceLevelNumber
 Assets/Scripts/Game/Store/CustomizePartUI.cs:51	CustomizePartUI.InitButtons	read.SetMethod	button.MethodToCall.SetMethod(this
 Assets/Scripts/Game/TestSupport/Batch1CrateTestSupport.cs:314	Runner.Drive	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
+Assets/Scripts/Game/TestSupport/CakeRaceMenuButtonActionCheck.cs:41	CakeRaceMenuButtonActionCheck.Problem	read.MethodToInvoke	button.MethodToCall.MethodToInvoke))
+Assets/Scripts/Game/TestSupport/CakeRaceMenuButtonActionCheck.cs:43	CakeRaceMenuButtonActionCheck.Problem	read.MethodToInvoke	button.MethodToCall.MethodToInvoke + "; its action is called only while its MethodCaller is empty"
 Assets/Scripts/Game/TestSupport/LevelButtonActionCheck.cs:72	LevelButtonActionCheck.Compare	read.MethodToInvoke	button.MethodToCall.MethodToInvoke))
 Assets/Scripts/Game/TestSupport/LevelButtonActionCheck.cs:74	LevelButtonActionCheck.Compare	read.MethodToInvoke	button.MethodToCall.MethodToInvoke + "; a level button's action is called only while its MethodCaller is empty"
-Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:183	SelectionButtonActionCheck.Check	read.MethodToInvoke	button.MethodToCall.MethodToInvoke))
-Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:185	SelectionButtonActionCheck.Check	read.MethodToInvoke	button.MethodToCall.MethodToInvoke + "; its action is called only while its MethodCaller is empty"
+Assets/Scripts/Game/TestSupport/LevelCompleteButtonActionCheck.cs:123	LevelCompleteButtonActionCheck.Check	read.MethodToInvoke	button.MethodToCall.MethodToInvoke))
+Assets/Scripts/Game/TestSupport/LevelCompleteButtonActionCheck.cs:125	LevelCompleteButtonActionCheck.Check	read.MethodToInvoke	button.MethodToCall.MethodToInvoke + "; its action is called only while its MethodCaller is empty"
+Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:184	SelectionButtonActionCheck.Check	read.MethodToInvoke	button.MethodToCall.MethodToInvoke))
+Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:186	SelectionButtonActionCheck.Check	read.MethodToInvoke	button.MethodToCall.MethodToInvoke + "; its action is called only while its MethodCaller is empty"
 tools/format/RenameMembers/reflection-sites.txt:33	(configuration)	reflection-site	PullButton.Activate()	callObject.SendMessage(methodToCall)	PullButton.methodToCall in prefabs and scenes (namecheck)
 
 Warnings
