@@ -1,0 +1,6 @@
+# Every field marked [FormerFindPath] (H5 3a), one per line:
+# <type's full name><TAB><field><TAB><the path it replaced>.
+# FindClassifier's `rewrite` adds the lines with the fields; its
+# `check-migrations` (tools/check.py) and the name guard FindMigrationTests
+# fail when the code's fields and these lines differ, so a guard that finds
+# no field passes only while none is listed.

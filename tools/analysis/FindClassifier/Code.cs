@@ -122,13 +122,7 @@ internal sealed class Code
 
 	public static Code Load(string root)
 	{
-		var scripts = Path.Combine(root, "Assets", "Scripts");
-		var files = Directory.EnumerateFiles(scripts, "*.cs", SearchOption.AllDirectories)
-			.Select(p => Relative(root, p))
-			.Where(p => !p.Split('/').Contains("Editor"))
-			.OrderBy(p => p, StringComparer.Ordinal)
-			.ToList();
-		var texts = files.ToDictionary(f => f, f => File.ReadAllText(Path.Combine(root, f)), StringComparer.Ordinal);
+		var texts = Texts(root);
 		var player = Compile(texts, Array.Empty<string>());
 		var editor = Compile(texts, new[] { "UNITY_EDITOR" });
 		var code = new Code(player, editor);
@@ -167,6 +161,52 @@ internal sealed class Code
 		code.CollectMutations(player, origins);
 		code.CollectMutations(editor, origins);
 		return code;
+	}
+
+	/// <summary>
+	/// Only the player compilation and the script GUIDs, without the sites
+	/// and run-time facts (`check-migrations`, which runs on every
+	/// tools/check.py and needs neither).
+	/// </summary>
+	public static Code LoadTypes(string root, Dictionary<string, string>? texts = null)
+	{
+		var player = Compile(texts ?? Texts(root), Array.Empty<string>());
+		var code = new Code(player, player);
+		code.CollectTypes(root, player);
+		return code;
+	}
+
+	// The player's scripts: every file under Assets/Scripts outside Editor folders.
+	public static Dictionary<string, string> Texts(string root)
+	{
+		var scripts = Path.Combine(root, "Assets", "Scripts");
+		return Directory.EnumerateFiles(scripts, "*.cs", SearchOption.AllDirectories)
+			.Select(p => Relative(root, p))
+			.Where(p => !p.Split('/').Contains("Editor"))
+			.OrderBy(p => p, StringComparer.Ordinal)
+			.ToDictionary(f => f, f => File.ReadAllText(Path.Combine(root, f)), StringComparer.Ordinal);
+	}
+
+	public CSharpCompilation Player => _player;
+
+	public SemanticModel Model(SyntaxTree tree) => _player.GetSemanticModel(tree);
+
+	// The player compilation before and after replacing some files' text,
+	// for the rewrite's check that it binds as before. The stub has no
+	// SerializeField, which every rewritten field uses; both sides get one.
+	public (CSharpCompilation Before, CSharpCompilation After) CompileWith(Dictionary<string, string> texts)
+	{
+		var before = _player;
+		var options = (CSharpParseOptions)_player.SyntaxTrees.First().Options;
+		if (before.GetTypeByMetadataName("UnityEngine.SerializeField") == null)
+			before = before.AddSyntaxTrees(CSharpSyntaxTree.ParseText("namespace UnityEngine { public sealed class SerializeField : System.Attribute { } }", options, "<RewriteStub>"));
+		var after = before;
+		foreach (var (file, text) in texts)
+		{
+			var old = after.SyntaxTrees.First(t => t.FilePath == file);
+			after = after.ReplaceSyntaxTree(old, CSharpSyntaxTree.ParseText(text, options, file));
+		}
+		return (before, after);
 	}
 
 	private static CSharpCompilation Compile(Dictionary<string, string> texts, string[] defines)

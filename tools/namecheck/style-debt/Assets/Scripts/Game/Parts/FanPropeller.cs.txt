@@ -1,3 +1,2 @@
 field-name|7
-magic-number|2
 public-unity-field|7

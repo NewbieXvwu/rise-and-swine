@@ -7,16 +7,27 @@ namespace FindClassifier;
 // it needs no Unity.
 //
 //   FindClassifier classify --root REPO [--out REPORT.md]
+//   FindClassifier rewrite --root REPO [--dry-run] SELECTOR...
+//   FindClassifier check-migrations --root REPO
 //   FindClassifier self-test
 //
 // `classify` prints the totals and, with --out, writes the report
-// (docs/reports/find-classification.md).
+// (docs/reports/find-classification.md). `rewrite` turns the selected Auto
+// sites into serialized fields (Rewrite.cs); a selector is a site as the
+// report writes it (`Online/LeaderboardEntry.cs:19:41`) or a file or folder
+// prefix under Assets/Scripts/Game/ (`Online/`), which takes its Auto sites.
+// `check-migrations`, which tools/check.py runs, checks the migrated fields
+// against their list and the scenes' and prefabs' instances (Migrations.cs).
 internal static class Program
 {
 	private static int Main(string[] args)
 	{
 		if (args is ["self-test"])
 			return SelfTest.Run();
+		if (args.Length > 0 && args[0] == "rewrite")
+			return RewriteCommand(args);
+		if (args is ["check-migrations", "--root", var checkRoot])
+			return Migrations.Run(Path.GetFullPath(checkRoot));
 		if (args.Length == 0 || args[0] != "classify")
 			return Usage();
 		string? root = null, output = null;
@@ -48,6 +59,29 @@ internal static class Program
 		return assets.Problems.Count == 0 ? 0 : 1;
 	}
 
+	private static int RewriteCommand(string[] args)
+	{
+		string? root = null;
+		var dryRun = false;
+		var selectors = new List<string>();
+		for (var i = 1; i < args.Length; i++)
+		{
+			switch (args[i])
+			{
+				case "--root" when i + 1 < args.Length: root = Path.GetFullPath(args[++i]); break;
+				case "--dry-run": dryRun = true; break;
+				default:
+					if (args[i].StartsWith("--", StringComparison.Ordinal))
+						return Usage();
+					selectors.Add(args[i]);
+					break;
+			}
+		}
+		if (root == null || selectors.Count == 0)
+			return Usage();
+		return Rewrite.Run(root, selectors, dryRun);
+	}
+
 	public static (List<Result> Results, Code Code, Assets Assets) Run(string root)
 	{
 		var code = Code.Load(root);
@@ -57,7 +91,7 @@ internal static class Program
 
 	private static int Usage()
 	{
-		Console.Error.WriteLine("usage: FindClassifier classify --root REPO [--out REPORT.md]\n       FindClassifier self-test");
+		Console.Error.WriteLine("usage: FindClassifier classify --root REPO [--out REPORT.md]\n       FindClassifier rewrite --root REPO [--dry-run] SELECTOR...\n       FindClassifier check-migrations --root REPO\n       FindClassifier self-test");
 		return 2;
 	}
 }

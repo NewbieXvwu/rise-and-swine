@@ -80,6 +80,8 @@ included. Neither needs Unity. The decision note is
 
 ```sh
 dotnet run --project tools/analysis/FindClassifier/FindClassifier.csproj -c Release -- classify --root . --out docs/reports/find-classification.md
+dotnet run --project tools/analysis/FindClassifier/FindClassifier.csproj -c Release -- rewrite --root . [--dry-run] Online/
+dotnet run --project tools/analysis/FindClassifier/FindClassifier.csproj -c Release -- check-migrations --root .
 dotnet run --project tools/analysis/FindClassifier/FindClassifier.csproj -c Release -- self-test
 ```
 
@@ -88,3 +90,28 @@ is a snapshot; regenerate it before planning or reviewing a migration batch.
 `classify` exits with 1 when a prefab or scene could not be read.
 The self-test classifies a fixture repository whose Find calls carry the
 expected class or first reason in an `// expect:` comment.
+
+`rewrite` is the source side of a migration batch: each selected site (a
+site as the report writes it, `Online/LeaderboardEntry.cs:19:41`, which must
+be Auto, or a file or folder prefix under `Assets/Scripts/Game/`, which takes
+its Auto sites) becomes a `[FormerFindPath(path)] [SerializeField] private`
+field and the call is replaced by it. It refuses the whole batch, writing
+nothing, for a Manual site, a kind it does not handle yet (`GameObject.Find`,
+chains, including a Find whose result another Find searches through
+`.gameObject.transform`, a script a scene uses), a field name it cannot
+choose without a clash, or a rewritten file that binds with a new compiler
+error. It prints the batch's table for the PR description and adds the
+fields to the manifest `Assets/Tests/NameGuards/FindMigrations.txt`. The
+prefabs are then written in Unity by `FindMigration.Apply`
+(`Assets/Editor/FindMigration.cs`) and checked by the name guard
+`FindMigrationTests`, which also compares the fields with the manifest.
+
+`check-migrations`, which `tools/check.py` runs, is what the Unity side
+cannot see: the fields marked `[FormerFindPath]` must be exactly the
+manifest's lines and keep the field contract, and every scene and prefab
+instance of a migrated script (read from the YAML, as the classifier
+resolves them) must not override the field, nor rename, remove or shadow an
+object on its path; a scene object with the script is an error. With no
+marked field and an empty manifest it only parses the scripts, in well under
+a second. The decision note is
+`.agents/notes/proposed/architecture/2026-12-10-transform-find-migration-tool.md`.

@@ -11,6 +11,8 @@ internal sealed class Result
 	public List<Reason> Reasons { get; } = new();
 	public int Users { get; set; }
 	public int UserFiles { get; set; }
+	// The prefabs and scenes the users are in.
+	public List<string> UserPaths { get; } = new();
 	public bool Auto => Reasons.Count == 0;
 	public string Class => Auto ? "Auto" : "Manual";
 	public string Folder
@@ -89,7 +91,8 @@ internal static class Classifier
 				var guids = types.Select(t => code.ScriptGuids.TryGetValue(t, out var g) ? g : null).OfType<string>().ToHashSet(StringComparer.Ordinal);
 				scriptUsers = guids.SelectMany(g => users.TryGetValue(g, out var list) ? list : Enumerable.Empty<Node>()).Distinct().ToList();
 				result.Users = scriptUsers.Count;
-				result.UserFiles = scriptUsers.Select(n => n.File.Path).Distinct().Count();
+				result.UserPaths.AddRange(scriptUsers.Select(n => n.File.Path).Distinct().OrderBy(p => p, StringComparer.Ordinal));
+				result.UserFiles = result.UserPaths.Count;
 				var added = types.Where(t => code.AddedAtRunTime.Contains(t)).Select(t => t.Name).Distinct().ToList();
 				if (added.Count > 0)
 					Add("script added at run time", $"AddComponent of {string.Join(", ", added)}");
