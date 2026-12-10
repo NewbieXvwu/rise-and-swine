@@ -13,6 +13,15 @@ namespace RiseAndSwine.Rewards
 {
 	public class LootCrate : Collectable
 	{
+		// How far in front of the HUD camera the open dialog is placed: the
+		// found-in-level dialog sits deeper than one opened from a reward.
+		private const float FoundCrateDialogDistance = 5f;
+
+		private const float RewardCrateDialogDistance = 2.5f;
+
+		// Default slow-motion factor while the crate is collected.
+		private const float DefaultBulletTimeSpeed = 3f;
+
 		public LootCrateOpenDialog Dialog
 		{
 			get
@@ -98,7 +107,7 @@ namespace RiseAndSwine.Rewards
 			}
 			if (m_dialog != null)
 			{
-				m_dialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 5f;
+				m_dialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * FoundCrateDialogDistance;
 				m_dialog.gameObject.SetActive(true);
 				m_dialog.onClose += ContinueGame;
 				m_dialog.AddLootCrate(m_crateType, 1, new AnalyticData(string.Format("daily_{0}", m_dailyIndex), "found", (!m_isAdRevealed) ? LootCrate.AdWatched.No : LootCrate.AdWatched.Yes), false, experience);
@@ -158,7 +167,7 @@ namespace RiseAndSwine.Rewards
 			LootCrateOpenDialog createdDialog = LootCrateOpenDialog.CreateLootCrateOpenDialog();
 			if (createdDialog != null && hudCamera != null)
 			{
-				createdDialog.transform.position = hudCamera.transform.position + Vector3.forward * 2.5f;
+				createdDialog.transform.position = hudCamera.transform.position + Vector3.forward * RewardCrateDialogDistance;
 				createdDialog.gameObject.SetActive(true);
 				createdDialog.onClose += onClose;
 				createdDialog.AddLootCrate(crateType, amount, data, false, 0);
@@ -182,7 +191,7 @@ namespace RiseAndSwine.Rewards
 
 		private Vector3 m_originalCratePosition;
 
-		private float m_bulletTimeSpeed = 3f;
+		private float m_bulletTimeSpeed = DefaultBulletTimeSpeed;
 
 		public enum AdWatched
 		{

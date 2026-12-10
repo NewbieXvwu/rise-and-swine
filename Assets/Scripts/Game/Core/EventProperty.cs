@@ -2,6 +2,7 @@
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Which event a Button or AnimatedButton sends.</summary>
 	// The event a Button or AnimatedButton sends (see EventSender).
 	//
 	// It used to store the event's class name and find it with Type.GetType, so a
@@ -13,6 +14,7 @@ namespace RiseAndSwine.Core
 	[Serializable]
 	public class EventProperty
 	{
+		/// <summary>The events a button can send. Prefabs and scenes store the number: never renumber.</summary>
 		public enum EventType
 		{
 			None = 0,
