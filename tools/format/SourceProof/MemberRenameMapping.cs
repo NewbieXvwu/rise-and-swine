@@ -13,8 +13,27 @@ namespace FormatShared;
 // [FormerlySerializedAs("Old")] on a field Unity serializes, LevelDataName for
 // [LevelDataName("Old")] on a field or property level data names (H3);
 // RenameMembers inserts them and both proofs accept exactly them.
-public sealed record MemberRename(string Assembly, string Member, string New, bool FormerlySerializedAs = false, bool LevelDataName = false)
+//
+// Becomes turns the member into a property instead of renaming it (H5 step
+// 4c, IlAccessors): "getter" makes a method without parameters the get
+// accessor of the property New (`GetX()` -> `X { get; }`), "setter" makes a
+// void method with one parameter its set accessor (`SetX(v)` -> `X { set; }`;
+// the type must map a getter to New too), and "property" keeps a field as the
+// private backing field of a new property New whose accessors only read and
+// write it; Field, if given, renames that field too (with
+// FormerlySerializedAs and LevelDataName as for a field rename). RenameMembers
+// check-accessors refuses what cannot become a property; the IL proof shows
+// that nothing else changed. The token proof does not accept these entries.
+public sealed record MemberRename(string Assembly, string Member, string New, bool FormerlySerializedAs = false, bool LevelDataName = false,
+	string? Becomes = null, string? Field = null)
 {
+	public const string Getter = "getter";
+	public const string Setter = "setter";
+	public const string Property = "property";
+
+	// The name of the backing field of a "property" entry in the head.
+	public string FieldName => Field ?? Old;
+
 	// The member's name: the last segment of its ID, before any parameters or
 	// generic arity.
 	public string Old
@@ -78,6 +97,16 @@ public static class MemberRenameMapping
 		}
 		if (renames.GroupBy(r => (r.Assembly, r.Member)).FirstOrDefault(g => g.Count() > 1) is { } twice)
 			throw new InvalidDataException($"{path}: {twice.Key.Member} is renamed twice");
+		// One property per type and name, made of at most one getter and one
+		// setter, or of one field; a setter needs a getter.
+		foreach (var property in renames.Where(r => r.Becomes != null).GroupBy(r => (r.Assembly, r.Type, r.New)))
+		{
+			var kinds = property.Select(r => r.Becomes!).ToList();
+			if (kinds.Count != kinds.Distinct().Count() || (kinds.Contains(MemberRename.Property) && kinds.Count > 1))
+				throw new InvalidDataException($"{path}: the property {property.Key.Type}.{property.Key.New} is made of more than one getter, setter or field");
+			if (kinds.Contains(MemberRename.Setter) && !kinds.Contains(MemberRename.Getter))
+				throw new InvalidDataException($"{path}: the setter of {property.Key.Type}.{property.Key.New} needs a getter mapped to the same property");
+		}
 		return renames;
 	}
 
@@ -94,6 +123,10 @@ public static class MemberRenameMapping
 		if (!SyntaxFacts.IsValidIdentifier(rename.New) || rename.New.StartsWith('@')
 			|| SyntaxFacts.GetKeywordKind(rename.New) != SyntaxKind.None || SyntaxFacts.GetContextualKeywordKind(rename.New) != SyntaxKind.None)
 			return $"the new name is not an identifier that needs no '@': {rename}";
+		if (rename.Becomes != null)
+			return CheckAccessor(rename);
+		if (rename.Field != null)
+			return $"only a \"property\" entry renames a field with \"field\": {rename}";
 		if (rename.New == rename.Old)
 			return $"the new name is the old one: {rename}";
 		if (rename.FormerlySerializedAs && rename.Kind != 'F')
@@ -101,6 +134,66 @@ public static class MemberRenameMapping
 		if (rename.LevelDataName && rename.Kind is not ('F' or 'P'))
 			return $"only a field or property can carry [LevelDataName]: {rename}";
 		return null;
+	}
+
+	// An entry that turns a member into a property: a method into its getter
+	// or setter, or a field into its backing field.
+	private static string? CheckAccessor(MemberRename rename)
+	{
+		var parameters = rename.Member.IndexOf('(');
+		var count = parameters < 0 ? 0 : ParameterCount(rename.Member[(parameters + 1)..^1]);
+		switch (rename.Becomes)
+		{
+			case MemberRename.Getter or MemberRename.Setter:
+				if (rename.Kind != 'M')
+					return $"only a method becomes a {rename.Becomes}: {rename}";
+				if (rename.Member.Contains("``", StringComparison.Ordinal))
+					return $"a generic method cannot become an accessor: {rename}";
+				if (rename.Becomes == MemberRename.Getter && count != 0)
+					return $"a getter takes no parameters: {rename}";
+				if (rename.Becomes == MemberRename.Setter && count != 1)
+					return $"a setter takes exactly one parameter: {rename}";
+				if (rename.Member.EndsWith("@)", StringComparison.Ordinal))
+					return $"a setter takes its parameter by value: {rename}";
+				if (rename.Field != null || rename.FormerlySerializedAs || rename.LevelDataName)
+					return $"\"field\", \"formerlySerializedAs\" and \"levelDataName\" go with \"property\": {rename}";
+				return null;
+			case MemberRename.Property:
+				if (rename.Kind != 'F')
+					return $"only a field becomes the backing field of a property: {rename}";
+				if (rename.New == rename.Old || rename.New == rename.Field)
+					return $"the property needs a name of its own, not its field's: {rename}";
+				if (rename.Field != null && (!SyntaxFacts.IsValidIdentifier(rename.Field) || rename.Field.StartsWith('@')
+					|| SyntaxFacts.GetKeywordKind(rename.Field) != SyntaxKind.None || SyntaxFacts.GetContextualKeywordKind(rename.Field) != SyntaxKind.None))
+					return $"the field's new name is not an identifier that needs no '@': {rename}";
+				if (rename.Field == rename.Old)
+					return $"the field's new name is the old one; leave \"field\" out: {rename}";
+				if ((rename.FormerlySerializedAs || rename.LevelDataName) && rename.Field == null)
+					return $"\"formerlySerializedAs\" and \"levelDataName\" go with a renamed field (\"field\"): {rename}";
+				return null;
+			default:
+				return $"\"becomes\" is \"{MemberRename.Getter}\", \"{MemberRename.Setter}\" or \"{MemberRename.Property}\": {rename}";
+		}
+	}
+
+	// The parameters in a documentation ID's list, counted at the commas
+	// outside generic arguments and array bounds.
+	private static int ParameterCount(string list)
+	{
+		if (list.Length == 0)
+			return 0;
+		var depth = 0;
+		var count = 1;
+		foreach (var c in list)
+		{
+			if (c is '{' or '[')
+				depth++;
+			else if (c is '}' or ']')
+				depth--;
+			else if (c == ',' && depth == 0)
+				count++;
+		}
+		return count;
 	}
 
 	// The documentation comment ID of the type a declaration is in, without "T:".

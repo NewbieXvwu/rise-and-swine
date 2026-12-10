@@ -357,12 +357,57 @@ public sealed class NameGuards
 		}
 		if (rename.LevelDataName && !checks.Contains(LevelData))
 			return "no level data names it, so [LevelDataName] would keep nothing";
-		if (probe)
-			return null;
-		var taken = Lookups.FirstOrDefault(l => l.Name == rename.New && (family.Contains(l.Type) || l.Type.Length == 0));
+		return probe ? null : NewNameLookup(rename.New, family);
+	}
+
+	// A name data looks up on a type of family: data would find the member
+	// that takes it.
+	private string? NewNameLookup(string name, HashSet<string> family)
+	{
+		var taken = Lookups.FirstOrDefault(l => l.Name == name && (family.Contains(l.Type) || l.Type.Length == 0));
 		if (taken.Name != null)
-			return $"namecheck looks up `{rename.New}` on {(taken.Type.Length == 0 ? "any type" : taken.Type)} in {taken.Check}; data would find the member under its new name";
+			return $"namecheck looks up `{name}` on {(taken.Type.Length == 0 ? "any type" : taken.Type)} in {taken.Check}; data would find the member under its new name";
 		return null;
+	}
+
+	// The H5 step 4c refusals for an entry that turns a member into a
+	// property (MemberRename.Becomes; AccessorChecks has the rest). A method
+	// that becomes an accessor is refused as a rename of the method to the
+	// property's name would be: data or a string that names the method, a
+	// Unity message, reflection that can reach its type. A field that becomes
+	// a property's private backing field keeps its name unless the entry
+	// renames it (refused as that rename would be); it is refused when a
+	// serializer that only writes public members reaches its type, when a
+	// string names it (reflection with BindingFlags.Public would stop finding
+	// it) or reflection can reach its type, when data looks the property's
+	// name up, and when level data looks it up on a type derived from its own
+	// (GetField finds no private field of a base class).
+	public string? CheckAccessor(MemberRename entry, ISymbol symbol, IReadOnlyDictionary<string, CSharpCompilation> compilations, string root)
+	{
+		if (entry.Becomes != MemberRename.Property)
+			return Check(new MemberRename(entry.Assembly, entry.Member, entry.New), symbol, compilations, root);
+		if (entry.Field != null
+			&& Check(new MemberRename(entry.Assembly, entry.Member, entry.Field, entry.FormerlySerializedAs, entry.LevelDataName), symbol, compilations, root) is { } renamed)
+			return renamed;
+		var type = symbol.ContainingType;
+		var family = Family(type, compilations);
+		var derived = AllTypes(compilations).Where(t => BaseTypes(t).Skip(1).Any(b => SymbolEqualityComparer.Default.Equals(b.OriginalDefinition, type.OriginalDefinition)))
+			.Select(ModelName).ToHashSet(StringComparer.Ordinal);
+		var fieldName = entry.FieldName;
+		return Scope(symbol)
+			?? Kind(symbol)
+			?? Serialization(symbol, compilations, root)
+			?? NewNameLookup(entry.New, family)
+			?? Strings(new MemberRename(entry.Assembly, entry.Member, entry.New), symbol, compilations, root, probe: false)
+			?? (Lookups.FirstOrDefault(l => l.Check == LevelData && (l.Name == fieldName || l.Name == symbol.Name) && derived.Contains(l.Type)) is { Name: not null } lookup
+				? $"level data looks `{lookup.Name}` up on {lookup.Type}, a type derived from {type.Name}, and GetField finds no private field of a base class"
+				: null);
+	}
+
+	private static IEnumerable<INamedTypeSymbol> BaseTypes(INamedTypeSymbol? type)
+	{
+		for (var current = type; current != null; current = current.BaseType)
+			yield return current;
 	}
 
 	// The namecheck checks that look name up on a type of family, in the

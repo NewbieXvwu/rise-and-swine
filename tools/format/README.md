@@ -15,7 +15,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `SameTypeQualifiers/` | H5 step 1a: drops a type's own name in front of its members and nested types (`BasePart.Direction` inside `BasePart`) where the shortened name binds to the same symbol in every configuration; lists every site it leaves and why, and the open PRs the pass would conflict with. `--self-test` (CI runs it). See "Same-type qualifiers (H5)". |
 | `RenameLocals/` | H2: renames local variables from a mapping file with the semantic model, refusing anything unsafe; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming locals (H2)". |
 | `SourceProof paths` | H4: compares what one method does on every path in two builds, for control-flow rewrites whose IL differs. Evidence for the reviewer, not a proof. See "Control-flow rewrites (H4)". |
-| `RenameMembers/` | H3/H4: renames properties, fields, methods and events from a mapping file across every assembly Unity compiles, by the symbol each identifier binds to, refusing anything unsafe and any name the data stores (through `tools/namecheck`); inserts `[FormerlySerializedAs]`/`[LevelDataName]` when asked; `list` writes a mapping to start from; `strip-formerly-serialized-as` deletes every `[FormerlySerializedAs]` once `NameCheck --former-names` finds no old key and lists the same attributes, one by one by file, line and name (H3c; `--skip-data-check` is a dry run that cannot be combined with `--write`). `--self-test` (CI runs it). See "Renaming members". |
+| `RenameMembers/` | H3/H4: renames properties, fields, methods and events from a mapping file across every assembly Unity compiles, by the symbol each identifier binds to, refusing anything unsafe and any name the data stores (through `tools/namecheck`); inserts `[FormerlySerializedAs]`/`[LevelDataName]` when asked; `list` writes a mapping to start from; `check-accessors` checks a mapping that turns methods and fields into properties (H5 step 4c, see "Methods and fields that become properties (H5)"); `strip-formerly-serialized-as` deletes every `[FormerlySerializedAs]` once `NameCheck --former-names` finds no old key and lists the same attributes, one by one by file, line and name (H3c; `--skip-data-check` is a dry run that cannot be combined with `--write`). `--self-test` (CI runs it). See "Renaming members". |
 | `renames/` | The H2 local and H3/H4 member mapping files, one per slice, kept as the input of each rename commit. |
 | `NamespacePass/` | H3 step 3: moves every first-party file to its folder and namespace from `namespaces/layout.json`, adds the usings, aliases and qualifications that keep every name bound as before, and proves it (bindings in every configuration, a text proof per file); `audit` lists every site where a namespace or a move can reach data. `--self-test` (CI runs it). See "Folders and namespaces". |
 | `namespaces/` | The layout of the namespace pass: the folder and namespace of every first-party file. |
@@ -611,6 +611,153 @@ another shows up too.
 - The output commit is exactly what `apply --write` produces from the mapping
   (rerun it on the parent and compare), and the PR body shows `apply` with no
   refusals, the token proof and the IL comparison.
+
+## Methods and fields that become properties (H5)
+
+H5 step 4d gives the game's API its C# shape (`docs/plans/phase-h5.md`;
+`.agents/notes/proposed/architecture/2026-12-11-game-api-shaping.md`): a
+query method becomes a property (`IsBroken()` -> `IsBroken`, `GetCount()`
+and `SetCount(v)` -> `Count`), and a public field of a MonoBehaviour or
+ScriptableObject becomes a `[SerializeField] private` field behind a
+property. Neither is a rename: the declaration and the uses change shape, so
+`apply` does not make them and the token proof does not accept them. They are
+made by hand, checked before with `check-accessors` and proven after with the
+IL comparison.
+
+### 1. The mapping
+
+The member rename format, with `"becomes"`:
+
+```json
+[
+  { "assembly": "Assembly-CSharp", "member": "M:RiseAndSwine.Construction.Contraption.IsBroken", "new": "IsBroken", "becomes": "getter" },
+  { "assembly": "Assembly-CSharp", "member": "M:Ns.Type.GetCount", "new": "Count", "becomes": "getter" },
+  { "assembly": "Assembly-CSharp", "member": "M:Ns.Type.SetCount(System.Int32)", "new": "Count", "becomes": "setter" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.BasePart.m_powerConsumption", "new": "PowerConsumption", "becomes": "property" },
+  { "assembly": "Assembly-CSharp", "member": "F:Ns.Type.speed", "new": "Speed", "becomes": "property", "field": "m_speed", "formerlySerializedAs": true }
+]
+```
+
+- `"getter"`: a method with no parameters that returns a value becomes the
+  get accessor of the property `new` (which may be the method's own name).
+- `"setter"`: a void method with one parameter, by value, becomes its set
+  accessor; the same type must map a getter to the same property.
+- `"property"`: the field stays as the private backing field of a new
+  property `new` whose accessors only read and write it. `"field"` also
+  renames the field, with `formerlySerializedAs` and `levelDataName` exactly
+  as for a field rename; without it the field keeps its name, which is what
+  Unity's YAML and level data store.
+
+A mapping holds either renames or such entries, never both: they are
+different commits with different proofs.
+
+### 2. Check, then change by hand
+
+```sh
+$RM check-accessors --root . --allow-public --mapping tools/format/renames/<slice>.json
+```
+
+On the sources before the change, it refuses, with the reason:
+
+- a method that is not ordinary, is generic, extern, partial, an extension
+  method or an explicit interface implementation; a getter with parameters,
+  without a value or returning by reference; a setter without exactly one
+  parameter by value and without a default, or returning a value; a setter
+  whose getter has another type, another `static`, `virtual`, `abstract`,
+  `override` or `sealed`, or is less accessible;
+- a method that overrides, is overridden by, implements or is implemented by
+  a method outside the game's sources, or one not mapped to the same kind of
+  accessor of the same property (a virtual getter and all its overrides
+  change together);
+- a property or accessor name (`X`, `get_X`, `set_X`, and the field's new
+  name) already used on the type, its base types or derived types;
+- a method used other than by a call (a method group, a delegate, `nameof`,
+  an expression tree), or a setter call that is not a statement (or the body
+  of a lambda or `=>` member);
+- a constant, volatile, fixed-size or struct field, or a field that code
+  outside its type passes by `ref`/`out`/`in`, takes the address of, or,
+  being a struct, uses for more than reading one of its fields (through a
+  property, a method call or a write would act on a copy);
+- what NameGuards refuses: a method as a rename to the property's name would
+  be (data or a string that names it, a Unity message, reflection that can
+  reach its type, the batch's scope); a field when a serializer that writes
+  public members reaches its type, a string names it (reflection with
+  `BindingFlags.Public` would stop finding it), reflection can reach its
+  type, data looks the property's name up, or level data looks it up on a
+  type derived from its own (`GetField` finds no private field of a base
+  class), and its new name as a field rename would be;
+- any of the names in an inactive `#if` branch.
+
+It also says which fields need `[SerializeField]` and which properties need a
+setter because code outside the type writes the field. Then write the change:
+
+- a getter keeps its body and attributes: `public bool IsBroken() { ... }`
+  becomes `public bool IsBroken { get { ... } }` (or `=> ...`); its calls
+  `x.IsBroken()` become `x.IsBroken`; overrides change with it;
+- a setter goes into the getter's property as `set`, its parameter renamed
+  to `value`; `x.SetCount(v);` becomes `x.Count = v;`. `x.SetCount(x.GetCount() + 1)`
+  must become `x.Count = x.Count + 1`, not `x.Count += 1` (`dup` instead of a
+  second load is a difference);
+- a field becomes `[SerializeField] private` (only where `check-accessors`
+  says Unity serializes it) next to `public T Name { get => field; set => field = value; }`
+  (no `set` when nothing outside the type writes it); uses outside the type
+  switch to the property, uses inside may stay as they are.
+
+### 3. Prove
+
+```sh
+python3 -I tools/format/compare_il.py --player-dag 200000P \
+    --member-renames tools/format/renames/<slice>.json \
+    --base <parent> --head <change> --work /tmp/format-il       # must end "0 different."
+```
+
+`SourceProof il --member-renames` (`IlAccessors`) changes both builds in
+memory so that only what the entries describe may differ:
+
+- a getter or setter: in the base, the method is renamed to `get_X`/`set_X`,
+  marked `specialname` with its accessor semantics, a setter's parameter
+  named `value`, and a property `X` of the getter's type is added with the
+  accessors; lambdas and state machines named after the method are renamed
+  with it. The head must then have exactly that: the same bodies and
+  attributes, and every call the same instruction to the accessor;
+- a field's property: in the head, the property must be trivial (no
+  parameters, attributes or `virtual`, the getter exactly `ldarg.0; ldfld F;
+  ret` or `ldsfld F; ret`, the setter exactly `ldarg.0; ldarg.1; stfld F; ret`
+  or `ldarg.0; stsfld F; ret`, F private and of the property's type), or the
+  proof fails. Each `call`/`callvirt` of such an accessor, in every
+  assembly, is then read as the `ldfld`/`stfld` it performs (the same size,
+  stack effect and NullReferenceException), and the property and accessors
+  are left out of the head's dump; `ldflda F; ldfld G` (reading a field of a
+  struct field) is read as `ldfld F; ldfld G` on both sides. The base field
+  becomes private, and the head must give it `[SerializeField]` exactly when
+  Unity serialized it (public, an instance field neither readonly nor
+  `[NonSerialized]`, in a UnityEngine.Object or `[Serializable]` type), and
+  the `[FormerlySerializedAs]`/`[LevelDataName]` a renamed field asks for;
+- a property adds members to its type, which renumbers the compiler's
+  generated names after it: the proof pairs them as `--generated-names` does,
+  and compares a changed type's methods and properties in the head's order
+  when the members that are not mapped accessors keep their order.
+
+Everything else must be identical in every assembly and configuration. A
+constant, a struct's field or a field whose address is used outside its type
+(a struct method called on it, `ref`) cannot be proven and stays a field.
+`SourceProof self-test` and `RenameMembers --self-test` have the accepted and
+refused cases. A trial on `eaa18f41` (`Contraption.IsBroken()`,
+`Balloon.m_popped` and `BasePart.m_powerConsumption` turned into properties
+by hand, 3 entries, `check-accessors` with no refusal) compared 36 assemblies
+in the Editor, macOS IL2CPP and iOS IL2CPP configurations with 0 different;
+without the `Balloon.m_popped` entry it fails at `SimWorld`'s
+`callvirt get_Popped()`.
+
+### What the reviewer checks
+
+- `check-accessors` passed on the parent with the same mapping, and the PR
+  body shows it and the IL comparison.
+- The hand change does nothing the mapping does not say: no new logic in an
+  accessor, no reordering of calls, no other member touched.
+- Every `[SerializeField]` is one `check-accessors` asked for, and
+  `game-api.txt` (namecheck check 33, once it exists) shows the members that
+  changed shape.
 
 ## Control-flow rewrites (H4)
 

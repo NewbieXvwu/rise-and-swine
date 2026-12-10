@@ -1,0 +1,330 @@
+using FormatShared;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+namespace RenameMembers;
+
+// `RenameMembers check-accessors` (H5 step 4c): whether each entry of a
+// mapping that turns members into properties (MemberRename.Becomes) can be
+// made without changing what the code does, checked on the sources before
+// the change. The change itself is made by hand; compare_il.py
+// --member-renames then proves the IL (SourceProof IlAccessors). A refusal
+// here is something that proof would fail on, or could not see: a name that
+// is data, or reflection.
+//
+// A method that becomes a getter or a setter is refused when:
+// - it is not an ordinary method, is generic, extern, partial, an extension
+//   method or an explicit interface implementation; a getter takes
+//   parameters, returns nothing or returns by reference; a setter does not
+//   take exactly one parameter by value without a default, or returns a
+//   value; a setter's getter is of another type, or differs in `static`,
+//   `virtual`, `abstract`, `override` or `sealed`, or is less accessible;
+// - it overrides, is overridden by, implements or is implemented by a
+//   method that is not declared in the game's sources, or not mapped to the
+//   same kind of accessor of a property of the same name;
+// - the property's name, or its accessors' names, are already used on the
+//   type, a base type or a derived type by anything but the methods mapped
+//   to that property;
+// - it is used other than by calling it (a method group, a delegate, nameof,
+//   an expression tree ...), or a setter's call is not a statement (or the
+//   body of a lambda or `=>` member) that can become an assignment;
+// - NameGuards.CheckAccessor refuses it (names that are data, strings,
+//   reflection, Unity messages, the batch's scope).
+//
+// A field that becomes a property's private backing field is refused when:
+// - it is a constant, volatile, a fixed-size buffer, or a struct's field;
+// - the property's or the field's new name is already used on the type, a
+//   base type or a derived type;
+// - code outside the type passes it by `ref`, `out` or `in`, takes its
+//   address or a `ref` to it, or uses a struct-typed field as anything but
+//   a field to read (a method call or a write would act on a copy), or names
+//   it in nameof;
+// - NameGuards.CheckAccessor refuses it.
+//
+// Every entry is refused when its old or new names appear in an inactive
+// `#if` branch, which no compiler checks. The report says where a field
+// needs [SerializeField] and where code outside the type writes it (the
+// property then needs a setter).
+public static class AccessorChecks
+{
+	public sealed record Result(List<string> Problems, List<string> Notes);
+
+	public static Result Check(IReadOnlyList<Project> projects, IReadOnlyList<MemberRename> entries, NameGuards? guards = null, string root = "")
+	{
+		var problems = new List<string>();
+		var notes = new List<string>();
+		var compilations = MemberRenamer.Compile(projects);
+		foreach (var (name, compilation) in compilations)
+		{
+			foreach (var error in compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).Take(5))
+				problems.Add($"{name} does not compile: {error}");
+		}
+		if (problems.Count > 0)
+			return new Result(problems, notes);
+		var symbols = new Dictionary<MemberRename, ISymbol>();
+		foreach (var entry in entries)
+		{
+			if (entry.Becomes == null)
+			{
+				problems.Add($"{entry.Member}: a plain rename; check and apply it with `apply`, in a mapping of its own");
+				continue;
+			}
+			var problem = MemberRenameMapping.Check(entry);
+			ISymbol? symbol = null;
+			if (problem == null && !compilations.TryGetValue(entry.Assembly, out var compilation))
+				problem = $"no project is called {entry.Assembly}";
+			else if (problem == null)
+			{
+				symbol = DocumentationCommentId.GetFirstSymbolForDeclarationId(entry.Member, compilations[entry.Assembly]);
+				if (symbol == null || !SymbolEqualityComparer.Default.Equals(symbol.ContainingAssembly, compilations[entry.Assembly].Assembly))
+					problem = $"{entry.Assembly} declares no such member";
+			}
+			if (problem == null)
+				symbols[entry] = symbol!;
+			else
+				problems.Add($"{entry.Member}: {problem}");
+		}
+		if (problems.Count > 0)
+			return new Result(problems, notes);
+
+		foreach (var (entry, symbol) in symbols)
+		{
+			var problem = symbol switch
+			{
+				IMethodSymbol method => Method(compilations, entry, method, symbols),
+				IFieldSymbol field => Field(compilations, entry, field, symbols, notes),
+				_ => "only a method or a field becomes part of a property",
+			} ?? guards?.CheckAccessor(entry, symbol, compilations, root);
+			if (problem != null)
+				problems.Add($"{entry.Member}: {problem}");
+		}
+		problems.AddRange(Inactive(compilations, symbols.Keys));
+		return new Result(problems, notes);
+	}
+
+	private static string? Method(IReadOnlyDictionary<string, CSharpCompilation> compilations, MemberRename entry, IMethodSymbol method,
+		Dictionary<MemberRename, ISymbol> symbols)
+	{
+		if (method.MethodKind != MethodKind.Ordinary || method.IsGenericMethod || method.IsExtern || method.IsExtensionMethod
+			|| method.PartialDefinitionPart != null || method.PartialImplementationPart != null)
+			return "only an ordinary method that is not generic, extern, partial or an extension method becomes an accessor";
+		if (method.ExplicitInterfaceImplementations.Length > 0)
+			return "an explicit interface implementation keeps its interface's name; map the interface's method instead and write its accessor by hand";
+		if (entry.Becomes == MemberRename.Getter && (method.Parameters.Length != 0 || method.ReturnsVoid || method.ReturnsByRef || method.ReturnsByRefReadonly))
+			return "a getter takes no parameters and returns a value by value";
+		if (entry.Becomes == MemberRename.Setter)
+		{
+			if (method.Parameters.Length != 1 || !method.ReturnsVoid || method.Parameters[0] is { RefKind: not RefKind.None } or { IsParams: true }
+				or { HasExplicitDefaultValue: true })
+				return "a setter returns nothing and takes one parameter by value, without a default";
+			var getter = symbols.FirstOrDefault(s => s.Key.Becomes == MemberRename.Getter && s.Key.Assembly == entry.Assembly && s.Key.Type == entry.Type
+				&& s.Key.New == entry.New).Value as IMethodSymbol;
+			if (getter == null)
+				return $"no getter is mapped to {entry.New}";
+			if (!SymbolEqualityComparer.Default.Equals(getter.ReturnType, method.Parameters[0].Type))
+				return $"the getter returns {getter.ReturnType.ToDisplayString()}, the setter takes {method.Parameters[0].Type.ToDisplayString()}";
+			if (getter.IsStatic != method.IsStatic || getter.IsVirtual != method.IsVirtual || getter.IsAbstract != method.IsAbstract
+				|| getter.IsOverride != method.IsOverride || getter.IsSealed != method.IsSealed)
+				return "the getter and the setter differ in static, virtual, abstract, override or sealed";
+			if (Rank(method.DeclaredAccessibility) > Rank(getter.DeclaredAccessibility))
+				return $"the setter is more accessible than the getter ({method.DeclaredAccessibility} and {getter.DeclaredAccessibility})";
+		}
+		foreach (var related in Related(compilations, method))
+		{
+			var mapped = symbols.FirstOrDefault(s => SymbolEqualityComparer.Default.Equals(s.Value, related.OriginalDefinition)).Key;
+			if (!related.Locations.Any(l => l.IsInSource) || !compilations.ContainsKey(related.ContainingAssembly.Name))
+				return $"it overrides or implements {related.ToDisplayString()}, which is not in the game's sources";
+			if (mapped == null || mapped.Becomes != entry.Becomes || mapped.New != entry.New)
+				return $"{related.ToDisplayString()} overrides, implements or is overridden by it, and is not mapped to the {entry.Becomes} of {entry.New} too";
+		}
+		return NameTaken(compilations, method.ContainingType, new[] { entry.New, "get_" + entry.New, "set_" + entry.New },
+			member => symbols.Any(s => s.Key.New == entry.New && s.Key.Becomes is MemberRename.Getter or MemberRename.Setter
+				&& SymbolEqualityComparer.Default.Equals(s.Value, member.OriginalDefinition)))
+			?? Uses(compilations, method, use =>
+			{
+				SyntaxNode expression = use.Parent is MemberAccessExpressionSyntax access && access.Name == use ? access
+					: use.Parent is MemberBindingExpressionSyntax binding ? binding : use;
+				if (expression.Parent is not InvocationExpressionSyntax invocation || invocation.Expression != expression)
+					return "is not a call (a method group or a delegate cannot become a property)";
+				if (entry.Becomes != MemberRename.Setter)
+					return null;
+				SyntaxNode call = invocation;
+				while (call.Parent is ConditionalAccessExpressionSyntax conditional && conditional.WhenNotNull == call)
+					call = conditional;
+				return call.Parent is ExpressionStatementSyntax or ArrowExpressionClauseSyntax or LambdaExpressionSyntax ? null
+					: "is a setter call that is not a statement, so it cannot become an assignment";
+			});
+	}
+
+	private static string? Field(IReadOnlyDictionary<string, CSharpCompilation> compilations, MemberRename entry, IFieldSymbol field,
+		Dictionary<MemberRename, ISymbol> symbols, List<string> notes)
+	{
+		if (field.IsConst || field.IsVolatile || field.IsFixedSizeBuffer || field.IsImplicitlyDeclared)
+			return "a constant, a volatile or compiler-declared field or a fixed-size buffer cannot become a property's backing field";
+		if (field.ContainingType.TypeKind != TypeKind.Class)
+			return "only a class's field becomes a property's backing field (a struct's is used through its address)";
+		var names = new List<string> { entry.New, "get_" + entry.New, "set_" + entry.New };
+		if (entry.Field != null)
+			names.Add(entry.Field);
+		var taken = NameTaken(compilations, field.ContainingType, names, _ => false);
+		if (taken != null)
+			return taken;
+		var writes = new List<string>();
+		var problem = Uses(compilations, field, use =>
+		{
+			if (Inside(use, field.ContainingType, compilations))
+				return null;
+			SyntaxNode expression = use.Parent is MemberAccessExpressionSyntax access && access.Name == use ? access
+				: use.Parent is MemberBindingExpressionSyntax binding ? binding : use;
+			while (expression.Parent is ParenthesizedExpressionSyntax)
+				expression = expression.Parent;
+			if (expression.Parent is ArgumentSyntax { RefKindKeyword.RawKind: not 0 } || expression.Parent is RefExpressionSyntax
+				|| expression.Parent is PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.AddressOfExpression })
+				return "is passed by reference or its address is taken outside its type";
+			if (field.Type.IsValueType && expression.Parent is MemberAccessExpressionSyntax receiver && receiver.Expression == expression)
+			{
+				var model = compilations.Values.First(c => c.SyntaxTrees.Contains(use.SyntaxTree)).GetSemanticModel(use.SyntaxTree);
+				if (model.GetSymbolInfo(receiver).Symbol is not IFieldSymbol || IsWritten(receiver))
+					return "is a struct used outside its type for more than reading one of its fields; through a property that would act on a copy";
+			}
+			if (IsWritten(expression))
+				writes.Add(MemberRenamer.Where(use.Identifier));
+			return null;
+		});
+		if (problem != null)
+			return problem;
+		if (NameGuards.IsUnitySerialized(field) && field.DeclaredAccessibility == Accessibility.Public)
+			notes.Add($"{entry.Member}: Unity serializes it; the private field takes [SerializeField]");
+		if (writes.Count > 0)
+			notes.Add($"{entry.Member}: written outside its type, so {entry.New} needs a setter: {string.Join(", ", writes)}");
+		return null;
+	}
+
+	// Whether an expression is assigned to, or incremented or decremented.
+	private static bool IsWritten(SyntaxNode expression) => expression.Parent switch
+	{
+		AssignmentExpressionSyntax assignment => assignment.Left == expression,
+		PrefixUnaryExpressionSyntax prefix => prefix.Kind() is SyntaxKind.PreIncrementExpression or SyntaxKind.PreDecrementExpression,
+		PostfixUnaryExpressionSyntax postfix => postfix.Kind() is SyntaxKind.PostIncrementExpression or SyntaxKind.PostDecrementExpression,
+		_ => false,
+	};
+
+	// Whether a use is inside the field's type or a type nested in it, where
+	// it may stay a field access.
+	private static bool Inside(SyntaxNode use, INamedTypeSymbol type, IReadOnlyDictionary<string, CSharpCompilation> compilations)
+	{
+		var model = compilations.Values.First(c => c.SyntaxTrees.Contains(use.SyntaxTree)).GetSemanticModel(use.SyntaxTree);
+		return use.Ancestors().OfType<BaseTypeDeclarationSyntax>().Any(t =>
+			SymbolEqualityComparer.Default.Equals(model.GetDeclaredSymbol(t)?.OriginalDefinition, type.OriginalDefinition));
+	}
+
+	// The methods a method must change with: the one it overrides (and so on
+	// up), the ones that override it, the interface members it implements and
+	// their other implementations, in any project.
+	private static List<IMethodSymbol> Related(IReadOnlyDictionary<string, CSharpCompilation> compilations, IMethodSymbol method)
+	{
+		var all = compilations.Values.SelectMany(c => NameGuards.AllTypes(c.Assembly.GlobalNamespace)).ToList();
+		var found = new HashSet<IMethodSymbol>(SymbolEqualityComparer.Default) { method.OriginalDefinition };
+		var queue = new Queue<IMethodSymbol>(found);
+		void Add(IMethodSymbol? other)
+		{
+			if (other != null && found.Add(other.OriginalDefinition))
+				queue.Enqueue(other.OriginalDefinition);
+		}
+		while (queue.Count > 0)
+		{
+			var current = queue.Dequeue();
+			Add(current.OverriddenMethod);
+			foreach (var type in all)
+			{
+				foreach (var candidate in type.GetMembers(current.Name).OfType<IMethodSymbol>())
+				{
+					for (var overridden = candidate.OverriddenMethod; overridden != null; overridden = overridden.OverriddenMethod)
+					{
+						if (SymbolEqualityComparer.Default.Equals(overridden.OriginalDefinition, current))
+							Add(candidate);
+					}
+				}
+				foreach (var member in type.AllInterfaces.SelectMany(i => i.GetMembers()).OfType<IMethodSymbol>())
+				{
+					var implementation = type.FindImplementationForInterfaceMember(member) as IMethodSymbol;
+					if (SymbolEqualityComparer.Default.Equals(implementation?.OriginalDefinition, current))
+						Add(member);
+					if (SymbolEqualityComparer.Default.Equals(member.OriginalDefinition, current))
+						Add(implementation);
+				}
+			}
+		}
+		found.Remove(method.OriginalDefinition);
+		return found.ToList();
+	}
+
+	// A name already used on the type, a base type or a derived type (or the
+	// type's own name), other than by the members allowed to keep it.
+	private static string? NameTaken(IReadOnlyDictionary<string, CSharpCompilation> compilations, INamedTypeSymbol type, IEnumerable<string> names,
+		Func<ISymbol, bool> allowed)
+	{
+		var types = MemberRenamer.BaseChain(type).Concat(MemberRenamer.Derived(compilations, type)).ToList();
+		foreach (var name in names)
+		{
+			if (type.Name == name)
+				return $"`{name}` is the name of {type.ToDisplayString()}";
+			var clash = types.SelectMany(t => t.GetMembers(name)).FirstOrDefault(m => !allowed(m));
+			if (clash != null)
+				return $"`{name}` is already {clash.ToDisplayString()}";
+		}
+		return null;
+	}
+
+	// Every use of the member in any project, with the problem check finds
+	// in it, if any; a use in a documentation comment is left for the
+	// author to rewrite.
+	private static string? Uses(IReadOnlyDictionary<string, CSharpCompilation> compilations, ISymbol member, Func<SimpleNameSyntax, string?> check)
+	{
+		foreach (var compilation in compilations.Values)
+		{
+			foreach (var tree in compilation.SyntaxTrees)
+			{
+				var model = compilation.GetSemanticModel(tree);
+				foreach (var use in tree.GetRoot().DescendantNodes().OfType<SimpleNameSyntax>().Where(n => n.Identifier.ValueText == member.Name))
+				{
+					var info = model.GetSymbolInfo(use);
+					if (info.Symbol == null && info.CandidateSymbols.Any(c => SymbolEqualityComparer.Default.Equals(c.OriginalDefinition, member)))
+						return $"{MemberRenamer.Where(use.Identifier)}: `{use.Identifier.ValueText}` "
+							+ (MemberRenamer.Observable(use, model) is { } named ? named + ", so its spelling is observable" : $"binds to candidates only ({info.CandidateReason})");
+					if (!SymbolEqualityComparer.Default.Equals(info.Symbol?.OriginalDefinition, member))
+						continue;
+					var problem = MemberRenamer.Observable(use, model) is { } observable ? observable + ", so its spelling is observable" : check(use);
+					if (problem != null)
+						return $"{MemberRenamer.Where(use.Identifier)}: `{use.Identifier.ValueText}` {problem}";
+				}
+			}
+		}
+		return null;
+	}
+
+	// The names of each entry in inactive `#if` code: identifiers, and strings.
+	private static IEnumerable<string> Inactive(IReadOnlyDictionary<string, CSharpCompilation> compilations, IEnumerable<MemberRename> entries)
+	{
+		var names = entries.SelectMany(e => new[] { e.Old, e.New, e.Field }).OfType<string>().ToHashSet(StringComparer.Ordinal);
+		foreach (var tree in compilations.Values.SelectMany(c => c.SyntaxTrees).Distinct())
+		{
+			foreach (var trivia in tree.GetRoot().DescendantTrivia(descendIntoTrivia: true).Where(t => t.IsKind(SyntaxKind.DisabledTextTrivia)))
+			{
+				var line = trivia.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+				foreach (var name in SyntaxFactory.ParseTokens(trivia.ToString()).SelectMany(MemberRenamer.InactiveNames).Where(names.Contains).Distinct())
+					yield return $"{tree.FilePath}: `{name}` appears in an inactive #if branch (from line {line}); check it by hand with that branch active";
+			}
+		}
+	}
+
+	private static int Rank(Accessibility accessibility) => accessibility switch
+	{
+		Accessibility.Private => 0,
+		Accessibility.ProtectedAndInternal => 1,
+		Accessibility.Protected or Accessibility.Internal => 2,
+		Accessibility.ProtectedOrInternal => 3,
+		_ => 4,
+	};
+}

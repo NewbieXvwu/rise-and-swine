@@ -49,7 +49,13 @@ internal static class GeneratedNames
 			resolver.AddSearchDirectory(directory);
 		var parameters = new ReaderParameters { ReadSymbols = false, ReadingMode = ReadingMode.Immediate, AssemblyResolver = resolver };
 		using var assembly = AssemblyDefinition.ReadAssembly(path, parameters);
-		var module = assembly.MainModule;
+		return Build(assembly.MainModule);
+	}
+
+	// The generated types and methods of a module as it is in memory (the
+	// base of a member rename, after the mapping is applied).
+	public static (List<Entry> Types, List<MethodEntry> Methods) Build(ModuleDefinition module)
+	{
 		var entries = new List<Entry>();
 		var methods = new List<MethodEntry>();
 		foreach (var type in module.GetTypes())

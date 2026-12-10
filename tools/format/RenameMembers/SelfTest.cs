@@ -362,6 +362,94 @@ internal static class SelfTest
 		return failures;
 	}
 
+	// check-accessors (AccessorChecks): entries that turn methods and fields
+	// into properties, checked on the sources before the change.
+	private static MemberRename G(string member, string name, string becomes, string? field = null, bool serialized = false) =>
+		new("Game", member, name, serialized, Becomes: becomes, Field: field);
+
+	private const string Accessors = "public class C { int m; public int GetCount() => m; public void SetCount(int v) { m = v; } public virtual bool IsBroken() => false; }\n"
+		+ "public class D : C { public override bool IsBroken() => true; }\n";
+
+	private const string AccessorTools = "class T { int M(C c) { c.SetCount(c.GetCount() + 1); System.Action a = () => c.SetCount(2); return c.IsBroken() ? 1 : 0; } }";
+
+	private static readonly MemberRename[] AccessorMapping =
+	{
+		G("M:C.GetCount", "Count", MemberRename.Getter), G("M:C.SetCount(System.Int32)", "Count", MemberRename.Setter),
+		G("M:C.IsBroken", "IsBroken", MemberRename.Getter), G("M:D.IsBroken", "IsBroken", MemberRename.Getter),
+	};
+
+	private const string Fields = "public class P : UnityEngine.MonoBehaviour { public float speed; public V v; void Tick() { Bump(ref speed); v.N(); } "
+		+ "public static void Bump(ref float f) { } }\npublic struct V { public float x; public void N() { } }\n";
+
+	private const string FieldTools = "class T { float M(P p) { p.speed = 1; p.speed += 2; return p.speed + p.v.x; } }";
+
+	private static readonly MemberRename[] FieldMapping = { G("F:P.speed", "Speed", MemberRename.Property), G("F:P.v", "V", MemberRename.Property) };
+
+	private static readonly (string Name, string Game, string Tools, MemberRename[] Mapping, NameGuards Guards, string? Refusal)[] AccessorCaseList =
+	{
+		("getters, a setter called in a statement and a lambda, and an override", Accessors, AccessorTools, AccessorMapping, Public, null),
+		("an override left out", Accessors, AccessorTools, AccessorMapping.Where(m => m.Member != "M:D.IsBroken").ToArray(), Public,
+			"is not mapped to the getter of IsBroken"),
+		("an override mapped to another name", Accessors, AccessorTools,
+			AccessorMapping.Select(m => m.Member == "M:D.IsBroken" ? m with { New = "Broken" } : m).ToArray(), Public, "is not mapped to the getter of IsBroken"),
+		("a method group", Accessors, "class T { System.Func<int> M(C c) => c.GetCount; }", AccessorMapping, Public, "is not a call"),
+		("a setter call that is not a statement", Accessors, "class T { void M(C c) { for (int i = 0; i < 2; c.SetCount(i++)) { } } }", AccessorMapping, Public,
+			"not a statement"),
+		("nameof", Accessors, "class T { string M() => nameof(C.GetCount); }", AccessorMapping, Public, "is used in nameof"),
+		("an override of a method outside the game", "public class C { public override string ToString() => \"c\"; }", "class T { }",
+			new[] { G("M:C.ToString", "Text", MemberRename.Getter) }, Public, "not in the game's sources"),
+		("a property name already taken", Accessors.Replace("int m;", "int m; public int Count;"), AccessorTools, AccessorMapping, Public, "`Count` is already"),
+		("a setter of another type than its getter", Accessors.Replace("SetCount(int v) { m = v; }", "SetCount(float v) { m = (int)v; }"),
+			"class T { int M(C c) { c.SetCount(c.GetCount() + 1); return 0; } }",
+			AccessorMapping.Select(m => m.Becomes == MemberRename.Setter ? m with { Member = "M:C.SetCount(System.Single)" } : m).ToArray(), Public, "the setter takes"),
+		("a getter with a parameter in the code", "public class C { public int GetCount(int x = 0) => x; }", "class T { int M(C c) => c.GetCount(); }",
+			new[] { G("M:C.GetCount(System.Int32)", "Count", MemberRename.Getter) }, Public, "a getter takes no parameters"),
+		("an animation event calls the method", Accessors, AccessorTools, AccessorMapping, Data(("animation clips", "C", "GetCount")), "namecheck finds `GetCount`"),
+		("data looks the property's name up", Accessors, AccessorTools, AccessorMapping, Data(("level data", "C", "Count")), "namecheck looks up `Count`"),
+		("a string names the method", Accessors, "class T { string S = \"GetCount\"; }", AccessorMapping, Public, "the string \"GetCount\""),
+		("a public method without --allow-public", Accessors, AccessorTools, AccessorMapping, Private, "it is public"),
+		("the method in an inactive #if branch", Accessors + "#if NEVER\nclass X { int M(C c) => c.GetCount(); }\n#endif\n", AccessorTools, AccessorMapping, Public,
+			"appears in an inactive #if branch"),
+		("a plain rename in the mapping", Accessors, AccessorTools, AccessorMapping.Append(new MemberRename("Game", "F:C.m", "n")).ToArray(), Public, "a plain rename"),
+		("fields that become private, written and read outside, by ref inside", Fields, FieldTools, FieldMapping, Public, null),
+		("a field passed by ref outside its type", Fields, "class T { void M(P p) { P.Bump(ref p.speed); } }", FieldMapping, Public, "passed by reference"),
+		("a struct method called on a field outside its type", Fields, "class T { void M(P p) { p.v.N(); } }", FieldMapping, Public, "act on a copy"),
+		("a struct field's field written outside its type", Fields, "class T { void M(P p) { p.v.x = 1; } }", FieldMapping, Public, "act on a copy"),
+		("a constant", "public class K { public const int Max = 3; }", "class T { int M() => K.Max; }",
+			new[] { G("F:K.Max", "MaxValue", MemberRename.Property) }, Public, "a constant"),
+		("a struct's field", "public struct S { public int x; }", "class T { int M(S s) => s.x; }", new[] { G("F:S.x", "X", MemberRename.Property) }, Public,
+			"only a class's field"),
+		("level data finds the field on a derived type", Fields + "public class Q : P { }\n", FieldTools, FieldMapping, Data(("level data", "Q", "speed")),
+			"GetField finds no private field of a base class"),
+		("a serializer writes the type", Fields + "public class J { string M(P p) => UnityEngine.JsonUtility.ToJson(p); }\n", FieldTools, FieldMapping, Public,
+			"a serializer writes"),
+		("a serialized field renamed without formerlySerializedAs", Fields, FieldTools,
+			new[] { G("F:P.speed", "Speed", MemberRename.Property, field: "m_speed") }, Public, "formerlySerializedAs"),
+		("a serialized field renamed with formerlySerializedAs", Fields, FieldTools,
+			new[] { G("F:P.speed", "Speed", MemberRename.Property, field: "m_speed", serialized: true) }, Public, null),
+	};
+
+	private static int AccessorCases(List<MetadataReference> references, CSharpCompilationOptions options)
+	{
+		var failures = 0;
+		foreach (var (name, gameText, toolsText, mapping, guards, refusal) in AccessorCaseList)
+		{
+			var parse = new CSharpParseOptions(LanguageVersion.CSharp10);
+			var projects = new[]
+			{
+				new Project("Game", new[] { CSharpSyntaxTree.ParseText(Unity, parse, "Unity.cs"), CSharpSyntaxTree.ParseText(gameText, parse, "Game.cs") },
+					references, Array.Empty<string>(), options),
+				new Project("Tools", new[] { CSharpSyntaxTree.ParseText(toolsText, parse, "Tools.cs") }, references, new[] { "Game" }, options),
+			};
+			var result = AccessorChecks.Check(projects, mapping, guards);
+			var ok = refusal == null ? result.Problems.Count == 0 : result.Problems.Any(p => p.Contains(refusal, StringComparison.Ordinal));
+			var verdict = result.Problems.Count == 0 ? "accepted" + (result.Notes.Count > 0 ? "; " + string.Join("; ", result.Notes) : "") : string.Join("; ", result.Problems);
+			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} check-accessors: {name}{(ok ? "" : ": " + verdict)}");
+			failures += ok ? 0 : 1;
+		}
+		return failures;
+	}
+
 	public static int Run()
 	{
 		var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
@@ -405,6 +493,7 @@ internal static class SelfTest
 			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {test.Name}{(ok ? "" : ": " + verdict)}");
 			failures += ok ? 0 : 1;
 		}
+		failures += AccessorCases(references, options);
 		failures += Overlay();
 		failures += CurvePath();
 		failures += StripCases();

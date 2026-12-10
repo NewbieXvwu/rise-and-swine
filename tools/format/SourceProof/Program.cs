@@ -30,7 +30,9 @@ namespace SourceProof;
 // and lambda cache names and the order it puts in generated types (see
 // GeneratedNames); --member-renames renames the base's members as a
 // RenameMembers mapping says
-// and lets the head add the attributes it asks for (see IlRenames);
+// and lets the head add the attributes it asks for (see IlRenames), and
+// turns methods into accessors and fields into trivial properties' backing
+// fields where an entry says so (see IlAccessors);
 // --namespace-map compares the base under the new full names of a
 // NamespacePass map, with the MonoScript tables decoded (see IlNamespaces);
 // --drop-attribute leaves the custom attributes of a type (full name) out of

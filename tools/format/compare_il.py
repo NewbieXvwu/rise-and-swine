@@ -535,7 +535,8 @@ def main():
                         help="ignore the compiler's ordinal in compiler-generated type, method and lambda cache names and the order it "
                              "puts in generated types, for a deleted method or an added field that renumbers them")
     parser.add_argument("--member-renames",
-                        help="member rename mapping (RenameMembers, H3/H4): the base is compared under the new names, the head may add the attributes it asks for")
+                        help="member rename mapping (RenameMembers, H3/H4): the base is compared under the new names, the head may add the attributes it asks for; "
+                             "entries with \"becomes\" turn methods into accessors and fields into trivial properties' backing fields (H5 step 4c, IlAccessors)")
     parser.add_argument("--namespace-map",
                         help="NamespacePass map (H3 folders and namespaces): the head compiles the moved files at their new "
                              "paths, and the base is compared under the new type names")

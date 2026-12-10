@@ -14,6 +14,7 @@ namespace RenameMembers;
 //
 //   RenameMembers list  --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] FILE...
 //   RenameMembers apply --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] --mapping JSON [--write]
+//   RenameMembers check-accessors --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] --mapping JSON
 //   RenameMembers sites --root REPO [--inputs SNAPSHOT | --unity-project DIR]
 //   RenameMembers strip-formerly-serialized-as --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--write | --skip-data-check]
 //   RenameMembers --self-test
@@ -39,6 +40,10 @@ namespace RenameMembers;
 // `strip-formerly-serialized-as` is the last step of H3c: it deletes every
 // [FormerlySerializedAs] (AttributeStripper), and refuses while NameCheck
 // --former-names still finds an old key in Unity's data.
+// `check-accessors` checks a mapping whose entries turn methods and fields
+// into properties (MemberRename.Becomes, H5 step 4c; AccessorChecks), on the
+// sources before the change, which is made by hand; `apply` refuses such
+// entries.
 internal static class Program
 {
 	private static int Main(string[] args)
@@ -58,7 +63,7 @@ internal static class Program
 	{
 		if (args.Length == 1 && args[0] == "--self-test")
 			return SelfTest.Run();
-		if (args.Length == 0 || args[0] is not ("apply" or "list" or "sites" or "strip-formerly-serialized-as"))
+		if (args.Length == 0 || args[0] is not ("apply" or "check-accessors" or "list" or "sites" or "strip-formerly-serialized-as"))
 			return Usage();
 		string? root = null, unityProject = null, mapping = null, inputs = null;
 		var write = false;
@@ -86,7 +91,7 @@ internal static class Program
 		}
 		unityProject ??= CompileInputs.Resolve(inputs)
 			?? throw new InvalidDataException("no compile-input snapshot for this checkout: create one (tools/format/snapshot_inputs.py) or pass --unity-project");
-		if (root == null || (mapping == null) == (args[0] == "apply"))
+		if (root == null || (mapping == null) == (args[0] is "apply" or "check-accessors") || (write && args[0] == "check-accessors"))
 			return Usage();
 		if (args[0] == "strip-formerly-serialized-as")
 			return skipDataCheck && write ? Usage() : StripFormerlySerializedAs(root, Projects(root, unityProject), write, skipDataCheck);
@@ -104,6 +109,11 @@ internal static class Program
 			return List(root, projects, guards, files);
 
 		var renames = MemberRenameMapping.Load(mapping!);
+		if (args[0] == "check-accessors")
+			return CheckAccessors(projects, renames, guards, root);
+		if (renames.FirstOrDefault(r => r.Becomes != null) is { } accessor)
+			throw new InvalidDataException($"{accessor.Member} becomes a {accessor.Becomes}: apply only renames; check such entries with check-accessors "
+				+ "and make the change by hand");
 		var result = MemberRenamer.Apply(projects, renames, guards, root);
 		if (result.Problems.Count == 0)
 		{
@@ -129,6 +139,17 @@ internal static class Program
 			Console.WriteLine($"Wrote {result.Outputs.Count} files.");
 		}
 		return 0;
+	}
+
+	private static int CheckAccessors(List<Project> projects, List<MemberRename> entries, NameGuards guards, string root)
+	{
+		var result = AccessorChecks.Check(projects, entries, guards, root);
+		foreach (var note in result.Notes)
+			Console.WriteLine(note);
+		foreach (var problem in result.Problems)
+			Console.WriteLine("refused: " + problem);
+		Console.WriteLine($"{entries.Count} entries; {result.Problems.Count} problems.");
+		return result.Problems.Count > 0 ? 1 : 0;
 	}
 
 	private static int Sites(string root, List<Project> projects, List<(string Member, string Call, string Reason)> listed)
@@ -205,6 +226,7 @@ internal static class Program
 	{
 		Console.Error.WriteLine("usage: RenameMembers list  --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] FILE...");
 		Console.Error.WriteLine("       RenameMembers apply --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] --mapping JSON [--write]");
+		Console.Error.WriteLine("       RenameMembers check-accessors --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] --mapping JSON");
 		Console.Error.WriteLine("       RenameMembers sites --root REPO [--inputs SNAPSHOT | --unity-project DIR]");
 		Console.Error.WriteLine("       RenameMembers strip-formerly-serialized-as --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--write | --skip-data-check]");
 		Console.Error.WriteLine("       RenameMembers --self-test");

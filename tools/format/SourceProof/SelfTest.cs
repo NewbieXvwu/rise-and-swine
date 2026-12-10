@@ -195,6 +195,7 @@ internal static class SelfTest
 		failures += IlCases();
 		failures += GeneratedNameCase();
 		failures += IlRenameCases();
+		failures += IlAccessorCases();
 		failures += NamespaceCases();
 		failures += UnnestCases();
 		failures += DropAttributeCases();
@@ -528,6 +529,241 @@ internal static class SelfTest
 		{
 			Directory.Delete(directory, recursive: true);
 		}
+	}
+
+	// Members that become properties (MemberRename.Becomes, IlAccessors),
+	// built optimized as Unity builds them (/optimize+): a trivial accessor
+	// is then exactly `ldarg.0; ldfld; ret`.
+	private static int IlAccessorCases()
+	{
+		var directory = Path.Combine(Path.GetTempPath(), "sourceproof-selftest-" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(directory);
+		try
+		{
+			var runtime = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+				.Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
+			var search = new List<string> { directory, Path.GetDirectoryName(typeof(object).Assembly.Location)! };
+			var unity = Compile(directory, "UnityAccessorStub", "namespace UnityEngine { public class Object { } public class MonoBehaviour : Object { } "
+				+ "public sealed class SerializeField : System.Attribute { } }\n"
+				+ "namespace UnityEngine.Serialization { public sealed class FormerlySerializedAsAttribute : System.Attribute "
+				+ "{ public FormerlySerializedAsAttribute(string oldName) { } } }", runtime);
+			var references = runtime.Append(unity).ToList();
+			var failures = 0;
+
+			static FormatShared.MemberRename A(string id, string name, string becomes, string? field = null, bool serialized = false) =>
+				new("Client", id, name, serialized, Becomes: becomes, Field: field);
+
+			// Methods: a getter with a lambda and its setter declared apart, a
+			// getter and its override, and a lambda and an iterator after them,
+			// whose generated names the property renumbers.
+			const string methods = "using System; using System.Collections.Generic; "
+				+ "public class C { int m_count; bool m_broken; "
+				+ "public void A() { Func<int> f = () => m_count; f(); } "
+				+ "{isBroken} {getCount} "
+				+ "public void B() { Func<int> f = () => m_count * 2; f(); } "
+				+ "public IEnumerable<int> Items() { yield return m_count; } "
+				+ "{setCount} {size} } "
+				+ "public class D : C { {dSize} int Use(C c) { {use} } }";
+			static string Methods(bool after, string? setBody = null, string? use = null, bool keepMethod = false) => methods
+				.Replace("{isBroken}", after && !keepMethod ? "public bool IsBroken => m_broken;" : "public bool IsBroken() { return m_broken; }")
+				.Replace("{getCount}", after
+					? "public int Count { get { Func<int> f = () => m_count + 1; return f(); } set { " + (setBody ?? "m_count = value;") + " } }"
+					: "public int GetCount() { Func<int> f = () => m_count + 1; return f(); }")
+				.Replace("{setCount}", after ? "" : "public void SetCount(int v) { m_count = v; }")
+				.Replace("{size}", after ? "public virtual int Size => 1;" : "public virtual int Size() => 1;")
+				.Replace("{dSize}", after ? "public override int Size => 2;" : "public override int Size() => 2;")
+				.Replace("{use}", use ?? (after ? $"Count = Count + 1; c.Count = c.Count + 1; return IsBroken{(keepMethod ? "()" : "")} ? Size : 0;"
+					: "SetCount(GetCount() + 1); c.SetCount(c.GetCount() + 1); return IsBroken() ? Size() : 0;"));
+			var methodMapping = new[]
+			{
+				A("M:C.IsBroken", "IsBroken", FormatShared.MemberRename.Getter), A("M:C.GetCount", "Count", FormatShared.MemberRename.Getter),
+				A("M:C.SetCount(System.Int32)", "Count", FormatShared.MemberRename.Setter), A("M:C.Size", "Size", FormatShared.MemberRename.Getter),
+				A("M:D.Size", "Size", FormatShared.MemberRename.Getter),
+			};
+
+			// Fields: a serialized field, a struct field read through, a static
+			// field, a readonly field, each wrapped by a property, used inside
+			// the type and by another class.
+			const string fields = "using System; using System.Collections.Generic; using UnityEngine; using UnityEngine.Serialization; "
+				+ "public struct Vector { public float x; public void Normalize() { x = 1; } } "
+				+ "public class P : MonoBehaviour { {decl} "
+				+ "void Tick() { {tick} Func<float> f = () => 1; f(); } "
+				+ "IEnumerable<int> Items() { yield return 1; } } "
+				+ "public class U { float Use(P p) { {use} } }";
+			const string fieldsBefore = "public float speed; public Vector v; public static int count; public readonly int fixedValue = 1;";
+			const string fieldsAfter = "[SerializeField] private float speed; [SerializeField] private Vector v; private static int count; private readonly int fixedValue = 1; "
+				+ "public float Speed { get => speed; set => speed = value; } public Vector V => v; public static int Count { get => count; set => count = value; } "
+				+ "public int FixedValue => fixedValue;";
+			const string tickBefore = "speed = speed + 1;";
+			const string tickAfter = "Speed = speed + 1;";
+			const string useBefore = "p.speed = 2; P.count++; return p.speed + p.v.x + P.count + p.fixedValue;";
+			const string useAfter = "p.Speed = 2; P.Count++; return p.Speed + p.V.x + P.Count + p.FixedValue;";
+			static string Fields(string decl, string tick, string use) => fields.Replace("{decl}", decl).Replace("{tick}", tick).Replace("{use}", use);
+			var fieldMapping = new[]
+			{
+				A("F:P.speed", "Speed", FormatShared.MemberRename.Property), A("F:P.v", "V", FormatShared.MemberRename.Property),
+				A("F:P.count", "Count", FormatShared.MemberRename.Property), A("F:P.fixedValue", "FixedValue", FormatShared.MemberRename.Property),
+			};
+			var before = Fields(fieldsBefore, tickBefore, useBefore);
+
+			var cases = new (string Name, string Before, string After, FormatShared.MemberRename[] Mapping, bool Allowed)[]
+			{
+				("methods become getters and a setter, with an override, a moved setter and renumbered lambdas and iterators",
+					Methods(false), Methods(true), methodMapping, true),
+				("a setter whose body changed", Methods(false), Methods(true, setBody: "m_count = value + 1;"), methodMapping, false),
+				("a call written as a compound assignment (dup instead of a second load)", Methods(false),
+					Methods(true, use: "Count = Count + 1; c.Count += 1; return IsBroken ? Size : 0;"), methodMapping, false),
+				("an override left out of the mapping", Methods(false), Methods(true), methodMapping.Where(m => m.Member != "M:D.Size").ToArray(), false),
+				("a getter mapped but the head kept the method", Methods(false), Methods(true, keepMethod: true), methodMapping, false),
+				("a mapped getter to another name", Methods(false), Methods(true),
+					methodMapping.Select(m => m.Member == "M:C.IsBroken" ? m with { New = "Broken" } : m).ToArray(), false),
+				("public fields become private fields with trivial properties, used inside and outside the type",
+					before, Fields(fieldsAfter, tickAfter, useAfter), fieldMapping, true),
+				("the same, the type itself keeping the field access", before, Fields(fieldsAfter, tickBefore, useAfter), fieldMapping, true),
+				("a serialized field without [SerializeField]", before,
+					Fields(fieldsAfter.Replace("[SerializeField] private float speed", "private float speed"), tickAfter, useAfter), fieldMapping, false),
+				("[SerializeField] on a static field Unity never serialized", before,
+					Fields(fieldsAfter.Replace("private static int count", "[SerializeField] private static int count"), tickAfter, useAfter), fieldMapping, false),
+				("a field left public", before,
+					Fields(fieldsAfter.Replace("[SerializeField] private float speed", "public float speed"), tickAfter, useAfter), fieldMapping, false),
+				("a getter that does more than read the field", before,
+					Fields(fieldsAfter.Replace("get => speed;", "get => speed * 2;"), tickAfter, useAfter), fieldMapping, false),
+				("a setter that does more than write the field", before,
+					Fields(fieldsAfter.Replace("set => speed = value;", "set => speed = Math.Max(value, 0);"), tickAfter, useAfter), fieldMapping, false),
+				("a virtual accessor", before,
+					Fields(fieldsAfter.Replace("public float Speed", "public virtual float Speed"), tickAfter, useAfter), fieldMapping, false),
+				("a struct method called on the field, now on a copy", Fields(fieldsBefore, tickBefore, "p.v.Normalize(); return 0;"),
+					Fields(fieldsAfter, tickAfter, "p.V.Normalize(); return 0;"), fieldMapping, false),
+				("another use changed with the properties", before, Fields(fieldsAfter, tickAfter, useAfter.Replace("p.Speed = 2", "p.Speed = 3")), fieldMapping, false),
+				("a field renamed with [FormerlySerializedAs] as it becomes a property's",
+					Fields("public float speed;", "speed = speed + 1;", "return p.speed;"),
+					Fields("[SerializeField] [FormerlySerializedAs(\"speed\")] private float m_speed; public float Speed { get => m_speed; set => m_speed = value; }",
+						"Speed = m_speed + 1;", "return p.Speed;"),
+					new[] { A("F:P.speed", "Speed", FormatShared.MemberRename.Property, field: "m_speed", serialized: true) }, true),
+				("a field renamed without the [FormerlySerializedAs] it asks for",
+					Fields("public float speed;", "speed = speed + 1;", "return p.speed;"),
+					Fields("[SerializeField] private float m_speed; public float Speed { get => m_speed; set => m_speed = value; }", "Speed = m_speed + 1;", "return p.Speed;"),
+					new[] { A("F:P.speed", "Speed", FormatShared.MemberRename.Property, field: "m_speed", serialized: true) }, false),
+				("a constant", "public class K { public const int Max = 3; int M() => Max; }",
+					"public class K { private const int Max = 3; public int MaxValue => Max; int M() => MaxValue; }",
+					new[] { A("F:K.Max", "MaxValue", FormatShared.MemberRename.Property) }, false),
+			};
+			var index = 0;
+			foreach (var (name, beforeText, afterText, mapping, allowed) in cases)
+			{
+				var folder = Path.Combine(directory, (index++).ToString());
+				Directory.CreateDirectory(Path.Combine(folder, "base"));
+				Directory.CreateDirectory(Path.Combine(folder, "head"));
+				Compile(Path.Combine(folder, "base"), "Client", beforeText, references, optimize: true);
+				Compile(Path.Combine(folder, "head"), "Client", afterText, references, optimize: true);
+				var result = IlRenames.Dump(Path.Combine(folder, "base", "Client.dll"), Path.Combine(folder, "head", "Client.dll"), search, false, mapping);
+				var difference = result.Problems.Count > 0 ? string.Join("; ", result.Problems) : IlProof.FirstDifference(result.Base, result.Head);
+				var ok = allowed ? difference == null : difference != null;
+				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il (accessors): {name}: {(difference?.Replace("\n", " ") ?? $"identical, {result.Accessors}")}");
+				failures += ok ? 0 : 1;
+			}
+			return failures + AccessorAssemblyCases(directory, references, search) + AccessorMappingCases(directory);
+		}
+		finally
+		{
+			Directory.Delete(directory, recursive: true);
+		}
+	}
+
+	// Another assembly's calls: a getter and setter by the method's ID, a
+	// trivial property's accessors read as the field access.
+	private static int AccessorAssemblyCases(string directory, List<MetadataReference> references, List<string> search)
+	{
+		const string library = "using UnityEngine; public class W : MonoBehaviour { {0} } public class G<T> { {1} }";
+		const string libraryBefore = "public float speed; int m_count; public int GetCount() => m_count; public void SetCount(int v) { m_count = v; }";
+		const string libraryAfter = "[SerializeField] private float speed; public float Speed { get => speed; set => speed = value; } int m_count; "
+			+ "public int Count { get => m_count; set { m_count = value; } }";
+		const string generic = "public T item;";
+		const string genericAfter = "private T item; public T Item { get => item; set => item = value; }";
+		const string client = "class U { float M(W w, G<string> g) { {0} } }";
+		const string clientBefore = "w.SetCount(w.GetCount() + 1); w.speed = 1; g.item = \"a\"; return w.speed + g.item.Length;";
+		const string clientAfter = "w.Count = w.Count + 1; w.Speed = 1; g.Item = \"a\"; return w.Speed + g.Item.Length;";
+		var mapping = new List<FormatShared.MemberRename>
+		{
+			new("Lib", "F:W.speed", "Speed", Becomes: FormatShared.MemberRename.Property), new("Lib", "M:W.GetCount", "Count", Becomes: FormatShared.MemberRename.Getter),
+			new("Lib", "M:W.SetCount(System.Int32)", "Count", Becomes: FormatShared.MemberRename.Setter),
+			new("Lib", "F:G`1.item", "Item", Becomes: FormatShared.MemberRename.Property),
+		};
+		var cases = new (string Name, string HeadClient, List<FormatShared.MemberRename> Mapping, bool Allowed)[]
+		{
+			("another assembly's uses of getters, a setter and trivial properties, also on a generic type", clientAfter, mapping, true),
+			("another assembly's use changed with them", clientAfter.Replace("w.Speed = 1", "w.Speed = 2"), mapping, false),
+		};
+		var failures = 0;
+		var index = 0;
+		foreach (var (name, headClient, renames, allowed) in cases)
+		{
+			var folder = Path.Combine(directory, "accessor-cross" + index++);
+			var baseLib = Compile(Directory.CreateDirectory(Path.Combine(folder, "base")).FullName, "Lib",
+				library.Replace("{0}", libraryBefore).Replace("{1}", generic), references, optimize: true);
+			var headLib = Compile(Directory.CreateDirectory(Path.Combine(folder, "head")).FullName, "Lib",
+				library.Replace("{0}", libraryAfter).Replace("{1}", genericAfter), references, optimize: true);
+			Compile(Path.Combine(folder, "base"), "Client", client.Replace("{0}", clientBefore), references.Append(baseLib).ToList(), optimize: true);
+			Compile(Path.Combine(folder, "head"), "Client", client.Replace("{0}", headClient), references.Append(headLib).ToList(), optimize: true);
+			var differences = new List<string>();
+			foreach (var assembly in new[] { "Lib", "Client" })
+			{
+				var result = IlRenames.Dump(Path.Combine(folder, "base", assembly + ".dll"), Path.Combine(folder, "head", assembly + ".dll"), search, false, renames);
+				var difference = result.Problems.Count > 0 ? string.Join("; ", result.Problems) : IlProof.FirstDifference(result.Base, result.Head);
+				if (difference != null)
+					differences.Add($"{assembly}: {difference}");
+			}
+			var ok = allowed ? differences.Count == 0 : differences.Count > 0;
+			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il (accessors): {name}: {(differences.Count == 0 ? "identical" : string.Join(" ", differences).Replace("\n", " "))}");
+			failures += ok ? 0 : 1;
+		}
+		return failures;
+	}
+
+	// What the mapping reader refuses before any build is read.
+	private static int AccessorMappingCases(string directory)
+	{
+		var cases = new (string Name, string Json, bool Allowed)[]
+		{
+			("a getter, its setter and a field's property", "[{\"assembly\":\"G\",\"member\":\"M:T.GetX\",\"new\":\"X\",\"becomes\":\"getter\"},"
+				+ "{\"assembly\":\"G\",\"member\":\"M:T.SetX(System.Int32)\",\"new\":\"X\",\"becomes\":\"setter\"},"
+				+ "{\"assembly\":\"G\",\"member\":\"F:T.speed\",\"new\":\"Speed\",\"becomes\":\"property\",\"field\":\"m_speed\",\"formerlySerializedAs\":true}]", true),
+			("a getter that keeps its name", "[{\"assembly\":\"G\",\"member\":\"M:T.IsBroken\",\"new\":\"IsBroken\",\"becomes\":\"getter\"}]", true),
+			("a getter with a parameter", "[{\"assembly\":\"G\",\"member\":\"M:T.GetX(System.Int32)\",\"new\":\"X\",\"becomes\":\"getter\"}]", false),
+			("a setter with two parameters", "[{\"assembly\":\"G\",\"member\":\"M:T.GetX\",\"new\":\"X\",\"becomes\":\"getter\"},"
+				+ "{\"assembly\":\"G\",\"member\":\"M:T.SetX(System.Int32,System.Int32)\",\"new\":\"X\",\"becomes\":\"setter\"}]", false),
+			("a setter whose parameter is passed by reference", "[{\"assembly\":\"G\",\"member\":\"M:T.GetX\",\"new\":\"X\",\"becomes\":\"getter\"},"
+				+ "{\"assembly\":\"G\",\"member\":\"M:T.SetX(System.Int32@)\",\"new\":\"X\",\"becomes\":\"setter\"}]", false),
+			("a setter without a getter", "[{\"assembly\":\"G\",\"member\":\"M:T.SetX(System.Int32)\",\"new\":\"X\",\"becomes\":\"setter\"}]", false),
+			("two getters of one property", "[{\"assembly\":\"G\",\"member\":\"M:T.GetX\",\"new\":\"X\",\"becomes\":\"getter\"},"
+				+ "{\"assembly\":\"G\",\"member\":\"M:T.ReadX\",\"new\":\"X\",\"becomes\":\"getter\"}]", false),
+			("a generic method", "[{\"assembly\":\"G\",\"member\":\"M:T.GetX``1\",\"new\":\"X\",\"becomes\":\"getter\"}]", false),
+			("a field as a getter", "[{\"assembly\":\"G\",\"member\":\"F:T.x\",\"new\":\"X\",\"becomes\":\"getter\"}]", false),
+			("a property named as its field", "[{\"assembly\":\"G\",\"member\":\"F:T.x\",\"new\":\"x\",\"becomes\":\"property\"}]", false),
+			("[FormerlySerializedAs] on a field that keeps its name",
+				"[{\"assembly\":\"G\",\"member\":\"F:T.x\",\"new\":\"X\",\"becomes\":\"property\",\"formerlySerializedAs\":true}]", false),
+			("an unknown kind", "[{\"assembly\":\"G\",\"member\":\"M:T.GetX\",\"new\":\"X\",\"becomes\":\"indexer\"}]", false),
+			("a plain rename with a field", "[{\"assembly\":\"G\",\"member\":\"F:T.x\",\"new\":\"y\",\"field\":\"z\"}]", false),
+		};
+		var failures = 0;
+		var path = Path.Combine(directory, "accessor-mapping.json");
+		foreach (var (name, json, allowed) in cases)
+		{
+			File.WriteAllText(path, json);
+			string? problem = null;
+			try
+			{
+				FormatShared.MemberRenameMapping.Load(path);
+			}
+			catch (InvalidDataException e)
+			{
+				problem = e.Message;
+			}
+			var ok = allowed ? problem == null : problem != null;
+			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} mapping (accessors): {name}: {problem ?? "accepted"}");
+			failures += ok ? 0 : 1;
+		}
+		return failures;
 	}
 
 	// A requested attribute belongs to the assembly that declares the member:
