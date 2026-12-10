@@ -30,12 +30,29 @@ Status: implemented
   - 合并两边的 Edit Mode 结果，再用 `unity_test_plan.py --verify` 核对整个计划；
   - 两边都通过才贴状态，而且只贴一次，与今天完全相同。
 - int2 那一半有测试失败（Edit Mode 测试或 parity）时，整次检查失败，失败状态写明 "(in the second worktree)"。只有真正跑了的测试失败才算：int2 拒绝启动测试请求、构建目标不对（它在跑测试之前，先拿自己 Editor 的构建目标和 int 传来的比）、编译不新鲜，都按"没有结果"处理，由 int 补跑。int2 的 Edit Mode 结果和 int 的合在一起，走同一道"计划里每个测试都跑了且 Passed"的核对（#506）。所以 int2 里只有 Skipped 的回放组，同样让检查失败。
-- **编译必须是这一次检出的**（GPT-6.2-sol 审 #509）。两个 Editor 都要满足：
-  - `unity recompile` 的退出码为 0；
-  - `recompile_status` 是 `completed` 或 `up_to_date`；
-  - `tools/ci/compiled-scripts.eval` 核对通过：每个 Editor 程序集都比它的每个源文件新，没有已删除的源文件；`Assets/` 下参与编译的脚本列表的哈希，等于被测 tree 用 `git ls-tree` 列出的 `.cs` 列表的哈希。
+- **编译必须是这一次检出的**（GPT-6.2-sol 审 #509）。两个 Editor 都要满足，判据都来自 Unity 自己的回答（12-10 重新上线时改，见下面"上线事故"）：
+  - 重编译前先删掉 Pipeline 的状态文件 `Temp/pipeline_recompile_status.json`，上一次编译的"成功"不能冒充这一次；
+  - `unity recompile` 之后，`recompile_status` 没有编译错误；
+  - 再发一次 `script recompile` 请求，Unity 回答 `up_to_date`：它刷新了检出、没有要导入或编译的东西、也没有遗留的编译错误。回答 `compiling`（又找到要编的）或没回答，就等 Editor 就绪后再问，最多三轮；
+  - `tools/ci/compiled-scripts.eval` 核对通过：每个 Editor 程序集都已生成，没有已删除的源文件；`Assets/` 下参与编译的脚本列表的哈希，等于被测 tree 用 `git ls-tree` 列出的 `.cs` 列表的哈希。
+  - `unity recompile` 的退出码只记进日志，不作判据；文件时间也不比。
 
-  12-10 在 int2 的真 Editor 上试过：只改一行注释、重编译后，`Assembly-CSharp.dll` 也会重写（比源文件新）；不变时状态是 `up_to_date`；899 个脚本和 git 列表完全一致；touch 一个源文件后报 stale。之前不看退出码，一个拒绝重编译、却回答上次编译成功的 Editor 也能贴成功。
+  拒绝重编译的 Editor 回答不了 `up_to_date`（请求被拒），状态文件也已删掉，所以仍会失败；int2 那一半因此由 int 补跑。
+
+### 上线事故（12-10 18:50 合并，20:4x 回滚 #512，本 PR 重新上线）
+
+#509 合并、`run-check.sh` 导出 `LOCAL_UNITY_CHECK_PARTNER` 后，每次 Unity 检查都失败，队列把 PR 全部打回。两种失败，原因都在上面的"编译新鲜"判据，与 int2、`editor_reset.py`、`CFFIXED_USER_HOME`/`RS_SIM_PORT` 无关：
+
+- **"The recompile did not run (exit 12): 未找到项目 …-int 的 Pipeline 实例"**。`unity recompile` 先触发编译，再轮询状态；编译成功后的域重载会先删掉 Editor 的描述文件 `Library/Pipeline/.unity-pipeline-port`（Pipeline 文档：重载前删除，重载后重写），CLI 恰好在这时轮询，就报"找不到实例"、退出 12。编译其实跑完了。证据：
+  - int 的 Editor（PID 83993，19:18:45 启动）整段时间都在，描述文件也在；回滚后旧代码 20:36 那次通过的检查，`Logs/local-unity-check/compile.txt` 里同样是这条退出 12 的错误，int2 的 `compile.txt` 也是。旧代码一直用 `|| true` 忽略这个退出码，#509 才把它变成失败。
+  - Pipeline 的 `eval-usage.jsonl` 里，每次退出 12 的检查都在 Resolve 之后约 16 秒就走到了收尾，没有走到 `compiled-scripts.eval`。
+- **"The Editor's assemblies are not built from this checkout's scripts (stale: … is newer than …)"**。`compiled-scripts.eval` 要求每个程序集比它的每个源文件新。但源文件的内容回到 Unity 已经编译过的内容时（同一个 PR 先在批次里、再单独检查；一次合并冲突后被重置；检出后又放回 main），Unity 不会重写那个程序集（输出逐字节相同），源文件却因为 git 重写而更新。证据：
+  - 回滚后 int 上 `MessageReceivers.cs`（16:34:33）仍比 `RiseAndSwine.Messages.dll`（16:18:09）新，而旧代码在这个状态下通过了 450 个 Edit Mode 测试；
+  - 在 int2 的真 Editor 上复现（持 int2 的锁，一次短会话）：把 `MessageReceivers.cs` 原样重写一遍，`script recompile` 回答 `compiling`、状态 `completed`，`RiseAndSwine.Messages.dll` 却没被重写（还是 19:25:40），eval 报 "stale: Assets/Scripts/Messages/MessageReceivers.cs is newer than RiseAndSwine.Messages"。
+  - 上面写过的 12-10 试验"touch 一个源文件后报 stale"，正是这个误报，当时被当成了想要的行为。
+
+修复后在 int2 的真 Editor 上又跑了一遍新判据：原样重写后，`unity recompile` 退出 0，确认请求一轮就回答 `up_to_date`，eval 的脚本列表哈希和 tree 的一致。
+
 - int2 在持锁期间就把自己的 Edit Mode 结果复制到 int 的结果目录，int 不读 int2 worktree 里那个固定路径的文件（锁交出后，它可能已属于下一个持锁者）。
 - 构建目标未知时，哪怕两边都是未知，也算不一致；而且不写通过记录，免得两个"未知"互相命中。
 - 两边的 Unity Editor 也必须相同：int2 在结果里报自己的 `editor_identity`（版本和可执行文件的哈希），和 int 的不同就由 int 补跑（DeepSeek 审 #509）。失败时也一样：int2 报来的失败只有在同一个 tree、同一个已知的构建目标、同一个 Editor 上，而且测试真的跑完了才算 PR 的失败。parity 请求被拒（BUSY、没开始），或者 `completed` 却一个测试也没跑，都不算测试失败，由 int 补跑；只有 parity 测试本身跑了且 Failed 才算（GPT-6.2-sol 审 #509）。
@@ -115,5 +132,5 @@ Status: implemented
   - `main` 检查；
   - 改名进 `Assets/` 不再被跳过。
 - `test_editor_lock.py`、`test_editor_reset.py`、`test_local_unity_check.py` 覆盖每个 worktree 一把锁、用户目录与端口、构建目标进 checks key、并发追加不丢行。
-- 同一文件里还覆盖：编译被拒、程序集陈旧（int 自己失败，int2 则交给 int 补跑）；构建目标未知；int2 只有 Skipped 的回放；int2 拒绝测试请求；批次链分类；main 中途移动时状态贴在被测提交上。
+- 同一文件里还覆盖：编译被拒、编译一直不收敛、编译的脚本列表不是这个 tree 的（int 自己失败，int2 则交给 int 补跑）；CLI 在域重载时丢了 Editor（退出 12）或一开始就找不到它，两个 worktree 里都照常通过；同一个 PR 第二次检查时脚本比没被重写的程序集新，照常通过（替身 Editor 只在脚本内容变了时才写程序集；这两个测试在 #509 原来的代码上复现了两种事故失败）；构建目标未知；int2 只有 Skipped 的回放；int2 拒绝测试请求；批次链分类；main 中途移动时状态贴在被测提交上。
 - 已安装的队列：`~/rs-logs/queue-tests/installed.sh` 用替身把已安装的 `queue.sh`（只改了固定路径）跑了三个场景：一批通过后全部合并；中间成员停放时第一个合并、最后一个重查后合并；批次失败后各自单独检查，好的那个合并。说明见 `~/rs-logs/README-parallel-test-groups.md`。

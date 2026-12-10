@@ -776,29 +776,47 @@ editor_ready "the package resolve"
 
 # Recompile and wait for the domain reload to finish. The CLI polls the
 # compile itself; a recompile of the whole project takes minutes at most.
+# The tests must run on what the Editor built from this checkout, never on
+# the last compile's assemblies (GPT-6.2-sol's review of #509: an Editor
+# that refused the recompile still answered with the earlier compile's
+# success). Neither the CLI's exit code nor file times say so (12-10, the
+# parallel test groups note): the CLI loses the Editor when the
+# domain reload that follows a compile takes its descriptor away, and exits
+# 12 ("no Pipeline instance") after a compile that ran; and Unity leaves an
+# assembly as it was when its sources come back to the content it was built
+# from (a checkout, or a merge that conflicted and was reset), so a source
+# can be newer than its assembly that is up to date. What Unity itself
+# reports is used instead: Pipeline's status file of the compile, cleared
+# first so that an earlier compile's answer cannot stand in for this one
+# (its errors), and then a recompile request of its own that answers
+# "up_to_date": Unity refreshed the checkout, found nothing to import or
+# compile, and has no compile error standing.
 step="the recompile"
+rm -f "$project/Temp/pipeline_recompile_status.json"
 recompiled=0
 unity_within 1800 recompile "$project" --no-banner >"$results/compile.txt" 2>&1 || recompiled=$?
-editor_ready "the recompile"
-unity_read 120 command script recompile_status "${target[@]}" --format json || fail "Could not read the compile result"
-compile="$unity_output"
-if [[ "$(jq -r '.failed' <<<"$compile")" == true ]]; then
-    # The details go to the caller's log: the files under $results are
-    # overwritten by the next run.
-    jq '.errors' <<<"$compile" >&2
-    fail "Compile errors: $(jq -r '.errors[0] | if type == "object" then .message else . end // "see log"' <<<"$compile" | cut -c1-100)"
-fi
-# The tests run on what the Editor built from this checkout, never on the
-# last compile's assemblies (GPT-6.2-sol's review of #509: an Editor that
-# refused the recompile still answered with the earlier compile's success).
-# The recompile must have run and finished, and every Editor assembly must
-# be newer than its sources, from exactly this tree's scripts under Assets/
-# (compiled-scripts.eval).
-[[ "$recompiled" == 0 ]] || fail "The recompile did not run (exit $recompiled): $(first_lines "$(tail -n 3 "$results/compile.txt")")"
-case "$(jq -r '.status // empty' <<<"$compile")" in
-    completed | up_to_date) ;;
-    *) fail "The recompile did not finish: $(jq -c . <<<"$compile" | cut -c1-80)" ;;
-esac
+echo "exit $recompiled" >>"$results/compile.txt"
+settled=""
+for _ in 1 2 3; do
+    editor_ready "the recompile"
+    unity_read 120 command script recompile_status "${target[@]}" --format json || fail "Could not read the compile result"
+    compile="$unity_output"
+    if [[ "$(jq -r '.failed' <<<"$compile")" == true ]]; then
+        # The details go to the caller's log: the files under $results are
+        # overwritten by the next run.
+        jq '.errors' <<<"$compile" >&2
+        fail "Compile errors: $(jq -r '.errors[0] | if type == "object" then .message else . end // "see log"' <<<"$compile" | cut -c1-100)"
+    fi
+    # "compiling" (it found more to compile; a domain reload follows) and a
+    # request the Editor did not answer are asked again once it is ready;
+    # "failed" leaves the errors in the status read above.
+    unity_read 300 command script recompile "${target[@]}" --format json || true
+    settled="$( (jq -r '.status // empty' <<<"$unity_output" 2>/dev/null || true) | tail -n 1)"
+    [[ "$settled" != up_to_date ]] || break
+done
+[[ "$settled" == up_to_date ]] ||
+    fail "The Editor did not confirm a compile of this checkout (it answered ${settled:-nothing}; the recompile said: $(first_lines "$(tail -n 3 "$results/compile.txt")"))"
+# And the scripts it compiled are exactly this tree's (compiled-scripts.eval).
 step="reading what the Editor compiled"
 editor_read "$(<"$(dirname "$0")/compiled-scripts.eval")" ||
     fail "Could not ask the Editor what it compiled: $(first_lines "$unity_output")"

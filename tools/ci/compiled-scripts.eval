@@ -1,26 +1,24 @@
 // The body of a `unity command script eval` that local-unity-check.sh sends
-// to an integration Editor after its recompile, so that a check never tests
-// assemblies the Editor did not build from this checkout (GPT-6.2-sol's
-// review of #509: an Editor that refused the recompile and answered with the
-// last compile's success). It looks at every Editor assembly
-// (CompilationPipeline): each must exist and be newer than all of its source
-// files, and none of its source files may be missing; then it returns
-// "scripts <sha256>", the hash of the sorted list of its source files under
-// Assets/, one per line, for the check to compare with the tree's own list
-// (git ls-tree). Otherwise "stale: <why>". A recompile writes the assembly
-// even after a change to a comment (tried on rise-and-swine-int2 on 12-10),
-// and an Editor that has not refreshed after the checkout lists another set
-// of files.
+// to an integration Editor once Unity has confirmed its compile of the
+// checkout (a recompile that answers up_to_date), so that a check never
+// tests another tree's scripts: an Editor that has not refreshed after the
+// checkout lists another set of files. It looks at every Editor assembly
+// (CompilationPipeline): each must exist, and none of its source files may
+// be missing; then it returns "scripts <sha256>", the hash of the sorted
+// list of its source files under Assets/, one per line, for the check to
+// compare with the tree's own list (git ls-tree). Otherwise "stale: <why>".
+// File times are not compared: Unity leaves an assembly as it was when its
+// sources come back to the content it was built from, so a source newer
+// than its assembly is no sign of a stale one (reproduced on
+// rise-and-swine-int2 on 12-10: the parallel test groups note).
 var stale = new System.Collections.Generic.List<string>();
 var files = new System.Collections.Generic.SortedSet<string>(System.StringComparer.Ordinal);
 foreach (var assembly in UnityEditor.Compilation.CompilationPipeline.GetAssemblies(UnityEditor.Compilation.AssembliesType.Editor)) {
     var output = System.IO.Path.GetFullPath(assembly.outputPath);
     if (!System.IO.File.Exists(output)) { stale.Add(assembly.name + " is not built"); continue; }
-    var built = System.IO.File.GetLastWriteTimeUtc(output);
     foreach (var file in assembly.sourceFiles) {
         if (file.StartsWith("Assets/", System.StringComparison.Ordinal)) files.Add(file);
         if (!System.IO.File.Exists(file)) { stale.Add(assembly.name + " has " + file + ", which is gone"); break; }
-        if (System.IO.File.GetLastWriteTimeUtc(file) > built) { stale.Add(file + " is newer than " + assembly.name); break; }
     }
 }
 if (stale.Count > 0) return "stale: " + string.Join("; ", stale.GetRange(0, System.Math.Min(3, stale.Count)));
