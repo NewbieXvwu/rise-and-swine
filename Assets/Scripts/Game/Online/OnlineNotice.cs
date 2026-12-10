@@ -11,14 +11,14 @@ namespace RiseAndSwine.Online
 	// shadow) is updated, otherwise the shadow would keep the old text.
 	public static class OnlineNotice
 	{
-		public static TMP_Text Add(TMP_Text anchor, Transform parent, Vector3 localPosition, Vector3 localScale, string localeKey = OnlineNotice.LocaleKey)
+		public static TMP_Text Add(TMP_Text anchor, Transform parent, Vector3 localPosition, Vector3 localScale, string localeKey = LocaleKey)
 		{
 			if (anchor == null || parent == null)
 			{
 				return null;
 			}
 			GameObject notice = UnityEngine.Object.Instantiate(anchor.gameObject, parent);
-			notice.name = (localeKey == OnlineNotice.LocaleKey) ? "ReadOnlyNotice" : "OfflineNotice";
+			notice.name = (localeKey == LocaleKey) ? "ReadOnlyNotice" : "OfflineNotice";
 			notice.transform.localPosition = localPosition;
 			notice.transform.localRotation = Quaternion.identity;
 			notice.transform.localScale = localScale;

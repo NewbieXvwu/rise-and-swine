@@ -1,0 +1,93 @@
+[
+  {
+    "file": "Assets/Scripts/Game/Levels/LevelLoader.cs",
+    "member": "RiseAndSwine.Levels.LevelLoader.ReadColor(BinaryReader)",
+    "old": "num",
+    "new": "rgba",
+    "line": 477
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/LevelLoader.cs",
+    "member": "RiseAndSwine.Levels.LevelLoader.ReadMesh(bool,bool,bool,BinaryReader,e2dTerrain)",
+    "old": "num2",
+    "new": "inverseTileWidth",
+    "line": 746
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/LevelLoader.cs",
+    "member": "RiseAndSwine.Levels.LevelLoader.ReadMesh(bool,bool,bool,BinaryReader,e2dTerrain)",
+    "old": "num3",
+    "new": "inverseTileHeight",
+    "line": 747
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/LevelLoader.cs",
+    "member": "RiseAndSwine.Levels.LevelLoader.ReadMesh(bool,bool,bool,BinaryReader,e2dTerrain)",
+    "old": "num4",
+    "new": "pairCount",
+    "line": 766
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/LevelLoader.cs",
+    "member": "RiseAndSwine.Levels.LevelLoader.ReadMesh(bool,bool,bool,BinaryReader,e2dTerrain)",
+    "old": "num5",
+    "new": "pathLength",
+    "line": 767
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/LevelLoader.cs",
+    "member": "RiseAndSwine.Levels.LevelLoader.ReadMesh(bool,bool,bool,BinaryReader,e2dTerrain)",
+    "old": "num6",
+    "new": "pairIndex",
+    "line": 770
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/LevelLoader.cs",
+    "member": "RiseAndSwine.Levels.LevelLoader.ReadMesh(bool,bool,bool,BinaryReader,e2dTerrain)",
+    "old": "num7",
+    "new": "vertexIndex",
+    "line": 771
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/LevelLoader.cs",
+    "member": "RiseAndSwine.Levels.LevelLoader.CreateCollider(GameObject,Vector3[])",
+    "old": "num",
+    "new": "vertexIndex",
+    "line": 813
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/LevelLoader.cs",
+    "member": "RiseAndSwine.Levels.LevelLoader.CreateCollider(GameObject,Vector3[])",
+    "old": "num2",
+    "new": "triangleIndex",
+    "line": 816
+  },
+  {
+    "file": "Assets/Scripts/Game/Localization/Localizer.cs",
+    "member": "RiseAndSwine.Localization.Localizer.PopulateTranslations(string)",
+    "old": "flag",
+    "new": "fillEnglish",
+    "line": 310
+  },
+  {
+    "file": "Assets/Scripts/Game/Rewards/RewardSystem.cs",
+    "member": "RiseAndSwine.Rewards.RewardSystem.SecondsToNextReward()",
+    "old": "num",
+    "new": "secondsAtServerTime",
+    "line": 226
+  },
+  {
+    "file": "Assets/Scripts/Game/Rewards/RewardSystem.cs",
+    "member": "RiseAndSwine.Rewards.RewardSystem.SecondsToNextReset()",
+    "old": "num",
+    "new": "secondsAtServerTime",
+    "line": 232
+  },
+  {
+    "file": "Assets/Scripts/Game/TestSupport/GoalAreaTestSupport.cs",
+    "member": "RiseAndSwine.TestSupport.GoalAreaTestSupport.Runner.Drive()",
+    "old": "flag",
+    "new": "flagObject",
+    "line": 210
+  }
+]

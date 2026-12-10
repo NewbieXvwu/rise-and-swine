@@ -3,7 +3,7 @@
 
 Usage:
   python3 -I tools/format/compare_il.py [--inputs SNAPSHOT | --unity-project DIR] [--dag 200b0aE] \
-      [--player-dag 200000P] [--local-names] [--generated-names] [--member-renames JSON] [--namespace-map JSON] \
+      [--player-dag 200000P [--player-define-sets]] [--local-names] [--generated-names] [--member-renames JSON] [--namespace-map JSON] \
       [--paths TYPE::METHOD ...] [--added PATH=ASSEMBLY ...] [--partial-split | --member-moves JSON] \
       --base REV --head REV --work DIR
 
@@ -32,14 +32,14 @@ DAG's response file of the game's assembly (Assembly-CSharp, or
 RiseAndSwine.Game after the H4d split), which must be a macOS player's, edited
 into the release configurations: `macos-il2cpp` (ENABLE_IL2CPP instead of
 ENABLE_MONO) and `ios-il2cpp` (also iOS instead of standalone macOS platform
-symbols). The macOS player is built once more for each set of scripting
-defines a player build script adds (tools/namecheck/expected/player-defines.txt,
-as tools/ci/compile-check.py reads it): such as
-`macos-il2cpp+RS_PLAYER_REPLAY` for the replay player, so code only those
-players compile is compared too. The script prints every symbol the sources test with `#if` and its
+symbols). The script prints every symbol the sources test with `#if` and its
 value in each configuration: only those symbols can change what compiles, and
 the table is how to check the edited define sets are right for them. The
-player configurations use the Editor's references.
+player configurations use the Editor's references. --player-define-sets adds
+the macOS IL2CPP player once more for each set of scripting defines a build
+script adds (tools/namecheck/expected/player-defines.txt, as
+tools/ci/compile-check.py), such as `macos-il2cpp+RS_PLAYER_REPLAY` for the
+replay player, so code only those players compile is compared too.
 
 With --namespace-map (the map NamespacePass apply --map writes), the head is
 the namespace pass: its sources are the base's with each moved file at its new
@@ -95,11 +95,14 @@ union of the TO assemblies and every other assembly with the one of the same
 name (see IlSplit); --strings lists the string changes the split makes on
 purpose, each to be found exactly once (at most once in a player
 configuration). --synthesize-split PLAN is a dry run before any Editor has
-compiled the split: the head is built from the base's inputs (its strings
-still name FROM, which the proof otherwise rejects), FROM's files
+compiled the split: the head is built from the base's inputs, FROM's files
 divided by the folders of PLAN's asmdefs (tools/analysis/AssemblySplit/
 plan.json) and each part given the references its asmdef names, the way
-Unity derives an asmdef's command line from Assembly-CSharp's. A split may
+Unity derives an asmdef's command line from Assembly-CSharp's. Without
+--strings the head is the base's tree, whose strings still name FROM, so
+the proof lets them pass; with --strings the head is the split's own
+rewrite (tools/format/assembly_split.py), and they are checked as in the
+real proof, before any Editor has compiled it. A split may
 change what Unity compiles only by adding .asmdef files: any other compile
 input that differs between base and head (a changed asmdef, an .asmref, a
 plugin, a response file, Packages, the player settings) is refused, so is a
@@ -214,30 +217,29 @@ PLAYERS = {
 }
 
 
-# The scripting defines the player build scripts add, one line per script
-# (PlayerBuildDefines.cs in the name checker writes it). Each distinct set
-# is a macOS IL2CPP player of its own: the replay and capture players.
-PLAYER_BUILD_DEFINES = os.path.join(ROOT, "tools", "namecheck", "expected", "player-defines.txt")
+# The sets of scripting defines the player build scripts add, which the name
+# checker keeps in step with Assets (tools/ci/compile-check.py reads the same file).
+PLAYER_DEFINE_SETS = os.path.join(ROOT, "tools", "namecheck", "expected", "player-defines.txt")
 
 
-def build_define_sets(path=PLAYER_BUILD_DEFINES):
-    """The distinct non-empty define sets the player build scripts add, sorted."""
-    sets = set()
-    with open(path, encoding="utf-8-sig") as f:
-        for line in f:
-            words = line.split()
-            if words and not words[0].startswith("#") and len(words) > 1:
-                sets.add(tuple(sorted(set(words[1:]))))
+def player_define_sets():
+    """The distinct non-empty define sets of PLAYER_DEFINE_SETS, each sorted."""
+    with open(PLAYER_DEFINE_SETS, encoding="utf-8-sig") as f:
+        sets = {tuple(sorted(set(words[1:]))) for words in (line.split() for line in f)
+                if len(words) > 1 and not words[0].startswith("#")}
     return sorted(sets, key=lambda defines: (len(defines), defines))
 
 
-def platform_of(configuration):
-    """The asmdef platform of a configuration, `macos-il2cpp+RS_PLAYER_REPLAY` included."""
+def player_platform(configuration):
+    """The asmdef platform of a player configuration (`macos-il2cpp+RS_PLAYER_REPLAY` is macOS's)."""
     return PLAYERS[configuration.split("+")[0]][0]
 
 
-def player_defines(unity_project, player_dag, define_sets=None):
-    """Each player configuration's defines, from the player DAG's response file of the game's assembly."""
+def player_defines(unity_project, player_dag, define_sets=False):
+    """Each player configuration's defines, from the player DAG's response file of the game's assembly.
+
+    With define_sets, the macOS IL2CPP player once more for each define set a
+    build script adds, as `macos-il2cpp+RS_PLAYER_REPLAY`."""
     dag = os.path.join(unity_project, "Library", "Bee", "artifacts", player_dag + ".dag")
     path = game_rsp(dag)
     if not path:
@@ -253,10 +255,10 @@ def player_defines(unity_project, player_dag, define_sets=None):
     for name, (_, removed, added) in PLAYERS.items():
         kept = [d for d in defines if d not in removed and d != "ENABLE_IL2CPP"]
         configurations[name] = kept + [d for d in added if d not in kept]
-    # The build scripts that add defines build macOS players.
-    for extra in build_define_sets() if define_sets is None else define_sets:
-        base = configurations["macos-il2cpp"]
-        configurations["+".join(("macos-il2cpp", *extra))] = base + [d for d in extra if d not in base]
+    if define_sets:
+        macos = configurations["macos-il2cpp"]
+        for extra in player_define_sets():
+            configurations["+".join(("macos-il2cpp", *extra))] = macos + [d for d in extra if d not in macos]
     return configurations
 
 
@@ -904,7 +906,7 @@ def plan(unity_project, dag, players, moves=None, added=(), revs=()):
                      "let Unity compile this revision there first")
         jobs.append(("editor", name, node, args, sources))
         for configuration, defines in players.items():
-            if in_player(name, platform_of(configuration), defines, definitions):
+            if in_player(name, player_platform(configuration), defines, definitions):
                 edited = [a for a in args if not is_define(a)] + ["-define:" + d for d in defines]
                 jobs.append((configuration, name, node, edited, sources))
     return jobs
@@ -1089,8 +1091,9 @@ def compare_split(args, dotnet, work, split, jobs, head_jobs, base_project, head
             [dotnet, PROOF_DLL, "il", "--split-names", names, *[a for f in search for a in ("--search", f)],
              *(["--strings", os.path.abspath(args.strings)] if args.strings else []),
              *(["--strings-at-most"] if args.strings and configuration != "editor" else []),
-             # The dry run leaves the strings that name FROM as they are.
-             *(["--keep-old-names"] if args.synthesize_split else []),
+             # The dry run of the base's tree leaves the strings that name FROM
+             # as they are; one of the rewrite (--strings) has changed them.
+             *(["--keep-old-names"] if args.synthesize_split and not args.strings else []),
              "--base", os.path.join(work, "base", configuration, name + ".dll"),
              *[a for head in heads for a in ("--head", os.path.join(work, "head", configuration, head + ".dll"))],
              "--dump", os.path.join(work, "dump", configuration)],
@@ -1108,6 +1111,9 @@ def main():
     parser.add_argument("--unity-project", help="a live Unity checkout instead of a snapshot")
     parser.add_argument("--dag", default="200b0aE", help="Bee DAG to rebuild (default: 200b0aE, the Editor)")
     parser.add_argument("--player-dag", help="macOS player DAG whose defines the IL2CPP player configurations edit")
+    parser.add_argument("--player-define-sets", action="store_true",
+                        help="with --player-dag, also the macOS IL2CPP player with each define set a build script adds "
+                             "(tools/namecheck/expected/player-defines.txt), such as the replay player's RS_PLAYER_REPLAY")
     parser.add_argument("--local-names", action="store_true",
                         help="ignore the names of compiler-generated fields made for hoisted and captured locals (H2)")
     parser.add_argument("--generated-names", action="store_true",
@@ -1146,6 +1152,8 @@ def main():
     parser.add_argument("--head", required=True)
     parser.add_argument("--work", required=True, help="scratch folder outside the repository")
     args = parser.parse_args()
+    if args.player_define_sets and not args.player_dag:
+        parser.error("--player-define-sets needs --player-dag")
     work = os.path.abspath(args.work)
     if work == ROOT or work.startswith(ROOT + os.sep):
         sys.exit("compare_il.py: --work must be outside the repository")
@@ -1197,7 +1205,7 @@ def main():
             check_snapshot(base_project, (args.base,))
             check_snapshot(head_project, (args.head,))
 
-    players = player_defines(base_project, args.player_dag) if args.player_dag else {}
+    players = player_defines(base_project, args.player_dag, args.player_define_sets) if args.player_dag else {}
     jobs = plan(base_project, args.dag, players, moves, added_paths, (args.base,) if split else (args.base, args.head))
     unknown = sorted(set(head_extra) - {job[1] for job in jobs})
     if unknown:
@@ -1208,7 +1216,7 @@ def main():
             sys.exit("compare_il.py: the head's asmdefs are not the split --synthesize-split builds:\n  " + "\n  ".join(refused))
         head_jobs = synthesize(jobs, split[0], split[1], args.synthesize_split)
     elif head_project != base_project:
-        head_players = player_defines(head_project, args.player_dag) if args.player_dag else {}
+        head_players = player_defines(head_project, args.player_dag, args.player_define_sets) if args.player_dag else {}
         head_jobs = plan(head_project, args.dag, head_players, revs=(args.head,))
     else:
         head_jobs = jobs

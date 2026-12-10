@@ -197,9 +197,14 @@ class PlanRulesTest(unittest.TestCase):
             listed = os.path.join(folder, "player-defines.txt")
             with open(listed, "w", encoding="utf-8") as f:
                 f.write("# header\nCaptureBuild DEVELOPMENT_BUILD\nIosReleaseBuild\nMacReplayBuild RS_PLAYER_REPLAY\nOther RS_PLAYER_REPLAY\n")
-            sets = compare_il.build_define_sets(listed)
-            self.assertEqual(sets, [("DEVELOPMENT_BUILD",), ("RS_PLAYER_REPLAY",)])
-            configurations = compare_il.player_defines(folder, "200000P", sets)
+            checked_in = compare_il.PLAYER_DEFINE_SETS
+            compare_il.PLAYER_DEFINE_SETS = listed
+            try:
+                self.assertEqual(compare_il.player_define_sets(), [("DEVELOPMENT_BUILD",), ("RS_PLAYER_REPLAY",)])
+                self.assertEqual(sorted(compare_il.player_defines(folder, "200000P")), ["ios-il2cpp", "macos-il2cpp"])
+                configurations = compare_il.player_defines(folder, "200000P", define_sets=True)
+            finally:
+                compare_il.PLAYER_DEFINE_SETS = checked_in
             self.assertEqual(sorted(configurations), ["ios-il2cpp", "macos-il2cpp", "macos-il2cpp+DEVELOPMENT_BUILD", "macos-il2cpp+RS_PLAYER_REPLAY"])
             replay = configurations["macos-il2cpp+RS_PLAYER_REPLAY"]
             self.assertIn("RS_PLAYER_REPLAY", replay)
@@ -207,9 +212,9 @@ class PlanRulesTest(unittest.TestCase):
             self.assertNotIn("ENABLE_MONO", replay)
             self.assertNotIn("RS_PLAYER_REPLAY", configurations["macos-il2cpp"])
             self.assertNotIn("RS_PLAYER_REPLAY", configurations["ios-il2cpp"])
-            self.assertEqual(compare_il.platform_of("macos-il2cpp+RS_PLAYER_REPLAY"), "macOSStandalone")
+            self.assertEqual(compare_il.player_platform("macos-il2cpp+RS_PLAYER_REPLAY"), "macOSStandalone")
         # The checked-in list is read the same way: the replay player is in it.
-        self.assertIn(("RS_PLAYER_REPLAY",), compare_il.build_define_sets())
+        self.assertIn(("RS_PLAYER_REPLAY",), compare_il.player_define_sets())
 
     def test_compile_inputs_checked_without_a_snapshot(self):
         # A live Unity project has no manifest.json: base and head are still compared.

@@ -15,13 +15,7 @@ namespace RiseAndSwine.Online
 
 		public PlayFabRest Rest { get; private set; }
 
-		public bool Initialized
-		{
-			get
-			{
-				return Rest != null && Rest.IsLoggedIn;
-			}
-		}
+		public bool Initialized => Rest != null && Rest.IsLoggedIn;
 
 		private void Awake()
 		{

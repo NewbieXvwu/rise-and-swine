@@ -23,9 +23,18 @@ namespace RiseAndSwine.Ui
 		// A press released sooner than this, in seconds, counts as a tap.
 		private const float DefaultTapThresholdSeconds = 0.1f;
 
+		// The action a pull calls; it replaced the method name that Activate
+		// sent to a callObject (.agents/notes/proposed/architecture/2026-12-04-typed-method-calls.md).
+		public PressAction Action => m_action;
+
 		private void Awake()
 		{
 			hudCamera = GameObject.Find("HUDCamera").GetComponent<Camera>();
+			// As Button.Awake does for its action.
+			if (m_action != null)
+			{
+				m_action.Prepare();
+			}
 		}
 
 		private void Update()
@@ -33,9 +42,9 @@ namespace RiseAndSwine.Ui
 			if (!isDragging && !isLocked)
 			{
 				PullType pullType = this.pullType;
-				if (pullType != PullButton.PullType.Position)
+				if (pullType != PullType.Position)
 				{
-					if (pullType == PullButton.PullType.Rotation)
+					if (pullType == PullType.Rotation)
 					{
 						float angle = targetTf.localEulerAngles.z;
 						if (angle > 0f)
@@ -60,9 +69,9 @@ namespace RiseAndSwine.Ui
 		public void SetPositionOffset(Vector3 positionOffset)
 		{
 			PullType pullType = this.pullType;
-			if (pullType != PullButton.PullType.Position)
+			if (pullType != PullType.Position)
 			{
-				if (pullType == PullButton.PullType.Rotation)
+				if (pullType == PullType.Rotation)
 				{
 					targetTf.localEulerAngles = originalPosition + positionOffset;
 				}
@@ -100,9 +109,9 @@ namespace RiseAndSwine.Ui
 				float dragDelta = (worldPosition.y - lastPosition.y) * dragScale;
 				lastPosition = worldPosition;
 				PullType pullType = this.pullType;
-				if (pullType != PullButton.PullType.Position)
+				if (pullType != PullType.Position)
 				{
-					if (pullType == PullButton.PullType.Rotation)
+					if (pullType == PullType.Rotation)
 					{
 						float angle = targetTf.localEulerAngles.z;
 						if (angle > 0f)
@@ -169,9 +178,9 @@ namespace RiseAndSwine.Ui
 			{
 				fade -= Time.deltaTime * TapReturnSpeed;
 				PullType pullType = this.pullType;
-				if (pullType != PullButton.PullType.Position)
+				if (pullType != PullType.Position)
 				{
-					if (pullType == PullButton.PullType.Rotation)
+					if (pullType == PullType.Rotation)
 					{
 						targetTf.localEulerAngles = Vector3.Slerp(activatePosition, originalPosition, fade);
 					}
@@ -191,9 +200,11 @@ namespace RiseAndSwine.Ui
 		private new void Activate()
 		{
 			isDragging = false;
-			if (callObject != null && !string.IsNullOrEmpty(methodToCall))
+			// Called where the pull sent its method name to callObject before
+			// the typed method calls, before the end sound, in the same frame.
+			if (m_action != null)
 			{
-				callObject.SendMessage(methodToCall, SendMessageOptions.DontRequireReceiver);
+				m_action.Invoke();
 			}
 			if (pullEndAudio)
 			{
@@ -205,10 +216,7 @@ namespace RiseAndSwine.Ui
 		private PullType pullType;
 
 		[SerializeField]
-		private GameObject callObject;
-
-		[SerializeField]
-		private string methodToCall;
+		private PressAction m_action;
 
 		[SerializeField]
 		private Transform targetTf;

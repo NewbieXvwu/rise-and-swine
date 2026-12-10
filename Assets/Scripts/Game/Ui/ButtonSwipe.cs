@@ -6,6 +6,8 @@ namespace RiseAndSwine.Ui
 	[RequireComponent(typeof(Button))]
 	public class ButtonSwipe : MonoBehaviour
 	{
+		private const float DefaultThresholdDistance = 0.3f;
+
 		private void OnEnable()
 		{
 			m_button = GetComponent<Button>();
@@ -46,7 +48,7 @@ namespace RiseAndSwine.Ui
 
 		public Vector3 m_direction;
 
-		public float m_thresholdDistance = 0.3f;
+		public float m_thresholdDistance = DefaultThresholdDistance;
 
 		public bool m_disableButtonRelease;
 

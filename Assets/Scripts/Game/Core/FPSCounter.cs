@@ -13,6 +13,13 @@ namespace RiseAndSwine.Core
 	// option reads false, so nothing is created.
 	public class FPSCounter : MonoBehaviour
 	{
+		// Size of the counter's label, in UI points.
+		private const float LabelFontSize = 13f;
+
+		private const float LabelWidth = 100f;
+
+		private const float LabelHeight = 20f;
+
 		private const float UpdateInterval = 0.5f;
 
 		private const int SortingOrder = 1000;
@@ -72,13 +79,13 @@ namespace RiseAndSwine.Core
 				document = RuntimeUi.CreateDocument(gameObject, SortingOrder);
 				VisualElement root = document.rootVisualElement;
 				root.style.unityFontDefinition = RuntimeUi.PlainFont("en-EN");
-				label = RuntimeUi.Text(fps, 13f, Color.white);
+				label = RuntimeUi.Text(fps, LabelFontSize, Color.white);
 				label.name = "fps";
 				label.style.position = Position.Absolute;
 				label.style.left = 0f;
 				label.style.bottom = 0f;
-				label.style.width = 100f;
-				label.style.height = 20f;
+				label.style.width = LabelWidth;
+				label.style.height = LabelHeight;
 				label.style.unityTextAlign = TextAnchor.LowerLeft;
 				label.style.whiteSpace = WhiteSpace.NoWrap;
 				root.Add(label);

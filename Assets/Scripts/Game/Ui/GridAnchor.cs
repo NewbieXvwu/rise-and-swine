@@ -27,7 +27,7 @@ namespace RiseAndSwine.Ui
 		private void OnUpdateLayout()
 		{
 			SnapSide snapSide = snapToSide;
-			if (snapSide == GridAnchor.SnapSide.Bottom)
+			if (snapSide == SnapSide.Bottom)
 			{
 				transform.position = grid.transform.position + Vector3.down * (grid.VerticalGap * (float)grid.transform.childCount);
 			}
@@ -37,7 +37,7 @@ namespace RiseAndSwine.Ui
 		private GridLayout grid;
 
 		[SerializeField]
-		private SnapSide snapToSide = GridAnchor.SnapSide.Bottom;
+		private SnapSide snapToSide = SnapSide.Bottom;
 
 		public enum SnapSide
 		{

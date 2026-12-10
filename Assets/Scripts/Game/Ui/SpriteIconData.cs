@@ -11,22 +11,22 @@ namespace RiseAndSwine.Ui
 		{
 			get
 			{
-				if (SpriteIconData.s_instance == null)
+				if (s_instance == null)
 				{
 					GameObject prefab = Resources.Load<GameObject>("Utility/SpriteIconData");
 					if (prefab != null)
 					{
 						GameObject instanceObject = Instantiate<GameObject>(prefab);
-						SpriteIconData.s_instance = instanceObject.GetComponent<SpriteIconData>();
+						s_instance = instanceObject.GetComponent<SpriteIconData>();
 					}
 				}
-				return SpriteIconData.s_instance;
+				return s_instance;
 			}
 		}
 
 		private void Awake()
 		{
-			SpriteIconData.s_instance = this;
+			s_instance = this;
 		}
 
 		public SpriteIcon GetSpriteIcon(string tag)
@@ -62,7 +62,7 @@ namespace RiseAndSwine.Ui
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			SpriteIconData.s_instance = null;
+			s_instance = null;
 		}
 
 		private static SpriteIconData s_instance;

@@ -17,19 +17,12 @@ namespace RiseAndSwine.Ui
 			}
 		}
 
-		public MethodCaller MethodToCall
-		{
-			get
-			{
-				return methodToCall;
-			}
-		}
-
 		public PressAction Action => m_action;
 
 		/// <summary>
-		/// Gives a button made at run time its action, as code called
-		/// MethodCaller.SetMethod on it before (LevelSelector's level buttons).
+		/// Gives a button made at run time its action (LevelSelector's level
+		/// buttons), as code called MethodCaller.SetMethod on it before the
+		/// typed method calls (.agents/notes/proposed/architecture/2026-12-04-typed-method-calls.md).
 		/// The action is on the button's GameObject and has its target set.
 		/// </summary>
 		public void SetAction(PressAction action)
@@ -88,7 +81,6 @@ namespace RiseAndSwine.Ui
 		{
 			originalScale = transform.localScale;
 			BindTarget();
-			methodToCall.PrepareCall();
 			if (m_action != null)
 			{
 				m_action.Prepare();
@@ -122,17 +114,9 @@ namespace RiseAndSwine.Ui
 			{
 				eventToSend.Send();
 			}
-			// A migrated button has an action and an empty MethodCaller. Code
-			// that still calls SetMethod on the button at run time fills the
-			// MethodCaller's method name, and then that call wins, as it did
-			// before the button had an action.
-			if (m_action != null && string.IsNullOrEmpty(methodToCall.MethodToInvoke))
+			if (m_action != null)
 			{
 				m_action.Invoke();
-			}
-			else if (methodToCall.TargetComponent != null)
-			{
-				methodToCall.Call();
 			}
 		}
 
@@ -232,9 +216,6 @@ namespace RiseAndSwine.Ui
 		protected virtual void ButtonUpdate()
 		{
 		}
-
-		[SerializeField]
-		private MethodCaller methodToCall;
 
 		[SerializeField]
 		private PressAction m_action;
