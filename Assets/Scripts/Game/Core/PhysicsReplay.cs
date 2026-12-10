@@ -685,8 +685,8 @@ namespace RiseAndSwine.Core
 					string path = batch.loaderPaths[i];
 					int localLevel = batch.levelIndices[i] - batch.startLevelIndex;
 					var loader = LoadReplayLoader(path);
-					string episodeBundle = BundleOfLoader(path);
-					if (UseStagedEpisodeBundles && !string.IsNullOrEmpty(episodeBundle) && !Bundle.IsBundleLoaded(episodeBundle))
+					string episodeBundle = UseStagedEpisodeBundles ? BundleOfLoader(path) : null;
+					if (!string.IsNullOrEmpty(episodeBundle) && !Bundle.IsBundleLoaded(episodeBundle))
 					{
 						Bundle.LoadBundleAsync(episodeBundle);
 						timeout = new TestTimeout(BundleLoadTimeoutSeconds);

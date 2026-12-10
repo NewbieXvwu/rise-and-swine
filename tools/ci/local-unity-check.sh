@@ -214,7 +214,6 @@ fail() {
 # Set LOCAL_UNITY_CHECK_FORCE=1 to run anyway.
 batch_prs=()
 batch_heads=()
-batch_changes=()
 # The members whose files did not pass already, and those whose merge with
 # main did (batch_prs holds both).
 unity_prs=()
@@ -249,7 +248,6 @@ for i in "${!prs[@]}"; do
     fi
     batch_prs+=("$pr")
     batch_heads+=("${heads[$i]}")
-    batch_changes+=("${changes[$i]}")
     retry+="#$pr "
 done
 retry="${retry% }"
@@ -357,7 +355,6 @@ clear_save_baseline() {
 # What this run reports: one head, or the merge members' heads.
 check_prs=()
 check_heads=()
-check_changes=()
 
 # The checkout and merges below write the worktree.
 still_locked || exit 1
@@ -365,7 +362,6 @@ if [[ "$batch" == false ]]; then
     head="${batch_heads[0]}"
     check_prs=("${batch_prs[0]}")
     check_heads=("${batch_heads[0]}")
-    check_changes=("${batch_changes[0]}")
     status "$head" pending "Running Unity compile and tests on the maintainer's Mac"
     # Test what merging would put on main, not the head alone: a PR that is
     # green on its own can still break main together with what merged since
@@ -398,7 +394,6 @@ else
 
     merged_prs=()
     merged_heads=()
-    merged_changes=()
     main_conflict_prs=()
     main_conflict_heads=()
     main_conflict_files=()
@@ -411,7 +406,6 @@ else
         if [[ "$merged" == 0 ]]; then
             merged_prs+=("$pr")
             merged_heads+=("$sha")
-            merged_changes+=("${batch_changes[$i]}")
         elif [[ "$merged" == 1 ]]; then
             batch_conflicts="$merge_conflicts"
             alone=0
@@ -461,7 +455,6 @@ else
 
     check_prs=("${merged_prs[@]}")
     check_heads=("${merged_heads[@]}")
-    check_changes=("${merged_changes[@]}")
     # Only the whole merge is tested, not each member's part of it.
     tested_tree="$(git -C "$project" rev-parse 'HEAD^{tree}')"
     merged_label=""
