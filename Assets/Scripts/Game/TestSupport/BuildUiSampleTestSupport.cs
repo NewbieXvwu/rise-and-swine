@@ -3,7 +3,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
@@ -180,8 +179,6 @@ namespace RiseAndSwine.TestSupport
 				s_previousPlayer = null;
 				s_previousAttemptSeed = null;
 				s_previousRandom = default;
-				s_previousSettings = null;
-				s_previousSettingsEntries = null;
 				s_onSceneLoaded = null;
 				s_events = new List<string>();
 				s_listening = false;
@@ -202,8 +199,6 @@ namespace RiseAndSwine.TestSupport
 		private static string s_previousPlayer;
 		private static int? s_previousAttemptSeed;
 		private static UnityEngine.Random.State s_previousRandom;
-		private static SettingsData s_previousSettings;
-		private static List<KeyValuePair<string, object>> s_previousSettingsEntries;
 		private static UnityEngine.Events.UnityAction<Scene, LoadSceneMode> s_onSceneLoaded;
 		private static List<string> s_events = new List<string>();
 		private static readonly EventManager.OnEvent<CustomizePartUI.PartCustomizationEvent> s_onCustomized = OnCustomized;
@@ -258,8 +253,9 @@ namespace RiseAndSwine.TestSupport
 				AudioOutput.SilentMode = Environment.GetEnvironmentVariable("RS_REAL_AUDIO") != "1";
 				HatchManager.SkipOnlineLoginForTests = true;
 				InstallId.SetAutomationOverride(TestInstallId);
+				// Also gives the sample its own Settings.xml, which starts without
+				// any LastUsed_ key, as when the sample was recorded.
 				TestProfile.Use(profileDirectory);
-				IsolateSettings();
 				EventManager.Connect(s_onCustomized);
 				EventManager.Connect(s_onCountChanged);
 				EventManager.Connect(s_onRemoved);
@@ -316,72 +312,6 @@ namespace RiseAndSwine.TestSupport
 			EditorUtility.audioMasterMute = s_previousMute;
 			ReplayFixture.AttemptSeed = s_previousAttemptSeed;
 			UnityEngine.Random.state = s_previousRandom;
-			RestoreSettings();
-		}
-
-		// TestProfile.Use rebinds only GameProgress: UserSettings keeps the
-		// Settings.xml of whichever test booted the game first, and the skin
-		// presses write LastUsed_ keys into it. The sample starts without any
-		// LastUsed_ key, as when it was recorded, and End puts back every
-		// entry in its order, so no later test sees what the sample wrote.
-		// When the game boots during the sample, UserSettings loads the test
-		// profile's own file; End still removes the LastUsed_ keys, because
-		// the later tests keep that object.
-		private static void IsolateSettings()
-		{
-			var settings = (SettingsData)s_settingsData.GetValue(null);
-			if (settings == null)
-			{
-				return;
-			}
-			var entries = (Dictionary<string, object>)s_settingsEntries.GetValue(settings);
-			s_previousSettings = settings;
-			s_previousSettingsEntries = entries.ToList();
-			foreach (string key in entries.Keys.Where(IsLastUsedKey).ToList())
-			{
-				entries.Remove(key);
-			}
-		}
-
-		private static void RestoreSettings()
-		{
-			if (s_previousSettings != null)
-			{
-				var entries = (Dictionary<string, object>)s_settingsEntries.GetValue(s_previousSettings);
-				entries.Clear();
-				foreach (KeyValuePair<string, object> entry in s_previousSettingsEntries)
-				{
-					entries.Add(entry.Key, entry.Value);
-				}
-				Save(s_previousSettings);
-			}
-			var current = (SettingsData)s_settingsData.GetValue(null);
-			if (current != null && current != s_previousSettings)
-			{
-				var entries = (Dictionary<string, object>)s_settingsEntries.GetValue(current);
-				foreach (string key in entries.Keys.Where(IsLastUsedKey).ToList())
-				{
-					entries.Remove(key);
-				}
-				Save(current);
-			}
-			s_previousSettings = null;
-			s_previousSettingsEntries = null;
-		}
-
-		// The presses saved the file; save it back unless its folder is gone
-		// (an earlier test's deleted profile).
-		private static void Save(SettingsData settings)
-		{
-			if (Directory.Exists(Path.GetDirectoryName(settings.FileName)))
-			{
-				settings.Save();
-			}
-		}
-
-		private static bool IsLastUsedKey(string key)
-		{
-			return key.StartsWith("LastUsed_", StringComparison.Ordinal);
 		}
 
 		private static void OnCustomized(CustomizePartUI.PartCustomizationEvent data)

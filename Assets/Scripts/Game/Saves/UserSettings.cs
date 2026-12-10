@@ -100,6 +100,25 @@ namespace RiseAndSwine.Saves
 			UserSettings.m_data.Load();
 		}
 
+#if UNITY_EDITOR
+		// For TestProfile.Use. Awake binds Settings.xml once, to the save folder of
+		// whichever test booted the game (or the everyday folder, when nothing had
+		// redirected it), and every setter saves at once; a later test would write
+		// its settings there. Rebinds it to the current save folder as Awake does,
+		// so a test profile starts without settings, as it starts without progress.
+		// Before the game boots there is nothing to rebind: Awake reads the test's
+		// folder itself.
+		internal static void RebindForTests()
+		{
+			if (UserSettings.m_data == null)
+			{
+				return;
+			}
+			UserSettings.m_data = new SettingsData(WPFPrefs.PersistentDataPath + "/Settings.xml", false, string.Empty);
+			UserSettings.m_data.Load();
+		}
+#endif
+
 		// Without a domain reload, put back what the type initializer set.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()

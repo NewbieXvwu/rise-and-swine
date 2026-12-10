@@ -252,14 +252,25 @@ internal static class SelfTest
 				() => File.WriteAllText(profileProbe, "public class SelfTestProfileProbe\n{\n\tprivate string m_previous;\n\n\tpublic void Begin(string directory)\n\t{\n\t\tm_previous = WPFPrefs.TestProfilePath;\n\t\tglobal::RiseAndSwine.TestSupport.TestProfile.Use(directory);\n\t}\n\n\tpublic void End()\n\t{\n\t\tTestProfile.Leave(m_previous);\n\t}\n\n\tprivate sealed class Runner\n\t{\n\t\tprivate void Restore(string previous)\n\t\t{\n\t\t\tWPFPrefs.TestProfilePath = previous;\n\t\t}\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(profileProbe),
 				"NameCheckProbes/SelfTestProfileProbe.cs:20: SelfTestProfileProbe calls TestProfile.Use and assigns TestProfilePath itself");
+			// Saves stay with the game: BuildUiSampleTestSupport
+			// saved back the Settings.xml it found, the everyday one when the game
+			// had booted without a test profile.
+			Check(
+				fixture,
+				failures,
+				"bind a test profile and save a settings object itself",
+				() => File.WriteAllText(profileProbe, "public class SelfTestProfileProbe\n{\n\tprivate SettingsData m_settings;\n\n\tpublic void Begin(string directory)\n\t{\n\t\tTestProfile.Use(directory);\n\t\tGameProgress.Save();\n\t}\n\n\tpublic void End(string previous)\n\t{\n\t\tm_settings?.Save();\n\t\tTestProfile.Leave(previous);\n\t\tm_settings.Save();\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(profileProbe),
+				"NameCheckProbes/SelfTestProfileProbe.cs:13: SelfTestProfileProbe calls TestProfile.Use and saves a save object itself",
+				"NameCheckProbes/SelfTestProfileProbe.cs:15: SelfTestProfileProbe calls TestProfile.Use and saves a save object itself");
 			CheckClean(
 				fixture,
 				failures,
-				"bind a test profile in an #if branch of one part of a partial class and leave it in another file",
+				"bind a test profile in an #if branch of one part of a partial class and save progress and leave it in another file",
 				() =>
 				{
 					File.WriteAllText(profileProbe, "public partial class SelfTestProfileProbe\n{\n\tprivate string m_previous;\n\n#if UNITY_EDITOR\n\tpublic void Begin(string directory)\n\t{\n\t\tm_previous = WPFPrefs.TestProfilePath;\n\t\tTestProfile.Use(directory);\n\t}\n#endif\n}\n", new UTF8Encoding(false));
-					File.WriteAllText(profileProbeEnd, "public partial class SelfTestProfileProbe\n{\n\tpublic void End()\n\t{\n\t\tTestProfile.Leave(m_previous);\n\t}\n}\n", new UTF8Encoding(false));
+					File.WriteAllText(profileProbeEnd, "public partial class SelfTestProfileProbe\n{\n\tpublic void End()\n\t{\n\t\tGameProgress.Save();\n\t\tTestProfile.Leave(m_previous);\n\t}\n}\n", new UTF8Encoding(false));
 				},
 				() =>
 				{
