@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>A serialized reference to one asset in an AssetBundle, by bundle and asset name, so a prefab can point at content that is not in the player build.</summary>
 	[Serializable]
 	public class BundleDataObject
 	{

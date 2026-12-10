@@ -1,0 +1,9 @@
+[
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.CakeRace.CakeRacePersonalBestDialog.cakes", "new": "m_cakes", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.CakeRace.CakeRacePersonalBestDialog.kingsFavorite", "new": "m_kingsFavorite", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.CakeRace.CakeRaceTutorial.pointerPrefab", "new": "m_pointerPrefab", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.CakeRace.CakeRaceTutorial.clickPrefab", "new": "m_clickPrefab", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.CakeRace.CakeRaceTutorial.active", "new": "m_active" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.CakeRace.KingsFavoriteBubble.anim", "new": "m_spinePlayback", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.CakeRace.CakeRaceHUD.timerLabel", "new": "m_timerLabel" }
+]

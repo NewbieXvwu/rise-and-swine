@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 65772504051042231}
   - component: {fileID: 114279513688637150}
   - component: {fileID: 114506713771558810}
+  - component: {fileID: -6988270849142676276}
   m_Layer: 10
   m_Name: BackgroundBox
   m_TagString: Untagged
@@ -68,10 +69,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1374563627132629}
-    m_targetComponent: CakeRaceUnlockedDialog
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -6988270849142676276}
   messageTargetObject: {fileID: 0}
   targetComponent: MainMenu
   methodToInvoke: OpenConfirmationPopup
@@ -99,6 +101,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   sortingLayerName: Popup
+--- !u!114 &-6988270849142676276
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1012154895860575}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6826151447114535aa37e326ce178e3a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.CakeRace.CakeRaceUnlockedDialogAction
+  m_target: {fileID: 114282988049965426}
+  m_kind: 1
 --- !u!1 &1072691295428689
 GameObject:
   m_ObjectHideFlags: 0
@@ -747,6 +763,7 @@ GameObject:
   - component: {fileID: 114340628173992670}
   - component: {fileID: 114074717452939185}
   - component: {fileID: 4977349642467142905}
+  - component: {fileID: 528475031793033976}
   m_Layer: 10
   m_Name: OKButton
   m_TagString: Untagged
@@ -879,10 +896,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1374563627132629}
-    m_targetComponent: CakeRaceUnlockedDialog
-    m_methodToInvoke: TryNow
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 528475031793033976}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -936,6 +954,20 @@ MonoBehaviour:
   m_AnimatePhysics: 0
   m_MaterialCurves: []
   m_PlaybackCurves: []
+--- !u!114 &528475031793033976
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1220898101570168}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6826151447114535aa37e326ce178e3a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.CakeRace.CakeRaceUnlockedDialogAction
+  m_target: {fileID: 114282988049965426}
+  m_kind: 2
 --- !u!1 &1374563627132629
 GameObject:
   m_ObjectHideFlags: 0
@@ -1547,6 +1579,7 @@ GameObject:
   - component: {fileID: 114626921796672243}
   - component: {fileID: 65863615627446522}
   - component: {fileID: 114870127743935404}
+  - component: {fileID: 3677212982519436808}
   m_Layer: 10
   m_Name: CloseButton
   m_TagString: Untagged
@@ -1678,10 +1711,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1374563627132629}
-    m_targetComponent: CakeRaceUnlockedDialog
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 3677212982519436808}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -1696,6 +1730,20 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
+--- !u!114 &3677212982519436808
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1439221118409957}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6826151447114535aa37e326ce178e3a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.CakeRace.CakeRaceUnlockedDialogAction
+  m_target: {fileID: 114282988049965426}
+  m_kind: 1
 --- !u!1 &1452001786558958
 GameObject:
   m_ObjectHideFlags: 0

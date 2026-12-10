@@ -29,6 +29,31 @@ namespace RiseAndSwine.TestSupport
 	{
 		private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
 
+		// Real-time limits, in seconds, for a scene to load, a level to start, a
+		// frame to pass and the map animation to run.
+		private const float SceneLoadTimeout = 60f;
+
+		private const float LevelStartTimeout = 30f;
+
+		private const float FrameTimeout = 5f;
+
+		private const float AnimationTimeout = 10f;
+
+		// Physics steps the pig gets to trigger the goal.
+		private const int MaxTriggerSteps = 120;
+
+		// Frames after the second on which the flag must keep advancing.
+		private const int AdvancingFrames = 3;
+
+		// The flag animation's time on the trigger frame: nothing but float noise.
+		private const float UnplayedTime = 1e-4f;
+
+		// The map has visibly shrunk once its animation is past MapShrunkTime and
+		// it is at least MinShrink smaller.
+		private const float MapShrunkTime = 0.7f;
+
+		private const float MinShrink = 0.1f;
+
 		// Without a domain reload, put back what the type initializer set.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
@@ -179,10 +204,10 @@ namespace RiseAndSwine.TestSupport
 				UnityEngine.Events.UnityAction<Scene, LoadSceneMode> onLoaded = (scene, mode) => menuLoaded |= scene.name == "MainMenu";
 				SceneManager.sceneLoaded += onLoaded;
 				SceneManager.LoadScene("SplashScreen", LoadSceneMode.Single);
-				yield return WaitFor(() => menuLoaded && UnityEngine.Object.FindAnyObjectByType<MainMenu>() != null && LootCrateRewards.Initialized, "the main menu", 60f);
+				yield return WaitFor(() => menuLoaded && UnityEngine.Object.FindAnyObjectByType<MainMenu>() != null && LootCrateRewards.Initialized, "the main menu", SceneLoadTimeout);
 				SceneManager.sceneLoaded -= onLoaded;
 				Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel("Episode1LevelSelection", 0);
-				yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, "the build screen", 60f);
+				yield return WaitFor(() => { LevelPreviewWait.End(); return WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building; }, "the build screen", SceneLoadTimeout);
 				LevelManager manager = WPFMonoBehaviour.levelManager;
 				TextAsset blueprint = manager.OneStarContraption;
 				Require(blueprint != null, "Level 1-1 has no shipped contraption.");
@@ -199,7 +224,7 @@ namespace RiseAndSwine.TestSupport
 				}
 				Require(play != null, "Could not find the build screen's play button.");
 				play.Activate();
-				yield return WaitFor(() => manager.gameState == LevelManager.GameState.Running, "the level to start running", 30f);
+				yield return WaitFor(() => manager.gameState == LevelManager.GameState.Running, "the level to start running", LevelStartTimeout);
 
 				GoalBox goal = UnityEngine.Object.FindAnyObjectByType<GoalBox>();
 				Require(goal != null, "Level 1-1 has no GoalBox.");
@@ -221,7 +246,7 @@ namespace RiseAndSwine.TestSupport
 				var probe = flagObject.AddComponent<GoalProbe>();
 				probe.Material = flagMaterial;
 				probe.Playback = flagPlayback;
-				yield return WaitFor(() => probe.Samples > 0, "the goal probe's first LateUpdate", 5f);
+				yield return WaitFor(() => probe.Samples > 0, "the goal probe's first LateUpdate", FrameTimeout);
 				float alphaBefore = probe.Last.Alpha;
 				Vector3 mapScaleBefore = map.transform.localScale;
 
@@ -231,7 +256,7 @@ namespace RiseAndSwine.TestSupport
 				Require(pigBody != null, "The pig has no rigidbody.");
 				pigBody.isKinematic = true;
 				bool collected = false;
-				for (int i = 0; i < 120 && !collected; i++)
+				for (int i = 0; i < MaxTriggerSteps && !collected; i++)
 				{
 					pigBody.position = goalCollider.bounds.center;
 					Physics.SyncTransforms();
@@ -240,30 +265,30 @@ namespace RiseAndSwine.TestSupport
 				}
 				Require(collected, "The pig never triggered GoalArea_01.");
 				int firstFrame = probe.Samples;
-				yield return WaitFor(() => probe.Samples > firstFrame, "the first LateUpdate after the trigger", 5f);
+				yield return WaitFor(() => probe.Samples > firstFrame, "the first LateUpdate after the trigger", FrameTimeout);
 				GoalProbe.Sample first = probe.Last;
 				Require(Mathf.Approximately(first.Alpha, alphaBefore), "The flag alpha changed inside the trigger frame.");
-				Require(first.FlagTime < 1e-4f, "The flag sampled synchronously on Play: " + first.FlagTime);
+				Require(first.FlagTime < UnplayedTime, "The flag sampled synchronously on Play: " + first.FlagTime);
 
 				int secondFrame = probe.Samples;
-				yield return WaitFor(() => probe.Samples > secondFrame, "the next flag sample", 5f);
+				yield return WaitFor(() => probe.Samples > secondFrame, "the next flag sample", FrameTimeout);
 				GoalProbe.Sample second = probe.Last;
 				Require(second.Alpha < first.Alpha, "The first flag sample did not become visible on the next animation phase.");
 				Require(!Mathf.Approximately(second.Texture, first.Texture), "The texture did not scroll between both observed frames.");
 				GoalProbe.Sample previous = second;
-				for (int i = 0; i < 3; i++)
+				for (int i = 0; i < AdvancingFrames; i++)
 				{
 					int frame = probe.Samples;
-					yield return WaitFor(() => probe.Samples > frame, "flag sample " + i, 5f);
+					yield return WaitFor(() => probe.Samples > frame, "flag sample " + i, FrameTimeout);
 					GoalProbe.Sample current = probe.Last;
 					Require(current.Alpha < previous.Alpha, "The flag alpha did not advance on frame " + i);
 					Require(!Mathf.Approximately(current.Texture, previous.Texture), "The flag texture did not scroll on frame " + i);
 					previous = current;
 				}
 				float alphaFrame = previous.Alpha;
-				yield return WaitFor(() => mapPlayback["MapVanishing"].Time > 0.7f, "the map animation to shrink", 10f);
+				yield return WaitFor(() => mapPlayback["MapVanishing"].Time > MapShrunkTime, "the map animation to shrink", AnimationTimeout);
 				Vector3 mapScaleAfter = map.transform.localScale;
-				Require(mapScaleAfter.x < mapScaleBefore.x - 0.1f, "The map did not visibly shrink: " + mapScaleBefore + " -> " + mapScaleAfter);
+				Require(mapScaleAfter.x < mapScaleBefore.x - MinShrink, "The map did not visibly shrink: " + mapScaleBefore + " -> " + mapScaleAfter);
 				m_report.Append("goal triggered, flag alpha ").Append(alphaBefore).Append(" -> ").Append(alphaFrame).Append(", map scale ").Append(mapScaleBefore).Append(" -> ").Append(mapScaleAfter).Append('\n');
 				Report = m_report.ToString();
 			}

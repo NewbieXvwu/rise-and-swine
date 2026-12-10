@@ -32,9 +32,9 @@ internal static class SelfTestShards
 	// The limit only catches a worker that hangs, so it must not be the first
 	// thing a slow but healthy run reaches. A worker took about five minutes
 	// on a CI runner with four workers when this was added, and 9-14 by
-	// 12-07, when 15 stopped healthy runs; 35 leaves the rest of the
-	// Repository checks job (60 minutes, .github/workflows/checks.yml) room
-	// to report.
+	// 12-07, when 15 stopped healthy runs; 35 leaves the rest of a self-test
+	// job (45 minutes for each part, .github/workflows/checks.yml) room to
+	// report.
 	public static TimeSpan DefaultTimeout => TimeSpan.FromMinutes(35);
 
 	public static bool IsWorker => Environment.GetEnvironmentVariable(WorkerVariable) == "1";
@@ -43,12 +43,139 @@ internal static class SelfTestShards
 
 	public static int Run(string root, int count, TimeSpan timeout, List<string> failures, int breakages, int cleanChanges)
 	{
-		var deadline = Stopwatch.StartNew();
-		var workers = Enumerable.Range(0, count).Select(index => new Worker(root, index, count)).ToList();
-		var cases = new HashSet<int>();
-		var casesRun = 0;
+		var reports = new List<WorkerReport>();
 		var groups = new List<string>();
-		var ok = failures.Count == 0;
+		var ok = RunWorkers(root, Enumerable.Range(0, count), count, timeout, reports, groups) && failures.Count == 0;
+		foreach (var failure in failures)
+		{
+			Console.Error.WriteLine("namecheck self-test: " + failure);
+		}
+		return ok ? Verify(count, reports, groups, breakages, cleanChanges) : 1;
+	}
+
+	/// <summary>
+	/// Part part.Index of part.Count (SelfTest.Run): of count workers per part,
+	/// count * part.Count in all, the ones whose index is part.Index modulo
+	/// part.Count. Writes what Combine needs to reportPath when they all
+	/// passed: the part, the cases this process ran itself (part 0's), and
+	/// each worker's report and groups.
+	/// </summary>
+	public static int RunPart(string root, (int Index, int Count) part, int count, TimeSpan timeout, List<string> failures,
+		int breakages, int cleanChanges, string reportPath)
+	{
+		var total = count * part.Count;
+		var reports = new List<WorkerReport>();
+		var groups = new List<string>();
+		var ok = RunWorkers(root, Enumerable.Range(0, total).Where(index => index % part.Count == part.Index), total, timeout, reports, groups)
+			&& failures.Count == 0;
+		foreach (var failure in failures)
+		{
+			Console.Error.WriteLine("namecheck self-test: " + failure);
+		}
+		if (!ok)
+		{
+			return 1;
+		}
+		var lines = new List<string> { $"{PartLine}{part.Index} {part.Count} {total}", $"{InProcessLine}{breakages} {cleanChanges}" };
+		lines.AddRange(reports.Select(report => $"{WorkerLine}{report.Index} {report.Cases} {report.Run} {report.Breakages} {report.CleanChanges}"));
+		lines.AddRange(groups.Select(group => GroupLine + group));
+		File.WriteAllLines(reportPath, lines);
+		Console.WriteLine($"Namecheck self-test part {part.Index + 1} of {part.Count} passed ({reports.Count} of {total} workers); "
+			+ "--self-test-combine checks all the parts.");
+		return 0;
+	}
+
+	/// <summary>
+	/// Checks the reports RunPart wrote, one per part, as Run checks its
+	/// workers: every part and every worker reported once, the workers
+	/// counted the same cases and together ran each once, and the groups
+	/// ran once.
+	/// </summary>
+	public static int Combine(IReadOnlyList<string> reportPaths)
+	{
+		var parts = new List<(int Index, int Count, int Total)>();
+		var reports = new List<WorkerReport>();
+		var groups = new List<string>();
+		int breakages = 0, cleanChanges = 0;
+		foreach (var path in reportPaths)
+		{
+			var lines = File.ReadAllLines(path);
+			if (lines.Length < 2 || !lines[0].StartsWith(PartLine, StringComparison.Ordinal) || !lines[1].StartsWith(InProcessLine, StringComparison.Ordinal))
+			{
+				Console.Error.WriteLine($"namecheck self-test: {path} is not a part report");
+				return 1;
+			}
+			var header = Numbers(lines[0][PartLine.Length..], 3);
+			var inProcess = Numbers(lines[1][InProcessLine.Length..], 2);
+			if (header == null || inProcess == null)
+			{
+				Console.Error.WriteLine($"namecheck self-test: {path} is not a part report");
+				return 1;
+			}
+			parts.Add((header[0], header[1], header[2]));
+			breakages += inProcess[0];
+			cleanChanges += inProcess[1];
+			foreach (var line in lines.Skip(2))
+			{
+				if (line.StartsWith(GroupLine, StringComparison.Ordinal))
+				{
+					groups.Add(line[GroupLine.Length..]);
+				}
+				else if (line.StartsWith(WorkerLine, StringComparison.Ordinal) && Numbers(line[WorkerLine.Length..], 5) is { } worker)
+				{
+					reports.Add(new WorkerReport(worker[0], worker[1], worker[2], worker[3], worker[4]));
+				}
+				else
+				{
+					Console.Error.WriteLine($"namecheck self-test: {path}: unexpected line {line}");
+					return 1;
+				}
+			}
+		}
+		var partCounts = parts.Select(part => part.Count).Distinct().ToList();
+		var totals = parts.Select(part => part.Total).Distinct().ToList();
+		if (partCounts.Count != 1 || totals.Count != 1
+			|| !parts.Select(part => part.Index).OrderBy(index => index).SequenceEqual(Enumerable.Range(0, partCounts[0])))
+		{
+			Console.Error.WriteLine("namecheck self-test: the part reports are not one each of the same parts: "
+				+ string.Join(", ", parts.Select(part => $"{part.Index}/{part.Count} of {part.Total} workers")));
+			return 1;
+		}
+		return Verify(totals[0], reports, groups, breakages, cleanChanges);
+	}
+
+	private const string PartLine = "part ";
+
+	private const string InProcessLine = "in-process ";
+
+	private const string WorkerLine = "worker ";
+
+	private const string GroupLine = "group ";
+
+	private static int[]? Numbers(string text, int count)
+	{
+		var fields = text.Split(' ');
+		var numbers = new int[fields.Length];
+		for (var i = 0; i < fields.Length; i++)
+		{
+			if (!int.TryParse(fields[i], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out numbers[i]))
+			{
+				return null;
+			}
+		}
+		return numbers.Length == count ? numbers : null;
+	}
+
+	private sealed record WorkerReport(int Index, int Cases, int Run, int Breakages, int CleanChanges);
+
+	// Starts the workers with these indices of count and waits for them, all
+	// at the same time; adds the report of each that passed. False when one
+	// failed, hung or did not report.
+	private static bool RunWorkers(string root, IEnumerable<int> indices, int count, TimeSpan timeout, List<WorkerReport> reports, List<string> groups)
+	{
+		var deadline = Stopwatch.StartNew();
+		var workers = indices.Select(index => new Worker(root, index, count)).ToList();
+		var ok = true;
 		foreach (var worker in workers)
 		{
 			// The workers run at the same time, so they share one deadline.
@@ -65,6 +192,7 @@ internal static class SelfTestShards
 			}
 			Console.Error.Write(string.Concat(worker.Error.Select(line => line + "\n")));
 			string? report = null;
+			var workerGroups = new List<string>();
 			foreach (var line in worker.Output)
 			{
 				if (line.StartsWith(ReportPrefix, StringComparison.Ordinal))
@@ -73,13 +201,14 @@ internal static class SelfTestShards
 				}
 				else if (line.StartsWith(GroupPrefix, StringComparison.Ordinal))
 				{
-					groups.Add(line[GroupPrefix.Length..]);
+					workerGroups.Add(line[GroupPrefix.Length..]);
 				}
 				else if (!line.StartsWith(StartedPrefix, StringComparison.Ordinal))
 				{
 					Console.WriteLine(line);
 				}
 			}
+			groups.AddRange(workerGroups);
 			var name = $"worker {worker.Index + 1} of {count} (--self-test-shard {worker.Index}/{count})";
 			if (!finished)
 			{
@@ -95,23 +224,25 @@ internal static class SelfTestShards
 				ok = false;
 				continue;
 			}
-			cases.Add(numbers[0]);
-			casesRun += numbers[1];
-			breakages += numbers[2];
-			cleanChanges += numbers[3];
+			reports.Add(new WorkerReport(worker.Index, numbers[0], numbers[1], numbers[2], numbers[3]));
 		}
+		return ok;
+	}
 
-		foreach (var failure in failures)
+	// Each worker numbers the cases itself, so all must count the same cases
+	// and together run each once; every one of the count workers must have
+	// reported once; the groups one worker runs whole must each have run to
+	// the end, once.
+	private static int Verify(int count, List<WorkerReport> reports, List<string> groups, int breakages, int cleanChanges)
+	{
+		if (!reports.Select(report => report.Index).OrderBy(index => index).SequenceEqual(Enumerable.Range(0, count)))
 		{
-			Console.Error.WriteLine("namecheck self-test: " + failure);
-		}
-		if (!ok)
-		{
+			Console.Error.WriteLine($"namecheck self-test: reports from workers {string.Join(", ", reports.Select(report => report.Index).OrderBy(index => index))}, "
+				+ $"not each of the {count} once");
 			return 1;
 		}
-		// Each worker numbers the cases itself, so all must count the same
-		// cases and together run each once; the groups one worker runs whole
-		// must each have run to the end, once.
+		var cases = reports.Select(report => report.Cases).Distinct().ToList();
+		var casesRun = reports.Sum(report => report.Run);
 		if (cases.Count != 1 || cases.Single() != casesRun)
 		{
 			Console.Error.WriteLine($"namecheck self-test: the workers counted {string.Join(", ", cases)} case(s) and ran {casesRun}");
@@ -124,6 +255,8 @@ internal static class SelfTestShards
 			Console.Error.WriteLine($"namecheck self-test: {string.Join("; ", groupProblems)}, not once");
 			return 1;
 		}
+		breakages += reports.Sum(report => report.Breakages);
+		cleanChanges += reports.Sum(report => report.CleanChanges);
 		Console.WriteLine($"Namecheck self-test passed ({breakages} deliberate breakages detected, {cleanChanges} harmless changes accepted).");
 		return 0;
 	}

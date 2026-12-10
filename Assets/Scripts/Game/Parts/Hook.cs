@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Parts
 {
+	/// <summary>The hook at the end of a grappling hook's rope: it sticks to what it hits, with a fixed joint on a rigidbody (Dynamic) or held in place on static ground (Static).</summary>
 	public class Hook : MonoBehaviour
 	{
 		public bool activeInHierarchy
@@ -158,6 +159,7 @@ namespace RiseAndSwine.Parts
 		[SerializeField]
 		private BasePart.JointConnectionStrength m_dynamicAttachJointStrength;
 
+		/// <summary>What the hook is stuck to.</summary>
 		public enum AttachType
 		{
 			None,
