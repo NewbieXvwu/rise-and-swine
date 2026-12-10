@@ -1915,32 +1915,32 @@ namespace RiseAndSwine.Levels
 			public int Count;
 		}
 
+		// The original numbers, without the four states nothing requested or read
+		// (IngamePurchase 11, Purchasing 15, Snapshot 16, MechanicInfoScreen 17).
+		// A stale button event in InGameFlightMenu still stores two states by
+		// number, so never renumber.
 		public enum GameState
 		{
-			Undefined,
-			Building,
-			Preview,
-			PreviewMoving,
-			PreviewWhileBuilding,
-			PreviewWhileRunning,
-			Running,
-			Continue,
-			Completed,
-			PausedWhileRunning,
-			PausedWhileBuilding,
-			IngamePurchase,
-			AutoBuilding,
-			TutorialBook,
-			ShowingUnlockedParts,
-			Purchasing,
-			Snapshot,
-			MechanicInfoScreen,
-			MechanicGiftScreen,
-			SuperAutoBuilding,
-			CustomizingPart,
-			LootCrateOpening,
-			CakeRaceExploding,
-			CakeRaceCompleted
+			Undefined = 0,
+			Building = 1,
+			Preview = 2,
+			PreviewMoving = 3,
+			PreviewWhileBuilding = 4,
+			PreviewWhileRunning = 5,
+			Running = 6,
+			Continue = 7,
+			Completed = 8,
+			PausedWhileRunning = 9,
+			PausedWhileBuilding = 10,
+			AutoBuilding = 12,
+			TutorialBook = 13,
+			ShowingUnlockedParts = 14,
+			MechanicGiftScreen = 18,
+			SuperAutoBuilding = 19,
+			CustomizingPart = 20,
+			LootCrateOpening = 21,
+			CakeRaceExploding = 22,
+			CakeRaceCompleted = 23
 		}
 
 		private struct DessertPlacePair

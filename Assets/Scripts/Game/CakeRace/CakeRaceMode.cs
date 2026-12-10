@@ -322,7 +322,6 @@ namespace RiseAndSwine.CakeRace
 								{
 									GameProgress.AddBluePrints(1);
 								}
-								openMechanicInfo = true;
 								mechanicPromotionCount++;
 								GameProgress.SetInt(ProgressKeys.MechanicPromotionCount, mechanicPromotionCount, GameProgress.Location.Local);
 								GameProgress.SetInt(ProgressKeys.LevelMechanicPromoted(gameManager.CurrentSceneName), 1, GameProgress.Location.Local);
@@ -482,16 +481,13 @@ namespace RiseAndSwine.CakeRace
 				case LevelManager.GameState.PausedWhileBuilding:
 					GameTime.Pause(true);
 					break;
+				// Only the screenshot capture asks a cake race to auto-build; the game's
+				// blueprint buttons are handled by BaseGameMode alone. The mode had cases
+				// for ShowingUnlockedParts and SuperAutoBuilding too, which nothing could
+				// reach: OnDataLoadedDone turns IsSandbox off before any request for the
+				// former, and only BaseGameMode requests the latter.
 				case LevelManager.GameState.AutoBuilding:
 					levelManager.StartAutoBuild(levelManager.OneStarContraption);
-					break;
-				case LevelManager.GameState.ShowingUnlockedParts:
-					GameTime.Pause(false);
-					levelManager.UnlockedPartIndex = -1;
-					levelManager.PartShowTimer = 0f;
-					break;
-				case LevelManager.GameState.SuperAutoBuilding:
-					levelManager.StartAutoBuild(levelManager.ThreeStarContraptions[levelManager.CurrentSuperBlueprint]);
 					break;
 			}
 			currentState = newState;
@@ -962,8 +958,6 @@ namespace RiseAndSwine.CakeRace
 		private int gainedXP;
 
 		private bool openTutorial;
-
-		private bool openMechanicInfo;
 
 		private bool timeRunning;
 
