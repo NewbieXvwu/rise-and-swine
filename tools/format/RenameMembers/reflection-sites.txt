@@ -32,7 +32,6 @@ ObjectDeserializer.PrintObjectInfo(object)	obj.GetType().GetMembers()	a debug du
 ObjectDeserializer.PrintObjectInfo(object)	obj.GetType().GetMethods()	a debug dump of every member; prints names, looks none up
 PullButton.Activate()	callObject.SendMessage(methodToCall)	PullButton.methodToCall in prefabs and scenes (namecheck)
 AppConfigTestSupport.AppendSlotThresholds(StringBuilder,object)	SlotType().GetField(fieldName)	test support: field names are string constants at the callers
-AuthoredAnimationAssetTests.ConverterDoesNotExposeABatchSingleAssetEntry()	converter.GetMethods()	test: checks that two method names (string constants) are absent
 AppConfigTests.Invoke(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
 BuildConfigurationTests.Read(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
 CakeRaceReplayTests.Call(string,params object[])	SupportType.GetMethod(method)	test: TestSupport method names are string constants at the callers
