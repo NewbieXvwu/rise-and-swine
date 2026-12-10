@@ -915,7 +915,7 @@ The check runs outside `CheckAll`, so the self-test's fixture cases, which
 add sends and probes, do not trip it; `EventTopologyCases` in the self-test
 covers it on a small tree of its own.
 
-### 25. Test profiles end with `TestProfile.Leave`
+### 26. Test profiles end with `TestProfile.Leave`
 
 The PlayMode drivers in `TestSupport` bind the running game to a test profile
 with `TestProfile.Use`, and the game keeps running after each test with that
