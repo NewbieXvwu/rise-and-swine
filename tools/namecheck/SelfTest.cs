@@ -38,6 +38,7 @@ internal static class SelfTest
 				{
 					failures = GameCodeParity(root);
 					failures.AddRange(FormerNameCases());
+					failures.AddRange(EventTopologyCases());
 					var parityFailures = failures.Count;
 					CheckStyle(fixture, failures);
 					CheckPartReports(fixture + "-parts", failures);
@@ -4607,6 +4608,154 @@ internal static class SelfTest
 			{
 				failures.Add($"former names: a missing script is not a problem: [{string.Join(", ", problems)}]");
 			}
+		}
+		finally
+		{
+			Directory.Delete(root, recursive: true);
+		}
+		return failures;
+	}
+
+	// EventTopology on a small tree: the bus, a wrapper, method groups, a
+	// handler held in a field, a lambda, an #if branch, and an event type
+	// nothing uses; then the page is current, stale and missing in turn.
+	private static List<string> EventTopologyCases()
+	{
+		var failures = new List<string>();
+		var root = Path.Combine(Path.GetTempPath(), "namecheck-event-topology-" + Guid.NewGuid().ToString("N"));
+		try
+		{
+			const string bus = """
+				using System.Collections;
+				using UnityEngine;
+				namespace RiseAndSwine.Core
+				{
+					public static class EventManager
+					{
+						public static void Send<T>(T data) where T : Event { }
+						public static void Connect<T>(OnEvent<T> handler) where T : Event { }
+						public static void Disconnect<T>(OnEvent<T> handler) where T : Event { }
+						public static void SendOnNextUpdate<T>(MonoBehaviour sender, T data) where T : Event { sender.StartCoroutine(SendCoroutine<T>(data)); }
+						public static IEnumerator SendCoroutine<T>(T data) where T : Event { yield return 0; Send<T>(data); }
+						public delegate void OnEvent<T>(T data) where T : Event;
+						public interface Event { }
+					}
+				}
+				""";
+			const string probe = """
+				using RiseAndSwine.Core;
+				using UnityEngine;
+				namespace RiseAndSwine.Probes
+				{
+					public struct Ping : EventManager.Event { }
+					public class Holder { public class Pong : EventManager.Event { } }
+					public struct Silent : EventManager.Event { }
+					public class Probe : MonoBehaviour
+					{
+						private static readonly EventManager.OnEvent<Ping> s_handler = OnStatic;
+						private void Awake()
+						{
+							EventManager.Connect<Ping>(OnPing); // connect method group
+							EventManager.Connect(s_handler); // connect field
+						}
+						private void OnEnable() => EventManager.Connect<Holder.Pong>(pong => { }); // connect lambda
+						private void Start() => Relay(new Ping()); // send through Relay
+						private void Fire()
+						{
+							EventManager.Send(new Ping()); // send directly
+				#if PROBE_BRANCH
+							EventManager.SendOnNextUpdate(this, new Holder.Pong()); // send next update
+				#endif
+						}
+						private void OnDestroy() => EventManager.Disconnect(new EventManager.OnEvent<Ping>(OnPing)); // disconnect
+						private static void Relay<T>(T data) where T : EventManager.Event => EventManager.Send(data);
+						private void OnPing(Ping ping) { }
+						private static void OnStatic(Ping ping) { }
+					}
+				}
+				""";
+			var probePath = Path.Combine(root, "Assets/Scripts/Game/Probes/Probe.cs");
+			Directory.CreateDirectory(Path.GetDirectoryName(probePath)!);
+			Directory.CreateDirectory(Path.Combine(root, "Assets/Scripts/Game/Core"));
+			File.WriteAllText(Path.Combine(root, "Assets/Scripts/Game/Core/EventManager.cs"), bus);
+			File.WriteAllText(probePath, probe);
+			var lines = probe.Split('\n');
+			int Line(string marker) => Array.FindIndex(lines, line => line.Contains("// " + marker, StringComparison.Ordinal)) + 1;
+
+			var problems = new List<string>();
+			var topology = EventTopology.Read(root, problems);
+			if (topology == null || problems.Count > 0)
+			{
+				failures.Add($"event topology: the probe tree cannot be read: [{string.Join(", ", problems)}]");
+				return failures;
+			}
+			var names = topology.Events.ToDictionary(e => e.Key, e => e.Name);
+			var sites = topology.Sites
+				.Select(site => $"{site.Kind} {names[site.Event]} by {site.Owner} at {site.Place.File}:{site.Place.Line} via {site.Via ?? "-"} handler {site.Handler?.Text ?? "-"}")
+				.OrderBy(site => site, StringComparer.Ordinal)
+				.ToList();
+			const string file = "Assets/Scripts/Game/Probes/Probe.cs";
+			var expected = new[]
+			{
+				$"Connect Holder.Pong by Probe.OnEnable at {file}:{Line("connect lambda")} via - handler lambda",
+				$"Connect Ping by Probe.Awake at {file}:{Line("connect field")} via - handler s_handler = Probe.OnStatic",
+				$"Connect Ping by Probe.Awake at {file}:{Line("connect method group")} via - handler Probe.OnPing",
+				$"Disconnect Ping by Probe.OnDestroy at {file}:{Line("disconnect")} via - handler Probe.OnPing",
+				$"Send Holder.Pong by Probe.Fire at {file}:{Line("send next update")} via EventManager.SendOnNextUpdate handler -",
+				$"Send Ping by Probe.Fire at {file}:{Line("send directly")} via - handler -",
+				$"Send Ping by Probe.Start at {file}:{Line("send through Relay")} via Probe.Relay handler -",
+			}.OrderBy(site => site, StringComparer.Ordinal).ToList();
+			if (!sites.SequenceEqual(expected))
+			{
+				failures.Add($"event topology: expected the sites [{string.Join(" | ", expected)}], got [{string.Join(" | ", sites)}]");
+			}
+			var wrappers = string.Join(", ", topology.Wrappers.Select(wrapper => $"{wrapper.Name}{(wrapper.Called ? "" : " (uncalled)")}"));
+			if (wrappers != "EventManager.SendCoroutine, EventManager.SendOnNextUpdate, Probe.Relay")
+			{
+				failures.Add($"event topology: expected the wrappers SendCoroutine, SendOnNextUpdate and Relay, got {wrappers}");
+			}
+			var page = EventTopology.Render(topology);
+			foreach (var text in new[]
+					 {
+						 "- 3 event types, 3 send sites, 3 connect sites, 1 disconnect site.",
+						 "- Event types nothing outside `TestSupport` sends (1): [`Silent`](#silent).",
+						 "- Event types nothing outside `TestSupport` receives (1): [`Silent`](#silent).",
+						 "### Receivers with no matching Disconnect (2)",
+						 "| `Probe.OnPing` ([Probe.cs:",
+						 $"| Awake | [Probe.cs:{Line("disconnect")}](../{file}#L{Line("disconnect")}) |",
+						 "| `s_handler = Probe.OnStatic` (",
+						 "| OnEnable | **no Disconnect** |",
+					 })
+			{
+				if (!page.Contains(text, StringComparison.Ordinal))
+				{
+					failures.Add($"event topology: the page does not contain \"{text}\":\n{page}");
+				}
+			}
+
+			// The check: a current page passes, a changed line or a missing page fails.
+			if (!EventTopology.Write(root, problems))
+			{
+				failures.Add($"event topology: cannot write the page: [{string.Join(", ", problems)}]");
+				return failures;
+			}
+			void Expect(string name, string? expectedProblem)
+			{
+				problems.Clear();
+				EventTopology.Check(root, problems);
+				var ok = expectedProblem == null
+					? problems.Count == 0
+					: problems.Count == 1 && problems[0].Contains(expectedProblem, StringComparison.Ordinal) && problems[0].Contains(EventTopology.Regenerate, StringComparison.Ordinal);
+				if (!ok)
+				{
+					failures.Add($"event topology: {name}: expected {expectedProblem ?? "no problem"}, got [{string.Join(", ", problems)}]");
+				}
+			}
+			Expect("a current page", null);
+			File.WriteAllText(probePath, "// A line that moves every site.\n" + probe);
+			Expect("a site moved", "docs/events.md: stale");
+			File.Delete(Path.Combine(root, EventTopology.DocPath));
+			Expect("no page", "docs/events.md: missing");
 		}
 		finally
 		{

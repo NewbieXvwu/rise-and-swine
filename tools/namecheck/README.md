@@ -877,6 +877,33 @@ at all, paths below Unity value types (`Vector3`, `UnityEvent`) other than by
 name, `propertyPath` compared in other ways (`Equals`, `StartsWith`), and
 `#if` branches other than the `UNITY_EDITOR` one.
 
+### 24. Event topology (`docs/events.md`)
+
+`EventTopology.cs` generates `docs/events.md`: for every event type of
+`EventManager`, its senders and its receivers, with links to the lines, the
+method that connects each receiver (and whether that is `Awake`, `OnEnable`,
+`Start` or elsewhere) and the matching `Disconnect` calls. Its summary lists
+receivers with no matching `Disconnect` and event types nothing outside
+`TestSupport` sends or receives. The calls are bound with Roslyn (the scripts
+under `Assets/Scripts`, corlib and `StyleUnityApi`), in every `#if` branch, so
+inferred type arguments, method groups, lambdas, `new OnEvent<T>(...)` and
+handlers held in fields resolve. A generic method that passes its own type
+parameter on to `Send`, `Connect` or `Disconnect` is a wrapper
+(`EventManager.SendOnNextUpdate`, test helpers); its call sites are listed with
+the type argument they give it. A call the checker cannot bind, or whose event
+type it cannot tell, is a problem.
+
+The page lists line numbers, so it changes with almost any edit to a file that
+sends or connects an event. A stale page fails; regenerate it with:
+
+```sh
+python3 -I tools/check.py --write-events-doc
+```
+
+The check runs outside `CheckAll`, so the self-test's fixture cases, which
+move lines, do not trip it; `EventTopologyCases` in the self-test covers it on
+a small tree of its own.
+
 ## Files to update deliberately
 
 - `unity-members.txt`: Unity engine members that the data genuinely uses.
@@ -908,6 +935,7 @@ name, `propertyPath` compared in other ways (`Equals`, `StartsWith`), and
   bump `ModdingApi.Version` as 19 says in the same change.
 - `static-state.txt`: see 21. A new mutable static member needs a reset or a
   reviewed line with a reason; prefer the reset.
+- `docs/events.md`: see 24. Generated; regenerate it, never edit it.
 - `expected/*.txt`: sorted snapshots. After an intended code change, run:
   ```sh
   dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --update-snapshots
