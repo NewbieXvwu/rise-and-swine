@@ -116,19 +116,24 @@ These follow the [1c note](../../.agents/notes/proposed/architecture/2026-12-10-
 
 ### 3c. `Contraption` composition
 
-After the H3g `partial` slices (#434, #436, #440), the H3g X candidates become H5 work. `Contraption` (2,508 lines) gets three plain C# objects that it owns: the **grid** (edits, auto-align, flip, validation), the **power network** (activation, engines, gearbox) and the **joint builder** (connections, ropes, joint table, connected components). The [H3g constraints](../../.agents/notes/proposed/architecture/2026-12-08-h3g-class-split.md) apply unchanged:
+After the H3g `partial` slices (#434, #436, #440), the H3g X candidates become H5 work. `Contraption` (2,508 lines) gets three plain C# objects that it owns. The design, with the member-by-member assignment, the physics paths and the proof rules, is in the [Contraption composition note](../../.agents/notes/proposed/architecture/2026-12-11-contraption-composition.md):
 
-- Helpers take only private, non-serialized state. `Clone()` is `Instantiate`, which copies serialized fields only.
-- No new MonoBehaviour.
-- Helpers do not `Connect`.
-- Helpers do not cache global accessors.
-- The one `Random.Range` in `StartContraption` and the `m_parts` order stay where they are.
+- `ContraptionGrid`: the grid map, neighbour queries, `CanConnectTo`, auto-align, flip, placement checks and the validation cache.
+- `ContraptionPower`: the three per-direction part counts, activation and engine switching.
+- `ContraptionJoints`: the joint table, the ropes, the connected-component table (with each component's engine power, gearbox, motor wheels and ground-touch time) and the rope search.
+
+Edits (`SetPartAt` and the `Remove…` methods), `StartContraption`, `Update` and `FinishConnectedComponentSearch` stay in `Contraption`: they are where the three tables meet the boosts, and their call order is the behaviour. The [H3g constraints](../../.agents/notes/proposed/architecture/2026-12-08-h3g-class-split.md) apply unchanged, and the note adds three rules. The helpers are created only in field initializers, take no reference to the owner, to each other or to `m_parts` (which `StartContraption` replaces), and get what they read as parameters on each call. `Contraption` keeps its public signatures as one-line forwarders until step 4.
+
+**Order.** D (delete the dead members) → T (`compare_il.py --member-moves`, sample supports that reflect by field path, a 1,000-step strict replay compared with the merge base) and S (the construction samples below) → X1 joints → X2 power → X3 grid → R in step 4 (call sites go to the helpers, forwarders are deleted). One PR at a time on `Contraption*.cs`.
 
 **Safety net.** These slices change IL on the physics path, so each one runs:
 
-- strict replay, identical in the Editor;
+- `compare_il.py --member-moves`: differences only in `Contraption` and the new type, of the forms the note lists;
+- strict replay, identical in the Editor, also at 1,000 steps against the merge base;
 - the macOS replay player, every backend compared row by row with the merge base (H3g X);
-- statistical replay.
+- the five sample tests, byte for byte.
+
+The statistical replay runs once after X3, against the checked-in Editor baseline, to confirm feel; it cannot see a bit-level regression, so it does not gate a single slice.
 
 Strict replay hashes only rigidbody trajectories of contraptions built from XML. Construction mode is covered by the I2 samples: `ContraptionSampleTests` (queries, activation, `AutoAlign`, saved XML), `BuildUiSampleTests` (25 `SetPartAt` edits, `ClearCollidingParts` branches), `AutoBuildSampleTests` and `BalloonSandbagSampleTests`. Before the grid slice, a sample for clear, blueprint save and load and flip is recorded on the old code where the existing samples do not cover them. There is no undo in the construction code today (`rg -i undo Game/Construction` finds nothing), so there is nothing to sample there.
 
