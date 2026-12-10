@@ -7,17 +7,19 @@ namespace RiseAndSwine.Store
 {
 	public static class AlienCustomizationManager
 	{
+		private const int Price = 3000;
+
 		static AlienCustomizationManager()
 		{
 			if (Singleton<GameConfigurationManager>.Instance.HasData)
 			{
-				AlienCustomizationManager.Initialize();
+				Initialize();
 			}
 			else
 			{
 				GameConfigurationManager configManager = Singleton<GameConfigurationManager>.Instance;
 				Delegate dataHandler = configManager.OnHasData;
-				configManager.OnHasData = (Action)Delegate.Combine(dataHandler, new Action(AlienCustomizationManager.Initialize));
+				configManager.OnHasData = (Action)Delegate.Combine(dataHandler, new Action(Initialize));
 			}
 		}
 
@@ -25,7 +27,7 @@ namespace RiseAndSwine.Store
 		{
 			get
 			{
-				return AlienCustomizationManager.s_initialized;
+				return s_initialized;
 			}
 		}
 
@@ -33,17 +35,17 @@ namespace RiseAndSwine.Store
 		{
 			get
 			{
-				return AlienCustomizationManager.UnlockablesLeft() > 0;
+				return UnlockablesLeft() > 0;
 			}
 		}
 
 		private static void Initialize()
 		{
-			if (AlienCustomizationManager.s_initialized)
+			if (s_initialized)
 			{
 				return;
 			}
-			AlienCustomizationManager.s_unlockOrder = new List<BasePart>();
+			s_unlockOrder = new List<BasePart>();
 			ConfigData craftOrderConfig = Singleton<GameConfigurationManager>.Instance.GetConfig("alien_part_craft_order");
 			List<BasePart> allTierParts = CustomizationManager.GetAllTierParts(BasePart.PartTier.Legendary, CustomizationManager.PartFlags.Craftable);
 			if (craftOrderConfig == null)
@@ -60,27 +62,27 @@ namespace RiseAndSwine.Store
 					{
 						if (allTierParts[j].name == partName)
 						{
-							AlienCustomizationManager.s_unlockOrder.Add(allTierParts[j]);
+							s_unlockOrder.Add(allTierParts[j]);
 							break;
 						}
 					}
 				}
 			}
-			AlienCustomizationManager.s_initialized = true;
+			s_initialized = true;
 		}
 
 		public static bool GetNextUnlockable(out BasePart part)
 		{
 			part = null;
-			if (!AlienCustomizationManager.s_initialized)
+			if (!s_initialized)
 			{
 				return false;
 			}
-			for (int i = 0; i < AlienCustomizationManager.s_unlockOrder.Count; i++)
+			for (int i = 0; i < s_unlockOrder.Count; i++)
 			{
-				if (!CustomizationManager.IsPartUnlocked(AlienCustomizationManager.s_unlockOrder[i]))
+				if (!CustomizationManager.IsPartUnlocked(s_unlockOrder[i]))
 				{
-					part = AlienCustomizationManager.s_unlockOrder[i];
+					part = s_unlockOrder[i];
 					break;
 				}
 			}
@@ -90,13 +92,13 @@ namespace RiseAndSwine.Store
 		public static int UnlockablesLeft()
 		{
 			int unlockableCount = 0;
-			if (!AlienCustomizationManager.s_initialized)
+			if (!s_initialized)
 			{
 				return 0;
 			}
-			for (int i = 0; i < AlienCustomizationManager.s_unlockOrder.Count; i++)
+			for (int i = 0; i < s_unlockOrder.Count; i++)
 			{
-				if (!CustomizationManager.IsPartUnlocked(AlienCustomizationManager.s_unlockOrder[i]))
+				if (!CustomizationManager.IsPartUnlocked(s_unlockOrder[i]))
 				{
 					unlockableCount++;
 				}
@@ -106,7 +108,7 @@ namespace RiseAndSwine.Store
 
 		public static int GetPrice()
 		{
-			return 3000;
+			return Price;
 		}
 
 		private static bool s_initialized;

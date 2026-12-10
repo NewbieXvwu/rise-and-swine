@@ -58,7 +58,7 @@ namespace RiseAndSwine.Localization
 				{
 					return allowedLocales;
 				}
-				return Localizer.SupportedLocaleIds();
+				return SupportedLocaleIds();
 			}
 		}
 
@@ -77,7 +77,7 @@ namespace RiseAndSwine.Localization
 		public static Dictionary<string, Dictionary<string, string>> ReadVanillaTexts()
 		{
 			Dictionary<string, Dictionary<string, string>> texts = new Dictionary<string, Dictionary<string, string>>(System.StringComparer.Ordinal);
-			foreach (XElement text in Localizer.LoadLocalizationFile().Element("texts").Elements("text"))
+			foreach (XElement text in LoadLocalizationFile().Element("texts").Elements("text"))
 			{
 				string textId = text.Element("text_id").Value;
 				if (texts.ContainsKey(textId))
@@ -106,7 +106,7 @@ namespace RiseAndSwine.Localization
 			{
 				return text;
 			}
-			return byLocale.TryGetValue(Localizer.FallbackLocale, out string fallback) ? fallback : string.Empty;
+			return byLocale.TryGetValue(FallbackLocale, out string fallback) ? fallback : string.Empty;
 		}
 
 		// Empty string = follow the system language.
@@ -152,7 +152,7 @@ namespace RiseAndSwine.Localization
 
 		private string DetectLocale()
 		{
-			string localeOverride = Localizer.LocaleOverride;
+			string localeOverride = LocaleOverride;
 			if (!string.IsNullOrEmpty(localeOverride) && IsSelectableLocale(localeOverride))
 			{
 				return localeOverride;
@@ -255,13 +255,13 @@ namespace RiseAndSwine.Localization
 			{
 				if (englishTextFont == null && englishFont != null)
 				{
-					englishTextFont = Localizer.LoadTextFont(englishFontName);
+					englishTextFont = LoadTextFont(englishFontName);
 				}
 				return englishTextFont;
 			}
 			if (languageTextFont == null && languageSpecificFont != null)
 			{
-				languageTextFont = Localizer.LoadTextFont(languageFontName);
+				languageTextFont = LoadTextFont(languageFontName);
 			}
 			return languageTextFont;
 		}
@@ -273,10 +273,10 @@ namespace RiseAndSwine.Localization
 
 		private static TMP_FontAsset LoadTextFont(string fontName)
 		{
-			TMP_FontAsset fontAsset = Resources.Load<TMP_FontAsset>(Localizer.TextFontResourcePath(fontName));
+			TMP_FontAsset fontAsset = Resources.Load<TMP_FontAsset>(TextFontResourcePath(fontName));
 			if (fontAsset == null)
 			{
-				Debug.LogError("No TextMeshPro font asset for the locale font " + fontName + " at Resources/" + Localizer.TextFontResourcePath(fontName));
+				Debug.LogError("No TextMeshPro font asset for the locale font " + fontName + " at Resources/" + TextFontResourcePath(fontName));
 			}
 			return fontAsset;
 		}
@@ -307,12 +307,12 @@ namespace RiseAndSwine.Localization
 
 		private void PopulateTranslations(string localeId)
 		{
-			bool flag = englishTranslations == null;
-			if (flag)
+			bool fillEnglish = englishTranslations == null;
+			if (fillEnglish)
 			{
 				englishTranslations = new Dictionary<string, LocaleParameters>();
 			}
-			XDocument xdocument = Localizer.LoadLocalizationFile();
+			XDocument xdocument = LoadLocalizationFile();
 			XElement xelement = null;
 			foreach (XElement lang in xdocument.Element("texts").Elements("languages").Descendants())
 			{
@@ -363,17 +363,17 @@ namespace RiseAndSwine.Localization
 				if (!activeTranslations.ContainsKey(value))
 				{
 					activeTranslations.Add(value, FormulateTranslation(xelement6));
-					if (flag)
+					if (fillEnglish)
 					{
 						xelement6 = xelement5.Element("en-EN");
 						englishTranslations.Add(value, FormulateTranslation(xelement6));
 					}
 				}
 			}
-			Localizer.ApplyModTexts(activeTranslations, localeId);
-			if (flag)
+			ApplyModTexts(activeTranslations, localeId);
+			if (fillEnglish)
 			{
-				Localizer.ApplyModTexts(englishTranslations, Localizer.FallbackLocale);
+				ApplyModTexts(englishTranslations, FallbackLocale);
 			}
 		}
 

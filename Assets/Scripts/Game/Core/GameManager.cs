@@ -117,11 +117,11 @@ namespace RiseAndSwine.Core
 			{
 				if (m_currentEpisodeType == GameManager.EpisodeType.Normal)
 				{
-					for (int episodeIndex = 0; episodeIndex < m_gameData.m_episodeLevels.Count; episodeIndex++)
+					foreach (EpisodeDefinition episode in LevelRegistry.MainEpisodes)
 					{
-						if (m_gameData.m_episodeLevels[episodeIndex].Name == m_currentEpisode)
+						if (episode.SceneName() == m_currentEpisode)
 						{
-							return m_gameData.m_episodeLevels[episodeIndex].Label;
+							return episode.Label;
 						}
 					}
 				}
@@ -203,52 +203,11 @@ namespace RiseAndSwine.Core
 			}
 		}
 
-		public string ScreenFlurryIdentifier
-		{
-			get
-			{
-				if (m_gameState == GameManager.GameState.Level)
-				{
-					return CurrentLevelIdentifier;
-				}
-				if (m_gameState == GameManager.GameState.LevelSelection)
-				{
-					int pageIndex = 0;
-					GameObject levelSelectorObject = GameObject.Find("LevelSelector");
-					if (levelSelectorObject)
-					{
-						pageIndex = levelSelectorObject.GetComponent<LevelSelector>().CurrentPage;
-					}
-					string flurryPrefix = string.Empty;
-					if (m_currentEpisodeType == GameManager.EpisodeType.Normal)
-					{
-						flurryPrefix = m_gameData.m_episodeLevels[m_currentEpisodeIndex].FlurryID;
-					}
-					else if (m_currentEpisodeType == GameManager.EpisodeType.Sandbox)
-					{
-						flurryPrefix = "SB";
-					}
-					else if (m_currentEpisodeType == GameManager.EpisodeType.Race)
-					{
-						flurryPrefix = "Race";
-					}
-					return string.Concat(new object[]
-					{
-						flurryPrefix,
-						" ",
-						pageIndex,
-						"/3"
-					});
-				}
-				return GetGameState().ToString();
-			}
-		}
-
 		public bool OverrideInFlightMusic
 		{
 			get
 			{
-				return m_gameData.m_episodeLevels[m_currentEpisodeIndex].OverrideInFlightMusic;
+				return !LevelRegistry.MainEpisodes[m_currentEpisodeIndex].InFlightMusic.IsEmpty;
 			}
 		}
 
@@ -258,7 +217,7 @@ namespace RiseAndSwine.Core
 			{
 				if (m_currentEpisodeType == GameManager.EpisodeType.Normal)
 				{
-					return m_gameData.m_episodeLevels[m_currentEpisodeIndex].InFlightMusic;
+					return LoadMusic(LevelRegistry.MainEpisodes[m_currentEpisodeIndex].InFlightMusic);
 				}
 				return m_gameData.commonAudioCollection.InFlightMusic;
 			}
@@ -268,7 +227,7 @@ namespace RiseAndSwine.Core
 		{
 			get
 			{
-				return m_gameData.m_episodeLevels[m_currentEpisodeIndex].OverrideBuildMusic;
+				return !LevelRegistry.MainEpisodes[m_currentEpisodeIndex].BuildingMusic.IsEmpty;
 			}
 		}
 
@@ -278,10 +237,17 @@ namespace RiseAndSwine.Core
 			{
 				if (m_currentEpisodeType == GameManager.EpisodeType.Normal)
 				{
-					return m_gameData.m_episodeLevels[m_currentEpisodeIndex].BuildingMusic;
+					return LoadMusic(LevelRegistry.MainEpisodes[m_currentEpisodeIndex].BuildingMusic);
 				}
 				return m_gameData.commonAudioCollection.BuildMusic;
 			}
+		}
+
+		// An episode's own music, which only the episodes that override the
+		// game's have; the others' was never loaded.
+		private static GameObject LoadMusic(BundledAsset music)
+		{
+			return new BundleDataObject(music.Bundle, music.Name).LoadValue<GameObject>();
 		}
 
 		public string OpeningCutscene
@@ -368,8 +334,7 @@ namespace RiseAndSwine.Core
 			m_openingCutscene = episodeLevels.OpeningCutscene;
 			m_midCutscene = episodeLevels.MidCutscene;
 			m_endingCutscene = episodeLevels.EndingCutscene;
-			m_levels = new List<EpisodeLevelInfo>(episodeLevels.Levels);
-			m_starlevelLimits = new List<int>(episodeLevels.StarLevelLimits);
+			m_levels = new List<LevelDefinition>(episodeLevels.Levels);
 			m_pagesComingSoonBitmask = Convert.ToInt32(episodeLevels.m_pageTwoComingSoon) + Convert.ToInt32(episodeLevels.m_pageThreeComingSoon);
 		}
 
@@ -486,40 +451,55 @@ namespace RiseAndSwine.Core
 
 		public LevelLoader CurrentLevelLoader()
 		{
-			string loaderPath;
+			if (!TryGetCurrentLevel(out LevelDefinition level))
+			{
+				return null;
+			}
+			GameObject loaderObject = LevelRegistry.LoadContent(level);
+			return loaderObject.GetComponent<LevelLoader>();
+		}
+
+		/// <summary>
+		/// The bundle Loader loads before LevelStub and the cutscenes: the
+		/// current level's (<see cref="LevelRegistry.BundleOf" />), or none
+		/// when the current index is past the opened episode's levels.
+		/// </summary>
+		public string CurrentLevelBundle()
+		{
+			return TryGetCurrentLevel(out LevelDefinition level) ? LevelRegistry.BundleOf(level) : string.Empty;
+		}
+
+		// A main episode's level is the opened episode's level at the current
+		// index, which an episode's own cutscenes leave from the last level
+		// played: Loader loads that level's bundle, the one their pages are in
+		// (the level and episode definitions note).
+		private bool TryGetCurrentLevel(out LevelDefinition level)
+		{
 			if (m_currentEpisodeType == GameManager.EpisodeType.Sandbox)
 			{
-				if (m_sandboxSelector == null)
-				{
-					loaderPath = GetSandboxLevelData(m_currentSandboxIdentifier).m_levelLoaderPath.Remove(0, "Assets/Resources/".Length);
-				}
-				else
-				{
-					loaderPath = m_sandboxSelector.FindLevel(m_currentSandboxIdentifier).m_levelLoaderPath.Remove(0, "Assets/Resources/".Length);
-				}
+				level = LevelRegistry.GetRequiredByIdentifier(LevelRegistry.Sandbox, m_currentSandboxIdentifier);
 			}
 			else if (m_currentEpisodeType == GameManager.EpisodeType.Race)
 			{
-				loaderPath = gameData.GetRequiredRaceLevel(m_currentRaceLevelIdentifier).m_levelLoaderPath.Remove(0, "Assets/Resources/".Length);
+				level = LevelRegistry.GetRequiredByIdentifier(LevelRegistry.Race, m_currentRaceLevelIdentifier);
 			}
 			else
 			{
 				if (m_currentLevel >= m_levels.Count)
 				{
-					return null;
+					level = null;
+					return false;
 				}
-				loaderPath = m_levels[m_currentLevel].levelLoaderPath.Remove(0, "Assets/Resources/".Length);
+				level = m_levels[m_currentLevel];
 			}
-			int extensionIndex = loaderPath.LastIndexOf('.');
-			loaderPath = loaderPath.Remove(extensionIndex);
-			GameObject loaderObject = (GameObject)Resources.Load(loaderPath, typeof(GameObject));
-			return loaderObject.GetComponent<LevelLoader>();
+			// A sandbox or race level that is not found has been logged.
+			return level != null;
 		}
 
 		public void LoadLevel(int index)
 		{
 			SetCurrentLevelIndex(index);
-			SetCurrentLevelName(m_levels[index].sceneName);
+			SetCurrentLevelName(m_levels[index].SceneName());
 			Singleton<Loader>.Instance.LoadLevel("LevelStub", GameManager.GameState.Level, true, true);
 		}
 
@@ -527,7 +507,7 @@ namespace RiseAndSwine.Core
 		{
 			for (int levelIndex = 0; levelIndex < m_levels.Count; levelIndex++)
 			{
-				if (m_levels[levelIndex].sceneName == sceneName)
+				if (m_levels[levelIndex].SceneName() == sceneName)
 				{
 					LoadLevel(levelIndex);
 					break;
@@ -540,33 +520,43 @@ namespace RiseAndSwine.Core
 			SetCurrentSandboxIdentifier(sandboxIdentifier);
 			if (m_sandboxSelector == null)
 			{
-				SetCurrentLevelName(GetSandboxLevelData(sandboxIdentifier).SceneName);
+				// An unknown sandbox has been logged; it stops here, before the
+				// load starts, as its lookup used to throw here.
+				LevelDefinition sandbox = LevelRegistry.GetRequiredByIdentifier(LevelRegistry.Sandbox, sandboxIdentifier);
+				if (sandbox == null)
+				{
+					return;
+				}
+				SetCurrentLevelName(sandbox.SceneName());
 				m_currentEpisodeType = GameManager.EpisodeType.Sandbox;
 			}
 			else
 			{
-				SetCurrentLevelName(m_sandboxSelector.FindLevelFile(sandboxIdentifier));
+				// FindLevelFile has logged a missing sandbox behind its placeholder.
+				SetCurrentLevelName(m_sandboxSelector.FindLevelFile(sandboxIdentifier), SandboxSelector.UndefinedLevelFile);
 			}
 			Singleton<Loader>.Instance.LoadLevel("LevelStub", GameManager.GameState.Level, true, true);
-		}
-
-		private SandboxLevels.LevelData GetSandboxLevelData(string identifier)
-		{
-			return m_gameData.m_sandboxLevels.GetRequiredLevelData(identifier);
 		}
 
 		public void LoadRaceLevel(string raceLevelIdentifier)
 		{
 			SetCurrentRaceLevelIdentifier(raceLevelIdentifier);
-			SetCurrentLevelName(gameData.GetRequiredRaceLevel(raceLevelIdentifier).SceneName);
+			// An unknown race level has been logged; it stops here, before the
+			// load starts, as its lookup used to throw here.
+			LevelDefinition raceLevel = LevelRegistry.GetRequiredByIdentifier(LevelRegistry.Race, raceLevelIdentifier);
+			if (raceLevel == null)
+			{
+				return;
+			}
+			SetCurrentLevelName(raceLevel.SceneName());
 			m_currentEpisodeType = GameManager.EpisodeType.Race;
 			Singleton<Loader>.Instance.LoadLevel("LevelStub", GameManager.GameState.Level, true, true);
 		}
 
 		public void LoadRaceLevelFromLevelCompleteMenu(string raceLevelIdentifier)
 		{
-			RaceLevels.LevelData raceLevelData = gameData.m_raceLevels.GetRequiredLevelData(raceLevelIdentifier);
-			int levelIndex = gameData.m_raceLevels.GetLevelIndex(raceLevelIdentifier);
+			LevelDefinition raceLevel = LevelRegistry.GetRequiredByIdentifier(LevelRegistry.Race, raceLevelIdentifier);
+			int levelIndex = LevelRegistry.IndexOfIdentifier(LevelRegistry.Race, raceLevelIdentifier);
 			if (LevelInfo.IsContentLimited(-1, levelIndex))
 			{
 				GameProgress.SetBool(ProgressKeys.ShowContentLimitPopup, true, GameProgress.Location.Local);
@@ -575,7 +565,12 @@ namespace RiseAndSwine.Core
 			else
 			{
 				SetCurrentRaceLevelIdentifier(raceLevelIdentifier);
-				SetCurrentLevelName(raceLevelData.SceneName);
+				// An unknown race level has been logged: stop before the load.
+				if (raceLevel == null)
+				{
+					return;
+				}
+				SetCurrentLevelName(raceLevel.SceneName());
 				m_currentEpisode = "RaceLevelSelection";
 				m_currentEpisodeType = GameManager.EpisodeType.Race;
 				Singleton<Loader>.Instance.LoadLevel("LevelStub", GameManager.GameState.Level, true, true);
@@ -586,7 +581,7 @@ namespace RiseAndSwine.Core
 		{
 			for (int levelIndex = 0; levelIndex < m_levels.Count; levelIndex++)
 			{
-				if (m_levels[levelIndex].sceneName == sceneName)
+				if (m_levels[levelIndex].SceneName() == sceneName)
 				{
 					LoadStarLevelTransition(m_levels[levelIndex]);
 					break;
@@ -594,24 +589,24 @@ namespace RiseAndSwine.Core
 			}
 		}
 
-		public void LoadStarLevelTransition(EpisodeLevelInfo level)
+		public void LoadStarLevelTransition(LevelDefinition level)
 		{
-			if (gameData.m_episodeLevels[m_currentEpisodeIndex].m_showStarLevelTransition)
+			if (LevelRegistry.MainEpisodes[m_currentEpisodeIndex].ShowStarLevelTransition)
 			{
 				SetCurrentLevelIndex(m_levels.IndexOf(level));
-				SetCurrentLevelName(level.sceneName);
+				SetCurrentLevelName(level.SceneName());
 				Singleton<Loader>.Instance.LoadLevel("StarLevelTransition", GameManager.GameState.StarLevelCutscene, true, true);
 			}
 			else
 			{
-				LoadLevel(level.sceneName);
+				LoadLevel(level.SceneName());
 			}
 		}
 
-		public void LoadLevelAfterCutScene(EpisodeLevelInfo level, string cutScene)
+		public void LoadLevelAfterCutScene(LevelDefinition level, string cutScene)
 		{
 			SetCurrentLevelIndex(m_levels.IndexOf(level));
-			SetCurrentLevelName(level.sceneName);
+			SetCurrentLevelName(level.SceneName());
 			Singleton<Loader>.Instance.LoadLevel(cutScene, GameManager.GameState.Cutscene, true, true);
 		}
 
@@ -704,9 +699,9 @@ namespace RiseAndSwine.Core
 			}
 			for (int levelIndex = rowStart; levelIndex < rowStart + 4; levelIndex++)
 			{
-				starCount += GameProgress.GetInt(ProgressKeys.LevelStars(m_levels[levelIndex].sceneName), 0, GameProgress.Location.Local, null);
+				starCount += GameProgress.GetInt(ProgressKeys.LevelStars(m_levels[levelIndex].SceneName()), 0, GameProgress.Location.Local, null);
 			}
-			return starCount >= m_starlevelLimits[(rowStart + 4) / 5];
+			return starCount >= m_levels[rowStart + 4].StarsToUnlock;
 		}
 
 		public bool CurrentEpisodeThreeStarred()
@@ -717,7 +712,7 @@ namespace RiseAndSwine.Core
 				int levelIndex = 0;
 				while (levelIndex < m_levels.Count && allThreeStarred)
 				{
-					allThreeStarred &= (GameProgress.GetInt(ProgressKeys.LevelStars(m_levels[levelIndex].sceneName), 0, GameProgress.Location.Local, null) == 3);
+					allThreeStarred &= (GameProgress.GetInt(ProgressKeys.LevelStars(m_levels[levelIndex].SceneName()), 0, GameProgress.Location.Local, null) == 3);
 					levelIndex++;
 				}
 				return allThreeStarred;
@@ -725,9 +720,10 @@ namespace RiseAndSwine.Core
 			if (m_currentEpisodeType == GameManager.EpisodeType.Race)
 			{
 				bool allThreeStarred = true;
-				for (int raceLevelIndex = 0; raceLevelIndex < gameData.m_raceLevels.Levels.Count; raceLevelIndex++)
+				IReadOnlyList<LevelDefinition> raceLevels = LevelRegistry.LevelsOf(LevelRegistry.Race);
+				for (int raceLevelIndex = 0; raceLevelIndex < raceLevels.Count; raceLevelIndex++)
 				{
-					allThreeStarred &= (GameProgress.GetInt(ProgressKeys.LevelStars(gameData.m_raceLevels.Levels[raceLevelIndex].SceneName), 0, GameProgress.Location.Local, null) == 3);
+					allThreeStarred &= (GameProgress.GetInt(ProgressKeys.LevelStars(raceLevels[raceLevelIndex].SceneName()), 0, GameProgress.Location.Local, null) == 3);
 				}
 				return allThreeStarred;
 			}
@@ -748,7 +744,7 @@ namespace RiseAndSwine.Core
 			int levelIndex = 0;
 			while (levelIndex < m_levels.Count && allThreeStarred)
 			{
-				allThreeStarred &= (GameProgress.GetInt(ProgressKeys.LevelStars(m_levels[levelIndex].sceneName), 0, GameProgress.Location.Local, null) == 3);
+				allThreeStarred &= (GameProgress.GetInt(ProgressKeys.LevelStars(m_levels[levelIndex].SceneName()), 0, GameProgress.Location.Local, null) == 3);
 				levelIndex++;
 			}
 			return allThreeStarred;
@@ -768,7 +764,7 @@ namespace RiseAndSwine.Core
 			int specialLevelIndex = 4;
 			while (specialLevelIndex < m_levels.Count && allThreeStarred)
 			{
-				allThreeStarred &= (GameProgress.GetInt(ProgressKeys.LevelStars(m_levels[specialLevelIndex].sceneName), 0, GameProgress.Location.Local, null) == 3);
+				allThreeStarred &= (GameProgress.GetInt(ProgressKeys.LevelStars(m_levels[specialLevelIndex].SceneName()), 0, GameProgress.Location.Local, null) == 3);
 				specialLevelIndex += 5;
 			}
 			return allThreeStarred;
@@ -776,10 +772,10 @@ namespace RiseAndSwine.Core
 
 		private bool IsEpisodeCompletable()
 		{
-			return m_levels.Count == gameData.m_episodeLevels[CurrentEpisodeIndex].TotalLevelCount;
+			return m_levels.Count == LevelRegistry.MainEpisodes[CurrentEpisodeIndex].TotalLevelCount;
 		}
 
-		public EpisodeLevelInfo GetCurrentRowJokerLevel()
+		public LevelDefinition GetCurrentRowJokerLevel()
 		{
 			int rowStart = m_currentLevel / 5 * 5;
 			return (m_levels.Count < 5) ? null : m_levels[rowStart + 4];
@@ -797,12 +793,12 @@ namespace RiseAndSwine.Core
 			m_currentLevel = index;
 		}
 
-		private void SetCurrentLevelName(string sceneName)
+		// A name without a level logs an error and leaves no ID, unless it is
+		// the placeholder of a miss the caller's source has already logged.
+		private void SetCurrentLevelName(string sceneName, string loggedPlaceholder = null)
 		{
 			m_currentLevelName = sceneName;
-			// SandboxSelector has already logged the missing sandbox behind its
-			// placeholder name.
-			m_currentLevelId = sceneName == SandboxSelector.UndefinedLevelFile ? ResourceId.None : LegacyLevelIds.FromSceneName(sceneName);
+			m_currentLevelId = loggedPlaceholder != null && sceneName == loggedPlaceholder ? ResourceId.None : LegacyLevelIds.FromSceneName(sceneName);
 		}
 
 		private void SetCurrentSandboxIdentifier(string identifier)
@@ -848,37 +844,37 @@ namespace RiseAndSwine.Core
 				}
 				if (m_currentEpisodeType == GameManager.EpisodeType.Sandbox)
 				{
-					foreach (SandboxLevels.LevelData sandboxLevel in gameData.m_sandboxLevels.Levels)
+					foreach (LevelDefinition sandboxLevel in LevelRegistry.LevelsOf(LevelRegistry.Sandbox))
 					{
-						if (sandboxLevel.SceneName == m_currentLevelName)
+						if (sandboxLevel.SceneName() == m_currentLevelName)
 						{
-							SetCurrentSandboxIdentifier(sandboxLevel.m_identifier);
+							SetCurrentSandboxIdentifier(sandboxLevel.Identifier());
 							break;
 						}
 					}
 				}
 				else if (m_currentEpisodeType == GameManager.EpisodeType.Race)
 				{
-					foreach (RaceLevels.LevelData raceLevel in gameData.m_raceLevels.Levels)
+					foreach (LevelDefinition raceLevel in LevelRegistry.LevelsOf(LevelRegistry.Race))
 					{
-						if (raceLevel.SceneName == m_currentLevelName)
+						if (raceLevel.SceneName() == m_currentLevelName)
 						{
-							SetCurrentRaceLevelIdentifier(raceLevel.m_identifier);
+							SetCurrentRaceLevelIdentifier(raceLevel.Identifier());
 							break;
 						}
 					}
 				}
 				else
 				{
-					for (int episodeIndex = 0; episodeIndex < gameData.m_episodeLevels.Count; episodeIndex++)
+					for (int episodeIndex = 0; episodeIndex < LevelRegistry.MainEpisodes.Count; episodeIndex++)
 					{
-						List<EpisodeLevelInfo> episodeLevels = gameData.m_episodeLevels[episodeIndex].LevelInfos;
+						IReadOnlyList<LevelDefinition> episodeLevels = LevelRegistry.LevelsOf(LevelRegistry.MainEpisodes[episodeIndex]);
 						for (int levelIndex = 0; levelIndex < episodeLevels.Count; levelIndex++)
 						{
-							if (episodeLevels[levelIndex].sceneName == m_currentLevelName)
+							if (episodeLevels[levelIndex].SceneName() == m_currentLevelName)
 							{
 								m_currentEpisodeIndex = episodeIndex;
-								m_currentEpisode = m_gameData.m_episodeLevels[m_currentEpisodeIndex].Name;
+								m_currentEpisode = LevelRegistry.MainEpisodes[m_currentEpisodeIndex].SceneName();
 								SetCurrentLevelIndex(levelIndex);
 								break;
 							}
@@ -972,11 +968,12 @@ namespace RiseAndSwine.Core
 
 		public string NextRaceLevel()
 		{
-			for (int raceLevelIndex = 0; raceLevelIndex < gameData.m_raceLevels.Levels.Count - 1; raceLevelIndex++)
+			IReadOnlyList<LevelDefinition> raceLevels = LevelRegistry.LevelsOf(LevelRegistry.Race);
+			for (int raceLevelIndex = 0; raceLevelIndex < raceLevels.Count - 1; raceLevelIndex++)
 			{
-				if (gameData.m_raceLevels.Levels[raceLevelIndex].m_identifier == m_currentRaceLevelIdentifier)
+				if (raceLevels[raceLevelIndex].Identifier() == m_currentRaceLevelIdentifier)
 				{
-					return gameData.m_raceLevels.Levels[raceLevelIndex + 1].m_identifier;
+					return raceLevels[raceLevelIndex + 1].Identifier();
 				}
 			}
 			return "UndefinedRaceLevel";
@@ -984,10 +981,10 @@ namespace RiseAndSwine.Core
 
 		public string CurrentLevelLeaderboard()
 		{
-			RaceLevels.LevelData raceLevelData = gameData.FindRaceLevel(m_currentRaceLevelIdentifier);
-			if (raceLevelData != null)
+			LevelDefinition raceLevel = LevelRegistry.FindByIdentifier(LevelRegistry.Race, m_currentRaceLevelIdentifier);
+			if (raceLevel != null)
 			{
-				return raceLevelData.m_leaderboardId;
+				return raceLevel.LeaderboardId;
 			}
 			return string.Empty;
 		}
@@ -997,7 +994,8 @@ namespace RiseAndSwine.Core
 			EpisodeType currentEpisodeType = m_currentEpisodeType;
 			if (currentEpisodeType != GameManager.EpisodeType.Normal)
 			{
-				return currentEpisodeType != GameManager.EpisodeType.Sandbox && currentEpisodeType == GameManager.EpisodeType.Race && m_currentRaceLevelIdentifier == gameData.m_raceLevels.Levels[gameData.m_raceLevels.Levels.Count - 1].m_identifier;
+				IReadOnlyList<LevelDefinition> raceLevels = LevelRegistry.LevelsOf(LevelRegistry.Race);
+				return currentEpisodeType != GameManager.EpisodeType.Sandbox && currentEpisodeType == GameManager.EpisodeType.Race && m_currentRaceLevelIdentifier == raceLevels[raceLevels.Count - 1].Identifier();
 			}
 			return m_currentLevel == m_levels.Count - 2;
 		}
@@ -1057,11 +1055,9 @@ namespace RiseAndSwine.Core
 
 		private string m_currentEpisode = string.Empty;
 
-		private List<EpisodeLevelInfo> m_levels = new List<EpisodeLevelInfo>();
+		private List<LevelDefinition> m_levels = new List<LevelDefinition>();
 
 		private SandboxSelector m_sandboxSelector;
-
-		private List<int> m_starlevelLimits = new List<int>();
 
 		private string m_openingCutscene;
 

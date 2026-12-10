@@ -8,28 +8,34 @@ namespace RiseAndSwine.Rewards
 {
 	public class SnoutCoinSingle : WPFMonoBehaviour
 	{
+		// Shorter delays start the coin at once.
+		private const float MinDelay = 0.01f;
+
+		// The coin grows from this scale.
+		private const float StartScale = 0.01f;
+
 		public static void Spawn(Vector3 position, float delay = 0f)
 		{
-			if (SnoutCoinSingle.s_snoutCoinSinglePrefab == null)
+			if (s_snoutCoinSinglePrefab == null)
 			{
-				SnoutCoinSingle.s_snoutCoinSinglePrefab = Resources.Load<GameObject>("UI/SnoutCoinSingle");
+				s_snoutCoinSinglePrefab = Resources.Load<GameObject>("UI/SnoutCoinSingle");
 			}
-			if (SnoutCoinSingle.s_snoutCoinSinglePrefab == null)
+			if (s_snoutCoinSinglePrefab == null)
 			{
 				return;
 			}
-			if (delay > 0.01f)
+			if (delay > MinDelay)
 			{
-				CoroutineRunner.Instance.StartCoroutine(SnoutCoinSingle.SpawnDelay(position, delay));
+				CoroutineRunner.Instance.StartCoroutine(SpawnDelay(position, delay));
 				return;
 			}
-			Instantiate<GameObject>(SnoutCoinSingle.s_snoutCoinSinglePrefab, position, Quaternion.identity);
+			Instantiate<GameObject>(s_snoutCoinSinglePrefab, position, Quaternion.identity);
 		}
 
 		private static IEnumerator SpawnDelay(Vector3 position, float delay)
 		{
 			yield return new WaitForSeconds(delay);
-			SnoutCoinSingle.Spawn(position, 0f);
+			Spawn(position, 0f);
 			yield break;
 		}
 
@@ -42,7 +48,7 @@ namespace RiseAndSwine.Rewards
 		{
 			m_lifeTime -= Time.deltaTime;
 			transform.position += Vector3.up * m_speed * Time.deltaTime;
-			transform.localScale = Vector3.Lerp(Vector3.one * 0.01f, Vector3.one, Mathf.Clamp01(m_lifeTime * 2f));
+			transform.localScale = Vector3.Lerp(Vector3.one * StartScale, Vector3.one, Mathf.Clamp01(m_lifeTime * 2f));
 			if (m_lifeTime <= 0f)
 			{
 				Destroy(gameObject);

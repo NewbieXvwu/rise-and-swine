@@ -17,7 +17,7 @@ namespace RiseAndSwine.Localization
 
 		private void OnEnable()
 		{
-			EventManager.Connect(new EventManager.OnEvent<LocalizationReloaded>(RefreshSpriteLocale));
+			EventManager.Connect(this, new EventManager.OnEvent<LocalizationReloaded>(RefreshSpriteLocale));
 			RefreshSpriteLocale(new LocalizationReloaded(Singleton<Localizer>.Instance.CurrentLocale));
 		}
 
