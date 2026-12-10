@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Construction
 {
+	/// <summary>The mechanic pig in the build screen: it blinks and swings its wrench on random timers. The timers draw from the global UnityEngine.Random, so do not add or remove draws.</summary>
 	public class PigMechanic : MonoBehaviour
 	{
 		private void Start()

@@ -893,20 +893,20 @@ namespace RiseAndSwine.CakeRace
 			{
 				previewPoints.Add(new CameraPreview.CameraControlPoint
 				{
-					easing = CameraPreview.EasingAnimation.EasingInOut,
-					position = cakes[i].transform.position,
-					zoom = ((i >= CakeRaceMode.cakeRaceInfo.Value.CakeZoomLevels.Length) ? defaultCakePreviewZoom : CakeRaceMode.cakeRaceInfo.Value.CakeZoomLevels[i])
+					Easing = CameraPreview.EasingAnimation.EasingInOut,
+					Position = cakes[i].transform.position,
+					Zoom = ((i >= CakeRaceMode.cakeRaceInfo.Value.CakeZoomLevels.Length) ? defaultCakePreviewZoom : CakeRaceMode.cakeRaceInfo.Value.CakeZoomLevels[i])
 				});
 			}
 			CameraPreview.CameraControlPoint cameraControlPoint = new CameraPreview.CameraControlPoint();
-			cameraControlPoint.easing = CameraPreview.EasingAnimation.EasingInOut;
-			cameraControlPoint.position = CakeRaceMode.cakeRaceInfo.Value.Start.Position;
+			cameraControlPoint.Easing = CameraPreview.EasingAnimation.EasingInOut;
+			cameraControlPoint.Position = CakeRaceMode.cakeRaceInfo.Value.Start.Position;
 			int gridWidth;
 			int gridHeight;
 			CakeRaceMode.cakeRaceInfo.Value.Start.GetGridSize(out gridWidth, out gridHeight);
-			cameraControlPoint.zoom = (float)Mathf.Max(gridWidth, gridHeight) * 1f;
+			cameraControlPoint.Zoom = (float)Mathf.Max(gridWidth, gridHeight) * 1f;
 			const float buildGridPreviewHeightFraction = 0.45f;
-			cameraControlPoint.position += Vector2.up * (float)gridHeight * buildGridPreviewHeightFraction;
+			cameraControlPoint.Position += Vector2.up * (float)gridHeight * buildGridPreviewHeightFraction;
 			previewPoints.Add(cameraControlPoint);
 			return previewPoints;
 		}

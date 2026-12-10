@@ -78,10 +78,10 @@ namespace RiseAndSwine.TestSupport
 		public static byte[] WriteSettingsXml(string path)
 		{
 			SettingsData data = new SettingsData(path, false, string.Empty);
-			data.SetFloat("volume", 0.5f);
-			data.SetString("language", "en-US");
-			data.SetBool("fullscreen", false);
-			data.SetInt("windowWidth", 1920);
+			data.SetFloat(SaveFixtureKeys.Volume, 0.5f);
+			data.SetString(SaveFixtureKeys.Language, "en-US");
+			data.SetBool(SaveFixtureKeys.Fullscreen, false);
+			data.SetInt(SaveFixtureKeys.WindowWidth, 1920);
 			Require(data.Save(), "Could not save settings XML to " + path);
 			return File.ReadAllBytes(path);
 		}
@@ -208,7 +208,7 @@ namespace RiseAndSwine.TestSupport
 		// file and the dates read back for the two timers and a missing one, as
 		// "<date>,<date>,<date>". The test passes the timer IDs and dates, so this
 		// file adds no save keys to the namecheck snapshot.
-		public static object[] WriteTimerProgressXml(string path, string firstTimerId, int firstDate, string secondTimerId, int secondDate, string missingTimerId)
+		public static object[] WriteTimerProgressXml(string path, [SaveKey] string firstTimerId, int firstDate, [SaveKey] string secondTimerId, int secondDate, [SaveKey] string missingTimerId)
 		{
 			FieldInfo field = typeof(GameProgress).GetField("m_data", BindingFlags.Static | BindingFlags.NonPublic);
 			Require(field != null, "GameProgress.m_data was not found");
@@ -235,22 +235,22 @@ namespace RiseAndSwine.TestSupport
 			}
 		}
 
-		public static int ProgressInt(string key, int fallback)
+		public static int ProgressInt([SaveKey] string key, int fallback)
 		{
 			return GameProgress.GetInt(key, fallback, GameProgress.Location.Local, null);
 		}
 
-		public static float ProgressFloat(string key, float fallback)
+		public static float ProgressFloat([SaveKey] string key, float fallback)
 		{
 			return GameProgress.GetFloat(key, fallback, GameProgress.Location.Local, null);
 		}
 
-		public static string ProgressString(string key, string fallback)
+		public static string ProgressString([SaveKey] string key, string fallback)
 		{
 			return GameProgress.GetString(key, fallback, GameProgress.Location.Local, null);
 		}
 
-		public static bool ProgressBool(string key, bool fallback)
+		public static bool ProgressBool([SaveKey] string key, bool fallback)
 		{
 			return GameProgress.GetBool(key, fallback, GameProgress.Location.Local, null);
 		}
@@ -362,21 +362,21 @@ namespace RiseAndSwine.TestSupport
 			return GameProgress.GetLootcrateAmount(crateType);
 		}
 
-		public static bool SettingsBool(string path, string key, bool fallback)
+		public static bool SettingsBool(string path, [SaveKey] string key, bool fallback)
 		{
 			SettingsData data = new SettingsData(path, false, string.Empty);
 			data.Load();
 			return data.GetBool(key, fallback);
 		}
 
-		public static float SettingsFloat(string path, string key, float fallback)
+		public static float SettingsFloat(string path, [SaveKey] string key, float fallback)
 		{
 			SettingsData data = new SettingsData(path, false, string.Empty);
 			data.Load();
 			return data.GetFloat(key, fallback);
 		}
 
-		public static string SettingsString(string path, string key, string fallback)
+		public static string SettingsString(string path, [SaveKey] string key, string fallback)
 		{
 			SettingsData data = new SettingsData(path, false, string.Empty);
 			data.Load();
@@ -425,15 +425,15 @@ namespace RiseAndSwine.TestSupport
 
 		private static void SeedProgress(SettingsData data)
 		{
-			data.SetInt("GameProgress_initialized", 1);
-			data.SetString("InstallVersion", "2.3.6");
-			data.SetInt("totalStars", 42);
-			data.SetFloat("musicVolume", 0.75f);
-			data.SetBool("soundEnabled", true);
-			data.SetString("playerName", "Pig & <Friends>");
-			data.SetString("lastLevel", "1-3");
-			data.SetInt("negativeValue", -7);
-			data.SetFloat("ratio", 0.1f);
+			data.SetInt(ProgressKeys.GameProgressInitialized, 1);
+			data.SetString(ProgressKeys.InstallVersion, "2.3.6");
+			data.SetInt(SaveFixtureKeys.TotalStars, 42);
+			data.SetFloat(SaveFixtureKeys.MusicVolume, 0.75f);
+			data.SetBool(SaveFixtureKeys.SoundEnabled, true);
+			data.SetString(SaveFixtureKeys.PlayerName, "Pig & <Friends>");
+			data.SetString(SaveFixtureKeys.LastLevel, "1-3");
+			data.SetInt(SaveFixtureKeys.NegativeValue, -7);
+			data.SetFloat(SaveFixtureKeys.Ratio, 0.1f);
 		}
 
 		private static ContraptionDataset KnownContraption()

@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Parts
 {
+	/// <summary>The gearbox: a touch switches it, and while it is on, the motor wheels and sticky wheels in its connected group spin backwards. It only counts as placed correctly inside a frame.</summary>
 	public class Gearbox : BasePart
 	{
 		public override void Awake()

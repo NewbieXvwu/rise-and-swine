@@ -2,6 +2,7 @@
 
 namespace RiseAndSwine.Parts
 {
+	/// <summary>Keeps a part with balloons upright with a configurable joint whose spring grows with the number of balloons.</summary>
 	public class BalloonBalancer : MonoBehaviour
 	{
 		private void Update()

@@ -1,5 +1,6 @@
 ﻿using RiseAndSwine.Core;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Store
 {
@@ -11,14 +12,15 @@ namespace RiseAndSwine.Store
 			{
 				return;
 			}
-			toggledGameObject.SetActive(false);
+			m_toggledGameObject.SetActive(false);
 			Singleton<ShopManager>.Instance.OpenShopPage(delegate
 			{
-				toggledGameObject.SetActive(true);
+				m_toggledGameObject.SetActive(true);
 			}, null);
 		}
 
+		[FormerlySerializedAs("toggledGameObject")]
 		[SerializeField]
-		private GameObject toggledGameObject;
+		private GameObject m_toggledGameObject;
 	}
 }

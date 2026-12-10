@@ -10,6 +10,14 @@ namespace RiseAndSwine.Localization
 {
 	public class TextMeshHelper : MonoBehaviour, ITextObjectUpdatedReceiver
 	{
+		// Length of "<sprite", the opening of a TextMesh Pro sprite tag.
+		private const int SpriteTagOpeningLength = 7;
+
+		// Default row widths, in characters, for Latin-script and for kanji text.
+		private const int DefaultMaxCharacters = 24;
+
+		private const int DefaultMaxKanjiCharacters = 20;
+
 		public void TextUpdated(GameObject go)
 		{
 			if (go != null && go == gameObject)
@@ -163,7 +171,7 @@ namespace RiseAndSwine.Localization
 			StringBuilder builder = new StringBuilder(text.Length);
 			for (int textIndex = 0; textIndex < text.Length; textIndex++)
 			{
-				if (string.CompareOrdinal(text, textIndex, "<sprite", 0, 7) == 0)
+				if (string.CompareOrdinal(text, textIndex, "<sprite", 0, SpriteTagOpeningLength) == 0)
 				{
 					int tagEnd = text.IndexOf('>', textIndex);
 					if (tagEnd > textIndex)
@@ -359,10 +367,10 @@ namespace RiseAndSwine.Localization
 		}
 
 		[SerializeField]
-		private int maxCharacters = 24;
+		private int maxCharacters = DefaultMaxCharacters;
 
 		[SerializeField]
-		private int maxKanjiCharacters = 20;
+		private int maxKanjiCharacters = DefaultMaxKanjiCharacters;
 
 		[SerializeField]
 		private bool splitHyphen;

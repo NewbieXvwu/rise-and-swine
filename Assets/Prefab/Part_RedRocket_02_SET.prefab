@@ -4715,7 +4715,6 @@ GameObject:
   - component: {fileID: 4633909647376190}
   - component: {fileID: 65624582483581973}
   - component: {fileID: 114881561801889805}
-  - component: {fileID: 114810820689441104}
   - component: {fileID: 33199468516546505}
   - component: {fileID: 23576100648591319}
   - component: {fileID: 114748062023925364}
@@ -4837,18 +4836,6 @@ MonoBehaviour:
   m_particlesFiringInstance: {fileID: 198816186044004430}
   m_content: {fileID: 0}
   m_content2: {fileID: 0}
---- !u!114 &114810820689441104
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1696299641302546}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0ba8e06e9ea2bb8c49f219784a5ff3d8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!33 &33199468516546505
 MeshFilter:
   m_ObjectHideFlags: 0
