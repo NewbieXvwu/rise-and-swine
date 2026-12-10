@@ -10,10 +10,10 @@ namespace RiseAndSwine.Ui
 		private void Awake()
 		{
 			SetAsPersistant();
-			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
-			EventManager.Connect(new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoaded));
-			EventManager.Connect(new EventManager.OnEvent<LoadLevelEvent>(OnLoadlevel));
-			EventManager.Connect(new EventManager.OnEvent<UIEvent>(OnReceivedUIEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
+			EventManager.Connect(this, new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoaded));
+			EventManager.Connect(this, new EventManager.OnEvent<LoadLevelEvent>(OnLoadlevel));
+			EventManager.Connect(this, new EventManager.OnEvent<UIEvent>(OnReceivedUIEvent));
 			states = new Dictionary<Condition, bool>();
 			for (int index = 0; index < Enum.GetNames(typeof(Condition)).Length; index++)
 			{
@@ -224,7 +224,7 @@ namespace RiseAndSwine.Ui
 				{
 					IComplexVisibilityObject target = listenerState.Key;
 					bool newState = visible;
-					notification += new Action(delegate ()
+					notification += new Action(() =>
 					{
 						listeners[target] = newState;
 						target.OnStateChanged(newState);

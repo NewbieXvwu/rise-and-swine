@@ -15,10 +15,7 @@ namespace RiseAndSwine.Rewards
 	{
 		public bool SpinButtonEnabled
 		{
-			get
-			{
-				return m_enabledSpinButton.activeSelf;
-			}
+			get => m_enabledSpinButton.activeSelf;
 			set
 			{
 				m_enabledSpinButton.SetActive(value);
@@ -41,10 +38,7 @@ namespace RiseAndSwine.Rewards
 
 		public bool DoneButtonEnabled
 		{
-			get
-			{
-				return m_enabledDoneButton.activeSelf;
-			}
+			get => m_enabledDoneButton.activeSelf;
 			set
 			{
 				m_enabledDoneButton.SetActive(value);
@@ -54,10 +48,7 @@ namespace RiseAndSwine.Rewards
 
 		public bool DoneButtonHidden
 		{
-			get
-			{
-				return m_enabledDoneButton.activeSelf && m_disabledDoneButton.activeSelf;
-			}
+			get => m_enabledDoneButton.activeSelf && m_disabledDoneButton.activeSelf;
 			set
 			{
 				m_enabledDoneButton.SetActive(!value);
@@ -65,13 +56,7 @@ namespace RiseAndSwine.Rewards
 			}
 		}
 
-		public new static bool DialogOpen
-		{
-			get
-			{
-				return !(LootWheelPopup.s_instance == null) && LootWheelPopup.s_instance.IsOpen;
-			}
-		}
+		public new static bool DialogOpen => !(LootWheelPopup.s_instance == null) && LootWheelPopup.s_instance.IsOpen;
 
 		protected override void Awake()
 		{
@@ -87,7 +72,7 @@ namespace RiseAndSwine.Rewards
 			{
 				m_rendererMaterials.Add(renderers[i], renderers[i].sharedMaterials);
 			}
-			EventManager.Connect(new EventManager.OnEvent<LevelUpEvent>(OnLevelUpEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<LevelUpEvent>(OnLevelUpEvent));
 			DontDestroyOnLoad(this);
 			LootWheelPopup.s_instance = this;
 		}

@@ -64,8 +64,8 @@ namespace RiseAndSwine.Ui
 					SpriteData spriteData = instance.Find(spriteIcon.SpriteId);
 					if (spriteData != null && spriteIcon.AtlasReference != null)
 					{
-						replaced = TextMeshSpriteIcons.ReplaceOutsideSprites(replaced, spriteIcon.Tag, TextMeshSpriteIcons.SpriteTag(spriteIcon.Tag));
-						quadUvs[spriteIcon.Tag] = TextMeshSpriteIcons.QuadUv(spriteData.UV);
+						replaced = ReplaceOutsideSprites(replaced, spriteIcon.Tag, SpriteTag(spriteIcon.Tag));
+						quadUvs[spriteIcon.Tag] = QuadUv(spriteData.UV);
 					}
 				}
 			}
@@ -118,7 +118,7 @@ namespace RiseAndSwine.Ui
 		// is uploaded.
 		public static Rect QuadUv(Rect uv)
 		{
-			return new Rect(TextMeshSpriteIcons.ThreeDecimals(uv.x), TextMeshSpriteIcons.ThreeDecimals(uv.y), TextMeshSpriteIcons.ThreeDecimals(uv.width), TextMeshSpriteIcons.ThreeDecimals(uv.height));
+			return new Rect(ThreeDecimals(uv.x), ThreeDecimals(uv.y), ThreeDecimals(uv.width), ThreeDecimals(uv.height));
 		}
 
 		private static float ThreeDecimals(float value)
@@ -181,7 +181,7 @@ namespace RiseAndSwine.Ui
 			}
 			for (int i = 0; i < target.Length; i++)
 			{
-				TextMeshSpriteIcons.EnsureSpriteIcon(target[i]);
+				EnsureSpriteIcon(target[i]);
 			}
 		}
 

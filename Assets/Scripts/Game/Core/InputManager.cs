@@ -47,7 +47,7 @@ namespace RiseAndSwine.Core
 			{
 				UsesTouchInput = true;
 			}
-			else if (usesTouch && InputManager.CheckMouse())
+			else if (usesTouch && CheckMouse())
 			{
 				UsesTouchInput = false;
 			}

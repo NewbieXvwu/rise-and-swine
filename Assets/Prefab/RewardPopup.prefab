@@ -986,6 +986,7 @@ GameObject:
   - component: {fileID: 65825885716524425}
   - component: {fileID: 114690605949804310}
   - component: {fileID: 114395949272124610}
+  - component: {fileID: 7354963269736735732}
   m_Layer: 10
   m_Name: ClaimButton
   m_TagString: Untagged
@@ -1100,10 +1101,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1484441529026779}
-    m_targetComponent: RewardPigRescuePopup
-    m_methodToInvoke: ClaimReward
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 7354963269736735732}
   messageTargetObject: {fileID: 0}
   targetComponent: UpdateNotificationPopup
   methodToInvoke: UpdateGame
@@ -1136,6 +1138,19 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &7354963269736735732
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1626654921189530}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a440ec93e88447a190459de02e24ba7d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.RewardPigRescuePopupAction
+  m_target: {fileID: 114522894215028430}
 --- !u!1 &1634634694713429
 GameObject:
   m_ObjectHideFlags: 0
