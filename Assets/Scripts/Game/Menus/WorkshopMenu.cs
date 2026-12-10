@@ -124,7 +124,7 @@ namespace RiseAndSwine.Menus
 
 		private void OnEnable()
 		{
-			EventManager.Connect(new EventManager.OnEvent<CraftingMachineEvent>(OnCraftingMachineEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<CraftingMachineEvent>(OnCraftingMachineEvent));
 			if (machineIdleLoop != null)
 			{
 				AudioSource idleLoopSource = machineIdleLoop.GetComponent<AudioSource>();
