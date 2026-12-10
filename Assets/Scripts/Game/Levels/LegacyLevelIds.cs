@@ -364,6 +364,36 @@ namespace RiseAndSwine.Levels
 			return s_byId.TryGetValue(id, out row);
 		}
 
+		/// <summary>
+		/// The scene name of <paramref name="level" />, which its save keys
+		/// are built from. A level without a row, such as a mod's, logs an
+		/// error and returns null.
+		/// </summary>
+		public static string SceneName(this LevelDefinition level)
+		{
+			return GetRow(level).SceneName;
+		}
+
+		/// <summary>
+		/// The identifier of a sandbox or race level (<c>S-1</c>,
+		/// <c>R-1</c>), or the empty string for a main episode's level. A
+		/// level without a row logs an error and returns null.
+		/// </summary>
+		public static string Identifier(this LevelDefinition level)
+		{
+			return GetRow(level).Identifier;
+		}
+
+		private static Row GetRow(LevelDefinition level)
+		{
+			if (level != null && s_byId.TryGetValue(level.Id, out Row row))
+			{
+				return row;
+			}
+			Debug.LogError($"{nameof(LegacyLevelIds)}: '{(level != null ? level.Id.ToString() : "null")}' is not one of the game's own levels.");
+			return default;
+		}
+
 		/// <summary>One row of the table.</summary>
 		public readonly struct Row
 		{
