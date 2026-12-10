@@ -557,13 +557,15 @@ internal static class SelfTest
 			// HiddenMessages (25): a Unity message method that hides a base
 			// class's method of its name, which Unity then never calls.
 			var hiddenProbe = Path.Combine(fixture, ProbeFolder, "SelfTestHiddenProbe.cs");
+			var hiddenModdingProbe = Path.Combine(fixture, "Assets/Scripts/Modding/SelfTestHiddenModdingProbe.cs");
 			var hiddenKnown = Path.Combine(fixture, HiddenMessages.KnownPath);
 			var scrapButton = Script(fixture, "ScrapButton.cs");
 			var restoreScrapButton = Restorer(scrapButton);
 			Check(
 				fixture,
 				failures,
-				"hide base message methods: private, virtual, through a plain base, on a ScriptableObject, in an Editor branch, and ScrapButton's again",
+				"hide base message methods: private, virtual, through a plain base, on a ScriptableObject, in an Editor branch, through stubbed Unity bases, "
+					+ "with a base call only in an Editor branch, in a namespace, in the modding API, on an unknown base, and ScrapButton's again",
 				() =>
 				{
 					File.WriteAllText(hiddenProbe, "using UnityEngine;\n"
@@ -572,7 +574,24 @@ internal static class SelfTest
 						+ "public class SelfTestHiddenLeaf : SelfTestHiddenMiddle\n{\n\tprivate void OnDestroy() { }\n\tprotected new void Update() { }\n"
 						+ "#if UNITY_EDITOR\n\tprivate void OnValidate() { }\n#endif\n}\n"
 						+ "public class SelfTestHiddenAsset : ScriptableObject\n{\n\tpublic void OnEnable() { }\n}\n"
-						+ "public class SelfTestHiddenAssetLeaf : SelfTestHiddenAsset\n{\n\tprivate void OnEnable() { }\n}\n",
+						+ "public class SelfTestHiddenAssetLeaf : SelfTestHiddenAsset\n{\n\tprivate void OnEnable() { }\n}\n"
+						// Lines 27-41: through Selectable and UIBehaviour, a message
+						// the list once missed, and a base call the player does not see.
+						+ "public class SelfTestHiddenButton : UnityEngine.UI.Selectable\n{\n\tprotected void OnCanvasHierarchyChanged() { }\n\tprotected void OnDisable() { }\n}\n"
+						+ "public class SelfTestHiddenButtonLeaf : SelfTestHiddenButton\n{\n\tprivate void OnCanvasHierarchyChanged() { }\n\tprivate void OnDisable()\n\t{\n"
+						+ "#if UNITY_EDITOR\n\t\tbase.OnDisable();\n#endif\n\t}\n}\n"
+						// Lines 42-57: through ScriptableRendererFeature, and on a base
+						// that neither the scripts nor the stubs declare.
+						+ "public class SelfTestHiddenFeature : UnityEngine.Rendering.Universal.ScriptableRendererFeature\n{\n\tpublic void OnValidate() { }\n}\n"
+						+ "public class SelfTestHiddenFeatureLeaf : SelfTestHiddenFeature\n{\n\tpublic new void OnValidate() { }\n}\n"
+						+ "public class SelfTestHiddenUnknown : SelfTestNoSuchUnityType\n{\n\tpublic void Awake() { }\n}\n"
+						+ "public class SelfTestHiddenUnknownLeaf : SelfTestHiddenUnknown\n{\n\tprivate void Awake() { }\n}\n"
+						// Lines 58-64: in a namespace.
+						+ "namespace SelfTestHiddenSpace\n{\n\tpublic class SelfTestHiddenSpaced : SelfTestHiddenBase\n\t{\n\t\tprivate void OnDestroy() { }\n\t}\n}\n",
+						new UTF8Encoding(false));
+					File.WriteAllText(hiddenModdingProbe, "namespace RiseAndSwine.Modding\n{\n"
+						+ "\tinternal class SelfTestHiddenModdingBase : UnityEngine.ScriptableObject\n\t{\n\t\tprivate void OnEnable() { }\n\t}\n"
+						+ "\tinternal class SelfTestHiddenModdingLeaf : SelfTestHiddenModdingBase\n\t{\n\t\tprivate void OnEnable() { }\n\t}\n}\n",
 						new UTF8Encoding(false));
 					Replace(scrapButton, "protected override void OnDestroy()", "private void OnDestroy()");
 					Replace(scrapButton, "base.OnDestroy();", "");
@@ -580,23 +599,32 @@ internal static class SelfTest
 				() =>
 				{
 					File.Delete(hiddenProbe);
+					File.Delete(hiddenModdingProbe);
 					restoreScrapButton();
 				},
 				"NameCheckProbes/SelfTestHiddenProbe.cs:13: SelfTestHiddenLeaf.OnDestroy hides SelfTestHiddenBase.OnDestroy",
 				"NameCheckProbes/SelfTestHiddenProbe.cs:14: SelfTestHiddenLeaf.Update hides SelfTestHiddenBase.Update",
 				"NameCheckProbes/SelfTestHiddenProbe.cs:16: SelfTestHiddenLeaf.OnValidate hides SelfTestHiddenBase.OnValidate",
 				"NameCheckProbes/SelfTestHiddenProbe.cs:25: SelfTestHiddenAssetLeaf.OnEnable hides SelfTestHiddenAsset.OnEnable",
-				"ScrapButton.OnDestroy hides SoftCurrencyButton.OnDestroy");
+				"NameCheckProbes/SelfTestHiddenProbe.cs:34: SelfTestHiddenButtonLeaf.OnCanvasHierarchyChanged hides SelfTestHiddenButton.OnCanvasHierarchyChanged",
+				"NameCheckProbes/SelfTestHiddenProbe.cs:35: SelfTestHiddenButtonLeaf.OnDisable hides SelfTestHiddenButton.OnDisable",
+				"NameCheckProbes/SelfTestHiddenProbe.cs:48: SelfTestHiddenFeatureLeaf.OnValidate hides SelfTestHiddenFeature.OnValidate",
+				"NameCheckProbes/SelfTestHiddenProbe.cs:56: SelfTestHiddenUnknownLeaf.Awake hides SelfTestHiddenUnknown.Awake, but whether Unity sends it messages is "
+					+ "unknown: its base SelfTestNoSuchUnityType",
+				"NameCheckProbes/SelfTestHiddenProbe.cs:62: SelfTestHiddenSpace.SelfTestHiddenSpaced.OnDestroy hides SelfTestHiddenBase.OnDestroy",
+				"Modding/SelfTestHiddenModdingProbe.cs:9: RiseAndSwine.Modding.SelfTestHiddenModdingLeaf.OnEnable hides RiseAndSwine.Modding.SelfTestHiddenModdingBase.OnEnable",
+				"RiseAndSwine.Store.ScrapButton.OnDestroy hides RiseAndSwine.Store.SoftCurrencyButton.OnDestroy");
 			CheckClean(
 				fixture,
 				failures,
-				"override message methods, hide one that calls its base, and use message names that Unity does not send to the class",
+				"override message methods, hide one that calls its base, and use message names that Unity does not send to the class or that only Unity's base declares",
 				() => File.WriteAllText(hiddenProbe, "using UnityEngine;\n"
 					+ "public class SelfTestHiddenBase : MonoBehaviour\n{\n\tprotected virtual void OnDestroy() { }\n\tprotected virtual void Update() { }\n\tprotected void LateUpdate() { }\n\tpublic static void Start() { }\n}\n"
 					+ "public class SelfTestHiddenLeaf : SelfTestHiddenBase\n{\n\tprotected override void OnDestroy() { base.OnDestroy(); }\n\tprotected override void Update() { }\n"
 					+ "\tprotected new void LateUpdate() { base.LateUpdate(); }\n\tprivate void Start() { }\n\tprivate void Awake() { }\n}\n"
 					+ "public class SelfTestHiddenPlain\n{\n\tpublic void OnDestroy() { }\n}\n"
-					+ "public class SelfTestHiddenPlainLeaf : SelfTestHiddenPlain\n{\n\tpublic new void OnDestroy() { }\n}\n",
+					+ "public class SelfTestHiddenPlainLeaf : SelfTestHiddenPlain\n{\n\tpublic new void OnDestroy() { }\n}\n"
+					+ "public class SelfTestHiddenGraphic : UnityEngine.UI.Graphic\n{\n\tprivate void OnEnable() { }\n}\n",
 					new UTF8Encoding(false)),
 				() => File.Delete(hiddenProbe));
 			var restoreHiddenKnown = Restorer(hiddenKnown);
@@ -607,6 +635,40 @@ internal static class SelfTest
 				() => File.AppendAllText(hiddenKnown, "SelfTestGone.Awake\tno longer exists\n"),
 				restoreHiddenKnown,
 				$"{HiddenMessages.KnownPath}: SelfTestGone.Awake no longer hides a base class's message method");
+			Check(
+				fixture,
+				failures,
+				"list a hidden message method by its type without the namespace",
+				() =>
+				{
+					File.WriteAllText(hiddenProbe, "using UnityEngine;\n"
+						+ "public class SelfTestHiddenBase : MonoBehaviour\n{\n\tprivate void OnDestroy() { }\n}\n"
+						+ "namespace SelfTestHiddenSpace\n{\n\tpublic class SelfTestHiddenSpaced : SelfTestHiddenBase\n\t{\n\t\tprivate void OnDestroy() { }\n\t}\n}\n",
+						new UTF8Encoding(false));
+					File.AppendAllText(hiddenKnown, "SelfTestHiddenSpaced.OnDestroy\tkept, but listed without the namespace\n");
+				},
+				() =>
+				{
+					File.Delete(hiddenProbe);
+					restoreHiddenKnown();
+				},
+				"NameCheckProbes/SelfTestHiddenProbe.cs:10: SelfTestHiddenSpace.SelfTestHiddenSpaced.OnDestroy hides SelfTestHiddenBase.OnDestroy",
+				$"{HiddenMessages.KnownPath}: SelfTestHiddenSpaced.OnDestroy no longer hides a base class's message method");
+			{
+				var listed = File.ReadLines(hiddenKnown).ToList();
+				var first = listed.First(line => line.Length > 0 && !line.StartsWith('#'));
+				var next = listed.Count + 1;
+				string Bad(int offset) => $"{HiddenMessages.KnownPath}:{next + offset}: expected `Namespace.Type.Method<TAB>reason`";
+				Check(
+					fixture,
+					failures,
+					"list hidden message methods without a tab, without a reason, with two tabs, by a name Unity does not send or without a type, and twice",
+					() => File.AppendAllText(hiddenKnown, "SelfTestHidden.Awake kept\nSelfTestHidden.Start\t\nSelfTestHidden.Update\t  \n"
+						+ "SelfTestHidden.OnDestroy\tkept\tagain\nSelfTestHidden.Helper\tkept\nAwake\tkept\n" + first + "\n"),
+					restoreHiddenKnown,
+					Bad(0), Bad(1), Bad(2), Bad(3), Bad(4), Bad(5),
+					$"{HiddenMessages.KnownPath}:{next + 6}: {first.Split('\t')[0]} is listed twice");
+			}
 
 			// SerializedPropertyPaths (23): the paths given to FindProperty and
 			// FindPropertyRelative, and compared with propertyPath.
@@ -4946,8 +5008,11 @@ internal static class SelfTest
 	// EventTopology on a small tree: the bus with both Connect overloads, a
 	// wrapper, method groups, a handler held in a field, a lambda, an #if
 	// branch that declares an event type of its own and connects with an
-	// owner whose type another file's branch declares, and an event type
-	// nothing uses; then the page is current, stale and missing in turn.
+	// owner whose type another file's branch declares, an owned Connect with
+	// no Disconnect (listed apart from the leaks), a TestSupport probe that
+	// connects and disconnects unmatched (left out of the summary), and an
+	// event type nothing uses; then the page is current, stale and missing
+	// in turn.
 	private static List<string> EventTopologyCases()
 	{
 		var failures = new List<string>();
@@ -4995,6 +5060,7 @@ internal static class SelfTest
 							EventManager.Connect<Ping>(OnPing); // connect method group
 							EventManager.Connect(s_handler); // connect field
 							EventManager.Connect<Ping>(this, OnPing); // connect owned
+							EventManager.Connect<Holder.Pong>(this, OnPong); // connect owned, never disconnected
 						}
 						private void OnEnable() => EventManager.Connect<Holder.Pong>(pong => { }); // connect lambda
 						private void Start() => Relay(new Ping()); // send through Relay
@@ -5010,6 +5076,7 @@ internal static class SelfTest
 						private void OnDestroy() => EventManager.Disconnect(new EventManager.OnEvent<Ping>(OnPing)); // disconnect
 						private static void Relay<T>(T data) where T : EventManager.Event => EventManager.Send(data);
 						private void OnPing(Ping ping) { }
+						private void OnPong(Holder.Pong pong) { }
 						private static void OnStatic(Ping ping) { }
 					}
 				}
@@ -5024,6 +5091,23 @@ internal static class SelfTest
 			// argument count.
 			File.WriteAllText(Path.Combine(root, "Assets/Scripts/Game/Probes/BranchOwner.cs"),
 				"#if PROBE_BRANCH\nnamespace RiseAndSwine.Probes { public class BranchOwner : UnityEngine.MonoBehaviour { } }\n#endif\n");
+			const string testSupport = "Assets/Scripts/Game/TestSupport/ProbeTestSupport.cs";
+			Directory.CreateDirectory(Path.Combine(root, "Assets/Scripts/Game/TestSupport"));
+			File.WriteAllText(Path.Combine(root, testSupport), """
+				using RiseAndSwine.Core;
+				using RiseAndSwine.Probes;
+				namespace RiseAndSwine.TestSupport
+				{
+					public static class ProbeTestSupport
+					{
+						public static void Check()
+						{
+							EventManager.Connect<Ping>(ping => { }); // a probe that never disconnects
+							EventManager.Disconnect<Ping>(ping => { }); // a probe that disconnects what it never connected
+						}
+					}
+				}
+				""");
 			var problems = new List<string>();
 			var topology = EventTopology.Read(root, problems);
 			if (topology == null || problems.Count > 0)
@@ -5038,22 +5122,25 @@ internal static class SelfTest
 				failures.Add($"event topology: expected every event type to have its declaration, also one declared in an #if branch; {undeclared} has none");
 			}
 			var sites = topology.Sites
-				.Select(site => $"{site.Kind} {names[site.Event]} by {site.Owner} #{site.Ordinal} in {site.Place.File} via {site.Via ?? "-"} handler {site.Handler?.Text ?? "-"}")
+				.Select(site => $"{site.Kind} {names[site.Event]} by {site.Owner} #{site.Ordinal} in {site.Place.File} via {site.Via ?? "-"} handler {site.Handler?.Text ?? "-"} owner {site.OwnerType ?? "-"}")
 				.OrderBy(site => site, StringComparer.Ordinal)
 				.ToList();
 			const string file = "Assets/Scripts/Game/Probes/Probe.cs";
 			var expected = new[]
 			{
-				$"Connect Holder.Pong by Probe.OnEnable #0 in {file} via - handler lambda",
-				$"Connect Ping by Probe.Awake #1 in {file} via - handler Probe.OnPing",
-				$"Connect Ping by Probe.Awake #2 in {file} via - handler s_handler = Probe.OnStatic",
-				$"Connect Ping by Probe.Awake #3 in {file} via - handler Probe.OnPing",
-				$"Send Branch by Probe.Fire #0 in {file} via - handler -",
-				$"Connect Branch by Probe.Fire #0 in {file} via - handler s_onBranch = lambda",
-				$"Disconnect Ping by Probe.OnDestroy #0 in {file} via - handler Probe.OnPing",
-				$"Send Holder.Pong by Probe.Fire #0 in {file} via EventManager.SendOnNextUpdate handler -",
-				$"Send Ping by Probe.Fire #0 in {file} via - handler -",
-				$"Send Ping by Probe.Start #0 in {file} via Probe.Relay handler -",
+				$"Connect Holder.Pong by Probe.OnEnable #0 in {file} via - handler lambda owner -",
+				$"Connect Holder.Pong by Probe.Awake #0 in {file} via - handler Probe.OnPong owner Probe",
+				$"Connect Ping by Probe.Awake #1 in {file} via - handler Probe.OnPing owner -",
+				$"Connect Ping by Probe.Awake #2 in {file} via - handler s_handler = Probe.OnStatic owner -",
+				$"Connect Ping by Probe.Awake #3 in {file} via - handler Probe.OnPing owner Probe",
+				$"Connect Ping by ProbeTestSupport.Check #0 in {testSupport} via - handler lambda owner -",
+				$"Send Branch by Probe.Fire #0 in {file} via - handler - owner -",
+				$"Connect Branch by Probe.Fire #0 in {file} via - handler s_onBranch = lambda owner BranchOwner",
+				$"Disconnect Ping by Probe.OnDestroy #0 in {file} via - handler Probe.OnPing owner -",
+				$"Disconnect Ping by ProbeTestSupport.Check #0 in {testSupport} via - handler lambda owner -",
+				$"Send Holder.Pong by Probe.Fire #0 in {file} via EventManager.SendOnNextUpdate handler - owner -",
+				$"Send Ping by Probe.Fire #0 in {file} via - handler - owner -",
+				$"Send Ping by Probe.Start #0 in {file} via Probe.Relay handler - owner -",
 			}.OrderBy(site => site, StringComparer.Ordinal).ToList();
 			if (!sites.SequenceEqual(expected))
 			{
@@ -5065,21 +5152,37 @@ internal static class SelfTest
 				failures.Add($"event topology: expected the wrappers SendCoroutine, SendOnNextUpdate and Relay, got {wrappers}");
 			}
 			var page = EventTopology.Render(topology);
+			// The leaks are the two receivers with neither an owner nor a
+			// Disconnect; the owned ones are listed apart with their owner, and
+			// the TestSupport probe's Connect and Disconnect are in neither list.
 			foreach (var text in new[]
 					 {
-						 "- 4 event types, 4 send sites, 5 connect sites, 1 disconnect site.",
+						 "- 4 event types, 4 send sites, 7 connect sites (3 with an owner), 2 disconnect sites.",
 						 "- Event types nothing outside `TestSupport` sends (1): [`Silent`](#silent).",
 						 "- Event types nothing outside `TestSupport` receives (1): [`Silent`](#silent).",
-						 "### Receivers with no matching Disconnect (3)",
-						 $"| `Probe.OnPing` ([Probe.cs](../{file})) | `Probe.Awake` (1st) ([Probe.cs](../{file})) | Awake | `Probe.OnDestroy` ([Probe.cs](../{file})) |",
-						 $"| `s_handler = Probe.OnStatic` ([Probe.cs](../{file})) | `Probe.Awake` (2nd) ([Probe.cs](../{file})) | Awake | **no Disconnect** |",
-						 "| OnEnable | **no Disconnect** |",
+						 "### Receivers with no owner and no matching Disconnect (2)",
+						 $"| [`Holder.Pong`](#holderpong) | `lambda` ([Probe.cs](../{file})) | `Probe.OnEnable` ([Probe.cs](../{file})) |",
+						 $"| [`Ping`](#ping) | `s_handler = Probe.OnStatic` ([Probe.cs](../{file})) | `Probe.Awake` (2nd) ([Probe.cs](../{file})) |",
+						 "### Receivers that end with their owner and have no matching Disconnect (2)",
+						 $"| [`Branch`](#branch) | `s_onBranch = lambda` ([Probe.cs](../{file})) | `BranchOwner` | `Probe.Fire` ([Probe.cs](../{file})) |",
+						 $"| [`Holder.Pong`](#holderpong) | `Probe.OnPong` ([Probe.cs](../{file})) | `Probe` | `Probe.Awake` ([Probe.cs](../{file})) |",
+						 $"| `Probe.OnPing` ([Probe.cs](../{file})) | `Probe.Awake` (1st) ([Probe.cs](../{file})) | none | Awake | `Probe.OnDestroy` ([Probe.cs](../{file})) |",
+						 $"| `s_handler = Probe.OnStatic` ([Probe.cs](../{file})) | `Probe.Awake` (2nd) ([Probe.cs](../{file})) | none | Awake | **no Disconnect** |",
+						 $"| `Probe.OnPing` ([Probe.cs](../{file})) | `Probe.Awake` (3rd) ([Probe.cs](../{file})) | `Probe` | Awake | `Probe.OnDestroy` ([Probe.cs](../{file})) |",
+						 $"| `Probe.OnPong` ([Probe.cs](../{file})) | `Probe.Awake` ([Probe.cs](../{file})) | `Probe` | Awake | none; ends with its owner |",
+						 "| none | OnEnable | **no Disconnect** |",
+						 $"| `lambda` ([ProbeTestSupport.cs](../{testSupport})) | `ProbeTestSupport.Check` ([ProbeTestSupport.cs](../{testSupport})) | none | elsewhere | **no Disconnect** |",
 					 })
 			{
 				if (!page.Contains(text, StringComparison.Ordinal))
 				{
 					failures.Add($"event topology: the page does not contain \"{text}\":\n{page}");
 				}
+			}
+			var summary = page[..page.IndexOf("\n## Probes", StringComparison.Ordinal)];
+			if (summary.Contains("ProbeTestSupport", StringComparison.Ordinal) || summary.Contains("Disconnects with no matching Connect", StringComparison.Ordinal))
+			{
+				failures.Add($"event topology: expected the summary to leave out the TestSupport probe's Connect and Disconnect:\n{summary}");
 			}
 
 			// The check: a current page passes, also after lines move; a new
