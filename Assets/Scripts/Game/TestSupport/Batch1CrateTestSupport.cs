@@ -250,20 +250,30 @@ namespace RiseAndSwine.TestSupport
 					}
 				}
 				Require(watched.Count > 0, "The crate gave no duplicate rare or epic part.");
-				// ScrapDuplicateParts ends by showing the hidden scrap icon under each
-				// duplicate's icon root, indexed by its place in rewardElements.
-				FieldInfo iconRootsField = typeof(LootCrateButton).GetField("m_iconRoots", PrivateInstance);
-				Require(iconRootsField != null, "LootCrateButton.m_iconRoots was not found; update Batch1CrateTestSupport.");
-				var iconRoots = (Transform[])iconRootsField.GetValue(crate);
-				var duplicateRoots = new List<Transform>();
-				for (int index = 0; index < elements.Count; index++)
+				// ScrapDuplicateParts ends by showing the scrap icon that SetScrapIcon
+				// hid in each duplicate's slot, the icon root the element itself
+				// was parented to (LootCrateButton.SetIcon). Keep those icons to see
+				// the same objects come back at the end.
+				var scrapIcons = new List<(GameObject Icon, Transform Slot)>();
+				foreach (LootRewardElement element in elements)
 				{
-					if (elements[index].IsDuplicatePart)
+					if (!element.IsDuplicatePart)
 					{
-						Transform root = iconRoots[index];
-						Require(root != null && HasInactiveChild(root), "The icon root of duplicate " + elements[index].name + " has no hidden scrap icon.");
-						duplicateRoots.Add(root);
+						continue;
 					}
+					Transform slot = element.transform.parent;
+					Require(slot != null, "Duplicate " + element.name + " is not in an icon slot.");
+					int hidden = 0;
+					for (int i = 0; i < slot.childCount; i++)
+					{
+						GameObject child = slot.GetChild(i).gameObject;
+						if (!child.activeSelf)
+						{
+							scrapIcons.Add((child, slot));
+							hidden++;
+						}
+					}
+					Require(hidden > 0, "The slot of duplicate " + element.name + " has no hidden scrap icon.");
 				}
 
 				FieldInfo canBeHit = typeof(LootCrateButton).GetField("canBeHit", PrivateInstance);
@@ -330,7 +340,7 @@ namespace RiseAndSwine.TestSupport
 				// one it is done. Wait for those icons rather than a fixed 2.5 s:
 				// the last scrap's two seconds have usually passed by the time its
 				// Scrap1 ends, so this returns at once instead of 2.5 s later.
-				yield return WaitFor(() => duplicateRoots.TrueForAll(root => !HasInactiveChild(root)), "ScrapDuplicateParts to show the scrap icons", ShortTimeout);
+				yield return WaitFor(() => scrapIcons.TrueForAll(scrap => scrap.Icon != null && scrap.Icon.transform.parent == scrap.Slot && scrap.Icon.activeSelf), "ScrapDuplicateParts to show the scrap icons", ShortTimeout);
 
 				if (Mode == "escape")
 				{
@@ -408,18 +418,6 @@ namespace RiseAndSwine.TestSupport
 				widget.SendInput(new InputEvent(InputEvent.EventType.Press, screen));
 				widget.SendInput(new InputEvent(InputEvent.EventType.Release, screen));
 				return true;
-			}
-
-			private static bool HasInactiveChild(Transform root)
-			{
-				for (int i = 0; i < root.childCount; i++)
-				{
-					if (!root.GetChild(i).gameObject.activeSelf)
-					{
-						return true;
-					}
-				}
-				return false;
 			}
 
 			private static void Require(bool condition, string message)
