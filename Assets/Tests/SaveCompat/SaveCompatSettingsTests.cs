@@ -2,6 +2,7 @@ using System.IO;
 using System.Text;
 using NUnit.Framework;
 
+/// <summary>Checks that the progress and settings files decrypt, load and save byte for byte as the golden files.</summary>
 public sealed class SaveCompatSettingsTests
 {
 	private string m_tempDirectory;

@@ -6,6 +6,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.CakeRace
 {
+	/// <summary>An opponent's run in a cake race: who it was and when they collected each cake. It is read from the server's JSON or built for the offline opponent.</summary>
 	public class CakeRaceReplay
 	{
 		public CakeRaceReplay(string uniqueIdentifier, string playerName, int playerLevel, bool kingsFavoriteUsed, Dictionary<int, int> collectTimes)
@@ -233,7 +234,7 @@ namespace RiseAndSwine.CakeRace
 			int totalScore = 0;
 			foreach (KeyValuePair<int, int> collectTimeEntry in replay.GetAllCakeCollectedTimes())
 			{
-				totalScore += CakeRaceReplay.CalculateCakeScore(collectTimeEntry.Key < 0, collectTimeEntry.Value, replay.PlayerLevel, replay.HasKingsFavoritePart);
+				totalScore += CalculateCakeScore(collectTimeEntry.Key < 0, collectTimeEntry.Value, replay.PlayerLevel, replay.HasKingsFavoritePart);
 			}
 			return totalScore;
 		}

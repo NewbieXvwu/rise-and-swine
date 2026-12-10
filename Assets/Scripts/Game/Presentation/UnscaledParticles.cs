@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Presentation
 {
@@ -6,9 +7,9 @@ namespace RiseAndSwine.Presentation
 	{
 		private void Awake()
 		{
-			if (particles == null)
+			if (m_particles == null)
 			{
-				particles = GetComponent<ParticleSystem>();
+				m_particles = GetComponent<ParticleSystem>();
 			}
 		}
 
@@ -16,11 +17,12 @@ namespace RiseAndSwine.Presentation
 		{
 			if (Time.timeScale != 1f)
 			{
-				particles.Simulate(Time.unscaledDeltaTime, true, false);
+				m_particles.Simulate(Time.unscaledDeltaTime, true, false);
 			}
 		}
 
+		[FormerlySerializedAs("particles")]
 		[SerializeField]
-		private ParticleSystem particles;
+		private ParticleSystem m_particles;
 	}
 }

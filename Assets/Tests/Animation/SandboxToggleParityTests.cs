@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Checks the converted sandbox toggle against the legacy material alphas and transforms.</summary>
 public sealed class SandboxToggleParityTests
 {
 	private const string PrefabPath = "Assets/Prefab/SandBox_Toggle.prefab";

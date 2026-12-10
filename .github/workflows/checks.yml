@@ -13,12 +13,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: Repository checks
+  # A pull request runs only the self-tests its files can affect
+  # (tools/ci/affected.py). Pushes to main and manual runs run all of them,
+  # so a wrong skip shows up on main right after the merge.
+  plan:
+    name: Choose the checks
     runs-on: ubuntu-latest
-    # The name checker self-test alone takes 21-28 minutes now, so 30 cancelled
-    # most PR runs (12-07: #325, #320, #331 and most pushes to main).
-    timeout-minutes: 60
+    timeout-minutes: 10
+    outputs:
+      namecheck-selftest: ${{ steps.affected.outputs.namecheck-selftest }}
+      format-selftests: ${{ steps.affected.outputs.format-selftests }}
+      actionlint: ${{ steps.affected.outputs.actionlint }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -26,9 +31,6 @@ jobs:
           # A pull request checks out its merge commit: HEAD^1 is the base.
           fetch-depth: 2
 
-      # A pull request runs only the self-tests its files can affect
-      # (tools/ci/affected.py). Pushes to main and manual runs run all of
-      # them, so a wrong skip shows up on main right after the merge.
       - name: Choose the checks this change can affect
         id: affected
         shell: bash
@@ -40,8 +42,22 @@ jobs:
             : >changed-files.txt
           fi
           for check in namecheck-selftest format-selftests actionlint; do
-            echo "$check=$(python3 -I tools/ci/affected.py "$check" --files-from changed-files.txt)" >>"$GITHUB_OUTPUT"
+            # Assigned first: a failure inside echo's argument would not stop the step.
+            needed=$(python3 -I tools/ci/affected.py "$check" --files-from changed-files.txt)
+            [[ "$needed" == yes || "$needed" == no ]]
+            echo "$check=$needed" >>"$GITHUB_OUTPUT"
           done
+
+  check:
+    name: "Repository checks: tools"
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
 
       - name: Set up .NET 8
         uses: actions/setup-dotnet@v6.1.0
@@ -51,24 +67,28 @@ jobs:
       - name: Run tools/check.py (includes the name checker)
         run: python3 -I tools/check.py
 
-      - name: Name checker self-test
-        if: steps.affected.outputs.namecheck-selftest == 'yes'
-        run: dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --self-test
-
       - name: Formatter proof self-test
-        if: steps.affected.outputs.format-selftests == 'yes'
+        if: needs.plan.outputs.format-selftests == 'yes'
         run: dotnet run --project tools/format/SourceProof/SourceProof.csproj -c Release -- self-test
 
       - name: Delegate rewrite self-test
-        if: steps.affected.outputs.format-selftests == 'yes'
+        if: needs.plan.outputs.format-selftests == 'yes'
         run: dotnet run --project tools/format/DelegateRewrite/DelegateRewrite.csproj -c Release -- --self-test
 
+      - name: Syntax modernization self-test
+        if: needs.plan.outputs.format-selftests == 'yes'
+        run: dotnet run --project tools/format/ModernizeSyntax/ModernizeSyntax.csproj -c Release -- --self-test
+
+      - name: Same-type qualifier pass self-test
+        if: needs.plan.outputs.format-selftests == 'yes'
+        run: dotnet run --project tools/format/SameTypeQualifiers/SameTypeQualifiers.csproj -c Release -- --self-test
+
       - name: Local rename self-test
-        if: steps.affected.outputs.format-selftests == 'yes'
+        if: needs.plan.outputs.format-selftests == 'yes'
         run: dotnet run --project tools/format/RenameLocals/RenameLocals.csproj -c Release -- --self-test
 
       - name: Member rename self-test
-        if: steps.affected.outputs.format-selftests == 'yes'
+        if: needs.plan.outputs.format-selftests == 'yes'
         run: dotnet run --project tools/format/RenameMembers/RenameMembers.csproj -c Release -- --self-test
 
       - name: Partial split self-test
@@ -76,15 +96,27 @@ jobs:
         run: dotnet run --project tools/format/SplitPartial/SplitPartial.csproj -c Release -- --self-test
 
       - name: Namespace pass self-test
-        if: steps.affected.outputs.format-selftests == 'yes'
+        if: needs.plan.outputs.format-selftests == 'yes'
         run: dotnet run --project tools/format/NamespacePass/NamespacePass.csproj -c Release -- --self-test
 
       - name: Namespace pass command self-test
-        if: steps.affected.outputs.format-selftests == 'yes'
+        if: needs.plan.outputs.format-selftests == 'yes'
         run: python3 -I tools/format/namespace_pass.py --self-test
 
+      - name: Assembly split command self-test
+        if: needs.plan.outputs.format-selftests == 'yes'
+        run: python3 -I tools/format/assembly_split.py --self-test
+
+      - name: Assembly split scan self-test
+        if: needs.plan.outputs.format-selftests == 'yes'
+        run: dotnet run --project tools/analysis/AssemblySplit/AssemblySplit.csproj -c Release -- self-test
+
+      - name: Find inventory self-test
+        if: needs.plan.outputs.format-selftests == 'yes'
+        run: dotnet run --project tools/analysis/FindClassifier/FindClassifier.csproj -c Release -- self-test
+
       - name: Check the workflows with actionlint
-        if: steps.affected.outputs.actionlint == 'yes'
+        if: needs.plan.outputs.actionlint == 'yes'
         shell: bash
         run: |
           set -euo pipefail
@@ -109,3 +141,102 @@ jobs:
           path: reach.json
           if-no-files-found: warn
           compression-level: 9
+
+  # The name checker's self-test is most of the time (13-23 minutes in one
+  # job on 12-09), so it runs as four parts side by side, each with four
+  # workers of the sixteen (SelfTestShards.RunPart). Each part uploads its
+  # workers' reports; the last job checks that together they ran every case
+  # once (SelfTestShards.Combine), as one --self-test run checks its workers.
+  namecheck-selftest:
+    name: "Repository checks: name checker self-test ${{ matrix.part }}/4"
+    needs: plan
+    if: needs.plan.outputs.namecheck-selftest == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        part: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Name checker self-test, part ${{ matrix.part }} of 4
+        env:
+          PART: ${{ matrix.part }}
+        run: >-
+          dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --self-test
+          --self-test-part "$PART/4" --self-test-workers 4 --self-test-report "namecheck-selftest-part-$PART.txt"
+
+      - name: Upload the part's report
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: namecheck-selftest-part-${{ matrix.part }}
+          path: namecheck-selftest-part-${{ matrix.part }}.txt
+          if-no-files-found: error
+          retention-days: 1
+          # A re-run of the part (after a failure or a cancel) replaces the
+          # report of its earlier attempt; the reports of parts that are not
+          # re-run are from the same commit.
+          overwrite: true
+
+  # The result the merge queue waits for (~/rs-logs/merge-h2.sh reads the
+  # check named "Repository checks"): it passes only when the tools job
+  # passed and the self-test either was not needed or all its parts passed
+  # and add up.
+  result:
+    name: Repository checks
+    needs: [plan, check, namecheck-selftest]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Require the other jobs
+        env:
+          PLAN: ${{ needs.plan.result }}
+          CHECK: ${{ needs.check.result }}
+          SELFTEST: ${{ needs.namecheck-selftest.result }}
+          SELFTEST_NEEDED: ${{ needs.plan.outputs.namecheck-selftest }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "plan: $PLAN, tools: $CHECK, name checker self-test: $SELFTEST (needed: $SELFTEST_NEEDED)"
+          [[ "$PLAN" == success && "$CHECK" == success ]]
+          if [[ "$SELFTEST_NEEDED" == yes ]]; then
+            [[ "$SELFTEST" == success ]]
+          else
+            [[ "$SELFTEST_NEEDED" == no && "$SELFTEST" == skipped ]]
+          fi
+
+      - uses: actions/checkout@v7.0.1
+        if: needs.plan.outputs.namecheck-selftest == 'yes'
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET 8
+        if: needs.plan.outputs.namecheck-selftest == 'yes'
+        uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Download the self-test parts' reports
+        if: needs.plan.outputs.namecheck-selftest == 'yes'
+        uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: namecheck-selftest-part-*
+          path: parts
+          merge-multiple: true
+
+      - name: Name checker self-test, all parts
+        if: needs.plan.outputs.namecheck-selftest == 'yes'
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          reports=(parts/namecheck-selftest-part-*.txt)
+          dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --self-test-combine "${reports[@]}"

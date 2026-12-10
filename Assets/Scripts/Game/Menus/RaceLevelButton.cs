@@ -21,16 +21,21 @@ namespace RiseAndSwine.Menus
 			bool previousLevelUnlocked = false;
 			bool levelUnlocked = GameProgress.GetRaceLevelUnlocked(m_raceLevelIdentifier) || GameProgress.AllLevelsUnlocked();
 			bool contentLimited = LevelInfo.IsContentLimited(-1, m_levelNumber);
-			int levelIndex = m_raceLevelSelector.m_raceLevels.GetLevelIndex(m_raceLevelIdentifier);
+			int levelIndex = LevelRegistry.IndexOfIdentifier(LevelRegistry.Race, m_raceLevelIdentifier);
+			if (levelIndex < 0)
+			{
+				// The button stays locked, as it always did; the miss is logged.
+				Debug.LogError($"{nameof(RaceLevelButton)}: '{m_raceLevelIdentifier}' is not a race level.", this);
+			}
 			if (levelIndex > 0)
 			{
-				RaceLevels.LevelData levelData = m_raceLevelSelector.m_raceLevels.Levels[levelIndex - 1];
-				int previousLevelStars = GameProgress.GetInt(ProgressKeys.LevelStars(levelData.SceneName), 0, GameProgress.Location.Local, null);
-				if (GameProgress.GetRaceLevelUnlocked(levelData.m_identifier) && previousLevelStars > 0)
+				LevelDefinition previousLevel = LevelRegistry.LevelsOf(LevelRegistry.Race)[levelIndex - 1];
+				int previousLevelStars = GameProgress.GetInt(ProgressKeys.LevelStars(previousLevel.SceneName()), 0, GameProgress.Location.Local, null);
+				if (GameProgress.GetRaceLevelUnlocked(previousLevel.Identifier()) && previousLevelStars > 0)
 				{
 					previousLevelCleared = true;
 				}
-				if (GameProgress.GetRaceLevelUnlocked(levelData.m_identifier) || GameProgress.AllLevelsUnlocked())
+				if (GameProgress.GetRaceLevelUnlocked(previousLevel.Identifier()) || GameProgress.AllLevelsUnlocked())
 				{
 					previousLevelUnlocked = true;
 				}
@@ -71,7 +76,7 @@ namespace RiseAndSwine.Menus
 			{
 				Button button = GetComponent<Button>();
 				button.SetAction(button.ActionOf<RaceLevelSelectorAction>().Set(m_raceLevelSelector.gameObject.GetComponent<RaceLevelSelector>(), RaceLevelSelectorAction.Kind.LoadRaceLevel, m_raceLevelIdentifier));
-				string sceneName = WPFMonoBehaviour.gameData.GetRequiredRaceLevel(m_raceLevelIdentifier).SceneName;
+				string sceneName = LevelRegistry.GetRequiredByIdentifier(LevelRegistry.Race, m_raceLevelIdentifier).SceneName();
 				int collectedStars = GameProgress.GetInt(m_raceLevelSelector.FindLevelFile(m_raceLevelIdentifier) + "_stars", 0, GameProgress.Location.Local, null);
 				bool firstCoinCollected = GameProgress.HasCollectedSnoutCoins(sceneName, 0);
 				bool secondCoinCollected = GameProgress.HasCollectedSnoutCoins(sceneName, 1);
@@ -105,7 +110,7 @@ namespace RiseAndSwine.Menus
 					starObjects[starIndex].SetActive(starCollected && !useCoin);
 					starObjects[starIndex + 3].SetActive(starCollected && useCoin);
 				}
-				string levelSceneName = m_raceLevelSelector.m_raceLevels.GetRequiredLevelData(m_raceLevelIdentifier).SceneName;
+				string levelSceneName = LevelRegistry.GetRequiredByIdentifier(LevelRegistry.Race, m_raceLevelIdentifier).SceneName();
 				if (GameProgress.HasBestTime(levelSceneName))
 				{
 					float bestTimeSeconds = Mathf.Clamp(GameProgress.GetBestTime(levelSceneName), 0f, 3599.99f);
@@ -139,6 +144,7 @@ namespace RiseAndSwine.Menus
 				confirmButton.transform.localRotation = Quaternion.identity;
 				confirmButton.GetComponent<BoxCollider>().size = base.gameObject.GetComponent<BoxCollider>().size;
 				TextDialog dialog = dialogObject.GetComponent<TextDialog>();
+				m_unlockDialog = dialog;
 				button.SetAction(button.ActionOf<TextDialogAction>().Set(dialog, TextDialogAction.Kind.Open));
 				Button confirm = confirmButton.GetComponent<Button>();
 				confirm.SetAction(confirm.ActionOf<TextDialogAction>().Set(dialog, TextDialogAction.Kind.Open));
@@ -194,8 +200,14 @@ namespace RiseAndSwine.Menus
 		[SerializeField]
 		private AnimationClip shake;
 
+		// The road hogs unlock dialog this button made for itself, for
+		// UnlockDialog.
+		private TextDialog m_unlockDialog;
+
 		// Read by the PlayMode smoke test's SelectionButtonActionCheck, which
 		// replays the MethodCaller.SetMethod calls this class made.
 		internal RaceLevelSelector Selector => m_raceLevelSelector;
+
+		internal TextDialog UnlockDialog => m_unlockDialog;
 	}
 }

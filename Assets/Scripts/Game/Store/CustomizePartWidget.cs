@@ -17,8 +17,8 @@ namespace RiseAndSwine.Store
 		private void Start()
 		{
 			constructionUI = FindAnyObjectByType<ConstructionUI>();
-			EventManager.Connect(new EventManager.OnEvent<PartSelectedEvent>(OnPartSelected));
-			EventManager.Connect(new EventManager.OnEvent<LootCrateOpenDialog.LootCrateDelivered>(OnLootCrateDelivered));
+			EventManager.Connect(this, new EventManager.OnEvent<PartSelectedEvent>(OnPartSelected));
+			EventManager.Connect(this, new EventManager.OnEvent<LootCrateOpenDialog.LootCrateDelivered>(OnLootCrateDelivered));
 			CreatePartListing();
 			UpdateNewTagState();
 			if (constructionUI != null)
@@ -144,21 +144,6 @@ namespace RiseAndSwine.Store
 					scope.Add(levelManager.ConstructionUI.UnlockedParts[j].part.Id);
 				}
 			}
-		}
-
-		private bool IsRaceLevelUnlocked(ResourceId partId)
-		{
-			int starCount = GameProgress.GetAllStars() + GameProgress.GetRaceLevelUnlockedStars();
-			string currentLevelIdentifier = Singleton<GameManager>.Instance.CurrentLevelIdentifier;
-			RaceLevels.LevelUnlockablePartsData levelUnlockableData = WPFMonoBehaviour.gameData.m_raceLevels.GetLevelUnlockableData(currentLevelIdentifier);
-			foreach (RaceLevels.UnlockableTier unlockableTier in levelUnlockableData.m_tiers)
-			{
-				if (unlockableTier.PartId == partId)
-				{
-					return starCount >= unlockableTier.m_starLimit;
-				}
-			}
-			return true;
 		}
 
 		public void UpdateNewTagState()

@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>The physics scene queries game code makes.</summary>
 	// The scene queries game code makes. In the game each method is exactly the
 	// Physics call with the same parameters.
 	//

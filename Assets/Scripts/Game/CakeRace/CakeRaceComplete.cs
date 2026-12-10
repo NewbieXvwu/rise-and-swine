@@ -8,66 +8,90 @@ using RiseAndSwine.SpineBake;
 using RiseAndSwine.Ui;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.CakeRace
 {
 	public class CakeRaceComplete : WPFMonoBehaviour
 	{
+		// How far below its resting place the controls panel starts before it
+		// slides in.
+		private const float ControlsPanelDropDistance = 10f;
+
+		// Viewport x positions of the two confetti bursts: a third and two
+		// thirds of the way across the screen.
+		private const float FirstConfettiViewportX = 0.333333343f;
+
+		private const float SecondConfettiViewportX = 0.6666667f;
+
+		// The experience particles burst out over this many seconds.
+		private const float ExperienceBurstSeconds = 0.6f;
+
+		// Where the reward crate sits on the cake holder, its scale, and its
+		// roll in degrees.
+		private const float RewardCrateOffsetX = 0.6f;
+
+		private const float RewardCrateOffsetZ = -0.2f;
+
+		private const float RewardCrateScale = 0.65f;
+
+		private const float RewardCrateRoll = -90f;
+
 		private void Awake()
 		{
 			// The opponent's name comes from a replay (the server or a mod).
-			WorldText.DisableRichText(rightName);
-			originalControlsPanelPosition = controlsPanel.localPosition;
-			controlsPanel.localPosition = originalControlsPanelPosition - Vector3.up * 10f;
+			WorldText.DisableRichText(m_rightName);
+			m_originalControlsPanelPosition = m_controlsPanel.localPosition;
+			m_controlsPanel.localPosition = m_originalControlsPanelPosition - Vector3.up * ControlsPanelDropDistance;
 		}
 
 		private void Start()
 		{
-			bannerAnimation.State.Event += OnAnimationEvent;
-			judgeAnimation.State.Event += OnAnimationEvent;
-			scoreAnimation.State.Event += OnAnimationEvent;
+			m_bannerAnimation.State.Event += OnAnimationEvent;
+			m_judgeAnimation.State.Event += OnAnimationEvent;
+			m_scoreAnimation.State.Event += OnAnimationEvent;
 		}
 
 		private void OnEnable()
 		{
-			cakeRaceMode = (WPFMonoBehaviour.levelManager.CurrentGameMode as CakeRaceMode);
-			if (cakeRaceMode == null)
+			m_cakeRaceMode = (WPFMonoBehaviour.levelManager.CurrentGameMode as CakeRaceMode);
+			if (m_cakeRaceMode == null)
 			{
 				return;
 			}
-			bannerRenderer = bannerAnimation.transform.GetComponent<MeshRenderer>();
-			judgeRenderer = judgeAnimation.transform.GetComponent<MeshRenderer>();
-			scoreRenderer = scoreAnimation.transform.GetComponent<MeshRenderer>();
-			pillowRenderer = pillowSprite.GetComponent<MeshRenderer>();
-			bannerRenderer.enabled = false;
-			judgeRenderer.enabled = false;
-			scoreRenderer.enabled = false;
-			pillowRenderer.enabled = false;
-			if (retryButton)
+			m_bannerRenderer = m_bannerAnimation.transform.GetComponent<MeshRenderer>();
+			m_judgeRenderer = m_judgeAnimation.transform.GetComponent<MeshRenderer>();
+			m_scoreRenderer = m_scoreAnimation.transform.GetComponent<MeshRenderer>();
+			m_pillowRenderer = m_pillowSprite.GetComponent<MeshRenderer>();
+			m_bannerRenderer.enabled = false;
+			m_judgeRenderer.enabled = false;
+			m_scoreRenderer.enabled = false;
+			m_pillowRenderer.enabled = false;
+			if (m_retryButton)
 			{
-				retryButton.SetActive(false);
+				m_retryButton.SetActive(false);
 			}
-			for (int i = 0; i < compactHornAnimations.Length; i++)
+			for (int i = 0; i < m_compactHornAnimations.Length; i++)
 			{
-				compactHornAnimations[i].gameObject.SetActive(false);
+				m_compactHornAnimations[i].gameObject.SetActive(false);
 			}
 			StartCoroutine(CakeRaceEndScreenSequence());
 		}
 
 		private void OnDisabled()
 		{
-			if (bannerRenderer)
+			if (m_bannerRenderer)
 			{
-				bannerRenderer.enabled = false;
+				m_bannerRenderer.enabled = false;
 			}
-			compactHornAnimations[0].State.Event -= OnAnimationEvent;
+			m_compactHornAnimations[0].State.Event -= OnAnimationEvent;
 		}
 
 		private void OnDestroy()
 		{
-			bannerAnimation.State.Event -= OnAnimationEvent;
-			judgeAnimation.State.Event -= OnAnimationEvent;
-			scoreAnimation.State.Event -= OnAnimationEvent;
+			m_bannerAnimation.State.Event -= OnAnimationEvent;
+			m_judgeAnimation.State.Event -= OnAnimationEvent;
+			m_scoreAnimation.State.Event -= OnAnimationEvent;
 		}
 
 		private void OnAnimationEvent(SpineCompactAnimationState state, int trackIndex, SpineCompactEvent e)
@@ -112,18 +136,18 @@ namespace RiseAndSwine.CakeRace
 					}
 				case "confetti1":
 					{
-						GameObject confetti = Instantiate<GameObject>(confettiParticlesPrefab);
+						GameObject confetti = Instantiate<GameObject>(m_confettiParticlesPrefab);
 						LayerHelper.SetSortingLayer(confetti, "Popup", true);
 						LayerHelper.SetLayer(confetti, base.gameObject.layer, true);
-						confetti.transform.position = WPFMonoBehaviour.hudCamera.ViewportToWorldPoint(new Vector3(0.333333343f, 0f));
+						confetti.transform.position = WPFMonoBehaviour.hudCamera.ViewportToWorldPoint(new Vector3(FirstConfettiViewportX, 0f));
 						break;
 					}
 				case "confetti2":
 					{
-						GameObject confetti = Instantiate<GameObject>(confettiParticlesPrefab);
+						GameObject confetti = Instantiate<GameObject>(m_confettiParticlesPrefab);
 						LayerHelper.SetSortingLayer(confetti, "Popup", true);
 						LayerHelper.SetLayer(confetti, gameObject.layer, true);
-						confetti.transform.position = WPFMonoBehaviour.hudCamera.ViewportToWorldPoint(new Vector3(0.6666667f, 0f));
+						confetti.transform.position = WPFMonoBehaviour.hudCamera.ViewportToWorldPoint(new Vector3(SecondConfettiViewportX, 0f));
 						break;
 					}
 			}
@@ -136,60 +160,60 @@ namespace RiseAndSwine.CakeRace
 
 		private IEnumerator CakeRaceEndScreenSequence()
 		{
-			TextMeshHelper.UpdateTextMeshes(bannerLabel, string.Empty, false);
+			TextMeshHelper.UpdateTextMeshes(m_bannerLabel, string.Empty, false);
 			SetScoreLabels(-1, -1);
 			SetNameLabels(string.Empty, string.Empty, false);
 			yield return new WaitForSeconds(0.5f);
-			bool winner = cakeRaceMode.LocalPlayerIsWinner;
-			judgeAnimation.State.SetAnimation(0, judgeAnimationIntro, false);
-			judgeAnimation.State.AddAnimation(0, judgeAnimationIdle, true, 0f);
+			bool winner = m_cakeRaceMode.LocalPlayerIsWinner;
+			m_judgeAnimation.State.SetAnimation(0, m_judgeAnimationIntro, false);
+			m_judgeAnimation.State.AddAnimation(0, m_judgeAnimationIdle, true, 0f);
 			yield return null;
-			judgeRenderer.enabled = true;
+			m_judgeRenderer.enabled = true;
 			yield return new WaitForSeconds(1f);
-			scoreAnimation.State.SetAnimation(0, (!winner) ? scoreAnimationOpponentWins : scoreAnimationPlayerWins, false);
-			scoreAnimation.State.Event += OnScoreAnimationEvent;
+			m_scoreAnimation.State.SetAnimation(0, (!winner) ? m_scoreAnimationOpponentWins : m_scoreAnimationPlayerWins, false);
+			m_scoreAnimation.State.Event += OnScoreAnimationEvent;
 			yield return null;
-			scoreRenderer.enabled = true;
+			m_scoreRenderer.enabled = true;
 			yield return new WaitForSeconds(1f);
-			judgeAnimation.State.SetAnimation(0, (!winner) ? judgeAnimationOpponentWins : judgeAnimationPlayerWins, false);
-			judgeAnimation.State.AddAnimation(0, (!winner) ? judgeAnimationOpponentWinsIdle : judgeAnimationPlayerWinsIdle, true, 0f);
+			m_judgeAnimation.State.SetAnimation(0, (!winner) ? m_judgeAnimationOpponentWins : m_judgeAnimationPlayerWins, false);
+			m_judgeAnimation.State.AddAnimation(0, (!winner) ? m_judgeAnimationOpponentWinsIdle : m_judgeAnimationPlayerWinsIdle, true, 0f);
 			yield return new WaitForSeconds(2f);
-			SetScoreLabels(cakeRaceMode.CurrentScore, cakeRaceMode.OpponentScore);
+			SetScoreLabels(m_cakeRaceMode.CurrentScore, m_cakeRaceMode.OpponentScore);
 			SetNameLabels("CAKE_RACE_YOU", CakeRaceMode.OpponentReplay.GetPlayerName(), true, CakeRaceMode.OpponentReplay.IsLocallyGenerated);
 			WPFMonoBehaviour.levelManager.StopAmbient();
 			Singleton<AudioManager>.Instance.SpawnLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.starLoops[(!winner) ? 0 : 1], transform);
-			bannerAnimation.State.SetAnimation(0, (!winner) ? bannerAnimationOpponentWins : bannerAnimationPlayerWins, false);
+			m_bannerAnimation.State.SetAnimation(0, (!winner) ? m_bannerAnimationOpponentWins : m_bannerAnimationPlayerWins, false);
 			yield return null;
-			Localizer.LocaleParameters winLabelParams = Singleton<Localizer>.Instance.Resolve((!winner) ? bannerLoseLocalizationKey : bannerWinLocalizationKey, null);
-			TextMeshHelper.UpdateTextMeshes(bannerLabel, winLabelParams.translation, false);
+			Localizer.LocaleParameters winLabelParams = Singleton<Localizer>.Instance.Resolve((!winner) ? m_bannerLoseLocalizationKey : m_bannerWinLocalizationKey, null);
+			TextMeshHelper.UpdateTextMeshes(m_bannerLabel, winLabelParams.translation, false);
 			yield return null;
-			bannerRenderer.enabled = true;
+			m_bannerRenderer.enabled = true;
 			if (winner)
 			{
-				for (int i = 0; i < compactHornAnimations.Length; i++)
+				for (int i = 0; i < m_compactHornAnimations.Length; i++)
 				{
-					compactHornAnimations[i].gameObject.SetActive(true);
-					compactHornAnimations[i].State.SetAnimation(0, hornAnimationPlayerWins, false);
+					m_compactHornAnimations[i].gameObject.SetActive(true);
+					m_compactHornAnimations[i].State.SetAnimation(0, m_hornAnimationPlayerWins, false);
 				}
-				pillowRenderer.enabled = true;
-				compactHornAnimations[0].State.Event += OnAnimationEvent;
+				m_pillowRenderer.enabled = true;
+				m_compactHornAnimations[0].State.Event += OnAnimationEvent;
 				yield return null;
 			}
-			nextOpponentButton.SetActive(!cakeRaceMode.LocalPlayerIsWinner);
+			m_nextOpponentButton.SetActive(!m_cakeRaceMode.LocalPlayerIsWinner);
 			yield return new WaitForSeconds(0.5f);
-			Vector3 fromPosition = controlsPanel.localPosition;
+			Vector3 fromPosition = m_controlsPanel.localPosition;
 			float fade = 0f;
 			while (fade < 1f)
 			{
 				fade += GameTime.RealTimeDelta * 2f;
-				controlsPanel.localPosition = Vector3.Lerp(fromPosition, originalControlsPanelPosition, fade);
+				m_controlsPanel.localPosition = Vector3.Lerp(fromPosition, m_originalControlsPanelPosition, fade);
 				yield return null;
 			}
-			controlsPanel.localPosition = originalControlsPanelPosition;
+			m_controlsPanel.localPosition = m_originalControlsPanelPosition;
 			if (PlayerProgressBar.Instance)
 			{
-				float burstRate = (float)cakeRaceMode.GainedXP / 0.6f;
-				PlayerProgressBar.Instance.AddParticles(scoreAnimation.gameObject, cakeRaceMode.GainedXP, 0f, burstRate, null);
+				float burstRate = (float)m_cakeRaceMode.GainedXP / ExperienceBurstSeconds;
+				PlayerProgressBar.Instance.AddParticles(m_scoreAnimation.gameObject, m_cakeRaceMode.GainedXP, 0f, burstRate, null);
 			}
 			SpawnReward();
 			yield break;
@@ -201,23 +225,23 @@ namespace RiseAndSwine.CakeRace
 			{
 				return;
 			}
-			scoreAnimation.State.Event -= OnScoreAnimationEvent;
-			int opponentScore = cakeRaceMode.OpponentScore;
-			int currentScore = cakeRaceMode.CurrentScore;
-			float scoreRange = maxScore.position.x - minScore.position.x;
-			float scoreCenter = (maxScore.position.x + minScore.position.x) / 2f;
+			m_scoreAnimation.State.Event -= OnScoreAnimationEvent;
+			int opponentScore = m_cakeRaceMode.OpponentScore;
+			int currentScore = m_cakeRaceMode.CurrentScore;
+			float scoreRange = m_maxScore.position.x - m_minScore.position.x;
+			float scoreCenter = (m_maxScore.position.x + m_minScore.position.x) / 2f;
 			float scoreOffset;
-			if (cakeRaceMode.OpponentScore > cakeRaceMode.CurrentScore)
+			if (m_cakeRaceMode.OpponentScore > m_cakeRaceMode.CurrentScore)
 			{
-				scoreOffset = -1f + (float)cakeRaceMode.CurrentScore / (float)cakeRaceMode.OpponentScore;
+				scoreOffset = -1f + (float)m_cakeRaceMode.CurrentScore / (float)m_cakeRaceMode.OpponentScore;
 			}
 			else
 			{
-				scoreOffset = 1f - (float)cakeRaceMode.OpponentScore / (float)cakeRaceMode.CurrentScore;
+				scoreOffset = 1f - (float)m_cakeRaceMode.OpponentScore / (float)m_cakeRaceMode.CurrentScore;
 			}
-			Vector3 position = scoreSliderOverride.position;
+			Vector3 position = m_scoreSliderOverride.position;
 			position.x = scoreCenter + scoreRange / 2f * scoreOffset;
-			scoreSliderOverride.position = position;
+			m_scoreSliderOverride.position = position;
 			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.scoreImpact);
 		}
 
@@ -227,19 +251,19 @@ namespace RiseAndSwine.CakeRace
 			{
 				return;
 			}
-			GameObject crate = LootCrateGraphicSpawner.CreateCrate(CakeRaceMode.CurrentRewardCrate, cakeHolder, new Vector3(0.6f, 0f, -0.2f), Vector3.one * 0.65f, Quaternion.Euler(new Vector3(0f, 0f, -90f)));
+			GameObject crate = LootCrateGraphicSpawner.CreateCrate(CakeRaceMode.CurrentRewardCrate, m_cakeHolder, new Vector3(RewardCrateOffsetX, 0f, RewardCrateOffsetZ), Vector3.one * RewardCrateScale, Quaternion.Euler(new Vector3(0f, 0f, RewardCrateRoll)));
 			LayerHelper.SetLayer(crate, gameObject.layer, true);
 		}
 
 		private void SetScoreLabels(int score, int opponentScore)
 		{
-			if (leftScore != null)
+			if (m_leftScore != null)
 			{
-				TextMeshHelper.UpdateTextMeshes(leftScore, (score >= 0) ? string.Format("{0:n0}", score) : string.Empty, false);
+				TextMeshHelper.UpdateTextMeshes(m_leftScore, (score >= 0) ? string.Format("{0:n0}", score) : string.Empty, false);
 			}
-			if (rightScore != null)
+			if (m_rightScore != null)
 			{
-				TextMeshHelper.UpdateTextMeshes(rightScore, (opponentScore >= 0) ? string.Format("{0:n0}", opponentScore) : string.Empty, false);
+				TextMeshHelper.UpdateTextMeshes(m_rightScore, (opponentScore >= 0) ? string.Format("{0:n0}", opponentScore) : string.Empty, false);
 			}
 		}
 
@@ -247,127 +271,158 @@ namespace RiseAndSwine.CakeRace
 		{
 			if (refreshLocalization)
 			{
-				TextMeshHelper.EnsureTextMeshLocale(leftName);
+				TextMeshHelper.EnsureTextMeshLocale(m_leftName);
 			}
 			if (localizeRight)
 			{
 				// The results screen's right label has no TextMeshLocale, so an
 				// offline opponent key would be shown verbatim without this.
-				TextMeshHelper.EnsureTextMeshLocale(rightName);
+				TextMeshHelper.EnsureTextMeshLocale(m_rightName);
 			}
-			if (leftName != null)
+			if (m_leftName != null)
 			{
-				TextMeshHelper.UpdateTextMeshes(leftName, left, refreshLocalization);
+				TextMeshHelper.UpdateTextMeshes(m_leftName, left, refreshLocalization);
 			}
-			if (rightName != null)
+			if (m_rightName != null)
 			{
-				TextMeshHelper.UpdateTextMeshes(rightName, right, localizeRight);
+				TextMeshHelper.UpdateTextMeshes(m_rightName, right, localizeRight);
 			}
 		}
 
+		[FormerlySerializedAs("bannerAnimation")]
 		[SerializeField]
-		private SpineCompactPlayback bannerAnimation;
+		private SpineCompactPlayback m_bannerAnimation;
 
-		private MeshRenderer bannerRenderer;
+		private MeshRenderer m_bannerRenderer;
 
+		[FormerlySerializedAs("bannerAnimationPlayerWins")]
 		[SerializeField]
-		private string bannerAnimationPlayerWins;
+		private string m_bannerAnimationPlayerWins;
 
+		[FormerlySerializedAs("bannerAnimationOpponentWins")]
 		[SerializeField]
-		private string bannerAnimationOpponentWins;
+		private string m_bannerAnimationOpponentWins;
 
+		[FormerlySerializedAs("bannerLabel")]
 		[SerializeField]
-		private TMP_Text[] bannerLabel;
+		private TMP_Text[] m_bannerLabel;
 
+		[FormerlySerializedAs("bannerWinLocalizationKey")]
 		[SerializeField]
-		private string bannerWinLocalizationKey;
+		private string m_bannerWinLocalizationKey;
 
+		[FormerlySerializedAs("bannerLoseLocalizationKey")]
 		[SerializeField]
-		private string bannerLoseLocalizationKey;
+		private string m_bannerLoseLocalizationKey;
 
+		[FormerlySerializedAs("judgeAnimation")]
 		[SerializeField]
-		private SpineCompactPlayback judgeAnimation;
+		private SpineCompactPlayback m_judgeAnimation;
 
-		private MeshRenderer judgeRenderer;
+		private MeshRenderer m_judgeRenderer;
 
+		[FormerlySerializedAs("judgeAnimationIntro")]
 		[SerializeField]
-		private string judgeAnimationIntro;
+		private string m_judgeAnimationIntro;
 
+		[FormerlySerializedAs("judgeAnimationIdle")]
 		[SerializeField]
-		private string judgeAnimationIdle;
+		private string m_judgeAnimationIdle;
 
+		[FormerlySerializedAs("judgeAnimationPlayerWins")]
 		[SerializeField]
-		private string judgeAnimationPlayerWins;
+		private string m_judgeAnimationPlayerWins;
 
+		[FormerlySerializedAs("judgeAnimationOpponentWins")]
 		[SerializeField]
-		private string judgeAnimationOpponentWins;
+		private string m_judgeAnimationOpponentWins;
 
+		[FormerlySerializedAs("judgeAnimationPlayerWinsIdle")]
 		[SerializeField]
-		private string judgeAnimationPlayerWinsIdle;
+		private string m_judgeAnimationPlayerWinsIdle;
 
+		[FormerlySerializedAs("judgeAnimationOpponentWinsIdle")]
 		[SerializeField]
-		private string judgeAnimationOpponentWinsIdle;
+		private string m_judgeAnimationOpponentWinsIdle;
 
+		[FormerlySerializedAs("scoreAnimation")]
 		[SerializeField]
-		private SpineCompactPlayback scoreAnimation;
+		private SpineCompactPlayback m_scoreAnimation;
 
-		private MeshRenderer scoreRenderer;
+		private MeshRenderer m_scoreRenderer;
 
+		[FormerlySerializedAs("scoreAnimationPlayerWins")]
 		[SerializeField]
-		private string scoreAnimationPlayerWins;
+		private string m_scoreAnimationPlayerWins;
 
+		[FormerlySerializedAs("scoreAnimationOpponentWins")]
 		[SerializeField]
-		private string scoreAnimationOpponentWins;
+		private string m_scoreAnimationOpponentWins;
 
+		[FormerlySerializedAs("compactHornAnimations")]
 		[SerializeField]
-		private SpineCompactPlayback[] compactHornAnimations;
+		private SpineCompactPlayback[] m_compactHornAnimations;
 
+		[FormerlySerializedAs("hornAnimationPlayerWins")]
 		[SerializeField]
-		private string hornAnimationPlayerWins;
+		private string m_hornAnimationPlayerWins;
 
+		[FormerlySerializedAs("confettiParticlesPrefab")]
 		[SerializeField]
-		private GameObject confettiParticlesPrefab;
+		private GameObject m_confettiParticlesPrefab;
 
+		[FormerlySerializedAs("leftScore")]
 		[SerializeField]
-		private TMP_Text[] leftScore;
+		private TMP_Text[] m_leftScore;
 
+		[FormerlySerializedAs("leftName")]
 		[SerializeField]
-		private TMP_Text[] leftName;
+		private TMP_Text[] m_leftName;
 
+		[FormerlySerializedAs("rightScore")]
 		[SerializeField]
-		private TMP_Text[] rightScore;
+		private TMP_Text[] m_rightScore;
 
+		[FormerlySerializedAs("rightName")]
 		[SerializeField]
-		private TMP_Text[] rightName;
+		private TMP_Text[] m_rightName;
 
+		[FormerlySerializedAs("controlsPanel")]
 		[SerializeField]
-		private Transform controlsPanel;
+		private Transform m_controlsPanel;
 
+		[FormerlySerializedAs("nextOpponentButton")]
 		[SerializeField]
-		private GameObject nextOpponentButton;
+		private GameObject m_nextOpponentButton;
 
+		[FormerlySerializedAs("retryButton")]
 		[SerializeField]
-		private GameObject retryButton;
+		private GameObject m_retryButton;
 
+		[FormerlySerializedAs("cakeHolder")]
 		[SerializeField]
-		private Transform cakeHolder;
+		private Transform m_cakeHolder;
 
+		[FormerlySerializedAs("pillowSprite")]
 		[SerializeField]
-		private GameObject pillowSprite;
+		private GameObject m_pillowSprite;
 
-		private MeshRenderer pillowRenderer;
+		private MeshRenderer m_pillowRenderer;
 
+		[FormerlySerializedAs("minScore")]
 		[SerializeField]
-		private Transform minScore;
+		private Transform m_minScore;
 
+		[FormerlySerializedAs("maxScore")]
 		[SerializeField]
-		private Transform maxScore;
+		private Transform m_maxScore;
 
+		[FormerlySerializedAs("scoreSliderOverride")]
 		[SerializeField]
-		private Transform scoreSliderOverride;
+		private Transform m_scoreSliderOverride;
 
-		private CakeRaceMode cakeRaceMode;
+		private CakeRaceMode m_cakeRaceMode;
 
-		private Vector3 originalControlsPanelPosition = Vector3.zero;
+		private Vector3 m_originalControlsPanelPosition = Vector3.zero;
 	}
 }

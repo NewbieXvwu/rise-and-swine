@@ -1,5 +1,6 @@
 ﻿namespace RiseAndSwine.Levels
 {
+	/// <summary>Completed when the contraption has collected its target box.</summary>
 	public class WaypointChallenge : Challenge
 	{
 		public override ChallengeType Type

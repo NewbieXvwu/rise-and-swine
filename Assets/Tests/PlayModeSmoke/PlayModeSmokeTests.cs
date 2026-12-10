@@ -30,6 +30,15 @@ public sealed class PlayModeSmokeTests
 		yield return Run(profile => Invoke("Begin", profile, true), false);
 	}
 
+	// An episode's opening cutscene loads that episode's bundle, not the one
+	// of the level played last (the level and episode definitions note).
+	[UnityTest]
+	[Timeout(120_000)]
+	public IEnumerator EpisodeCutsceneLoadsItsEpisodesBundle()
+	{
+		yield return Run(profile => Invoke("BeginEpisodeCutscene", profile), false);
+	}
+
 	// The buttons that code gives their actions in the episode, race and
 	// sandbox selections call what the MethodCaller.SetMethod calls they
 	// replaced would have called.
@@ -49,6 +58,16 @@ public sealed class PlayModeSmokeTests
 		{
 			LogAssert.ignoreFailingMessages = previousIgnore;
 		}
+	}
+
+	// The cake race menu's leaderboard button, whose action the menu takes
+	// away during the tutorial, matches the MethodCaller.Reset it replaced,
+	// in the tutorial and after it.
+	[UnityTest]
+	[Timeout(120_000)]
+	public IEnumerator CakeRaceMenuButtonMatchesItsOldMethodCaller()
+	{
+		yield return Run(profile => Invoke("BeginCakeRace", profile), false);
 	}
 
 	private static IEnumerator Run(Action<string> begin, bool checkSave)

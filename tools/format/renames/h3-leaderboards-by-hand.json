@@ -1,0 +1,4 @@
+[
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Online.LeaderboardEntry.playerName", "new": "m_playerName" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Online.LeaderboardEntry.nameLabel", "new": "m_nameLabel" }
+]

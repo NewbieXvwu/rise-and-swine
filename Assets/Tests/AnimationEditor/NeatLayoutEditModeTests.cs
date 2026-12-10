@@ -3,6 +3,7 @@ using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 
+/// <summary>Checks that NeatLayout no longer runs in Edit mode.</summary>
 // NeatLayout lays out its children in OnEnable. With [ExecuteInEditMode] that
 // also ran when MainMenu was opened or saved, moving three buttons by 1.5
 // local units and writing the positions back. Runtime layout must stay, so the

@@ -9,6 +9,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
+/// <summary>Moves the project to URP; running it again changes only what differs from that setup.</summary>
 // Moves the project from the Built-in Render Pipeline to URP, and can be run
 // again at any time: it only changes what differs from the target state.
 //

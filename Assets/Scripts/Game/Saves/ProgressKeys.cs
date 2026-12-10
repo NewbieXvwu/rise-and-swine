@@ -40,6 +40,8 @@
 		public const string TotalDessertCount = "TotalDessertCount";
 		public const string EatenDessertsCount = "EatenDessertsCount";
 		public const string RaceLevelUnlockedStars = "race_level_unlocked_stars";
+		// The cake races won; the first ones are the tutorial (CakeRaceMenu.IsTutorial).
+		public const string CakeRaceTotalWins = "cake_race_total_wins";
 		public const string UnlockAllLevels = "UnlockAllLevels";
 		public const string UnlockAllFreeLevels = "UnlockAllFreeLevels";
 		// Found the secret pumpkin: the pumpkin's skins show (GameData,
@@ -59,7 +61,6 @@
 		// Misspelt in the original game.
 		public const string BeginOpeningTutorialShown = "BeginOpeninTutorialShown";
 		public const string LeaderboardOpened = "leaderboard_opened";
-		public const string CakeRaceTotalWins = "cake_race_total_wins";
 		public const string CakeRaceTotalLosses = "cake_race_total_losses";
 		public const string CakeRaceCurrentWeek = "cake_race_current_week";
 		public const string CakeRaceCurrentCup = "cake_race_current_cup";
@@ -142,6 +143,9 @@
 		public const string RolledDistance = "rolledDistance";
 		// LevelStars of the scene scenario_31, which ComicPlayer reads by name.
 		public const string Scenario31Stars = "scenario_31_stars";
+		// UnlockShown of the main menu's cake race button (the GameObject
+		// CakeRaceButton), which the debug menu resets by name.
+		public const string CakeRaceButtonUnlockShown = "UnlockShown_CakeRaceButton";
 
 		public static string LevelCompleted(string levelName) => levelName + "_completed";
 
@@ -218,9 +222,6 @@
 		public static string RotationTutorialCompleted(string levelName) => levelName + "_Rotation_Tutorial_Completed";
 
 		// A cutscene scene played to its end.
-
-		// An episode bundle's new content not yet seen (EpisodeButton).
-		public static string EpisodeNewContent(string bundleName) => bundleName + "_new_content";
 
 		// An AnimatedButton's unlock animation played, by the button's GameObject name.
 		public static string UnlockShown(string buttonName) => string.Format("UnlockShown_{0}", buttonName);

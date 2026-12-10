@@ -12,6 +12,20 @@ namespace RiseAndSwine.Rewards
 {
 	public class DailyChallenge : Singleton<DailyChallenge>
 	{
+		// Three daily challenges are handed out each day.
+		private const int ChallengeCount = 3;
+
+		// A new challenge is rolled again when the roll picks an empty level
+		// list; after this many tries it gives up and returns an empty one.
+		private const int MaxChallengeTries = 100;
+
+		// The chance roll runs from 0 to 100, as the configured chances are
+		// percentages.
+		private const float ChanceRollRange = 100f;
+
+		// Number of episodes challenge levels are picked from.
+		private const int EpisodeCount = 6;
+
 		public TimeSpan DailyChallengeTimeLeft
 		{
 			get
@@ -93,8 +107,8 @@ namespace RiseAndSwine.Rewards
 			SetAsPersistant();
 			m_dailyChallengeProgram = new DailyChallengeProgram();
 			StartCoroutine(WaitFor(new Func<bool>(CanInitialize), new Action(Initialize)));
-			EventManager.Connect(new EventManager.OnEvent<GameLevelLoaded>(OnLevelLoaded));
-			EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
+			EventManager.Connect(this, new EventManager.OnEvent<GameLevelLoaded>(OnLevelLoaded));
+			EventManager.Connect(this, new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
 		}
 
 		private void OnDestroy()
@@ -243,7 +257,7 @@ namespace RiseAndSwine.Rewards
 			{
 				experienceType = PlayerProgress.ExperienceType.DailyLootCrateCollected2nd;
 			}
-			else if (collectedCount == 3)
+			else if (collectedCount == ChallengeCount)
 			{
 				experienceType = PlayerProgress.ExperienceType.DailyLootCrateCollected3rd;
 			}
@@ -252,13 +266,13 @@ namespace RiseAndSwine.Rewards
 
 		private void CreateNewChallenges()
 		{
-			m_dailyChallenges = new ChallengeInfo[3];
-			for (int i = 0; i < 3; i++)
+			m_dailyChallenges = new ChallengeInfo[ChallengeCount];
+			for (int i = 0; i < ChallengeCount; i++)
 			{
 				m_dailyChallenges[i] = DailyChallenge.ChallengeInfo.Empty;
 			}
 			var random = new GameplayRandom(UnityEngine.Random.Range(0, int.MaxValue));
-			for (int j = 0; j < 3; j++)
+			for (int j = 0; j < ChallengeCount; j++)
 			{
 				m_dailyChallenges[j] = CreateNewChallenge(TodaysLootCrate(j), 0, random);
 			}
@@ -268,11 +282,11 @@ namespace RiseAndSwine.Rewards
 
 		private ChallengeInfo CreateNewChallenge(LootCrateType type, int tryCount, GameplayRandom random)
 		{
-			if (tryCount > 100)
+			if (tryCount > MaxChallengeTries)
 			{
 				return default(ChallengeInfo);
 			}
-			float roll = random.Range(0f, 100f);
+			float roll = random.Range(0f, ChanceRollRange);
 			float unlockLevelChance = m_challengeConfigs.GetUnlockLevelChance(type);
 			float lockedLevel1Chance = unlockLevelChance + m_challengeConfigs.GetLockedLevelChance1(type);
 			float lockedLevel2Chance = lockedLevel1Chance + m_challengeConfigs.GetLockedLevelChance2(type);
@@ -363,7 +377,7 @@ namespace RiseAndSwine.Rewards
 				unlockedLevels.Add(new ChallengeInfo(LevelInfo.GetLevelNames(0)[0], 0, 0));
 				return;
 			}
-			for (int i = 0; i < 6; i++)
+			for (int i = 0; i < EpisodeCount; i++)
 			{
 				List<string> levelNames = LevelInfo.GetLevelNames(i);
 				int lockedDistance = 0;
@@ -555,8 +569,8 @@ namespace RiseAndSwine.Rewards
 
 		private ChallengeInfo[] LoadDailyChallenges()
 		{
-			ChallengeInfo[] challenges = new ChallengeInfo[3];
-			for (int i = 0; i < 3; i++)
+			ChallengeInfo[] challenges = new ChallengeInfo[ChallengeCount];
+			for (int i = 0; i < ChallengeCount; i++)
 			{
 				challenges[i] = LoadDailyChallenge(i);
 			}
@@ -622,6 +636,10 @@ namespace RiseAndSwine.Rewards
 
 		public struct ChallengeInfo
 		{
+			// Every fifth level of an episode is a joker level, named with a
+			// roman numeral; the others are numbered without the joker levels.
+			private const int LevelsPerJokerLevel = 5;
+
 			public ChallengeInfo(string levelName, int episodeIndex, int levelIndex)
 			{
 				this.LevelName = levelName;
@@ -680,7 +698,7 @@ namespace RiseAndSwine.Rewards
 			{
 				get
 				{
-					return ((LevelIndex + 1) % 5 != 0) ? (LevelIndex + 1 - LevelIndex / 5).ToString() : DailyChallenge.ChallengeInfo.s_jokerLevelNames[LevelIndex / 5];
+					return ((LevelIndex + 1) % LevelsPerJokerLevel != 0) ? (LevelIndex + 1 - LevelIndex / LevelsPerJokerLevel).ToString() : DailyChallenge.ChallengeInfo.s_jokerLevelNames[LevelIndex / LevelsPerJokerLevel];
 				}
 			}
 

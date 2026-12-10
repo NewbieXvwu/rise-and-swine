@@ -34,7 +34,7 @@ Status: proposed
 
 - `RiseAndSwine.Messages`（`MessageDispatch` 和 9 个接收接口）是游戏内部对旧 `SendMessage` 的强类型替代，名字受"Names are data"第 4 条约束，不进稳定 API，也不进快照。
 - 不加 `[ModApi]` 标记（`modding.md` 的"Game 里实际公开的成员"）。一个成员要么在稳定 API 里，要么不在；中间层只有承诺、没有检查，一个用户也用不上。
-- Game 里的 `internal`：H4d 那 19 个测试和截图钩子保持 `internal`，靠 `InternalsVisibleTo("RiseAndSwine.Desktop")` 供 Desktop 使用（与 H4d 一致）。不为模组把它们改成 public，也不为"收窄 API"把 Game 的 public 成员改成 `internal`：Harmony 的 `AccessTools` 按反射找成员，不看可见性，收窄只会产生大量改动，模组作者什么也得不到。模组要在编译期调用 Game 的 `internal` 成员，就自己用反射，或者在构建时用 publicizer，后果自负。
+- Game 里的 `internal`：H4d 那 19 个测试和截图钩子保持 `internal`，靠 `InternalsVisibleTo("RiseAndSwine.Desktop")` 供 Desktop 使用（与 H4d 一致）。不为模组把它们改成 public，也不为"收窄 API"把 Game 的 public 成员改成 `internal`：Harmony 的 `AccessTools` 按反射找成员，不看可见性，收窄只会产生大量改动，模组作者什么也得不到。模组要在编译期调用 Game 的 `internal` 成员，就自己用反射，或者在构建时用 publicizer，后果自负。（[H5 计划](../../../../docs/plans/phase-h5.md)第 4 步会重新审视"不收窄"这一点，届时另写笔记取代它，并回应这里的理由。）
 
 ### 程序集与依赖方向
 
@@ -200,7 +200,7 @@ public sealed class ModServices
 
 第一版之后按这个顺序加（维护者 2026-12-08 同意）。全部等代码模组能运行（I6 之后）再做，每一项都是 0.x 规则下的一次纯新增，只升修订号：
 
-1. 先加一个只读的装置查询服务（零件和它们的位置）。
+1. 先加一个只读的装置查询服务（零件和它们的位置），设计见[只读装置查询服务](../feature/2026-12-09-mod-contraption-query.md)。
 2. 可替换的服务，按上文"服务表"已定的规则；只在某个真实模组需要时才挑出具体是哪个服务。
 3. 可否决的"之前"事件，例如 `PartPlacing`；永远不在物理代码里发出。
 4. 按需再加普通事件：经济类事件以后可以加；物理机制的事件只做只读通知，并写明风险；`UIEvent` 多半永远不进。

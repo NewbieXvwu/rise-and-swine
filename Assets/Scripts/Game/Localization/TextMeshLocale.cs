@@ -7,6 +7,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Localization
 {
+	/// <summary>Translates a world text: the text it starts with is the localization key, and the translation, the locale's font and its material replace it, again on every language change.</summary>
 	public class TextMeshLocale : MonoBehaviour
 	{
 		public string Postfix

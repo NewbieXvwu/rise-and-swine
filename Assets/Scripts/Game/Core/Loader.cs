@@ -7,6 +7,7 @@ using UnityEngine.SceneManagement;
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Loads scenes: shows the loading screen, saves the progress, loads the level's AssetBundle first and then the scene, and sends the load events.</summary>
 	public class Loader : Singleton<Loader>
 	{
 		public string LastLoadedString
@@ -19,7 +20,7 @@ namespace RiseAndSwine.Core
 
 		public void LoadLevel(string levelName, GameManager.GameState nextState, bool showLoadingScreen, bool enableGUIAfterLoad = true)
 		{
-			Loader.isLoadingLevel = true;
+			isLoadingLevel = true;
 			m_lastLoadedLevel = levelName;
 			if (showLoadingScreen)
 			{
@@ -39,8 +40,9 @@ namespace RiseAndSwine.Core
 			yield return null;
 			if (!levelName.Equals("DailyChallenge") && !levelName.Equals("CakeRaceIntro") && (levelName.Equals("LevelStub") || nextState == GameManager.GameState.Cutscene || nextState == GameManager.GameState.StarLevelCutscene))
 			{
-				LevelLoader levelLoader = Singleton<GameManager>.instance.CurrentLevelLoader();
-				string bundleId = (!(levelLoader != null)) ? string.Empty : levelLoader.AssetBundleName;
+				// The bundle comes from the level's definition; the loader is
+				// loaded only when LevelStub instantiates it.
+				string bundleId = Singleton<GameManager>.instance.CurrentLevelBundle();
 				if (!string.IsNullOrEmpty(bundleId) && Bundle.HasBundle(bundleId))
 				{
 					Bundle.LoadBundleAsync(bundleId, null);
@@ -59,7 +61,7 @@ namespace RiseAndSwine.Core
 				GameTime.Pause(false);
 			}
 			Singleton<GuiManager>.Instance.IsEnabled = enableGUIAfterLoad;
-			Loader.isLoadingLevel = false;
+			isLoadingLevel = false;
 			yield break;
 		}
 
@@ -119,14 +121,14 @@ namespace RiseAndSwine.Core
 
 		private void DisableScreenSleep(bool disable)
 		{
-			Screen.sleepTimeout = ((!disable) ? -2 : -1);
+			Screen.sleepTimeout = ((!disable) ? SleepTimeout.SystemSetting : SleepTimeout.NeverSleep);
 		}
 
 		// Without a domain reload, put back what the type initializer set.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			Loader.isLoadingLevel = false;
+			isLoadingLevel = false;
 		}
 
 		public static bool isLoadingLevel;

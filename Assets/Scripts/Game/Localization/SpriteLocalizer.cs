@@ -7,6 +7,7 @@ using Sprite = RiseAndSwine.Ui.Sprite;
 
 namespace RiseAndSwine.Localization
 {
+	/// <summary>Swaps its Sprite for the one listed for the current locale, and back to the default sprite for a locale it does not list.</summary>
 	public class SpriteLocalizer : MonoBehaviour, IEnumerable<LocalizationEntry>, IEnumerable
 	{
 		private void Awake()
@@ -16,7 +17,7 @@ namespace RiseAndSwine.Localization
 
 		private void OnEnable()
 		{
-			EventManager.Connect(new EventManager.OnEvent<LocalizationReloaded>(RefreshSpriteLocale));
+			EventManager.Connect(this, new EventManager.OnEvent<LocalizationReloaded>(RefreshSpriteLocale));
 			RefreshSpriteLocale(new LocalizationReloaded(Singleton<Localizer>.Instance.CurrentLocale));
 		}
 

@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Answers which kind of device the game runs on: desktop or not, and touch input or not.</summary>
 	public class DeviceInfo
 	{
 		public static bool UsesTouchInput

@@ -32,20 +32,100 @@ namespace SourceProof;
 // Unity sorts the sources it compiles by path, so moved files reorder the type
 // definitions. Top-level types (each with its nested types) are dumped sorted
 // by name in both builds; how many moved types changed places is reported.
+//
+// A map entry may also move a nested type to the top level under a new name
+// (the resource IDs note, I2-6: `RiseAndSwine.Parts.BasePart/PartType`, in
+// Cecil's notation with '/' before a nested name, becomes
+// `RiseAndSwine.Parts.LegacyPartType`). The base is then changed in memory
+// before it is dumped (Unnest): the type definition leaves its declaring type
+// for the module's top level, with its new namespace and name and the top-level
+// form of its visibility, and every reference to it from another assembly is
+// rewritten the same way; its MonoScript, factory key and type name strings
+// are mapped as a moved top-level type's are, under its dotted old name. The
+// head is dumped as it is.
 internal static class IlNamespaces
 {
-	public sealed record Map(Dictionary<(string Assembly, string Name), string> Types, Dictionary<string, string> Files);
+	public sealed record Map(Dictionary<(string Assembly, string Name), string> Types, Dictionary<string, string> Files,
+		List<(string Assembly, string Old, string New)> Nested);
 
 	public static Map Load(string path)
 	{
 		using var document = JsonDocument.Parse(File.ReadAllText(path));
 		var types = new Dictionary<(string, string), string>();
+		var nested = new List<(string, string, string)>();
 		foreach (var type in document.RootElement.GetProperty("types").EnumerateArray())
-			types[(type.GetProperty("assembly").GetString()!, type.GetProperty("old").GetString()!)] = type.GetProperty("new").GetString()!;
+		{
+			var assembly = type.GetProperty("assembly").GetString()!;
+			var old = type.GetProperty("old").GetString()!;
+			var renamed = type.GetProperty("new").GetString()!;
+			if (renamed.Contains('/'))
+				throw new InvalidDataException($"{path}: {renamed}: a type can only move to the top level");
+			if (old.Contains('/'))
+			{
+				nested.Add((assembly, old, renamed));
+				old = old.Replace('/', '.');
+			}
+			types[(assembly, old)] = renamed;
+		}
 		var files = new Dictionary<string, string>(StringComparer.Ordinal);
 		foreach (var file in document.RootElement.GetProperty("files").EnumerateArray())
 			files[file.GetProperty("old").GetString()!] = file.GetProperty("new").GetString()!;
-		return new Map(types, files);
+		return new Map(types, files, nested);
+	}
+
+	// Moves each nested type the map moves to the top level of the base
+	// module, with its new name, and rewrites the references other modules
+	// make to it. A moved type that the module should declare but does not,
+	// or whose visibility has no top-level form (protected), is a problem.
+	// Returns how many type definitions it moved.
+	public static int Unnest(ModuleDefinition module, Map map, List<string> problems)
+	{
+		var assembly = module.Assembly.Name.Name;
+		var moved = 0;
+		foreach (var (owner, old, renamed) in map.Nested)
+		{
+			var dot = renamed.LastIndexOf('.');
+			var newNamespace = dot < 0 ? "" : renamed[..dot];
+			var newName = renamed[(dot + 1)..];
+			if (owner == assembly)
+			{
+				var definition = module.GetTypes().FirstOrDefault(t => t.FullName == old);
+				if (definition?.DeclaringType == null)
+				{
+					problems.Add($"{assembly} has no nested type {old} to move");
+					continue;
+				}
+				var visibility = definition.Attributes & TypeAttributes.VisibilityMask;
+				TypeAttributes? topLevel = visibility switch
+				{
+					TypeAttributes.NestedPublic => TypeAttributes.Public,
+					TypeAttributes.NestedAssembly or TypeAttributes.NestedPrivate => TypeAttributes.NotPublic,
+					_ => null,
+				};
+				if (topLevel == null)
+				{
+					problems.Add($"{old} is {visibility}, which a top-level type cannot be");
+					continue;
+				}
+				definition.DeclaringType.NestedTypes.Remove(definition);
+				definition.Attributes = (definition.Attributes & ~TypeAttributes.VisibilityMask) | topLevel.Value;
+				definition.Namespace = newNamespace;
+				definition.Name = newName;
+				module.Types.Add(definition);
+				moved++;
+				continue;
+			}
+			foreach (var reference in module.GetTypeReferences())
+			{
+				if (reference.Scope.Name == owner && reference.FullName == old)
+				{
+					reference.DeclaringType = null;
+					reference.Namespace = newNamespace;
+					reference.Name = newName;
+				}
+			}
+		}
+		return moved;
 	}
 
 	private const string MonoScriptType = "UnitySourceGeneratedAssemblyMonoScriptTypes_v1";
@@ -262,10 +342,21 @@ internal static class IlNamespaces
 		if (comma > 0)
 		{
 			var typeName = text[..comma];
-			var plus = typeName.IndexOf('+');
-			var outer = plus < 0 ? typeName : typeName[..plus];
 			var assembly = text[(comma + 2)..].Split(',')[0];
-			return map.Types.TryGetValue((assembly, outer), out var renamed) ? renamed + typeName[outer.Length..] + text[comma..] : text;
+			// The longest leading part that is a moved type as Type.GetType names
+			// it: a top-level type ("Outer+Inner" of a moved Outer), or a nested
+			// one moved to the top level ("Ns.Outer+Kind"). The dotted
+			// "Ns.Outer.Kind" names no type, so it is not the nested one's.
+			var names = s_reflectionNames.TryGetValue(map, out var cached) ? cached : s_reflectionNames[map] = map.Types
+				.Where(t => !map.Nested.Any(n => n.Assembly == t.Key.Assembly && n.Old.Replace('/', '.') == t.Key.Name))
+				.Concat(map.Nested.Select(n => KeyValuePair.Create((n.Assembly, n.Old.Replace('/', '+')), n.New)))
+				.ToDictionary(t => t.Key, t => t.Value);
+			for (var end = typeName.Length; end > 0; end = typeName.LastIndexOf('+', end - 1))
+			{
+				if (names.TryGetValue((assembly, typeName[..end]), out var renamed))
+					return renamed + typeName[end..] + text[comma..];
+			}
+			return text;
 		}
 		var separator = text.IndexOf("____", StringComparison.Ordinal);
 		if (separator < 0)
@@ -332,6 +423,8 @@ internal static class IlNamespaces
 	}
 
 	private static readonly Dictionary<object, Dictionary<string, string>> s_olds = new(ReferenceEqualityComparer.Instance);
+
+	private static readonly Dictionary<Map, Dictionary<(string, string), string>> s_reflectionNames = new(ReferenceEqualityComparer.Instance);
 
 	// A string that names a moved type as Type.GetType reads it
 	// ("PhysicsReplay, Assembly-CSharp"), which the pass rewrites (test

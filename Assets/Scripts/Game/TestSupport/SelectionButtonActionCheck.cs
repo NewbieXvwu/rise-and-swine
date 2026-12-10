@@ -5,6 +5,7 @@ using System.Linq;
 using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
 using RiseAndSwine.Menus;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Saves;
 using RiseAndSwine.Ui;
 using UnityEngine;
@@ -20,16 +21,17 @@ namespace RiseAndSwine.TestSupport
 	/// SandboxLevelButton, SandboxLevelSpecialButton, SandboxSkullLevelButton
 	/// or RaceLevelButton (and the button RaceLevelButton adds over a locked
 	/// level) gave a MethodCaller.SetMethod call, it replays those calls on a
-	/// MethodCaller of its own, under the conditions the old code tested and
+	/// ReplayedCall, under the conditions the old code tested and
 	/// in the order Awake and Start made them, and PressActionDispatch
 	/// requires the button's action, as Invoke's compiled code dispatches it,
 	/// to call the same method on the same component with the same
 	/// arguments. A button that those classes left alone must have no action.
 	///
 	/// Inactive buttons are skipped: their Start has not run. The unlock
-	/// dialogs are made by the code under test, so their instance is the one
-	/// the action targets, after checking it was made from the prefab the old
-	/// code instantiated. The PlayMode smoke test runs it on the real scenes.
+	/// dialogs are made by the code under test, so the replay takes the
+	/// instance the button's owner made and keeps (UnlockDialog), after
+	/// checking it was made from the prefab the old code instantiated. The
+	/// PlayMode smoke test runs it on the real scenes.
 	/// </summary>
 	public static class SelectionButtonActionCheck
 	{
@@ -80,12 +82,12 @@ namespace RiseAndSwine.TestSupport
 				{
 					unlocked = true;
 				}
-				List<Action<MethodCaller>> start = For(steps, button).Start;
+				List<Action<ReplayedCall>> start = For(steps, button).Start;
 				if (!unlocked && identifier.Equals("S-M"))
 				{
 					if (gameData.m_lpaUnlockDialog != null)
 					{
-						TextDialog dialog = DialogOf<TextDialog>(button, gameData.m_lpaUnlockDialog, problems);
+						TextDialog dialog = DialogOf(button, sandbox.UnlockDialog, gameData.m_lpaUnlockDialog, problems);
 						if (dialog != null)
 						{
 							start.Add(expected => expected.SetMethod(dialog, nameof(TextDialog.Open)));
@@ -142,7 +144,7 @@ namespace RiseAndSwine.TestSupport
 				{
 					unlocked = GameProgress.SecretStatueCount() >= skull.Limit || GameProgress.GetSandboxUnlocked(identifier);
 				}
-				List<Action<MethodCaller>> start = For(steps, button).Start;
+				List<Action<ReplayedCall>> start = For(steps, button).Start;
 				if (unlocked)
 				{
 					start.Add(expected => expected.SetMethod(skull.Selector.gameObject.GetComponent<SandboxSelector>(), nameof(SandboxSelector.LoadSandboxLevel), identifier));
@@ -162,7 +164,7 @@ namespace RiseAndSwine.TestSupport
 				}
 				else if (gameData.m_specialSandboxUnlockDialog != null && gameData.m_genericButtonPrefab != null)
 				{
-					SpecialSandboxUnlockDialog dialog = DialogOf<SpecialSandboxUnlockDialog>(button, gameData.m_specialSandboxUnlockDialog, problems);
+					SpecialSandboxUnlockDialog dialog = DialogOf(button, skull.UnlockDialog, gameData.m_specialSandboxUnlockDialog, problems);
 					if (dialog != null)
 					{
 						start.Add(expected => expected.SetMethod(dialog, nameof(SpecialSandboxUnlockDialog.Open)));
@@ -180,21 +182,17 @@ namespace RiseAndSwine.TestSupport
 			{
 				Button button = entry.Key;
 				string problem = null;
-				if (!string.IsNullOrEmpty(button.MethodToCall.MethodToInvoke))
-				{
-					problem = "its MethodCaller calls " + button.MethodToCall.MethodToInvoke + "; its action is called only while its MethodCaller is empty";
-				}
-				else if (button.Action != null && button.Action.gameObject != button.gameObject)
+				if (button.Action != null && button.Action.gameObject != button.gameObject)
 				{
 					problem = "its action is on another GameObject";
 				}
 				else
 				{
 					// Any of the replays may match (see ReplayRaceLevelButton).
-					foreach (List<Action<MethodCaller>> calls in entry.Value.Alternatives())
+					foreach (List<Action<ReplayedCall>> calls in entry.Value.Alternatives())
 					{
-						MethodCaller expected = new MethodCaller();
-						foreach (Action<MethodCaller> call in calls)
+						ReplayedCall expected = new ReplayedCall();
+						foreach (Action<ReplayedCall> call in calls)
 						{
 							// SetMethod on a missing target, or the old code's own
 							// dereference of one, threw: the rest of that Start did
@@ -233,15 +231,15 @@ namespace RiseAndSwine.TestSupport
 			bool previousLevelUnlocked = false;
 			bool unlockedNow = GameProgress.GetRaceLevelUnlocked(identifier) || GameProgress.AllLevelsUnlocked();
 			bool contentLimitedAtStart = LevelInfo.IsContentLimited(-1, race.m_levelNumber);
-			int levelIndex = selector.m_raceLevels.GetLevelIndex(identifier);
+			int levelIndex = LevelRegistry.IndexOfIdentifier(LevelRegistry.Race, identifier);
 			if (levelIndex > 0)
 			{
-				RaceLevels.LevelData previous = selector.m_raceLevels.Levels[levelIndex - 1];
-				if (GameProgress.GetRaceLevelUnlocked(previous.m_identifier) && GameProgress.GetInt(ProgressKeys.LevelStars(previous.SceneName), 0, GameProgress.Location.Local, null) > 0)
+				LevelDefinition previous = LevelRegistry.LevelsOf(LevelRegistry.Race)[levelIndex - 1];
+				if (GameProgress.GetRaceLevelUnlocked(previous.Identifier()) && GameProgress.GetInt(ProgressKeys.LevelStars(previous.SceneName()), 0, GameProgress.Location.Local, null) > 0)
 				{
 					previousLevelCleared = true;
 				}
-				if (GameProgress.GetRaceLevelUnlocked(previous.m_identifier) || GameProgress.AllLevelsUnlocked())
+				if (GameProgress.GetRaceLevelUnlocked(previous.Identifier()) || GameProgress.AllLevelsUnlocked())
 				{
 					previousLevelUnlocked = true;
 				}
@@ -270,10 +268,10 @@ namespace RiseAndSwine.TestSupport
 				{
 					continue;
 				}
-				var start = new List<Action<MethodCaller>>();
+				var start = new List<Action<ReplayedCall>>();
 				if (addsDialog)
 				{
-					TextDialog dialog = DialogOf<TextDialog>(confirmButton, gameData.m_roadHogsUnlockDialog, problems);
+					TextDialog dialog = DialogOf(confirmButton, race.UnlockDialog, gameData.m_roadHogsUnlockDialog, problems);
 					if (dialog == null)
 					{
 						return;
@@ -294,17 +292,20 @@ namespace RiseAndSwine.TestSupport
 			}
 		}
 
-		// The dialog a button's action targets, when it was made from the
-		// prefab the old code instantiated.
-		private static T DialogOf<T>(Button button, GameObject prefab, List<string> problems) where T : Component
+		// The dialog the button's owner made for it from the prefab the old
+		// code instantiated, which the old code passed to SetMethod: the
+		// owner keeps it, so the replay names that very object and the
+		// comparison requires the action to target it, not another clone of
+		// the same prefab made for another button. Null when the owner made
+		// none, or none from that prefab.
+		private static T DialogOf<T>(Button button, T made, GameObject prefab, List<string> problems) where T : Component
 		{
-			T dialog = button.Action != null ? button.Action.Target as T : null;
-			if (dialog == null || dialog.name != prefab.name + "(Clone)")
+			if (made == null || made.name != prefab.name + "(Clone)")
 			{
-				problems.Add(PathOf(button.transform) + ": its action does not target a " + typeof(T).Name + " made from " + prefab.name);
+				problems.Add(PathOf(button.transform) + ": its owner made no " + typeof(T).Name + " from " + prefab.name);
 				return null;
 			}
-			return dialog;
+			return made;
 		}
 
 		private static IEnumerable<T> Active<T>() where T : MonoBehaviour
@@ -331,20 +332,20 @@ namespace RiseAndSwine.TestSupport
 		// RaceLevelButton's Start may have more than one possible history.
 		private sealed class Replay
 		{
-			public readonly List<Action<MethodCaller>> Awake = new List<Action<MethodCaller>>();
+			public readonly List<Action<ReplayedCall>> Awake = new List<Action<ReplayedCall>>();
 
-			public readonly List<Action<MethodCaller>> Start = new List<Action<MethodCaller>>();
+			public readonly List<Action<ReplayedCall>> Start = new List<Action<ReplayedCall>>();
 
-			public readonly List<List<Action<MethodCaller>>> StartAlternatives = new List<List<Action<MethodCaller>>>();
+			public readonly List<List<Action<ReplayedCall>>> StartAlternatives = new List<List<Action<ReplayedCall>>>();
 
-			public IEnumerable<List<Action<MethodCaller>>> Alternatives()
+			public IEnumerable<List<Action<ReplayedCall>>> Alternatives()
 			{
 				if (StartAlternatives.Count == 0)
 				{
 					yield return Awake.Concat(Start).ToList();
 					yield break;
 				}
-				foreach (List<Action<MethodCaller>> start in StartAlternatives)
+				foreach (List<Action<ReplayedCall>> start in StartAlternatives)
 				{
 					yield return Awake.Concat(Start).Concat(start).ToList();
 				}

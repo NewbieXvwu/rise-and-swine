@@ -7,13 +7,26 @@ namespace RiseAndSwine.CakeRace
 	[Serializable]
 	public struct CakeRaceInfo
 	{
+		// Time limit, in seconds, until the track data sets its own.
+		private const int DefaultTimeLimit = 10;
+
+		// Factors of the original hash. It multiplies instead of combining,
+		// so any index of 0 makes the hash 0; equal races still hash equal.
+		private const int HashSeed = 17;
+
+		private const int EpisodeHashFactor = 23;
+
+		private const int LevelHashFactor = 79;
+
+		private const int TrackHashFactor = 773;
+
 		public CakeRaceInfo(int episodeIndex, int levelIndex, int trackIndex)
 		{
 			m_episodeIndex = episodeIndex;
 			m_levelIndex = levelIndex;
 			m_identifier = string.Empty;
 			m_trackIndex = trackIndex;
-			m_timeLimit = 10;
+			m_timeLimit = DefaultTimeLimit;
 			m_cakeLocations = new ObjectLocation[0];
 			m_customParts = new LevelManager.PartCount[0];
 			m_startInfo = default(StartInfo);
@@ -22,7 +35,7 @@ namespace RiseAndSwine.CakeRace
 			m_props = new ObjectLocation[0];
 			m_tutorialBookPrefab = null;
 			m_gridCellPrefab = null;
-			m_tag = CakeRaceInfo.Tag.Undefined;
+			m_tag = Tag.Undefined;
 			m_cakeZoomLevels = new float[0];
 		}
 
@@ -32,7 +45,7 @@ namespace RiseAndSwine.CakeRace
 			m_levelIndex = -1;
 			m_identifier = identifier;
 			m_trackIndex = trackIndex;
-			m_timeLimit = 10;
+			m_timeLimit = DefaultTimeLimit;
 			m_cakeLocations = new ObjectLocation[0];
 			m_customParts = new LevelManager.PartCount[0];
 			m_startInfo = default(StartInfo);
@@ -41,7 +54,7 @@ namespace RiseAndSwine.CakeRace
 			m_props = new ObjectLocation[0];
 			m_tutorialBookPrefab = null;
 			m_gridCellPrefab = null;
-			m_tag = CakeRaceInfo.Tag.Undefined;
+			m_tag = Tag.Undefined;
 			m_cakeZoomLevels = new float[0];
 		}
 
@@ -216,10 +229,10 @@ namespace RiseAndSwine.CakeRace
 
 		public override int GetHashCode()
 		{
-			int hash = 17;
-			hash *= m_episodeIndex * 23;
-			hash *= m_levelIndex * 79;
-			hash *= m_trackIndex * 773;
+			int hash = HashSeed;
+			hash *= m_episodeIndex * EpisodeHashFactor;
+			hash *= m_levelIndex * LevelHashFactor;
+			hash *= m_trackIndex * TrackHashFactor;
 			return hash * m_identifier.GetHashCode();
 		}
 

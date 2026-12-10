@@ -397,6 +397,10 @@ def summarize(records, top=15):
 
 BUDGET_SECONDS = 45 * 60
 BUDGET_APPROACHES = 3
+# Three approaches close a target only after this much eligible time: on
+# 2026-12-10 the sandbox closed 35 primary targets with three one-seed drafts
+# each, a median of 145 s and as little as 9 s of the 45-minute budget.
+BUDGET_FLOOR_SECONDS = 20 * 60
 
 
 def blueprint_budget(records, key):
@@ -407,7 +411,8 @@ def blueprint_budget(records, key):
     thinking; not for a job, which the runner starts) to its end: time on
     another blueprint does not count, and two overlapping jobs count once.
     An approach is a guide file graded on the blueprint, by `trial` or
-    `guides`; its revisions are its distinct SHA-256s."""
+    `guides`; its revisions are its distinct SHA-256s. The budget is spent
+    at 45 minutes, or at three approaches once 20 minutes have been spent."""
     level, _, blueprint = key.rpartition("/")
     intervals, approaches = [], {}
     for record in records:
@@ -437,9 +442,11 @@ def blueprint_budget(records, key):
     listed = [dict(entry, revisions=len(entry["revisions"])) for _, entry in sorted(approaches.items())]
     return {"blueprint": key, "eligibleSeconds": round(eligible, 1), "budgetSeconds": BUDGET_SECONDS,
             "approaches": listed, "budgetApproaches": BUDGET_APPROACHES,
+            "budgetFloorSeconds": BUDGET_FLOOR_SECONDS,
             "firstStart": min((start for start, _ in intervals), default=None),
             "lastEnd": max((end for _, end in intervals), default=None),
-            "budgetSpent": eligible >= BUDGET_SECONDS or len(listed) >= BUDGET_APPROACHES}
+            "budgetSpent": eligible >= BUDGET_SECONDS
+            or (len(listed) >= BUDGET_APPROACHES and eligible >= BUDGET_FLOOR_SECONDS)}
 
 
 def _duration(seconds):

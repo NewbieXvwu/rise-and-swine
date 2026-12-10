@@ -8,9 +8,27 @@ namespace RiseAndSwine.Rewards
 {
 	public class RewardTimeCounter : WPFMonoBehaviour
 	{
+		// Red and blue of the reddened timer text once the time is up.
+		private const float TimeUpTint = 0.4f;
+
+		// Where the timer background moves to, and how tall it grows, when the
+		// counter appears.
+		private const float ShownBackgroundY = -0.88f;
+
+		private const float ShownBackgroundYScale = 1.8f;
+
+		// The text shows seconds and hundredths: the fraction is first taken in
+		// milliseconds, then divided down.
+		private const float MillisecondsPerSecond = 1000f;
+
+		private const int MillisecondsPerHundredth = 10;
+
+		// Default length of the appear animation, in seconds.
+		private const float DefaultAnimationSeconds = 0.25f;
+
 		private void Awake()
 		{
-			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangeEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangeEvent));
 			m_timeText = m_timeRewardText.GetComponent<TextMeshPro>();
 			m_timeTextShadow = m_timeRewardTextShadow.GetComponent<TextMeshPro>();
 		}
@@ -103,12 +121,12 @@ namespace RiseAndSwine.Rewards
 				m_wasStopped = false;
 				WorldText.SetMaterialColor(m_timeText, new Color(1f, 1f, 1f));
 			}
-			if (m_timeLeft <= 1.401298E-45f)
+			if (m_timeLeft <= float.Epsilon)
 			{
 				m_wasStopped = true;
 				m_isRunning = false;
 				m_timeLeft = 0f;
-				WorldText.SetMaterialColor(m_timeText, new Color(1f, 0.4f, 0.4f));
+				WorldText.SetMaterialColor(m_timeText, new Color(1f, TimeUpTint, TimeUpTint));
 			}
 			UpdateText(m_timeLeft);
 		}
@@ -117,9 +135,9 @@ namespace RiseAndSwine.Rewards
 		{
 			SetTime((float)RewardVideoManager.TimeToReward);
 			m_timerBackgroundOldYPosition = m_timerBackground.transform.localPosition.y;
-			m_timerBackgroundNewYPosition = -0.88f;
+			m_timerBackgroundNewYPosition = ShownBackgroundY;
 			m_timerBackgroundOldYScale = m_timerBackground.transform.localScale.y;
-			m_timerBackgroundNewYScale = 1.8f;
+			m_timerBackgroundNewYScale = ShownBackgroundYScale;
 			m_timerDefaultScale = m_timeRewardText.transform.localScale;
 			m_timeRewardText.transform.localScale = Vector3.zero;
 			m_animationRunning = true;
@@ -145,7 +163,7 @@ namespace RiseAndSwine.Rewards
 		private void UpdateText(float time)
 		{
 			int seconds = (int)time;
-			int centiseconds = (int)((time - (float)seconds) * 1000f) / 10;
+			int centiseconds = (int)((time - (float)seconds) * MillisecondsPerSecond) / MillisecondsPerHundredth;
 			string text = "+" + seconds.ToString("D2") + "." + centiseconds.ToString("D2");
 			if (m_timeText)
 			{
@@ -195,7 +213,7 @@ namespace RiseAndSwine.Rewards
 
 		private Vector3 m_timerDefaultScale;
 
-		private float m_animationTime = 0.25f;
+		private float m_animationTime = DefaultAnimationSeconds;
 
 		private float m_elapsedAnimationTime;
 	}

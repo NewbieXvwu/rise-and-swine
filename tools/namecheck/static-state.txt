@@ -14,14 +14,13 @@
 #   cleared  put back before any read in a session by code the checker cannot
 #            follow; the reason names it;
 #   domain   must outlive Play mode, like the domain it describes.
-# See .agents/notes/proposed/architecture/2026-12-07-static-state-without-domain-reload.md.
+# See .agents/notes/implemented/architecture/2026-12-07-static-state-without-domain-reload.md.
 
 [Assets/Scripts/Game/Audio/AudioOutput.cs]
 AudioOutput.s_silentMode	domain	Mirrors the SilentAudioMode SessionState key, which its setter writes too and which outlives a domain reload, so it holds the same value with or without one.
 
 [Assets/Scripts/Game/Core/CheatsUtility.cs]
 CheatsUtility.Categories	const	A fixed table of cheat menu category ids and labels that the menu only reads.
-CheatsUtility.versionStatusCheat	const	The progress key of the older-version cheat; nothing assigns it.
 
 [Assets/Scripts/Game/Core/GamePhysics.cs]
 GamePhysics.overlapSphere	cache	A delegate bound by reflection to the engine's OverlapSphere_Internal, which is the same method in every Play session.
@@ -78,6 +77,19 @@ LegacyPartIds.s_idByInteger	const	Filled from s_rows by the static constructor a
 LegacyPartIds.s_bySaveName	const	Filled from s_rows by the static constructor and only read with TryGetValue afterwards.
 LegacyPartIds.s_byId	const	Filled from s_rows by the static constructor and only read with TryGetValue afterwards.
 
+[Assets/Scripts/Game/Levels/LegacyLevelIds.cs]
+LegacyLevelIds.s_rows	const	The fixed table of the game's 277 level rows, only read.
+LegacyLevelIds.s_inTableOrder	const	A read-only view of s_rows.
+LegacyLevelIds.s_bySceneName	const	Filled from s_rows by the static constructor and only read with TryGetValue afterwards.
+LegacyLevelIds.s_byId	const	Filled from s_rows by the static constructor and only read with TryGetValue afterwards.
+
+[Assets/Scripts/Game/Levels/LegacyEpisodeIds.cs]
+LegacyEpisodeIds.s_rows	const	The fixed table of the game's 8 episode rows, only read.
+LegacyEpisodeIds.s_inTableOrder	const	A read-only view of s_rows.
+LegacyEpisodeIds.s_mainEpisodes	const	A read-only list of the main episodes' IDs, made from s_rows by its initializer.
+LegacyEpisodeIds.s_byName	const	Filled from s_rows by the static constructor and only read with TryGetValue afterwards.
+LegacyEpisodeIds.s_byId	const	Filled from s_rows by the static constructor and only read with TryGetValue afterwards.
+
 [Assets/Scripts/Game/Presentation/BackgroundMask.cs]
 BackgroundMask.transparentBlack	const	Never written: the transparent colour the mask fades from.
 
@@ -123,7 +135,7 @@ LootCrateRewards.s_slots	cache	The reward slots the static constructor parses fr
 LootCrateRewards.s_secureJson	const	Holds only the config section name; never written.
 
 [Assets/Scripts/Game/Rewards/SnoutCoinSingle.cs]
-SnoutCoinSingle.snoutCoinSinglePrefab	cache	The prefab asset Resources.Load returns; assets outlive Play mode and the load always returns the same one.
+SnoutCoinSingle.s_snoutCoinSinglePrefab	cache	The prefab asset Resources.Load returns; assets outlive Play mode and the load always returns the same one.
 
 [Assets/Scripts/Game/Saves/GameProgress.cs]
 GameProgress.OnScrapAmountChanged	const	Nothing assigns it, so it stays null; the scrap code only checks it before calling it.
@@ -264,6 +276,12 @@ LevelPartSampleTestSupport.s_goalBlueprint	const	The fixed goal blueprint, only 
 LevelPartSampleTestSupport.s_slotBlueprint	const	The fixed slot blueprint, only enumerated.
 LevelPartSampleTestSupport.s_goalSequences	const	The fixed goal sequences, only enumerated.
 LevelPartSampleTestSupport+RecordingGoal.CheckIfReached	const	A reflection lookup of Goal.CheckIfPartReachedGoal, which does not change while the domain lives.
+[Assets/Scripts/Game/TestSupport/LevelRegistryTestSupport.cs]
+LevelRegistryTestSupport.s_mainEpisodeBundles	const	The fixed table of the bundles the main episodes' buttons used before the definitions, only read.
+
+[Assets/Scripts/Game/TestSupport/PartFieldSampleTestSupport.cs]
+PartFieldSampleTestSupport.s_partType	const	The type of BasePart.m_partType, read once by reflection; it does not change while the domain lives.
+PartFieldSampleTestSupport.s_formerNames	const	A fixed table of former field names that is only read.
 
 [Assets/Scripts/Game/TestSupport/PartSampleTestSupport.cs]
 PartSampleTestSupport.s_restoredSlotValues	const	A fixed list of saved slot values that is only enumerated.

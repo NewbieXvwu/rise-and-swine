@@ -11,6 +11,32 @@ namespace RiseAndSwine.Menus
 {
 	public class CreditsScroller : MonoBehaviour
 	{
+		// Vertical gap between two credits clusters.
+		private const float ClusterGap = 2f;
+
+		// Height at which the credits start, and where they wrap back to.
+		private const float ScrollStartY = 25f;
+
+		// Extra scroll past the lowest credit line before the credits wrap.
+		private const float WrapMargin = 12f;
+
+		// Distance one notch of the mouse wheel scrolls.
+		private const float MouseWheelScrollDistance = 10f;
+
+		// After a drag the credits coast: below this speed they stop, and the
+		// velocity keeps this fraction of itself per 60 Hz frame.
+		private const float MinimumCoastSpeed = 0.01f;
+
+		private const float CoastDampingPerFrame = 0.925f;
+
+		private const float ReferenceFrameSeconds = 0.0166666675f;
+
+		// Speed of the automatic scroll.
+		private const float AutoScrollSpeed = 1.5f;
+
+		// Seconds of drag history used to measure the release velocity.
+		private const float ScrollHistorySeconds = 0.1f;
+
 		public void InstantiateCredits()
 		{
 			float y = 0f;
@@ -18,7 +44,7 @@ namespace RiseAndSwine.Menus
 			list.Sort((CreditsCluster c1, CreditsCluster c2) => c1.gameObject.name.CompareTo(c2.gameObject.name));
 			foreach (CreditsCluster creditsCluster in list.ToArray())
 			{
-				y = creditsCluster.CreateCreditsCluster(new Vector3(0f, y, 0f)) + -2f;
+				y = creditsCluster.CreateCreditsCluster(new Vector3(0f, y, 0f)) + -ClusterGap;
 			}
 		}
 
@@ -40,7 +66,7 @@ namespace RiseAndSwine.Menus
 			{
 				return;
 			}
-			transform.position = new Vector3(transform.position.x, 25f, transform.position.z);
+			transform.position = new Vector3(transform.position.x, ScrollStartY, transform.position.z);
 			m_position = transform.position;
 			Transform[] componentsInChildren = GetComponentsInChildren<Transform>();
 			foreach (Transform transform in componentsInChildren)
@@ -50,7 +76,7 @@ namespace RiseAndSwine.Menus
 					wrapLimitUp = -transform.localPosition.y;
 				}
 			}
-			wrapLimitUp += 12f;
+			wrapLimitUp += WrapMargin;
 		}
 
 		private void Awake()
@@ -69,7 +95,7 @@ namespace RiseAndSwine.Menus
 				return;
 			}
 			m_scrolling = true;
-			transform.position = (m_position = new Vector3(m_position.x, 25f, m_position.z));
+			transform.position = (m_position = new Vector3(m_position.x, ScrollStartY, m_position.z));
 		}
 
 		private void OnDisable()
@@ -109,32 +135,32 @@ namespace RiseAndSwine.Menus
 			}
 			else if (InputManager.MouseWheelAxis != 0f)
 			{
-				m_position.y = m_position.y + -10f * InputManager.MouseWheelAxis;
+				m_position.y = m_position.y + -MouseWheelScrollDistance * InputManager.MouseWheelAxis;
 			}
-			else if (m_scrollVelocity.magnitude > 0.01f)
+			else if (m_scrollVelocity.magnitude > MinimumCoastSpeed)
 			{
 				Vector3 vector2 = Time.deltaTime * m_scrollVelocity;
-				m_scrollVelocity *= FloatMath.Pow(0.925f, Time.deltaTime / 0.0166666675f);
+				m_scrollVelocity *= FloatMath.Pow(CoastDampingPerFrame, Time.deltaTime / ReferenceFrameSeconds);
 				m_position.y = m_position.y + vector2.y;
 			}
 			if (m_scrolling || LootCrateOpenDialog.DialogOpen)
 			{
-				m_position.y = m_position.y + 1.5f * Time.deltaTime;
+				m_position.y = m_position.y + AutoScrollSpeed * Time.deltaTime;
 			}
-			if (m_position.y < 25f)
+			if (m_position.y < ScrollStartY)
 			{
 				m_position = new Vector3(m_position.x, wrapLimitUp, m_position.z);
 			}
 			else if (m_position.y > wrapLimitUp)
 			{
-				m_position = new Vector3(m_position.x, 25f, m_position.z);
+				m_position = new Vector3(m_position.x, ScrollStartY, m_position.z);
 			}
 			transform.position = m_position;
 		}
 
 		private void CalculateScrollVelocity(Vector3 newDelta)
 		{
-			while (m_scrollHistory.Count > 0 && m_scrollHistory.Peek().time < Time.time - 0.1f)
+			while (m_scrollHistory.Count > 0 && m_scrollHistory.Peek().time < Time.time - ScrollHistorySeconds)
 			{
 				m_scrollHistory.Dequeue();
 			}

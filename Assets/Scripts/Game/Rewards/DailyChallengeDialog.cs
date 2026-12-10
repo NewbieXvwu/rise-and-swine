@@ -16,13 +16,25 @@ namespace RiseAndSwine.Rewards
 {
 	public class DailyChallengeDialog : WPFMonoBehaviour
 	{
+		// The dialog sits this far in front of the HUD camera.
+		private const float CameraDistance = 10f;
+
+		// A level selection screen shows 15 levels per page, on three pages.
+		private const int LevelsPerPage = 15;
+
+		private const int LastPage = 3;
+
+		// Index of the last episode; skipping past its last level wraps
+		// around to the first episode.
+		private const int LastEpisodeIndex = 5;
+
 		private static Vector3 DefaultPosition
 		{
 			get
 			{
 				if (WPFMonoBehaviour.hudCamera)
 				{
-					return WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 10f;
+					return WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * CameraDistance;
 				}
 				return Vector3.zero;
 			}
@@ -32,13 +44,13 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return DailyChallengeDialog.s_dialogOpen;
+				return s_dialogOpen;
 			}
 		}
 
 		private void Awake()
 		{
-			DailyChallengeDialog.s_instance = this;
+			s_instance = this;
 			m_localizer = new RefreshLocalizer(transform.Find("TimeLeft/Text").GetComponent<TextMeshPro>());
 			m_localizer.Update = (() => string.Format("{0}h {1}m", Singleton<DailyChallenge>.Instance.DailyChallengeTimeLeft.Hours, Singleton<DailyChallenge>.Instance.DailyChallengeTimeLeft.Minutes));
 			DontDestroyOnLoad(this);
@@ -52,7 +64,7 @@ namespace RiseAndSwine.Rewards
 			KeyListener.keyReleased += HandleKeyRelease;
 			EventManager.Send(new UIEvent(UIEvent.Type.OpenedDailyChallengeDialog));
 			StartCoroutine(UpdateTimeLeft());
-			DailyChallengeDialog.s_dialogOpen = true;
+			s_dialogOpen = true;
 		}
 
 		private void OnDisable()
@@ -67,7 +79,7 @@ namespace RiseAndSwine.Rewards
 			}
 			EventManager.Send(new UIEvent(UIEvent.Type.ClosedDailyChallengeDialog));
 			KeyListener.keyReleased -= HandleKeyRelease;
-			DailyChallengeDialog.s_dialogOpen = false;
+			s_dialogOpen = false;
 		}
 
 		private void HandleKeyRelease(KeyCode key)
@@ -86,13 +98,13 @@ namespace RiseAndSwine.Rewards
 
 		public static DailyChallengeDialog Create()
 		{
-			if (DailyChallengeDialog.s_instance)
+			if (s_instance)
 			{
-				return DailyChallengeDialog.s_instance;
+				return s_instance;
 			}
 			GameObject dialogObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_dailyChallengeDialog);
-			dialogObject.transform.position = DailyChallengeDialog.DefaultPosition;
-			return DailyChallengeDialog.s_instance;
+			dialogObject.transform.position = DefaultPosition;
+			return s_instance;
 		}
 
 		public void Open()
@@ -134,11 +146,11 @@ namespace RiseAndSwine.Rewards
 				WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.Continue);
 				return;
 			}
-			int page = (levelIndex <= 14) ? 1 : ((levelIndex <= 29) ? 2 : 3);
+			int page = (levelIndex <= LevelsPerPage - 1) ? 1 : ((levelIndex <= 2 * LevelsPerPage - 1) ? 2 : LastPage);
 			if (LevelInfo.IsLevelUnlocked(episodeIndex, levelIndex))
 			{
 				BackgroundMask.SetParent(transform);
-				Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel(DailyChallengeDialog.s_levelSelectionPages[episodeIndex], levelIndex);
+				Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel(s_levelSelectionPages[episodeIndex], levelIndex);
 				m_onGameLevelLoaded += new Action(delegate ()
 				{
 					BackgroundMask.SetParent(null);
@@ -147,7 +159,7 @@ namespace RiseAndSwine.Rewards
 			}
 			else
 			{
-				Singleton<GameManager>.Instance.LoadLevelSelection(DailyChallengeDialog.s_levelSelectionPages[episodeIndex], true);
+				Singleton<GameManager>.Instance.LoadLevelSelection(s_levelSelectionPages[episodeIndex], true);
 				m_onSceneWasLoaded += new Action(delegate ()
 				{
 					gameObject.SetActive(false);
@@ -175,7 +187,7 @@ namespace RiseAndSwine.Rewards
 
 		private void OnSceneLoaded(Scene scene, LoadSceneMode loadSceneMode)
 		{
-			transform.position = DailyChallengeDialog.DefaultPosition;
+			transform.position = DefaultPosition;
 			if (m_onSceneWasLoaded != null)
 			{
 				m_onSceneWasLoaded();
@@ -230,7 +242,7 @@ namespace RiseAndSwine.Rewards
 			if (++levelIndex >= LevelInfo.GetLevelNames(episodeIndex).Count)
 			{
 				levelIndex = 0;
-				episodeIndex = ((episodeIndex < 5) ? (episodeIndex + 1) : 0);
+				episodeIndex = ((episodeIndex < LastEpisodeIndex) ? (episodeIndex + 1) : 0);
 				Singleton<DailyChallenge>.Instance.SetDailyChallenge(index, episodeIndex, levelIndex);
 			}
 			else
@@ -309,8 +321,8 @@ namespace RiseAndSwine.Rewards
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			DailyChallengeDialog.s_dialogOpen = false;
-			DailyChallengeDialog.s_instance = null;
+			s_dialogOpen = false;
+			s_instance = null;
 		}
 
 		private static bool s_dialogOpen;

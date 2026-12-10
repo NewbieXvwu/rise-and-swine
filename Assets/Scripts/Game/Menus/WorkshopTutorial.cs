@@ -9,13 +9,33 @@ namespace RiseAndSwine.Menus
 {
 	public class WorkshopTutorial : WPFMonoBehaviour
 	{
+		// The workshop introduction popup is placed this far in front of the
+		// workshop, on the z axis.
+		private const float IntroductionDepth = 5f;
+
+		// Where the pointer starts its swipe, measured straight down from the
+		// button it presses: the scrap button and the crank lever.
+		private const float AddScrapPointerStartDistance = 21f;
+
+		private const float CrankLeverPointerStartDistance = 12f;
+
+		// Pause before the pointer appears and starts moving.
+		private const float PointerStartDelaySeconds = 0.1f;
+
+		// How long the pointer takes to move up to the button.
+		private const float PointerMoveSeconds = 2.5f;
+
+		// Pause after the press is released, before the pointer hides and the
+		// time line repeats.
+		private const float PointerEndDelaySeconds = 0.75f;
+
 		private void Awake()
 		{
 			stop = false;
 			GameObject pointerObject = Instantiate<GameObject>(pointerPrefab);
 			GameObject clickObject = Instantiate<GameObject>(clickPrefab);
 			clickObject.SetActive(false);
-			EventManager.Connect(new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(OnCraftingMachineEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(OnCraftingMachineEvent));
 			WorkshopIntro.OnPressedOk += new Action(OnPopupWatched);
 			pointer = new Tutorial.Pointer(pointerObject, clickObject);
 			SetupTutorials();
@@ -55,7 +75,7 @@ namespace RiseAndSwine.Menus
 					{
 						return;
 					}
-					GameProgress.SetInt(ProgressKeys.WorkshopTutorial, 3, GameProgress.Location.Local);
+					GameProgress.SetInt(ProgressKeys.WorkshopTutorial, (int)WorkshopTutorial.Mode.StartMachine, GameProgress.Location.Local);
 					SwitchMode(WorkshopTutorial.Mode.Finished);
 					break;
 			}
@@ -89,7 +109,7 @@ namespace RiseAndSwine.Menus
 					if (!GameProgress.GetBool(ProgressKeys.WorkshopVisited, false, GameProgress.Location.Local, null))
 					{
 						GameObject introductionObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_workshopIntroduction);
-						introductionObject.transform.position = new Vector3(0f, 0f, -5f);
+						introductionObject.transform.position = new Vector3(0f, 0f, -IntroductionDepth);
 					}
 					else
 					{
@@ -130,14 +150,14 @@ namespace RiseAndSwine.Menus
 			Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(pointer);
 			GameObject addScrapButton = GameObject.Find("AddScrap");
 			List<Vector3> pointerPath = new List<Vector3>();
-			pointerPath.Add(addScrapButton.transform.position + 21f * Vector3.down);
+			pointerPath.Add(addScrapButton.transform.position + AddScrapPointerStartDistance * Vector3.down);
 			pointerPath.Add(addScrapButton.transform.position);
-			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.1f));
-			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(pointerPath, 2.5f));
+			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(PointerStartDelaySeconds));
+			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(pointerPath, PointerMoveSeconds));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Press());
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.5f));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Release());
-			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.75f));
+			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(PointerEndDelaySeconds));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Hide());
 			return pointerTimeLine;
 		}
@@ -147,14 +167,14 @@ namespace RiseAndSwine.Menus
 			Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(pointer);
 			GameObject crankLever = GameObject.Find("CrankLever");
 			List<Vector3> pointerPath = new List<Vector3>();
-			pointerPath.Add(crankLever.transform.position + 12f * Vector3.down);
+			pointerPath.Add(crankLever.transform.position + CrankLeverPointerStartDistance * Vector3.down);
 			pointerPath.Add(crankLever.transform.position);
-			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.1f));
-			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(pointerPath, 2.5f));
+			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(PointerStartDelaySeconds));
+			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(pointerPath, PointerMoveSeconds));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Press());
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.5f));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Release());
-			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.75f));
+			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(PointerEndDelaySeconds));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Hide());
 			return pointerTimeLine;
 		}

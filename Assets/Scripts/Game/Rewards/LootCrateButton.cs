@@ -42,7 +42,7 @@ namespace RiseAndSwine.Rewards
 			m_skeletonAnimation = marker != null
 				? marker.GetComponent<SpineCompactPlayback>()
 				: throw new InvalidOperationException(name + " has no compact crate player.");
-			collider = GetComponent<Collider>();
+			m_collider = GetComponent<Collider>();
 			const string pathFormat = "root/Item{0}_Adjustment/Item{0}/Item{0}_Socket{1}";
 			m_iconRoots = new Transform[m_maxRewardCount];
 			m_backfaceRoots = new Transform[m_maxRewardCount];
@@ -89,7 +89,7 @@ namespace RiseAndSwine.Rewards
 		{
 			m_openIndex = -1;
 			m_hitCounter = 0;
-			collider.enabled = true;
+			m_collider.enabled = true;
 			m_lootCrateType = crateType;
 			int skinIndex = (int)m_lootCrateType;
 			m_skeletonAnimation.InitialSkinName = m_skinNames[skinIndex];
@@ -139,7 +139,7 @@ namespace RiseAndSwine.Rewards
 					m_skeletonAnimation.State.End += OnOpenEnd;
 					m_tutorialRunning = false;
 					canBeHit = false;
-					collider.enabled = false;
+					m_collider.enabled = false;
 					if (OpeningStarted != null)
 					{
 						OpeningStarted();
@@ -476,7 +476,7 @@ namespace RiseAndSwine.Rewards
 
 		private int m_openIndex = -1;
 
-		private Collider collider;
+		private Collider m_collider;
 
 		private LootCrateType m_lootCrateType;
 

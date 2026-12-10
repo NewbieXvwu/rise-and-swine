@@ -9,6 +9,7 @@ using RiseAndSwine.Parts;
 using RiseAndSwine.Ui;
 using UnityEngine;
 using GridLayout = RiseAndSwine.Ui.GridLayout;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Menus
 {
@@ -18,7 +19,7 @@ namespace RiseAndSwine.Menus
 		{
 			get
 			{
-				return buttonList;
+				return m_buttonList;
 			}
 		}
 
@@ -31,20 +32,20 @@ namespace RiseAndSwine.Menus
 			bool isCakeRace = WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode;
 			if (!Singleton<BuildCustomizationLoader>.Instance.CheatsEnabled || WPFMonoBehaviour.levelManager.IsSandbox || isCakeRace)
 			{
-				cheatButton1Star.SetActive(false);
-				cheatButton3Stars.SetActive(false);
+				m_cheatButton1Star.SetActive(false);
+				m_cheatButton3Stars.SetActive(false);
 			}
-			editorButtons.SetActive(false);
-			leftButtons[0].SetActive(!isCakeRace);
-			leftButtons[1].SetActive(isCakeRace);
-			leftButtons[2].SetActive(!isCakeRace);
+			m_editorButtons.SetActive(false);
+			m_leftButtons[0].SetActive(!isCakeRace);
+			m_leftButtons[1].SetActive(isCakeRace);
+			m_leftButtons[2].SetActive(!isCakeRace);
 			StartCoroutine(WaitEndOfAwake());
 		}
 
 		private IEnumerator WaitEndOfAwake()
 		{
 			yield return new WaitForEndOfFrame();
-			GridLayout buttonGrid = leftButtons[0].transform.parent.GetComponent<GridLayout>();
+			GridLayout buttonGrid = m_leftButtons[0].transform.parent.GetComponent<GridLayout>();
 			if (buttonGrid != null)
 			{
 				buttonGrid.UpdateLayout();
@@ -55,7 +56,7 @@ namespace RiseAndSwine.Menus
 		private void SetGadgetButtonOrder(List<Contraption.PartPlacementInfo> parts)
 		{
 			int enabledButtonCount = 0;
-			List<GadgetButton> gadgetButtons = buttonList.Buttons;
+			List<GadgetButton> gadgetButtons = m_buttonList.Buttons;
 			for (int buttonIndex = 0; buttonIndex < gadgetButtons.Count; buttonIndex++)
 			{
 				gadgetButtons[buttonIndex].UpdateState();
@@ -66,7 +67,7 @@ namespace RiseAndSwine.Menus
 				bool partAvailable = false;
 				for (int partIndex = 0; partIndex < parts.Count; partIndex++)
 				{
-					if (InGameFlightMenu.CombinedTypeForGadgetButtonOrdering(parts[partIndex].partId) == gadgetButtons[buttonIndex].Id && parts[partIndex].direction == gadgetButtons[buttonIndex].m_direction)
+					if (CombinedTypeForGadgetButtonOrdering(parts[partIndex].partId) == gadgetButtons[buttonIndex].Id && parts[partIndex].direction == gadgetButtons[buttonIndex].m_direction)
 					{
 						gadgetButtons[buttonIndex].PlacementOrder = (float)partIndex;
 						if (parts[partIndex].count > 0)
@@ -79,7 +80,7 @@ namespace RiseAndSwine.Menus
 				}
 				gadgetButtons[buttonIndex].Enabled = partAvailable;
 			}
-			buttonList.Sort(new InGameFlightMenu.PartButtonOrder((float)enabledButtonCount / 2f + ((enabledButtonCount % 2 != 0) ? 0.5f : 0f)));
+			m_buttonList.Sort(new PartButtonOrder((float)enabledButtonCount / 2f + ((enabledButtonCount % 2 != 0) ? 0.5f : 0f)));
 		}
 
 		public static ResourceId CombinedTypeForGadgetButtonOrdering(ResourceId originalId)
@@ -123,34 +124,41 @@ namespace RiseAndSwine.Menus
 		{
 		}
 
-		public Button superContraptionIndexButton;
-
+		[FormerlySerializedAs("superContraptionIndexButton")]
 		[SerializeField]
-		private GameObject cheatButton1Star;
+		private Button m_superContraptionIndexButton;
 
+		[FormerlySerializedAs("cheatButton1Star")]
 		[SerializeField]
-		private GameObject cheatButton3Stars;
+		private GameObject m_cheatButton1Star;
 
+		[FormerlySerializedAs("cheatButton3Stars")]
 		[SerializeField]
-		private GameObject editorButtons;
+		private GameObject m_cheatButton3Stars;
 
+		[FormerlySerializedAs("editorButtons")]
 		[SerializeField]
-		private GameObject[] leftButtons;
+		private GameObject m_editorButtons;
 
+		[FormerlySerializedAs("leftButtons")]
 		[SerializeField]
-		private GadgetButtonList buttonList;
+		private GameObject[] m_leftButtons;
+
+		[FormerlySerializedAs("buttonList")]
+		[SerializeField]
+		private GadgetButtonList m_buttonList;
 
 		public class PartButtonOrder : IComparer<GadgetButton>
 		{
 			public PartButtonOrder(float middle)
 			{
-				this.middle = middle;
+				this.m_middle = middle;
 			}
 
 			public int Compare(GadgetButton obj1, GadgetButton obj2)
 			{
-				float firstPlacementOrder = middle;
-				float secondPlacementOrder = middle;
+				float firstPlacementOrder = m_middle;
+				float secondPlacementOrder = m_middle;
 				if (obj1)
 				{
 					firstPlacementOrder = obj1.PlacementOrder;
@@ -170,7 +178,7 @@ namespace RiseAndSwine.Menus
 				return 0;
 			}
 
-			private float middle;
+			private float m_middle;
 		}
 	}
 }
