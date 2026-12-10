@@ -10,7 +10,7 @@ A call through a generic helper that hands its type argument on to the bus is li
 
 ## Summary
 
-- 37 event types, 158 send sites, 151 connect sites (90 with an owner), 149 disconnect sites.
+- 37 event types, 158 send sites, 151 connect sites (94 with an owner), 149 disconnect sites.
 - Helpers that pass their type argument on to the bus: `EventManager.SendCoroutine`, `EventManager.SendOnNextUpdate`, `PartEventTestSupport.RoundTrip`, `SimAttempt.SubscribeTo`.
 - Helpers no code calls, so their events are not listed below (they may be called through reflection): `SimAttempt.SubscribeTo`.
 - Event types nothing outside `TestSupport` sends (1): [`OwnedEventTestSupport.ProbeEvent`](#ownedeventtestsupportprobeevent).
@@ -18,16 +18,16 @@ A call through a generic helper that hands its type argument on to the bus is li
 
 An event type with no sender or no receiver may be dead code. A receiver connected without an owner and with no matching `Disconnect` stays connected after its object is destroyed, unless it lives as long as the game does; check each one before you rely on it. One connected with an owner ends when the owner is destroyed, so it is listed apart. Calls in `TestSupport` are left out of these lists; they are in the event sections below.
 
-### Receivers with no owner and no matching Disconnect (2)
-
-| Event | Handler | Connected by |
-|---|---|---|
-| [`LoadLevelEvent`](#loadlevelevent) | `MusicManager.ReceiveLoadingLevelEvent` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) | `MusicManager.Awake` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) |
-| [`GameStateChanged`](#gamestatechanged) | `MusicManager.ReceiveGameStateChanged` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) | `MusicManager.Awake` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) |
-
-### Receivers that end with their owner and have no matching Disconnect (0)
+### Receivers with no owner and no matching Disconnect (0)
 
 None.
+
+### Receivers that end with their owner and have no matching Disconnect (2)
+
+| Event | Handler | Owner | Connected by |
+|---|---|---|---|
+| [`LoadLevelEvent`](#loadlevelevent) | `MusicManager.ReceiveLoadingLevelEvent` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) | `MusicManager` | `MusicManager.Awake` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) |
+| [`GameStateChanged`](#gamestatechanged) | `MusicManager.ReceiveGameStateChanged` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) | `MusicManager` | `MusicManager.Awake` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) |
 
 ## Construction
 
@@ -221,7 +221,7 @@ Received by:
 
 | Handler | Connected by | Owner | Connected in | Disconnected by |
 |---|---|---|---|---|
-| `MusicManager.ReceiveLoadingLevelEvent` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) | `MusicManager.Awake` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) | none | Awake | **no Disconnect** |
+| `MusicManager.ReceiveLoadingLevelEvent` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) | `MusicManager.Awake` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) | `MusicManager` | Awake | none; ends with its owner |
 | `Bundle.OnLoadLevelEvent` ([Bundle.cs](../Assets/Scripts/Game/Core/Bundle.cs)) | `Bundle.Awake` ([Bundle.cs](../Assets/Scripts/Game/Core/Bundle.cs)) | none | Awake | `Bundle.OnDestroy` ([Bundle.cs](../Assets/Scripts/Game/Core/Bundle.cs)) |
 | `GameProgress.ReceiveLoadingLevelEvent` ([GameProgress.cs](../Assets/Scripts/Game/Saves/GameProgress.cs)) | `GameProgress.Awake` ([GameProgress.cs](../Assets/Scripts/Game/Saves/GameProgress.cs)) | none | Awake | `GameProgress.OnDestroy` ([GameProgress.cs](../Assets/Scripts/Game/Saves/GameProgress.cs)) |
 | `ComplexVisibilityManager.OnLoadlevel` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) | `ComplexVisibilityManager.Awake` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) | `ComplexVisibilityManager` | Awake | `ComplexVisibilityManager.OnDestroy` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) |
@@ -408,7 +408,7 @@ Received by:
 
 | Handler | Connected by | Owner | Connected in | Disconnected by |
 |---|---|---|---|---|
-| `MusicManager.ReceiveGameStateChanged` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) | `MusicManager.Awake` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) | none | Awake | **no Disconnect** |
+| `MusicManager.ReceiveGameStateChanged` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) | `MusicManager.Awake` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) | `MusicManager` | Awake | none; ends with its owner |
 | `AncestorPig.OnGameStateChanged` ([AncestorPig.cs](../Assets/Scripts/Game/Levels/AncestorPig.cs)) | `AncestorPig.Start` ([AncestorPig.cs](../Assets/Scripts/Game/Levels/AncestorPig.cs)) | none | Start | `AncestorPig.OnDestroy` ([AncestorPig.cs](../Assets/Scripts/Game/Levels/AncestorPig.cs)) |
 | `Bridge.OnGameStateChanged` ([Bridge.cs](../Assets/Scripts/Game/Levels/Bridge.cs)) | `Bridge.Awake` ([Bridge.cs](../Assets/Scripts/Game/Levels/Bridge.cs)) | none | Awake | `Bridge.OnDestroy` ([Bridge.cs](../Assets/Scripts/Game/Levels/Bridge.cs)) |
 | `CloudCollider.OnGameStateChanged` ([CloudCollider.cs](../Assets/Scripts/Game/Levels/CloudCollider.cs)) | `CloudCollider.Start` ([CloudCollider.cs](../Assets/Scripts/Game/Levels/CloudCollider.cs)) | none | Start | `CloudCollider.OnDestroy` ([CloudCollider.cs](../Assets/Scripts/Game/Levels/CloudCollider.cs)) |
@@ -500,7 +500,7 @@ Received by:
 |---|---|---|---|---|
 | `RefreshLocalizer.ReloadLocalization` ([RefreshLocalizer.cs](../Assets/Scripts/Game/Localization/RefreshLocalizer.cs)) | `RefreshLocalizer constructor` ([RefreshLocalizer.cs](../Assets/Scripts/Game/Localization/RefreshLocalizer.cs)) | `TMP_Text` | elsewhere | `RefreshLocalizer.Dispose` ([RefreshLocalizer.cs](../Assets/Scripts/Game/Localization/RefreshLocalizer.cs)) |
 | `SpriteLocalizer.RefreshSpriteLocale` ([SpriteLocalizer.cs](../Assets/Scripts/Game/Localization/SpriteLocalizer.cs)) | `SpriteLocalizer.OnEnable` ([SpriteLocalizer.cs](../Assets/Scripts/Game/Localization/SpriteLocalizer.cs)) | `SpriteLocalizer` | OnEnable | `SpriteLocalizer.OnDisable` ([SpriteLocalizer.cs](../Assets/Scripts/Game/Localization/SpriteLocalizer.cs)) |
-| `TextMeshLocale.ReceiveLocalizationReloaded` ([TextMeshLocale.cs](../Assets/Scripts/Game/Localization/TextMeshLocale.cs)) | `TextMeshLocale.Init` ([TextMeshLocale.cs](../Assets/Scripts/Game/Localization/TextMeshLocale.cs)) | none | elsewhere | `TextMeshLocale.OnDestroy` ([TextMeshLocale.cs](../Assets/Scripts/Game/Localization/TextMeshLocale.cs)) |
+| `TextMeshLocale.ReceiveLocalizationReloaded` ([TextMeshLocale.cs](../Assets/Scripts/Game/Localization/TextMeshLocale.cs)) | `TextMeshLocale.Init` ([TextMeshLocale.cs](../Assets/Scripts/Game/Localization/TextMeshLocale.cs)) | `TextMeshLocale` | elsewhere | `TextMeshLocale.OnDestroy` ([TextMeshLocale.cs](../Assets/Scripts/Game/Localization/TextMeshLocale.cs)) |
 | `WorldTextFontFallbacks.OnLocalizationReloaded` ([WorldTextFontFallbacks.cs](../Assets/Scripts/Game/Ui/WorldTextFontFallbacks.cs)) | `WorldTextFontFallbacks.Install` ([WorldTextFontFallbacks.cs](../Assets/Scripts/Game/Ui/WorldTextFontFallbacks.cs)) | none | elsewhere | `WorldTextFontFallbacks.RestoreEditorFallbacks` ([WorldTextFontFallbacks.cs](../Assets/Scripts/Game/Ui/WorldTextFontFallbacks.cs)) |
 
 ## Menus
@@ -716,7 +716,7 @@ Received by:
 
 | Handler | Connected by | Owner | Connected in | Disconnected by |
 |---|---|---|---|---|
-| `WorkshopMenu.OnPlayerLevelUp` ([WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs)) | `WorkshopMenu.WaitForReward` ([WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs)) | none | elsewhere | `WorkshopMenu.CollectReward` ([WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs)) |
+| `WorkshopMenu.OnPlayerLevelUp` ([WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs)) | `WorkshopMenu.WaitForReward` ([WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs)) | `WorkshopMenu` | elsewhere | `WorkshopMenu.CollectReward` ([WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs)) |
 | `LootWheelPopup.OnLevelUpEvent` ([LootWheelPopup.cs](../Assets/Scripts/Game/Rewards/LootWheelPopup.cs)) | `LootWheelPopup.Awake` ([LootWheelPopup.cs](../Assets/Scripts/Game/Rewards/LootWheelPopup.cs)) | `LootWheelPopup` | Awake | `LootWheelPopup.OnDestroy` ([LootWheelPopup.cs](../Assets/Scripts/Game/Rewards/LootWheelPopup.cs)) |
 
 ### `PlayerChangedEvent`

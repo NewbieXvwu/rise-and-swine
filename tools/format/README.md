@@ -1101,7 +1101,8 @@ It makes three commits (the split, the hand-decided follow-ups in
 `FOLLOW_UPS`, the blame entry) and then checks that nothing names
 `Assembly-CSharp` but what it keeps, `check.py`, `AssemblySplit compile` with
 the real asmdefs, the tools' self-tests, and the proof's dry run on the
-split commit: `compare_il.py --synthesize-split` with `--strings`, which
+split commit: `compare_il.py --synthesize-split` with `--strings` and
+`--player-define-sets` (the replay and capture players too), which
 builds the head from the base's compile inputs divided by the asmdefs and,
 unlike the dry run of an unchanged tree, rejects any string that still names
 `Assembly-CSharp` or names the wrong part. `compile-check.py` is left out: it

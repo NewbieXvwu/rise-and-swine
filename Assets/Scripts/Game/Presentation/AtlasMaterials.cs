@@ -20,6 +20,10 @@ namespace RiseAndSwine.Presentation
 						DontDestroyOnLoad(instanceObject);
 						AtlasMaterials.s_instance = instanceObject.GetComponent<AtlasMaterials>();
 					}
+					else
+					{
+						Debug.LogError("AtlasMaterials: no prefab at Resources/Utility/AtlasMaterials");
+					}
 				}
 				return AtlasMaterials.s_instance;
 			}
@@ -237,6 +241,7 @@ namespace RiseAndSwine.Presentation
 			}
 			int indexForMaterial = GetIndexForMaterial(materialInstance);
 			List<Material> list;
+			// An atlas none of whose materials were instanced has nothing to remove.
 			if (indexForMaterial >= 0 && indexForMaterial < atlasMaterialReferencePaths.Count && materialInstances.TryGetValue(indexForMaterial, out list))
 			{
 				list.Remove(materialInstance);
@@ -294,6 +299,10 @@ namespace RiseAndSwine.Presentation
 					{
 						mainTexture = material.mainTexture;
 					}
+					else
+					{
+						Debug.LogError("AtlasMaterials: no atlas material at Resources/" + atlasMaterialReferencePaths[i]);
+					}
 				}
 				if (i < normalMaterials.Count)
 				{
@@ -326,6 +335,7 @@ namespace RiseAndSwine.Presentation
 				if (materialInstances != null)
 				{
 					List<Material> list;
+					// Only atlases with instanced materials have a list to update.
 					if (materialInstances.TryGetValue(i, out list) && list != null)
 					{
 						for (int j = 0; j < list.Count; j++)

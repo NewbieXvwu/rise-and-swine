@@ -78,7 +78,7 @@ H3 把名字改成了统一风格，H3f 把文件放进了目录和 namespace，
 | H3g-ConstructionUI P | `ConstructionUI.Dragging.cs`（选中和拖动零件、删除修饰键、定制零件列表的回调，其中 `HandleDragging` 一个方法约 220 行）、`ConstructionUI.Grid.cs`（把零件放进网格格子、清掉碰撞的零件、格子坐标换算、移动整个装置的四个按钮）；主文件留字段、属性、生命周期、零件描述与解锁、HUD 定位、UI 事件、道具开关和音效。叠在 #415（I2-5f，含 #384）上：这两个 PR 在这个文件里只把零件枚举换成资源 ID | H3g-T |
 | H3g-5 `LevelManager` P | 主文件留 97 个字段、自动属性（如 `GameModeIndex`，`LevelManager.cs:35`）和生命周期；`LevelManager.Properties.cs`（其余有方法体的属性）、`LevelManager.Building.cs`（网格、建造区、零件计数）、`LevelManager.AutoBuild.cs`、`LevelManager.Desserts.cs`、`LevelManager.Preview.cs`（`Update` 分派出去的各状态更新；`Update` 本身留在主文件，H4 已定下指针事件和模式更新排最后） | H3g-T |
 | H3g-6 `BasePart` P | 主文件留字段、自动属性、嵌套类型（`PartType`、`PartTier`、`JointType` 等枚举，`BasePart.cs:1070` 起）、Unity 消息和虚方法；`BasePart.Connections.cs`（方向、旋转、连接判断）、`BasePart.Effects.cs`（碰撞音效、碎裂效果、闪光）。`BasePart` 不做 X：它有 29 个直接子类，除 `Empty` 外都重写了虚方法，这个虚方法面就是 Harmony 和子类的约定 | H3g-T |
-| H3g-7 起 X（按需） | 候选：`Contraption` 的连通分量搜索（`m_connectedComponents`、`m_componentsConnectedByRope`、`m_connectionSearchState` 及其方法，都是私有、不序列化的状态）拆成 `ContraptionConnectivity`；`LevelManager` 的自动搭建拆成 `AutoBuilder`。每个候选在对应 P 切片合并后重新评估：拆完文件已经好读的，不再拆类型 | 对应的 P |
+| H3g-7 起 X（按需） | 候选：`Contraption` 的连通分量搜索（`m_connectedComponents`、`m_componentsConnectedByRope`、`m_connectionSearchState` 及其方法，都是私有、不序列化的状态）拆成 `ContraptionConnectivity`（已由 [Contraption 拆成三个自有对象](2026-12-11-contraption-composition.md) 接管并扩成网格、动力、关节三个对象）；`LevelManager` 的自动搭建拆成 `AutoBuilder`。每个候选在对应 P 切片合并后重新评估：拆完文件已经好读的，不再拆类型 | 对应的 P |
 | 之后（按需） | `ConstructionUI`、`PartListing`、`WorkshopMenu`、`CakeRaceMenu`、`LevelComplete`、`GameManager` 的 P 切片。都是界面或流程代码，P 的 IL 证明足够，可交给其他代理 | H3g-T |
 
 谁来做：H3g-T、H3g-1、H3g-2 和全部 X 切片由 Claude 做或批准，跨提供方审查（G2 改的是全局访问，X 改的是物理路径上的 IL）；P 切片是可证明的机械移动，其他代理可以接。
@@ -102,6 +102,7 @@ H3 把名字改成了统一风格，H3f 把文件放进了目录和 namespace，
 - [目录与 namespace](../../implemented/architecture/2026-12-04-folders-and-namespaces.md)：新文件按它的布局放；单向链接。
 - [I2 资源 ID](2026-12-05-resource-ids.md)：`Contraption.cs` 有 73 处 `PartType` 引用要被 I2-5b 迁移，与 H3g-3 改同一文件，串行，H3g-3 在 I2-5b 之后重列成员；单向链接。
 - [按类型调用方法](2026-12-04-typed-method-calls.md)：仍由 `MethodCaller`/`PullButton` 按名字调用的方法不能移出原组件（P 切片不受影响，X 切片受影响）；单向链接。
+- [Contraption 拆成三个自有对象](2026-12-11-contraption-composition.md)：部分重叠，互链。它接管本篇 `Contraption` 的 X 候选，补上 `--member-moves` 的规则和长严格回放。
 - 没有被本篇完全吸收或变得过时的笔记。
 
 ## Alternatives considered
