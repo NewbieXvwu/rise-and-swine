@@ -87,10 +87,7 @@ namespace RiseAndSwine.Construction
 		/// </summary>
 		public ResourceId Id
 		{
-			get
-			{
-				return LegacyPartIds.ToId(m_partType);
-			}
+			get => LegacyPartIds.ToId(m_partType);
 			set
 			{
 				if (!LegacyPartIds.TryToLegacy(value, out m_partType))
