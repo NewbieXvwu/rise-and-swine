@@ -11,6 +11,6 @@
 	{
 		// A property, not a const: a const would be compiled into a mod, which
 		// would then read the version it was built against.
-		public static string Version => "0.2.3";
+		public static string Version => "0.2.4";
 	}
 }

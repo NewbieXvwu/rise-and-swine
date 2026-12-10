@@ -1,4 +1,4 @@
-version 0.2.3
+version 0.2.4
 class RiseAndSwine.Modding.AnimationPlayback | base | UnityEngine.MonoBehaviour
 class RiseAndSwine.Modding.AnimationPlayback | member | public AnimationPlayback()
 class RiseAndSwine.Modding.AnimationPlayback | member | public RiseAndSwine.Modding.PlaybackClock Clock { get; set; }
