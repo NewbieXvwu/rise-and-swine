@@ -559,6 +559,8 @@ def main():
     parser.add_argument("--head", required=True)
     parser.add_argument("--work", required=True, help="scratch folder outside the repository")
     args = parser.parse_args()
+    if args.player_define_sets and not args.player_dag:
+        parser.error("--player-define-sets needs --player-dag")
     work = os.path.abspath(args.work)
     if work == ROOT or work.startswith(ROOT + os.sep):
         sys.exit("compare_il.py: --work must be outside the repository")

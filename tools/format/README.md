@@ -360,7 +360,11 @@ qualifier when it binds to the type containing the site or to a type
 enclosing it, and only where the rewrite is checked in every configuration
 that compiles the site: the Editor, the macOS and iOS IL2CPP players, and the
 macOS player with each define set of `tools/namecheck/expected/player-defines.txt`
-(`RS_PLAYER_REPLAY`, `DEVELOPMENT_BUILD` with `RS_CAPTURE`). In each, the
+(`RS_PLAYER_REPLAY`, `DEVELOPMENT_BUILD` with `RS_CAPTURE`). Other
+platforms' symbols (`UNITY_ANDROID`, `UNITY_WEBGL`, `UNITY_STANDALONE_WIN`,
+`UNITY_STANDALONE_LINUX`) are defined in none of these, so a name that only
+one of their `#if` branches would capture is not checked; when the pass was
+written no first-party site had such a branch around it. In each, the
 rewritten assemblies must compile, each file must parse to the same tree with
 the qualifiers gone, and each shortened name and the expression around it
 must bind to the same symbols as before. That leaves, and lists:

@@ -141,6 +141,9 @@ internal static class Program
 	// A reason without the names and configuration in it, for the summary.
 	private static string Kind(string reason)
 	{
+		// A reason may start with the name (`S` alone binds to ...): skip it.
+		if (reason.StartsWith('`') && reason.IndexOf('`', 1) is var close and > 0)
+			reason = reason[(close + 1)..].TrimStart();
 		var cut = reason.IndexOf('`');
 		var head = cut < 0 ? reason : reason[..cut].TrimEnd();
 		var configuration = head.IndexOf(" in ", StringComparison.Ordinal);
