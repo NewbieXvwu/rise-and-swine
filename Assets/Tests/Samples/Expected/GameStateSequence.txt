@@ -1,0 +1,3 @@
+# Every LevelManager.SetGameState request PlayModeSmokeTests.MainMenuToLevelCompleteAndSave
+# makes, in order: mode, source state, requested state, stored state
+# (GameStateTransitionLog). "tool" marks a request from tooling.

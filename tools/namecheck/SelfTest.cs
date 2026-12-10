@@ -1,4 +1,4 @@
-﻿using System.Text;
+﻿﻿using System.Text;
 
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -5126,6 +5126,48 @@ internal static class SelfTest
 					failures.Add($"game states: the page does not contain \"{text}\":\n{page}");
 				}
 			}
+
+			// The observed rows (check 28): within the bound, outside it,
+			// malformed, and a missing list.
+			void Observe(string name, string rows, Func<GameStateTable.Table, GameStateTable.Table> narrow, params string[] expectedProblems)
+			{
+				foreach (var relative in GameStateTable.ObservedPaths)
+				{
+					var path = Path.Combine(root, relative);
+					Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+					File.WriteAllText(path, relative == GameStateTable.ObservedPaths[0] ? rows : "# Nothing yet.\n");
+				}
+				problems.Clear();
+				GameStateTable.CheckObserved(root, narrow(table), problems);
+				var matched = problems.Count == expectedProblems.Length
+					&& expectedProblems.All(expectedProblem => problems.Any(problem => problem.Contains(expectedProblem, StringComparison.Ordinal)));
+				if (!matched)
+				{
+					failures.Add($"game states: observed {name}: expected [{string.Join(", ", expectedProblems)}], got [{string.Join(", ", problems)}]");
+				}
+			}
+			GameStateTable.Table Same(GameStateTable.Table t) => t;
+			GameStateTable.Table Constant(GameStateTable.Table t) => t with { Requests = t.Requests.Where(request => request.Dynamic == null).ToList() };
+			Observe("rows within the bound", "# A comment.\n\nPlainMode Building Running Running\nPlainMode Paused Continue Running\ntool PlainMode Done Done Nowhere\n", Same);
+			Observe("a state the mode does not store", "PlainMode Paused Continue Building\n", Same,
+				":1: \"PlainMode Paused Continue Building\": PlainMode does not store Building when Continue is requested from Paused");
+			Observe("a request nothing makes", "PlainMode Running Running Running\n", Constant,
+				":1: \"PlainMode Running Running Running\": no game code request in PlainMode asks for Running from Running");
+			Observe("a request only a dynamic one covers", "PlainMode Running Running Running\n", Same);
+			Observe("malformed rows", "OtherMode Building Running Running\nPlainMode Building Flying Running\nPlainMode Building\n", Same,
+				":1: \"OtherMode Building Running Running\": OtherMode is not a game mode",
+				":2: \"PlainMode Building Flying Running\": Flying is not a LevelManager.GameState member",
+				":3: \"PlainMode Building\": expected a mode");
+			Observe("empty lists", "# Nothing yet.\n", Same);
+			File.Delete(Path.Combine(root, GameStateTable.ObservedPaths[1]));
+			problems.Clear();
+			GameStateTable.CheckObserved(root, table, problems);
+			if (problems.Count != 1 || !problems[0].StartsWith(GameStateTable.ObservedPaths[1] + ": missing", StringComparison.Ordinal))
+			{
+				failures.Add($"game states: a missing sequence list must fail, got [{string.Join(", ", problems)}]");
+			}
+			File.WriteAllText(Path.Combine(root, GameStateTable.ObservedPaths[1]), "# Nothing yet.\n");
+			problems.Clear();
 
 			if (!GameStateTable.Write(root, problems))
 			{

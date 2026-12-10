@@ -30,7 +30,21 @@ namespace RiseAndSwine.Levels
 		private static void ResetStatics()
 		{
 			LevelManager.GameModeIndex = 0;
+#if UNITY_EDITOR
+			StateStored = null;
+#endif
 		}
+
+#if UNITY_EDITOR
+		// Editor only, so the players' IL is unchanged. The PlayMode
+		// transition recorder (TestSupport.GameStateRecorder) listens here:
+		// GameStateChanged carries only the stored state, so it cannot tell a
+		// Continue that comes back to Running (no clone, no Random) from a
+		// request for Running (.agents/notes/proposed/architecture/
+		// 2026-12-11-levelmanager-transition-table.md). Arguments: the mode,
+		// the source state, the requested state and the stored state.
+		internal static event System.Action<GameMode, GameState, GameState, GameState> StateStored;
+#endif
 
 		public static int GameModeIndex { get; set; }
 
@@ -990,6 +1004,13 @@ namespace RiseAndSwine.Levels
 		{
 			GameState previousState = this.gameState;
 			this.gameState = m_gameMode.SetGameState(this.gameState, newState);
+#if UNITY_EDITOR
+			// After the state is stored and before the event, so a request
+			// made inside the mode's work is recorded before the request
+			// around it, and one made by a receiver after it, as their events
+			// are sent.
+			StateStored?.Invoke(m_gameMode, previousState, newState, this.gameState);
+#endif
 			EventManager.Send(new GameStateChanged(this.gameState, previousState));
 		}
 

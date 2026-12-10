@@ -1,0 +1,6 @@
+# Game state transitions the PlayMode smoke and sample tests saw, one per line:
+# mode, source state, requested state, stored state (GameStateTransitionLog).
+# A test that sees a transition not listed here fails: add it once the new
+# behaviour is meant, and say in the pull request which test made it.
+# python3 -I tools/check.py checks that every line is within the static upper
+# bound of docs/architecture/game-states.md.

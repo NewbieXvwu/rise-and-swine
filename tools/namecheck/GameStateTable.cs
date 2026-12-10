@@ -31,7 +31,10 @@ internal static class GameStateTable
 	internal const string Regenerate = "python3 -I tools/check.py --write-game-states-doc";
 
 	// Editor test drivers, the replay harness and the desktop screenshot tool:
-	// their requests are listed apart, because play never runs them.
+	// their requests are listed apart, because play never runs them. The
+	// PlayMode recorder (Assets/Scripts/Game/TestSupport/GameStateRecorder.cs,
+	// IsTooling) marks the same files' requests by namespace and type: change
+	// both together.
 	private static readonly string[] s_tooling =
 	[
 		"Assets/Scripts/Game/TestSupport/",
@@ -78,14 +81,28 @@ internal static class GameStateTable
 	internal sealed record Table(IReadOnlyList<State> States, IReadOnlyList<Request> Requests, IReadOnlyList<Mode> Modes,
 		IReadOnlyList<Receiver> Receivers, IReadOnlyList<Reader> Readers);
 
-	/// <summary>Fails when the page is not what the code generates.</summary>
+	// The transitions the PlayMode tests saw (GameStateTransitionLog in
+	// Assets/Tests/PlayModeSmoke), and the smoke test's sequence of requests.
+	internal static readonly string[] ObservedPaths =
+	[
+		"Assets/Tests/Samples/Expected/GameStateTransitions.txt",
+		"Assets/Tests/Samples/Expected/GameStateSequence.txt",
+	];
+
+	// GameStateRecorder's mark on a request from tooling.
+	private const string ToolPrefix = "tool ";
+
+	/// <summary>Fails when the page is not what the code generates, or when
+	/// the PlayMode tests saw a transition outside the page's upper bound.</summary>
 	public static void Check(string root, List<string> problems)
 	{
-		var text = Generate(root, problems);
-		if (text == null)
+		var table = Read(root, problems);
+		if (table == null)
 		{
 			return;
 		}
+		CheckObserved(root, table, problems);
+		var text = Render(table);
 		var path = Path.Combine(root, DocPath);
 		if (!File.Exists(path))
 		{
@@ -94,6 +111,71 @@ internal static class GameStateTable
 		else if (File.ReadAllText(path) is var committed && committed != text)
 		{
 			problems.Add($"{DocPath}: stale ({Changes(committed, text)}); regenerate it with {Regenerate}");
+		}
+	}
+
+	/// <summary>
+	/// Every row the PlayMode tests recorded (mode, source, requested,
+	/// stored) must be one the static table allows: a game code request that
+	/// can run in that mode from the source state and ask for the requested
+	/// state (or one whose state is not a constant), and a mode that stores
+	/// that state for that request. A row outside it means the generator
+	/// missed a path. Rows from tooling are not in the table and are skipped.
+	/// </summary>
+	internal static void CheckObserved(string root, Table table, List<string> problems)
+	{
+		var states = table.States.ToDictionary(state => state.Name, state => state.Value, StringComparer.Ordinal);
+		var modes = table.Modes.ToDictionary(mode => mode.Name, StringComparer.Ordinal);
+		foreach (var relative in ObservedPaths)
+		{
+			var path = Path.Combine(root, relative);
+			if (!File.Exists(path))
+			{
+				problems.Add($"{relative}: missing; it lists the game state transitions the PlayMode tests saw (empty until they first run)");
+				continue;
+			}
+			var lines = File.ReadAllLines(path);
+			for (var i = 0; i < lines.Length; i++)
+			{
+				var line = lines[i];
+				if (line.Length == 0 || line.StartsWith('#') || line.StartsWith(ToolPrefix, StringComparison.Ordinal))
+				{
+					continue;
+				}
+				var where = $"{relative}:{i + 1}: \"{line}\"";
+				var fields = line.Split(' ');
+				if (fields.Length != 4)
+				{
+					problems.Add($"{where}: expected a mode, a source state, a requested state and a stored state");
+					continue;
+				}
+				if (!modes.TryGetValue(fields[0], out var mode))
+				{
+					problems.Add($"{where}: {fields[0]} is not a game mode (known: {string.Join(", ", modes.Keys)})");
+					continue;
+				}
+				var unknown = fields.Skip(1).Where(name => !states.ContainsKey(name)).ToList();
+				if (unknown.Count > 0)
+				{
+					problems.Add($"{where}: {string.Join(", ", unknown)} is not a LevelManager.GameState member");
+					continue;
+				}
+				int source = states[fields[1]], requested = states[fields[2]], stored = states[fields[3]];
+				var asks = table.Requests.Any(request => !request.Tooling
+					&& (request.Mode == null || request.Mode == mode.Name)
+					&& (request.From & Bit(source)) != 0
+					&& (request.Dynamic != null || (request.Requested[source] & Bit(requested)) != 0));
+				if (!asks)
+				{
+					problems.Add($"{where}: no game code request in {mode.Name} asks for {fields[2]} from {fields[1]} in {DocPath}; "
+						+ "the generator (tools/namecheck/GameStateTable.cs) missed a path");
+				}
+				else if ((mode.Stored[requested][source] & Bit(stored)) == 0)
+				{
+					problems.Add($"{where}: {mode.Name} does not store {fields[3]} when {fields[2]} is requested from {fields[1]} in {DocPath}; "
+						+ "the generator (tools/namecheck/GameStateTable.cs) missed a path");
+				}
+			}
 		}
 	}
 

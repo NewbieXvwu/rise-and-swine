@@ -3,6 +3,7 @@ using System.Collections;
 using System.IO;
 using System.Reflection;
 using NUnit.Framework;
+using RiseAndSwine.Tests.PlayModeSmoke;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -20,14 +21,14 @@ public sealed class PlayModeSmokeTests
 	[Timeout(120_000)]
 	public IEnumerator MainMenuToLevelCompleteAndSave()
 	{
-		yield return Run(profile => Invoke("Begin", profile, false), true);
+		yield return Run(nameof(MainMenuToLevelCompleteAndSave), profile => Invoke("Begin", profile, false), true);
 	}
 
 	[UnityTest]
 	[Timeout(120_000)]
 	public IEnumerator WorkshopConvertsToAlien()
 	{
-		yield return Run(profile => Invoke("Begin", profile, true), false);
+		yield return Run(nameof(WorkshopConvertsToAlien), profile => Invoke("Begin", profile, true), false);
 	}
 
 	// An episode's opening cutscene loads that episode's bundle, not the one
@@ -36,7 +37,7 @@ public sealed class PlayModeSmokeTests
 	[Timeout(120_000)]
 	public IEnumerator EpisodeCutsceneLoadsItsEpisodesBundle()
 	{
-		yield return Run(profile => Invoke("BeginEpisodeCutscene", profile), false);
+		yield return Run(nameof(EpisodeCutsceneLoadsItsEpisodesBundle), profile => Invoke("BeginEpisodeCutscene", profile), false);
 	}
 
 	// The buttons that code gives their actions in the episode, race and
@@ -52,7 +53,7 @@ public sealed class PlayModeSmokeTests
 		LogAssert.ignoreFailingMessages = true;
 		try
 		{
-			yield return Run(profile => Invoke("BeginSelections", profile), false);
+			yield return Run(nameof(SelectionButtonsMatchTheirOldSetMethodCalls), profile => Invoke("BeginSelections", profile), false);
 		}
 		finally
 		{
@@ -67,14 +68,17 @@ public sealed class PlayModeSmokeTests
 	[Timeout(120_000)]
 	public IEnumerator CakeRaceMenuButtonMatchesItsOldMethodCaller()
 	{
-		yield return Run(profile => Invoke("BeginCakeRace", profile), false);
+		yield return Run(nameof(CakeRaceMenuButtonMatchesItsOldMethodCaller), profile => Invoke("BeginCakeRace", profile), false);
 	}
 
-	private static IEnumerator Run(Action<string> begin, bool checkSave)
+	// Every run records its game state transitions; the one that plays a
+	// level (checkSave) is scripted to the end, so its sequence is pinned too.
+	private static IEnumerator Run(string test, Action<string> begin, bool checkSave)
 	{
 		string profile = Path.GetFullPath(Path.Combine(
 			Application.dataPath, "..", "Library", "PlayModeSmoke", Guid.NewGuid().ToString("N")));
 		Directory.CreateDirectory(profile);
+		GameStateTransitionLog.Begin();
 		begin(profile);
 		try
 		{
@@ -85,6 +89,8 @@ public sealed class PlayModeSmokeTests
 
 			string failure = (string)Property("Failure");
 			Assert.That(failure, Is.Null.Or.Empty, "The PlayMode smoke run failed: " + failure);
+			string transitions = GameStateTransitionLog.Finish(nameof(PlayModeSmokeTests) + "." + test, checkSave);
+			Assert.That(transitions, Is.Null, transitions);
 			Assert.That(Property("AutomationSessionOk"), Is.True,
 				"PlayModeSmoke must run in an Automation mod session with zero loaded mods.");
 			Assert.That(Property("VanillaInstallIdUnchanged"), Is.True,
@@ -100,6 +106,7 @@ public sealed class PlayModeSmokeTests
 		}
 		finally
 		{
+			GameStateTransitionLog.Stop();
 			Invoke("End");
 			if (Directory.Exists(profile))
 			{

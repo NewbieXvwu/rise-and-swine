@@ -953,6 +953,24 @@ python3 -I tools/check.py --write-game-states-doc
 Like the event topology, the check runs outside `CheckAll`;
 `GameStateTableCases` in the self-test covers it on a small level of its own.
 
+### 28. Observed game state transitions within the static bound
+
+The PlayMode smoke and sample tests record every `LevelManager.SetGameState`
+request (the Editor-only `LevelManager.StateStored` hook and
+`TestSupport/GameStateRecorder.cs`) and compare what they saw with
+`Assets/Tests/Samples/Expected/GameStateTransitions.txt`, one
+`mode source requested stored` row per line, and the smoke test's sequence of
+requests with `GameStateSequence.txt` (`GameStateTransitionLog` in
+`Assets/Tests/PlayModeSmoke`). `GameStateTable.CheckObserved` checks every row
+of both files against the static table of 27: a game code request must be
+able to run in that mode from the source state and ask for the requested state
+(a request whose state is not a constant asks for any), and the mode must
+store that state for it. A row outside the bound means the generator missed a
+path. Rows marked `tool` (requests from the files of `s_tooling`), comments
+and blank lines are skipped; a missing file, an unknown mode or state and a
+row without four fields fail. It runs with 27, outside `CheckAll`;
+`GameStateTableCases` covers it.
+
 ## Files to update deliberately
 
 - `unity-members.txt`: Unity engine members that the data genuinely uses.
