@@ -141,7 +141,8 @@ class LevelParityTests(unittest.TestCase):
         for path in ("Assets/Scripts/Game/Replay/LevelSceneSnapshot.cs", "Assets/Scripts/Game/Replay/LevelSceneSnapshot.cs.meta",
                      "Assets/Scripts/Game/Core/PhysicsReplay.cs", "Assets/Tests/PhysicsReplay/PhysicsReplayTests.cs",
                      "Assets/Scripts/Game/Presentation/PointLightContainer.cs", "Assets/Scripts/Game/Audio/AudioOutput.cs",
-                     "tools/ci/local-unity-check.sh", "tools/ci/unity-test-run.sh", "tools/ci/unity_test_plan.py",
+                     "tools/ci/local-unity-check.sh", "tools/ci/unity-test-run.sh", "tools/ci/reload_flake.py",
+                     "tools/ci/unity_test_plan.py",
                      "tools/ci/explicit-tests.eval"):
             self.assertTrue(self.parity(path), path)
         # The check's own files do not change what the baker writes.

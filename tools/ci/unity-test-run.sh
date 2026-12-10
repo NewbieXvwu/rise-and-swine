@@ -342,8 +342,14 @@ tests_timed_out() {
 # Runs one test request and waits for it; sets test_state to the final
 # status JSON: the Editor's, with every test's result and duration, or
 # {"status":"not started"}, {"status":"editor exited"} or the last poll's
-# when it never finished.
+# when it never finished. Runs it once more when it failed only because
+# com.unity.pipeline logged an error during a domain reload
+# (with_one_reload_retry).
 run_tests() {
+    with_one_reload_retry run_tests_once "$@"
+}
+
+run_tests_once() {
     if ! holds_editor_lock; then
         not_started "this check does not run under the integration Editor's lock (tools/ci/editor_lock.py)"
         return
@@ -357,8 +363,13 @@ run_tests() {
 }
 
 # Runs one test by its full name, [Explicit] ones included, and sets
-# test_state to the final status JSON with every test's result.
+# test_state to the final status JSON with every test's result. Retried as
+# run_tests is.
 run_named_test() {
+    with_one_reload_retry run_named_test_once "$@"
+}
+
+run_named_test_once() {
     local name="$1"
     if ! holds_editor_lock; then
         not_started "this check does not run under the integration Editor's lock (tools/ci/editor_lock.py)"
@@ -370,6 +381,52 @@ run_named_test() {
         return
     fi
     wait_for_tests full "$UNITY_NAMED_TEST_TIMEOUT"
+}
+
+# The Editor log's size in bytes, where what it logs next begins: 0 when
+# there is no log.
+editor_log_size() {
+    local size=0
+    [[ ! -f "$editor_log" ]] || size="$(wc -c <"$editor_log")"
+    echo $((size))
+}
+
+# How many requests with_one_reload_retry ran a second time, and which
+# tests made it, for the check's summary.
+reload_retries=0
+# shellcheck disable=SC2034 # read by local-unity-check.sh
+reload_retried=""
+
+# Runs the request "$@" (run_tests_once or run_named_test_once), and once
+# more when its tests failed only with the Test Framework's "Errors occurred
+# during domain reload." and the Editor log says com.unity.pipeline logged
+# the errors of those reloads: Unity's pipeline server logs a
+# ThreadAbortException or ObjectDisposedException when a Play mode reload
+# stops it (once in the 200 reloads of the 12-11 logs; a check makes 70 to
+# 125), and the test that entered Play mode then fails (12-07 to 12-11,
+# five checks; reload_flake.py says how that is told apart from a test's
+# own errors). Said loudly on stderr, with what failed the first time. The
+# second run's status is the result, so a failure of the test's own fails
+# it again; there is no third run.
+with_one_reload_retry() {
+    local offset file why status=0
+    offset="$(editor_log_size)"
+    "$@"
+    start_unity_reads
+    file="$(mktemp "$unity_read_dir/status.XXXXXX")"
+    printf '%s\n' "$test_state" >"$file"
+    read_output python3 -I "$unity_test_run_dir/reload_flake.py" "$editor_log" "$offset" "$file" || status=$?
+    why="$command_output"
+    rm -f "$file"
+    if [[ "$status" != 0 ]]; then
+        [[ -z "$why" ]] || echo "Domain reload failure $why" >&2
+        return 0
+    fi
+    echo "RETRY: $why. Running the same request once more; the first run's failed tests:" >&2
+    jq '[.results[]? | select(.status == "Failed")]' <<<"$test_state" >&2 || true
+    reload_retries=$((reload_retries + 1))
+    reload_retried="${reload_retried:+$reload_retried, }$(jq -r '[.results[]? | select(.status == "Failed") | .fullName] | join(", ")' <<<"$test_state" 2>/dev/null || true)"
+    "$@"
 }
 
 # Succeeds, and says so, when the final status of a test group ($1) shows

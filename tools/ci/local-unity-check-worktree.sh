@@ -208,7 +208,8 @@ checks_key() {
     local scripts="$1" save="${RS_SAVE_BASELINE:-$HOME/rs-save-baseline}" file
     {
         (cd "$scripts" && cat local-unity-check.sh local-unity-check-worktree.sh unity-test-run.sh \
-            unity_test_plan.py explicit-tests.eval staged_bundles.py affected.py editor_reset.py unity_audio.py)
+            reload_flake.py unity_test_plan.py explicit-tests.eval staged_bundles.py affected.py editor_reset.py \
+            unity_audio.py)
         echo "macOS $(sw_vers -productVersion 2>/dev/null || true)"
         echo "Editor $(editor_identity || echo "unknown $(date +%s) $$ $RANDOM")"
         if [[ -d "$save" ]]; then

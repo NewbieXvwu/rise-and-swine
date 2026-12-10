@@ -453,8 +453,9 @@ class WorktreeTests(unittest.TestCase):
         # name, so two custom installs of different versions shared it.
         scripts = tempfile.mkdtemp(prefix="rs-local-check-scripts-")
         self.addCleanup(shutil.rmtree, scripts)
-        for name in ("local-unity-check.sh", "local-unity-check-worktree.sh", "unity-test-run.sh", "unity_test_plan.py",
-                     "explicit-tests.eval", "staged_bundles.py", "affected.py", "editor_reset.py", "unity_audio.py"):
+        for name in ("local-unity-check.sh", "local-unity-check-worktree.sh", "unity-test-run.sh", "reload_flake.py",
+                     "unity_test_plan.py", "explicit-tests.eval", "staged_bundles.py", "affected.py", "editor_reset.py",
+                     "unity_audio.py"):
             with open(os.path.join(scripts, name), "w", encoding="utf-8") as f:
                 f.write(name)
         # No Editor: a key that matches no other, so nothing is reused.
@@ -473,8 +474,9 @@ class WorktreeTests(unittest.TestCase):
         self.fake_editor("6000.7.0b11")
         scripts = tempfile.mkdtemp(prefix="rs-local-check-scripts-")
         self.addCleanup(shutil.rmtree, scripts)
-        for name in ("local-unity-check.sh", "local-unity-check-worktree.sh", "unity-test-run.sh", "unity_test_plan.py",
-                     "explicit-tests.eval", "staged_bundles.py", "affected.py", "editor_reset.py", "unity_audio.py"):
+        for name in ("local-unity-check.sh", "local-unity-check-worktree.sh", "unity-test-run.sh", "reload_flake.py",
+                     "unity_test_plan.py", "explicit-tests.eval", "staged_bundles.py", "affected.py", "editor_reset.py",
+                     "unity_audio.py"):
             with open(os.path.join(scripts, name), "w", encoding="utf-8") as f:
                 f.write(name)
         save = os.path.join(scripts, "save-baseline")
@@ -503,6 +505,9 @@ class WorktreeTests(unittest.TestCase):
             f.write("changed")
         changed = key()
         self.assertNotEqual(changed, saved)
+        with open(os.path.join(scripts, "reload_flake.py"), "a", encoding="utf-8") as f:
+            f.write("changed")
+        self.assertNotEqual(key(), changed)
 
     def test_no_record_means_no_pass(self):
         head = self.branch("pr", {"Assets/B.cs": "b\n"})

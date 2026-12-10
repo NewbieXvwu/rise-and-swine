@@ -38,8 +38,8 @@
 #
 # The merge queue (~/rs-logs/run-check.sh) runs main's copy of this script,
 # not the PR's. A PR that changes this script, unity-test-run.sh,
-# unity_test_plan.py, explicit-tests.eval or affected.py must be checked once
-# with its own copy: from a worktree of the
+# reload_flake.py, unity_test_plan.py, explicit-tests.eval or affected.py
+# must be checked once with its own copy: from a worktree of the
 # PR's branch, holding the queue's lock as run-check.sh does, run
 #   tools/ci/local-unity-check.sh <pr> <integration-worktree>
 # and record the result on the PR.
@@ -821,6 +821,10 @@ else
     summary="$summary, $editor_passed editor tests passed"
 fi
 summary="$summary, $playmode_passed playmode tests passed"
+# Said early in the summary, which a status description cuts at 140
+# characters (with_one_reload_retry in unity-test-run.sh).
+[[ "$reload_retries" == 0 ]] ||
+    summary="$summary, $reload_retries request(s) run twice after Unity's pipeline reload error ($reload_retried)"
 # The planned tests that did not pass and were allowed not to (verified
 # above: ALLOWED_NOT_PASSED in unity_test_plan.py, the save trace without the
 # maintainer's save), named so a pass does not read as every test passing.

@@ -51,6 +51,7 @@ UNITY_AFFECTED_PREFIXES = (
     "tools/ci/local-unity-check.sh",
     "tools/ci/local-unity-check-worktree.sh",
     "tools/ci/unity-test-run.sh",
+    "tools/ci/reload_flake.py",
     "tools/ci/unity_test_plan.py",
     "tools/ci/explicit-tests.eval",
     "tools/ci/editor_lock.py",
@@ -128,6 +129,7 @@ LEVEL_BAKE_INPUTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "le
 LEVEL_PARITY_FILES = {
     "tools/ci/local-unity-check.sh",
     "tools/ci/unity-test-run.sh",
+    "tools/ci/reload_flake.py",
     "tools/ci/unity_test_plan.py",
     "tools/ci/explicit-tests.eval",
     "tools/ci/editor_lock.py",
