@@ -53,12 +53,28 @@ internal static class SplitCompile
 			foreach (var planned in groups.Plan)
 			{
 				var sources = byGroup.TryGetValue(planned.Name, out var list) ? list : new List<string>();
-				var trees = sources.Select(s => CSharpSyntaxTree.ParseText(texts[s], options, Path.Combine(workspace.Root, s))).ToList();
-				var references = always.Concat(planned.References.Select(r => built.TryGetValue(r, out var own) ? own : asmdefOutputs[r]));
-				// An asmdef allows unsafe code only when it says so; none of these does.
-				var compilation = CSharpCompilation.Create(planned.Name, trees, references, project.Options.WithAllowUnsafe(false));
+				CSharpCompilation compilation;
+				string what;
+				if (sources.Count == 0 && compilations.TryGetValue(planned.Name, out var split))
+				{
+					// Already split out (the third-party assemblies, H4f): Unity
+					// compiles it from its own asmdef, with the references and
+					// sources of its response file, so that compilation is the one
+					// the others reference. An empty one in its place would hide
+					// every type it declares.
+					compilation = split;
+					what = $"{split.SyntaxTrees.Count()} files, compiled by Unity from its asmdef";
+				}
+				else
+				{
+					var trees = sources.Select(s => CSharpSyntaxTree.ParseText(texts[s], options, Path.Combine(workspace.Root, s))).ToList();
+					var references = always.Concat(planned.References.Select(r => built.TryGetValue(r, out var own) ? own : asmdefOutputs[r]));
+					// An asmdef allows unsafe code only when it says so; none of these does.
+					compilation = CSharpCompilation.Create(planned.Name, trees, references, project.Options.WithAllowUnsafe(false));
+					what = $"{sources.Count} files";
+				}
 				var diagnostics = compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
-				Console.WriteLine($"{configuration.Name}: {planned.Name} ({sources.Count} files): {diagnostics.Count} errors"
+				Console.WriteLine($"{configuration.Name}: {planned.Name} ({what}): {diagnostics.Count} errors"
 					+ (diagnostics.Count > 0 ? " (" + string.Join(", ", diagnostics.GroupBy(d => d.Id).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}")) + ")" : ""));
 				foreach (var diagnostic in diagnostics.OrderBy(d => d.Location.SourceTree?.FilePath, StringComparer.Ordinal).ThenBy(d => d.Location.SourceSpan.Start))
 				{

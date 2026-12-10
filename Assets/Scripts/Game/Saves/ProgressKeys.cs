@@ -48,8 +48,128 @@
 		public const string TimeOffset = "TimeOffset";
 		// The ids of TimeManager's timers, comma separated.
 		public const string TimerIds = "TimerIds";
+		public const string TutorialPromotionCount = "Tutorial_Promotion_Count";
+		public const string MechanicPromotionCount = "Mechanic_Promotion_Count";
+		public const string LastMechanicPromotionTime = "Last_Mechanic_Promotion_Time_Binary";
+		// The scene whose lights a replay restores (GameManager).
+		public const string ReplayLevel = "REPLAY_LEVEL";
+		public const string CakeRaceUnlockShown = "CakeRaceUnlockShown";
+		public const string CakeRaceStartTutorialShown = "CakeRaceStartTutorialShown";
+		public const string LootCrateTutorialShown = "LootCrateTutorialShown";
+		// Misspelt in the original game.
+		public const string BeginOpeningTutorialShown = "BeginOpeninTutorialShown";
+		public const string LeaderboardOpened = "leaderboard_opened";
+		public const string CakeRaceTotalWins = "cake_race_total_wins";
+		public const string CakeRaceTotalLosses = "cake_race_total_losses";
+		public const string CakeRaceCurrentWeek = "cake_race_current_week";
+		public const string CakeRaceCurrentCup = "cake_race_current_cup";
+		public const string CakeRaceShowCupAnimation = "cake_race_show_cup_animation";
+		// The week the personal bests belong to.
+		public const string CakeRacePersonalBestWeek = "cake_race_pb_week";
+		public const string CakeRaceWeekWinsWeek = "cake_race_week_wins_week";
+		public const string CakeRaceWeekWins = "cake_race_week_wins";
+		public const string CakeRaceRewardedWeek = "cake_race_rewarded_week";
+		public const string CakeRaceRewardCup = "cake_race_reward_cup";
+		public const string CakeRaceCoinsWon = "cake_race_coins_won";
+		public const string CakeRaceGoldTrophiesWon = "cake_race_gold_trophies_won";
+		public const string CakeRaceSilverTrophiesWon = "cake_race_silver_trophies_won";
+		public const string CakeRaceBronzeTrophiesWon = "cake_race_bronze_trophies_won";
+		public const string CakeRaceHighestRank = "cake_race_highest_rank";
+		public const string CakeRaceFirstDay = "cake_race_first_day";
+		public const string CakeRaceLastPlayed = "cake_race_last_played";
+		public const string CakeRaceDaysPlayed = "cake_race_days_played";
+		// The workshop: the crafting machine's scrap, its tutorial step and
+		// the alien machine's first showing.
+		public const string MachineScrapAmount = "Machine_scrap_amount";
+		public const string WorkshopTutorial = "Workshop_Tutorial";
+		public const string WorkshopVisited = "Workshop_Visited";
+		public const string CollectedFirstLootCrate = "CollectedFirstLootCrate";
+		public const string AnyLootCrateCollected = "AnyLootCrateCollected";
+		public const string AlienCraftingMachineShown = "AlienCraftingMachineShown";
+		public const string PowerupTutorialShown = "PowerupTutorialShown";
+		public const string LastShopPage = "LastShopPage";
+		// The gold crate given once with the special sandbox (ShopManager).
+		public const string SpecialSandboxGoldenCrate = "S-F_GoldenCrate";
+		// How many custom parts (skins) are marked new.
+		public const string NewParts = "NewParts";
+		// The player's level and experience (PlayerProgress).
+		public const string PlayerLevel = "player_level";
+		public const string PlayerExperience = "player_experience";
+		public const string PlayerPendingExperience = "player_pending_experience";
+		// Loot crates: the slot whose crate is opening (its slot key), the
+		// running totals, and the shop's free wood crate, which FreeLootCrate
+		// records as FreeCrateCollected of the crate id FreeShopCrate (set in
+		// Shop.prefab).
+		public const string LootCrateSlotOpening = "LootCrateSlotOpening";
+		public const string LootCratesAddedToSlots = "loot_crates_added_to_slots";
+		public const string LootCratesUnlockedFromSlots = "loot_crates_unlocked_from_slots";
+		public const string TotalPartsScrapped = "Total_parts_scrapped";
+		public const string TotalPartsReceived = "Total_parts_received";
+		public const string FreeShopCrateWood = "FreeShopCrateWood";
+		// The daily challenges' first collection and their button's first showing.
+		public const string FirstChallengeCollected = "FirstChallengeCollected";
+		public const string DailyChallengeShown = "DailyChallengeShown";
+		public const string DailyChallengeCutscene = "DailyChallengeCutscene";
+		// The predefined part rewards given so far (PredefinedRewards).
+		public const string PredefinedFirstRewardGiven = "Pre_FirstRewardGiven";
+		public const string PredefinedRewardsGiven = "Pre_RewardsGiven";
+		// A pig rescue reward waiting to be claimed: its RewardPigRescuePopup.RewardType
+		// as a number, and its count.
+		public const string PigRescueRewardType = "PigRescueRewardType";
+		public const string PigRescueRewardCount = "PigRescueRewardCount";
+		// The Amazon daily reward's state (RewardSystem).
+		public const string AmazonTimerMode = "AmazonTimerMode";
+		public const string AmazonRewardLevel = "AmazonRewardLevel";
+		public const string AmazonRewardTime = "AmazonRewardTime";
+		public const string AmazonResetTime = "AmazonResetTime";
+		public const string AmazonRandomRewardSeed = "AmazonRandomRewardSeed";
+		public const string AmazonPendingRewardLevel = "AmazonPendingRewardLevel";
+		// The China build's content limit: set when the next level is limited,
+		// shown and cleared by the level and episode selectors.
+		public const string ShowContentLimitPopup = "show_content_limit_popup";
+		// The prefab name of the main menu's background (LevelManager, GameManager).
+		public const string MenuBackground = "MenuBackground";
+		// The branded reward's gifts: when the first was given and how many since.
+		public const string BrandedRewardGiftTime = "branded_reward_gift_time";
+		public const string BrandedRewardGiftsToday = "branded_reward_gifts_today";
+		// The king pig's feeding (DessertSelector, KingPigFeedButton).
+		public const string KingPigFeedScale = "KingPigFeedScale";
+		public const string LastDessertCount = "LastDessertCount";
+		public const string KingPigVisited = "Kingpig_Visited";
+		public const string CakeRaceIntroShown = "CakeRaceIntroShown";
+		// Read by Pig but never written by this version of the game.
+		public const string TraveledDistance = "traveledDistance";
+		public const string RolledDistance = "rolledDistance";
+		// LevelStars of the scene scenario_31, which ComicPlayer reads by name.
+		public const string Scenario31Stars = "scenario_31_stars";
 
 		public static string LevelCompleted(string levelName) => levelName + "_completed";
+
+		// Set once the level has offered the tutorial book, or the mechanic.
+		// The mechanic's key has a space where the tutorial's has an underscore.
+		public static string LevelTutorialPromoted(string levelName) => string.Format("{0}_{1}", "Tutorial_Promotion_Count", levelName);
+
+		public static string LevelMechanicPromoted(string levelName) => string.Format("{0} {1}", "Mechanic_Promotion_Count", levelName);
+
+		public static string AutoBuildAvailable(string levelName) => levelName + "_autobuild_available";
+
+		// The contraption slot a level last loaded (SchematicButton), kept apart
+		// for cake races.
+		public static string LastLoadedContraptionSlot(string levelName) => string.Format("{0}_LastLoadedContraptionSlotIndex", levelName);
+
+		public static string CakeRaceLastLoadedContraptionSlot(string levelName) => string.Format("cr_{0}_LastLoadedContraptionSlotIndex", levelName);
+
+		// Not a key by itself: the season part of CakeRaceSeasonWins and
+		// CakeRaceSeasonLosses (CakeRaceMode.GetCurrentSeasonID).
+		public static string CakeRaceSeasonId(int week, int year) => string.Format("{0:0000}_{1:0000}", week, year);
+
+		// A cake race season's wins and losses, by CakeRaceSeasonId.
+		public static string CakeRaceSeasonWins(string seasonId) => string.Format("Season_{0}_wins", seasonId);
+
+		public static string CakeRaceSeasonLosses(string seasonId) => string.Format("Season_{0}_losses", seasonId);
+
+		// The replay of a weekly track's personal best.
+		public static string CakeRacePersonalBestReplay(int trackIndex) => string.Format("cake_race_track_{0}_pb_replay", trackIndex);
 
 		// The stars of a level, and the star boxes collected in a sandbox.
 		public static string LevelStars(string levelName) => levelName + "_stars";
@@ -61,6 +181,9 @@
 		public static string RowUnlockStarEffect(int episodeIndex, int row) => string.Concat(new object[] { "star_effect_ep_", episodeIndex, "_row_", row });
 
 		public static string EpisodeThreeStarred(string episode) => episode + "_3starred";
+
+		// A comic or cutscene the player has watched, by its scene name.
+		public static string CutscenePlayed(string cutscene) => cutscene + "_played";
 
 		public static string MinimumLockedLevel(int episode) => "MinimumLockedLevel" + episode;
 
@@ -85,6 +208,31 @@
 
 		public static string PartBoxesCollected(string levelName) => levelName + "_parts";
 
+		// Where a sandbox's desserts were placed (BaseGameMode, LevelManager).
+		public static string DessertPlacement(string levelName) => levelName + "_dessert_placement";
+
+		public static string SecretPlaceDiscovered(string levelName) => "SECRET_DISCOVERED_" + levelName;
+
+		public static string SecretStatueDiscovered(string levelName) => "SECRET_DISCOVERED_" + levelName + "_statue";
+
+		public static string RotationTutorialCompleted(string levelName) => levelName + "_Rotation_Tutorial_Completed";
+
+		// A cutscene scene played to its end.
+
+		// An episode bundle's new content not yet seen (EpisodeButton).
+		public static string EpisodeNewContent(string bundleName) => bundleName + "_new_content";
+
+		// An AnimatedButton's unlock animation played, by the button's GameObject name.
+		public static string UnlockShown(string buttonName) => string.Format("UnlockShown_{0}", buttonName);
+
+		// A PartSecret found, under the key set on it in its prefab or scene:
+		// SecretWilfred, SecretPineapple, and SecretPumpkin in the main menu.
+		public static string PartSecretFound(string secretKey) => secretKey;
+
+		// A level selector's one-time cutscene shown, under the saveId set in its
+		// scene (Episode2LevelSelection's is ChiefPigExploded).
+		public static string OneTimeCutsceneShown(string saveId) => saveId;
+
 		// A dessert's count is stored under the dessert's own name.
 		public static string Dessert(string dessertName) => dessertName;
 
@@ -92,11 +240,31 @@
 		// (CustomizationManager.UnlockPart).
 		public static string CustomPartUnlocked(string partName) => partName;
 
+		public static string CustomPartNew(string partName) => string.Format("{0}_isNew", partName);
+
+		public static string CustomPartUsed(string partName) => string.Format("{0}_isUsed", partName);
+
 		public static string TimerDate(string timerId) => string.Format("{0}_{1}", timerId, "date");
 
 		// A loot crate slot's state and crate (LootCrateSlotValues), also the id
 		// of the slot's timer.
 		public static string LootCrateSlot(int index) => string.Format("LootCrateSlot_{0}", index);
+
+		// The daily challenge at an index (0 to 2): its level and whether it was
+		// collected and revealed (DailyChallenge).
+		public static string DailyChallengeLevelName(int index) => string.Format("DailyChallenge_{0}_LevelName", index);
+
+		public static string DailyChallengeEpisodeIndex(int index) => string.Format("DailyChallenge_{0}_EpisodeIndex", index);
+
+		public static string DailyChallengeLevelIndex(int index) => string.Format("DailyChallenge_{0}_LevelIndex", index);
+
+		public static string DailyChallengePositionIndex(int index) => string.Format("DailyChallenge_{0}_PositionIndex", index);
+
+		public static string DailyChallengeCollected(int index) => string.Format("DailyChallenge_{0}_Collected", index);
+
+		public static string DailyChallengeRevealed(int index) => string.Format("DailyChallenge_{0}_Revealed", index);
+
+		public static string DailyChallengeAdRevealed(int index) => string.Format("DailyChallenge_{0}_AdRevealed", index);
 
 		// The enum families take a name table's text (LootCrateSaveNames and the
 		// others), never an enum's ToString().

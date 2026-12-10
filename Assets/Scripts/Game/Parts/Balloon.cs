@@ -7,6 +7,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Parts
 {
+	/// <summary>A balloon part, single or in a bunch of two or three, that lifts what it is attached to until it pops.</summary>
 	public class Balloon : BasePart
 	{
 		public override void Awake()
@@ -68,7 +69,7 @@ namespace RiseAndSwine.Parts
 			// and before the copies below are made from this part, so the copies
 			// start as Balloon too (resource IDs note, invariant 2).
 			Id = PartIds.Balloon;
-			contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), 1);
+			contraption.ChangeOneShotPartAmount(BasePart.BaseType(Id), EffectDirection(), 1);
 			if (m_numberOfBalloons > 1)
 			{
 				GameObject duplicate = Instantiate<GameObject>(base.gameObject);
@@ -188,7 +189,7 @@ namespace RiseAndSwine.Parts
 				Destroy(m_rope.GetComponent<LineRenderer>());
 				Destroy(m_rope);
 				Destroy(m_springJoint);
-				contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), -1);
+				contraption.ChangeOneShotPartAmount(BasePart.BaseType(Id), EffectDirection(), -1);
 			}
 		}
 
@@ -226,7 +227,7 @@ namespace RiseAndSwine.Parts
 				}
 				Singleton<AudioManager>.Instance.SpawnOneShotEffect(effectSource, transform.position);
 				WPFMonoBehaviour.effectManager.CreateParticles(WPFMonoBehaviour.gameData.m_ballonParticles, transform.position, false);
-				contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), -1);
+				contraption.ChangeOneShotPartAmount(BasePart.BaseType(Id), EffectDirection(), -1);
 				if (m_balancer)
 				{
 					m_balancer.RemoveBalloon();

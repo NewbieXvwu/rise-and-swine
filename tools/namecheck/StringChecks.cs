@@ -51,7 +51,23 @@ internal static class StringChecks
 		public int Line { get; init; }
 	}
 
-	public static void Run(string root, CodeModel model, Config config, List<string> problems, bool updateSnapshots)
+	/// <summary>
+	/// Every save key call site with the patterns of its key, one line each:
+	/// `path|Type.Member#n|Method|patterns`, where n counts the member's save
+	/// calls from 0 and the patterns are SaveKeys' (`{}` for run-time text,
+	/// `{Type}` for an enum's ToString()), including keys that are only `{}`.
+	/// A migration to the key catalogues must leave the listing unchanged: a
+	/// key family gives the patterns of the expression it replaced, with the
+	/// call site's arguments.
+	/// </summary>
+	public static List<string> KeySites(string root, CodeModel model, Config config)
+	{
+		var sites = new List<string>();
+		Run(root, model, config, new List<string>(), updateSnapshots: false, sites);
+		return sites;
+	}
+
+	public static void Run(string root, CodeModel model, Config config, List<string> problems, bool updateSnapshots, List<string>? keySites = null)
 	{
 		var categories = new Dictionary<string, Dictionary<string, Occurrence>>(StringComparer.Ordinal)
 		{
@@ -163,7 +179,7 @@ internal static class StringChecks
 			.Select(tree => (File: tree.FilePath, Unit: tree.GetCompilationUnitRoot()))
 			.ToList();
 		var constants = ConstantStrings(units.Select(u => u.Unit));
-		var keys = new SaveKeys(constants, new ExpressionTypes(model), model, units.Select(u => u.Unit));
+		var keys = new SaveKeys(constants, new ExpressionTypes(model), model, units.Select(u => u.Unit), identities: keySites != null);
 		// Game methods with a save call in them, for the calls that pass the
 		// key's parts through their parameters (see SaveKeys.PatternsThrough).
 		var wrappers = new Dictionary<MethodDeclarationSyntax, List<(string Category, ExpressionSyntax Key)>>();
@@ -171,6 +187,32 @@ internal static class StringChecks
 		{
 			var relative = CodeModel.Relative(root, file);
 			var fileName = Path.GetFileName(file);
+			var siteCounts = new Dictionary<string, int>(StringComparer.Ordinal);
+			var semantic = model.Semantics(unit.SyntaxTree);
+			// The argument a call passes to a [SaveKey] parameter, bound by name
+			// or position (`SetBool(value: true, key: ...)`), on any receiver.
+			List<(IMethodSymbol Method, IParameterSymbol Parameter, ExpressionSyntax Key)> Bound(SyntaxNode call) =>
+				semantic == null ? new() : SaveKeySources.KeyArguments(semantic, call);
+			// One row per key argument; a call with several names each one.
+			void BoundSites(SyntaxNode call, string label)
+			{
+				var bound = Bound(call);
+				foreach (var (_, parameter, key) in bound)
+				{
+					Site(call, bound.Count > 1 ? $"{label}({parameter.Name})" : label, key);
+				}
+			}
+			void Site(SyntaxNode invocation, string method, ExpressionSyntax key)
+			{
+				if (keySites == null)
+				{
+					return;
+				}
+				var scope = SiteScope(invocation);
+				siteCounts.TryGetValue(scope, out var n);
+				siteCounts[scope] = n + 1;
+				keySites.Add($"{relative}|{scope}#{n}|{method}|{string.Join(" ; ", keys.AllPatterns(key))}");
+			}
 
 			foreach (var invocation in unit.DescendantNodes().OfType<InvocationExpressionSyntax>())
 			{
@@ -181,6 +223,14 @@ internal static class StringChecks
 				}
 				if (PlayerPrefsMethods.Contains(method) && IsMemberAccess(invocation, "PlayerPrefs"))
 				{
+					if (invocation.ArgumentList.Arguments.Count > 0)
+					{
+						// PlayerPrefs is not in the model's compilation: its key is the
+						// argument named `key`, or the first.
+						var prefsKey = invocation.ArgumentList.Arguments.FirstOrDefault(a => a.NameColon?.Name.Identifier.ValueText == "key") ??
+									   invocation.ArgumentList.Arguments[0];
+						Site(invocation, "PlayerPrefs." + method, prefsKey.Expression);
+					}
 					// Keys are often const fields (HatchManager.InstallIdKey), so
 					// constants are resolved here, unlike the other categories.
 					if (FirstConstant(invocation, constants) is { } key && key.Name.Length > 0)
@@ -195,7 +245,8 @@ internal static class StringChecks
 					// the families built from them (see SaveKeys).
 					if (invocation.ArgumentList.Arguments.Count > 0)
 					{
-						var argument = invocation.ArgumentList.Arguments[0].Expression;
+						var argument = Bound(invocation).Select(bound => bound.Key).FirstOrDefault() ?? invocation.ArgumentList.Arguments[0].Expression;
+						Site(invocation, method, argument);
 						var keyLine = argument.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 						var keyPatterns = keys.Patterns(argument).ToList();
 						foreach (var key in keyPatterns)
@@ -237,12 +288,20 @@ internal static class StringChecks
 				}
 				if (keys.TimerId(invocation) is { } timerId)
 				{
+					Site(invocation, "TimeManager." + method, Bound(invocation).Select(bound => bound.Key).FirstOrDefault() ?? timerId);
 					var timerLine = timerId.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 					foreach (var id in keys.Patterns(timerId))
 					{
 						Add(categories["gameprogress"], "timer " + id, relative, timerLine);
 					}
 					continue;
+				}
+				// Any other call into a [SaveKey] parameter: a SettingsData that is
+				// not GameProgress's or UserSettings' m_data, a game method that
+				// takes a key.
+				if (keySites != null && Bound(invocation) is [var (other, _, _), ..])
+				{
+					BoundSites(invocation, $"{other.ContainingType.Name}.{other.Name}");
 				}
 				var first = FirstLiteral(invocation);
 				if (first == null)
@@ -320,6 +379,15 @@ internal static class StringChecks
 				}
 			}
 
+			// Constructors that take a key (GraphicsOptions' options).
+			foreach (var creation in unit.DescendantNodes().Where(node => node is BaseObjectCreationExpressionSyntax or ConstructorInitializerSyntax))
+			{
+				if (keySites != null && Bound(creation) is [var (constructed, _, _), ..])
+				{
+					BoundSites(creation, $"new {constructed.ContainingType.Name}");
+				}
+			}
+
 			if (fileName == "WPFPrefs.cs")
 			{
 				foreach (var literal in unit.DescendantNodes().OfType<LiteralExpressionSyntax>())
@@ -338,6 +406,7 @@ internal static class StringChecks
 		// Calls that pass a key's parts into a wrapper
 		// (`GameProgress.SetTimerData(id, "date", value)`).
 		var wrapperNames = wrappers.Keys.Select(w => w.Identifier.ValueText).ToHashSet(StringComparer.Ordinal);
+		var wrapperSiteCounts = new Dictionary<string, int>(StringComparer.Ordinal);
 		foreach (var (file, unit) in units)
 		{
 			var relative = CodeModel.Relative(root, file);
@@ -351,12 +420,23 @@ internal static class StringChecks
 					continue;
 				}
 				var line = invocation.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+				var through = new List<string>();
 				foreach (var (category, key) in wrapped)
 				{
 					foreach (var pattern in keys.PatternsThrough(invocation, callee, key))
 					{
 						Add(categories[category], pattern, relative, line);
+						through.Add(pattern);
 					}
+				}
+				if (keySites != null && through.Count > 0)
+				{
+					// The keys a call gives a wrapper's save calls, listed after
+					// the save calls themselves.
+					var scope = SiteScope(invocation);
+					wrapperSiteCounts.TryGetValue(scope, out var n);
+					wrapperSiteCounts[scope] = n + 1;
+					keySites.Add($"{relative}|{scope}#{n}|via {callee.Identifier.ValueText}|{string.Join(" ; ", through.Distinct(StringComparer.Ordinal).OrderBy(p => p, StringComparer.Ordinal))}");
 				}
 			}
 		}
@@ -481,6 +561,20 @@ internal static class StringChecks
 		("loot-crate-type", "LootCrateType"),
 		("part-tier", "BasePart.PartTier"),
 	};
+
+	// `Type.Member` of a save key site (KeySites).
+	private static string SiteScope(SyntaxNode invocation)
+	{
+		var owner = invocation.Ancestors().OfType<BaseTypeDeclarationSyntax>().FirstOrDefault()?.Identifier.ValueText ?? "";
+		var member = invocation.Ancestors().OfType<MemberDeclarationSyntax>().FirstOrDefault() switch
+		{
+			MethodDeclarationSyntax m => m.Identifier.ValueText,
+			PropertyDeclarationSyntax p => p.Identifier.ValueText,
+			ConstructorDeclarationSyntax => ".ctor",
+			_ => "",
+		};
+		return owner + "." + member;
+	}
 
 	// "gameprogress" or "usersettings" for a key/value call on GameProgress,
 	// UserSettings or their SettingsData (m_data), otherwise null.

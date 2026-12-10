@@ -1,2 +1,1 @@
-magic-number|6
 missing-summary|2

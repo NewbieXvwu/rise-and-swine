@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>The game's pause state and the delta times game code reads, so a pause, the screenshot harness and the replay tools can all control time in one place.</summary>
 	public class GameTime : MonoBehaviour
 	{
 		// The screenshot harness advances game time by Time.captureDeltaTime per
@@ -12,7 +13,7 @@ namespace RiseAndSwine.Core
 
 		internal static bool CaptureRealtimeFrozen { get; set; }
 
-#if DEVELOPMENT_BUILD || UNITY_EDITOR
+#if DEVELOPMENT_BUILD || UNITY_EDITOR || RS_CAPTURE
 		// Set by the screenshot harness for -rs-capture-pin-realtime: pins the
 		// Update delta to captureDeltaTime during startup, before CaptureRealtime
 		// is on. It lives here so the game does not reference the harness.
@@ -93,7 +94,7 @@ namespace RiseAndSwine.Core
 				GameTime.m_realTimeDelta = CaptureRealtimeFrozen ? 0f : Time.captureDeltaTime;
 				return;
 			}
-#if DEVELOPMENT_BUILD || UNITY_EDITOR
+#if DEVELOPMENT_BUILD || UNITY_EDITOR || RS_CAPTURE
 			if (GameTime.CapturePinRealtime)
 			{
 				GameTime.m_realTimeDelta = Time.captureDeltaTime;
@@ -126,7 +127,7 @@ namespace RiseAndSwine.Core
 		{
 			GameTime.CaptureRealtime = false;
 			GameTime.CaptureRealtimeFrozen = false;
-#if DEVELOPMENT_BUILD || UNITY_EDITOR
+#if DEVELOPMENT_BUILD || UNITY_EDITOR || RS_CAPTURE
 			GameTime.CapturePinRealtime = false;
 #endif
 			GameTime.m_instance = null;

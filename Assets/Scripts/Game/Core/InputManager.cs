@@ -6,6 +6,7 @@ using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Reads the mouse and touch through the Input System and decides whether the game is using touch input.</summary>
 	public class InputManager : Singleton<InputManager>
 	{
 		public bool UsesTouchInput { get; set; } // * This value may change at any time

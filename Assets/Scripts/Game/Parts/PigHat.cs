@@ -7,6 +7,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Parts
 {
+	/// <summary>Puts a random hat from its list on a pig. The pick draws from the global UnityEngine.Random, so it is part of the sequence the physics shares.</summary>
 	public class PigHat : MonoBehaviour
 	{
 		private void Start()
@@ -18,10 +19,10 @@ namespace RiseAndSwine.Parts
 			}
 			if (m_hat == null && m_hats.Length > 0 && Singleton<GameManager>.IsInstantiated() && Singleton<GameManager>.Instance.GetGameState() == GameManager.GameState.Level && Singleton<GameManager>.Instance.CurrentEpisodeLabel.Equals("6"))
 			{
-				int num = UnityEngine.Random.Range(0, m_hats.Length);
-				m_hat = Instantiate<GameObject>(m_hats[num], m_transform.position, m_transform.rotation);
+				int hatIndex = UnityEngine.Random.Range(0, m_hats.Length);
+				m_hat = Instantiate<GameObject>(m_hats[hatIndex], m_transform.position, m_transform.rotation);
 				m_hat.transform.parent = m_transform;
-				m_hat.transform.localPosition = m_hats[num].transform.position;
+				m_hat.transform.localPosition = m_hats[hatIndex].transform.position;
 				m_state = new PigHat.State?(PigHat.State.Inactive);
 			}
 			if ((Singleton<GameManager>.IsInstantiated() && !Singleton<GameManager>.Instance.CurrentEpisodeLabel.Equals("6")) || m_hats.Length <= 0)
@@ -76,9 +77,9 @@ namespace RiseAndSwine.Parts
 		private void Moving()
 		{
 			float time = Time.time;
-			float num = time - m_lastTime;
-			float num2 = Vector3.Distance(m_transform.position, m_lastPos) / num;
-			if (num2 > m_speedThreshold)
+			float elapsed = time - m_lastTime;
+			float speed = Vector3.Distance(m_transform.position, m_lastPos) / elapsed;
+			if (speed > m_speedThreshold)
 			{
 				m_state = new PigHat.State?(PigHat.State.Detaching);
 			}

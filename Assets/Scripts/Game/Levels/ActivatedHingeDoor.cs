@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Levels
 {
+	/// <summary>A hinged door that a pressure plate swings: pressing the plate with the door's id opens it (closes it when inverted), and releasing the plate does the opposite.</summary>
 	public class ActivatedHingeDoor : MonoBehaviour, IDataLoadedReceiver
 	{
 		public void OnDataLoaded()
@@ -78,7 +79,7 @@ namespace RiseAndSwine.Levels
 
 		private void FixedUpdate()
 		{
-			float num = Mathf.Abs(m_activatedAngle) - Mathf.Abs(m_joint.angle);
+			float angleDelta = Mathf.Abs(m_activatedAngle) - Mathf.Abs(m_joint.angle);
 			switch (m_rotationState)
 			{
 				case ActivatedHingeDoor.RotationState.Kinematic:
@@ -89,7 +90,7 @@ namespace RiseAndSwine.Levels
 					break;
 				case ActivatedHingeDoor.RotationState.Opening:
 					m_doorRigidbody.isKinematic = false;
-					if (num >= 1f)
+					if (angleDelta >= 1f)
 					{
 						m_doorRigidbody.AddTorque(m_activatedAngle * Vector3.forward * m_torque);
 					}
@@ -101,7 +102,7 @@ namespace RiseAndSwine.Levels
 					break;
 				case ActivatedHingeDoor.RotationState.Closing:
 					m_doorRigidbody.isKinematic = false;
-					if (Mathf.Abs(m_activatedAngle) - num > 1f)
+					if (Mathf.Abs(m_activatedAngle) - angleDelta > 1f)
 					{
 						m_doorRigidbody.AddTorque(-m_activatedAngle * Vector3.forward * m_torque);
 					}

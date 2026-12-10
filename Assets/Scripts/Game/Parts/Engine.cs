@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Parts
 {
+	/// <summary>The engine: it powers the parts connected to it, and only counts as placed correctly inside a frame.</summary>
 	public class Engine : BasePart
 	{
 		public override bool CanBeEnabled()

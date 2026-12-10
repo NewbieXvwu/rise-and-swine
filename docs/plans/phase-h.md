@@ -8,6 +8,20 @@ Input System [#36](https://github.com/NewbieXvwu/rise-and-swine/pull/36), typed 
 
 As of 2026-11-30, [#48](https://github.com/NewbieXvwu/rise-and-swine/pull/48) is open and conflicts with `main`. H1 and H2 can start using the checked-in strict baseline. If #48 lands during H, rebase code PRs and use the baseline and recipe from the merged revision. The candidate isolates each attempt in a fresh physics scene and covers 277 levels and 607 blueprints in about 2.5 minutes. Confirm the merged coverage before quoting it. The `chore/guard-names-before-h` work was local when checked and gates the relevant H3 renames below.
 
+## Status (2026-12-09)
+
+Measured on `main` at `d0e87ec1` from the style baseline (`tools/namecheck/style-debt/`, summed per category) and namecheck's own report. The figures in the sections below are from when each section was written.
+
+| Layer | Status | Left on `main` |
+|---|---|---|
+| H1 | Complete. | — |
+| H2 locals | Nearly complete: every subsystem has had its batch, and the last free files are in one open PR. | 115 `decompiler-local` in 27 files, almost all in files that open PRs touch. |
+| H3 names | Rules and ratchet complete. Subsystem batches are under way. The folder layout and namespaces are complete for `Assets/Scripts` ([note](../../.agents/notes/implemented/architecture/2026-12-04-folders-and-namespaces.md)). The typed press actions and the save key catalogues have their last batches in open PRs. | 2,988 `field-name`, 836 `public-unity-field`, 880 `missing-summary`, 210 `save-key-source`, 126 `global-type` (all in `Assets/Tests` and `Assets/Editor`), 32 `property-name`, 20 `event-name`, 13 `method-name`, 13 `type-name`; 0 `unity-null`, `struct-property-mutation`, `numeric-readonly`. Transition attributes: 279 `[FormerlySerializedAs]`, 11 `[LevelDataName]`. |
+| H3g | Proof tools and the first `partial` slices are in open PRs, as are the prepared singleton and scene-object passes. | `Singleton<T>.Instance` about 1,260 uses, `WPFMonoBehaviour` static accessors about 960. |
+| H4 | `goto` (0 left), the WPF component caches and the namespaces are complete; e2d and MentalTools have their own read-only assemblies. The Game/Desktop assembly split has its tools and proof merged and is applied as one serial PR ([note](../../.agents/notes/proposed/architecture/2026-12-05-assembly-split.md)). | 3,220 `magic-number` (2,765 in game code, 381 in tests, 74 in Editor code). |
+
+Not measured yet: the IL-neutral syntax items of the subsystem rule below. Rough counts in game code: about 1,700 `get { return … }` accessors, 166 `string.Format` against 318 `$""`, 163 anonymous `delegate`s. Comment lines are 3.2 % of the game code (0.75 % at `b7cbbcf3`).
+
 ## PR order and acceptance
 
 Use one PR per slice, with roughly 1,500 added plus deleted lines as the review limit for H2 and H3. Assign shared declarations and their callers to one PR at a time. Parallel work requires disjoint files and serialized data. Schedule repository-wide formatter, API updater and reserialization passes one at a time with all other source/asset work paused. Keep each mechanical commit separate, then record its final landed SHA in `.git-blame-ignore-revs` in a follow-up commit. Use the single integration Editor for validation.
@@ -83,6 +97,8 @@ The member rename tool and its guards are in place (`tools/format/README.md`, "R
 3. A check confirms that no prefab, scene or asset still holds an old key, including the `propertyPath` of prefab overrides.
 4. One separate commit then deletes every `[FormerlySerializedAs]`. At this step, turn the style report into a hard zero check for the transition attributes after their owning migrations are complete.
 
+The tools and the exact runbook for steps 2 to 4 (the verifier `NameCheck --former-names`, the deletion `RenameMembers strip-formerly-serialized-as`, the IL proof with `--drop-attribute`) are in the [H3c note](../../.agents/notes/proposed/process/2026-12-09-h3c-transition-attribute-cleanup.md).
+
 `[LevelDataName]` is used as described above. The level baker (Phase I, `docs/architecture/modding.md` milestone 4) writes the new field names into the baked prefabs, so the attribute is deleted together with `ObjectDeserializer`. Renames therefore do not wait for the baker, and the two can run in parallel.
 
 **Fewer names in data.** `MethodCaller` and `PullButton.methodToCall` move to typed calls: an interface, or one small component per action, with an Editor script that migrates the prefabs. Not `UnityEvent`: it also stores the method name as a string (`m_MethodName`). Save files are read and written only through DTOs whose keys and XML tags are written explicitly on the DTO, so game classes can rename freely ([save key catalogues and DTOs](../../.agents/notes/proposed/architecture/2026-12-05-save-dtos.md)). Enum members that end up in save keys (`BasePart.PartType`) wait for the string IDs of I2.
@@ -121,6 +137,10 @@ Never add a line to `reflection-sites.txt` to get a rename through.
 
 **After these.** Loot crates (209 accepted, 77 serialized) and Cake Race (293 accepted, 84 serialized) are larger and have more string refusals. Split them like their H2 slices. Save and progress (`GameProgress`, `PlayerProgress`, `CryptoUtility`, `WPFPrefs`) touch the save format and need SaveCompat review on every rename. The plan's Desktop slice is written for this fork in .NET style already, so it has nothing worth a batch. Parts, Construction, Levels and Core wait for their callers, as the H3 row says.
 
+### H3g — large classes and global state
+
+`Contraption`, `LevelManager` and `BasePart` are split into `partial` files first (fields, auto-properties and nested types stay in the main file, in order; proved by IL with only method and property order normalized), and only then, where a file still reads badly, into plain C# helper classes proved by strict replay. `Singleton<T>.Instance` is written `T.Instance` (byte-identical IL), the static accessors of `WPFMonoBehaviour` move to `SceneObjects` and `GameData.Current`, and `EventManager` stays as it is. Slices, proofs and constraints: [H3g note](../../.agents/notes/proposed/architecture/2026-12-08-h3g-class-split.md).
+
 ## H4 — structure and assembly preparation
 
 | PR | Behaviour to preserve |
@@ -141,7 +161,7 @@ The Roslyn style check now records every numeric literal that reaches run-time f
 | Game ↔ Desktop settings/UI | `GuiManager.cs:334–351` and `KeyListener.cs:64` use `DesktopSettingsPanel`; it uses Game's `SettingsPopup`, `RuntimeUi` and `Localizer` (`Desktop/DesktopSettingsPanel.cs:49,79,252–255`). Put the overlay capture contract in Game with the existing closed/default result and register the UI implementation at the existing bootstrap boundary. |
 | Game ↔ Desktop input | `InputManager.cs:15`, `IngameCamera.cs:763–837` and `PageSelector.cs:488–490` consume `TrackpadInput`, `ScrollPager` and `TrackpadSwipe`. The trackpad polls Game's `InputManager.MouseScroll` (`Desktop/TrackpadInput.cs:184`) and swipe reads Game's pointer state and settings panel (`Desktop/TrackpadSwipe.cs:28`). Keep shared scrolling/paging and display metrics in Game. Isolate the macOS native poll (`Desktop/TrackpadInput.cs:243–245`) behind the input seam. Preserve gesture arbitration and platform fallbacks. |
 | Game ↔ Desktop graphics/preferences | `BasePart.cs:773` and `MusicManager.cs:12–25` consume `GraphicsOptions`, which reads Game's `DeviceInfo` and `UserSettings` (`Desktop/GraphicsOptions.cs:68,125,280–316`). Keep shared settings in Game. `TextMeshLocale.cs:56` used `TextSharpener.BaseCharacterSize`; #251 removed `Desktop/TextSharpener.cs` and the sharpening path, so no seam is needed for it. Keep the URP bootstrap available to mobile too: `Desktop/DesktopGraphicsPipeline.cs:50–61` spawns the pipeline and panel without a desktop filter. Keep `RcasRendererFeature` bound to the renderer asset and reachable by `Assets/Editor/UrpMigration.cs:100–103`. The directory name alone does not establish a platform constraint. |
-| Game → other vendors | `LevelLoader.cs:203–224` invokes MentalTools and reads e2d terrain. Neither has an observed Game dependency. Move e2d's 26 scripts with existing `.meta` files into a read-only runtime asmdef, preserving collider meshes, code and the original Zlib notice. Isolate MentalTools without edits. Game no longer uses MiniJSON or the predefined firstpass assembly: F4 deleted both. |
+| Game → other vendors | `LevelLoader.cs:203–224` invokes MentalTools and reads e2d terrain. Neither has an observed Game dependency. Move e2d's 26 scripts with existing `.meta` files into a read-only runtime asmdef, preserving collider meshes, code and the original Zlib notice. Isolate MentalTools without edits. Done: both are read-only assemblies, `RiseAndSwine.ThirdParty.E2d` and `RiseAndSwine.ThirdParty.MentalTools`, with their files in place ([note](../../.agents/notes/implemented/architecture/2026-12-07-third-party-assemblies.md)). Game no longer uses MiniJSON or the predefined firstpass assembly: F4 deleted both. |
 
 Land seam changes while the code still shares an assembly. Then move vendors one dependency at a time. Put shared gameplay and platform-neutral services in Game, keep the existing Messages reference, give Game a minimal Modding dependency and let Desktop reference Game and Modding. Retarget `Assets/link.xml`, test entry points (`Assets/Tests/PhysicsReplay/PhysicsReplayTests.cs:19–24`, `Assets/Tests/SaveCompat/SaveCompatFixture.cs:19–20`) and smoke-script snippets (`tools/ci/local-unity-check.sh:98–104`) as identities move. Restage bundles for the new identities and use the [Phase I order](../architecture/modding.md#milestones-each-is-one-or-more-prs-each-must-keep-the-replay-hashes).
 

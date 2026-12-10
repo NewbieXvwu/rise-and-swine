@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Parts
 {
+	/// <summary>The hook at the end of a grappling hook's rope: it sticks to what it hits, with a fixed joint on a rigidbody (Dynamic) or held in place on static ground (Static).</summary>
 	public class Hook : MonoBehaviour
 	{
 		public bool activeInHierarchy
@@ -22,13 +23,13 @@ namespace RiseAndSwine.Parts
 
 		private void FixedUpdate()
 		{
-			float num = m_rigidbody.linearVelocity.magnitude * Time.fixedDeltaTime;
-			if (num > 0.1f)
+			float travelDistance = m_rigidbody.linearVelocity.magnitude * Time.fixedDeltaTime;
+			if (travelDistance > 0.1f)
 			{
 				Ray ray = new Ray(transform.position, transform.right);
 				LayerMask layerMask = 1 << LayerMask.NameToLayer("Light");
 				RaycastHit raycastHit;
-				if (GamePhysics.Raycast(ray, out raycastHit, num, ~layerMask.value) && (raycastHit.collider.tag == "Dynamic" || raycastHit.collider.tag == "Contraption"))
+				if (GamePhysics.Raycast(ray, out raycastHit, travelDistance, ~layerMask.value) && (raycastHit.collider.tag == "Dynamic" || raycastHit.collider.tag == "Contraption"))
 				{
 					transform.parent = null;
 					attachType = Hook.AttachType.Dynamic;
@@ -158,6 +159,7 @@ namespace RiseAndSwine.Parts
 		[SerializeField]
 		private BasePart.JointConnectionStrength m_dynamicAttachJointStrength;
 
+		/// <summary>What the hook is stuck to.</summary>
 		public enum AttachType
 		{
 			None,

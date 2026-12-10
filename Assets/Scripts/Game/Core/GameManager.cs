@@ -323,11 +323,11 @@ namespace RiseAndSwine.Core
 		{
 			get
 			{
-				foreach (LevelRewardData.SandboxUnlock sandboxUnlock in m_levelRewardData.sandboxUnlocks)
+				foreach (LevelRewardData.SandboxUnlock sandboxUnlock in m_levelRewardData.SandboxUnlocks)
 				{
-					if (sandboxUnlock.levelIdentifier == CurrentLevelIdentifier)
+					if (sandboxUnlock.LevelIdentifier == CurrentLevelIdentifier)
 					{
-						return sandboxUnlock.sandboxIdentifier;
+						return sandboxUnlock.SandboxIdentifier;
 					}
 				}
 				return string.Empty;
@@ -435,10 +435,10 @@ namespace RiseAndSwine.Core
 			{
 				EventManager.Send(new UIEvent(UIEvent.Type.LevelSelection));
 			}
-			else if (LevelInfo.IsContentLimited(CurrentEpisodeIndex, nextLevel) && Singleton<BuildCustomizationLoader>.Instance.IsChina && GameProgress.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_stars", 0, GameProgress.Location.Local, null) != 3 && GameProgress.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_stars", 0, GameProgress.Location.Local, null) != 0)
+			else if (LevelInfo.IsContentLimited(CurrentEpisodeIndex, nextLevel) && Singleton<BuildCustomizationLoader>.Instance.IsChina && GameProgress.GetInt(ProgressKeys.LevelStars(Singleton<GameManager>.Instance.CurrentSceneName), 0, GameProgress.Location.Local, null) != 3 && GameProgress.GetInt(ProgressKeys.LevelStars(Singleton<GameManager>.Instance.CurrentSceneName), 0, GameProgress.Location.Local, null) != 0)
 			{
 				LevelInfo.DisplayContentLimitNotification();
-				GameProgress.SetBool("show_content_limit_popup", true, GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.ShowContentLimitPopup, true, GameProgress.Location.Local);
 				EventManager.Send(new UIEvent(UIEvent.Type.LevelSelection));
 			}
 			else if (nextPageComingSoon && !unlockAllowed && nextUnlocked)
@@ -447,7 +447,7 @@ namespace RiseAndSwine.Core
 			}
 			else
 			{
-				if (Singleton<BuildCustomizationLoader>.Instance.IsChina && GameProgress.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_stars", 0, GameProgress.Location.Local, null) == 3 && GameProgress.GetMinimumLockedLevel(CurrentEpisodeIndex) <= CurrentLevel + 1)
+				if (Singleton<BuildCustomizationLoader>.Instance.IsChina && GameProgress.GetInt(ProgressKeys.LevelStars(Singleton<GameManager>.Instance.CurrentSceneName), 0, GameProgress.Location.Local, null) == 3 && GameProgress.GetMinimumLockedLevel(CurrentEpisodeIndex) <= CurrentLevel + 1)
 				{
 					GameProgress.SetMinimumLockedLevel(CurrentEpisodeIndex, GameProgress.GetMinimumLockedLevel(CurrentEpisodeIndex) + 1);
 				}
@@ -487,7 +487,7 @@ namespace RiseAndSwine.Core
 			}
 			else if (m_currentEpisodeType == GameManager.EpisodeType.Race)
 			{
-				loaderPath = gameData.FindRaceLevel(m_currentRaceLevelIdentifier).m_levelLoaderPath.Remove(0, "Assets/Resources/".Length);
+				loaderPath = gameData.GetRequiredRaceLevel(m_currentRaceLevelIdentifier).m_levelLoaderPath.Remove(0, "Assets/Resources/".Length);
 			}
 			else
 			{
@@ -539,24 +539,24 @@ namespace RiseAndSwine.Core
 
 		private SandboxLevels.LevelData GetSandboxLevelData(string identifier)
 		{
-			return m_gameData.m_sandboxLevels.GetLevelData(identifier);
+			return m_gameData.m_sandboxLevels.GetRequiredLevelData(identifier);
 		}
 
 		public void LoadRaceLevel(string raceLevelIdentifier)
 		{
 			m_currentRaceLevelIdentifier = raceLevelIdentifier;
-			m_currentLevelName = gameData.FindRaceLevel(raceLevelIdentifier).SceneName;
+			m_currentLevelName = gameData.GetRequiredRaceLevel(raceLevelIdentifier).SceneName;
 			m_currentEpisodeType = GameManager.EpisodeType.Race;
 			Singleton<Loader>.Instance.LoadLevel("LevelStub", GameManager.GameState.Level, true, true);
 		}
 
 		public void LoadRaceLevelFromLevelCompleteMenu(string raceLevelIdentifier)
 		{
-			RaceLevels.LevelData raceLevelData = gameData.m_raceLevels.GetLevelData(raceLevelIdentifier);
+			RaceLevels.LevelData raceLevelData = gameData.m_raceLevels.GetRequiredLevelData(raceLevelIdentifier);
 			int levelIndex = gameData.m_raceLevels.GetLevelIndex(raceLevelIdentifier);
 			if (LevelInfo.IsContentLimited(-1, levelIndex))
 			{
-				GameProgress.SetBool("show_content_limit_popup", true, GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.ShowContentLimitPopup, true, GameProgress.Location.Local);
 				EventManager.Send(new UIEvent(UIEvent.Type.EpisodeSelection));
 			}
 			else
@@ -634,7 +634,7 @@ namespace RiseAndSwine.Core
 
 		public void ReloadCurrentLevel(bool showLoadingScreen)
 		{
-			GameProgress.SetString("REPLAY_LEVEL", SceneManager.GetActiveScene().name, GameProgress.Location.Local);
+			GameProgress.SetString(ProgressKeys.ReplayLevel, SceneManager.GetActiveScene().name, GameProgress.Location.Local);
 			Singleton<Loader>.Instance.LoadLevel(SceneManager.GetActiveScene().name, m_gameState, showLoadingScreen, true);
 		}
 
@@ -698,7 +698,7 @@ namespace RiseAndSwine.Core
 			}
 			for (int levelIndex = rowStart; levelIndex < rowStart + 4; levelIndex++)
 			{
-				starCount += GameProgress.GetInt(m_levels[levelIndex].sceneName + "_stars", 0, GameProgress.Location.Local, null);
+				starCount += GameProgress.GetInt(ProgressKeys.LevelStars(m_levels[levelIndex].sceneName), 0, GameProgress.Location.Local, null);
 			}
 			return starCount >= m_starlevelLimits[(rowStart + 4) / 5];
 		}
@@ -711,7 +711,7 @@ namespace RiseAndSwine.Core
 				int levelIndex = 0;
 				while (levelIndex < m_levels.Count && allThreeStarred)
 				{
-					allThreeStarred &= (GameProgress.GetInt(m_levels[levelIndex].sceneName + "_stars", 0, GameProgress.Location.Local, null) == 3);
+					allThreeStarred &= (GameProgress.GetInt(ProgressKeys.LevelStars(m_levels[levelIndex].sceneName), 0, GameProgress.Location.Local, null) == 3);
 					levelIndex++;
 				}
 				return allThreeStarred;
@@ -721,7 +721,7 @@ namespace RiseAndSwine.Core
 				bool allThreeStarred = true;
 				for (int raceLevelIndex = 0; raceLevelIndex < gameData.m_raceLevels.Levels.Count; raceLevelIndex++)
 				{
-					allThreeStarred &= (GameProgress.GetInt(gameData.m_raceLevels.Levels[raceLevelIndex].SceneName + "_stars", 0, GameProgress.Location.Local, null) == 3);
+					allThreeStarred &= (GameProgress.GetInt(ProgressKeys.LevelStars(gameData.m_raceLevels.Levels[raceLevelIndex].SceneName), 0, GameProgress.Location.Local, null) == 3);
 				}
 				return allThreeStarred;
 			}
@@ -742,7 +742,7 @@ namespace RiseAndSwine.Core
 			int levelIndex = 0;
 			while (levelIndex < m_levels.Count && allThreeStarred)
 			{
-				allThreeStarred &= (GameProgress.GetInt(m_levels[levelIndex].sceneName + "_stars", 0, GameProgress.Location.Local, null) == 3);
+				allThreeStarred &= (GameProgress.GetInt(ProgressKeys.LevelStars(m_levels[levelIndex].sceneName), 0, GameProgress.Location.Local, null) == 3);
 				levelIndex++;
 			}
 			return allThreeStarred;
@@ -762,7 +762,7 @@ namespace RiseAndSwine.Core
 			int specialLevelIndex = 4;
 			while (specialLevelIndex < m_levels.Count && allThreeStarred)
 			{
-				allThreeStarred &= (GameProgress.GetInt(m_levels[specialLevelIndex].sceneName + "_stars", 0, GameProgress.Location.Local, null) == 3);
+				allThreeStarred &= (GameProgress.GetInt(ProgressKeys.LevelStars(m_levels[specialLevelIndex].sceneName), 0, GameProgress.Location.Local, null) == 3);
 				specialLevelIndex += 5;
 			}
 			return allThreeStarred;
@@ -905,9 +905,9 @@ namespace RiseAndSwine.Core
 				return;
 			}
 			int requiredLevel = PlayerLevelRequirement.GetRequiredLevel("cake_race");
-			if (requiredLevel >= 0 && Singleton<PlayerProgress>.Instance.Level >= requiredLevel && !GameProgress.HasKey("CakeRaceUnlockShown", GameProgress.Location.Local, null))
+			if (requiredLevel >= 0 && Singleton<PlayerProgress>.Instance.Level >= requiredLevel && !GameProgress.HasKey(ProgressKeys.CakeRaceUnlockShown, GameProgress.Location.Local, null))
 			{
-				GameProgress.SetBool("CakeRaceUnlockShown", false, GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.CakeRaceUnlockShown, false, GameProgress.Location.Local);
 				GameObject unlockPopup = Instantiate<GameObject>(gameData.m_cakeRaceUnlockedPopup);
 				unlockPopup.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 2f;
 			}
@@ -915,7 +915,7 @@ namespace RiseAndSwine.Core
 
 		public void CreateMenuBackground()
 		{
-			string backgroundName = GameProgress.GetString("MenuBackground", string.Empty, GameProgress.Location.Local, null);
+			string backgroundName = GameProgress.GetString(ProgressKeys.MenuBackground, string.Empty, GameProgress.Location.Local, null);
 			GameObject backgroundPrefab = null;
 			if (backgroundName != string.Empty)
 			{

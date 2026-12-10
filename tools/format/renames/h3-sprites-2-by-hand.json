@@ -1,0 +1,4 @@
+[
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.SpriteData.width", "new": "Width" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.SpriteData.height", "new": "Height" }
+]

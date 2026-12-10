@@ -7,6 +7,17 @@ namespace RiseAndSwine.Ui
 {
 	public class VerticalScroller : Widget
 	{
+		// A released scroll slows down by this much velocity per second.
+		private const float VelocityDecayPerSecond = 10f;
+
+		// Serialized defaults: the scroll range above and below the start, the
+		// width, and how hard the content snaps back past a bound.
+		private const float DefaultBound = 10f;
+
+		private const float DefaultWidth = 10f;
+
+		private const float DefaultSnapBackStrength = 10f;
+
 		public float TotalHeight
 		{
 			get
@@ -63,7 +74,7 @@ namespace RiseAndSwine.Ui
 					Move(Vector3.up * Time.deltaTime * m_velocity);
 					if (m_velocity > 0f)
 					{
-						m_velocity -= Time.deltaTime * 10f;
+						m_velocity -= Time.deltaTime * VelocityDecayPerSecond;
 						if (m_velocity < 0f)
 						{
 							m_velocity = 0f;
@@ -71,7 +82,7 @@ namespace RiseAndSwine.Ui
 					}
 					else
 					{
-						m_velocity += Time.deltaTime * 10f;
+						m_velocity += Time.deltaTime * VelocityDecayPerSecond;
 						if (m_velocity > 0f)
 						{
 							m_velocity = 0f;
@@ -167,14 +178,14 @@ namespace RiseAndSwine.Ui
 
 		[FormerlySerializedAs("upperBound")]
 		[SerializeField]
-		private float m_upperBound = 10f;
+		private float m_upperBound = DefaultBound;
 
 		[FormerlySerializedAs("lowerBound")]
 		[SerializeField]
-		private float m_lowerBound = -10f;
+		private float m_lowerBound = -DefaultBound;
 
 		[SerializeField]
-		private float width = 10f;
+		private float width = DefaultWidth;
 
 		[FormerlySerializedAs("upperPadding")]
 		[SerializeField]
@@ -186,7 +197,7 @@ namespace RiseAndSwine.Ui
 
 		[FormerlySerializedAs("snapBackStrength")]
 		[SerializeField]
-		private float m_snapBackStrength = 10f;
+		private float m_snapBackStrength = DefaultSnapBackStrength;
 
 		[SerializeField]
 		private float height;

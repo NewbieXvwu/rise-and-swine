@@ -16,6 +16,13 @@ namespace RiseAndSwine.Rewards
 {
 	public class LootCrateOpenDialog : WPFMonoBehaviour
 	{
+		// The crate animation is created this far above the scene, out of view.
+		private const float OffscreenAnimationHeight = 1000f;
+
+		// Rolls for a part reward that is not already in this crate; after this
+		// many the last roll is kept even if it repeats.
+		private const int MaxPartRolls = 10;
+
 		public static bool DialogOpen
 		{
 			get
@@ -38,7 +45,7 @@ namespace RiseAndSwine.Rewards
 
 		private void Awake()
 		{
-			m_lootCrateAnimationInstance = Instantiate<GameObject>(m_lootCrateAnimation, Vector3.up * 1000f, Quaternion.identity);
+			m_lootCrateAnimationInstance = Instantiate<GameObject>(m_lootCrateAnimation, Vector3.up * OffscreenAnimationHeight, Quaternion.identity);
 			m_lootCrateAnimationInstance.SetActive(false);
 		}
 
@@ -61,7 +68,7 @@ namespace RiseAndSwine.Rewards
 			{
 				if (m_lootCrateAnimationInstance == null)
 				{
-					m_lootCrateAnimationInstance = Instantiate<GameObject>(m_lootCrateAnimation, Vector3.up * 1000f, Quaternion.identity);
+					m_lootCrateAnimationInstance = Instantiate<GameObject>(m_lootCrateAnimation, Vector3.up * OffscreenAnimationHeight, Quaternion.identity);
 				}
 				else
 				{
@@ -135,7 +142,7 @@ namespace RiseAndSwine.Rewards
 								{
 									bool isDuplicatePart = false;
 									int salvageAmount = 0;
-									int partTries = 10;
+									int partTries = MaxPartRolls;
 									BasePart randomLootCrateRewardPartFromTier;
 									do
 									{
@@ -263,10 +270,10 @@ namespace RiseAndSwine.Rewards
 					GameProgress.SetInt(ProgressKeys.CratesCollected(LootCrateSaveNames.Of(lootCrateType)), collectedCount + 1, GameProgress.Location.Local);
 				}
 				EventManager.Send(new LootCrateDelivered(lootCrateType));
-				int partsScrappedTotal = GameProgress.GetInt("Total_parts_scrapped", 0, GameProgress.Location.Local, null) + partsScrapped;
-				GameProgress.SetInt("Total_parts_scrapped", partsScrappedTotal, GameProgress.Location.Local);
-				int partsReceivedTotal = GameProgress.GetInt("Total_parts_received", 0, GameProgress.Location.Local, null) + commonCount + rareCount + epicCount;
-				GameProgress.SetInt("Total_parts_received", partsReceivedTotal, GameProgress.Location.Local);
+				int partsScrappedTotal = GameProgress.GetInt(ProgressKeys.TotalPartsScrapped, 0, GameProgress.Location.Local, null) + partsScrapped;
+				GameProgress.SetInt(ProgressKeys.TotalPartsScrapped, partsScrappedTotal, GameProgress.Location.Local);
+				int partsReceivedTotal = GameProgress.GetInt(ProgressKeys.TotalPartsReceived, 0, GameProgress.Location.Local, null) + commonCount + rareCount + epicCount;
+				GameProgress.SetInt(ProgressKeys.TotalPartsReceived, partsReceivedTotal, GameProgress.Location.Local);
 			}
 		}
 

@@ -18,9 +18,16 @@ internal static class IlProof
 {
 	public static int Run(string basePath, string headPath, string? dumpDir, List<string> search, bool localNames = false,
 		List<FormatShared.MemberRename>? memberRenames = null, IReadOnlyCollection<string>? skipBodies = null,
-		bool generatedNames = false, IlNamespaces.Map? namespaceMap = null)
+		bool generatedNames = false, IlNamespaces.Map? namespaceMap = null, IReadOnlyCollection<string>? dropAttributes = null)
 	{
 		List<string> a, b;
+		if (dropAttributes is { Count: > 0 } && (namespaceMap != null || memberRenames != null))
+			throw new ArgumentException("--drop-attribute goes with a plain comparison, not with --namespace-map or --member-renames");
+		// --drop-attribute: custom attributes of these types are left out of
+		// both dumps (H3c deletes every [FormerlySerializedAs]).
+		Func<ICustomAttributeProvider, CustomAttribute, bool>? drop = dropAttributes is { Count: > 0 }
+			? (_, attribute) => dropAttributes.Contains(attribute.AttributeType.FullName)
+			: null;
 		var renamed = "";
 		if (namespaceMap != null && (memberRenames != null || generatedNames || skipBodies is { Count: > 0 }))
 			throw new ArgumentException("--namespace-map is a proof of its own; run it without the other mappings");
@@ -61,8 +68,8 @@ internal static class IlProof
 				baseNames = pairing.Base;
 				headNames = pairing.Head;
 			}
-			a = Dump(basePath, search, localNames, skipBodies: skipBodies, generatedMap: baseNames);
-			b = Dump(headPath, search, localNames, skipBodies: skipBodies, generatedMap: headNames);
+			a = Dump(basePath, search, localNames, skipAttribute: drop, skipBodies: skipBodies, generatedMap: baseNames);
+			b = Dump(headPath, search, localNames, skipAttribute: drop, skipBodies: skipBodies, generatedMap: headNames);
 		}
 		else
 		{
@@ -137,6 +144,16 @@ internal static class IlProof
 	[ThreadStatic]
 	private static string? s_thisAssembly;
 
+	// Set while a build is dumped for the assembly split (IlSplit): the names
+	// of the split assembly and of the assemblies it splits into, whose types
+	// are written with the scope "<split>", and whether the module being
+	// dumped is one of them (its own types are then "<split>" too, not "this").
+	[ThreadStatic]
+	internal static HashSet<string>? s_splitNames;
+
+	[ThreadStatic]
+	internal static bool s_splitThis;
+
 	// Set while either side of a namespace pass is dumped: types are dumped in
 	// name order, followed by the decoded MonoScript table.
 	[ThreadStatic]
@@ -167,12 +184,13 @@ internal static class IlProof
 		s_generatedMap = generatedMap;
 		if (namespaceMap != null)
 		{
+			var unnested = mapBase ? IlNamespaces.Unnest(assembly.MainModule, namespaceMap, problems ?? new List<string>()) : 0;
 			s_monoScript = IlNamespaces.MonoScript(assembly.MainModule, mapBase ? namespaceMap : null, problems ?? new List<string>());
 			s_thisAssembly = assembly.Name.Name;
 			if (mapBase)
 			{
 				s_typeMap = namespaceMap.Types;
-				moved?.Invoke(assembly.MainModule.Types.Count(t => s_typeMap.ContainsKey((s_thisAssembly, t.FullName))));
+				moved?.Invoke(unnested + assembly.MainModule.Types.Count(t => s_typeMap.ContainsKey((s_thisAssembly, t.FullName))));
 			}
 			order?.AddRange(assembly.MainModule.Types.Select(t => Name(t)));
 			s_monoScript.AddRange(IlNamespaces.FactoryRegistrations(assembly.MainModule, mapBase ? namespaceMap : null, Name,
@@ -224,6 +242,7 @@ internal static class IlProof
 	}
 
 	private static string FieldName(TypeReference declaringType, string name) =>
+		s_generatedMap != null && s_generatedMap.Fields.TryGetValue(declaringType.GetElementType().FullName + "::" + name, out var cache) ? cache :
 		s_typeMap != null ? IlNamespaces.MapDisplayNames(name, s_typeMap, member: true) :
 		s_localFields != null && s_localFields.TryGetValue((declaringType.GetElementType().FullName, name), out var normalized) ? normalized : name;
 
@@ -257,7 +276,7 @@ internal static class IlProof
 		}
 		if (s_monoScript == null)
 		{
-			foreach (var type in module.GetTypes())
+			foreach (var type in s_generatedMap == null ? module.GetTypes() : module.Types.SelectMany(InGeneratedOrder))
 				AddType(lines, type);
 			return lines;
 		}
@@ -270,15 +289,35 @@ internal static class IlProof
 		return lines;
 	}
 
+	// With --generated-names, the compiler's ordinals must not order anything
+	// either: Roslyn lists a type's generated nested types by name, so an
+	// ordinal that goes from `<>c__DisplayClass9_0` to `10_0` moves the closure
+	// behind the others. A type is followed by its other nested types in
+	// metadata order, then by its paired generated types in their canonical
+	// order, each with its own nested types the same way.
+	private static IEnumerable<TypeDefinition> InGeneratedOrder(TypeDefinition type)
+	{
+		yield return type;
+		var nested = type.NestedTypes
+			.Select((t, i) => (Type: t, Index: s_generatedMap!.Types.TryGetValue(t.FullName, out var canonical) ? int.MaxValue / 2 + CanonicalIndex(canonical) : i))
+			.OrderBy(n => n.Index);
+		foreach (var (inner, _) in nested)
+			foreach (var nestedType in InGeneratedOrder(inner))
+				yield return nestedType;
+	}
+
+	private static int CanonicalIndex(string canonical) =>
+		int.Parse(canonical[(canonical.LastIndexOf('#') + 1)..], CultureInfo.InvariantCulture);
+
 	// A type and its nested types, in the order Cecil's GetTypes lists them.
-	private static IEnumerable<TypeDefinition> WithNested(TypeDefinition type)
+	internal static IEnumerable<TypeDefinition> WithNested(TypeDefinition type)
 	{
 		yield return type;
 		foreach (var nested in type.NestedTypes.SelectMany(WithNested))
 			yield return nested;
 	}
 
-	private static void AddType(List<string> lines, TypeDefinition type)
+	internal static void AddType(List<string> lines, TypeDefinition type)
 	{
 		lines.Add($"type {Name(type)} {type.Attributes} base={(type.BaseType == null ? "-" : Name(type.BaseType))} pack={type.PackingSize} size={type.ClassSize}");
 		AddGenericParameters(lines, "  ", type);
@@ -381,9 +420,11 @@ internal static class IlProof
 
 	// Where a type comes from: its assembly (with version and key), a module of
 	// this assembly, or "this" for the module being dumped.
-	private static string Scope(IMetadataScope? scope) => scope switch
+	internal static string Scope(IMetadataScope? scope) => scope switch
 	{
+		AssemblyNameReference assembly when s_splitNames != null && s_splitNames.Contains(assembly.Name) => IlSplit.Marker,
 		AssemblyNameReference assembly => assembly.FullName,
+		ModuleDefinition when s_splitThis => IlSplit.Marker,
 		ModuleDefinition => "this",
 		ModuleReference module => "module " + module.Name,
 		null => "?",
@@ -447,7 +488,7 @@ internal static class IlProof
 		return $" marshal({info.NativeType}{detail})";
 	}
 
-	private static void AddSecurity(List<string> lines, string indent, ISecurityDeclarationProvider provider)
+	internal static void AddSecurity(List<string> lines, string indent, ISecurityDeclarationProvider provider)
 	{
 		if (!provider.HasSecurityDeclarations)
 			return;
@@ -475,7 +516,7 @@ internal static class IlProof
 		}
 	}
 
-	private static void AddAttributes(List<string> lines, string indent, ICustomAttributeProvider provider)
+	internal static void AddAttributes(List<string> lines, string indent, ICustomAttributeProvider provider)
 	{
 		if (!provider.HasCustomAttributes)
 			return;

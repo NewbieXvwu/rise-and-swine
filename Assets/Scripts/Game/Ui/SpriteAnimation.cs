@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using RiseAndSwine.Core;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Ui
 {
@@ -10,9 +11,9 @@ namespace RiseAndSwine.Ui
 	{
 		private void OnEnable()
 		{
-			if (m_AutoPlay && !string.IsNullOrEmpty(m_AutoPlayName))
+			if (m_autoPlay && !string.IsNullOrEmpty(m_autoPlayName))
 			{
-				Play(m_AutoPlayName);
+				Play(m_autoPlayName);
 			}
 		}
 
@@ -25,7 +26,7 @@ namespace RiseAndSwine.Ui
 		{
 			for (int index = 0; index < m_animations.Count; index++)
 			{
-				if (m_animations[index].name == name)
+				if (m_animations[index].Name == name)
 				{
 					return m_animations[index];
 				}
@@ -49,7 +50,7 @@ namespace RiseAndSwine.Ui
 			m_nextAnimation = null;
 			for (int index = 0; index < m_animations.Count; index++)
 			{
-				if (m_animations[index].name == name)
+				if (m_animations[index].Name == name)
 				{
 					m_nextAnimation = m_animations[index];
 					break;
@@ -75,14 +76,14 @@ namespace RiseAndSwine.Ui
 			m_nextAnimation = null;
 			m_timer = 0f;
 			m_frame = 0;
-			m_meshFilter.sharedMesh = m_currentAnimation.frames[m_frame].mesh;
+			m_meshFilter.sharedMesh = m_currentAnimation.Frames[m_frame].Mesh;
 			for (int index = 0; index < m_childAnimations.Count; index++)
 			{
-				m_childAnimations[index].PlayImmediately(animation.name);
+				m_childAnimations[index].PlayImmediately(animation.Name);
 			}
-			if (onPlay != null)
+			if (PlayCallback != null)
 			{
-				onPlay(animation.name);
+				PlayCallback(animation.Name);
 			}
 		}
 
@@ -114,13 +115,13 @@ namespace RiseAndSwine.Ui
 			foreach (Animation animation in m_animations)
 			{
 				float frameEndTime = 0f;
-				foreach (FrameTiming frameTiming in animation.frames)
+				foreach (FrameTiming frameTiming in animation.Frames)
 				{
-					frameEndTime += frameTiming.time;
-					frameTiming.endTime = frameEndTime;
-					SpriteData spriteData = db.Find(frameTiming.id);
+					frameEndTime += frameTiming.Time;
+					frameTiming.EndTime = frameEndTime;
+					SpriteData spriteData = db.Find(frameTiming.Id);
 					m_sprite.SelectSprite(spriteData, true);
-					frameTiming.mesh = m_sprite.GetComponent<MeshFilter>().sharedMesh;
+					frameTiming.Mesh = m_sprite.GetComponent<MeshFilter>().sharedMesh;
 				}
 			}
 			m_sprite.SelectSprite(db.Find(id), true);
@@ -144,31 +145,31 @@ namespace RiseAndSwine.Ui
 			if (m_currentAnimation != null)
 			{
 				m_timer += Time.deltaTime;
-				if (m_timer >= m_currentAnimation.frames[m_frame].endTime)
+				if (m_timer >= m_currentAnimation.Frames[m_frame].EndTime)
 				{
-					if (m_frame >= m_currentAnimation.frames.Count - 1)
+					if (m_frame >= m_currentAnimation.Frames.Count - 1)
 					{
 						if (m_nextAnimation != null)
 						{
 							PlayImmediately(m_nextAnimation);
 						}
-						else if (m_currentAnimation.loop)
+						else if (m_currentAnimation.Loop)
 						{
 							m_frame = 0;
 							m_timer = 0f;
-							m_meshFilter.sharedMesh = m_currentAnimation.frames[m_frame].mesh;
+							m_meshFilter.sharedMesh = m_currentAnimation.Frames[m_frame].Mesh;
 						}
 					}
 					else
 					{
 						m_frame++;
-						m_meshFilter.sharedMesh = m_currentAnimation.frames[m_frame].mesh;
+						m_meshFilter.sharedMesh = m_currentAnimation.Frames[m_frame].Mesh;
 					}
 				}
 			}
 		}
 
-		public OnPlay onPlay;
+		public OnPlay PlayCallback { get; set; }
 
 		[SerializeField]
 		private List<Animation> m_animations = new List<Animation>();
@@ -176,11 +177,13 @@ namespace RiseAndSwine.Ui
 		[SerializeField]
 		private List<SpriteAnimation> m_childAnimations;
 
+		[FormerlySerializedAs("m_AutoPlay")]
 		[SerializeField]
-		private bool m_AutoPlay;
+		private bool m_autoPlay;
 
+		[FormerlySerializedAs("m_AutoPlayName")]
 		[SerializeField]
-		private string m_AutoPlayName;
+		private string m_autoPlayName;
 
 		[SerializeField]
 		private bool m_useTestKeys;
@@ -206,57 +209,71 @@ namespace RiseAndSwine.Ui
 		{
 			public Animation(string name)
 			{
-				this.name = name;
-				frames = new List<FrameTiming>();
+				Name = name;
+				Frames = new List<FrameTiming>();
 			}
 
 			public Animation()
 			{
-				name = string.Empty;
-				frames = new List<FrameTiming>();
+				Name = string.Empty;
+				Frames = new List<FrameTiming>();
 			}
 
-			public string name;
+			[FormerlySerializedAs("name")]
+			public string Name;
 
-			public bool loop;
+			[FormerlySerializedAs("loop")]
+			public bool Loop;
 
-			public List<FrameTiming> frames;
+			[FormerlySerializedAs("frames")]
+			public List<FrameTiming> Frames;
 		}
 
 		[Serializable]
 		public class FrameTiming
 		{
+			// A frame is a quad: its UV corners run bottom left, top left, top
+			// right, bottom right.
+			private const int QuadCornerCount = 4;
+
+			private const int BottomRightCorner = 3;
+
+			// How long a frame shows, in seconds, unless the animation sets it.
+			private const float DefaultFrameSeconds = 0.2f;
+
 			public FrameTiming(string id, float time, Rect uvRect)
 			{
-				this.id = id;
-				this.time = time;
-				timeText = this.time.ToString();
-				uv = new Vector2[4];
-				uv[0].x = uvRect.x;
-				uv[0].y = uvRect.y;
-				uv[1].x = uvRect.x;
-				uv[1].y = uvRect.y + uvRect.height;
-				uv[2].x = uvRect.x + uvRect.width;
-				uv[2].y = uvRect.y + uvRect.height;
-				uv[3].x = uvRect.x + uvRect.width;
-				uv[3].y = uvRect.y;
+				Id = id;
+				Time = time;
+				TimeText = Time.ToString();
+				UV = new Vector2[QuadCornerCount];
+				UV[0].x = uvRect.x;
+				UV[0].y = uvRect.y;
+				UV[1].x = uvRect.x;
+				UV[1].y = uvRect.y + uvRect.height;
+				UV[2].x = uvRect.x + uvRect.width;
+				UV[2].y = uvRect.y + uvRect.height;
+				UV[BottomRightCorner].x = uvRect.x + uvRect.width;
+				UV[BottomRightCorner].y = uvRect.y;
 			}
 
-			public string id;
+			[FormerlySerializedAs("id")]
+			public string Id;
 
-			public float time = 0.2f;
-
-			[NonSerialized]
-			public float endTime;
-
-			[NonSerialized]
-			public Vector2[] uv;
+			[FormerlySerializedAs("time")]
+			public float Time = DefaultFrameSeconds;
 
 			[NonSerialized]
-			public string timeText;
+			public float EndTime;
 
 			[NonSerialized]
-			public Mesh mesh;
+			public Vector2[] UV;
+
+			[NonSerialized]
+			public string TimeText;
+
+			[NonSerialized]
+			public Mesh Mesh;
 		}
 	}
 }

@@ -4,6 +4,7 @@ using RiseAndSwine.Menus;
 using RiseAndSwine.Rewards;
 using RiseAndSwine.Saves;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Store
 {
@@ -45,7 +46,7 @@ namespace RiseAndSwine.Store
 		protected override void ButtonEnabled()
 		{
 			EventManager.Connect(new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(OnCraftingMachineEvent));
-			UpdateCount(GameProgress.GetInt("Machine_scrap_amount", 0, GameProgress.Location.Local, null));
+			UpdateCount(GameProgress.GetInt(ProgressKeys.MachineScrapAmount, 0, GameProgress.Location.Local, null));
 			UpdateAmount(true);
 		}
 
@@ -56,7 +57,7 @@ namespace RiseAndSwine.Store
 
 		protected override int GetCurrencyCount()
 		{
-			return GameProgress.ScrapCount() - scrapCountInsideMachine;
+			return GameProgress.ScrapCount() - m_scrapCountInsideMachine;
 		}
 
 		public override AudioSource[] GetHitSounds()
@@ -89,7 +90,7 @@ namespace RiseAndSwine.Store
 
 		private void UpdateCount(int insideMachineAmount)
 		{
-			scrapCountInsideMachine = insideMachineAmount;
+			m_scrapCountInsideMachine = insideMachineAmount;
 			UpdateAmount(false);
 		}
 
@@ -109,11 +110,13 @@ namespace RiseAndSwine.Store
 			doubleRewardManager.OnRewardClaimed -= new Action(OnGainedDoubleReward);
 		}
 
+		[FormerlySerializedAs("doubleRewardedPosition")]
 		[SerializeField]
-		private float doubleRewardedPosition;
+		private float m_doubleRewardedPosition;
 
+		[FormerlySerializedAs("regularPosition")]
 		[SerializeField]
-		private float regularPosition;
+		private float m_regularPosition;
 
 		// Without a domain reload, put back what the type initializer set.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -124,6 +127,6 @@ namespace RiseAndSwine.Store
 
 		protected static ScrapButton instance;
 
-		private int scrapCountInsideMachine;
+		private int m_scrapCountInsideMachine;
 	}
 }

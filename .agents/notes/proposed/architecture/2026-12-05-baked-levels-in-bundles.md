@@ -33,7 +33,7 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 ### 二、体积与内存
 
 - 过渡期（`.bytes` 还在）player 同时带两份关卡数据。试点在 bundle 里实测过烘焙数据的大小：9 个关卡包不压缩时烘焙版 50.15 MB、`.bytes` 版 41.78 MB，两者都含约 17.7 MB 的漫画和音频，所以烘焙数据约 32.5 MB（序列化后的表与带覆盖对象约 12 MB，地形段 20.6 MB 与 `.bytes` 里的地形部分相同）。它进 `resources.assets`，发布构建没有 `BuildOptions.CompressWithLz4`，所以 `.app` 解压后约 +32 MB；ZIP 下载的增量按 LZ4 的比例估计在 +12 MB 上下。这两个数是估算，实现时以 macOS Release 和 Linux 每日构建（Windows、Android、Web）的产物大小为准写回本篇。
-- 实测（#367，2026-12-08，同一个 `main` 提交 `fbe0b1b6c` 与本分支各构建一次，MB 为 10^6 字节）：asset bundle 不变（输入集合的 bundle key 与 `main` 相同，`NoBakedLevelIsInAnAssetBundle` 守着）；增量全在 `resources.assets`，macOS、Linux x64、Windows x64 都是 17.25 → 48.46 MB（+31.2 MB），`resources.assets.resS` 不变。解压后的 player：macOS `.app` 473.2 → 506.6 MB，Linux 533.7 → 567.1 MB，Windows 440.5 → 473.9 MB，都是 +33.4 MB。下载（CI 产物压缩包）：macOS 148.6 → 160.9 MB，Linux 163.5 → 175.9 MB，Windows 143.3 → 155.7 MB，Web 125.5 → 137.4 MB，都是 +12 MB 上下，与上面的估算一致。Android 这次分支构建在 Gradle 解析 `com.android.application` 插件时失败（CI 网络，与本改动无关，已重跑），数字待补。
+- 实测（#367，2026-12-08，同一个 `main` 提交 `fbe0b1b6c` 与本分支各构建一次，MB 为 10^6 字节）：asset bundle 不变（输入集合的 bundle key 与 `main` 相同，`NoBakedLevelIsInAnAssetBundle` 守着）；增量全在 `resources.assets`，macOS、Linux x64、Windows x64 都是 17.25 → 48.46 MB（+31.2 MB），`resources.assets.resS` 不变。解压后的 player：macOS `.app` 473.2 → 506.6 MB，Linux 533.7 → 567.1 MB，Windows 440.5 → 473.9 MB，都是 +33.4 MB。下载（CI 产物压缩包）：macOS 148.6 → 160.9 MB，Linux 163.5 → 175.9 MB，Windows 143.3 → 155.7 MB，Web 125.5 → 137.4 MB，都是 +12 MB 上下，与上面的估算一致。Android 的 CI 产物（zip 里只有 APK）：133.2 → 147.1 MB（+13.9 MB）。这次分支构建第一次在 Gradle 解析 `com.android.application` 插件时失败（CI 网络，与本改动无关），重跑后成功，数字取自重跑。
 - 删掉 `.bytes` 之后（I3 的第 (d) 步），关卡包只剩漫画和音频，竞速和两个沙盒包变空；相对今天，player 多出烘焙数据减去 `.bytes`，安装体积约 +20 MB，下载接近不变。
 - Web 上 Resources 属于首次下载的数据，关卡不再按 episode 延迟下载；漫画和音频仍在 episode 包里按需加载。
 - 内存：`Resources.Load(loader)` 多加载这一关的烘焙 prefab 和地形段（最大的地形段 `episode_6_level_ii` 588 KB），离开关卡后随场景切换时 Unity 自己的 `UnloadUnusedAssets` 释放；模板的加载与今天相同。`.bytes` 路径读完 `TextAsset` 立刻 `Resources.UnloadAsset`，烘焙路径的地形段被 prefab 引用着，不单独卸。
@@ -130,7 +130,7 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 - 依赖从哪来：`StageAssetBundles` 把 `BuildAssetBundles` 生成的 manifest 包也复制进 `StreamingAssets/AssetBundles/`，`Bundle` 启动时加载它，用 `AssetBundleManifest.GetAllDependencies` 得到每个包的完整依赖（构建名是小写的 `episode_1_levels.unity3d`，运行时 ID 是 `Episode_1_Levels`，映射沿用 `CreateAssetBundles.GetFileName`）。一个 EditMode 测试核对每个依赖都在 `Bundle.prefab` 的列表里。
 - 加载顺序：`Bundle.LoadBundleAsync(episode)` 先加载全部依赖，再加载 episode 包；`IsBundleLoaded(episode)` 在依赖都就位后才为真，`Loader.LoadLevelAsync` 的等待不变。Web 上依赖同样经 `UnityWebRequestAssetBundle`。
 - 卸载与内存：episode 包照旧在回到菜单时 `Unload(true)`；共享包按引用计数，最后一个依赖它的 episode 包卸掉、关卡场景已经卸载之后才 `Unload(true)`，不能早于场景（否则关卡对象的模板与材质被抽走）。LZ4 包打开时只常驻索引与读过的块，模板按需加载，与今天 Resources 里按需加载相同；实测用 `docs/research/runtime-memory.md` 的方法。
-- 先有"谁来决定加载哪个包"：今天包名是从 Resources 里的 loader 读出来的，loader 进包以后就要由 `EpisodeDefinition` 或一张放在 player 里的表给出，这也是那一步的工作。
+- 先有"谁来决定加载哪个包"：今天包名是从 Resources 里的 loader 读出来的，loader 进包以后就要由 `EpisodeDefinition` 或一张放在 player 里的表给出，这也是那一步的工作。[关卡与章节定义](2026-12-09-level-and-episode-definitions.md)定为章节定义的默认包 `DefaultBundle`，关卡定义可以用 `Bundle` 另指（四个沙盒今天就在另一个包里），章节与关卡的元数据留在 player 里，关卡内容由定义延迟引用。
 
 ## Alternatives considered
 

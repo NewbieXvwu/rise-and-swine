@@ -2422,24 +2422,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Cameras.CameraPreview
   m_easing: 0
   m_controlPoints:
-  - position: {x: -8.183659, y: 4.822289}
-    zoom: 15
-    easing: 3
-  - position: {x: -41.2473, y: 28.48183}
-    zoom: 25
-    easing: 3
-  - position: {x: -34.77282, y: 81.09808}
-    zoom: 35
-    easing: 3
-  - position: {x: 29.47765, y: 81.01146}
-    zoom: 35
-    easing: 3
-  - position: {x: 30.1712, y: 27.76083}
-    zoom: 25
-    easing: 3
-  - position: {x: -8.102386, y: 9.152695}
-    zoom: 5.3
-    easing: 3
+  - Position: {x: -8.183659, y: 4.822289}
+    Zoom: 15
+    Easing: 3
+  - Position: {x: -41.2473, y: 28.48183}
+    Zoom: 25
+    Easing: 3
+  - Position: {x: -34.77282, y: 81.09808}
+    Zoom: 35
+    Easing: 3
+  - Position: {x: 29.47765, y: 81.01146}
+    Zoom: 35
+    Easing: 3
+  - Position: {x: 30.1712, y: 27.76083}
+    Zoom: 25
+    Easing: 3
+  - Position: {x: -8.102386, y: 9.152695}
+    Zoom: 5.3
+    Easing: 3
   m_animationTime: 10
 --- !u!20 &8427074034174918678 stripped
 Camera:

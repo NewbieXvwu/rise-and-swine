@@ -5,6 +5,7 @@ using RiseAndSwine.Localization;
 using RiseAndSwine.Ui;
 using UnityEngine;
 using Sprite = RiseAndSwine.Ui.Sprite;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Store
 {
@@ -15,26 +16,26 @@ namespace RiseAndSwine.Store
 			Sprite sprite = null;
 			Sprite sprite2 = null;
 			Transform transform = base.transform.Find("Icon");
-			Transform transform2 = base.transform.Find("Deco");
+			Transform decoTransform = base.transform.Find("Deco");
 			if (transform != null)
 			{
 				sprite = transform.GetComponent<Sprite>();
 			}
-			if (transform2 != null)
+			if (decoTransform != null)
 			{
-				sprite2 = transform2.GetComponent<Sprite>();
+				sprite2 = decoTransform.GetComponent<Sprite>();
 			}
 			if (sprite != null)
 			{
-				currentSpriteID = sprite.Id;
+				m_currentSpriteID = sprite.Id;
 			}
 			if (sprite2 != null)
 			{
-				currentEffectID = sprite2.Id;
+				m_currentEffectID = sprite2.Id;
 			}
-			countTf = base.transform.Find("Count");
+			m_countTransform = base.transform.Find("Count");
 			GetComponent<Collider>().enabled = false;
-			SetCount(0, countTf);
+			SetCount(0, m_countTransform);
 			UpdateParameters();
 			if (Singleton<VirtualCatalogManager>.IsInstantiated() && Singleton<VirtualCatalogManager>.Instance.HasCatalog)
 			{
@@ -49,9 +50,9 @@ namespace RiseAndSwine.Store
 		private void OnDestroy()
 		{
 			VirtualCatalogManager.onVirtualProductListParsed -= UpdatePurchaseCount;
-			if (offerTimeLocalizer != null)
+			if (m_offerTimeLocalizer != null)
 			{
-				offerTimeLocalizer.Dispose();
+				m_offerTimeLocalizer.Dispose();
 			}
 		}
 
@@ -65,7 +66,7 @@ namespace RiseAndSwine.Store
 			Button component = GetComponent<Button>();
 			if (component && component.Action is ShopAction action)
 			{
-				action.SetPurchase(purchaseItem.ToString(), currentSpriteID, currentEffectID, currentCount);
+				action.SetPurchase(purchaseItem.ToString(), m_currentSpriteID, m_currentEffectID, m_currentCount);
 			}
 		}
 
@@ -73,7 +74,7 @@ namespace RiseAndSwine.Store
 		{
 			if (IsCoinLootCrate(purchaseItem))
 			{
-				SetCount(1, countTf);
+				SetCount(1, m_countTransform);
 			}
 			else
 			{
@@ -84,20 +85,20 @@ namespace RiseAndSwine.Store
 					{
 						if (Enum.IsDefined(typeof(ShopBundleItem.BundleItemType), pair.Key))
 						{
-							currentCount = int.Parse(pair.Value);
-							SetCount(currentCount, countTf);
+							m_currentCount = int.Parse(pair.Value);
+							SetCount(m_currentCount, m_countTransform);
 							break;
 						}
 						if (pair.Key.Equals("WoodenCrate"))
 						{
-							SetCount(1, countTf);
+							SetCount(1, m_countTransform);
 							break;
 						}
 					}
 				}
 				else
 				{
-					SetCount(0, countTf);
+					SetCount(0, m_countTransform);
 				}
 			}
 			UpdateParameters();
@@ -112,7 +113,7 @@ namespace RiseAndSwine.Store
 		{
 			if (count > 0 || currencyType != CurrencyType.SnoutCoin || purchaseItem != ShopProduct.Undefined)
 			{
-				GetComponent<Collider>().enabled = colliderEnabled;
+				GetComponent<Collider>().enabled = m_colliderEnabled;
 				if (countTrans)
 				{
 					countTrans.GetComponent<SpriteText>().Text = ((count != 0) ? ("x" + count.ToString()) : string.Empty);
@@ -130,7 +131,7 @@ namespace RiseAndSwine.Store
 
 		public void EnableCollider(bool enable = true)
 		{
-			colliderEnabled = enable;
+			m_colliderEnabled = enable;
 		}
 
 		public void Show(bool show)
@@ -138,7 +139,7 @@ namespace RiseAndSwine.Store
 			gameObject.SetActive(show);
 			if (transform.parent != null)
 			{
-				transform.parent.position += Vector3.right * ((!show) ? xOffsetOnDisable : (-xOffsetOnDisable));
+				transform.parent.position += Vector3.right * ((!show) ? m_xOffsetOnDisable : (-m_xOffsetOnDisable));
 			}
 		}
 
@@ -149,33 +150,39 @@ namespace RiseAndSwine.Store
 
 		public void CheckOnSale()
 		{
-			isSaleItem = false;
+			m_isSaleItem = false;
 		}
 
 		public ShopProduct purchaseItem;
 
-		public ShopProduct saleItem;
+		[FormerlySerializedAs("saleItem")]
+		[SerializeField]
+		private ShopProduct m_saleItem;
 
 		public CurrencyType currencyType = CurrencyType.SnoutCoin;
 
 		public bool doUpdatePrice = true;
 
-		public bool isSaleItem;
+		[FormerlySerializedAs("isSaleItem")]
+		[SerializeField]
+		private bool m_isSaleItem;
 
-		public float xOffsetOnDisable;
+		[FormerlySerializedAs("xOffsetOnDisable")]
+		[SerializeField]
+		private float m_xOffsetOnDisable;
 
-		private int currentCount;
+		private int m_currentCount;
 
-		private string currentSpriteID = string.Empty;
+		private string m_currentSpriteID = string.Empty;
 
-		private string currentEffectID = string.Empty;
+		private string m_currentEffectID = string.Empty;
 
-		private Transform countTf;
+		private Transform m_countTransform;
 
-		private bool colliderEnabled = true;
+		private bool m_colliderEnabled = true;
 
-		private RefreshLocalizer offerTimeLocalizer;
+		private RefreshLocalizer m_offerTimeLocalizer;
 
-		private string currentSaleKey = string.Empty;
+		private string m_currentSaleKey = string.Empty;
 	}
 }

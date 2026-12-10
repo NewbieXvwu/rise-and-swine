@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Creates the game's persistent singleton objects once, from whichever scene starts first, and sets the frame rate policy.</summary>
 	public class SingletonSpawner : MonoBehaviour
 	{
 		public static bool SpawnDone
@@ -37,9 +38,9 @@ namespace RiseAndSwine.Core
 			{
 				if (!GameObject.Find(gameObject.name))
 				{
-					GameObject gameObject2 = Instantiate<GameObject>(gameObject);
-					gameObject2.name = gameObject.name;
-					gameObject2.SetActive(true);
+					GameObject singletonInstance = Instantiate<GameObject>(gameObject);
+					singletonInstance.name = gameObject.name;
+					singletonInstance.SetActive(true);
 				}
 			}
 			SingletonSpawner.spawnDone = true;

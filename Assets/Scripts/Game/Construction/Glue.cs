@@ -6,6 +6,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Construction
 {
+	/// <summary>Shows and removes the glue effect on glued parts.</summary>
 	public class Glue : MonoBehaviour
 	{
 		public static void ShowSuperGlue(Contraption contraption, Type type)
@@ -103,25 +104,25 @@ namespace RiseAndSwine.Construction
 
 		private static void CheckSideAndAppendGlue(BasePart partWithGlue, BasePart anotherPart, Direction dir, Type type)
 		{
-			bool flag = dir == Glue.Direction.Up || dir == Glue.Direction.Down;
-			bool flag2 = dir == Glue.Direction.Left || dir == Glue.Direction.Right;
+			bool isVerticalSide = dir == Glue.Direction.Up || dir == Glue.Direction.Down;
+			bool isHorizontalSide = dir == Glue.Direction.Left || dir == Glue.Direction.Right;
 			Glue component = partWithGlue.GetComponent<Glue>();
 			if (anotherPart != null)
 			{
-				Glue component2 = anotherPart.GetComponent<Glue>();
+				Glue anotherGlue = anotherPart.GetComponent<Glue>();
 				BasePart.JointConnectionDirection jointConnectionDirection = anotherPart.GetJointConnectionDirection();
-				bool flag3 = BasePart.IsDirection(jointConnectionDirection);
-				bool flag4 = (flag3 && Glue.OppositeGlueDir(BasePart.ConvertDirection(jointConnectionDirection)) == dir) || (flag && jointConnectionDirection == BasePart.JointConnectionDirection.UpAndDown) || (flag2 && jointConnectionDirection == BasePart.JointConnectionDirection.LeftAndRight) || (jointConnectionDirection == BasePart.JointConnectionDirection.Any && anotherPart.GetJointConnectionType() != BasePart.JointConnectionType.None);
+				bool hasCardinalDirection = BasePart.IsDirection(jointConnectionDirection);
+				bool connectsOnSameSide = (hasCardinalDirection && Glue.OppositeGlueDir(BasePart.ConvertDirection(jointConnectionDirection)) == dir) || (isVerticalSide && jointConnectionDirection == BasePart.JointConnectionDirection.UpAndDown) || (isHorizontalSide && jointConnectionDirection == BasePart.JointConnectionDirection.LeftAndRight) || (jointConnectionDirection == BasePart.JointConnectionDirection.Any && anotherPart.GetJointConnectionType() != BasePart.JointConnectionType.None);
 				if ((component.m_GlueDirectionMask & (int)dir) == 0)
 				{
-					if (component2)
+					if (anotherGlue)
 					{
-						if ((component2.m_GlueDirectionMask & (int)Glue.OppositeGlueDir(dir)) == 0)
+						if ((anotherGlue.m_GlueDirectionMask & (int)Glue.OppositeGlueDir(dir)) == 0)
 						{
 							Glue.AddSuperGlueSprite(component, dir, type);
 						}
 					}
-					else if (Glue.IsPartTypeRequireGlue(anotherPart.Id) || flag4)
+					else if (Glue.IsPartTypeRequireGlue(anotherPart.Id) || connectsOnSameSide)
 					{
 						Glue.AddSuperGlueSprite(component, dir, type);
 					}
@@ -130,7 +131,7 @@ namespace RiseAndSwine.Construction
 						Glue.RemoveSuperGlueSprite(component, dir);
 					}
 				}
-				else if (!Glue.IsPartTypeRequireGlue(anotherPart.Id) && !flag4)
+				else if (!Glue.IsPartTypeRequireGlue(anotherPart.Id) && !connectsOnSameSide)
 				{
 					Glue.RemoveSuperGlueSprite(component, dir);
 				}
@@ -203,6 +204,7 @@ namespace RiseAndSwine.Construction
 
 		public int m_GlueDirectionMask;
 
+		/// <summary>The sides of a part that glue joins, as bits of a mask.</summary>
 		public enum Direction
 		{
 			Left = 1,
@@ -211,6 +213,7 @@ namespace RiseAndSwine.Construction
 			Down = 8
 		}
 
+		/// <summary>The kinds of glue.</summary>
 		public enum Type
 		{
 			None,
