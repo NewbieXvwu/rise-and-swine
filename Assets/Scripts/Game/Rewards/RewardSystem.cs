@@ -223,14 +223,14 @@ namespace RiseAndSwine.Rewards
 
 		public int SecondsToNextReward()
 		{
-			int num = SecondsToTriggerTime(RewardSystem.CurrentRewardStatus.ServerTime, RewardSystem.CurrentRewardStatus.RewardTime);
-			return num - (Mathf.RoundToInt(Time.realtimeSinceStartup) - RewardSystem.CurrentRewardStatus.ServerTimeUpdated);
+			int secondsAtServerTime = SecondsToTriggerTime(RewardSystem.CurrentRewardStatus.ServerTime, RewardSystem.CurrentRewardStatus.RewardTime);
+			return secondsAtServerTime - (Mathf.RoundToInt(Time.realtimeSinceStartup) - RewardSystem.CurrentRewardStatus.ServerTimeUpdated);
 		}
 
 		public int SecondsToNextReset()
 		{
-			int num = SecondsToTriggerTime(RewardSystem.CurrentRewardStatus.ServerTime, RewardSystem.CurrentRewardStatus.ResetTime);
-			return num - (Mathf.RoundToInt(Time.realtimeSinceStartup) - RewardSystem.CurrentRewardStatus.ServerTimeUpdated);
+			int secondsAtServerTime = SecondsToTriggerTime(RewardSystem.CurrentRewardStatus.ServerTime, RewardSystem.CurrentRewardStatus.ResetTime);
+			return secondsAtServerTime - (Mathf.RoundToInt(Time.realtimeSinceStartup) - RewardSystem.CurrentRewardStatus.ServerTimeUpdated);
 		}
 
 		private int CurrentTime()

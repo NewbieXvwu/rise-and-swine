@@ -504,12 +504,12 @@ namespace RiseAndSwine.Levels
 
 		private Color ReadColor(BinaryReader reader)
 		{
-			uint num = reader.ReadUInt32();
+			uint rgba = reader.ReadUInt32();
 			Color result;
-			result.r = (num >> RedShift & ChannelMask) * ByteToUnit;
-			result.g = (num >> GreenShift & ChannelMask) * ByteToUnit;
-			result.b = (num >> BlueShift & ChannelMask) * ByteToUnit;
-			result.a = (num & ChannelMask) * ByteToUnit;
+			result.r = (rgba >> RedShift & ChannelMask) * ByteToUnit;
+			result.g = (rgba >> GreenShift & ChannelMask) * ByteToUnit;
+			result.b = (rgba >> BlueShift & ChannelMask) * ByteToUnit;
+			result.a = (rgba & ChannelMask) * ByteToUnit;
 			return result;
 		}
 
@@ -773,12 +773,12 @@ namespace RiseAndSwine.Levels
 					vertices[i] = ReadVector2(reader);
 				}
 				Vector2[] uv = new Vector2[vertices.Length];
-				float num2 = 1f / terrain.FillTextureTileWidth;
-				float num3 = 1f / terrain.FillTextureTileHeight;
+				float inverseTileWidth = 1f / terrain.FillTextureTileWidth;
+				float inverseTileHeight = 1f / terrain.FillTextureTileHeight;
 				for (int j = 0; j < uv.Length; j++)
 				{
-					uv[j].x = (vertices[j].x - terrain.FillTextureTileOffsetX) * num2;
-					uv[j].y = (vertices[j].y - terrain.FillTextureTileOffsetY) * num3;
+					uv[j].x = (vertices[j].x - terrain.FillTextureTileOffsetX) * inverseTileWidth;
+					uv[j].y = (vertices[j].y - terrain.FillTextureTileOffsetY) * inverseTileHeight;
 				}
 				mesh.vertices = vertices;
 				mesh.uv = uv;
@@ -793,15 +793,15 @@ namespace RiseAndSwine.Levels
 					colors[k].r = (float)((k + 1) % 2);
 				}
 				Vector2[] uv = new Vector2[vertices.Length];
-				int num4 = count / 2;
-				float num5 = 0f;
-				for (int l = 1; l < num4; l++)
+				int pairCount = count / 2;
+				float pathLength = 0f;
+				for (int l = 1; l < pairCount; l++)
 				{
-					int num6 = l;
-					int num7 = 2 * num6;
-					float magnitude = (vertices[num7] - vertices[num7 - 2]).magnitude;
-					num5 += magnitude;
-					uv[num7] = (uv[num7 + 1] = new Vector2(num5, (float)num6));
+					int pairIndex = l;
+					int vertexIndex = 2 * pairIndex;
+					float magnitude = (vertices[vertexIndex] - vertices[vertexIndex - 2]).magnitude;
+					pathLength += magnitude;
+					uv[vertexIndex] = (uv[vertexIndex + 1] = new Vector2(pathLength, (float)pairIndex));
 				}
 				mesh.vertices = vertices;
 				mesh.colors = colors;
@@ -840,16 +840,16 @@ namespace RiseAndSwine.Levels
 			int[] triangles = new int[IndicesPerEdge * polygon.Length];
 			for (int i = 0; i < polygon.Length; i++)
 			{
-				int num = 2 * i;
-				vertices[num] = new Vector3(polygon[i].x, polygon[i].y, -HalfDepth * e2dConstants.COLLISION_MESH_Z_DEPTH);
-				vertices[num + 1] = new Vector3(polygon[i].x, polygon[i].y, HalfDepth * e2dConstants.COLLISION_MESH_Z_DEPTH);
-				int num2 = IndicesPerEdge * i;
-				triangles[num2] = num % vertices.Length;
-				triangles[num2 + 1] = (num + 1) % vertices.Length;
-				triangles[num2 + 2] = (num + 2) % vertices.Length;
-				triangles[num2 + SecondTriangle] = (num + 2) % vertices.Length;
-				triangles[num2 + (SecondTriangle + 1)] = (num + 1) % vertices.Length;
-				triangles[num2 + (SecondTriangle + 2)] = (num + NextBackVertex) % vertices.Length;
+				int vertexIndex = 2 * i;
+				vertices[vertexIndex] = new Vector3(polygon[i].x, polygon[i].y, -HalfDepth * e2dConstants.COLLISION_MESH_Z_DEPTH);
+				vertices[vertexIndex + 1] = new Vector3(polygon[i].x, polygon[i].y, HalfDepth * e2dConstants.COLLISION_MESH_Z_DEPTH);
+				int triangleIndex = IndicesPerEdge * i;
+				triangles[triangleIndex] = vertexIndex % vertices.Length;
+				triangles[triangleIndex + 1] = (vertexIndex + 1) % vertices.Length;
+				triangles[triangleIndex + 2] = (vertexIndex + 2) % vertices.Length;
+				triangles[triangleIndex + SecondTriangle] = (vertexIndex + 2) % vertices.Length;
+				triangles[triangleIndex + (SecondTriangle + 1)] = (vertexIndex + 1) % vertices.Length;
+				triangles[triangleIndex + (SecondTriangle + 2)] = (vertexIndex + NextBackVertex) % vertices.Length;
 			}
 			Transform transform = obj.transform.Find(e2dConstants.COLLIDER_MESH_NAME);
 			MeshCollider collider = transform.GetComponent<MeshCollider>();
