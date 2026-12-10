@@ -40,6 +40,7 @@ internal static class SelfTest
 				public void LoadLevel() { }
 				public void Record() { }
 				public void Glow() { }
+				public void Snapshot() { }
 				protected virtual void Hit() { }
 				public sealed class Part { public int Size { get; set; } }
 			}
@@ -63,7 +64,16 @@ internal static class SelfTest
 		["Assets/Scripts/Game/Replay/Recorder.cs"] = ("Assembly-CSharp", """
 			public class Recorder
 			{
-				public void Run(Widget widget) => widget.Record();
+				public void Run(Widget widget) { widget.Record(); new PhysicsReplay().Begin(widget); }
+			}
+			""" ),
+		// A file 2a moves out alone, from a folder that stays: its uses of
+		// its own folder are uses from outside, and Replay's uses of it are
+		// from inside the group it moves with.
+		["Assets/Scripts/Game/Core/PhysicsReplay.cs"] = ("Assembly-CSharp", """
+			public class PhysicsReplay
+			{
+				public void Begin(Widget widget) => widget.Snapshot();
 			}
 			""" ),
 		["Assets/Editor/Tool.cs"] = ("Assembly-CSharp-Editor", """
@@ -105,6 +115,9 @@ internal static class SelfTest
 		("Widget", Reach.Outside, new[] { Bindings.UnityScript, Bindings.LevelComponent }),
 		("Level", Reach.Outside, new[] { Bindings.TestString }),
 		("Recorder", Reach.Unused, Array.Empty<string>()),
+		("Widget.Snapshot()", Reach.Outside, Array.Empty<string>()),
+		("PhysicsReplay.Begin(Widget)", Reach.Folder, Array.Empty<string>()),
+		("PhysicsReplay", Reach.Folder, Array.Empty<string>()),
 	};
 
 	public static int Run()
@@ -167,6 +180,8 @@ internal static class SelfTest
 		Expect(byDisplay.TryGetValue("Lamp.Hit()", out var hit) && hit.Follows == "M:Widget.Hit", "Lamp.Hit() follows Widget.Hit()");
 		Expect(byDisplay.TryGetValue("Widget.m_count", out var count) && count.UnityObjectField && count.Consumers.ContainsKey("Editor"), "Widget.m_count is a public field used by the Editor");
 		Expect(byDisplay.TryGetValue("Widget.Record()", out var record) && record.Consumers.ContainsKey("Replay (2a)"), "Widget.Record() is used by Replay, which 2a moves out");
+		Expect(byDisplay.TryGetValue("Widget.Snapshot()", out var snapshot) && snapshot.Consumers.ContainsKey("Replay (2a)"),
+			"Widget.Snapshot() is used by Core/PhysicsReplay.cs, which 2a moves out of Core");
 		Expect(!byDisplay.ContainsKey("Widget.m_ready"), "a private field is not listed");
 		Expect(entries.All(e => e.Bindings.All(b => !b.StartsWith('~'))), "no use marker is left among the bindings");
 		Expect(!byDisplay.ContainsKey("Tool") && !byDisplay.ContainsKey("SampleTests"), "only game code is listed");
@@ -178,7 +193,7 @@ internal static class SelfTest
 
 		foreach (var failure in failures)
 			Console.WriteLine("FAIL " + failure);
-		Console.WriteLine(failures.Count == 0 ? $"GameApi self-test passed ({Expected.Length + 9} cases)." : $"{failures.Count} failure(s).");
+		Console.WriteLine(failures.Count == 0 ? $"GameApi self-test passed ({Expected.Length + 10} cases)." : $"{failures.Count} failure(s).");
 		return failures.Count == 0 ? 0 : 1;
 	}
 }

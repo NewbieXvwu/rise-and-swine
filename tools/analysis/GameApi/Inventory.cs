@@ -21,11 +21,14 @@ internal sealed class Entry
 	public required string Kind { get; init; }
 	public required string Access { get; init; }
 	public required string Folder { get; init; }
+	// Where its file lives once 2a is done: the 2a group that moves it out,
+	// or its folder. Uses from the same unit are not consumers.
+	public required string Unit { get; init; }
 	public required string Where { get; init; }
 	public required string TopType { get; init; }
 	public bool IsType { get; init; }
-	// Where it is used from: the consumer groups outside its folder
-	// ("Game" for another game folder), with the first use of each.
+	// Where it is used from: the consumer groups outside its unit ("Game"
+	// for another game folder), with the first use of each.
 	public SortedDictionary<string, string> Consumers { get; } = new(StringComparer.Ordinal);
 	public Reach Reach { get; set; }
 	// What binds it by name or fixes its shape (see Bindings below).
@@ -137,9 +140,15 @@ internal static class Inventory
 		return project;
 	}
 
-	// The 2a group a game folder belongs to, or null.
+	// The 2a group a game file belongs to, or null.
 	private static string? MovingGroup(string path) =>
 		MovesOut.Where(m => path.StartsWith(m.Prefix, StringComparison.Ordinal)).Select(m => m.Group).FirstOrDefault();
+
+	// What a game file moves with: its 2a group, or else its folder. A file
+	// 2a moves out alone (PhysicsReplay.cs in Core) is not in its folder's
+	// unit, so its uses of Core count as uses from outside; null outside Game.
+	public static string? UnitOf(string path) =>
+		MovingGroup(path) ?? (path.StartsWith(GameFolder, StringComparison.Ordinal) ? FolderOf(path) : null);
 
 	public static List<Entry> Collect(IReadOnlyDictionary<string, CSharpCompilation> compilations, Facts facts,
 		IReadOnlySet<string>? playerSurface = null)
@@ -185,6 +194,7 @@ internal static class Inventory
 				Kind = KindOf(symbol),
 				Access = AccessOf(symbol.DeclaredAccessibility),
 				Folder = FolderOf(path),
+				Unit = UnitOf(path)!,
 				Where = $"{path}:{line}",
 				TopType = top.GetDocumentationCommentId()!,
 				IsType = symbol is INamedTypeSymbol,
@@ -292,7 +302,8 @@ internal static class Inventory
 
 	// Every name in every assembly, bound: the uses of each entry by the
 	// group they come from. A use inside the entry's own top-level type, or
-	// its folder, is recorded as such and not as a consumer.
+	// from a file that moves with it (UnitOf), is recorded as such and not as
+	// a consumer.
 	private static void CollectUses(IReadOnlyDictionary<string, CSharpCompilation> compilations, Dictionary<string, Entry> entries, string root)
 	{
 		foreach (var (project, compilation) in compilations)
@@ -301,7 +312,7 @@ internal static class Inventory
 			{
 				var path = Relative(root, tree.FilePath);
 				var consumer = Consumer(path, project);
-				var folder = path.StartsWith(GameFolder, StringComparison.Ordinal) ? FolderOf(path) : null;
+				var unit = UnitOf(path);
 				var model = compilation.GetSemanticModel(tree);
 				var tops = new Dictionary<SyntaxNode, string?>();
 				foreach (var node in tree.GetRoot().DescendantNodes())
@@ -323,8 +334,8 @@ internal static class Inventory
 							continue;
 						}
 						// Game code that stays in Game, and code that moves out
-						// with its own folder, use from inside their folder.
-						if (folder == entry.Folder)
+						// with the entry, use from inside its unit.
+						if (unit == entry.Unit)
 						{
 							entry.Bindings.Add("~folder");
 							continue;

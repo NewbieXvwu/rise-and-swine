@@ -57,6 +57,12 @@ internal static class Program
 		}
 		if (root == null || output == null)
 			return Usage();
+		foreach (var file in new[] { output, members })
+		{
+			var directory = file == null ? null : Path.GetDirectoryName(file);
+			if (directory != null && !Directory.Exists(directory))
+				throw new InvalidDataException($"{directory} does not exist (the directory of {file})");
+		}
 		var snapshot = CompileInputs.Resolve(inputs)
 			?? throw new InvalidDataException("no compile-input snapshot for this checkout: create one (tools/format/snapshot_inputs.py) or pass --inputs");
 
@@ -84,9 +90,17 @@ internal static class Program
 			Root = root,
 		};
 		var entries = Inventory.Collect(editor, facts, Declared(player, root));
-		var manifest = Path.Combine(snapshot, "manifest.json");
-		var revision = System.Text.Json.JsonDocument.Parse(File.ReadAllText(manifest)).RootElement.GetProperty("rev").GetString() ?? "?";
-		File.WriteAllText(output, Report.Write(entries, revision[..Math.Min(8, revision.Length)]));
+		var revision = SnapshotRevision(snapshot);
+		var head = Git(root, "rev-parse HEAD") ?? "?";
+		// The snapshot only gives the compiler its inputs (references,
+		// defines, the file list); the code is the checkout's. A snapshot of
+		// another revision still binds the code if no file was added, removed
+		// or moved and no assembly definition changed since, which is what
+		// the warning asks to check.
+		if (revision != head)
+			Console.Error.WriteLine($"gameapi: warning: the compile-input snapshot is of {Short(revision)}, the checkout is at {Short(head)}; "
+				+ "if a file under Assets/ was added, removed or moved since, or an .asmdef changed, make a snapshot of this checkout (tools/format/snapshot_inputs.py)");
+		File.WriteAllText(output, Report.Write(entries, Short(head), Short(revision)));
 		Console.WriteLine($"Wrote {Inventory.Relative(root, output)}: {entries.Count(e => e.IsType)} types, {entries.Count(e => !e.IsType)} members.");
 		if (members != null)
 		{
@@ -94,6 +108,28 @@ internal static class Program
 			Console.WriteLine($"Wrote {members}.");
 		}
 		return 0;
+	}
+
+	private static string SnapshotRevision(string snapshot) =>
+		System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(snapshot, "manifest.json"))).RootElement.GetProperty("rev").GetString() ?? "?";
+
+	private static string Short(string revision) => revision[..Math.Min(8, revision.Length)];
+
+	private static string? Git(string root, string arguments)
+	{
+		var start = new System.Diagnostics.ProcessStartInfo("git", arguments)
+		{
+			WorkingDirectory = root,
+			RedirectStandardOutput = true,
+			RedirectStandardError = true,
+		};
+		using var process = System.Diagnostics.Process.Start(start);
+		if (process == null)
+			return null;
+		var output = process.StandardOutput.ReadToEnd();
+		process.StandardError.ReadToEnd();
+		process.WaitForExit();
+		return process.ExitCode == 0 ? output.Trim() : null;
 	}
 
 	// Every type and member the player compiles in game code, by

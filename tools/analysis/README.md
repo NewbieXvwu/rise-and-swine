@@ -98,14 +98,15 @@ their expected first hazard, or `none`, in an `// expect:` comment.
 # Game API inventory (H5 step 4)
 
 `GameApi/` lists the public and protected surface of the game's code
-(`Assets/Scripts/Game`) by subsystem folder, for the step that makes Game
-`internal` by default and adds a Game API snapshot
+(`Assets/Scripts/Game`) by subsystem folder, for the step that adds a Game
+API snapshot and reshapes Game's names, properties and fields
 ([the H5 plan](../../docs/plans/phase-h5.md), step 4; decision note
 `.agents/notes/proposed/architecture/2026-12-11-game-api-shaping.md`). For
 each type and member it records how far its uses reach (its own type, its
 folder, another game folder, or code that is not in `RiseAndSwine.Game` once
 H4d S and step 2a are done: Desktop, the Editor assembly, the tests and the
-infrastructure 2a moves out) and what binds its name: Unity messages and
+infrastructure 2a moves out; a file 2a moves out on its own, such as
+`Core/PhysicsReplay.cs`, uses its old folder from outside) and what binds its name: Unity messages and
 serialized fields, serializers, level data, assets, animation, reflection and
 test strings, script GUIDs, overrides of members declared outside Game.
 
@@ -123,8 +124,10 @@ dotnet run --project tools/analysis/GameApi/GameApi.csproj -c Release -- self-te
 ```
 
 The report ([docs/reports/game-api-inventory.md](../../docs/reports/game-api-inventory.md))
-is a snapshot; its first section says what it does not see. `--members`
-writes one tab-separated line per type and member for the PRs that act on
-it. The self-test runs the inventory on a fixture of a game assembly, an
+is a snapshot; its first section says what it does not see. The tool warns
+when the compile-input snapshot is of another revision than the checkout's
+`HEAD`: the code is still the checkout's, but a file added, removed or moved
+since, or a changed `.asmdef`, needs a new snapshot. `--members` writes one
+tab-separated line per type and member for the PRs that act on it. The self-test runs the inventory on a fixture of a game assembly, an
 Editor assembly that references it and a test assembly that only names it
 in strings.
