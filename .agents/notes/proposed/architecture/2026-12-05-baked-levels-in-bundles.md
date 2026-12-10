@@ -117,8 +117,8 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 | 4 | `feat/screenshot-noise-mask` | `compare.py` 的逐像素噪声掩码 `--noise-runs`（只动 `tools/screenshots/`，已实现） | 无，可与 1–3 并行 |
 | 5 | `feat/baked-episode-1` | E1 切换，第四节全部证据（已实现，见第四节） | 2、3、4 |
 | 6–10 | `feat/baked-episode-<n>`，竞速是 `feat/baked-race` | E2、E3、E4、E5、竞速，各一个 PR；本机 Unity 检查可以把几个 PR 合成一批跑（已实现，见第四节） | 5 |
-| 11 | `feat/baked-episode-6` | E6，含 15 个暗关 | 1、5 |
-| 12 | `feat/baked-sandboxes` | 14 个沙盒 | 5 |
+| 11 | `feat/baked-episode-6` | E6，含 15 个暗关（已实现，见第四节） | 1、5 |
+| 12 | `feat/baked-sandboxes` | 14 个沙盒（已实现，见第四节） | 5 |
 
 之后才是 I3 的第 (d) 步：全部切到 `Baked`、I2-7 合并之后删除 `ObjectDeserializer`、`IBakeSession`、读覆盖文本的代码、`[LevelDataName]`、`*_data.bytes` 和 loader 的 `m_data`/`m_dataSource`，空掉的竞速与沙盒包随之处理（`EpisodeButton` 用 `Bundle.HasBundle` 判断"内容不可用"，删包之前要改这个判断）。
 
