@@ -6,6 +6,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.CakeRace
 {
+	/// <summary>An opponent's run in a cake race: who it was and when they collected each cake. It is read from the server's JSON or built for the offline opponent.</summary>
 	public class CakeRaceReplay
 	{
 		public CakeRaceReplay(string uniqueIdentifier, string playerName, int playerLevel, bool kingsFavoriteUsed, Dictionary<int, int> collectTimes)
@@ -22,67 +23,67 @@ namespace RiseAndSwine.CakeRace
 		{
 			try
 			{
-				bool flag = false;
-				Dictionary<string, object> data = JsonValue.DecodeObject(jsonString);
-				if (data != null)
+				bool parseFailed = false;
+				Dictionary<string, object> jsonObject = JsonValue.DecodeObject(jsonString);
+				if (jsonObject != null)
 				{
-					object value;
-					if (data.TryGetValue("uniqueIdentifier", out value))
+					object rawValue;
+					if (jsonObject.TryGetValue("uniqueIdentifier", out rawValue))
 					{
-						uniqueIdentifier = (string)value;
+						uniqueIdentifier = (string)rawValue;
 					}
 					else
 					{
-						flag = true;
+						parseFailed = true;
 					}
-					if (data.TryGetValue("playerName", out value))
+					if (jsonObject.TryGetValue("playerName", out rawValue))
 					{
-						playerName = (string)value;
+						playerName = (string)rawValue;
 					}
 					else
 					{
-						flag = true;
+						parseFailed = true;
 					}
-					if (data.TryGetValue("playerLevel", out value))
+					if (jsonObject.TryGetValue("playerLevel", out rawValue))
 					{
-						int num;
-						if (int.TryParse((string)value, out num))
+						int parsedLevel;
+						if (int.TryParse((string)rawValue, out parsedLevel))
 						{
-							playerLevel = num;
+							playerLevel = parsedLevel;
 						}
 					}
 					else
 					{
-						flag = true;
+						parseFailed = true;
 					}
-					int num2;
-					if (data.TryGetValue("kingsFavorite", out value) && int.TryParse((string)value, out num2))
+					int parsedKingsFavorite;
+					if (jsonObject.TryGetValue("kingsFavorite", out rawValue) && int.TryParse((string)rawValue, out parsedKingsFavorite))
 					{
-						kingsFavoriteUsed = (num2 != 0);
+						kingsFavoriteUsed = (parsedKingsFavorite != 0);
 					}
 					collectTimes = new Dictionary<int, int>();
-					if (data.TryGetValue("collectTimes", out value) && value is Dictionary<string, object>)
+					if (jsonObject.TryGetValue("collectTimes", out rawValue) && rawValue is Dictionary<string, object>)
 					{
-						foreach (KeyValuePair<string, object> pair in (Dictionary<string, object>)value)
+						foreach (KeyValuePair<string, object> collectTimeEntry in (Dictionary<string, object>)rawValue)
 						{
-							int key;
+							int cakeIndex;
 							int collectTime;
-							if (int.TryParse(pair.Key, out key) && int.TryParse((string)pair.Value, out collectTime))
+							if (int.TryParse(collectTimeEntry.Key, out cakeIndex) && int.TryParse((string)collectTimeEntry.Value, out collectTime))
 							{
-								collectTimes.Add(key, collectTime);
+								collectTimes.Add(cakeIndex, collectTime);
 							}
 						}
 					}
 					else
 					{
-						flag = true;
+						parseFailed = true;
 					}
 				}
 				else
 				{
-					flag = true;
+					parseFailed = true;
 				}
-				IsValid = !flag;
+				IsValid = !parseFailed;
 			}
 			catch
 			{
@@ -132,15 +133,15 @@ namespace RiseAndSwine.CakeRace
 		{
 			get
 			{
-				int count = 0;
-				foreach (KeyValuePair<int, int> value in collectTimes)
+				int collectedCount = 0;
+				foreach (KeyValuePair<int, int> collectTimeEntry in collectTimes)
 				{
-					if (value.Key >= 0)
+					if (collectTimeEntry.Key >= 0)
 					{
-						count++;
+						collectedCount++;
 					}
 				}
-				return count;
+				return collectedCount;
 			}
 		}
 
@@ -151,23 +152,23 @@ namespace RiseAndSwine.CakeRace
 
 		public string GetPlayerName()
 		{
-			string result = "guest";
+			string name = "guest";
 			if (!string.IsNullOrEmpty(playerName))
 			{
 				if (playerName.Contains("|"))
 				{
-					string[] array = PlayerName.Split(new char[]
+					string[] nameParts = PlayerName.Split(new char[]
 					{
 						'|'
 					});
-					result = array[0];
+					name = nameParts[0];
 				}
 				else
 				{
-					result = playerName;
+					name = playerName;
 				}
 			}
-			return result;
+			return name;
 		}
 
 		public int GetCollectedCakeCount()
@@ -230,83 +231,83 @@ namespace RiseAndSwine.CakeRace
 			{
 				return 0;
 			}
-			int num = 0;
-			foreach (KeyValuePair<int, int> keyValuePair in replay.GetAllCakeCollectedTimes())
+			int totalScore = 0;
+			foreach (KeyValuePair<int, int> collectTimeEntry in replay.GetAllCakeCollectedTimes())
 			{
-				num += CakeRaceReplay.CalculateCakeScore(keyValuePair.Key < 0, keyValuePair.Value, replay.PlayerLevel, replay.HasKingsFavoritePart);
+				totalScore += CalculateCakeScore(collectTimeEntry.Key < 0, collectTimeEntry.Value, replay.PlayerLevel, replay.HasKingsFavoritePart);
 			}
-			return num;
+			return totalScore;
 		}
 
 		public static int CalculateCakeScore(bool explosion, int collectTime, int playerLevel, bool kingsFavoritePartUsed = false)
 		{
-			float num = Singleton<GameConfigurationManager>.Instance.GetValue<float>("cake_race", "kings_favorite_bonus");
-			num = Mathf.Clamp(num, 1f, float.MaxValue);
-			return Mathf.FloorToInt(((!explosion) ? 1f : 0.1f) * (float)collectTime * (float)Mathf.Clamp(playerLevel, 1, 30) * ((!kingsFavoritePartUsed) ? 1f : num));
+			float kingsFavoriteBonus = Singleton<GameConfigurationManager>.Instance.GetValue<float>("cake_race", "kings_favorite_bonus");
+			kingsFavoriteBonus = Mathf.Clamp(kingsFavoriteBonus, 1f, float.MaxValue);
+			return Mathf.FloorToInt(((!explosion) ? 1f : 0.1f) * (float)collectTime * (float)Mathf.Clamp(playerLevel, 1, 30) * ((!kingsFavoritePartUsed) ? 1f : kingsFavoriteBonus));
 		}
 
 		public string TrimmedString()
 		{
-			int count = collectTimes.Count;
-			int num = 0;
-			StringBuilder stringBuilder = new StringBuilder();
-			stringBuilder.Append("{");
-			stringBuilder.Append("\"uniqueIdentifier\":\"" + uniqueIdentifier + "\",");
-			stringBuilder.Append("\"playerName\":\"" + playerName + "\",");
-			stringBuilder.Append("\"playerLevel\":\"" + playerLevel.ToString() + "\",");
-			stringBuilder.Append("\"kingsFavorite\":\"" + ((!kingsFavoriteUsed) ? "0" : "1") + "\",");
-			stringBuilder.Append("\"collectTimes\":{");
-			foreach (KeyValuePair<int, int> keyValuePair in collectTimes)
+			int collectTimeCount = collectTimes.Count;
+			int writtenCount = 0;
+			StringBuilder builder = new StringBuilder();
+			builder.Append("{");
+			builder.Append("\"uniqueIdentifier\":\"" + uniqueIdentifier + "\",");
+			builder.Append("\"playerName\":\"" + playerName + "\",");
+			builder.Append("\"playerLevel\":\"" + playerLevel.ToString() + "\",");
+			builder.Append("\"kingsFavorite\":\"" + ((!kingsFavoriteUsed) ? "0" : "1") + "\",");
+			builder.Append("\"collectTimes\":{");
+			foreach (KeyValuePair<int, int> collectTimeEntry in collectTimes)
 			{
-				stringBuilder.Append(string.Concat(new string[]
+				builder.Append(string.Concat(new string[]
 				{
 					"\"",
-					keyValuePair.Key.ToString(),
+					collectTimeEntry.Key.ToString(),
 					"\":\"",
-					keyValuePair.Value.ToString(),
+					collectTimeEntry.Value.ToString(),
 					"\""
 				}));
-				if (num < count - 1)
+				if (writtenCount < collectTimeCount - 1)
 				{
-					stringBuilder.Append(",");
+					builder.Append(",");
 				}
-				num++;
+				writtenCount++;
 			}
-			stringBuilder.Append("}}");
-			return stringBuilder.ToString();
+			builder.Append("}}");
+			return builder.ToString();
 		}
 
 		public override string ToString()
 		{
-			int num = (collectTimes != null) ? collectTimes.Count : 0;
-			int num2 = 0;
-			StringBuilder stringBuilder = new StringBuilder();
-			stringBuilder.AppendLine("{");
-			stringBuilder.AppendLine("    \"uniqueIdentifier\":\"" + uniqueIdentifier + "\",");
-			stringBuilder.AppendLine("    \"playerName\":\"" + playerName + "\",");
-			stringBuilder.AppendLine("    \"playerLevel\":\"" + playerLevel.ToString() + "\",");
-			stringBuilder.AppendLine("    \"kingsFavorite\":\"" + ((!kingsFavoriteUsed) ? "0" : "1") + "\",");
-			stringBuilder.AppendLine("    \"collectTimes\": {");
-			foreach (KeyValuePair<int, int> keyValuePair in collectTimes)
+			int collectTimeCount = (collectTimes != null) ? collectTimes.Count : 0;
+			int writtenCount = 0;
+			StringBuilder builder = new StringBuilder();
+			builder.AppendLine("{");
+			builder.AppendLine("    \"uniqueIdentifier\":\"" + uniqueIdentifier + "\",");
+			builder.AppendLine("    \"playerName\":\"" + playerName + "\",");
+			builder.AppendLine("    \"playerLevel\":\"" + playerLevel.ToString() + "\",");
+			builder.AppendLine("    \"kingsFavorite\":\"" + ((!kingsFavoriteUsed) ? "0" : "1") + "\",");
+			builder.AppendLine("    \"collectTimes\": {");
+			foreach (KeyValuePair<int, int> collectTimeEntry in collectTimes)
 			{
-				stringBuilder.Append(string.Concat(new string[]
+				builder.Append(string.Concat(new string[]
 				{
 					"        \"",
-					keyValuePair.Key.ToString(),
+					collectTimeEntry.Key.ToString(),
 					"\":\"",
-					keyValuePair.Value.ToString(),
+					collectTimeEntry.Value.ToString(),
 					"\""
 				}));
-				if (num2 < num - 1)
+				if (writtenCount < collectTimeCount - 1)
 				{
-					stringBuilder.AppendLine(",");
+					builder.AppendLine(",");
 				}
-				num2++;
+				writtenCount++;
 			}
-			stringBuilder.AppendLine();
-			stringBuilder.AppendLine("    }");
-			stringBuilder.AppendLine("}");
-			return stringBuilder.ToString();
+			builder.AppendLine();
+			builder.AppendLine("    }");
+			builder.AppendLine("}");
+			return builder.ToString();
 		}
 
 		private string uniqueIdentifier;

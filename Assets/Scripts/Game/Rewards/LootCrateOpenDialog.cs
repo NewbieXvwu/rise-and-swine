@@ -16,11 +16,18 @@ namespace RiseAndSwine.Rewards
 {
 	public class LootCrateOpenDialog : WPFMonoBehaviour
 	{
+		// The crate animation is created this far above the scene, out of view.
+		private const float OffscreenAnimationHeight = 1000f;
+
+		// Rolls for a part reward that is not already in this crate; after this
+		// many the last roll is kept even if it repeats.
+		private const int MaxPartRolls = 10;
+
 		public static bool DialogOpen
 		{
 			get
 			{
-				return LootCrateOpenDialog.s_dialogOpen;
+				return s_dialogOpen;
 			}
 		}
 
@@ -28,17 +35,17 @@ namespace RiseAndSwine.Rewards
 
 		public static LootCrateOpenDialog CreateLootCrateOpenDialog()
 		{
-			if (LootCrateOpenDialog.s_instance == null && WPFMonoBehaviour.gameData.m_lootcrateOpenDialog != null)
+			if (s_instance == null && WPFMonoBehaviour.gameData.m_lootcrateOpenDialog != null)
 			{
 				GameObject dialogObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_lootcrateOpenDialog, Vector3.zero, Quaternion.identity);
-				LootCrateOpenDialog.s_instance = dialogObject.GetComponent<LootCrateOpenDialog>();
+				s_instance = dialogObject.GetComponent<LootCrateOpenDialog>();
 			}
-			return LootCrateOpenDialog.s_instance;
+			return s_instance;
 		}
 
 		private void Awake()
 		{
-			m_lootCrateAnimationInstance = Instantiate<GameObject>(m_lootCrateAnimation, Vector3.up * 1000f, Quaternion.identity);
+			m_lootCrateAnimationInstance = Instantiate<GameObject>(m_lootCrateAnimation, Vector3.up * OffscreenAnimationHeight, Quaternion.identity);
 			m_lootCrateAnimationInstance.SetActive(false);
 		}
 
@@ -61,7 +68,7 @@ namespace RiseAndSwine.Rewards
 			{
 				if (m_lootCrateAnimationInstance == null)
 				{
-					m_lootCrateAnimationInstance = Instantiate<GameObject>(m_lootCrateAnimation, Vector3.up * 1000f, Quaternion.identity);
+					m_lootCrateAnimationInstance = Instantiate<GameObject>(m_lootCrateAnimation, Vector3.up * OffscreenAnimationHeight, Quaternion.identity);
 				}
 				else
 				{
@@ -135,7 +142,7 @@ namespace RiseAndSwine.Rewards
 								{
 									bool isDuplicatePart = false;
 									int salvageAmount = 0;
-									int partTries = 10;
+									int partTries = MaxPartRolls;
 									BasePart randomLootCrateRewardPartFromTier;
 									do
 									{
@@ -337,7 +344,7 @@ namespace RiseAndSwine.Rewards
 				ResourceBar.Instance.LockItem(ResourceBar.Item.SnoutCoin, true, false, true);
 			}
 			ResourceBar.Instance.LockItem(ResourceBar.Item.Scrap, true, false, true);
-			LootCrateOpenDialog.s_dialogOpen = true;
+			s_dialogOpen = true;
 		}
 
 		private void OnDisable()
@@ -357,7 +364,7 @@ namespace RiseAndSwine.Rewards
 				ResourceBar.Instance.ReleaseItem(ResourceBar.Item.SnoutCoin);
 			}
 			ResourceBar.Instance.ReleaseItem(ResourceBar.Item.Scrap);
-			LootCrateOpenDialog.s_dialogOpen = false;
+			s_dialogOpen = false;
 		}
 
 		private void HandleKeyReleased(KeyCode obj)
@@ -376,8 +383,8 @@ namespace RiseAndSwine.Rewards
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			LootCrateOpenDialog.s_dialogOpen = false;
-			LootCrateOpenDialog.s_instance = null;
+			s_dialogOpen = false;
+			s_instance = null;
 		}
 
 		private static bool s_dialogOpen;

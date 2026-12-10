@@ -6,6 +6,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Localization
 {
+	/// <summary>Keeps a TextMeshPro text translated: it resolves the text's original key again, with its font, size and line spacing, whenever the language changes, until it is disposed.</summary>
 	public class RefreshLocalizer : IDisposable
 	{
 		public RefreshLocalizer(TMP_Text target)

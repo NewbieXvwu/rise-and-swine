@@ -7,8 +7,12 @@ using UnityEngine;
 
 namespace RiseAndSwine.Parts
 {
+	/// <summary>Puts a random hat from its list on a pig. The pick draws from the global UnityEngine.Random, so it is part of the sequence the physics shares.</summary>
 	public class PigHat : MonoBehaviour
 	{
+		// The hat is destroyed after its fly-away animation.
+		private const float FlyAwaySeconds = 1.2f;
+
 		private void Start()
 		{
 			m_transform = transform;
@@ -22,7 +26,7 @@ namespace RiseAndSwine.Parts
 				m_hat = Instantiate<GameObject>(m_hats[hatIndex], m_transform.position, m_transform.rotation);
 				m_hat.transform.parent = m_transform;
 				m_hat.transform.localPosition = m_hats[hatIndex].transform.position;
-				m_state = new PigHat.State?(PigHat.State.Inactive);
+				m_state = new State?(State.Inactive);
 			}
 			if ((Singleton<GameManager>.IsInstantiated() && !Singleton<GameManager>.Instance.CurrentEpisodeLabel.Equals("6")) || m_hats.Length <= 0)
 			{
@@ -41,11 +45,11 @@ namespace RiseAndSwine.Parts
 			if (state2 != null)
 			{
 				State value = state2.Value;
-				if (value != PigHat.State.Inactive)
+				if (value != State.Inactive)
 				{
-					if (value != PigHat.State.Moving)
+					if (value != State.Moving)
 					{
-						if (value == PigHat.State.Detaching)
+						if (value == State.Detaching)
 						{
 							Detaching();
 						}
@@ -70,7 +74,7 @@ namespace RiseAndSwine.Parts
 			}
 			m_lastPos = m_transform.position;
 			m_lastTime = Time.time;
-			m_state = new PigHat.State?(PigHat.State.Moving);
+			m_state = new State?(State.Moving);
 		}
 
 		private void Moving()
@@ -80,7 +84,7 @@ namespace RiseAndSwine.Parts
 			float speed = Vector3.Distance(m_transform.position, m_lastPos) / elapsed;
 			if (speed > m_speedThreshold)
 			{
-				m_state = new PigHat.State?(PigHat.State.Detaching);
+				m_state = new State?(State.Detaching);
 			}
 			else
 			{
@@ -105,7 +109,7 @@ namespace RiseAndSwine.Parts
 			StartCoroutine(DelayedAction(delegate
 			{
 				Destroy(gameObject);
-			}, 1.2f));
+			}, FlyAwaySeconds));
 		}
 
 		public void Show(bool show)
@@ -134,7 +138,7 @@ namespace RiseAndSwine.Parts
 		[SerializeField]
 		private GameObject[] m_hats;
 
-		private State? m_state = new PigHat.State?(PigHat.State.Inactive);
+		private State? m_state = new State?(State.Inactive);
 
 		private Vector3 m_lastPos;
 

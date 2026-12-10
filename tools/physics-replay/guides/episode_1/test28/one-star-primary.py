@@ -1,16 +1,9 @@
-"""Use one available bellows stroke and observe the resulting coast."""
+"""Use one rightward bellows stroke and coast to the goal."""
 BLUEPRINT = "one-star"
 TARGET = "goal"
 MIN_PASS = (8, 10)
 MAX_FRAMES = 3000
+OPEN_LOOP = True
 
 def play(sim):
-    fired = False
-    while not sim.ended:
-        state = sim.state
-        if state.completed:
-            return
-        if not fired and state.parts_of("Bellows"):
-            sim.gadget("Bellows", "Right")
-            fired = True
-        sim.step()
+    sim.gadget("Bellows", "Right")

@@ -1,25 +1,20 @@
 ﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Rewards
 {
 	[Serializable]
 	public class DailyChallengeData : ScriptableObject
 	{
-		public int Count
-		{
-			get
-			{
-				return dailyLevels.Count;
-			}
-		}
+		public int Count => m_dailyLevels.Count;
 
 		private void OnEnable()
 		{
-			if (dailyLevels == null)
+			if (m_dailyLevels == null)
 			{
-				dailyLevels = new List<DailyLevel>();
+				m_dailyLevels = new List<DailyLevel>();
 			}
 		}
 
@@ -27,23 +22,24 @@ namespace RiseAndSwine.Rewards
 		{
 			if (GetDaily(daily.GetKey()) == null)
 			{
-				dailyLevels.Add(daily);
+				m_dailyLevels.Add(daily);
 			}
 		}
 
 		public DailyLevel GetDaily(string key)
 		{
-			for (int i = 0; i < dailyLevels.Count; i++)
+			for (int i = 0; i < m_dailyLevels.Count; i++)
 			{
-				if (dailyLevels[i].GetKey().Equals(key))
+				if (m_dailyLevels[i].GetKey().Equals(key))
 				{
-					return dailyLevels[i];
+					return m_dailyLevels[i];
 				}
 			}
 			return null;
 		}
 
+		[FormerlySerializedAs("dailyLevels")]
 		[SerializeField]
-		private List<DailyLevel> dailyLevels;
+		private List<DailyLevel> m_dailyLevels;
 	}
 }

@@ -403,8 +403,31 @@ internal sealed class SaveKeys
 		values.AddRange(type.DescendantNodes().OfType<AssignmentExpressionSyntax>()
 			.Where(a => a.IsKind(SyntaxKind.SimpleAssignmentExpression) && FieldName(a.Left) == name &&
 						(a.Left is not IdentifierNameSyntax left || LocalValues(left) == null))
-			.Select(a => a.Right));
+			.SelectMany(a => SetterArguments(type, a.Right) ?? new List<ExpressionSyntax> { a.Right }));
 		return values;
+	}
+
+	// A field set from a parameter of a private method of its own type (a
+	// setter such as GameManager.SetCurrentLevelName) takes the arguments
+	// that method is called with in the type.
+	private static List<ExpressionSyntax>? SetterArguments(TypeDeclarationSyntax type, ExpressionSyntax value)
+	{
+		if (value is not IdentifierNameSyntax identifier ||
+			identifier.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault() is not { } method ||
+			!method.Modifiers.Any(SyntaxKind.PrivateKeyword) ||
+			method.ParameterList.Parameters.IndexOf(p => p.Identifier.ValueText == identifier.Identifier.ValueText) is var index && index < 0)
+		{
+			return null;
+		}
+		return type.DescendantNodes().OfType<InvocationExpressionSyntax>()
+			.Where(call => call.Expression switch
+			{
+				IdentifierNameSyntax callee => callee.Identifier.ValueText == method.Identifier.ValueText,
+				MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax, Name: var callee } => callee.Identifier.ValueText == method.Identifier.ValueText,
+				_ => false,
+			} && call.ArgumentList.Arguments.Count == method.ParameterList.Parameters.Count)
+			.Select(call => call.ArgumentList.Arguments[index].Expression)
+			.ToList();
 	}
 
 	// string.Format with {n} and {n:format} items and {{ }} escapes.

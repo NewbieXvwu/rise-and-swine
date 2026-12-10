@@ -3,7 +3,16 @@
 # in the integration worktree and reports them on each PR head commit as the
 # `local-unity-tests` status.
 #
-# Usage: tools/ci/local-unity-check.sh <pr-number> [<pr-number> ...] [integration-worktree]
+# Usage: tools/ci/local-unity-check.sh [--shortcut-only] <pr-number> [<pr-number> ...] [integration-worktree]
+#
+# --shortcut-only decides only what needs no Unity, without the integration
+# Editor's lock and without touching the worktree's files: it posts the
+# statuses of the shortcuts below (a PR that changes no file Unity reads, a
+# merge with main whose files already passed) and exits 0 when nothing is
+# left for Unity, or 10 with "needs Unity: <pr> ..." on its last line, the
+# PRs to run this script on (under the lock) in the given order. The merge
+# queue (~/rs-logs/run-check.sh) runs it first, so such PRs do not wait for
+# the lock behind checks that need the Editor.
 #
 # The PRs are merged in the given order onto origin/main in the worktree
 # (detached, never pushed) and the checks run once on the result, so what is
@@ -36,12 +45,20 @@
 # and record the result on the PR.
 set -euo pipefail
 
-if ! python3 -I "$(dirname "$0")/editor_lock.py" --check 2>/dev/null; then
+shortcut_only=false
+if [[ "${1:-}" == --shortcut-only ]]; then
+    shortcut_only=true
+    shift
+fi
+# The exit code of --shortcut-only when some PR needs Unity.
+NEEDS_UNITY=10
+
+if [[ "$shortcut_only" == false ]] && ! python3 -I "$(dirname "$0")/editor_lock.py" --check 2>/dev/null; then
     exec python3 -I "$(dirname "$0")/editor_lock.py" -- "$0" "$@"
 fi
 
 usage() {
-    echo "usage: $0 <pr-number> [<pr-number> ...] [integration-worktree]" >&2
+    echo "usage: $0 [--shortcut-only] <pr-number> [<pr-number> ...] [integration-worktree]" >&2
     exit 2
 }
 
@@ -84,6 +101,7 @@ mkdir -p "$results"
 # shellcheck source=tools/ci/local-unity-check-worktree.sh
 source "$(dirname "$0")/local-unity-check-worktree.sh"
 passed_trees="$results/passed-trees.txt"
+passed_level_inputs="$results/passed-level-inputs.txt"
 
 # Test requests (run_tests, run_named_test, named_test_passed) and
 # stop_editor_work.
@@ -128,6 +146,9 @@ repo="$command_output"
 
 heads=()
 changes=()
+# 1 when origin/main and the head were fetched for that PR: only then is
+# "its merge with main already passed" asked, never of a stale origin/main.
+fetched=()
 for pr in "${prs[@]}"; do
     read_output gh pr view "$pr" --json headRefOid --jq .headRefOid
     head="$command_output"
@@ -135,15 +156,20 @@ for pr in "${prs[@]}"; do
     # Diff locally: GitHub refuses to list the files of a pull request that
     # changes more than 300. An empty list means "run everything" in
     # affected.py, which is the safe answer when the diff cannot be read.
-    if ! interruptibly git -C "$project" fetch -q origin main "refs/pull/$pr/head" ||
-        ! changed="$(git -C "$project" diff --name-only "origin/main...$head")"; then
+    if ! interruptibly git -C "$project" fetch -q origin main "refs/pull/$pr/head"; then
         changed=""
+        fetched+=(0)
+    else
+        fetched+=(1)
+        changed="$(git -C "$project" diff --name-only "origin/main...$head")" || changed=""
     fi
     changes+=("$changed")
 done
 
 status() {
-    still_locked || return 0
+    # Without the lock, only the shortcuts post, and they do not depend on
+    # the Editor or the worktree.
+    [[ "$shortcut_only" == true ]] || still_locked || return 0
     # GitHub rejects a description longer than 140 characters.
     local description="$3"
     if [[ ${#description} -gt 140 ]]; then
@@ -190,6 +216,10 @@ fail() {
 batch_prs=()
 batch_heads=()
 batch_changes=()
+# The members whose files did not pass already, and those whose merge with
+# main did (batch_prs holds both).
+unity_prs=()
+passed_prs=()
 for i in "${!prs[@]}"; do
     pr="${prs[$i]}"
     if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 ]] &&
@@ -207,13 +237,16 @@ for i in "${!prs[@]}"; do
     # still merged, so the later members are tested on top of it as the
     # merge queue will merge them; only its own status comes from the
     # record, so a failure of the batch does not send it back to be run.
-    if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 ]] && passed="$(head_passed "${heads[$i]}" "$(checks_key "$(dirname "$0")")")"; then
+    if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 && "${fetched[$i]}" == 1 ]] && passed="$(head_passed "${heads[$i]}" "$(checks_key "$(dirname "$0")")")"; then
         status "${heads[$i]}" success "Same files as a check that passed: $passed"
         if [[ "$batch" == false ]]; then
             echo "Skipped: same files as a check that passed: $passed"
             continue
         fi
         echo "#$pr: same files as a check that passed ($passed); merged into the batch all the same"
+        passed_prs+=("$pr")
+    else
+        unity_prs+=("$pr")
     fi
     batch_prs+=("$pr")
     batch_heads+=("${heads[$i]}")
@@ -222,8 +255,19 @@ for i in "${!prs[@]}"; do
 done
 retry="${retry% }"
 
+# One member whose merge with main passed, and no other that Unity reads:
+# that merge is the whole test, and it passed. Two such members were never
+# tested together, so they still run.
+if [[ ${#unity_prs[@]} -eq 0 && ${#passed_prs[@]} -eq 1 ]]; then
+    echo "PASSED batch: #${passed_prs[0]}"
+    exit 0
+fi
 if [[ ${#batch_prs[@]} -eq 0 ]]; then
     exit 0
+fi
+if [[ "$shortcut_only" == true ]]; then
+    echo "needs Unity: ${batch_prs[*]}"
+    exit "$NEEDS_UNITY"
 fi
 
 # Whatever the last lock holder left in the Editor (a test it did not
@@ -585,6 +629,27 @@ for i in "${!check_prs[@]}"; do
         parity=yes
     fi
 done
+# A rebake or parity check that passed on the same Unity inputs, under the
+# same checks key, is not run again (record_passed_level_inputs explains
+# why that is safe). With the parity check left out, the replays it covers
+# run in the Edit Mode tests, as for any check that does not need it. The
+# tree's own affected.py computes the key; a tree without the command
+# gives none and runs both as chosen. LOCAL_UNITY_CHECK_FORCE=1 reuses no
+# earlier pass: it runs the phases chosen above, and does not add one that
+# the PR's files do not select.
+level_key="$(python3 -I "$project/tools/ci/affected.py" unity-inputs-key "$project" 2>/dev/null || true)"
+checks="$(checks_key "$(dirname "$0")")"
+bake_reused="" parity_reused=""
+if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 && -n "$level_key" ]]; then
+    if [[ "$bake" == yes ]] && bake_reused="$(passed_level_inputs "$level_key" "$checks" bake)"; then
+        bake=no
+        echo "Full level rebake: not run, the same Unity inputs passed it in $bake_reused"
+    fi
+    if [[ "$parity" == yes ]] && parity_reused="$(passed_level_inputs "$level_key" "$checks" parity)"; then
+        parity=no
+        echo "Full baked level parity check: not run, the same Unity inputs passed it in $parity_reused"
+    fi
+fi
 
 # Tests (the test assemblies may not exist yet on older branches), through
 # unity-test-run.sh, sourced above: a request that never started must not
@@ -698,10 +763,11 @@ while IFS= read -r assembly <&3; do
     playmode_passed=$((playmode_passed + group_passed))
 done 3<<<"$assemblies"
 # What ran is checked against the list, as for the Edit Mode tests: every
-# listed test that is not [Explicit] ran once, and nothing else did. Before
-# this, a Play Mode request that ran fewer tests than listed went unnoticed.
+# listed test that is not [Explicit] ran once and Passed, and nothing else
+# ran. Before this, a Play Mode request that ran fewer tests than listed, or
+# whose tests all came back Skipped, went unnoticed.
 if ! why="$(python3 -I "$(dirname "$0")/unity_test_plan.py" --verify "$results/playmode-tests.json" "$results/playmode.json")"; then
-    fail "The Play Mode requests did not run the listed tests: ${why:-see the log}"
+    fail "The Play Mode requests did not run and pass the listed tests: ${why:-see the log}"
 fi
 
 if [[ "$bake" == yes ]]; then
@@ -718,9 +784,15 @@ if [[ "$bake" == yes ]]; then
 fi
 
 run_editor_phase last
-# What ran is checked against the plan, not inferred from the filters.
-if ! why="$(python3 -I "$(dirname "$0")/unity_test_plan.py" --verify "${plan_args[@]}" "$results/editor.json")"; then
-    fail "The Edit Mode requests did not run the planned tests: ${why:-see the log}"
+# What ran is checked against the plan, not inferred from the filters, and
+# every planned test must have Passed.
+# Every planned test must have Passed; without the maintainer's save, its
+# trace test ends Skipped (Assert.Ignore), as the save section above says.
+verify_args=()
+[[ "$save_dir_set" == true ]] ||
+    verify_args=(--allow-not-passed RiseAndSwine.Tests.Samples.PartSampleTests.MaintainerSaveOperationTraceMatches)
+if ! why="$(python3 -I "$(dirname "$0")/unity_test_plan.py" --verify "${plan_args[@]}" "$results/editor.json" ${verify_args[@]+"${verify_args[@]}"})"; then
+    fail "The Edit Mode requests did not run and pass the planned tests: ${why:-see the log}"
 fi
 
 if [[ "$parity" == yes ]]; then
@@ -734,6 +806,9 @@ if [[ "$parity" == yes ]]; then
         fail "The baked level parity check failed ($why): see Library/PhysicsReplay/level-source-check.md"
     fi
     echo "Timing: full baked level parity check $((SECONDS - started)) s"
+    # Where it went (PhysicsReplay.CompleteLevelSourceCheck); the rest is
+    # entering and leaving Play mode once per batch and source.
+    sed -n 's/^Time in the batches: /Timing: level parity batches /p' "$project/Library/PhysicsReplay/level-source-check.md" 2>/dev/null || true
 fi
 if [[ "$save_dir_set" == true ]]; then
     step="clearing the maintainer's save"
@@ -746,8 +821,18 @@ else
     summary="$summary, $editor_passed editor tests passed"
 fi
 summary="$summary, $playmode_passed playmode tests passed"
+# The planned tests that did not pass and were allowed not to (verified
+# above: ALLOWED_NOT_PASSED in unity_test_plan.py, the save trace without the
+# maintainer's save), named so a pass does not read as every test passing.
+not_passed="$(jq -rs '[.[].results[]? | select(.status != "Passed") | "\(.fullName) (\(.status))"] | unique | "\(length)\t\(join(", "))"' \
+    "$results/editor.json" "$results/playmode.json" 2>/dev/null || true)"
+if [[ -n "$not_passed" && "${not_passed%%$'\t'*}" != 0 ]]; then
+    summary="$summary, ${not_passed%%$'\t'*} allowed not to pass: ${not_passed#*$'\t'}"
+fi
 [[ "$bake" == no ]] || summary="$summary, every level rebaked to the same bytes"
+[[ -z "$bake_reused" ]] || summary="$summary, the same Unity inputs rebaked as in $bake_reused"
 [[ "$parity" == no ]] || summary="$summary, every baked level loads as its binary data"
+[[ -z "$parity_reused" ]] || summary="$summary, level parity as in $parity_reused"
 [[ "$save_dir_set" == false ]] || summary="$summary (with the maintainer's save)"
 
 # Smoke test: splash screen to main menu without console errors. Each wait
@@ -820,6 +905,11 @@ else
 fi
 record_passed_tree "$tested_tree" "$(checks_key "$(dirname "$0")")" "$tested" ||
     echo "Could not record the tree that passed in $passed_trees" >&2
+level_checks=""
+[[ "$bake" == no ]] || level_checks="bake"
+[[ "$parity" == no ]] || level_checks="${level_checks:+$level_checks,}parity"
+record_passed_level_inputs "$level_key" "$checks" "$level_checks" "$tested" ||
+    echo "Could not record the level inputs that passed in $passed_level_inputs" >&2
 
 if [[ "$batch" == true ]]; then
     for i in "${!check_prs[@]}"; do

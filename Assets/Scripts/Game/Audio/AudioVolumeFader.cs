@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Audio
 {
@@ -8,74 +9,75 @@ namespace RiseAndSwine.Audio
 	{
 		private void Start()
 		{
-			fadeAudioSource = gameObject.GetComponent<AudioSource>();
-			originalVolume = fadeAudioSource.volume;
-			fadeStep = originalVolume / fadeTime;
-			fadeAudioSource.volume = 0f;
+			m_fadeAudioSource = gameObject.GetComponent<AudioSource>();
+			m_originalVolume = m_fadeAudioSource.volume;
+			m_fadeStep = m_originalVolume / m_fadeTime;
+			m_fadeAudioSource.volume = 0f;
 		}
 
 		public float FadeIn()
 		{
-			activeFade = AudioVolumeFader.ActiveFade.FadeIn;
+			m_activeFade = ActiveFade.FadeIn;
 			StartCoroutine(DoFadeIn());
-			return fadeTime;
+			return m_fadeTime;
 		}
 
 		public float FadeOut()
 		{
-			activeFade = AudioVolumeFader.ActiveFade.FadeOut;
+			m_activeFade = ActiveFade.FadeOut;
 			StartCoroutine(DoFadeOut());
-			return fadeTime;
+			return m_fadeTime;
 		}
 
 		private IEnumerator DoFadeOut()
 		{
-			while (activeFade == AudioVolumeFader.ActiveFade.FadeIn)
+			while (m_activeFade == ActiveFade.FadeIn)
 			{
 				yield return new WaitForEndOfFrame();
 			}
-			activeFade = AudioVolumeFader.ActiveFade.FadeOut;
-			float linearVolume = fadeAudioSource.volume;
-			while (linearVolume > 0f && activeFade != AudioVolumeFader.ActiveFade.FadeIn)
+			m_activeFade = ActiveFade.FadeOut;
+			float linearVolume = m_fadeAudioSource.volume;
+			while (linearVolume > 0f && m_activeFade != ActiveFade.FadeIn)
 			{
-				linearVolume -= fadeStep * Time.deltaTime;
-				linearVolume = Mathf.Clamp(linearVolume, 0f, originalVolume);
-				fadeAudioSource.volume = linearVolume;
+				linearVolume -= m_fadeStep * Time.deltaTime;
+				linearVolume = Mathf.Clamp(linearVolume, 0f, m_originalVolume);
+				m_fadeAudioSource.volume = linearVolume;
 				yield return new WaitForEndOfFrame();
 			}
-			activeFade = AudioVolumeFader.ActiveFade.NoFade;
+			m_activeFade = ActiveFade.NoFade;
 			yield break;
 		}
 
 		private IEnumerator DoFadeIn()
 		{
-			while (activeFade == AudioVolumeFader.ActiveFade.FadeOut)
+			while (m_activeFade == ActiveFade.FadeOut)
 			{
 				yield return new WaitForEndOfFrame();
 			}
-			activeFade = AudioVolumeFader.ActiveFade.FadeIn;
-			float linearVolume = fadeAudioSource.volume;
-			while (linearVolume < originalVolume && activeFade != AudioVolumeFader.ActiveFade.FadeOut)
+			m_activeFade = ActiveFade.FadeIn;
+			float linearVolume = m_fadeAudioSource.volume;
+			while (linearVolume < m_originalVolume && m_activeFade != ActiveFade.FadeOut)
 			{
-				linearVolume += fadeStep * Time.deltaTime;
-				linearVolume = Mathf.Clamp(linearVolume, 0f, originalVolume);
-				fadeAudioSource.volume = linearVolume;
+				linearVolume += m_fadeStep * Time.deltaTime;
+				linearVolume = Mathf.Clamp(linearVolume, 0f, m_originalVolume);
+				m_fadeAudioSource.volume = linearVolume;
 				yield return new WaitForEndOfFrame();
 			}
-			activeFade = AudioVolumeFader.ActiveFade.NoFade;
+			m_activeFade = ActiveFade.NoFade;
 			yield break;
 		}
 
+		[FormerlySerializedAs("fadeTime")]
 		[SerializeField]
-		private float fadeTime = 1f;
+		private float m_fadeTime = 1f;
 
-		private float originalVolume = 1f;
+		private float m_originalVolume = 1f;
 
-		private float fadeStep = 1f;
+		private float m_fadeStep = 1f;
 
-		private AudioSource fadeAudioSource;
+		private AudioSource m_fadeAudioSource;
 
-		private ActiveFade activeFade;
+		private ActiveFade m_activeFade;
 
 		private enum ActiveFade
 		{

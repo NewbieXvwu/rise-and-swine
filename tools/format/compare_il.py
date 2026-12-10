@@ -3,7 +3,7 @@
 
 Usage:
   python3 -I tools/format/compare_il.py [--inputs SNAPSHOT | --unity-project DIR] [--dag 200b0aE] \
-      [--player-dag 200000P] [--local-names] [--generated-names] [--member-renames JSON] [--namespace-map JSON] \
+      [--player-dag 200000P [--player-define-sets]] [--local-names] [--generated-names] [--member-renames JSON] [--namespace-map JSON] \
       [--paths TYPE::METHOD ...] --base REV --head REV --work DIR
 
 For each first-party assembly in a Bee DAG (`200b0aE` is the Editor), the
@@ -34,18 +34,46 @@ ENABLE_MONO) and `ios-il2cpp` (also iOS instead of standalone macOS platform
 symbols). The script prints every symbol the sources test with `#if` and its
 value in each configuration: only those symbols can change what compiles, and
 the table is how to check the edited define sets are right for them. The
-player configurations use the Editor's references.
+player configurations use the Editor's references. --player-define-sets adds
+the macOS IL2CPP player once more for each set of scripting defines a build
+script adds (tools/namecheck/expected/player-defines.txt, as
+tools/ci/compile-check.py), such as `macos-il2cpp+RS_PLAYER_REPLAY` for the
+replay player.
 
 With --namespace-map (the map NamespacePass apply --map writes), the head is
 the namespace pass: its sources are the base's with each moved file at its new
 path, sorted by path as Unity sorts them, and SourceProof compares the base
 under the new type names (IlNamespaces).
 
+With --split FROM=TO,... the head is the H4d assembly split
+(.agents/notes/proposed/architecture/2026-12-05-assembly-split.md): FROM's
+files are compiled into the TO assemblies. The two sides then have different
+assemblies and command lines, so each side is built from its own compile
+inputs (--base-inputs, --head-inputs: the snapshots of an Editor that
+compiled that tree), and SourceProof il --split-names compares FROM with the
+union of the TO assemblies and every other assembly with the one of the same
+name (see IlSplit); --strings lists the string changes the split makes on
+purpose, each to be found exactly once (at most once in a player
+configuration). --synthesize-split PLAN is a dry run before any Editor has
+compiled the split: the head is built from the base's inputs, FROM's files
+divided by the folders of PLAN's asmdefs (tools/analysis/AssemblySplit/
+plan.json) and each part given the references its asmdef names, the way
+Unity derives an asmdef's command line from Assembly-CSharp's. Without
+--strings the head is the base's tree, whose strings still name FROM, so
+the proof lets them pass; with --strings the head is the split's own
+rewrite (tools/format/assembly_split.py), and they are checked as in the
+real proof, before any Editor has compiled it.
+
 With --added PATH=ASSEMBLY (repeatable), the head adds the C# file PATH, which
 the DAG cannot compile yet: the head build of ASSEMBLY compiles it too, in
 every configuration that has ASSEMBLY, in Unity's source order. The base must
 not have the file and the head must, and nothing else about the DAG's file
 list may differ.
+
+under the new type names (IlNamespaces). A map entry whose old name has a
+'/' (`Ns.Outer/Inner`) moves that nested type to the top level under its new
+name; the base is compared with the type moved (see tools/format/README.md, "A
+nested type moved to the top level").
 """
 import argparse
 import json
@@ -137,8 +165,29 @@ PLAYERS = {
 }
 
 
-def player_defines(unity_project, player_dag):
-    """Each player configuration's defines, from the player DAG's response file of the game's assembly."""
+# The sets of scripting defines the player build scripts add, which the name
+# checker keeps in step with Assets (tools/ci/compile-check.py reads the same file).
+PLAYER_DEFINE_SETS = os.path.join(ROOT, "tools", "namecheck", "expected", "player-defines.txt")
+
+
+def player_define_sets():
+    """The distinct non-empty define sets of PLAYER_DEFINE_SETS, each sorted."""
+    with open(PLAYER_DEFINE_SETS, encoding="utf-8-sig") as f:
+        sets = {tuple(sorted(set(words[1:]))) for words in (line.split() for line in f)
+                if len(words) > 1 and not words[0].startswith("#")}
+    return sorted(sets, key=lambda defines: (len(defines), defines))
+
+
+def player_platform(configuration):
+    """The asmdef platform of a player configuration (`macos-il2cpp+RS_PLAYER_REPLAY` is macOS's)."""
+    return PLAYERS[configuration.split("+")[0]][0]
+
+
+def player_defines(unity_project, player_dag, define_sets=False):
+    """Each player configuration's defines, from the player DAG's response file of the game's assembly.
+
+    With define_sets, the macOS IL2CPP player once more for each define set a
+    build script adds, as `macos-il2cpp+RS_PLAYER_REPLAY`."""
     dag = os.path.join(unity_project, "Library", "Bee", "artifacts", player_dag + ".dag")
     path = game_rsp(dag)
     if not path:
@@ -154,6 +203,10 @@ def player_defines(unity_project, player_dag):
     for name, (_, removed, added) in PLAYERS.items():
         kept = [d for d in defines if d not in removed and d != "ENABLE_IL2CPP"]
         configurations[name] = kept + [d for d in added if d not in kept]
+    if define_sets:
+        macos = configurations["macos-il2cpp"]
+        for extra in player_define_sets():
+            configurations["+".join(("macos-il2cpp", *extra))] = macos + [d for d in extra if d not in macos]
     return configurations
 
 
@@ -269,7 +322,7 @@ def plan(unity_project, dag, players, moves=None, added=()):
                      "let Unity compile this revision there first")
         jobs.append(("editor", name, node, args, sources))
         for configuration, defines in players.items():
-            if in_player(name, PLAYERS[configuration][0], defines, definitions):
+            if in_player(name, player_platform(configuration), defines, definitions):
                 edited = [a for a in args if not is_define(a)] + ["-define:" + d for d in defines]
                 jobs.append((configuration, name, node, edited, sources))
     return jobs
@@ -319,6 +372,68 @@ def build_order(jobs):
     return ordered
 
 
+def load_split(value):
+    """(FROM, [TO, ...]) from --split FROM=TO,..."""
+    source, sep, parts = (value or "").partition("=")
+    parts = [p for p in parts.split(",") if p]
+    if not sep or not source or not parts:
+        sys.exit(f"compare_il.py: --split {value}: expected FROM=TO,...")
+    return source, parts
+
+
+def synthesize(jobs, source, parts, plan_path):
+    """The head jobs of a dry run of the split (see the module docstring)."""
+    with open(plan_path, encoding="utf-8") as f:
+        planned = {a["name"]: a for a in json.load(f)["assemblies"]}
+    unknown = [p for p in parts if p not in planned]
+    if unknown:
+        sys.exit(f"compare_il.py: {plan_path} plans no {', '.join(unknown)}")
+    head = []
+    for configuration, name, node, args, sources in jobs:
+        if name != source:
+            # An assembly that referenced FROM (Assembly-CSharp-Editor) gets
+            # every part, as autoReferenced asmdefs.
+            edited = []
+            for arg in args:
+                key, sep, value = arg.partition(":")
+                if sep and key.lstrip("-/").lower() in ("r", "reference") and assembly_of(value) == source:
+                    folder = os.path.dirname(value.strip('"'))
+                    edited += [f'{key}:"{os.path.join(folder, part + ".ref.dll")}"' for part in parts]
+                else:
+                    edited.append(arg)
+            head.append((configuration, name, node, edited, sources))
+            continue
+        placed = set()
+        for part in parts:
+            folder = planned[part]["folder"].rstrip("/") + "/"
+            own = [s for s in sources if s.startswith(folder) and not any(
+                s.startswith(planned[other]["folder"].rstrip("/") + "/") and len(planned[other]["folder"]) > len(folder)
+                for other in parts if other != part)]
+            placed.update(own)
+            allowed = set(planned[part]["references"])
+            edited = []
+            for arg in args:
+                if is_source(arg):
+                    continue
+                key, sep, value = arg.partition(":")
+                option = key.lstrip("-/").lower()
+                if sep and option in ("out", "refout"):
+                    value = value.strip('"')
+                    edited.append(f'{key}:"{os.path.join(os.path.dirname(value), os.path.basename(value).replace(source, part, 1))}"')
+                elif sep and option in ("r", "reference") and value.strip('"').endswith(".ref.dll") and assembly_of(value) not in allowed:
+                    continue
+                else:
+                    edited.append(arg)
+            folder_of_refs = next((os.path.dirname(a.partition(":")[2].strip('"')) for a in args
+                                   if a.lstrip("-/").lower().startswith(("r:", "reference:")) and a.strip('"').endswith(".ref.dll")), "")
+            edited += [f'-r:"{os.path.join(folder_of_refs, dep + ".ref.dll")}"' for dep in planned[part]["references"] if dep in parts]
+            head.append((configuration, part, node, edited, own))
+        unplaced = sorted(set(sources) - placed)
+        if unplaced:
+            sys.exit(f"compare_il.py: no part of the split compiles {unplaced[0]} ({len(unplaced)} files)")
+    return head
+
+
 def build(jobs, unity_project, tree, out_root, moves=None, added=None):
     built = {}
     for configuration, name, node, args, sources in build_order(jobs):
@@ -343,7 +458,9 @@ def build(jobs, unity_project, tree, out_root, moves=None, added=None):
         env = dict(os.environ, **{e["Key"]: e["Value"] for e in node.get("Env", [])})
         result = subprocess.run(command, cwd=tree, env=env, capture_output=True, text=True)
         if result.returncode != 0:
-            print(result.stdout[-4000:], file=sys.stderr)
+            # The errors, not the analyzers' warnings around them.
+            errors = [line for line in result.stdout.splitlines() if ": error " in line]
+            print("\n".join(errors[:50]) if errors else result.stdout[-4000:], file=sys.stderr)
             sys.exit(f"compare_il.py: {configuration}/{name} does not compile")
         refout = [a.partition(":")[2].strip('"') for a in args if a.lstrip("-/").lower().startswith("refout:")]
         output = os.path.join(out_dir, os.path.basename(refout[0]) if refout else name + ".dll")
@@ -352,16 +469,71 @@ def build(jobs, unity_project, tree, out_root, moves=None, added=None):
         built[configuration][name] = output
 
 
+def compare_split(args, dotnet, work, split, jobs, head_jobs, base_project, head_project, search_of):
+    """SourceProof il --split-names for every assembly of the base: FROM with the parts, the others one to one."""
+    source, parts = split
+    names = ",".join([source] + parts)
+    head_names = {(c, n) for c, n, *_ in head_jobs}
+    base_names = {(c, n) for c, n, *_ in jobs}
+    failed = 0
+    for configuration, name in sorted(head_names - base_names):
+        if name not in parts:
+            print(f"{configuration}: {name}.dll: only the head compiles it")
+            failed += 1
+    compared = 0
+    for configuration, name, *_ in jobs:
+        if name == source:
+            heads = [p for p in parts if (configuration, p) in head_names]
+            if (configuration, source) in head_names:
+                # The head still compiles FROM: some of its files stayed out of
+                # the parts, which a comparison with the parts alone misses.
+                print(f"{configuration}: {name}.dll: the head still compiles it")
+                failed += 1
+                continue
+            if not heads:
+                print(f"{configuration}: {name}.dll: the head compiles none of {', '.join(parts)}")
+                failed += 1
+                continue
+        elif (configuration, name) not in head_names:
+            print(f"{configuration}: {name}.dll: only the base compiles it")
+            failed += 1
+            continue
+        else:
+            heads = [name]
+        search = search_of(jobs, base_project, configuration)
+        search += [f for f in search_of(head_jobs, head_project, configuration) if f not in search]
+        result = subprocess.run(
+            [dotnet, PROOF_DLL, "il", "--split-names", names, *[a for f in search for a in ("--search", f)],
+             *(["--strings", os.path.abspath(args.strings)] if args.strings else []),
+             *(["--strings-at-most"] if args.strings and configuration != "editor" else []),
+             # The dry run of the base's tree leaves the strings that name FROM
+             # as they are; one of the rewrite (--strings) has changed them.
+             *(["--keep-old-names"] if args.synthesize_split and not args.strings else []),
+             "--base", os.path.join(work, "base", configuration, name + ".dll"),
+             *[a for head in heads for a in ("--head", os.path.join(work, "head", configuration, head + ".dll"))],
+             "--dump", os.path.join(work, "dump", configuration)],
+            capture_output=True, text=True)
+        print(f"{configuration}: {result.stdout.strip()}{result.stderr.strip()}", flush=True)
+        failed += result.returncode != 0
+        compared += 1
+    print(f"{compared} assemblies compared as a split, {failed} different.")
+    return 1 if failed else 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--inputs", help="compile-input snapshot (snapshot_inputs.py); default: the one for --base")
     parser.add_argument("--unity-project", help="a live Unity checkout instead of a snapshot")
     parser.add_argument("--dag", default="200b0aE", help="Bee DAG to rebuild (default: 200b0aE, the Editor)")
     parser.add_argument("--player-dag", help="macOS player DAG whose defines the IL2CPP player configurations edit")
+    parser.add_argument("--player-define-sets", action="store_true",
+                        help="with --player-dag, also the macOS IL2CPP player with each define set a build script adds "
+                             "(tools/namecheck/expected/player-defines.txt), such as the replay player's RS_PLAYER_REPLAY")
     parser.add_argument("--local-names", action="store_true",
                         help="ignore the names of compiler-generated fields made for hoisted and captured locals (H2)")
     parser.add_argument("--generated-names", action="store_true",
-                        help="ignore the compiler's ordinal in compiler-generated type names, for a deleted method that renumbers them")
+                        help="ignore the compiler's ordinal in compiler-generated type, method and lambda cache names and the order it "
+                             "puts in generated types, for a deleted method or an added field that renumbers them")
     parser.add_argument("--member-renames",
                         help="member rename mapping (RenameMembers, H3/H4): the base is compared under the new names, the head may add the attributes it asks for")
     parser.add_argument("--namespace-map",
@@ -371,29 +543,65 @@ def main():
                         help="a method of the game's assembly rewritten for control flow (H4): its body is left out of "
                              "that assembly's IL comparison and SourceProof paths compares its paths instead, "
                              "in every configuration (repeatable)")
+    parser.add_argument("--drop-attribute", action="append", default=[], metavar="TYPE",
+                        help="leave the custom attributes of this type (full name) out of both builds, for a change that "
+                             "deletes them (H3c: UnityEngine.Serialization.FormerlySerializedAsAttribute; repeatable)")
+    parser.add_argument("--split", metavar="FROM=TO,...",
+                        help="the H4d assembly split: FROM's files are compiled into the TO assemblies in the head")
+    parser.add_argument("--base-inputs", help="with --split, the compile-input snapshot of the base (default: --inputs)")
+    parser.add_argument("--head-inputs", help="with --split, the compile-input snapshot of the head (default: --inputs)")
+    parser.add_argument("--strings", help="with --split, the string changes the split makes on purpose (SourceProof il --strings)")
+    parser.add_argument("--synthesize-split", metavar="PLAN",
+                        help="with --split, a dry run: the head is built from the base's inputs, divided as PLAN's asmdefs say")
     parser.add_argument("--added", action="append", default=[], metavar="PATH=ASSEMBLY",
                         help="a C# file the head adds, compiled into the head build of ASSEMBLY (repeatable)")
     parser.add_argument("--base", required=True)
     parser.add_argument("--head", required=True)
     parser.add_argument("--work", required=True, help="scratch folder outside the repository")
     args = parser.parse_args()
+    if args.player_define_sets and not args.player_dag:
+        parser.error("--player-define-sets needs --player-dag")
     work = os.path.abspath(args.work)
     if work == ROOT or work.startswith(ROOT + os.sep):
         sys.exit("compare_il.py: --work must be outside the repository")
     if args.namespace_map and (args.member_renames or args.generated_names or args.paths):
         sys.exit("compare_il.py: --namespace-map is a proof of its own")
+    split = load_split(args.split) if args.split else None
+    if not split and (args.base_inputs or args.head_inputs or args.strings or args.synthesize_split):
+        sys.exit("compare_il.py: --base-inputs, --head-inputs, --strings and --synthesize-split go with --split")
+    if split and (args.namespace_map or args.member_renames or args.generated_names or args.local_names or args.paths
+                  or args.added):
+        sys.exit("compare_il.py: --split is a proof of its own")
+    if args.synthesize_split and args.head_inputs:
+        sys.exit("compare_il.py: --synthesize-split builds the head from the base's inputs; drop --head-inputs")
     moves = load_moves(args.namespace_map)
     added = load_added(args.added, args.base, args.head)
     added_paths = {path for paths in added.values() for path in paths}
-    unity_project = snapshot_inputs.resolve(args.inputs, args.unity_project, (args.base, args.head))
+    if split:
+        base_project = snapshot_inputs.resolve(args.base_inputs or args.inputs, args.unity_project, (args.base,))
+        head_project = base_project if args.synthesize_split else snapshot_inputs.resolve(
+            args.head_inputs or args.inputs, args.unity_project, (args.head,))
+    else:
+        base_project = head_project = snapshot_inputs.resolve(args.inputs, args.unity_project, (args.base, args.head))
     if not args.unity_project:
-        check_snapshot(unity_project, (args.base, args.head), moves, added_paths)
+        if base_project == head_project:
+            check_snapshot(base_project, (args.base, args.head), moves, added_paths)
+        else:
+            check_snapshot(base_project, (args.base,))
+            check_snapshot(head_project, (args.head,))
 
-    players = player_defines(unity_project, args.player_dag) if args.player_dag else {}
-    jobs = plan(unity_project, args.dag, players, moves, added_paths)
+    players = player_defines(base_project, args.player_dag, args.player_define_sets) if args.player_dag else {}
+    jobs = plan(base_project, args.dag, players, moves, added_paths)
     unknown = sorted(set(added) - {job[1] for job in jobs})
     if unknown:
         sys.exit(f"compare_il.py: --added names assemblies the DAG does not compile: {', '.join(unknown)}")
+    if args.synthesize_split:
+        head_jobs = synthesize(jobs, split[0], split[1], args.synthesize_split)
+    elif head_project != base_project:
+        head_players = player_defines(head_project, args.player_dag, args.player_define_sets) if args.player_dag else {}
+        head_jobs = plan(head_project, args.dag, head_players)
+    else:
+        head_jobs = jobs
     dotnet = find_dotnet()
     subprocess.run([dotnet, "build", PROOF_PROJECT, "-c", "Release", "-v", "q", "--nologo"],
                    check=True, capture_output=True)
@@ -401,12 +609,30 @@ def main():
     game = game_name({job[1] for job in jobs})
     print_symbols(jobs, dotnet, game, moves)
     tree = os.path.join(work, "tree")
-    for side, rev in (("base", args.base), ("head", args.head)):
+    for side, rev, side_jobs, project in (("base", args.base, jobs, base_project), ("head", args.head, head_jobs, head_project)):
         print(f"Building {side} ({rev})", flush=True)
         export(rev, tree)
-        build(jobs, unity_project, tree, os.path.join(work, side), moves if side == "head" else None,
+        build(side_jobs, project, tree, os.path.join(work, side), moves if side == "head" else None,
               added if side == "head" else None)
     shutil.rmtree(tree)
+
+    def search_of(side_jobs, project, configuration):
+        """The folders of every reference of a configuration's assemblies on one side, and the side's outputs."""
+        search = [os.path.join(work, "base", configuration), os.path.join(work, "head", configuration)]
+        for job in side_jobs:
+            if job[0] != configuration:
+                continue
+            for arg in job[3]:
+                key, sep, value = arg.partition(":")
+                if sep and key.lstrip("-/").lower() in ("r", "reference"):
+                    value = value.strip('"')
+                    folder = os.path.dirname(value if os.path.isabs(value) else os.path.join(project, value))
+                    if folder not in search:
+                        search.append(folder)
+        return search
+
+    if split:
+        return compare_split(args, dotnet, work, split, jobs, head_jobs, base_project, head_project, search_of)
 
     failed = 0
     for configuration, name, _, rsp_args, _ in jobs:
@@ -414,7 +640,7 @@ def main():
         for arg in rsp_args:
             key, sep, value = arg.partition(":")
             if sep and key.lstrip("-/").lower() in ("r", "reference"):
-                folder = os.path.dirname(value if os.path.isabs(value) else os.path.join(unity_project, value))
+                folder = os.path.dirname(value if os.path.isabs(value) else os.path.join(base_project, value))
                 if folder not in search:
                     search += [folder]
         result = subprocess.run(
@@ -423,6 +649,7 @@ def main():
              *(["--generated-names"] if args.generated_names else []),
              *(["--member-renames", os.path.abspath(args.member_renames)] if args.member_renames else []),
              *(["--namespace-map", os.path.abspath(args.namespace_map)] if args.namespace_map else []),
+             *[a for attribute in args.drop_attribute for a in ("--drop-attribute", attribute)],
              # Only the game's assembly, where the paths are compared below;
              # every other assembly must stay identical.
              *[a for method in (args.paths if name == game else []) for a in ("--skip-body", method)],

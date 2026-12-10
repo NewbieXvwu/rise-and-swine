@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 65845307424947907}
   - component: {fileID: 114572192115013268}
   - component: {fileID: 114181820267451318}
+  - component: {fileID: -3367013240568280140}
   m_Layer: 10
   m_Name: StarWarsButton
   m_TagString: Untagged
@@ -127,15 +128,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1526111235040955}
-    m_targetComponent: CrossPromotionOverlay
-    m_methodToInvoke: OpenUrl
-    m_parameters:
-    - typeName: RiseAndSwine.Online.URLManager+LinkType
-      name: linkType
-      stringValue: 18
-      intValue: 0
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
+  m_action: {fileID: -3367013240568280140}
   messageTargetObject: {fileID: 1526111235040955}
   targetComponent: CrossPromotionOverlay
   methodToInvoke: GotoNewsletter
@@ -180,6 +177,21 @@ MonoBehaviour:
     y: 0.4379883
     width: 0.3115234
     height: 0.1865234
+--- !u!114 &-3367013240568280140
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1017035040148336}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f9d6c2ce41346ed913b3f1699399315, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Online.CrossPromotionOverlayAction
+  m_target: {fileID: 114908218565057888}
+  m_kind: 1
+  m_linkType: 18
 --- !u!1 &1101281128142845
 GameObject:
   m_ObjectHideFlags: 0
@@ -338,6 +350,7 @@ GameObject:
   - component: {fileID: 65398091135594837}
   - component: {fileID: 114036336456413126}
   - component: {fileID: 114689212787433269}
+  - component: {fileID: 3193831706514665765}
   m_Layer: 10
   m_Name: SeasonsButton
   m_TagString: Untagged
@@ -451,15 +464,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1526111235040955}
-    m_targetComponent: CrossPromotionOverlay
-    m_methodToInvoke: OpenUrl
-    m_parameters:
-    - typeName: RiseAndSwine.Online.URLManager+LinkType
-      name: linkType
-      stringValue: 19
-      intValue: 0
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
+  m_action: {fileID: 3193831706514665765}
   messageTargetObject: {fileID: 1526111235040955}
   targetComponent: CrossPromotionOverlay
   methodToInvoke: GotoSeasons
@@ -504,6 +513,21 @@ MonoBehaviour:
     y: 0.06298828
     width: 0.3115234
     height: 0.1865234
+--- !u!114 &3193831706514665765
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1107805090166452}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f9d6c2ce41346ed913b3f1699399315, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Online.CrossPromotionOverlayAction
+  m_target: {fileID: 114908218565057888}
+  m_kind: 1
+  m_linkType: 19
 --- !u!1 &1246466971405870
 GameObject:
   m_ObjectHideFlags: 0
@@ -518,6 +542,7 @@ GameObject:
   - component: {fileID: 65345801188433278}
   - component: {fileID: 114033628242088601}
   - component: {fileID: 114532244829713003}
+  - component: {fileID: -5889726496668581402}
   m_Layer: 10
   m_Name: SpaceButton
   m_TagString: Untagged
@@ -631,15 +656,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1526111235040955}
-    m_targetComponent: CrossPromotionOverlay
-    m_methodToInvoke: OpenUrl
-    m_parameters:
-    - typeName: RiseAndSwine.Online.URLManager+LinkType
-      name: linkType
-      stringValue: 11
-      intValue: 0
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
+  m_action: {fileID: -5889726496668581402}
   messageTargetObject: {fileID: 1526111235040955}
   targetComponent: CrossPromotionOverlay
   methodToInvoke: GotoSpace
@@ -684,6 +705,21 @@ MonoBehaviour:
     y: 0.6254883
     width: 0.3115234
     height: 0.1865234
+--- !u!114 &-5889726496668581402
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1246466971405870}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f9d6c2ce41346ed913b3f1699399315, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Online.CrossPromotionOverlayAction
+  m_target: {fileID: 114908218565057888}
+  m_kind: 1
+  m_linkType: 11
 --- !u!1 &1275105005037635
 GameObject:
   m_ObjectHideFlags: 0
@@ -843,6 +879,7 @@ GameObject:
   - component: {fileID: 114575337743427207}
   - component: {fileID: 114819902173153943}
   - component: {fileID: 114603456600383291}
+  - component: {fileID: -5166851012765544032}
   m_Layer: 10
   m_Name: CloseButton
   m_TagString: Untagged
@@ -956,10 +993,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1526111235040955}
-    m_targetComponent: CrossPromotionOverlay
-    m_methodToInvoke: CloseDialog
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -5166851012765544032}
   messageTargetObject: {fileID: 1526111235040955}
   targetComponent: CrossPromotionOverlay
   methodToInvoke: CloseDialog
@@ -1004,6 +1042,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 057aa359fd418e804d2cf98a754e0065, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &-5166851012765544032
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1466227266331355}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f9d6c2ce41346ed913b3f1699399315, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Online.CrossPromotionOverlayAction
+  m_target: {fileID: 114908218565057888}
+  m_kind: 2
+  m_linkType: 0
 --- !u!1 &1526111235040955
 GameObject:
   m_ObjectHideFlags: 0
@@ -1078,6 +1131,8 @@ MonoBehaviour:
   m_Clock: 0
   m_Culling: 0
   m_AnimatePhysics: 0
+  m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1560078862346675
 GameObject:
   m_ObjectHideFlags: 0
@@ -1092,6 +1147,7 @@ GameObject:
   - component: {fileID: 65805615947373684}
   - component: {fileID: 114809878379601956}
   - component: {fileID: 114746785525667850}
+  - component: {fileID: 6311889150232474017}
   m_Layer: 10
   m_Name: ClassicButton
   m_TagString: Untagged
@@ -1205,15 +1261,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1526111235040955}
-    m_targetComponent: CrossPromotionOverlay
-    m_methodToInvoke: OpenUrl
-    m_parameters:
-    - typeName: RiseAndSwine.Online.URLManager+LinkType
-      name: linkType
-      stringValue: 10
-      intValue: 0
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
+  m_action: {fileID: 6311889150232474017}
   messageTargetObject: {fileID: 1526111235040955}
   targetComponent: CrossPromotionOverlay
   methodToInvoke: GotoClassic
@@ -1258,6 +1310,21 @@ MonoBehaviour:
     y: 0.8129883
     width: 0.3115234
     height: 0.1865234
+--- !u!114 &6311889150232474017
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1560078862346675}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f9d6c2ce41346ed913b3f1699399315, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Online.CrossPromotionOverlayAction
+  m_target: {fileID: 114908218565057888}
+  m_kind: 1
+  m_linkType: 10
 --- !u!1 &1673638346050308
 GameObject:
   m_ObjectHideFlags: 0
@@ -1272,6 +1339,7 @@ GameObject:
   - component: {fileID: 65345822577455205}
   - component: {fileID: 114096594965163449}
   - component: {fileID: 114117914987094115}
+  - component: {fileID: -6160054896879056076}
   m_Layer: 10
   m_Name: GoButton
   m_TagString: Untagged
@@ -1385,15 +1453,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1526111235040955}
-    m_targetComponent: CrossPromotionOverlay
-    m_methodToInvoke: OpenUrl
-    m_parameters:
-    - typeName: RiseAndSwine.Online.URLManager+LinkType
-      name: linkType
-      stringValue: 20
-      intValue: 0
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
+  m_action: {fileID: -6160054896879056076}
   messageTargetObject: {fileID: 1526111235040955}
   targetComponent: CrossPromotionOverlay
   methodToInvoke: GotoAlex
@@ -1438,6 +1502,21 @@ MonoBehaviour:
     y: 0.06298828
     width: 0.3115234
     height: 0.1865234
+--- !u!114 &-6160054896879056076
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1673638346050308}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f9d6c2ce41346ed913b3f1699399315, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Online.CrossPromotionOverlayAction
+  m_target: {fileID: 114908218565057888}
+  m_kind: 1
+  m_linkType: 20
 --- !u!1 &1772054529985024
 GameObject:
   m_ObjectHideFlags: 0
@@ -1502,6 +1581,7 @@ GameObject:
   - component: {fileID: 65262654522737722}
   - component: {fileID: 114802220567790300}
   - component: {fileID: 114464562800248739}
+  - component: {fileID: -9126383971759578310}
   m_Layer: 10
   m_Name: ShopButton
   m_TagString: Untagged
@@ -1615,15 +1695,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1526111235040955}
-    m_targetComponent: CrossPromotionOverlay
-    m_methodToInvoke: OpenUrl
-    m_parameters:
-    - typeName: RiseAndSwine.Online.URLManager+LinkType
-      name: linkType
-      stringValue: 13
-      intValue: 0
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
+  m_action: {fileID: -9126383971759578310}
   messageTargetObject: {fileID: 1526111235040955}
   targetComponent: CrossPromotionOverlay
   methodToInvoke: GotoShop
@@ -1668,3 +1744,18 @@ MonoBehaviour:
     y: 0.2504883
     width: 0.3115234
     height: 0.1865234
+--- !u!114 &-9126383971759578310
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1988951762263090}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f9d6c2ce41346ed913b3f1699399315, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Online.CrossPromotionOverlayAction
+  m_target: {fileID: 114908218565057888}
+  m_kind: 1
+  m_linkType: 13

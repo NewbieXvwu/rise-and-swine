@@ -1679,15 +1679,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Cameras.CameraPreview
   m_easing: 0
   m_controlPoints:
-  - position: {x: 0.5687702, y: 11.62403}
-    zoom: 6
-    easing: 3
-  - position: {x: -45.15855, y: 3.851608}
-    zoom: 14
-    easing: 3
-  - position: {x: -50.34829, y: 22.43262}
-    zoom: 3.5
-    easing: 3
+  - Position: {x: 0.5687702, y: 11.62403}
+    Zoom: 6
+    Easing: 3
+  - Position: {x: -45.15855, y: 3.851608}
+    Zoom: 14
+    Easing: 3
+  - Position: {x: -50.34829, y: 22.43262}
+    Zoom: 3.5
+    Easing: 3
   m_animationTime: 5
 --- !u!20 &8427074034174918678 stripped
 Camera:

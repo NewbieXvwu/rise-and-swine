@@ -4,6 +4,7 @@ using NUnit.Framework;
 using RiseAndSwine.Tests.NameGuards.Probes;
 using UnityEngine;
 
+/// <summary>Checks that level data finds components by their short class name.</summary>
 // ObjectDeserializer.ReadObject strips a level data component name to its
 // class name, calls obj.GetComponent(text), and falls back to
 // ComponentHelper.GetComponentTypeByName(text); LevelLoader reaches the same
