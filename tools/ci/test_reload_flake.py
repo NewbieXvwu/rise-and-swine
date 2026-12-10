@@ -1,8 +1,9 @@
 """Tests of tools/ci/reload_flake.py: which failed test runs the local Unity
-check runs once more. The log pieces are cut from the integration Editor's
-log of 12-11, when PhysicsReplayTests.BakedLevelsMatchBytes failed with
-"Errors occurred during domain reload." (local-check-518.log)."""
+check runs once more. The log pieces are the integration Editor's own, of
+12-11 (test_reload_flake.log says where each is from), put together as the
+full baked level parity check logs its Play sessions."""
 
+import hashlib
 import json
 import os
 import shutil
@@ -20,15 +21,37 @@ import reload_flake  # noqa: E402
 MESSAGE = "Errors occurred during domain reload."
 PARITY = "PhysicsReplayTests.BakedLevelsMatchBytes"
 
-RELOAD_START = """Reloading assemblies for play mode.
-Reloading assemblies after forced synchronous recompile.
-Begin MonoManager ReloadAssembly
-"""
+
+def read_pieces():
+    pieces = {}
+    name = None
+    with open(os.path.join(HERE, "test_reload_flake.log"), encoding="utf-8") as f:
+        for line in f:
+            if line.startswith("=== "):
+                name = line.split()[1]
+                pieces[name] = ""
+            elif name is not None:
+                pieces[name] += line
+    return pieces
+
+
+PIECES = read_pieces()
+RUN_START = PIECES["RUN_START"]
+FIRST_GAP = PIECES["FIRST_GAP"]
+RELOAD_HEAD = PIECES["RELOAD_HEAD"]
+RELOAD_TAIL = PIECES["RELOAD_TAIL"]
+SESSION = PIECES["SESSION_START"] + PIECES["SESSION_END"]
+EXIT = PIECES["EXIT"]
+CURL = PIECES["CURL"]
+GAP = PIECES["GAP"]
+RUN_END = PIECES["RUN_END"]
+GAME_ERROR = PIECES["GAME_ERROR"]
+EXEC_ERRORS = PIECES["EXEC_ERRORS"]
 
 # BasePipelineServer.HandleRequests logging the ThreadAbortException of its
-# listener's accept, as on 12-11.
-PIPELINE_ACCEPT_ERROR = """Pipeline Server stopped
-System.Threading.ThreadAbortException: Thread was being aborted.
+# listener's accept, as the note quotes it from the failure of 12-11 02:36
+# (that log has been rotated away since).
+PIPELINE_ACCEPT_ERROR = """System.Threading.ThreadAbortException: Thread was being aborted.
   at System.Threading.Tasks.TaskFactory`1[TResult].FromAsyncCoreLogic (System.IAsyncResult iar) [0x00026] in <e3cffdd8459346e38ced10911ce25f04>:0
   at Unity.Pipeline.BasePipelineServer.HandleRequests () [0x00026] in ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Runtime/Common/BasePipelineServer.cs:675
 UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
@@ -44,91 +67,68 @@ System.Threading._ThreadPoolWaitCallback:PerformWaitCallback ()
 
 """
 
-# The Play mode start of a ModLoader Play test, which expects this error and
-# sets LogAssert.ignoreFailingMessages for it.
-GAME_ERROR = """[ModLoader] Active profile format 99 requires updating the game (supported format: 1).
+# The review of #545: errors in shapes a list of error words or frames would
+# miss. Each must stop the retry wherever it is in the window.
+LOG_ERROR_FORMAT = """Level 'episode_1/level_01' has no data
 UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:LogFormat (UnityEngine.LogType,string,object[])
+UnityEngine.Debug:LogErrorFormat (string,object[])
+RiseAndSwine.Levels.LevelLoader:Load () (at Assets/Scripts/Game/Levels/LevelLoader.cs:120)
+
+(Filename: Assets/Scripts/Game/Levels/LevelLoader.cs Line: 120)
+
+"""
+# Debug.LogFormat(LogType.Error, LogOption.NoStacktrace, ...): one line.
+NO_STACKTRACE_ERROR = "Contraption could not be restored\n"
+NATIVE_ERRORS = (
+    "Stack overflow.\n",
+    "Out of memory.\n",
+    "Unable to load DLL 'libsteam_api': The specified module could not be found.\n",
+    "The referenced script on this Behaviour is missing!\n",
+    "Release of invalid GC handle. The handle is from a previous domain. The release operation is skipped.\n",
+)
+# An error of BasePipelineServer's that is not its server stopping.
+TEST_STATUS_ERROR = """HandleTestStatusRequest failed: Object reference not set to an instance of an object
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
 UnityEngine.Logger:Log (UnityEngine.LogType,object)
 UnityEngine.Debug:LogError (object)
-RiseAndSwine.ModLoader.UnityModLog:LogError (string,string) (at Assets/Scripts/ModLoader/ModDiscovery.cs:41)
+Unity.Pipeline.BasePipelineServer/<HandleTestStatusRequest>d__150:MoveNext () (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Runtime/Common/BasePipelineServer.cs:1906)
+System.Threading._ThreadPoolWaitCallback:PerformWaitCallback ()
 
-(Filename: Assets/Scripts/ModLoader/ModDiscovery.cs Line: 41)
-
-"""
-
-# Pipeline's start of a run, the first line of a request's log: a plain
-# Debug.Log, not an error.
-GAME_LOG = """[TestResultCollector] Run started: 447 test(s)
-UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
-UnityEngine.Logger:Log (UnityEngine.LogType,object)
-UnityEngine.Debug:Log (object)
-Unity.Pipeline.Editor.Testing.TestResultCollector:RunStarted (UnityEditor.TestTools.TestRunner.Api.ITestAdaptor) (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Editor/Testing/TestResultCollector.cs:58)
-
-(Filename: ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Editor/Testing/TestResultCollector.cs Line: 58)
-
-"""
-
-RELOAD_END = """Scripting: successfully reloaded assembly
-Domain Reload Profiling: 2823ms
-			LogAssemblyErrors (12ms)
-Loaded scene 'Temp/__Backupscenes/0.backup'
-[PipelineTestRunner] Reattaching result collector after domain reload
-UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
-UnityEngine.Debug:Log (object)
-Unity.Pipeline.Editor.Testing.PipelineTestRunner:CheckForPendingTests () (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Editor/Testing/PipelineTestRunner.cs:473)
-
-(Filename: ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Editor/Testing/PipelineTestRunner.cs Line: 473)
-
-"""
-
-RUN_END = """[TestResultCollector] Run finished: 1 total, 0 passed, 1 failed
-UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
-UnityEngine.Debug:Log (object)
-Unity.Pipeline.Editor.Testing.TestResultCollector:RunFinished (UnityEditor.TestTools.TestRunner.Api.ITestResultAdaptor) (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Editor/Testing/TestResultCollector.cs:110)
-
-(Filename: ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Editor/Testing/TestResultCollector.cs Line: 110)
-
-"""
-
-# A test's own error after its Play mode has started: the reload is over.
-TEST_ERROR = """Something the test logged
-UnityEngine.Debug:LogError (object)
-SomeTest:Run () (at Assets/Tests/SomeTest.cs:12)
-
-(Filename: Assets/Tests/SomeTest.cs Line: 12)
-
-"""
-
-# A native error: no managed stack, so no (Filename: ...) line.
-NATIVE_ERROR = "Release of invalid GC handle. The handle is from a previous domain. The release operation is skipped.\n"
-
-# What the Test Framework logs when a test sets LogAssert.ignoreFailingMessages.
-IGNORE_FAILING = "\nIgnoreFailingMessages:true\n"
-
-# A plain Debug.Log of Pipeline's server: not an error.
-PIPELINE_LOG = """Pipeline Server started on port 51234
-UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
-UnityEngine.Debug:Log (object)
-Unity.Pipeline.BasePipelineServer:Start () (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Runtime/Common/BasePipelineServer.cs:120)
-
-(Filename: ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Runtime/Common/BasePipelineServer.cs Line: 120)
+(Filename: ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Runtime/Common/BasePipelineServer.cs Line: 1906)
 
 """
 
 
-def reload(*parts):
-    return RELOAD_START + "".join(parts) + RELOAD_END
+def reload(*errors, play_mode=True):
+    """A domain reload: its errors are logged right after Pipeline stopped
+    its server, as on 12-11."""
+    head = RELOAD_HEAD if play_mode else RELOAD_HEAD.replace("Reloading assemblies for play mode.\n", "")
+    return head + "".join(errors) + RELOAD_TAIL
 
 
-def run(*parts):
-    """One test request's log: the Pipeline's run start and end around it."""
-    return GAME_LOG + "".join(parts) + RUN_END
+def run(*reloads, gaps=None, tail=""):
+    """The log of a request of the parity check: its run's start, then one
+    Play session after another, each entered with the given reload; before
+    every reload after the first the previous session ends with a Play mode
+    exit and its gap (GAP when not given), then `tail` before the run's
+    end."""
+    text = RUN_START + FIRST_GAP + reloads[0]
+    for n, each in enumerate(reloads[1:]):
+        text += SESSION + (gaps[n] if gaps else EXIT + GAP) + each
+    return text + tail + RUN_END
 
 
 def status(*results, state="completed"):
     return {
         "status": state,
-        "summary": {"total": len(results), "failed": sum(1 for r in results if r["status"] == "Failed")},
+        "summary": {"total": len(results), "failed": sum(1 for r in results if r.get("status") == "Failed")},
         "results": list(results),
     }
 
@@ -161,152 +161,161 @@ class JudgeTests(unittest.TestCase):
             f.write(log)
         return reload_flake.judge(run_status, self.log, log_mark)
 
-    def test_the_12_11_failure_is_retried(self):
-        may, why = self.judge(status(failed(PARITY)), run(reload(), reload(PIPELINE_ACCEPT_ERROR), reload()))
+    def assertRetried(self, log, run_status=None):
+        may, why = self.judge(run_status or status(failed(PARITY)), log)
         self.assertTrue(may, why)
+        return why
+
+    def assertNotRetried(self, log, said, run_status=None):
+        may, why = self.judge(run_status or status(failed(PARITY)), log)
+        self.assertFalse(may, why)
+        self.assertIn(said, why)
+        return why
+
+    def test_the_parity_check_failing_in_its_last_reload_is_retried(self):
+        # 12-11: the parity check failed after Pipeline logged its server
+        # stop error in a reload. The game's network check failed in an
+        # earlier session's exit; only the last reload's window counts.
+        why = self.assertRetried(run(reload(), reload(), reload(PIPELINE_ACCEPT_ERROR),
+                                     gaps=[EXIT + CURL + GAP, EXIT + GAP]))
         self.assertIn("BasePipelineServer.cs:697", why)
         self.assertIn(PARITY, why)
+
+    def test_the_exec_errors_are_server_stop_errors_too(self):
+        why = self.assertRetried(run(reload(), reload(EXEC_ERRORS)))
+        self.assertIn("BasePipelineServer.cs:2699, 869", why)
+
+    def test_a_run_whose_only_reload_stopped_pipeline_with_an_error_is_retried(self):
+        self.assertRetried(run(reload(PIPELINE_ACCEPT_ERROR)))
 
     def test_the_log_line_is_counted_from_the_start_of_the_log(self):
         before = "line\n" * 10
         may, why = self.judge(status(failed(PARITY)), run(reload(PIPELINE_ACCEPT_ERROR)), before)
         self.assertTrue(may, why)
-        line = 10 + GAME_LOG.count("\n") + RELOAD_START.count("\n") + PIPELINE_ACCEPT_ERROR.count("\n") - 1
-        self.assertIn("(log line %d)" % line, why)
+        line = 11 + (RUN_START + FIRST_GAP + RELOAD_HEAD).count("\n")
+        self.assertIn("log line %d)" % line, why)
+        self.assertIn("log lines 11 to", why)
 
-    def test_the_reviewers_case_another_tests_pipeline_reload_does_not_excuse_a_game_error(self):
-        # A's own reload logged a game error and A failed; B's reload, in the
-        # same request, was Pipeline's alone and B passed (it ignores failing
-        # messages). The log does not say which reload was A's.
-        for log in (run(reload(GAME_ERROR), reload(PIPELINE_ACCEPT_ERROR)),
-                    run(reload(PIPELINE_ACCEPT_ERROR), reload(GAME_ERROR))):
-            may, why = self.judge(status(failed("A"), passed("B")), log)
-            self.assertFalse(may)
-            self.assertIn("ran 2 tests and reloaded the domain 2 times", why)
-        # Nor when every reload is clean but one: A's reload is not known.
-        may, why = self.judge(status(failed("A"), passed("B")), run(reload(), reload(PIPELINE_ACCEPT_ERROR)))
-        self.assertFalse(may)
+    def test_a_curl_error_after_the_last_play_mode_exit_is_not_retried(self):
+        # The Test Framework takes the error count when the test yields
+        # EnterPlayMode, and the log does not say when that was: anything
+        # after the Play mode exit before the reload may be after it.
+        self.assertNotRetried(run(reload(), reload(PIPELINE_ACCEPT_ERROR), gaps=[EXIT + CURL + GAP]), "Curl error 35")
 
-    def test_a_request_of_several_tests_that_reloaded_once_is_retried(self):
-        # Only the failed test can have entered Play mode.
-        may, why = self.judge(status(failed("A"), passed("B"), passed("C")), run(reload(PIPELINE_ACCEPT_ERROR)))
-        self.assertTrue(may, why)
+    def test_the_reviewers_errors_are_not_retried_wherever_they_are_in_the_window(self):
+        errors = (LOG_ERROR_FORMAT, NO_STACKTRACE_ERROR, TEST_STATUS_ERROR) + NATIVE_ERRORS
+        for error in errors:
+            first = error.splitlines()[0][:40]
+            with self.subTest(error=first):
+                # In the reload, next to Pipeline's error: before it, after it.
+                self.assertNotRetried(run(reload(), reload(error, PIPELINE_ACCEPT_ERROR)), first)
+                self.assertNotRetried(run(reload(), reload(PIPELINE_ACCEPT_ERROR, error)), first)
+                # Between the Play mode exit and the reload.
+                self.assertNotRetried(run(reload(), reload(PIPELINE_ACCEPT_ERROR), gaps=[EXIT + error + GAP]), first)
+                # After the reload, before the run's end.
+                self.assertNotRetried(run(reload(), reload(PIPELINE_ACCEPT_ERROR), tail=error), first)
+
+    def test_a_native_error_right_before_pipelines_exception_is_not_taken_for_its_message(self):
+        for error in NATIVE_ERRORS:
+            with self.subTest(error=error):
+                self.assertNotRetried(run(reload(error.rstrip("\n") + "\n" + PIPELINE_ACCEPT_ERROR)), error.strip()[:20])
+
+    def test_a_game_error_in_the_window_is_not_retried(self):
+        self.assertNotRetried(run(reload(), reload(PIPELINE_ACCEPT_ERROR, GAME_ERROR)), "[ModLoader] Active profile")
+        self.assertNotRetried(run(reload(), reload(PIPELINE_ACCEPT_ERROR), tail=GAME_ERROR), "[ModLoader]")
+
+    def test_a_server_error_of_another_exception_is_not_a_server_stop(self):
+        other = PIPELINE_ACCEPT_ERROR.replace("System.Threading.ThreadAbortException: Thread was being aborted.",
+                                              "System.NullReferenceException: Object reference not set to an instance "
+                                              "of an object")
+        self.assertNotRetried(run(reload(), reload(other)), "System.NullReferenceException")
+        # Nor another line of the same server's.
+        moved = PIPELINE_ACCEPT_ERROR.replace(".cs:697)", ".cs:701)").replace("Line: 697", "Line: 701")
+        self.assertNotRetried(run(reload(), reload(moved)), "System.Threading.ThreadAbortException")
+
+    def test_a_server_stop_error_only_counts_while_a_reload_stops_the_server(self):
+        self.assertNotRetried(run(reload(), reload(), gaps=[EXIT + PIPELINE_ACCEPT_ERROR + GAP]),
+                              "System.Threading.ThreadAbortException")
+        self.assertNotRetried(run(reload(), reload(), tail=PIPELINE_ACCEPT_ERROR),
+                              "System.Threading.ThreadAbortException")
+
+    def test_a_pipeline_error_in_an_earlier_reload_does_not_count(self):
+        self.assertNotRetried(run(reload(PIPELINE_ACCEPT_ERROR), reload()), "no error of Pipeline's server stopping")
+        self.assertNotRetried(run(reload(PIPELINE_ACCEPT_ERROR), reload(), reload()), "no error of Pipeline's")
+
+    def test_a_run_without_pipeline_errors_is_not_retried(self):
+        self.assertNotRetried(run(reload(), reload()), "no error of Pipeline's server stopping")
+
+    def test_a_last_reload_that_is_not_a_play_mode_entry_is_not_retried(self):
+        self.assertNotRetried(run(reload(), reload(PIPELINE_ACCEPT_ERROR, play_mode=False)),
+                              "not a Play mode entry")
+
+    def test_no_play_mode_exit_between_the_last_two_reloads_is_not_retried(self):
+        self.assertNotRetried(run(reload(), reload(PIPELINE_ACCEPT_ERROR), gaps=[GAP]), "no Play mode exit")
+
+    def test_a_run_without_a_reload_is_not_retried(self):
+        self.assertNotRetried(RUN_START + FIRST_GAP + RUN_END, "did not reload the domain")
+
+    def test_several_tests_and_several_reloads_are_not_retried(self):
+        # The review of #545: A's reload logged a game error, B's only
+        # Pipeline's; the log does not say which reload was A's.
+        self.assertNotRetried(run(reload(GAME_ERROR), reload(PIPELINE_ACCEPT_ERROR)), "more than one test",
+                              status(failed("A"), passed("B")))
+
+    def test_several_tests_and_one_reload_are_judged_from_the_run_s_start(self):
+        self.assertRetried(run(reload(PIPELINE_ACCEPT_ERROR)), status(failed("A"), passed("B"), passed("C")))
+        # What the others logged before it is in the window.
+        self.assertNotRetried(RUN_START + GAME_ERROR + FIRST_GAP + reload(PIPELINE_ACCEPT_ERROR) + RUN_END,
+                              "[ModLoader]", status(failed("A"), passed("B")))
 
     def test_skipped_tests_did_not_run(self):
-        may, why = self.judge(status(failed(PARITY), skipped("B")), run(reload(), reload(PIPELINE_ACCEPT_ERROR)))
-        self.assertTrue(may, why)
+        self.assertRetried(run(reload(), reload(PIPELINE_ACCEPT_ERROR)), status(failed(PARITY), skipped("B")))
 
-    def test_errors_before_the_reload_count_as_the_reload_s(self):
-        # The Test Framework counts errors from the test's yield, before
-        # Unity says it reloads, so whatever was logged since the last
-        # reload (or the run's start) counts.
-        may, why = self.judge(status(failed("A"), passed("B")), run(GAME_ERROR, reload(PIPELINE_ACCEPT_ERROR)))
-        self.assertFalse(may)
-        self.assertIn("ModDiscovery.cs:41", why)
-        may, why = self.judge(status(failed(PARITY)), run(reload(PIPELINE_ACCEPT_ERROR), TEST_ERROR, reload()))
-        self.assertFalse(may)
-        self.assertIn("SomeTest.cs:12", why)
-
-    def test_an_error_after_the_last_reload_is_not_a_reload_s(self):
-        may, why = self.judge(status(failed(PARITY)), run(reload(PIPELINE_ACCEPT_ERROR), TEST_ERROR))
-        self.assertTrue(may, why)
-        # Nor is Pipeline's own error there one.
-        may, why = self.judge(status(failed(PARITY)), run(reload(), PIPELINE_ACCEPT_ERROR))
-        self.assertFalse(may)
-        self.assertIn("logged no error", why)
-
-    def test_a_reload_with_an_error_of_the_game_as_well_is_not_retried(self):
-        may, why = self.judge(status(failed(PARITY)), run(reload(PIPELINE_ACCEPT_ERROR, GAME_ERROR)))
-        self.assertFalse(may)
-        self.assertIn("ModDiscovery.cs:41", why)
-
-    def test_a_native_error_in_the_reload_is_not_retried(self):
-        # No managed stack: only its words say it is an error.
-        may, why = self.judge(status(failed(PARITY)), run(reload(NATIVE_ERROR, PIPELINE_ACCEPT_ERROR)))
-        self.assertFalse(may)
-        self.assertIn("Release of invalid GC handle", why)
-        # Right before Pipeline's exception, with no line between.
-        joined = PIPELINE_ACCEPT_ERROR.replace("Pipeline Server stopped\n", "Pipeline Server stopped\n" + NATIVE_ERROR)
-        may, why = self.judge(status(failed(PARITY)), run(reload(joined)))
-        self.assertFalse(may)
-        self.assertIn("Release of invalid GC handle", why)
-        for line in ("Assertion failed on expression: 'm_Handle'\n", "Curl error 35: Cert verify failed.\n",
-                     "Fatal error in GC\n", "Crash!!!\n"):
-            may, why = self.judge(status(failed(PARITY)), run(reload(PIPELINE_ACCEPT_ERROR, line)))
-            self.assertFalse(may, line)
-
-    def test_lines_every_reload_logs_are_not_errors(self):
-        may, why = self.judge(status(failed(PARITY)), run(reload(IGNORE_FAILING, PIPELINE_ACCEPT_ERROR)))
-        self.assertTrue(may, why)
-
-    def test_a_reload_that_never_ended_is_not_retried(self):
-        # Its section ends at the next reload, which does not swallow the
-        # errors after it either.
-        may, why = self.judge(status(failed(PARITY)),
-                              run(RELOAD_START, PIPELINE_ACCEPT_ERROR, reload(), TEST_ERROR))
-        self.assertFalse(may)
-        self.assertIn("did not end", why)
-        may, why = self.judge(status(failed(PARITY)), run(RELOAD_START, PIPELINE_ACCEPT_ERROR, TEST_ERROR))
-        self.assertFalse(may)
-        self.assertIn("did not end", why)
-
-    def test_the_reviewers_boundary_the_previous_requests_teardown_does_not_count(self):
-        # The mark is taken before the request, and the previous request's
-        # last reload may still be logged after it: only what follows this
-        # run's own start counts.
-        may, why = self.judge(status(failed(PARITY)), reload(PIPELINE_ACCEPT_ERROR) + run(reload()),
-                              before=run(reload()))
-        self.assertFalse(may)
-        self.assertIn("logged no error", why)
-
-    def test_a_log_without_the_run_s_start_or_end_is_not_retried(self):
-        may, why = self.judge(status(failed(PARITY)), reload(PIPELINE_ACCEPT_ERROR))
-        self.assertFalse(may)
-        self.assertIn("Run started", why)
-        may, why = self.judge(status(failed(PARITY)), GAME_LOG + reload(PIPELINE_ACCEPT_ERROR))
-        self.assertFalse(may)
-        self.assertIn("Run finished", why)
-
-    def test_a_pipeline_error_before_the_request_does_not_count(self):
-        may, why = self.judge(status(failed(PARITY)), run(reload()), before=run(reload(PIPELINE_ACCEPT_ERROR)))
-        self.assertFalse(may)
-        self.assertIn("not retried", why)
-
-    def test_a_reload_without_a_pipeline_error_is_not_retried(self):
-        may, why = self.judge(status(failed(PARITY)), run(reload(), reload(PIPELINE_LOG)))
-        self.assertFalse(may)
-        self.assertIn("logged no error", why)
+    def test_any_result_but_passed_or_skipped_beside_it_is_not_retried(self):
+        log = run(reload(PIPELINE_ACCEPT_ERROR))
+        for other in ({"fullName": "B", "status": "Inconclusive"}, {"fullName": "B"}, failed("B", "Expected 1")):
+            with self.subTest(other=other):
+                self.assertNotRetried(log, "B is", status(failed(PARITY), other))
 
     def test_more_than_one_test_failing_with_the_message_is_not_retried(self):
-        may, why = self.judge(status(failed("A"), failed("B")),
-                              run(reload(PIPELINE_ACCEPT_ERROR), reload(PIPELINE_ACCEPT_ERROR)))
-        self.assertFalse(may)
-        self.assertIn("more than one test", why)
-
-    def test_another_failure_in_the_run_is_not_retried(self):
-        may, why = self.judge(status(failed(PARITY), failed("Other", "Expected 1 but was 2")),
-                              run(reload(PIPELINE_ACCEPT_ERROR)))
-        self.assertFalse(may)
-        self.assertIn("Other failed otherwise", why)
+        self.assertNotRetried(run(reload(PIPELINE_ACCEPT_ERROR)), "more than one test",
+                              status(failed("A"), failed("B")))
 
     def test_another_message_is_not_retried_and_says_nothing(self):
-        for message in ("Errors occurred during domain reload", "Expected 1 but was 2", None):
-            may, why = self.judge(status(failed(PARITY, message)), run(reload(PIPELINE_ACCEPT_ERROR)))
-            self.assertFalse(may)
-            self.assertEqual(why, "")
+        self.assertEqual(self.judge(status(failed(PARITY, "Expected 1 but was 2")), run(reload(PIPELINE_ACCEPT_ERROR))),
+                         (False, ""))
 
     def test_a_run_that_did_not_complete_is_not_retried(self):
-        may, why = self.judge(status(failed(PARITY), state="timed out"), run(reload(PIPELINE_ACCEPT_ERROR)))
-        self.assertFalse(may)
-        self.assertIn("did not complete", why)
+        self.assertNotRetried(run(reload(PIPELINE_ACCEPT_ERROR)), "did not complete",
+                              status(failed(PARITY), state="timed out"))
 
     def test_a_passing_run_is_not_retried(self):
         self.assertEqual(self.judge(status(passed(PARITY)), run(reload(PIPELINE_ACCEPT_ERROR))), (False, ""))
 
-    def test_a_log_that_is_not_the_marked_file_is_not_read(self):
-        before = run(reload())
+    def test_a_log_without_the_run_s_start_or_end_is_not_retried(self):
+        log = run(reload(PIPELINE_ACCEPT_ERROR))
+        self.assertNotRetried(log[len(RUN_START):], "has no")
+        self.assertNotRetried(log[:-len(RUN_END)], "has no")
+
+    def test_the_previous_request_s_log_does_not_count(self):
+        # The mark is taken before the request; a Pipeline error the previous
+        # request left after it is outside this run's start and end.
+        may, why = self.judge(status(failed(PARITY)), PIPELINE_ACCEPT_ERROR + run(reload()))
+        self.assertFalse(may)
+        may, why = self.judge(status(failed(PARITY)), run(reload()), before=run(reload(PIPELINE_ACCEPT_ERROR)))
+        self.assertFalse(may)
+        self.assertIn("no error of Pipeline's", why)
+
+    def test_the_mark_reads_no_further_than_the_size_it_records(self):
         with open(self.log, "w", encoding="utf-8") as f:
-            f.write(before)
+            f.write("Date: 1\n")
+        _, _, size, digest = reload_flake.mark(self.log).split(":")
+        self.assertEqual(size, "8")
+        self.assertEqual(digest, hashlib.sha1(b"Date: 1\n").hexdigest())
+
+    def test_a_log_that_is_not_the_marked_file_is_not_read(self):
+        with open(self.log, "w", encoding="utf-8") as f:
+            f.write(run(reload()))
         log_mark = reload_flake.mark(self.log)
         # A new Editor: the old log renamed away (editor_reset.py), a new one
         # longer than the mark's offset, holding a run of its own.

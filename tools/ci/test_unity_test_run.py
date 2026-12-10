@@ -57,9 +57,14 @@ if [[ "$1 $2 $3" == "command test status" && -n "$FAKE_SLOW_STATUS" ]]; then
 fi
 if [[ "$1 $2 $3" == "command test run" ]]; then
     printf '%s\n' "$*" >>"$FAKE_PROJECT/requests.txt"
-    if [[ "$FAKE_RUN_EXIT" != 0 ]]; then
+    # FAKE_RETRY_EXIT: how a run after the first exits, when that is set.
+    run_exit="$FAKE_RUN_EXIT"
+    if [[ -n "$FAKE_RETRY_EXIT" && "$(grep -c "command test run" "$FAKE_PROJECT/requests.txt")" -gt 1 ]]; then
+        run_exit="$FAKE_RETRY_EXIT"
+    fi
+    if [[ "$run_exit" != 0 ]]; then
         echo "No Pipeline instance was found" >&2
-        exit "$FAKE_RUN_EXIT"
+        exit "$run_exit"
     fi
     rm -f "$status"
     # The run's Editor log (FAKE_RUN_LOG) goes into RS_EDITOR_LOG, and a run
@@ -720,7 +725,19 @@ class NamedTestTests(unittest.TestCase):
         self.assertEqual(result.stdout.strip().splitlines()[-1], "1", result.stderr)
         self.assertEqual(self.runs(), 1)
         self.assertIn("Domain reload failure not retried", result.stderr)
-        self.assertIn("does not say which test", result.stderr)
+        self.assertIn("ran more than one test and reloaded the domain 2 times", result.stderr)
+
+    def test_a_retry_that_did_not_start_says_so(self):
+        # The review of #545: "Failed again after one retry" when the second
+        # request never ran.
+        outcome, retries, err = self.run_with_log(
+            test_reload_flake.run(test_reload_flake.reload(test_reload_flake.PIPELINE_ACCEPT_ERROR)),
+            FAKE_RUN_STATUS=json.dumps(test_reload_flake.status(test_reload_flake.failed(PARITY))), FAKE_RETRY_EXIT="1",
+            after='retried_failure "the parity check failed"')
+        self.assertTrue(outcome.startswith("FAILED"), outcome)
+        self.assertEqual(self.after, "The retry for Unity's pipeline reload error did not start: the parity check failed")
+        self.assertEqual(self.runs(), 2)
+        self.assertEqual(err.count("RETRY: "), 1)
 
     def test_the_retry_note_is_only_there_after_a_retry(self):
         script = (f'source "{HELPER}"\n'
