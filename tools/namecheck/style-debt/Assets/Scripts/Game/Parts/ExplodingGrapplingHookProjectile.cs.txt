@@ -1,4 +1,5 @@
 decompiler-local|2
+event-owner|1
 magic-number|5
 method-name|1
 missing-summary|1
