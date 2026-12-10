@@ -1,0 +1,13 @@
+[
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.PlayParticlesOnCollision.m_LastPlayTime", "new": "m_lastPlayTime"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.PlayParticlesOnCollision.m_ActionList", "new": "m_actionList", "formerlySerializedAs": true},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.PlayParticlesOnCollision.m_ParticlesPrefab", "new": "m_particlesPrefab", "formerlySerializedAs": true},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.PlayParticlesOnCollision.m_AudioOneShotEffect", "new": "m_audioOneShotEffect", "formerlySerializedAs": true},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.PlayParticlesOnCollision.m_CollisionLayerMask", "new": "m_collisionLayerMask", "formerlySerializedAs": true},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.PlayParticlesOnCollision.m_Timeout", "new": "m_timeout", "formerlySerializedAs": true},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.PlayParticlesOnCollision.m_PlayOnEachContact", "new": "m_playOnEachContact", "formerlySerializedAs": true},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.PlayParticlesOnCollision.m_CollisionEvent", "new": "m_collisionEvent", "formerlySerializedAs": true},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.PlayParticlesOnCollision.m_MinRelativeSpeed", "new": "m_minRelativeSpeed", "formerlySerializedAs": true},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.PlayParticlesOnCollision.m_ZOffset", "new": "m_particleZOffset", "formerlySerializedAs": true},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.RandomChildActivator.m_indexToActivate", "new": "s_indexToActivate"}
+]

@@ -133,6 +133,12 @@ d9de2811ea382aa4f7b2c887d8bf05b79b78b62e
 b1626539bb4257f4cf0327f2812b748d2504d26d
 # Rename the construction, parts, presentation, rewards and store locals
 21f8853ff29b657853a575f63c673599afeebe65
+# Modernize the getters, anonymous methods and string.Format calls of 18 files
+90e4d33a38d759b7adc8b3eb367d06f494247892
+# Rename the presentation helper members (H3)
+2b92da5ce6607f5e68c2c3239ade9f6165dda25c
+# Rename the remaining presentation helper members (H3)
+d43563d0b638add9abef62cb0a9643917811fdcc
 # Rename the cake race UI members (H3)
 41cb145901c89405818c7752acf8d1b91f2cfc6d
 # Rename the leaderboard members (H3)
@@ -146,3 +152,5 @@ ffaa34e681f26fcdce544c9c8627a19398bea085
 0837b16969614ae026198d3fa339c13c2deb509b
 # Rename SpriteData.uv (H3)
 24bc13c1998cf0a7b51d26d823f069929d0d85ef
+# Modernize the getters and string.Format calls of 6 more files
+f58afcac56da2d01bdc8809dda87a605bd748b47

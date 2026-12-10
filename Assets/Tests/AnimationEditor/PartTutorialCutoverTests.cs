@@ -8,6 +8,7 @@ using RiseAndSwine.Modding;
 using UnityEditor;
 using UnityEngine;
 
+/// <summary>Checks the part tutorial and tutorial book cutover, and which owners stay legacy.</summary>
 public sealed class PartTutorialCutoverTests
 {
 	private static readonly Dictionary<string, string> PlaybackOwners = new Dictionary<string, string>(StringComparer.Ordinal)

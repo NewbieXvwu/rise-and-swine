@@ -29,31 +29,13 @@ namespace RiseAndSwine.Online
 		internal static bool SkipOnlineLoginForTests;
 #endif
 
-		public static bool IsInitialized
-		{
-			get
-			{
-				return Singleton<HatchManager>.instance != null && HatchManager.m_initialized;
-			}
-		}
+		public static bool IsInitialized => Singleton<HatchManager>.instance != null && HatchManager.m_initialized;
 
-		public static bool IsLoggedIn
-		{
-			get
-			{
-				return Singleton<HatchManager>.instance != null && HatchManager.m_isLoggedIn;
-			}
-		}
+		public static bool IsLoggedIn => Singleton<HatchManager>.instance != null && HatchManager.m_isLoggedIn;
 
 		public static HatchPlayer CurrentPlayer { get; private set; }
 
-		public static bool HasLoginError
-		{
-			get
-			{
-				return Singleton<HatchManager>.instance == null || HatchManager.m_hasLoginError;
-			}
-		}
+		public static bool HasLoginError => Singleton<HatchManager>.instance == null || HatchManager.m_hasLoginError;
 
 		private void Awake()
 		{

@@ -7,6 +7,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Checks that the batch 2 conversions sample, reverse and stop as the legacy animations did.</summary>
 public sealed class LegacyBatch2SamplingTests
 {
 	private static readonly (string Asset, string[] Clips)[] Cases =

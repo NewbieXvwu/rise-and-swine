@@ -11,10 +11,7 @@ namespace RiseAndSwine.Ui
 	{
 		public string Text
 		{
-			get
-			{
-				return m_text;
-			}
+			get => m_text;
 			set
 			{
 				if (value != m_text)

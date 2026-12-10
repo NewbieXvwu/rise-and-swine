@@ -31,6 +31,16 @@ Status: implemented
 - **过渡**：其他检出里还没有排队的旧 `editor_lock.py` 不写票，直接试 `flock`，只与队首竞争，不会被饿死，也挡不住队首太久；等各检出都更新到 main 后就没有了。
 - 轮询：队首每 `POLL_SECONDS`（0.5 秒）试一次 `flock`，后面的人每 `QUEUE_POLL_SECONDS`（1 秒）读一次目录、列一次进程（几十毫秒），8 个等待者每秒约 8 次 `ps`，可以接受。
 
+### 每个集成 worktree 一把锁（2026-12-10）
+
+合并队列的一次检查同时用两个集成 worktree，把测试分到两个 Editor 上跑（[并行测试组](2026-12-10-parallel-test-groups.md)）。
+
+- 名为 `rise-and-swine-int<N>` 的 worktree 各有一把锁：锁文件名在 `.flock` 前加 `-int<N>`（如 `/tmp/rs-local-check-int2.flock`），有自己的排队目录，没有旧式锁目录。
+- `rise-and-swine-int` 和其他任何目录仍用上面这把，所以截图、代理的一次性会话照旧锁第一个 Editor。
+- `--worktree <目录>` 或 `RS_EDITOR_LOCK_WORKTREE` 选锁。持锁者把这个变量传给命令（第一个 worktree 时删掉），所以不带参数的嵌套 `--check` 查的就是祖先持有的那把。
+- `editor_reset.py` 只认它所重置目录的锁，`local-unity-check.sh` 按自己的项目目录取锁：锁由目录名决定，持锁者只能是该 worktree 自己的。
+- 每把锁各自排队，高优先级的语义不变。
+
 ### 谁在锁下
 
 - `local-unity-check.sh` 和 `capture.py --editor` 不在锁下时就在锁下重新运行自己（`exec`，PID 不变），于是它们是持锁进程的子进程，"命令退出前不放锁"对它们成立。按 PR 描述改过的 `run-check.sh` 持锁并把检查作为子进程启动，检查用 `--check` 认出祖先的锁，不再取一次。

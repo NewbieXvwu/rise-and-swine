@@ -1,3 +1,2 @@
 global-type|2
-missing-summary|2
 property-name|1
