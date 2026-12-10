@@ -76,7 +76,7 @@ jobs:
         run: dotnet run --project tools/format/DelegateRewrite/DelegateRewrite.csproj -c Release -- --self-test
 
       - name: Syntax modernization self-test
-        if: steps.affected.outputs.format-selftests == 'yes'
+        if: needs.plan.outputs.format-selftests == 'yes'
         run: dotnet run --project tools/format/ModernizeSyntax/ModernizeSyntax.csproj -c Release -- --self-test
 
       - name: Local rename self-test
