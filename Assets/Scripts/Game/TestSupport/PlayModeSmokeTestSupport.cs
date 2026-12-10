@@ -372,6 +372,9 @@ namespace RiseAndSwine.TestSupport
 				}
 				levelButton.Activate();
 
+				// The other drivers end the preview's wait (LevelPreviewWait);
+				// this one lets it run out, so the preview still has to advance
+				// to the build screen on its own somewhere in the tests.
 				yield return WaitFor(
 					() =>
 					{
@@ -453,7 +456,7 @@ namespace RiseAndSwine.TestSupport
 				// LevelComplete has given its buttons their actions.
 				LevelComplete screen = UnityEngine.Object.FindAnyObjectByType<LevelComplete>();
 				Require(screen != null, "The results screen has no LevelComplete.");
-				string levelCompleteError = LevelCompleteButtonActionCheck.Check(screen, manager.InGameGUI.levelCompleteMenuPrefab, out int levelCompleteButtons, out int changedButtons);
+				string levelCompleteError = LevelCompleteButtonActionCheck.Check(screen, manager.InGameGUI.LevelCompleteMenuPrefab, out int levelCompleteButtons, out int changedButtons);
 				Require(levelCompleteError == null, levelCompleteError);
 				Require(levelCompleteButtons > 0, "LevelCompleteButtonActionCheck found no button on the results screen.");
 				Debug.Log("LevelCompleteButtonActionCheck: " + levelCompleteButtons + " results screen button(s), " + changedButtons + " of them changed by LevelComplete, match their old MethodCallers.");
