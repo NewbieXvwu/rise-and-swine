@@ -86,7 +86,23 @@ namespace RiseAndSwine.TestSupport
 		public static string SavedLevel { get; private set; }
 		public static bool AutomationSessionOk => ModLoaderRuntime.Session.IsAutomation && ModLoaderRuntime.Session.LoadedModIds.Count == 0;
 		public static bool NoLoaderPathsAtMainMenu { get; private set; }
-		public static bool VanillaInstallIdUnchanged => string.Equals(InstallId.TryGetExistingVanillaInstallId(), s_previousVanillaInstallId, StringComparison.Ordinal);
+		// The vanilla install ID is in the user's PlayerPrefs, which every Editor
+		// of the project shares: another one (the merge queue checks in two at
+		// once) may create it during the run. An ID that was there must be
+		// unchanged; one that was not may only be another session's, never this
+		// automation session's own.
+		public static bool VanillaInstallIdUnchanged
+		{
+			get
+			{
+				string now = InstallId.TryGetExistingVanillaInstallId();
+				if (s_previousVanillaInstallId != null)
+				{
+					return string.Equals(now, s_previousVanillaInstallId, StringComparison.Ordinal);
+				}
+				return now == null || !string.Equals(now, InstallId.GetOrCreate(), StringComparison.Ordinal);
+			}
+		}
 
 		public static bool SavedCompleted { get; private set; }
 

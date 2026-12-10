@@ -36,6 +36,25 @@
 # "Unity Editor exited during <step> (see <log>)" and the script exits 4, for
 # the caller to run the same check again.
 #
+# With LOCAL_UNITY_CHECK_PARTNER=<second integration worktree> (the merge
+# queue sets ~/rise-and-swine-int2), the tests are split between the two
+# Editors: this one runs the quick Edit Mode tests, the Play Mode tests, the
+# full rebake when it is chosen and the smoke test; the other runs the slow
+# physics replays, and the parity check when it is chosen (balanced by the
+# Timing lines: about 7 and 5 minutes, 9 more for parity). It runs this script with
+# --part <commit> <worktree> under its own worktree's lock: it checks out
+# the commit this run tested (the same tree, which both report), runs its
+# half and writes the result to LOCAL_UNITY_CHECK_PART_RESULT, posting
+# nothing. Statuses are posted once, here, when both halves passed on the
+# same tree. When the second worktree is missing, busy for longer than
+# LOCAL_UNITY_CHECK_PARTNER_WAIT seconds (default 120), or gives no result
+# (its Editor could not be made idle or exited, or it tested another tree or
+# build target), its half runs here, as without the variable.
+#
+# "main" in place of the PR numbers checks origin/main itself, with its
+# status on main's head commit: the merge queue does that when a batch
+# merged only some of its members, leaving main on a tree no check tested.
+#
 # The merge queue (~/rs-logs/run-check.sh) runs main's copy of this script,
 # not the PR's. A PR that changes this script, unity-test-run.sh,
 # unity_test_plan.py, explicit-tests.eval or affected.py must be checked once
@@ -50,22 +69,29 @@ if [[ "${1:-}" == --shortcut-only ]]; then
     shortcut_only=true
     shift
 fi
+# The second worktree's half of another run's check (see above).
+part=false
+part_commit=""
+if [[ "${1:-}" == --part && -n "${2:-}" ]]; then
+    part=true
+    part_commit="$2"
+    shift 2
+fi
+part_result="${LOCAL_UNITY_CHECK_PART_RESULT:-/dev/null}"
 # The exit code of --shortcut-only when some PR needs Unity.
 NEEDS_UNITY=10
 
-if [[ "$shortcut_only" == false ]] && ! python3 -I "$(dirname "$0")/editor_lock.py" --check 2>/dev/null; then
-    exec python3 -I "$(dirname "$0")/editor_lock.py" -- "$0" "$@"
-fi
-
 usage() {
     echo "usage: $0 [--shortcut-only] <pr-number> [<pr-number> ...] [integration-worktree]" >&2
+    echo "       $0 [--shortcut-only] main [integration-worktree]" >&2
+    echo "       $0 --part <commit> <integration-worktree>" >&2
     exit 2
 }
 
 prs=()
 project=""
 for arg in "$@"; do
-    if [[ "$arg" =~ ^[1-9][0-9]*$ ]]; then
+    if [[ "$arg" =~ ^[1-9][0-9]*$ || ( "$arg" == main && ${#prs[@]} -eq 0 && "$part" == false ) ]]; then
         prs+=("$arg")
     elif [[ -z "$project" ]]; then
         project="$arg"
@@ -73,7 +99,9 @@ for arg in "$@"; do
         usage
     fi
 done
-[[ ${#prs[@]} -gt 0 ]] || usage
+[[ ${#prs[@]} -gt 0 || "$part" == true ]] || usage
+[[ "$part" == false || ${#prs[@]} -eq 0 ]] || usage
+[[ ${#prs[@]} -le 1 || ! " ${prs[*]} " == *" main "* ]] || usage
 
 if [[ ${#prs[@]} -eq 1 ]]; then
     batch=false
@@ -93,6 +121,11 @@ fi
 # and starts the Editor on: every unity CLI call names the path the Editor
 # has open.
 project="$(cd "$project" && pwd -P)"
+
+# The lock of this worktree's Editor (each integration worktree has its own).
+if [[ "$shortcut_only" == false ]] && ! python3 -I "$(dirname "$0")/editor_lock.py" --worktree "$project" --check 2>/dev/null; then
+    exec python3 -I "$(dirname "$0")/editor_lock.py" --worktree "$project" -- "$0" "$@"
+fi
 results="$project/Logs/local-unity-check"
 mkdir -p "$results"
 
@@ -141,15 +174,36 @@ trap 'end_descendants KILL; end_unity_reads' EXIT
 
 # gh and git fetch run interruptibly too (read_output): they can stall on
 # the network, and a signal must not wait for them (GPT's review of #352).
-read_output gh repo view --json nameWithOwner --jq .nameWithOwner
-repo="$command_output"
+repo=""
+if [[ "$part" == false ]]; then
+    read_output gh repo view --json nameWithOwner --jq .nameWithOwner
+    repo="$command_output"
+fi
+# The Editor's build target is part of the checks key (checks_key): for the
+# shortcuts below, asked here under the lock, or taken from the last check's
+# answer without it (--shortcut-only sends the Editor nothing); asked again
+# after the reset, before anything is recorded.
+if [[ "$shortcut_only" == true ]]; then
+    read_build_target
+elif [[ "$part" == false ]]; then
+    refresh_build_target 10
+fi
 
 heads=()
 changes=()
 # 1 when origin/main and the head were fetched for that PR: only then is
 # "its merge with main already passed" asked, never of a stale origin/main.
 fetched=()
-for pr in "${prs[@]}"; do
+for pr in ${prs[@]+"${prs[@]}"}; do
+    if [[ "$pr" == main ]]; then
+        # origin/main itself: its "merge with main" is main's own tree.
+        interruptibly git -C "$project" fetch -q origin main || { echo "could not fetch origin/main" >&2; exit 1; }
+        head="$(git -C "$project" rev-parse origin/main)"
+        heads+=("$head")
+        fetched+=(1)
+        changes+=("")
+        continue
+    fi
     read_output gh pr view "$pr" --json headRefOid --jq .headRefOid
     head="$command_output"
     heads+=("$head")
@@ -161,7 +215,16 @@ for pr in "${prs[@]}"; do
         fetched+=(0)
     else
         fetched+=(1)
-        changed="$(git -C "$project" diff --name-only "origin/main...$head")" || changed=""
+        # What merging the PR changes on main: main against the merged tree,
+        # renames as both their ends (a file main moved into Assets/ and the
+        # PR edits changes Assets/, though the PR's own diff shows only the
+        # old path; GPT-6.2-Astra's review of #504). A PR that does not merge
+        # cleanly shows its own diff; it fails as a conflict anyway.
+        if merged_tree="$(clean_merge_tree origin/main "$head")"; then
+            changed="$(git -C "$project" diff --name-only --no-renames origin/main "$merged_tree")" || changed=""
+        else
+            changed="$(git -C "$project" diff --name-only --no-renames "origin/main...$head")" || changed=""
+        fi
     fi
     changes+=("$changed")
 done
@@ -197,6 +260,13 @@ fail() {
     if declare -p target >/dev/null 2>&1 && editor_gone; then
         editor_exited
     fi
+    if [[ "$part" == true ]]; then
+        # The other run decides what it means: a test that failed fails the
+        # check there; anything else, and it runs this half itself.
+        printf 'failure\t%s\t%s\n' "$1" "$step" >"$part_result"
+        echo "FAILED: $1" >&2
+        exit 1
+    fi
     if [[ "$batch" == true ]]; then
         # Nothing is posted for a failed batch: the merged tree belongs to no
         # single PR, and a failure there does not say which head is bad.
@@ -220,7 +290,7 @@ batch_changes=()
 # main did (batch_prs holds both).
 unity_prs=()
 passed_prs=()
-for i in "${!prs[@]}"; do
+for i in ${prs[@]+"${!prs[@]}"}; do
     pr="${prs[$i]}"
     if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 ]] &&
         [[ "$(python3 -I "$(dirname "$0")/affected.py" unity <<<"${changes[$i]}")" == no ]]; then
@@ -262,7 +332,7 @@ if [[ ${#unity_prs[@]} -eq 0 && ${#passed_prs[@]} -eq 1 ]]; then
     echo "PASSED batch: #${passed_prs[0]}"
     exit 0
 fi
-if [[ ${#batch_prs[@]} -eq 0 ]]; then
+if [[ ${#batch_prs[@]} -eq 0 && "$part" == false ]]; then
     exit 0
 fi
 if [[ "$shortcut_only" == true ]]; then
@@ -319,8 +389,18 @@ exit_message=""
 on_exit() {
     local status=$?
     second_signal_exits
-    # A unity call or a sleep the signal cut short.
+    # The second worktree's half gets one signal (its editor_lock.py passes
+    # it on and keeps its lock until that run has put its worktree back) and
+    # is waited for, before anything below may end it outright; then a unity
+    # call or a sleep the signal cut short here.
+    if [[ -n "${partner_pid:-}" ]]; then
+        kill -TERM "$partner_pid" 2>/dev/null || true
+    fi
     end_descendants TERM
+    if [[ -n "${partner_pid:-}" ]]; then
+        for _ in $(seq 1 300); do kill -0 "$partner_pid" 2>/dev/null || break; sleep 0.5; done
+    fi
+    spared_descendant=""
     # A command that failed outside fail() (set -e) because the Editor had
     # exited: the same infrastructure failure. A signal stays a signal.
     case "$status" in
@@ -333,6 +413,11 @@ on_exit() {
             ;;
     esac
     cleanup || true
+    # The second worktree's half when its Editor exited: no result, for the
+    # other run to run this half itself.
+    if [[ "$part" == true && "$status" == "$EDITOR_EXITED" ]]; then
+        printf 'exited\t%s\n' "$exit_message" >"$part_result"
+    fi
     # Nothing of the check may run once the lock is given back.
     end_descendants KILL
     end_unity_reads
@@ -362,7 +447,12 @@ check_changes=()
 
 # The checkout and merges below write the worktree.
 still_locked || exit 1
-if [[ "$batch" == false ]]; then
+if [[ "$part" == true ]]; then
+    # The other run's merge, a commit in the repository both worktrees share.
+    worktree_reset "$part_commit" || fail "could not put the worktree on $part_commit"
+    tested_tree="$(git -C "$project" rev-parse 'HEAD^{tree}')"
+    worktree_silence || fail "could not turn on Disable Unity Audio in the integration worktree"
+elif [[ "$batch" == false ]]; then
     head="${batch_heads[0]}"
     check_prs=("${batch_prs[0]}")
     check_heads=("${batch_heads[0]}")
@@ -471,6 +561,86 @@ else
     done
     echo "Running Unity checks on a merge of origin/main and ${merged_label% }"
 fi
+
+# The full level rebake is [Explicit]: it takes minutes, and only a change to
+# what the level baker reads can fail it. Run it once for the whole tree when
+# any member needs it. The tree's own affected.py decides, with the input list
+# its baker wrote; a tree from before the level baker has no level-bake check,
+# and the error then means "not needed". The full baked level parity check
+# (also [Explicit], about 20 minutes) runs when the bakes can change or the
+# check itself changed (affected.py level-parity, which a tree from before it
+# also does not know).
+bake=no
+parity=no
+[[ "$part" == false ]] || parity="${LOCAL_UNITY_CHECK_PART_PARITY:-no}"
+for i in ${check_prs[@]+"${!check_prs[@]}"}; do
+    if [[ "$(python3 -I "$project/tools/ci/affected.py" level-bake <<<"${check_changes[$i]}" 2>/dev/null || true)" == yes ]]; then
+        bake=yes
+    fi
+    if [[ "$(python3 -I "$project/tools/ci/affected.py" level-parity <<<"${check_changes[$i]}" 2>/dev/null || true)" == yes ]]; then
+        parity=yes
+    fi
+done
+# A rebake or parity check that passed on the same Unity inputs, under the
+# same checks key, is not run again (record_passed_level_inputs explains
+# why that is safe). With the parity check left out, the replays it covers
+# run in the Edit Mode tests, as for any check that does not need it. The
+# tree's own affected.py computes the key; a tree without the command
+# gives none and runs both as chosen. LOCAL_UNITY_CHECK_FORCE=1 reuses no
+# earlier pass: it runs the phases chosen above, and does not add one that
+# the PR's files do not select.
+level_key="$(python3 -I "$project/tools/ci/affected.py" unity-inputs-key "$project" 2>/dev/null || true)"
+# The Editor is idle now (reset above): its build target, for every key from
+# here on.
+refresh_build_target 60
+checks="$(checks_key "$(dirname "$0")")"
+bake_reused="" parity_reused=""
+if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 && -n "$level_key" && "$part" == false ]]; then
+    if [[ "$bake" == yes ]] && bake_reused="$(passed_level_inputs "$level_key" "$checks" bake)"; then
+        bake=no
+        echo "Full level rebake: not run, the same Unity inputs passed it in $bake_reused"
+    fi
+    if [[ "$parity" == yes ]] && parity_reused="$(passed_level_inputs "$level_key" "$checks" parity)"; then
+        parity=no
+        echo "Full baked level parity check: not run, the same Unity inputs passed it in $parity_reused"
+    fi
+fi
+
+
+# The second integration worktree's half (see the top of the script): the
+# slow physics replays, and the parity check when it is chosen, run there at
+# the same time as the rest here.
+partner=""
+partner_pid=""
+partner_result="$results/partner.result"
+start_partner() {
+    local candidate="${LOCAL_UNITY_CHECK_PARTNER:-}" log commit
+    [[ -n "$candidate" && "$part" == false ]] || return 0
+    if [[ ! -d "$candidate" ]]; then
+        echo "No second integration worktree at $candidate: every test runs here"
+        return 0
+    fi
+    candidate="$(cd "$candidate" && pwd -P)"
+    [[ "$candidate" != "$project" ]] || return 0
+    partner="$candidate"
+    commit="$(git -C "$project" rev-parse HEAD)"
+    # Its own Editor log (editor_reset.py's default for that worktree), not
+    # this one's.
+    log="$(env -u RS_EDITOR_LOG python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); import editor_reset; print(editor_reset.editor_log(sys.argv[2]))' \
+        "$(dirname "$0")" "$partner")"
+    rm -f "$partner_result"
+    # In a process group of its own, so a signal to this check's group does
+    # not reach it as well: the exit handler sends it exactly one.
+    RS_EDITOR_LOG="$log" LOCAL_UNITY_CHECK_PART_RESULT="$partner_result" \
+        LOCAL_UNITY_CHECK_PART_PARITY="$parity" \
+        perl -e 'setpgrp(0, 0); exec @ARGV' \
+        python3 -I "$(dirname "$0")/editor_lock.py" --worktree "$partner" --wait "${LOCAL_UNITY_CHECK_PARTNER_WAIT:-120}" \
+        -- "$0" --part "$commit" "$partner" >"$results/partner.log" 2>&1 &
+    partner_pid=$!
+    spared_descendant=$partner_pid
+    echo "Second integration worktree $partner: the slow physics replays$([[ "$parity" == no ]] || echo " and the parity check") run there"
+}
+start_partner
 
 target=(--project-path "$project" --no-banner)
 # The CLI gives an eval 30 s, which an Editor still importing a large checkout
@@ -611,46 +781,6 @@ if [[ -d "$save_baseline" ]]; then
         fail "Could not point RS_SAVE_DIR at the copy of $save_baseline"
 fi
 
-# The full level rebake is [Explicit]: it takes minutes, and only a change to
-# what the level baker reads can fail it. Run it once for the whole tree when
-# any member needs it. The tree's own affected.py decides, with the input list
-# its baker wrote; a tree from before the level baker has no level-bake check,
-# and the error then means "not needed". The full baked level parity check
-# (also [Explicit], about 20 minutes) runs when the bakes can change or the
-# check itself changed (affected.py level-parity, which a tree from before it
-# also does not know).
-bake=no
-parity=no
-for i in "${!check_prs[@]}"; do
-    if [[ "$(python3 -I "$project/tools/ci/affected.py" level-bake <<<"${check_changes[$i]}" 2>/dev/null || true)" == yes ]]; then
-        bake=yes
-    fi
-    if [[ "$(python3 -I "$project/tools/ci/affected.py" level-parity <<<"${check_changes[$i]}" 2>/dev/null || true)" == yes ]]; then
-        parity=yes
-    fi
-done
-# A rebake or parity check that passed on the same Unity inputs, under the
-# same checks key, is not run again (record_passed_level_inputs explains
-# why that is safe). With the parity check left out, the replays it covers
-# run in the Edit Mode tests, as for any check that does not need it. The
-# tree's own affected.py computes the key; a tree without the command
-# gives none and runs both as chosen. LOCAL_UNITY_CHECK_FORCE=1 reuses no
-# earlier pass: it runs the phases chosen above, and does not add one that
-# the PR's files do not select.
-level_key="$(python3 -I "$project/tools/ci/affected.py" unity-inputs-key "$project" 2>/dev/null || true)"
-checks="$(checks_key "$(dirname "$0")")"
-bake_reused="" parity_reused=""
-if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 && -n "$level_key" ]]; then
-    if [[ "$bake" == yes ]] && bake_reused="$(passed_level_inputs "$level_key" "$checks" bake)"; then
-        bake=no
-        echo "Full level rebake: not run, the same Unity inputs passed it in $bake_reused"
-    fi
-    if [[ "$parity" == yes ]] && parity_reused="$(passed_level_inputs "$level_key" "$checks" parity)"; then
-        parity=no
-        echo "Full baked level parity check: not run, the same Unity inputs passed it in $parity_reused"
-    fi
-fi
-
 # Tests (the test assemblies may not exist yet on older branches), through
 # unity-test-run.sh, sourced above: a request that never started must not
 # read as the previous run's result. The quickest go first, so a failure
@@ -746,62 +876,202 @@ run_editor_phase() {
     done 3<<<"$editor_plan"
 }
 
-run_editor_phase first
+# The full level rebake, when chosen: in this run's half (about 80 s; the
+# second worktree has the longer parity check).
+run_rebake() {
+    if [[ "$bake" == yes ]]; then
+        started=$SECONDS
+        step="the full level rebake"
+        run_named_test LevelBakeTests.RebakingEveryLevelChangesNoFile
+        state="$test_state"
+        printf '%s\n' "$state" >"$results/level-bake.json"
+        if ! why="$(named_test_passed "$state" LevelBakeTests.RebakingEveryLevelChangesNoFile)"; then
+            jq '[.results[]? | select(.status == "Failed")]' <<<"$state" >&2
+            fail "The full level rebake failed ($why): if files changed, run LevelBaker.BakeAll() and commit what it writes"
+        fi
+        echo "Timing: full level rebake $((SECONDS - started)) s"
+    fi
+}
 
+# The second half: the slow physics replays (the plan's "last" phase, about
+# 5 minutes) and the parity check (about 9 minutes) when it is chosen. The
+# second worktree runs it when there is one; otherwise, or when it gave no
+# result, it runs here.
+run_second_half() {
+    run_editor_phase last
+
+    if [[ "$parity" == yes ]]; then
+        started=$SECONDS
+        step="the baked level parity check"
+        run_named_test PhysicsReplayTests.BakedLevelsMatchBytes
+        state="$test_state"
+        printf '%s\n' "$state" >"$results/level-parity.json"
+        if ! why="$(named_test_passed "$state" PhysicsReplayTests.BakedLevelsMatchBytes)"; then
+            jq '[.results[]? | select(.status == "Failed")]' <<<"$state" >&2
+            fail "The baked level parity check failed ($why): see Library/PhysicsReplay/level-source-check.md"
+        fi
+        echo "Timing: full baked level parity check $((SECONDS - started)) s"
+        # Where it went (PhysicsReplay.CompleteLevelSourceCheck); the rest is
+        # entering and leaving Play mode once per batch and source.
+        sed -n 's/^Time in the batches: /Timing: level parity batches /p' "$project/Library/PhysicsReplay/level-source-check.md" 2>/dev/null || true
+    fi
+}
+
+# What ran is checked against the plan, not inferred from the filters: the
+# Edit Mode results of both halves together.
+verify_editor_plan() {
+    if ! why="$(python3 -I "$(dirname "$0")/unity_test_plan.py" --verify "${plan_args[@]}" "$results/editor.json")"; then
+        fail "The Edit Mode requests did not run the planned tests: ${why:-see the log}"
+    fi
+}
+
+# Waits for the second worktree's half and takes its result: returns 0 when
+# it passed on the tree tested here, with the same build target (its Edit
+# Mode results join this run's); fails the check when one of its tests
+# failed; returns 1 when it gave no usable result, for its half to run here.
+join_partner() {
+    local code=0 kind first second third why
+    step="the second worktree's half"
+    wait "$partner_pid" || code=$?
+    partner_pid=""
+    spared_descendant=""
+    kind="" first="" second="" third=""
+    [[ ! -s "$partner_result" ]] || IFS=$'\t' read -r kind first second third <"$partner_result"
+    case "$kind" in
+        passed)
+            if [[ "$first" != "$tested_tree" || "$third" != "$build_target_answer" ]]; then
+                echo "The second worktree tested tree $first with target $third, not $tested_tree with $build_target_answer: its half runs here"
+                return 1
+            fi
+            cat "$partner/Logs/local-unity-check/editor.json" >>"$results/editor.json"
+            editor_passed=$((editor_passed + second))
+            echo "Second worktree: $second editor tests passed"
+            grep '^Timing: ' "$results/partner.log" | sed 's/^Timing: /Timing (second worktree): /' || true
+            return 0
+            ;;
+        failure)
+            # A test that failed there fails the check; a step before its
+            # tests (its Editor, its checkout) says nothing about the PRs.
+            case "$second" in
+                "the editor tests"* | "the baked level parity check")
+                    fail "$first (in the second worktree)" ;;
+            esac
+            why="$first"
+            ;;
+        exited) why="$first" ;;
+        *) why="exit $code: $(first_lines "$(tail -n 3 "$results/partner.log" 2>/dev/null)")" ;;
+    esac
+    echo "The second worktree gave no result ($why): its half runs here"
+    return 1
+}
+
+# Smoke test: splash screen to main menu without console errors. Each wait
+# polls 30 times, 2 s apart (a minute; the menu takes seconds), and gives up
+# after SMOKE_WAIT_SECONDS however long the polls take, or at once when the
+# Editor has exited.
+smoke_test() {
+    SMOKE_WAIT_SECONDS="${SMOKE_WAIT_SECONDS:-300}"
+    step="the Play mode smoke test"
+    editor_eval 'UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scene/Scenes/UI/SplashScreen.unity"); return "ok";' >/dev/null
+    unity_read 120 command console status "${target[@]}" --format json || fail "Could not read the console cursor"
+    cursor="$(jq -r '.cursor' <<<"$unity_output")"
+    unity_within 120 command editor.playmode start "${target[@]}" >/dev/null
+    scene=""
+    deadline=$((SECONDS + SMOKE_WAIT_SECONDS))
+    for _ in $(seq 1 30); do
+        nap_before 2 "$deadline"
+        # No poll starts once the time is up, and an answer that comes back after
+        # it is not taken (GPT's review of #352).
+        [[ "$SECONDS" -lt "$deadline" ]] || break
+        editor_read 'return UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;' "$(seconds_before 30 "$deadline")" 0 || true
+        if [[ "$SECONDS" -gt "$deadline" ]]; then
+            scene="no answer within $SMOKE_WAIT_SECONDS s"
+            break
+        fi
+        scene="$(tail -n 1 <<<"$unity_output")"
+        [[ "$scene" == MainMenu ]] && break
+        ! editor_gone || editor_exited
+    done
+    nap "$SETTLE_SECONDS"
+    [[ "$scene" == MainMenu ]] || { unity_within 120 command editor.playmode stop "${target[@]}" >/dev/null || true; fail "Play mode did not reach the main menu (stuck in $scene)"; }
+
+    # Open level 1-1 from the main menu and wait for the construction screen.
+    editor_eval 'RiseAndSwine.Core.Singleton<RiseAndSwine.Core.GameManager>.Instance.LoadLevelSelectionAndLevel("Episode1LevelSelection", 0); return "ok";' >/dev/null
+    level=""
+    deadline=$((SECONDS + SMOKE_WAIT_SECONDS))
+    for _ in $(seq 1 30); do
+        nap_before 2 "$deadline"
+        [[ "$SECONDS" -lt "$deadline" ]] || break
+        editor_read 'var lm = UnityEngine.Object.FindAnyObjectByType<RiseAndSwine.Levels.LevelManager>(); return lm != null ? lm.gameState.ToString() : "none";' "$(seconds_before 30 "$deadline")" 0 || true
+        if [[ "$SECONDS" -gt "$deadline" ]]; then
+            level="no answer within $SMOKE_WAIT_SECONDS s"
+            break
+        fi
+        level="$(tail -n 1 <<<"$unity_output")"
+        [[ "$level" == Building ]] && break
+        ! editor_gone || editor_exited
+    done
+    unity_read 120 command console get --since "$cursor" --level error "${target[@]}" --format json || fail "Could not read the console"
+    errors="$unity_output"
+    unity_within 120 command editor.playmode stop "${target[@]}" >/dev/null
+    count="$(jq '.entries | length' <<<"$errors")"
+    [[ "$level" == Building ]] || fail "Level 1-1 did not reach the construction screen (LevelManager: $level)"
+    if [[ "$count" -gt 0 ]]; then
+        jq '.entries' <<<"$errors" >&2
+        fail "$count console error(s) in Play mode: $(jq -r '.entries[0].message' <<<"$errors" | cut -c1-80)"
+    fi
+}
+
+# The first half: the quick Edit Mode tests (the plan's "first" phase) and
+# the Play Mode tests, here; not in the second worktree's half.
 playmode_passed=0
-list_tests playmode
-# Play mode reloads the domain, which drops a synchronous request, so
-# start each run and poll its status. [Explicit] tests are left out.
-# Each Play mode test assembly runs in its own request, so its own play
-# session, so no assembly sees another's leftover state.
-assemblies="$(jq -rs 'map(select(.Explicit | not) | .Assembly) | unique | sort_by(if test("PhysicsReplay") then 0 else 1 end) | .[]' "$results/playmode-tests.json")"
-[[ -n "$assemblies" ]] || fail "The Editor listed no Play Mode test that is not [Explicit]"
-: >"$results/playmode.json"
-# Read the list on fd 3: the unity commands inside the loop read stdin.
-while IFS= read -r assembly <&3; do
-    run_group playmode "$assembly" --filter-type Assembly --filter "$assembly"
-    playmode_passed=$((playmode_passed + group_passed))
-done 3<<<"$assemblies"
-# What ran is checked against the list, as for the Edit Mode tests: every
-# listed test that is not [Explicit] ran once, and nothing else did. Before
-# this, a Play Mode request that ran fewer tests than listed went unnoticed.
-if ! why="$(python3 -I "$(dirname "$0")/unity_test_plan.py" --verify "$results/playmode-tests.json" "$results/playmode.json")"; then
-    fail "The Play Mode requests did not run the listed tests: ${why:-see the log}"
-fi
+if [[ "$part" == false ]]; then
+    run_editor_phase first
 
-if [[ "$bake" == yes ]]; then
-    started=$SECONDS
-    step="the full level rebake"
-    run_named_test LevelBakeTests.RebakingEveryLevelChangesNoFile
-    state="$test_state"
-    printf '%s\n' "$state" >"$results/level-bake.json"
-    if ! why="$(named_test_passed "$state" LevelBakeTests.RebakingEveryLevelChangesNoFile)"; then
-        jq '[.results[]? | select(.status == "Failed")]' <<<"$state" >&2
-        fail "The full level rebake failed ($why): if files changed, run LevelBaker.BakeAll() and commit what it writes"
+    playmode_passed=0
+    list_tests playmode
+    # Play mode reloads the domain, which drops a synchronous request, so
+    # start each run and poll its status. [Explicit] tests are left out.
+    # Each Play mode test assembly runs in its own request, so its own play
+    # session, so no assembly sees another's leftover state.
+    assemblies="$(jq -rs 'map(select(.Explicit | not) | .Assembly) | unique | sort_by(if test("PhysicsReplay") then 0 else 1 end) | .[]' "$results/playmode-tests.json")"
+    [[ -n "$assemblies" ]] || fail "The Editor listed no Play Mode test that is not [Explicit]"
+    : >"$results/playmode.json"
+    # Read the list on fd 3: the unity commands inside the loop read stdin.
+    while IFS= read -r assembly <&3; do
+        run_group playmode "$assembly" --filter-type Assembly --filter "$assembly"
+        playmode_passed=$((playmode_passed + group_passed))
+    done 3<<<"$assemblies"
+    # What ran is checked against the list, as for the Edit Mode tests: every
+    # listed test that is not [Explicit] ran once, and nothing else did. Before
+    # this, a Play Mode request that ran fewer tests than listed went unnoticed.
+    if ! why="$(python3 -I "$(dirname "$0")/unity_test_plan.py" --verify "$results/playmode-tests.json" "$results/playmode.json")"; then
+        fail "The Play Mode requests did not run the listed tests: ${why:-see the log}"
     fi
-    echo "Timing: full level rebake $((SECONDS - started)) s"
 fi
 
-run_editor_phase last
-# What ran is checked against the plan, not inferred from the filters.
-if ! why="$(python3 -I "$(dirname "$0")/unity_test_plan.py" --verify "${plan_args[@]}" "$results/editor.json")"; then
-    fail "The Edit Mode requests did not run the planned tests: ${why:-see the log}"
-fi
-
-if [[ "$parity" == yes ]]; then
-    started=$SECONDS
-    step="the baked level parity check"
-    run_named_test PhysicsReplayTests.BakedLevelsMatchBytes
-    state="$test_state"
-    printf '%s\n' "$state" >"$results/level-parity.json"
-    if ! why="$(named_test_passed "$state" PhysicsReplayTests.BakedLevelsMatchBytes)"; then
-        jq '[.results[]? | select(.status == "Failed")]' <<<"$state" >&2
-        fail "The baked level parity check failed ($why): see Library/PhysicsReplay/level-source-check.md"
+if [[ "$part" == true ]]; then
+    run_second_half
+    if [[ "$save_dir_set" == true ]]; then
+        step="clearing the maintainer's save"
+        clear_save_baseline || fail "Could not clear RS_SAVE_DIR in the Editor"
     fi
-    echo "Timing: full baked level parity check $((SECONDS - started)) s"
-    # Where it went (PhysicsReplay.CompleteLevelSourceCheck); the rest is
-    # entering and leaving Play mode once per batch and source.
-    sed -n 's/^Time in the batches: /Timing: level parity batches /p' "$project/Library/PhysicsReplay/level-source-check.md" 2>/dev/null || true
+    still_locked || exit 1
+    refresh_build_target 60
+    printf 'passed\t%s\t%s\t%s\n' "$tested_tree" "$editor_passed" "$build_target_answer" >"$part_result"
+    echo "Second worktree's half passed: $editor_passed editor tests"
+    exit 0
+fi
+run_rebake
+if [[ -z "$partner" ]]; then
+    run_second_half
+    verify_editor_plan
+    smoke_test
+else
+    # The smoke test while the second worktree runs its half.
+    smoke_test
+    join_partner || run_second_half
+    verify_editor_plan
 fi
 if [[ "$save_dir_set" == true ]]; then
     step="clearing the maintainer's save"
@@ -819,61 +1089,6 @@ summary="$summary, $playmode_passed playmode tests passed"
 [[ "$parity" == no ]] || summary="$summary, every baked level loads as its binary data"
 [[ -z "$parity_reused" ]] || summary="$summary, level parity as in $parity_reused"
 [[ "$save_dir_set" == false ]] || summary="$summary (with the maintainer's save)"
-
-# Smoke test: splash screen to main menu without console errors. Each wait
-# polls 30 times, 2 s apart (a minute; the menu takes seconds), and gives up
-# after SMOKE_WAIT_SECONDS however long the polls take, or at once when the
-# Editor has exited.
-SMOKE_WAIT_SECONDS="${SMOKE_WAIT_SECONDS:-300}"
-step="the Play mode smoke test"
-editor_eval 'UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scene/Scenes/UI/SplashScreen.unity"); return "ok";' >/dev/null
-unity_read 120 command console status "${target[@]}" --format json || fail "Could not read the console cursor"
-cursor="$(jq -r '.cursor' <<<"$unity_output")"
-unity_within 120 command editor.playmode start "${target[@]}" >/dev/null
-scene=""
-deadline=$((SECONDS + SMOKE_WAIT_SECONDS))
-for _ in $(seq 1 30); do
-    nap_before 2 "$deadline"
-    # No poll starts once the time is up, and an answer that comes back after
-    # it is not taken (GPT's review of #352).
-    [[ "$SECONDS" -lt "$deadline" ]] || break
-    editor_read 'return UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;' "$(seconds_before 30 "$deadline")" 0 || true
-    if [[ "$SECONDS" -gt "$deadline" ]]; then
-        scene="no answer within $SMOKE_WAIT_SECONDS s"
-        break
-    fi
-    scene="$(tail -n 1 <<<"$unity_output")"
-    [[ "$scene" == MainMenu ]] && break
-    ! editor_gone || editor_exited
-done
-nap "$SETTLE_SECONDS"
-[[ "$scene" == MainMenu ]] || { unity_within 120 command editor.playmode stop "${target[@]}" >/dev/null || true; fail "Play mode did not reach the main menu (stuck in $scene)"; }
-
-# Open level 1-1 from the main menu and wait for the construction screen.
-editor_eval 'RiseAndSwine.Core.Singleton<RiseAndSwine.Core.GameManager>.Instance.LoadLevelSelectionAndLevel("Episode1LevelSelection", 0); return "ok";' >/dev/null
-level=""
-deadline=$((SECONDS + SMOKE_WAIT_SECONDS))
-for _ in $(seq 1 30); do
-    nap_before 2 "$deadline"
-    [[ "$SECONDS" -lt "$deadline" ]] || break
-    editor_read 'var lm = UnityEngine.Object.FindAnyObjectByType<RiseAndSwine.Levels.LevelManager>(); return lm != null ? lm.gameState.ToString() : "none";' "$(seconds_before 30 "$deadline")" 0 || true
-    if [[ "$SECONDS" -gt "$deadline" ]]; then
-        level="no answer within $SMOKE_WAIT_SECONDS s"
-        break
-    fi
-    level="$(tail -n 1 <<<"$unity_output")"
-    [[ "$level" == Building ]] && break
-    ! editor_gone || editor_exited
-done
-unity_read 120 command console get --since "$cursor" --level error "${target[@]}" --format json || fail "Could not read the console"
-errors="$unity_output"
-unity_within 120 command editor.playmode stop "${target[@]}" >/dev/null
-count="$(jq '.entries | length' <<<"$errors")"
-[[ "$level" == Building ]] || fail "Level 1-1 did not reach the construction screen (LevelManager: $level)"
-if [[ "$count" -gt 0 ]]; then
-    jq '.entries' <<<"$errors" >&2
-    fail "$count console error(s) in Play mode: $(jq -r '.entries[0].message' <<<"$errors" | cut -c1-80)"
-fi
 summary="$summary, main menu and level 1-1 reached with no errors"
 
 # A check whose lock passed on (its wrapper was killed while it ran) has

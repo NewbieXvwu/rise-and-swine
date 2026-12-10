@@ -157,6 +157,24 @@ namespace RiseAndSwine.ModLoader.EditorTests
 			yield return new ExitPlayMode();
 		}
 
+		// The vanilla install ID is in the user's PlayerPrefs, which every Editor
+		// of the project shares: another one (the merge queue checks in two at
+		// once) may create it while this test runs. So an ID that was there must
+		// be unchanged, and one that was not may only be another session's,
+		// never this session's own.
+		private static void AssertVanillaInstallIdNotWritten(string afterInstallId, string sessionInstallId)
+		{
+			string previousInstallId = SessionState.GetString(PrevVanillaInstallIdKey, string.Empty);
+			if (previousInstallId.Length > 0)
+			{
+				Assert.That(afterInstallId, Is.EqualTo(previousInstallId));
+			}
+			else
+			{
+				Assert.That(afterInstallId, Is.Not.EqualTo(sessionInstallId));
+			}
+		}
+
 		[UnityTest]
 		public IEnumerator AutomationOverridesActiveJsonAndNeverWritesVanillaInstallId()
 		{
@@ -181,7 +199,7 @@ namespace RiseAndSwine.ModLoader.EditorTests
 			Assert.That(ephemeralId, Is.Not.Null.And.Not.Empty);
 
 			string afterInstallId = (string)support.GetMethod("GetExistingVanillaInstallId").Invoke(null, null) ?? string.Empty;
-			Assert.That(afterInstallId, Is.EqualTo(SessionState.GetString(PrevVanillaInstallIdKey, string.Empty)));
+			AssertVanillaInstallIdNotWritten(afterInstallId, ephemeralId);
 
 			yield return new ExitPlayMode();
 		}
@@ -284,7 +302,8 @@ namespace RiseAndSwine.ModLoader.EditorTests
 				Assert.That(ModLoaderRuntime.Session.BlockReason, Is.EqualTo(ModSessionBlockReason.ActiveProfileFormatTooNew));
 				blockedSupport.GetMethod("WriteActiveSessionSavesAndContraption").Invoke(null, new object[] { StarsKey, VolumeKey, BlockedSessionStars, "1-4" });
 				string afterInstallId = (string)blockedSupport.GetMethod("GetExistingVanillaInstallId").Invoke(null, null) ?? string.Empty;
-				Assert.That(afterInstallId, Is.EqualTo(SessionState.GetString(PrevVanillaInstallIdKey, string.Empty)));
+				string blockedInstallId = (string)blockedSupport.GetMethod("GetOrCreateInstallId").Invoke(null, null);
+				AssertVanillaInstallIdNotWritten(afterInstallId, blockedInstallId);
 				AssertVanillaSaveSnapshotUnchanged(activeTempRoot);
 
 				yield return new ExitPlayMode();
