@@ -145,6 +145,10 @@ class SandboxPlayer:
         self.xvfb_binary = None
         self.xvfb_transport = None
         self.stopping = False
+        # Held while a player is spawned or a status published, and while
+        # stop() sets `stopping`: the watch thread never starts a player, or
+        # publishes over "stopped", once stop() has begun.
+        self.lock = threading.RLock()
         self.thread = None
         self.restarts = 0
         self.crashes = 0
@@ -315,12 +319,14 @@ class SandboxPlayer:
             if self.stopping:
                 return
             try:
-                reason = open(self.state_path, encoding="utf-8").read().strip()
+                with open(self.state_path, encoding="utf-8") as handle:
+                    reason = handle.read().strip()
             except OSError:
                 reason = "crash"
             if reason == "shutdown":
-                self.stopping = True
-                self._publish("stopped")
+                with self.lock:
+                    self.stopping = True
+                    self._publish("stopped")
                 return
             if reason == "restart":
                 # A requested fresh Play session is expected work, not a crash.
@@ -329,23 +335,28 @@ class SandboxPlayer:
                 self.crashes += 1
                 self._note(f"the player ended without a reason (exit {code}); crash {self.crashes}")
                 if self.crashes > 3:
-                    self.stopping = True
-                    self._publish("stopped")
+                    with self.lock:
+                        self.stopping = True
+                        self._publish("stopped")
                     return
             time.sleep(1.0 if reason != "restart" else 0.0)
-            self._spawn()
-            self._publish("starting")
+            with self.lock:
+                if self.stopping:
+                    return
+                self._spawn()
+                self._publish("starting")
             listening = wait_port(self.port, time.monotonic() + 180)
             # A fresh attempt restarts the player: this is the price of each one.
             telemetry.append({"kind": "player-restart", "command": "player-restart", "slot": self.slot.index if self.slot else None,
                               "start": round(exited, 3), "end": round(time.time(), 3),
                               "wall": round(time.time() - exited, 3), "reason": reason, "graphics": self.graphics,
                               "outcome": "ok" if listening else "timeout"})
-            if self.stopping:
-                return
-            if listening:
-                self._publish("ready")
-                continue
+            with self.lock:
+                if self.stopping:
+                    return
+                if listening:
+                    self._publish("ready")
+                    continue
             # A player that never listens is stuck, not starting: end it,
             # and the next pass counts it as a crash and starts another.
             self._note("the restarted player did not listen within 180 s; ending it")
@@ -367,8 +378,25 @@ class SandboxPlayer:
             except OSError:
                 process.kill()
 
+    def end_restarts(self):
+        """Start no more players, and let one a restart started finish starting.
+
+        The player a restart started before this call keeps starting until it
+        listens (at most the watch thread's 180 s), so a caller that stops it
+        next finds a player that got through its start-up, not one cut off
+        halfway.
+        """
+        with self.lock:
+            self.stopping = True
+        thread = self.thread
+        if thread is None or thread is threading.current_thread():
+            return
+        while self.status == "starting" and thread.is_alive():
+            time.sleep(0.1)
+
     def stop(self):
-        self.stopping = True
+        with self.lock:
+            self.stopping = True
         self._terminate(self.process)
         self._terminate(self.xvfb)
         if self.status is not None and self.status != "stopped":

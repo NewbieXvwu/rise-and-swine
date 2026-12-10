@@ -315,6 +315,13 @@ PartSampleTestSupport.s_sandbox	cleared	Only Edit-mode PartSampleTests use it, a
 PressActionDispatch.s_opCodes	cache	Every OpCode the runtime defines, keyed by value: computed from System.Reflection.Emit.OpCodes, which does not change.
 PressActionDispatch+Value.This	const	The marker for the action itself on Invoke's evaluation stack; its fields are set by its initializer and never written.
 
+[Assets/Scripts/Game/TestSupport/SimNameTestSupport.cs]
+SimNameTestSupport.s_partType	const	The type of BasePart.m_partType, read once by reflection; it does not change while the domain lives.
+SimNameTestSupport.s_undefinedParts	const	A fixed list of part numbers that is only enumerated.
+SimNameTestSupport.s_otherPartTexts	const	A fixed list of action texts that is only enumerated.
+SimNameTestSupport.s_partIdTexts	const	A fixed list of action texts that is only enumerated.
+SimNameTestSupport.s_partTypeField	const	A reflection lookup of BasePart.m_partType, which does not change while the domain lives.
+
 [Assets/Scripts/Game/Ui/ArtScale.cs]
 ArtScale.OriginalSizes	const	The source texture sizes; only TryGetValue reads it.
 
