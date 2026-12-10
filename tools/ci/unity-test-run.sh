@@ -383,39 +383,37 @@ run_named_test_once() {
     wait_for_tests full "$UNITY_NAMED_TEST_TIMEOUT"
 }
 
-# The Editor log's size in bytes, where what it logs next begins: 0 when
-# there is no log.
-editor_log_size() {
-    local size=0
-    [[ ! -f "$editor_log" ]] || size="$(wc -c <"$editor_log")"
-    echo $((size))
-}
-
 # How many requests with_one_reload_retry ran a second time, and which
-# tests made it, for the check's summary.
+# tests made it, for the check's summary; and whether the latest request
+# was, so a failure of its second run says so.
 reload_retries=0
 # shellcheck disable=SC2034 # read by local-unity-check.sh
 reload_retried=""
+request_retried=false
 
 # Runs the request "$@" (run_tests_once or run_named_test_once), and once
-# more when its tests failed only with the Test Framework's "Errors occurred
-# during domain reload." and the Editor log says com.unity.pipeline logged
-# the errors of those reloads: Unity's pipeline server logs a
-# ThreadAbortException or ObjectDisposedException when a Play mode reload
-# stops it (once in the 200 reloads of the 12-11 logs; a check makes 70 to
-# 125), and the test that entered Play mode then fails (12-07 to 12-11,
-# five checks; reload_flake.py says how that is told apart from a test's
-# own errors). Said loudly on stderr, with what failed the first time. The
-# second run's status is the result, so a failure of the test's own fails
-# it again; there is no third run.
+# more when its test failed only with the Test Framework's "Errors occurred
+# during domain reload." and the Editor log says com.unity.pipeline, and
+# nothing else, logged errors in that test's reloads: Unity's pipeline
+# server logs a ThreadAbortException or ObjectDisposedException when a Play
+# mode reload stops it (once in the 200 reloads of the 12-11 logs; a check
+# makes 70 to 125), and the test that entered Play mode then fails (12-07 to
+# 12-11, five checks; reload_flake.py says how that is told apart from a
+# test's own errors, and when it cannot be). Said loudly on stderr, with
+# what failed the first time. The second run's status is the result, so a
+# failure of the test's own fails it again; there is no third run.
 with_one_reload_retry() {
-    local offset file why status=0
-    offset="$(editor_log_size)"
+    local log_mark file why status=0
+    request_retried=false
+    # Which file the log is and how long, before the request: what the
+    # request logs comes after, in the same file unless the Editor was
+    # replaced in between.
+    log_mark="$(python3 -I "$unity_test_run_dir/reload_flake.py" mark "$editor_log")" || log_mark=none
     "$@"
     start_unity_reads
     file="$(mktemp "$unity_read_dir/status.XXXXXX")"
     printf '%s\n' "$test_state" >"$file"
-    read_output python3 -I "$unity_test_run_dir/reload_flake.py" "$editor_log" "$offset" "$file" || status=$?
+    read_output python3 -I "$unity_test_run_dir/reload_flake.py" judge "$editor_log" "$log_mark" "$file" || status=$?
     why="$command_output"
     rm -f "$file"
     if [[ "$status" != 0 ]]; then
@@ -426,7 +424,25 @@ with_one_reload_retry() {
     jq '[.results[]? | select(.status == "Failed")]' <<<"$test_state" >&2 || true
     reload_retries=$((reload_retries + 1))
     reload_retried="${reload_retried:+$reload_retried, }$(jq -r '[.results[]? | select(.status == "Failed") | .fullName] | join(", ")' <<<"$test_state" 2>/dev/null || true)"
+    request_retried=true
     "$@"
+}
+
+# What a check's status description starts with when some request ran
+# twice, where the 140 characters keep it; nothing when none did.
+reload_retry_note() {
+    [[ "$reload_retries" == 0 ]] ||
+        echo "$reload_retries request(s) retried once after Unity's pipeline reload error"
+}
+
+# The failure $1 of the latest request, which says first that it failed
+# again when the request ran twice.
+retried_failure() {
+    if [[ "$request_retried" == true ]]; then
+        echo "Failed again after one retry for Unity's pipeline reload error: $1"
+    else
+        echo "$1"
+    fi
 }
 
 # Succeeds, and says so, when the final status of a test group ($1) shows

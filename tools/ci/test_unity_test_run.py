@@ -585,9 +585,10 @@ class NamedTestTests(unittest.TestCase):
         with open(os.path.join(self.project, "requests.txt"), encoding="utf-8") as f:
             return sum(1 for line in f if line.startswith("command test run"))
 
-    def run_with_log(self, run_log, before="", **extra):
+    def run_with_log(self, run_log, before="", after="", **extra):
         """run_named on an Editor whose log holds `before` already and gets
-        `run_log` during each run; returns the outcome and the stderr."""
+        `run_log` during each run; returns the outcome and the stderr, and
+        keeps what the shell code `after` printed in self.after."""
         log = os.path.join(self.root, "int-editor.log")
         with open(log, "w", encoding="utf-8") as f:
             f.write(before)
@@ -600,6 +601,7 @@ class NamedTestTests(unittest.TestCase):
             'project="$FAKE_PROJECT"\n'
             f'run_named_test {PARITY}; state="$test_state"\n'
             f'why="$(named_test_passed "$state" {PARITY})" && echo PASSED || echo "FAILED: $why"\n'
+            f'echo "after: $({after or ":"})"\n'
             'echo "retries $reload_retries: $reload_retried"\n'
         )
         env = self.env(FAKE_RUN_EXIT="0", RS_EDITOR_LOG=log, FAKE_RUN_LOG=run_log_file, UNITY_TEST_FAST_POLL_SECONDS="0", **extra)
@@ -607,13 +609,14 @@ class NamedTestTests(unittest.TestCase):
                                 env=env, capture_output=True, text=True, timeout=60)
         self.assertEqual(result.returncode, 0, result.stderr)
         lines = result.stdout.strip().splitlines()
-        return lines[-2], lines[-1], result.stderr
+        self.after = lines[-2][len("after: "):]
+        return lines[-3], lines[-1], result.stderr
 
     def test_a_pipeline_reload_error_runs_the_request_once_more(self):
         # 12-11: the parity check failed with "Errors occurred during domain
         # reload." after com.unity.pipeline logged an error in a reload.
         outcome, retries, err = self.run_with_log(
-            test_reload_flake.reload(test_reload_flake.PIPELINE_ACCEPT_ERROR),
+            test_reload_flake.run(test_reload_flake.reload(test_reload_flake.PIPELINE_ACCEPT_ERROR)),
             FAKE_RUN_STATUS=json.dumps(test_reload_flake.status(test_reload_flake.failed(PARITY))),
             FAKE_RETRY_STATUS=json.dumps(completed((PARITY, "Passed"))))
         self.assertEqual(outcome, "PASSED")
@@ -625,26 +628,30 @@ class NamedTestTests(unittest.TestCase):
     def test_a_retry_that_fails_again_fails_and_is_not_retried_again(self):
         failure = json.dumps(test_reload_flake.status(test_reload_flake.failed(PARITY)))
         outcome, retries, err = self.run_with_log(
-            test_reload_flake.reload(test_reload_flake.PIPELINE_ACCEPT_ERROR), FAKE_RUN_STATUS=failure)
+            test_reload_flake.run(test_reload_flake.reload(test_reload_flake.PIPELINE_ACCEPT_ERROR)),
+            FAKE_RUN_STATUS=failure, after='retried_failure "the parity check failed"')
         self.assertTrue(outcome.startswith("FAILED: the run was not one passing"), outcome)
+        self.assertEqual(self.after, "Failed again after one retry for Unity's pipeline reload error: the parity check failed")
         self.assertEqual(retries, f"retries 1: {PARITY}")
         self.assertEqual(self.runs(), 2)
         self.assertEqual(err.count("RETRY: "), 1)
 
     def test_a_reload_error_of_the_game_is_not_retried(self):
         outcome, retries, err = self.run_with_log(
-            test_reload_flake.reload(test_reload_flake.PIPELINE_ACCEPT_ERROR, test_reload_flake.GAME_ERROR),
+            test_reload_flake.run(test_reload_flake.reload(test_reload_flake.PIPELINE_ACCEPT_ERROR,
+                                                           test_reload_flake.GAME_ERROR)),
             FAKE_RUN_STATUS=json.dumps(test_reload_flake.status(test_reload_flake.failed(PARITY))),
-            FAKE_RETRY_STATUS=json.dumps(completed((PARITY, "Passed"))))
+            FAKE_RETRY_STATUS=json.dumps(completed((PARITY, "Passed"))), after='retried_failure "the parity check failed"')
         self.assertTrue(outcome.startswith("FAILED"), outcome)
         self.assertEqual(retries, "retries 0:")
+        self.assertEqual(self.after, "the parity check failed")
         self.assertEqual(self.runs(), 1)
         self.assertIn("Domain reload failure not retried", err)
 
     def test_a_pipeline_error_logged_before_the_request_is_not_retried(self):
         outcome, retries, _ = self.run_with_log(
-            test_reload_flake.reload(),
-            before=test_reload_flake.reload(test_reload_flake.PIPELINE_ACCEPT_ERROR),
+            test_reload_flake.run(test_reload_flake.reload()),
+            before=test_reload_flake.run(test_reload_flake.reload(test_reload_flake.PIPELINE_ACCEPT_ERROR)),
             FAKE_RUN_STATUS=json.dumps(test_reload_flake.status(test_reload_flake.failed(PARITY))),
             FAKE_RETRY_STATUS=json.dumps(completed((PARITY, "Passed"))))
         self.assertTrue(outcome.startswith("FAILED"), outcome)
@@ -652,7 +659,7 @@ class NamedTestTests(unittest.TestCase):
 
     def test_another_failure_is_not_retried(self):
         outcome, retries, err = self.run_with_log(
-            test_reload_flake.reload(test_reload_flake.PIPELINE_ACCEPT_ERROR),
+            test_reload_flake.run(test_reload_flake.reload(test_reload_flake.PIPELINE_ACCEPT_ERROR)),
             FAKE_RUN_STATUS=json.dumps(test_reload_flake.status(test_reload_flake.failed(PARITY, "Expected 1 but was 2"))),
             FAKE_RETRY_STATUS=json.dumps(completed((PARITY, "Passed"))))
         self.assertTrue(outcome.startswith("FAILED"), outcome)
@@ -661,9 +668,11 @@ class NamedTestTests(unittest.TestCase):
 
     def test_a_group_request_is_retried_as_well(self):
         log = os.path.join(self.root, "int-editor.log")
+        with open(log, "w", encoding="utf-8") as f:
+            f.write("Date: 2026-12-11T02:00:00Z\n")
         run_log_file = os.path.join(self.root, "run.log")
         with open(run_log_file, "w", encoding="utf-8") as f:
-            f.write(test_reload_flake.reload(test_reload_flake.PIPELINE_ACCEPT_ERROR))
+            f.write(test_reload_flake.run(test_reload_flake.reload(test_reload_flake.PIPELINE_ACCEPT_ERROR)))
         name = "RiseAndSwine.ModLoader.EditorTests.ModLocalizationPlayTests.SliceTextsShowInItsProfileAndVanillaTextsOutsideIt"
         script = (
             f'source "{HELPER}"\n'
@@ -683,6 +692,42 @@ class NamedTestTests(unittest.TestCase):
         with open(os.path.join(self.project, "requests.txt"), encoding="utf-8") as f:
             requests = [line for line in f if line.startswith("command test run")]
         self.assertEqual(requests[0], requests[1])
+
+    def test_a_group_whose_failed_test_cannot_be_told_from_the_log_is_not_retried(self):
+        # The review of #545: A's reload logged a game error, B's only
+        # Pipeline's; with two tests and two reloads the log does not say
+        # which was A's.
+        log = os.path.join(self.root, "int-editor.log")
+        with open(log, "w", encoding="utf-8") as f:
+            f.write("Date: 2026-12-11T02:00:00Z\n")
+        run_log_file = os.path.join(self.root, "run.log")
+        with open(run_log_file, "w", encoding="utf-8") as f:
+            f.write(test_reload_flake.run(test_reload_flake.reload(test_reload_flake.GAME_ERROR),
+                                          test_reload_flake.reload(test_reload_flake.PIPELINE_ACCEPT_ERROR)))
+        script = (
+            f'source "{HELPER}"\n'
+            'target=(--project-path "$FAKE_PROJECT" --no-banner)\n'
+            'project="$FAKE_PROJECT"\n'
+            'run_tests --mode editor --filter-type Category --filter Uncategorized\n'
+            'jq -r .summary.failed <<<"$test_state"\n'
+        )
+        env = self.env(FAKE_RUN_EXIT="0", RS_EDITOR_LOG=log, FAKE_RUN_LOG=run_log_file, UNITY_TEST_FAST_POLL_SECONDS="0",
+                       FAKE_RUN_STATUS=json.dumps(test_reload_flake.status(test_reload_flake.failed("A"),
+                                                                           test_reload_flake.passed("B"))),
+                       FAKE_RETRY_STATUS=json.dumps(completed(("A", "Passed"), ("B", "Passed"))))
+        result = subprocess.run([sys.executable, "-I", EDITOR_LOCK, "--wait", "20", "--", "bash", "-c", script],
+                                env=env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.stdout.strip().splitlines()[-1], "1", result.stderr)
+        self.assertEqual(self.runs(), 1)
+        self.assertIn("Domain reload failure not retried", result.stderr)
+        self.assertIn("does not say which test", result.stderr)
+
+    def test_the_retry_note_is_only_there_after_a_retry(self):
+        script = (f'source "{HELPER}"\n'
+                  'echo "[$(reload_retry_note)]"; reload_retries=2; echo "[$(reload_retry_note)]"\n')
+        result = subprocess.run(["bash", "-c", script], env=self.env(), capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.stdout.splitlines(),
+                         ["[]", "[2 request(s) retried once after Unity's pipeline reload error]"], result.stderr)
 
     def test_the_message_for_an_editor_that_exited_names_the_step_and_the_log(self):
         script = f'source "{HELPER}"\neditor_exited_message "the recompile"; echo "$EDITOR_EXITED"\n'

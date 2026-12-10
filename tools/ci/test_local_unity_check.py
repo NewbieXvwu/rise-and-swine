@@ -549,6 +549,23 @@ class WorktreeTests(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assertEqual(self.level_inputs("passed_level_inputs lk5 key bake; passed_level_inputs lk1 key bake || echo gone")[1], "run 5\ngone")
 
+    def test_a_batch_status_keeps_the_retry_note_within_140_characters(self):
+        note = "1 request(s) retried once after Unity's pipeline reload error"
+        short = f"{note}; compiled, retried: X"
+        long = f"{note}; compiled, 430 editor tests passed, 92 playmode tests passed, every level rebaked to the same bytes"
+
+        def description(others, summary, retry_note):
+            code, out, err = self.bash(f'batch_description "{others}" "{summary}" "{retry_note}"')
+            self.assertEqual(code, 0, err)
+            self.assertLessEqual(len(out), 140)
+            return out
+
+        self.assertEqual(description(" #2", short, note), f"passed in batch with #2: {short}")
+        self.assertEqual(description(" #2 #3", long, note), f"{note}; passed in batch with #2 #3")
+        self.assertEqual(description(" #2", "compiled" + "x" * 140, ""), "passed in batch with #2")
+        self.assertEqual(description("", "compiled", ""), "passed in batch: compiled")
+        self.assertTrue(description(" #1" * 40, long, note).startswith(note))
+
     def test_a_snapshot_lets_the_audio_setting_through_and_nothing_else(self):
         # snapshot_inputs.py create reads the worktree this script leaves
         # with audio disabled.

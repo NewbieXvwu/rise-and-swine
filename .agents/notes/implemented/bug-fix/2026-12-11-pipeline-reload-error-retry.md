@@ -42,11 +42,14 @@ UnityEngine.Debug:LogError (object)
 
 项目改不了 Pipeline 包（见下面的备选），所以由检查认出这一种失败，再跑一次同一个请求：
 
-- [`unity-test-run.sh`](../../../../tools/ci/unity-test-run.sh) 的 `run_tests` 和 `run_named_test` 都经 `with_one_reload_retry` 运行：请求前记下 Editor 日志（`RS_EDITOR_LOG`，默认 `~/rs-logs/int-editor.log`）的字节数，请求结束后把最终状态和这段日志交给 [`reload_flake.py`](../../../../tools/ci/reload_flake.py)。它说可以，就在 stderr 打一行 `RETRY: <原因>`，列出第一次失败的测试，再发一次完全相同的请求；第二次的状态就是结果，没有第三次。它说不可以、但有测试失败于这条信息时，打一行 `Domain reload failure not retried: <原因>`，让日志里看得出这次不是已知的那一种。
-- `reload_flake.py` 只在两条都成立时放行：运行 `completed`，失败的测试全部、且恰好以 `Errors occurred during domain reload.` 失败；这段日志里，"只有 `com.unity.pipeline` 记了托管错误、别处一条也没有"的域重载至少和这样失败的测试一样多（一次重载最多害一个测试）。
-- 日志按 batchmode Editor 日志的格式读：一次重载从 `Reloading assemblies…` / `Begin MonoManager ReloadAssembly` 开始，到 Pipeline 打出 `[PipelineTestRunner] Reattaching result collector after domain reload` 为止（测试状态在那之前已经恢复）；没有这一行就到下一次重载或日志末尾。一条日志以 `(Filename: <文件> Line: <行>)` 结束，堆栈里有 `UnityEngine.Debug:LogError`、`LogException`、`LogAssertion`、`DebugLogHandler:Internal_LogException` 或 `StackTraceUtility:ExtractStringFromExceptionInternal` 的才算错误，文件路径含 `/com.unity.pipeline@` 的算 Pipeline 的。
-- 别的重载里有游戏的错误不妨碍重跑：ModLoader 的 Play 测试故意让游戏在进 Play 模式时记错误，并为此设了 `ignoreFailingMessages`；日志不说哪次重载属于哪个测试，所以只要求"给失败测试记账的那几次重载"是干净的。
-- 检查的摘要（也就是贴到 PR 上的状态描述）在 Play Mode 测试数之后写明 `<n> request(s) run twice after Unity's pipeline reload error (<测试名>)`，放在前面，免得被 140 字符截掉。
+- [`unity-test-run.sh`](../../../../tools/ci/unity-test-run.sh) 的 `run_tests` 和 `run_named_test` 都经 `with_one_reload_retry` 运行：请求前用 `reload_flake.py mark` 给 Editor 日志（`RS_EDITOR_LOG`，默认 `~/rs-logs/int-editor.log`）记一个标记（设备号、inode、字节数、开头 4 KB 的 SHA1），请求结束后把最终状态、日志和标记交给 [`reload_flake.py judge`](../../../../tools/ci/reload_flake.py)。它说可以，就在 stderr 打一行 `RETRY: <原因>`，列出第一次失败的测试，再发一次完全相同的请求；第二次的状态就是结果，没有第三次。它说不可以、但有测试失败于这条信息时，打一行 `Domain reload failure not retried: <原因>`，让日志里看得出这次不是已知的那一种。
+- `reload_flake.py` 只在下面全部成立时放行：
+  - 运行 `completed`，恰好一个测试失败，且失败信息恰好是 `Errors occurred during domain reload.`。两个测试都这样失败时不放行：日志说不清哪次重载是谁的。
+  - 日志还是标记时那个文件（inode 相同、不比标记短、开头 4 KB 没变；`editor_reset.py` 换 Editor 时把旧日志改名为 `.prev.log`，新日志的头里有新的启动时间），而且标记之后能找到这次运行自己的 `[TestResultCollector] Run started` 和其后的 `Run finished`。只读这两行之间：标记在请求之前，上一个请求收尾时的重载可能还记在标记之后，不能算进来。
+  - 失败测试的重载能确定是哪几次。日志里没有"现在在跑哪个测试"的记号：Pipeline 的 `TestStarted` 什么也不记，结果里只有时长没有起止时刻，批处理日志的行也没有时间戳。所以只认两种确定的情形：这次请求只跑了这一个测试（`Skipped` 的不算），它的重载就是全部重载；或者整个请求只重载过一次域，那只能是失败的测试进 Play 模式那一次。其余情形（多个测试、多次重载）一律不放行，不猜。
+  - 这些重载里 `BasePipelineServer.cs` 记过错误，此外没有任何像错误的东西：没有别的托管错误（堆栈里有 `UnityEngine.Debug:LogError`、`LogException`、`LogAssertion`、`Debug:Assert`、`Logger:LogError`、`DebugLogHandler:Internal_LogException` 或 `StackTraceUtility:ExtractStringFromExceptionInternal`），也没有别的行含 error、exception、assert、fail、fatal、crash、abort、invalid、panic、corrupt、leak、SIGSEGV、SIGABRT 之类的词（不分大小写）。原生错误（如 `Release of invalid GC handle`、`Curl error`）在日志里没有托管堆栈，只能靠这些词认出来；宁可错拦。只放过两种固定的行：域重载的分项耗时（`\t\t\tLogAssemblyErrors (12ms)`）和 Test Framework 的 `IgnoreFailingMessages:true/false`。Pipeline 那条错误本身只算到它的异常文本为止：紧挨在前面的一行原生错误不会被当成它的一部分。
+- 一次重载的范围：从上一次重载结束（或这次运行开始）起，到 Pipeline 打出 `[PipelineTestRunner] Reattaching result collector after domain reload` 为止。起点往前放，是因为 Test Framework 在测试 yield `EnterPlayMode` 时就记下错误数（`SaveContext`），比 Unity 打出 `Reloading assemblies for play mode.` 早；终点取 `Reattaching`，是认为测试状态在那之前已经恢复（`RestoreContext`），这一点没有在源码里确认先后，只是 12-11 那次 Pipeline 的错误落在这之前。一次重载开始了（`Begin MonoManager ReloadAssembly`）却没等到 `Reattaching` 就开始了下一次，或者到运行结束也没等到，就不放行，而且它的范围止于下一次重载开始，不会吞掉后面的错误。
+- 检查的摘要（也就是贴到 PR 上的状态描述）在最前面写 `<n> request(s) retried once after Unity's pipeline reload error`，测试名放在最后（`retried: <测试名>`），免得被 140 字符截掉。批量检查里 `passed in batch with #… : <摘要>` 放不下时，状态描述改成 `<重跑说明>; passed in batch with #…`（`batch_description`）。重跑过的请求第二次仍失败时，贴出的失败描述以 `Failed again after one retry for Unity's pipeline reload error:` 开头（`retried_failure`）。
 - `reload_flake.py` 和其它检查脚本一样算进 `affected.py` 的 `unity`、`level-parity` 规则和 `checks_key`；改它的 PR 要用自己的副本跑一次检查（`local-unity-check.sh` 开头的说明）。
 
 ## Alternatives considered
@@ -56,20 +59,24 @@ UnityEngine.Debug:LogError (object)
 - **不经 HTTP 轮询，直接读 `Temp/pipeline_test_status.json`**——检查每 10 秒问一次 `test status`，读文件就不会有请求在重载时还没回答完。但它只能消掉 2699/869 那一种；12-11 这次是第 697 行，关监听器时 accept 回调被中止，和有没有请求无关。CLI 还会对状态文件做解析和字段改名（`StatusFileReader.Parse`、`CamelCaseResults`），自己读就要复制这段逻辑，而不开 Unity 验证不了。
 - **测试里设 `LogAssert.ignoreFailingMessages`**——所有测试都不再因重载里的错误失败，包括游戏自己真的出错的时候。等于关掉这项检查。
 - **只要信息是 `Errors occurred during domain reload.` 就重跑**——最简单，不用读日志。但这条信息也会来自游戏自己的错误：12-07 那次至少当时找到的原因是测试留下的 HEAD 请求，那是真问题，偶发的真问题重跑一次多半会过，就被掩盖了。按日志认出 Pipeline 的错误，才能只放过这一种。
+- **数重载：只要"只有 Pipeline 错误的重载"不少于失败的测试就放行**（本 PR 第一版）——不用知道哪次重载是谁的。但 DeepSeek 审查时用构造的日志指出会放过真问题：测试 A 自己的重载里游戏记了错误，A 失败；同一请求里测试 B 的重载只有 Pipeline 的错误，B 设了 `ignoreFailingMessages` 照样通过；计数够了就重跑，A 的错误若是偶发，检查就变绿。按测试归属重载才对，日志给不出归属时只能不放行。
+- **让测试自己在日志里打记号**（测试程序集里加 `[assembly: TestRunCallback]`，`TestStarted` 时 `Debug.Log` 测试全名）——这样就能把每次重载归到测试上，Edit Mode 分组里 ModLoader 那几个 Play 测试的偶发失败也能重跑。但要改 Unity 侧代码、在 Unity 里验证，每个测试多一条带堆栈的日志；先用只认确定情形的规则，等 Edit Mode 分组真的再因为这个失败再加。
 - **整轮检查重跑**（合并队列像对退出码 4 那样把 PR 放回队首）——不用改检查脚本。但一轮检查要 20 分钟以上，带平行检查时更久；而且队列看不到失败的原因，同样会放过别的失败。
 
 ## Consequences
 
-- **收益**：Pipeline 在重载时记的错误不再让整轮检查作废，只多跑一个分组（Edit Mode 分组几分钟，平行检查约 10 分钟）。重跑会在检查日志和状态描述里写明，不是悄悄发生。
+- **收益**：在单测试请求（如 12-11 的平行检查）和只重载一次域的请求里，Pipeline 在重载时记的错误不再让整轮检查作废，只多跑这一个请求（平行检查约 10 分钟）。重跑会在检查日志和状态描述里写明，不是悄悄发生；重跑后仍失败也会在失败描述里写明。
 - **代价与已知上限**：
   - 重跑时第一次的结果不再计入（只在 stderr 里打出失败的测试），平行检查一类的长测试重跑一次就多 10 分钟。
-  - 原生错误（如 `Release of invalid GC handle`）在日志里没有托管堆栈，`reload_flake.py` 看不见：它和 Pipeline 的错误落在同一次重载里时会被放过一次；落在别的重载里时，只有 Pipeline 错误的重载数仍不少于失败测试数才放行。这种巧合要求同一次运行里 Pipeline 也正好出错，概率很低；确定性的真问题第二次照样失败。
-  - 判断依赖 Editor 日志的格式和 Pipeline 打出的 `Reattaching` 那一行。Unity 或 Pipeline 改了这些文字，`reload_flake.py` 就认不出，退回"不重跑"，检查照旧失败，不会误放。
+  - 只有单测试请求（重烘焙、平行检查）和只重载一次域的请求能重跑。Edit Mode 分组一次跑几百个测试、重载十几次，日志说不清哪次重载属于谁，所以 12-07、12-09 那两次（ModLoader 的 Play 测试）落在那里时照样整轮失败，和这个 PR 之前一样。
+  - 认错误靠关键词，宁可错拦：12-11 的两份日志里，平行检查一类的请求在重载之间偶尔有 `Curl error 35: Cert verify failed`（游戏的网络检查）。它落在失败测试的某次重载范围里时就不重跑。原生错误若没有这些词、或者用 `LogOption.NoStacktrace` 记的错误，看不出来；这种情形还要正好和 Pipeline 的错误落在同一个测试的重载里才会被放过一次，确定性的真问题第二次照样失败。
+  - 判断依赖 Editor 日志的格式、Pipeline 打出的 `Run started`、`Run finished` 和 `Reattaching` 这几行。Unity 或 Pipeline 改了这些文字，`reload_flake.py` 就认不出，退回"不重跑"，检查照旧失败，不会误放。
   - 检查之外（维护者自己在 Editor 里跑测试、GitHub 上的 Linux 工作流）没有这层重跑，照样会偶尔碰到。
   - 升级 `com.unity.pipeline` 后，看它是否还在 `HandleRequests` 等处对停止时的异常 `Debug.LogError`；修好了就删掉 `with_one_reload_retry` 和 `reload_flake.py`。
 
 ## Verification
 
-- `python3 -I -m unittest discover -s tools/ci -p test_reload_flake.py`：日志片段取自 12-11 的 `int-editor.log`，覆盖放行（12-11 的情形、多个失败各有一次重载）和每一种不放行（同一次重载里还有游戏的错误、请求之前的 Pipeline 错误、Pipeline 只记了普通日志、错误在重载结束之后、别的失败信息、运行没完成、日志比偏移短、命令行参数和缺文件）。
-- `python3 -I -m unittest discover -s tools/ci -p test_unity_test_run.py`：用替身 `unity` 跑 `run_named_test` 和 `run_tests`，验证放行时恰好请求两次、同一个请求、第二次的结果是最终结果，第二次再失败也不跑第三次，不放行时只请求一次。
-- 对真实日志：`python3 -I tools/ci/reload_flake.py ~/rs-logs/int-editor.log <第 26444 行开头的字节偏移> <12-11 的失败状态>` 退出 0，指出 `BasePipelineServer.cs:697 (log line 34078)`（日志轮换后就没有这份了）。
+- `python3 -I -m unittest discover -s tools/ci -p test_reload_flake.py`：日志片段取自 12-11 的 `int-editor.log`，覆盖放行（12-11 的情形、只重载一次的多测试请求、`Skipped` 不算测试、重载之后的测试错误、`IgnoreFailingMessages` 和分项耗时行）和每一种不放行：审查指出的两种情形（A 的重载有游戏错误、B 的重载只有 Pipeline 错误；上一个请求收尾的重载记在标记之后），同一次重载里的原生错误（单独一行，或紧挨在 Pipeline 的异常文本前），重载之前到上次重载结束之间的错误，没结束的重载，没有 `Run started`/`Run finished`，两个测试同样失败，换过的日志（改名后新建、原地重写、变短、请求时没有日志），以及别的失败信息、运行没完成、命令行参数。
+- `python3 -I -m unittest discover -s tools/ci -p test_unity_test_run.py`：用替身 `unity` 跑 `run_named_test` 和 `run_tests`，验证放行时恰好请求两次、同一个请求、第二次的结果是最终结果，第二次再失败也不跑第三次、失败描述以 `Failed again after one retry` 开头；不放行时只请求一次（包括审查指出的两测试两重载）。
+- `python3 -I -m unittest discover -s tools/ci -p test_local_unity_check.py`：`batch_description` 在 140 字符内总留着重跑说明。
+- 对真实日志（`~/rs-logs/int-editor.prev.log`，12-11 03:27）：把第 29734 行那次 4 个测试、17 次重载的运行当作一个测试以这条信息失败来判断，单测试时因第 31041、31542 行的 `Curl error` 不放行，4 个测试时因说不清归属不放行。12-11 02:36 那次失败的日志已经被轮换掉，没法对它重跑判断。

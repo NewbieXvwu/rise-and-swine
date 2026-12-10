@@ -209,6 +209,13 @@ fail() {
     exit 1
 }
 
+# Fails the check on what a test request returned. One that ran twice
+# (with_one_reload_retry in unity-test-run.sh) says so first, where the 140
+# characters of a status description keep it.
+test_failed() {
+    fail "$(retried_failure "$1")"
+}
+
 # A pull request that changes no file Unity reads (notes, docs, workflows,
 # most of tools/) cannot change what Unity compiles or tests: report success
 # without checking it out. The rule and its exceptions are in affected.py.
@@ -670,14 +677,14 @@ run_group() {
     run_tests --mode "$mode" "$@"
     state="$test_state"
     printf '%s\n' "$state" >>"$results/$mode.json"
-    [[ "$(jq -r '.status // empty' <<<"$state")" == completed ]] || fail "$mode tests ($label) did not finish: $(jq -r '.status // "no status"' <<<"$state")"
+    [[ "$(jq -r '.status // empty' <<<"$state")" == completed ]] || test_failed "$mode tests ($label) did not finish: $(jq -r '.status // "no status"' <<<"$state")"
     if why="$(group_ran_nothing "$state")"; then
-        fail "$mode tests ($label) did not run: $why"
+        test_failed "$mode tests ($label) did not run: $why"
     fi
     failed="$(jq '.summary.failed' <<<"$state")"
     if [[ "$failed" != 0 ]]; then
         jq '[.results[] | select(.status == "Failed")]' <<<"$state" >&2
-        fail "$failed $mode test(s) failed: $(jq -r '[.results[] | select(.status == "Failed")][0].fullName' <<<"$state")"
+        test_failed "$failed $mode test(s) failed: $(jq -r '[.results[] | select(.status == "Failed")][0].fullName' <<<"$state")"
     fi
     group_passed="$(jq '.summary.passed' <<<"$state")"
     echo "Timing: $mode tests ($label) $((SECONDS - started)) s; longest: $(jq -r '[.results[]? | select(.duration != null)] | sort_by(-.duration) | .[:3] | map("\(.fullName) \(.duration | floor) s") | join(", ")' <<<"$state" 2>/dev/null || true)"
@@ -778,7 +785,7 @@ if [[ "$bake" == yes ]]; then
     printf '%s\n' "$state" >"$results/level-bake.json"
     if ! why="$(named_test_passed "$state" LevelBakeTests.RebakingEveryLevelChangesNoFile)"; then
         jq '[.results[]? | select(.status == "Failed")]' <<<"$state" >&2
-        fail "The full level rebake failed ($why): if files changed, run LevelBaker.BakeAll() and commit what it writes"
+        test_failed "The full level rebake failed ($why): if files changed, run LevelBaker.BakeAll() and commit what it writes"
     fi
     echo "Timing: full level rebake $((SECONDS - started)) s"
 fi
@@ -803,7 +810,7 @@ if [[ "$parity" == yes ]]; then
     printf '%s\n' "$state" >"$results/level-parity.json"
     if ! why="$(named_test_passed "$state" PhysicsReplayTests.BakedLevelsMatchBytes)"; then
         jq '[.results[]? | select(.status == "Failed")]' <<<"$state" >&2
-        fail "The baked level parity check failed ($why): see Library/PhysicsReplay/level-source-check.md"
+        test_failed "The baked level parity check failed ($why): see Library/PhysicsReplay/level-source-check.md"
     fi
     echo "Timing: full baked level parity check $((SECONDS - started)) s"
     # Where it went (PhysicsReplay.CompleteLevelSourceCheck); the rest is
@@ -821,10 +828,6 @@ else
     summary="$summary, $editor_passed editor tests passed"
 fi
 summary="$summary, $playmode_passed playmode tests passed"
-# Said early in the summary, which a status description cuts at 140
-# characters (with_one_reload_retry in unity-test-run.sh).
-[[ "$reload_retries" == 0 ]] ||
-    summary="$summary, $reload_retries request(s) run twice after Unity's pipeline reload error ($reload_retried)"
 # The planned tests that did not pass and were allowed not to (verified
 # above: ALLOWED_NOT_PASSED in unity_test_plan.py, the save trace without the
 # maintainer's save), named so a pass does not read as every test passing.
@@ -915,6 +918,12 @@ level_checks=""
 record_passed_level_inputs "$level_key" "$checks" "$level_checks" "$tested" ||
     echo "Could not record the level inputs that passed in $passed_level_inputs" >&2
 
+# A request that ran twice (with_one_reload_retry in unity-test-run.sh) is
+# said first, where the 140 characters of a status description keep it; its
+# tests are named last.
+retry_note="$(reload_retry_note)"
+[[ -z "$retry_note" ]] || summary="$retry_note; $summary, retried: $reload_retried"
+
 if [[ "$batch" == true ]]; then
     for i in "${!check_prs[@]}"; do
         others=""
@@ -923,18 +932,7 @@ if [[ "$batch" == true ]]; then
                 others+=" #${check_prs[$j]}"
             fi
         done
-        description="passed in batch"
-        if [[ -n "$others" ]]; then
-            description="passed in batch with${others}"
-        fi
-        full="$description: $summary"
-        if [[ ${#full} -le 140 ]]; then
-            description="$full"
-        fi
-        if [[ ${#description} -gt 140 ]]; then
-            description="${description:0:137}..."
-        fi
-        status "${check_heads[$i]}" success "$description"
+        status "${check_heads[$i]}" success "$(batch_description "$others" "$summary" "$retry_note")"
     done
     echo "$summary"
     echo "PASSED batch: ${merged_label% }"
