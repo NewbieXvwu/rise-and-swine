@@ -176,6 +176,24 @@ IL2CPP 把方法搬到别的类型、加一层转发后，生成的 C++ 和内�
 - 没证明的仍是两处：拼接对本分支的布局中性（理由同 X1），和样本支撑改动。
 - 还要跑：T 合并后在真实分支上重跑证明；合并队列里的严格回放、五个样本逐字节相同、PlayMode 冒烟；macOS 回放播放器三个后端；1000 步长严格回放。
 
+**X3 状态（2026-12-11，草稿 PR，叠在 X2 上）**：只搬了上面 X3 名单里证明得了的那一半，另一半按 T 加固后的规则搬不动，留在 `Contraption`；归属因此改了，下面逐条写明。
+
+- 搬进 `ContraptionGrid` 的字段只有格子表 `m_partMap`（`protected` 改 `private readonly`，从来不整表替换）。`Contraption` 的字段声明处换成 `private readonly ContraptionGrid m_grid = new ContraptionGrid();`，位置就是原来 `m_partMap` 的位置。主人只在 `MoveOnGrid` 里经内部属性 `PartMap` 清空它一次。
+- 搬走的 11 个方法体逐句不变，没有追加任何主人状态：`SetPartPos`、`FindPartAt`、`IsPartTypeAt`、`GetPartAt`、`FindNeighbours`、`IsChassisPart`、`IsConnectionSourceTo`、三个 `CanConnectTo`、`CanPlaceSpecificPartAt`。8 个公开方法在 `Contraption` 留一行转发；原本私有的 `SetPartPos`、`IsChassisPart`、`IsConnectionSourceTo` 不留转发。主人里对它们的调用（`StartContraption` 建关节那一圈、编辑事务、`AutoAlign`、`Flip`、`ValidateContraption`）直接调 `m_grid`，顺序不变。
+- **留在 `Contraption` 的 X3 成员和原因**。T 在 5c8256292 里加固了"追加状态"规则：被搬方法改成在调用处拿到主人字段的值，只有从方法入口到原来那次读取之间没有任何调用、`new`、对该字段的写入时才接受（只读字段和只在构造里写的私有字段除外）。我在临时提交上把这些成员也搬了一遍跑工具，五种配置全部拒绝，拒绝理由与下面逐条一致：
+  - `RefreshNeighbours`、`RefreshNeighboursVisual`：最后才读 `m_currentGlue`，前面是四次 `FindPartAt` 和零件的 `OnChangeConnections`/`ChangeVisualConnections`。`m_currentGlue` 是序列化字段，`ApplySuperGlue`/`RemoveSuperGlue` 会写它，工具无法证明零件回调不会走到那里。改成经主人参数读字段，又要把它从 `private` 改成 `internal`，也是证明规则之外的改动。
+  - `AutoAlign`、`Flip`：调用 `RefreshNeighboursVisual`，要把胶水类型往下传，传的位置在 `SetRotation`、`RotateClockwise`、`OnChangeConnections` 之后，同样被拒。只追加主人、在网格里回调 `owner.RefreshNeighboursVisual` 是证明得了的，但那就是让网格回调主人，正是编辑事务留下的理由（见边界情况），所以不做。
+  - `RefreshConnections`：本身证明得了（`m_parts` 在第一次调用前就读了），但它和 `RefreshNeighbours` 同类（边界情况里归网格的理由就是这个），跟着留下。
+  - `MoveOnGrid`：先 `m_partMap.Clear()` 再读 `m_parts`；`CanMoveOnGrid`：`foreach` 第二次读 `m_parts` 在 `Count` 之后；`ValidateContraption`：读 `m_parts` 前先 `new` 了两个 `List`。这三处的调用都是 corlib 集合方法，不会跑游戏代码，但规则把所有调用一视同仁。
+  - 校验缓存 `m_isValidationRequired`、`m_lastValidation` 跟着 `ValidateContraption` 留下，`SetPartAt` 末尾的写入因此不变。
+- 结果：`Contraption` 是 24 个原有字段加 3 个辅助对象，不是"字段归属"里写的 22 个；"完成时"那条验收按这个数改。以后如果 T 把"不跑用户代码的 corlib 集合调用"（`List`/`Dictionary` 的无参构造、`Count`、`Clear`）从"可能写入"里去掉，`MoveOnGrid`、`CanMoveOnGrid`、`ValidateContraption`（连同两个校验字段）可以另开一片补搬；胶水那一组要证明零件回调碰不到 `m_currentGlue`，需要跨方法分析，不打算做。
+- 样本支撑不用改：没有按名字反射被搬的字段或方法。唯一一处字符串是 `ContraptionSampleTestSupport` 按 `nameof(Contraption.IsPartTypeAt)` 取公开方法，转发留在 `Contraption` 上，签名不变，取到的是转发，调用结果相同；计划在 `lookups` 里列了它。
+- 风格棘轮：`SetPartPos`、`FindPartAt`、`IsPartTypeAt` 里 `y << 16` 的三处 `magic-number` 随方法搬到 `ContraptionGrid.cs`，`.Grid.cs` 的债务文件随之删除，X1 的"搬家计划把辅助文件并进主人文件组"直接适用。
+- 计划文件 `tools/format/moves/h5-x3-contraption-grid.json`。
+- IL 证明（T 在 5c8256292，含加固的规则）：上一个快照 `d36439c2` 已被清掉，现有快照是 main `da98154f`。所以临时提交改成先合 main：B 是 X2 头 `3c32557dc` 合 `da98154f` 后按 X2 的办法拼接（六个 partial 拼成一个 `Contraption.cs`，`ContraptionJoints.cs`、`ContraptionPower.cs` 作为命名空间块接在后面，using 放进块内）；H 是本分支合 `da98154f` 后同样拼接，`ContraptionGrid.cs` 单独成文件，由计划加入。工具从一个只检出源码的稀疏临时工作树里跑，它的树是 B 加上 T 的 `tools/format`。`--member-moves`：44 个程序集 0 处不同，五种配置下 `Assembly-CSharp` 都是"1 个字段、11 个方法（8 个有转发）、0 个嵌套类型、0 个生成成员搬进 `ContraptionGrid`，150 处使用改写"。工具列出的追加状态读取：无（这一片没有追加参数）。
+- 没证明的仍是两处：拼接对本分支的布局中性（理由同 X1），和合 main 本身（B、H 合的是同一个 main，差异只来自本分支）。
+- 还要跑：T 合并后在真实分支上重跑证明；合并队列里的严格回放、五个样本逐字节相同、PlayMode 冒烟；macOS 回放播放器三个后端；1000 步长严格回放；然后按上文证明第 6 条跑一次完整统计层。
+
 ### 模组看到什么
 
 - **今天**：模组编译时看到 `Contraption` 的全部公开成员（4 个 public 字段、约 94 个公开方法和属性）；Harmony 的补丁目标就是这些方法。`expected/modding-api.txt` 只管 `RiseAndSwine.Modding`，不含 `Contraption`。
