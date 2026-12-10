@@ -5,6 +5,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Checks SpineCompactPlayback in Play mode.</summary>
 // Play mode behaviour of SpineCompactPlayback that the Editor parity probe
 // (SpineBakeParity, which compares it with the Spine runtime callback for
 // callback) cannot see: Awake and Update driven by Unity, the scaled and

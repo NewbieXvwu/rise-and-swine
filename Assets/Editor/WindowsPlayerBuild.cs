@@ -3,6 +3,7 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.Build;
 
+/// <summary>Builds the Windows player for CI.</summary>
 // Command-line Windows x64 player for the Linux CI (.github/scripts/unity-linux.sh).
 // Mono, because the Linux Editor has no Windows IL2CPP module: IL2CPP for
 // Windows needs a Windows host with Visual Studio's compiler.
