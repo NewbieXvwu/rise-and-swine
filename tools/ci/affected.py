@@ -75,7 +75,8 @@ RULES = {
     "namecheck-selftest": ("tools/namecheck/", "tools/format/first_party_files.py"),
     # RenameMembers and NamespacePass compile tools/namecheck/*.cs into
     # themselves; namespace_pass.py reads assets with unity_yaml.py.
-    "format-selftests": ("tools/format/", "tools/namecheck/", "tools/analysis/unity_yaml.py"),
+    # AssemblySplit's self-test checks the split tool's scope rules.
+    "format-selftests": ("tools/format/", "tools/namecheck/", "tools/analysis/unity_yaml.py", "tools/analysis/AssemblySplit/"),
     "actionlint": (".github/",),
 }
 

@@ -19,6 +19,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `NamespacePass/` | H3 step 3: moves every first-party file to its folder and namespace from `namespaces/layout.json`, adds the usings, aliases and qualifications that keep every name bound as before, and proves it (bindings in every configuration, a text proof per file); `audit` lists every site where a namespace or a move can reach data. `--self-test` (CI runs it). See "Folders and namespaces". |
 | `namespaces/` | The layout of the namespace pass: the folder and namespace of every first-party file. |
 | `namespace_pass.py` | The real namespace pass as one command: the moves, the rewrite with everything that depends on the old paths and names, the blame entry, and every check. See "Folders and namespaces". |
+| `assembly_split.py` | H4d step S, the assembly split, as one command: the two asmdefs, `link.xml`, every C# literal and Editor eval string that names `Assembly-CSharp`, every asset's `m_EditorClassIdentifier`, the hand-decided follow-ups, the blame entry, the IL proof's allowlist and every check that runs before Unity has compiled the split. See "The assembly split (H4d)". |
 | `snapshot_inputs.py` | Makes, finds and prunes compile-input snapshots, so the tools never need the integration worktree. See "Inputs". |
 | `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass; `--added PATH=ASSEMBLY` for a C# file the head adds, which the DAG cannot compile yet; `--split FROM=TO,...` with `--base-inputs`, `--head-inputs` and `--strings` for the H4d assembly split, `--synthesize-split PLAN` for its dry run; `--drop-attribute TYPE` leaves one attribute type out of both builds, for H3c). |
 
@@ -818,3 +819,45 @@ named it kept as they were) compiled with `compile-check.py`, and `compare_il.py
 --player-dag 200000P` found all 36 assemblies identical in the Editor, macOS
 IL2CPP and iOS IL2CPP configurations. The same run with the map's new name
 misspelt (`LegacyPartTypes`) fails at the first operand that names the type.
+
+## The assembly split (H4d)
+
+The split of `Assembly-CSharp` into `RiseAndSwine.Game` and
+`RiseAndSwine.Desktop` changes no file's place and no method body: it adds
+two asmdefs and rewrites the names that say which assembly a type is in. It
+runs alone, with the merge queue drained (the runbook is in
+`.agents/notes/proposed/architecture/2026-12-05-assembly-split.md`), as one
+command on a branch from a fresh `origin/main`:
+
+```sh
+python3 -I tools/format/assembly_split.py
+```
+
+It finds or makes the compile-input snapshot as `namespace_pass.py` does and
+asks `AssemblySplit sites` (tools/analysis) for every string literal of every
+assembly Unity compiles that names `Assembly-CSharp`, with the compiler: a
+`"T, Assembly-CSharp"` goes to the part that defines `T`, a bare
+`"Assembly-CSharp"` and an appended `", Assembly-CSharp"` to Game, an
+`InternalsVisibleTo` stays (its follow-up deletes it after the split), and
+any other text stays and is listed. The same answer gives the IL string
+changes for the proof's allowlist (`<work>/strings.json`): one per `ldstr` of
+a topmost constant expression and per const field, named `Type::Member` for a
+method, accessor or constructor body and by the type for lambdas, local
+functions, iterators, async methods and field initializers (an instance
+initializer once per constructor that does not call `this(...)`), and widened
+to the type when the type has an entry of the same text. Assets: each
+MonoBehaviour's `m_EditorClassIdentifier` `Assembly-CSharp::T` becomes
+`<part>::T` where `m_Script` is the script that declares `T`.
+
+It makes three commits (the split, the hand-decided follow-ups in
+`FOLLOW_UPS`, the blame entry) and then checks that nothing names
+`Assembly-CSharp` but what it keeps, `check.py`, `AssemblySplit compile` with
+the real asmdefs, the tools' self-tests, and the proof's dry run on the
+split commit: `compare_il.py --synthesize-split` with `--strings`, which
+builds the head from the base's compile inputs divided by the asmdefs and,
+unlike the dry run of an unchanged tree, rejects any string that still names
+`Assembly-CSharp` or names the wrong part. `compile-check.py` is left out: it
+cannot compile `Assembly-CSharp-Editor` against assemblies Unity has not
+compiled yet, which the dry run does. The real proof needs the head's own
+compile inputs, which the split's own local check keeps
+(`RS_CAPTURE_INPUTS=1`, added by the follow-ups).

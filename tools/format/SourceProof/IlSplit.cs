@@ -475,6 +475,8 @@ internal static class IlSplit
 	// must name a type of that part.
 	private sealed class NameLookup
 	{
+		private const string InternalsVisibleTo = "System.Runtime.CompilerServices.InternalsVisibleToAttribute";
+
 		private readonly string m_from;
 		private readonly bool m_keepOldNames;
 		private readonly Dictionary<string, HashSet<string>?> m_parts = new(StringComparer.Ordinal);
@@ -499,7 +501,15 @@ internal static class IlSplit
 				{
 					foreach (var text in attribute.ConstructorArguments.Concat(attribute.Fields.Select(f => f.Argument))
 						.Concat(attribute.Properties.Select(p => p.Argument)).SelectMany(Strings))
+					{
+						// An assembly that granted the split assembly its internals
+						// keeps that grant until a follow-up deletes it (the S
+						// runbook): it names an assembly that no longer exists, which
+						// only the compiler reads and nothing finds a type by.
+						if (where == "assembly" && attribute.AttributeType.FullName == InternalsVisibleTo && text == m_from)
+							continue;
 						Check(where + " [" + attribute.AttributeType.Name + "]", text, problems);
+					}
 				}
 			}
 			Attributes("assembly", module.Assembly);
@@ -543,7 +553,7 @@ internal static class IlSplit
 
 		private void Check(string where, string text, List<string> problems)
 		{
-			if (!m_keepOldNames && (text == m_from || Regex.IsMatch(text, ", " + Regex.Escape(m_from) + "(?=$|[,\\]])")))
+			if (!m_keepOldNames && (text == m_from || Regex.IsMatch(text, "(?:^|,)\\s*" + Regex.Escape(m_from) + "\\s*(?=$|[,\\]])")))
 				problems.Add($"{where}: \"{text}\" still names {m_from}, which the head does not have");
 			if (Qualified(text) is not { } name || !m_parts.ContainsKey(name.Assembly))
 				return;
@@ -614,6 +624,10 @@ internal static class IlSplit
 					: updated.Value.Type != old.Type ? $"it names the type {updated.Value.Type}, not {old.Type}"
 					: !parts.Contains(updated.Value.Assembly) ? $"{updated.Value.Assembly} is not one of {string.Join(", ", parts)}"
 					: updated.Value.Qualifiers != old.Qualifiers ? $"its version, culture or key \"{updated.Value.Qualifiers}\" is not \"{old.Qualifiers}\""
+					// The split rewrites only "T, FROM" with certainty (AssemblySplit
+					// sites refuses the rest); a full identity is rewritten by hand
+					// before the split, so the allowlist never carries one.
+					: old.Qualifiers.Length > 0 ? $"\"{entry.Old}\" is a full identity, which the split does not rewrite"
 					: null;
 			}
 			else

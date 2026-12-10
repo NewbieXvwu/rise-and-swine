@@ -1018,6 +1018,10 @@ internal static class SelfTest
 			var none = Array.Empty<IlSplit.StringMigration>();
 			Check("a string that still names the split assembly", Prove("missed", strings: none,
 				userBase: Probe("Game.Widget, Client"), userHead: Probe("Game.Widget, Client")), same: false);
+			Check("a name with no space after the comma, as the CLR also reads it", Prove("missed-tight", strings: none,
+				userBase: Probe("Game.Widget,Client"), userHead: Probe("Game.Widget,Client")), same: false);
+			Check("a name with spaces around the assembly", Prove("missed-loose", strings: none,
+				userBase: Probe("Game.Widget ,  Client , Version=0.0.0.0"), userHead: Probe("Game.Widget ,  Client , Version=0.0.0.0")), same: false);
 			Check("a constant that is the split assembly's name", Prove("missed-name", strings: none,
 				userBase: Probe("Game.Widget, Game", "Client"), userHead: Probe("Game.Widget, Game", "Client")), same: false);
 			Check("the same, in a dry run that keeps the old names", Prove("dry-run", strings: none,
@@ -1042,12 +1046,22 @@ internal static class SelfTest
 				strings: Entry("Game.Widget, Client, Version=0.0.0.0", "Game.Widget, Game, Version=1.0.0.0"),
 				userBase: Probe("Game.Widget, Client, Version=0.0.0.0"), userHead: Probe("Game.Widget, Game, Version=1.0.0.0")), same: false);
 			const string qualifiers = ", Version=0.0.0.0, Culture=neutral, PublicKeyToken=null";
-			Check("an entry for a version-qualified name", Prove("entry-qualified",
+			Check("an entry for a version-qualified name, which the split refuses", Prove("entry-qualified",
 				strings: Entry("Game.Widget, Client" + qualifiers, "Game.Widget, Game" + qualifiers),
-				userBase: Probe("Game.Widget, Client" + qualifiers), userHead: Probe("Game.Widget, Game" + qualifiers)), same: true);
+				userBase: Probe("Game.Widget, Client" + qualifiers), userHead: Probe("Game.Widget, Game" + qualifiers)), same: false);
+			Check("a full identity of the split assembly left in the head", Prove("full-identity", strings: none,
+				userBase: Probe("Game.Widget, Game", "Client" + qualifiers), userHead: Probe("Game.Widget, Game", "Client" + qualifiers)), same: false);
+			Check("a generic name holding the split assembly left in the head", Prove("generic-name", strings: none,
+				userBase: Probe("System.Collections.Generic.List`1[[Game.Widget, Client]], mscorlib"), userHead: Probe("System.Collections.Generic.List`1[[Game.Widget, Client]], mscorlib")), same: false);
 			const string described = "[System.ComponentModel.Description(\"Game.Widget, Client\")]\n";
 			Check("an attribute argument that still names the split assembly", Prove("attribute", strings: none,
 				userBase: described + Probe("Game.Widget, Game"), userHead: described + Probe("Game.Widget, Game")), same: false);
+			const string granted = "[assembly: System.Runtime.CompilerServices.InternalsVisibleTo(\"Client\")]\n";
+			Check("an assembly that still grants its internals to the split assembly", Prove("granted", strings: none,
+				userBase: granted + Probe("Game.Widget, Game"), userHead: granted + Probe("Game.Widget, Game")), same: true);
+			const string typeGranted = "[System.ComponentModel.Description(\"Client\")]\n";
+			Check("a type attribute that is the split assembly's name", Prove("type-attribute", strings: none,
+				userBase: typeGranted + Probe("Game.Widget, Game"), userHead: typeGranted + Probe("Game.Widget, Game")), same: false);
 			string? extra;
 			try
 			{
