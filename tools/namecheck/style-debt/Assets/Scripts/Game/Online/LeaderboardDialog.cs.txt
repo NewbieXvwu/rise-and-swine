@@ -1,3 +1,2 @@
-field-name|31
 magic-number|10
 missing-summary|1

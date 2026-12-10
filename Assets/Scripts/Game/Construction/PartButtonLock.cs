@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Construction
 {
+	/// <summary>Keeps a locked part button's animation where it was when the button is hidden and shown again.</summary>
 	public class PartButtonLock : MonoBehaviour
 	{
 		private void OnEnable()

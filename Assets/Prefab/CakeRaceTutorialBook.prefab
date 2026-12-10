@@ -1,4 +1,4 @@
-﻿%YAML 1.1
+%YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
 --- !u!1 &1068618553427290
 GameObject:
@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 33955267372987277}
   - component: {fileID: 114805881663317542}
   - component: {fileID: 114758653771146002}
+  - component: {fileID: -2210760508982287040}
   m_Layer: 10
   m_Name: NextPageButton
   m_TagString: Untagged
@@ -124,17 +125,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eb71946a771317a44d57b8c3ae63a382, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1546437588256176}
-    m_targetComponent: CakeRaceTutorialBook
-    m_methodToInvoke: TurnPageRight
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -2210760508982287040}
   messageTargetObject: {fileID: 1546437588256176}
   targetComponent: TutorialBook
   methodToInvoke: TurnPageRight
-  messageParameter:
+  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -155,14 +157,28 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_id: 0b23c170-52a1-435b-b561-9e55050d0dd8
   m_scaleX: 1
   m_scaleY: 1
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &-2210760508982287040
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1068618553427290}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ffadcbe6e9841cc9b2e5531c9c8967d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.CakeRace.CakeRaceTutorialBookAction
+  m_target: {fileID: 114879790203472662}
+  m_kind: 2
 --- !u!1 &1194137065374140
 GameObject:
   m_ObjectHideFlags: 0
@@ -178,6 +194,7 @@ GameObject:
   - component: {fileID: 114975106246990714}
   - component: {fileID: 114756840455441092}
   - component: {fileID: 114908099881877274}
+  - component: {fileID: -1868543889354641964}
   m_Layer: 10
   m_Name: RightPages
   m_TagString: Untagged
@@ -288,17 +305,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eb71946a771317a44d57b8c3ae63a382, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1546437588256176}
-    m_targetComponent: CakeRaceTutorialBook
-    m_methodToInvoke: TurnPageRight
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -1868543889354641964}
   messageTargetObject: {fileID: 1546437588256176}
   targetComponent: TutorialBook
   methodToInvoke: TurnPageRight
-  messageParameter:
+  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -319,8 +337,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bc0b52809b2b8a81454160bf9673da92, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_directional: 1
   m_direction: {x: -1, y: 0, z: 0}
   m_thresholdDistance: 0.3
@@ -335,14 +353,28 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_id: 1da714f2-2d2e-4427-b8fa-9d8c6fce975b
   m_scaleX: 0.665625
   m_scaleY: 0.6640625
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &-1868543889354641964
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1194137065374140}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ffadcbe6e9841cc9b2e5531c9c8967d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.CakeRace.CakeRaceTutorialBookAction
+  m_target: {fileID: 114879790203472662}
+  m_kind: 2
 --- !u!1 &1206927253966142
 GameObject:
   m_ObjectHideFlags: 0
@@ -444,8 +476,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_id: 10512b13-62b1-4442-8886-c5c6852a0e43
   m_scaleX: 1
   m_scaleY: 1
@@ -495,7 +527,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
   m_Clip: {fileID: 7400000, guid: a9fa38e52370258345513d547969fbf0, type: 2}
   m_Clips:
@@ -511,6 +543,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1504051306192662
 GameObject:
   m_ObjectHideFlags: 0
@@ -525,6 +558,7 @@ GameObject:
   - component: {fileID: 33907157405303070}
   - component: {fileID: 114482960118212617}
   - component: {fileID: 114916188745935077}
+  - component: {fileID: -7250652710187596921}
   m_Layer: 10
   m_Name: PreviousPageButton
   m_TagString: Untagged
@@ -635,17 +669,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eb71946a771317a44d57b8c3ae63a382, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1546437588256176}
-    m_targetComponent: CakeRaceTutorialBook
-    m_methodToInvoke: TurnPageLeft
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -7250652710187596921}
   messageTargetObject: {fileID: 1546437588256176}
   targetComponent: TutorialBook
   methodToInvoke: TurnPageLeft
-  messageParameter:
+  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -666,14 +701,28 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_id: 0b23c170-52a1-435b-b561-9e55050d0dd8
   m_scaleX: 1
   m_scaleY: 1
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &-7250652710187596921
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1504051306192662}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ffadcbe6e9841cc9b2e5531c9c8967d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.CakeRace.CakeRaceTutorialBookAction
+  m_target: {fileID: 114879790203472662}
+  m_kind: 1
 --- !u!1 &1546437588256176
 GameObject:
   m_ObjectHideFlags: 0
@@ -721,8 +770,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f977e9355eec219b496b2b914a1496fa, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_pages:
   - {fileID: 1171377175597565, guid: d4fe5d4f9e99b3bc4fd97340d1057998, type: 3}
   - {fileID: 1789925039556471, guid: 3476a26946642bb743a8359971a30361, type: 3}
@@ -790,7 +839,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
   m_Clip: {fileID: 7400000, guid: 26539dc179ed41a14b56941799f178ca, type: 2}
   m_Clips:
@@ -804,6 +853,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1552841790167414
 GameObject:
   m_ObjectHideFlags: 0
@@ -848,7 +898,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
   m_Clip: {fileID: 7400000, guid: fb9abd2d4446549547e16d255ab620d7, type: 2}
   m_Clips:
@@ -862,6 +912,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1575320481199675
 GameObject:
   m_ObjectHideFlags: 0
@@ -877,6 +928,7 @@ GameObject:
   - component: {fileID: 114390956057880952}
   - component: {fileID: 114555115042145771}
   - component: {fileID: 114830285001517597}
+  - component: {fileID: 3949362290122288693}
   m_Layer: 10
   m_Name: LeftPages
   m_TagString: Untagged
@@ -987,17 +1039,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eb71946a771317a44d57b8c3ae63a382, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1546437588256176}
-    m_targetComponent: CakeRaceTutorialBook
-    m_methodToInvoke: TurnPageLeft
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 3949362290122288693}
   messageTargetObject: {fileID: 1546437588256176}
   targetComponent: TutorialBook
   methodToInvoke: TurnPageLeft
-  messageParameter:
+  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -1018,8 +1071,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bc0b52809b2b8a81454160bf9673da92, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_directional: 1
   m_direction: {x: 1, y: 0, z: 0}
   m_thresholdDistance: 0.3
@@ -1034,14 +1087,28 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_id: 1da714f2-2d2e-4427-b8fa-9d8c6fce975b
   m_scaleX: 0.665625
   m_scaleY: 0.6640625
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &3949362290122288693
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1575320481199675}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ffadcbe6e9841cc9b2e5531c9c8967d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.CakeRace.CakeRaceTutorialBookAction
+  m_target: {fileID: 114879790203472662}
+  m_kind: 1
 --- !u!1 &1576402836827757
 GameObject:
   m_ObjectHideFlags: 0
@@ -1143,8 +1210,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_id: 11ac5251-f6a7-4039-982a-4ab13ef62796
   m_scaleX: 1
   m_scaleY: 1
@@ -1276,17 +1343,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eb71946a771317a44d57b8c3ae63a382, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   methodToCall:
     m_targetObject: {fileID: 0}
-    m_targetComponent:
-    m_methodToInvoke:
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 0}
   messageTargetObject: {fileID: 0}
-  targetComponent:
-  methodToInvoke:
-  messageParameter:
+  targetComponent: 
+  methodToInvoke: 
+  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 1
@@ -1312,8 +1380,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_id: ab0c6536-dfc1-46a1-8276-59280b355188
   m_scaleX: 0.75
   m_scaleY: 0.75
@@ -1330,8 +1398,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 057aa359fd418e804d2cf98a754e0065, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &1943879272882877
 GameObject:
   m_ObjectHideFlags: 0
