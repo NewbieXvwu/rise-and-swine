@@ -33,7 +33,7 @@ namespace RiseAndSwine.Menus
 
 		private void Awake()
 		{
-			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangeEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangeEvent));
 			m_timeCounter = transform.Find("TimeCounter").gameObject;
 			m_timeText = m_timeCounter.GetComponent<TextMeshPro>();
 			WorldText.SetMaterialColor(m_timeText, new Color(1f, 1f, 1f));

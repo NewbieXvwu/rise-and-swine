@@ -59,3 +59,38 @@ split the compiler enforces the graph. A planned assembly that is already
 split out (the two third-party assemblies, H4f) has no sources left in
 `Assembly-CSharp`; `compile` uses Unity's own compilation of it from the
 snapshot, which the others then reference.
+
+# Find inventory (H5 step 3a)
+
+`FindClassifier/` lists every `Transform.Find` and `GameObject.Find` call in
+game code (`Assets/Scripts/Game`) with the hazards it found for turning the
+call into a serialized reference: what someone migrating a subsystem's
+lookups by hand (see [the H5 plan](../../docs/plans/phase-h5.md), 3a) has to
+check first. **A site without a hazard is not proven safe**; the report's
+first section says what the tool does not see. The directory keeps its name
+from when it tried to prove sites safe to migrate by tool, which was
+rejected (`.agents/notes/rejected/architecture/2026-12-11-static-find-auto-migration.md`).
+
+The call sites, their receivers and what the code does at run time come from
+Roslyn, bound against the name checker's Unity stub
+(`tools/namecheck/StyleUnityApi.cs`). Changes to the hierarchy in run-time
+code (re-parent, rename, destroy, reorder, deactivate) are tied to the sites
+they can reach by the component the changed object carries and by the
+prefabs and scenes it can come from (`Origins.cs`); a change in another type
+that neither bounds is listed once, by folder, rather than on every site.
+Prefabs and scenes are read with the name checker's YAML reader
+(`tools/namecheck/UnityYaml.cs`) and resolved into GameObject hierarchies,
+nested prefab instances of the baked levels included. Neither needs Unity.
+The decision note is
+`.agents/notes/proposed/architecture/2026-12-10-transform-find-classifier.md`.
+
+```sh
+dotnet run --project tools/analysis/FindClassifier/FindClassifier.csproj -c Release -- inventory --root . --out docs/reports/find-inventory.md
+dotnet run --project tools/analysis/FindClassifier/FindClassifier.csproj -c Release -- self-test
+```
+
+The report ([docs/reports/find-inventory.md](../../docs/reports/find-inventory.md))
+is a snapshot; regenerate it before migrating a subsystem's lookups.
+`inventory` exits with 1 when a prefab or scene could not be read.
+The self-test runs the tool on a fixture repository whose Find calls carry
+their expected first hazard, or `none`, in an `// expect:` comment.

@@ -87,7 +87,7 @@ Design: [owner-scoped event subscriptions](../../.agents/notes/proposed/architec
 1. After I3 D2 (#498), `LevelDefinition` gets an ambient field. A level's ambient is its own property, and data mods already edit `LevelDefinition`. The alternative, a component on the background prefabs, would add a new MonoBehaviour to the background prefabs and change every bake that contains one.
 2. An Editor script loads every level the way the level-parity check does, evaluates the old chain on the loaded scene (same order, same active-object rule, same `m_darkLevel` precedence) and writes the result into the definition.
 3. An EditMode or PlayMode test asserts that, for all 277 levels, the stored ambient equals what the old chain returns. The old chain stays in the test as the oracle until the next step deletes it.
-4. The other 52 `GameObject.Find` sites (`LevelComplete` 22, `MainMenu` 5, `CreditsScroller` 4, …) are classified in step 3. Only chains that encode per-level data move to I3.
+4. The other 52 `GameObject.Find` sites (`LevelComplete` 22, `MainMenu` 5, `CreditsScroller` 4, …) are migrated in step 3. Only chains that encode per-level data move to I3.
 
 **Acceptance.** All 277 levels are equal. Strict replay is identical. Screenshots of one level per ambient show no change. The audio source spawned at load is the same clip (smoke assertion).
 
@@ -97,19 +97,16 @@ Each subsystem takes its step-3 PRs one after another, never two on the same fil
 
 ### 3a. `transform.Find` → serialized references
 
-There are 370 `transform.Find` calls in 102 files and 60 `GameObject.Find` calls in 16 files. H kept every GameObject name and path fixed. H5 removes these lookups site by site, with an Editor migration tool that **classifies first**:
+There are 370 `transform.Find` calls in 102 files and 60 `GameObject.Find` calls in 16 files. H kept every GameObject name and path fixed. H5 removes these lookups **by hand, subsystem by subsystem, when a step-3 refactor touches that subsystem anyway** (the same rule as the "why" comments: the migration travels with the refactor). Each site is reviewed with evidence: the target exists at edit time in the same prefab as the script, in every prefab and scene that uses the script (found by script GUID, as #443 did); the path is unique (`Transform.Find` takes the first sibling of a name, and a serialized reference must not depend on that order); for a `GameObject.Find` site, the target and all its ancestors are active; and no code renames, re-parents, destroys, reorders or re-instantiates the target, or creates an object that the lookup would find first. A site that fails one of these, or whose miss is normal (#443's "(b)" class), stays in code with a comment, or gets its own change.
 
-| Class | Rule | Migration |
-|---|---|---|
-| Auto | The target exists at edit time in the **same prefab** as the script, in **every** prefab and scene that uses the script (found by script GUID, as #443 did); the path is unique (`Transform.Find` takes the first sibling of a name, and a serialized reference must not depend on that order); for a `GameObject.Find` site, the target and all its ancestors are active (it skips inactive objects); nothing renames, re-parents, destroys or re-instantiates the target before the lookup | The tool adds a `[SerializeField] private` field, lets Unity write it on every user, and replaces the call |
-| Manual | Targets instantiated at run time, renamed or re-parented targets, lookups across prefabs or across the scene, targets that differ between users, sites whose miss is normal (#443 "(b)" class) | Stays in code, with a comment, or gets a hand-written PR |
+Classifying sites as provably safe ("Auto") and migrating those by tool was tried and [rejected](../../.agents/notes/rejected/architecture/2026-12-11-static-find-auto-migration.md): once the classifier was sound, none of the 486 sites was Auto, and making it both sound and useful would need full dataflow analysis. `tools/analysis/FindClassifier` stays as an **inventory**: it writes [every site with the hazards it found](../reports/find-inventory.md) (Roslyn for the code, the name checker's YAML reader for prefabs and scenes, no Unity), and its [note](../../.agents/notes/proposed/architecture/2026-12-10-transform-find-classifier.md) says what it sees and what it does not. An empty hazard list is not a proof. Changes to the hierarchy it cannot tie to a site are listed once, by folder.
 
 The field holds the same type the old code used after the lookup (`Transform` or `GameObject`). A `GetComponent` after the `Find` becomes a typed field only when the component exists on the prefab at edit time.
 
-Per batch:
+Per batch (one subsystem, inside or next to its refactor PR):
 
-- The classification report goes in the PR description.
-- A NameGuards EditMode test (as H3d does for press actions) asserts that every migrated field is set on every user asset and points at the object the old path finds.
+- The inventory is regenerated, and its rows for the subsystem go in the PR description with the evidence for each site.
+- A NameGuards EditMode test (as H3d does for press actions) asserts that every migrated field is set on every user asset and points at the object the old path finds; the scene-instance YAML check from the migration-tool work (`check-migrations`, parked in #526) covers what the Editor test cannot see.
 - PlayMode smoke runs, plus screenshots for UI batches.
 - Strict replay runs for Parts batches (`GrapplingHook` 10 sites, `ExplodingGrapplingHook` 8, `SpotLight` 8, `Rocket` 6).
 - A full rebake runs when a level-placed prefab changes.
@@ -120,19 +117,24 @@ These follow the [1c note](../../.agents/notes/proposed/architecture/2026-12-10-
 
 ### 3c. `Contraption` composition
 
-After the H3g `partial` slices (#434, #436, #440), the H3g X candidates become H5 work. `Contraption` (2,508 lines) gets three plain C# objects that it owns: the **grid** (edits, auto-align, flip, validation), the **power network** (activation, engines, gearbox) and the **joint builder** (connections, ropes, joint table, connected components). The [H3g constraints](../../.agents/notes/proposed/architecture/2026-12-08-h3g-class-split.md) apply unchanged:
+After the H3g `partial` slices (#434, #436, #440), the H3g X candidates become H5 work. `Contraption` (2,508 lines) gets three plain C# objects that it owns. The design, with the member-by-member assignment, the physics paths and the proof rules, is in the [Contraption composition note](../../.agents/notes/proposed/architecture/2026-12-11-contraption-composition.md):
 
-- Helpers take only private, non-serialized state. `Clone()` is `Instantiate`, which copies serialized fields only.
-- No new MonoBehaviour.
-- Helpers do not `Connect`.
-- Helpers do not cache global accessors.
-- The one `Random.Range` in `StartContraption` and the `m_parts` order stay where they are.
+- `ContraptionGrid`: the grid map, neighbour queries, `CanConnectTo`, auto-align, flip, placement checks and the validation cache.
+- `ContraptionPower`: the three per-direction part counts, activation and engine switching.
+- `ContraptionJoints`: the joint table, the ropes, the connected-component table (with each component's engine power, gearbox, motor wheels and ground-touch time) and the rope search.
+
+Edits (`SetPartAt` and the `Remove…` methods), `StartContraption`, `Update` and `FinishConnectedComponentSearch` stay in `Contraption`: they are where the three tables meet the boosts, and their call order is the behaviour. The [H3g constraints](../../.agents/notes/proposed/architecture/2026-12-08-h3g-class-split.md) apply unchanged, and the note adds three rules. The helpers are created only in field initializers, take no reference to the owner, to each other or to `m_parts` (which `StartContraption` replaces), and get what they read as parameters on each call. `Contraption` keeps its public signatures as one-line forwarders until step 4.
+
+**Order.** D (delete the dead members) → T (`compare_il.py --member-moves`, sample supports that reflect by field path, a 1,000-step strict replay compared with the merge base) and S (the construction samples below) → X1 joints → X2 power → X3 grid → R in step 4 (call sites go to the helpers, forwarders are deleted). One PR at a time on `Contraption*.cs`.
 
 **Safety net.** These slices change IL on the physics path, so each one runs:
 
-- strict replay, identical in the Editor;
+- `compare_il.py --member-moves`: differences only in `Contraption` and the new type, of the forms the note lists;
+- strict replay, identical in the Editor, also at 1,000 steps against the merge base;
 - the macOS replay player, every backend compared row by row with the merge base (H3g X);
-- statistical replay.
+- the five sample tests, byte for byte.
+
+The statistical replay runs once after X3, against the checked-in Editor baseline, to confirm feel; it cannot see a bit-level regression, so it does not gate a single slice.
 
 Strict replay hashes only rigidbody trajectories of contraptions built from XML. Construction mode is covered by the I2 samples: `ContraptionSampleTests` (queries, activation, `AutoAlign`, saved XML), `BuildUiSampleTests` (25 `SetPartAt` edits, `ClearCollidingParts` branches), `AutoBuildSampleTests` and `BalloonSandbagSampleTests`. Before the grid slice, a sample for clear, blueprint save and load and flip is recorded on the old code where the existing samples do not cover them. There is no undo in the construction code today (`rg -i undo Game/Construction` finds nothing), so there is nothing to sample there.
 

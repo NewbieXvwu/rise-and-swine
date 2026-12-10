@@ -12,8 +12,8 @@ namespace RiseAndSwine.Menus
 	{
 		private void Start()
 		{
-			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChanged));
-			EventManager.Connect(new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChanged));
+			EventManager.Connect(this, new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
 			m_pointerVisual = Instantiate<GameObject>(m_pointerPrefab);
 			m_clickIndicator = Instantiate<GameObject>(m_clickIndicatorPrefab);
 			m_clickIndicator.SetActive(false);
@@ -86,6 +86,8 @@ namespace RiseAndSwine.Menus
 
 		private void Update()
 		{
+			// The toolbox button appears with the building screen: looked for every
+			// frame until it does.
 			if (m_toolBoxButton == null && GameObject.Find("ToolBoxButton") != null)
 			{
 				m_toolBoxButton = GameObject.Find("ToolBoxButton").GetComponent<ToolboxButton>();
@@ -315,6 +317,7 @@ namespace RiseAndSwine.Menus
 			{
 				m_startEnginesTimeLine = new PointerTimeLine(m_pointer);
 				GameObject enginesButton = GameObject.Find("300_EnginesButton");
+				// Only a contraption with engines has the button: no pointer then.
 				if (enginesButton)
 				{
 					List<Vector3> enginesPath = new List<Vector3>();

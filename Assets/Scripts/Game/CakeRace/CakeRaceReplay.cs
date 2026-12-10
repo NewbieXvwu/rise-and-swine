@@ -234,7 +234,7 @@ namespace RiseAndSwine.CakeRace
 			int totalScore = 0;
 			foreach (KeyValuePair<int, int> collectTimeEntry in replay.GetAllCakeCollectedTimes())
 			{
-				totalScore += CakeRaceReplay.CalculateCakeScore(collectTimeEntry.Key < 0, collectTimeEntry.Value, replay.PlayerLevel, replay.HasKingsFavoritePart);
+				totalScore += CalculateCakeScore(collectTimeEntry.Key < 0, collectTimeEntry.Value, replay.PlayerLevel, replay.HasKingsFavoritePart);
 			}
 			return totalScore;
 		}
