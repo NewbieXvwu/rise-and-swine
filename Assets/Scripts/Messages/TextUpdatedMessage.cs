@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Messages
 {
+	/// <summary>Sends the TextUpdated message the way each of its original senders did.</summary>
 	// "TextUpdated" was sent two ways, and SendMessage treats them differently:
 	//  * with the text object as its value (TextMeshLocale, upwards): methods with
 	//    and without a parameter are called, in component order;
