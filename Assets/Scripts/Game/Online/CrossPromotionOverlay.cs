@@ -7,6 +7,9 @@ namespace RiseAndSwine.Online
 {
 	public class CrossPromotionOverlay : MonoBehaviour
 	{
+		// The buttons start this far left of their place and slide in.
+		private const float ButtonSlideDistance = 3.74f;
+
 		public void Start()
 		{
 			shopStartPosition = transform.Find("Layout/ShopButton").gameObject.transform.localPosition;
@@ -18,8 +21,8 @@ namespace RiseAndSwine.Online
 			if (Singleton<Localizer>.Instance.CurrentLocale == "zh-CN" || Singleton<BuildCustomizationLoader>.Instance.IsChina)
 			{
 				transform.Find("Layout/SeasonsButton").gameObject.SetActive(false);
-				transform.Find("Layout/ShopButton").gameObject.transform.localPosition = shopStartPosition + Vector3.left * 3.74f;
-				transform.Find("Layout/SpaceButton").gameObject.transform.localPosition = spaceStartPosition + Vector3.left * 3.74f;
+				transform.Find("Layout/ShopButton").gameObject.transform.localPosition = shopStartPosition + Vector3.left * ButtonSlideDistance;
+				transform.Find("Layout/SpaceButton").gameObject.transform.localPosition = spaceStartPosition + Vector3.left * ButtonSlideDistance;
 			}
 			else
 			{
