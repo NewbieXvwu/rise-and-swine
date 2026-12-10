@@ -142,6 +142,9 @@
 		public const string RolledDistance = "rolledDistance";
 		// LevelStars of the scene scenario_31, which ComicPlayer reads by name.
 		public const string Scenario31Stars = "scenario_31_stars";
+		// UnlockShown of the main menu's cake race button (the GameObject
+		// CakeRaceButton), which the debug menu resets by name.
+		public const string CakeRaceButtonUnlockShown = "UnlockShown_CakeRaceButton";
 
 		public static string LevelCompleted(string levelName) => levelName + "_completed";
 

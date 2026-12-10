@@ -316,7 +316,7 @@ namespace RiseAndSwine.TestSupport
 				LevelSelectorAction levelAction = (LevelSelectorAction)levelButton.Action;
 				if (levelAction.CurrentKind == LevelSelectorAction.Kind.LoadOpeningCutscene)
 				{
-					GameProgress.SetInt(selector.OpeningCutscene + "_played", 1, GameProgress.Location.Local);
+					GameProgress.SetInt(ProgressKeys.CutscenePlayed(selector.OpeningCutscene), 1, GameProgress.Location.Local);
 					levelAction.Set(selector, LevelSelectorAction.Kind.LoadLevel, "0");
 				}
 				levelButton.Activate();
@@ -387,7 +387,7 @@ namespace RiseAndSwine.TestSupport
 				Require(levelName == ExpectedLevel, $"The completed level was {levelName}, expected {ExpectedLevel}.");
 				SavedLevel = levelName;
 				yield return WaitFor(
-					() => GameProgress.GetInt(levelName + "_stars", 0, GameProgress.Location.Local, null) > 0,
+					() => GameProgress.GetInt(ProgressKeys.LevelStars(levelName), 0, GameProgress.Location.Local, null) > 0,
 					"the result stars to be recorded", 30f);
 
 				Button resultsContinueButton = null;
@@ -411,8 +411,8 @@ namespace RiseAndSwine.TestSupport
 				Require(File.Exists(progressPath), "Progress.dat was not written to the temporary profile.");
 				var saved = new SettingsData(progressPath, true, ProgressKey);
 				saved.Load();
-				SavedCompleted = saved.GetInt(levelName + "_completed", 0) == 1;
-				SavedStars = saved.GetInt(levelName + "_stars", 0);
+				SavedCompleted = saved.GetInt(ProgressKeys.LevelCompleted(levelName), 0) == 1;
+				SavedStars = saved.GetInt(ProgressKeys.LevelStars(levelName), 0);
 			}
 
 			private static LevelManager ActiveLevelManager()
@@ -556,7 +556,7 @@ namespace RiseAndSwine.TestSupport
 					Require(machine.Skeleton.Drawn.Any(renderer => renderer.BonePath == path), lamps[index].name + " must be drawn before completion.");
 					foreach (BasePart part in CustomizationManager.GetAllTierParts(tiers[index], CustomizationManager.PartFlags.Craftable))
 					{
-						GameProgress.SetBool(part.name, true, GameProgress.Location.Local);
+						GameProgress.SetBool(ProgressKeys.CustomPartUnlocked(part.name), true, GameProgress.Location.Local);
 					}
 					check.Check();
 					machine.Update(0f);
