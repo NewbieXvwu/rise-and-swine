@@ -31,7 +31,8 @@ namespace RiseAndSwine.Menus
 			Resources.UnloadUnusedAssets();
 		}
 
-		public GameObject m_tutorialBookPrefab;
+		[SerializeField]
+		private GameObject m_tutorialBookPrefab;
 
 		[SerializeField]
 		private GameObject m_cakeRaceTutorialBookPrefab;

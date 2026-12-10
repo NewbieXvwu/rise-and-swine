@@ -236,6 +236,7 @@ GameObject:
   - component: {fileID: 114811255338687971}
   - component: {fileID: 114956323109513067}
   - component: {fileID: 114168952131923946}
+  - component: {fileID: -3569714494995873803}
   m_Layer: 10
   m_Name: EpisodeButtonMM
   m_TagString: Untagged
@@ -356,15 +357,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1602949316219397}
-    m_targetComponent: EpisodeButton
-    m_methodToInvoke: GoToLevelSelection
-    m_parameters:
-    - typeName: System.String
-      name: levelSelectionPage
-      stringValue: Episode6LevelSelection
-      intValue: 0
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
+  m_action: {fileID: -3569714494995873803}
   messageTargetObject: {fileID: 1602949316219397}
   targetComponent: EpisodeButton
   methodToInvoke: GoToLevelSelection
@@ -436,6 +433,20 @@ MonoBehaviour:
   elementIndex: 6
   isSandboxSelection: 0
   episodeSelector: {fileID: 0}
+--- !u!114 &-3569714494995873803
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1602949316219397}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec54a2b017b341efa83a79fbf052bd84, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.EpisodeButtonAction
+  m_target: {fileID: 114811255338687971}
+  m_levelSelectionPage: Episode6LevelSelection
 --- !u!1 &1634548793749444
 GameObject:
   m_ObjectHideFlags: 0

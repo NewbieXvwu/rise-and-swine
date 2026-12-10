@@ -14,14 +14,13 @@
 #   cleared  put back before any read in a session by code the checker cannot
 #            follow; the reason names it;
 #   domain   must outlive Play mode, like the domain it describes.
-# See .agents/notes/proposed/architecture/2026-12-07-static-state-without-domain-reload.md.
+# See .agents/notes/implemented/architecture/2026-12-07-static-state-without-domain-reload.md.
 
 [Assets/Scripts/Game/Audio/AudioOutput.cs]
 AudioOutput.s_silentMode	domain	Mirrors the SilentAudioMode SessionState key, which its setter writes too and which outlives a domain reload, so it holds the same value with or without one.
 
 [Assets/Scripts/Game/Core/CheatsUtility.cs]
 CheatsUtility.Categories	const	A fixed table of cheat menu category ids and labels that the menu only reads.
-CheatsUtility.versionStatusCheat	const	The progress key of the older-version cheat; nothing assigns it.
 
 [Assets/Scripts/Game/Core/GamePhysics.cs]
 GamePhysics.overlapSphere	cache	A delegate bound by reflection to the engine's OverlapSphere_Internal, which is the same method in every Play session.
@@ -136,7 +135,7 @@ LootCrateRewards.s_slots	cache	The reward slots the static constructor parses fr
 LootCrateRewards.s_secureJson	const	Holds only the config section name; never written.
 
 [Assets/Scripts/Game/Rewards/SnoutCoinSingle.cs]
-SnoutCoinSingle.snoutCoinSinglePrefab	cache	The prefab asset Resources.Load returns; assets outlive Play mode and the load always returns the same one.
+SnoutCoinSingle.s_snoutCoinSinglePrefab	cache	The prefab asset Resources.Load returns; assets outlive Play mode and the load always returns the same one.
 
 [Assets/Scripts/Game/Saves/GameProgress.cs]
 GameProgress.OnScrapAmountChanged	const	Nothing assigns it, so it stays null; the scrap code only checks it before calling it.
@@ -250,6 +249,10 @@ ContraptionSampleTestSupport.s_extraBlueprint	const	The fixed extra blueprint, o
 [Assets/Scripts/Game/TestSupport/LevelRegistryTestSupport.cs]
 LevelRegistryTestSupport.s_mainEpisodeBundles	const	The fixed table of the bundles the main episodes' buttons used before the definitions, only read.
 
+[Assets/Scripts/Game/TestSupport/PartFieldSampleTestSupport.cs]
+PartFieldSampleTestSupport.s_partType	const	The type of BasePart.m_partType, read once by reflection; it does not change while the domain lives.
+PartFieldSampleTestSupport.s_formerNames	const	A fixed table of former field names that is only read.
+
 [Assets/Scripts/Game/TestSupport/PartSampleTestSupport.cs]
 PartSampleTestSupport.s_restoredSlotValues	const	A fixed list of saved slot values that is only enumerated.
 PartSampleTestSupport.s_hintSlotValues	const	A fixed list of saved slot values that is only enumerated.
@@ -270,6 +273,10 @@ PartSampleTestSupport.s_setLastUsed	const	A reflection lookup of CustomizationMa
 PartSampleTestSupport.s_getLastUsed	const	A reflection lookup of CustomizationManager.GetLastUsedPartIndex, which does not change while the domain lives.
 PartSampleTestSupport.s_partBoxType	const	A reflection lookup of PartBox.partType, which does not change while the domain lives.
 PartSampleTestSupport.s_sandbox	cleared	Only Edit-mode PartSampleTests use it, and their Run calls Begin and End in one synchronous try/finally, so it is null again before any Play mode starts.
+
+[Assets/Scripts/Game/TestSupport/PressActionDispatch.cs]
+PressActionDispatch.s_opCodes	cache	Every OpCode the runtime defines, keyed by value: computed from System.Reflection.Emit.OpCodes, which does not change.
+PressActionDispatch+Value.This	const	The marker for the action itself on Invoke's evaluation stack; its fields are set by its initializer and never written.
 
 [Assets/Scripts/Game/Ui/ArtScale.cs]
 ArtScale.OriginalSizes	const	The source texture sizes; only TryGetValue reads it.

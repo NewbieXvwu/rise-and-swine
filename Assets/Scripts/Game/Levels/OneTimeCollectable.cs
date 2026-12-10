@@ -9,6 +9,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Levels
 {
+	/// <summary>The base of collectables that are taken once, such as star boxes, part boxes and desserts; ResetToStartPosition puts one back where it started.</summary>
 	public abstract class OneTimeCollectable : WPFMonoBehaviour
 	{
 		public bool Disabled

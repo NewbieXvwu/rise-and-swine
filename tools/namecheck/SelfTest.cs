@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -17,7 +17,15 @@ internal static class SelfTest
 	/// here and runs the fixture cases in worker processes (SelfTestShards);
 	/// with one, runs that worker's share of the fixture cases.
 	/// </summary>
-	public static int Run(string root, int? workers = null, (int Index, int Count)? shard = null, TimeSpan? workerTimeout = null)
+	/// <param name="part">
+	/// Runs part Index of Count of the self-test, for CI jobs that run the
+	/// parts side by side (SelfTestShards.RunPart): its share of the
+	/// workers, and in part 0 the cases this process runs itself. The part
+	/// writes its workers' reports to reportPath, and SelfTestShards.Combine
+	/// checks the reports of all the parts as Run checks its workers.
+	/// </param>
+	public static int Run(string root, int? workers = null, (int Index, int Count)? shard = null, TimeSpan? workerTimeout = null,
+		(int Index, int Count)? part = null, string? reportPath = null)
 	{
 		var fixture = SelfTestShards.WorkerFixture ?? Path.Combine(Path.GetTempPath(), "namecheck-selftest-" + Guid.NewGuid().ToString("N"));
 		try
@@ -25,16 +33,26 @@ internal static class SelfTest
 			var failures = new List<string>();
 			if (shard == null)
 			{
-				failures = GameCodeParity(root);
-				failures.AddRange(FormerNameCases());
-				var parityFailures = failures.Count;
-				CheckStyle(fixture, failures);
-				if (failures.Count > parityFailures)
+				// The cases this process runs itself belong to part 0.
+				if (part is not { Index: > 0 })
 				{
-					Console.Error.WriteLine(string.Join('\n', failures));
-					return 1;
+					failures = GameCodeParity(root);
+					failures.AddRange(FormerNameCases());
+					var parityFailures = failures.Count;
+					CheckStyle(fixture, failures);
+					CheckPartReports(fixture + "-parts", failures);
+					if (failures.Count > parityFailures)
+					{
+						Console.Error.WriteLine(string.Join('\n', failures));
+						return 1;
+					}
 				}
 				var count = workers ?? SelfTestShards.DefaultWorkers;
+				if (part != null)
+				{
+					return SelfTestShards.RunPart(root, part.Value, count, workerTimeout ?? SelfTestShards.DefaultTimeout, failures,
+						s_breakages, s_cleanChanges, reportPath!);
+				}
 				if (count > 1)
 				{
 					return SelfTestShards.Run(root, count, workerTimeout ?? SelfTestShards.DefaultTimeout, failures, s_breakages, s_cleanChanges);
@@ -1272,14 +1290,15 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"rename a MethodCaller method",
-				// A method only unmigrated buttons call (InGameFlightMenu is batch
-				// 5): a PressAction's call of a renamed method is another problem.
+				// A method only unmigrated buttons call (CrossPromotionOverlay is
+				// batch 7): a PressAction's call of a renamed method is another
+				// problem.
 				() => Replace(
-					Script(fixture, "InGameFlightMenu.cs"),
-					"public void CompleteLevelWithOneStar(",
-					"public void CompleteLevelWithOneStarRenamed("),
-				Restorer(Script(fixture, "InGameFlightMenu.cs")),
-				"MethodCaller calls InGameFlightMenu.CompleteLevelWithOneStar, which does not exist");
+					Script(fixture, "CrossPromotionOverlay.cs"),
+					"public void CloseDialog(",
+					"public void CloseDialogRenamed("),
+				Restorer(Script(fixture, "CrossPromotionOverlay.cs")),
+				"MethodCaller calls CrossPromotionOverlay.CloseDialog, which does not exist");
 
 			var uiEvent = Script(fixture, "UIEvent.cs");
 			var eventProperty = Script(fixture, "EventProperty.cs");
@@ -1613,32 +1632,42 @@ internal static class SelfTest
 				Restorer(Script(fixture, "TimeChallenge.cs")),
 				"TimeChallenge.(component) resolves to nothing in ObjectDeserializer");
 
-			var tooltip = Script(fixture, "TooltipInfo.cs");
+			// TooltipInfo and SandboxLevelSpecialButton gave their buttons
+			// actions instead of SetMethod calls (press action batch 5); the
+			// SetMethod cases use calls that are still there.
+			var scrollbar = Script(fixture, "PartListingScrollbar.cs");
 			Check(
 				fixture,
 				failures,
 				"name a SetMethod target with a string",
-				() => Replace(tooltip, "nameof(Show)", "\"Show\""),
-				Restorer(tooltip),
-				"SetMethod names its method with \"Show\"; use nameof(...)");
+				() => Replace(scrollbar, "nameof(OnNewPartButtonPressed)", "\"OnNewPartButtonPressed\""),
+				Restorer(scrollbar),
+				"SetMethod names its method with \"OnNewPartButtonPressed\"; use nameof(...)");
 
 			Check(
 				fixture,
 				failures,
 				"make a SetMethod target private",
+				() => Replace(scrollbar, "public void OnNewPartButtonPressed(", "private void OnNewPartButtonPressed("),
+				Restorer(scrollbar),
+				"SetMethod calls PartListingScrollbar.OnNewPartButtonPressed, which is not a public method");
+
+			var tooltip = Script(fixture, "TooltipInfo.cs");
+			Check(
+				fixture,
+				failures,
+				"make a press action's target method private",
 				() => Replace(tooltip, "public void Show(", "private void Show("),
 				Restorer(tooltip),
-				"SetMethod calls TooltipInfo.Show, which is not a public method",
 				"TooltipInfoAction.Invoke calls TooltipInfo.Show, which is not a public or internal method");
 
-			var sandboxButton = Script(fixture, "SandboxLevelSpecialButton.cs");
 			Check(
 				fixture,
 				failures,
 				"qualify a SetMethod nameof with the wrong class",
-				() => Replace(sandboxButton, "nameof(SandboxSelector.LoadSandboxLevel)", "nameof(TooltipInfo.Show)"),
-				Restorer(sandboxButton),
-				"SetMethod calls Show on SandboxSelector, but nameof names TooltipInfo");
+				() => Replace(scrollbar, "nameof(OnNewPartButtonPressed)", "nameof(TooltipInfo.Show)"),
+				Restorer(scrollbar),
+				"SetMethod calls Show on PartListingScrollbar, but nameof names TooltipInfo");
 
 			var contraption = Script(fixture, "ContraptionDataset.cs");
 			Check(
@@ -2498,6 +2527,85 @@ internal static class SelfTest
 		return true;
 	}
 
+	// SelfTestShards.Combine accepts the reports of a complete set of parts
+	// and rejects every way a set can fall short: a part missing or twice,
+	// parts of different splits, a worker missing, a case not run, a group
+	// not run or run twice.
+	private static void CheckPartReports(string folder, List<string> failures)
+	{
+		Directory.CreateDirectory(folder);
+		var groups = FirstWorkerGroups.Select(group => "group " + group).ToArray();
+		string[][] complete =
+		[
+			["part 0 2 4", "in-process 3 1", "worker 0 10 3 5 1", "worker 2 10 2 4 1", .. groups],
+			["part 1 2 4", "in-process 0 0", "worker 1 10 3 6 0", "worker 3 10 2 2 1"],
+		];
+		int Combine(string name, params string[][] parts)
+		{
+			var paths = parts.Select((lines, index) => Path.Combine(folder, $"{name}-{index}.txt")).ToList();
+			for (var i = 0; i < parts.Length; i++)
+			{
+				File.WriteAllLines(paths[i], parts[i]);
+			}
+			var output = Console.Out;
+			var error = Console.Error;
+			var captured = new StringWriter();
+			Console.SetOut(captured);
+			Console.SetError(captured);
+			try
+			{
+				var code = SelfTestShards.Combine(paths);
+				if (code == 0 && !captured.ToString().Contains("(20 deliberate breakages detected, 4 harmless changes accepted)", StringComparison.Ordinal))
+				{
+					failures.Add($"part reports {name}: wrong totals: {captured.ToString().Trim()}");
+				}
+				return code;
+			}
+			finally
+			{
+				Console.SetOut(output);
+				Console.SetError(error);
+			}
+		}
+		try
+		{
+			if (Combine("complete", complete) != 0)
+			{
+				failures.Add("part reports: a complete set was rejected");
+			}
+			var broken = new (string Name, string[][] Parts)[]
+			{
+				("a part missing", [complete[0]]),
+				("a part twice", [complete[0], complete[0]]),
+				("another split", [complete[0], ["part 1 3 4", .. complete[1][1..]]]),
+				("another worker count", [complete[0], ["part 1 2 6", .. complete[1][1..]]]),
+				("a worker missing", [complete[0], complete[1][..3]]),
+				("a worker twice", [complete[0], [.. complete[1], "worker 1 10 3 6 0"]]),
+				("a case not run", [complete[0], ["part 1 2 4", "in-process 0 0", "worker 1 10 2 6 0", "worker 3 10 2 2 1"]]),
+				("cases counted differently", [complete[0], ["part 1 2 4", "in-process 0 0", "worker 1 11 3 6 0", "worker 3 10 2 2 1"]]),
+				("a group not run", [complete[0][..^1], complete[1]]),
+				("a group twice", [complete[0], [.. complete[1], groups[0]]]),
+				("an unknown line", [complete[0], [.. complete[1], "workers 5 10 0 0 0"]]),
+				("not a report", [complete[0], ["in-process 0 0", "part 1 2 4"]]),
+			};
+			foreach (var (name, parts) in broken)
+			{
+				if (Combine(name.Replace(' ', '-'), parts) == 0)
+				{
+					failures.Add($"part reports: accepted {name}");
+				}
+				else
+				{
+					s_breakages++;
+				}
+			}
+		}
+		finally
+		{
+			Directory.Delete(folder, recursive: true);
+		}
+	}
+
 	private static void CheckStyle(string root, List<string> failures)
 	{
 		var attribute = CSharpSyntaxTree.ParseText("internal sealed class LevelDataNameAttribute : System.Attribute { public LevelDataNameAttribute(string oldName) { } }",
@@ -3056,6 +3164,9 @@ internal static class SelfTest
 						Store.GetInt(LootCrateSlotValues.Restored(sceneName, sceneName));
 						string slot = LootCrateSlotValues.Restored("Inactive", sceneName);
 						string pair = LootCrateSlotValues.Pair(sceneName, Missing.Value);
+						new SettingsData().SetInt(RiseAndSwine.TestSupport.SaveFixtureKeys.Volume, 1);
+						RiseAndSwine.TestSupport.FixtureProbe.Out(out string leaked);
+						new SettingsData().SetInt(leaked, 2);
 					}
 				}
 				public static class KeyExtensions
@@ -3071,6 +3182,10 @@ internal static class SelfTest
 				{
 					public void SetInt([SaveKey] string key, int value) { }
 					public void LoadXml(string key) { SetInt(key, 1); }
+				}
+				public static partial class FixtureHalves
+				{
+					public static void Use() => new SettingsData().SetInt(s_fixture, 1);
 				}
 			}
 			""";
@@ -3088,9 +3203,50 @@ internal static class SelfTest
 			failures.Add("style save-key-source: the probe lost its // HOPS marker, so the call diamond is not tested");
 		}
 		source = source.Replace("\t\t// HOPS\n", hops.ToString(), StringComparison.Ordinal);
+		// The save tests' fixture catalogue: trusted in TestSupport only, and
+		// held to the constant rules with no game key's text.
+		const string fixtures = """
+			#if UNITY_EDITOR
+			namespace RiseAndSwine.TestSupport
+			{
+				public static class SaveFixtureKeys
+				{
+					public const string Volume = "volume";
+					public const string Copied = "Scrap";
+					public const string Joined = "vol" + "ume";
+					public static string Family(string name) => name;
+				}
+				public static class FixtureProbe
+				{
+					public static void Seed(RiseAndSwine.Saves.SettingsData data)
+					{
+						data.SetInt(SaveFixtureKeys.Volume, 1);
+						string local = SaveFixtureKeys.Volume;
+						data.SetInt(local, 2);
+					}
+					// Written here, but used as a key outside TestSupport.
+					public static void Out(out string key)
+					{
+						key = SaveFixtureKeys.Volume;
+					}
+				}
+			}
+			namespace RiseAndSwine.Saves
+			{
+				public static partial class FixtureHalves
+				{
+					private static readonly string s_fixture = RiseAndSwine.TestSupport.SaveFixtureKeys.Volume;
+				}
+			}
+			#endif
+			""";
+		// TestSupport code can ship in a player, so the fixture catalogue is
+		// parsed as the Editor sees it, inside `#if UNITY_EDITOR`.
+		var editor = CSharpParseOptions.Default.WithPreprocessorSymbols("UNITY_EDITOR");
 		var tree = CSharpSyntaxTree.ParseText(source, path: Path.Combine(root, "Assets/SaveKeyProbe.cs"));
+		var fixtureTree = CSharpSyntaxTree.ParseText(fixtures, editor, Path.Combine(root, "Assets/Scripts/Game/TestSupport/FixtureProbe.cs"));
 		var timer = System.Diagnostics.Stopwatch.StartNew();
-		var found = StyleChecks.Scan(root, [tree], [tree.FilePath]);
+		var found = StyleChecks.Scan(root, [tree, fixtureTree], [tree.FilePath, fixtureTree.FilePath]);
 		s_breakages++;
 		if (timer.Elapsed > TimeSpan.FromSeconds(10))
 		{
@@ -3130,6 +3286,9 @@ internal static class SelfTest
 				// A value of the value catalogue is not a key, and its arguments
 				// are checked like a key family's.
 				"save key `LootCrateSlotValues.Restored(sceneName, sceneName)`", "key family argument `\"Inactive\"` of LootCrateSlotValues.Restored",
+				"save fixture key `RiseAndSwine.TestSupport.SaveFixtureKeys.Volume` outside a TestSupport folder",
+				// A fixture key set in TestSupport and used as a key elsewhere.
+				"save key `leaked`", "save key `s_fixture`",
 			],
 			[SaveKeySources.CatalogueRule] =
 			[
@@ -3140,6 +3299,11 @@ internal static class SelfTest
 				"ProgressKeys.Defaulted: parameter levelName must not have a default value",
 				// A family may use its own catalogue's constants only.
 				"LootCrateSlotValues.Foreign: `ProgressKeys.Scrap` is not a literal, a parameter, `+`, string.Format or string.Concat",
+				"SaveFixtureKeys.Copied is the game key ProgressKeys.Scrap; use it instead",
+				"SaveFixtureKeys.Joined must be a public const string set to one string literal",
+				"SaveFixtureKeys may only hold key constants",
+				// The probe outside TestSupport is a player's view.
+				"`RiseAndSwine.TestSupport.SaveFixtureKeys.Volume` names SaveFixtureKeys outside `#if UNITY_EDITOR`",
 			],
 			[SaveKeySources.BindingRule] = ["cannot bind `Store.Put(ProgressKeys.Scrap, Missing.Value)`", "cannot bind `LootCrateSlotValues.Pair(sceneName, Missing.Value)`"],
 		};
@@ -3163,6 +3327,34 @@ internal static class SelfTest
 			{
 				failures.Add($"style {rule}: unexpected hits: {string.Join(" | ", actual)}");
 			}
+		}
+		// The fixture catalogue outside a TestSupport folder.
+		s_breakages++;
+		var misplaced = CSharpSyntaxTree.ParseText(fixtures, editor, Path.Combine(root, "Assets/FixtureProbe.cs"));
+		if (!StyleChecks.Scan(root, [tree, misplaced], [misplaced.FilePath]).Any(hit => hit.Key.Rule == SaveKeySources.CatalogueRule &&
+				hit.Item.StartsWith("SaveFixtureKeys must be in a TestSupport folder", StringComparison.Ordinal)))
+		{
+			failures.Add("style save-key-catalogue: a fixture catalogue outside TestSupport should be reported");
+		}
+		// The fixture catalogue and its uses outside `#if UNITY_EDITOR`, and
+		// the same in an Editor folder, which players leave out.
+		s_breakages++;
+		var unguardedText = fixtures.Replace("#if UNITY_EDITOR\n", "", StringComparison.Ordinal).Replace("#endif\n", "", StringComparison.Ordinal);
+		var unguarded = CSharpSyntaxTree.ParseText(unguardedText, editor, fixtureTree.FilePath);
+		var unguardedHits = StyleChecks.Scan(root, [tree, unguarded], [unguarded.FilePath])
+			.Where(hit => hit.Key.Rule == SaveKeySources.CatalogueRule).Select(hit => hit.Item).ToList();
+		if (unguardedText == fixtures ||
+			!unguardedHits.Any(item => item.StartsWith("SaveFixtureKeys must be inside `#if UNITY_EDITOR`", StringComparison.Ordinal)) ||
+			!unguardedHits.Any(item => item.StartsWith("`SaveFixtureKeys.Volume` names SaveFixtureKeys outside `#if UNITY_EDITOR`", StringComparison.Ordinal)))
+		{
+			failures.Add($"style save-key-catalogue: a fixture catalogue and its uses outside #if UNITY_EDITOR should be reported; got {string.Join(" | ", unguardedHits)}");
+		}
+		s_cleanChanges++;
+		var editorFolder = CSharpSyntaxTree.ParseText(unguardedText, editor, Path.Combine(root, "Assets/Scripts/Game/TestSupport/Editor/FixtureProbe.cs"));
+		if (StyleChecks.Scan(root, [tree, editorFolder], [editorFolder.FilePath]).Any(hit => hit.Key.Rule == SaveKeySources.CatalogueRule &&
+				hit.Item.Contains("UNITY_EDITOR", StringComparison.Ordinal)))
+		{
+			failures.Add("style save-key-catalogue: a fixture catalogue in an Editor folder is Editor-only");
 		}
 		// Without one of the catalogues the rule cannot tell a key from text.
 		s_breakages++;

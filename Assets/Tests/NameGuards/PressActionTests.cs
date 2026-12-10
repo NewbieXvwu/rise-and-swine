@@ -32,6 +32,15 @@ namespace RiseAndSwine.Tests.NameGuards
 		// The main menu scene, the credits and the option buttons.
 		private const int MainMenuBatch = 3;
 
+		// The sandbox, race and episode selections and the episode buttons.
+		private const int SelectionBatch = 5;
+
+		// The in-game menus and the episode loot crate button.
+		private const int InGameMenuBatch = 6;
+
+		// The cake race and the daily challenge.
+		private const int CakeRaceBatch = 7;
+
 		private static readonly Type s_checks = Type.GetType("RiseAndSwine.EditorTools.PressActionAssetChecks, Assembly-CSharp-Editor", true);
 
 		private static readonly Type s_migration = Type.GetType("RiseAndSwine.EditorTools.MethodCallerMigration, Assembly-CSharp-Editor", true);
@@ -61,6 +70,24 @@ namespace RiseAndSwine.Tests.NameGuards
 		}
 
 		[Test]
+		public void SelectionBatchCanBeMigrated()
+		{
+			AssertPasses(s_migration.GetMethod("CheckPrefabs"), SelectionBatch);
+		}
+
+		[Test]
+		public void InGameMenuBatchCanBeMigrated()
+		{
+			AssertPasses(s_migration.GetMethod("CheckPrefabs"), InGameMenuBatch);
+		}
+
+		[Test]
+		public void CakeRaceBatchCanBeMigrated()
+		{
+			AssertPasses(s_migration.GetMethod("CheckPrefabs"), CakeRaceBatch);
+		}
+
+		[Test]
 		public void MigratingCopiesOfThePilotLeavesBoundActions()
 		{
 			AssertMigratesInMemory(PilotBatch);
@@ -76,6 +103,24 @@ namespace RiseAndSwine.Tests.NameGuards
 		public void MigratingCopiesOfTheMainMenuBatchLeavesBoundActions()
 		{
 			AssertMigratesInMemory(MainMenuBatch);
+		}
+
+		[Test]
+		public void MigratingCopiesOfTheSelectionBatchLeavesBoundActions()
+		{
+			AssertMigratesInMemory(SelectionBatch);
+		}
+
+		[Test]
+		public void MigratingCopiesOfTheInGameMenuBatchLeavesBoundActions()
+		{
+			AssertMigratesInMemory(InGameMenuBatch);
+		}
+
+		[Test]
+		public void MigratingCopiesOfTheCakeRaceBatchLeavesBoundActions()
+		{
+			AssertMigratesInMemory(CakeRaceBatch);
 		}
 
 		// The migration only edits scenes it opened itself, so that closing

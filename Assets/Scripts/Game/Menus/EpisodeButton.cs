@@ -154,7 +154,7 @@ namespace RiseAndSwine.Menus
 			int starCount = 0;
 			foreach (LevelDefinition level in LevelRegistry.LevelsOf(LevelRegistry.MainEpisodes[m_episodeLevelsGameDataIndex]))
 			{
-				starCount += GameProgress.GetInt(level.SceneName() + "_stars", 0, GameProgress.Location.Local, null);
+				starCount += GameProgress.GetInt(ProgressKeys.LevelStars(level.SceneName()), 0, GameProgress.Location.Local, null);
 			}
 			return starCount;
 		}
@@ -164,7 +164,7 @@ namespace RiseAndSwine.Menus
 			int starCount = 0;
 			foreach (LevelDefinition sandbox in LevelRegistry.LevelsOf(LevelRegistry.Sandbox))
 			{
-				starCount += GameProgress.GetInt(sandbox.SceneName() + "_stars", 0, GameProgress.Location.Local, null);
+				starCount += GameProgress.GetInt(ProgressKeys.LevelStars(sandbox.SceneName()), 0, GameProgress.Location.Local, null);
 			}
 			return starCount;
 		}
@@ -174,7 +174,7 @@ namespace RiseAndSwine.Menus
 			int starCount = 0;
 			foreach (LevelDefinition raceLevel in LevelRegistry.LevelsOf(LevelRegistry.Race))
 			{
-				starCount += GameProgress.GetInt(raceLevel.SceneName() + "_stars", 0, GameProgress.Location.Local, null);
+				starCount += GameProgress.GetInt(ProgressKeys.LevelStars(raceLevel.SceneName()), 0, GameProgress.Location.Local, null);
 			}
 			return starCount;
 		}

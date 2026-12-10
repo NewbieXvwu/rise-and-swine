@@ -30,7 +30,7 @@ namespace RiseAndSwine.Menus
 			if (levelIndex > 0)
 			{
 				LevelDefinition previousLevel = LevelRegistry.LevelsOf(LevelRegistry.Race)[levelIndex - 1];
-				int previousLevelStars = GameProgress.GetInt(previousLevel.SceneName() + "_stars", 0, GameProgress.Location.Local, null);
+				int previousLevelStars = GameProgress.GetInt(ProgressKeys.LevelStars(previousLevel.SceneName()), 0, GameProgress.Location.Local, null);
 				if (GameProgress.GetRaceLevelUnlocked(previousLevel.Identifier()) && previousLevelStars > 0)
 				{
 					previousLevelCleared = true;
@@ -75,7 +75,7 @@ namespace RiseAndSwine.Menus
 			if ((levelUnlocked && !contentLimited) || !transform.Find("Lock"))
 			{
 				Button button = GetComponent<Button>();
-				button.MethodToCall.SetMethod(m_raceLevelSelector.gameObject.GetComponent<RaceLevelSelector>(), nameof(RaceLevelSelector.LoadRaceLevel), m_raceLevelIdentifier);
+				button.SetAction(button.ActionOf<RaceLevelSelectorAction>().Set(m_raceLevelSelector.gameObject.GetComponent<RaceLevelSelector>(), RaceLevelSelectorAction.Kind.LoadRaceLevel, m_raceLevelIdentifier));
 				string sceneName = LevelRegistry.GetRequiredByIdentifier(LevelRegistry.Race, m_raceLevelIdentifier).SceneName();
 				int collectedStars = GameProgress.GetInt(m_raceLevelSelector.FindLevelFile(m_raceLevelIdentifier) + "_stars", 0, GameProgress.Location.Local, null);
 				bool firstCoinCollected = GameProgress.HasCollectedSnoutCoins(sceneName, 0);
@@ -144,8 +144,10 @@ namespace RiseAndSwine.Menus
 				confirmButton.transform.localRotation = Quaternion.identity;
 				confirmButton.GetComponent<BoxCollider>().size = base.gameObject.GetComponent<BoxCollider>().size;
 				TextDialog dialog = dialogObject.GetComponent<TextDialog>();
-				button.MethodToCall.SetMethod(dialog, nameof(TextDialog.Open));
-				confirmButton.GetComponent<Button>().MethodToCall.SetMethod(dialog, nameof(TextDialog.Open));
+				m_unlockDialog = dialog;
+				button.SetAction(button.ActionOf<TextDialogAction>().Set(dialog, TextDialogAction.Kind.Open));
+				Button confirm = confirmButton.GetComponent<Button>();
+				confirm.SetAction(confirm.ActionOf<TextDialogAction>().Set(dialog, TextDialogAction.Kind.Open));
 				dialog.ConfirmButtonText = string.Format("[snout] {0}", price);
 				dialog.ShowConfirmEnabled = (() => true);
 				dialog.Close();
@@ -197,5 +199,15 @@ namespace RiseAndSwine.Menus
 
 		[SerializeField]
 		private AnimationClip shake;
+
+		// The road hogs unlock dialog this button made for itself, for
+		// UnlockDialog.
+		private TextDialog m_unlockDialog;
+
+		// Read by the PlayMode smoke test's SelectionButtonActionCheck, which
+		// replays the MethodCaller.SetMethod calls this class made.
+		internal RaceLevelSelector Selector => m_raceLevelSelector;
+
+		internal TextDialog UnlockDialog => m_unlockDialog;
 	}
 }

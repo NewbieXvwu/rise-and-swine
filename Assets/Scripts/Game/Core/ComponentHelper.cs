@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Finds a component type by its short class name, for data that names components as strings (level data). The first type with a name wins, in assembly order.</summary>
 	public static class ComponentHelper
 	{
 		public static Type GetComponentTypeByName(string name)

@@ -2,6 +2,7 @@
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Destroys its GameObject at Start when the build or the save matches the condition, unless m_not is set. HasLeaderboards always matches, so objects that ask for it are always removed.</summary>
 	public class BuildCustomizationSpecificObject : WPFMonoBehaviour
 	{
 		private void Start()
@@ -39,6 +40,7 @@ namespace RiseAndSwine.Core
 
 		public bool m_not;
 
+		/// <summary>The build or save condition the object checks. Prefabs store it as a number: do not reorder.</summary>
 		public enum Condition
 		{
 			IsContentLimited,

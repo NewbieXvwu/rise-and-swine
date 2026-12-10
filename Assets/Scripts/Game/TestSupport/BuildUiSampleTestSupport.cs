@@ -594,7 +594,7 @@ namespace RiseAndSwine.TestSupport
 			{
 				LevelManager previous = WPFMonoBehaviour.levelManager;
 				load();
-				yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager != previous && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, "the build screen of " + label, LoadTimeoutSeconds);
+				yield return WaitFor(() => { LevelPreviewWait.End(); return WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager != previous && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building; }, "the build screen of " + label, LoadTimeoutSeconds);
 				// The customize button's Start creates the part listing.
 				yield return null;
 				yield return null;

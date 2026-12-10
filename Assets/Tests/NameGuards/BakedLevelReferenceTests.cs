@@ -96,6 +96,10 @@ namespace RiseAndSwine.Tests.NameGuards
 		public void BakedLevelsReferOnlyToWhatTheirLoadersKeep()
 		{
 			List<string> problems = new List<string>();
+			// GetDependencies of several assets is the union of each one's, and
+			// the 277 loaders share most of their templates, so each template's
+			// recursive dependencies are read once.
+			Dictionary<string, string[]> dependencies = new Dictionary<string, string[]>(StringComparer.Ordinal);
 			foreach ((string path, SerializedObject loader) in BakedLevelReferenceTests.Loaders())
 			{
 				Object baked = loader.FindProperty("m_bakedLevel").objectReferenceValue;
@@ -110,8 +114,15 @@ namespace RiseAndSwine.Tests.NameGuards
 				{
 					own.Add(AssetDatabase.GetAssetPath(terrain));
 				}
-				var kept = new HashSet<string>(AssetDatabase.GetDependencies(
-					BakedLevelReferenceTests.Paths(loader.FindProperty("m_prefabs")).Concat(BakedLevelReferenceTests.Paths(loader.FindProperty("m_references"))).ToArray(), true), StringComparer.Ordinal);
+				var kept = new HashSet<string>(StringComparer.Ordinal);
+				foreach (string template in BakedLevelReferenceTests.Paths(loader.FindProperty("m_prefabs")).Concat(BakedLevelReferenceTests.Paths(loader.FindProperty("m_references"))))
+				{
+					if (!dependencies.TryGetValue(template, out string[] found))
+					{
+						dependencies[template] = found = AssetDatabase.GetDependencies(template, true);
+					}
+					kept.UnionWith(found);
+				}
 				foreach (string dependency in AssetDatabase.GetDependencies(bakedPath, true))
 				{
 					if (own.Contains(dependency) || dependency.EndsWith(".cs", StringComparison.Ordinal))

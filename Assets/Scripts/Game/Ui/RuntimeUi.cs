@@ -19,6 +19,38 @@ namespace RiseAndSwine.Ui
 	// any other size fell back to the OS fonts).
 	public static class RuntimeUi
 	{
+		// Screen density of a 1x screen, used when the screen's points are not
+		// known: Android's baseline and the original iPhone's.
+		private const float AndroidReferenceDpi = 160f;
+
+		private const float IosReferenceDpi = 163f;
+
+		// Scroll offsets closer than this are treated as the same.
+		private const float ScrollTolerance = 0.01f;
+
+		// Points per notch of a mouse wheel. Trackpads report lines of 10 points
+		// (TrackpadInput.LinesToPixels), so their deltas map one to one.
+		private const float WheelNotch = 40f;
+
+		private const float TrackpadLinePoints = 10f;
+
+		// The scroll bar: a clickable strip inset from the list's top and bottom,
+		// with a thinner rounded rail and thumb inside it.
+		private const float ScrollBarInset = 4f;
+
+		private const float ScrollBarInsets = ScrollBarInset * 2f;
+
+		private const float ScrollBarWidth = 14f;
+
+		private const float ScrollRailRight = 3f;
+
+		private const float ScrollRailWidth = 8f;
+
+		private const float ScrollRailRadius = 4f;
+
+		// The thumb never gets shorter than this, however long the content.
+		private const float MinScrollThumbHeight = 32f;
+
 		public static UIDocument CreateDocument(GameObject host, int sortingOrder)
 		{
 			PanelSettings panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
@@ -51,7 +83,7 @@ namespace RiseAndSwine.Ui
 			else
 			{
 				float dpi = Screen.dpi;
-				float referenceDpi = (Application.platform != RuntimePlatform.IPhonePlayer) ? 160f : 163f;
+				float referenceDpi = (Application.platform != RuntimePlatform.IPhonePlayer) ? AndroidReferenceDpi : IosReferenceDpi;
 				scale = ((dpi <= 0f) ? 2f : Mathf.Round(dpi / referenceDpi * 2f) * 0.5f);
 			}
 			if (minWidth > 0f)
@@ -352,15 +384,11 @@ namespace RiseAndSwine.Ui
 		public static void ScrollTo(ScrollView scrollView, float y)
 		{
 			float offset = Mathf.Clamp(float.IsNaN(y) ? 0f : y, 0f, RuntimeUi.MaxScroll(scrollView));
-			if (Mathf.Abs(scrollView.scrollOffset.y - offset) > 0.01f)
+			if (Mathf.Abs(scrollView.scrollOffset.y - offset) > ScrollTolerance)
 			{
 				scrollView.scrollOffset = new Vector2(0f, offset);
 			}
 		}
-
-		// Points per notch of a mouse wheel. Trackpads report lines of 10 points
-		// (TrackpadInput.LinesToPixels), so their deltas map one to one.
-		private const float WheelNotch = 40f;
 
 		private static void ApplyWheel(ScrollView scrollView)
 		{
@@ -381,7 +409,7 @@ namespace RiseAndSwine.Ui
 			}
 			// One list per frame: nested or overlapping lists must not both move.
 			RuntimeUi.s_wheelFrame = Time.frameCount;
-			float delta = (!TrackpadInput.IsPreciseScroll) ? (rawScrollDelta.y * RuntimeUi.WheelNotch) : (rawScrollDelta.y * 10f);
+			float delta = (!TrackpadInput.IsPreciseScroll) ? (rawScrollDelta.y * RuntimeUi.WheelNotch) : (rawScrollDelta.y * TrackpadLinePoints);
 			// +y means "reveal the content above", i.e. a smaller offset.
 			RuntimeUi.ScrollTo(scrollView, scrollView.scrollOffset.y - delta);
 			TrackpadInput.ClaimScroll();
@@ -408,26 +436,26 @@ namespace RiseAndSwine.Ui
 			VisualElement bar = new VisualElement();
 			bar.style.position = Position.Absolute;
 			bar.style.right = 2f;
-			bar.style.top = 4f;
-			bar.style.bottom = 4f;
-			bar.style.width = 14f;
+			bar.style.top = ScrollBarInset;
+			bar.style.bottom = ScrollBarInset;
+			bar.style.width = ScrollBarWidth;
 			VisualElement rail = new VisualElement();
 			rail.pickingMode = PickingMode.Ignore;
 			rail.style.position = Position.Absolute;
-			rail.style.right = 3f;
+			rail.style.right = ScrollRailRight;
 			rail.style.top = 0f;
 			rail.style.bottom = 0f;
-			rail.style.width = 8f;
+			rail.style.width = ScrollRailWidth;
 			rail.style.backgroundColor = track;
-			RuntimeUi.Radius(rail, 4f);
+			RuntimeUi.Radius(rail, ScrollRailRadius);
 			bar.Add(rail);
 			VisualElement knob = new VisualElement();
 			knob.pickingMode = PickingMode.Ignore;
 			knob.style.position = Position.Absolute;
-			knob.style.right = 3f;
-			knob.style.width = 8f;
+			knob.style.right = ScrollRailRight;
+			knob.style.width = ScrollRailWidth;
 			knob.style.backgroundColor = thumb;
-			RuntimeUi.Radius(knob, 4f);
+			RuntimeUi.Radius(knob, ScrollRailRadius);
 			bar.Add(knob);
 			scrollView.hierarchy.Add(bar);
 			float knobHeight = 0f;
@@ -435,7 +463,7 @@ namespace RiseAndSwine.Ui
 			Action layout = delegate ()
 			{
 				// From the list, not the bar: a hidden bar has no height of its own.
-				float trackHeight = scrollView.layout.height - 8f;
+				float trackHeight = scrollView.layout.height - ScrollBarInsets;
 				float contentHeight = scrollView.contentContainer.layout.height;
 				float viewportHeight = scrollView.contentViewport.layout.height;
 				float maxScroll = RuntimeUi.MaxScroll(scrollView);
@@ -445,7 +473,7 @@ namespace RiseAndSwine.Ui
 				{
 					return;
 				}
-				knobHeight = Mathf.Max(32f, trackHeight * viewportHeight / contentHeight);
+				knobHeight = Mathf.Max(MinScrollThumbHeight, trackHeight * viewportHeight / contentHeight);
 				knobTop = (trackHeight - knobHeight) * Mathf.Clamp01(scrollView.scrollOffset.y / maxScroll);
 				knob.style.height = knobHeight;
 				knob.style.top = knobTop;
@@ -455,7 +483,7 @@ namespace RiseAndSwine.Ui
 			float grabOffset = 0f;
 			Action<float> dragTo = delegate (float y)
 			{
-				float thumbTravel = scrollView.layout.height - 8f - knobHeight;
+				float thumbTravel = scrollView.layout.height - ScrollBarInsets - knobHeight;
 				if (thumbTravel > 0f)
 				{
 					RuntimeUi.ScrollTo(scrollView, (y - grabOffset) / thumbTravel * RuntimeUi.MaxScroll(scrollView));
