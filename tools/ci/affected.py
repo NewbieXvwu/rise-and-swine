@@ -5,6 +5,7 @@ Usage:
     affected.py <check> [--files-from FILE]   (file list on stdin by default)
     affected.py unity-inputs-key [ROOT [REV]]
     affected.py same-compile-config PROJECT BASE
+    affected.py compile-config-key PROJECT
     affected.py runtime-tests PROJECT BASE HEAD WORK [--log FILE]
     affected.py il-candidate [--files-from FILE]   (`git diff --no-renames --name-status` lines)
 
@@ -48,9 +49,11 @@ in a batch of their own, which is the only batch whose runtime tests the
 proof can leave out; the proof still decides.
 
 same-compile-config prints "yes" when the Editor that last compiled PROJECT
-used, for every assembly, the compiler options (build target, defines,
-references by name) of the snapshot the proof of BASE used: the check asks
-after its recompile, since the proof only holds for that configuration.
+ran, for every assembly, exactly the compiler action and arguments (every
+response file the action passes, in order) of the snapshot the proof of
+BASE used: the check asks after its recompile, since the proof only holds
+for that configuration. compile-config-key prints a hash of that
+configuration, which the record of a full pass carries.
 
 The rules are deliberately narrow. A wrong "no" lets a pull request skip a
 check it needed; the full checks still run on every push to main, so such a
@@ -58,6 +61,7 @@ miss shows up there, after the merge, instead of being lost.
 """
 
 import hashlib
+import json
 import os
 import re
 import shlex
@@ -184,10 +188,6 @@ PROOF_SUMMARY = re.compile(r"^(\d+) assemblies compared, (\d+) different\.$")
 PROOF_IDENTICAL = re.compile(r"^editor: ([^ ]+)\.dll: identical \(")
 # The Editor's Bee DAG, whose response files say what Unity compiles.
 EDITOR_DAG = "200b0aE"
-# Response-file options whose value is a path: compared by file name, since
-# a snapshot's copies live elsewhere.
-PATH_OPTIONS = ("r", "reference", "analyzer", "additionalfile", "ruleset", "analyzerconfig", "out", "refout", "doc",
-                "keyfile", "win32res", "resource", "link", "pdb", "generatedfilesout")
 
 
 def level_bake_inputs(path=None):
@@ -293,21 +293,33 @@ def run_proof(command, cwd, log, seconds):
     started when it runs past seconds (status None)."""
     env = dict(os.environ, MSBUILDDISABLENODEREUSE="1", DOTNET_CLI_USE_MSBUILD_SERVER="0",
                UseSharedCompilation="false")
-    process = subprocess.Popen(command, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                               stdin=subprocess.DEVNULL, start_new_session=True)
-
     # The proof has its own process group, so a signal to this one (the
     # check's exit handler, editor_lock.py) does not reach the compilers it
-    # runs: pass it on to the whole group before exiting.
-    def stop(number, _frame):
+    # runs: pass it on to the whole group before exiting. The handlers are
+    # in place before the proof starts; a signal that comes before the
+    # process is known is kept and acted on as soon as it is (GPT-6.2-Astra's
+    # re-check of #502).
+    state = {"process": None, "signal": None}
+
+    def stop_group():
         try:
-            os.killpg(process.pid, signal.SIGKILL)
+            os.killpg(state["process"].pid, signal.SIGKILL)
         except ProcessLookupError:
             pass
-        sys.exit(128 + number)
+        sys.exit(128 + state["signal"])
+
+    def stop(number, _frame):
+        state["signal"] = number
+        if state["process"] is not None:
+            stop_group()
 
     previous = {number: signal.signal(number, stop) for number in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)}
     try:
+        state["process"] = process = subprocess.Popen(command, cwd=cwd, env=env, stdout=subprocess.PIPE,
+                                                      stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                                      start_new_session=True)
+        if state["signal"] is not None:
+            stop_group()
         output, _ = process.communicate(timeout=seconds)
         status = process.returncode
     except subprocess.TimeoutExpired:
@@ -357,39 +369,88 @@ def is_source(arg):
     return not arg.startswith(("-", "/")) and arg.endswith(".cs")
 
 
-def compile_options(args):
-    """What a response file asks of the compiler besides its sources: every
-    option, the defines and the target among them, with each path reduced to
-    its file name."""
-    options = []
-    for arg in args:
-        if is_source(arg):
+def csc_nodes(unity_project):
+    """assembly name -> the Bee node that compiles it in the Editor DAG of a
+    Unity project or snapshot."""
+    with open(os.path.join(unity_project, "Library", "Bee", EDITOR_DAG + ".dag.json"), encoding="utf-8") as f:
+        nodes = json.load(f)["Nodes"]
+    prefix = f"Csc Library/Bee/artifacts/{EDITOR_DAG}.dag/"
+    return {node["Annotation"][len(prefix):].split(".dll")[0]: node for node in nodes
+            if node.get("Annotation", "").startswith(prefix)}
+
+
+def read_arguments(path):
+    with open(path, encoding="utf-8-sig") as f:
+        return [arg for line in f if line.strip() for arg in shlex.split(line)]
+
+
+def node_arguments(unity_project, node, snapshot=False):
+    """The arguments of every response file the node's action passes, in
+    order, each file's list after its name. A snapshot keeps the .rsp files
+    rewritten to point at its copies (snapshot_inputs.py create) and the
+    others as they were; its copies are named back to the paths Unity used,
+    which is the only change made."""
+    arguments = []
+    for action in shlex.split(node["Action"]):
+        if not action.startswith("@"):
             continue
-        key, sep, value = arg.partition(":")
-        if sep and key.lstrip("-/").lower() in PATH_OPTIONS:
-            arg = f"{key}:{os.path.basename(value.strip(chr(34)))}"
-        options.append(arg)
-    return sorted(options)
+        name = action[1:]
+        if snapshot:
+            path = os.path.join(unity_project, "Library", "Bee", "artifacts", EDITOR_DAG + ".dag", os.path.basename(name))
+        else:
+            path = name if os.path.isabs(name) else os.path.join(unity_project, name)
+        args = read_arguments(path)
+        if snapshot and name.endswith(".rsp"):
+            copies = os.path.join(unity_project, "files")
+            args = [arg.replace(copies + "/abs/", "/").replace(copies + "/project/", "") for arg in args]
+        arguments.append(name)
+        arguments += args
+    return arguments
 
 
 def same_compile_config(snapshot, project):
-    """(same, reason): whether the Editor that last compiled PROJECT compiled
-    every assembly of the snapshot with the same options (build target,
-    defines, language version, references by name). The proof compiles with
-    the snapshot's; code under #if may compile otherwise in an Editor on
-    another target or with other defines."""
+    """(same, reason): whether the Editor that last compiled PROJECT ran, for
+    every assembly the snapshot compiles, the same compiler (the action, with
+    its executable and the response files it passes, and its environment)
+    with exactly the same arguments in the same order. The proof compiles
+    with the snapshot's; code under #if compiles otherwise in an Editor on
+    another target or with other defines, whichever response file adds them
+    (GPT-6.2-Astra's review and re-check of #502)."""
     try:
-        wanted = response_files(snapshot)
-        live = response_files(project)
-    except OSError as error:
-        return False, f"cannot read the compiler options: {error}"
-    for name, args in wanted.items():
+        wanted = csc_nodes(snapshot)
+        live = csc_nodes(project)
+    except (OSError, ValueError, KeyError) as error:
+        return False, f"cannot read the compiler actions: {error}"
+    for name, node in sorted(wanted.items()):
         if name not in live:
             return False, f"the Editor compiles no {name}"
-        if compile_options(args) != compile_options(live[name]):
-            difference = sorted(set(compile_options(args)) ^ set(compile_options(live[name])))
-            return False, f"the Editor compiles {name} with other options than the proof ({difference[0] if difference else 'repeated options'})"
-    return True, f"the Editor compiles all {len(wanted)} assemblies with the proof's options"
+        if node["Action"] != live[name]["Action"] or node.get("Env") != live[name].get("Env"):
+            return False, f"the Editor runs another compiler action for {name}"
+        try:
+            ours, theirs = node_arguments(snapshot, node, snapshot=True), node_arguments(project, live[name])
+        except OSError as error:
+            return False, f"cannot read the response files of {name}: {error}"
+        if ours != theirs:
+            at = next((i for i, (a, b) in enumerate(zip(ours, theirs)) if a != b), min(len(ours), len(theirs)))
+            seen = theirs[at] if at < len(theirs) else "(nothing)"
+            return False, f"the Editor compiles {name} with other arguments than the proof ({seen} at {at})"
+    return True, f"the Editor compiles all {len(wanted)} assemblies with the proof's exact compiler arguments"
+
+
+def compile_config_key(project):
+    """A hash of what the Editor that last compiled PROJECT asks of the
+    compiler for each assembly (action, environment, every response file's
+    arguments but the source files), or None when it cannot be read. A full
+    pass is recorded under it, so a pass made with other defines does not
+    stand in for this configuration."""
+    try:
+        nodes = csc_nodes(project)
+        text = "".join(f"{name}\n{node['Action']}\n{json.dumps(node.get('Env'), sort_keys=True)}\n"
+                       + "".join(arg + "\n" for arg in node_arguments(project, node) if not is_source(arg))
+                       for name, node in sorted(nodes.items()))
+    except (OSError, ValueError, KeyError):
+        return None
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16] if nodes else None
 
 
 def runtime_tests(project, base, head, work, log=None, seconds=PROOF_SECONDS):
@@ -418,7 +479,8 @@ def runtime_tests(project, base, head, work, log=None, seconds=PROOF_SECONDS):
     # the third-party e2d and MentalTools ones (GPT-6.2-Astra's review of
     # #502), and a file no assembly compiles is no proof either.
     try:
-        owners = {path: [name for name, args in response_files(snapshot).items() if path in args] for path in edited}
+        compiled = response_files(snapshot)
+        owners = {path: [name for name, args in compiled.items() if path in args] for path in edited}
     except OSError as error:
         return True, f"cannot read the snapshot's response files: {error}"
     shutil.rmtree(work, ignore_errors=True)
@@ -496,6 +558,13 @@ def main(argv):
         same, reason = same_compile_config(snapshot, argv[2]) if snapshot else (False, why)
         print("yes" if same else "no")
         print(f"same-compile-config: {'yes' if same else 'no'} ({reason})", file=sys.stderr)
+        return 0
+    if argv[1:2] == ["compile-config-key"] and len(argv) == 3:
+        key = compile_config_key(argv[2])
+        if not key:
+            print("compile-config-key: cannot read the Editor's compiler actions", file=sys.stderr)
+            return 1
+        print(key)
         return 0
     if len(argv) in (2, 3, 4) and argv[1] == "unity-inputs-key":
         try:

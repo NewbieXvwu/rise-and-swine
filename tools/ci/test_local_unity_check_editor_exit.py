@@ -19,6 +19,7 @@ length, so a test finds its own sleep and not one of a run of these tests
 in another checkout at the same time.
 """
 
+import json
 import os
 import random
 import shutil
@@ -65,6 +66,7 @@ status_file="$FAKE_INT/Temp/pipeline_test_status.json"
 alive() { ps -p "$(cat "$FAKE_DIR/editor.pid" 2>/dev/null)" -o command= 2>/dev/null | grep -q -- -projectPath; }
 crash() { kill -9 "$(cat "$FAKE_DIR/editor.pid")"; while alive; do sleep 0.05; done; }
 mode() { while [[ $# -gt 0 && "$1" != --mode ]]; do shift; done; echo "${2:-}"; }
+filter() { while [[ $# -gt 0 && "$1" != --filter ]]; do shift; done; echo "${2:-}"; }
 passed() { printf '{"status":"completed","summary":{"total":1,"passed":1,"failed":0,"skipped":0,"inconclusive":0},"results":[{"fullName":"%s","status":"Passed","duration":0.1}]}\n' "$1"; }
 if [[ "$1" == recompile && "$FAKE_CRASH_AT" == recompile ]]; then crash; fi
 if [[ "$1 $2 $3" == "command test list" && "$FAKE_CRASH_AT" == list ]]; then crash; fi
@@ -117,6 +119,9 @@ case "$1 $2 $3" in
             echo '{"status":"completed","summary":{"total":0,"passed":0,"failed":0,"skipped":0,"inconclusive":0},"results":[]}' >"$status_file"
         elif [[ "$(mode "$@")" == playmode ]]; then
             passed B.PlayTest >"$status_file"
+        elif [[ " $* " == *" --include-explicit "* ]]; then
+            # A test asked for by name (the full rebake, the parity check).
+            passed "$(filter "$@")" >"$status_file"
         else
             passed A.EditTest >"$status_file"
         fi
@@ -423,29 +428,47 @@ class EditorExitTests(unittest.TestCase):
         self.assertIn("Test selection: every test (Assets/B.cs is added)", lines)
         self.assert_worktree_back_on_main()
 
-    GAME_RSP = '-define:UNITY_EDITOR\n-r:"{}/UnityEngine.dll"\n"Assets/A.cs"\n'
+    # The Game assembly's response files, as Bee passes them to the compiler.
+    GAME_RSP = '-define:UNITY_EDITOR\n-r:"/Applications/Unity/UnityEngine.dll"\n"Assets/A.cs"\n"Assets/D.cs"\n'
+    ACTION = '"/Applications/Unity/dotnet" exec "/Applications/Unity/csc.dll" /shared'
 
-    def edit_in_place(self, text="a // reformatted\n", branch="pr2"):
+    def write_dag(self, root, rsp=GAME_RSP, rsp2="", snapshot=False):
+        """A Bee Editor DAG compiling Game from rsp and rsp2; a snapshot's .rsp
+        names its copies of absolute paths, as snapshot_inputs.py writes it."""
+        folder = "Library/Bee/artifacts/200b0aE.dag/"
+        self.write(root, folder + "Game.rsp", rsp.replace('"/', '"%s/files/abs/' % root) if snapshot else rsp)
+        self.write(root, folder + "Game.rsp2", rsp2)
+        node = {"Annotation": "Csc %sGame.dll (+2 others)" % folder, "Env": [],
+                "Action": self.ACTION + ' "@%sGame.rsp" "@%sGame.rsp2"' % (folder, folder)}
+        self.write(root, "Library/Bee/200b0aE.dag.json", json.dumps({"Nodes": [node]}))
+
+    def edit_in_place(self, path="Assets/A.cs", text="a // reformatted\n", branch="pr2", level_inputs=None):
         """Makes PR 7 a change the IL proof can decide: main gets the proof's
-        stand-in tools (once), and the PR edits Assets/A.cs in place. The
-        snapshot and the Editor compile Assets/A.cs into Game with the same
-        options."""
+        stand-in tools (once), and the PR edits a file in place. The snapshot
+        and the Editor compile Assets/A.cs and D.cs into Game with the same
+        arguments. With level_inputs, main also gets the real affected.py and
+        that level-bake-inputs.txt, so the PR selects the rebake and parity
+        check when it edits one of them."""
         source = os.path.join(self.root, "source")
         self.git(source, "checkout", "-q", "main")
         if not os.path.exists(os.path.join(source, "tools", "format", "compare_il.py")):
             self.write(source, "tools/format/snapshot_inputs.py", FAKE_SNAPSHOT_INPUTS)
             self.write(source, "tools/format/compare_il.py", FAKE_COMPARE_IL)
+            self.write(source, "Assets/D.cs", "d\n")
+            if level_inputs:
+                with open(os.path.join(DIRECTORY, "affected.py"), encoding="utf-8") as f:
+                    self.write(source, "tools/ci/affected.py", f.read())
+                self.write(source, "tools/ci/level-bake-inputs.txt", "".join(p + "\n" for p in level_inputs))
             self.git(source, "add", "-A")
             self.git(source, "commit", "-q", "-m", "proof tools")
             store = os.path.join(self.root, "store", "snap")
-            os.makedirs(os.path.join(store, "Library", "Bee", "artifacts", "200b0aE.dag"))
             self.write(store, "manifest.json", "{}\n")
-            self.write(store, "Library/Bee/artifacts/200b0aE.dag/Game.rsp", self.GAME_RSP.format("/snap/files"))
-            self.write(self.project, "Library/Bee/artifacts/200b0aE.dag/Game.rsp", self.GAME_RSP.format("/Applications/Unity"))
+            self.write_dag(store, snapshot=True)
+            self.write_dag(self.project)
             self.env["FAKE_STORE"] = os.path.dirname(store)
         self.base = self.git(source, "rev-parse", "HEAD")
         self.git(source, "checkout", "-q", "-b", branch)
-        self.write(source, "Assets/A.cs", text)
+        self.write(source, path, text)
         self.git(source, "commit", "-q", "-am", branch)
         self.env["FAKE_HEAD"] = self.git(source, "rev-parse", "HEAD")
         origin = os.path.join(self.root, "origin.git")
@@ -459,31 +482,39 @@ class EditorExitTests(unittest.TestCase):
         self.git(source, "merge", "-q", "--ff-only", branch)
         self.git(os.path.join(self.root, "origin.git"), "fetch", "-q", "-f", source, "main:main")
 
+    def full_pass_then(self, path="Assets/A.cs", text="a // reformatted again\n", level_inputs=None,
+                       first="Assets/A.cs"):
+        """A first check that runs in full (nothing says main passed), its
+        tree merged into main, then PR 7 edits path in place on that main."""
+        self.edit_in_place(first, "x // first\n", "pr2", level_inputs)
+        code, lines = self.check()
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertIn("main's Unity inputs have no full pass", self.selection(lines)[0])
+        self.merge_into_main("pr2")
+        self.edit_in_place(path, text, "pr3")
+
     def selection(self, lines):
         return [line for line in lines if line.startswith("Test selection: ")]
+
+    def requested(self, words):
+        return [line for line in self.requests() if line.startswith("command test run") and words in line]
 
     def test_a_tree_with_main_s_il_runs_no_runtime_test_once_main_passed_them(self):
         # The first proof finds the IL identical, but nothing says main passed
         # the runtime tests under these checks (GPT-6.2-Astra's review of
         # #502): every test runs, and the pass records that tree's full pass.
-        self.edit_in_place()
-        code, lines = self.check()
-        self.assertEqual(code, 0, "\n".join(lines))
-        self.assertIn("main's Unity inputs have no full pass", self.selection(lines)[0])
-        self.assertIn("1 playmode tests passed", self.statuses()[-1][1])
-        # That tree becomes main, and the next PR's proof can rely on it.
-        self.merge_into_main("pr2")
-        self.edit_in_place("a // reformatted again\n", "pr3")
+        self.full_pass_then()
+        self.assertEqual(len(self.requested("--mode playmode")), 1)
         code, lines = self.check()
         self.assertEqual(code, 0, "\n".join(lines))
         self.assertTrue(self.selection(lines)[0].startswith(
-            "Test selection: Edit Mode tests and the smoke test; no Play Mode tests"), lines)
+            "Test selection: not run: Play Mode tests, PhysicsReplay replays, full rebake (not selected), "
+            "parity check (not selected)"), lines)
         state, description = self.statuses()[-1]
         self.assertEqual(state, "success")
-        self.assertTrue(description.startswith("IL same as main: no runtime tests, compiled, 1 editor tests passed"),
+        self.assertTrue(description.startswith("IL same as main: no Play Mode tests or replays, compiled, 1 editor tests"),
                         description)
-        playmode = [line for line in self.requests() if line.startswith("command test") and "--mode playmode" in line]
-        self.assertEqual(len(playmode), 2, playmode)  # the first check's list and run only
+        self.assertEqual(len(self.requested("--mode playmode")), 1)  # the first check's only
         # The smoke test still ran, and no scratch folder is left.
         self.assertTrue([line for line in self.requests() if "LevelManager" in line])
         self.assertFalse([name for name in os.listdir(self.root) if name.startswith("rs-il-proof")])
@@ -495,21 +526,51 @@ class EditorExitTests(unittest.TestCase):
         code, lines = self.check()
         self.assertEqual(code, 0, "\n".join(lines))
         self.assertFalse([line for line in lines if "same files as a check that passed" in line.lower()], lines)
-        self.assertTrue(self.selection(lines)[0].startswith("Test selection: Edit Mode tests"), lines)
+        self.assertTrue(self.selection(lines)[0].startswith("Test selection: not run:"), lines)
 
-    def test_an_editor_with_other_compiler_options_runs_every_test(self):
-        # GPT-6.2-Astra's review of #502: the snapshot's options must be the
-        # ones the Editor compiled with (another build target, other defines).
-        self.edit_in_place()
-        self.check()
-        self.merge_into_main("pr2")
-        self.edit_in_place("a // reformatted again\n", "pr3")
-        self.write(self.project, "Library/Bee/artifacts/200b0aE.dag/Game.rsp",
-                   self.GAME_RSP.format("/Applications/Unity").replace("UNITY_EDITOR", "UNITY_EDITOR\n-define:UNITY_IOS"))
+    def test_an_editor_with_other_compiler_arguments_runs_every_test(self):
+        # GPT-6.2-Astra's review and re-check of #502: every response file the
+        # compiler gets must be the snapshot's, the .rsp2 too.
+        self.full_pass_then()
+        self.write_dag(self.project, rsp2="-define:UNITY_IOS\n")
         code, lines = self.check()
         self.assertEqual(code, 0, "\n".join(lines))
-        self.assertIn("other options than the proof (-define:UNITY_IOS)", self.selection(lines)[0])
+        self.assertIn("other arguments than the proof (-define:UNITY_IOS", self.selection(lines)[0])
         self.assertIn("1 playmode tests passed", self.statuses()[-1][1])
+
+    def test_a_full_pass_under_other_compiler_arguments_does_not_count(self):
+        # GPT-6.2-Astra's re-check of #502: main's full pass was made with
+        # other defines than the ones this Editor (and the snapshot) use now.
+        self.full_pass_then()
+        self.write_dag(self.project, rsp2="-define:EXTRA\n")
+        self.write_dag(os.path.join(self.root, "store", "snap"), rsp2="-define:EXTRA\n", snapshot=True)
+        code, lines = self.check()
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertIn("no full pass under these checks and this compiler configuration", self.selection(lines)[0])
+        self.assertIn("1 playmode tests passed", self.statuses()[-1][1])
+
+    def test_a_rebake_and_parity_check_the_pr_selects_run_unless_main_s_pass_ran_them(self):
+        # GPT-6.2-Astra's re-check of #502: main's full pass did not select
+        # the rebake and parity check (its PR edited D.cs), but this PR edits
+        # a level input: both run, the rest is left out.
+        self.full_pass_then(level_inputs=["Assets/A.cs"], first="Assets/D.cs")
+        self.assertFalse(self.requested("RebakingEveryLevelChangesNoFile"))
+        code, lines = self.check()
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertEqual(self.selection(lines)[0].split(";")[0], "Test selection: not run: Play Mode tests, PhysicsReplay replays")
+        self.assertEqual(len(self.requested("LevelBakeTests.RebakingEveryLevelChangesNoFile")), 1)
+        self.assertEqual(len(self.requested("PhysicsReplayTests.BakedLevelsMatchBytes")), 1)
+        self.assertEqual(len(self.requested("--mode playmode")), 1)  # the first check's only
+
+    def test_a_rebake_and_parity_check_main_s_full_pass_ran_are_left_out(self):
+        self.full_pass_then(level_inputs=["Assets/A.cs"])
+        self.assertEqual(len(self.requested("LevelBakeTests.RebakingEveryLevelChangesNoFile")), 1)
+        code, lines = self.check()
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertEqual(self.selection(lines)[0].split(";")[0],
+                         "Test selection: not run: Play Mode tests, PhysicsReplay replays, full rebake, parity check")
+        self.assertEqual(len(self.requested("LevelBakeTests.RebakingEveryLevelChangesNoFile")), 1)
+        self.assertEqual(len(self.requested("PhysicsReplayTests.BakedLevelsMatchBytes")), 1)
 
     def test_a_difference_in_the_il_runs_every_test(self):
         self.edit_in_place()
@@ -519,12 +580,31 @@ class EditorExitTests(unittest.TestCase):
         state, description = self.statuses()[-1]
         self.assertIn("1 editor tests passed, 1 playmode tests passed", description)
 
-    def test_forcing_the_check_runs_every_test_without_a_proof(self):
+    def test_forcing_the_check_says_what_runs(self):
+        # GPT-6.2-Astra's re-check of #502: it said "every test" while the
+        # files selected no rebake or parity check.
         self.edit_in_place()
         code, lines = self.check(LOCAL_UNITY_CHECK_FORCE="1")
         self.assertEqual(code, 0, "\n".join(lines))
-        self.assertTrue(self.selection(lines)[0].startswith("Test selection: every test (LOCAL_UNITY_CHECK_FORCE=1"), lines)
+        self.assertTrue(self.selection(lines)[0].startswith(
+            "Test selection: Edit Mode, Play Mode, PhysicsReplay replays (LOCAL_UNITY_CHECK_FORCE=1"), lines)
         self.assertIn("1 playmode tests passed", self.statuses()[-1][1])
+
+    def test_a_scratch_folder_named_by_the_environment_is_not_deleted(self):
+        # GPT-6.2-Astra's re-check of #502: a check that failed before the
+        # proof deleted whatever il_work the environment named.
+        kept = os.path.join(self.root, "not-the-checks")
+        os.makedirs(kept)
+        source = os.path.join(self.root, "source")
+        self.git(source, "checkout", "-q", "main")
+        self.write(source, "Assets/B.cs", "main's b\n")
+        self.git(source, "add", "-A")
+        self.git(source, "commit", "-q", "-m", "conflict")
+        self.git(os.path.join(self.root, "origin.git"), "fetch", "-q", "-f", source, "main:main")
+        code, lines = self.check(il_work=kept)
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("Conflicts with main", self.statuses()[-1][1])
+        self.assertTrue(os.path.isdir(kept))
 
     def test_a_play_mode_request_that_runs_no_test_fails_the_check(self):
         # GPT's review of #352: Pipeline completes a request whose filter

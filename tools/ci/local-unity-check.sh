@@ -39,6 +39,10 @@
 #   tools/ci/local-unity-check.sh <pr> <integration-worktree>
 # and record the result on the PR.
 set -euo pipefail
+# The IL proof's scratch folder: empty until this run makes one, so the exit
+# handler never deletes a folder named by the environment (GPT-6.2-Astra's
+# re-check of #502).
+il_work=""
 
 if ! python3 -I "$(dirname "$0")/editor_lock.py" --check 2>/dev/null; then
     exec python3 -I "$(dirname "$0")/editor_lock.py" -- "$0" "$@"
@@ -585,6 +589,9 @@ esac
 editor_ready "staging the asset bundles"
 
 summary="compiled"
+# What this Editor asks of the compiler, now that it has compiled the tree
+# under test; part of the key of a full pass (see the IL proof below).
+compile_config="$(python3 -I "$(dirname "$0")/affected.py" compile-config-key "$project" 2>/dev/null || true)"
 
 # The save operation trace on the maintainer's own save (PartSampleTests;
 # the resource IDs and save DTOs notes): ~/rs-save-baseline holds a frozen
@@ -670,22 +677,47 @@ if [[ -n "$proof_pid" ]]; then
         # The skipped tests run what they ran on main: that is only a pass
         # if main's Unity inputs passed them in full, under these scripts,
         # this Editor, this macOS and save baseline (the checks key).
+        # The record carries this Editor's compiler configuration
+        # (compile_config_key, set after the recompile): a pass made with
+        # other defines is not one for this configuration.
         main_key="$(python3 -I "$(dirname "$0")/affected.py" unity-inputs-key "$project" "$base_commit" 2>/dev/null || true)"
         main_passed=""
-        [[ -z "$main_key" ]] || main_passed="$(passed_level_inputs "$main_key" "$checks" runtime || true)"
+        [[ -z "$main_key" || -z "$compile_config" ]] ||
+            main_passed="$(passed_level_inputs "$main_key" "$checks-config-$compile_config" runtime || true)"
         if [[ "$(cat "$results/il-proof.config" 2>/dev/null || true)" != yes ]]; then
             echo "Test selection: every test (the IL is main's, but ${config_why#same-compile-config: no })"
         elif [[ -z "$main_passed" ]]; then
-            echo "Test selection: every test (the IL is main's, but main's Unity inputs have no full pass under these checks: $why)"
+            echo "Test selection: every test (the IL is main's, but main's Unity inputs have no full pass under these checks and this compiler configuration: $why)"
         else
             same_runtime=yes
-            bake=no
-            parity=no
-            echo "Test selection: Edit Mode tests and the smoke test; no Play Mode tests, PhysicsReplay replays, full rebake or parity check: $why; main's Unity inputs passed in full in $main_passed"
+            # The full rebake and parity check this tree selects are left
+            # out only when main's full pass ran them too: a full pass
+            # whose PRs did not select them says nothing about them.
+            skipped="Play Mode tests, PhysicsReplay replays"
+            if [[ "$bake" == yes ]]; then
+                if passed_level_inputs "$main_key" "$checks-config-$compile_config" bake >/dev/null; then
+                    bake=no
+                    skipped="$skipped, full rebake"
+                fi
+            else
+                skipped="$skipped, full rebake (not selected)"
+            fi
+            if [[ "$parity" == yes ]]; then
+                if passed_level_inputs "$main_key" "$checks-config-$compile_config" parity >/dev/null; then
+                    parity=no
+                    skipped="$skipped, parity check"
+                fi
+            else
+                skipped="$skipped, parity check (not selected)"
+            fi
+            echo "Test selection: not run: $skipped; $why; main's Unity inputs passed in full in $main_passed"
         fi
     fi
 else
-    echo "Test selection: every test (LOCAL_UNITY_CHECK_FORCE=1, or no scratch folder for the IL proof)"
+    selected="Edit Mode, Play Mode, PhysicsReplay replays"
+    [[ "$bake" == no ]] || selected="$selected, full rebake"
+    [[ "$parity" == no ]] || selected="$selected, parity check"
+    echo "Test selection: $selected (LOCAL_UNITY_CHECK_FORCE=1 or no scratch folder for the IL proof: no IL proof; a full rebake or parity check the files do not select is not added)"
 fi
 
 # Tests (the test assemblies may not exist yet on older branches), through
@@ -848,7 +880,7 @@ fi
 
 if [[ "$same_runtime" == yes ]]; then
     # Its status says so first: GitHub cuts a description at 140 characters.
-    summary="IL same as main: no runtime tests, $summary, $editor_passed editor tests passed"
+    summary="IL same as main: no Play Mode tests or replays, $summary, $editor_passed editor tests passed"
 elif [[ "$editor_skipped" -gt 0 ]]; then
     summary="$summary, $editor_passed editor tests passed ($editor_skipped left to the parity check)"
 else
@@ -949,10 +981,12 @@ level_checks=""
 record_passed_level_inputs "$level_key" "$checks" "$level_checks" "$tested" ||
     echo "Could not record the level inputs that passed in $passed_level_inputs" >&2
 # A full pass of the runtime tests, keyed by this script's own Unity inputs
-# key of the tree: what a later proof on top of this tree asks for.
-if [[ "$same_runtime" == no ]]; then
+# key of the tree and by the checks key with the compiler configuration:
+# what a later proof on top of this tree asks for, with the rebake and
+# parity check when they ran in it.
+if [[ "$same_runtime" == no && -n "$compile_config" ]]; then
     runtime_key="$(python3 -I "$(dirname "$0")/affected.py" unity-inputs-key "$project" 2>/dev/null || true)"
-    record_passed_level_inputs "$runtime_key" "$checks" runtime "$tested" ||
+    record_passed_level_inputs "$runtime_key" "$checks-config-$compile_config" "runtime${level_checks:+,$level_checks}" "$tested" ||
         echo "Could not record the runtime pass in $passed_level_inputs" >&2
 fi
 

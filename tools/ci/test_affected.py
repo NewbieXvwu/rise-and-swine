@@ -6,7 +6,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from affected import affected, runtime_tests, same_compile_config, same_runtime_candidate, unity_inputs_key  # noqa: E402
+from affected import affected, compile_config_key, run_proof, runtime_tests, same_compile_config, same_runtime_candidate, unity_inputs_key  # noqa: E402
+import json  # noqa: E402
 import signal  # noqa: E402
 import subprocess  # noqa: E402
 import time  # noqa: E402
@@ -499,6 +500,28 @@ class RuntimeTestsTests(unittest.TestCase):
             time.sleep(0.05)
         self.assertFalse(os.path.exists(self.work))
 
+    def test_a_signal_while_the_proof_starts_still_ends_it(self):
+        # GPT-6.2-Astra's re-check of #502: a TERM between starting the proof
+        # and knowing its process left the process group running. Here the
+        # signal comes inside Popen, once the child exists.
+        real = subprocess.Popen
+        started = []
+
+        def popen(*args, **kwargs):
+            child = real(*args, **kwargs)
+            started.append(child)
+            os.kill(os.getpid(), signal.SIGTERM)
+            return child
+
+        with mock.patch.object(subprocess, "Popen", popen):
+            with self.assertRaises(SystemExit) as stopped:
+                run_proof([sys.executable, "-c", "import time; time.sleep(60)"], self.root, None, 60)
+        self.assertEqual(stopped.exception.code, 128 + signal.SIGTERM)
+        started[0].wait(timeout=10)
+        self.assertIsNotNone(started[0].returncode)
+        # The test's own handler is back.
+        self.assertIs(signal.getsignal(signal.SIGTERM), signal.SIG_DFL)
+
     def test_an_unknown_revision_runs_them(self):
         needed, reason = runtime_tests(self.project, self.base, "0" * 40, self.work)
         self.assertTrue(needed)
@@ -514,33 +537,84 @@ def write_rsps(project, files):
             f.write(text)
 
 
+def write_dag(project, files, snapshot=False, action=None, env=None):
+    """A Bee Editor DAG: one Csc node per assembly whose action passes its
+    .rsp and .rsp2; files maps an assembly to the text of both. A snapshot's
+    .rsp names its copies of absolute paths under files/abs."""
+    nodes = []
+    for name, (rsp, rsp2) in files.items():
+        if snapshot:
+            rsp = rsp.replace('"/', f'"{project}/files/abs/')
+        write_rsps(project, {name: rsp})
+        with open(os.path.join(project, "Library", "Bee", "artifacts", "200b0aE.dag", name + ".rsp2"), "w") as f:
+            f.write(rsp2)
+        folder = "Library/Bee/artifacts/200b0aE.dag/"
+        nodes.append({"Annotation": f"Csc {folder}{name}.dll (+2 others)",
+                      "Action": (action or '"/Unity/dotnet" exec "/Unity/csc.dll" /nostdlib /noconfig /shared')
+                      + f' "@{folder}{name}.rsp" "@{folder}{name}.rsp2"',
+                      "Env": env or [{"Key": "DOTNET_ROOT", "Value": "/Unity"}]})
+    with open(os.path.join(project, "Library", "Bee", "200b0aE.dag.json"), "w") as f:
+        json.dump({"Nodes": nodes}, f)
+
+
+GAME = ('-define:UNITY_EDITOR\n-define:UNITY_STANDALONE_OSX\n-r:"/Unity/UnityEngine.dll"\n'
+        '/additionalfile:"Library/Bee/artifacts/200b0aE.dag/Game.UnityAdditionalFile.txt"\n"Assets/A.cs"\n', "")
+
+
 class CompileConfigTests(unittest.TestCase):
     def setUp(self):
         self.root = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.root)
         self.snapshot = os.path.join(self.root, "snap")
         self.project = os.path.join(self.root, "int")
-        write_rsps(self.snapshot, {"Game": '-define:UNITY_EDITOR\n-define:UNITY_STANDALONE_OSX\n'
-                                           '-r:"/snap/files/Lib/UnityEngine.dll"\n"Assets/A.cs"\n'})
+        write_dag(self.snapshot, {"Game": GAME}, snapshot=True)
 
-    def test_the_same_options_with_other_paths_are_the_same(self):
-        write_rsps(self.project, {"Game": '-define:UNITY_STANDALONE_OSX\n-define:UNITY_EDITOR\n'
-                                          '-r:"/Applications/Unity/UnityEngine.dll"\n"Assets/A.cs"\n"Assets/B.cs"\n'})
-        self.assertTrue(same_compile_config(self.snapshot, self.project)[0])
+    def check(self, files=None, **extra):
+        write_dag(self.project, files or {"Game": GAME}, **extra)
+        return same_compile_config(self.snapshot, self.project)
+
+    def test_the_same_action_and_arguments_are_the_same(self):
+        same, reason = self.check()
+        self.assertTrue(same, reason)
+        self.assertEqual(compile_config_key(self.project), compile_config_key(self.project))
 
     def test_another_target_or_define_is_not(self):
         # GPT-6.2-Astra's review of #502: a snapshot of a macOS Editor proves
         # nothing about an Editor on iOS, whose #if branches differ.
-        write_rsps(self.project, {"Game": '-define:UNITY_EDITOR\n-define:UNITY_IOS\n'
-                                          '-r:"/Applications/Unity/UnityEngine.dll"\n"Assets/A.cs"\n'})
-        same, reason = same_compile_config(self.snapshot, self.project)
+        same, reason = self.check({"Game": (GAME[0].replace("UNITY_STANDALONE_OSX", "UNITY_IOS"), "")})
         self.assertFalse(same)
         self.assertIn("-define:UNITY_IOS", reason)
 
+    def test_a_define_only_in_the_second_response_file_is_not(self):
+        # GPT-6.2-Astra's re-check of #502: the action passes .rsp2 too, which
+        # the first version did not read; a define there changed what Mono ran.
+        same, reason = self.check({"Game": (GAME[0], "-define:EXTRA\n")})
+        self.assertFalse(same)
+        self.assertIn("-define:EXTRA", reason)
+
+    def test_the_same_arguments_in_another_order_or_directory_are_not(self):
+        lines = GAME[0].splitlines()
+        swapped = "\n".join([lines[1], lines[0]] + lines[2:]) + "\n"
+        self.assertFalse(self.check({"Game": (swapped, "")})[0])
+        moved = GAME[0].replace('"/Unity/UnityEngine.dll"', '"/Other/UnityEngine.dll"')
+        self.assertFalse(self.check({"Game": (moved, "")})[0])
+
+    def test_another_compiler_or_environment_is_not(self):
+        self.assertFalse(self.check(action='"/Other/dotnet" exec "/Unity/csc.dll" /nostdlib /noconfig /shared')[0])
+        self.assertFalse(self.check(env=[{"Key": "DOTNET_ROOT", "Value": "/Other"}])[0])
+
     def test_an_assembly_the_editor_does_not_compile_is_not(self):
-        write_rsps(self.project, {"Other": "-define:UNITY_EDITOR\n"})
-        self.assertFalse(same_compile_config(self.snapshot, self.project)[0])
+        self.assertFalse(self.check({"Other": GAME})[0])
         self.assertFalse(same_compile_config(self.snapshot, os.path.join(self.root, "none"))[0])
+
+    def test_the_key_follows_the_options_and_not_the_sources(self):
+        write_dag(self.project, {"Game": GAME})
+        key = compile_config_key(self.project)
+        write_dag(self.project, {"Game": (GAME[0] + '"Assets/B.cs"\n', "")})
+        self.assertEqual(compile_config_key(self.project), key)
+        write_dag(self.project, {"Game": (GAME[0], "-define:EXTRA\n")})
+        self.assertNotEqual(compile_config_key(self.project), key)
+        self.assertIsNone(compile_config_key(os.path.join(self.root, "none")))
 
 
 if __name__ == "__main__":
