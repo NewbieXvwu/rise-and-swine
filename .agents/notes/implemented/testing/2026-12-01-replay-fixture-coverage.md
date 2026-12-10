@@ -46,7 +46,7 @@ GPT 的确定性审计（`replay-determinism-audit.md`）发现现有严格/统�
 - 每次尝试前删掉并重建 `<fixture>/attempt`，`PhysicsReplay.ProfilePath` 和 `ReplayFixture.ProfilePath` 都指向它，重载 `GameProgress` 和 `PlayerProgress`；尝试的场景卸载后换回这一批的目录。`CleanupSession` 也清 `PhysicsReplay.ProfilePath`，原来它会活过会话，指向已删除的目录。
 - 只改测试夹具，不改游戏代码；`UnityEngine.Random` 的调用顺序和次数不变（`PrepareAttempt` 在 `Random.InitState` 之前）。
 
-**哈希为什么变，以及变化全部来自夹具。** 发 `UIEvent.Play` 让场景里的风扇、动态收集箱、`RigidbodyFreezer` 和摄像机按真实路径在启动那一帧收到事件，这些对象的状态进入每步的刚体哈希，所以严格哈希会变；每次尝试换新存档只影响关内收集和雕像写入。证明都在同一个 main 提交 `8588b540c` 上做，新旧两侧只差夹具这一处改动：
+**哈希为什么变，以及变化全部来自夹具。** 发 `UIEvent.Play` 让场景里的风扇、动态收集箱、`RigidbodyFreezer` 和摄像机按真实路径在启动那一帧收到事件，这些对象的状态进入每步的刚体哈希，所以严格哈希会变。每次尝试换新存档的影响不止关内收集和雕像写入：旧夹具同一批共用一个存档，上一次尝试保存了装置，下一次加载同一关时 `BaseGameMode`（`BaseGameMode.cs:71` 附近）先按存档重建这个装置，重建出的猪在 `Pig.Awake`（`Pig.cs:79-80`）里抽两次 `UnityEngine.Random`，而这发生在夹具播种之后，后面整次尝试用的随机序列因此偏移。新存档里没有上次的装置，这次重建和这两次抽取都没有了。发行代码没有改动，变的只是回放里的随机序列。证明都在同一个 main 提交 `8588b540c` 上做，新旧两侧只差夹具这一处改动：
 
 | 对照 | 结果 |
 | --- | --- |

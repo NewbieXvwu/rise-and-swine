@@ -756,6 +756,11 @@ namespace RiseAndSwine.Core
 			ReplayFixture.ProfilePath = null;
 			// Otherwise it outlives the session, pointing at the deleted folder.
 			ProfilePath = null;
+			// The launch hook and seed live across a frame of the batch coroutine;
+			// leaving Play mode there skips its finally, and without a domain
+			// reload they would reach the next session or test.
+			ReplayFixture.HudInput = null;
+			AttemptSeed = null;
 		}
 
 		// Starts one batch of a prepared replay in the current Play session.
