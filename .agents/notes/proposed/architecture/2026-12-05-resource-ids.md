@@ -127,7 +127,7 @@ Status: proposed
 - **`LootCrateType`**（`None = -1`，其余 0–6）不开放：整数在配置里作位掩码 `1 << (int)type`（`LootCrateRewards.cs:482`）、整数列表（`CakeRaceMode.cs:752-762` 的 200 项、`DailyChallengeProgram.cs:51,77`）和数组下标，名字在 7 族存档键和配置键里。开放它要改配置格式，而模组架构里没有新宝箱类型的需求。冻结方式：补"名字 = 数值"快照。出现真实的模组需求时再按本篇的模式开表。
 - **`BasePart.PartTier`**（5 档）不开放：档位是闭合的稀有度刻度，有数组下标、`(PartTier)random.Range(0,4)`、算术比较，名字是配置键和 `CraftCount<档>`。模组零件从现有档位里选。补数值快照。
 - **`PlayerProgress.ExperienceType`**：名字是配置键和 `exp_` 存档键，`GameProgress.cs:1065,1069` 按偏移 0 和 3 做算术，顺序可见。补数值快照，不开放。
-- **关卡与章节**：存档键用的已经是场景名字符串，没有整数要兼容。ID（`rs:episode_1/level_05`）和 `LegacySaveName` 随 I3 的 `LevelDefinition`/`EpisodeDefinition` 落地，规则同零件：原版键保留旧拼写，ID 不写进原版存档。
+- **关卡与章节**：存档键用的已经是场景名字符串，没有整数要兼容。ID（`rs:episode_1/level_05`）和 `LegacySaveName` 随 I3 的 `LevelDefinition`/`EpisodeDefinition` 落地，规则同零件：原版键保留旧拼写，ID 不写进原版存档。旧拼写落成冻结表 `LegacyLevelIds`/`LegacyEpisodeIds`，不做成定义上的字段，见[关卡与章节定义](2026-12-09-level-and-episode-definitions.md)。
 - **成就**：游戏里没有成就数据。`AreaAchievement.achievementId`、`CollectBoxAchievement.achievementId` 只在 3 个烘焙关卡里有值、代码从没读过，不是身份，不建注册表；它们是删死代码的对象。
 - **本地化**：`localization_data.bytes` 的 559 个键都是字面量，没有一个由零件名拼出。模组的命名空间键（`mymod:part.name`）由 I4 的 `Localizer.RegisterTable` 处理，I2 不涉及。
 
@@ -139,6 +139,7 @@ Status: proposed
 - **I4**：公开 API 直接暴露 `ResourceId`、`Registry<T>`、`PartDefinition` 和带 ID 的零件事件（I2-5e）。I2 完成之前不冻结 API 版本。
 - **I5**：装置 XML 的 `part` 属性、模组档案里的零件存档键、`Registry.Override` 都在 I5，具体规则见 [I5 模组加载器](2026-12-05-mod-loader.md)的“模组档案”与 L5、L6。
 - **H3e 存档键目录**（[存档键目录与 DTO](2026-12-05-save-dtos.md)）：I2-5d 之前先合并 H3e-2，零件键直接写成 `ProgressKeys`/`SettingsKeys` 的键族，实参是 `LegacyPartIds.SaveName(id)`；I2-1b 的"存档操作对照"与 H3e-0 的操作对照是同一个测试，基线都是旧代码对同一输入的输出。
+- **I5 的 L5（模组零件）只等 I2-7 的一部分**：`BasePart` 的序列化身份换成 `ResourceId`（[I5 模组加载器](2026-12-05-mod-loader.md)的 L5 依赖），这样模组零件的 prefab 自带 ID。`BasePart.m_partType` 不在关卡数据里（关卡只按模板 GUID 引用零件 prefab），I2-5 各批合并之后只剩 `BasePart`、`PartRegistry`、`GameData`、`PartSelector`、`PartListing`、`PhysicsReplay` 几处还读它，所以 I2-7 可以先单独做 `BasePart` 这一项（I2-7a：prefab 与两个场景 `CakeRaceMenu`、`KingPigFeed` 的迁移，不碰 `ObjectDeserializer` 和烘焙），再做关卡数据里的字段（I2-7b）；I2-7a 不依赖 I2-6 的改名。两步都要先有旧代码样本：EditMode 样本 `PartFieldsMatch`（`TestSupport/PartFieldSampleTestSupport`，期望文件 `Samples/Expected/PartFields.txt`）按 Unity 的序列化规则遍历 `Assets` 下（`Assets/Tests` 除外）每个 prefab 和 ScriptableObject 资产里第一方组件与资产的每个零件值，烘焙关卡也在内，按旧整数写出，资产路径、对象路径、组件类型和序号、字段路径作标签；字段按（旧）名字排序，I2-7 改名的字段在 `s_formerNames` 里登记旧名，`ResourceId` 经 `LegacyPartIds.ToInteger` 写出，所以迁移前后文件必须逐字节相同。场景不在测试里打开，这两个场景由 I2-7 自己核对。
 
 ### PR 计划
 

@@ -2,6 +2,7 @@
 using RiseAndSwine.Ui;
 using UnityEngine;
 using Sprite = RiseAndSwine.Ui.Sprite;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Presentation
 {
@@ -9,35 +10,35 @@ namespace RiseAndSwine.Presentation
 	{
 		public void ShineOnce()
 		{
-			if (!isInit)
+			if (!m_initialized)
 			{
-				sprites = GetComponentsInChildren<global::RiseAndSwine.Ui.Sprite>();
-				if (sprites == null || sprites.Length == 0)
+				m_sprites = GetComponentsInChildren<global::RiseAndSwine.Ui.Sprite>();
+				if (m_sprites == null || m_sprites.Length == 0)
 				{
 					return;
 				}
-				originalMaterials = new Material[sprites.Length];
-				shineMaterials = new Material[sprites.Length];
-				for (int i = 0; i < sprites.Length; i++)
+				m_originalMaterials = new Material[m_sprites.Length];
+				m_shineMaterials = new Material[m_sprites.Length];
+				for (int i = 0; i < m_sprites.Length; i++)
 				{
-					originalMaterials[i] = sprites[i].Renderer.sharedMaterial;
-					shineMaterials[i] = AtlasMaterials.Instance.GetCachedMaterialInstance(originalMaterials[i], AtlasMaterials.MaterialType.Shiny);
-					if (shineMaterials[i] == null)
+					m_originalMaterials[i] = m_sprites[i].Renderer.sharedMaterial;
+					m_shineMaterials[i] = AtlasMaterials.Instance.GetCachedMaterialInstance(m_originalMaterials[i], AtlasMaterials.MaterialType.Shiny);
+					if (m_shineMaterials[i] == null)
 					{
 						return;
 					}
-					shineMaterials[i].SetFloat("_Scale", 1f / width);
-					shineMaterials[i].SetColor("_Color", shineColor);
+					m_shineMaterials[i].SetFloat("_Scale", 1f / m_width);
+					m_shineMaterials[i].SetColor("_Color", m_shineColor);
 				}
-				isInit = true;
+				m_initialized = true;
 			}
-			for (int j = 0; j < sprites.Length; j++)
+			for (int j = 0; j < m_sprites.Length; j++)
 			{
-				sprites[j].Renderer.sharedMaterial = shineMaterials[j];
-				SetCenter(shineMaterials[j]);
+				m_sprites[j].Renderer.sharedMaterial = m_shineMaterials[j];
+				SetCenter(m_shineMaterials[j]);
 			}
-			shineFade = 0f;
-			isShining = true;
+			m_shineFade = 0f;
+			m_isShining = true;
 		}
 
 		private void SetCenter(Material mat)
@@ -46,29 +47,29 @@ namespace RiseAndSwine.Presentation
 			{
 				return;
 			}
-			mat.SetFloat("_Center", Mathf.Lerp(offsetLeft - width, offsetRight + width, shineFade));
+			mat.SetFloat("_Center", Mathf.Lerp(m_offsetLeft - m_width, m_offsetRight + m_width, m_shineFade));
 		}
 
 		private void Update()
 		{
-			if (isShining)
+			if (m_isShining)
 			{
-				shineFade += ((!unscaledDeltaTime) ? GameTime.DeltaTime : GameTime.RealTimeDelta) * shineSpeed;
-				for (int i = 0; i < sprites.Length; i++)
+				m_shineFade += ((!m_unscaledDeltaTime) ? GameTime.DeltaTime : GameTime.RealTimeDelta) * m_shineSpeed;
+				for (int i = 0; i < m_sprites.Length; i++)
 				{
-					SetCenter(shineMaterials[i]);
-					if (shineFade >= 1f)
+					SetCenter(m_shineMaterials[i]);
+					if (m_shineFade >= 1f)
 					{
-						sprites[i].Renderer.sharedMaterial = originalMaterials[i];
+						m_sprites[i].Renderer.sharedMaterial = m_originalMaterials[i];
 					}
 				}
-				if (shineFade >= 1f)
+				if (m_shineFade >= 1f)
 				{
-					isShining = false;
-					shineEnded = Time.realtimeSinceStartup;
+					m_isShining = false;
+					m_shineEnded = Time.realtimeSinceStartup;
 				}
 			}
-			else if (alwaysShine && shineEnded + shineInterval < Time.realtimeSinceStartup)
+			else if (m_alwaysShine && m_shineEnded + m_shineInterval < Time.realtimeSinceStartup)
 			{
 				ShineOnce();
 			}
@@ -84,42 +85,50 @@ namespace RiseAndSwine.Presentation
 			spriteShineEffect.ShineOnce();
 		}
 
+		[FormerlySerializedAs("shineColor")]
 		[SerializeField]
-		private Color shineColor = Color.white;
+		private Color m_shineColor = Color.white;
 
+		[FormerlySerializedAs("shineSpeed")]
 		[SerializeField]
-		private float shineSpeed = 1f;
+		private float m_shineSpeed = 1f;
 
+		[FormerlySerializedAs("unscaledDeltaTime")]
 		[SerializeField]
-		private bool unscaledDeltaTime = true;
+		private bool m_unscaledDeltaTime = true;
 
+		[FormerlySerializedAs("alwaysShine")]
 		[SerializeField]
-		private bool alwaysShine;
+		private bool m_alwaysShine;
 
+		[FormerlySerializedAs("shineInterval")]
 		[SerializeField]
-		private float shineInterval = 3f;
+		private float m_shineInterval = 3f;
 
+		[FormerlySerializedAs("offsetLeft")]
 		[SerializeField]
-		private float offsetLeft;
+		private float m_offsetLeft;
 
+		[FormerlySerializedAs("offsetRight")]
 		[SerializeField]
-		private float offsetRight = 1f;
+		private float m_offsetRight = 1f;
 
+		[FormerlySerializedAs("width")]
 		[SerializeField]
-		private float width = 0.1f;
+		private float m_width = 0.1f;
 
-		private Sprite[] sprites;
+		private Sprite[] m_sprites;
 
-		private Material[] shineMaterials;
+		private Material[] m_shineMaterials;
 
-		private Material[] originalMaterials;
+		private Material[] m_originalMaterials;
 
-		private bool isInit;
+		private bool m_initialized;
 
-		private bool isShining;
+		private bool m_isShining;
 
-		private float shineFade;
+		private float m_shineFade;
 
-		private float shineEnded;
+		private float m_shineEnded;
 	}
 }

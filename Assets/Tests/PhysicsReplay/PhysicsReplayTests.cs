@@ -77,8 +77,8 @@ public sealed class PhysicsReplayTests
 			@"^(episode_6/episode_6_level_(iii|24|17)|episode_race/level_race_02|episode_3/level_01|episode_6_sandbox/episode_6_dark sandbox)_loader\.prefab$",
 			levelSourceCheck: true, borrowedBlueprint: BorrowedBlueprint);
 
-	// The same for all 277 levels, about 20 minutes on the maintainer's Mac
-	// (most of it writing the scene snapshots):
+	// The same for all 277 levels, about 8 minutes on the maintainer's Mac
+	// (12-10: 491 s, 184 s of it writing the scene snapshots):
 	// tools/ci/local-unity-check.sh runs it with the full rebake, when
 	// tools/ci/affected.py level-bake says a change can alter the bakes. Every
 	// sandbox replays the borrowed blueprint, as the dark one does above.

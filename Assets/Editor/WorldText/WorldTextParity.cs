@@ -423,11 +423,7 @@ public static class WorldTextParity
 							textObject.SetActive(false);
 							modelObject.SetActive(true);
 							Color32[] model = Render(camera, width, height);
-							int caseWorst = 0;
-							for (int i = 0; i < legacy.Length; i++)
-							{
-								caseWorst = Mathf.Max(caseWorst, Mathf.Abs(legacy[i].r - model[i].r), Mathf.Abs(legacy[i].g - model[i].g), Mathf.Abs(legacy[i].b - model[i].b));
-							}
+							int caseWorst = LargestChannelDifference(legacy, model);
 							if (caseWorst > 1)
 							{
 								report.AppendLine("    " + caseWorst + " " + anchor + " " + alignment + " \"" + sample.Replace("\n", "\\n") + "\"");
@@ -450,6 +446,38 @@ public static class WorldTextParity
 			}
 		}
 		return report.ToString();
+	}
+
+	// The largest difference of a red, green or blue value between two
+	// renders of the same size. Written out without Mathf.Max: its
+	// four-argument overload takes a params array, one allocation per pixel
+	// of every render compared, which was most of the time of
+	// WorldTextLayoutTests.TextMeshMatchesTheLayoutModel (12-09: 90 s with it,
+	// 15 s without).
+	private static int LargestChannelDifference(Color32[] first, Color32[] second)
+	{
+		int largest = 0;
+		for (int i = 0; i < first.Length; i++)
+		{
+			Color32 a = first[i];
+			Color32 b = second[i];
+			int red = a.r > b.r ? a.r - b.r : b.r - a.r;
+			int green = a.g > b.g ? a.g - b.g : b.g - a.g;
+			int blue = a.b > b.b ? a.b - b.b : b.b - a.b;
+			if (red > largest)
+			{
+				largest = red;
+			}
+			if (green > largest)
+			{
+				largest = green;
+			}
+			if (blue > largest)
+			{
+				largest = blue;
+			}
+		}
+		return largest;
 	}
 
 	// Every pair of letters, digits and common punctuation: the kerning
