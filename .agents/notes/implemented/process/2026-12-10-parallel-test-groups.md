@@ -65,7 +65,15 @@ Status: implemented
   - 持锁时问活的 Editor（重置后再问一次，记录用这个）；
   - 锁前捷径不能给别人正在用的 Editor 发请求，于是用上一次持锁检查问到的值。
 - **记录文件**：passed-trees 和 passed-level-inputs 在 flock 下原地追加和裁剪，`~/rs-logs/checkpy-cache.sh` 的账本也一样。
-- **检查 main 本身**：`local-unity-check.sh main` 检查 `origin/main`，测的和贴状态的都是开头读到的那个提交（中途 main 动了也不换）。一批只合并了部分被测成员时（后面的成员被拒、停放或中止），main 停在一个没人测过的 tree 上。这是原有的漏洞，是推测列车的审查暴露出来的。现在 `queue.sh` 会把一行 `main` 放到队首。`main` 检查从不走"同样的文件已经通过"的捷径（DeepSeek 审 #509）：它的改动列表为空，所以选中全部阶段；而同一个 tree 的记录，可能来自一个选得更少的单 PR 检查（PR 单独通过、批次里后面的成员没合并、main 正好等于那个 PR 的 tree）。main 检查失败时写 attention，并写 `~/rs-logs/main-broken`：在 main 通过之前队列不再合并任何东西。有人手工合并修复、main 动了时，会先重查 main；也可以手工删掉这个文件。main 检查时 Editor 退出（exit 4）只重试一次，同一个 main 第二次就写 attention 并停止合并，不再每分钟重排。main 检查的结果只看开头的 `PR main exit <n>:`，后面的说明里出现 "exit 0" 也不会被当成通过；通过只对它测的那个提交有效，测的时候 main 动了就再查一次，在那之前 `main-broken` 不会清掉。合并一批之前，队列把这一批写进 `~/rs-logs/merging.txt`；等没合并的成员、以及部分合并需要的 `main` 行都写回 `queue.txt` 之后才删掉（GPT-6.2-sol 第三轮：原来先删标记再写回，中间被杀就丢行）。通过的 main 检查只有在检查前后两次 fetch 都成功、`origin/main` 仍是被测提交时才算数；fetch 失败或 main 动了，都先重查 main，不合并任何东西，`main-broken` 保留（同一轮：原来没有 `main-broken` 时，main 动了也照样往下合并）。启动时这个文件还在，说明上次合并到一半被杀了，main 可能停在这一批的一部分上：这时写 attention、建 `main-broken`，停止合并，由人看过 main、手工重排那些 PR 后删掉这两个文件。不做任何要联网的自动恢复（GPT-6.2-sol 审 #509：恢复时 gh 超时会丢掉还开着的 PR，恢复的行还会排到 main 检查前面）。
+- **检查 main 本身**：`local-unity-check.sh main` 检查 `origin/main`，测的和贴状态的都是开头读到的那个提交（中途 main 动了也不换）。一批只合并了部分被测成员时（后面的成员被拒、停放或中止），main 停在一个没人测过的 tree 上。这是原有的漏洞，是推测列车的审查暴露出来的。`main` 检查从不走"同样的文件已经通过"的捷径（DeepSeek 审 #509）：它的改动列表为空，所以选中全部阶段；而同一个 tree 的记录，可能来自一个选得更少的单 PR 检查（PR 单独通过、批次里后面的成员没合并、main 正好等于那个 PR 的 tree）。
+
+  **"main 要先查"是一个文件，不是队列里的一行**（GPT-6.2-sol 对 #509 的最终检查）。原来队列在 `queue.txt` 队首放一行 `main`：这一行被取走之后、检查结束之前，`merging.txt` 已删、`main-broken` 还没建，队列这时被杀，重启后就直接合并下一个 PR，main 根本没查；写回这一行的 `mv` 失败时也照样往下合并。现在：
+  - 需要查 main 时，原子地（先写临时文件再 `mv`）创建 `~/rs-logs/main-unchecked`：批次只合并了部分被测成员；启动时发现 `merging.txt`（合并到一半被杀，attention 写明那一批，没合并的成员由人重排，不做要联网的恢复）；main 检查通过但不算数。写不了这个文件，队列写 attention 后退出，不往下合并。
+  - 每一轮开头，只要 `main-unchecked` 或 `main-broken` 在，这一轮就只查 main，不合并别的。只有 `main-broken`（没有 `main-unchecked`）时，main 没动就不查，停止合并等人；main 动了（有人手工合并修复）才再查。
+  - 只有有效的通过（检查前后两次 fetch 都成功，`origin/main` 仍是被测提交）才删掉 `main-unchecked` 和 `main-broken`；main 动了或 fetch 失败，两个文件都保留，再查一次。检查失败把 `main-unchecked` 换成 `main-broken`（被测提交）并写 attention，在 main 通过之前队列不再合并任何东西；也可以手工删掉 `main-broken`。Editor 退出（exit 4）只重试一次，同一个 main 第二次就当失败处理。
+  - 结果只看开头的 `PR main exit <n>:`，后面的说明里出现 "exit 0" 也不会被当成通过。
+  - 一批的崩溃安全按这个顺序：第一次合并前写 `merging.txt`；合并完先建 `main-unchecked`（部分合并时），再把没合并的成员写回 `queue.txt`，最后删 `merging.txt`。任何一步写失败，队列写 attention 后退出，`merging.txt` 留着，下次启动能看到。
+  - `queue.txt` 里遗留的 `main` 行直接丢掉。
 - **批次里的"不改 Unity 文件"捷径**：只要有一个成员需要 Unity，所有成员都合进被测 tree；只有全部成员都不改 Unity 读的文件时（纯文档批次），才整批跳过（GPT-6.2-sol 审 #509）。一个成员单看不改 Unity 文件，放到批次里却可能改：一个改 `docs/x`，另一个把 `docs/x` 挪进 `Assets/`，批次里就有了改过的 `Assets/x`；反过来也一样。只有整批合并才看得出来。上一版逐成员按"批次链"分类，只覆盖了其中一个方向，现在不再需要。代价是：已经通过的 PR 和一个纯文档 PR 同批时，也要重跑一次 Unity。
 - **`front()` 丢 PR**：队列只剩这一行时，`front()` 会把 PR 丢掉（grep 找不到行，后面的 `&& mv` 就不执行），已修。
 
@@ -120,4 +128,4 @@ Status: implemented
   - 改名进 `Assets/` 不再被跳过。
 - `test_editor_lock.py`、`test_editor_reset.py`、`test_local_unity_check.py` 覆盖每个 worktree 一把锁、用户目录与端口、构建目标进 checks key、并发追加不丢行。
 - 同一文件里还覆盖：编译被拒、程序集陈旧（int 自己失败，int2 则交给 int 补跑）；构建目标未知；int2 只有 Skipped 的回放；int2 拒绝测试请求；批次链分类；main 中途移动时状态贴在被测提交上。
-- 队列脚本：`~/rs-logs/queue-tests/scenarios.sh`（基本；部分合并后先查 main；main 失败后停止合并、手工修复后重查并继续；只剩一行时的 `front()`；写回队列时被杀，标记仍在；main 检查期间 main 动了，没有 `main-broken` 也先重查；通过后 fetch 失败，`main-broken` 保留），说明见 `~/rs-logs/README-parallel-test-groups.md`。
+- 队列脚本：`~/rs-logs/queue-tests/scenarios.sh`（基本；部分合并后先查 main；main 失败后停止合并、手工修复后重查并继续；只剩一行时的 `front()`；合并到一半被杀，先查 main；写回队列时被杀，标记仍在；main 检查期间 main 动了，没有 `main-broken` 也先重查；通过后 fetch 失败，`main-broken` 保留；查 main 时被杀，重启后先再查 main；状态文件写不了时队列停下），说明见 `~/rs-logs/README-parallel-test-groups.md`。
