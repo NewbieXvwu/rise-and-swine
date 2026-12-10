@@ -42,7 +42,7 @@ namespace RiseAndSwine.Saves
 			GameProgress.m_currentPlayer = null;
 			GameProgress.ChangePlayer(string.Empty);
 			DontDestroyOnLoad(this);
-			EventManager.Connect(new EventManager.OnEvent<LoadLevelEvent>(ReceiveLoadingLevelEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<LoadLevelEvent>(ReceiveLoadingLevelEvent));
 			HatchManager.onLogout += new Action(OnLogout);
 			GameProgress.EnableAutoSave = true;
 		}

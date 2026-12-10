@@ -8,7 +8,7 @@ namespace RiseAndSwine.Levels
 	{
 		private void Start()
 		{
-			EventManager.Connect(new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
 			frozen = false;
 			rigidbodies = GetComponentsInChildren<Rigidbody>(true);
 			origConstraints = new RigidbodyConstraints[rigidbodies.Length];

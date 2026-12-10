@@ -51,8 +51,8 @@ namespace RiseAndSwine.Levels
 				CheckIfGhost();
 			}
 			components = GetComponents<Component>();
-			EventManager.Connect<UIEvent>(new EventManager.OnEvent<UIEvent>(OnUIEvent));
-			EventManager.Connect<GameStateChanged>(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
+			EventManager.Connect<UIEvent>(this, new EventManager.OnEvent<UIEvent>(OnUIEvent));
+			EventManager.Connect<GameStateChanged>(this, new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 		}
 
 		protected virtual void OnDestroy()

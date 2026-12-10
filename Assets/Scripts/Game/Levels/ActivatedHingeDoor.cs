@@ -29,8 +29,8 @@ namespace RiseAndSwine.Levels
 				m_joint.limits = limits;
 			}
 			m_activatedRotation = Quaternion.AngleAxis(m_activatedAngle, Vector3.forward);
-			EventManager.Connect(new EventManager.OnEvent<PressureButtonPressed>(OnPressurePlatePress));
-			EventManager.Connect(new EventManager.OnEvent<PressureButtonReleased>(OnPressurePlateReleased));
+			EventManager.Connect(this, new EventManager.OnEvent<PressureButtonPressed>(OnPressurePlatePress));
+			EventManager.Connect(this, new EventManager.OnEvent<PressureButtonReleased>(OnPressurePlateReleased));
 			if (m_inverted)
 			{
 				m_rotationState = ActivatedHingeDoor.RotationState.Opening;

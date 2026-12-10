@@ -1,4 +1,3 @@
-event-owner|1
 magic-number|36
 missing-summary|3
 property-name|1

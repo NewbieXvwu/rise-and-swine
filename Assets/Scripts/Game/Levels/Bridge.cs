@@ -11,7 +11,7 @@ namespace RiseAndSwine.Levels
 	{
 		private void Awake()
 		{
-			EventManager.Connect<GameStateChanged>(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
+			EventManager.Connect<GameStateChanged>(this, new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 			if (!LevelLoader.IsLoadingLevel())
 			{
 				OnDataLoaded();

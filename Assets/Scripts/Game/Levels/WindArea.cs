@@ -17,7 +17,7 @@ namespace RiseAndSwine.Levels
 
 		private void Awake()
 		{
-			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangeEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangeEvent));
 		}
 
 		private void OnDestroy()

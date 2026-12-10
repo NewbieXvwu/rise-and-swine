@@ -15,7 +15,7 @@ namespace RiseAndSwine.Levels
 			{
 				m_button = transform.Find("Button").gameObject;
 			}
-			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
+			EventManager.Connect(this, new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 		}
 
 		private void OnDestroy()

@@ -119,7 +119,7 @@ namespace RiseAndSwine.Online
 				TMP_Text anchor = m_daysLeftTextMesh[0];
 				m_readOnlyNotice = OnlineNotice.Add(anchor, anchor.transform.parent, new Vector3(0f, -2.6f, -0.1f), anchor.transform.localScale);
 			}
-			EventManager.Connect(new EventManager.OnEvent<UIEvent>(OnReceivedUIEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<UIEvent>(OnReceivedUIEvent));
 		}
 
 		private IEnumerator FetchLeaderboard()
