@@ -94,7 +94,7 @@ public static class WorldTextIconBuilder
 				var glyph = new TMP_SpriteGlyph(index, new GlyphMetrics(width, height, 0f, height, width), rect, 1f, 0);
 				asset.spriteGlyphTable.Add(glyph);
 				asset.spriteCharacterTable.Add(new TMP_SpriteCharacter(0xE000 + index, asset, glyph) { name = icon.Tag });
-				report.AppendLine(string.Format("  {0}: {1} {2}x{3} px at ({4}, {5}) of {6}", asset.name, icon.Tag, rect.width, rect.height, rect.x, rect.y, texture.name));
+				report.AppendLine($"  {asset.name}: {icon.Tag} {rect.width}x{rect.height} px at ({rect.x}, {rect.y}) of {texture.name}");
 				index++;
 			}
 			asset.UpdateLookupTables();

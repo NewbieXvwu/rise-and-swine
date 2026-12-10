@@ -6,6 +6,7 @@ using RiseAndSwine.CakeRace;
 
 namespace RiseAndSwine.TestSupport
 {
+	/// <summary>The replay JSON cases the cake race replay tests read.</summary>
 	// The replays the Cake Race replay tests read (F4 step 3, MiniJSON to
 	// Newtonsoft). Writer cases are built through the game's own code and
 	// written with TrimmedString, the format personal bests are saved in. The

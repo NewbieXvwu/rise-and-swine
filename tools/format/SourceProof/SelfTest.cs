@@ -196,6 +196,7 @@ internal static class SelfTest
 		failures += GeneratedNameCase();
 		failures += IlRenameCases();
 		failures += NamespaceCases();
+		failures += UnnestCases();
 		failures += DropAttributeCases();
 		failures += SplitCases();
 		Console.WriteLine(failures == 0 ? "Self-test passed." : $"Self-test: {failures} cases failed.");
@@ -352,8 +353,29 @@ internal static class SelfTest
 			var none = Array.Empty<MetadataReference>();
 			const string captured = "using System; class L { Func<int> M() { int {0} = 1; return () => {0} + {1}; } }";
 			const string hoisted = "using System.Collections.Generic; class L { IEnumerable<int> M() { int {0} = 1; yield return {0}; yield return {0}; } }";
+			// A property setter may read a field another named argument sets,
+			// so the order of named arguments is behaviour (GPT-6.2-Astra's
+			// review of #502: fields were dumped before properties).
+			const string named = "using System; class A : Attribute { public int F; public int P { get; set; } public A() { } "
+				+ "public A(Type t, E e, int[] a, object o, string s) { } } enum E : short { X, Y } {0} class U { }";
+			const string allKinds = "typeof(int), E.Y, new[] { 1, 2 }, (object)3, null, ";
+			// The same for a security attribute, kept in a declaration's own blob
+			// (DeepSeek's review of #505).
+			const string security = "using System; using System.Security; using System.Security.Permissions; "
+				+ "class S : CodeAccessSecurityAttribute { public int F; public int P { get; set; } public S(SecurityAction a) : base(a) { } "
+				+ "public override IPermission CreatePermission() => null; } class U { {0} void M() { } }";
 			var cases = new (string Name, string Before, string After, MetadataReference[] BeforeRefs, MetadataReference[] AfterRefs, bool Allowed, bool LocalNames)[]
 			{
+				("a security attribute's named field and property swapped", security.Replace("{0}", "[S(SecurityAction.Demand, F = 1, P = 2)]"),
+					security.Replace("{0}", "[S(SecurityAction.Demand, P = 2, F = 1)]"), none, none, false, false),
+				("the same security attribute built twice", security.Replace("{0}", "[S(SecurityAction.Demand, P = 2, F = 1)]"),
+					security.Replace("{0}", "[S(SecurityAction.Demand, P = 2, F = 1)]"), none, none, true, false),
+				("an attribute's named field and property swapped", named.Replace("{0}", "[A(F = 1, P = 2)]"),
+					named.Replace("{0}", "[A(P = 2, F = 1)]"), none, none, false, false),
+				("named arguments swapped after every kind of fixed argument", named.Replace("{0}", "[A(" + allKinds + "F = 1, P = 2)]"),
+					named.Replace("{0}", "[A(" + allKinds + "P = 2, F = 1)]"), none, none, false, false),
+				("the same named arguments built twice", named.Replace("{0}", "[A(" + allKinds + "P = 2, F = 1)]"),
+					named.Replace("{0}", "[A(" + allKinds + "P = 2, F = 1)]"), none, none, true, false),
 				("same source built twice", client, client, new[] { a }, new[] { a }, true, false),
 				("call moved to the same type in another assembly", client, client, new[] { a }, new[] { b }, false, false),
 				("a renamed local", "class L { int M() { int num = 1; return num + 1; } }", "class L { int M() { int count = 1; return count + 1; } }", none, none, true, false),
@@ -386,6 +408,22 @@ internal static class SelfTest
 				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il: {name}: {(difference?.Replace("\n", " ") ?? "identical")}");
 				failures += ok ? 0 : 1;
 			}
+			// The order is read from the blob, not left to the fallback that
+			// dumps its bytes.
+			var blobFolder = Path.Combine(directory, "named-order");
+			Directory.CreateDirectory(blobFolder);
+			Compile(blobFolder, "Client", named.Replace("{0}", "[A(" + allKinds + "P = 2, F = 1)]"), runtime);
+			var readOrder = IlProof.Dump(Path.Combine(blobFolder, "Client.dll"), search, false)
+				.Any(line => line.Contains("property P=") && line.IndexOf("property P=") < line.IndexOf("field F=") && !line.Contains("named-blob"));
+			Console.WriteLine($"{(readOrder ? "ok  " : "FAIL")} il: named arguments are dumped in blob order");
+			failures += readOrder ? 0 : 1;
+			var securityFolder = Path.Combine(directory, "security-order");
+			Directory.CreateDirectory(securityFolder);
+			Compile(securityFolder, "Client", security.Replace("{0}", "[S(SecurityAction.Demand, P = 2, F = 1)]"), runtime);
+			var securityOrder = IlProof.Dump(Path.Combine(securityFolder, "Client.dll"), search, false)
+				.Any(line => line.Contains(" security ") && line.Contains("P=") && line.IndexOf("P=") < line.IndexOf("F=") && !line.Contains("named-blob"));
+			Console.WriteLine($"{(securityOrder ? "ok  " : "FAIL")} il: a security attribute's named arguments are dumped in blob order");
+			failures += securityOrder ? 0 : 1;
 			failures += PathCases(directory, runtime, search);
 			return failures;
 		}
@@ -999,7 +1037,6 @@ internal static class SelfTest
 				var ok = same ? difference == null : difference != null;
 				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il (split): {name}: {difference?.Replace("\n", " ") ?? "identical"}");
 				failures += ok ? 0 : 1;
-		failures += UnnestCases();
 			}
 
 			Check("one assembly split in two, with its tables, registrations and private data merged, and a listed string", Prove("same"), same: true);
@@ -1018,6 +1055,10 @@ internal static class SelfTest
 			var none = Array.Empty<IlSplit.StringMigration>();
 			Check("a string that still names the split assembly", Prove("missed", strings: none,
 				userBase: Probe("Game.Widget, Client"), userHead: Probe("Game.Widget, Client")), same: false);
+			Check("a name with no space after the comma, as the CLR also reads it", Prove("missed-tight", strings: none,
+				userBase: Probe("Game.Widget,Client"), userHead: Probe("Game.Widget,Client")), same: false);
+			Check("a name with spaces around the assembly", Prove("missed-loose", strings: none,
+				userBase: Probe("Game.Widget ,  Client , Version=0.0.0.0"), userHead: Probe("Game.Widget ,  Client , Version=0.0.0.0")), same: false);
 			Check("a constant that is the split assembly's name", Prove("missed-name", strings: none,
 				userBase: Probe("Game.Widget, Game", "Client"), userHead: Probe("Game.Widget, Game", "Client")), same: false);
 			Check("the same, in a dry run that keeps the old names", Prove("dry-run", strings: none,
@@ -1042,12 +1083,22 @@ internal static class SelfTest
 				strings: Entry("Game.Widget, Client, Version=0.0.0.0", "Game.Widget, Game, Version=1.0.0.0"),
 				userBase: Probe("Game.Widget, Client, Version=0.0.0.0"), userHead: Probe("Game.Widget, Game, Version=1.0.0.0")), same: false);
 			const string qualifiers = ", Version=0.0.0.0, Culture=neutral, PublicKeyToken=null";
-			Check("an entry for a version-qualified name", Prove("entry-qualified",
+			Check("an entry for a version-qualified name, which the split refuses", Prove("entry-qualified",
 				strings: Entry("Game.Widget, Client" + qualifiers, "Game.Widget, Game" + qualifiers),
-				userBase: Probe("Game.Widget, Client" + qualifiers), userHead: Probe("Game.Widget, Game" + qualifiers)), same: true);
+				userBase: Probe("Game.Widget, Client" + qualifiers), userHead: Probe("Game.Widget, Game" + qualifiers)), same: false);
+			Check("a full identity of the split assembly left in the head", Prove("full-identity", strings: none,
+				userBase: Probe("Game.Widget, Game", "Client" + qualifiers), userHead: Probe("Game.Widget, Game", "Client" + qualifiers)), same: false);
+			Check("a generic name holding the split assembly left in the head", Prove("generic-name", strings: none,
+				userBase: Probe("System.Collections.Generic.List`1[[Game.Widget, Client]], mscorlib"), userHead: Probe("System.Collections.Generic.List`1[[Game.Widget, Client]], mscorlib")), same: false);
 			const string described = "[System.ComponentModel.Description(\"Game.Widget, Client\")]\n";
 			Check("an attribute argument that still names the split assembly", Prove("attribute", strings: none,
 				userBase: described + Probe("Game.Widget, Game"), userHead: described + Probe("Game.Widget, Game")), same: false);
+			const string granted = "[assembly: System.Runtime.CompilerServices.InternalsVisibleTo(\"Client\")]\n";
+			Check("an assembly that still grants its internals to the split assembly", Prove("granted", strings: none,
+				userBase: granted + Probe("Game.Widget, Game"), userHead: granted + Probe("Game.Widget, Game")), same: true);
+			const string typeGranted = "[System.ComponentModel.Description(\"Client\")]\n";
+			Check("a type attribute that is the split assembly's name", Prove("type-attribute", strings: none,
+				userBase: typeGranted + Probe("Game.Widget, Game"), userHead: typeGranted + Probe("Game.Widget, Game")), same: false);
 			string? extra;
 			try
 			{

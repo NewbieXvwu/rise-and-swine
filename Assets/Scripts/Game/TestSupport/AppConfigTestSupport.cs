@@ -13,6 +13,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.TestSupport
 {
+	/// <summary>The app config tests' entry points into the game code.</summary>
 	// The EditMode tests cannot reference Assembly-CSharp, so all reads and
 	// snapshots go through this editor-only helper. The committed fixtures are
 	// snapshots captured from the old MiniJSON pipeline; these methods expose the

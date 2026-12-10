@@ -1918,10 +1918,7 @@ namespace RiseAndSwine.Levels
 			/// </summary>
 			public ResourceId Id
 			{
-				get
-				{
-					return LegacyPartIds.ToId(PartType);
-				}
+				get => LegacyPartIds.ToId(PartType);
 				set
 				{
 					if (!LegacyPartIds.TryToLegacy(value, out BasePart.PartType partType))

@@ -710,6 +710,29 @@ namespace RiseAndSwine.Core
 		}
 #endif
 
+		// Every attempt starts from the same fresh save, as a player starts a
+		// level with the save it has: in-level collection and statue writes
+		// must not carry into the next attempt. WPFPrefs prefers
+		// PhysicsReplay.ProfilePath over ReplayFixture.ProfilePath, so the
+		// attempt folder is set on both.
+		private static void PrepareAttempt(string profileRoot)
+		{
+			string attemptProfile = Path.Combine(profileRoot, "attempt");
+			if (Directory.Exists(attemptProfile))
+			{
+				Directory.Delete(attemptProfile, true);
+			}
+			Directory.CreateDirectory(attemptProfile);
+			ProfilePath = attemptProfile;
+			ReplayFixture.ProfilePath = attemptProfile;
+			GameProgress.ReloadForReplay();
+			PlayerProgress playerProgress = Singleton<PlayerProgress>.Instance;
+			if (playerProgress)
+			{
+				playerProgress.ReloadForReplay();
+			}
+		}
+
 		// Removes temporary session state and scratch profile folders after completion or failure.
 		public static void CleanupSession(string sessionPath)
 		{
@@ -735,6 +758,13 @@ namespace RiseAndSwine.Core
 				Directory.Delete(profileRoot, true);
 			}
 			ReplayFixture.ProfilePath = null;
+			// Otherwise it outlives the session, pointing at the deleted folder.
+			ProfilePath = null;
+			// The launch hook and seed live across a frame of the batch coroutine;
+			// leaving Play mode there skips its finally, and without a domain
+			// reload they would reach the next session or test.
+			ReplayFixture.HudInput = null;
+			AttemptSeed = null;
 		}
 
 		// Starts one batch of a prepared replay in the current Play session.
@@ -862,6 +892,8 @@ namespace RiseAndSwine.Core
 			int oldRenderInterval = OnDemandRendering.renderFrameInterval;
 			int oldFrameRate = Application.targetFrameRate;
 			bool oldBackground = Application.runInBackground;
+			// Set once PrepareAttempt has (re)made the attempt save folder.
+			bool attemptProfileMade = false;
 			bool oldDeterministicAudioClock = AudioManager.ReplayDeterministicAudioClock;
 			bool oldSkipNetwork = NetworkManager.SkipNetworkChecksForTests;
 			bool oldSkipOnlineLogin = HatchManager.SkipOnlineLoginForTests;
@@ -913,6 +945,7 @@ namespace RiseAndSwine.Core
 				ProfilePath = Path.GetFullPath(Path.Combine(session.profileRoot, batchIndex.ToString(CultureInfo.InvariantCulture)));
 				Directory.CreateDirectory(ProfilePath);
 				ReplayFixture.ProfilePath = ProfilePath;
+				string batchProfile = ProfilePath;
 				stagingScene = SceneManager.CreateScene("SplashScreen");
 				SceneManager.SetActiveScene(stagingScene);
 				GameObject spawner;
@@ -982,6 +1015,8 @@ namespace RiseAndSwine.Core
 							}
 							long startTicks = Time.timeAsRational.Count;
 							Require(startTicks == targetTicks, $"Expected startTicks {targetTicks}, got {startTicks} in {level}.");
+							attemptProfileMade = true;
+							PrepareAttempt(session.profileRoot);
 							int seed = statistical ? StrictSeed + sample : StrictSeed;
 							Random.InitState(seed);
 							GameTime.Pause(false);
@@ -1121,16 +1156,38 @@ namespace RiseAndSwine.Core
 								}
 								yield return null;
 
+								// Play goes out in the input phase of the launch frame,
+								// as a player's Play does: GuiManager.Update sends it
+								// before IngameCamera.Update, so scene fans, dynamic
+								// collectables and RigidbodyFreezer see it and the
+								// camera follows from that same frame. SimAttempt
+								// launches the SimHost's and the players' attempts the
+								// same way.
 								AttemptSeed = seed;
+								bool launched = false;
+								ReplayFixture.HudInput = () =>
+								{
+									if (launched)
+									{
+										return;
+									}
+									launched = true;
+									EventManager.Send(new UIEvent(UIEvent.Type.Play));
+								};
 								try
 								{
-									manager.SetGameState(LevelManager.GameState.Running);
+									yield return null;
 								}
 								finally
 								{
+									ReplayFixture.HudInput = null;
 									AttemptSeed = null;
 								}
-								Require(manager.ContraptionRunning, $"Game did not start {result.key}.");
+								Require(launched, $"GuiManager.Update did not run the launch of {result.key}.");
+								// No fallback to setting Running: a Play the game refuses
+								// (GameMode ignores it while ConstructionUI reports a drag)
+								// is a failure to look at, not something to start anyway.
+								Require(manager.ContraptionRunning, $"Play did not start {result.key}.");
 								if (flushDeferredLightInit && manager.LightManager != null)
 								{
 									FlushPendingLightUpdates(manager.LightManager);
@@ -1215,6 +1272,8 @@ namespace RiseAndSwine.Core
 							}
 							yield return SceneManager.UnloadSceneAsync(replayScene);
 							replayScene = default;
+							ProfilePath = batchProfile;
+							ReplayFixture.ProfilePath = batchProfile;
 							if (result.missing)
 							{
 								break;
@@ -1266,6 +1325,26 @@ namespace RiseAndSwine.Core
 				if (borrowed)
 				{
 					Object.Destroy(borrowed);
+				}
+				// The attempt's save folder, last and only if this batch made it
+				// (not some older folder of that name). A player whose batch fails
+				// quits without CompleteSession, which deletes the rest of the
+				// session's profile root; a failed delete must not hide the batch's
+				// own failure.
+				string attemptProfile = Path.Combine(session.profileRoot, "attempt");
+				if (attemptProfileMade)
+				{
+					try
+					{
+						if (Directory.Exists(attemptProfile))
+						{
+							Directory.Delete(attemptProfile, true);
+						}
+					}
+					catch (Exception error)
+					{
+						Debug.LogException(error);
+					}
 				}
 			}
 

@@ -8,6 +8,7 @@ using UnityEditor.iOS.Xcode;
 using UnityEngine;
 using UnityEngine.iOS;
 
+/// <summary>Builds the iOS Xcode project for CI.</summary>
 // Command-line iOS / iPadOS build: exports the Xcode project to Builds/iOS.
 // .github/scripts/unity-macos.sh compiles it without code signing and packs
 // the unsigned .ipa.
@@ -85,8 +86,7 @@ public static class IosReleaseBuild
     }
 }
 
-// Info.plist entries Unity has no Player setting for. Applies to every iOS
-// build, including ones made from the Build Profiles window.
+/// <summary>Adds the Info.plist entries Unity has no Player setting for, to every iOS build, including ones made from the Build Profiles window.</summary>
 public sealed class IosInfoPlist : IPostprocessBuildWithReport
 {
     public int callbackOrder

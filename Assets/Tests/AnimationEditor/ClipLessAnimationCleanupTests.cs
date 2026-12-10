@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
+/// <summary>Checks that Animation components without clips stay removed.</summary>
 public sealed class ClipLessAnimationCleanupTests
 {
 	private static readonly string[] CleanedPrefabs =

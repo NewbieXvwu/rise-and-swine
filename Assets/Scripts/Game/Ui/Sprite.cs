@@ -23,10 +23,7 @@ namespace RiseAndSwine.Ui
 		// Setting it only names another sprite; RebuildMesh shows it.
 		public string Id
 		{
-			get
-			{
-				return m_id;
-			}
+			get => m_id;
 			set
 			{
 				m_id = value;
@@ -46,21 +43,9 @@ namespace RiseAndSwine.Ui
 			set => m_scaleY = value;
 		}
 
-		public Vector2 Size
-		{
-			get
-			{
-				return new Vector2(transform.localScale.x * (float)m_spriteWidth / 768f * 20f, transform.localScale.y * (float)m_spriteHeight / 768f * 20f);
-			}
-		}
+		public Vector2 Size => new Vector2(transform.localScale.x * (float)m_spriteWidth / 768f * 20f, transform.localScale.y * (float)m_spriteHeight / 768f * 20f);
 
-		public Mesh SpriteMesh
-		{
-			get
-			{
-				return GetComponent<MeshFilter>().sharedMesh;
-			}
-		}
+		public Mesh SpriteMesh => GetComponent<MeshFilter>().sharedMesh;
 
 		public void GetPreviewImage(out float aspectRatio, out Rect uvRect)
 		{

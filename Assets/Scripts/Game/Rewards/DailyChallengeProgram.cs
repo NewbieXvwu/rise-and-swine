@@ -17,13 +17,7 @@ namespace RiseAndSwine.Rewards
 			m_defaultProgramJson.Initialize(new Action<object>(OnDefaultProgramLoaded));
 		}
 
-		public bool Initialized
-		{
-			get
-			{
-				return m_specialDaysInitialized && m_defaultProgramInitialized;
-			}
-		}
+		public bool Initialized => m_specialDaysInitialized && m_defaultProgramInitialized;
 
 		private void OnSpecialDaysLoaded(object data)
 		{
