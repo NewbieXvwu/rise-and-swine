@@ -92,11 +92,11 @@ jobs:
         run: python3 -I tools/format/namespace_pass.py --self-test
 
       - name: Assembly split command self-test
-        if: steps.affected.outputs.format-selftests == 'yes'
+        if: needs.plan.outputs.format-selftests == 'yes'
         run: python3 -I tools/format/assembly_split.py --self-test
 
       - name: Assembly split scan self-test
-        if: steps.affected.outputs.format-selftests == 'yes'
+        if: needs.plan.outputs.format-selftests == 'yes'
         run: dotnet run --project tools/analysis/AssemblySplit/AssemblySplit.csproj -c Release -- self-test
 
       - name: Check the workflows with actionlint
