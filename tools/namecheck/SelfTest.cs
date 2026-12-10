@@ -8,7 +8,7 @@ namespace NameCheck;
 /// Proves that each check fails when its data/code pairing is broken. The
 /// fixture is a small copy of the real repository: all game scripts (so
 /// snapshots and type lookups behave the same), one real level, and the
-/// prefabs/scenes that exercise MethodCaller, PullButton and serialized fields.
+/// prefabs/scenes that exercise press actions and serialized fields.
 /// </summary>
 internal static class SelfTest
 {
@@ -1237,27 +1237,16 @@ internal static class SelfTest
 
 			// These run before the breakages below that are left in place.
 			var partButton = Path.Combine(fixture, "Assets/Prefab/PartButton.prefab");
+			// DraggableButton's message strings went with the typed method
+			// calls; their keys may stay in assets only while empty.
 			Check(
 				fixture,
 				failures,
-				"point a DraggableButton at a method that does not exist",
-				() => Replace(partButton, "  targetComponent: \n  methodToInvoke: \n", "  targetComponent: Shop\n  methodToInvoke: ChangeShopPageRenamed\n"),
-				Restorer(partButton),
-				"DraggableButton calls Shop.ChangeShopPageRenamed, which does not exist");
-			Check(
-				fixture,
-				failures,
-				"point a DraggableButton at a method whose parameters it cannot pass",
+				"set a DraggableButton's removed method name",
 				() => Replace(partButton, "  targetComponent: \n  methodToInvoke: \n", "  targetComponent: Shop\n  methodToInvoke: ChangeShopPage\n"),
 				Restorer(partButton),
-				"DraggableButton calls Shop.ChangeShopPage, which takes parameters it cannot pass");
-			CheckClean(
-				fixture,
-				failures,
-				"point a DraggableButton at a public method with one string parameter",
-				() => Replace(partButton, "  messageTargetObject: {fileID: 0}\n  targetComponent: \n  methodToInvoke: \n",
-					"  messageTargetObject: {fileID: 1127969213659788}\n  targetComponent: Shop\n  methodToInvoke: PurchaseItem\n"),
-				Restorer(partButton));
+				"targetComponent was removed with the typed method calls, but this asset still sets it",
+				"methodToInvoke was removed with the typed method calls, but this asset still sets it");
 			var genericProbe = Path.Combine(fixture, ProbeFolder, "SelfTestSerializerProbe.cs");
 			Check(
 				fixture,
@@ -1289,16 +1278,15 @@ internal static class SelfTest
 			Check(
 				fixture,
 				failures,
-				"rename a MethodCaller method",
-				// A method only unmigrated buttons call (CrossPromotionOverlay is
-				// batch 7): a PressAction's call of a renamed method is another
-				// problem.
+				"set a removed MethodCaller",
+				// MethodCaller is gone; its empty key may stay until the
+				// assets are reserialized, but not a call.
 				() => Replace(
-					Script(fixture, "CrossPromotionOverlay.cs"),
-					"public void CloseDialog(",
-					"public void CloseDialogRenamed("),
-				Restorer(Script(fixture, "CrossPromotionOverlay.cs")),
-				"MethodCaller calls CrossPromotionOverlay.CloseDialog, which does not exist");
+					Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab"),
+					"    m_targetObject: {fileID: 0}\n    m_targetComponent: \n    m_methodToInvoke: \n",
+					"    m_targetObject: {fileID: 1967091340660273}\n    m_targetComponent: Button\n    m_methodToInvoke: Activate\n"),
+				Restorer(Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab")),
+				"Assets/Prefab/GenericButton.prefab: Button.methodToCall was removed with the typed method calls, but this asset still sets it");
 
 			var uiEvent = Script(fixture, "UIEvent.cs");
 			var eventProperty = Script(fixture, "EventProperty.cs");
@@ -1373,23 +1361,25 @@ internal static class SelfTest
 				"rename a serialized field without FormerlySerializedAs",
 				() => Replace(
 					Script(fixture, "Button.cs"),
-					"private MethodCaller methodToCall;",
-					"private MethodCaller methodToCallRenamed;"),
+					"private float mouseOverScale = 1.2f;",
+					"private float mouseOverScaleRenamed = 1.2f;"),
 				Restorer(Script(fixture, "Button.cs")),
-				"Button.methodToCall is not a serialized field");
+				"Button.mouseOverScale is not a serialized field");
 
+			// The workshop's pull chains call press actions; their old
+			// callObject and methodToCall keys may only stay empty.
+			var workshopScene = Path.Combine(fixture, "Assets/Scene/Scenes/UI/Workshop.unity");
 			Check(
 				fixture,
 				failures,
-				"rename a PullButton receiver",
-				() => Replace(
-					Script(fixture, "WorkshopMenu.cs"),
-					"public void ChainPulled()",
-					"public void ChainPulledRenamed()"),
-				Restorer(Script(fixture, "WorkshopMenu.cs")),
-				"PullButton.methodToCall \"ChainPulled\" has no receiver");
+				"set a PullButton's removed method name",
+				() => Replace(workshopScene, "  callObject: {fileID: 0}\n  methodToCall: \n  m_action: {fileID: 360}\n", "  callObject: {fileID: 77}\n  methodToCall: ChainPulled\n  m_action: {fileID: 360}\n"),
+				Restorer(workshopScene),
+				"Assets/Scene/Scenes/UI/Workshop.unity: PullButton.callObject was removed with the typed method calls, but this asset still sets it",
+				"Assets/Scene/Scenes/UI/Workshop.unity: PullButton.methodToCall was removed with the typed method calls, but this asset still sets it");
 
 			CheckPressActions(fixture, failures);
+			CheckRemovedCallOverrides(fixture, failures);
 			CheckKeySiteListing(fixture, failures);
 
 			var probe = Path.Combine(fixture, ProbeFolder, "SelfTestProbe.cs");
@@ -1632,26 +1622,6 @@ internal static class SelfTest
 				Restorer(Script(fixture, "TimeChallenge.cs")),
 				"TimeChallenge.(component) resolves to nothing in ObjectDeserializer");
 
-			// TooltipInfo and SandboxLevelSpecialButton gave their buttons
-			// actions instead of SetMethod calls (press action batch 5); the
-			// SetMethod cases use calls that are still there.
-			var scrollbar = Script(fixture, "PartListingScrollbar.cs");
-			Check(
-				fixture,
-				failures,
-				"name a SetMethod target with a string",
-				() => Replace(scrollbar, "nameof(OnNewPartButtonPressed)", "\"OnNewPartButtonPressed\""),
-				Restorer(scrollbar),
-				"SetMethod names its method with \"OnNewPartButtonPressed\"; use nameof(...)");
-
-			Check(
-				fixture,
-				failures,
-				"make a SetMethod target private",
-				() => Replace(scrollbar, "public void OnNewPartButtonPressed(", "private void OnNewPartButtonPressed("),
-				Restorer(scrollbar),
-				"SetMethod calls PartListingScrollbar.OnNewPartButtonPressed, which is not a public method");
-
 			var tooltip = Script(fixture, "TooltipInfo.cs");
 			Check(
 				fixture,
@@ -1660,14 +1630,6 @@ internal static class SelfTest
 				() => Replace(tooltip, "public void Show(", "private void Show("),
 				Restorer(tooltip),
 				"TooltipInfoAction.Invoke calls TooltipInfo.Show, which is not a public or internal method");
-
-			Check(
-				fixture,
-				failures,
-				"qualify a SetMethod nameof with the wrong class",
-				() => Replace(scrollbar, "nameof(OnNewPartButtonPressed)", "nameof(TooltipInfo.Show)"),
-				Restorer(scrollbar),
-				"SetMethod calls Show on PartListingScrollbar, but nameof names TooltipInfo");
 
 			var contraption = Script(fixture, "ContraptionDataset.cs");
 			Check(
@@ -1741,15 +1703,6 @@ internal static class SelfTest
 				() => Replace(contraption, "[XmlRoot(\"ContraptionDataset\")]", "[XmlRoot]"),
 				Restorer(contraption),
 				"the XML name \"ContraptionDataset\" comes from a C# name; give it explicitly with [XmlRoot(\"ContraptionDataset\")]");
-
-			var customizePart = Script(fixture, "CustomizePartUI.cs");
-			Check(
-				fixture,
-				failures,
-				"pass more SetMethod parameters than the method takes",
-				() => Replace(customizePart, "public void CustomButtonPressed(int partTypeIndex, int partIndex)", "public void CustomButtonPressed(int partTypeIndex)"),
-				Restorer(customizePart),
-				"SetMethod passes 2 parameter(s) to CustomizePartUI.CustomButtonPressed, which takes 1");
 
 			var lootCrateSlot = Script(fixture, "LootCrateSlot.cs");
 			var slotKeys = Script(fixture, "ProgressKeys.cs");
@@ -3802,8 +3755,9 @@ internal static class SelfTest
 		}
 	}
 
-	// A migrated prefab: a ConfirmationPopup and an OK button whose
-	// ConfirmationPopupAction calls ExitGame, as MethodCallerMigration writes it.
+	// A prefab with a ConfirmationPopup and an OK button whose
+	// ConfirmationPopupAction calls ExitGame, with the emptied MethodCaller key
+	// the migration left on its buttons.
 	private static string PressActionPrefab(string fixture)
 	{
 		string Guid(string script) => File.ReadLines(Script(fixture, script) + ".meta")
@@ -3831,19 +3785,66 @@ internal static class SelfTest
 			+ Behaviour(203, 200, Guid("ConfirmationPopupAction.cs"), "  m_target: {fileID: 102}\n  m_kind: 2\n");
 	}
 
+	// A prefab instance of GenericButton.prefab overriding a field of its
+	// Button (fileID 114743877778466776) with OVERRIDE.
+	private static string OverridePrefab(string fixture, string modification)
+	{
+		var guid = File.ReadLines(Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab.meta"))
+			.First(line => line.StartsWith("guid: ", StringComparison.Ordinal))["guid: ".Length..].Trim();
+		return "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!1001 &900\nPrefabInstance:\n  m_ObjectHideFlags: 0\n  serializedVersion: 2\n"
+			+ "  m_Modification:\n    serializedVersion: 3\n    m_TransformParent: {fileID: 0}\n    m_Modifications:\n"
+			+ modification.Replace("GUID", guid)
+			+ "    m_RemovedComponents: []\n    m_RemovedGameObjects: []\n    m_AddedGameObjects: []\n    m_AddedComponents: []\n"
+			+ $"  m_SourcePrefab: {{fileID: 100100000, guid: {guid}, type: 3}}\n";
+	}
+
+	private static void CheckRemovedCallOverrides(string fixture, List<string> failures)
+	{
+		var prefab = Path.Combine(fixture, "Assets/Prefab/SelfTestOverride.prefab");
+		static string Override(string target, string path, string value, string reference = "{fileID: 0}") =>
+			$"    - target: {target}\n      propertyPath: {path}\n      value: {value}\n      objectReference: {reference}\n";
+		const string Button = "{fileID: 114743877778466776, guid: GUID, type: 3}";
+		try
+		{
+			CheckClean(
+				fixture,
+				failures,
+				"override a GenericButton's emptied MethodCaller and its own targetComponent",
+				() => File.WriteAllText(prefab, OverridePrefab(fixture,
+					Override(Button, "methodToCall.m_methodToInvoke", "") + Override(Button, "targetComponent", "Shop")), new UTF8Encoding(false)),
+				() => File.Delete(prefab));
+			Check(
+				fixture,
+				failures,
+				"override a removed MethodCaller method in a prefab instance",
+				() => File.WriteAllText(prefab, OverridePrefab(fixture, Override(Button, "methodToCall.m_methodToInvoke", "Activate")), new UTF8Encoding(false)),
+				() => File.Delete(prefab),
+				"Assets/Prefab/SelfTestOverride.prefab: a prefab instance overrides Button.methodToCall.m_methodToInvoke, which was removed with the typed method calls");
+			Check(
+				fixture,
+				failures,
+				"override a removed callObject of an object the checker cannot resolve",
+				() => File.WriteAllText(prefab, OverridePrefab(fixture,
+					Override("{fileID: 1234, guid: 00000000000000000000000000000000, type: 3}", "callObject", "", "{fileID: 900}")), new UTF8Encoding(false)),
+				() => File.Delete(prefab),
+				"Assets/Prefab/SelfTestOverride.prefab: a prefab instance overrides callObject, which was removed with the typed method calls");
+		}
+		finally
+		{
+			File.Delete(prefab);
+		}
+	}
+
 	private static void CheckPressActions(string fixture, List<string> failures)
 	{
 		var prefab = Path.Combine(fixture, "Assets/Prefab/SelfTestPressAction.prefab");
-		var migrated = Path.Combine(fixture, "tools/namecheck/migrated-press-actions.txt");
-		var restoreMigrated = Restorer(migrated);
 		File.WriteAllText(prefab, PressActionPrefab(fixture), new UTF8Encoding(false));
-		File.AppendAllText(migrated, "Assets/Prefab/SelfTestPressAction.prefab\n");
 		try
 		{
 			var action = Script(fixture, "ConfirmationPopupAction.cs");
 			var popup = Script(fixture, "ConfirmationPopup.cs");
 			var restorePrefab = Restorer(prefab);
-			CheckClean(fixture, failures, "add a migrated prefab with a ConfirmationPopupAction", () => { }, () => { });
+			CheckClean(fixture, failures, "add a prefab with a ConfirmationPopupAction", () => { }, () => { });
 			Check(
 				fixture,
 				failures,
@@ -3883,10 +3884,10 @@ internal static class SelfTest
 			Check(
 				fixture,
 				failures,
-				"set a MethodCaller in a migrated asset",
+				"set the removed MethodCaller of a button with an action",
 				() => Replace(prefab, "    m_methodToInvoke:\n", "    m_methodToInvoke: ExitGame\n"),
 				restorePrefab,
-				"a MethodCaller is set in an asset tools/namecheck/migrated-press-actions.txt lists as migrated");
+				"Assets/Prefab/SelfTestPressAction.prefab: Button.methodToCall was removed with the typed method calls, but this asset still sets it");
 			Check(
 				fixture,
 				failures,
@@ -3964,7 +3965,6 @@ internal static class SelfTest
 		finally
 		{
 			File.Delete(prefab);
-			restoreMigrated();
 		}
 	}
 
@@ -5443,6 +5443,13 @@ internal static class SelfTest
 			Path.Combine(root, "Assets/Prefab/PartButton.prefab"),
 			Path.Combine(fixture, "Assets/Prefab/PartButton.prefab"));
 		CopyFile(
+			Path.Combine(root, "Assets/Prefab/GenericButton.prefab"),
+			Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab"));
+		// Its GUID, which the prefab instance overrides of the self-test name.
+		CopyFile(
+			Path.Combine(root, "Assets/Prefab/GenericButton.prefab.meta"),
+			Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab.meta"));
+		CopyFile(
 			Path.Combine(root, "Assets/Prefab/EpisodeSandboxLevels.prefab"),
 			Path.Combine(fixture, "Assets/Prefab/EpisodeSandboxLevels.prefab"));
 		CopyFile(
@@ -5479,22 +5486,9 @@ internal static class SelfTest
 			CopyFile(Path.Combine(root, path + ".meta"), Path.Combine(fixture, path + ".meta"));
 		}
 
-		// The migrated press action assets, which PressActionChecks reads with
-		// their list, so the real migrated data is part of the clean fixture.
-		foreach (string line in File.ReadLines(Path.Combine(root, PressActionChecks.MigratedListPath)))
-		{
-			string trimmed = line.Trim();
-			if (trimmed.Length == 0 || trimmed.StartsWith('#'))
-			{
-				continue;
-			}
-			CopyFile(Path.Combine(root, trimmed), Path.Combine(fixture, trimmed));
-			CopyFile(Path.Combine(root, trimmed + ".meta"), Path.Combine(fixture, trimmed + ".meta"));
-		}
-
 		foreach (var name in new[]
 				 {
-					 "unity-members.txt", "known-unresolved.txt", "known-methodcallers.txt", "package-scripts.txt", "migrated-press-actions.txt",
+					 "unity-members.txt", "known-unresolved.txt", "package-scripts.txt",
 					 "known-legacy-animation-code.txt", "known-legacy-animation-assets.txt",
 				 })
 		{

@@ -494,10 +494,19 @@ internal static class IlProof
 			return;
 		foreach (var declaration in provider.SecurityDeclarations)
 		{
-			var blob = declaration.HasSecurityAttributes
-				? string.Join("; ", declaration.SecurityAttributes.Select(a => Name(a.AttributeType) + "("
-					+ string.Join(", ", a.Fields.Concat(a.Properties).Select(n => $"{n.Name}={Argument(n.Argument)}")) + ")"))
-				: Convert.ToHexString(declaration.GetBlob());
+			string blob;
+			if (!declaration.HasSecurityAttributes)
+				blob = Convert.ToHexString(declaration.GetBlob());
+			else
+			{
+				// Named arguments in the order the blob lists them, as for a
+				// custom attribute (DeepSeek's review of #505).
+				var orders = SecurityNamedOrders(declaration);
+				blob = string.Join("; ", declaration.SecurityAttributes.Select((a, i) => Name(a.AttributeType) + "("
+					+ string.Join(", ", InOrder(a, orders?[i], f => $"{f.Name}={Argument(f.Argument)}", p => $"{p.Name}={Argument(p.Argument)}")) + ")"));
+				if (orders == null)
+					blob += " named-blob " + Convert.ToHexString(declaration.GetBlob());
+			}
 			lines.Add($"{indent}security {declaration.Action} {blob}");
 		}
 	}
@@ -524,11 +533,216 @@ internal static class IlProof
 		{
 			if (s_skipAttribute != null && s_skipAttribute(provider, attribute))
 				continue;
-			var arguments = attribute.ConstructorArguments.Select(Argument)
-				.Concat(attribute.Fields.Select(f => $"field {f.Name}={Argument(f.Argument)}"))
-				.Concat(attribute.Properties.Select(p => $"property {p.Name}={Argument(p.Argument)}"));
+			var arguments = attribute.ConstructorArguments.Select(Argument).Concat(NamedArguments(attribute));
 			lines.Add($"{indent}attribute {Name(attribute.Constructor)}({string.Join(", ", arguments)})");
 		}
+	}
+
+	// An attribute's named arguments in the order its blob lists them. Cecil
+	// keeps the fields and the properties in two lists, but the runtime sets
+	// them in blob order, and a property setter may read a field another
+	// argument sets: swapping a field and a property changes what the
+	// attribute holds (GPT-6.2-Astra's review of #502). The order is read
+	// from the blob; when the blob cannot be read as expected, its bytes are
+	// dumped instead, which can only add a difference.
+	private static IEnumerable<string> NamedArguments(CustomAttribute attribute)
+	{
+		var order = attribute.Fields.Count == 0 || attribute.Properties.Count == 0 ? null : NamedOrder(attribute);
+		var arguments = InOrder(attribute, order, f => $"field {f.Name}={Argument(f.Argument)}",
+			p => $"property {p.Name}={Argument(p.Argument)}");
+		return order == null && attribute.Fields.Count > 0 && attribute.Properties.Count > 0
+			? arguments.Append("named-blob " + Convert.ToHexString(attribute.GetBlob()))
+			: arguments;
+	}
+
+	// The named arguments, fields then properties, or in the blob order
+	// given (true for a field).
+	private static List<string> InOrder(ICustomAttribute attribute, List<bool>? order,
+		Func<CustomAttributeNamedArgument, string> field, Func<CustomAttributeNamedArgument, string> property)
+	{
+		var fields = attribute.Fields.Select(field).ToList();
+		var properties = attribute.Properties.Select(property).ToList();
+		if (order == null)
+			return fields.Concat(properties).ToList();
+		int f = 0, p = 0;
+		return order.Select(isField => isField ? fields[f++] : properties[p++]).ToList();
+	}
+
+	// For each security attribute of a declaration, the blob order of its
+	// named arguments (II.23.1.3: '.', the attribute count, and per attribute
+	// its type name, the length of the rest and the named arguments, counted
+	// as a compressed integer); null when the blob does not read so. A
+	// declaration with neither kind mixed needs no order, but is read all
+	// the same.
+	private static List<List<bool>>? SecurityNamedOrders(SecurityDeclaration declaration)
+	{
+		try
+		{
+			var reader = new BlobReader(declaration.GetBlob());
+			if (reader.Byte() != (byte)'.' || reader.CompressedLength() != declaration.SecurityAttributes.Count)
+				return null;
+			var orders = new List<List<bool>>();
+			foreach (var attribute in declaration.SecurityAttributes)
+			{
+				reader.SerString();
+				reader.CompressedLength();
+				var order = ReadNamed(reader, reader.CompressedLength(), attribute);
+				if (order == null)
+					return null;
+				orders.Add(order);
+			}
+			return reader.AtEnd ? orders : null;
+		}
+		catch (Exception e) when (e is IndexOutOfRangeException or ArgumentException or InvalidDataException)
+		{
+			return null;
+		}
+	}
+
+	// For each named argument in blob order, whether it is a field; null when
+	// the blob does not read as ECMA-335 II.23.3 says, or does not match what
+	// Cecil decoded.
+	private static List<bool>? NamedOrder(CustomAttribute attribute)
+	{
+		try
+		{
+			var reader = new BlobReader(attribute.GetBlob());
+			if (reader.UInt16() != 1)
+				return null;
+			foreach (var argument in attribute.ConstructorArguments)
+				reader.Skip(argument);
+			var order = ReadNamed(reader, reader.UInt16(), attribute);
+			return order != null && reader.AtEnd ? order : null;
+		}
+		catch (Exception e) when (e is IndexOutOfRangeException or ArgumentException or InvalidDataException)
+		{
+			return null;
+		}
+	}
+
+	// count named arguments read from the blob, checked against what Cecil
+	// decoded: for each, whether it is a field. Null when they differ.
+	private static List<bool>? ReadNamed(BlobReader reader, int count, ICustomAttribute attribute)
+	{
+		if (count != attribute.Fields.Count + attribute.Properties.Count)
+			return null;
+		var order = new List<bool>();
+		int field = 0, property = 0;
+		for (var i = 0; i < count; i++)
+		{
+			var kind = reader.Byte();
+			reader.FieldOrPropType();
+			var name = reader.SerString();
+			CustomAttributeNamedArgument named;
+			if (kind == 0x53 && field < attribute.Fields.Count)
+				named = attribute.Fields[field++];
+			else if (kind == 0x54 && property < attribute.Properties.Count)
+				named = attribute.Properties[property++];
+			else
+				return null;
+			if (named.Name != name)
+				return null;
+			reader.Skip(named.Argument);
+			order.Add(kind == 0x53);
+		}
+		return order;
+	}
+
+	private sealed class BlobReader
+	{
+		private readonly byte[] m_blob;
+		private int m_position;
+
+		public BlobReader(byte[] blob) => m_blob = blob;
+
+		public bool AtEnd => m_position == m_blob.Length;
+
+		public byte Byte() => m_blob[m_position++];
+
+		public int UInt16() => Byte() | (Byte() << 8);
+
+		private void Advance(int count)
+		{
+			if (count < 0 || m_position + count > m_blob.Length)
+				throw new InvalidDataException("past the end of the blob");
+			m_position += count;
+		}
+
+		public int CompressedLength()
+		{
+			var first = Byte();
+			if ((first & 0x80) == 0)
+				return first;
+			if ((first & 0xC0) == 0x80)
+				return ((first & 0x3F) << 8) | Byte();
+			return ((first & 0x1F) << 24) | (Byte() << 16) | (Byte() << 8) | Byte();
+		}
+
+		public string? SerString()
+		{
+			if (m_blob[m_position] == 0xFF)
+			{
+				m_position++;
+				return null;
+			}
+			var length = CompressedLength();
+			var start = m_position;
+			Advance(length);
+			return Encoding.UTF8.GetString(m_blob, start, length);
+		}
+
+		// A FieldOrPropType: an element type, a boxed object, an enum named
+		// by a SerString, or an array of one of those.
+		public void FieldOrPropType()
+		{
+			var type = Byte();
+			if (type == 0x1D)
+				FieldOrPropType();
+			else if (type == 0x55)
+				SerString();
+		}
+
+		// One value, its encoding told by what Cecil decoded from it: an
+		// enum's value is its underlying integer.
+		public void Skip(CustomAttributeArgument argument)
+		{
+			switch (argument.Value)
+			{
+				case CustomAttributeArgument boxed:
+					FieldOrPropType();
+					Skip(boxed);
+					return;
+				case CustomAttributeArgument[] elements:
+					if (UInt32() != (uint)elements.Length)
+						throw new InvalidDataException("array length");
+					foreach (var element in elements)
+						Skip(element);
+					return;
+				case null when argument.Type is ArrayType:
+					if (UInt32() != uint.MaxValue)
+						throw new InvalidDataException("null array");
+					return;
+				case null or string or TypeReference:
+					SerString();
+					return;
+				case bool or byte or sbyte:
+					Advance(1);
+					return;
+				case char or short or ushort:
+					Advance(2);
+					return;
+				case int or uint or float:
+					Advance(4);
+					return;
+				case long or ulong or double:
+					Advance(8);
+					return;
+				default:
+					throw new InvalidDataException("unknown value " + argument.Value.GetType());
+			}
+		}
+
+		private uint UInt32() => (uint)(Byte() | (Byte() << 8) | (Byte() << 16) | (Byte() << 24));
 	}
 
 	private static string Argument(CustomAttributeArgument argument) =>

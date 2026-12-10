@@ -14,8 +14,8 @@ namespace RiseAndSwine.TestSupport
 	/// against what its old MethodCaller.SetMethod calls set on them
 	/// (.agents/notes/proposed/architecture/2026-12-04-typed-method-calls.md,
 	/// batch 4). For each button it replays those calls, under the conditions
-	/// CreateButtons and UnlockLevel test, on a MethodCaller of its own, and
-	/// requires the action to call the method the MethodCaller would call,
+	/// CreateButtons and UnlockLevel test, on a ReplayedCall, and requires
+	/// the action to call the method the MethodCaller would have called,
 	/// on the same LevelSelector, with the arguments it would pass, as
 	/// PressActionDispatch reads them from Invoke's compiled code. The
 	/// PlayMode smoke test runs it on the real episode 1 level selection.
@@ -55,23 +55,19 @@ namespace RiseAndSwine.TestSupport
 			// LockLevel gives a locked level's button an InactiveButton and
 			// UnlockLevel does not; only UnlockLevel called SetMethod.
 			bool unlocked = button.GetComponent<InactiveButton>() == null;
-			MethodCaller expected = new MethodCaller();
+			ReplayedCall expected = new ReplayedCall();
 			if (unlocked)
 			{
 				bool isStarLevel = LevelInfo.IsStarLevel(selector.EpisodeIndex, index);
 				expected.SetMethod(selector, (!isStarLevel) ? nameof(LevelSelector.LoadLevel) : nameof(LevelSelector.LoadStarLevel), index.ToString());
 				if (index == 0 && !Played(selector.OpeningCutscene))
 				{
-					expected.SetMethod(expected.TargetObject.GetComponent(expected.TargetComponent), nameof(LevelSelector.LoadOpeningCutscene));
+					expected.SetMethod(expected.Target, nameof(LevelSelector.LoadOpeningCutscene));
 				}
 				if (selector.MidCutscene != null && index == MidCutsceneLevel && LevelInfo.IsLevelUnlocked(selector.EpisodeIndex, index) && !Played(selector.MidCutscene))
 				{
-					expected.SetMethod(expected.TargetObject.GetComponent(expected.TargetComponent), nameof(LevelSelector.LoadMidCutscene));
+					expected.SetMethod(expected.Target, nameof(LevelSelector.LoadMidCutscene));
 				}
-			}
-			if (!string.IsNullOrEmpty(button.MethodToCall.MethodToInvoke))
-			{
-				return "its MethodCaller calls " + button.MethodToCall.MethodToInvoke + "; a level button's action is called only while its MethodCaller is empty";
 			}
 			if (button.Action != null && button.GetComponent<LevelSelectorAction>() != button.Action)
 			{
