@@ -13,7 +13,7 @@ namespace RiseAndSwine.Menus
 		{
 			text = transform.Find("AnimationNode/DessertsCounter").GetComponent<TextMeshPro>();
 			textShadow = transform.Find("AnimationNode/DessertsCounter/DessertsCounterShadow").GetComponent<TextMeshPro>();
-			EventManager.Connect(new EventManager.OnEvent<Dessert.DessertCollectedEvent>(ReceiveDessertCollected));
+			EventManager.Connect(this, new EventManager.OnEvent<Dessert.DessertCollectedEvent>(ReceiveDessertCollected));
 		}
 
 		private void OnEnable()

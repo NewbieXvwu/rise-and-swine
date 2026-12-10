@@ -76,10 +76,10 @@ namespace RiseAndSwine.Menus
 			effect = GetComponent<CurrencyParticleEffect>();
 			effect.SetTarget(this);
 			maxFill = experienceFillMeter.localScale.x;
-			EventManager.Connect(new EventManager.OnEvent<PlayerProgressEvent>(OnPlayerProgress));
-			EventManager.Connect(new EventManager.OnEvent<UIEvent>(OnReceivedUIEvent));
-			EventManager.Connect(new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoaded));
-			EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
+			EventManager.Connect(this, new EventManager.OnEvent<PlayerProgressEvent>(OnPlayerProgress));
+			EventManager.Connect(this, new EventManager.OnEvent<UIEvent>(OnReceivedUIEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoaded));
+			EventManager.Connect(this, new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
 		}
 
 		private void OnPlayerChanged(PlayerChangedEvent data)

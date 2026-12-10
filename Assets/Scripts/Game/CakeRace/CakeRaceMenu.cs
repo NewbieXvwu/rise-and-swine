@@ -86,7 +86,7 @@ namespace RiseAndSwine.CakeRace
 		private void Awake()
 		{
 			CakeRaceMenu.IsCakeRaceMenuOpen = true;
-			EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
+			EventManager.Connect(this, new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
 			rewardPendingCup = PlayFabLeaderboard.LowestCup();
 			Transform homeButtonTransform = base.transform.Find("HomeButton");
 			if (homeButtonTransform != null)
