@@ -4,6 +4,7 @@ using RiseAndSwine.Localization;
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Formats a remaining time with its two largest units (hours and minutes, or minutes and seconds) in the current language.</summary>
 	public static class TimeFormatter
 	{
 		public static string Format2Minutes(TimeSpan time)

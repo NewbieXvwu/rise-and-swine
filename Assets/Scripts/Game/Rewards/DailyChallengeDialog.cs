@@ -16,13 +16,25 @@ namespace RiseAndSwine.Rewards
 {
 	public class DailyChallengeDialog : WPFMonoBehaviour
 	{
+		// The dialog sits this far in front of the HUD camera.
+		private const float CameraDistance = 10f;
+
+		// A level selection screen shows 15 levels per page, on three pages.
+		private const int LevelsPerPage = 15;
+
+		private const int LastPage = 3;
+
+		// Index of the last episode; skipping past its last level wraps
+		// around to the first episode.
+		private const int LastEpisodeIndex = 5;
+
 		private static Vector3 DefaultPosition
 		{
 			get
 			{
 				if (WPFMonoBehaviour.hudCamera)
 				{
-					return WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 10f;
+					return WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * CameraDistance;
 				}
 				return Vector3.zero;
 			}
@@ -134,7 +146,7 @@ namespace RiseAndSwine.Rewards
 				WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.Continue);
 				return;
 			}
-			int page = (levelIndex <= 14) ? 1 : ((levelIndex <= 29) ? 2 : 3);
+			int page = (levelIndex <= LevelsPerPage - 1) ? 1 : ((levelIndex <= 2 * LevelsPerPage - 1) ? 2 : LastPage);
 			if (LevelInfo.IsLevelUnlocked(episodeIndex, levelIndex))
 			{
 				BackgroundMask.SetParent(transform);
@@ -230,7 +242,7 @@ namespace RiseAndSwine.Rewards
 			if (++levelIndex >= LevelInfo.GetLevelNames(episodeIndex).Count)
 			{
 				levelIndex = 0;
-				episodeIndex = ((episodeIndex < 5) ? (episodeIndex + 1) : 0);
+				episodeIndex = ((episodeIndex < LastEpisodeIndex) ? (episodeIndex + 1) : 0);
 				Singleton<DailyChallenge>.Instance.SetDailyChallenge(index, episodeIndex, levelIndex);
 			}
 			else
