@@ -260,8 +260,11 @@ class EditorExitTests(unittest.TestCase):
         self.env["FAKE_INT"] = self.project
         self.git(None, "clone", "-q", origin, self.project)
         self.git(self.project, "checkout", "-q", "--detach", "origin/main")
+        # Started as the real one is, with -logFile after the project path,
+        # so the checks key finds it (editor_identity) and stays the same
+        # from one check to the next.
         subprocess.run(["bash", "-c", '"$1" -c "import time; time.sleep(300)" -batchmode -projectPath "$2" '
-                        '>/dev/null 2>&1 & echo $! >"$3"',
+                        '-logFile /dev/null >/dev/null 2>&1 & echo $! >"$3"',
                         "bash", sys.executable, self.project, os.path.join(self.root, "editor.pid")], check=True)
         self.addCleanup(self.stop_editor)
 
@@ -420,56 +423,99 @@ class EditorExitTests(unittest.TestCase):
         self.assertIn("Test selection: every test (Assets/B.cs is added)", lines)
         self.assert_worktree_back_on_main()
 
-    def edit_in_place(self):
+    GAME_RSP = '-define:UNITY_EDITOR\n-r:"{}/UnityEngine.dll"\n"Assets/A.cs"\n'
+
+    def edit_in_place(self, text="a // reformatted\n", branch="pr2"):
         """Makes PR 7 a change the IL proof can decide: main gets the proof's
-        stand-in tools, and the PR edits Assets/A.cs in place."""
+        stand-in tools (once), and the PR edits Assets/A.cs in place. The
+        snapshot and the Editor compile Assets/A.cs into Game with the same
+        options."""
         source = os.path.join(self.root, "source")
         self.git(source, "checkout", "-q", "main")
-        self.write(source, "tools/format/snapshot_inputs.py", FAKE_SNAPSHOT_INPUTS)
-        self.write(source, "tools/format/compare_il.py", FAKE_COMPARE_IL)
-        self.git(source, "add", "-A")
-        self.git(source, "commit", "-q", "-m", "proof tools")
+        if not os.path.exists(os.path.join(source, "tools", "format", "compare_il.py")):
+            self.write(source, "tools/format/snapshot_inputs.py", FAKE_SNAPSHOT_INPUTS)
+            self.write(source, "tools/format/compare_il.py", FAKE_COMPARE_IL)
+            self.git(source, "add", "-A")
+            self.git(source, "commit", "-q", "-m", "proof tools")
+            store = os.path.join(self.root, "store", "snap")
+            os.makedirs(os.path.join(store, "Library", "Bee", "artifacts", "200b0aE.dag"))
+            self.write(store, "manifest.json", "{}\n")
+            self.write(store, "Library/Bee/artifacts/200b0aE.dag/Game.rsp", self.GAME_RSP.format("/snap/files"))
+            self.write(self.project, "Library/Bee/artifacts/200b0aE.dag/Game.rsp", self.GAME_RSP.format("/Applications/Unity"))
+            self.env["FAKE_STORE"] = os.path.dirname(store)
         self.base = self.git(source, "rev-parse", "HEAD")
-        self.git(source, "checkout", "-q", "-b", "pr2")
-        self.write(source, "Assets/A.cs", "a // reformatted\n")
-        self.git(source, "commit", "-q", "-am", "pr2")
+        self.git(source, "checkout", "-q", "-b", branch)
+        self.write(source, "Assets/A.cs", text)
+        self.git(source, "commit", "-q", "-am", branch)
         self.env["FAKE_HEAD"] = self.git(source, "rev-parse", "HEAD")
         origin = os.path.join(self.root, "origin.git")
-        self.git(origin, "fetch", "-q", source, "main:main", "pr2:pr2")
+        self.git(origin, "fetch", "-q", "-f", source, "main:main", f"{branch}:{branch}")
         self.git(origin, "update-ref", "refs/pull/7/head", self.env["FAKE_HEAD"])
-        store = os.path.join(self.root, "store", "snap")
-        os.makedirs(store)
-        self.write(store, "manifest.json", "{}\n")
-        self.env["FAKE_STORE"] = os.path.dirname(store)
 
-    def test_a_tree_with_main_s_il_runs_no_runtime_test(self):
+    def merge_into_main(self, branch):
+        """Puts the branch on main, as the merge queue does after a pass."""
+        source = os.path.join(self.root, "source")
+        self.git(source, "checkout", "-q", "main")
+        self.git(source, "merge", "-q", "--ff-only", branch)
+        self.git(os.path.join(self.root, "origin.git"), "fetch", "-q", "-f", source, "main:main")
+
+    def selection(self, lines):
+        return [line for line in lines if line.startswith("Test selection: ")]
+
+    def test_a_tree_with_main_s_il_runs_no_runtime_test_once_main_passed_them(self):
+        # The first proof finds the IL identical, but nothing says main passed
+        # the runtime tests under these checks (GPT-6.2-Astra's review of
+        # #502): every test runs, and the pass records that tree's full pass.
         self.edit_in_place()
         code, lines = self.check()
         self.assertEqual(code, 0, "\n".join(lines))
-        self.assertTrue([line for line in lines if line.startswith(
-            "Test selection: Edit Mode tests and the smoke test; no Play Mode tests")], lines)
+        self.assertIn("main's Unity inputs have no full pass", self.selection(lines)[0])
+        self.assertIn("1 playmode tests passed", self.statuses()[-1][1])
+        # That tree becomes main, and the next PR's proof can rely on it.
+        self.merge_into_main("pr2")
+        self.edit_in_place("a // reformatted again\n", "pr3")
+        code, lines = self.check()
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertTrue(self.selection(lines)[0].startswith(
+            "Test selection: Edit Mode tests and the smoke test; no Play Mode tests"), lines)
         state, description = self.statuses()[-1]
         self.assertEqual(state, "success")
         self.assertTrue(description.startswith("IL same as main: no runtime tests, compiled, 1 editor tests passed"),
                         description)
-        self.assertNotIn("playmode", description)
-        runs = [line for line in self.requests() if line.startswith(("command test run", "command test list"))]
-        self.assertTrue(runs)
-        self.assertFalse([line for line in runs if "--mode playmode" in line], runs)
-        # The smoke test still ran.
+        playmode = [line for line in self.requests() if line.startswith("command test") and "--mode playmode" in line]
+        self.assertEqual(len(playmode), 2, playmode)  # the first check's list and run only
+        # The smoke test still ran, and no scratch folder is left.
         self.assertTrue([line for line in self.requests() if "LevelManager" in line])
-        # The record of the tree says how it passed.
-        with open(os.path.join(self.project, "Logs", "local-unity-check", "passed-trees.txt"), encoding="utf-8") as f:
-            self.assertIn("(runtime tests left out: IL same as main)", f.read())
-        self.assertFalse(os.path.exists(os.path.join(self.root, "rs-il-proof-int")))
+        self.assertFalse([name for name in os.listdir(self.root) if name.startswith("rs-il-proof")])
         self.assert_worktree_back_on_main()
+
+        # GPT-6.2-Astra's review of #502: a pass without the runtime tests is
+        # never taken for a full pass. The same head is checked again, not
+        # skipped as "same files as a check that passed".
+        code, lines = self.check()
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertFalse([line for line in lines if "same files as a check that passed" in line.lower()], lines)
+        self.assertTrue(self.selection(lines)[0].startswith("Test selection: Edit Mode tests"), lines)
+
+    def test_an_editor_with_other_compiler_options_runs_every_test(self):
+        # GPT-6.2-Astra's review of #502: the snapshot's options must be the
+        # ones the Editor compiled with (another build target, other defines).
+        self.edit_in_place()
+        self.check()
+        self.merge_into_main("pr2")
+        self.edit_in_place("a // reformatted again\n", "pr3")
+        self.write(self.project, "Library/Bee/artifacts/200b0aE.dag/Game.rsp",
+                   self.GAME_RSP.format("/Applications/Unity").replace("UNITY_EDITOR", "UNITY_EDITOR\n-define:UNITY_IOS"))
+        code, lines = self.check()
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertIn("other options than the proof (-define:UNITY_IOS)", self.selection(lines)[0])
+        self.assertIn("1 playmode tests passed", self.statuses()[-1][1])
 
     def test_a_difference_in_the_il_runs_every_test(self):
         self.edit_in_place()
         code, lines = self.check(FAKE_PROOF="different")
         self.assertEqual(code, 0, "\n".join(lines))
-        self.assertTrue([line for line in lines if line.startswith("Test selection: every test (the IL proof found")],
-                        lines)
+        self.assertTrue(self.selection(lines)[0].startswith("Test selection: every test (the IL proof found"), lines)
         state, description = self.statuses()[-1]
         self.assertIn("1 editor tests passed, 1 playmode tests passed", description)
 
@@ -477,7 +523,7 @@ class EditorExitTests(unittest.TestCase):
         self.edit_in_place()
         code, lines = self.check(LOCAL_UNITY_CHECK_FORCE="1")
         self.assertEqual(code, 0, "\n".join(lines))
-        self.assertIn("Test selection: every test (LOCAL_UNITY_CHECK_FORCE=1)", lines)
+        self.assertTrue(self.selection(lines)[0].startswith("Test selection: every test (LOCAL_UNITY_CHECK_FORCE=1"), lines)
         self.assertIn("1 playmode tests passed", self.statuses()[-1][1])
 
     def test_a_play_mode_request_that_runs_no_test_fails_the_check(self):

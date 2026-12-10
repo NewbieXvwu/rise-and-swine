@@ -6,7 +6,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from affected import affected, runtime_tests, same_runtime_candidate, unity_inputs_key  # noqa: E402
+from affected import affected, runtime_tests, same_compile_config, same_runtime_candidate, unity_inputs_key  # noqa: E402
+import signal  # noqa: E402
 import subprocess  # noqa: E402
 import time  # noqa: E402
 from unittest import mock  # noqa: E402
@@ -243,6 +244,13 @@ class LevelInputsKeyTests(unittest.TestCase):
             keys.add(self.commit())
         self.assertEqual(len(keys), 16)
 
+    def test_the_key_of_another_revision(self):
+        # The check asks for main's key while the worktree holds the merge.
+        before = unity_inputs_key(self.root)[0]
+        self.write("Assets/Prefab/Bird.prefab", "changed\n")
+        self.assertNotEqual(self.commit(), before)
+        self.assertEqual(unity_inputs_key(self.root, "HEAD~1")[0], before)
+
     def test_only_the_committed_tree_counts(self):
         before = unity_inputs_key(self.root)[0]
         self.write("Assets/Prefab/Bird.prefab", "not committed\n")
@@ -314,6 +322,8 @@ os.makedirs(work, exist_ok=True)
 open(os.path.join(work, "left"), "w").close()
 mode = os.environ.get("FAKE_PROOF", "identical")
 if mode == "slow":
+    with open(os.environ["FAKE_MARK"] + ".pid", "w") as f:
+        f.write(str(os.getpid()))
     time.sleep(60)
 lines = ["Building base", "editor: Assembly-CSharp.dll: identical (5 methods, 9 instructions, 20 dump lines)"]
 if mode == "different":
@@ -343,11 +353,19 @@ class RuntimeTestsTests(unittest.TestCase):
         os.makedirs(os.path.join(self.store, "snap"))
         with open(os.path.join(self.store, "snap", "manifest.json"), "w") as f:
             f.write("{}\n")
+        # What the snapshot's Editor DAG compiles: the proof compares Game
+        # and Assembly-CSharp, not the third-party assembly.
+        write_rsps(os.path.join(self.store, "snap"), {
+            "Game": '-define:UNITY_EDITOR\n-r:"/snap/files/UnityEngine.dll"\n"Assets/Scripts/A.cs"\n',
+            "Assembly-CSharp": '-define:UNITY_EDITOR\n"Assets/Scripts/B.cs"\n',
+            "RiseAndSwine.ThirdParty.E2d": '-define:UNITY_EDITOR\n"Assets/Scripts/Assembly-CSharp/e2dConstants.cs"\n'})
         os.makedirs(self.project)
         self.git("init", "-q")
         self.write("tools/format/snapshot_inputs.py", FAKE_SNAPSHOT_INPUTS)
         self.write("tools/format/compare_il.py", FAKE_COMPARE_IL)
         self.write("Assets/Scripts/A.cs", "class A {}\n")
+        self.write("Assets/Scripts/Assembly-CSharp/e2dConstants.cs", "class E { const float Depth = 1f; }\n")
+        self.write("Assets/Scripts/Loose.cs", "class Loose {}\n")
         self.base = self.commit()
         patcher = mock.patch.dict(os.environ, {"FAKE_STORE": self.store, "FAKE_MARK": self.mark})
         patcher.start()
@@ -435,10 +453,94 @@ class RuntimeTestsTests(unittest.TestCase):
         self.assertIn("part of the IL proof", reason)
         self.assertFalse(self.ran())
 
+    def test_an_edit_in_an_assembly_the_proof_does_not_compare_runs_them(self):
+        # GPT-6.2-Astra's review of #502: compare_il.py leaves out the
+        # third-party assemblies, so a changed constant there (the e2d
+        # collision depth LevelLoader reads) came back "identical".
+        self.write("Assets/Scripts/Assembly-CSharp/e2dConstants.cs", "class E { const float Depth = 2f; }\n")
+        self.commit()
+        needed, reason = self.check()
+        self.assertTrue(needed)
+        self.assertIn("compiles into RiseAndSwine.ThirdParty.E2d, which the IL proof does not compare", reason)
+
+    def test_an_edit_no_assembly_compiles_runs_them(self):
+        self.write("Assets/Scripts/Loose.cs", "class Loose { int x; }\n")
+        self.commit()
+        needed, reason = self.check()
+        self.assertTrue(needed)
+        self.assertIn("Assets/Scripts/Loose.cs compiles into no assembly", reason)
+
+    def test_a_signal_ends_the_proof_with_the_command(self):
+        # GPT-6.2-Astra's review of #502: the proof has its own process group,
+        # so the check's TERM did not reach it.
+        self.write("Assets/Scripts/A.cs", "class A { }\n")
+        self.commit()
+        script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "affected.py")
+        command = subprocess.Popen([sys.executable, "-I", script, "runtime-tests", self.project, self.base,
+                                    self.git("rev-parse", "HEAD"), self.work],
+                                   env=dict(os.environ, FAKE_PROOF="slow"), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.addCleanup(command.kill)
+        pid_file = self.mark + ".pid"
+        deadline = time.monotonic() + 30
+        while not (os.path.exists(pid_file) and open(pid_file).read()):
+            self.assertLess(time.monotonic(), deadline, "the proof never started")
+            time.sleep(0.05)
+        proof = int(open(pid_file).read())
+        command.send_signal(signal.SIGTERM)
+        command.communicate(timeout=30)
+        self.assertEqual(command.returncode, 128 + signal.SIGTERM)
+        deadline = time.monotonic() + 10
+        while True:
+            try:
+                os.kill(proof, 0)
+            except ProcessLookupError:
+                break
+            self.assertLess(time.monotonic(), deadline, "the proof outlived the command")
+            time.sleep(0.05)
+        self.assertFalse(os.path.exists(self.work))
+
     def test_an_unknown_revision_runs_them(self):
         needed, reason = runtime_tests(self.project, self.base, "0" * 40, self.work)
         self.assertTrue(needed)
         self.assertIn("cannot list what changed", reason)
+
+
+
+def write_rsps(project, files):
+    folder = os.path.join(project, "Library", "Bee", "artifacts", "200b0aE.dag")
+    os.makedirs(folder, exist_ok=True)
+    for name, text in files.items():
+        with open(os.path.join(folder, name + ".rsp"), "w", encoding="utf-8") as f:
+            f.write(text)
+
+
+class CompileConfigTests(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.root)
+        self.snapshot = os.path.join(self.root, "snap")
+        self.project = os.path.join(self.root, "int")
+        write_rsps(self.snapshot, {"Game": '-define:UNITY_EDITOR\n-define:UNITY_STANDALONE_OSX\n'
+                                           '-r:"/snap/files/Lib/UnityEngine.dll"\n"Assets/A.cs"\n'})
+
+    def test_the_same_options_with_other_paths_are_the_same(self):
+        write_rsps(self.project, {"Game": '-define:UNITY_STANDALONE_OSX\n-define:UNITY_EDITOR\n'
+                                          '-r:"/Applications/Unity/UnityEngine.dll"\n"Assets/A.cs"\n"Assets/B.cs"\n'})
+        self.assertTrue(same_compile_config(self.snapshot, self.project)[0])
+
+    def test_another_target_or_define_is_not(self):
+        # GPT-6.2-Astra's review of #502: a snapshot of a macOS Editor proves
+        # nothing about an Editor on iOS, whose #if branches differ.
+        write_rsps(self.project, {"Game": '-define:UNITY_EDITOR\n-define:UNITY_IOS\n'
+                                          '-r:"/Applications/Unity/UnityEngine.dll"\n"Assets/A.cs"\n'})
+        same, reason = same_compile_config(self.snapshot, self.project)
+        self.assertFalse(same)
+        self.assertIn("-define:UNITY_IOS", reason)
+
+    def test_an_assembly_the_editor_does_not_compile_is_not(self):
+        write_rsps(self.project, {"Other": "-define:UNITY_EDITOR\n"})
+        self.assertFalse(same_compile_config(self.snapshot, self.project)[0])
+        self.assertFalse(same_compile_config(self.snapshot, os.path.join(self.root, "none"))[0])
 
 
 if __name__ == "__main__":

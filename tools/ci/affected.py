@@ -3,7 +3,8 @@
 
 Usage:
     affected.py <check> [--files-from FILE]   (file list on stdin by default)
-    affected.py unity-inputs-key [ROOT]
+    affected.py unity-inputs-key [ROOT [REV]]
+    affected.py same-compile-config PROJECT BASE
     affected.py runtime-tests PROJECT BASE HEAD WORK [--log FILE]
     affected.py il-candidate [--files-from FILE]   (`git diff --no-renames --name-status` lines)
 
@@ -39,11 +40,17 @@ PROJECT's tools/format/compare_il.py, given the compile-input snapshot of
 BASE's own trees, finds every first-party assembly identical (see
 runtime_tests). Anything else, a failure or a timeout included, prints
 "yes". WORK is a scratch folder outside the repository, deleted before and
-after; --log keeps the proof's output. il-candidate prints "yes" for a
-change the IL proof may decide (same_runtime_candidate) and "no" otherwise,
-without running the proof: the merge queue can put such changes in a batch
-of their own, which is the only batch whose runtime tests the proof can
-leave out.
+after; --log keeps the proof's output. A "no" also needs every edited file
+to compile into an assembly the proof compared. il-candidate prints "yes"
+for a change the IL proof may decide (same_runtime_candidate) and "no"
+otherwise, without running the proof: the merge queue can put such changes
+in a batch of their own, which is the only batch whose runtime tests the
+proof can leave out; the proof still decides.
+
+same-compile-config prints "yes" when the Editor that last compiled PROJECT
+used, for every assembly, the compiler options (build target, defines,
+references by name) of the snapshot the proof of BASE used: the check asks
+after its recompile, since the proof only holds for that configuration.
 
 The rules are deliberately narrow. A wrong "no" lets a pull request skip a
 check it needed; the full checks still run on every push to main, so such a
@@ -53,6 +60,7 @@ miss shows up there, after the merge, instead of being lost.
 import hashlib
 import os
 import re
+import shlex
 import shutil
 import signal
 import subprocess
@@ -173,7 +181,13 @@ PROOF_BUILD_FILES = ("Directory.Build.props", "Directory.Build.targets", "Direct
 # How long the proof may take; about 85 s on 12-10 (28 assemblies).
 PROOF_SECONDS = 1200
 PROOF_SUMMARY = re.compile(r"^(\d+) assemblies compared, (\d+) different\.$")
-PROOF_IDENTICAL = re.compile(r"^editor: [^ ]+\.dll: identical \(")
+PROOF_IDENTICAL = re.compile(r"^editor: ([^ ]+)\.dll: identical \(")
+# The Editor's Bee DAG, whose response files say what Unity compiles.
+EDITOR_DAG = "200b0aE"
+# Response-file options whose value is a path: compared by file name, since
+# a snapshot's copies live elsewhere.
+PATH_OPTIONS = ("r", "reference", "analyzer", "additionalfile", "ruleset", "analyzerconfig", "out", "refout", "doc",
+                "keyfile", "win32res", "resource", "link", "pdb", "generatedfilesout")
 
 
 def level_bake_inputs(path=None):
@@ -239,7 +253,7 @@ def affected(check, paths, inputs_path=None):
 
 
 def same_runtime_candidate(lines):
-    """(candidate, reason) for the lines of `git diff --no-renames
+    """(candidate, reason, edited files) for the lines of `git diff --no-renames
     --name-status BASE HEAD`: a candidate is a change the IL proof can
     decide, one whose every changed file that Unity reads (the unity rule) is
     a C# file under Assets/ that both trees have ("M"), and that leaves the
@@ -247,29 +261,31 @@ def same_runtime_candidate(lines):
     compiler inputs (its file list) and the script GUIDs assets bind, and
     every other file Unity reads (an asset, a .meta, an .asmdef, a project
     setting, a package, .gitignore, the replay baselines, the check's
-    scripts) is not covered by an IL comparison at all."""
+    scripts) is not covered by an IL comparison at all. This is only the
+    first filter: runtime_tests also requires that every edited file
+    compiles into an assembly the proof compared."""
     changes = []
     for line in lines:
         if not line.strip():
             continue
         status, _, path = line.rstrip("\n").partition("\t")
         if not path or "\t" in path:
-            return False, f"cannot read the change {line!r}"
+            return False, f"cannot read the change {line!r}", []
         changes.append((status, path))
     if not changes:
-        return False, "no list of changed files"
-    edited = 0
+        return False, "no list of changed files", []
+    edited = []
     for status, path in changes:
         if path.startswith(PROOF_TOOLS) or os.path.basename(path) in PROOF_BUILD_FILES:
-            return False, f"{path} is part of the IL proof"
+            return False, f"{path} is part of the IL proof", []
         if not unity_affected(path):
             continue
         if not (path.startswith("Assets/") and path.endswith(".cs")):
-            return False, f"{path} is read by Unity and is not C#"
+            return False, f"{path} is read by Unity and is not C#", []
         if status != "M":
-            return False, f"{path} is {'added' if status == 'A' else 'deleted' if status == 'D' else 'changed as ' + status}"
-        edited += 1
-    return True, f"{edited} C# file(s) edited in place and nothing else Unity reads"
+            return False, f"{path} is {'added' if status == 'A' else 'deleted' if status == 'D' else 'changed as ' + status}", []
+        edited.append(path)
+    return True, f"{len(edited)} C# file(s) edited in place and nothing else Unity reads", edited
 
 
 def run_proof(command, cwd, log, seconds):
@@ -279,6 +295,18 @@ def run_proof(command, cwd, log, seconds):
                UseSharedCompilation="false")
     process = subprocess.Popen(command, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                stdin=subprocess.DEVNULL, start_new_session=True)
+
+    # The proof has its own process group, so a signal to this one (the
+    # check's exit handler, editor_lock.py) does not reach the compilers it
+    # runs: pass it on to the whole group before exiting.
+    def stop(number, _frame):
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        sys.exit(128 + number)
+
+    previous = {number: signal.signal(number, stop) for number in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)}
     try:
         output, _ = process.communicate(timeout=seconds)
         status = process.returncode
@@ -286,11 +314,82 @@ def run_proof(command, cwd, log, seconds):
         os.killpg(process.pid, signal.SIGKILL)
         output, _ = process.communicate()
         status = None
+    finally:
+        for number, handler in previous.items():
+            signal.signal(number, handler)
     text = output.decode("utf-8", "replace")
     if log:
         with open(log, "w", encoding="utf-8") as f:
             f.write(text)
     return status, text
+
+
+def exact_snapshot(project, base):
+    """(path, None) of the compile-input snapshot named after BASE's own
+    Assets, Packages and ProjectSettings trees, by PROJECT's
+    snapshot_inputs.py (main's, as runtime_tests requires), or (None, why)."""
+    tools = os.path.join(project, "tools", "format")
+    find = ("import os, sys\nsys.path.insert(0, sys.argv[1])\nimport snapshot_inputs as s\n"
+            "print(os.path.join(s.store(), s.key_of(s.trees(sys.argv[2]))))")
+    try:
+        snapshot = subprocess.run([sys.executable, "-I", "-c", find, tools, base], cwd=project,
+                                  capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError) as error:
+        return None, f"cannot name the compile-input snapshot of {base[:9]}: {error}"
+    if not os.path.isfile(os.path.join(snapshot, "manifest.json")):
+        return None, f"no compile-input snapshot of {base[:9]}'s trees ({snapshot})"
+    return snapshot, None
+
+
+def response_files(unity_project):
+    """assembly name -> arguments of each response file of the Editor DAG in a
+    Unity project or snapshot."""
+    folder = os.path.join(unity_project, "Library", "Bee", "artifacts", EDITOR_DAG + ".dag")
+    found = {}
+    for name in sorted(os.listdir(folder)):
+        if name.endswith(".rsp"):
+            with open(os.path.join(folder, name), encoding="utf-8-sig") as f:
+                found[name[:-len(".rsp")]] = [arg for line in f if line.strip() for arg in shlex.split(line)]
+    return found
+
+
+def is_source(arg):
+    return not arg.startswith(("-", "/")) and arg.endswith(".cs")
+
+
+def compile_options(args):
+    """What a response file asks of the compiler besides its sources: every
+    option, the defines and the target among them, with each path reduced to
+    its file name."""
+    options = []
+    for arg in args:
+        if is_source(arg):
+            continue
+        key, sep, value = arg.partition(":")
+        if sep and key.lstrip("-/").lower() in PATH_OPTIONS:
+            arg = f"{key}:{os.path.basename(value.strip(chr(34)))}"
+        options.append(arg)
+    return sorted(options)
+
+
+def same_compile_config(snapshot, project):
+    """(same, reason): whether the Editor that last compiled PROJECT compiled
+    every assembly of the snapshot with the same options (build target,
+    defines, language version, references by name). The proof compiles with
+    the snapshot's; code under #if may compile otherwise in an Editor on
+    another target or with other defines."""
+    try:
+        wanted = response_files(snapshot)
+        live = response_files(project)
+    except OSError as error:
+        return False, f"cannot read the compiler options: {error}"
+    for name, args in wanted.items():
+        if name not in live:
+            return False, f"the Editor compiles no {name}"
+        if compile_options(args) != compile_options(live[name]):
+            difference = sorted(set(compile_options(args)) ^ set(compile_options(live[name])))
+            return False, f"the Editor compiles {name} with other options than the proof ({difference[0] if difference else 'repeated options'})"
+    return True, f"the Editor compiles all {len(wanted)} assemblies with the proof's options"
 
 
 def runtime_tests(project, base, head, work, log=None, seconds=PROOF_SECONDS):
@@ -307,19 +406,21 @@ def runtime_tests(project, base, head, work, log=None, seconds=PROOF_SECONDS):
                               capture_output=True, text=True, check=True).stdout
     except (OSError, subprocess.CalledProcessError) as error:
         return True, f"cannot list what changed: {error}"
-    candidate, reason = same_runtime_candidate(diff.splitlines())
+    candidate, reason, edited = same_runtime_candidate(diff.splitlines())
     if not candidate:
         return True, reason
     tools = os.path.join(project, "tools", "format")
-    find = ("import os, sys\nsys.path.insert(0, sys.argv[1])\nimport snapshot_inputs as s\n"
-            "print(os.path.join(s.store(), s.key_of(s.trees(sys.argv[2]))))")
+    snapshot, why = exact_snapshot(project, base)
+    if not snapshot:
+        return True, why
+    # Every edited file must compile into an assembly the proof compares:
+    # compare_il.py leaves out assemblies with no first-party source, such as
+    # the third-party e2d and MentalTools ones (GPT-6.2-Astra's review of
+    # #502), and a file no assembly compiles is no proof either.
     try:
-        snapshot = subprocess.run([sys.executable, "-I", "-c", find, tools, base], cwd=project,
-                                  capture_output=True, text=True, check=True).stdout.strip()
-    except (OSError, subprocess.CalledProcessError) as error:
-        return True, f"cannot name the compile-input snapshot of {base[:9]}: {error}"
-    if not os.path.isfile(os.path.join(snapshot, "manifest.json")):
-        return True, f"no compile-input snapshot of {base[:9]}'s trees ({snapshot})"
+        owners = {path: [name for name, args in response_files(snapshot).items() if path in args] for path in edited}
+    except OSError as error:
+        return True, f"cannot read the snapshot's response files: {error}"
     shutil.rmtree(work, ignore_errors=True)
     try:
         status, output = run_proof([sys.executable, "-I", os.path.join(tools, "compare_il.py"), "--inputs", snapshot,
@@ -337,16 +438,22 @@ def runtime_tests(project, base, head, work, log=None, seconds=PROOF_SECONDS):
         last = first or (lines[-1] if lines else "no output")
         return True, f"the IL proof found a difference or failed (exit {status}): {last[:200]}"
     compared, different = int(summary.group(1)), int(summary.group(2))
-    identical = sum(1 for line in lines if PROOF_IDENTICAL.match(line))
-    if different or compared == 0 or identical != compared:
-        return True, f"the IL proof compared {compared} assemblies, {identical} identical, {different} different"
+    identical = {match.group(1) for match in map(PROOF_IDENTICAL.match, lines) if match}
+    if different or compared == 0 or len(identical) != compared:
+        return True, f"the IL proof compared {compared} assemblies, {len(identical)} identical, {different} different"
+    for path in edited:
+        if not owners[path]:
+            return True, f"{path} compiles into no assembly of the snapshot"
+        uncompared = [name for name in owners[path] if name not in identical]
+        if uncompared:
+            return True, f"{path} compiles into {uncompared[0]}, which the IL proof does not compare"
     return False, (f"every one of the {compared} assemblies compiles to the same IL as {base[:9]}, "
-                   f"and the change is {reason}")
+                   f"each edited file is in one of them, and the change is {reason}")
 
 
-def unity_inputs_key(root):
-    """(key, file count) of the Unity inputs of the tree at HEAD in root; see the module docstring."""
-    listing = subprocess.run(["git", "-C", root, "ls-tree", "-r", "-z", "--full-tree", "HEAD"],
+def unity_inputs_key(root, rev="HEAD"):
+    """(key, file count) of the Unity inputs of the tree at rev in root; see the module docstring."""
+    listing = subprocess.run(["git", "-C", root, "ls-tree", "-r", "-z", "--full-tree", rev],
                              capture_output=True, check=True).stdout.decode("utf-8")
     blobs = {}
     for item in listing.split("\0"):
@@ -380,13 +487,19 @@ def main(argv):
                 lines = f.read().splitlines()
         else:
             lines = sys.stdin.read().splitlines()
-        candidate, reason = same_runtime_candidate(lines)
+        candidate, reason, _ = same_runtime_candidate(lines)
         print("yes" if candidate else "no")
         print(f"il-candidate: {'yes' if candidate else 'no'} ({reason})", file=sys.stderr)
         return 0
-    if len(argv) in (2, 3) and argv[1] == "unity-inputs-key":
+    if argv[1:2] == ["same-compile-config"] and len(argv) == 4:
+        snapshot, why = exact_snapshot(argv[2], argv[3])
+        same, reason = same_compile_config(snapshot, argv[2]) if snapshot else (False, why)
+        print("yes" if same else "no")
+        print(f"same-compile-config: {'yes' if same else 'no'} ({reason})", file=sys.stderr)
+        return 0
+    if len(argv) in (2, 3, 4) and argv[1] == "unity-inputs-key":
         try:
-            key, count = unity_inputs_key(argv[2] if len(argv) == 3 else ".")
+            key, count = unity_inputs_key(argv[2] if len(argv) >= 3 else ".", argv[3] if len(argv) == 4 else "HEAD")
         except (OSError, subprocess.CalledProcessError) as error:
             print(f"unity-inputs-key: {error}", file=sys.stderr)
             return 2

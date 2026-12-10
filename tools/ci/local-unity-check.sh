@@ -258,6 +258,10 @@ interruptibly python3 -I "$(dirname "$0")/editor_reset.py" --fresh-after-reloads
 # SIGKILL gets no EXIT trap; the next run resets the worktree before it
 # merges anything and silences it before the Editor reads it.
 cleanup() {
+    # The IL proof's scratch folder, only the one this run made (mktemp),
+    # when the check ended during the proof (its own cleanup does not run
+    # when it is killed). It is this run's alone, so the lock is not needed.
+    [[ -z "${il_work:-}" ]] || rm -rf "$il_work"
     # Not the next holder's Editor or worktree; checked again after the
     # wait for the Editor, right before the worktree is written.
     still_locked || return
@@ -270,9 +274,6 @@ cleanup() {
         run_interruptibly clear_save_baseline 20 || true
     fi
     still_locked || return
-    # The IL proof's scratch folder, when the check ended during the proof
-    # (its own cleanup does not run when it is killed).
-    [[ -z "${il_work:-}" ]] || rm -rf "$il_work"
     worktree_reset || true
     worktree_silence || true
 }
@@ -449,12 +450,19 @@ fi
 # trees outside Unity, so it runs in the background while the Editor
 # compiles; its answer is read before the Edit Mode tests are planned. A
 # whole batch is one tree, so its selection covers every member at once.
-# LOCAL_UNITY_CHECK_FORCE=1 runs everything.
-il_work="${RS_IL_PROOF_WORK:-${TMPDIR:-/tmp}/rs-il-proof-$(basename "$project")}"
+# Two more conditions are checked once the Editor has compiled: it compiled
+# with the options the proof used (same-compile-config), and main's Unity
+# inputs passed the runtime tests in full under this checks key. The proof's
+# scratch folder is this run's own (mktemp), so nothing a killed run left
+# running can write into the next run's. LOCAL_UNITY_CHECK_FORCE=1 makes no
+# proof: every test runs.
+il_work=""
 proof_pid=""
 proof_started=$SECONDS
 same_runtime=no
-if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 ]]; then
+: >"$results/il-proof.answer"
+: >"$results/il-proof.why"
+if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 ]] && il_work="$(mktemp -d "${TMPDIR:-/tmp}/rs-il-proof.XXXXXX")"; then
     python3 -I "$(dirname "$0")/affected.py" runtime-tests "$project" "$base_commit" "$(git -C "$project" rev-parse HEAD)" \
         "$il_work" --log "$results/il-proof.txt" >"$results/il-proof.answer" 2>"$results/il-proof.why" </dev/null &
     proof_pid=$!
@@ -647,18 +655,37 @@ if [[ -n "$proof_pid" ]]; then
     proof_status=0
     wait "$proof_pid" || proof_status=$?
     proof_pid=""
-    why="$(sed 's/^runtime-tests: [a-z]* (//; s/)$//' "$results/il-proof.why" 2>/dev/null | tail -n 1)"
-    if [[ "$proof_status" == 0 && "$(cat "$results/il-proof.answer" 2>/dev/null)" == no ]]; then
-        same_runtime=yes
-        bake=no
-        parity=no
-        echo "Test selection: Edit Mode tests and the smoke test; no Play Mode tests, PhysicsReplay replays, full rebake or parity check: $why"
-    else
-        echo "Test selection: every test (${why:-the IL proof gave no answer, exit $proof_status})"
-    fi
+    rm -rf "$il_work"
+    il_work=""
     echo "Timing: IL proof answered $((SECONDS - proof_started)) s after it started, $((SECONDS - waited)) s of that waited for"
+    why="$( (tail -n 1 "$results/il-proof.why" 2>/dev/null || true) | sed 's/^runtime-tests: [a-z]* (//; s/)$//')"
+    answer="$(cat "$results/il-proof.answer" 2>/dev/null || true)"
+    if [[ "$proof_status" != 0 || "$answer" != no ]]; then
+        echo "Test selection: every test (${why:-the IL proof gave no answer, exit $proof_status})"
+    else
+        # The proof holds for the compiler options it used, which must be
+        # the ones this Editor just compiled with (another build target or
+        # other defines compile other #if branches).
+        config_why="$( (python3 -I "$(dirname "$0")/affected.py" same-compile-config "$project" "$base_commit" 2>&1 >"$results/il-proof.config") || true)"
+        # The skipped tests run what they ran on main: that is only a pass
+        # if main's Unity inputs passed them in full, under these scripts,
+        # this Editor, this macOS and save baseline (the checks key).
+        main_key="$(python3 -I "$(dirname "$0")/affected.py" unity-inputs-key "$project" "$base_commit" 2>/dev/null || true)"
+        main_passed=""
+        [[ -z "$main_key" ]] || main_passed="$(passed_level_inputs "$main_key" "$checks" runtime || true)"
+        if [[ "$(cat "$results/il-proof.config" 2>/dev/null || true)" != yes ]]; then
+            echo "Test selection: every test (the IL is main's, but ${config_why#same-compile-config: no })"
+        elif [[ -z "$main_passed" ]]; then
+            echo "Test selection: every test (the IL is main's, but main's Unity inputs have no full pass under these checks: $why)"
+        else
+            same_runtime=yes
+            bake=no
+            parity=no
+            echo "Test selection: Edit Mode tests and the smoke test; no Play Mode tests, PhysicsReplay replays, full rebake or parity check: $why; main's Unity inputs passed in full in $main_passed"
+        fi
+    fi
 else
-    echo "Test selection: every test (LOCAL_UNITY_CHECK_FORCE=1)"
+    echo "Test selection: every test (LOCAL_UNITY_CHECK_FORCE=1, or no scratch folder for the IL proof)"
 fi
 
 # Tests (the test assemblies may not exist yet on older branches), through
@@ -906,14 +933,28 @@ fi
 # in the status of a head found to have the same files later. Its result is
 # the tree's all the same: the proof showed that those tests run exactly
 # what they ran on main (the test selection note).
-[[ "$same_runtime" == no ]] || tested="$tested (runtime tests left out: IL same as main)"
-record_passed_tree "$tested_tree" "$(checks_key "$(dirname "$0")")" "$tested" ||
+# A pass without the runtime tests is recorded under its own key, which no
+# lookup asks for: it never stands in for a full pass, neither for the same
+# tree (head_passed) nor as main's full pass for the next proof.
+pass_key="$(checks_key "$(dirname "$0")")"
+if [[ "$same_runtime" == yes ]]; then
+    tested="$tested (runtime tests left out: IL same as main)"
+    pass_key="$pass_key-without-runtime-tests"
+fi
+record_passed_tree "$tested_tree" "$pass_key" "$tested" ||
     echo "Could not record the tree that passed in $passed_trees" >&2
 level_checks=""
 [[ "$bake" == no ]] || level_checks="bake"
 [[ "$parity" == no ]] || level_checks="${level_checks:+$level_checks,}parity"
 record_passed_level_inputs "$level_key" "$checks" "$level_checks" "$tested" ||
     echo "Could not record the level inputs that passed in $passed_level_inputs" >&2
+# A full pass of the runtime tests, keyed by this script's own Unity inputs
+# key of the tree: what a later proof on top of this tree asks for.
+if [[ "$same_runtime" == no ]]; then
+    runtime_key="$(python3 -I "$(dirname "$0")/affected.py" unity-inputs-key "$project" 2>/dev/null || true)"
+    record_passed_level_inputs "$runtime_key" "$checks" runtime "$tested" ||
+        echo "Could not record the runtime pass in $passed_level_inputs" >&2
+fi
 
 if [[ "$batch" == true ]]; then
     for i in "${!check_prs[@]}"; do
