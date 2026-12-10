@@ -115,7 +115,7 @@ namespace RiseAndSwine.Menus
 
 		private void OnEnable()
 		{
-			EventManager.Connect(new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
 			KeyListener.keyReleased += HandleKeyListenerkeyReleased;
 			if (DeviceInfo.IsDesktop)
 			{
