@@ -7,6 +7,7 @@ namespace RiseAndSwine.Ui
 	{
 		public static float For(Texture t)
 		{
+			// A texture that was not upscaled keeps its scale.
 			return t && OriginalSizes.TryGetValue(t.name, out Vector2Int originalSize)
 				? (float)t.width / originalSize.x
 				: 1f;

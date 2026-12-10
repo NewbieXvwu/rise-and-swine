@@ -446,6 +446,8 @@ namespace RiseAndSwine.Levels
 		private static FieldInfo LegacyField(Type type, string name)
 		{
 			FieldInfo field;
+			// No [LevelDataName] alias of that name: the caller goes on to the
+			// names the engine handles, then reports the name as unknown.
 			ObjectDeserializer.GetLegacyNames(type).Fields.TryGetValue(name, out field);
 			return field;
 		}
@@ -453,6 +455,8 @@ namespace RiseAndSwine.Levels
 		private static PropertyInfo LegacyProperty(Type type, string name)
 		{
 			PropertyInfo property;
+			// No [LevelDataName] alias of that name: the caller goes on to the
+			// names the engine handles, then reports the name as unknown.
 			ObjectDeserializer.GetLegacyNames(type).Properties.TryGetValue(name, out property);
 			return property;
 		}
