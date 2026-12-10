@@ -62,8 +62,8 @@ namespace RiseAndSwine.Ui
 			float cursorY = 0f;
 			int vertexIndex = 0;
 			int triangleIndex = 0;
-			float horizontalOffset = (m_horizontalAlignment != SpriteText.HorizontalAlignment.Center) ? ((m_horizontalAlignment != SpriteText.HorizontalAlignment.Right) ? 0f : (-textSize.x)) : (-textSize.x / 2f);
-			float verticalOffset = (m_verticalAlignment != SpriteText.VerticalAlignment.Center) ? ((m_verticalAlignment != SpriteText.VerticalAlignment.Top) ? 0f : (-textSize.y)) : (-textSize.y / 2f);
+			float horizontalOffset = (m_horizontalAlignment != HorizontalAlignment.Center) ? ((m_horizontalAlignment != HorizontalAlignment.Right) ? 0f : (-textSize.x)) : (-textSize.x / 2f);
+			float verticalOffset = (m_verticalAlignment != VerticalAlignment.Center) ? ((m_verticalAlignment != VerticalAlignment.Top) ? 0f : (-textSize.y)) : (-textSize.y / 2f);
 			float letterSpacing = m_letterInterval * 0.026041666f;
 			for (int i = 0; i < characterCount; i++)
 			{
@@ -72,7 +72,7 @@ namespace RiseAndSwine.Ui
 				SpriteData spriteData = symbol.SpriteData;
 				float symbolWidth = symbol.SpriteScaleX * (float)spriteData.Width * 0.026041666f;
 				float symbolHeight = symbol.SpriteScaleY * (float)spriteData.Height * 0.026041666f;
-				float letterOffsetY = verticalOffset + ((m_letterVerticalAlignment != SpriteText.VerticalAlignment.Center) ? ((m_letterVerticalAlignment != SpriteText.VerticalAlignment.Top) ? 0f : (textSize.y - symbolHeight)) : ((textSize.y - symbolHeight) / 2f));
+				float letterOffsetY = verticalOffset + ((m_letterVerticalAlignment != VerticalAlignment.Center) ? ((m_letterVerticalAlignment != VerticalAlignment.Top) ? 0f : (textSize.y - symbolHeight)) : ((textSize.y - symbolHeight) / 2f));
 				vertices[vertexIndex] = new Vector3(cursorX + horizontalOffset, cursorY + letterOffsetY, 0f);
 				vertices[vertexIndex + 1] = new Vector3(cursorX + horizontalOffset, cursorY + letterOffsetY + symbolHeight, 0f);
 				vertices[vertexIndex + 2] = new Vector3(cursorX + horizontalOffset + symbolWidth, cursorY + letterOffsetY + symbolHeight, 0f);
