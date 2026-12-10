@@ -8,7 +8,7 @@ namespace NameCheck;
 /// Proves that each check fails when its data/code pairing is broken. The
 /// fixture is a small copy of the real repository: all game scripts (so
 /// snapshots and type lookups behave the same), one real level, and the
-/// prefabs/scenes that exercise MethodCaller, PullButton and serialized fields.
+/// prefabs/scenes that exercise press actions and serialized fields.
 /// </summary>
 internal static class SelfTest
 {
@@ -1238,27 +1238,16 @@ internal static class SelfTest
 
 			// These run before the breakages below that are left in place.
 			var partButton = Path.Combine(fixture, "Assets/Prefab/PartButton.prefab");
+			// DraggableButton's message strings went with the typed method
+			// calls; their keys may stay in assets only while empty.
 			Check(
 				fixture,
 				failures,
-				"point a DraggableButton at a method that does not exist",
-				() => Replace(partButton, "  targetComponent: \n  methodToInvoke: \n", "  targetComponent: Shop\n  methodToInvoke: ChangeShopPageRenamed\n"),
-				Restorer(partButton),
-				"DraggableButton calls Shop.ChangeShopPageRenamed, which does not exist");
-			Check(
-				fixture,
-				failures,
-				"point a DraggableButton at a method whose parameters it cannot pass",
+				"set a DraggableButton's removed method name",
 				() => Replace(partButton, "  targetComponent: \n  methodToInvoke: \n", "  targetComponent: Shop\n  methodToInvoke: ChangeShopPage\n"),
 				Restorer(partButton),
-				"DraggableButton calls Shop.ChangeShopPage, which takes parameters it cannot pass");
-			CheckClean(
-				fixture,
-				failures,
-				"point a DraggableButton at a public method with one string parameter",
-				() => Replace(partButton, "  messageTargetObject: {fileID: 0}\n  targetComponent: \n  methodToInvoke: \n",
-					"  messageTargetObject: {fileID: 1127969213659788}\n  targetComponent: Shop\n  methodToInvoke: PurchaseItem\n"),
-				Restorer(partButton));
+				"targetComponent was removed with the typed method calls, but this asset still sets it",
+				"methodToInvoke was removed with the typed method calls, but this asset still sets it");
 			var genericProbe = Path.Combine(fixture, ProbeFolder, "SelfTestSerializerProbe.cs");
 			Check(
 				fixture,
@@ -1290,16 +1279,15 @@ internal static class SelfTest
 			Check(
 				fixture,
 				failures,
-				"rename a MethodCaller method",
-				// A method only unmigrated buttons call (CrossPromotionOverlay is
-				// batch 7): a PressAction's call of a renamed method is another
-				// problem.
+				"set a removed MethodCaller",
+				// MethodCaller is gone; its empty key may stay until the
+				// assets are reserialized, but not a call.
 				() => Replace(
-					Script(fixture, "CrossPromotionOverlay.cs"),
-					"public void CloseDialog(",
-					"public void CloseDialogRenamed("),
-				Restorer(Script(fixture, "CrossPromotionOverlay.cs")),
-				"MethodCaller calls CrossPromotionOverlay.CloseDialog, which does not exist");
+					Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab"),
+					"    m_targetObject: {fileID: 0}\n    m_targetComponent: \n    m_methodToInvoke: \n",
+					"    m_targetObject: {fileID: 1967091340660273}\n    m_targetComponent: Button\n    m_methodToInvoke: Activate\n"),
+				Restorer(Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab")),
+				"Assets/Prefab/GenericButton.prefab: Button.methodToCall was removed with the typed method calls, but this asset still sets it");
 
 			var uiEvent = Script(fixture, "UIEvent.cs");
 			var eventProperty = Script(fixture, "EventProperty.cs");
@@ -1374,23 +1362,25 @@ internal static class SelfTest
 				"rename a serialized field without FormerlySerializedAs",
 				() => Replace(
 					Script(fixture, "Button.cs"),
-					"private MethodCaller methodToCall;",
-					"private MethodCaller methodToCallRenamed;"),
+					"private float mouseOverScale = 1.2f;",
+					"private float mouseOverScaleRenamed = 1.2f;"),
 				Restorer(Script(fixture, "Button.cs")),
-				"Button.methodToCall is not a serialized field");
+				"Button.mouseOverScale is not a serialized field");
 
+			// The workshop's pull chains call press actions; their old
+			// callObject and methodToCall keys may only stay empty.
+			var workshopScene = Path.Combine(fixture, "Assets/Scene/Scenes/UI/Workshop.unity");
 			Check(
 				fixture,
 				failures,
-				"rename a PullButton receiver",
-				() => Replace(
-					Script(fixture, "WorkshopMenu.cs"),
-					"public void ChainPulled()",
-					"public void ChainPulledRenamed()"),
-				Restorer(Script(fixture, "WorkshopMenu.cs")),
-				"PullButton.methodToCall \"ChainPulled\" has no receiver");
+				"set a PullButton's removed method name",
+				() => Replace(workshopScene, "  callObject: {fileID: 0}\n  methodToCall: \n  m_action: {fileID: 360}\n", "  callObject: {fileID: 77}\n  methodToCall: ChainPulled\n  m_action: {fileID: 360}\n"),
+				Restorer(workshopScene),
+				"Assets/Scene/Scenes/UI/Workshop.unity: PullButton.callObject was removed with the typed method calls, but this asset still sets it",
+				"Assets/Scene/Scenes/UI/Workshop.unity: PullButton.methodToCall was removed with the typed method calls, but this asset still sets it");
 
 			CheckPressActions(fixture, failures);
+			CheckRemovedCallOverrides(fixture, failures);
 			CheckKeySiteListing(fixture, failures);
 
 			var probe = Path.Combine(fixture, ProbeFolder, "SelfTestProbe.cs");
@@ -1633,26 +1623,6 @@ internal static class SelfTest
 				Restorer(Script(fixture, "TimeChallenge.cs")),
 				"TimeChallenge.(component) resolves to nothing in ObjectDeserializer");
 
-			// TooltipInfo and SandboxLevelSpecialButton gave their buttons
-			// actions instead of SetMethod calls (press action batch 5); the
-			// SetMethod cases use calls that are still there.
-			var scrollbar = Script(fixture, "PartListingScrollbar.cs");
-			Check(
-				fixture,
-				failures,
-				"name a SetMethod target with a string",
-				() => Replace(scrollbar, "nameof(OnNewPartButtonPressed)", "\"OnNewPartButtonPressed\""),
-				Restorer(scrollbar),
-				"SetMethod names its method with \"OnNewPartButtonPressed\"; use nameof(...)");
-
-			Check(
-				fixture,
-				failures,
-				"make a SetMethod target private",
-				() => Replace(scrollbar, "public void OnNewPartButtonPressed(", "private void OnNewPartButtonPressed("),
-				Restorer(scrollbar),
-				"SetMethod calls PartListingScrollbar.OnNewPartButtonPressed, which is not a public method");
-
 			var tooltip = Script(fixture, "TooltipInfo.cs");
 			Check(
 				fixture,
@@ -1661,14 +1631,6 @@ internal static class SelfTest
 				() => Replace(tooltip, "public void Show(", "private void Show("),
 				Restorer(tooltip),
 				"TooltipInfoAction.Invoke calls TooltipInfo.Show, which is not a public or internal method");
-
-			Check(
-				fixture,
-				failures,
-				"qualify a SetMethod nameof with the wrong class",
-				() => Replace(scrollbar, "nameof(OnNewPartButtonPressed)", "nameof(TooltipInfo.Show)"),
-				Restorer(scrollbar),
-				"SetMethod calls Show on PartListingScrollbar, but nameof names TooltipInfo");
 
 			var contraption = Script(fixture, "ContraptionDataset.cs");
 			Check(
@@ -1742,15 +1704,6 @@ internal static class SelfTest
 				() => Replace(contraption, "[XmlRoot(\"ContraptionDataset\")]", "[XmlRoot]"),
 				Restorer(contraption),
 				"the XML name \"ContraptionDataset\" comes from a C# name; give it explicitly with [XmlRoot(\"ContraptionDataset\")]");
-
-			var customizePart = Script(fixture, "CustomizePartUI.cs");
-			Check(
-				fixture,
-				failures,
-				"pass more SetMethod parameters than the method takes",
-				() => Replace(customizePart, "public void CustomButtonPressed(int partTypeIndex, int partIndex)", "public void CustomButtonPressed(int partTypeIndex)"),
-				Restorer(customizePart),
-				"SetMethod passes 2 parameter(s) to CustomizePartUI.CustomButtonPressed, which takes 1");
 
 			var lootCrateSlot = Script(fixture, "LootCrateSlot.cs");
 			var slotKeys = Script(fixture, "ProgressKeys.cs");
@@ -2638,6 +2591,14 @@ internal static class SelfTest
 				private class Target : MonoBehaviour, ITarget { }
 				private class lowerType { }
 				private int lowerProperty => 1;
+				private int BlockGetter { get { return 1; } }
+				private int this[int index] { get { return index; } set { } }
+				private int TwoStatements { get { var copy = lowerProperty; return copy; } }
+				private System.Action Anonymous() => delegate { };
+				private System.Func<int, int> Typed() => delegate (int value) { return value; };
+				private string Formatted(int value) => string.Format("{0} of {1}", value, "x") + System.String.Format(@"{0}", value);
+				private string Kept(string format, int value) => string.Format(format, value)
+					+ string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0}", value) + string.Format("{0}", new object[] { value });
 				private event System.Action lowerEvent;
 				private void lowerMethod() { }
 				private bool InterfaceCheck(ITarget target) => target is null;
@@ -2707,6 +2668,9 @@ internal static class SelfTest
 						reference = 2;
 					}
 					public int Health => m_health;
+					private int Getter { get => m_health; set => m_health = value; }
+					private System.Action Lambda() => () => { };
+					private string Interpolated(int value) => $"{value} of {m_health}";
 					private Vector3 m_position;
 					private ref Vector3 Position => ref m_position;
 					private Vector3 Copied => m_position;
@@ -2761,6 +2725,9 @@ internal static class SelfTest
 			["numeric-readonly"] = ["Probe.maximum", "Probe.s_input", "Probe.s_limit"],
 			["magic-number"] = ["3f", "-4.5f", "100f", "11", "40"],
 			["unresolved-unity-type"] = ["MissingLabel", "MissingButton"],
+			["block-getter"] = ["Probe.BlockGetter", "Probe.this[int]"],
+			["anonymous-delegate"] = ["delegate in Probe.Anonymous()", "delegate(int value) in Probe.Typed()"],
+			["string-format"] = ["\"{0} of {1}\"", "@\"{0}\""],
 		};
 		foreach (var (rule, items) in expected)
 		{
@@ -2805,6 +2772,7 @@ internal static class SelfTest
 		CheckStyleUntracked(Path.Combine(root, "style-untracked"), failures);
 		CheckStyleLayout(Path.Combine(root, "style-layout"), failures);
 		CheckStyleLegacyBase(Path.Combine(root, "style-legacy"), failures);
+		CheckStyleSyntaxLedger(Path.Combine(root, "style-syntax"), failures);
 		CheckKnownSerializedPathsBase(Path.Combine(root, "serialized-paths-base"), failures);
 		CheckSaveKeySources(root, failures);
 	}
@@ -3145,6 +3113,9 @@ internal static class SelfTest
 						Store.GetInt(LootCrateSlotValues.Restored(sceneName, sceneName));
 						string slot = LootCrateSlotValues.Restored("Inactive", sceneName);
 						string pair = LootCrateSlotValues.Pair(sceneName, Missing.Value);
+						new SettingsData().SetInt(RiseAndSwine.TestSupport.SaveFixtureKeys.Volume, 1);
+						RiseAndSwine.TestSupport.FixtureProbe.Out(out string leaked);
+						new SettingsData().SetInt(leaked, 2);
 					}
 				}
 				public static class KeyExtensions
@@ -3160,6 +3131,10 @@ internal static class SelfTest
 				{
 					public void SetInt([SaveKey] string key, int value) { }
 					public void LoadXml(string key) { SetInt(key, 1); }
+				}
+				public static partial class FixtureHalves
+				{
+					public static void Use() => new SettingsData().SetInt(s_fixture, 1);
 				}
 			}
 			""";
@@ -3177,9 +3152,50 @@ internal static class SelfTest
 			failures.Add("style save-key-source: the probe lost its // HOPS marker, so the call diamond is not tested");
 		}
 		source = source.Replace("\t\t// HOPS\n", hops.ToString(), StringComparison.Ordinal);
+		// The save tests' fixture catalogue: trusted in TestSupport only, and
+		// held to the constant rules with no game key's text.
+		const string fixtures = """
+			#if UNITY_EDITOR
+			namespace RiseAndSwine.TestSupport
+			{
+				public static class SaveFixtureKeys
+				{
+					public const string Volume = "volume";
+					public const string Copied = "Scrap";
+					public const string Joined = "vol" + "ume";
+					public static string Family(string name) => name;
+				}
+				public static class FixtureProbe
+				{
+					public static void Seed(RiseAndSwine.Saves.SettingsData data)
+					{
+						data.SetInt(SaveFixtureKeys.Volume, 1);
+						string local = SaveFixtureKeys.Volume;
+						data.SetInt(local, 2);
+					}
+					// Written here, but used as a key outside TestSupport.
+					public static void Out(out string key)
+					{
+						key = SaveFixtureKeys.Volume;
+					}
+				}
+			}
+			namespace RiseAndSwine.Saves
+			{
+				public static partial class FixtureHalves
+				{
+					private static readonly string s_fixture = RiseAndSwine.TestSupport.SaveFixtureKeys.Volume;
+				}
+			}
+			#endif
+			""";
+		// TestSupport code can ship in a player, so the fixture catalogue is
+		// parsed as the Editor sees it, inside `#if UNITY_EDITOR`.
+		var editor = CSharpParseOptions.Default.WithPreprocessorSymbols("UNITY_EDITOR");
 		var tree = CSharpSyntaxTree.ParseText(source, path: Path.Combine(root, "Assets/SaveKeyProbe.cs"));
+		var fixtureTree = CSharpSyntaxTree.ParseText(fixtures, editor, Path.Combine(root, "Assets/Scripts/Game/TestSupport/FixtureProbe.cs"));
 		var timer = System.Diagnostics.Stopwatch.StartNew();
-		var found = StyleChecks.Scan(root, [tree], [tree.FilePath]);
+		var found = StyleChecks.Scan(root, [tree, fixtureTree], [tree.FilePath, fixtureTree.FilePath]);
 		s_breakages++;
 		if (timer.Elapsed > TimeSpan.FromSeconds(10))
 		{
@@ -3219,6 +3235,9 @@ internal static class SelfTest
 				// A value of the value catalogue is not a key, and its arguments
 				// are checked like a key family's.
 				"save key `LootCrateSlotValues.Restored(sceneName, sceneName)`", "key family argument `\"Inactive\"` of LootCrateSlotValues.Restored",
+				"save fixture key `RiseAndSwine.TestSupport.SaveFixtureKeys.Volume` outside a TestSupport folder",
+				// A fixture key set in TestSupport and used as a key elsewhere.
+				"save key `leaked`", "save key `s_fixture`",
 			],
 			[SaveKeySources.CatalogueRule] =
 			[
@@ -3229,6 +3248,11 @@ internal static class SelfTest
 				"ProgressKeys.Defaulted: parameter levelName must not have a default value",
 				// A family may use its own catalogue's constants only.
 				"LootCrateSlotValues.Foreign: `ProgressKeys.Scrap` is not a literal, a parameter, `+`, string.Format or string.Concat",
+				"SaveFixtureKeys.Copied is the game key ProgressKeys.Scrap; use it instead",
+				"SaveFixtureKeys.Joined must be a public const string set to one string literal",
+				"SaveFixtureKeys may only hold key constants",
+				// The probe outside TestSupport is a player's view.
+				"`RiseAndSwine.TestSupport.SaveFixtureKeys.Volume` names SaveFixtureKeys outside `#if UNITY_EDITOR`",
 			],
 			[SaveKeySources.BindingRule] = ["cannot bind `Store.Put(ProgressKeys.Scrap, Missing.Value)`", "cannot bind `LootCrateSlotValues.Pair(sceneName, Missing.Value)`"],
 		};
@@ -3252,6 +3276,34 @@ internal static class SelfTest
 			{
 				failures.Add($"style {rule}: unexpected hits: {string.Join(" | ", actual)}");
 			}
+		}
+		// The fixture catalogue outside a TestSupport folder.
+		s_breakages++;
+		var misplaced = CSharpSyntaxTree.ParseText(fixtures, editor, Path.Combine(root, "Assets/FixtureProbe.cs"));
+		if (!StyleChecks.Scan(root, [tree, misplaced], [misplaced.FilePath]).Any(hit => hit.Key.Rule == SaveKeySources.CatalogueRule &&
+				hit.Item.StartsWith("SaveFixtureKeys must be in a TestSupport folder", StringComparison.Ordinal)))
+		{
+			failures.Add("style save-key-catalogue: a fixture catalogue outside TestSupport should be reported");
+		}
+		// The fixture catalogue and its uses outside `#if UNITY_EDITOR`, and
+		// the same in an Editor folder, which players leave out.
+		s_breakages++;
+		var unguardedText = fixtures.Replace("#if UNITY_EDITOR\n", "", StringComparison.Ordinal).Replace("#endif\n", "", StringComparison.Ordinal);
+		var unguarded = CSharpSyntaxTree.ParseText(unguardedText, editor, fixtureTree.FilePath);
+		var unguardedHits = StyleChecks.Scan(root, [tree, unguarded], [unguarded.FilePath])
+			.Where(hit => hit.Key.Rule == SaveKeySources.CatalogueRule).Select(hit => hit.Item).ToList();
+		if (unguardedText == fixtures ||
+			!unguardedHits.Any(item => item.StartsWith("SaveFixtureKeys must be inside `#if UNITY_EDITOR`", StringComparison.Ordinal)) ||
+			!unguardedHits.Any(item => item.StartsWith("`SaveFixtureKeys.Volume` names SaveFixtureKeys outside `#if UNITY_EDITOR`", StringComparison.Ordinal)))
+		{
+			failures.Add($"style save-key-catalogue: a fixture catalogue and its uses outside #if UNITY_EDITOR should be reported; got {string.Join(" | ", unguardedHits)}");
+		}
+		s_cleanChanges++;
+		var editorFolder = CSharpSyntaxTree.ParseText(unguardedText, editor, Path.Combine(root, "Assets/Scripts/Game/TestSupport/Editor/FixtureProbe.cs"));
+		if (StyleChecks.Scan(root, [tree, editorFolder], [editorFolder.FilePath]).Any(hit => hit.Key.Rule == SaveKeySources.CatalogueRule &&
+				hit.Item.Contains("UNITY_EDITOR", StringComparison.Ordinal)))
+		{
+			failures.Add("style save-key-catalogue: a fixture catalogue in an Editor folder is Editor-only");
 		}
 		// Without one of the catalogues the rule cannot tell a key from text.
 		s_breakages++;
@@ -3316,6 +3368,68 @@ internal static class SelfTest
 		if (!grown.Any(problem => problem.Contains("baseline grew for Assets/A.cs|field-name (1 → 2)", StringComparison.Ordinal)))
 		{
 			failures.Add($"style legacy: growth over a legacy base should fail; got {string.Join(" | ", grown)}");
+		}
+	}
+
+	// The syntax forms have their own directory: a base from before it seeds
+	// them, after that they may only shrink, the debt files never hold them,
+	// and the writer writes both directories or neither.
+	private static void CheckStyleSyntaxLedger(string root, List<string> failures)
+	{
+		Directory.CreateDirectory(Path.Combine(root, "Assets"));
+		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Vendor/**.cs]\ngenerated_code\t= true\n");
+		const string source = "namespace Fixture { internal class A { private int B { get { return 1; } } private System.Action C() => delegate { }; } }";
+		var code = Path.Combine(root, "Assets/A.cs");
+		File.WriteAllText(code, source);
+		StyleChecks.Git(root, "init", "-q");
+		Directory.CreateDirectory(Path.Combine(root, StyleChecks.BaselineDirectory));
+		File.WriteAllText(Path.Combine(root, StyleChecks.CategoriesFile), "");
+		Commit(root, "Debt baseline only");
+		var problems = new List<string>();
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", problems, []);
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		var syntax = Path.Combine(root, StyleChecks.Syntax.DebtFile("Assets/A.cs"));
+		var debt = Path.Combine(root, StyleChecks.Debt.DebtFile("Assets/A.cs"));
+		if (problems.Count > 0 || !File.Exists(syntax) || File.ReadAllText(syntax) != "anonymous-delegate|1\nblock-getter|1\n"
+			|| File.Exists(debt))
+		{
+			failures.Add($"style syntax: a base without the syntax directory should seed it, apart from the debt files: {string.Join(" | ", problems)}");
+		}
+		Commit(root, "Syntax baseline");
+
+		File.WriteAllText(code, source.Replace("private int B {", "private int D { get { return 2; } } private int B {"));
+		File.WriteAllText(syntax, "anonymous-delegate|1\nblock-getter|2\n");
+		problems.Clear();
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_breakages++;
+		if (!problems.Any(problem => problem.Contains("style-syntax/Assets/A.cs.txt: baseline grew for Assets/A.cs|block-getter (1 → 2)", StringComparison.Ordinal)))
+		{
+			failures.Add($"style syntax: growth over the base should fail; got {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Git(root, "reset", "-q", "--hard");
+
+		// A cleaned getter the writer would remove stays while the debt
+		// directory fails.
+		File.WriteAllText(code, source.Replace("private int B { get { return 1; } }", "private int bad;"));
+		problems.Clear();
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", problems, []);
+		s_breakages++;
+		if (!problems.Any(problem => problem.Contains("Assets/A.cs:1: field-name: Fixture.A.bad (1 found, 0 allowed)", StringComparison.Ordinal))
+			|| File.ReadAllText(syntax) != "anonymous-delegate|1\nblock-getter|1\n" || File.Exists(debt))
+		{
+			failures.Add($"style syntax: a failing debt directory should stop the writer for both; got {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Git(root, "reset", "-q", "--hard");
+		StyleChecks.Git(root, "clean", "-qfd");
+
+		File.Delete(Path.Combine(root, StyleChecks.Syntax.CategoriesFile));
+		problems.Clear();
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_breakages++;
+		if (!problems.Any(problem => problem.Contains("style-syntax/categories.txt: missing baseline", StringComparison.Ordinal)))
+		{
+			failures.Add($"style syntax: a missing syntax categories file should fail; got {string.Join(" | ", problems)}");
 		}
 	}
 
@@ -3642,8 +3756,9 @@ internal static class SelfTest
 		}
 	}
 
-	// A migrated prefab: a ConfirmationPopup and an OK button whose
-	// ConfirmationPopupAction calls ExitGame, as MethodCallerMigration writes it.
+	// A prefab with a ConfirmationPopup and an OK button whose
+	// ConfirmationPopupAction calls ExitGame, with the emptied MethodCaller key
+	// the migration left on its buttons.
 	private static string PressActionPrefab(string fixture)
 	{
 		string Guid(string script) => File.ReadLines(Script(fixture, script) + ".meta")
@@ -3671,19 +3786,66 @@ internal static class SelfTest
 			+ Behaviour(203, 200, Guid("ConfirmationPopupAction.cs"), "  m_target: {fileID: 102}\n  m_kind: 2\n");
 	}
 
+	// A prefab instance of GenericButton.prefab overriding a field of its
+	// Button (fileID 114743877778466776) with OVERRIDE.
+	private static string OverridePrefab(string fixture, string modification)
+	{
+		var guid = File.ReadLines(Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab.meta"))
+			.First(line => line.StartsWith("guid: ", StringComparison.Ordinal))["guid: ".Length..].Trim();
+		return "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!1001 &900\nPrefabInstance:\n  m_ObjectHideFlags: 0\n  serializedVersion: 2\n"
+			+ "  m_Modification:\n    serializedVersion: 3\n    m_TransformParent: {fileID: 0}\n    m_Modifications:\n"
+			+ modification.Replace("GUID", guid)
+			+ "    m_RemovedComponents: []\n    m_RemovedGameObjects: []\n    m_AddedGameObjects: []\n    m_AddedComponents: []\n"
+			+ $"  m_SourcePrefab: {{fileID: 100100000, guid: {guid}, type: 3}}\n";
+	}
+
+	private static void CheckRemovedCallOverrides(string fixture, List<string> failures)
+	{
+		var prefab = Path.Combine(fixture, "Assets/Prefab/SelfTestOverride.prefab");
+		static string Override(string target, string path, string value, string reference = "{fileID: 0}") =>
+			$"    - target: {target}\n      propertyPath: {path}\n      value: {value}\n      objectReference: {reference}\n";
+		const string Button = "{fileID: 114743877778466776, guid: GUID, type: 3}";
+		try
+		{
+			CheckClean(
+				fixture,
+				failures,
+				"override a GenericButton's emptied MethodCaller and its own targetComponent",
+				() => File.WriteAllText(prefab, OverridePrefab(fixture,
+					Override(Button, "methodToCall.m_methodToInvoke", "") + Override(Button, "targetComponent", "Shop")), new UTF8Encoding(false)),
+				() => File.Delete(prefab));
+			Check(
+				fixture,
+				failures,
+				"override a removed MethodCaller method in a prefab instance",
+				() => File.WriteAllText(prefab, OverridePrefab(fixture, Override(Button, "methodToCall.m_methodToInvoke", "Activate")), new UTF8Encoding(false)),
+				() => File.Delete(prefab),
+				"Assets/Prefab/SelfTestOverride.prefab: a prefab instance overrides Button.methodToCall.m_methodToInvoke, which was removed with the typed method calls");
+			Check(
+				fixture,
+				failures,
+				"override a removed callObject of an object the checker cannot resolve",
+				() => File.WriteAllText(prefab, OverridePrefab(fixture,
+					Override("{fileID: 1234, guid: 00000000000000000000000000000000, type: 3}", "callObject", "", "{fileID: 900}")), new UTF8Encoding(false)),
+				() => File.Delete(prefab),
+				"Assets/Prefab/SelfTestOverride.prefab: a prefab instance overrides callObject, which was removed with the typed method calls");
+		}
+		finally
+		{
+			File.Delete(prefab);
+		}
+	}
+
 	private static void CheckPressActions(string fixture, List<string> failures)
 	{
 		var prefab = Path.Combine(fixture, "Assets/Prefab/SelfTestPressAction.prefab");
-		var migrated = Path.Combine(fixture, "tools/namecheck/migrated-press-actions.txt");
-		var restoreMigrated = Restorer(migrated);
 		File.WriteAllText(prefab, PressActionPrefab(fixture), new UTF8Encoding(false));
-		File.AppendAllText(migrated, "Assets/Prefab/SelfTestPressAction.prefab\n");
 		try
 		{
 			var action = Script(fixture, "ConfirmationPopupAction.cs");
 			var popup = Script(fixture, "ConfirmationPopup.cs");
 			var restorePrefab = Restorer(prefab);
-			CheckClean(fixture, failures, "add a migrated prefab with a ConfirmationPopupAction", () => { }, () => { });
+			CheckClean(fixture, failures, "add a prefab with a ConfirmationPopupAction", () => { }, () => { });
 			Check(
 				fixture,
 				failures,
@@ -3723,10 +3885,10 @@ internal static class SelfTest
 			Check(
 				fixture,
 				failures,
-				"set a MethodCaller in a migrated asset",
+				"set the removed MethodCaller of a button with an action",
 				() => Replace(prefab, "    m_methodToInvoke:\n", "    m_methodToInvoke: ExitGame\n"),
 				restorePrefab,
-				"a MethodCaller is set in an asset tools/namecheck/migrated-press-actions.txt lists as migrated");
+				"Assets/Prefab/SelfTestPressAction.prefab: Button.methodToCall was removed with the typed method calls, but this asset still sets it");
 			Check(
 				fixture,
 				failures,
@@ -3804,7 +3966,6 @@ internal static class SelfTest
 		finally
 		{
 			File.Delete(prefab);
-			restoreMigrated();
 		}
 	}
 
@@ -5432,6 +5593,13 @@ internal static class SelfTest
 			Path.Combine(root, "Assets/Prefab/PartButton.prefab"),
 			Path.Combine(fixture, "Assets/Prefab/PartButton.prefab"));
 		CopyFile(
+			Path.Combine(root, "Assets/Prefab/GenericButton.prefab"),
+			Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab"));
+		// Its GUID, which the prefab instance overrides of the self-test name.
+		CopyFile(
+			Path.Combine(root, "Assets/Prefab/GenericButton.prefab.meta"),
+			Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab.meta"));
+		CopyFile(
 			Path.Combine(root, "Assets/Prefab/EpisodeSandboxLevels.prefab"),
 			Path.Combine(fixture, "Assets/Prefab/EpisodeSandboxLevels.prefab"));
 		CopyFile(
@@ -5468,22 +5636,9 @@ internal static class SelfTest
 			CopyFile(Path.Combine(root, path + ".meta"), Path.Combine(fixture, path + ".meta"));
 		}
 
-		// The migrated press action assets, which PressActionChecks reads with
-		// their list, so the real migrated data is part of the clean fixture.
-		foreach (string line in File.ReadLines(Path.Combine(root, PressActionChecks.MigratedListPath)))
-		{
-			string trimmed = line.Trim();
-			if (trimmed.Length == 0 || trimmed.StartsWith('#'))
-			{
-				continue;
-			}
-			CopyFile(Path.Combine(root, trimmed), Path.Combine(fixture, trimmed));
-			CopyFile(Path.Combine(root, trimmed + ".meta"), Path.Combine(fixture, trimmed + ".meta"));
-		}
-
 		foreach (var name in new[]
 				 {
-					 "unity-members.txt", "known-unresolved.txt", "known-methodcallers.txt", "package-scripts.txt", "migrated-press-actions.txt",
+					 "unity-members.txt", "known-unresolved.txt", "package-scripts.txt",
 					 "known-legacy-animation-code.txt", "known-legacy-animation-assets.txt",
 				 })
 		{

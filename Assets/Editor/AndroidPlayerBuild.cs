@@ -4,6 +4,7 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.Build;
 
+/// <summary>Builds the Android test player for CI.</summary>
 // Command-line Android player for the Linux CI (.github/scripts/unity-linux.sh):
 // an arm64 IL2CPP APK signed with the Editor's debug key, for testing only.
 // A store build would be an app bundle signed with the project's own key.

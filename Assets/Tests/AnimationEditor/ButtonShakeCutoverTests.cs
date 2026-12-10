@@ -11,6 +11,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+/// <summary>Checks the button shake cutover: every owner converted, the clips merged, no Animation fields left.</summary>
 public sealed class ButtonShakeCutoverTests
 {
 	private static readonly Dictionary<string, string> Owners = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -133,7 +134,7 @@ public sealed class ButtonShakeCutoverTests
 		{
 			using (var serialized = new SerializedObject(unscaled))
 			{
-				AnimationPlayback playback = serialized.FindProperty("animation").objectReferenceValue as AnimationPlayback;
+				AnimationPlayback playback = serialized.FindProperty("m_animationPlayback").objectReferenceValue as AnimationPlayback;
 				Assert.IsNotNull(playback, "UnscaledAnimation must be rebound to a playback");
 				Assert.AreEqual("ButtonShake", playback.Clip.name, "UnscaledAnimation points at the wrong clip");
 			}

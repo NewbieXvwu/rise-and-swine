@@ -6,6 +6,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Walks the screens with converted animations in the real game.</summary>
 // The test assembly cannot reference the predefined Assembly-CSharp, so the
 // real-flow driver lives in the editor-only CutoverScreenSmokeTestSupport
 // class and this test starts it and polls its result.

@@ -11,10 +11,7 @@ namespace RiseAndSwine.Menus
 	{
 		public UnlockType Type
 		{
-			get
-			{
-				return unlockType;
-			}
+			get => unlockType;
 			set
 			{
 				unlockType = value;
@@ -23,10 +20,7 @@ namespace RiseAndSwine.Menus
 
 		public int Collected
 		{
-			get
-			{
-				return collected;
-			}
+			get => collected;
 			set
 			{
 				collected = value;
@@ -35,10 +29,7 @@ namespace RiseAndSwine.Menus
 
 		public int Required
 		{
-			get
-			{
-				return required;
-			}
+			get => required;
 			set
 			{
 				required = value;
@@ -47,10 +38,7 @@ namespace RiseAndSwine.Menus
 
 		public int Cost
 		{
-			get
-			{
-				return cost;
-			}
+			get => cost;
 			set
 			{
 				cost = value;
@@ -117,7 +105,7 @@ namespace RiseAndSwine.Menus
 		public void RebuildTexts()
 		{
 			string iconTag = string.Empty;
-			string costLabel = string.Format("[snout] {0}", cost);
+			string costLabel = $"[snout] {cost}";
 			UnlockType currentUnlockType = this.unlockType;
 			if (currentUnlockType != SpecialSandboxUnlockDialog.UnlockType.Skull)
 			{
@@ -130,7 +118,7 @@ namespace RiseAndSwine.Menus
 			{
 				iconTag = "[skull]";
 			}
-			string collectedLabel = string.Format("{0} {1}/{2}", iconTag, collected, required);
+			string collectedLabel = $"{iconTag} {collected}/{required}";
 			for (int textIndex = 0; textIndex < collectedTexts.Length; textIndex++)
 			{
 				collectedTexts[textIndex].text = collectedLabel;

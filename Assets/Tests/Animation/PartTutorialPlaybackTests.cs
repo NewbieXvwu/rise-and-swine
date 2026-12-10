@@ -7,6 +7,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Checks that AnimationStateRestore resumes a part tutorial's state and advances it.</summary>
 public sealed class PartTutorialPlaybackTests
 {
 	[UnityTest]

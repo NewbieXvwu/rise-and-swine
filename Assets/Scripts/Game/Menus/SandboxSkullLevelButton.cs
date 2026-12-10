@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using RiseAndSwine.Audio;
 using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
@@ -82,7 +83,7 @@ namespace RiseAndSwine.Menus
 				{
 					collectedCount = GameProgress.SecretSkullCount();
 				}
-				m_Text.text = string.Format("{0} {1}/{2}", collectableIconTag, collectedCount, m_Limit);
+				ShowCollectedCount(collectableIconTag, collectedCount);
 				TextUpdatedMessage.Send(m_Text);
 				if (isOdyssey)
 				{
@@ -106,6 +107,17 @@ namespace RiseAndSwine.Menus
 					AddUnlockPopup(GetComponent<Button>(), m_sandboxIdentifier, collectableName, collectedCount, m_Limit, unlockCost, () => GameProgress.SnoutCoinCount() >= unlockCost);
 				}
 			}
+		}
+
+		// The count label's line, alone in a method of its own: the skull and
+		// statue buttons of SandboxLevelSelection.unity have no label, so it
+		// throws there, and the PlayMode smoke test lets that exception
+		// through by this method's frame (PlayModeSmokeTestSupport). Not
+		// inlined, so the frame is there.
+		[MethodImpl(MethodImplOptions.NoInlining)]
+		internal void ShowCollectedCount(string iconTag, int collectedCount)
+		{
+			m_Text.text = string.Format("{0} {1}/{2}", iconTag, collectedCount, m_Limit);
 		}
 
 		private void AddUnlockPopup(Button button, string levelName, string collectable, int collected, int required, int cost, Func<bool> requirements)

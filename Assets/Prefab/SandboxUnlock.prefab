@@ -243,6 +243,7 @@ GameObject:
   - component: {fileID: 114326816212600587}
   - component: {fileID: 65058106013751439}
   - component: {fileID: 114863775258408314}
+  - component: {fileID: -1713489293896414324}
   m_Layer: 10
   m_Name: OKButton
   m_TagString: Untagged
@@ -375,10 +376,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1785814559710038}
-    m_targetComponent: SandboxUnlockDialog
-    m_methodToInvoke: Confirm
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -1713489293896414324}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -393,6 +395,20 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
+--- !u!114 &-1713489293896414324
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1195004086115614}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e914abb5f01a4a6e8d5e5e00d4fae799, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.SandboxUnlockDialogAction
+  m_target: {fileID: 114797552180282035}
+  m_kind: 2
 --- !u!1 &1214720354717994
 GameObject:
   m_ObjectHideFlags: 0
@@ -2670,6 +2686,7 @@ GameObject:
   - component: {fileID: 114904159790036533}
   - component: {fileID: 65147353020706903}
   - component: {fileID: 114462785785714462}
+  - component: {fileID: 6104824200081367809}
   m_Layer: 10
   m_Name: CloseButton
   m_TagString: Untagged
@@ -2801,10 +2818,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1785814559710038}
-    m_targetComponent: SandboxUnlockDialog
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 6104824200081367809}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -2819,6 +2837,20 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
+--- !u!114 &6104824200081367809
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1548992893692904}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e914abb5f01a4a6e8d5e5e00d4fae799, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.SandboxUnlockDialogAction
+  m_target: {fileID: 114797552180282035}
+  m_kind: 1
 --- !u!1 &1551059723629123
 GameObject:
   m_ObjectHideFlags: 0
@@ -3126,6 +3158,7 @@ GameObject:
   - component: {fileID: 65058023736434451}
   - component: {fileID: 114684180328249498}
   - component: {fileID: 114891807258237276}
+  - component: {fileID: -8319548965075159217}
   m_Layer: 10
   m_Name: BackgroundBox
   m_TagString: Untagged
@@ -3182,10 +3215,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1785814559710038}
-    m_targetComponent: SandboxUnlockDialog
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -8319548965075159217}
   messageTargetObject: {fileID: 0}
   targetComponent: MainMenu
   methodToInvoke: OpenConfirmationPopup
@@ -3213,6 +3247,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   sortingLayerName: Popup
+--- !u!114 &-8319548965075159217
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1671279263896237}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e914abb5f01a4a6e8d5e5e00d4fae799, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.SandboxUnlockDialogAction
+  m_target: {fileID: 114797552180282035}
+  m_kind: 1
 --- !u!1 &1681733311306756
 GameObject:
   m_ObjectHideFlags: 0
