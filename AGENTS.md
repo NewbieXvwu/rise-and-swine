@@ -60,7 +60,6 @@ Unless a task explicitly says it changes behaviour:
 
 - `FindObjectsByType` without a `FindObjectsSortMode` argument is correct. The sort mode enum is obsolete from Unity 6.5.
 - `Camera.main` is cached by Unity since 2020.2.
-- `OnLevelWasLoaded()` in `IAPInterface` is that class's own method, not Unity's obsolete callback.
 - `preserve="all"` in `Assets/link.xml` is intentional (reflection in `ObjectDeserializer`).
 - `new WaitForSeconds`, `OverlapSphereNonAlloc`: not worth changing.
 
@@ -73,6 +72,8 @@ Unless a task explicitly says it changes behaviour:
 - Code, comments, commit messages and PR descriptions are in English. Player-facing text goes through localization and must exist in all 8 languages.
 - Decompiled code: do not reformat or rename outside the task you were given. Repository-wide mechanical rewrites (formatting, reserialization) are done as separate tasks, one at a time, never in parallel with other work.
 - Third-party code (e2dTerrain and MentalTools, in `Assets/Scripts/Assembly-CSharp/`) is not edited except to delete it or replace it with upstream source.
+- A Unity object subscribing to `EventManager` names itself as the owner (`EventManager.Connect(this, handler)`), so the subscription ends with it; namecheck counts the ones that don't.
+- A Unity message method (`OnDestroy`, `Awake`, …) that a base class also declares must override it or call `base.<name>()`; namecheck rejects one that silently hides the base.
 
 ## Unity
 
