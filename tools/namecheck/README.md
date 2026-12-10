@@ -915,6 +915,25 @@ The check runs outside `CheckAll`, so the self-test's fixture cases, which
 add sends and probes, do not trip it; `EventTopologyCases` in the self-test
 covers it on a small tree of its own.
 
+### 25. Hidden Unity message methods
+
+`HiddenMessages.cs`: Unity finds a message method (`Awake`, `OnDestroy`,
+`Update`, ...) by its name, walking up from the object's class to the first
+class that declares it, and calls only that one. A derived
+`private void OnDestroy()` therefore replaces a base class's `OnDestroy`,
+whatever its access, without a compiler warning: `ScrapButton` hid
+`SoftCurrencyButton`'s and never left `PlayerChangedEvent`. Reported: in a
+first-party game class that derives from `MonoBehaviour` or
+`ScriptableObject`, a non-static method that is not `override`, whose name is
+in the check's message list and which a first-party base class also declares
+as an instance method (any access, any parameters). Not reported: a method
+that calls `base.<same name>(...)`, as the decompiled parts do with `new`. The
+scripts are bound with corlib only, as the player build and with
+`UNITY_EDITOR`. Fix one with `protected virtual` on the base and
+`protected override` calling it; the cases kept on purpose are in
+`known-hidden-messages.txt` with the reason
+(`.agents/notes/implemented/process/2026-12-10-hidden-unity-message-methods.md`).
+
 ## Files to update deliberately
 
 - `unity-members.txt`: Unity engine members that the data genuinely uses.
@@ -939,6 +958,9 @@ covers it on a small tree of its own.
   below; it may only lose lines.
 - `expected/modding-api.txt`: see 19. Regenerated with the snapshots below;
   bump `ModdingApi.Version` as 19 says in the same change.
+- `known-hidden-messages.txt`: see 25. A message method that hides its
+  base's and does not call it, kept because calling the base would change the
+  game, with the reason; it may only shrink.
 - `static-state.txt`: see 21. A new mutable static member needs a reset or a
   reviewed line with a reason; prefer the reset.
 - `docs/events.md`: see 24. Generated; regenerate it, never edit it.
