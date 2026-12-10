@@ -1,0 +1,148 @@
+{
+  "assembly": "Assembly-CSharp",
+  "owner": "RiseAndSwine.Construction.Contraption",
+  "helpers": [
+    {
+      "type": "RiseAndSwine.Construction.ContraptionJoints",
+      "field": "m_joints",
+      "file": "Assets/Scripts/Game/Construction/ContraptionJoints.cs",
+      "fields": [
+        {
+          "name": "m_jointMap",
+          "access": "private",
+          "property": "Connections"
+        },
+        {
+          "name": "m_ropes",
+          "property": "Ropes"
+        },
+        {
+          "name": "m_connectedComponents"
+        },
+        {
+          "name": "m_componentsConnectedByRope",
+          "property": "ComponentsConnectedByRope"
+        },
+        {
+          "name": "m_connectionSearchState"
+        }
+      ],
+      "methods": [
+        {
+          "member": "AddCustomConnectionBetweenParts(RiseAndSwine.Parts.BasePart,RiseAndSwine.Parts.BasePart)",
+          "access": "internal"
+        },
+        {
+          "member": "FindComponentsConnectedByRope()",
+          "forwarder": true,
+          "append": [
+            "m_pig"
+          ],
+          "access": "internal"
+        },
+        {
+          "member": "IsConnectedTo(RiseAndSwine.Parts.BasePart,RiseAndSwine.Parts.BasePart)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "IsConnectedToPig(RiseAndSwine.Parts.BasePart,UnityEngine.Collider)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "FindRopeConnections(System.Int32,System.Collections.Generic.Queue`1<System.Int32>&,System.Collections.Generic.HashSet`1<System.Int32>)"
+        },
+        {
+          "member": "FindConnectedComponents()",
+          "append": [
+            "m_parts",
+            "m_enginePowerFactor"
+          ],
+          "access": "internal"
+        },
+        {
+          "member": "PartIsConnected(RiseAndSwine.Parts.BasePart)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "GetJointConnectionStrength(RiseAndSwine.Parts.BasePart/JointConnectionStrength)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "AddFixedJoint(RiseAndSwine.Parts.BasePart,RiseAndSwine.Parts.BasePart)",
+          "access": "internal"
+        },
+        {
+          "member": "MakeUnbreakable()",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "FindPartFixedJoints(RiseAndSwine.Parts.BasePart)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "DestroyAllJoints()",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "AddJointToMap(RiseAndSwine.Parts.BasePart,RiseAndSwine.Parts.BasePart,UnityEngine.Joint)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "ConnectedToGearbox(RiseAndSwine.Parts.BasePart)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "GetGearbox(RiseAndSwine.Parts.BasePart)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "HasComponentEngine(System.Int32)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "ComponentPartCount(System.Int32)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "SetGroundTouchTime(RiseAndSwine.Parts.BasePart)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "GetGroundTouchTime(System.Int32)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "GetEnginePowerFactor(RiseAndSwine.Parts.BasePart)",
+          "forwarder": true,
+          "access": "internal"
+        }
+      ],
+      "nestedTypes": [
+        {
+          "name": "JointConnection",
+          "access": "internal"
+        },
+        {
+          "name": "ConnectedComponent"
+        },
+        {
+          "name": "ConnectionSearchState"
+        }
+      ]
+    }
+  ]
+}

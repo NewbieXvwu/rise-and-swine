@@ -65,9 +65,11 @@ namespace RiseAndSwine.TestSupport
 		// Contraption's private state the sample reads.
 		private static readonly FieldInfo s_pig = typeof(Contraption).GetField("m_pig", AnyInstance);
 		private static readonly FieldInfo s_cameraTarget = typeof(Contraption).GetField("m_cameraTarget", AnyInstance);
-		private static readonly FieldInfo s_jointMap = typeof(Contraption).GetField("m_jointMap", AnyInstance);
-		private static readonly FieldInfo s_connectedComponents = typeof(Contraption).GetField("m_connectedComponents", AnyInstance);
-		private static readonly FieldInfo s_componentsConnectedByRope = typeof(Contraption).GetField("m_componentsConnectedByRope", AnyInstance);
+		// The joint tables live in the ContraptionJoints that Contraption.m_joints holds.
+		private static readonly FieldInfo s_joints = typeof(Contraption).GetField("m_joints", AnyInstance);
+		private static readonly FieldInfo s_jointMap = typeof(ContraptionJoints).GetField("m_jointMap", AnyInstance);
+		private static readonly FieldInfo s_connectedComponents = typeof(ContraptionJoints).GetField("m_connectedComponents", AnyInstance);
+		private static readonly FieldInfo s_componentsConnectedByRope = typeof(ContraptionJoints).GetField("m_componentsConnectedByRope", AnyInstance);
 		private static readonly (string Name, FieldInfo Field)[] s_countFields =
 		{
 			("m_oneShotPartAmount", typeof(Contraption).GetField("m_oneShotPartAmount", AnyInstance)),
@@ -184,8 +186,10 @@ namespace RiseAndSwine.TestSupport
 				"GameProgress.EnableAutoSave, m_data, m_currentPlayer or WPFPrefs.SaveNamespaces was not found");
 			Require(new[] { s_hasPart, s_hasPartOfTier, s_getPartCount, s_findPart, s_findPartOfType, s_isPartTypeAt, s_hasActiveParts, s_hasOneShotParts, s_hasPoweredParts, s_hasPushableParts, s_anyPartsEnabled, s_anyPartsOfTierEnabled, s_activatePartType }.All(method => method != null),
 				"A Contraption method the sample calls was not found with the part enum or a ResourceId; update ContraptionSampleTestSupport");
-			Require(s_pig != null && s_cameraTarget != null && s_jointMap != null && s_connectedComponents != null && s_componentsConnectedByRope != null,
-				"Contraption.m_pig, m_cameraTarget, m_jointMap, m_connectedComponents or m_componentsConnectedByRope was not found; update ContraptionSampleTestSupport");
+			Require(s_pig != null && s_cameraTarget != null && s_joints != null,
+				"Contraption.m_pig, m_cameraTarget or m_joints was not found; update ContraptionSampleTestSupport");
+			Require(s_jointMap != null && s_connectedComponents != null && s_componentsConnectedByRope != null,
+				"ContraptionJoints.m_jointMap, m_connectedComponents or m_componentsConnectedByRope was not found; update ContraptionSampleTestSupport");
 			foreach ((string name, FieldInfo field) in s_countFields)
 			{
 				Require(field != null, "Contraption." + name + " was not found; update ContraptionSampleTestSupport");
@@ -564,8 +568,9 @@ namespace RiseAndSwine.TestSupport
 				sample.Append("# pig, camera target: ").Append(Index(started, s_pig.GetValue(running)))
 					.Append(' ').Append(Index(started, s_cameraTarget.GetValue(running))).Append('\n');
 
+				object joints = s_joints.GetValue(running);
 				sample.Append("# joints: part A, part B, joint\n");
-				foreach (object connection in (IList)s_jointMap.GetValue(running))
+				foreach (object connection in (IList)s_jointMap.GetValue(joints))
 				{
 					Type type = connection.GetType();
 					var joint = (Joint)type.GetField("joint").GetValue(connection);
@@ -575,7 +580,7 @@ namespace RiseAndSwine.TestSupport
 				}
 
 				sample.Append("# connected components: parts, engine, gearbox, motor wheels, engine power, power consumption\n");
-				foreach (object component in (IList)s_connectedComponents.GetValue(running))
+				foreach (object component in (IList)s_connectedComponents.GetValue(joints))
 				{
 					Type type = component.GetType();
 					var motorWheels = (IList)type.GetField("motorWheels").GetValue(component);
@@ -587,7 +592,7 @@ namespace RiseAndSwine.TestSupport
 						.Append(' ').Append(Number((float)type.GetField("powerConsumption").GetValue(component)))
 						.Append('\n');
 				}
-				var ropeComponents = (List<int>)s_componentsConnectedByRope.GetValue(running);
+				var ropeComponents = (List<int>)s_componentsConnectedByRope.GetValue(joints);
 				sample.Append("# components connected by rope: ").Append(List(ropeComponents.Select(component => component.ToString(CultureInfo.InvariantCulture)))).Append('\n');
 				sample.Append("# connected to the pig: ").Append(List(Enumerable.Range(0, started.Count).Where(index => running.IsConnectedToPig(started[index])).Select(index => index.ToString(CultureInfo.InvariantCulture)))).Append('\n');
 				Rect box = running.BoundingBox();

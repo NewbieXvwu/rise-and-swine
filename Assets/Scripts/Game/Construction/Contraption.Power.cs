@@ -308,19 +308,9 @@ namespace RiseAndSwine.Construction
 			}
 		}
 
-		public bool HasComponentEngine(int componentIndex)
-		{
-			return componentIndex >= 0 && componentIndex < m_connectedComponents.Count && m_connectedComponents[componentIndex].hasEngine;
-		}
+		public bool HasComponentEngine(int componentIndex) => m_joints.HasComponentEngine(componentIndex);
 
-		public int ComponentPartCount(int componentIndex)
-		{
-			if (componentIndex >= 0 && componentIndex < m_connectedComponents.Count)
-			{
-				return m_connectedComponents[componentIndex].partCount;
-			}
-			return 0;
-		}
+		public int ComponentPartCount(int componentIndex) => m_joints.ComponentPartCount(componentIndex);
 
 		public bool HasPoweredPartsRunning(int componentIndex)
 		{
