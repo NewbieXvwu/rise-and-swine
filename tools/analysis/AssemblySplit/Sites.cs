@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using NameCheck;
 using NamespacePass;
 
 namespace AssemblySplit;
@@ -38,7 +39,7 @@ namespace AssemblySplit;
 // local functions, iterators, async methods, field initializers.
 internal static class Sites
 {
-	private const string From = "Assembly-CSharp";
+	private const string From = AssemblyNameText.Split;
 	private const string InternalsVisibleTo = "System.Runtime.CompilerServices.InternalsVisibleToAttribute";
 
 	public static int Run(Workspace workspace, Groups groups, IReadOnlyDictionary<string, string> texts, string output, bool afterSplit = false)
@@ -182,6 +183,18 @@ internal static class Sites
 			Groups.NestedOwner(plan, "Assets/Scripts/Game/Core/GameTime.cs") == null
 			&& Groups.NestedOwner(plan, "Assets/Scripts/Game/ReplayX/A.cs") == null
 			&& Groups.NestedOwner(plan, "Assets/Scripts/Assembly-CSharp/MentalTools/BezierCurve.cs") == null);
+		// The name checker's guard (check 32) counts what names the assembly
+		// as an assembly; every such text is one the split rewrites or refuses,
+		// and the messages it keeps or rewords are not counted.
+		var guarded = new[] { "Ns.T, Assembly-CSharp", "Ns.T,Assembly-CSharp", ", Assembly-CSharp", "Assembly-CSharp", "Ns.T, Assembly-CSharp, Version=0.0.0.0",
+			"Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null", "System.Collections.Generic.List`1[[Ns.T, Assembly-CSharp]], mscorlib" };
+		// (Target rewrites or refuses every Kind but a decided message.)
+		Check("every text the guard counts is one the split rewrites or refuses",
+			guarded.All(t => AssemblyNameText.NamesAssembly(t) && Kind(t) != null && !s_messages.Any(m => m.Text == t)));
+		Check("the guard counts every form the split rewrites", new[] { "Ns.T, Assembly-CSharp", ", Assembly-CSharp", "Assembly-CSharp" }.All(AssemblyNameText.NamesAssembly));
+		Check("the guard counts no kept message and no other assembly",
+			s_messages.All(m => !AssemblyNameText.NamesAssembly(m.Text)) && !AssemblyNameText.NamesAssembly("T, Assembly-CSharp-Editor")
+			&& !AssemblyNameText.NamesAssembly("Assembly-CSharp-firstpass"));
 		Console.WriteLine(failures == 0 ? "AssemblySplit self-test passed." : $"AssemblySplit self-test failed ({failures}).");
 		return failures == 0 ? 0 : 1;
 	}
@@ -209,17 +222,8 @@ internal static class Sites
 	}
 
 	// The text names Assembly-CSharp itself, not Assembly-CSharp-Editor or
-	// -firstpass.
-	private static bool Names(string text)
-	{
-		for (var at = text.IndexOf(From, StringComparison.Ordinal); at >= 0; at = text.IndexOf(From, at + 1, StringComparison.Ordinal))
-		{
-			var end = at + From.Length;
-			if (end == text.Length || text[end] != '-')
-				return true;
-		}
-		return false;
-	}
+	// -firstpass (shared with the name checker's guard).
+	private static bool Names(string text) => AssemblyNameText.Mentions(text);
 
 	// Replaces each Assembly-CSharp (not -Editor) in text.
 	private static string Replace(string text, string assembly)
@@ -278,26 +282,9 @@ internal static class Sites
 		});
 	}
 
-	// The forms the split rewrites with certainty, and nothing else:
-	//   "qualified"  "T, Assembly-CSharp": a type and the bare assembly name,
-	//                any spacing around the comma, nothing after it;
-	//   "fragment"   ", Assembly-CSharp", which code appends to a type name;
-	//   "bare"       "Assembly-CSharp" alone.
-	// Anything else that names Assembly-CSharp is "unclear": a full identity
-	// ("…, Version=…, Culture=…, PublicKeyToken=…", which Assembly.Load and
-	// the CLR's type lookup also accept), a generic type name with brackets,
-	// a message. The split refuses those; they are rewritten by hand first.
-	internal static string? Kind(string text)
-	{
-		if (!Names(text))
-			return null;
-		if (text == From)
-			return "bare";
-		var parts = text.Split(',');
-		if (parts.Length != 2 || parts[1].Trim() != From || text.IndexOfAny(new[] { '[', ']' }) >= 0)
-			return "unclear";
-		return parts[0].Trim().Length == 0 ? "fragment" : "qualified";
-	}
+	// The forms the split rewrites with certainty (AssemblyNameText.Kind,
+	// shared with the name checker's guard).
+	internal static string? Kind(string text) => AssemblyNameText.Kind(text);
 
 	// The bare "Assembly-CSharp" is the game's assembly found by name: an
 	// assembly list or a GetName().Name comparison. Where it is used for that
@@ -351,18 +338,7 @@ internal static class Sites
 		}
 	}
 
-	// The string value of the largest constant expression around expression,
-	// when expression is a string constant; null otherwise. A constant inside
-	// a larger non-string constant (a folded comparison) is not one.
-	private static string? Topmost(ExpressionSyntax expression, SemanticModel model)
-	{
-		if (model.GetConstantValue(expression) is not { HasValue: true, Value: string })
-			return null;
-		var top = expression;
-		while (top.Parent is ExpressionSyntax parent && model.GetConstantValue(parent).HasValue)
-			top = parent;
-		return model.GetConstantValue(top) is { HasValue: true, Value: string value } ? value : null;
-	}
+	private static string? Topmost(ExpressionSyntax expression, SemanticModel model) => AssemblyNameText.Topmost(expression, model);
 
 	// Whether the compiler writes this expression's constant as an ldstr: it
 	// is the topmost constant expression, in code, not the initializer of a

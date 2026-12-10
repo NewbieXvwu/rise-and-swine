@@ -321,6 +321,7 @@ internal static class Program
 		ModdingApiChecks.Run(root, baseRef, updateSnapshots, problems);
 		StaticStateChecks.Run(root, problems);
 		HiddenMessages.Run(root, problems);
+		AssemblyNameStrings.Run(root, baseRef, updateSnapshots, problems);
 		return problems;
 	}
 
