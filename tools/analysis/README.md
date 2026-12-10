@@ -94,3 +94,37 @@ is a snapshot; regenerate it before migrating a subsystem's lookups.
 `inventory` exits with 1 when a prefab or scene could not be read.
 The self-test runs the tool on a fixture repository whose Find calls carry
 their expected first hazard, or `none`, in an `// expect:` comment.
+
+# Game API inventory (H5 step 4)
+
+`GameApi/` lists the public and protected surface of the game's code
+(`Assets/Scripts/Game`) by subsystem folder, for the step that makes Game
+`internal` by default and adds a Game API snapshot
+([the H5 plan](../../docs/plans/phase-h5.md), step 4; decision note
+`.agents/notes/proposed/architecture/2026-12-11-game-api-shaping.md`). For
+each type and member it records how far its uses reach (its own type, its
+folder, another game folder, or code that is not in `RiseAndSwine.Game` once
+H4d S and step 2a are done: Desktop, the Editor assembly, the tests and the
+infrastructure 2a moves out) and what binds its name: Unity messages and
+serialized fields, serializers, level data, assets, animation, reflection and
+test strings, script GUIDs, overrides of members declared outside Game.
+
+Every assembly is bound with Unity's own compiler inputs (a compile-input
+snapshot, as `AssemblySplit` and `RenameMembers` read them), so a use from
+the Editor assembly binds as Unity binds it; the macOS player's compilation
+says what is Editor-only. What data names comes from the rename tool's
+guards (`tools/format/RenameMembers/NameGuards.cs`, `ReflectionUses.cs`) and
+the name checker's lookups (`Program.CheckAll`), compiled into the tool, not
+copied: namecheck must pass first.
+
+```sh
+dotnet run --project tools/analysis/GameApi/GameApi.csproj -c Release -- inventory --root . --out docs/reports/game-api-inventory.md [--members FILE.tsv]
+dotnet run --project tools/analysis/GameApi/GameApi.csproj -c Release -- self-test
+```
+
+The report ([docs/reports/game-api-inventory.md](../../docs/reports/game-api-inventory.md))
+is a snapshot; its first section says what it does not see. `--members`
+writes one tab-separated line per type and member for the PRs that act on
+it. The self-test runs the inventory on a fixture of a game assembly, an
+Editor assembly that references it and a test assembly that only names it
+in strings.

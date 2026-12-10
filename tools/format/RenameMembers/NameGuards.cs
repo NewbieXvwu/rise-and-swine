@@ -116,7 +116,7 @@ public sealed class NameGuards
 		return null;
 	}
 
-	private static string? Unity(MemberRename rename, ISymbol symbol, bool probe)
+	public static string? Unity(MemberRename rename, ISymbol symbol, bool probe)
 	{
 		var unityObject = DerivesFrom(symbol.ContainingType, "UnityEngine.Object");
 		if (symbol is IMethodSymbol && unityObject)
@@ -182,7 +182,7 @@ public sealed class NameGuards
 
 	// A member a serializer writes by name: of a type a serializer call
 	// reaches, or carrying a serializer's attribute.
-	private string? Serialization(ISymbol symbol, IReadOnlyDictionary<string, CSharpCompilation> compilations, string root)
+	public string? Serialization(ISymbol symbol, IReadOnlyDictionary<string, CSharpCompilation> compilations, string root)
 	{
 		if (symbol.GetAttributes().FirstOrDefault(a => a.AttributeClass?.ContainingNamespace?.ToDisplayString() is
 			"System.Xml.Serialization" or "Newtonsoft.Json" or "System.Runtime.Serialization") is { } attribute)
@@ -359,11 +359,7 @@ public sealed class NameGuards
 	{
 		var type = symbol.ContainingType;
 		var family = Family(type, compilations);
-		// A lookup on any type ("": a message or coroutine name, or a curve
-		// path past a type namecheck cannot resolve) counts on every type.
-		bool Here((string Check, string Type, string Name) lookup) =>
-			family.Contains(lookup.Type) || lookup.Type.Length == 0;
-		var checks = Lookups.Where(l => l.Name == rename.Old && Here(l)).Select(l => l.Check).Distinct().ToList();
+		var checks = DataChecks(rename.Old, family);
 		foreach (var check in checks)
 		{
 			if (check == LevelData && rename.LevelDataName)
@@ -389,8 +385,15 @@ public sealed class NameGuards
 		return null;
 	}
 
+	// The namecheck checks that look name up on a type of family, in the
+	// order they recorded it. A lookup on any type ("": a message or
+	// coroutine name, or a curve path past a type namecheck cannot resolve)
+	// counts on every type.
+	public List<string> DataChecks(string name, HashSet<string> family) =>
+		Lookups.Where(l => l.Name == name && (family.Contains(l.Type) || l.Type.Length == 0)).Select(l => l.Check).Distinct().ToList();
+
 	// The type, its base types and the types derived from it, in namecheck's naming.
-	private HashSet<string> Family(INamedTypeSymbol type, IReadOnlyDictionary<string, CSharpCompilation> compilations)
+	public HashSet<string> Family(INamedTypeSymbol type, IReadOnlyDictionary<string, CSharpCompilation> compilations)
 	{
 		var family = new HashSet<string>(StringComparer.Ordinal);
 		for (var current = type; current != null; current = current.BaseType)

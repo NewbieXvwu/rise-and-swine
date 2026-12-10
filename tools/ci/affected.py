@@ -77,9 +77,10 @@ RULES = {
     # themselves; namespace_pass.py reads assets with unity_yaml.py.
     # AssemblySplit's self-test checks the split tool's scope rules, and
     # FindClassifier's its hazards (it compiles the name checker's YAML
-    # reader and Unity stub into itself).
+    # reader and Unity stub into itself). GameApi compiles the name checker
+    # and the rename tool's guards into itself.
     "format-selftests": ("tools/format/", "tools/namecheck/", "tools/analysis/unity_yaml.py", "tools/analysis/AssemblySplit/",
-                         "tools/analysis/FindClassifier/"),
+                         "tools/analysis/FindClassifier/", "tools/analysis/GameApi/"),
     "actionlint": (".github/",),
 }
 

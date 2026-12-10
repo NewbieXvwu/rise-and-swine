@@ -34,7 +34,7 @@ Status: proposed
 
 - `RiseAndSwine.Messages`（`MessageDispatch` 和 9 个接收接口）是游戏内部对旧 `SendMessage` 的强类型替代，名字受"Names are data"第 4 条约束，不进稳定 API，也不进快照。
 - 不加 `[ModApi]` 标记（`modding.md` 的"Game 里实际公开的成员"）。一个成员要么在稳定 API 里，要么不在；中间层只有承诺、没有检查，一个用户也用不上。
-- Game 里的 `internal`：H4d 那 19 个测试和截图钩子保持 `internal`，靠 `InternalsVisibleTo("RiseAndSwine.Desktop")` 供 Desktop 使用（与 H4d 一致）。不为模组把它们改成 public，也不为"收窄 API"把 Game 的 public 成员改成 `internal`：Harmony 的 `AccessTools` 按反射找成员，不看可见性，收窄只会产生大量改动，模组作者什么也得不到。模组要在编译期调用 Game 的 `internal` 成员，就自己用反射，或者在构建时用 publicizer，后果自负。（[H5 计划](../../../../docs/plans/phase-h5.md)第 4 步会重新审视"不收窄"这一点，届时另写笔记取代它，并回应这里的理由。）
+- Game 里的 `internal`：H4d 那 19 个测试和截图钩子保持 `internal`，靠 `InternalsVisibleTo("RiseAndSwine.Desktop")` 供 Desktop 使用（与 H4d 一致）。不为模组把它们改成 public，也不为"收窄 API"把 Game 的 public 成员改成 `internal`：Harmony 的 `AccessTools` 按反射找成员，不看可见性，收窄只会产生大量改动，模组作者什么也得不到。模组要在编译期调用 Game 的 `internal` 成员，就自己用反射，或者在构建时用 publicizer，后果自负。（这一点已由 [Game API 收窄](2026-12-11-game-api-shaping.md)取代：Game 在 H5 第 4 步改为默认 `internal`，受支持的模组编译面只有 Modding；那篇回应了这里的理由。）
 
 ### 程序集与依赖方向
 
@@ -194,7 +194,7 @@ public sealed class ModServices
 - IL2CPP 上的代码模组（各平台的提示由 I5 负责）；剥离方法体的 Game 引用程序集和 SDK 模板（I5 C3）。
 - 可替换的服务（语义见上，第一版不提供）、模组之间的服务表、可否决事件。
 - `[ModApi]` 标记、`harmony-targets.txt`（里程碑 10）、API 变更日志文件。
-- 把 Game 的 public 成员改成 `internal`，或为模组公开 Game 的 `internal` 成员。
+- 把 Game 的 public 成员改成 `internal`，或为模组公开 Game 的 `internal` 成员。（前半句已由 [Game API 收窄](2026-12-11-game-api-shaping.md)取代：H5 第 4 步把 Game 的类型改为 `internal`；后半句不变。）
 - 把存档 DTO（`ContraptionDataset` 等，H3e）、`UIEvent`、`RiseAndSwine.Messages` 放进稳定 API。
 - `Registry.Override`、`Localizer.RegisterTable`、清单和加载顺序：它们属于 I5（L4–L6、L1）。
 
