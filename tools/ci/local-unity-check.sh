@@ -174,6 +174,36 @@ trap 'exit 129' HUP
 # has exited and the lock is the next holder's.
 trap 'end_descendants KILL; end_unity_reads' EXIT
 
+# The second worktree's half ends itself, through its exit handler, when the
+# check that started it is gone (killed outright: that check's exit handler,
+# which signals it, never ran) or when it has not reached its tests within
+# LOCAL_UNITY_CHECK_PART_SETUP_SECONDS; either way the other run is no longer
+# waiting for its result, and it would hold this worktree's lock for nothing
+# (GPT-6.2-sol's review of #509). The parent is named by its PID and start
+# time, so a new process with a reused PID is not taken for it.
+part_setup_done="$results/part-setup.done"
+if [[ "$part" == true && -n "${LOCAL_UNITY_CHECK_PARENT:-}" ]]; then
+    rm -f "$part_setup_done"
+    (
+        parent_pid="${LOCAL_UNITY_CHECK_PARENT%%|*}"
+        parent_start="${LOCAL_UNITY_CHECK_PARENT#*|}"
+        setup_seconds="${LOCAL_UNITY_CHECK_PART_SETUP_SECONDS:-2400}"
+        started=$SECONDS
+        while true; do
+            if [[ "$(ps -o lstart= -p "$parent_pid" 2>/dev/null)" != "$parent_start" ]]; then
+                echo "The check that started this half is gone: stopping" >&2
+                break
+            fi
+            if [[ ! -f "$part_setup_done" && $((SECONDS - started)) -ge "$setup_seconds" ]]; then
+                echo "This half did not reach its tests within $setup_seconds s: stopping" >&2
+                break
+            fi
+            sleep "${LOCAL_UNITY_CHECK_WATCH_SECONDS:-5}"
+        done
+        kill -TERM $$
+    ) </dev/null &
+fi
+
 # gh and git fetch run interruptibly too (read_output): they can stall on
 # the network, and a signal must not wait for them (GPT's review of #352).
 repo=""
@@ -671,6 +701,7 @@ start_partner() {
     # In a process group of its own, so a signal to this check's group does
     # not reach it as well: the exit handler sends it exactly one.
     RS_EDITOR_LOG="$log" LOCAL_UNITY_CHECK_PART_RESULT="$partner_result" \
+        LOCAL_UNITY_CHECK_PARENT="$$|$(ps -o lstart= -p $$)" \
         LOCAL_UNITY_CHECK_PART_PARITY="$parity" LOCAL_UNITY_CHECK_PART_TARGET="$build_target_answer" \
         perl -e 'setpgrp(0, 0); exec @ARGV' \
         python3 -I "$(dirname "$0")/editor_lock.py" --worktree "$partner" --wait "${LOCAL_UNITY_CHECK_PARTNER_WAIT:-120}" \
@@ -968,9 +999,13 @@ run_second_half() {
         printf '%s\n' "$state" >"$results/level-parity.json"
         if ! why="$(named_test_passed "$state" PhysicsReplayTests.BakedLevelsMatchBytes)"; then
             jq '[.results[]? | select(.status == "Failed")]' <<<"$state" >&2
-            # A test failure only when it ran to the end; a request the Editor
-            # refused or did not finish is no result (GPT-6.2-sol's review of #509).
-            [[ "$(jq -r '.status // empty' <<<"$state" 2>/dev/null)" != completed ]] || test_failure=true
+            # A test failure only when the test itself ran and failed: a
+            # request the Editor refused, did not finish, or finished having
+            # run no test is no result (GPT-6.2-sol's reviews of #509).
+            if jq -e '.status == "completed" and any((.results // [])[]; .fullName == "PhysicsReplayTests.BakedLevelsMatchBytes" and .status == "Failed")' \
+                <<<"$state" >/dev/null 2>&1; then
+                test_failure=true
+            fi
             fail "The baked level parity check failed ($why): see Library/PhysicsReplay/level-source-check.md"
         fi
         echo "Timing: full baked level parity check $((SECONDS - started)) s"
@@ -1137,6 +1172,8 @@ if [[ "$part" == true ]]; then
     refresh_build_target 60
     [[ "$build_target_answer" != unknown && "$build_target_answer" == "${LOCAL_UNITY_CHECK_PART_TARGET:-}" ]] ||
         fail "the second worktree's Editor has build target $build_target_answer, not ${LOCAL_UNITY_CHECK_PART_TARGET:-unknown}"
+    # The tests have their own time limits; the setup's ends here.
+    touch "$part_setup_done"
     run_second_half
     if [[ "$save_dir_set" == true ]]; then
         step="clearing the maintainer's save"

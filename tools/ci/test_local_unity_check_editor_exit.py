@@ -79,7 +79,10 @@ mode() { while [[ $# -gt 0 && "$1" != --mode ]]; do shift; done; echo "${2:-}"; 
 passed() { printf '{"status":"completed","summary":{"total":1,"passed":1,"failed":0,"skipped":0,"inconclusive":0},"results":[{"fullName":"%s","status":"Passed","duration":0.1}]}\n' "$1"; }
 if [[ "$1" == recompile && "$FAKE_CRASH_AT" == recompile ]]; then crash; fi
 if [[ "$1 $2 $3" == "command test list" && "$FAKE_CRASH_AT" == list ]]; then crash; fi
-if [[ "$1" == recompile && -n "$FAKE_SLOW_RECOMPILE" ]]; then exec sleep "66.5$FAKE_TAG"; fi
+# Slow in every worktree ("1"), or in the one FAKE_SLOW_RECOMPILE names.
+if [[ "$1" == recompile && -n "$FAKE_SLOW_RECOMPILE" && ( "$FAKE_SLOW_RECOMPILE" == 1 || "$FAKE_SLOW_RECOMPILE" == "$proj" ) ]]; then
+    exec sleep "66.5$FAKE_TAG"
+fi
 # A recompile that dies of SIGTERM before the check has it, as when
 # editor_lock.py signals the group and the CLI gets it first; the check's own
 # SIGTERM follows FAKE_RECOMPILE_DIES_FIRST seconds later. The check started
@@ -129,7 +132,13 @@ case "$1 $2 $3" in
         # Only the requests for one named [Explicit] test (the parity check).
         if [[ "${FAKE_REFUSE_NAMED:-}" == "$proj" && " $* " == *" --include-explicit "* ]]; then echo '{"success":false,"errors":[{"code":"BUSY"}]}'; exit 6; fi
         mkdir -p "$(dirname "$status_file")"
-        if [[ "$(mode "$@")" == playmode && -n "$FAKE_PLAYMODE_ZERO" ]]; then
+        # Or completes it having run no test (FAKE_NAMED_ZERO names its
+        # worktree), and with a failed parity test (FAKE_NAMED_FAILS).
+        if [[ "${FAKE_NAMED_ZERO:-}" == "$proj" && " $* " == *" --include-explicit "* ]]; then
+            echo '{"status":"completed","summary":{"total":0,"passed":0,"failed":0,"skipped":0,"inconclusive":0},"results":[]}' >"$status_file"
+        elif [[ "${FAKE_NAMED_FAILS:-}" == "$proj" && " $* " == *" --include-explicit "* ]]; then
+            echo '{"status":"completed","summary":{"total":1,"passed":0,"failed":1,"skipped":0,"inconclusive":0},"results":[{"fullName":"PhysicsReplayTests.BakedLevelsMatchBytes","status":"Failed","duration":0.1}]}' >"$status_file"
+        elif [[ "$(mode "$@")" == playmode && -n "$FAKE_PLAYMODE_ZERO" ]]; then
             # What Pipeline answers when its filter selects nothing.
             echo '{"status":"completed","summary":{"total":0,"passed":0,"failed":0,"skipped":0,"inconclusive":0},"results":[]}' >"$status_file"
         elif [[ "$(mode "$@")" == playmode && -n "$FAKE_PLAYMODE_SKIPPED" ]]; then
@@ -1064,6 +1073,55 @@ class EditorExitTests(unittest.TestCase):
                                 env=self.env, capture_output=True, text=True).stdout
         self.assertIn("holder: none", status, "the second worktree's half still runs after the check exited")
 
+    def lock_status(self, worktree):
+        return subprocess.run([sys.executable, "-I", os.path.join(DIRECTORY, "editor_lock.py"), "--worktree", worktree, "--status"],
+                              env=self.env, capture_output=True, text=True).stdout
+
+    def test_the_second_worktrees_half_ends_when_the_check_is_killed_outright(self):
+        # GPT-6.2-sol's review of #509 (round 3): a SIGKILL never runs the
+        # check's exit handler, which is what signals that half; it ran on in
+        # its own process group, holding that worktree's lock.
+        int2 = self.second_worktree()
+        check = subprocess.Popen(["bash", CHECK, "7", self.project], env=dict(
+            self.env, FAKE_SLOW_RECOMPILE="1", LOCAL_UNITY_CHECK_WATCH_SECONDS="0.5"),
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+        self.addCleanup(lambda: subprocess.run(["pkill", "-f", self.sleep("66.5")]))
+        self.addCleanup(check.stdout.close)
+        self.addCleanup(check.wait)
+        self.addCleanup(check.kill)
+        deadline = time.monotonic() + 60
+        while len(subprocess.run(["pgrep", "-f", self.sleep("66.5")], capture_output=True, text=True).stdout.split()) < 2:
+            self.assertLess(time.monotonic(), deadline, "both recompiles never started")
+            time.sleep(0.1)
+        self.assertIn("holder: pid", self.lock_status(int2))
+        # The check itself (editor_lock.py's child), then its lock helper.
+        inner = subprocess.run(["pgrep", "-P", str(check.pid)], capture_output=True, text=True).stdout.split()
+        self.assertEqual(len(inner), 1, inner)
+        os.kill(int(inner[0]), signal.SIGKILL)
+        os.kill(check.pid, signal.SIGKILL)
+        deadline = time.monotonic() + 40
+        while "holder: none" not in self.lock_status(int2):
+            self.assertLess(time.monotonic(), deadline, "the second worktree's half still holds its lock")
+            time.sleep(0.5)
+        self.assertEqual(self.git(int2, "rev-parse", "HEAD"), self.base, "that half put its worktree back")
+        with open(os.path.join(self.project, "Logs", "local-unity-check", "partner.log"), encoding="utf-8") as f:
+            self.assertIn("The check that started this half is gone: stopping", f.read())
+
+    def test_a_second_worktree_whose_setup_takes_too_long_has_its_half_run_here(self):
+        # GPT-6.2-sol's review of #509 (round 3): its setup (here a recompile
+        # that does not end) has a time limit of its own.
+        int2 = self.second_worktree()
+        code, lines = self.check(FAKE_SLOW_RECOMPILE=int2, LOCAL_UNITY_CHECK_PART_SETUP_SECONDS="3",
+                                 LOCAL_UNITY_CHECK_WATCH_SECONDS="0.5")
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertIn("The second worktree gave no result", "\n".join(lines))
+        self.assertIn((self.project, "C.ReplayTest"), self.ran())
+        self.assertNotIn((int2, "C.ReplayTest"), self.ran())
+        with open(os.path.join(self.project, "Logs", "local-unity-check", "partner.log"), encoding="utf-8") as f:
+            self.assertIn("This half did not reach its tests within 3 s: stopping", f.read())
+        self.assertFalse(self.running(self.sleep("66.5")), "its recompile still runs")
+        self.assertIn("holder: none", self.lock_status(int2))
+
     def test_a_failing_half_from_another_editor_is_run_here_not_taken(self):
         # GPT-6.2-sol's review of #509: the Editor is compared on a failure
         # too; a test that failed in another Editor says nothing of the PRs.
@@ -1092,6 +1150,22 @@ class EditorExitTests(unittest.TestCase):
         with open(result, encoding="utf-8") as f:
             fields = f.read().rstrip("\n").split("\t")
         self.assertEqual((fields[0], fields[2], fields[3]), ("failure", "tests", self.git(int2, "rev-parse", self.base + "^{tree}")), fields)
+
+    def test_a_parity_request_that_runs_no_test_in_the_second_worktree_is_no_test_failure(self):
+        # GPT-6.2-sol's review of #509 (round 3): "completed" with no test
+        # run is no result either; the parity test failing is one.
+        int2 = self.second_worktree()
+        result = os.path.join(self.root, "part.result")
+        for switch, second in (("FAKE_NAMED_ZERO", "setup"), ("FAKE_NAMED_FAILS", "tests")):
+            with self.subTest(switch):
+                run = subprocess.run(["bash", CHECK, "--part", self.base, int2], env=dict(
+                    self.env, LOCAL_UNITY_CHECK_PART_PARITY="yes", LOCAL_UNITY_CHECK_PART_TARGET="StandaloneOSX",
+                    LOCAL_UNITY_CHECK_PART_RESULT=result, **{switch: int2}),
+                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120)
+                self.assertEqual(run.returncode, 1, run.stdout)
+                with open(result, encoding="utf-8") as f:
+                    fields = f.read().rstrip("\n").split("\t")
+                self.assertEqual((fields[0], fields[2]), ("failure", second), fields)
 
     def test_a_second_worktree_held_by_someone_else_has_its_half_run_here(self):
         int2 = self.second_worktree()
