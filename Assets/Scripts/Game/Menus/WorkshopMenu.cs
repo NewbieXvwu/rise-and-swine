@@ -786,7 +786,12 @@ namespace RiseAndSwine.Menus
 			{
 				collectRewardButton.SetActive(true);
 			}
-			EventManager.Connect(new EventManager.OnEvent<LevelUpEvent>(OnPlayerLevelUp));
+			// Only CollectReward disconnects. Left while the reward is up (the settings
+			// panel's debug menu loads another scene), the dead menu used to get the next
+			// level-up: it showed the snout coins on the live resource bar and then threw
+			// MissingReferenceException, which skipped the rest of
+			// PlayerProgress.CheckLevelUp and every LevelUpEvent handler after it.
+			EventManager.Connect(this, new EventManager.OnEvent<LevelUpEvent>(OnPlayerLevelUp));
 			yield break;
 		}
 
