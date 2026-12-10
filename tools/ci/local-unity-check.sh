@@ -333,7 +333,10 @@ for i in ${prs[@]+"${!prs[@]}"}; do
     # still merged, so the later members are tested on top of it as the
     # merge queue will merge them; only its own status comes from the
     # record, so a failure of the batch does not send it back to be run.
-    if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 && "${fetched[$i]}" == 1 ]] && passed="$(head_passed "${heads[$i]}" "$(checks_key "$(dirname "$0")")")"; then
+    # Never for main itself (DeepSeek's review of #509): it selects every
+    # phase (its change list is empty), and a record of the same tree may
+    # come from a check that selected fewer (a PR alone that later merged).
+    if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 && "${fetched[$i]}" == 1 && "$pr" != main ]] && passed="$(head_passed "${heads[$i]}" "$(checks_key "$(dirname "$0")")")"; then
         status "${heads[$i]}" success "Same files as a check that passed: $passed"
         if [[ "$batch" == false ]]; then
             echo "Skipped: same files as a check that passed: $passed"
@@ -650,7 +653,10 @@ fi
 # the same time as the rest here.
 partner=""
 partner_pid=""
-partner_result="$results/partner.result"
+# Per run: a half left over from an earlier, killed run cannot write into
+# this run's result.
+partner_result="$results/partner-$$.result"
+rm -f "$results"/partner-*.result "$results"/partner-*.result.editor.json
 start_partner() {
     local candidate="${LOCAL_UNITY_CHECK_PARTNER:-}" log commit
     [[ -n "$candidate" && "$part" == false ]] || return 0
@@ -995,18 +1001,24 @@ verify_editor_plan() {
 # Mode results join this run's); fails the check when one of its tests
 # failed; returns 1 when it gave no usable result, for its half to run here.
 join_partner() {
-    local code=0 kind first second third why
+    local code=0 kind first second third fourth why
     step="the second worktree's half"
     wait "$partner_pid" || code=$?
     partner_pid=""
     spared_descendant=""
-    kind="" first="" second="" third=""
-    [[ ! -s "$partner_result" ]] || IFS=$'\t' read -r kind first second third <"$partner_result"
+    kind="" first="" second="" third="" fourth=""
+    [[ ! -s "$partner_result" ]] || IFS=$'\t' read -r kind first second third fourth <"$partner_result"
     case "$kind" in
         passed)
             # An unknown target is no match, even on both sides.
             if [[ "$first" != "$tested_tree" || "$third" != "$build_target_answer" || "$third" == unknown ]]; then
                 echo "The second worktree tested tree $first with target $third, not $tested_tree with $build_target_answer: its half runs here"
+                return 1
+            fi
+            # The same Unity Editor (version and executable, editor_identity;
+            # DeepSeek's review of #509).
+            if [[ -z "$fourth" || "$fourth" == unknown || "$fourth" != "$(editor_identity || echo unknown)" ]]; then
+                echo "The second worktree ran another Editor ($fourth): its half runs here"
                 return 1
             fi
             # Its results as it copied them under its lock: the worktree's own
@@ -1131,7 +1143,8 @@ if [[ "$part" == true ]]; then
     refresh_build_target 60
     # Copied while this run still holds the worktree's lock.
     cp "$results/editor.json" "$part_result.editor.json"
-    printf 'passed\t%s\t%s\t%s\n' "$tested_tree" "$editor_passed" "$build_target_answer" >"$part_result"
+    printf 'passed\t%s\t%s\t%s\t%s\n' "$tested_tree" "$editor_passed" "$build_target_answer" \
+        "$(editor_identity || echo unknown)" >"$part_result"
     echo "Second worktree's half passed: $editor_passed editor tests"
     exit 0
 fi

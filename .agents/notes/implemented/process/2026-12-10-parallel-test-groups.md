@@ -38,6 +38,8 @@ Status: implemented
   12-10 在 int2 的真 Editor 上试过：只改一行注释、重编译后，`Assembly-CSharp.dll` 也会重写（比源文件新）；不变时状态是 `up_to_date`；899 个脚本和 git 列表完全一致；touch 一个源文件后报 stale。之前不看退出码，一个拒绝重编译、却回答上次编译成功的 Editor 也能贴成功。
 - int2 在持锁期间就把自己的 Edit Mode 结果复制到 int 的结果目录，int 不读 int2 worktree 里那个固定路径的文件（锁交出后，它可能已属于下一个持锁者）。
 - 构建目标未知时，哪怕两边都是未知，也算不一致；而且不写通过记录，免得两个"未知"互相命中。
+- 两边的 Unity Editor 也必须相同：int2 在结果里报自己的 `editor_identity`（版本和可执行文件的哈希），和 int 的不同就由 int 补跑（DeepSeek 审 #509）。
+- int2 的结果文件每次检查一个（`partner-<pid>.result`），开始时删掉旧的：被杀的旧一半不会写进这一次的结果。第二个信号（立即退出）连 int2 那一半也一并结束，不再让它带着 int2 的锁继续跑。
 - 收尾时 worktree 放不回 `origin/main`（比如有 `index.lock`），会打到日志和 `editor-restarts.log` 里，不再静默；下一次检查开头的重置会再失败，int2 的那一半于是由 int 补跑。
 - 以下情况 int 自己补跑那一半，等同今天的行为：
   - int2 不存在；
@@ -62,7 +64,7 @@ Status: implemented
   - 持锁时问活的 Editor（重置后再问一次，记录用这个）；
   - 锁前捷径不能给别人正在用的 Editor 发请求，于是用上一次持锁检查问到的值。
 - **记录文件**：passed-trees 和 passed-level-inputs 在 flock 下原地追加和裁剪，`~/rs-logs/checkpy-cache.sh` 的账本也一样。
-- **检查 main 本身**：`local-unity-check.sh main` 检查 `origin/main`，测的和贴状态的都是开头读到的那个提交（中途 main 动了也不换）。一批只合并了部分被测成员时（后面的成员被拒、停放或中止），main 停在一个没人测过的 tree 上。这是原有的漏洞，是推测列车的审查暴露出来的。现在 `queue.sh` 会把一行 `main` 放到队首。main 检查失败时写 attention，并写 `~/rs-logs/main-broken`：在 main 通过之前队列不再合并任何东西。有人手工合并修复、main 动了时，会先重查 main；也可以手工删掉这个文件。
+- **检查 main 本身**：`local-unity-check.sh main` 检查 `origin/main`，测的和贴状态的都是开头读到的那个提交（中途 main 动了也不换）。一批只合并了部分被测成员时（后面的成员被拒、停放或中止），main 停在一个没人测过的 tree 上。这是原有的漏洞，是推测列车的审查暴露出来的。现在 `queue.sh` 会把一行 `main` 放到队首。`main` 检查从不走"同样的文件已经通过"的捷径（DeepSeek 审 #509）：它的改动列表为空，所以选中全部阶段；而同一个 tree 的记录，可能来自一个选得更少的单 PR 检查（PR 单独通过、批次里后面的成员没合并、main 正好等于那个 PR 的 tree）。main 检查失败时写 attention，并写 `~/rs-logs/main-broken`：在 main 通过之前队列不再合并任何东西。有人手工合并修复、main 动了时，会先重查 main；也可以手工删掉这个文件。main 检查时 Editor 退出（exit 4）只重试一次，同一个 main 第二次就写 attention 并停止合并，不再每分钟重排。队列合并一批之前，先把一行 `main` 放在队首，本批的行也先记进 `in-flight.txt`：合并途中被杀，重启后会先检查 main，那些行也会回到队首（已合并或已关闭的 PR 除外）；正常结束且没有只合并一部分时，`main` 行再拿掉。
 - **批次成员按"批次链"分类**：一个成员要走"不改 Unity 文件"的捷径，它与 main 的合并、和它合到"main + 排在它前面的成员"上的合并，都不能改 Unity 读的文件（GPT-6.2-sol 审 #509）。例如 main 把文件移出 `Assets/`、前一个成员又移回去、后一个成员改原路径，后者在批次上改的是 `Assets/`。链用对象库里的提交构造，不检出，所以锁前捷径也能做。
 - **`front()` 丢 PR**：队列只剩这一行时，`front()` 会把 PR 丢掉（grep 找不到行，后面的 `&& mv` 就不执行），已修。
 

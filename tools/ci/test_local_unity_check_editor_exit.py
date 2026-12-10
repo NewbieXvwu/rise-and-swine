@@ -162,7 +162,11 @@ case "$1 $2 $3" in
         else
             echo '{"status":"completed"}'
         fi ;;
-    "command editor status") echo '{"status":"ready","playMode":"stopped"}' ;;
+    "command editor status")
+        # A worktree whose Editor is slow to answer once $FAKE_DIR/slow-exit
+        # names it (its check's exit handler then takes a while).
+        [[ "$(cat "$FAKE_DIR/slow-exit" 2>/dev/null)" != "$proj" ]] || sleep 15
+        echo '{"status":"ready","playMode":"stopped"}' ;;
     "command console status") echo '{"cursor":0}' ;;
     "command console get") echo '{"entries":[]}' ;;
     "command script eval")
@@ -835,7 +839,7 @@ class EditorExitTests(unittest.TestCase):
     # The second integration worktree (LOCAL_UNITY_CHECK_PARTNER): the slow
     # physics replays run there, the rest here; statuses once, after both.
 
-    def second_worktree(self):
+    def second_worktree(self, executable=None, version=None):
         """rise-and-swine-int2, a worktree of the integration worktree's
         repository (the merge commit is shared), with its Editor running with
         the environment editor_reset.py gives it."""
@@ -844,8 +848,23 @@ class EditorExitTests(unittest.TestCase):
         os.makedirs(os.path.join(int2, "Temp"), exist_ok=True)
         home = os.path.join(int2, "Logs", "home")
         os.makedirs(home)
-        subprocess.run(["bash", "-c", '"$1" -c "import time; time.sleep(300)" -batchmode -projectPath "$2" '
-                        '>/dev/null 2>&1 & echo $! >"$3"', "bash", sys.executable, int2, int2 + ".editor.pid"],
+        if version is None:
+            # As the real Editor's command line, -logFile after the project
+            # (editor_identity looks for "-projectPath <worktree> ").
+            command = '"$1" -c "import time; time.sleep(300)" -batchmode -projectPath "$2" -logFile /dev/null >/dev/null 2>&1 & echo $! >"$3"'
+            program = sys.executable
+        else:
+            # Another Unity Editor: an app whose Info.plist says version.
+            app = os.path.join(self.root, "Other", "Unity.app")
+            os.makedirs(os.path.join(app, "Contents", "MacOS"))
+            program = os.path.join(app, "Contents", "MacOS", "Unity")
+            shutil.copyfile("/bin/bash", program)
+            os.chmod(program, 0o755)
+            with open(os.path.join(app, "Contents", "Info.plist"), "w", encoding="utf-8") as f:
+                f.write('<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict>'
+                        f'<key>CFBundleVersion</key><string>{version}</string></dict></plist>\n')
+            command = '"$1" -c "sleep 300; :" -batchmode -projectPath "$2" -logFile /dev/null >/dev/null 2>&1 & echo $! >"$3"'
+        subprocess.run(["bash", "-c", command, "bash", program, int2, int2 + ".editor.pid"],
                        check=True, env=dict(self.env, CFFIXED_USER_HOME=home, RS_SIM_PORT="47612"))
         def stop():
             with open(int2 + ".editor.pid", encoding="utf-8") as f:
@@ -987,6 +1006,51 @@ class EditorExitTests(unittest.TestCase):
         self.assertEqual(code, 0, "\n".join(lines))
         self.assertIn("its half runs here", "\n".join(lines))
         self.assertIn((self.project, "C.ReplayTest"), self.ran())
+
+    def test_a_second_worktree_with_another_editor_has_its_half_run_here(self):
+        # DeepSeek's review of #509: the Editors' identities (version and
+        # executable) must be the same, not only the tree and the target.
+        int2 = self.second_worktree(version="7000.0.0a1")
+        code, lines = self.check()
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertIn("The second worktree ran another Editor (7000.0.0a1", "\n".join(lines))
+        self.assertIn((self.project, "C.ReplayTest"), self.ran())
+
+    def test_a_main_check_never_takes_the_same_files_shortcut(self):
+        # DeepSeek's review of #509: main selects every phase, and a record of
+        # its tree may come from a PR alone that selected fewer.
+        code, lines = self.check_args("main")
+        self.assertEqual(code, 0, "\n".join(lines))
+        os.remove(os.path.join(self.root, "ran.txt"))
+        code, lines = self.check_args("main")
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertNotIn("same files as a check that passed", "\n".join(lines).lower())
+        self.assertIn((self.project, "A.EditTest"), self.ran())
+
+    def test_a_second_signal_ends_the_second_worktrees_half_too(self):
+        # DeepSeek's review of #509: the exit handler's KILL spared that half,
+        # which then kept its lock and could still write a result.
+        int2 = self.second_worktree()
+        check = subprocess.Popen(["bash", CHECK, "7", self.project], env=dict(self.env, FAKE_SLOW_RECOMPILE="1"),
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+        self.addCleanup(check.wait)
+        self.addCleanup(check.kill)
+        deadline = time.monotonic() + 60
+        while len(subprocess.run(["pgrep", "-f", self.sleep("66.5")], capture_output=True, text=True).stdout.split()) < 2:
+            self.assertLess(time.monotonic(), deadline, "both recompiles never started")
+            time.sleep(0.1)
+        with open(os.path.join(self.root, "slow-exit"), "w", encoding="utf-8") as f:
+            f.write(int2)
+        inner = subprocess.run(["pgrep", "-P", str(check.pid)], capture_output=True, text=True).stdout.split()
+        target = int(inner[0]) if inner else check.pid
+        os.kill(target, signal.SIGTERM)
+        time.sleep(2)
+        os.kill(target, signal.SIGTERM)
+        check.communicate(timeout=60)
+        # Gone when the check is: it no longer holds that worktree's lock.
+        status = subprocess.run([sys.executable, "-I", os.path.join(DIRECTORY, "editor_lock.py"), "--worktree", int2, "--status"],
+                                env=self.env, capture_output=True, text=True).stdout
+        self.assertIn("holder: none", status, "the second worktree's half still runs after the check exited")
 
     def test_a_second_worktree_held_by_someone_else_has_its_half_run_here(self):
         int2 = self.second_worktree()

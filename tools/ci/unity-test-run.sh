@@ -240,6 +240,9 @@ second_signal_exits() {
 # given back.
 interrupted_exit() {
     echo "Second signal: exiting without waiting for the Editor or putting the worktree back" >&2
+    # The second worktree's half too (DeepSeek's review of #509): left alone it
+    # would hold that worktree's lock and could still write its result.
+    spared_descendant=""
     end_descendants KILL
     end_unity_reads
     trap - EXIT
