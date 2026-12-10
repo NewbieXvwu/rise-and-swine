@@ -24,9 +24,32 @@ namespace RiseAndSwine.Replay
 	//   [xMin, yMin, xMax, yMax].
 	internal static class SimScreenshot
 	{
+		// Largest width or height a screenshot may ask for.
+		private const int MaxImageSize = 2048;
+
+		// A "rect" camera takes [xMin, yMin, xMax, yMax].
+		private const int RectXMinIndex = 0;
+
+		private const int RectYMinIndex = 1;
+
+		private const int RectXMaxIndex = 2;
+
+		private const int RectYMaxIndex = 3;
+
+		private const int RectComponentCount = 4;
+
+		// Depth buffer bits of the render targets the cameras draw into.
+		private const int DepthBufferBits = 24;
+
+		// The game camera's world-to-clip matrix is reported as its 4x4 elements.
+		private const int MatrixSize = 4;
+
+		// How many visible renderers a blank screenshot's diagnostics describe.
+		private const int DiagnosedRendererCount = 8;
+
 		public static JObject Capture(int width, int height, string mode, JArray rect, LevelManager manager)
 		{
-			SimHost.Require(width > 0 && height > 0 && width <= 2048 && height <= 2048, "Screenshot size must be 1-2048 pixels on the long edge.");
+			SimHost.Require(width > 0 && height > 0 && width <= MaxImageSize && height <= MaxImageSize, "Screenshot size must be 1-2048 pixels on the long edge.");
 			var game = Camera.main;
 			SimHost.Require(game, "The level has no main camera.");
 			var position = game.transform.position;
@@ -47,8 +70,8 @@ namespace RiseAndSwine.Replay
 					stack?.RemoveAll(IsHud);
 					break;
 				case "rect":
-					SimHost.Require(rect != null && rect.Count == 4, "camera rect needs [xMin, yMin, xMax, yMax].");
-					Frame(game, (float)rect[0], (float)rect[1], (float)rect[2], (float)rect[3], width, height);
+					SimHost.Require(rect != null && rect.Count == RectComponentCount, "camera rect needs [xMin, yMin, xMax, yMax].");
+					Frame(game, (float)rect[RectXMinIndex], (float)rect[RectYMinIndex], (float)rect[RectXMaxIndex], (float)rect[RectYMaxIndex], width, height);
 					cameras = new List<Camera> { game };
 					stack?.RemoveAll(IsHud);
 					break;
@@ -60,8 +83,8 @@ namespace RiseAndSwine.Replay
 			// from the texture), which is then resolved into a plain texture.
 			var pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
 			int samples = pipeline != null ? pipeline.msaaSampleCount : QualitySettings.antiAliasing;
-			var composite = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, Mathf.Max(1, samples));
-			var final = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 1);
+			var composite = RenderTexture.GetTemporary(width, height, DepthBufferBits, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, Mathf.Max(1, samples));
+			var final = RenderTexture.GetTemporary(width, height, DepthBufferBits, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 1);
 			Texture2D pixels = null;
 			var active = RenderTexture.active;
 			// The desktop sharpening pass (RCAS) is not part of the level's
@@ -128,7 +151,7 @@ namespace RiseAndSwine.Replay
 					["graphicsDevice"] = SystemInfo.graphicsDeviceType.ToString(),
 					// Clip space of the game camera: pixel x = (ndc.x + 1) / 2 * width,
 					// pixel y from the top = (1 - ndc.y) / 2 * height.
-					["worldToClip"] = new JArray(Enumerable.Range(0, 16).Select(i => (object)worldToClip[i / 4, i % 4]).ToArray()),
+					["worldToClip"] = new JArray(Enumerable.Range(0, MatrixSize * MatrixSize).Select(i => (object)worldToClip[i / MatrixSize, i % MatrixSize]).ToArray()),
 					["png"] = png,
 				};
 			}
@@ -163,7 +186,7 @@ namespace RiseAndSwine.Replay
 				["frameCount"] = Time.frameCount,
 				["rcasAvailable"] = RcasRendererFeature.Available,
 			};
-			var probe = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 1);
+			var probe = RenderTexture.GetTemporary(width, height, DepthBufferBits, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 1);
 			var texture = new Texture2D(width, height, TextureFormat.RGB24, false);
 			var plain = new GameObject("SimHost probe camera").AddComponent<Camera>();
 			try
@@ -241,7 +264,7 @@ namespace RiseAndSwine.Replay
 			result["renderers"] = renderers.Length;
 			result["inFrustum"] = visible.Count;
 			result["inCullingMask"] = visible.Count(renderer => (game.cullingMask & (1 << renderer.gameObject.layer)) != 0);
-			result["samples"] = new JArray(visible.Take(8).Select(renderer => new JObject
+			result["samples"] = new JArray(visible.Take(DiagnosedRendererCount).Select(renderer => new JObject
 			{
 				["name"] = renderer.name,
 				["type"] = renderer.GetType().Name,

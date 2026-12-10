@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Parts
 {
+	/// <summary>The golden pig part. It has its own looping rolling sound.</summary>
 	public class GoldenPig : BasePart
 	{
 		public override bool CanBeEnclosed()

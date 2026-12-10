@@ -82,9 +82,9 @@ namespace RiseAndSwine.Rewards
 
 		private void OnDestroy()
 		{
-			if (Singleton<TimeManager>.IsInstantiated() && Singleton<TimeManager>.Instance.HasTimer(identifier))
+			if (Singleton<TimeManager>.IsInstantiated() && Singleton<TimeManager>.Instance.HasTimer(m_identifier))
 			{
-				Singleton<TimeManager>.Instance.Unsubscribe(identifier, new OnTimedOut(OnCrateUnlocked));
+				Singleton<TimeManager>.Instance.Unsubscribe(m_identifier, new OnTimedOut(OnCrateUnlocked));
 			}
 		}
 
@@ -193,9 +193,9 @@ namespace RiseAndSwine.Rewards
 
 		private float TimeLeftInSeconds()
 		{
-			if (!string.IsNullOrEmpty(identifier) && Singleton<TimeManager>.Instance.HasTimer(identifier))
+			if (!string.IsNullOrEmpty(m_identifier) && Singleton<TimeManager>.Instance.HasTimer(m_identifier))
 			{
-				return Mathf.Clamp(Singleton<TimeManager>.Instance.TimeLeft(identifier), 0f, float.MaxValue);
+				return Mathf.Clamp(Singleton<TimeManager>.Instance.TimeLeft(m_identifier), 0f, float.MaxValue);
 			}
 			if (state == LootCrateSlot.State.Inactive)
 			{
@@ -212,9 +212,9 @@ namespace RiseAndSwine.Rewards
 		public void Initialize(bool isNew, int index, LootCrateType crateType)
 		{
 			FindComponents();
-			this.index = index;
-			this.m_crateType = crateType;
-			identifier = LootCrateSlot.GetSlotIdentifier(index);
+			m_index = index;
+			m_crateType = crateType;
+			m_identifier = LootCrateSlot.GetSlotIdentifier(index);
 			m_hasTimer = false;
 			if (isNew)
 			{
@@ -229,13 +229,13 @@ namespace RiseAndSwine.Rewards
 
 		private void TryRecover()
 		{
-			string[] stateParts = GameProgress.GetString(identifier, string.Empty, GameProgress.Location.Local, null).Split(new char[]
+			string[] stateParts = GameProgress.GetString(m_identifier, string.Empty, GameProgress.Location.Local, null).Split(new char[]
 			{
 				','
 			});
 			if (stateParts != null && stateParts.Length >= 2 && UpdateSlotFromString(stateParts) && state == LootCrateSlot.State.Empty)
 			{
-				GameProgress.DeleteKey(identifier, GameProgress.Location.Local);
+				GameProgress.DeleteKey(m_identifier, GameProgress.Location.Local);
 				return;
 			}
 			if (!Singleton<TimeManager>.Instance.Initialized)
@@ -251,35 +251,35 @@ namespace RiseAndSwine.Rewards
 		private void UpdateTimer()
 		{
 			Singleton<TimeManager>.Instance.OnInitialize -= UpdateTimer;
-			m_hasTimer = Singleton<TimeManager>.Instance.HasTimer(identifier);
+			m_hasTimer = Singleton<TimeManager>.Instance.HasTimer(m_identifier);
 			if (m_hasTimer)
 			{
-				Singleton<TimeManager>.Instance.Subscribe(identifier, new OnTimedOut(OnCrateUnlocked));
-				GameProgress.SetString(identifier, LootCrateSlotValues.Slot(LootCrateSlotStateSaveNames.Of(LootCrateSlot.State.Locked), LootCrateSaveNames.Of(m_crateType)), GameProgress.Location.Local);
+				Singleton<TimeManager>.Instance.Subscribe(m_identifier, new OnTimedOut(OnCrateUnlocked));
+				GameProgress.SetString(m_identifier, LootCrateSlotValues.Slot(LootCrateSlotStateSaveNames.Of(LootCrateSlot.State.Locked), LootCrateSaveNames.Of(m_crateType)), GameProgress.Location.Local);
 				ChangeState(LootCrateSlot.State.Locked);
 			}
 		}
 
 		public void OpenCrate()
 		{
-			if (Singleton<TimeManager>.Instance.HasTimer(identifier))
+			if (Singleton<TimeManager>.Instance.HasTimer(m_identifier))
 			{
-				Singleton<TimeManager>.Instance.RemoveTimer(identifier);
+				Singleton<TimeManager>.Instance.RemoveTimer(m_identifier);
 			}
-			GameProgress.DeleteKey(identifier, GameProgress.Location.Local);
+			GameProgress.DeleteKey(m_identifier, GameProgress.Location.Local);
 			LootCrate.SpawnLootCrateOpeningDialog(m_crateType, 1, WPFMonoBehaviour.s_hudCamera, null, new LootCrate.AnalyticData("Slot", m_unlockPrice.ToString(), LootCrate.AdWatched.NotApplicaple));
 			ChangeState(LootCrateSlot.State.Empty);
-			LootCrateSlots.InformCrateOpened(identifier, m_crateType);
+			LootCrateSlots.InformCrateOpened(m_identifier, m_crateType);
 		}
 
 		private void OnCrateUnlocked(int secondsSinceDone)
 		{
-			if (GameProgress.HasKey(identifier, GameProgress.Location.Local, null))
+			if (GameProgress.HasKey(m_identifier, GameProgress.Location.Local, null))
 			{
-				GameProgress.SetString(identifier, LootCrateSlotValues.Slot(LootCrateSlotStateSaveNames.Of(LootCrateSlot.State.Unlocked), LootCrateSaveNames.Of(m_crateType)), GameProgress.Location.Local);
+				GameProgress.SetString(m_identifier, LootCrateSlotValues.Slot(LootCrateSlotStateSaveNames.Of(LootCrateSlot.State.Unlocked), LootCrateSaveNames.Of(m_crateType)), GameProgress.Location.Local);
 				ChangeState(LootCrateSlot.State.Unlocked);
 			}
-			LootCrateSlots.InformCrateUnlocked(identifier, m_crateType, m_unlockPrice);
+			LootCrateSlots.InformCrateUnlocked(m_identifier, m_crateType, m_unlockPrice);
 		}
 
 		private bool UpdateSlotFromString(string[] data)
@@ -304,7 +304,7 @@ namespace RiseAndSwine.Rewards
 			if (data.Length > 2 && data[2] == LootCrateSlotValues.NewMarker)
 			{
 				AppearAnimation();
-				GameProgress.SetString(identifier, LootCrateSlotValues.Restored(data[0], data[1]), GameProgress.Location.Local);
+				GameProgress.SetString(m_identifier, LootCrateSlotValues.Restored(data[0], data[1]), GameProgress.Location.Local);
 			}
 			if (m_crateType == LootCrateType.None)
 			{
@@ -338,7 +338,7 @@ namespace RiseAndSwine.Rewards
 			UnityEngine.Debug.LogWarning(string.Concat(new string[]
 			{
 				"[OnSlotPressed] ",
-				index.ToString(),
+				m_index.ToString(),
 				": state(",
 				state.ToString(),
 				")"
@@ -387,7 +387,7 @@ namespace RiseAndSwine.Rewards
 
 		private void ActivateLootCrateSlot()
 		{
-			int activationResult = LootCrateSlots.TryToActivateLootCrateAtSlot(index, m_crateType, new OnTimedOut(OnCrateUnlocked));
+			int activationResult = LootCrateSlots.TryToActivateLootCrateAtSlot(m_index, m_crateType, new OnTimedOut(OnCrateUnlocked));
 			if (activationResult != -1)
 			{
 				if (activationResult != 0)
@@ -461,9 +461,9 @@ namespace RiseAndSwine.Rewards
 
 		private LootCrateType m_crateType = LootCrateType.None;
 
-		private int index;
+		private int m_index;
 
-		private string identifier;
+		private string m_identifier;
 
 		private int m_unlockPrice;
 

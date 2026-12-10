@@ -64,7 +64,6 @@ GameObject:
   m_Component:
   - component: {fileID: 4034835689558268}
   - component: {fileID: 114224396202206522}
-  - component: {fileID: 114388888766555603}
   - component: {fileID: 23739891159886294}
   - component: {fileID: 33234568577563357}
   - component: {fileID: 114302437295962512}
@@ -137,18 +136,6 @@ MonoBehaviour:
   m_enclosedPart: {fileID: 0}
   m_enclosedInto: {fileID: 0}
   m_constructionIconSprite: {fileID: 114325648006179638, guid: 4931748ea19dafbe43843f899f8c21f0, type: 3}
---- !u!114 &114388888766555603
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1556016625049844}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0ba8e06e9ea2bb8c49f219784a5ff3d8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!23 &23739891159886294
 MeshRenderer:
   m_ObjectHideFlags: 0
