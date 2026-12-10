@@ -5,6 +5,7 @@ using RiseAndSwine.Saves;
 
 namespace RiseAndSwine.TestSupport
 {
+	/// <summary>Points the game's saves at a test profile.</summary>
 	// Points the game's saves at a test profile. The PlayMode tests share one Play
 	// session, and GameProgress is a DontDestroyOnLoad singleton that loads its
 	// data once, from the profile of whichever test booted the game first; every

@@ -1,0 +1,4 @@
+[
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Menus.GadgetButton.renderers", "new": "m_renderers" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Menus.ScoreCounters.m_showScoreFloaters", "new": "ShowScoreFloaters" }
+]

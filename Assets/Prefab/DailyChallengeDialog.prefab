@@ -524,6 +524,7 @@ GameObject:
   - component: {fileID: 4040866454744447}
   - component: {fileID: 65304940074634913}
   - component: {fileID: 114436915551722279}
+  - component: {fileID: -1002500252649147349}
   m_Layer: 10
   m_Name: Enabled
   m_TagString: Untagged
@@ -583,10 +584,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1446536674301960}
-    m_targetComponent: DailyChallengeRevealAd
-    m_methodToInvoke: WatchAd
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -1002500252649147349}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -601,6 +603,19 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
+--- !u!114 &-1002500252649147349
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1028574514209853}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2188a82a56264cb189bf0b6909e32782, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.DailyChallengeRevealAdAction
+  m_target: {fileID: 114749620917796202}
 --- !u!1 &1037734284979080
 GameObject:
   m_ObjectHideFlags: 0
@@ -674,6 +689,7 @@ GameObject:
   - component: {fileID: 114629625197510778}
   - component: {fileID: 114974892097105595}
   - component: {fileID: 114487925219539164}
+  - component: {fileID: -5612160384393074016}
   m_Layer: 10
   m_Name: BackButton
   m_TagString: Untagged
@@ -787,10 +803,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1315388795307379}
-    m_targetComponent: DailyChallengeDialog
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -5612160384393074016}
   messageTargetObject: {fileID: 0}
   targetComponent: EpisodeSelector
   methodToInvoke: GoToMainMenu
@@ -837,6 +854,21 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &-5612160384393074016
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1040970810000681}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9dd65b1d869b482fb17783c3e5326da0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.DailyChallengeDialogAction
+  m_target: {fileID: 114572152458966420}
+  m_kind: 1
+  m_challengeIndex: 0
 --- !u!1 &1046172200383123
 GameObject:
   m_ObjectHideFlags: 0
@@ -1531,6 +1563,7 @@ GameObject:
   - component: {fileID: 65210822473976219}
   - component: {fileID: 114601334814758951}
   - component: {fileID: 114046414062021677}
+  - component: {fileID: 8272858299414764988}
   m_Layer: 10
   m_Name: GoToLevelCheat_2
   m_TagString: Untagged
@@ -1589,15 +1622,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1315388795307379}
-    m_targetComponent: DailyChallengeDialog
-    m_methodToInvoke: OpenChallengeLevel
-    m_parameters:
-    - typeName: System.Int32
-      name: index
-      stringValue: 
-      intValue: 2
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
+  m_action: {fileID: 8272858299414764988}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -1627,6 +1656,21 @@ MonoBehaviour:
   condition: 33
   not: 0
   disableGameObject: 0
+--- !u!114 &8272858299414764988
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1097926985729306}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9dd65b1d869b482fb17783c3e5326da0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.DailyChallengeDialogAction
+  m_target: {fileID: 114572152458966420}
+  m_kind: 2
+  m_challengeIndex: 2
 --- !u!1 &1100578404814400
 GameObject:
   m_ObjectHideFlags: 0
@@ -1644,6 +1688,7 @@ GameObject:
   - component: {fileID: 114684277558510053}
   - component: {fileID: 114201489219008189}
   - component: {fileID: 114359344283215131}
+  - component: {fileID: 4883200846798836025}
   m_Layer: 10
   m_Name: ToggleCheats
   m_TagString: Untagged
@@ -1776,10 +1821,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1100578404814400}
-    m_targetComponent: CheatsToggle
-    m_methodToInvoke: Toggle
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 4883200846798836025}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -1840,6 +1886,19 @@ MonoBehaviour:
   - {fileID: 1536695517599044}
   - {fileID: 1762603758540763}
   - {fileID: 1084970775788529}
+--- !u!114 &4883200846798836025
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1100578404814400}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f0f42dd7a1e4f2398b14f47c4521dd3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Core.CheatsToggleAction
+  m_target: {fileID: 114359344283215131}
 --- !u!1 &1104010743219087
 GameObject:
   m_ObjectHideFlags: 0
@@ -2288,6 +2347,7 @@ GameObject:
   - component: {fileID: 65845059981405716}
   - component: {fileID: 114736841115772745}
   - component: {fileID: 114844947497833741}
+  - component: {fileID: -719450893719167678}
   m_Layer: 10
   m_Name: GoToLevelCheat_0
   m_TagString: Untagged
@@ -2346,15 +2406,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1315388795307379}
-    m_targetComponent: DailyChallengeDialog
-    m_methodToInvoke: OpenChallengeLevel
-    m_parameters:
-    - typeName: System.Int32
-      name: index
-      stringValue: 
-      intValue: 0
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
+  m_action: {fileID: -719450893719167678}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -2384,6 +2440,21 @@ MonoBehaviour:
   condition: 33
   not: 0
   disableGameObject: 0
+--- !u!114 &-719450893719167678
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1144193741003318}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9dd65b1d869b482fb17783c3e5326da0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.DailyChallengeDialogAction
+  m_target: {fileID: 114572152458966420}
+  m_kind: 2
+  m_challengeIndex: 0
 --- !u!1 &1162295056210847
 GameObject:
   m_ObjectHideFlags: 0
@@ -4027,6 +4098,7 @@ GameObject:
   - component: {fileID: 65621042204913187}
   - component: {fileID: 114088939100563657}
   - component: {fileID: 114708298805053369}
+  - component: {fileID: 5588424680512780721}
   m_Layer: 10
   m_Name: GoToLevelCheat_1
   m_TagString: Untagged
@@ -4085,15 +4157,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1315388795307379}
-    m_targetComponent: DailyChallengeDialog
-    m_methodToInvoke: OpenChallengeLevel
-    m_parameters:
-    - typeName: System.Int32
-      name: index
-      stringValue: 
-      intValue: 1
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
+  m_action: {fileID: 5588424680512780721}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -4123,6 +4191,21 @@ MonoBehaviour:
   condition: 33
   not: 0
   disableGameObject: 0
+--- !u!114 &5588424680512780721
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1233571661009387}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9dd65b1d869b482fb17783c3e5326da0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.DailyChallengeDialogAction
+  m_target: {fileID: 114572152458966420}
+  m_kind: 2
+  m_challengeIndex: 1
 --- !u!1 &1241019933344606
 GameObject:
   m_ObjectHideFlags: 0
@@ -4240,6 +4323,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1242127760203110
 GameObject:
   m_ObjectHideFlags: 0
@@ -4363,6 +4447,7 @@ GameObject:
   - component: {fileID: 114871253328391774}
   - component: {fileID: 114719348078064634}
   - component: {fileID: 8006249024611394589}
+  - component: {fileID: 7146857292817525912}
   m_Layer: 10
   m_Name: Loading
   m_TagString: Untagged
@@ -4422,10 +4507,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1209216543433836}
-    m_targetComponent: DailyChallengeRevealAd
-    m_methodToInvoke: WatchAd
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 7146857292817525912}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -4491,6 +4577,20 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
+--- !u!114 &7146857292817525912
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1254825552353354}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2188a82a56264cb189bf0b6909e32782, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.DailyChallengeRevealAdAction
+  m_target: {fileID: 114715346755744420}
 --- !u!1 &1258369498922717
 GameObject:
   m_ObjectHideFlags: 0
@@ -4673,6 +4773,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1266946027994733
 GameObject:
   m_ObjectHideFlags: 0
@@ -5024,6 +5125,7 @@ GameObject:
   - component: {fileID: 33647217029459529}
   - component: {fileID: 23544471116834771}
   - component: {fileID: 114605951196719286}
+  - component: {fileID: 6083074838876401033}
   m_Layer: 10
   m_Name: Button
   m_TagString: Untagged
@@ -5080,15 +5182,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1315388795307379}
-    m_targetComponent: DailyChallengeDialog
-    m_methodToInvoke: OpenChallengeLevel
-    m_parameters:
-    - typeName: System.Int32
-      name: index
-      stringValue: 
-      intValue: 2
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
+  m_action: {fileID: 6083074838876401033}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -5178,6 +5276,21 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &6083074838876401033
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1294303219122252}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9dd65b1d869b482fb17783c3e5326da0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.DailyChallengeDialogAction
+  m_target: {fileID: 114572152458966420}
+  m_kind: 2
+  m_challengeIndex: 2
 --- !u!1 &1300807975190848
 GameObject:
   m_ObjectHideFlags: 0
@@ -5404,6 +5517,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1308573639636747
 GameObject:
   m_ObjectHideFlags: 0
@@ -5566,6 +5680,7 @@ GameObject:
   - component: {fileID: 114204275216065609}
   - component: {fileID: 114550274163008463}
   - component: {fileID: 114043470649861153}
+  - component: {fileID: 9112741122977801940}
   m_Layer: 10
   m_Name: MoreCratesButton
   m_TagString: Untagged
@@ -5624,10 +5739,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1315388795307379}
-    m_targetComponent: DailyChallengeDialog
-    m_methodToInvoke: OpenLootCrateShop
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 9112741122977801940}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -5672,6 +5788,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_anchor: 1
   relativePosition: -202.112
+--- !u!114 &9112741122977801940
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1325020975666041}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9dd65b1d869b482fb17783c3e5326da0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.DailyChallengeDialogAction
+  m_target: {fileID: 114572152458966420}
+  m_kind: 5
+  m_challengeIndex: 0
 --- !u!1 &1339741667488786
 GameObject:
   m_ObjectHideFlags: 0
@@ -7867,6 +7998,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1509326631321751
 GameObject:
   m_ObjectHideFlags: 0
@@ -7881,6 +8013,7 @@ GameObject:
   - component: {fileID: 114907627361678356}
   - component: {fileID: 114649598633030803}
   - component: {fileID: 1567839393312142839}
+  - component: {fileID: 6813913824794384755}
   m_Layer: 10
   m_Name: Loading
   m_TagString: Untagged
@@ -7940,10 +8073,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1446536674301960}
-    m_targetComponent: DailyChallengeRevealAd
-    m_methodToInvoke: WatchAd
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 6813913824794384755}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -8009,6 +8143,20 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
+--- !u!114 &6813913824794384755
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1509326631321751}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2188a82a56264cb189bf0b6909e32782, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.DailyChallengeRevealAdAction
+  m_target: {fileID: 114749620917796202}
 --- !u!1 &1511122045918427
 GameObject:
   m_ObjectHideFlags: 0
@@ -8241,6 +8389,7 @@ GameObject:
   - component: {fileID: 33335656372597902}
   - component: {fileID: 23771264964881137}
   - component: {fileID: 114922845006347882}
+  - component: {fileID: -3398227661808490622}
   m_Layer: 10
   m_Name: Button
   m_TagString: Untagged
@@ -8297,15 +8446,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1315388795307379}
-    m_targetComponent: DailyChallengeDialog
-    m_methodToInvoke: OpenChallengeLevel
-    m_parameters:
-    - typeName: System.Int32
-      name: index
-      stringValue: 
-      intValue: 0
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
+  m_action: {fileID: -3398227661808490622}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -8395,6 +8540,21 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &-3398227661808490622
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1516185051031302}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9dd65b1d869b482fb17783c3e5326da0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.DailyChallengeDialogAction
+  m_target: {fileID: 114572152458966420}
+  m_kind: 2
+  m_challengeIndex: 0
 --- !u!1 &1517406020790693
 GameObject:
   m_ObjectHideFlags: 0
@@ -8674,6 +8834,7 @@ GameObject:
   - component: {fileID: 114968058129846498}
   - component: {fileID: 114233564144894879}
   - component: {fileID: 114213807906935428}
+  - component: {fileID: 2140613510128173629}
   m_Layer: 10
   m_Name: NextLevelCheat
   m_TagString: Untagged
@@ -8806,15 +8967,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1315388795307379}
-    m_targetComponent: DailyChallengeDialog
-    m_methodToInvoke: ChangeDays
-    m_parameters:
-    - typeName: System.Int32
-      name: index
-      stringValue: 
-      intValue: 0
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
+  m_action: {fileID: 2140613510128173629}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -8858,6 +9015,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_anchor: 1
   relativePosition: -659.456
+--- !u!114 &2140613510128173629
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1536695517599044}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9dd65b1d869b482fb17783c3e5326da0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.DailyChallengeDialogAction
+  m_target: {fileID: 114572152458966420}
+  m_kind: 3
+  m_challengeIndex: 0
 --- !u!1 &1540564575868722
 GameObject:
   m_ObjectHideFlags: 0
@@ -9635,6 +9807,7 @@ GameObject:
   - component: {fileID: 4736776568599374}
   - component: {fileID: 65679149811500966}
   - component: {fileID: 114051326348207803}
+  - component: {fileID: 782692577095641003}
   m_Layer: 10
   m_Name: Enabled
   m_TagString: Untagged
@@ -9694,10 +9867,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1209216543433836}
-    m_targetComponent: DailyChallengeRevealAd
-    m_methodToInvoke: WatchAd
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 782692577095641003}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -9712,6 +9886,19 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
+--- !u!114 &782692577095641003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1580184175478013}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2188a82a56264cb189bf0b6909e32782, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.DailyChallengeRevealAdAction
+  m_target: {fileID: 114715346755744420}
 --- !u!1 &1581996953114843
 GameObject:
   m_ObjectHideFlags: 0
@@ -11018,6 +11205,7 @@ GameObject:
   - component: {fileID: 114507298272978857}
   - component: {fileID: 114997183547319449}
   - component: {fileID: 2835232984719026906}
+  - component: {fileID: -4770974342595039099}
   m_Layer: 10
   m_Name: Loading
   m_TagString: Untagged
@@ -11077,10 +11265,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1481611269117648}
-    m_targetComponent: DailyChallengeRevealAd
-    m_methodToInvoke: WatchAd
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -4770974342595039099}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -11146,6 +11335,20 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
+--- !u!114 &-4770974342595039099
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1658210184599253}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2188a82a56264cb189bf0b6909e32782, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.DailyChallengeRevealAdAction
+  m_target: {fileID: 114479272036855534}
 --- !u!1 &1659621099984898
 GameObject:
   m_ObjectHideFlags: 0
@@ -12686,6 +12889,7 @@ GameObject:
   - component: {fileID: 114041653073767279}
   - component: {fileID: 114651036483956268}
   - component: {fileID: 114177141186299933}
+  - component: {fileID: 6941405202587902682}
   m_Layer: 10
   m_Name: NextLootCrateCheat
   m_TagString: Untagged
@@ -12818,10 +13022,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1315388795307379}
-    m_targetComponent: DailyChallengeDialog
-    m_methodToInvoke: ChangeLootCrate
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 6941405202587902682}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -12865,6 +13070,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_anchor: 1
   relativePosition: -482.048
+--- !u!114 &6941405202587902682
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1762603758540763}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9dd65b1d869b482fb17783c3e5326da0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.DailyChallengeDialogAction
+  m_target: {fileID: 114572152458966420}
+  m_kind: 4
+  m_challengeIndex: 0
 --- !u!1 &1763089171428877
 GameObject:
   m_ObjectHideFlags: 0
@@ -14811,6 +15031,7 @@ GameObject:
   - component: {fileID: 33658990946914046}
   - component: {fileID: 23705623588358079}
   - component: {fileID: 114519321229093348}
+  - component: {fileID: 1536896401803100844}
   m_Layer: 10
   m_Name: Button
   m_TagString: Untagged
@@ -14867,15 +15088,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1315388795307379}
-    m_targetComponent: DailyChallengeDialog
-    m_methodToInvoke: OpenChallengeLevel
-    m_parameters:
-    - typeName: System.Int32
-      name: index
-      stringValue: 
-      intValue: 1
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
+  m_action: {fileID: 1536896401803100844}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -14965,6 +15182,21 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &1536896401803100844
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1884483842492144}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9dd65b1d869b482fb17783c3e5326da0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.DailyChallengeDialogAction
+  m_target: {fileID: 114572152458966420}
+  m_kind: 2
+  m_challengeIndex: 1
 --- !u!1 &1889393015596781
 GameObject:
   m_ObjectHideFlags: 0
@@ -15042,6 +15274,7 @@ GameObject:
   - component: {fileID: 4024648745768377}
   - component: {fileID: 65275650479740408}
   - component: {fileID: 114261623133366697}
+  - component: {fileID: 3019283572940696223}
   m_Layer: 10
   m_Name: Enabled
   m_TagString: Untagged
@@ -15101,10 +15334,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1481611269117648}
-    m_targetComponent: DailyChallengeRevealAd
-    m_methodToInvoke: WatchAd
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 3019283572940696223}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -15119,6 +15353,19 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
+--- !u!114 &3019283572940696223
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1897491219796368}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2188a82a56264cb189bf0b6909e32782, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.DailyChallengeRevealAdAction
+  m_target: {fileID: 114479272036855534}
 --- !u!1 &1899776335755580
 GameObject:
   m_ObjectHideFlags: 0

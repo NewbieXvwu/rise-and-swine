@@ -10,6 +10,7 @@ using RiseAndSwine.Modding;
 using UnityEditor;
 using UnityEngine;
 
+/// <summary>Checks that no animation field was left pointing at a deleted component.</summary>
 // A conversion deletes an Animation component. A typed serialized field that
 // pointed at it is then written as fileID: 0; the game compiles and the field
 // silently stops working. Sweep every prefab and scene YAML for Animation or

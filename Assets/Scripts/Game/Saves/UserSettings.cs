@@ -2,6 +2,7 @@
 
 namespace RiseAndSwine.Saves
 {
+	/// <summary>Reads and writes Settings.xml, the settings the player can change, and saves after every write.</summary>
 	public class UserSettings : MonoBehaviour
 	{
 		private void Awake()

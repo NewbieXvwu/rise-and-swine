@@ -653,7 +653,7 @@ internal static class StyleChecks
 			}
 		}
 
-		SaveKeySources.Collect(semantic, Add);
+		SaveKeySources.Collect(root, semantic, Add);
 		SilentLookups.Collect(file, semantic, Add);
 
 		void Add(SyntaxNode node, string rule, string item) => hits.TryAdd((file, rule, node.SpanStart),

@@ -1121,15 +1121,15 @@ def press_actions(code: csharp_index.CodeIndex) -> List[PressActionInfo]:
         field_types: Dict[str, str] = {}
         for index in body:
             text = tokens[index].text
-            # A field declaration `Type m_name;` (the actions' fields have
-            # simple types; namecheck requires them to be serialized).
-            if (
-                text.startswith("m_")
-                and tokens[index + 1].text == ";"
-                and tokens[index - 1].kind == "id"
-                and tokens[index - 2].text in ("private", "protected", "internal", "public", "readonly")
-            ):
-                field_types[text] = tokens[index - 1].text
+            # A field declaration `Type m_name;` or `Outer.Type m_name;` (the
+            # actions' fields have simple or nested type names; namecheck
+            # requires them to be serialized).
+            if text.startswith("m_") and tokens[index + 1].text == ";" and tokens[index - 1].kind == "id":
+                start = index - 1
+                while tokens[start - 1].text == "." and tokens[start - 2].kind == "id":
+                    start -= 2
+                if tokens[start - 1].text in ("private", "protected", "internal", "public", "readonly"):
+                    field_types[text] = "".join(token.text for token in tokens[start:index])
             if text == "m_target" and tokens[index + 1].text == ";" and tokens[index - 1].kind == "id":
                 target = code.resolve_type(tokens[index - 1].text, declaration)
             if text == "m_target" and tokens[index + 1].text == "." and tokens[index + 3].text == "(":
@@ -1146,21 +1146,59 @@ def press_actions(code: csharp_index.CodeIndex) -> List[PressActionInfo]:
         kinds: Optional[Dict[str, int]] = None
         for nested in code.types:
             if nested.kind == "enum" and nested.simple == "Kind" and nested.parent == declaration.full:
-                kinds = {}
-                value = 0
-                index = nested.body_start + 1
-                while index < nested.body_end:
-                    if tokens[index].kind == "id":
-                        name = tokens[index].text
-                        if tokens[index + 1].text == "=" and tokens[index + 2].kind == "number":
-                            value = int(tokens[index + 2].text, 0)
-                        kinds[name] = value
-                        value += 1
-                        while index < nested.body_end and tokens[index].text != ",":
-                            index += 1
-                    index += 1
+                kinds = enum_values(code, nested)
         result.append(PressActionInfo(declaration, target, kinds, calls, arguments, field_types))
     return result
+
+
+def enum_values(code: csharp_index.CodeIndex, declaration: csharp_index.TypeDeclaration) -> Dict[str, int]:
+    """Member name -> number of an enum, read from its tokens.
+
+    A member is the previous number plus one unless it is given a literal
+    number; the enums read here (the actions' Kinds, an argument's enum such
+    as URLManager.LinkType) use no other initializer, and a member given one
+    is left out, so a lookup of it fails rather than guessing its number.
+    """
+    tokens = code.sources[declaration.path].tokens
+    values: Dict[str, int] = {}
+    value: Optional[int] = 0
+    index = declaration.body_start + 1
+    while index < declaration.body_end:
+        if tokens[index].kind == "id":
+            name = tokens[index].text
+            if tokens[index + 1].text == "=":
+                literal = tokens[index + 2].kind == "number" and tokens[index + 3].text in (",", "}")
+                value = int(tokens[index + 2].text, 0) if literal else None
+            if value is not None:
+                values[name] = value
+                value += 1
+            while index < declaration.body_end and tokens[index].text != ",":
+                index += 1
+        index += 1
+    return values
+
+
+def _enum_parse(values: Dict[str, int], text: str) -> Optional[int]:
+    """The number Enum.Parse(type, text) returns for an int enum, or None when it throws.
+
+    Enum.Parse trims the text and reads it as a number when it starts with
+    a digit or a sign, otherwise as a member name (case-sensitive). The
+    number is an optional sign and ASCII digits only, as Int32.Parse with
+    NumberStyles.AllowLeadingSign reads it (Python's int would also take
+    "1_0" and other scripts' digits), within the int range (an
+    OverflowException otherwise). Names joined by commas (flags) are not
+    read here, so such text is None too.
+    """
+    stripped = text.strip()
+    if not stripped:
+        return None
+    if stripped[0] in "0123456789+-":
+        digits = stripped[1:] if stripped[0] in "+-" else stripped
+        if not digits or any(char not in "0123456789" for char in digits):
+            return None
+        number = int(stripped, 10)
+        return number if -(2 ** 31) <= number < 2 ** 31 else None
+    return values.get(stripped)
 
 
 def expected_action(
@@ -1325,9 +1363,25 @@ def _argument_problems(
             raw = {"System.Int32": stored[index].int_value, "System.Boolean": stored[index].bool_value}.get(parameter.canonical, stored[index].string_value)
         else:
             raw = ""
+        enum = code.resolve_type(parameter.display, declarations[0])
+        if enum is not None and enum.kind == "enum":
+            # CreateParameterObjects passes Enum.Parse of the stored text;
+            # Unity writes the action's enum field as its number.
+            number = _enum_parse(enum_values(code, enum), raw)
+            if number is None:
+                problems.append(f"stored parameter {index} of {method} is {raw!r}, which Enum.Parse cannot read as a {enum.full}")
+                continue
+            value = str(number)
+            expected.append(value)
+            node = action.child(name)
+            if node is None:
+                problems.append(f"the action has no {name}; {method}'s parameter {index} is {value!r}")
+            elif node.value.strip() != value:
+                problems.append(f"{name} is {node.value!r}; {method}'s parameter {index} was {value!r} at base")
+            continue
         value = _scalar(parameter.canonical, raw)
         if value is None:
-            problems.append(f"parameter {index} of {method} is a {parameter.canonical}; only string, int and bool are checked")
+            problems.append(f"parameter {index} of {method} is a {parameter.canonical}; only string, int, bool and enum are checked")
             continue
         expected.append(value)
         node = action.child(name)

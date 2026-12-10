@@ -87,6 +87,7 @@ SPLIT="dotnet tools/analysis/AssemblySplit/bin/Release/net8.0/AssemblySplit.dll"
 $SPLIT graph   --root . --player-dag 200000P [--detail]   # every edge, the cycle edges with file:line
 $SPLIT compile --root . --player-dag 200000P              # each planned assembly compiled alone; must print "no errors"
 $SPLIT runtime --root .                                   # Type.GetType/Assembly lookups, "Assembly-CSharp" strings, component name clashes
+$SPLIT sites   --root . --out sites.json                  # what the split step rewrites in C# (tools/format/assembly_split.py reads it)
 ```
 
 `compile` gives each planned assembly exactly the references its asmdef

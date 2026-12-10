@@ -5,6 +5,7 @@ using Sprite = RiseAndSwine.Ui.Sprite;
 
 namespace RiseAndSwine.Localization
 {
+	/// <summary>The sprite a SpriteLocalizer shows for one locale.</summary>
 	[RequireComponent(typeof(Sprite))]
 	[Serializable]
 	public class LocalizationEntry : IComparable<LocalizationEntry>

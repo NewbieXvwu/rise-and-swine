@@ -7,6 +7,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Checks the converted bird prefabs and that their animations sample as the legacy ones did.</summary>
 public sealed class BirdSampleTests
 {
 	// The real prefabs need the game's sprite database in Awake/Start, which a

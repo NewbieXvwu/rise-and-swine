@@ -19,6 +19,7 @@ using UnityEngine.SceneManagement;
 
 namespace RiseAndSwine.TestSupport
 {
+	/// <summary>Drives and traces the main menu's loot wheel for the wheel trace tests.</summary>
 	// Test-only driver for the real MainMenu wheel path. It opens the real
 	// LootWheelPopup, starts a fixed-seed spin, and records every FixedUpdate plus
 	// every GuiManager raycast in a bit-exact text trace. The test assembly calls
