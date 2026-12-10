@@ -70,11 +70,24 @@ SELF = ("tools/ci/affected.py", ".github/workflows/checks.yml")
 # copies Assets/Scripts as its fixture, so a game change can break one of its
 # cases; that is fixture drift, caught by the full run on main.
 RULES = {
-    "namecheck-selftest": ("tools/namecheck/",),
+    # GameCodeParity runs tools/format/first_party_files.py against the
+    # checker's port of it.
+    "namecheck-selftest": ("tools/namecheck/", "tools/format/first_party_files.py"),
     # RenameMembers and NamespacePass compile tools/namecheck/*.cs into
     # themselves; namespace_pass.py reads assets with unity_yaml.py.
     "format-selftests": ("tools/format/", "tools/namecheck/", "tools/analysis/unity_yaml.py"),
     "actionlint": (".github/",),
+}
+
+# Files under a rule's paths that its self-test never reads. The name
+# checker's self-test builds its fixture from Assets/Scripts, a fixed list of
+# assets and the tool's other lists (SelfTest.BuildFixture), and its style
+# cases write baselines of their own; the H2/H3 PRs that only update the
+# style baselines (12 of the 38 merged PRs of 12-07 to 12-09 that ran this
+# 13-23 minute self-test) cannot change its result. A wrong entry here shows
+# up on main, where the self-test always runs.
+RULE_UNREAD = {
+    "namecheck-selftest": ("tools/namecheck/style-debt/", "tools/namecheck/README.md"),
 }
 
 # The full level rebake (LevelBakeTests.RebakingEveryLevelChangesNoFile) is
@@ -199,7 +212,7 @@ def affected(check, paths, inputs_path=None):
                 return True, f"{path} is read by Unity"
         elif path.startswith(SELF):
             return True, f"{path} changes how checks are chosen"
-        elif path.startswith(RULES[check]):
+        elif path.startswith(RULES[check]) and not path.startswith(RULE_UNREAD.get(check, ())):
             return True, f"{path} is part of what {check} covers"
     return False, f"none of the {len(paths)} changed file(s) can affect {check}"
 

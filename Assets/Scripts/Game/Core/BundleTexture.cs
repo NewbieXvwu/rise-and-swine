@@ -2,6 +2,7 @@
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Puts a texture from an AssetBundle on one material of a renderer when the game starts, so the texture does not have to ship in the player.</summary>
 	[ExecuteInEditMode]
 	public class BundleTexture : MonoBehaviour
 	{

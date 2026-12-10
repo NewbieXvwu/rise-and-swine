@@ -4,6 +4,7 @@ using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
+/// <summary>Builds the macOS player that the screenshot comparison runs.</summary>
 // Development build of the macOS player for the screenshot comparison
 // (tools/screenshots/, ScreenshotCapture.cs). Mono instead of IL2CPP, which
 // renders the same and builds much faster. The build gets its own product

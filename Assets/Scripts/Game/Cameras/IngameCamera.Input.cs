@@ -20,14 +20,14 @@ namespace RiseAndSwine.Cameras
 			if (ReplayFixture.HudInput != null)
 			{
 				m_isStartingPan = false;
-				isPanning = false;
+				m_isPanning = false;
 				m_keyZoomDelta = 0f;
 				return;
 			}
 			if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Completed)
 			{
 				m_isStartingPan = false;
-				isPanning = false;
+				m_isPanning = false;
 				return;
 			}
 			if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Running)
@@ -88,7 +88,7 @@ namespace RiseAndSwine.Cameras
 			{
 				if (!Singleton<InputManager>.Instance.UsesTouchInput)
 				{
-					if (currentFOV <= 9f)
+					if (m_currentFov <= 9f)
 					{
 						float zoomIntent = AccumulateZoomIntent(PreviewZoomIntent());
 						if (zoomIntent >= 1f)
@@ -104,7 +104,7 @@ namespace RiseAndSwine.Cameras
 						ResetZoomIntent();
 					}
 				}
-				else if (Touch.activeTouches.Count == 2 && currentFOV < 10f)
+				else if (Touch.activeTouches.Count == 2 && m_currentFov < 10f)
 				{
 					Touch firstTouch = Touch.activeTouches[0];
 					Touch secondTouch = Touch.activeTouches[1];
@@ -129,7 +129,7 @@ namespace RiseAndSwine.Cameras
 
 		private Vector3 GetPanDelta()
 		{
-			if (!isPanning)
+			if (!m_isPanning)
 			{
 				return Vector3.zero;
 			}
@@ -157,18 +157,18 @@ namespace RiseAndSwine.Cameras
 
 		private void CalculatePanningSpeed(Vector3 newDelta)
 		{
-			while (m_panningHistory.Count > 0 && m_panningHistory.Peek().time < Time.time - 0.1f)
+			while (m_panningHistory.Count > 0 && m_panningHistory.Peek().Time < Time.time - 0.1f)
 			{
 				m_panningHistory.Dequeue();
 			}
 			m_panningHistory.Enqueue(new IngameCamera.PanningData(Time.time, newDelta));
 			Vector3 panDeltaSum = Vector3.zero;
-			float oldestTime = m_panningHistory.Peek().time;
+			float oldestTime = m_panningHistory.Peek().Time;
 			float historyElapsed = 0f;
 			foreach (IngameCamera.PanningData panSample in m_panningHistory)
 			{
-				panDeltaSum += panSample.delta;
-				historyElapsed = panSample.time - oldestTime;
+				panDeltaSum += panSample.Delta;
+				historyElapsed = panSample.Time - oldestTime;
 			}
 			if (historyElapsed > 0f)
 			{
@@ -322,7 +322,7 @@ namespace RiseAndSwine.Cameras
 			{
 				if (Touch.activeTouches.Count == 1)
 				{
-					if (!isPanning)
+					if (!m_isPanning)
 					{
 						if (!m_isStartingPan && Touch.activeTouches[0].phase == TouchPhase.Began && !GuiManager.GetPointer().onWidget)
 						{
@@ -332,7 +332,7 @@ namespace RiseAndSwine.Cameras
 						}
 						if (m_isStartingPan && Touch.activeTouches[0].touchId == m_panTouchFingerId && Vector3.Distance(Touch.activeTouches[0].screenPosition, m_panStartPosition) > DisplayMetrics.Scale(30f))
 						{
-							isPanning = true;
+							m_isPanning = true;
 							m_panningSpeed = 0f;
 						}
 					}
@@ -340,7 +340,7 @@ namespace RiseAndSwine.Cameras
 				else
 				{
 					m_isStartingPan = false;
-					isPanning = false;
+					m_isPanning = false;
 				}
 			}
 			else
@@ -355,14 +355,14 @@ namespace RiseAndSwine.Cameras
 				{
 					if (m_isStartingPan && Vector3.Distance(InputManager.MousePosition, m_panStartPosition) > DisplayMetrics.Scale(30f))
 					{
-						isPanning = true;
+						m_isPanning = true;
 						m_isStartingPan = false;
 						m_panningSpeed = 0f;
 					}
 				}
 				else
 				{
-					isPanning = false;
+					m_isPanning = false;
 					m_isStartingPan = false;
 				}
 			}

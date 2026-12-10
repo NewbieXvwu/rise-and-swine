@@ -1,0 +1,14 @@
+[
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.DisableAfterAnimation.target", "new": "m_targetObject", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.DisableAfterAnimation.animName", "new": "m_animationName", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.PositionAnimator.ObjectState.enabled", "new": "Enabled", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.AnimationLoop.animationName", "new": "m_animationName", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.RandomAnimPlay.animationName", "new": "m_animationName", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.PlayOnEnable.animName", "new": "m_animationName", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.SpriteShineEffect.width", "new": "m_width", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.UnscaledAnimation.animation", "new": "m_animationPlayback", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.UnscaledAnimation.time", "new": "m_elapsedTime" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.MaterialAnimation.renderer", "new": "m_renderer" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.MaterialAnimation.AnimationNode.time", "new": "m_nodeTime", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.Levitation.max", "new": "m_max" }
+]

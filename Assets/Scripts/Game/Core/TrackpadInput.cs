@@ -20,6 +20,24 @@ namespace RiseAndSwine.Core
 	// already flipped the values, so honouring the sign honours the user's setting.
 	public static class TrackpadInput
 	{
+		// Slots of the float buffer RS_Trackpad_Poll fills; the layout is
+		// documented next to RS_Trackpad_Poll in RSTrackpad.mm.
+		private const int ScrollXSlot = 0;
+
+		private const int ScrollYSlot = 1;
+
+		private const int PreciseSlot = 2;
+
+		private const int MomentumSlot = 3;
+
+		private const int GestureSerialSlot = 4;
+
+		private const int PinchSlot = 5;
+
+		private const int BackingScaleSlot = 6;
+
+		private const int MonitorInstalledSlot = 7;
+
 		// One wheel line in the original "Mouse ScrollWheel" axis units.
 		public const float LineToWheelAxis = 0.1f;
 
@@ -224,22 +242,22 @@ namespace RiseAndSwine.Core
 				TrackpadInput.s_nativeActive = false;
 				return false;
 			}
-			if (TrackpadInput.s_buffer[7] < 0.5f)
+			if (TrackpadInput.s_buffer[MonitorInstalledSlot] < 0.5f)
 			{
 				TrackpadInput.s_nativeFailed = true;
 				TrackpadInput.s_nativeActive = false;
 				return false;
 			}
 			TrackpadInput.s_nativeActive = true;
-			TrackpadInput.s_scroll = new Vector2(TrackpadInput.s_buffer[0], TrackpadInput.s_buffer[1]);
+			TrackpadInput.s_scroll = new Vector2(TrackpadInput.s_buffer[ScrollXSlot], TrackpadInput.s_buffer[ScrollYSlot]);
 			if (TrackpadInput.s_scroll != Vector2.zero)
 			{
-				TrackpadInput.s_precise = TrackpadInput.s_buffer[2] > 0.5f;
+				TrackpadInput.s_precise = TrackpadInput.s_buffer[PreciseSlot] > 0.5f;
 			}
-			TrackpadInput.s_momentum = TrackpadInput.s_buffer[3] > 0.5f;
-			TrackpadInput.s_gestureSerial = (int)TrackpadInput.s_buffer[4];
-			TrackpadInput.s_pinch = TrackpadInput.s_buffer[5];
-			TrackpadInput.s_backingScale = TrackpadInput.s_buffer[6];
+			TrackpadInput.s_momentum = TrackpadInput.s_buffer[MomentumSlot] > 0.5f;
+			TrackpadInput.s_gestureSerial = (int)TrackpadInput.s_buffer[GestureSerialSlot];
+			TrackpadInput.s_pinch = TrackpadInput.s_buffer[PinchSlot];
+			TrackpadInput.s_backingScale = TrackpadInput.s_buffer[BackingScaleSlot];
 			return true;
 #else
 			return false;

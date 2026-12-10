@@ -27,11 +27,11 @@ namespace RiseAndSwine.Cameras
 		{
 			if (m_state == IngameCamera.CameraState.Building)
 			{
-				Vector3 previewPosition = m_cameraPreview.ControlPoints[m_cameraPreview.ControlPoints.Count - 1].position;
+				Vector3 previewPosition = m_cameraPreview.ControlPoints[m_cameraPreview.ControlPoints.Count - 1].Position;
 				float cameraBuildZoom = m_cameraBuildZoom;
 				EnforceCameraLimits(ref previewPosition, ref cameraBuildZoom);
-				Vector2 positionOffset = previewPosition - currentPos;
-				float zoomOffset = cameraBuildZoom - currentFOV;
+				Vector2 positionOffset = previewPosition - m_currentPosition;
+				float zoomOffset = cameraBuildZoom - m_currentFov;
 				return positionOffset.magnitude < allowedDistance && Mathf.Abs(zoomOffset) < allowedDistance;
 			}
 			return false;
@@ -61,30 +61,30 @@ namespace RiseAndSwine.Cameras
 			{
 				m_cameraPreview = gameObject.AddComponent<CameraPreview>();
 				CameraPreview.CameraControlPoint goalPoint = new CameraPreview.CameraControlPoint();
-				goalPoint.position = WPFMonoBehaviour.levelManager.GoalPosition.transform.position + WPFMonoBehaviour.levelManager.PreviewOffset;
-				goalPoint.zoom = WPFMonoBehaviour.levelManager.PreviewOffset.z / 2f;
+				goalPoint.Position = WPFMonoBehaviour.levelManager.GoalPosition.transform.position + WPFMonoBehaviour.levelManager.PreviewOffset;
+				goalPoint.Zoom = WPFMonoBehaviour.levelManager.PreviewOffset.z / 2f;
 				m_cameraPreview.ControlPoints.Add(goalPoint);
 				m_cameraPreview.ControlPoints.Add(goalPoint);
 				CameraPreview.CameraControlPoint overviewPoint = new CameraPreview.CameraControlPoint();
-				overviewPoint.position = new Vector2(m_cameraLimits.TopLeft.x + m_cameraLimits.Size.x / 2f, m_cameraLimits.TopLeft.y - m_cameraLimits.Size.y / 2f);
-				overviewPoint.zoom = m_cameraMaxZoom;
+				overviewPoint.Position = new Vector2(m_cameraLimits.TopLeft.x + m_cameraLimits.Size.x / 2f, m_cameraLimits.TopLeft.y - m_cameraLimits.Size.y / 2f);
+				overviewPoint.Zoom = m_cameraMaxZoom;
 				m_cameraPreview.ControlPoints.Add(overviewPoint);
 				CameraPreview.CameraControlPoint constructionPoint = new CameraPreview.CameraControlPoint();
-				constructionPoint.position = WPFMonoBehaviour.levelManager.StartingPosition + WPFMonoBehaviour.levelManager.ConstructionOffset;
-				constructionPoint.zoom = WPFMonoBehaviour.levelManager.ConstructionOffset.z;
+				constructionPoint.Position = WPFMonoBehaviour.levelManager.StartingPosition + WPFMonoBehaviour.levelManager.ConstructionOffset;
+				constructionPoint.Zoom = WPFMonoBehaviour.levelManager.ConstructionOffset.z;
 				m_cameraPreview.ControlPoints.Add(constructionPoint);
 				m_cameraPreview.ControlPoints.Add(constructionPoint);
-				m_cameraPreview.m_animationTime = WPFMonoBehaviour.levelManager.PreviewMoveTime;
-				if (m_cameraPreview.m_animationTime < 1f)
+				m_cameraPreview.AnimationTime = WPFMonoBehaviour.levelManager.PreviewMoveTime;
+				if (m_cameraPreview.AnimationTime < 1f)
 				{
-					m_cameraPreview.m_animationTime = 1f;
+					m_cameraPreview.AnimationTime = 1f;
 				}
 			}
 			if (m_cameraPreview != null)
 			{
-				WPFMonoBehaviour.levelManager.PreviewMoveTime = m_cameraPreview.m_animationTime;
+				WPFMonoBehaviour.levelManager.PreviewMoveTime = m_cameraPreview.AnimationTime;
 			}
-			m_cameraBuildZoom = m_cameraPreview.ControlPoints[m_cameraPreview.ControlPoints.Count - 1].zoom;
+			m_cameraBuildZoom = m_cameraPreview.ControlPoints[m_cameraPreview.ControlPoints.Count - 1].Zoom;
 			gameObject.SetActive(true);
 		}
 
@@ -120,11 +120,11 @@ namespace RiseAndSwine.Cameras
 		private IEnumerator EnablePreviewMode()
 		{
 			m_transitionToPreviewActive = true;
-			while ((double)(9f - currentFOV) > 0.1)
+			while ((double)(9f - m_currentFov) > 0.1)
 			{
-				float zoomRemaining = 9f - currentFOV;
-				currentFOV += zoomRemaining * GameTime.DeltaTime * 4f;
-				m_camera.orthographicSize = currentFOV;
+				float zoomRemaining = 9f - m_currentFov;
+				m_currentFov += zoomRemaining * GameTime.DeltaTime * 4f;
+				m_camera.orthographicSize = m_currentFov;
 				yield return new WaitForEndOfFrame();
 			}
 			m_transitionToPreviewActive = false;
@@ -149,9 +149,9 @@ namespace RiseAndSwine.Cameras
 
 		private Camera m_camera;
 
-		private Vector3 currentPos;
+		private Vector3 m_currentPosition;
 
-		private Vector3 panPosition;
+		private Vector3 m_panPosition;
 
 		private bool m_freeCameraMode;
 
@@ -169,9 +169,9 @@ namespace RiseAndSwine.Cameras
 
 		private float m_zoomIntentTime = -10f;
 
-		private bool isPanning;
+		private bool m_isPanning;
 
-		private float currentFOV;
+		private float m_currentFov;
 
 		private float m_autoZoomAmount;
 
@@ -225,13 +225,13 @@ namespace RiseAndSwine.Cameras
 		{
 			public PanningData(float time, Vector3 delta)
 			{
-				this.time = time;
-				this.delta = delta;
+				Time = time;
+				Delta = delta;
 			}
 
-			public float time;
+			public float Time;
 
-			public Vector3 delta;
+			public Vector3 Delta;
 		}
 	}
 }

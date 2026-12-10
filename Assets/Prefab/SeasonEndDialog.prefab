@@ -1438,6 +1438,7 @@ GameObject:
   - component: {fileID: 114477838101899321}
   - component: {fileID: 65874912297406981}
   - component: {fileID: 114516864425545719}
+  - component: {fileID: 2361746027694227301}
   m_Layer: 10
   m_Name: CloseButton
   m_TagString: Untagged
@@ -1569,10 +1570,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1564846196205593}
-    m_targetComponent: LeaderboardSeasonEndDialog
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 2361746027694227301}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -1587,6 +1589,19 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
+--- !u!114 &2361746027694227301
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1561831403782122}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c1b48dc0b88d4ab7acfef194a327f5a6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Online.LeaderboardSeasonEndDialogAction
+  m_target: {fileID: 114469692089239021}
 --- !u!1 &1564846196205593
 GameObject:
   m_ObjectHideFlags: 0
@@ -2021,6 +2036,7 @@ GameObject:
   - component: {fileID: 114945709284526928}
   - component: {fileID: 114765925120495657}
   - component: {fileID: 7938894246628365097}
+  - component: {fileID: -2818120927467264541}
   m_Layer: 10
   m_Name: OKButton
   m_TagString: Untagged
@@ -2153,10 +2169,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1564846196205593}
-    m_targetComponent: LeaderboardSeasonEndDialog
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -2818120927467264541}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -2210,6 +2227,19 @@ MonoBehaviour:
   m_AnimatePhysics: 0
   m_MaterialCurves: []
   m_PlaybackCurves: []
+--- !u!114 &-2818120927467264541
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1636544754845562}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c1b48dc0b88d4ab7acfef194a327f5a6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Online.LeaderboardSeasonEndDialogAction
+  m_target: {fileID: 114469692089239021}
 --- !u!1 &1664140378241324
 GameObject:
   m_ObjectHideFlags: 0

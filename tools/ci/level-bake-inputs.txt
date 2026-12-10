@@ -956,7 +956,6 @@ Assets/Scripts/Game/Levels/GoalBox.cs
 Assets/Scripts/Game/Levels/LevelBalloon.cs
 Assets/Scripts/Game/Levels/LevelManager.cs
 Assets/Scripts/Game/Levels/LevelRigidbody.cs
-Assets/Scripts/Game/Levels/MetallicObject.cs
 Assets/Scripts/Game/Levels/PartBox.cs
 Assets/Scripts/Game/Levels/PartSecret.cs
 Assets/Scripts/Game/Levels/PerfectFlightChallenge.cs

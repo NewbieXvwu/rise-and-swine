@@ -5,11 +5,29 @@ namespace RiseAndSwine.Store
 	[ExecuteInEditMode]
 	public class CustomSpritePanel : MonoBehaviour
 	{
+		// Width and height are clamped to this range, in pieces.
+		private const float MinSize = 3f;
+
+		private const float MaxSize = 100f;
+
+		// From this size on, the edges and the centre stretch a little further.
+		private const float StretchStart = 10f;
+
+		private const float StretchPerUnit = 0.15f;
+
+		// The centre overlaps the edges by this much.
+		private const float CenterOverlap = 0.2f;
+
+		// The masks sit this far outside the panel's sides, and in front of it.
+		private const float MaskOffset = 8.2f;
+
+		private const float MaskDepth = 5f;
+
 		private float Width
 		{
 			get
 			{
-				return Mathf.Clamp(width, 3f, 100f) - 1f;
+				return Mathf.Clamp(width, MinSize, MaxSize) - 1f;
 			}
 		}
 
@@ -17,7 +35,7 @@ namespace RiseAndSwine.Store
 		{
 			get
 			{
-				return Mathf.Clamp(height, 3f, 100f) - 1f;
+				return Mathf.Clamp(height, MinSize, MaxSize) - 1f;
 			}
 		}
 
@@ -53,63 +71,63 @@ namespace RiseAndSwine.Store
 			{
 				return;
 			}
-			float extraWidth = (width >= 10f) ? ((width - 10f) * 0.15f) : 0f;
-			float extraHeight = (height >= 10f) ? ((height - 10f) * 0.15f) : 0f;
-			if (pieces.Length > 0 && pieces[0] != null && pieceOffsets.Length > 0)
+			float extraWidth = (width >= StretchStart) ? ((width - StretchStart) * StretchPerUnit) : 0f;
+			float extraHeight = (height >= StretchStart) ? ((height - StretchStart) * StretchPerUnit) : 0f;
+			if (pieces.Length > (int)Pieces.TopLeft && pieces[(int)Pieces.TopLeft] != null && pieceOffsets.Length > (int)Pieces.TopLeft)
 			{
-				pieces[0].localPosition = -Vector3.right * HalfWidth + Vector3.up * HalfHeight + pieceOffsets[0];
+				pieces[(int)Pieces.TopLeft].localPosition = -Vector3.right * HalfWidth + Vector3.up * HalfHeight + pieceOffsets[(int)Pieces.TopLeft];
 			}
-			if (pieces.Length > 1 && pieces[1] != null && pieceOffsets.Length > 1)
+			if (pieces.Length > (int)Pieces.Top && pieces[(int)Pieces.Top] != null && pieceOffsets.Length > (int)Pieces.Top)
 			{
-				pieces[1].localPosition = Vector3.up * HalfHeight + pieceOffsets[1];
+				pieces[(int)Pieces.Top].localPosition = Vector3.up * HalfHeight + pieceOffsets[(int)Pieces.Top];
 			}
-			if (pieces.Length > 1 && pieces[1] != null)
+			if (pieces.Length > (int)Pieces.Top && pieces[(int)Pieces.Top] != null)
 			{
-				pieces[1].localScale = Vector3.up + Vector3.right * (HalfWidth + extraWidth);
+				pieces[(int)Pieces.Top].localScale = Vector3.up + Vector3.right * (HalfWidth + extraWidth);
 			}
-			if (pieces.Length > 2 && pieces[2] != null && pieceOffsets.Length > 2)
+			if (pieces.Length > (int)Pieces.TopRight && pieces[(int)Pieces.TopRight] != null && pieceOffsets.Length > (int)Pieces.TopRight)
 			{
-				pieces[2].localPosition = Vector3.right * HalfWidth + Vector3.up * HalfHeight + pieceOffsets[2];
+				pieces[(int)Pieces.TopRight].localPosition = Vector3.right * HalfWidth + Vector3.up * HalfHeight + pieceOffsets[(int)Pieces.TopRight];
 			}
-			if (pieces.Length > 3 && pieces[3] != null && pieceOffsets.Length > 3)
+			if (pieces.Length > (int)Pieces.Right && pieces[(int)Pieces.Right] != null && pieceOffsets.Length > (int)Pieces.Right)
 			{
-				pieces[3].localPosition = Vector3.right * HalfWidth + pieceOffsets[3];
+				pieces[(int)Pieces.Right].localPosition = Vector3.right * HalfWidth + pieceOffsets[(int)Pieces.Right];
 			}
-			if (pieces.Length > 3 && pieces[3] != null)
+			if (pieces.Length > (int)Pieces.Right && pieces[(int)Pieces.Right] != null)
 			{
-				pieces[3].localScale = Vector3.up + Vector3.right * (HalfHeight + extraHeight);
+				pieces[(int)Pieces.Right].localScale = Vector3.up + Vector3.right * (HalfHeight + extraHeight);
 			}
-			if (pieces.Length > 4 && pieces[4] != null && pieceOffsets.Length > 4)
+			if (pieces.Length > (int)Pieces.BottomRight && pieces[(int)Pieces.BottomRight] != null && pieceOffsets.Length > (int)Pieces.BottomRight)
 			{
-				pieces[4].localPosition = Vector3.right * HalfWidth - Vector3.up * HalfHeight + pieceOffsets[4];
+				pieces[(int)Pieces.BottomRight].localPosition = Vector3.right * HalfWidth - Vector3.up * HalfHeight + pieceOffsets[(int)Pieces.BottomRight];
 			}
-			if (pieces.Length > 5 && pieces[5] != null && pieceOffsets.Length > 5)
+			if (pieces.Length > (int)Pieces.Bottom && pieces[(int)Pieces.Bottom] != null && pieceOffsets.Length > (int)Pieces.Bottom)
 			{
-				pieces[5].localPosition = -Vector3.up * HalfHeight + pieceOffsets[5];
+				pieces[(int)Pieces.Bottom].localPosition = -Vector3.up * HalfHeight + pieceOffsets[(int)Pieces.Bottom];
 			}
-			if (pieces.Length > 5 && pieces[5] != null)
+			if (pieces.Length > (int)Pieces.Bottom && pieces[(int)Pieces.Bottom] != null)
 			{
-				pieces[5].localScale = Vector3.up + Vector3.right * (HalfWidth + extraWidth);
+				pieces[(int)Pieces.Bottom].localScale = Vector3.up + Vector3.right * (HalfWidth + extraWidth);
 			}
-			if (pieces.Length > 6 && pieces[6] != null && pieceOffsets.Length > 6)
+			if (pieces.Length > (int)Pieces.BottomLeft && pieces[(int)Pieces.BottomLeft] != null && pieceOffsets.Length > (int)Pieces.BottomLeft)
 			{
-				pieces[6].localPosition = -Vector3.right * HalfWidth - Vector3.up * HalfHeight + pieceOffsets[6];
+				pieces[(int)Pieces.BottomLeft].localPosition = -Vector3.right * HalfWidth - Vector3.up * HalfHeight + pieceOffsets[(int)Pieces.BottomLeft];
 			}
-			if (pieces.Length > 7 && pieces[7] != null && pieceOffsets.Length > 7)
+			if (pieces.Length > (int)Pieces.Left && pieces[(int)Pieces.Left] != null && pieceOffsets.Length > (int)Pieces.Left)
 			{
-				pieces[7].localPosition = -Vector3.right * HalfWidth + pieceOffsets[7];
+				pieces[(int)Pieces.Left].localPosition = -Vector3.right * HalfWidth + pieceOffsets[(int)Pieces.Left];
 			}
-			if (pieces.Length > 7 && pieces[7] != null)
+			if (pieces.Length > (int)Pieces.Left && pieces[(int)Pieces.Left] != null)
 			{
-				pieces[7].localScale = Vector3.up + Vector3.right * (HalfHeight + extraHeight);
+				pieces[(int)Pieces.Left].localScale = Vector3.up + Vector3.right * (HalfHeight + extraHeight);
 			}
-			if (pieces.Length > 8 && pieces[8] != null && pieceOffsets.Length > 8)
+			if (pieces.Length > (int)Pieces.Center && pieces[(int)Pieces.Center] != null && pieceOffsets.Length > (int)Pieces.Center)
 			{
-				pieces[8].localPosition = Vector3.zero + pieceOffsets[8];
+				pieces[(int)Pieces.Center].localPosition = Vector3.zero + pieceOffsets[(int)Pieces.Center];
 			}
-			if (pieces.Length > 8 && pieces[8] != null)
+			if (pieces.Length > (int)Pieces.Center && pieces[(int)Pieces.Center] != null)
 			{
-				pieces[8].localScale = Vector3.right * (HalfWidth + extraWidth + 0.2f) + Vector3.up * (HalfHeight + extraHeight + 0.2f);
+				pieces[(int)Pieces.Center].localScale = Vector3.right * (HalfWidth + extraWidth + CenterOverlap) + Vector3.up * (HalfHeight + extraHeight + CenterOverlap);
 			}
 			if (masks == null)
 			{
@@ -117,11 +135,11 @@ namespace RiseAndSwine.Store
 			}
 			if (masks.Length > 0 && masks[0] != null)
 			{
-				masks[0].localPosition = Vector3.right * (HalfWidth + 8.2f) - Vector3.forward * 5f;
+				masks[0].localPosition = Vector3.right * (HalfWidth + MaskOffset) - Vector3.forward * MaskDepth;
 			}
 			if (masks.Length > 1 && masks[1] != null)
 			{
-				masks[1].localPosition = -Vector3.right * (HalfWidth + 8.2f) - Vector3.forward * 5f;
+				masks[1].localPosition = -Vector3.right * (HalfWidth + MaskOffset) - Vector3.forward * MaskDepth;
 			}
 		}
 

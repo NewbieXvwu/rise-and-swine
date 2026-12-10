@@ -6,6 +6,7 @@ using RiseAndSwine.Modding;
 using UnityEditor;
 using UnityEngine;
 
+/// <summary>Checks the goal area cutover: no legacy goal animations, and the material curve kept.</summary>
 public sealed class GoalAreaCutoverTests
 {
 	private static readonly string[] GoalPrefabs =

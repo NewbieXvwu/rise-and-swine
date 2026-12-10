@@ -127,7 +127,7 @@ Status: proposed
 - **`LootCrateType`**（`None = -1`，其余 0–6）不开放：整数在配置里作位掩码 `1 << (int)type`（`LootCrateRewards.cs:482`）、整数列表（`CakeRaceMode.cs:752-762` 的 200 项、`DailyChallengeProgram.cs:51,77`）和数组下标，名字在 7 族存档键和配置键里。开放它要改配置格式，而模组架构里没有新宝箱类型的需求。冻结方式：补"名字 = 数值"快照。出现真实的模组需求时再按本篇的模式开表。
 - **`BasePart.PartTier`**（5 档）不开放：档位是闭合的稀有度刻度，有数组下标、`(PartTier)random.Range(0,4)`、算术比较，名字是配置键和 `CraftCount<档>`。模组零件从现有档位里选。补数值快照。
 - **`PlayerProgress.ExperienceType`**：名字是配置键和 `exp_` 存档键，`GameProgress.cs:1065,1069` 按偏移 0 和 3 做算术，顺序可见。补数值快照，不开放。
-- **关卡与章节**：存档键用的已经是场景名字符串，没有整数要兼容。ID（`rs:episode_1/level_05`）和 `LegacySaveName` 随 I3 的 `LevelDefinition`/`EpisodeDefinition` 落地，规则同零件：原版键保留旧拼写，ID 不写进原版存档。
+- **关卡与章节**：存档键用的已经是场景名字符串，没有整数要兼容。ID（`rs:episode_1/level_05`）和 `LegacySaveName` 随 I3 的 `LevelDefinition`/`EpisodeDefinition` 落地，规则同零件：原版键保留旧拼写，ID 不写进原版存档。旧拼写落成冻结表 `LegacyLevelIds`/`LegacyEpisodeIds`，不做成定义上的字段，见[关卡与章节定义](2026-12-09-level-and-episode-definitions.md)。
 - **成就**：游戏里没有成就数据。`AreaAchievement.achievementId`、`CollectBoxAchievement.achievementId` 只在 3 个烘焙关卡里有值、代码从没读过，不是身份，不建注册表；它们是删死代码的对象。
 - **本地化**：`localization_data.bytes` 的 559 个键都是字面量，没有一个由零件名拼出。模组的命名空间键（`mymod:part.name`）由 I4 的 `Localizer.RegisterTable` 处理，I2 不涉及。
 
@@ -139,6 +139,7 @@ Status: proposed
 - **I4**：公开 API 直接暴露 `ResourceId`、`Registry<T>`、`PartDefinition` 和带 ID 的零件事件（I2-5e）。I2 完成之前不冻结 API 版本。
 - **I5**：装置 XML 的 `part` 属性、模组档案里的零件存档键、`Registry.Override` 都在 I5，具体规则见 [I5 模组加载器](2026-12-05-mod-loader.md)的“模组档案”与 L5、L6。
 - **H3e 存档键目录**（[存档键目录与 DTO](2026-12-05-save-dtos.md)）：I2-5d 之前先合并 H3e-2，零件键直接写成 `ProgressKeys`/`SettingsKeys` 的键族，实参是 `LegacyPartIds.SaveName(id)`；I2-1b 的"存档操作对照"与 H3e-0 的操作对照是同一个测试，基线都是旧代码对同一输入的输出。
+- **I5 的 L5（模组零件）只等 I2-7 的一部分**：`BasePart` 的序列化身份换成 `ResourceId`（[I5 模组加载器](2026-12-05-mod-loader.md)的 L5 依赖），这样模组零件的 prefab 自带 ID。`BasePart.m_partType` 不在关卡数据里（关卡只按模板 GUID 引用零件 prefab），I2-5 各批合并之后只剩 `BasePart`、`PartRegistry`、`GameData`、`PartSelector`、`PartListing`、`PhysicsReplay` 几处还读它，所以 I2-7 可以先单独做 `BasePart` 这一项（I2-7a：prefab 与两个场景 `CakeRaceMenu`、`KingPigFeed` 的迁移，不碰 `ObjectDeserializer` 和烘焙），再做关卡数据里的字段（I2-7b）；I2-7a 不依赖 I2-6 的改名。两步都要先有旧代码样本：EditMode 样本 `PartFieldsMatch`（`TestSupport/PartFieldSampleTestSupport`，期望文件 `Samples/Expected/PartFields.txt`）按 Unity 的序列化规则遍历 `Assets` 下（`Assets/Tests` 除外）每个 prefab 和 ScriptableObject 资产里第一方组件与资产的每个零件值，烘焙关卡也在内，按旧整数写出，资产路径、对象路径、组件类型和序号、字段路径作标签；字段按（旧）名字排序，I2-7 改名的字段在 `s_formerNames` 里登记旧名，`ResourceId` 经 `LegacyPartIds.ToInteger` 写出，所以迁移前后文件必须逐字节相同。场景不在测试里打开，这两个场景由 I2-7 自己核对。
 
 ### PR 计划
 
@@ -220,6 +221,17 @@ I2-5c 落地：搭建界面（`PartListing`、`PartSelector`、`ConstructionUI`�
 ### 落地时要同步的文档
 
 `docs/architecture/modding.md` 的 I2 节和里程碑 3 有几处与本篇不同，I2-2 合并时同步改正：`ResourceId` 不是 `readonly struct`；旧整数和旧名字只在 `LegacyPartIds`，不在 `PartDefinition` 上；I2 的定义在内存里由 `GameData.m_parts` 生成，资产随 I3；装置的 `part` 属性推迟到 I5；注册表在 I2 只有 `Parts`，`Levels`/`Episodes`/`Backgrounds` 随 I3 的定义，没有 `Achievements`；"按 switch 迁移"改成 5 条 if 链；`GameProgress.cs:676-725` 的行号现在是 727–776。另外要写明：`BasePart` 的实例身份可在运行时改写，定义引用不代替它；I3 删除 `.bytes` 和 `ObjectDeserializer` 以 I2-7 合并为前提（同步到[关卡烘焙试点](../../implemented/architecture/2026-12-04-level-baker-pilot.md)的"全量转换"计划）。
+
+### I2-6 的准备（不依赖 I2-5f 的部分）
+
+I2-6 的改名是一次全仓库的机械提交，要等 I2-5 各批都合并、没有别的 C# PR 在飞时单独跑。先做完的是它的 IL 证明：`compare_il.py --namespace-map` 原来只能表达顶层类型换命名空间，表达不了嵌套类型移到顶层（计划表 I2-6 一行预见过）。现在映射表的 `old` 可以写 Cecil 的嵌套全名（`RiseAndSwine.Parts.BasePart/PartType`），SourceProof 在比较之前把基线里的这个类型从声明它的类型里移到模块顶层、改成新名字、可见性换成顶层形式（`protected` 的嵌套类型没有顶层形式，报错），再改写其他程序集对它的每个引用；MonoScript 条目、`TypeManagerV2` 键和 `"…BasePart+PartType, Assembly-CSharp"` 字符串按带点的旧名映射。SourceProof 自测加了 6 个用例（跨程序集、类型字符串、MonoScript 表、成员值不同、签名不同、新名字不同）。
+
+试跑：在 `0f5f860b` 上把 43 个文件里的 `BasePart.PartType` 换成 `LegacyPartType`，枚举移到 `BasePart.cs` 里 `BasePart` 类的后面（同一个文件，所以编译输入不变，证明可以直接用 `main` 的编译输入快照），三处把它写进消息文本的字符串保持原样；`compile-check.py` 通过，`compare_il.py --player-dag 200000P` 在 Editor、macOS IL2CPP、iOS IL2CPP 三种配置下 36 个程序集全部相同（MonoScript 表一并比较）。把映射里的新名字故意写错（`LegacyPartTypes`），在第一个引用它的操作数处报出差异。试跑的提交没有推送。
+
+由此定下的做法：
+
+- `LegacyPartType` 先声明在 `BasePart.cs` 的顶层，不新建文件：新文件会改变编译输入和 MonoScript 的文件表，证明就要再扩展；要单独成文件，在 I2-6 之后另开一个非机械的提交。
+- 改名不另写工具：用文本替换得出候选，`compile-check.py` 和这次扩展的 IL 证明保证它与原来逐条相同。机械提交之前，要先在非机械的提交里处理 IL 证明管不到、或会因改名而变的地方：消息字符串里写的 `BasePart.PartType`（`SaveCompatRetailTests`、`LegacyPartIdsTestSupport`，是否改字由那时决定），按名字找嵌套类型的反射（I2-5c 的 `BuildUiSampleTestSupport` 用 `GetNestedType("PartType")`），以及 namecheck 里按 `"BasePart.PartType"` 找枚举的常量（`PartTypeUses`、`StringChecks`、`LegacyPartIdTable`、`SaveKeys`）和快照标签。
 
 ## Alternatives considered
 

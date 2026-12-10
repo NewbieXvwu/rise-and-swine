@@ -12,6 +12,22 @@ namespace RiseAndSwine.Levels
 	[RequireComponent(typeof(Rigidbody))]
 	public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 	{
+		// Shortest time between two collision sounds of the same body.
+		private const float CollisionSoundCooldownSeconds = 0.25f;
+
+		// A broken body is moved this far below the level, out of sight and out of reach.
+		private const float BrokenBodyDrop = 1000f;
+
+		// Impact speeds above this play the damage sound instead of the hit sound.
+		private const float DamageSoundImpactSpeed = 8f;
+
+		// Impact speeds above this play the hit sound.
+		private const float HitSoundImpactSpeed = 2.5f;
+
+		// The hit sound's volume grows with the impact speed above 2 and reaches
+		// full volume this much higher.
+		private const float HitVolumeSpeedRange = 8f;
+
 		private void Awake()
 		{
 			m_transform = transform;
@@ -298,7 +314,7 @@ namespace RiseAndSwine.Levels
 			{
 				Break(maxImpactSpeed);
 			}
-			if (!lockPosition && Time.time - m_lastTimePlayedSFX > 0.25f)
+			if (!lockPosition && Time.time - m_lastTimePlayedSFX > CollisionSoundCooldownSeconds)
 			{
 				PlayCollisionSFX(c);
 			}
@@ -341,7 +357,7 @@ namespace RiseAndSwine.Levels
 						}
 					}
 				}
-				transform.position = -Vector3.up * 1000f;
+				transform.position = -Vector3.up * BrokenBodyDrop;
 			}
 		}
 
@@ -395,18 +411,18 @@ namespace RiseAndSwine.Levels
 						soundPosition = contactPoint.point;
 					}
 				}
-				if (maxImpactSpeed > 8f)
+				if (maxImpactSpeed > DamageSoundImpactSpeed)
 				{
 					Singleton<AudioManager>.Instance.SpawnOneShotEffect(damageSounds, soundPosition);
 					m_lastTimePlayedSFX = Time.time;
 				}
-				else if (maxImpactSpeed > 2.5f)
+				else if (maxImpactSpeed > HitSoundImpactSpeed)
 				{
 					AudioSource soundSource = Singleton<AudioManager>.Instance.SpawnOneShotEffect(hitSounds, soundPosition);
 					m_lastTimePlayedSFX = Time.time;
 					if (soundSource)
 					{
-						soundSource.volume = (maxImpactSpeed - 2f) / 8f;
+						soundSource.volume = (maxImpactSpeed - 2f) / HitVolumeSpeedRange;
 					}
 				}
 			}

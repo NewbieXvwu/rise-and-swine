@@ -17,6 +17,9 @@ switches each break one step (see the stand-in), the slow ones with a sleep
 of an odd length that a test can look for. FAKE_TAG's digits end each such
 length, so a test finds its own sleep and not one of a run of these tests
 in another checkout at the same time.
+of an odd length that a test can look for. FAKE_HEAD_<pr> gives more pull
+requests (pull_request()) for the --shortcut-only tests, which run while
+another process holds the lock.
 """
 
 import os
@@ -40,7 +43,7 @@ AUDIO = (
 FAKE_GH = r"""#!/usr/bin/env bash
 case "$1 $2" in
     "repo view") echo owner/repo ;;
-    "pr view") echo "$FAKE_HEAD" ;;
+    "pr view") head="FAKE_HEAD_$3"; echo "${!head:-$FAKE_HEAD}" ;;
     "api -X")
         sha="${4##*/}" state="" description=""
         shift 4
@@ -69,6 +72,14 @@ passed() { printf '{"status":"completed","summary":{"total":1,"passed":1,"failed
 if [[ "$1" == recompile && "$FAKE_CRASH_AT" == recompile ]]; then crash; fi
 if [[ "$1 $2 $3" == "command test list" && "$FAKE_CRASH_AT" == list ]]; then crash; fi
 if [[ "$1" == recompile && -n "$FAKE_SLOW_RECOMPILE" ]]; then exec sleep "66.5$FAKE_TAG"; fi
+# A recompile that dies of SIGTERM before the check has it, as when
+# editor_lock.py signals the group and the CLI gets it first; the check's own
+# SIGTERM follows FAKE_RECOMPILE_DIES_FIRST seconds later. The check started
+# the call (interruptibly), so it is the parent.
+if [[ "$1" == recompile && -n "$FAKE_RECOMPILE_DIES_FIRST" ]]; then
+    (sleep "$FAKE_RECOMPILE_DIES_FIRST"; kill -TERM "$PPID") </dev/null >/dev/null 2>&1 &
+    kill -TERM $$
+fi
 # The reset's wait for the Editor it started.
 if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_SLOW_START" ]]; then exec sleep "67.5$FAKE_TAG"; fi
 if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_LIES" ]]; then exit 0; fi
@@ -164,9 +175,10 @@ print("rs-explicit:" + "\n".join(lines).encode().hex().upper() + ":rs-explicit-e
 esac
 """
 
-# git, slow to fetch with FAKE_SLOW_FETCH.
+# git, slow to fetch with FAKE_SLOW_FETCH, failing to with FAKE_FAIL_FETCH.
 FAKE_GIT = r"""#!/usr/bin/env bash
 if [[ -n "$FAKE_SLOW_FETCH" && " $* " == *" fetch "* ]]; then exec sleep "68.5$FAKE_TAG"; fi
+if [[ -n "$FAKE_FAIL_FETCH" && " $* " == *" fetch "* ]]; then echo "fatal: unable to access origin" >&2; exit 128; fi
 exec "$FAKE_REAL_GIT" "$@"
 """
 
@@ -222,6 +234,7 @@ class EditorExitTests(unittest.TestCase):
         self.git(source, "commit", "-q", "-m", "pr")
         self.env["FAKE_HEAD"] = self.git(source, "rev-parse", "HEAD")
         origin = os.path.join(self.root, "origin.git")
+        self.source, self.origin = source, origin
         self.git(None, "clone", "-q", "--bare", source, origin)
         self.git(origin, "update-ref", "refs/pull/7/head", self.env["FAKE_HEAD"])
 
@@ -230,7 +243,10 @@ class EditorExitTests(unittest.TestCase):
         self.env["FAKE_INT"] = self.project
         self.git(None, "clone", "-q", origin, self.project)
         self.git(self.project, "checkout", "-q", "--detach", "origin/main")
-        subprocess.run(["bash", "-c", '"$1" -c "import time; time.sleep(300)" -batchmode -projectPath "$2" '
+        # More arguments follow the project path, as with Unity, so that
+        # editor_identity (which looks for "-projectPath <path> ") finds it
+        # and a passed tree's checks key can match again.
+        subprocess.run(["bash", "-c", '"$1" -c "import time; time.sleep(300)" -batchmode -projectPath "$2" -logFile - '
                         '>/dev/null 2>&1 & echo $! >"$3"',
                         "bash", sys.executable, self.project, os.path.join(self.root, "editor.pid")], check=True)
         self.addCleanup(self.stop_editor)
@@ -356,6 +372,29 @@ class EditorExitTests(unittest.TestCase):
         self.assertEqual([state for state, _ in self.statuses()], ["pending"])
         self.assert_worktree_back_on_main()
 
+    def test_a_signal_that_reaches_the_check_after_the_recompile_died_of_it_stops_the_check(self):
+        # 12-09: editor_lock.py signals the whole group, and the CLI can die
+        # of the TERM before the check's shell has it. bash 3.2's `wait` then
+        # returned the recompile's 143 with no trap pending, and the check
+        # went on to its next steps until the signal landed. Here the
+        # check's TERM comes 1 s after the recompile died. Before the fix the
+        # check asked for the compile result and started the Edit Mode tests
+        # in that second; now nothing more is asked of the Editor than the
+        # exit handler's requests, no failure is posted, and the worktree is
+        # put back.
+        code, lines = self.check(FAKE_RECOMPILE_DIES_FIRST="1", UNITY_SIGNAL_GRACE_SECONDS="30")
+        self.assertEqual(code, 143, "\n".join(lines))
+        with open(os.path.join(self.root, "requests.txt"), encoding="utf-8") as f:
+            requests = f.read().splitlines()
+        recompile = next(i for i, request in enumerate(requests) if request.startswith("recompile "))
+        exit_handler = ("command test status", "command test cancel", "command editor.playmode stop",
+                        "command editor status",
+                        'command script eval System.Environment.SetEnvironmentVariable("RS_SAVE_DIR", null);')
+        after = [request for request in requests[recompile + 1:] if not request.startswith(exit_handler)]
+        self.assertEqual(after, [], "the check went on after the recompile")
+        self.assertEqual([state for state, _ in self.statuses()], ["pending"])
+        self.assert_worktree_back_on_main()
+
     def test_a_check_with_everything_answered_passes(self):
         # The control for the tests below: the stand-ins can pass a check.
         code, lines = self.check()
@@ -391,7 +430,7 @@ class EditorExitTests(unittest.TestCase):
     def test_a_ready_wait_ends_at_its_deadline_whatever_the_cli_does(self):
         # The call is cut at the time left, not 30 s past it. The stand-in
         # hangs past its own --timeout, so only the check's watchdog ends it.
-        check = self.start_check_and_wait_for("sleep 69.5", FAKE_READY_HANGS="1", EDITOR_READY_SECONDS="3")
+        check = self.start_check_and_wait_for(self.sleep("69.5"), FAKE_READY_HANGS="1", EDITOR_READY_SECONDS="3")
         start = time.monotonic()
         out, _ = check.communicate(timeout=120)
         # Timed from the hang, which starts the 3 s wait: a call given the
@@ -407,7 +446,7 @@ class EditorExitTests(unittest.TestCase):
         # Each eval gets the time left of the 5 s, not 30 s and a minute. A
         # 5 s wait leaves time for the eval after the first 2 s pause; the
         # stand-in hangs past its --timeout, so only the watchdog ends it.
-        check = self.start_check_and_wait_for("sleep 70.5", FAKE_SMOKE_HANGS="1", SMOKE_WAIT_SECONDS="5",
+        check = self.start_check_and_wait_for(self.sleep("70.5"), FAKE_SMOKE_HANGS="1", SMOKE_WAIT_SECONDS="5",
                                               LOCAL_UNITY_CHECK_FORCE="1")
         start = time.monotonic()
         out, _ = check.communicate(timeout=120)
@@ -544,6 +583,122 @@ class EditorExitTests(unittest.TestCase):
         self.assertEqual(self.statuses()[-1][0], "failure")
         self.assertIn("Compile errors", self.statuses()[-1][1])
         self.assert_worktree_back_on_main()
+
+    # --shortcut-only: what needs no Unity is decided and posted without
+    # the lock, while another check holds it.
+
+    def pull_request(self, number, files):
+        """Pull request `number` on origin: main plus `files` ({path: text})."""
+        branch = f"pr{number}"
+        self.git(self.source, "checkout", "-q", "-b", branch, self.base)
+        for name, text in files.items():
+            self.write(self.source, name, text)
+        self.git(self.source, "add", "-A")
+        self.git(self.source, "commit", "-q", "-m", branch)
+        head = self.git(self.source, "rev-parse", "HEAD")
+        self.git(self.origin, "fetch", "-q", self.source, f"{branch}:refs/pull/{number}/head")
+        self.env[f"FAKE_HEAD_{number}"] = head
+        return head
+
+    def hold_lock(self):
+        """Another check holding the integration Editor's lock."""
+        holder = subprocess.Popen([sys.executable, "-I", os.path.join(DIRECTORY, "editor_lock.py"), "--",
+                                   "sleep", "60"], env=self.env, start_new_session=True)
+        self.addCleanup(holder.wait)
+        self.addCleanup(lambda: os.killpg(holder.pid, signal.SIGTERM))
+        deadline = time.monotonic() + 10
+        while subprocess.run([sys.executable, "-I", "-c", "import fcntl, os, sys\n"
+                              "fd = os.open(sys.argv[1], os.O_RDWR | os.O_CREAT)\n"
+                              "try: fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)\n"
+                              "except BlockingIOError: sys.exit(1)",
+                              self.env["RS_EDITOR_LOCK_FILE"]]).returncode == 0:
+            self.assertLess(time.monotonic(), deadline, "the holder never took the lock")
+            time.sleep(0.05)
+
+    def shortcut(self, *prs):
+        result = subprocess.run(["bash", CHECK, "--shortcut-only", *prs, self.project], env=self.env,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60)
+        return result.returncode, result.stdout.strip().splitlines()
+
+    def posted(self):
+        """(head, state, description) of every status posted."""
+        path = os.path.join(self.root, "statuses.txt")
+        if not os.path.exists(path):
+            return []
+        with open(path, encoding="utf-8") as f:
+            return [tuple(line.split(" ", 2)) for line in f.read().splitlines()]
+
+    def assert_untouched(self):
+        """No request reached the Editor and the worktree was not written."""
+        self.assertFalse(os.path.exists(os.path.join(self.root, "requests.txt")))
+        self.assertEqual(self.git(self.project, "rev-parse", "HEAD"), self.base)
+        self.assertEqual(self.git(self.project, "status", "--porcelain"), "")
+
+    def test_shortcut_only_posts_a_pr_that_changes_no_file_unity_reads_without_the_lock(self):
+        docs = self.pull_request(8, {"docs/a.md": "a\n"})
+        self.hold_lock()
+        code, lines = self.shortcut("8")
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertEqual(lines[-1], "Skipped: the PR changes no file Unity reads")
+        self.assertEqual(self.posted(), [(docs, "success", "Skipped: the PR changes no file Unity reads")])
+        self.assert_untouched()
+
+    def test_shortcut_only_names_a_pr_that_needs_unity_and_posts_nothing(self):
+        self.hold_lock()
+        code, lines = self.shortcut("7")
+        self.assertEqual(code, 10, "\n".join(lines))
+        self.assertEqual(lines[-1], "needs Unity: 7")
+        self.assertEqual(self.posted(), [])
+        self.assert_untouched()
+
+    def test_shortcut_only_drops_batch_members_that_need_no_unity(self):
+        docs = self.pull_request(8, {"docs/a.md": "a\n"})
+        self.pull_request(9, {"Assets/C.cs": "c\n"})
+        self.hold_lock()
+        code, lines = self.shortcut("8", "7", "9")
+        self.assertEqual(code, 10, "\n".join(lines))
+        self.assertEqual(lines[-1], "needs Unity: 7 9")
+        self.assertEqual(self.posted(), [(docs, "success", "Skipped: the PR changes no file Unity reads")])
+        self.assert_untouched()
+        docs_too = self.pull_request(11, {"tools/x.txt": "x\n"})
+        code, lines = self.shortcut("8", "11")
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertEqual([head for head, _, _ in self.posted()], [docs, docs, docs_too])
+
+    def test_shortcut_only_answers_from_a_tree_that_passed(self):
+        # A passing check of PR 7 records its merge with main; the same
+        # merge needs no Unity again, alone or with a member that needs none.
+        code, lines = self.check()
+        self.assertEqual(code, 0, "\n".join(lines))
+        head = self.env["FAKE_HEAD"]
+        os.remove(os.path.join(self.root, "requests.txt"))
+        self.git(self.project, "checkout", "-q", "--", ".")
+        self.hold_lock()
+        code, lines = self.shortcut("7")
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertTrue(lines[-1].startswith("Skipped: same files as a check that passed: #7 alone"), lines)
+        self.assertEqual(self.posted()[-1][:2], (head, "success"))
+        docs = self.pull_request(8, {"docs/a.md": "a\n"})
+        code, lines = self.shortcut("7", "8")
+        self.assertEqual(code, 0, "\n".join(lines))
+        # The merge queue reads the members that passed from this line.
+        self.assertEqual(lines[-1], "PASSED batch: #7")
+        self.assertEqual(self.posted()[-1], (docs, "success", "Skipped: the PR changes no file Unity reads"))
+        # With a member that needs Unity it is merged into the batch all the
+        # same, so the other is tested on top of it.
+        self.pull_request(9, {"Assets/C.cs": "c\n"})
+        code, lines = self.shortcut("7", "9")
+        self.assertEqual(code, 10, "\n".join(lines))
+        self.assertEqual(lines[-1], "needs Unity: 7 9")
+        self.assertFalse(os.path.exists(os.path.join(self.root, "requests.txt")))
+        # #412's review: when main cannot be fetched, the local origin/main
+        # may be stale, and a merge with it that passed says nothing.
+        posted = len(self.posted())
+        self.env["FAKE_FAIL_FETCH"] = "1"
+        code, lines = self.shortcut("7")
+        self.assertEqual(code, 10, "\n".join(lines))
+        self.assertEqual(lines[-1], "needs Unity: 7")
+        self.assertEqual(len(self.posted()), posted)
 
 
 if __name__ == "__main__":

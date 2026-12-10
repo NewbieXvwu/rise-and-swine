@@ -8,6 +8,7 @@ using RiseAndSwine.Rewards;
 using RiseAndSwine.Saves;
 using RiseAndSwine.Ui;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Store
 {
@@ -47,16 +48,16 @@ namespace RiseAndSwine.Store
 
 		private void CreatePages()
 		{
-			if (m_ShopPageInstance != null)
+			if (m_shopPageInstance != null)
 			{
-				m_Shop = null;
-				Destroy(m_ShopPageInstance);
+				m_shop = null;
+				Destroy(m_shopPageInstance);
 			}
-			m_ShopPageInstance = Instantiate<GameObject>(m_ShopPage);
-			m_ShopPageInstance.transform.parent = transform;
-			m_ShopPageInstance.transform.localPosition = Vector3.zero;
-			m_ShopPageInstance.SetActive(false);
-			m_Shop = GetShop();
+			m_shopPageInstance = Instantiate<GameObject>(m_shopPage);
+			m_shopPageInstance.transform.parent = transform;
+			m_shopPageInstance.transform.localPosition = Vector3.zero;
+			m_shopPageInstance.SetActive(false);
+			m_shop = GetShop();
 		}
 
 		private void OnLevelLoadedEvent(LevelLoadedEvent data)
@@ -339,21 +340,21 @@ namespace RiseAndSwine.Store
 
 		public bool IsShopPageOpened()
 		{
-			return m_ShopPageInstance != null && m_ShopPageInstance.activeInHierarchy;
+			return m_shopPageInstance != null && m_shopPageInstance.activeInHierarchy;
 		}
 
 		public void OpenShopPage(Action onClose, string pageName = null)
 		{
-			m_ShopPageInstance.GetComponent<Shop>().Open(onClose, pageName);
+			m_shopPageInstance.GetComponent<Shop>().Open(onClose, pageName);
 		}
 
 		public Shop GetShop()
 		{
-			if (m_Shop == null && m_ShopPageInstance != null)
+			if (m_shop == null && m_shopPageInstance != null)
 			{
-				m_Shop = m_ShopPageInstance.GetComponent<Shop>();
+				m_shop = m_shopPageInstance.GetComponent<Shop>();
 			}
-			return m_Shop;
+			return m_shop;
 		}
 
 		public static string GetCatalogId(ShopProduct type)
@@ -451,11 +452,12 @@ namespace RiseAndSwine.Store
 			public ShopProduct itemType;
 		}
 
+		[FormerlySerializedAs("m_ShopPage")]
 		[SerializeField]
-		private GameObject m_ShopPage;
+		private GameObject m_shopPage;
 
-		private GameObject m_ShopPageInstance;
+		private GameObject m_shopPageInstance;
 
-		private Shop m_Shop;
+		private Shop m_shop;
 	}
 }
