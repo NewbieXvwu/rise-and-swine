@@ -1,4 +1,4 @@
-﻿%YAML 1.1
+%YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
 --- !u!1 &1124041967927601
 GameObject:
@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 114272057541536326}
   - component: {fileID: 114942310695592774}
   - component: {fileID: 114856323691781856}
+  - component: {fileID: -8990289003434847076}
   m_Layer: 10
   m_Name: RightPages
   m_TagString: Untagged
@@ -125,17 +126,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eb71946a771317a44d57b8c3ae63a382, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1490223141989432}
-    m_targetComponent: TutorialBook
-    m_methodToInvoke: TurnPageRight
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -8990289003434847076}
   messageTargetObject: {fileID: 1490223141989432}
   targetComponent: TutorialBook
   methodToInvoke: TurnPageRight
-  messageParameter:
+  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -156,8 +158,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bc0b52809b2b8a81454160bf9673da92, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_directional: 1
   m_direction: {x: -1, y: 0, z: 0}
   m_thresholdDistance: 0.3
@@ -172,14 +174,28 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_id: 1da714f2-2d2e-4427-b8fa-9d8c6fce975b
   m_scaleX: 0.665625
   m_scaleY: 0.6640625
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &-8990289003434847076
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1124041967927601}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e3b9dc117e9463a8960fc552890d1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.TutorialBookAction
+  m_target: {fileID: 114372120467743557}
+  m_kind: 2
 --- !u!1 &1133506233870997
 GameObject:
   m_ObjectHideFlags: 0
@@ -223,7 +239,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
   m_Clip: {fileID: 7400000, guid: a9fa38e52370258345513d547969fbf0, type: 2}
   m_Clips:
@@ -239,6 +255,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1178811671084305
 GameObject:
   m_ObjectHideFlags: 0
@@ -254,6 +271,7 @@ GameObject:
   - component: {fileID: 114280513838847868}
   - component: {fileID: 114671386401825342}
   - component: {fileID: 114332035217241218}
+  - component: {fileID: 1039771818178434374}
   m_Layer: 10
   m_Name: LeftPages
   m_TagString: Untagged
@@ -364,17 +382,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eb71946a771317a44d57b8c3ae63a382, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1490223141989432}
-    m_targetComponent: TutorialBook
-    m_methodToInvoke: TurnPageLeft
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 1039771818178434374}
   messageTargetObject: {fileID: 1490223141989432}
   targetComponent: TutorialBook
   methodToInvoke: TurnPageLeft
-  messageParameter:
+  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -395,8 +414,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bc0b52809b2b8a81454160bf9673da92, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_directional: 1
   m_direction: {x: 1, y: 0, z: 0}
   m_thresholdDistance: 0.3
@@ -411,14 +430,28 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_id: 1da714f2-2d2e-4427-b8fa-9d8c6fce975b
   m_scaleX: 0.665625
   m_scaleY: 0.6640625
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &1039771818178434374
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1178811671084305}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e3b9dc117e9463a8960fc552890d1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.TutorialBookAction
+  m_target: {fileID: 114372120467743557}
+  m_kind: 1
 --- !u!1 &1401128635924684
 GameObject:
   m_ObjectHideFlags: 0
@@ -520,8 +553,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_id: 11ac5251-f6a7-4039-982a-4ab13ef62796
   m_scaleX: 1
   m_scaleY: 1
@@ -653,17 +686,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eb71946a771317a44d57b8c3ae63a382, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   methodToCall:
     m_targetObject: {fileID: 0}
-    m_targetComponent:
-    m_methodToInvoke:
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 0}
   messageTargetObject: {fileID: 0}
-  targetComponent:
-  methodToInvoke:
-  messageParameter:
+  targetComponent: 
+  methodToInvoke: 
+  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 1
@@ -689,8 +723,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_id: ab0c6536-dfc1-46a1-8276-59280b355188
   m_scaleX: 0.75
   m_scaleY: 0.75
@@ -707,8 +741,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 057aa359fd418e804d2cf98a754e0065, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &1480351734364622
 GameObject:
   m_ObjectHideFlags: 0
@@ -723,6 +757,7 @@ GameObject:
   - component: {fileID: 33262519264559388}
   - component: {fileID: 114748579914170538}
   - component: {fileID: 114448100147244672}
+  - component: {fileID: -1363617048868118841}
   m_Layer: 10
   m_Name: NextPageButton
   m_TagString: Untagged
@@ -833,17 +868,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eb71946a771317a44d57b8c3ae63a382, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1490223141989432}
-    m_targetComponent: TutorialBook
-    m_methodToInvoke: TurnPageRight
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -1363617048868118841}
   messageTargetObject: {fileID: 1490223141989432}
   targetComponent: TutorialBook
   methodToInvoke: TurnPageRight
-  messageParameter:
+  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -864,14 +900,28 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_id: 0b23c170-52a1-435b-b561-9e55050d0dd8
   m_scaleX: 1
   m_scaleY: 1
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &-1363617048868118841
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1480351734364622}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e3b9dc117e9463a8960fc552890d1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.TutorialBookAction
+  m_target: {fileID: 114372120467743557}
+  m_kind: 2
 --- !u!1 &1490223141989432
 GameObject:
   m_ObjectHideFlags: 0
@@ -919,8 +969,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f2e76881278f66ba49cb92fc6b072ea6, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_pages:
   - {fileID: 1947022138790564, guid: b92e3e0cdefb67884f24bc0b26c1e9ac, type: 3}
   - {fileID: 1826261308410786, guid: 49784f64dc03858e4e1124c9dc3e221e, type: 3}
@@ -1078,7 +1128,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
   m_Clip: {fileID: 7400000, guid: 26539dc179ed41a14b56941799f178ca, type: 2}
   m_Clips:
@@ -1092,6 +1142,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1515466676249685
 GameObject:
   m_ObjectHideFlags: 0
@@ -1193,8 +1244,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_id: 10512b13-62b1-4442-8886-c5c6852a0e43
   m_scaleX: 1
   m_scaleY: 1
@@ -1245,7 +1296,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
   m_Clip: {fileID: 7400000, guid: fb9abd2d4446549547e16d255ab620d7, type: 2}
   m_Clips:
@@ -1259,6 +1310,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1809137600577008
 GameObject:
   m_ObjectHideFlags: 0
@@ -1273,6 +1325,7 @@ GameObject:
   - component: {fileID: 33095410834054687}
   - component: {fileID: 114499525160337973}
   - component: {fileID: 114468157012895870}
+  - component: {fileID: -4232441118049410907}
   m_Layer: 10
   m_Name: PreviousPageButton
   m_TagString: Untagged
@@ -1383,17 +1436,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eb71946a771317a44d57b8c3ae63a382, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1490223141989432}
-    m_targetComponent: TutorialBook
-    m_methodToInvoke: TurnPageLeft
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -4232441118049410907}
   messageTargetObject: {fileID: 1490223141989432}
   targetComponent: TutorialBook
   methodToInvoke: TurnPageLeft
-  messageParameter:
+  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -1414,14 +1468,28 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_id: 0b23c170-52a1-435b-b561-9e55050d0dd8
   m_scaleX: 1
   m_scaleY: 1
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &-4232441118049410907
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1809137600577008}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e3b9dc117e9463a8960fc552890d1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.TutorialBookAction
+  m_target: {fileID: 114372120467743557}
+  m_kind: 1
 --- !u!1 &1943617157620242
 GameObject:
   m_ObjectHideFlags: 0

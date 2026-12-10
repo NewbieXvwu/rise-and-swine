@@ -9,6 +9,7 @@ using UnityEditor;
 using UnityEditor;
 using UnityEngine;
 
+/// <summary>Checks the visual loop cutover: playback owners only, loading playbacks on the main menu, Toons renderer curves kept.</summary>
 public sealed class VisualLoopCutoverTests
 {
 	private static readonly string[] Assets =

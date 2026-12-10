@@ -18,7 +18,7 @@ namespace RiseAndSwine.TestSupport
 	/// batch 6). What the screen's prefab stores is the prefab button's
 	/// action as Invoke's compiled code dispatches it (--verify checked the
 	/// migration that wrote it against the old data). For a button that
-	/// LevelComplete changed, it sets that up on a MethodCaller of its own,
+	/// LevelComplete changed, it sets that up on a ReplayedCall,
 	/// replays the SetMethod and SetParameter calls LevelComplete made on the
 	/// button under the conditions the old code tested, and
 	/// PressActionDispatch requires the live button's action to call the same
@@ -121,11 +121,7 @@ namespace RiseAndSwine.TestSupport
 			foreach (Button button in screen.GetComponentsInChildren<Button>(true))
 			{
 				string problem;
-				if (!string.IsNullOrEmpty(button.MethodToCall.MethodToInvoke))
-				{
-					problem = "its MethodCaller calls " + button.MethodToCall.MethodToInvoke + "; its action is called only while its MethodCaller is empty";
-				}
-				else if (button.Action != null && button.Action.gameObject != button.gameObject)
+				if (button.Action != null && button.Action.gameObject != button.gameObject)
 				{
 					problem = "its action is on another GameObject";
 				}
@@ -164,12 +160,12 @@ namespace RiseAndSwine.TestSupport
 			{
 				return "the prefab's button calls " + (storedMethod ?? "nothing") + ", but LevelComplete's calls start from " + (replay.StoredMethod ?? "nothing");
 			}
-			var expected = new MethodCaller();
+			var expected = new ReplayedCall();
 			if (stored != null)
 			{
 				replay.Seed(expected, (Component)stored.Target, stored.Arguments);
 			}
-			foreach (Action<MethodCaller> call in replay.Calls)
+			foreach (Action<ReplayedCall> call in replay.Calls)
 			{
 				call(expected);
 			}
@@ -297,9 +293,9 @@ namespace RiseAndSwine.TestSupport
 		{
 			public string StoredMethod;
 
-			public Action<MethodCaller, Component, object[]> Seed;
+			public Action<ReplayedCall, Component, object[]> Seed;
 
-			public readonly List<Action<MethodCaller>> Calls = new List<Action<MethodCaller>>();
+			public readonly List<Action<ReplayedCall>> Calls = new List<Action<ReplayedCall>>();
 		}
 	}
 }

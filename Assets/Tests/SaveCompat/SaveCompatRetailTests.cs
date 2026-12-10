@@ -5,6 +5,7 @@ using System.Linq;
 using System.Xml.Linq;
 using NUnit.Framework;
 
+/// <summary>Reads saves the retail game wrote.</summary>
 // These fixtures were written by the retail Android 2.3.6 game, not by this
 // checkout. The tests read representative values through GameProgress's public
 // accessors (not its internal dictionary) and through SettingsData, so a key

@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.TestSupport
 {
+	/// <summary>The build configuration tests' entry points into the game code.</summary>
 	// The EditMode test assembly cannot reference Assembly-CSharp, so it compares
 	// the readers through this editor-only helper. The old-reader helpers were
 	// removed with JsonFx; the remaining helpers supply the captured expected values

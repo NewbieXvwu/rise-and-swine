@@ -4,6 +4,7 @@ using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 
+/// <summary>Checks the app config pipeline against snapshots of the old MiniJSON one.</summary>
 // The test assembly cannot reference Assembly-CSharp, so the new pipeline and
 // the derived reward sequences are reached through AppConfigTestSupport. The
 // fixture files were captured from the old MiniJSON pipeline before the switch.
