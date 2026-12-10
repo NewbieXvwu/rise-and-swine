@@ -72,7 +72,7 @@ namespace RiseAndSwine.Rewards
 			{
 				m_rendererMaterials.Add(renderers[i], renderers[i].sharedMaterials);
 			}
-			EventManager.Connect(new EventManager.OnEvent<LevelUpEvent>(OnLevelUpEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<LevelUpEvent>(OnLevelUpEvent));
 			DontDestroyOnLoad(this);
 			LootWheelPopup.s_instance = this;
 		}
