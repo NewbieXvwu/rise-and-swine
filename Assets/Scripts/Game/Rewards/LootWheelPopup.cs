@@ -56,12 +56,12 @@ namespace RiseAndSwine.Rewards
 			}
 		}
 
-		public new static bool DialogOpen => !(LootWheelPopup.s_instance == null) && LootWheelPopup.s_instance.IsOpen;
+		public new static bool DialogOpen => !(s_instance == null) && s_instance.IsOpen;
 
 		protected override void Awake()
 		{
 			base.Awake();
-			if (LootWheelPopup.s_instance != null)
+			if (s_instance != null)
 			{
 				Destroy(gameObject);
 				return;
@@ -72,9 +72,9 @@ namespace RiseAndSwine.Rewards
 			{
 				m_rendererMaterials.Add(renderers[i], renderers[i].sharedMaterials);
 			}
-			EventManager.Connect(new EventManager.OnEvent<LevelUpEvent>(OnLevelUpEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<LevelUpEvent>(OnLevelUpEvent));
 			DontDestroyOnLoad(this);
-			LootWheelPopup.s_instance = this;
+			s_instance = this;
 		}
 
 		protected override void Start()
@@ -161,7 +161,7 @@ namespace RiseAndSwine.Rewards
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			LootWheelPopup.s_instance = null;
+			s_instance = null;
 		}
 
 		private static LootWheelPopup s_instance;

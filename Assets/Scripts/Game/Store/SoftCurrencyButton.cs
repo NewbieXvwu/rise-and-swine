@@ -269,8 +269,8 @@ namespace RiseAndSwine.Store
 			}
 			if (currentAmount != targetAmount && Time.realtimeSinceStartup >= nextUpdate && labels != null)
 			{
-				nextUpdate = Time.realtimeSinceStartup + SoftCurrencyButton.updateInterval;
-				int deltaAmount = SoftCurrencyButton.GetDeltaAmount(currentAmount, targetAmount);
+				nextUpdate = Time.realtimeSinceStartup + updateInterval;
+				int deltaAmount = GetDeltaAmount(currentAmount, targetAmount);
 				if (currentAmount < targetAmount)
 				{
 					currentAmount += deltaAmount;
