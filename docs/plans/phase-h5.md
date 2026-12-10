@@ -106,6 +106,8 @@ There are 370 `transform.Find` calls in 102 files and 60 `GameObject.Find` calls
 
 The classification runs without Unity: `tools/analysis/FindClassifier` (Roslyn for the code, the name checker's YAML reader for prefabs and scenes) writes [the report](../reports/find-classification.md), and its [note](../../.agents/notes/proposed/architecture/2026-12-10-transform-find-classifier.md) says what it proves and what it does not. On 2026-12-10 it found 488 sites (427 `Transform.Find`, 61 `GameObject.Find`): 130 Auto, 358 Manual. The Editor migration tool takes its Auto list as input and re-checks each site in Unity before it writes a field.
 
+A batch is applied in three steps that meet at the field's `[FormerFindPath(path)]` attribute ([note](../../.agents/notes/proposed/architecture/2026-12-10-transform-find-migration-tool.md)): `FindClassifier rewrite <selector>` adds the fields and replaces the calls (Auto sites only), the Editor tool `FindMigration.Apply` (`Assets/Editor/FindMigration.cs`) writes them on every prefab from exactly what `Transform.Find` returns there, and the name guard `FindMigrationTests` checks them on every Unity check. The first batch is `Online` (15 sites).
+
 The field holds the same type the old code used after the lookup (`Transform` or `GameObject`). A `GetComponent` after the `Find` becomes a typed field only when the component exists on the prefab at edit time.
 
 Per batch:

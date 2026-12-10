@@ -213,6 +213,7 @@ internal static class SelfTest
 			var report = Classifier.Report(results, assets, "self-test");
 			if (!report.Contains("| **All** |", StringComparison.Ordinal))
 				failures.Add("the report has no totals");
+			failures.AddRange(RewriteTest());
 			foreach (var failure in failures)
 				Console.Error.WriteLine($"self-test: {failure}");
 			Console.WriteLine(failures.Count == 0
@@ -225,6 +226,179 @@ internal static class SelfTest
 			if (Directory.Exists(root))
 				Directory.Delete(root, recursive: true);
 		}
+	}
+
+	private const string CardGuid = "c0000000000000000000000000000001";
+	private const string ChainGuid = "c0000000000000000000000000000002";
+	private const string StagedGuid = "c0000000000000000000000000000003";
+
+	private const string AttributeSource = """
+		using System;
+
+		namespace RiseAndSwine.Core
+		{
+			public sealed class FormerFindPathAttribute : Attribute
+			{
+				public FormerFindPathAttribute(string path) { }
+			}
+		}
+		""";
+
+	// Title is only used as a GameObject; Body/Label as a Transform, and
+	// m_label is taken; Icon both ways, and a local takes m_icon. Missing
+	// is Manual, so a folder selection skips it and naming it is refused.
+	private const string CardSource = """
+		using UnityEngine;
+
+		namespace Fixture.Ui
+		{
+			public class Card : MonoBehaviour
+			{
+				private void Awake()
+				{
+					Transform m_icon = null;
+					transform.Find("Title").gameObject.SetActive(false);
+					Transform label = transform.Find("Body/Label");
+					transform.Find("Title").gameObject.SetActive(true);
+					(transform.Find("Icon")).gameObject.SetActive(true);
+					transform.Find("Icon").localScale = label.localScale;
+					m_label = base.transform.Find("Body/Label").GetComponent<Renderer>();
+					transform.Find("Missing");
+				}
+
+				private Renderer m_label;
+			}
+		}
+		""";
+
+	private const string CardExpected = """
+		using RiseAndSwine.Core;
+		using UnityEngine;
+
+		namespace Fixture.Ui
+		{
+			public class Card : MonoBehaviour
+			{
+				private void Awake()
+				{
+					Transform m_icon = null;
+					m_title.SetActive(false);
+					Transform label = m_bodyLabel;
+					m_title.SetActive(true);
+					(m_iconTransform).gameObject.SetActive(true);
+					m_iconTransform.localScale = label.localScale;
+					m_label = m_bodyLabel.GetComponent<Renderer>();
+					transform.Find("Missing");
+				}
+
+				private Renderer m_label;
+
+				[FormerFindPath("Title")]
+				[SerializeField]
+				private GameObject m_title;
+
+				[FormerFindPath("Body/Label")]
+				[SerializeField]
+				private Transform m_bodyLabel;
+
+				[FormerFindPath("Icon")]
+				[SerializeField]
+				private Transform m_iconTransform;
+			}
+		}
+		""";
+
+	private const string ChainSource = """
+		using UnityEngine;
+
+		namespace Fixture.Ui
+		{
+			public class Chain : MonoBehaviour
+			{
+				private void Awake()
+				{
+					transform.Find("Body").Find("Label");
+				}
+			}
+		}
+		""";
+
+	private const string StagedSource = """
+		using UnityEngine;
+
+		namespace Fixture.Ui
+		{
+			public class Staged : MonoBehaviour
+			{
+				private void Awake()
+				{
+					transform.Find("Body");
+				}
+			}
+		}
+		""";
+
+	// `rewrite` on a fixture: the exact text of a rewritten file, a folder
+	// selection that takes only Auto sites, and the refusals.
+	private static List<string> RewriteTest()
+	{
+		var failures = new List<string>();
+		var root = Path.Combine(Path.GetTempPath(), "rs-findclassifier-rewrite-" + Guid.NewGuid().ToString("N"));
+		try
+		{
+			var files = new Dictionary<string, (string Text, string Guid)>
+			{
+				["Core/FormerFindPathAttribute.cs"] = (AttributeSource, "c0000000000000000000000000000009"),
+				["Ui/Card.cs"] = (CardSource, CardGuid),
+				["Chain/Chain.cs"] = (ChainSource, ChainGuid),
+				["Staged/Staged.cs"] = (StagedSource, StagedGuid),
+			};
+			foreach (var (file, (text, guid)) in files)
+			{
+				var path = Path.Combine(root, Code.GameFolder + file);
+				Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+				File.WriteAllText(path, text + "\n");
+				File.WriteAllText(path + ".meta", $"fileFormatVersion: 2\nguid: {guid}\n");
+			}
+			Write(root, "Assets/Prefabs/Card.prefab", "d0000000000000000000000000000001", Yaml(new Go("Card", new[] { CardGuid, ChainGuid },
+				new Go("Title"), new Go("Body", null, new Go("Label")), new Go("Icon"))));
+			Write(root, "Assets/Scenes/Stage.unity", "d0000000000000000000000000000002", Yaml(new Go("Stage", new[] { StagedGuid }, new Go("Body"))));
+
+			var code = Code.Load(root);
+			var results = Classifier.Classify(code, Assets.Load(root));
+			List<string> Refusals(params string[] selectors) => Rewrite.Plan(code, results, selectors).Errors;
+
+			var (edits, migrated, errors) = Rewrite.Plan(code, results, new[] { "Ui/" });
+			failures.AddRange(errors.Select(e => $"rewrite Ui/: unexpected refusal: {e}"));
+			var card = Code.GameFolder + "Ui/Card.cs";
+			if (errors.Count == 0)
+			{
+				if (migrated.Count != 6)
+					failures.Add($"rewrite Ui/: expected 6 sites, got {migrated.Count}");
+				if (!edits.TryGetValue(card, out var rewritten) || rewritten != CardExpected + "\n")
+					failures.Add($"rewrite Ui/: Card.cs is not as expected:\n{rewritten}");
+			}
+			var missing = results.Single(r => r.Site.Argument == "Missing");
+			if (missing.Auto)
+				failures.Add("rewrite fixture: Missing should be Manual");
+			var site = $"Ui/Card.cs:{missing.Site.Line}:{missing.Site.Column}";
+			if (!Refusals(site).Any(e => e.Contains("Manual", StringComparison.Ordinal)))
+				failures.Add($"rewrite {site}: a Manual site was not refused");
+			if (!Refusals("Chain/").Any(e => e.Contains("chain", StringComparison.Ordinal)))
+				failures.Add("rewrite Chain/: a chained Find was not refused");
+			if (!results.Single(r => r.Site.File.EndsWith("Staged.cs", StringComparison.Ordinal)).Auto)
+				failures.Add("rewrite fixture: Staged should be Auto");
+			if (!Refusals("Staged/").Any(e => e.Contains("scene", StringComparison.Ordinal)))
+				failures.Add("rewrite Staged/: a script a scene uses was not refused");
+			if (!Refusals("Nowhere/").Any())
+				failures.Add("rewrite Nowhere/: an empty selection was not refused");
+		}
+		finally
+		{
+			if (Directory.Exists(root))
+				Directory.Delete(root, recursive: true);
+		}
+		return failures;
 	}
 
 	private static List<string> Check(string root, List<Result> results)

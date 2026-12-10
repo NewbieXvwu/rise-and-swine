@@ -127,6 +127,26 @@ internal sealed class Code
 		return code;
 	}
 
+	public SemanticModel Model(SyntaxTree tree) => _player.GetSemanticModel(tree);
+
+	// The player compilation before and after replacing some files' text,
+	// for the rewrite's check that it binds as before. The stub has no
+	// SerializeField, which every rewritten field uses; both sides get one.
+	public (CSharpCompilation Before, CSharpCompilation After) CompileWith(Dictionary<string, string> texts)
+	{
+		var before = _player;
+		var options = (CSharpParseOptions)_player.SyntaxTrees.First().Options;
+		if (before.GetTypeByMetadataName("UnityEngine.SerializeField") == null)
+			before = before.AddSyntaxTrees(CSharpSyntaxTree.ParseText("namespace UnityEngine { public sealed class SerializeField : System.Attribute { } }", options, "<RewriteStub>"));
+		var after = before;
+		foreach (var (file, text) in texts)
+		{
+			var old = after.SyntaxTrees.First(t => t.FilePath == file);
+			after = after.ReplaceSyntaxTree(old, CSharpSyntaxTree.ParseText(text, options, file));
+		}
+		return (before, after);
+	}
+
 	private static CSharpCompilation Compile(Dictionary<string, string> texts, string[] defines)
 	{
 		var options = new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: defines);

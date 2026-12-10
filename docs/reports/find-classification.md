@@ -12,9 +12,9 @@ Read 2455 prefabs and 33 scenes: 27025 GameObjects, 277 files with nested prefab
 
 | | Sites | Auto | Manual |
 |---|---:|---:|---:|
-| `Transform.Find` | 427 | 127 | 300 |
+| `Transform.Find` | 412 | 112 | 300 |
 | `GameObject.Find` | 61 | 3 | 58 |
-| **All** | **488** | **130** | **358** |
+| **All** | **473** | **115** | **358** |
 
 ## By folder
 
@@ -26,7 +26,7 @@ Read 2455 prefabs and 33 scenes: 27025 GameObjects, 277 files with nested prefab
 | Core | 4 | 0 | 4 | 0 |
 | Levels | 47 | 9 | 38 | 5 |
 | Menus | 170 | 45 | 125 | 14 |
-| Online | 43 | 15 | 28 | 2 |
+| Online | 28 | 0 | 28 | 0 |
 | Parts | 73 | 30 | 43 | 12 |
 | Presentation | 1 | 0 | 1 | 0 |
 | Rewards | 43 | 12 | 31 | 5 |
@@ -101,8 +101,6 @@ Read 2455 prefabs and 33 scenes: 27025 GameObjects, 277 files with nested prefab
 | `Menus/SkullPopup.cs` | 3 | 3 |
 | `Menus/StarsCounter.cs` | 4 | 4 |
 | `Menus/WorkshopTutorial.cs` | 2 | 2 |
-| `Online/CrossPromotionOverlay.cs` | 8 | 8 |
-| `Online/LeaderboardEntry.cs` | 7 | 8 |
 | `Parts/CartWheel.cs` | 2 | 4 |
 | `Parts/Kicker.cs` | 4 | 4 |
 | `Parts/KingPig.cs` | 2 | 4 |
@@ -404,14 +402,6 @@ Users: the components in prefabs and scenes (nested instances in baked levels in
 | `Menus/WorkshopMenu.cs:77:49` | `WorkshopMenu.Awake` | transform.Find | `LowerRightButtons/PartList` | Transform | 1 in 1 | Manual | type changes the hierarchy at run time (WorkshopMenu destroys an object it did not create); type changes the hierarchy at run time (WorkshopMenu re-parents an object it did not create) |
 | `Menus/WorkshopTutorial.cs:151:43` | `WorkshopTutorial.ScrapInsertTutorial` | GameObject.Find | `AddScrap` | GameObject | 1 in 1 | Auto |  |
 | `Menus/WorkshopTutorial.cs:168:39` | `WorkshopTutorial.StartMachineTutorial` | GameObject.Find | `CrankLever` | GameObject | 1 in 1 | Auto |  |
-| `Online/CrossPromotionOverlay.cs:12:34` | `CrossPromotionOverlay.Start` | transform.Find | `Layout/ShopButton` | GameObject | 1 in 1 | Auto |  |
-| `Online/CrossPromotionOverlay.cs:13:35` | `CrossPromotionOverlay.Start` | transform.Find | `Layout/SpaceButton` | GameObject | 1 in 1 | Auto |  |
-| `Online/CrossPromotionOverlay.cs:20:15` | `CrossPromotionOverlay.Update` | transform.Find | `Layout/SeasonsButton` | GameObject | 1 in 1 | Auto |  |
-| `Online/CrossPromotionOverlay.cs:21:15` | `CrossPromotionOverlay.Update` | transform.Find | `Layout/ShopButton` | GameObject | 1 in 1 | Auto |  |
-| `Online/CrossPromotionOverlay.cs:22:15` | `CrossPromotionOverlay.Update` | transform.Find | `Layout/SpaceButton` | GameObject | 1 in 1 | Auto |  |
-| `Online/CrossPromotionOverlay.cs:26:15` | `CrossPromotionOverlay.Update` | transform.Find | `Layout/SeasonsButton` | GameObject | 1 in 1 | Auto |  |
-| `Online/CrossPromotionOverlay.cs:27:15` | `CrossPromotionOverlay.Update` | transform.Find | `Layout/ShopButton` | GameObject | 1 in 1 | Auto |  |
-| `Online/CrossPromotionOverlay.cs:28:15` | `CrossPromotionOverlay.Update` | transform.Find | `Layout/SpaceButton` | GameObject | 1 in 1 | Auto |  |
 | `Online/LeaderboardCupInfo.cs:30:39` | `LeaderboardCupInfo.OnDisable` | `m_cups[i]`.Find | `CupIcon` | GameObject | 0 in 0 | Manual | script added at run time (AddComponent of LeaderboardCupInfo); receiver is not the script's own transform (`m_cups[i]`) |
 | `Online/LeaderboardCupInfo.cs:55:32` | `LeaderboardCupInfo.Init` | transform.Find | non-literal: `name` | Transform | 0 in 0 | Manual | non-literal path (argument `name`); script added at run time (AddComponent of LeaderboardCupInfo) |
 | `Online/LeaderboardCupInfo.cs:72:53` | `LeaderboardCupInfo.AnimEnableCup` | `m_cups[cupIndex]`.Find | `BarYou` | Transform | 0 in 0 | Manual | script added at run time (AddComponent of LeaderboardCupInfo); receiver is not the script's own transform (`m_cups[cupIndex]`) |
@@ -426,13 +416,6 @@ Users: the components in prefabs and scenes (nested instances in baked levels in
 | `Online/LeaderboardDialog.cs:81:47` | `LeaderboardDialog.OnEnable` | `dialogRoot.transform`.Find | `PlayerInfoContainer` | Transform | 1 in 1 | Manual | receiver is not the script's own transform (`dialogRoot.transform`) |
 | `Online/LeaderboardDialog.cs:83:40` | `LeaderboardDialog.OnEnable` | `containerTransform`.Find | `ReplayGrid` | Transform | 1 in 1 | Manual | receiver is not the script's own transform (`containerTransform`) |
 | `Online/LeaderboardDialog.cs:108:47` | `LeaderboardDialog.OnEnable` | `dialogRoot.transform`.Find | `CupInfoContainer` | Transform | 1 in 1 | Manual | receiver is not the script's own transform (`dialogRoot.transform`) |
-| `Online/LeaderboardEntry.cs:19:41` | `LeaderboardEntry.Awake` | transform.Find | `PlayerLabel` | Transform | 2 in 2 | Auto |  |
-| `Online/LeaderboardEntry.cs:25:31` | `LeaderboardEntry.Awake` | transform.Find | `ScoreLabel` | Transform | 2 in 2 | Auto |  |
-| `Online/LeaderboardEntry.cs:30:31` | `LeaderboardEntry.Awake` | transform.Find | `RankLabel` | Transform | 2 in 2 | Auto |  |
-| `Online/LeaderboardEntry.cs:35:31` | `LeaderboardEntry.Awake` | transform.Find | `Background` | Transform | 2 in 2 | Auto |  |
-| `Online/LeaderboardEntry.cs:40:31` | `LeaderboardEntry.Awake` | transform.Find | `BackgroundYou` | Transform | 2 in 2 | Auto |  |
-| `Online/LeaderboardEntry.cs:45:31` | `LeaderboardEntry.Awake` | transform.Find | `BackgroundYou/InfoButton` | Transform | 2 in 2 | Auto |  |
-| `Online/LeaderboardEntry.cs:50:42` | `LeaderboardEntry.Awake` | transform.Find | `CoinPrize` | Transform | 2 in 2 | Auto |  |
 | `Online/LeaderboardEntry.cs:51:37` | `LeaderboardEntry.Awake` | `m_coinPrizeContainer`.Find | `Amount` | Transform | 2 in 2 | Manual | receiver is not the script's own transform (`m_coinPrizeContainer`) |
 | `Online/LeaderboardPlayerInfo.cs:28:41` | `LeaderboardPlayerInfo.Init` | transform.Find | `RankScore/RankLabel` | Transform | 0 in 0 | Manual | script added at run time (AddComponent of LeaderboardPlayerInfo); no prefab or scene uses the script |
 | `Online/LeaderboardPlayerInfo.cs:43:32` | `LeaderboardPlayerInfo.Init` | transform.Find | non-literal: `"RankScore/RankIcons/" + array[i]` | Transform | 0 in 0 | Manual | non-literal path (argument `"RankScore/RankIcons/" + array[i]`); script added at run time (AddComponent of LeaderboardPlayerInfo) |

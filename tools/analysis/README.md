@@ -76,6 +76,7 @@ included. Neither needs Unity. The decision note is
 
 ```sh
 dotnet run --project tools/analysis/FindClassifier/FindClassifier.csproj -c Release -- classify --root . --out docs/reports/find-classification.md
+dotnet run --project tools/analysis/FindClassifier/FindClassifier.csproj -c Release -- rewrite --root . [--dry-run] Online/
 dotnet run --project tools/analysis/FindClassifier/FindClassifier.csproj -c Release -- self-test
 ```
 
@@ -83,3 +84,16 @@ The report ([docs/reports/find-classification.md](../../docs/reports/find-classi
 is a snapshot; regenerate it before planning or reviewing a migration batch.
 The self-test classifies a fixture repository whose Find calls carry the
 expected class or first reason in an `// expect:` comment.
+
+`rewrite` is the source side of a migration batch: each selected site (a
+site as the report writes it, `Online/LeaderboardEntry.cs:19:41`, which must
+be Auto, or a file or folder prefix under `Assets/Scripts/Game/`, which takes
+its Auto sites) becomes a `[FormerFindPath(path)] [SerializeField] private`
+field and the call is replaced by it. It refuses the whole batch, writing
+nothing, for a Manual site, a kind it does not handle yet (`GameObject.Find`,
+chains, a script a scene uses), a field name it cannot choose without a clash,
+or a rewritten file that binds with a new compiler error. It prints the
+batch's table for the PR description. The prefabs are then written in Unity
+by `FindMigration.Apply` (`Assets/Editor/FindMigration.cs`) and checked by
+the name guard `FindMigrationTests`; the decision note is
+`.agents/notes/proposed/architecture/2026-12-10-transform-find-migration-tool.md`.

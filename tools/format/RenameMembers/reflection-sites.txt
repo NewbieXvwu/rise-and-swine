@@ -12,6 +12,7 @@
 UrpMigration.Set(SerializedObject,string,int)	serialized.FindProperty(name)	URP asset property paths, string constants at the callers in UrpMigration
 UrpMigration.Set(SerializedObject,string,bool)	serialized.FindProperty(name)	URP asset property paths, string constants at the callers in UrpMigration
 PressActionAssetChecks.AnimationEventClash(GameObject,Type)	actionType.GetMethods()	lists every method of an action type to compare with the animation event names of the action's GameObject, which AnimationPlayback, Animation and Animator call by name; an Editor check, it calls nothing
+FindMigration.Property(SerializedObject,FieldInfo)	serialized.FindProperty(field.Name)	the fields marked [FormerFindPath], found with TypeCache; the name comes from the FieldInfo, so a rename moves with the field
 ObjectDeserializer.ReadComponent(object,int,ObjectDeserializer.ObjectReader)	component.GetType().GetField(propertyData.name)	level data field names; namecheck reads every name in the shipped levels
 ObjectDeserializer.SetProperty(object,string,object)	obj.GetType().GetField(name)	level data field and property names; namecheck reads every name in the shipped levels
 ObjectDeserializer.SetProperty(object,string,object)	obj.GetType().GetProperty(name)	level data field and property names; namecheck reads every name in the shipped levels
