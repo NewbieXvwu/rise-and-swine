@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>The game's typed event bus: Send calls every handler connected for the event type, synchronously and in connection order, so a handler that throws stops the ones after it.</summary>
 	public static class EventManager
 	{
 		public static void Send<T>(T data) where T : Event
@@ -37,8 +38,10 @@ namespace RiseAndSwine.Core
 			yield break;
 		}
 
+		/// <summary>A handler for events of type T.</summary>
 		public delegate void OnEvent<T>(T data) where T : Event;
 
+		/// <summary>Marks a type as an event EventManager can send.</summary>
 		public interface Event
 		{
 		}

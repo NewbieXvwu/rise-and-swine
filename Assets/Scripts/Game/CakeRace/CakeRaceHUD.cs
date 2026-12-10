@@ -8,20 +8,31 @@ using RiseAndSwine.Saves;
 using RiseAndSwine.SpineBake;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.CakeRace
 {
 	public class CakeRaceHUD : WPFMonoBehaviour
 	{
+		// The time bomb turns critical when this many seconds of the race are left.
+		private const float CriticalTimeLeftSeconds = 10f;
+
+		// Timer label arithmetic: seconds per minute, and hundredths per second.
+		private const float SecondsPerMinute = 60f;
+
+		private const int WholeSecondsPerMinute = 60;
+
+		private const float HundredthsPerSecond = 100f;
+
 		private void Awake()
 		{
-			if (timer != null)
+			if (m_timer != null)
 			{
-				timerLabel = timer.GetComponentsInChildren<TextMeshPro>();
+				m_timerLabel = m_timer.GetComponentsInChildren<TextMeshPro>();
 			}
-			if (cakeBarAnimation != null)
+			if (m_cakeBarAnimation != null)
 			{
-				cakeBarRenderer = cakeBarAnimation.GetComponent<MeshRenderer>();
+				m_cakeBarRenderer = m_cakeBarAnimation.GetComponent<MeshRenderer>();
 			}
 			EventManager.Connect(new EventManager.OnEvent<UIEvent>(OnUIEvent));
 		}
@@ -30,37 +41,37 @@ namespace RiseAndSwine.CakeRace
 		{
 			if (WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode)
 			{
-				this.cakeRaceMode = (WPFMonoBehaviour.levelManager.CurrentGameMode as CakeRaceMode);
+				this.m_cakeRaceMode = (WPFMonoBehaviour.levelManager.CurrentGameMode as CakeRaceMode);
 				OnScoreUpdate(0);
-				CakeRaceMode mode = this.cakeRaceMode;
+				CakeRaceMode mode = this.m_cakeRaceMode;
 				mode.ScoreUpdated += new Action<int>(OnScoreUpdate);
-				CakeRaceMode eventSource = this.cakeRaceMode;
+				CakeRaceMode eventSource = this.m_cakeRaceMode;
 				eventSource.CakeCollected += new Action<int>(OnCakeCollected);
-				if (raceMeters.Length > 0)
+				if (m_raceMeters.Length > 0)
 				{
 					if (HatchManager.CurrentPlayer != null)
 					{
-						raceMeters[0].SetPlayerInfo("CAKE_RACE_YOU", Singleton<PlayerProgress>.Instance.Level, true);
+						m_raceMeters[0].SetPlayerInfo("CAKE_RACE_YOU", Singleton<PlayerProgress>.Instance.Level, true);
 					}
 					else
 					{
-						raceMeters[0].SetPlayerInfo("EditorMode", Singleton<PlayerProgress>.Instance.Level, false);
+						m_raceMeters[0].SetPlayerInfo("EditorMode", Singleton<PlayerProgress>.Instance.Level, false);
 					}
-					raceMeters[0].ResetCakes();
+					m_raceMeters[0].ResetCakes();
 				}
-				if (raceMeters.Length > 1)
+				if (m_raceMeters.Length > 1)
 				{
 					if (CakeRaceMode.IsPreviewMode)
 					{
-						raceMeters[1].SetPlayerInfo("PreviewMode", Singleton<PlayerProgress>.Instance.Level, false);
+						m_raceMeters[1].SetPlayerInfo("PreviewMode", Singleton<PlayerProgress>.Instance.Level, false);
 					}
 					else if (CakeRaceMode.OpponentReplay != null)
 					{
 						// A locally generated opponent uses a localization key as its
 						// name; online opponents keep their own player name.
-						raceMeters[1].SetPlayerInfo(CakeRaceMode.OpponentReplay.GetPlayerName(), CakeRaceMode.OpponentReplay.PlayerLevel, CakeRaceMode.OpponentReplay.IsLocallyGenerated);
+						m_raceMeters[1].SetPlayerInfo(CakeRaceMode.OpponentReplay.GetPlayerName(), CakeRaceMode.OpponentReplay.PlayerLevel, CakeRaceMode.OpponentReplay.IsLocallyGenerated);
 					}
-					raceMeters[1].ResetCakes();
+					m_raceMeters[1].ResetCakes();
 				}
 				StartCoroutine(CakeBarIntroSequence());
 				if (!CakeRaceMode.IsPreviewMode)
@@ -89,12 +100,12 @@ namespace RiseAndSwine.CakeRace
 
 		private void InitTimeBombAnimations()
 		{
-			float intermediateDelay = cakeRaceMode.RaceTimeLeft / 2f;
+			float intermediateDelay = m_cakeRaceMode.RaceTimeLeft / 2f;
 			StartCoroutine(CoroutineRunner.DelayActionSequence(delegate
 			{
 				SetTimeBombMode(CakeRaceHUD.TimerMode.Intermediate, false, true);
 			}, intermediateDelay, false));
-			float criticalDelay = cakeRaceMode.RaceTimeLeft - 10f;
+			float criticalDelay = m_cakeRaceMode.RaceTimeLeft - CriticalTimeLeftSeconds;
 			StartCoroutine(CoroutineRunner.DelayActionSequence(delegate
 			{
 				SetTimeBombMode(CakeRaceHUD.TimerMode.Critical, false, true);
@@ -103,12 +114,12 @@ namespace RiseAndSwine.CakeRace
 
 		private IEnumerator PlayOpponentReplay()
 		{
-			if (raceMeters.Length <= 1 || CakeRaceMode.OpponentReplay == null)
+			if (m_raceMeters.Length <= 1 || CakeRaceMode.OpponentReplay == null)
 			{
 				yield break;
 			}
-			cakeRaceMode.OpponentScore = 0;
-			raceMeters[1].SetScoreLabel(string.Format("{0:n0}", cakeRaceMode.OpponentScore));
+			m_cakeRaceMode.OpponentScore = 0;
+			m_raceMeters[1].SetScoreLabel(string.Format("{0:n0}", m_cakeRaceMode.OpponentScore));
 			bool[] collected = new bool[CakeRaceMode.OpponentReplay.GetCollectedCakeCount()];
 			for (int i = 0; i < collected.Length; i++)
 			{
@@ -120,15 +131,15 @@ namespace RiseAndSwine.CakeRace
 				yield return null;
 				for (int j = 0; j < collected.Length; j++)
 				{
-					int timeLeftHundredths = cakeRaceMode.RaceTimeLeftInHundrethOfSeconds();
+					int timeLeftHundredths = m_cakeRaceMode.RaceTimeLeftInHundrethOfSeconds();
 					int cakeCollectTime = CakeRaceMode.OpponentReplay.GetCakeCollectTime(j);
 					if (!collected[j] && cakeCollectTime >= 0 && cakeCollectTime >= timeLeftHundredths)
 					{
 						collected[j] = true;
 						collectedCount++;
-						cakeRaceMode.OpponentScore += CakeRaceReplay.CalculateCakeScore(false, cakeCollectTime, CakeRaceMode.OpponentReplay.PlayerLevel, CakeRaceMode.OpponentReplay.HasKingsFavoritePart);
-						raceMeters[1].EatCake();
-						raceMeters[1].SetScoreLabel(string.Format("{0:n0}", cakeRaceMode.OpponentScore));
+						m_cakeRaceMode.OpponentScore += CakeRaceReplay.CalculateCakeScore(false, cakeCollectTime, CakeRaceMode.OpponentReplay.PlayerLevel, CakeRaceMode.OpponentReplay.HasKingsFavoritePart);
+						m_raceMeters[1].EatCake();
+						m_raceMeters[1].SetScoreLabel(string.Format("{0:n0}", m_cakeRaceMode.OpponentScore));
 					}
 				}
 			}
@@ -139,30 +150,30 @@ namespace RiseAndSwine.CakeRace
 		{
 			if (clearAnimations)
 			{
-				timeBombAnimation.State.ClearTracks();
+				m_timeBombAnimation.State.ClearTracks();
 			}
 			string animationName = string.Empty;
-			for (int i = 0; i < bombAnimations.Count; i++)
+			for (int i = 0; i < m_bombAnimations.Count; i++)
 			{
-				if (bombAnimations[i].Mode == mode)
+				if (m_bombAnimations[i].Mode == mode)
 				{
-					animationName = bombAnimations[i].Animation;
+					animationName = m_bombAnimations[i].Animation;
 					break;
 				}
 			}
 			if (!string.IsNullOrEmpty(animationName))
 			{
-				timeBombAnimation.State.SetAnimation(timeBombAnimation.State.Tracks.Count, animationName, loopAnimation);
+				m_timeBombAnimation.State.SetAnimation(m_timeBombAnimation.State.Tracks.Count, animationName, loopAnimation);
 			}
 		}
 
 		private void OnDisable()
 		{
-			if (cakeRaceMode != null)
+			if (m_cakeRaceMode != null)
 			{
-				CakeRaceMode mode = this.cakeRaceMode;
+				CakeRaceMode mode = this.m_cakeRaceMode;
 				mode.ScoreUpdated -= new Action<int>(OnScoreUpdate);
-				CakeRaceMode eventSource = this.cakeRaceMode;
+				CakeRaceMode eventSource = this.m_cakeRaceMode;
 				eventSource.CakeCollected -= new Action<int>(OnCakeCollected);
 			}
 			StopAllCoroutines();
@@ -170,47 +181,47 @@ namespace RiseAndSwine.CakeRace
 
 		private IEnumerator CakeBarIntroSequence()
 		{
-			cakeBarRenderer.enabled = false;
+			m_cakeBarRenderer.enabled = false;
 			yield return null;
-			if (cakeBarAnimation != null)
+			if (m_cakeBarAnimation != null)
 			{
-				cakeBarAnimation.State.SetAnimation(0, cakeBarIntroAnimation, false);
+				m_cakeBarAnimation.State.SetAnimation(0, m_cakeBarIntroAnimation, false);
 			}
 			yield return null;
-			cakeBarRenderer.enabled = true;
+			m_cakeBarRenderer.enabled = true;
 			yield break;
 		}
 
 		private void Update()
 		{
-			if (cakeRaceMode != null)
+			if (m_cakeRaceMode != null)
 			{
-				SetTimerLabel(cakeRaceMode.RaceTimeLeft);
+				SetTimerLabel(m_cakeRaceMode.RaceTimeLeft);
 			}
 		}
 
 		private void SetTimerLabel(float totalSeconds)
 		{
-			if (timerLabel == null || timerLabel.Length < 2)
+			if (m_timerLabel == null || m_timerLabel.Length < 2)
 			{
 				return;
 			}
 			totalSeconds = Mathf.Clamp(totalSeconds, 0f, totalSeconds);
-			int minutes = Mathf.FloorToInt(totalSeconds / 60f);
-			int seconds = Mathf.FloorToInt(totalSeconds % 60f);
-			int hundredths = (int)(100f * (totalSeconds - (float)(minutes * 60 + seconds)));
-			timerLabel[0].text = string.Format("{0:00}:{1:00}:{2:00}", minutes, seconds, hundredths);
-			timerLabel[1].text = timerLabel[0].text;
+			int minutes = Mathf.FloorToInt(totalSeconds / SecondsPerMinute);
+			int seconds = Mathf.FloorToInt(totalSeconds % SecondsPerMinute);
+			int hundredths = (int)(HundredthsPerSecond * (totalSeconds - (float)(minutes * WholeSecondsPerMinute + seconds)));
+			m_timerLabel[0].text = string.Format("{0:00}:{1:00}:{2:00}", minutes, seconds, hundredths);
+			m_timerLabel[1].text = m_timerLabel[0].text;
 		}
 
 		private void OnScoreUpdate(int newScore)
 		{
-			raceMeters[0].SetScoreLabel(string.Format("{0:n0}", newScore));
+			m_raceMeters[0].SetScoreLabel(string.Format("{0:n0}", newScore));
 		}
 
 		private void OnCakeCollected(int index)
 		{
-			raceMeters[0].EatCake();
+			m_raceMeters[0].EatCake();
 		}
 
 		private void OnUIEvent(UIEvent data)
@@ -222,29 +233,35 @@ namespace RiseAndSwine.CakeRace
 			}
 		}
 
+		[FormerlySerializedAs("bombAnimations")]
 		[SerializeField]
-		private List<TimerModePair> bombAnimations;
+		private List<TimerModePair> m_bombAnimations;
 
+		[FormerlySerializedAs("cakeBarAnimation")]
 		[SerializeField]
-		private SpineCompactPlayback cakeBarAnimation;
+		private SpineCompactPlayback m_cakeBarAnimation;
 
+		[FormerlySerializedAs("cakeBarIntroAnimation")]
 		[SerializeField]
-		private string cakeBarIntroAnimation;
+		private string m_cakeBarIntroAnimation;
 
+		[FormerlySerializedAs("raceMeters")]
 		[SerializeField]
-		private CakeRaceMeter[] raceMeters;
+		private CakeRaceMeter[] m_raceMeters;
 
+		[FormerlySerializedAs("timeBombAnimation")]
 		[SerializeField]
-		private SpineCompactPlayback timeBombAnimation;
+		private SpineCompactPlayback m_timeBombAnimation;
 
+		[FormerlySerializedAs("timer")]
 		[SerializeField]
-		private GameObject timer;
+		private GameObject m_timer;
 
-		private MeshRenderer cakeBarRenderer;
+		private MeshRenderer m_cakeBarRenderer;
 
-		private CakeRaceMode cakeRaceMode;
+		private CakeRaceMode m_cakeRaceMode;
 
-		private TextMeshPro[] timerLabel;
+		private TextMeshPro[] m_timerLabel;
 
 		public enum TimerMode
 		{

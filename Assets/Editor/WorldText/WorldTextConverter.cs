@@ -73,7 +73,6 @@ public static class WorldTextConverter
 		("menus", new[]
 		{
 			"Assets/Scene/Scenes/UI/MainMenu.unity",
-			"Assets/SpineBaked/Wheel_Parent/LootWheel_Baked.prefab",
 			"Assets/Prefab/RegularRewardBG.prefab",
 			"Assets/Prefab/RewardPopup.prefab",
 			"Assets/Prefab/GenericText.prefab",

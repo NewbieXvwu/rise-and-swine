@@ -8,6 +8,7 @@ using RiseAndSwine.Modding;
 using UnityEditor;
 using UnityEngine;
 
+/// <summary>Checks the level complete screen's cutover: clips, state names, the unlock pose and the merged copies.</summary>
 public sealed class LevelCompleteCutoverTests
 {
 	private const string PrefabPath = "Assets/Prefab/InGameLevelCompleteMenu.prefab";

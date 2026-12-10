@@ -5,6 +5,7 @@ using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
+/// <summary>Builds the macOS release player: Apple silicon, IL2CPP with speed-optimized code, minimal stripping, with the AssetBundles staged for the build.</summary>
 public static class MacReleaseBuild
 {
 	private const BuildTarget Target = BuildTarget.StandaloneOSX;
@@ -12,7 +13,9 @@ public static class MacReleaseBuild
 
 	public static void Build()
 	{
+#if !UNITY_7000_0_OR_NEWER // 7.0 builds Apple silicon only and made the setting an error
 		UnityEditor.OSXStandalone.UserBuildSettings.architecture = OSArchitecture.ARM64;
+#endif
 		UnityEditor.OSXStandalone.UserBuildSettings.createXcodeProject = false;
 		PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.IL2CPP);
 		PlayerSettings.SetIl2CppCompilerConfiguration(NamedBuildTarget.Standalone, Il2CppCompilerConfiguration.Release);

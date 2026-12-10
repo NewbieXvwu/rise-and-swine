@@ -6,26 +6,27 @@ using UnityEngine;
 
 namespace RiseAndSwine.Construction
 {
+	/// <summary>Shows and removes the glue effect on glued parts.</summary>
 	public class Glue : MonoBehaviour
 	{
 		public static void ShowSuperGlue(Contraption contraption, Type type)
 		{
-			if (type == Glue.Type.None)
+			if (type == Type.None)
 			{
 				return;
 			}
-			if (contraption.CurrentGlue != Glue.Type.None || contraption.CurrentGlue != type)
+			if (contraption.CurrentGlue != Type.None || contraption.CurrentGlue != type)
 			{
-				Glue.RemoveSuperGlue(contraption);
+				RemoveSuperGlue(contraption);
 			}
-			Glue.ShowSuperGlue(contraption, type, contraption.Parts);
+			ShowSuperGlue(contraption, type, contraption.Parts);
 		}
 
 		public static void ShowSuperGlue(Contraption contraption, Type type, List<BasePart> parts)
 		{
 			foreach (BasePart basePart in parts)
 			{
-				if (Glue.IsPartTypeRequireGlue(basePart.Id))
+				if (IsPartTypeRequireGlue(basePart.Id))
 				{
 					BasePart anotherPart = contraption.FindPartAt(basePart.m_coordX - 1, basePart.m_coordY);
 					BasePart anotherPart2 = contraption.FindPartAt(basePart.m_coordX + 1, basePart.m_coordY);
@@ -36,24 +37,24 @@ namespace RiseAndSwine.Construction
 					{
 						exists = basePart.gameObject.AddComponent<Glue>();
 					}
-					Glue.CheckSideAndAppendGlue(basePart, anotherPart, Glue.Direction.Left, type);
-					Glue.CheckSideAndAppendGlue(basePart, anotherPart2, Glue.Direction.Right, type);
-					Glue.CheckSideAndAppendGlue(basePart, anotherPart4, Glue.Direction.Up, type);
-					Glue.CheckSideAndAppendGlue(basePart, anotherPart3, Glue.Direction.Down, type);
+					CheckSideAndAppendGlue(basePart, anotherPart, Direction.Left, type);
+					CheckSideAndAppendGlue(basePart, anotherPart2, Direction.Right, type);
+					CheckSideAndAppendGlue(basePart, anotherPart4, Direction.Up, type);
+					CheckSideAndAppendGlue(basePart, anotherPart3, Direction.Down, type);
 				}
 			}
 		}
 
 		public static void RemoveSuperGlue(Contraption contraption)
 		{
-			Glue.RemoveSuperGlue(contraption.Parts);
+			RemoveSuperGlue(contraption.Parts);
 		}
 
 		public static void RemoveSuperGlue(List<BasePart> parts)
 		{
 			foreach (BasePart basePart in parts)
 			{
-				if (Glue.IsPartTypeRequireGlue(basePart.Id))
+				if (IsPartTypeRequireGlue(basePart.Id))
 				{
 					Glue component = basePart.GetComponent<Glue>();
 					if (component != null)
@@ -91,9 +92,9 @@ namespace RiseAndSwine.Construction
 
 		private static void AddSuperGlueSprite(Glue glue, Direction dir, Type type)
 		{
-			GameObject gameObject = (type != Glue.Type.Alien ? WPFMonoBehaviour.gameData.m_glueSprite : WPFMonoBehaviour.gameData.m_alienGlueSprite);
-			Vector3 localPosition = new Vector3(((dir != Glue.Direction.Left) ? ((dir != Glue.Direction.Right) ? 0f : 0.5f) : (-0.5f)), ((dir != Glue.Direction.Down) ? ((dir != Glue.Direction.Up) ? 0f : 0.5f) : (-0.5f)), -0.01f);
-			Quaternion localRotation = Quaternion.AngleAxis((dir != Glue.Direction.Up && dir != Glue.Direction.Down) ? 0f : 90f, Vector3.back);
+			GameObject gameObject = (type != Type.Alien ? WPFMonoBehaviour.gameData.m_glueSprite : WPFMonoBehaviour.gameData.m_alienGlueSprite);
+			Vector3 localPosition = new Vector3(((dir != Direction.Left) ? ((dir != Direction.Right) ? 0f : 0.5f) : (-0.5f)), ((dir != Direction.Down) ? ((dir != Direction.Up) ? 0f : 0.5f) : (-0.5f)), -0.01f);
+			Quaternion localRotation = Quaternion.AngleAxis((dir != Direction.Up && dir != Direction.Down) ? 0f : 90f, Vector3.back);
 			Transform transform = Instantiate<GameObject>(gameObject).transform;
 			transform.parent = glue.transform;
 			transform.localPosition = localPosition;
@@ -103,41 +104,41 @@ namespace RiseAndSwine.Construction
 
 		private static void CheckSideAndAppendGlue(BasePart partWithGlue, BasePart anotherPart, Direction dir, Type type)
 		{
-			bool flag = dir == Glue.Direction.Up || dir == Glue.Direction.Down;
-			bool flag2 = dir == Glue.Direction.Left || dir == Glue.Direction.Right;
+			bool isVerticalSide = dir == Direction.Up || dir == Direction.Down;
+			bool isHorizontalSide = dir == Direction.Left || dir == Direction.Right;
 			Glue component = partWithGlue.GetComponent<Glue>();
 			if (anotherPart != null)
 			{
-				Glue component2 = anotherPart.GetComponent<Glue>();
+				Glue anotherGlue = anotherPart.GetComponent<Glue>();
 				BasePart.JointConnectionDirection jointConnectionDirection = anotherPart.GetJointConnectionDirection();
-				bool flag3 = BasePart.IsDirection(jointConnectionDirection);
-				bool flag4 = (flag3 && Glue.OppositeGlueDir(BasePart.ConvertDirection(jointConnectionDirection)) == dir) || (flag && jointConnectionDirection == BasePart.JointConnectionDirection.UpAndDown) || (flag2 && jointConnectionDirection == BasePart.JointConnectionDirection.LeftAndRight) || (jointConnectionDirection == BasePart.JointConnectionDirection.Any && anotherPart.GetJointConnectionType() != BasePart.JointConnectionType.None);
+				bool hasCardinalDirection = BasePart.IsDirection(jointConnectionDirection);
+				bool connectsOnSameSide = (hasCardinalDirection && OppositeGlueDir(BasePart.ConvertDirection(jointConnectionDirection)) == dir) || (isVerticalSide && jointConnectionDirection == BasePart.JointConnectionDirection.UpAndDown) || (isHorizontalSide && jointConnectionDirection == BasePart.JointConnectionDirection.LeftAndRight) || (jointConnectionDirection == BasePart.JointConnectionDirection.Any && anotherPart.GetJointConnectionType() != BasePart.JointConnectionType.None);
 				if ((component.m_GlueDirectionMask & (int)dir) == 0)
 				{
-					if (component2)
+					if (anotherGlue)
 					{
-						if ((component2.m_GlueDirectionMask & (int)Glue.OppositeGlueDir(dir)) == 0)
+						if ((anotherGlue.m_GlueDirectionMask & (int)OppositeGlueDir(dir)) == 0)
 						{
-							Glue.AddSuperGlueSprite(component, dir, type);
+							AddSuperGlueSprite(component, dir, type);
 						}
 					}
-					else if (Glue.IsPartTypeRequireGlue(anotherPart.Id) || flag4)
+					else if (IsPartTypeRequireGlue(anotherPart.Id) || connectsOnSameSide)
 					{
-						Glue.AddSuperGlueSprite(component, dir, type);
+						AddSuperGlueSprite(component, dir, type);
 					}
 					else
 					{
-						Glue.RemoveSuperGlueSprite(component, dir);
+						RemoveSuperGlueSprite(component, dir);
 					}
 				}
-				else if (!Glue.IsPartTypeRequireGlue(anotherPart.Id) && !flag4)
+				else if (!IsPartTypeRequireGlue(anotherPart.Id) && !connectsOnSameSide)
 				{
-					Glue.RemoveSuperGlueSprite(component, dir);
+					RemoveSuperGlueSprite(component, dir);
 				}
 			}
 			else if (!anotherPart && (component.m_GlueDirectionMask & (int)dir) != 0)
 			{
-				Glue.RemoveSuperGlueSprite(component, dir);
+				RemoveSuperGlueSprite(component, dir);
 			}
 		}
 
@@ -152,25 +153,25 @@ namespace RiseAndSwine.Construction
 					{
 						switch (dir)
 						{
-							case Glue.Direction.Left:
+							case Direction.Left:
 								if (gameObject.transform.localPosition.x < 0f)
 								{
 									DestroyImmediate(gameObject);
 								}
 								break;
-							case Glue.Direction.Right:
+							case Direction.Right:
 								if (gameObject.transform.localPosition.x > 0f)
 								{
 									DestroyImmediate(gameObject);
 								}
 								break;
-							case Glue.Direction.Up:
+							case Direction.Up:
 								if (gameObject.transform.localPosition.y > 0f)
 								{
 									DestroyImmediate(gameObject);
 								}
 								break;
-							case Glue.Direction.Down:
+							case Direction.Down:
 								if (gameObject.transform.localPosition.y < 0f)
 								{
 									DestroyImmediate(gameObject);
@@ -185,24 +186,25 @@ namespace RiseAndSwine.Construction
 
 		public static Direction OppositeGlueDir(Direction dir)
 		{
-			if (dir == Glue.Direction.Left || dir == Glue.Direction.Right)
+			if (dir == Direction.Left || dir == Direction.Right)
 			{
-				return (dir != Glue.Direction.Left) ? Glue.Direction.Left : Glue.Direction.Right;
+				return (dir != Direction.Left) ? Direction.Left : Direction.Right;
 			}
-			return (dir != Glue.Direction.Up) ? Glue.Direction.Up : Glue.Direction.Down;
+			return (dir != Direction.Up) ? Direction.Up : Direction.Down;
 		}
 
 		public static Direction OppositeGlueDir(BasePart.Direction dir)
 		{
 			if (dir == BasePart.Direction.Left || dir == BasePart.Direction.Right)
 			{
-				return (dir != BasePart.Direction.Left) ? Glue.Direction.Left : Glue.Direction.Right;
+				return (dir != BasePart.Direction.Left) ? Direction.Left : Direction.Right;
 			}
-			return (dir != BasePart.Direction.Up) ? Glue.Direction.Up : Glue.Direction.Down;
+			return (dir != BasePart.Direction.Up) ? Direction.Up : Direction.Down;
 		}
 
 		public int m_GlueDirectionMask;
 
+		/// <summary>The sides of a part that glue joins, as bits of a mask.</summary>
 		public enum Direction
 		{
 			Left = 1,
@@ -211,6 +213,7 @@ namespace RiseAndSwine.Construction
 			Down = 8
 		}
 
+		/// <summary>The kinds of glue.</summary>
 		public enum Type
 		{
 			None,

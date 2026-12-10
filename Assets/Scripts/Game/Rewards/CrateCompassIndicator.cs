@@ -5,6 +5,25 @@ namespace RiseAndSwine.Rewards
 {
 	public class CrateCompassIndicator : WPFMonoBehaviour
 	{
+		// A crate that falls below this height is lost, and the compass turns off.
+		private const float CrateLostDepth = 20f;
+
+		// The distance meter is an arc drawn clockwise from the top of the arrow,
+		// one point every 5 degrees (in radians), a full circle at the maximum distance.
+		private const float Pi = 3.14159274f;
+
+		private const float MeterStartAngle = 1.57079637f;
+
+		private const float MeterStepAngle = 0.08726647f;
+
+		private const float MeterRadius = 0.9f;
+
+		// Half the height of the HUD view, in world units.
+		private const float HudHalfHeight = 10f;
+
+		// Distance beyond the edge of the view at which the meter is full.
+		private const float MaxMeterDistance = 50f;
+
 		public bool Done
 		{
 			get
@@ -21,7 +40,7 @@ namespace RiseAndSwine.Rewards
 
 		private void Update()
 		{
-			if (m_crate == null || m_crate.collected || m_crate.transform.position.y < -20f)
+			if (m_crate == null || m_crate.collected || m_crate.transform.position.y < -CrateLostDepth)
 			{
 				TurnOff();
 				return;
@@ -77,20 +96,20 @@ namespace RiseAndSwine.Rewards
 
 		private void DrawMeter(float ratio)
 		{
-			int pointCount = (int)(ratio * 2f * 3.14159274f / 0.08726647f) + 1;
+			int pointCount = (int)(ratio * 2f * Pi / MeterStepAngle) + 1;
 			m_meter.positionCount = pointCount;
 			for (int i = 0; i < pointCount; i++)
 			{
-				float angle = 1.57079637f - (float)i * 0.08726647f;
-				float x = 0.9f * FloatMath.Cos(angle);
-				float y = 0.9f * FloatMath.Sin(angle);
+				float angle = MeterStartAngle - (float)i * MeterStepAngle;
+				float x = MeterRadius * FloatMath.Cos(angle);
+				float y = MeterRadius * FloatMath.Sin(angle);
 				m_meter.SetPosition(i, new Vector3(x, y));
 			}
 		}
 
 		private void UpdateViewExtents()
 		{
-			m_viewHalfWidth = 10f * (float)Screen.width / (float)Screen.height;
+			m_viewHalfWidth = HudHalfHeight * (float)Screen.width / (float)Screen.height;
 			m_viewHalfHeight = m_viewHalfWidth * (float)Screen.height / (float)Screen.width;
 		}
 
@@ -116,10 +135,10 @@ namespace RiseAndSwine.Rewards
 			float edgeDistance = Mathf.Min(Mathf.Abs(m_viewHalfWidth / directionToCrate.x), Mathf.Abs(m_viewHalfHeight / directionToCrate.y));
 			directionToCrate.Scale(new Vector3(edgeDistance + m_offset, edgeDistance + m_offset, 0f));
 			float orthographicSize = WPFMonoBehaviour.mainCamera.orthographicSize;
-			float x = Mathf.Clamp(Mathf.Abs(m_crate.transform.position.x - cameraPosition.x), orthographicSize * (float)Screen.width / (float)Screen.height, 50f) - orthographicSize * (float)Screen.width / (float)Screen.height;
-			float y = Mathf.Clamp(Mathf.Abs(m_crate.transform.position.y - cameraPosition.y), orthographicSize, 50f) - orthographicSize;
+			float x = Mathf.Clamp(Mathf.Abs(m_crate.transform.position.x - cameraPosition.x), orthographicSize * (float)Screen.width / (float)Screen.height, MaxMeterDistance) - orthographicSize * (float)Screen.width / (float)Screen.height;
+			float y = Mathf.Clamp(Mathf.Abs(m_crate.transform.position.y - cameraPosition.y), orthographicSize, MaxMeterDistance) - orthographicSize;
 			Vector3 distanceBeyondView = new Vector3(x, y, 0f);
-			m_normalizedDistance = Mathf.Clamp01(distanceBeyondView.magnitude / 50f);
+			m_normalizedDistance = Mathf.Clamp01(distanceBeyondView.magnitude / MaxMeterDistance);
 			transform.position = new Vector3(hudCameraX + directionToCrate.x, hudCameraY + directionToCrate.y, transform.position.z);
 			Transform arrow = transform.GetChild(0);
 			if (arrow != null)

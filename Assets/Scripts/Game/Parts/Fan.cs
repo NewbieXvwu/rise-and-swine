@@ -9,12 +9,32 @@ namespace RiseAndSwine.Parts
 	[RequireComponent(typeof(BoxCollider))]
 	public class Fan : WPFMonoBehaviour
 	{
+		// The blades turn this many degrees per frame for each unit of force, up to
+		// MaxSpinForce.
+		private const float SpinDegreesPerForce = 10f;
+
+		private const float MaxSpinForce = 10f;
+
+		// Spinning down, the blades stop at 0 or 180 degrees.
+		private const float FullTurn = 360f;
+
+		private const float HalfTurn = 180f;
+
+		private const float RightAngle = 90f;
+
+		// The spin-down snaps to rest once fewer degrees than this are left.
+		private const float StopAngle = 3f;
+
+		private const float FadeOutSeconds = 0.75f;
+
+		private const float DefaultHearingDistance = 1000f;
+
 		private void Awake()
 		{
 			boxCollider = (GetComponent<Collider>() as BoxCollider);
 			affectedParts = new List<Rigidbody>();
 			partsInZone = new List<BasePart>();
-			fanRotation = new Vector3(0f, 10f);
+			fanRotation = new Vector3(0f, SpinDegreesPerForce);
 		}
 
 		private IEnumerator Start()
@@ -67,12 +87,12 @@ namespace RiseAndSwine.Parts
 				{
 					boxCollider = (GetComponent<Collider>() as BoxCollider);
 				}
-				float num = Vector3.Angle(value - transform.position, Vector3.up);
+				float tiltAngle = Vector3.Angle(value - transform.position, Vector3.up);
 				if (value.x > transform.position.x)
 				{
-					num = -num;
+					tiltAngle = -tiltAngle;
 				}
-				transform.rotation = Quaternion.Euler(new Vector3(0f, 0f, num));
+				transform.rotation = Quaternion.Euler(new Vector3(0f, 0f, tiltAngle));
 				float magnitude = (value - transform.position).magnitude;
 				boxCollider.size = new Vector3(boxCollider.size.x, magnitude);
 				boxCollider.center = transform.InverseTransformPoint((value - transform.position).normalized * magnitude / 2f + transform.position);
@@ -177,7 +197,7 @@ namespace RiseAndSwine.Parts
 			}
 			if (running)
 			{
-				fanSprite.transform.Rotate(fanRotation * Mathf.Clamp(force, 0f, 10f));
+				fanSprite.transform.Rotate(fanRotation * Mathf.Clamp(force, 0f, MaxSpinForce));
 			}
 		}
 
@@ -220,9 +240,9 @@ namespace RiseAndSwine.Parts
 		private Vector3 CalculateForce(Vector3 position)
 		{
 			Vector3 vector = NormalizePosition(position);
-			float num = verticalRamp.Evaluate(vector.y);
-			float num2 = horizontalRamp.Evaluate(vector.x);
-			return fanUp * (num * num2) * force;
+			float verticalRampValue = verticalRamp.Evaluate(vector.y);
+			float horizontalRampValue = horizontalRamp.Evaluate(vector.x);
+			return fanUp * (verticalRampValue * horizontalRampValue) * force;
 		}
 
 		private Vector3 NormalizePosition(Vector3 position)
@@ -279,10 +299,10 @@ namespace RiseAndSwine.Parts
 			{
 				spinDown.RemoveKey(i);
 			}
-			spinDown.AddKey(new Keyframe(0f, Mathf.Clamp(force, 0f, 10f)));
+			spinDown.AddKey(new Keyframe(0f, Mathf.Clamp(force, 0f, MaxSpinForce)));
 			spinDown.AddKey(new Keyframe(2f, 0f));
-			angleLeft = 360f - fanSprite.transform.localRotation.eulerAngles.y;
-			angleLeft += ((angleLeft >= 180f) ? 0f : 180f);
+			angleLeft = FullTurn - fanSprite.transform.localRotation.eulerAngles.y;
+			angleLeft += ((angleLeft >= HalfTurn) ? 0f : HalfTurn);
 			StartCoroutine(AudioFadeOut());
 		}
 
@@ -345,11 +365,11 @@ namespace RiseAndSwine.Parts
 			if (counter < startTime)
 			{
 				counter += Time.deltaTime;
-				float num = counter / startTime;
-				force = targetForce * Mathf.Clamp01(spinupRamp.Evaluate(num));
+				float spinProgress = counter / startTime;
+				force = targetForce * Mathf.Clamp01(spinupRamp.Evaluate(spinProgress));
 				if (loopingSound != null)
 				{
-					loopingSound.GetComponent<AudioSource>().volume = num;
+					loopingSound.GetComponent<AudioSource>().volume = spinProgress;
 				}
 			}
 			else
@@ -364,14 +384,14 @@ namespace RiseAndSwine.Parts
 		{
 			if (angleLeft > 0f && !running)
 			{
-				float num = spinDown.Evaluate(counter);
-				fanSprite.transform.Rotate(new Vector3(0f, 1f) * num);
-				angleLeft -= num;
-				if (angleLeft < 3f || counter > 2f)
+				float rotationStep = spinDown.Evaluate(counter);
+				fanSprite.transform.Rotate(new Vector3(0f, 1f) * rotationStep);
+				angleLeft -= rotationStep;
+				if (angleLeft < StopAngle || counter > 2f)
 				{
-					if (Mathf.Abs(fanSprite.transform.localRotation.eulerAngles.y - 180f) < 90f)
+					if (Mathf.Abs(fanSprite.transform.localRotation.eulerAngles.y - HalfTurn) < RightAngle)
 					{
-						fanSprite.transform.localRotation = Quaternion.Euler(new Vector3(0f, 180f));
+						fanSprite.transform.localRotation = Quaternion.Euler(new Vector3(0f, HalfTurn));
 					}
 					else
 					{
@@ -445,7 +465,7 @@ namespace RiseAndSwine.Parts
 
 		private IEnumerator AudioFadeOut()
 		{
-			float time = 0.75f;
+			float time = FadeOutSeconds;
 			float counter = time;
 			while (counter > 0f && loopingSound != null)
 			{
@@ -483,7 +503,7 @@ namespace RiseAndSwine.Parts
 
 		public float onTime;
 
-		public float hearingDistance = 1000f;
+		public float hearingDistance = DefaultHearingDistance;
 
 		public float counter;
 

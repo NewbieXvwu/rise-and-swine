@@ -3138,6 +3138,7 @@ GameObject:
   - component: {fileID: 114335845756051312}
   - component: {fileID: 114509830438613471}
   - component: {fileID: 114852517863269234}
+  - component: {fileID: 2326059639751996269}
   m_Layer: 10
   m_Name: EpisodeButtonRace
   m_TagString: Untagged
@@ -3259,15 +3260,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1966145375391022}
-    m_targetComponent: EpisodeButton
-    m_methodToInvoke: GoToLevelSelection
-    m_parameters:
-    - typeName: System.String
-      name: levelSelectionPage
-      stringValue: RaceLevelSelection
-      intValue: 0
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
+  m_action: {fileID: 2326059639751996269}
   messageTargetObject: {fileID: 1966145375391022}
   targetComponent: EpisodeButton
   methodToInvoke: GoToLevelSelection
@@ -3297,7 +3294,6 @@ MonoBehaviour:
   m_bgcolor: {r: 0.7843137, g: 0.3921569, b: 0.2352941, a: 1}
   m_type: 3
   m_episodeLevelsGameDataIndex: -1
-  m_newContent: {fileID: 0}
   m_contentLock: {fileID: 1949514557127638, guid: 1e5d096d9de0f58d4aff379d7a2f8584, type: 3}
   m_contentNotAvailable: {fileID: 1942618218745131, guid: 139433a629ecbeb44dd44247bca0aae3, type: 3}
   pageTwoComingSoon: 0
@@ -3340,6 +3336,20 @@ MonoBehaviour:
   elementIndex: 6
   isSandboxSelection: 0
   episodeSelector: {fileID: 0}
+--- !u!114 &2326059639751996269
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1966145375391022}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec54a2b017b341efa83a79fbf052bd84, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.EpisodeButtonAction
+  m_target: {fileID: 114335845756051312}
+  m_levelSelectionPage: RaceLevelSelection
 --- !u!1 &137578608488031507
 GameObject:
   m_ObjectHideFlags: 0

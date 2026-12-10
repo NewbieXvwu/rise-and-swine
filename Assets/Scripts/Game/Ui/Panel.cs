@@ -8,6 +8,45 @@ namespace RiseAndSwine.Ui
 	[ExecuteInEditMode]
 	public class Panel : MonoBehaviour, SpriteMeshGenerator
 	{
+		// The sprite sheet is a 3×3 grid of tiles, and the panel repeats the
+		// centre tile.
+		private const float SpriteTilesPerAxis = 3f;
+
+		// One tile is a quad: four vertices and six triangle indices.
+		private const int VerticesPerTile = 4;
+
+		private const int IndicesPerTile = 6;
+
+		// Vertex slots within a tile, in the order CreateMesh writes them.
+		private const int TopLeftVertex = 1;
+
+		private const int TopRightVertex = 2;
+
+		private const int BottomRightVertex = 3;
+
+		// Index slots within a tile: two triangles of three corners each, in draw
+		// order (slot 0 starts the first triangle).
+		private const int FirstTriangleMiddle = 1;
+
+		private const int FirstTriangleEnd = 2;
+
+		private const int SecondTriangleStart = 3;
+
+		private const int SecondTriangleMiddle = 4;
+
+		private const int SecondTriangleEnd = 5;
+
+		// The panel grid is centred on the origin, and pivot offsets are measured
+		// in the same 20-unit-tall camera space as the tiles.
+		private const float CenteredTileOffset = -0.5f;
+
+		private const float PivotWorldScale = -2f;
+
+		// Defaults for the serialized panel size.
+		private const int DefaultPanelWidth = 5;
+
+		private const int DefaultPanelHeight = 3;
+
 		public int width
 		{
 			get
@@ -53,26 +92,26 @@ namespace RiseAndSwine.Ui
 
 		private void Rebuild(SpriteData spriteData)
 		{
-			float scaleX = GetComponent<SpriteReference>().m_scaleX;
-			float scaleY = GetComponent<SpriteReference>().m_scaleY;
-			int tileWidth = (int)(scaleX * (float)spriteData.width / 3f);
-			int tileHeight = (int)(scaleY * (float)spriteData.height / 3f);
+			float scaleX = GetComponent<SpriteReference>().ScaleX;
+			float scaleY = GetComponent<SpriteReference>().ScaleY;
+			int tileWidth = (int)(scaleX * (float)spriteData.Width / SpriteTilesPerAxis);
+			int tileHeight = (int)(scaleY * (float)spriteData.Height / SpriteTilesPerAxis);
 			int meshWidth = tileWidth * m_width;
 			int meshHeight = tileHeight * m_height;
-			if (meshWidth != m_spriteWidth || meshHeight != m_spriteHeight || m_spriteUVRect != spriteData.uv)
+			if (meshWidth != m_spriteWidth || meshHeight != m_spriteHeight || m_spriteUVRect != spriteData.UV)
 			{
 				m_spriteWidth = meshWidth;
 				m_spriteHeight = meshHeight;
-				m_spriteUVRect = spriteData.uv;
+				m_spriteUVRect = spriteData.UV;
 				CreateMesh(GetComponent<MeshFilter>(), tileWidth, tileHeight, spriteData, 0, 0);
 			}
 		}
 
 		public void CreateMesh(MeshFilter mf, int tileWidth, int tileHeight, SpriteData data, int pivotX, int pivotY)
 		{
-			Vector3[] vertices = new Vector3[4 * m_width * m_height];
-			int[] triangles = new int[6 * m_width * m_height];
-			Vector2[] uvCoordinates = new Vector2[4 * m_width * m_height];
+			Vector3[] vertices = new Vector3[VerticesPerTile * m_width * m_height];
+			int[] triangles = new int[IndicesPerTile * m_width * m_height];
+			Vector2[] uvCoordinates = new Vector2[VerticesPerTile * m_width * m_height];
 			Mesh mesh = new Mesh();
 			mesh.name = string.Concat(new object[]
 			{
@@ -90,31 +129,31 @@ namespace RiseAndSwine.Ui
 			{
 				for (int j = 0; j < m_width; j++)
 				{
-					float tileWorldWidth = 2f * (float)tileWidth * 10f / 768f;
-					float tileWorldHeight = 2f * (float)tileHeight * 10f / 768f;
-					float pivotOffsetX = -2f * (float)pivotX * 10f / 768f;
-					float pivotOffsetY = -2f * (float)pivotY * 10f / 768f;
-					float tileX = tileWorldWidth * (-0.5f * (float)m_width + (float)j);
-					float tileY = tileWorldHeight * (-0.5f * (float)m_height + (float)i);
-					vertices[vertexIndex * 4] = new Vector3(tileX + pivotOffsetX, tileY + pivotOffsetY, 0f);
-					vertices[vertexIndex * 4 + 1] = new Vector3(tileX + pivotOffsetX, tileY + pivotOffsetY + tileWorldHeight, 0f);
-					vertices[vertexIndex * 4 + 2] = new Vector3(tileX + pivotOffsetX + tileWorldWidth, tileY + pivotOffsetY + tileWorldHeight, 0f);
-					vertices[vertexIndex * 4 + 3] = new Vector3(tileX + pivotOffsetX + tileWorldWidth, tileY + pivotOffsetY, 0f);
-					triangles[vertexIndex * 6] = vertexIndex * 4;
-					triangles[vertexIndex * 6 + 1] = vertexIndex * 4 + 1;
-					triangles[vertexIndex * 6 + 2] = vertexIndex * 4 + 2;
-					triangles[vertexIndex * 6 + 3] = vertexIndex * 4 + 2;
-					triangles[vertexIndex * 6 + 4] = vertexIndex * 4 + 3;
-					triangles[vertexIndex * 6 + 5] = vertexIndex * 4;
+					float tileWorldWidth = 2f * (float)tileWidth * DefaultCameraSize / DefaultScreenHeight;
+					float tileWorldHeight = 2f * (float)tileHeight * DefaultCameraSize / DefaultScreenHeight;
+					float pivotOffsetX = PivotWorldScale * (float)pivotX * DefaultCameraSize / DefaultScreenHeight;
+					float pivotOffsetY = PivotWorldScale * (float)pivotY * DefaultCameraSize / DefaultScreenHeight;
+					float tileX = tileWorldWidth * (CenteredTileOffset * (float)m_width + (float)j);
+					float tileY = tileWorldHeight * (CenteredTileOffset * (float)m_height + (float)i);
+					vertices[vertexIndex * VerticesPerTile] = new Vector3(tileX + pivotOffsetX, tileY + pivotOffsetY, 0f);
+					vertices[vertexIndex * VerticesPerTile + TopLeftVertex] = new Vector3(tileX + pivotOffsetX, tileY + pivotOffsetY + tileWorldHeight, 0f);
+					vertices[vertexIndex * VerticesPerTile + TopRightVertex] = new Vector3(tileX + pivotOffsetX + tileWorldWidth, tileY + pivotOffsetY + tileWorldHeight, 0f);
+					vertices[vertexIndex * VerticesPerTile + BottomRightVertex] = new Vector3(tileX + pivotOffsetX + tileWorldWidth, tileY + pivotOffsetY, 0f);
+					triangles[vertexIndex * IndicesPerTile] = vertexIndex * VerticesPerTile;
+					triangles[vertexIndex * IndicesPerTile + FirstTriangleMiddle] = vertexIndex * VerticesPerTile + TopLeftVertex;
+					triangles[vertexIndex * IndicesPerTile + FirstTriangleEnd] = vertexIndex * VerticesPerTile + TopRightVertex;
+					triangles[vertexIndex * IndicesPerTile + SecondTriangleStart] = vertexIndex * VerticesPerTile + TopRightVertex;
+					triangles[vertexIndex * IndicesPerTile + SecondTriangleMiddle] = vertexIndex * VerticesPerTile + BottomRightVertex;
+					triangles[vertexIndex * IndicesPerTile + SecondTriangleEnd] = vertexIndex * VerticesPerTile;
 					Rect uvRect = GetUvs(j, i, data);
-					uvCoordinates[vertexIndex * 4].x = uvRect.x;
-					uvCoordinates[vertexIndex * 4].y = uvRect.y;
-					uvCoordinates[vertexIndex * 4 + 1].x = uvRect.x;
-					uvCoordinates[vertexIndex * 4 + 1].y = uvRect.y + uvRect.height;
-					uvCoordinates[vertexIndex * 4 + 2].x = uvRect.x + uvRect.width;
-					uvCoordinates[vertexIndex * 4 + 2].y = uvRect.y + uvRect.height;
-					uvCoordinates[vertexIndex * 4 + 3].x = uvRect.x + uvRect.width;
-					uvCoordinates[vertexIndex * 4 + 3].y = uvRect.y;
+					uvCoordinates[vertexIndex * VerticesPerTile].x = uvRect.x;
+					uvCoordinates[vertexIndex * VerticesPerTile].y = uvRect.y;
+					uvCoordinates[vertexIndex * VerticesPerTile + TopLeftVertex].x = uvRect.x;
+					uvCoordinates[vertexIndex * VerticesPerTile + TopLeftVertex].y = uvRect.y + uvRect.height;
+					uvCoordinates[vertexIndex * VerticesPerTile + TopRightVertex].x = uvRect.x + uvRect.width;
+					uvCoordinates[vertexIndex * VerticesPerTile + TopRightVertex].y = uvRect.y + uvRect.height;
+					uvCoordinates[vertexIndex * VerticesPerTile + BottomRightVertex].x = uvRect.x + uvRect.width;
+					uvCoordinates[vertexIndex * VerticesPerTile + BottomRightVertex].y = uvRect.y;
 					vertexIndex++;
 				}
 			}
@@ -128,7 +167,7 @@ namespace RiseAndSwine.Ui
 
 		private Rect GetUvs(int x, int y, SpriteData data)
 		{
-			Rect uvRect = new Rect(data.uv.x, data.uv.y, data.uv.width / 3f, data.uv.height / 3f);
+			Rect uvRect = new Rect(data.UV.x, data.UV.y, data.UV.width / SpriteTilesPerAxis, data.UV.height / SpriteTilesPerAxis);
 			if (x == m_width - 1)
 			{
 				uvRect.x += 2f * uvRect.width;
@@ -169,9 +208,9 @@ namespace RiseAndSwine.Ui
 			}
 		}
 
-		public int m_width = 5;
+		public int m_width = DefaultPanelWidth;
 
-		public int m_height = 3;
+		public int m_height = DefaultPanelHeight;
 
 		public const float DefaultCameraSize = 10f;
 

@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEditor.Build;
 using UnityEngine.Rendering;
 
+/// <summary>Builds the Web player for CI, with WebGPU first and WebGL 2 as the fallback.</summary>
 // Command-line Web player for the Linux CI (.github/scripts/unity-linux.sh).
 // The game loads its bundles through the UNITY_WEBGL path in Bundle.cs.
 public static class WebPlayerBuild

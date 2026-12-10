@@ -2,6 +2,7 @@
 using RiseAndSwine.Audio;
 using RiseAndSwine.Core;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Presentation
 {
@@ -15,7 +16,7 @@ namespace RiseAndSwine.Presentation
 			}
 			set
 			{
-				m_LastPlayTime = 0f;
+				m_lastPlayTime = 0f;
 				m_enabled = value;
 			}
 		}
@@ -23,49 +24,49 @@ namespace RiseAndSwine.Presentation
 		private bool HandleContactPoint(ContactPoint cp, Collision coll)
 		{
 			bool result = false;
-			if ((m_CollisionLayerMask.value & 1 << cp.otherCollider.gameObject.layer) != 0)
+			if ((m_collisionLayerMask.value & 1 << cp.otherCollider.gameObject.layer) != 0)
 			{
-				if (Time.time - m_LastPlayTime >= m_Timeout && coll.relativeVelocity.magnitude > m_MinRelativeSpeed)
+				if (Time.time - m_lastPlayTime >= m_timeout && coll.relativeVelocity.magnitude > m_minRelativeSpeed)
 				{
 					Vector3 point = cp.point;
-					point.z += m_ZOffset;
-					using (List<Action>.Enumerator enumerator = m_ActionList.GetEnumerator())
+					point.z += m_particleZOffset;
+					using (List<Action>.Enumerator enumerator = m_actionList.GetEnumerator())
 					{
 						while (enumerator.MoveNext())
 						{
 							switch (enumerator.Current)
 							{
-								case PlayParticlesOnCollision.Action.PlayByEffectManager:
-									WPFMonoBehaviour.effectManager.CreateParticles(m_ParticlesPrefab, point, false);
+								case Action.PlayByEffectManager:
+									WPFMonoBehaviour.effectManager.CreateParticles(m_particlesPrefab, point, false);
 									break;
-								case PlayParticlesOnCollision.Action.ShowEffectByEffectManager:
-									WPFMonoBehaviour.effectManager.ShowBreakEffect(m_ParticlesPrefab, point, Quaternion.identity);
+								case Action.ShowEffectByEffectManager:
+									WPFMonoBehaviour.effectManager.ShowBreakEffect(m_particlesPrefab, point, Quaternion.identity);
 									break;
-								case PlayParticlesOnCollision.Action.PlayParticleSystem:
-									m_ParticlesPrefab.GetComponent<ParticleSystem>().Play();
+								case Action.PlayParticleSystem:
+									m_particlesPrefab.GetComponent<ParticleSystem>().Play();
 									break;
-								case PlayParticlesOnCollision.Action.Instantinate:
-									Instantiate<GameObject>(m_ParticlesPrefab, point, Quaternion.identity);
+								case Action.Instantinate:
+									Instantiate<GameObject>(m_particlesPrefab, point, Quaternion.identity);
 									break;
-								case PlayParticlesOnCollision.Action.SpawnAudioOneShotEffect:
-									if (m_AudioOneShotEffect)
+								case Action.SpawnAudioOneShotEffect:
+									if (m_audioOneShotEffect)
 									{
-										Singleton<AudioManager>.Instance.SpawnOneShotEffect(m_AudioOneShotEffect, point);
+										Singleton<AudioManager>.Instance.SpawnOneShotEffect(m_audioOneShotEffect, point);
 									}
 									break;
 							}
 						}
 					}
-					m_LastPlayTime = Time.time;
+					m_lastPlayTime = Time.time;
 				}
-				result = !m_PlayOnEachContact;
+				result = !m_playOnEachContact;
 			}
 			return result;
 		}
 
 		private void HandleCollisionEvent(CollisionEvent collEvent, Collision coll)
 		{
-			if (m_enabled && m_CollisionEvent == collEvent)
+			if (m_enabled && m_collisionEvent == collEvent)
 			{
 				for (int i = 0; i < coll.contactCount; i++)
 				{
@@ -80,40 +81,58 @@ namespace RiseAndSwine.Presentation
 
 		public void OnCollisionEnter(Collision coll)
 		{
-			HandleCollisionEvent(PlayParticlesOnCollision.CollisionEvent.Enter, coll);
+			HandleCollisionEvent(CollisionEvent.Enter, coll);
 		}
 
 		public void OnCollisionStay(Collision coll)
 		{
-			HandleCollisionEvent(PlayParticlesOnCollision.CollisionEvent.Stay, coll);
+			HandleCollisionEvent(CollisionEvent.Stay, coll);
 		}
 
 		public void OnCollisionExit(Collision coll)
 		{
-			HandleCollisionEvent(PlayParticlesOnCollision.CollisionEvent.Exit, coll);
+			HandleCollisionEvent(CollisionEvent.Exit, coll);
 		}
 
 		private bool m_enabled = true;
 
-		private float m_LastPlayTime;
+		private float m_lastPlayTime;
 
-		public List<Action> m_ActionList = new List<Action>();
+		[FormerlySerializedAs("m_ActionList")]
+		[SerializeField]
+		private List<Action> m_actionList = new List<Action>();
 
-		public GameObject m_ParticlesPrefab;
+		[FormerlySerializedAs("m_ParticlesPrefab")]
+		[SerializeField]
+		private GameObject m_particlesPrefab;
 
-		public AudioSource m_AudioOneShotEffect;
+		[FormerlySerializedAs("m_AudioOneShotEffect")]
+		[SerializeField]
+		private AudioSource m_audioOneShotEffect;
 
-		public LayerMask m_CollisionLayerMask;
+		[FormerlySerializedAs("m_CollisionLayerMask")]
+		[SerializeField]
+		private LayerMask m_collisionLayerMask;
 
-		public float m_Timeout;
+		[FormerlySerializedAs("m_Timeout")]
+		[SerializeField]
+		private float m_timeout;
 
-		public bool m_PlayOnEachContact;
+		[FormerlySerializedAs("m_PlayOnEachContact")]
+		[SerializeField]
+		private bool m_playOnEachContact;
 
-		public CollisionEvent m_CollisionEvent;
+		[FormerlySerializedAs("m_CollisionEvent")]
+		[SerializeField]
+		private CollisionEvent m_collisionEvent;
 
-		public float m_MinRelativeSpeed;
+		[FormerlySerializedAs("m_MinRelativeSpeed")]
+		[SerializeField]
+		private float m_minRelativeSpeed;
 
-		public float m_ZOffset;
+		[FormerlySerializedAs("m_ZOffset")]
+		[SerializeField]
+		private float m_particleZOffset;
 
 		public enum CollisionEvent
 		{

@@ -1,2 +1,0 @@
-global-type|1
-missing-summary|1

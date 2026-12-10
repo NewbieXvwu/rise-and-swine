@@ -275,7 +275,8 @@ class EditorResetTests(unittest.TestCase):
         start = time.monotonic()
         with mock.patch.dict(os.environ, env), contextlib.redirect_stderr(io.StringIO()):
             self.assertFalse(editor_reset.start(self.project))
-        self.assertLess(time.monotonic() - start, 10)
+        # Waiting for the Editor would take the 900 s start timeout.
+        self.assertLess(time.monotonic() - start, 60)
         self.assertTrue(os.path.exists(os.path.join(self.project, "Temp", "UnityLockfile")), "it changed the project")
         with open(self.env["RS_EDITOR_RESTART_LOG"], encoding="utf-8") as f:
             self.assertIn("%s is no executable file" % missing, f.read())

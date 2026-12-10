@@ -4,6 +4,7 @@ using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Parts
 {
+	/// <summary>The sounds a pig plays for one facial expression.</summary>
 	[Serializable]
 	public class PigExpressionSound
 	{

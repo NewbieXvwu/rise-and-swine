@@ -4,9 +4,18 @@ namespace RiseAndSwine.Ui
 {
 	public class ScreenPlacement : MonoBehaviour
 	{
+		// A screen must be narrower by more than this tolerance to count as narrower.
+		private const float AspectRatioTolerance = 0.01f;
+
+		// The safe area may inset this fraction of the screen at most.
+		private const float MaximumSafeAreaInsetFraction = 0.25f;
+
+		// The left screen edge, as a fraction of the screen width from its centre.
+		private const float LeftEdgeFraction = -0.5f;
+
 		public static bool IsAspectRatioNarrowerThan(float width, float height)
 		{
-			return (float)Screen.width / (float)Screen.height < width / height - 0.01f;
+			return (float)Screen.width / (float)Screen.height < width / height - AspectRatioTolerance;
 		}
 
 		private void OnEnable()
@@ -16,7 +25,7 @@ namespace RiseAndSwine.Ui
 
 		private void Update()
 		{
-			bool screenChanged = Screen.width != lastScreenWidth || Screen.height != lastScreenHeight || ScreenPlacement.SafeArea != lastSafeArea;
+			bool screenChanged = Screen.width != lastScreenWidth || Screen.height != lastScreenHeight || SafeArea != lastSafeArea;
 			if (screenChanged)
 			{
 				PlaceHorizontal();
@@ -30,12 +39,12 @@ namespace RiseAndSwine.Ui
 		{
 			get
 			{
-				if (ScreenPlacement.s_safeAreaFrame != Time.frameCount)
+				if (s_safeAreaFrame != Time.frameCount)
 				{
-					ScreenPlacement.s_safeAreaFrame = Time.frameCount;
-					ScreenPlacement.s_safeArea = Screen.safeArea;
+					s_safeAreaFrame = Time.frameCount;
+					s_safeArea = Screen.safeArea;
 				}
-				return ScreenPlacement.s_safeArea;
+				return s_safeArea;
 			}
 		}
 
@@ -47,7 +56,7 @@ namespace RiseAndSwine.Ui
 				lastScreenWidth = Screen.width;
 				lastScreenHeight = Screen.height;
 			}
-			lastSafeArea = ScreenPlacement.SafeArea;
+			lastSafeArea = SafeArea;
 			// Buttons and counters keep their distance from the safe edge instead
 			// of the physical one. Anchors placed off-screen on purpose (slide-in
 			// start points, decorations peeking in) stay relative to the real edge.
@@ -55,7 +64,7 @@ namespace RiseAndSwine.Ui
 			float rightInset = 0f;
 			if (lastSafeArea.width > 0f && lastScreenWidth > 0)
 			{
-				float maxInset = 0.25f * (float)lastScreenWidth;
+				float maxInset = MaximumSafeAreaInsetFraction * (float)lastScreenWidth;
 				leftInset = Mathf.Clamp(lastSafeArea.xMin, 0f, maxInset);
 				rightInset = Mathf.Clamp((float)lastScreenWidth - lastSafeArea.xMax, 0f, maxInset);
 			}
@@ -65,19 +74,19 @@ namespace RiseAndSwine.Ui
 			{
 				cameraX = hudCameraObject.transform.position.x;
 			}
-			if (m_anchor == ScreenPlacement.Anchor.Left)
+			if (m_anchor == Anchor.Left)
 			{
-				float cameraWidth = 10f * (float)lastScreenWidth / (float)lastScreenHeight;
-				float pixelScale = (float)lastScreenHeight / 768f;
-				float leftEdge = -0.5f * (float)lastScreenWidth + ((relativePosition < 0f) ? 0f : leftInset);
+				float cameraWidth = DefaultCameraSize * (float)lastScreenWidth / (float)lastScreenHeight;
+				float pixelScale = (float)lastScreenHeight / DefaultScreenHeight;
+				float leftEdge = LeftEdgeFraction * (float)lastScreenWidth + ((relativePosition < 0f) ? 0f : leftInset);
 				Vector3 newPosition = transform.position;
 				newPosition.x = (leftEdge + pixelScale * relativePosition) / (0.5f * (float)lastScreenWidth) * cameraWidth + cameraX;
 				transform.position = newPosition;
 			}
-			else if (m_anchor == ScreenPlacement.Anchor.Right)
+			else if (m_anchor == Anchor.Right)
 			{
-				float cameraWidth = 10f * (float)lastScreenWidth / (float)lastScreenHeight;
-				float pixelScale = (float)lastScreenHeight / 768f;
+				float cameraWidth = DefaultCameraSize * (float)lastScreenWidth / (float)lastScreenHeight;
+				float pixelScale = (float)lastScreenHeight / DefaultScreenHeight;
 				float rightEdge = 0.5f * (float)lastScreenWidth - ((relativePosition > 0f) ? 0f : rightInset);
 				Vector3 newPosition = transform.position;
 				newPosition.x = (rightEdge + pixelScale * relativePosition) / (0.5f * (float)lastScreenWidth) * cameraWidth + cameraX;
@@ -95,13 +104,13 @@ namespace RiseAndSwine.Ui
 
 		private void CalculateHorizontal()
 		{
-			if (m_anchor == ScreenPlacement.Anchor.Left)
+			if (m_anchor == Anchor.Left)
 			{
-				relativePosition = transform.position.x / 13.333333f * 512f + 512f;
+				relativePosition = transform.position.x / DefaultViewHalfWidth * DefaultScreenHalfWidth + DefaultScreenHalfWidth;
 			}
-			else if (m_anchor == ScreenPlacement.Anchor.Right)
+			else if (m_anchor == Anchor.Right)
 			{
-				relativePosition = transform.position.x / 13.333333f * 512f - 512f;
+				relativePosition = transform.position.x / DefaultViewHalfWidth * DefaultScreenHalfWidth - DefaultScreenHalfWidth;
 			}
 		}
 
@@ -131,8 +140,8 @@ namespace RiseAndSwine.Ui
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			ScreenPlacement.s_safeArea = default;
-			ScreenPlacement.s_safeAreaFrame = -1;
+			s_safeArea = default;
+			s_safeAreaFrame = -1;
 		}
 
 		private static Rect s_safeArea;

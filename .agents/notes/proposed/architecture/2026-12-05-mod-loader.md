@@ -6,7 +6,7 @@ Status: proposed
 
 [可模组化架构](2026-11-29-modding-architecture.md)（`docs/architecture/modding.md` 的 I5 节）定下了加载器的方向：`mod.json` 清单、按依赖拓扑排序、独立的模组存档档案、UI Toolkit 的模组界面、SDK 模板工程。那份设计写于两件事之前：
 
-- [桌面脚本后端](2026-12-05-desktop-scripting-backend.md)（#262 已合并为 proposed）改成 **6.7 期间桌面发行版继续用 IL2CPP，代码模组以 7.0 CoreCLR 为目标**。`modding.md` 的"桌面先换 Mono、纯数据模组以后再说"因此倒了过来：6.7 期间所有发行平台都是 IL2CPP，能交付给玩家的只有数据模组。#264 的证据也说明代码模组还没有可用的后端：6.7 实验 CoreCLR 上 Harmony 先因裁剪掉 `OperatingSystem.get_Platform` 失败，保留 CoreLib 后又在 `HarmonySharedState..cctor` 抛 `NullReferenceException`；7.0 的结果未出。
+- [桌面脚本后端](2026-12-05-desktop-scripting-backend.md)（#262 已合并为 proposed）改成 **6.7 期间桌面发行版继续用 IL2CPP，代码模组以 7.0 CoreCLR 为目标**。`modding.md` 的"桌面先换 Mono、纯数据模组以后再说"因此倒了过来：6.7 期间所有发行平台都是 IL2CPP，能交付给玩家的只有数据模组。#264 的证据也说明代码模组还没有可用的后端：6.7 实验 CoreCLR 上 Harmony 先因裁剪掉 `OperatingSystem.get_Platform` 失败，保留 CoreLib 后又在 `HarmonySharedState..cctor` 抛 `NullReferenceException`。后来查清第二个故障是 Harmony 用 Cecil 生成的共享状态程序集引用了播放器没带的 `mscorlib 4.0.0.0` 门面：保留 CoreLib、经 `AppDomain.AssemblyResolve` 解析门面之后，6.7 与 7.0 的 CoreCLR 探针播放器四个用例全过，临时签名不需要 `allow-jit`（[Unity 7.0 主线](2026-12-05-unity7-mainline.md) 的 Harmony 一节）。加载器要把这两步做进去。
 - [I2 资源 ID](2026-12-05-resource-ids.md) 把装置 XML 的 `part` 属性、模组档案里的零件存档键、`Registry.Override` 明确推给 I5。
 
 所以 I5 缺一份能按今天的代码落地的方案：清单的确切格式，哪些部分现在就能在 IL2CPP 主线上做，哪些要等 I6，以及按什么顺序拆成能单独合并、单独证明无回归的小 PR。
@@ -29,15 +29,15 @@ Status: proposed
 - iOS 导出已经带 `UIFileSharingEnabled` 和 `LSSupportsOpeningDocumentsInPlace`（`IosReleaseBuild.cs:115-118`），存档所在的 Documents 在"文件" app 里可见。
 - `SettingsData` 把键写在 XML 属性里（`SettingsData.cs:138-142`），键里可以有冒号；不认识的键原样读回、原样写出。
 - `Assets/Scripts/Modding/` 现在只有动画播放组件（`RiseAndSwine.Modding` asmdef，无引用）；游戏代码仍在 `Assembly-CSharp`，asmdef 不能反向引用它，I4 的程序集拆分还没做。
-- 早于第一个场景的钩子有九个 `BeforeSceneLoad`；`SubsystemRegistration` 阶段是各类型的静态状态重置（只写回初始值，见[不重载脚本域也能进 Play 模式](2026-12-07-static-state-without-domain-reload.md)）；同一阶段内的先后不固定。
+- 早于第一个场景的钩子有九个 `BeforeSceneLoad`；`SubsystemRegistration` 阶段是各类型的静态状态重置（只写回初始值，见[不重载脚本域也能进 Play 模式](../../implemented/architecture/2026-12-07-static-state-without-domain-reload.md)）；同一阶段内的先后不固定。
 - 原版资源包按 `BuildTarget` 名放在 `Library/AssetBundles/<target>/`（`CreateAssetBundles.cs:15`），运行时从 `StreamingAssets/AssetBundles/` 读（`Bundle.cs:94`）。`CreateAssetBundles.Build` 调 `BuildPipeline.BuildAssetBundles(outputDirectory, options, target)`，会把**所有**标了包名的资源打进去。
-- 正式支持的语言是 8 个：`en-EN`、`fr-FR`、`it-IT`、`de-DE`、`es-ES`、`zh-CN`、`zh-TW`、`ja-JP`（`Localizer.cs:56`）。
+- 正式支持的语言是 8 个：`en-EN`、`fr-FR`、`it-IT`、`de-DE`、`es-ES`、`zh-CN`、`zh-TW`、`ja-JP`（`Localizer.SupportedLocaleIds()`）。
 
 ## Proposal
 
 ### 结论
 
-1. **先做数据模组，代码模组等 I6。** 发现、清单、排序、模组档案、模组界面、IL2CPP 上的代码模组提示和数据内容（本地化、零件、关卡）全部在当前 IL2CPP 主线上做；程序集加载、`IMod` 生命周期、Harmony 和信任提示等桌面 JIT 后端定下来再做。没有一个发行播放器能跑的代码路径就是死代码，不先写进主线。
+1. **先做数据模组，代码模组等 I6。** 发现、清单、排序、模组档案、模组界面、IL2CPP 上的代码模组提示和数据内容（本地化、零件、关卡）全部在当前 IL2CPP 主线上做；程序集加载、`Mod` 生命周期、Harmony 和信任提示等桌面 JIT 后端定下来再做。没有一个发行播放器能跑的代码路径就是死代码，不先写进主线。
 2. **模组档案就是 `WPFPrefs.PersistentDataPath` 的又一个覆盖。** 启动时在任何存档打开之前决定本次会话用原版还是某个档案；档案目录里有自己的 `Progress.dat`、`Settings.xml` 和 `contraptions/`。`Settings.xml` 也分开（与 `modding.md` 不同，理由见"模组档案"）。
 3. **模组会话失败也不回退到原版存档。** `active.json` 存在时，原版目录只在维护者明确选择原版时打开（命令行 `-rs-vanilla`，或在模组界面关掉模组后重启）；模组加载失败的会话用一个临时目录启动，原版和档案的文件都不打开。
 4. **加载器在原版会话里是惰性的。** 判据只有一个文件：存档根目录下的 `profiles/active.json` 不存在，就什么都不做，连 `mods/` 都不扫描（模组界面打开时才扫描）。
@@ -102,7 +102,7 @@ Status: proposed
 - 版本范围只支持四种写法：`1.2.0`（精确）、`^1.2.0`、`>=1.2.0`、`>=1.2.0 <2.0.0`。自己写几十行解析，不引入 npm 风格的 SemVer 库，也不写 JSON Schema（`modding.md` 原则 4）。
 - 用工程里已有的 Newtonsoft 读成 `JObject` 再逐字段校验：文件必须为合法 UTF-8（接受可选 UTF-8 BOM，拒绝 UTF-16 或无效字节序列），最大 64 KiB，嵌套最深 8 层；不认识的字段记警告不报错，让新版清单在旧游戏上仍能报出清楚的错误；类型不对、缺必填字段、自引用 `dependencies`/`loadAfter`、多余的 `..`、绝对路径都是错误。
 - 路径（`bundles`、`assemblies`、本地化文件）按跨平台（含 Windows 非法字符与保留设备名）与单段/相对路径规则校验，解析后必须仍在 `mods/<id>/` 里；任何一级是符号链接就拒绝。
-  - **TOCTOU 再校验（TODO for L4/L5/C1）**：L1 在发现与解析阶段先校验路径；L4（`AssetBundle` 加载）、L5（本地化读取）和 C1（`Assembly.LoadFrom`）在真正打开文件前**必须**再次对最终路径执行与 `ModPathSafety` 相同的重解析/边界校验，防止发现与加载之间发生目录替换。
+  - **TOCTOU 再校验**：L1 在发现与解析阶段先校验路径；真正打开文件前**必须**再次对最终路径执行 `ModPathSafety.TryResolveInsideMod`，防止发现与加载之间发生目录替换。L4 的本地化表已做到（`ModLocalizationLoader` 对 `localization/` 和每个表文件打开前各解析一次）；L5 的 `AssetBundle` 加载和 C1 的 `Assembly.LoadFrom` 仍待做。
   - **符号链接真机检查（TODO 顺延至 L4/C2 发行播放器阶段）**：目前通过 `FileAttributes.ReparsePoint` 检测符号链接，已在 Editor / MonoBleedingEdge 下测通；因 L2 尚未构建或启动 macOS/Windows IL2CPP 发行格式播放器，真机运行时 `ReparsePoint` 的确认顺延至后续拥有发行格式播放器实机验证的步骤（L4 资源包打包实机阶段，或 C2 macOS 发行播放器验收阶段）一并完成。
 - 目录里有 `.dll` 但 `assemblies` 为空也按代码模组处理（避免把代码模组误当数据模组加载一半）。
 - 加载器读到的每个错误（包括缺少 `mod.json` 的子目录；解析/扫描错误按文件夹名归因而不与同 ID 合法模组冲突）都写进日志（带模组 ID 或文件夹名），也显示在模组界面上；没有静默跳过。
@@ -166,10 +166,20 @@ Status: proposed
 
 | 内容 | 文件 | 进入哪里 | 依赖 |
 |---|---|---|---|
-| 本地化表 | `localization/<locale>.json`，扁平的 `键 → 文本` | `Localizer`：带本模组前缀的键（`bigwheels:part.heavy_wheel`）是新键；不带前缀的键必须是已有的原版键，算覆盖（翻译模组就是这样做的）；既不是原版键也不带本模组前缀是错误。没给的语言回退到 `en-EN` | 只需一个注册入口（`modding.md` 的 `Localizer.RegisterTable`），在本系列里加 |
+| 本地化表 | `localization/<locale>.json`，扁平的 `键 → 文本` | `Localizer`：带本模组前缀的键（`bigwheels:part.heavy_wheel`）是新键；不带前缀的键必须是已有的原版键，算覆盖（翻译模组就是这样做的）；既不是原版键也不带本模组前缀是错误。新键没给的语言回退到模组自己的 `en-EN`；覆盖只在模组给出的语言里生效 | **L4 已实现**，规则见下 |
 | 零件 | 资源包里的目录资产，列出 `PartDefinition` 和它们的 prefab | `Registry<PartDefinition>`，排在全部原版零件之后 | I2-4 到 I2-6（`ResourceId`、注册表、调用点迁移）、I3 的 `PartDefinition` 资产类型 |
 | 关卡与章节 | 资源包里的 `LevelDefinition`、`EpisodeDefinition` 和烘焙关卡 prefab | 关卡与章节注册表 | I3 全量转换完成、烘焙关卡进资源包 |
 | 覆盖原版内容 | 目录资产里显式声明的覆盖项 | `Registry.Override`；两个模组覆盖同一 ID 时后加载者胜并在模组界面警告 | 同上 |
+
+本地化表的规则（L4，`ModLocalizationLoader`、`ModLocalizationOverlay`，游戏侧 `ModContentStages`、`ModLocalization`）：
+
+- 文件只能是 `localization/<locale>.json`，`<locale>` 是游戏的 8 种语言之一（`Localizer.SupportedLocaleIds()`，按序数比较大小写）；`localization/` 里的子目录、别的扩展名、不认识的语言都是错误。没有 `localization/` 的模组得到空表。
+- 每个文件不超过 1 MiB，严格 UTF-8（可带 BOM），根是对象，值只能是非空字符串，重复的键是错误。键要么是原版的 `text_id`（大小写敏感），要么是 `<本模组 id>:<名字>`，名字 1–128 个字符，只用字母、数字、`_`、`.`、`-`；带别的前缀（包括 `rs:`）是错误。
+- 新键必须出现在模组的 `en-EN.json` 里：没给的语言回退到它，否则那个语言会显示原始键名。覆盖原版文本**不**回退：模组只覆盖了英文时，法文仍是原版法文，不会被换成模组的英文。所以只做翻译的模组可以没有 `en-EN.json`。
+- 覆盖原版文本时守住格式占位符：游戏把一些原版文本交给 `string.Format`（例如 `RefreshLocalizer` 的倒计时），而用哪些文本是由 prefab 里的文字决定的，代码里查不全。所以凡是本身是合法 .NET 复合格式串的原版文本（按同一语言取，缺这个语言时取游戏回退到的 `en-EN`）都当格式串看：覆盖它的文本也必须是合法格式串（字面大括号写成 `{{`、`}}`），用到的参数下标集合与原版完全相同，否则这张表不合格、会话被拦下。本身不合法的原版文本不可能被 `string.Format` 用，覆盖不受限。代价：给一句只用来显示的原版文本写字面大括号要写成 `{{`，会原样显示两个；原版里没有这种文本需要写大括号的。解析器（`ModCompositeFormat`）比 .NET 更严：格式段里不允许出现大括号，所以它接受的 .NET 一定接受。
+- 两个模组在同一语言里覆盖同一个原版键：后加载者胜，发布时记一条警告（带模组 ID）。新键不会冲突，因为前缀就是模组 ID。
+- 第 1 阶段读出并校验每个启用模组的表（这是档案会话里唯一读原版 `localization_data` 的额外一次，且只在有模组覆盖原版键时才读）；任何一个表不合格，会话被拦下，原因写明模组、文件和键。第 2 阶段按加载顺序发布到 `ModLocalization`。
+- `Localizer.PopulateTranslations` 在原版文本之后叠上 `ModLocalization.Published`（当前语言一次，首次建英文表时 `en-EN` 一次）；覆盖沿用原版条目的 `character_size`、`line_spacing` 系数。原版和自动化会话从不发布，`Published` 是 `null`，翻译表与原来逐项相同。
 
 规则：
 
@@ -186,10 +196,11 @@ Status: proposed
 - `ModLoaderCapabilities.CodeMods` 为 `false` 的播放器（C1 之前是全部播放器，之后是 IL2CPP 播放器和没有通过 C2 验收的播放器）发现代码模组时：不加载它的任何部分（资源包多半依赖它的代码），依赖它的模组一并停用；模组界面在该模组上显示本地化的"此版本不能加载代码模组"；在原版会话的模组界面里不能勾选它；当前档案启用了它时，这次会话被拦下并说明原因。
 - 桌面 JIT 后端定下来之后（7.0 CoreCLR；若维护者按 #262 的待定问题 1 选择 6.7 Mono 提前交付，同样适用）：
   - 用 `Assembly.LoadFrom` 按加载顺序加载 `assemblies`（Mono 和 .NET 都支持），模组之间的程序集引用由 `AppDomain.AssemblyResolve` 映射到已加载的模组程序集；不卸载，启用、停用、更新都在重启后生效。
-  - 找到唯一实现 `IMod` 的类型（I4 的 API）：`OnRegister(ModContext)` 注册内容和服务 → 注册表冻结 → `OnLoaded(ModContext)` 订阅事件、通过 `ctx.Harmony`（ID 为模组 ID）打补丁。
-  - 第一个场景之前（`OnRegister`、`OnLoaded`）抛异常：存档目录还没定，这次会话被拦下，即使某个服务替换或 Harmony 补丁已经生效，它们也只作用在 `profiles/.blocked/` 这个临时存档上。到达主菜单之后抛异常：按"模组档案"里的规则，该模组停用，档案是影响上限。
+  - 入口是程序集里唯一一个非抽象的 `Mod` 子类（[I4 公开模组 API](2026-12-06-modding-public-api.md) 的抽象类，不是接口 `IMod`：往抽象类加带空实现的虚方法不破坏已有模组）。第一个场景之前只加载程序集、找出并校验这个类型；`OnRegister(ModContext)` 注册内容 → 注册表冻结 → `OnLoaded(ModContext)` 订阅事件，这几步在 I4 的服务就绪点 S（`SingletonSpawner.Initialize` 实例化完全部公共单例）按加载顺序同步运行，早于第一个关卡。
+  - `ModContext` 没有 Harmony 属性：`RiseAndSwine.Modding` 要进所有 IL2CPP 播放器，不能引用只进 JIT 播放器的 `0Harmony`。要打补丁的模组自己 `new Harmony(ctx.Id)`，加载器只保证 `0Harmony` 能加载。
+  - 程序集加载或类型校验失败：仍在第一个场景之前，存档目录还没定，这次会话被拦下。`OnRegister`、`OnLoaded` 或之后抛异常：按"模组档案"里"到达主菜单之后的失败"处理，该模组停用，档案是影响上限。
   - `ComponentHelper.GetComponentTypeByName` 在第一次使用时缓存程序集列表（`ComponentHelper.cs`），所以代码模组必须在第一个场景前加载完；`ObjectDeserializer` 删除后这条约束消失。
-  - 每个模组的私有数据放在 `profiles/<name>/modsave/<id>/`，通过 `ctx.Storage`。
+  - 每个模组的私有数据放在 `profiles/<name>/modsave/<id>/`，经 `ctx.DataDirectory` 只给路径，模组自己读写，不另设存储接口。
   - 第一次启用代码模组时提示它拥有游戏的全部权限（文件、网络），写明模组名和版本；程序集哈希变化时再问一次（哈希记在 `profile.json`）。不做沙箱、签名或证书。
   - `0Harmony`（MIT）只进桌面 JIT 播放器，不进 IL2CPP 播放器；在那之前不加入仓库。
 
@@ -199,16 +210,27 @@ Status: proposed
 - 内容：当前会话是原版还是哪个档案；已安装模组的名字、ID、版本、数据/代码、状态（启用、停用、出错、本平台不支持）和第一个原因；覆盖冲突；档案的创建方式；新建档案（空白/从原版复制）；勾选模组、切换"带模组启动"；"重启后生效"的提示；桌面上打开模组目录。
 - 所有玩家可见的文字进本地化，8 种语言齐全。截图用 `tools/screenshots/capture.py --editor` 检查。
 
+L3 落地时的做法（`ModsPage`、`ModsPageModel` 在 `RiseAndSwine.ModLoader`，界面 `ModsSection` 在游戏的 `Menus` 下）：
+
+- "一页"做成 `DesktopSettingsPanel` 滚动列表里的"模组"一节，放在"通用"之后，和其他节同一套控件；`DesktopSettingsPanel.OpenMods()` 打开面板并滚到这一节。面板只在真正打开时才读磁盘：游戏自己的设置弹窗出现时面板也会构建（为了底部的入口按钮），那时这一节只放标题，原版会话因此不会在玩家没看模组页时扫描 `mods/`。
+- 被拦下的会话：第一次到主菜单时（`MainMenu.Start` → `DesktopSettingsPanel.ShowModsIfBlocked`，每次运行一次）自动打开到模组页，显示本地化的说明和加载器给出的原文原因（文件、键、模组 ID，不翻译），提供"关掉模组"（删除 `active.json`）和上次崩溃时的"再试一次"（删除 `loading.marker`）。游戏不能可靠地自己重新启动，所以"重启"做成提示"重启游戏后生效"，桌面上另给一个"退出游戏"按钮；移动端只有提示。
+- 档案：界面只管一个档案 `modded`（一个玩家用不到多个）。还没有档案时，"新建模组档案"一行选"复制我的进度"（默认）或"从头开始"，第一次打开"加载模组"开关时按它创建并设为活动档案；打开开关也算玩家明确的"再试一次"，会顺带删掉档案里残留的 `loading.marker`（否则被拦下后点"关掉模组"、以后再打开时，下一次启动又会因为旧的崩溃标记被拦下）；关掉开关只删 `active.json`，档案和它的存档都留着。每个模组一行开关，写进 `profile.json` 的 `enabledMods`（`ModProfileStore.SetEnabledMods`，排序去重，加载顺序仍只由清单决定）。本平台加载不了的代码模组和坏模组没有开关，除非它已被勾选，好让玩家取消。
+- 什么时候提示重启：被拦下的会话一律提示；否则下一次启动是否带模组、或带的模组集合与本次已发布的不同时提示。
+- 自动化会话（回放、截图、测试）的模组页只显示一句固定说明，不读任何存档根，截图因此不随机器上装了什么模组而变。Web 上只显示专门的一句"网页版不能安装模组（数据模组和代码模组都不行）"。
+- 版本号：游戏里唯一显示版本号的是调试菜单的标题，档案会话里在后面加 `modded`。
+- 覆盖冲突暂时只进日志（L4 发布时带模组 ID 的警告），不在页面上列出；等第二个会覆盖原版文本的模组出现再加。
+- 截图：`ScreenshotCapture` 在 `-rs-capture-mods` 下加三个目标 `mods/settings_profile`、`mods/settings_blocked`、`mods/settings_web`，用 `ModsSection.CaptureSample` 喂固定的模型（截图运行是自动化会话，不会真的加载模组），不进默认目标列表，也就不影响已有基线。
+
 ### SDK 与验证用模组
 
-- **本仓库内的模组工作区**：`Assets/Mods/<id>/` 放模组源码（清单模板、资产、本地化表），Editor 菜单"Build Mod"用显式的 `AssetBundleBuild[]` 为当前或指定平台打包，写出 `mod.json` 和目录结构，输出到 `Library/ModBuilds/<id>/`（不进 git）。
-- 模组资产**不**设置 AssetBundle 名，原版的 `CreateAssetBundles` 因而不会把它们打进原版资源包；`tools/check.py` 检查 `Assets/Mods/` 下没有任何 `assetBundleName`。
+- **本仓库内的模组工作区**：`Assets/Mods/<id>/` 放模组源码（清单、资产、本地化表）。`ModWorkspaceBuilder`（`Assets/Editor/Mods/`，菜单 `Tools/Rise and Swine/Mods/Build Workspace Mods`）把它打包成加载器读的 `mods/<id>/` 布局，输出到 `Library/ModBuilds/<id>/`（不进 git）；测试调同一个 `Build(id, modsDirectory)` 打进临时存档根。L4 起它复制 `mod.json` 和 `localization/`，并用加载器自己的规则（`ModManifestParser`、`ModLocalizationLoader`，原版键表取自 `Localizer`）检查结果，打得出来的模组就是游戏会接受的模组；工作区里有它还不会打包的文件（以及声明了 `bundles` 或 `assemblies` 的清单）直接报错，不悄悄漏掉。它先在输出目录旁的临时目录里打包并检查，通过后才替换上一次的结果，失败时上一次的好结果留着。资源包用显式的 `AssetBundleBuild[]` 按平台打包，随 L5 加入。
+- 模组资产**不**设置 AssetBundle 名，原版的 `CreateAssetBundles` 因而不会把它们打进原版资源包。检查放在 EditMode 测试 `ModWorkspaceTests` 里（经 `AssetImporter.GetAtPath` 读 `Assets/Mods` 下每个资产和文件夹的 `assetBundleName`），不在 `tools/check.py` 里：AGENTS.md 要求资产规则用 Unity 自己的 API 检查，本机检查在每个改动 Unity 文件的 PR 上都跑它。同一个测试类还用 `AssetDatabase.GetDependencies` 从构建场景、全部 `Resources` 资产和全部资源包出发查依赖，确认工作区资产不会被带进播放器，并拒绝工作区里的脚本、插件和 `Resources`/`StreamingAssets`/`Plugins`/`Editor` 文件夹。
 - 验证用模组 `slice` 随内容类型逐步长大，每一步都由本机 Unity 检查打包并在 PlayMode 测试里从临时存档根加载：
-  1. 空模组和只含一个 `.dll` 文件的"代码模组"：发现、排序、档案切换、IL2CPP 提示。
-  2. 本地化表：一个新键、一个原版键的覆盖。
+  1. 空模组和只含一个 `.dll` 文件的"代码模组"：发现、排序、档案切换、IL2CPP 提示。工作区里只放数据模组：`Assets/` 下的 `.dll` 会被 Unity 当成插件导入进游戏，所以"代码模组"夹具留在 L1/L2 的 EditMode 临时目录里。
+  2. 本地化表：一个新键（`slice:greeting`，`en-EN` 和 `fr-FR`）、一个原版键的覆盖（`MI_LOADING`，只有 `en-EN`）。**L4 已实现**。
   3. 零件 `slice:heavy_wheel`：原版轮子的 prefab 变体，只改质量和贴图；在档案里存一个用它的装置再读回；移除模组后装置不搭建、文件不变。
   4. 关卡 `slice:test_ground`（授予 `slice:heavy_wheel`）和一个原版关卡的覆盖；从原版复制来的旧装置存档在档案里照常搭建。
-  5. I6 之后：一个 Harmony 前置/后置补丁、一个事件处理器、一个服务替换，在发行格式（签名）的 macOS 播放器里验证，用 `modding.md` 的验收清单（前置、后置、转译器、两模组同一方法的优先级、预热后的调用、易被内联的调用方）。
+  5. I6 之后：一个 Harmony 前置/后置补丁（模组自己 `new Harmony(ctx.Id)`）、一个事件处理器、一次服务查询加一个设置节（第一版 API 没有可替换的服务），在发行格式（签名）的 macOS 播放器里验证，用 `modding.md` 的验收清单（前置、后置、转译器、两模组同一方法的优先级、预热后的调用、易被内联的调用方）；中立性对照用 I4 A4 的 `noop` 模组走 JIT 测试档案。
 - **独立 SDK 模板工程**推迟到公开开放模组（`modding.md` 里程碑 10）：那时从工作区导出打包菜单、`RiseAndSwine.Modding` 引用程序集和剥离过方法体的 `RiseAndSwine.Game` 引用程序集（需要 I4 的程序集拆分），并由 CI 打包 `slice`。
 
 ### 代码放在哪里
@@ -225,19 +247,30 @@ Status: proposed
 | **现在可做（IL2CPP 主线）** | | | | |
 | L1 清单与解析 | **已实现**：`RiseAndSwine.ModLoader`（`Assets/Scripts/ModLoader/`：`ModManifest`、`ModManifestParser`、`SemVer`、`VersionRange`、`ModPathSafety`、`ModDiscovery`、`ModResolver`、`ModLoaderCapabilities`、`ModDisableReasonKind`）及 `RiseAndSwine.ModLoaderTests`（`Assets/Tests/ModLoader/`）；`CodeMods` 默认 `false`（带 `OverrideCodeModsForTests` 内部开关）；`ModResolveOptions` 要求显式传入 `EnabledModIds`（空集即全部停用）；`DefaultApiVersion` 暂为 `0.1.0`（`TODO(A1)`：A1 接通 `ModdingApi.Version` 后改为读取它，若 I2-2 先合并则为 `0.2.0`）；资源包与程序集路径仅在 `ModResolver` 按目标平台解析一次，L2 需在 IL2CPP 播放器验证符号链接检查，L4/L5/C1 打开文件前需做 TOCTOU 路径再校验 | 无 | EditMode 夹具：每类错误各一个（坏 ID、`rs`、文件夹名不符、缺 `mod.json` 文件夹与套娃解压提示、非法 UTF-8/UTF-16、超长、超深、自引用依赖/`loadAfter`、Windows 非法字符与保留名、非单段 `bundles`、`..`、符号链接、缺依赖、版本不符、环、`loadAfter` 不在场、`format` 过新、不能加载代码时的代码模组及其依赖者），排序结果与枚举顺序无关 | S–M |
 | L2 档案与会话种类 | **代码与测试夹具已完成（待 Unity 实机/CI 运行验证）**：`WPFPrefs.SaveRoot` 与 `PersistentDataPath` 分离（含 `SimHostBootstrap` 改用 `WPFPrefs.PersistentDataPath`）、`ModLoaderBootstrap`（`AfterAssembliesLoaded` 会话判定与异常兜底进 `Blocked`，`MainMenu.Start` 清理 `loading.marker`；WebGL 无磁盘探测固定 `ForceVanilla`；播放器认 `-rs-sim-port`/`-rs-capture`/`-rsReplaySession` 与 `-rs-vanilla`；Editor 通过共享 `ModEditorAutomationSession` 统一管理 `Automation`/`Root` `SessionState` 键及恢复）、`ModProfileStore`（原子 `.creating-<guid>` 临时目录构建、`Flush(true)` 原子落盘、`active.json`/`loading.marker` 恢复路径日志提示）与 `ModSessionCoordinator` 两阶段加载骨架、`ModLoaderRuntime.Session`（写进 `PhysicsReplay` 报告及 `SimHost` 启动/hello 响应）、`profiles/.blocked/` 隔离、`InstallId`（含 `ScreenshotCapture -rs-capture-offline` 内存覆盖与 `CheatsUtility` 原版门控）、Roslyn `SaveDirectoryChecks`（覆盖全部 `#if` 分支并限制 `SaveRoot` 与 `SessionState` 键字面量）与 `PlayerPrefsChecks`（附带 `SelfTest` 破坏用例）。已验证：`namecheck`（含全部自测）及 `csc.dll` 编译（Editor / 全部关联测试程序集）+ Mono shim 单测。**仍待完成**：(1) 本 PR 在 Unity 本机检查中实机运行 `ModLoaderTests`、`ModLoader.EditorTests`（含 `EnterPlayMode` 原版进主菜单零路径、档案保存与被拦下后原版字节/备份零改动、`.bak` 损坏恢复、启动异常进 `Blocked`）、`PlayModeSmokeTests`、`PhysicsReplayTests` 与 `SaveCompatTests`；(2) 上文第 106 行的 IL2CPP 播放器 `FileAttributes.ReparsePoint` 真机验证顺延至 L4/C2 发行播放器阶段 | L1 | 严格回放与基线完全一致，结果里的会话是自动化（未加载模组）；PlayMode：没有 `active.json` 时启动到主菜单后，加载器自己的路径（`mods/`、`profiles/`、标记）一个都不存在；用一个临时存档根，放一份很小的原版存档（`Progress.dat` 及 `.bak`、`.bak2`，`Settings.xml`，一个装置），依次跑一次档案会话（从原版复制、存进度和装置）和一次被拦下的会话（坏清单），之后原版文件含备份逐字节相同、没有新的 `.bak` 轮换、`PlayerPrefs` 里的安装 ID 没变；主文件损坏的原版存档复制后，档案从 `.bak` 读出原来的进度；Editor 存档根里有 `active.json` 时回放和冒烟仍断言为自动化且不改 Editor `PlayerPrefs`；SaveCompat 通过 | M |
-| L3 模组界面 | 设置面板里的模组页、版本号标签、被拦下时自动打开与"关掉模组并重启"、代码模组提示、Web 的专门提示、8 种语言文本 | L2 | 本机检查；Editor 截图；模拟 `CodeMods = false` 和 Web 的提示截图 | M |
-| L4 本地化表 | `Localizer` 注册入口、新键与覆盖、回退、冲突警告；`slice` 第 1–2 步和模组工作区的打包菜单 | L2（可与 L3 同批合并，免得界面先上线却没有可加载的内容） | PlayMode：`slice` 加载后新键和覆盖生效，原版会话不受影响；`tools/check.py` 的 `assetBundleName` 检查 | M |
-| L5 零件 | 资源包加载、目录资产、丢失脚本检查、零件注册（紧接在 I2 建原版零件注册表之后）与随机池规则、档案里的模组零件存档键和装置 `part` 属性；`slice` 第 3 步 | L4、**I2-7**（`BasePart` 的序列化身份换成 `ResourceId`；在那之前实例的 `Id` 仍由旧枚举得出，`slice:heavy_wheel` 会以原版轮子的身份搭建和存档）、I3 的 `PartDefinition` | PlayMode：装置存取、移除模组后不搭建也不改文件；**装了 `slice` 但不用其内容**时（`SessionState` 键指向临时根，断言会话是档案且已发布 `slice`），试点关卡的严格回放与原版会话哈希相同；抽奖黄金样本在同样条件下不变 | M–L |
+| L3 模组界面 | **已实现**（做法见"模组界面"）：设置面板里的模组页、版本号标签、被拦下时自动打开与"关掉模组"、代码模组提示、Web 的专门提示、8 种语言文本 | L2 | EditMode `ModsPageTests`（各会话种类读到什么、数据/代码/坏模组的状态、开关只改 `profiles/`、何时提示重启、`SetEnabledMods`）；本机检查；`capture.py --editor --extra "-rs-capture-mods" --filter '^mods/'` 截下档案、被拦下（含加载不了的代码模组）和 Web 三种状态 | M |
+| L4 本地化表 | **已实现**：`RiseAndSwine.ModLoader` 的 `ModLocalizationRules`、`ModLocalizationTable`、`ModLocalizationLoader`（第 1 阶段只读校验，打开前 TOCTOU 再解析）、`ModLocalizationOverlay`（回退、加载顺序、冲突警告）；游戏侧 `ModContentStages`（`IModSessionStageHandler`；`ModLoaderBootstrap` 只交一个工厂，协调器读到档案之后才创建它，原版和自动化会话不分配它）、`ModLocalization`（本会话已发布的表，`SubsystemRegistration` 复位）、`Localizer` 在原版文本之后叠加；`Assets/Mods/slice/` 工作区和 `ModWorkspaceBuilder`。没先做 L3：本地化是第一种真正的数据内容，界面上线时就有可加载的模组 | L2 | EditMode `ModLocalizationTests`：每类坏表一个夹具、回退与覆盖规则、冲突后者胜；`ModWorkspaceTests`：工作区没有 `assetBundleName`，构建场景、`Resources` 和资源包都不依赖工作区，工作区里没有脚本、插件或按名字生效的特殊文件夹，每个工作区模组打包后被发现为合法数据模组；PlayMode `ModLocalizationPlayTests`：`slice` 的档案会话里新键和覆盖生效，同一存档根去掉 `active.json` 后是原版文本，坏表让会话在第 1 阶段被拦下且不写 `loading.marker`；本机检查的严格回放与 SaveCompat 不变 | M |
+| L5 零件 | 资源包加载、目录资产、丢失脚本检查、零件注册（紧接在 I2 建原版零件注册表之后）与随机池规则、档案里的模组零件存档键和装置 `part` 属性；`slice` 第 3 步 | L4、**I2-7a**（`BasePart` 的序列化身份换成 `ResourceId`，#469；在那之前实例的 `Id` 仍由旧枚举得出，`slice:heavy_wheel` 会以原版轮子的身份搭建和存档）、I3 的 `PartDefinition`；要在关卡数量表、飞行按钮或皮肤里用模组零件还要 I2-7b，见下面的盘点 | PlayMode：装置存取、移除模组后不搭建也不改文件；**装了 `slice` 但不用其内容**时（`SessionState` 键指向临时根，断言会话是档案且已发布 `slice`），试点关卡的严格回放与原版会话哈希相同；抽奖黄金样本在同样条件下不变 | M–L |
 | L6 关卡、章节与覆盖 | 关卡和章节注册、`Registry.Override` 与冲突；`slice` 第 4 步 | L5、I3 全量转换与烘焙关卡进资源包 | PlayMode 走完 `slice:test_ground`；被覆盖的原版关卡在原版会话里哈希不变 | M–L |
 | L7 移动端文件入口（可选） | iOS 沿用已有的文件共享键（`Documents/mods/`），只写说明；Android 外部文件目录 | L5 | iOS 未签名包手动验证（维护者）、Android 每晚构建 | S |
 | **等 I6** | | | | |
-| C1 代码模组加载 | `Assembly.LoadFrom`、`IMod` 生命周期、`ModContext`、`ctx.Storage`、信任提示与哈希 | I6 选定桌面 JIT 后端、I4 的 `IMod`/`ModContext` | 在 JIT 播放器上跑 PlayMode；IL2CPP 播放器上仍只有提示 | M |
-| C2 Harmony | `ctx.Harmony`、`0Harmony` 只进 JIT 播放器；通过验收的播放器的构建脚本加 `RS_CODE_MODS` | C1，#201/#264 的 Harmony 探针在目标后端通过 | `slice` 第 5 步在发行格式的 macOS 播放器（CI runner）里通过 | M |
+| C1 代码模组加载 | `Assembly.LoadFrom`、`Mod` 生命周期（S 时 `OnRegister`/`OnLoaded`）、`ModContext`、`ctx.DataDirectory`、信任提示与哈希 | I6 选定桌面 JIT 后端；I4 A3–A5（`Mod`、`ModContext`、事件和服务，与 C1 同批合并） | 在 JIT 播放器上跑 PlayMode；IL2CPP 播放器上仍只有提示 | M |
+| C2 Harmony | `0Harmony` 只进 JIT 播放器（没有 `ctx.Harmony`，模组自己 `new Harmony(ctx.Id)`）；通过验收的播放器的构建脚本加 `RS_CODE_MODS` | C1，#201/#264 的 Harmony 探针在目标后端通过 | `slice` 第 5 步在发行格式的 macOS 播放器（CI runner）里通过 | M |
 | C3 SDK 模板导出 | 引用程序集、模板工程、CI 打包 `slice` | I4 程序集拆分、公开开放模组 | CI 打包并加载 | M |
+
+**L5 盘点：I2-7a 之后模组零件还缺什么**（2026-12-09，读的是 I2-5 各批和 I2-7a（#469）合并后的代码）。I2-7a 之后，模组零件的 prefab 自带 ID，`BasePart.Id` 读出来就是它，`PartRegistry.Build` 也接受表外的合法 ID。但游戏里凡是经 `LegacyPartIds` 回到旧整数或旧名字的地方，遇到表外 ID 都会记错误并退回 `Unknown`/空串；凡是按 `GameData.m_parts` 或表的顺序遍历的地方，都看不到模组零件。L5 要逐项处理：
+
+- **注册入口**：`PartRegistry.Build(gameData)` 只从 `GameData.m_parts` 建表，没有给模组追加定义的入口。L5 在 `PartRegistry.Initialize` 里，紧接原版之后按加载顺序追加，重复 ID 按 `Registry` 已有的规则报错。`GameData.GetPart(ResourceId)` 已经查注册表，不用改。
+- **装置文件**：`ContraptionDataset.ContraptionDatasetUnit` 只有整数 `partType`。写入方（`Contraption` 存蓝图、`GameMode` 存原型）用 `LegacyPartIds.ToInteger(part.Id)`，模组零件会记一条错误并写成 0；读取方（`LevelManager`、`GameMode`、`MenuContraptionController`、`ScreenshotCapture`）用 `ToId(unit.partType)`，0 读回来是 `None`，零件就丢了。L5 给单元加 `[XmlAttribute("part")]` 的 ID（"模组档案"一节的规则：原版零件不写，模组零件写 ID 和 `partType="0"`），并把这几处读写都换成"有 `part` 就用它"。这一项不依赖 I2-7b。
+- **存档键**：零件键族的实参都是 `LegacyPartIds.SaveName(id)`。对表外 ID，它记错误并返回空串，所以**所有模组零件会共用同一个键**（如 `SandboxParts("")`）。涉及的键族：`GameProgress` 的沙盒数量和已解锁数量（全局的和按关卡的）、`RaceLevelPartUnlocked`，`PredefinedRewards` 的 `PredefinedRewardGiven`，`PartBox` 的 `PartTutorialShown`，`CustomizationManager` 的 `LastUsedCustomPart`。L5 要一个"存档名"函数：表里的 ID 给旧名字，表外的给完整 ID（"模组档案"一节）。namecheck 的 `SaveKeys` 要认它，就像 I2-5d 让它认 `SaveName` 那样。`LegacyPartIds.SaveName` 本身不改：它仍是冻结表，错误日志也是在守护原版路径。
+- **搭建界面看不到模组零件**：`ConstructionUI.Awake` 按 `GameData.m_parts` 建零件描述；`PartListing.FillPartData` 和 `CustomizePartUI` 按 `LegacyPartIds.InLegacyOrder` 遍历。它们是 I2 不变量 3 的"三处旧顺序遍历"中的两处（第三处是作弊菜单），必须保持只遍历原版。所以模组零件要在原版之后另加一段遍历注册表里的模组定义，不要改原版那几段循环。`PartSelector` 有两处用 `m_partOrder[id]` 取排序键（`SetParts` 和建零件描述的那处），而 `m_partOrder` 只有 `PartOrder.bytes` 里的名字：模组零件会抛 `KeyNotFoundException`。L5 要给模组零件一个排在全部原版之后的排序键（按加载顺序）。`PartListing` 的选择图标以 `SaveName(id)` 命名，模组零件同样要换成上面的存档名函数。
+- **沙盒里怎么拿到模组零件**：沙盒关卡的数量 = 关卡数量表 + `GameProgress.GetSandboxPartCount`（`LevelManager.GetPartTypeCount`、`BaseGameMode`），后者只经存档键。所以只要存档键和搭建界面这两项做完，`slice` 第 3 步就能不等 I2-7b，用沙盒数量把模组零件发给玩家。关卡自己的数量表（`LevelManager.PartCount`）、零件盒（`PartBox.partType`）、飞行按钮（`GadgetButton.m_partType`）和皮肤（`CustomPartInfo.partType`）仍是枚举字段，属于 I2-7b。在那之前：带动力的模组零件没有飞行按钮（`InGameFlightMenu` 的排序经 `TryToLegacy` 得到 `Unknown`），模组零件不能有皮肤，关卡数据也不能直接给模组零件。`slice:heavy_wheel` 是被动零件，不受影响。
+- **反应**：`GameData.GetPartReaction` 对 `PartReactions.bytes` 里没有的 ID 记错误并返回 null（I2 不变量 7），猪对模组零件就没有反应。L5 由定义给出反应，或者在定义里写明"无反应"，从而不记这条错误；原版的错误日志保留。
+- **已经能处理表外 ID 的地方**：`SimIds.PartName` 给出完整 ID，`SimAttempt.ParsePart` 接受注册表里的 ID（I2-5g）；`BasePart.BaseType(ResourceId)` 对表外 ID 原样返回；`PhysicsReplay` 只读零售存档，不会遇到模组零件。
 
 ## 其他笔记的审计
 
 - [可模组化架构](2026-11-29-modding-architecture.md)：部分重叠。它持有阶段 I 的整体方向，本篇细化 I5，并在两处改变它（数据模组先于代码模组、`Settings.xml` 跟档案走）。两篇互链，本篇不取代它。
+- [I4 公开模组 API](2026-12-06-modding-public-api.md)：部分重叠。它持有代码模组的 API（入口抽象类 `Mod`、`ModContext`、事件与服务、0.x 版本规则）；它要求本篇改的七处已同步：`Mod` 代替 `IMod`、没有 `ctx.Harmony`、`ctx.DataDirectory` 代替 `ctx.Storage`、`OnRegister`/`OnLoaded` 挪到服务就绪点 S、`-rsReplaySession` 判为自动化、0.x 兼容规则、`slice` 第 5 步。两篇互链。
 - [桌面脚本后端](2026-12-05-desktop-scripting-backend.md)：部分重叠。本篇以它的结论划分"现在做"与"等 I6"；它的待定问题 1 改变的只是 C1–C3 的开始时间，不改变加载器设计。
 - [I2 资源 ID](2026-12-05-resource-ids.md)：部分重叠。它推给 I5 的三项（装置 `part` 属性、模组档案的零件存档键、`Registry.Override`）在本篇的"模组档案"和 L5/L6 里落地；两篇互链。
 - [改名与存档目录](../../implemented/feature/2026-11-30-product-name-and-save-folder.md)：相关但不重叠。它定下 macOS 存档目录取 bundle id 目录，本篇的 `SaveRoot` 就是那个目录。
@@ -265,7 +298,7 @@ L1 合并时同步 `docs/architecture/modding.md` 的 I5 节与里程碑 7、8�
 - **模组加载失败时自动以原版启动** — 最强理由：玩家照常能玩，不会看到一个空进度的临时会话。否掉：游戏一启动就保存 `Progress.dat` 并把旧文件轮换成 `.bak`，一次失败的模组启动就会改动原版存档和它的备份；维护者想玩原版时用 `-rs-vanilla` 或关掉模组，是明确的选择。
 - **`PlayerPrefs` 的键按档案加前缀（`<profile>/hatch_install_id`）** — 最强理由：改动最小，`HatchManager` 只换一个键名。否掉：档案的键仍写进全安装共享的存储，作弊菜单的 `DeleteAll` 照样连原版的键一起删；把档案的 ID 放进 `profile.json`，档案就是一个自包含的目录，删掉它不留痕迹。
 - **Editor 里也按 `active.json` 加载模组，由各个测试自己声明原版** — 最强理由：Editor 的 Play 模式与播放器行为一致，手动试模组不用额外的菜单。否掉：回放、SimHost 和冒烟都是在进入 Play 模式之后才设置临时目录，启动钩子看不到它们；要每个入口都在进入 Play 模式前声明原版，漏掉一个就会让回放在模组内容下运行。默认原版、只有显式开关才加载，漏掉的结果是"没加载模组"，不会出错。
-- **6.7 期间就在 Editor 的 Mono 上实现代码模组加载和 Harmony** — 最强理由：Editor 每次进 Play 模式都重载脚本域，Harmony 在 Mono 上可用，能提前打磨 `IMod` 生命周期和 SDK 的代码模组路径。否掉：没有一个发行播放器能跑这段代码，主线上会长期挂着只在 Editor 里有效的路径；Editor 里的通过也证明不了发行播放器（`modding.md` 要求在签名的发行格式播放器里验收）；CoreCLR 上 Harmony 的两层失败还没解决，提前写的加载代码可能要按目标后端返工。
+- **6.7 期间就在 Editor 的 Mono 上实现代码模组加载和 Harmony** — 最强理由：Editor 每次进 Play 模式都重载脚本域，Harmony 在 Mono 上可用，能提前打磨 `Mod` 生命周期和 SDK 的代码模组路径。否掉：没有一个发行播放器能跑这段代码，主线上会长期挂着只在 Editor 里有效的路径；Editor 里的通过也证明不了发行播放器（`modding.md` 要求在签名的发行格式播放器里验收）；CoreCLR 上 Harmony 的两层失败还没解决，提前写的加载代码可能要按目标后端返工。
 - **现在就建独立的 SDK 模板 Unity 工程（`modding.md` 的写法）** — 最强理由：模组作者不需要游戏源码，和 Minecraft 的 MDK 一样，CI 也能证明 SDK 没有腐烂。否掉：多一个工程就多一份十几 GB 的 `Library`、多占 CI 的 Unity 许可证时段；剥离方法体的 `Game` 引用程序集要等 I4 拆出 `RiseAndSwine.Game` 才能生成；唯一的模组作者现在就有完整仓库。仓库内的工作区本身就是模板将来要装的工具，公开开放模组时导出。
 - **模组资源包依赖原版资源包，而不是复制原版资产** — 最强理由：模组更小，原版资产的修正自动传到模组里。否掉：要让模组构建时看到的原版包布局与发行的完全一致，原版任何一次重新打包都可能让模组的跨包引用悄悄失效；复制进去的模组是自包含的，坏了也只坏在自己身上。
 - **模组界面里手动调整加载顺序（`modding.md` 决策表的"玩家可以重排"）** — 最强理由：两个模组覆盖同一内容时，玩家可以决定谁胜出。否掉：一个用户、模组也是自己写的，`loadAfter` 已经能表达顺序，排序结果只由清单决定也更容易复现；真出现两个装着的模组冲突时再加。
@@ -292,13 +325,16 @@ L1 合并时同步 `docs/architecture/modding.md` 的 I5 节与里程碑 7、8�
 - **数据模组也依赖内部组件的序列化字段**：`Game` 程序集里组件的字段改名（加 `[FormerlySerializedAs]` 也只对重新导入有效，对已打好的包未必）会让模组 prefab 丢值。缓解：开放模组之前名字已在阶段 H 定下；`game` 范围给作者兜底；公开开放后 `harmony-targets.txt` 一类的差异清单扩展到可序列化字段。
 - **随机池与原版顺序**：遗漏一处"遍历全部零件"的随机或顺序逻辑，就会让装了模组的会话里原版关卡结果变化。缓解：验收第 4 条，模组内容默认不进随机池，I2 的三处旧顺序遍历只遍历原版。
 - **`Settings.xml` 分叉**：档案和原版的设备设置会各走各的。接受；若造成困扰再拆设备设置（见 Alternatives）。
-- **L2 至 L3 之间档案会话尚未接入在线只读隔离**：在线只读门控排在阶段 C，而 L2 起发行播放器已可通过手写 `profiles/active.json` 进入档案会话；若档案以"从原版复制"建立，会携带原版 `installId` 并以同一游客身份访问 PlayFab（包括 `/Client/ExecuteCloudScript` 等写接口）。该风险在 L3 开放档案创建界面之前仅限手工配置触发，须在 L3 上线前或阶段 C 完成在线接口按会话隔离。
+- **档案会话与联机**（L2 时记下的风险，L3 上线前核对）：从原版复制的档案带着原版 `installId`，以同一访客身份登录 PlayFab。核对 `PlayFabRest`：只有 `LoginWithCustomID`（`CreateAccount: true`，同一个 ID 登录的是同一个已有账号）、排行榜与玩家统计的读取、`GetUserData`/`GetTitleData`，以及两个只取数据的云脚本 `fetchOpponentReplay`、`fetchCakeRaceWeek`；上传成绩的路径在阶段 C 已删除。所以模组会话写不到任何在线数据，这条风险不再挡 L3。以后若加任何在线写接口，必须先按会话种类关掉它。
 - **代码模组的时间表跟着 I6 走**：7.0 推迟或 CoreCLR 上 Harmony 仍不通过，C1–C3 随之推迟；数据模组不受影响。若维护者选择 6.7 Mono 提前交付，C1–C3 改在 Mono 播放器上做，设计不变。
+- **第 1 阶段在 `AfterAssembliesLoaded` 读 `Resources`**（L4）：有模组覆盖原版键时，校验要读原版 `localization_data`。Editor 里这个时点由 PlayMode 测试 `ModLocalizationPlayTests` 覆盖，测试由合并队列的本机检查运行（写这段时还没跑过）；发行播放器里还没验证（L4 不启动播放器）。读不到时 `Localizer.ReadVanillaTexts` 抛异常，协调器把它当第 1 阶段失败，会话被拦下并写明原因，不会把坏表当好表发布。L5 第一次在 CI 的播放器里加载模组时一并确认。
+- **模组文本的字形**：原版字体图集只保证覆盖 `localization_data` 里的字符；模组文本里的其他字符靠 `CjkFontFallback` 等回退，可能显示为方块。`slice` 只用 ASCII；SDK 文档写明。
 - 回滚：L1–L4 不改任何原版落盘格式，单独 revert 即可；档案目录在 `<root>/profiles/`，删掉它就回到纯原版状态。
 
-需要维护者拍板：
+维护者已于 2026-12-08 确认，上文的推荐全部采纳：
 
-1. 数据模组先于代码模组、6.7 期间只交付数据模组（推荐：是，跟随 #262）。
-2. `Settings.xml` 跟着档案走、新建档案时复制一次（推荐：是）。
-3. SDK 先做仓库内的模组工作区，独立模板工程在公开开放模组时导出（推荐：是）。
-4. 不做手动排序界面，顺序只由清单决定（推荐：是）。
+1. 数据模组先于代码模组，6.7 期间只交付数据模组（跟随 #262）。
+2. `Settings.xml` 跟着档案走，新建档案时复制一次（含 `.bak`、`.bak2`）。
+3. 档案启用的模组有任何一个加载不了（或崩溃标记还在），这次会话不发布任何模组内容，以被拦下的会话启动：存档在 `profiles/.blocked/` 的临时目录，原版和档案的文件都不打开（见"模组档案"）。
+4. 不做可执行文件旁的 `Mods/` 目录，也不做手动排序界面，顺序只由清单决定。
+5. SDK 先做仓库内的模组工作区，独立模板工程在公开开放模组时导出。

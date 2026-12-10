@@ -35,6 +35,7 @@ A2 前三批转换后，GPT 对 `AnimationPlayback` 做了一次回顾审查，�
 - **收益**：Once 末尾、首帧时序、停用重启用、反向事件、事件中断、空闲重注册和材质/Renderer 曲线都有旧版对照测试；下一批 `GoalVanishing` 的 `GoalBox` 路径已经能走 `AnimationPlayback`，转换器会拒绝仍有 `Animation` 序列化字段的 owner。
 - **代价与边界**：YAML 引用扫描和 `AnimationIds` 映射在 batch 开始时遍历所有 prefab/场景，batch 工具会慢几秒；任何残留引用都会拒绝，不会自动接数据。材质曲线仍只支持 `_Color` 四个通道；`m_Enabled` 曲线用 `> 0.5` 判定，和旧版布尔曲线的实测一致。
 - **A2 收尾**：全部批次完成后还要加 namecheck 规则，禁止游戏代码直接使用 `UnityEngine.Animation`；本 PR 只做运行时和转换器的行为对齐，不提前启用会命中现有 292 个旧组件的检查。
+- **转换器已删除**：12-10 A2 全部完成后，`AnimationPlaybackConverter` 和 `AnimationPlaybackConverterParityTests` 已删除，其中自身 `m_Enabled` 曲线的运行时断言搬进 `AnimationPlaybackParityFixTests`（[删掉只为一次迁移写的测试](../testing/2026-12-10-prune-temporary-tests.md)）。
 
 ## Testing
 

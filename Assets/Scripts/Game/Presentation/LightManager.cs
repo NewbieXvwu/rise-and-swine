@@ -54,16 +54,16 @@ namespace RiseAndSwine.Presentation
 				container = gameObject.GetComponent<PointLightContainer>();
 				if (container != null)
 				{
-					GameObject gameObject2 = Instantiate<GameObject>(pointLightPrefab);
-					startPls = gameObject2.GetComponent<PointLightSource>();
+					GameObject startLightObject = Instantiate<GameObject>(pointLightPrefab);
+					startPls = startLightObject.GetComponent<PointLightSource>();
 					if (startPls != null)
 					{
 						startPls.size = 1f + 0.5f * (float)Mathf.Max(levelManager.GridWidth, levelManager.GridHeight);
 						startPls.usesCurves = false;
 					}
-					if (gameObject2 != null)
+					if (startLightObject != null)
 					{
-						gameObject2.name = "StartPointLight";
+						startLightObject.name = "StartPointLight";
 						Vector3 vector = levelManager.StartingPosition;
 						vector += 0.5f * Vector3.up * (float)levelManager.GridHeight;
 						vector -= Vector3.up * 0.5f;
@@ -71,7 +71,7 @@ namespace RiseAndSwine.Presentation
 						{
 							vector += Vector3.right * 0.5f;
 						}
-						gameObject2.transform.position = vector;
+						startLightObject.transform.position = vector;
 					}
 				}
 			}
@@ -139,17 +139,17 @@ namespace RiseAndSwine.Presentation
 				if (basePart)
 				{
 					Transform transform = basePart.transform;
-					GameObject gameObject2 = Instantiate<GameObject>(pointLightPrefab);
-					PointLightSource component2 = gameObject2.GetComponent<PointLightSource>();
-					if (component2 != null)
+					GameObject goldenPigLightObject = Instantiate<GameObject>(pointLightPrefab);
+					PointLightSource goldenPigLight = goldenPigLightObject.GetComponent<PointLightSource>();
+					if (goldenPigLight != null)
 					{
-						component2.size = 2f;
-						component2.canCollide = true;
-						component2.canLitObjects = true;
-						component2.usesCurves = false;
+						goldenPigLight.size = 2f;
+						goldenPigLight.canCollide = true;
+						goldenPigLight.canLitObjects = true;
+						goldenPigLight.usesCurves = false;
 					}
-					gameObject2.transform.parent = transform.Find("Graphics");
-					gameObject2.transform.localPosition = Vector3.zero;
+					goldenPigLightObject.transform.parent = transform.Find("Graphics");
+					goldenPigLightObject.transform.localPosition = Vector3.zero;
 				}
 				// Deliberate exception to CLAUDE.md's general FindObjectsByType rule:
 				// Unity 6.7 returns an unsorted order that depends on allocation
@@ -165,36 +165,36 @@ namespace RiseAndSwine.Presentation
 				{
 					list.Add(item);
 				}
-				foreach (TNTBox item2 in CreationKey.SortDescending(FindObjectsByType<TNTBox>()))
+				foreach (TNTBox tntBox in CreationKey.SortDescending(FindObjectsByType<TNTBox>()))
 				{
-					list.Add(item2);
+					list.Add(tntBox);
 				}
-				foreach (DynamicTNTBox item3 in CreationKey.SortDescending(FindObjectsByType<DynamicTNTBox>()))
+				foreach (DynamicTNTBox dynamicTntBox in CreationKey.SortDescending(FindObjectsByType<DynamicTNTBox>()))
 				{
-					list.Add(item3);
+					list.Add(dynamicTntBox);
 				}
 				foreach (WPFMonoBehaviour wpfmonoBehaviour in list)
 				{
-					GameObject gameObject3 = Instantiate<GameObject>(pointLightPrefab);
-					PointLightSource component3 = gameObject3.GetComponent<PointLightSource>();
-					component3.size = 4f;
-					component3.canCollide = true;
-					component3.canLitObjects = true;
-					component3.isEnabled = false;
-					gameObject3.transform.parent = wpfmonoBehaviour.transform;
-					gameObject3.transform.localPosition = Vector3.zero;
+					GameObject tntLightObject = Instantiate<GameObject>(pointLightPrefab);
+					PointLightSource tntLight = tntLightObject.GetComponent<PointLightSource>();
+					tntLight.size = 4f;
+					tntLight.canCollide = true;
+					tntLight.canLitObjects = true;
+					tntLight.isEnabled = false;
+					tntLightObject.transform.parent = wpfmonoBehaviour.transform;
+					tntLightObject.transform.localPosition = Vector3.zero;
 				}
-				Rocket[] array4 = CreationKey.SortDescending(FindObjectsByType<Rocket>());
-				foreach (Rocket rocket in array4)
+				Rocket[] rockets = CreationKey.SortDescending(FindObjectsByType<Rocket>());
+				foreach (Rocket rocket in rockets)
 				{
-					GameObject gameObject4 = Instantiate<GameObject>(pointLightPrefab);
-					PointLightSource component4 = gameObject4.GetComponent<PointLightSource>();
-					component4.size = 2f;
-					component4.canCollide = true;
-					component4.canLitObjects = true;
-					component4.isEnabled = false;
-					gameObject4.transform.parent = rocket.transform;
-					gameObject4.transform.localPosition = Vector3.zero;
+					GameObject rocketLightObject = Instantiate<GameObject>(pointLightPrefab);
+					PointLightSource rocketLight = rocketLightObject.GetComponent<PointLightSource>();
+					rocketLight.size = 2f;
+					rocketLight.canCollide = true;
+					rocketLight.canLitObjects = true;
+					rocketLight.isEnabled = false;
+					rocketLightObject.transform.parent = rocket.transform;
+					rocketLightObject.transform.localPosition = Vector3.zero;
 				}
 				UpdateLights(true);
 			}

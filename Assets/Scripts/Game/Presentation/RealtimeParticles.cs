@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Presentation
 {
@@ -6,37 +7,39 @@ namespace RiseAndSwine.Presentation
 	{
 		private void Awake()
 		{
-			ps = GetComponent<ParticleSystem>();
+			m_particleSystem = GetComponent<ParticleSystem>();
 		}
 
 		private void Update()
 		{
-			if (ps == null)
+			if (m_particleSystem == null)
 			{
 				return;
 			}
 			if (Time.timeScale < 0.01f)
 			{
-				if (emitCount > 0 && lastEmitTime + emitInterval < Time.realtimeSinceStartup)
+				if (m_emitCount > 0 && m_lastEmitTime + m_emitInterval < Time.realtimeSinceStartup)
 				{
-					ps.Emit(emitCount);
-					lastEmitTime = Time.realtimeSinceStartup;
+					m_particleSystem.Emit(m_emitCount);
+					m_lastEmitTime = Time.realtimeSinceStartup;
 				}
-				if (ps.particleCount > 0)
+				if (m_particleSystem.particleCount > 0)
 				{
-					ps.Simulate(Time.unscaledDeltaTime, true, false);
+					m_particleSystem.Simulate(Time.unscaledDeltaTime, true, false);
 				}
 			}
 		}
 
+		[FormerlySerializedAs("emitInterval")]
 		[SerializeField]
-		private float emitInterval = 1f;
+		private float m_emitInterval = 1f;
 
+		[FormerlySerializedAs("emitCount")]
 		[SerializeField]
-		private int emitCount;
+		private int m_emitCount;
 
-		private ParticleSystem ps;
+		private ParticleSystem m_particleSystem;
 
-		private float lastEmitTime;
+		private float m_lastEmitTime;
 	}
 }

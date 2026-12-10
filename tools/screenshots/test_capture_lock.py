@@ -80,7 +80,12 @@ class CaptureLockTests(unittest.TestCase):
                                    'echo "next $(python3 -c \'import time; print(time.time())\')" >>"$JOURNAL"'],
                                   env=self.env, stderr=subprocess.DEVNULL)
         self.addCleanup(waiter.kill)
-        time.sleep(0.5)
+        # Waiting: its ticket is in the lock's queue.
+        queue = os.path.realpath(self.env["RS_EDITOR_LOCK_FILE"]) + ".queue"
+        deadline = time.monotonic() + 30
+        while not (os.path.isdir(queue) and any(not name.startswith(".") for name in os.listdir(queue))):
+            self.assertLess(time.monotonic(), deadline, "the next user never queued")
+            time.sleep(0.05)
         return waiter
 
     def start_fake_editor(self):
@@ -125,7 +130,9 @@ class CaptureLockTests(unittest.TestCase):
         self.editor.wait()
         start = time.monotonic()
         _, stderr = capture.communicate(timeout=30)
-        self.assertLess(time.monotonic() - start, 10)
+        # Waiting would take the 4 h capture timeout; the bound leaves room
+        # for a loaded machine.
+        self.assertLess(time.monotonic() - start, 20)
         self.assertNotEqual(capture.returncode, 0)
         self.assertIn("Unity Editor exited during the capture (see %s)" % self.env["RS_EDITOR_LOG"], stderr)
 
@@ -142,7 +149,7 @@ class CaptureLockTests(unittest.TestCase):
         self.editor.wait()
         start = time.monotonic()
         _, stderr = capture.communicate(timeout=30)
-        self.assertLess(time.monotonic() - start, 10)
+        self.assertLess(time.monotonic() - start, 20)
         self.assertNotEqual(capture.returncode, 0)
         self.assertIn("Unity Editor exited during the capture", stderr)
 

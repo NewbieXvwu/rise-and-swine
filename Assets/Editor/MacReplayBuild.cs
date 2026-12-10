@@ -34,7 +34,9 @@ public static class MacReplayBuild
 		var priorStripping = PlayerSettings.GetManagedStrippingLevel(standalone);
 		var priorCompiler = PlayerSettings.GetIl2CppCompilerConfiguration(standalone);
 		var priorGeneration = PlayerSettings.GetIl2CppCodeGeneration(standalone);
+#if !UNITY_7000_0_OR_NEWER // 7.0 builds Apple silicon only and made the setting an error
 		var priorArchitecture = UnityEditor.OSXStandalone.UserBuildSettings.architecture;
+#endif
 		bool priorXcode = UnityEditor.OSXStandalone.UserBuildSettings.createXcodeProject;
 		int built = 0;
 		try
@@ -52,7 +54,9 @@ public static class MacReplayBuild
 				throw new BuildFailedException("Could not save the empty replay scene.");
 
 			// The settings of MacReleaseBuild, which only builds IL2CPP.
+#if !UNITY_7000_0_OR_NEWER // 7.0 builds Apple silicon only and made the setting an error
 			UnityEditor.OSXStandalone.UserBuildSettings.architecture = OSArchitecture.ARM64;
+#endif
 			UnityEditor.OSXStandalone.UserBuildSettings.createXcodeProject = false;
 			PlayerSettings.SetIl2CppCompilerConfiguration(standalone, Il2CppCompilerConfiguration.Release);
 			PlayerSettings.SetIl2CppCodeGeneration(standalone, Il2CppCodeGeneration.OptimizeSpeed);
@@ -100,7 +104,9 @@ public static class MacReplayBuild
 			PlayerSettings.SetManagedStrippingLevel(standalone, priorStripping);
 			PlayerSettings.SetIl2CppCompilerConfiguration(standalone, priorCompiler);
 			PlayerSettings.SetIl2CppCodeGeneration(standalone, priorGeneration);
+#if !UNITY_7000_0_OR_NEWER // 7.0 builds Apple silicon only and made the setting an error
 			UnityEditor.OSXStandalone.UserBuildSettings.architecture = priorArchitecture;
+#endif
 			UnityEditor.OSXStandalone.UserBuildSettings.createXcodeProject = priorXcode;
 			EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
 			AssetDatabase.DeleteAsset(scratch);
@@ -122,6 +128,18 @@ public static class MacReplayBuild
 		string session = PhysicsReplay.PrepareSession(true, out int batches);
 		PhysicsReplay.CleanupSession(session);
 		Debug.Log($"Exported a statistical replay plan of {batches} batches.");
+	}
+
+	// Writes the level source check's batch plan to PHYSICS_REPLAY_EXPORT_PLAN
+	// without replaying it (compare_macos_players.py level-source): each
+	// level selected by PHYSICS_REPLAY_FILTER (every level when it is not
+	// set), loaded from its binary data and then from its baked level, each
+	// in its own player process.
+	public static void ExportLevelSourcePlan()
+	{
+		string session = PhysicsReplay.ExportLevelSourcePlan(Environment.GetEnvironmentVariable("PHYSICS_REPLAY_FILTER"), out int batches);
+		PhysicsReplay.CleanupSession(session);
+		Debug.Log($"Exported a level source replay plan of {batches} batches.");
 	}
 }
 #endif

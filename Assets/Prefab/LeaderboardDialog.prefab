@@ -1414,16 +1414,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   root: {fileID: 1315541041247668}
-  followRoot:
+  m_followRoots:
   - {fileID: 1916515413806253}
   - {fileID: 1279077924469394}
   - {fileID: 1830826901573637}
-  upperBound: 4.8
-  lowerBound: -4.5
+  m_upperBound: 4.8
+  m_lowerBound: -4.5
   width: 16
-  upperPadding: 5.5
-  lowerPadding: 2
-  snapBackStrength: 10
+  m_upperPadding: 5.5
+  m_lowerPadding: 2
+  m_snapBackStrength: 10
   height: 0
 --- !u!65 &65960606109350162
 BoxCollider:
@@ -5984,14 +5984,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   root: {fileID: 1937809769524877}
-  followRoot:
+  m_followRoots:
   - {fileID: 1975583022720608}
-  upperBound: 4.3
-  lowerBound: -4.8
+  m_upperBound: 4.3
+  m_lowerBound: -4.8
   width: 16
-  upperPadding: 0
-  lowerPadding: 0
-  snapBackStrength: 10
+  m_upperPadding: 0
+  m_lowerPadding: 0
+  m_snapBackStrength: 10
   height: 0
 --- !u!65 &65688001083043171
 BoxCollider:
@@ -13253,6 +13253,7 @@ GameObject:
   - component: {fileID: 65849646654551944}
   - component: {fileID: 114198959052001132}
   - component: {fileID: 114510557236002683}
+  - component: {fileID: 83953165511339212}
   m_Layer: 10
   m_Name: CloseButton
   m_TagString: Untagged
@@ -13366,10 +13367,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1076652655785845}
-    m_targetComponent: LeaderboardDialog
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 83953165511339212}
   messageTargetObject: {fileID: 1076652655785845}
   targetComponent: NotificationPopup
   methodToInvoke: DismissDialog
@@ -13402,6 +13404,20 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &83953165511339212
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1384939249689075}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b132640a6de484e8c4c2a6289cb0b26, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Online.LeaderboardDialogAction
+  m_target: {fileID: 114428334991207152}
+  m_kind: 1
 --- !u!1 &1390975635943112
 GameObject:
   m_ObjectHideFlags: 0
@@ -29270,6 +29286,7 @@ GameObject:
   - component: {fileID: 65805958004280589}
   - component: {fileID: 114419839314375254}
   - component: {fileID: 114255483855545476}
+  - component: {fileID: -1692589196274306987}
   m_Layer: 10
   m_Name: OpenCakeRaceCups
   m_TagString: Untagged
@@ -29383,20 +29400,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1076652655785845}
-    m_targetComponent: LeaderboardDialog
-    m_methodToInvoke: OpenCupView
-    m_parameters:
-    - typeName: System.String
-      name: playerName
-      stringValue: 
-      intValue: 0
-      boolValue: 0
-    - typeName: System.String
-      name: playfabID
-      stringValue: 
-      intValue: 0
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
+  m_action: {fileID: -1692589196274306987}
   messageTargetObject: {fileID: 1076652655785845}
   targetComponent: NotificationPopup
   methodToInvoke: DismissDialog
@@ -29429,6 +29437,20 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &-1692589196274306987
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1813650955598760}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b132640a6de484e8c4c2a6289cb0b26, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Online.LeaderboardDialogAction
+  m_target: {fileID: 114428334991207152}
+  m_kind: 2
 --- !u!1 &1813950912471394
 GameObject:
   m_ObjectHideFlags: 0

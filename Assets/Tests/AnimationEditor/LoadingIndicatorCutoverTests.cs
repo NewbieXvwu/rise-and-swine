@@ -5,6 +5,7 @@ using RiseAndSwine.Modding;
 using UnityEditor;
 using UnityEngine;
 
+/// <summary>Checks the loading indicator cutover.</summary>
 // Batch 2 converted the seven owners that played only the spinner. After the
 // later batches converted every owner, the isolated copy was redundant; all
 // owners now point at the original clip and keep their state names.

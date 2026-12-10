@@ -15,6 +15,10 @@ namespace RiseAndSwine.Modding
 	[DisallowMultipleComponent]
 	public sealed partial class AnimationPlayback : MonoBehaviour
 	{
+		// Unity's Animation.CrossFade and Blend fade over 0.3 seconds by default; the
+		// adapter keeps the same default.
+		private const float DefaultFadeSeconds = 0.3f;
+
 		public AnimationClip Clip
 		{
 			get => m_Clip;
@@ -224,7 +228,7 @@ namespace RiseAndSwine.Modding
 			return state != null && state.IsActive;
 		}
 
-		public void CrossFade(string name, float fadeLength = 0.3f, PlaybackStopMode mode = PlaybackStopMode.SameLayer)
+		public void CrossFade(string name, float fadeLength = DefaultFadeSeconds, PlaybackStopMode mode = PlaybackStopMode.SameLayer)
 		{
 			EnsureStates();
 			PlaybackState state = StateForName(name);
@@ -236,7 +240,7 @@ namespace RiseAndSwine.Modding
 			CrossFadeState(state, fadeLength, mode);
 		}
 
-		public void Blend(string name, float targetWeight = 1f, float fadeLength = 0.3f)
+		public void Blend(string name, float targetWeight = 1f, float fadeLength = DefaultFadeSeconds)
 		{
 			EnsureStates();
 			PlaybackState state = StateForName(name);
@@ -253,7 +257,7 @@ namespace RiseAndSwine.Modding
 			return QueueState(name, queue, mode, 0f, false);
 		}
 
-		public PlaybackState CrossFadeQueued(string name, float fadeLength = 0.3f, PlaybackQueueMode queue = PlaybackQueueMode.CompleteOthers, PlaybackStopMode mode = PlaybackStopMode.SameLayer)
+		public PlaybackState CrossFadeQueued(string name, float fadeLength = DefaultFadeSeconds, PlaybackQueueMode queue = PlaybackQueueMode.CompleteOthers, PlaybackStopMode mode = PlaybackStopMode.SameLayer)
 		{
 			return QueueState(name, queue, mode, fadeLength, true);
 		}
@@ -1028,15 +1032,15 @@ namespace RiseAndSwine.Modding
 		private bool m_AnimatePhysics;
 
 		// Legacy clips can animate material properties through curve bindings
-		// that a Playables graph does not evaluate. The converter copies those
-		// curves here so the adapter can apply them with the same clock and
-		// weights as the transform curves.
+		// that a Playables graph does not evaluate. The A2 conversion copied
+		// those curves here so the adapter can apply them with the same clock
+		// and weights as the transform curves.
 		[SerializeField]
 		private MaterialCurveBinding[] m_MaterialCurves = Array.Empty<MaterialCurveBinding>();
 
 		// A legacy clip can animate the Animation component's own m_Enabled.
-		// The converter keeps those curves typed here and applies them to this
-		// adapter after sampling.
+		// The A2 conversion kept those curves typed here; the adapter applies
+		// them to itself after sampling.
 		[SerializeField]
 		private PlaybackCurveBinding[] m_PlaybackCurves = Array.Empty<PlaybackCurveBinding>();
 

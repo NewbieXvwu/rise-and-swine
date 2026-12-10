@@ -563,7 +563,7 @@ namespace RiseAndSwine.TestSupport
 				yield return RecordRotationTutorial(sample);
 
 				GameProgress.SetBool(ProgressKeys.SecretPumpkin, true, GameProgress.Location.Local);
-				string sandboxScene = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(SandboxLevel).SceneName;
+				string sandboxScene = LevelRegistry.FindByIdentifier(LevelRegistry.Sandbox, SandboxLevel).SceneName();
 				s_addSandboxParts.Invoke(null, new[] { PartArgument(s_addSandboxParts.GetParameters()[0].ParameterType, PartIds.Rocket), (object)SandboxRockets, true });
 				s_addSandboxParts.Invoke(null, new[] { PartArgument(s_addSandboxParts.GetParameters()[0].ParameterType, PartIds.Pumpkin), (object)SandboxPumpkins, true });
 				s_addLevelSandboxParts.Invoke(null, new[] { sandboxScene, PartArgument(s_addLevelSandboxParts.GetParameters()[1].ParameterType, PartIds.Spring), (object)LevelSprings, true });
@@ -596,7 +596,7 @@ namespace RiseAndSwine.TestSupport
 			{
 				LevelManager previous = WPFMonoBehaviour.levelManager;
 				load();
-				yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager != previous && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, "the build screen of " + label, LoadTimeoutSeconds);
+				yield return WaitFor(() => { LevelPreviewWait.End(); return WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager != previous && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building; }, "the build screen of " + label, LoadTimeoutSeconds);
 				// The customize button's Start creates the part listing.
 				yield return null;
 				yield return null;
@@ -732,9 +732,19 @@ namespace RiseAndSwine.TestSupport
 						yield return null;
 					}
 					var menu = (CustomizePartUI)s_widgetMenu.GetValue(widget);
+					// The press goes through the icon's own action, so a
+					// broken dispatch (another method, target or argument)
+					// changes the sample; the icon is found again because the
+					// listing may have been reopened.
+					(Button Button, PressActionDispatch.Call Call) icon = SkinButtons(listing)
+						.Where(found => found.Part == part && found.Skin == skin)
+						.Select(found => (found.Button, found.Call))
+						.FirstOrDefault();
+					Require(icon.Button != null, "No skin icon passes " + part + "/" + skin + " any more.");
+					Require(ReferenceEquals(icon.Call.Target, menu), "The skin icon's action does not call the widget's CustomizePartUI.");
 					s_events.Clear();
 					UnityEngine.Random.InitState(GlobalSeed);
-					menu.CustomButtonPressed(part, skin);
+					icon.Button.Action.Invoke();
 					sample.Append("# press ").Append(Name(LegacyPartIds.ToId(part))).Append(" skin ").Append(Integer(skin))
 						.Append(": random ").Append(JsonUtility.ToJson(UnityEngine.Random.state))
 						.Append(", listing open ").Append(listing.gameObject.activeSelf)
@@ -831,7 +841,7 @@ namespace RiseAndSwine.TestSupport
 					sample.Append(icon.name).Append(' ').Append(IsSelectionIcon(icon.name) ? "selection" : Number(icon.localPosition.x) + "," + Number(icon.localPosition.y))
 						.Append(' ').Append(icon.gameObject.activeSelf)
 						.Append(' ').Append(collider != null ? collider.enabled.ToString() : "none")
-						.Append(' ').Append(button != null && button.MethodToCall != null ? ButtonCall(button.MethodToCall) : "none")
+						.Append(' ').Append(button != null ? ButtonCall(button) : "none")
 						.Append(' ').Append(List(icon.GetComponentsInChildren<Renderer>(true).Select(MaterialOf)))
 						.Append('\n');
 				}
@@ -846,14 +856,17 @@ namespace RiseAndSwine.TestSupport
 				return LegacyPartIds.InLegacyOrder.Any(row => row.SaveName == name);
 			}
 
-			private static string ButtonCall(MethodCaller caller)
+			// The method a press calls and its int arguments, as the sample
+			// wrote them for the icon's MethodCaller: read from the action's
+			// IL, which CustomizePartUI gives the icon in place of it.
+			private static string ButtonCall(Button button)
 			{
-				string method = caller.MethodToInvoke;
-				if (string.IsNullOrEmpty(method))
+				PressActionDispatch.Call call = button.Action != null ? PressActionDispatch.Resolve(button.Action, out string _) : null;
+				if (call == null)
 				{
 					return "none";
 				}
-				return method + "(" + string.Join("/", caller.GetParametersForInspector().Select(parameter => Integer(parameter.intValue))) + ")";
+				return call.Method.Name + "(" + string.Join("/", call.Arguments.Select(argument => Integer((int)argument))) + ")";
 			}
 
 			private static string MaterialOf(Renderer renderer)
@@ -867,21 +880,24 @@ namespace RiseAndSwine.TestSupport
 				return renderer.name + "=" + material.name + "/" + colour;
 			}
 
-			// The buttons InitButtons gave the listing's icons: the part integer and
-			// skin index they pass to CustomizePartUI.CustomButtonPressed.
-			private static IEnumerable<(int Part, int Skin, bool Enabled)> SkinButtons(PartListing listing)
+			// The buttons InitButtons gave the listing's icons, with the call
+			// their action makes: the part integer and skin index they pass to
+			// CustomizePartUI.CustomButtonPressed.
+			private static IEnumerable<(Button Button, PressActionDispatch.Call Call, int Part, int Skin, bool Enabled)> SkinButtons(PartListing listing)
 			{
 				var pivot = (Transform)s_listingPivot.GetValue(listing);
 				foreach (Transform icon in pivot)
 				{
 					Button button = icon.GetComponent<Button>();
 					BoxCollider collider = icon.GetComponent<BoxCollider>();
-					if (button == null || collider == null || button.MethodToCall == null || button.MethodToCall.MethodToInvoke != nameof(CustomizePartUI.CustomButtonPressed))
+					// The call is read from the action's IL, so the sample shows
+					// what a press passes, not what the action's fields say.
+					PressActionDispatch.Call call = button != null && collider != null && button.Action != null ? PressActionDispatch.Resolve(button.Action, out string _) : null;
+					if (call == null || call.Method.Name != nameof(CustomizePartUI.CustomButtonPressed))
 					{
 						continue;
 					}
-					List<MethodCaller.Parameter> parameters = button.MethodToCall.GetParametersForInspector();
-					yield return (parameters[0].intValue, parameters[1].intValue, collider.enabled && icon.gameObject.activeSelf);
+					yield return (button, call, (int)call.Arguments[0], (int)call.Arguments[1], collider.enabled && icon.gameObject.activeSelf);
 				}
 			}
 

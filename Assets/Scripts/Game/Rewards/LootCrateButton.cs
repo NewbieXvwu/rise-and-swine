@@ -14,6 +14,24 @@ namespace RiseAndSwine.Rewards
 {
 	public class LootCrateButton : Widget
 	{
+		// Tutorial pointer and click objects draw above the popup.
+		private const int TutorialSortingOrder = 3002;
+
+		// Tutorial pointer path: start below the target, wait, move, press,
+		// release, hide.
+		private const float TutorialStartOffset = 21f;
+
+		private const float TutorialMoveDelay = 0.1f;
+
+		private const float TutorialMoveDuration = 2.5f;
+
+		private const float TutorialHideDelay = 0.75f;
+
+		private const int ExplosionParticleCount = 5;
+
+		// Serialized fallback for crates that do not override the count.
+		private const int DefaultMaxRewardCount = 8;
+
 		public int GainedXP { get; set; }
 
 		private void Awake()
@@ -24,7 +42,7 @@ namespace RiseAndSwine.Rewards
 			m_skeletonAnimation = marker != null
 				? marker.GetComponent<SpineCompactPlayback>()
 				: throw new InvalidOperationException(name + " has no compact crate player.");
-			collider = GetComponent<Collider>();
+			m_collider = GetComponent<Collider>();
 			const string pathFormat = "root/Item{0}_Adjustment/Item{0}/Item{0}_Socket{1}";
 			m_iconRoots = new Transform[m_maxRewardCount];
 			m_backfaceRoots = new Transform[m_maxRewardCount];
@@ -51,8 +69,8 @@ namespace RiseAndSwine.Rewards
 			clickObject.layer = gameObject.layer;
 			pointerObject.GetComponentInChildren<Renderer>().sortingLayerName = "Popup";
 			clickObject.GetComponentInChildren<Renderer>().sortingLayerName = "Popup";
-			Tutorial.SetOrderInLayer(pointerObject, 3002);
-			Tutorial.SetOrderInLayer(clickObject, 3002);
+			Tutorial.SetOrderInLayer(pointerObject, TutorialSortingOrder);
+			Tutorial.SetOrderInLayer(clickObject, TutorialSortingOrder);
 			m_pointer = new Tutorial.Pointer(pointerObject, clickObject);
 			m_pointer.Show(false);
 		}
@@ -71,7 +89,7 @@ namespace RiseAndSwine.Rewards
 		{
 			m_openIndex = -1;
 			m_hitCounter = 0;
-			collider.enabled = true;
+			m_collider.enabled = true;
 			m_lootCrateType = crateType;
 			int skinIndex = (int)m_lootCrateType;
 			m_skeletonAnimation.InitialSkinName = m_skinNames[skinIndex];
@@ -121,7 +139,7 @@ namespace RiseAndSwine.Rewards
 					m_skeletonAnimation.State.End += OnOpenEnd;
 					m_tutorialRunning = false;
 					canBeHit = false;
-					collider.enabled = false;
+					m_collider.enabled = false;
 					if (OpeningStarted != null)
 					{
 						OpeningStarted();
@@ -246,14 +264,14 @@ namespace RiseAndSwine.Rewards
 		{
 			Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(m_pointer);
 			List<Vector3> waypoints = new List<Vector3>();
-			waypoints.Add(m_tutorialTarget.position + 21f * Vector3.down);
+			waypoints.Add(m_tutorialTarget.position + TutorialStartOffset * Vector3.down);
 			waypoints.Add(m_tutorialTarget.position);
-			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.1f));
-			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(waypoints, 2.5f));
+			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(TutorialMoveDelay));
+			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(waypoints, TutorialMoveDuration));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Press());
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.5f));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Release());
-			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.75f));
+			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(TutorialHideDelay));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Hide());
 			return pointerTimeLine;
 		}
@@ -339,7 +357,7 @@ namespace RiseAndSwine.Rewards
 						{
 							if (m_explosionEffect)
 							{
-								m_explosionEffect.Emit(5);
+								m_explosionEffect.Emit(ExplosionParticleCount);
 							}
 							AudioSource laughSource = Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(m_openLaugh[UnityEngine.Random.Range(0, m_openLaugh.Length)]);
 							if (laughSource != null)
@@ -426,7 +444,7 @@ namespace RiseAndSwine.Rewards
 
 		[FormerlySerializedAs("maxRewardCount")]
 		[SerializeField]
-		private int m_maxRewardCount = 8;
+		private int m_maxRewardCount = DefaultMaxRewardCount;
 
 		[FormerlySerializedAs("explosionEffect")]
 		[SerializeField]
@@ -458,7 +476,7 @@ namespace RiseAndSwine.Rewards
 
 		private int m_openIndex = -1;
 
-		private Collider collider;
+		private Collider m_collider;
 
 		private LootCrateType m_lootCrateType;
 

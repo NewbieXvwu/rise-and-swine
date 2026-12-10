@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Levels
 {
+	/// <summary>Tells GameManager a level is unloading when its object is disabled with the scene.</summary>
 	public class LevelUnloadNotifier : MonoBehaviour
 	{
 		private void Awake()

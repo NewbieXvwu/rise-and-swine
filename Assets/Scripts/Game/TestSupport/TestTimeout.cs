@@ -1,10 +1,10 @@
-﻿#if UNITY_EDITOR
+﻿#if UNITY_EDITOR || RS_PLAYER_REPLAY
 using System;
 using UnityEngine;
 
 namespace RiseAndSwine.TestSupport
 {
-	/// <summary>The time limit of a Play Mode test driver's wait, counted only while the Editor runs frames.</summary>
+	/// <summary>The time limit of a Play Mode test driver's or the physics replay's wait, counted only while frames run.</summary>
 	// Time.realtimeSinceStartup goes on while the Mac sleeps, as it does every
 	// few seconds with the lid closed on battery. A wait measured with it ran out
 	// during a sleep and failed on the first frame after it, before the game had
