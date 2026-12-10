@@ -32,6 +32,9 @@ namespace RiseAndSwine.Presentation
 	// 1510c0ec). The renderer feature never draws to the screen itself.
 	public class DesktopGraphicsPipeline : MonoBehaviour
 	{
+		// The frame rate asked for when the display reports no refresh rate.
+		private const int FallbackRefreshRate = 60;
+
 		// Without a domain reload, put back what the type initializer set.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
@@ -202,7 +205,7 @@ namespace RiseAndSwine.Presentation
 			int refreshRate = Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value);
 			if (refreshRate <= 0)
 			{
-				refreshRate = 60;
+				refreshRate = FallbackRefreshRate;
 			}
 			Application.targetFrameRate = (frameRateCap <= 0) ? refreshRate : Mathf.Min(frameRateCap, refreshRate);
 		}

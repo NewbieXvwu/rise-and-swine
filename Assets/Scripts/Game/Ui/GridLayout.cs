@@ -6,6 +6,8 @@ namespace RiseAndSwine.Ui
 	[ExecuteInEditMode]
 	public class GridLayout : MonoBehaviour
 	{
+		private const int DefaultItems = 5;
+
 		public float HorizontalGap
 		{
 			get
@@ -96,7 +98,7 @@ namespace RiseAndSwine.Ui
 		private GridAlign gridAlign;
 
 		[SerializeField]
-		private int items = 5;
+		private int items = DefaultItems;
 
 		[SerializeField]
 		private float horizontalGap = 2f;

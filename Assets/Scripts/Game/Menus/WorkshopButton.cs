@@ -10,6 +10,9 @@ namespace RiseAndSwine.Menus
 {
 	public class WorkshopButton : Button
 	{
+		// Where the button's badge sits, in front of the button.
+		private const float BadgeOffset = 1.1f;
+
 		protected override void ButtonAwake()
 		{
 			bool workshopUnlocked = WorkshopMenu.FirstLootCrateCollected || WorkshopMenu.AnyLootCrateCollected;
@@ -40,7 +43,7 @@ namespace RiseAndSwine.Menus
 			}
 			GameObject gameObject = Instantiate<GameObject>(newTag);
 			gameObject.transform.parent = transform;
-			gameObject.transform.localPosition = new Vector3(1.1f, 1.1f, -1f);
+			gameObject.transform.localPosition = new Vector3(BadgeOffset, BadgeOffset, -1f);
 			tagAdded = true;
 		}
 

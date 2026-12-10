@@ -8,6 +8,9 @@ namespace RiseAndSwine.Parts
 	/// <summary>The bellows: a touch gives one puff of air in its direction.</summary>
 	public class Bellows : BasePropulsion
 	{
+		// Default of the serialized boost; the prefab's value takes precedence.
+		private const float DefaultBoostForce = 10f;
+
 		private float InflateDuration
 		{
 			get
@@ -154,7 +157,7 @@ namespace RiseAndSwine.Parts
 		[SerializeField]
 		private bool m_alienBellow;
 
-		public float m_boostForce = 10f;
+		public float m_boostForce = DefaultBoostForce;
 
 		public const float BOOST_DURATION = 0.5f;
 

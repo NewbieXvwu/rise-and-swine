@@ -6,6 +6,9 @@ namespace RiseAndSwine.Core
 	/// <summary>Creates the game's persistent singleton objects once, from whichever scene starts first, and sets the frame rate policy.</summary>
 	public class SingletonSpawner : MonoBehaviour
 	{
+		// Phones run at this frame rate; desktops leave it to VSync.
+		private const int MobileFrameRate = 60;
+
 		public static bool SpawnDone
 		{
 			get
@@ -28,7 +31,7 @@ namespace RiseAndSwine.Core
 			// Desktop: no hard 60 fps cap, VSync follows the display (120 Hz ProMotion
 			// etc.). Mobile keeps 60 until DesktopGraphicsPipeline applies the panel's
 			// refresh rate (-1 would mean the platform default, often 30 fps).
-			Application.targetFrameRate = (!DeviceInfo.IsDesktop) ? 60 : -1;
+			Application.targetFrameRate = (!DeviceInfo.IsDesktop) ? MobileFrameRate : -1;
 			if (DeviceInfo.IsDesktop)
 			{
 				// Do not keep rendering at full speed while the window is in the background.

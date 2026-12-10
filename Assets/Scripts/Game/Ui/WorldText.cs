@@ -8,6 +8,11 @@ namespace RiseAndSwine.Ui
 	// way they drove the TextMesh.
 	public static class WorldText
 	{
+		// TextMeshPro's line spacing is an offset in hundredths of a line.
+		private const float TmpLineSpacingScale = 100f;
+
+		private const float TmpLineSpacingUnit = 0.01f;
+
 		// TextMesh multiplies the line height by lineSpacing; TextMeshPro adds
 		// lineSpacing hundredths of the font size to it. The two agree because a
 		// world-text font's line height is its size (see WorldTextFontBuilder).
@@ -30,12 +35,12 @@ namespace RiseAndSwine.Ui
 
 		public static float ToTextMeshProLineSpacing(float textMeshLineSpacing)
 		{
-			return (textMeshLineSpacing - 1f) * 100f;
+			return (textMeshLineSpacing - 1f) * TmpLineSpacingScale;
 		}
 
 		public static float ToTextMeshLineSpacing(float textMeshProLineSpacing)
 		{
-			return 1f + textMeshProLineSpacing * 0.01f;
+			return 1f + textMeshProLineSpacing * TmpLineSpacingUnit;
 		}
 
 		// The locale font supplies the new atlas while the current material

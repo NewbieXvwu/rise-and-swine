@@ -12,6 +12,9 @@ namespace RiseAndSwine.Menus
 {
 	public class WorkshopIntro : MonoBehaviour
 	{
+		// At most this much scrap flies to the scrap counter as particles.
+		private const int MaxScrapParticles = 200;
+
 		private void Awake()
 		{
 			if (Singleton<GameConfigurationManager>.Instance.HasData)
@@ -60,7 +63,7 @@ namespace RiseAndSwine.Menus
 		private void OnPressOk()
 		{
 			GetComponent<TextDialog>().onClose -= OnPressOk;
-			int scrapReward = Mathf.Clamp(reward, 0, 200);
+			int scrapReward = Mathf.Clamp(reward, 0, MaxScrapParticles);
 			ScrapButton.Instance.AddParticles(gameObject, scrapReward, 0f, (float)scrapReward);
 			GameProgress.AddScrap(reward);
 			if (WorkshopIntro.OnPressedOk != null)
