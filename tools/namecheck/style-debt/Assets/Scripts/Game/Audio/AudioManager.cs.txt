@@ -1,3 +1,2 @@
-event-owner|2
 magic-number|13
 missing-summary|3
