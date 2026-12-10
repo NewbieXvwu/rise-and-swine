@@ -59,7 +59,9 @@ batchmode (`-quit`, no window, the Hub install from `ProjectVersion.txt`, or
 and never opens a window. `create` is the lower-level step and refuses unless
 the worktree is at that revision's trees with no local changes there and its
 Editor DAG compiles exactly the revision's tracked C# files under `Assets`.
-Sources are not in a snapshot: they come from your checkout.
+Sources are not in a snapshot. `run_format.py`, `SourceProof tokens` and
+`RenameLocals` read them from your checkout; `compare_il.py` exports each
+compared revision with `git archive` and compiles its files, as below.
 
 `compare_il.py` compiles the C# files each compared revision has, not the
 snapshot's list, so it works on revisions the snapshot is not of, such as a
@@ -86,10 +88,12 @@ and, without it, uses the snapshot of the first commit on your branch's
 first-parent history (or of the revisions `compare_il.py` compares) that has
 one: a branch off `main` finds `main`'s. `python3 -I tools/format/snapshot_inputs.py find`
 prints which. Only if there is none do the tools fall back to the live
-integration worktree (`--unity-project`), with the same check: a response file
-that lists files your checkout does not have, or a tracked file no response
-file compiles, stops the tool. If that happens, ask for a snapshot of your
-base revision.
+integration worktree (`--unity-project`). For `run_format.py`, `SourceProof
+tokens` and `RenameLocals`, a snapshot or live response file that lists files
+your checkout does not have, or a tracked file no response file compiles,
+stops the tool; if that happens, ask for a snapshot of your base revision.
+`compare_il.py` instead assigns or leaves out each revision's files as above,
+and stops only in the cases listed there.
 
 ## Running a pass
 
@@ -170,8 +174,10 @@ code in inactive `#if` branches is unchanged byte for byte, and that
 directives, comments and documentation comments are unchanged except for
 whitespace at the start and end of each line.
 
-`compare_il.py` exports both revisions to the same folder in turn and
-compares declarations, attributes, constants, marshalling and P/Invoke
+`compare_il.py` exports both revisions to the same folder in turn, builds
+every assembly the snapshot compiles from files under `Assets` (the vendored
+e2d and MentalTools assemblies too: the game reads their constants, so a
+change there can change physics) and compares declarations, attributes, constants, marshalling and P/Invoke
 metadata and method bodies with Mono.Cecil, without the module ID or debug
 information. Every type and member is named with the assembly it comes from.
 An attribute's named arguments are compared in the order of its blob, fields

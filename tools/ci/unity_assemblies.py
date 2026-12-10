@@ -12,13 +12,16 @@ under one of FIRSTPASS_FOLDERS at the top of Assets/ goes to
 Assembly-CSharp-firstpass, a file with a folder named Editor anywhere below
 Assets/ to Assembly-CSharp-Editor, both to Assembly-CSharp-Editor-firstpass,
 and every other file to Assembly-CSharp. Unity skips hidden files and folders,
-names ending in ~, and cvs folders.
+names ending in ~, and cvs folders, and imports no script under the
+NOT_SCRIPT_FOLDERS at the top of Assets/ (the lowercased prefixes the Unity
+6.7 Editor binary keeps next to its MonoImporter).
 """
 
 import json
 import re
 
 FIRSTPASS_FOLDERS = ("plugins", "standard assets", "pro standard assets", "iphone standard assets")
+NOT_SCRIPT_FOLDERS = ("streamingassets", "webplayertemplates", "webgltemplates")
 
 
 def ignored(name):
@@ -48,7 +51,8 @@ def assign(paths, read):
     to its JSON, guids an .asmdef's GUID (from its .meta) to its name. Raises
     ValueError for an .asmdef or .asmref that is not JSON.
     """
-    paths = [p for p in paths if p.startswith("Assets/") and visible(p)]
+    paths = [p for p in paths if p.startswith("Assets/") and visible(p)
+             and not (p.count("/") > 1 and p.split("/")[1].lower() in NOT_SCRIPT_FOLDERS)]
     folder_owner = {}
     asmdefs = {}
     guids = {}

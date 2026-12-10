@@ -11,6 +11,7 @@ import io
 import json
 import os
 import sys
+import tempfile
 import unittest
 from contextlib import redirect_stdout
 
@@ -116,6 +117,34 @@ class SideSourcesTests(unittest.TestCase):
     def test_the_dags_order_is_kept_when_nothing_changes(self):
         listed = dict(LISTED, **{"Assembly-CSharp": ["Assets/Scripts/Game/Core/D.cs", "Assets/Scripts/Game/B.cs"]})
         self.assertEqual(self.sources(listed=listed)[0]["Assembly-CSharp"], listed["Assembly-CSharp"])
+
+
+class PlanTests(unittest.TestCase):
+    """plan() builds every assembly the DAG compiles from Assets, the vendored ones too."""
+
+    def test_vendored_assemblies_are_compared_and_packages_are_not(self):
+        dag = "200b0aE"
+        sources = {
+            "Assembly-CSharp": ["Assets/Scripts/Game/Levels/LevelLoader.cs"],
+            # Every file is vendored (.editorconfig generated_code): a change
+            # to e2dConstants still changes what LevelLoader reads.
+            "RiseAndSwine.ThirdParty.E2d": ["Assets/Scripts/Assembly-CSharp/e2dConstants.cs"],
+            "Unity.Package": ["Library/PackageCache/p/P.cs"],
+        }
+        with tempfile.TemporaryDirectory() as project:
+            artifacts = os.path.join(project, "Library", "Bee", "artifacts", dag + ".dag")
+            os.makedirs(artifacts)
+            for name, paths in sources.items():
+                with open(os.path.join(artifacts, name + ".rsp"), "w", encoding="utf-8") as f:
+                    f.write(f'-out:"Library/Bee/artifacts/{dag}.dag/{name}.dll"\n' + "".join(f'"{p}"\n' for p in paths))
+            nodes = [{"Annotation": f"Csc Library/Bee/artifacts/{dag}.dag/{name}.dll (+2 others)"} for name in sources]
+            with open(os.path.join(project, "Library", "Bee", dag + ".dag.json"), "w", encoding="utf-8") as f:
+                json.dump({"Nodes": nodes}, f)
+            jobs = compare_il.plan(project, dag, {})
+        self.assertEqual([(job[0], job[1], job[4]) for job in jobs], [
+            ("editor", "Assembly-CSharp", sources["Assembly-CSharp"]),
+            ("editor", "RiseAndSwine.ThirdParty.E2d", sources["RiseAndSwine.ThirdParty.E2d"]),
+        ])
 
 
 class AddedTests(unittest.TestCase):

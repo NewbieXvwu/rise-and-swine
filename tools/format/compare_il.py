@@ -6,8 +6,8 @@ Usage:
       [--player-dag 200000P] [--local-names] [--generated-names] [--member-renames JSON] [--namespace-map JSON] \
       [--paths TYPE::METHOD ...] --base REV --head REV --work DIR
 
-For each first-party assembly in a Bee DAG (`200b0aE` is the Editor), the
-script runs the exact `csc` command Bee ran (from `Library/Bee/<dag>.dag.json`
+For each assembly a Bee DAG (`200b0aE` is the Editor) compiles from files
+under Assets/, the vendored e2d and MentalTools ones included, the script runs the exact `csc` command Bee ran (from `Library/Bee/<dag>.dag.json`
 in a compile-input snapshot, by default the one for --base or --head
 (snapshot_inputs.py), or in the live Unity checkout DIR, which is only read) on a copy of the response file
 whose outputs go to WORK. Both revisions are exported in turn to the same
@@ -39,7 +39,10 @@ player configurations use the Editor's references.
 With --namespace-map (the map NamespacePass apply --map writes), the head is
 the namespace pass: its sources are the base's with each moved file at its new
 path, sorted by path as Unity sorts them, and SourceProof compares the base
-under the new type names (IlNamespaces).
+under the new type names (IlNamespaces). A map entry whose old name has a
+'/' (`Ns.Outer/Inner`) moves that nested type to the top level under its new
+name; the base is compared with the type moved (see tools/format/README.md, "A
+nested type moved to the top level").
 
 With --split FROM=TO,... the head is the H4d assembly split
 (.agents/notes/proposed/architecture/2026-12-05-assembly-split.md): FROM's
@@ -75,11 +78,6 @@ changed asmdef), or the revision deletes every file of an assembly. With
 --added PATH=ASSEMBLY (repeatable) is no longer needed, and stays as a check:
 the base must not have PATH, the head must, and Unity's rules must put it in
 ASSEMBLY.
-
-under the new type names (IlNamespaces). A map entry whose old name has a
-'/' (`Ns.Outer/Inner`) moves that nested type to the top level under its new
-name; the base is compared with the type moved (see tools/format/README.md, "A
-nested type moved to the top level").
 """
 import argparse
 import json
@@ -91,7 +89,6 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
-import first_party_files  # noqa: E402
 import snapshot_inputs  # noqa: E402
 import unity_assemblies  # noqa: E402
 from game_assembly import game_name, game_rsp  # noqa: E402
@@ -319,20 +316,20 @@ def check_added(added, sources, head):
                          f"{', '.join(actual) or 'no assembly'} at {head}")
 
 
-def plan(unity_project, dag, players, moves=None):
-    """(configuration, assembly name, csc node, rsp args, sources) for each first-party assembly.
+def plan(unity_project, dag, players):
+    """(configuration, assembly name, csc node, rsp args, sources) for each assembly the DAG compiles from Assets.
 
-    The sources are the DAG's; side_sources() gives each revision's."""
-    moves = moves or {}
-    back = {new: old for old, new in moves.items()}
-    first_party = {back.get(f, f) for f in first_party_files.classify(ROOT)[0]}
+    The vendored assemblies (e2d, MentalTools) are compared too: the game
+    reads their constants (LevelLoader, e2dConstants), so a change there can
+    change physics. The sources are the DAG's; side_sources() gives each
+    revision's."""
     definitions = asmdefs()
     nodes = csc_nodes(unity_project, dag)
     jobs = []
     for name, node in sorted(nodes.items()):
         args = read_rsp(rsp_path(unity_project, dag, name))
         sources = [a for a in args if is_source(a)]
-        if not first_party.intersection(sources):
+        if not any(s.startswith("Assets/") for s in sources):
             continue
         jobs.append(("editor", name, node, args, sources))
         for configuration, defines in players.items():
@@ -603,7 +600,7 @@ def main():
         base_side = head_side = None
 
     players = player_defines(base_project, args.player_dag) if args.player_dag else {}
-    jobs = plan(base_project, args.dag, players, moves)
+    jobs = plan(base_project, args.dag, players)
     unknown = sorted(set(added) - {job[1] for job in jobs})
     if unknown:
         sys.exit(f"compare_il.py: --added names assemblies the DAG does not compile: {', '.join(unknown)}")

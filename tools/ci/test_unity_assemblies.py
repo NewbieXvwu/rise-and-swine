@@ -42,6 +42,14 @@ class PredefinedTests(unittest.TestCase):
         owner = assign(dict.fromkeys(["Assets/.hidden/A.cs", "Assets/Samples~/A.cs", "Assets/CVS/A.cs", "Assets/B.cs~", "Assets/C.cs"]))
         self.assertEqual(owner, {"Assets/C.cs": "Assembly-CSharp"})
 
+    def test_streaming_assets_and_web_templates_are_not_scripts(self):
+        owner = assign(dict.fromkeys([
+            "Assets/StreamingAssets/A.cs", "Assets/streamingassets/Deep/A.cs", "Assets/WebGLTemplates/Default/A.cs",
+            "Assets/WebPlayerTemplates/A.cs",
+            # Only at the top of Assets/.
+            "Assets/Scripts/StreamingAssets/A.cs", "Assets/StreamingAssets.cs"]))
+        self.assertEqual(owner, {"Assets/Scripts/StreamingAssets/A.cs": "Assembly-CSharp", "Assets/StreamingAssets.cs": "Assembly-CSharp"})
+
     def test_files_outside_assets_are_not_assigned(self):
         self.assertEqual(assign({"tools/A.cs": None, "Packages/p/A.cs": None}), {})
 
