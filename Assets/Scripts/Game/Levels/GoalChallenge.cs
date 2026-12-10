@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Levels
 {
+	/// <summary>The icon and tutorial page of a level's goal, shown next to its challenges.</summary>
 	public class GoalChallenge : WPFMonoBehaviour
 	{
 		public Challenge.IconPlacement Icon

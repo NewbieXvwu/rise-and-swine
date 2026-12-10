@@ -2,6 +2,7 @@
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Replaces its GameObject with a copy of a prefab in the same place when it wakes.</summary>
 	public class ReplaceWithPrefab : MonoBehaviour
 	{
 		private void Awake()

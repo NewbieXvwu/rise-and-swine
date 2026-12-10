@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -17,7 +17,15 @@ internal static class SelfTest
 	/// here and runs the fixture cases in worker processes (SelfTestShards);
 	/// with one, runs that worker's share of the fixture cases.
 	/// </summary>
-	public static int Run(string root, int? workers = null, (int Index, int Count)? shard = null, TimeSpan? workerTimeout = null)
+	/// <param name="part">
+	/// Runs part Index of Count of the self-test, for CI jobs that run the
+	/// parts side by side (SelfTestShards.RunPart): its share of the
+	/// workers, and in part 0 the cases this process runs itself. The part
+	/// writes its workers' reports to reportPath, and SelfTestShards.Combine
+	/// checks the reports of all the parts as Run checks its workers.
+	/// </param>
+	public static int Run(string root, int? workers = null, (int Index, int Count)? shard = null, TimeSpan? workerTimeout = null,
+		(int Index, int Count)? part = null, string? reportPath = null)
 	{
 		var fixture = SelfTestShards.WorkerFixture ?? Path.Combine(Path.GetTempPath(), "namecheck-selftest-" + Guid.NewGuid().ToString("N"));
 		try
@@ -25,16 +33,26 @@ internal static class SelfTest
 			var failures = new List<string>();
 			if (shard == null)
 			{
-				failures = GameCodeParity(root);
-				failures.AddRange(FormerNameCases());
-				var parityFailures = failures.Count;
-				CheckStyle(fixture, failures);
-				if (failures.Count > parityFailures)
+				// The cases this process runs itself belong to part 0.
+				if (part is not { Index: > 0 })
 				{
-					Console.Error.WriteLine(string.Join('\n', failures));
-					return 1;
+					failures = GameCodeParity(root);
+					failures.AddRange(FormerNameCases());
+					var parityFailures = failures.Count;
+					CheckStyle(fixture, failures);
+					CheckPartReports(fixture + "-parts", failures);
+					if (failures.Count > parityFailures)
+					{
+						Console.Error.WriteLine(string.Join('\n', failures));
+						return 1;
+					}
 				}
 				var count = workers ?? SelfTestShards.DefaultWorkers;
+				if (part != null)
+				{
+					return SelfTestShards.RunPart(root, part.Value, count, workerTimeout ?? SelfTestShards.DefaultTimeout, failures,
+						s_breakages, s_cleanChanges, reportPath!);
+				}
 				if (count > 1)
 				{
 					return SelfTestShards.Run(root, count, workerTimeout ?? SelfTestShards.DefaultTimeout, failures, s_breakages, s_cleanChanges);
@@ -1613,32 +1631,43 @@ internal static class SelfTest
 				Restorer(Script(fixture, "TimeChallenge.cs")),
 				"TimeChallenge.(component) resolves to nothing in ObjectDeserializer");
 
-			var tooltip = Script(fixture, "TooltipInfo.cs");
+			// TooltipInfo and SandboxLevelSpecialButton gave their buttons
+			// actions instead of SetMethod calls (press action batch 5); the
+			// SetMethod cases use calls that are still there.
+			var scrollbar = Script(fixture, "PartListingScrollbar.cs");
 			Check(
 				fixture,
 				failures,
 				"name a SetMethod target with a string",
-				() => Replace(tooltip, "nameof(Show)", "\"Show\""),
-				Restorer(tooltip),
-				"SetMethod names its method with \"Show\"; use nameof(...)");
+				() => Replace(scrollbar, "nameof(OnNewPartButtonPressed)", "\"OnNewPartButtonPressed\""),
+				Restorer(scrollbar),
+				"SetMethod names its method with \"OnNewPartButtonPressed\"; use nameof(...)");
 
 			Check(
 				fixture,
 				failures,
 				"make a SetMethod target private",
+				() => Replace(scrollbar, "public void OnNewPartButtonPressed(", "private void OnNewPartButtonPressed("),
+				Restorer(scrollbar),
+				"SetMethod calls PartListingScrollbar.OnNewPartButtonPressed, which is not a public method");
+
+			var tooltip = Script(fixture, "TooltipInfo.cs");
+			Check(
+				fixture,
+				failures,
+				"make a press action's target method private",
 				() => Replace(tooltip, "public void Show(", "private void Show("),
 				Restorer(tooltip),
-				"SetMethod calls TooltipInfo.Show, which is not a public method",
 				"TooltipInfoAction.Invoke calls TooltipInfo.Show, which is not a public or internal method");
 
-			var sandboxButton = Script(fixture, "SandboxLevelSpecialButton.cs");
+			var levelComplete = Script(fixture, "LevelComplete.cs");
 			Check(
 				fixture,
 				failures,
 				"qualify a SetMethod nameof with the wrong class",
-				() => Replace(sandboxButton, "nameof(SandboxSelector.LoadSandboxLevel)", "nameof(TooltipInfo.Show)"),
-				Restorer(sandboxButton),
-				"SetMethod calls Show on SandboxSelector, but nameof names TooltipInfo");
+				() => Replace(levelComplete, "nameof(LevelComplete.LoadJokerLevel)", "nameof(TooltipInfo.Show)"),
+				Restorer(levelComplete),
+				"SetMethod calls Show on LevelComplete, but nameof names TooltipInfo");
 
 			var contraption = Script(fixture, "ContraptionDataset.cs");
 			Check(
@@ -2417,6 +2446,85 @@ internal static class SelfTest
 		s_casesRun++;
 		SelfTestShards.Started(name);
 		return true;
+	}
+
+	// SelfTestShards.Combine accepts the reports of a complete set of parts
+	// and rejects every way a set can fall short: a part missing or twice,
+	// parts of different splits, a worker missing, a case not run, a group
+	// not run or run twice.
+	private static void CheckPartReports(string folder, List<string> failures)
+	{
+		Directory.CreateDirectory(folder);
+		var groups = FirstWorkerGroups.Select(group => "group " + group).ToArray();
+		string[][] complete =
+		[
+			["part 0 2 4", "in-process 3 1", "worker 0 10 3 5 1", "worker 2 10 2 4 1", .. groups],
+			["part 1 2 4", "in-process 0 0", "worker 1 10 3 6 0", "worker 3 10 2 2 1"],
+		];
+		int Combine(string name, params string[][] parts)
+		{
+			var paths = parts.Select((lines, index) => Path.Combine(folder, $"{name}-{index}.txt")).ToList();
+			for (var i = 0; i < parts.Length; i++)
+			{
+				File.WriteAllLines(paths[i], parts[i]);
+			}
+			var output = Console.Out;
+			var error = Console.Error;
+			var captured = new StringWriter();
+			Console.SetOut(captured);
+			Console.SetError(captured);
+			try
+			{
+				var code = SelfTestShards.Combine(paths);
+				if (code == 0 && !captured.ToString().Contains("(20 deliberate breakages detected, 4 harmless changes accepted)", StringComparison.Ordinal))
+				{
+					failures.Add($"part reports {name}: wrong totals: {captured.ToString().Trim()}");
+				}
+				return code;
+			}
+			finally
+			{
+				Console.SetOut(output);
+				Console.SetError(error);
+			}
+		}
+		try
+		{
+			if (Combine("complete", complete) != 0)
+			{
+				failures.Add("part reports: a complete set was rejected");
+			}
+			var broken = new (string Name, string[][] Parts)[]
+			{
+				("a part missing", [complete[0]]),
+				("a part twice", [complete[0], complete[0]]),
+				("another split", [complete[0], ["part 1 3 4", .. complete[1][1..]]]),
+				("another worker count", [complete[0], ["part 1 2 6", .. complete[1][1..]]]),
+				("a worker missing", [complete[0], complete[1][..3]]),
+				("a worker twice", [complete[0], [.. complete[1], "worker 1 10 3 6 0"]]),
+				("a case not run", [complete[0], ["part 1 2 4", "in-process 0 0", "worker 1 10 2 6 0", "worker 3 10 2 2 1"]]),
+				("cases counted differently", [complete[0], ["part 1 2 4", "in-process 0 0", "worker 1 11 3 6 0", "worker 3 10 2 2 1"]]),
+				("a group not run", [complete[0][..^1], complete[1]]),
+				("a group twice", [complete[0], [.. complete[1], groups[0]]]),
+				("an unknown line", [complete[0], [.. complete[1], "workers 5 10 0 0 0"]]),
+				("not a report", [complete[0], ["in-process 0 0", "part 1 2 4"]]),
+			};
+			foreach (var (name, parts) in broken)
+			{
+				if (Combine(name.Replace(' ', '-'), parts) == 0)
+				{
+					failures.Add($"part reports: accepted {name}");
+				}
+				else
+				{
+					s_breakages++;
+				}
+			}
+		}
+		finally
+		{
+			Directory.Delete(folder, recursive: true);
+		}
 	}
 
 	private static void CheckStyle(string root, List<string> failures)

@@ -2528,7 +2528,6 @@ GameObject:
   - component: {fileID: 65985217431719298}
   - component: {fileID: 114243878338600510}
   - component: {fileID: 82898104594314869}
-  - component: {fileID: 114436127830674693}
   m_Layer: 9
   m_Name: Part_EngineBig_01_SET
   m_TagString: Untagged
@@ -2719,18 +2718,6 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 0
---- !u!114 &114436127830674693
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1776528108772975}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0ba8e06e9ea2bb8c49f219784a5ff3d8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1 &1882661327851100
 GameObject:
   m_ObjectHideFlags: 0
