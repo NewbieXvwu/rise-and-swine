@@ -107,8 +107,8 @@ namespace RiseAndSwine.Rewards
 			SetAsPersistant();
 			m_dailyChallengeProgram = new DailyChallengeProgram();
 			StartCoroutine(WaitFor(new Func<bool>(CanInitialize), new Action(Initialize)));
-			EventManager.Connect(new EventManager.OnEvent<GameLevelLoaded>(OnLevelLoaded));
-			EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
+			EventManager.Connect(this, new EventManager.OnEvent<GameLevelLoaded>(OnLevelLoaded));
+			EventManager.Connect(this, new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
 		}
 
 		private void OnDestroy()

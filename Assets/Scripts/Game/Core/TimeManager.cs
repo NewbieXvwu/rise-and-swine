@@ -90,7 +90,7 @@ namespace RiseAndSwine.Core
 			timers = new Dictionary<string, Timer>();
 			lastServerTime = -1;
 			lastServerTimeCheck = -1f;
-			EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
+			EventManager.Connect(this, new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
 		}
 
 		private void OnDestroy()
