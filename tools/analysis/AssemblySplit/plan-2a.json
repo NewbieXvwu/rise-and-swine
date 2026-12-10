@@ -1,0 +1,91 @@
+{
+  "comment": "H5 step 2a, measured before each move (not asmdefs yet): the H4d split plus SpineBake, Replay and TestSupport out of Game. An assembly planned in a folder inside Game takes that folder, as its asmdef will; the files that move across folders are placed with --place (PhysicsReplay.cs to Replay, ReplayFixture.cs stays in Game). Use: AssemblySplit graph --plan tools/analysis/AssemblySplit/plan-2a.json --place PhysicsReplay.cs=RiseAndSwine.Replay --place ReplayFixture.cs=RiseAndSwine.Game. The edges it reports as NOT ALLOWED are the cuts each move PR makes first.",
+  "assemblies": [
+    {
+      "name": "RiseAndSwine.ThirdParty.MentalTools",
+      "folder": "Assets/Scripts/Assembly-CSharp/MentalTools",
+      "references": []
+    },
+    {
+      "name": "RiseAndSwine.ThirdParty.E2d",
+      "folder": "Assets/Scripts/Assembly-CSharp",
+      "references": []
+    },
+    {
+      "name": "RiseAndSwine.SpineBake",
+      "folder": "Assets/Scripts/Game/SpineBake",
+      "references": [
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+      ]
+    },
+    {
+      "name": "RiseAndSwine.Game",
+      "folder": "Assets/Scripts/Game",
+      "references": [
+        "RiseAndSwine.Messages",
+        "RiseAndSwine.ModLoader",
+        "RiseAndSwine.Modding",
+        "RiseAndSwine.SpineBake",
+        "RiseAndSwine.ThirdParty.E2d",
+        "RiseAndSwine.ThirdParty.MentalTools",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+      ]
+    },
+    {
+      "name": "RiseAndSwine.TestSupport",
+      "folder": "Assets/Scripts/Game/TestSupport",
+      "references": [
+        "RiseAndSwine.Game",
+        "RiseAndSwine.Messages",
+        "RiseAndSwine.ModLoader",
+        "RiseAndSwine.Modding",
+        "RiseAndSwine.SpineBake",
+        "RiseAndSwine.ThirdParty.E2d",
+        "RiseAndSwine.ThirdParty.MentalTools",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+      ]
+    },
+    {
+      "name": "RiseAndSwine.Replay",
+      "folder": "Assets/Scripts/Game/Replay",
+      "references": [
+        "RiseAndSwine.Game",
+        "RiseAndSwine.Messages",
+        "RiseAndSwine.ModLoader",
+        "RiseAndSwine.Modding",
+        "RiseAndSwine.SpineBake",
+        "RiseAndSwine.ThirdParty.E2d",
+        "RiseAndSwine.ThirdParty.MentalTools",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+      ]
+    },
+    {
+      "name": "RiseAndSwine.Desktop",
+      "folder": "Assets/Scripts/Desktop",
+      "references": [
+        "RiseAndSwine.Game",
+        "RiseAndSwine.Modding",
+        "RiseAndSwine.SpineBake",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+      ]
+    }
+  ]
+}

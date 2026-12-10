@@ -59,3 +59,19 @@ split the compiler enforces the graph. A planned assembly that is already
 split out (the two third-party assemblies, H4f) has no sources left in
 `Assembly-CSharp`; `compile` uses Unity's own compilation of it from the
 snapshot, which the others then reference.
+
+`--plan JSON` reads another plan than `plan.json`. `plan-2a.json` is H5 step
+2a's (`docs/plans/phase-h5.md`): the split plus `RiseAndSwine.SpineBake`,
+`RiseAndSwine.Replay` and `RiseAndSwine.TestSupport` out of Game. A planned
+assembly whose folder is inside Game's or Desktop's takes that folder, as its
+asmdef will; the files that change folder are placed by hand:
+
+```sh
+$SPLIT graph --root . --player-dag 200000P --plan tools/analysis/AssemblySplit/plan-2a.json \
+    --place PhysicsReplay.cs=RiseAndSwine.Replay --place ReplayFixture.cs=RiseAndSwine.Game
+```
+
+Its `NOT ALLOWED` edges are the cuts each move makes first; its internal
+members are what `InternalsVisibleTo` must open. Like the rest of the tool it
+reads `Assembly-CSharp`, so it measures the moves only until the H4d split
+lands; the first move after it needs a source-assembly option first.
