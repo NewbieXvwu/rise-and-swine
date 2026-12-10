@@ -307,8 +307,8 @@ namespace RiseAndSwine.Localization
 
 		private void PopulateTranslations(string localeId)
 		{
-			bool flag = englishTranslations == null;
-			if (flag)
+			bool fillEnglish = englishTranslations == null;
+			if (fillEnglish)
 			{
 				englishTranslations = new Dictionary<string, LocaleParameters>();
 			}
@@ -363,7 +363,7 @@ namespace RiseAndSwine.Localization
 				if (!activeTranslations.ContainsKey(value))
 				{
 					activeTranslations.Add(value, FormulateTranslation(xelement6));
-					if (flag)
+					if (fillEnglish)
 					{
 						xelement6 = xelement5.Element("en-EN");
 						englishTranslations.Add(value, FormulateTranslation(xelement6));
@@ -371,7 +371,7 @@ namespace RiseAndSwine.Localization
 				}
 			}
 			Localizer.ApplyModTexts(activeTranslations, localeId);
-			if (flag)
+			if (fillEnglish)
 			{
 				Localizer.ApplyModTexts(englishTranslations, Localizer.FallbackLocale);
 			}

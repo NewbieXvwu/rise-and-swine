@@ -8,10 +8,7 @@ namespace RiseAndSwine.Menus
 	{
 		public string SandboxIdentifier
 		{
-			get
-			{
-				return sandboxIdentifier;
-			}
+			get => sandboxIdentifier;
 			set
 			{
 				sandboxIdentifier = value;
@@ -20,10 +17,7 @@ namespace RiseAndSwine.Menus
 
 		public int Cost
 		{
-			get
-			{
-				return cost;
-			}
+			get => cost;
 			set
 			{
 				cost = value;
@@ -92,7 +86,7 @@ namespace RiseAndSwine.Menus
 
 		public void RebuildTexts()
 		{
-			string text = string.Format("[snout] {0}", cost);
+			string text = $"[snout] {cost}";
 			TextMeshPro[] componentsInChildren = costTextEnabled.gameObject.GetComponentsInChildren<TextMeshPro>(true);
 			for (int i = 0; i < componentsInChildren.Length; i++)
 			{

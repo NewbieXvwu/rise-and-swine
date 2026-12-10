@@ -8,6 +8,9 @@ namespace RiseAndSwine.Store
 	// enough coins" path now shows this message instead of opening a store page.
 	public class NotEnoughCoinsPopup : MonoBehaviour
 	{
+		// The popup is placed this far in front of the HUD camera.
+		private const float PopupDistance = 3f;
+
 		private const string PopupResource = "ui/notificationpopup";
 
 		private const string MessageKey = "NOT_ENOUGH_SNOUT_COINS";

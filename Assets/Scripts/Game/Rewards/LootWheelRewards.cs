@@ -7,6 +7,17 @@ namespace RiseAndSwine.Rewards
 {
 	public class LootWheelRewards
 	{
+		// GetRandomPowerup rolls one of four power-ups.
+		private const int MagnetRoll = 0;
+
+		private const int NightVisionRoll = 1;
+
+		private const int SuperglueRoll = 2;
+
+		private const int TurboRoll = 3;
+
+		private const int PowerupRolls = 4;
+
 		public LootWheelRewards()
 		{
 			if (Singleton<GameConfigurationManager>.Instance.HasData)
@@ -146,15 +157,15 @@ namespace RiseAndSwine.Rewards
 
 		private LootCrateRewards.Powerup GetRandomPowerup()
 		{
-			switch (UnityEngine.Random.Range(0, 4))
+			switch (UnityEngine.Random.Range(0, PowerupRolls))
 			{
-				case 0:
+				case MagnetRoll:
 					return LootCrateRewards.Powerup.Magnet;
-				case 1:
+				case NightVisionRoll:
 					return LootCrateRewards.Powerup.NightVision;
-				case 2:
+				case SuperglueRoll:
 					return LootCrateRewards.Powerup.Superglue;
-				case 3:
+				case TurboRoll:
 					return LootCrateRewards.Powerup.Turbo;
 				default:
 					return LootCrateRewards.Powerup.None;

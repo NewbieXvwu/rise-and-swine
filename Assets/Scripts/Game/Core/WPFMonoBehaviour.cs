@@ -11,6 +11,9 @@ namespace RiseAndSwine.Core
 {
 	public class WPFMonoBehaviour : MonoBehaviour
 	{
+		// The highest bit of a positive int.
+		private const int HighestValueBit = 30;
+
 		public AnimationPlayback CachedPlayback
 		{
 			get
@@ -215,7 +218,7 @@ namespace RiseAndSwine.Core
 
 		public static int GetNumberOfHighestBit(int val)
 		{
-			for (int bitIndex = 30; bitIndex >= 0; bitIndex--)
+			for (int bitIndex = HighestValueBit; bitIndex >= 0; bitIndex--)
 			{
 				bool isBitSet = (val & 1 << bitIndex) != 0;
 				if (isBitSet)

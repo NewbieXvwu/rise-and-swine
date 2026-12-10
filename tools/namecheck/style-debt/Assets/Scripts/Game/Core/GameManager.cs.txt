@@ -1,4 +1,3 @@
-magic-number|36
+magic-number|35
 missing-summary|3
 property-name|1
-silent-lookup|1

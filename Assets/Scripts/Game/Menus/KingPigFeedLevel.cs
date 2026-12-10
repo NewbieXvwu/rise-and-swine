@@ -79,7 +79,7 @@ namespace RiseAndSwine.Menus
 		public void OpenShop()
 		{
 			gameObject.SetActive(false);
-			Singleton<ShopManager>.Instance.OpenShopPage(delegate
+			Singleton<ShopManager>.Instance.OpenShopPage(() =>
 			{
 				gameObject.SetActive(true);
 			}, null);

@@ -40,8 +40,9 @@ namespace RiseAndSwine.Core
 			yield return null;
 			if (!levelName.Equals("DailyChallenge") && !levelName.Equals("CakeRaceIntro") && (levelName.Equals("LevelStub") || nextState == GameManager.GameState.Cutscene || nextState == GameManager.GameState.StarLevelCutscene))
 			{
-				LevelLoader levelLoader = Singleton<GameManager>.instance.CurrentLevelLoader();
-				string bundleId = (!(levelLoader != null)) ? string.Empty : levelLoader.AssetBundleName;
+				// The bundle comes from the level's definition; the loader is
+				// loaded only when LevelStub instantiates it.
+				string bundleId = Singleton<GameManager>.instance.CurrentLevelBundle();
 				if (!string.IsNullOrEmpty(bundleId) && Bundle.HasBundle(bundleId))
 				{
 					Bundle.LoadBundleAsync(bundleId, null);
@@ -120,7 +121,7 @@ namespace RiseAndSwine.Core
 
 		private void DisableScreenSleep(bool disable)
 		{
-			Screen.sleepTimeout = ((!disable) ? -2 : -1);
+			Screen.sleepTimeout = ((!disable) ? SleepTimeout.SystemSetting : SleepTimeout.NeverSleep);
 		}
 
 		// Without a domain reload, put back what the type initializer set.

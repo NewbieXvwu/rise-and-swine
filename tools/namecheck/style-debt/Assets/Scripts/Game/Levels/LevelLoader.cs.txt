@@ -1,4 +1,3 @@
-decompiler-local|9
 field-name|1
 missing-summary|5
 silent-lookup|1

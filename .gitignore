@@ -52,6 +52,7 @@ ExportedObj/
 !tools/namecheck/NameCheck.csproj
 !tools/format/SourceProof/SourceProof.csproj
 !tools/format/DelegateRewrite/DelegateRewrite.csproj
+!tools/format/ModernizeSyntax/ModernizeSyntax.csproj
 !tools/format/RenameLocals/RenameLocals.csproj
 !tools/format/RenameMembers/RenameMembers.csproj
 
