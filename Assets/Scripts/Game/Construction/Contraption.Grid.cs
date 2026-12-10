@@ -46,14 +46,14 @@ namespace RiseAndSwine.Construction
 
 		public void MoveOnGrid(int dx, int dy)
 		{
-			m_partMap.Clear();
+			m_grid.PartMap.Clear();
 			foreach (BasePart part in m_parts)
 			{
 				int targetX = part.m_coordX + dx;
 				int targetY = part.m_coordY + dy;
 				if (targetX >= WPFMonoBehaviour.levelManager.GridXMin && targetX <= WPFMonoBehaviour.levelManager.GridXMax && targetY >= 0 && targetY < WPFMonoBehaviour.levelManager.GridHeight)
 				{
-					SetPartPos(targetX, targetY, part);
+					m_grid.SetPartPos(targetX, targetY, part);
 				}
 			}
 		}
@@ -76,39 +76,9 @@ namespace RiseAndSwine.Construction
 			return true;
 		}
 
-		private void SetPartPos(int x, int y, BasePart part)
-		{
-			if (part != null)
-			{
-				part.m_coordX = x;
-				part.m_coordY = y;
-				const int gridDepthRowWeight = 2;
-				const float gridDepthDivisor = 100000f;
-				const float basePartDepth = -0.1f;
-				float gridDepthOffset = -(float)(x + gridDepthRowWeight * y) / gridDepthDivisor;
-				part.transform.localPosition = new Vector3((float)x, (float)y, basePartDepth + part.m_ZOffset + gridDepthOffset);
-			}
-			if (part == null || part.m_enclosedInto == null)
-			{
-				int key = x + (y << 16);
-				m_partMap[key] = part;
-			}
-		}
+		public BasePart FindPartAt(int x, int y) => m_grid.FindPartAt(x, y);
 
-		public BasePart FindPartAt(int x, int y)
-		{
-			int key = x + (y << 16);
-			BasePart part;
-			m_partMap.TryGetValue(key, out part);
-			return part;
-		}
-
-		public bool IsPartTypeAt(int x, int y, ResourceId partId, BasePart.GridRotation rotation)
-		{
-			int key = x + (y << 16);
-			BasePart part;
-			return m_partMap.TryGetValue(key, out part) && part && part.Id == partId && part.m_gridRotation == rotation;
-		}
+		public bool IsPartTypeAt(int x, int y, ResourceId partId, BasePart.GridRotation rotation) => m_grid.IsPartTypeAt(x, y, partId, rotation);
 
 		public BasePart FindPartOfType(ResourceId partId)
 		{
@@ -122,51 +92,27 @@ namespace RiseAndSwine.Construction
 			return null;
 		}
 
-		public List<BasePart> FindNeighbours(int x, int y)
-		{
-			List<BasePart> neighbours = new List<BasePart>();
-			BasePart neighbour = FindPartAt(x - 1, y);
-			if (neighbour != null)
-			{
-				neighbours.Add(neighbour);
-			}
-			neighbour = FindPartAt(x + 1, y);
-			if (neighbour != null)
-			{
-				neighbours.Add(neighbour);
-			}
-			neighbour = FindPartAt(x, y - 1);
-			if (neighbour != null)
-			{
-				neighbours.Add(neighbour);
-			}
-			neighbour = FindPartAt(x, y + 1);
-			if (neighbour != null)
-			{
-				neighbours.Add(neighbour);
-			}
-			return neighbours;
-		}
+		public List<BasePart> FindNeighbours(int x, int y) => m_grid.FindNeighbours(x, y);
 
 		public void RefreshNeighbours(int x, int y)
 		{
 			m_isValidationRequired = true;
-			BasePart leftNeighbour = FindPartAt(x - 1, y);
+			BasePart leftNeighbour = m_grid.FindPartAt(x - 1, y);
 			if (leftNeighbour != null)
 			{
 				leftNeighbour.OnChangeConnections();
 			}
-			BasePart rightNeighbour = FindPartAt(x + 1, y);
+			BasePart rightNeighbour = m_grid.FindPartAt(x + 1, y);
 			if (rightNeighbour != null)
 			{
 				rightNeighbour.OnChangeConnections();
 			}
-			BasePart upperNeighbour = FindPartAt(x, y + 1);
+			BasePart upperNeighbour = m_grid.FindPartAt(x, y + 1);
 			if (upperNeighbour != null)
 			{
 				upperNeighbour.OnChangeConnections();
 			}
-			BasePart lowerNeighbour = FindPartAt(x, y - 1);
+			BasePart lowerNeighbour = m_grid.FindPartAt(x, y - 1);
 			if (lowerNeighbour != null)
 			{
 				lowerNeighbour.OnChangeConnections();
@@ -179,22 +125,22 @@ namespace RiseAndSwine.Construction
 
 		public void RefreshNeighboursVisual(int x, int y)
 		{
-			BasePart leftNeighbour = FindPartAt(x - 1, y);
+			BasePart leftNeighbour = m_grid.FindPartAt(x - 1, y);
 			if (leftNeighbour != null)
 			{
 				leftNeighbour.ChangeVisualConnections();
 			}
-			BasePart rightNeighbour = FindPartAt(x + 1, y);
+			BasePart rightNeighbour = m_grid.FindPartAt(x + 1, y);
 			if (rightNeighbour != null)
 			{
 				rightNeighbour.ChangeVisualConnections();
 			}
-			BasePart upperNeighbour = FindPartAt(x, y + 1);
+			BasePart upperNeighbour = m_grid.FindPartAt(x, y + 1);
 			if (upperNeighbour != null)
 			{
 				upperNeighbour.ChangeVisualConnections();
 			}
-			BasePart lowerNeighbour = FindPartAt(x, y - 1);
+			BasePart lowerNeighbour = m_grid.FindPartAt(x, y - 1);
 			if (lowerNeighbour != null)
 			{
 				lowerNeighbour.ChangeVisualConnections();
@@ -215,7 +161,7 @@ namespace RiseAndSwine.Construction
 			BasePart previousPart = RemovePartsAt(x, y);
 			newPart.transform.parent = transform;
 			newPart.contraption = this;
-			SetPartPos(x, y, newPart);
+			m_grid.SetPartPos(x, y, newPart);
 			m_parts.Add(newPart);
 			if (newPart.Id == PartIds.Pig && m_hasSuperMagnet)
 			{
@@ -245,7 +191,7 @@ namespace RiseAndSwine.Construction
 					BasePart enclosedPart = previousPart.enclosedPart;
 					previousPart.enclosedPart = newPart;
 					m_parts.Add(previousPart);
-					SetPartPos(x, y, previousPart);
+					m_grid.SetPartPos(x, y, previousPart);
 					if (refreshNeighbours)
 					{
 						previousPart.OnChangeConnections();
@@ -286,8 +232,8 @@ namespace RiseAndSwine.Construction
 
 		public BasePart RemovePartsAt(int x, int y)
 		{
-			BasePart removedPart = FindPartAt(x, y);
-			SetPartPos(x, y, null);
+			BasePart removedPart = m_grid.FindPartAt(x, y);
+			m_grid.SetPartPos(x, y, null);
 			if (removedPart)
 			{
 				m_parts.Remove(removedPart);
@@ -301,7 +247,7 @@ namespace RiseAndSwine.Construction
 
 		public BasePart RemovePartAt(int x, int y)
 		{
-			BasePart removedPart = FindPartAt(x, y);
+			BasePart removedPart = m_grid.FindPartAt(x, y);
 			if (removedPart)
 			{
 				BasePart enclosedPart = removedPart.enclosedPart;
@@ -309,12 +255,12 @@ namespace RiseAndSwine.Construction
 				{
 					removedPart.enclosedPart = null;
 					enclosedPart.enclosedInto = null;
-					SetPartPos(x, y, removedPart);
+					m_grid.SetPartPos(x, y, removedPart);
 					removedPart = enclosedPart;
 				}
 				else
 				{
-					SetPartPos(x, y, null);
+					m_grid.SetPartPos(x, y, null);
 				}
 			}
 			if (removedPart)
@@ -369,37 +315,37 @@ namespace RiseAndSwine.Construction
 			if (part.m_autoAlign == BasePart.AutoAlignType.Rotate)
 			{
 				BasePart.JointConnectionDirection jointConnectionDirection = BasePart.JointConnectionDirection.Any;
-				if (IsConnectionSourceTo(part.m_coordX - 1, part.m_coordY, BasePart.Direction.Right))
+				if (m_grid.IsConnectionSourceTo(part.m_coordX - 1, part.m_coordY, BasePart.Direction.Right))
 				{
 					jointConnectionDirection = BasePart.JointConnectionDirection.Left;
 				}
-				else if (IsConnectionSourceTo(part.m_coordX + 1, part.m_coordY, BasePart.Direction.Left))
+				else if (m_grid.IsConnectionSourceTo(part.m_coordX + 1, part.m_coordY, BasePart.Direction.Left))
 				{
 					jointConnectionDirection = BasePart.JointConnectionDirection.Right;
 				}
-				else if (IsConnectionSourceTo(part.m_coordX, part.m_coordY + 1, BasePart.Direction.Down))
+				else if (m_grid.IsConnectionSourceTo(part.m_coordX, part.m_coordY + 1, BasePart.Direction.Down))
 				{
 					jointConnectionDirection = BasePart.JointConnectionDirection.Up;
 				}
-				else if (IsConnectionSourceTo(part.m_coordX, part.m_coordY - 1, BasePart.Direction.Up))
+				else if (m_grid.IsConnectionSourceTo(part.m_coordX, part.m_coordY - 1, BasePart.Direction.Up))
 				{
 					jointConnectionDirection = BasePart.JointConnectionDirection.Down;
 				}
 				if (part.GetComponent<Rope>())
 				{
-					if (IsPartTypeAt(part.m_coordX - 1, part.m_coordY, PartIds.Rope, BasePart.GridRotation.Deg_0))
+					if (m_grid.IsPartTypeAt(part.m_coordX - 1, part.m_coordY, PartIds.Rope, BasePart.GridRotation.Deg_0))
 					{
 						jointConnectionDirection = BasePart.JointConnectionDirection.Left;
 					}
-					else if (IsPartTypeAt(part.m_coordX + 1, part.m_coordY, PartIds.Rope, BasePart.GridRotation.Deg_0))
+					else if (m_grid.IsPartTypeAt(part.m_coordX + 1, part.m_coordY, PartIds.Rope, BasePart.GridRotation.Deg_0))
 					{
 						jointConnectionDirection = BasePart.JointConnectionDirection.Right;
 					}
-					else if (IsPartTypeAt(part.m_coordX, part.m_coordY + 1, PartIds.Rope, BasePart.GridRotation.Deg_270))
+					else if (m_grid.IsPartTypeAt(part.m_coordX, part.m_coordY + 1, PartIds.Rope, BasePart.GridRotation.Deg_270))
 					{
 						jointConnectionDirection = BasePart.JointConnectionDirection.Up;
 					}
-					else if (IsPartTypeAt(part.m_coordX, part.m_coordY - 1, PartIds.Rope, BasePart.GridRotation.Deg_270))
+					else if (m_grid.IsPartTypeAt(part.m_coordX, part.m_coordY - 1, PartIds.Rope, BasePart.GridRotation.Deg_270))
 					{
 						jointConnectionDirection = BasePart.JointConnectionDirection.Down;
 					}
@@ -425,11 +371,11 @@ namespace RiseAndSwine.Construction
 			}
 			else if (part.m_autoAlign == BasePart.AutoAlignType.FlipVertically)
 			{
-				if (IsChassisPart(part.m_coordX + 1, part.m_coordY))
+				if (m_grid.IsChassisPart(part.m_coordX + 1, part.m_coordY))
 				{
 					part.SetFlipped(false);
 				}
-				else if (IsChassisPart(part.m_coordX - 1, part.m_coordY))
+				else if (m_grid.IsChassisPart(part.m_coordX - 1, part.m_coordY))
 				{
 					part.SetFlipped(true);
 				}
@@ -446,7 +392,7 @@ namespace RiseAndSwine.Construction
 				{
 					part.SetFlipped(!part.IsFlipped());
 					orientationChanged = (flipAttempt != 1);
-					if (part.m_jointConnectionDirection == BasePart.JointConnectionDirection.Any || CanConnectTo(part, BasePart.ConvertDirection(part.GetJointConnectionDirection())))
+					if (part.m_jointConnectionDirection == BasePart.JointConnectionDirection.Any || m_grid.CanConnectTo(part, BasePart.ConvertDirection(part.GetJointConnectionDirection())))
 					{
 						break;
 					}
@@ -476,7 +422,7 @@ namespace RiseAndSwine.Construction
 								break;
 							}
 						}
-						else if (CanConnectTo(part, part.GetJointConnectionDirection()))
+						else if (m_grid.CanConnectTo(part, part.GetJointConnectionDirection()))
 						{
 							break;
 						}
@@ -487,27 +433,7 @@ namespace RiseAndSwine.Construction
 			return orientationChanged;
 		}
 
-		private bool IsChassisPart(int coordX, int coordY)
-		{
-			BasePart part = FindPartAt(coordX, coordY);
-			return part && part.IsPartOfChassis();
-		}
-
-		private bool IsConnectionSourceTo(int coordX, int coordY, BasePart.Direction direction)
-		{
-			BasePart sourcePart = FindPartAt(coordX, coordY);
-			return sourcePart && sourcePart.m_jointConnectionType == BasePart.JointConnectionType.Source && (sourcePart.CanConnectTo(direction) || sourcePart.CanCustomConnectTo(direction));
-		}
-
-		public bool CanPlaceSpecificPartAt(int coordX, int coordY, BasePart newPart)
-		{
-			BasePart occupyingPart = FindPartAt(coordX, coordY);
-			if (occupyingPart && occupyingPart.enclosedPart)
-			{
-				occupyingPart = occupyingPart.enclosedPart;
-			}
-			return !occupyingPart || ((!occupyingPart.m_static || (occupyingPart.CanEncloseParts() && newPart.CanBeEnclosed())) && (!occupyingPart.CanBeEnclosed() || !newPart.CanEncloseParts() || true));
-		}
+		public bool CanPlaceSpecificPartAt(int coordX, int coordY, BasePart newPart) => m_grid.CanPlaceSpecificPartAt(coordX, coordY, newPart);
 
 		public bool ValidateContraption()
 		{
@@ -564,7 +490,7 @@ namespace RiseAndSwine.Construction
 				{
 					if (!connectedChassisParts.Contains(chassisPart))
 					{
-						List<BasePart> neighbours = FindNeighbours(chassisPart.m_coordX, chassisPart.m_coordY);
+						List<BasePart> neighbours = m_grid.FindNeighbours(chassisPart.m_coordX, chassisPart.m_coordY);
 						foreach (BasePart neighbour in neighbours)
 						{
 							if (neighbour && connectedChassisParts.Contains(neighbour))

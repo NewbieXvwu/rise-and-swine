@@ -1,0 +1,79 @@
+{
+  "assembly": "Assembly-CSharp",
+  "owner": "RiseAndSwine.Construction.Contraption",
+  "helpers": [
+    {
+      "type": "RiseAndSwine.Construction.ContraptionGrid",
+      "field": "m_grid",
+      "file": "Assets/Scripts/Game/Construction/ContraptionGrid.cs",
+      "fields": [
+        {
+          "name": "m_partMap",
+          "access": "private",
+          "readonly": true,
+          "property": "PartMap"
+        }
+      ],
+      "methods": [
+        {
+          "member": "SetPartPos(System.Int32,System.Int32,RiseAndSwine.Parts.BasePart)",
+          "access": "internal"
+        },
+        {
+          "member": "FindPartAt(System.Int32,System.Int32)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "IsPartTypeAt(System.Int32,System.Int32,RiseAndSwine.Modding.ResourceId,RiseAndSwine.Parts.BasePart/GridRotation)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "GetPartAt(RiseAndSwine.Parts.BasePart,RiseAndSwine.Parts.BasePart/Direction)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "FindNeighbours(System.Int32,System.Int32)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "IsChassisPart(System.Int32,System.Int32)",
+          "access": "internal"
+        },
+        {
+          "member": "IsConnectionSourceTo(System.Int32,System.Int32,RiseAndSwine.Parts.BasePart/Direction)",
+          "access": "internal"
+        },
+        {
+          "member": "CanConnectTo(RiseAndSwine.Parts.BasePart,RiseAndSwine.Parts.BasePart,RiseAndSwine.Parts.BasePart/Direction)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "CanConnectTo(RiseAndSwine.Parts.BasePart,RiseAndSwine.Parts.BasePart/JointConnectionDirection)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "CanConnectTo(RiseAndSwine.Parts.BasePart,RiseAndSwine.Parts.BasePart/Direction)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "CanPlaceSpecificPartAt(System.Int32,System.Int32,RiseAndSwine.Parts.BasePart)",
+          "forwarder": true,
+          "access": "internal"
+        }
+      ]
+    }
+  ],
+  "lookups": [
+    {
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__34_6",
+      "string": "IsPartTypeAt"
+    }
+  ]
+}
