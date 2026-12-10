@@ -1,11 +1,10 @@
 ﻿namespace RiseAndSwine.Saves
 {
 	/// <summary>
-	/// Every key of Settings.xml (UserSettings), except the part keys
-	/// (LastUsed_ and the part name), which move here with the resource ids.
-	/// The text is the save format: never edit it. tools/namecheck allows only
-	/// string literals in the constants and only literals, parameters and
-	/// concatenation in the key families.
+	/// Every key of Settings.xml (UserSettings). The text is the save format:
+	/// never edit it. tools/namecheck allows only string literals in the
+	/// constants and only literals, parameters and concatenation in the key
+	/// families.
 	/// </summary>
 	public static class SettingsKeys
 	{
@@ -33,5 +32,12 @@
 
 		/// <summary>The page a level selection or page selector scene last showed.</summary>
 		public static string ActivePage(string sceneName) => sceneName + "_active_page";
+
+		/// <summary>
+		/// The skin last used for a part, by the part's save name
+		/// (LegacyPartIds.SaveName): its position in the part's
+		/// CustomPartInfo.PartList (CustomizationManager).
+		/// </summary>
+		public static string LastUsedCustomPart(SaveName part) => "LastUsed_" + part;
 	}
 }

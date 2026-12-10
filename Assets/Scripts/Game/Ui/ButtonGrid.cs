@@ -30,7 +30,7 @@ namespace RiseAndSwine.Ui
 		{
 			if (buttonPrefab)
 			{
-				PlaceButtons(ButtonGrid.Action.DrawGizmos);
+				PlaceButtons(Action.DrawGizmos);
 			}
 		}
 
@@ -42,13 +42,13 @@ namespace RiseAndSwine.Ui
 			position.y -= 0.5f * buttonPrefab.GetComponent<Sprite>().Size.y;
 			Vector3 cellPosition = position;
 			int buttonCount = count;
-			if (action == ButtonGrid.Action.Place)
+			if (action == Action.Place)
 			{
 				buttonCount = buttons.Count;
 			}
 			for (int buttonIndex = 0; buttonIndex < buttonCount; buttonIndex++)
 			{
-				if (action == ButtonGrid.Action.Place)
+				if (action == Action.Place)
 				{
 					buttons[buttonIndex].transform.position = cellPosition;
 				}

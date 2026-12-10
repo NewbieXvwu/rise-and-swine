@@ -1,5 +1,7 @@
-﻿using RiseAndSwine.Core;
+﻿using System.Collections.Generic;
+using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Presentation;
 using RiseAndSwine.Saves;
 using RiseAndSwine.Ui;
@@ -20,28 +22,7 @@ namespace RiseAndSwine.Menus
 
 		private void Awake()
 		{
-			if (string.IsNullOrEmpty(m_episodeBundleName))
-			{
-				GameManager.EpisodeType episodeType = m_type;
-				if (episodeType != GameManager.EpisodeType.Normal)
-				{
-					if (episodeType != GameManager.EpisodeType.Race)
-					{
-						if (episodeType == GameManager.EpisodeType.Sandbox)
-						{
-							m_episodeBundleName = "Episode_Sandbox_Levels";
-						}
-					}
-					else
-					{
-						m_episodeBundleName = "Episode_Race_Levels";
-					}
-				}
-				else
-				{
-					m_episodeBundleName = Bundle.GetAssetBundleID(m_episodeLevelsGameDataIndex);
-				}
-			}
+			m_episodeBundleName = BundleName(m_type, m_episodeLevelsGameDataIndex, m_episodeBundleName);
 			if (m_contentLock)
 			{
 				GameObject contentLock = Instantiate<GameObject>(m_contentLock);
@@ -70,20 +51,6 @@ namespace RiseAndSwine.Menus
 					}
 				}
 			}
-			if (m_newContent && Bundle.HasBundle(m_episodeBundleName) && GameProgress.GetBool(ProgressKeys.EpisodeNewContent(m_episodeBundleName), true, GameProgress.Location.Local, null))
-			{
-				Transform newTag = base.transform.Find("NewTag");
-				if (newTag)
-				{
-					m_newContent = Instantiate<GameObject>(m_newContent);
-					m_newContent.transform.parent = newTag;
-					m_newContent.transform.localPosition = Vector3.zero;
-				}
-				else
-				{
-					m_newContent = null;
-				}
-			}
 			Transform background = transform.Find("Background");
 			if (background != null)
 			{
@@ -96,20 +63,20 @@ namespace RiseAndSwine.Menus
 			if (m_type == GameManager.EpisodeType.Sandbox)
 			{
 				starCount = CalculateSandboxStars();
-				foreach (SandboxLevels.LevelData levelData in WPFMonoBehaviour.gameData.m_sandboxLevels.Levels)
+				foreach (LevelDefinition sandbox in LevelRegistry.LevelsOf(LevelRegistry.Sandbox))
 				{
-					maxStarCount += levelData.m_starBoxCount;
+					maxStarCount += sandbox.StarBoxCount;
 				}
 			}
 			else if (m_type == GameManager.EpisodeType.Race)
 			{
 				starCount = CalculateRaceLevelStars();
-				maxStarCount = 3 * WPFMonoBehaviour.gameData.m_raceLevels.Levels.Count;
+				maxStarCount = 3 * LevelRegistry.LevelsOf(LevelRegistry.Race).Count;
 			}
 			else
 			{
 				starCount = CalculateEpisodeStars();
-				maxStarCount = 3 * WPFMonoBehaviour.gameData.m_episodeLevels[m_episodeLevelsGameDataIndex].LevelInfos.Count;
+				maxStarCount = 3 * LevelRegistry.LevelsOf(LevelRegistry.MainEpisodes[m_episodeLevelsGameDataIndex]).Count;
 				if ((pageTwoComingSoon || pageThreeComingSoon) && maxStarCount >= 90)
 				{
 					maxStarCount -= 45 * ((!pageTwoComingSoon || !pageThreeComingSoon || maxStarCount < 135) ? 1 : 2);
@@ -133,6 +100,41 @@ namespace RiseAndSwine.Menus
 			}
 		}
 
+		/// <summary>
+		/// The bundle whose absence makes a button unavailable: its own, when
+		/// it names one (four sandbox buttons do), or its episode's default.
+		/// </summary>
+		public static string BundleName(GameManager.EpisodeType type, int episodeIndex, string ownBundle)
+		{
+			return BundleName(type, episodeIndex, ownBundle, LevelRegistry.MainEpisodes, LevelRegistry.Episodes);
+		}
+
+		// BundleName over given registries, for LevelRegistryTestSupport.
+		internal static string BundleName(GameManager.EpisodeType type, int episodeIndex, string ownBundle,
+			IReadOnlyList<EpisodeDefinition> mainEpisodes, Registry<EpisodeDefinition> episodes)
+		{
+			if (!string.IsNullOrEmpty(ownBundle))
+			{
+				return ownBundle;
+			}
+			switch (type)
+			{
+				case GameManager.EpisodeType.Normal:
+					return mainEpisodes[episodeIndex].DefaultBundle;
+				case GameManager.EpisodeType.Race:
+					return episodes.Get(LegacyEpisodeIds.Race).DefaultBundle;
+				case GameManager.EpisodeType.Sandbox:
+					return episodes.Get(LegacyEpisodeIds.Sandbox).DefaultBundle;
+				default:
+					return ownBundle;
+			}
+		}
+
+		// The serialized fields BundleName reads, for LevelRegistryTestSupport.
+		internal GameManager.EpisodeType Type => m_type;
+
+		internal string OwnBundleName => m_episodeBundleName;
+
 		private void OnDestroy()
 		{
 			if (AtlasMaterials.IsInstantiated)
@@ -143,10 +145,6 @@ namespace RiseAndSwine.Menus
 
 		public void GoToLevelSelection(string levelSelectionPage)
 		{
-			if (m_newContent)
-			{
-				GameProgress.SetBool(ProgressKeys.EpisodeNewContent(m_episodeBundleName), false, GameProgress.Location.Local);
-			}
 			UserSettings.SetString(SettingsKeys.CurrentEpisode, gameObject.name);
 			Singleton<GameManager>.Instance.LoadLevelSelection(levelSelectionPage, false);
 		}
@@ -154,9 +152,9 @@ namespace RiseAndSwine.Menus
 		private int CalculateEpisodeStars()
 		{
 			int starCount = 0;
-			foreach (EpisodeLevelInfo episodeLevelInfo in WPFMonoBehaviour.gameData.m_episodeLevels[m_episodeLevelsGameDataIndex].LevelInfos)
+			foreach (LevelDefinition level in LevelRegistry.LevelsOf(LevelRegistry.MainEpisodes[m_episodeLevelsGameDataIndex]))
 			{
-				starCount += GameProgress.GetInt(ProgressKeys.LevelStars(episodeLevelInfo.sceneName), 0, GameProgress.Location.Local, null);
+				starCount += GameProgress.GetInt(ProgressKeys.LevelStars(level.SceneName()), 0, GameProgress.Location.Local, null);
 			}
 			return starCount;
 		}
@@ -164,9 +162,9 @@ namespace RiseAndSwine.Menus
 		private int CalculateSandboxStars()
 		{
 			int starCount = 0;
-			foreach (SandboxLevels.LevelData levelData in WPFMonoBehaviour.gameData.m_sandboxLevels.Levels)
+			foreach (LevelDefinition sandbox in LevelRegistry.LevelsOf(LevelRegistry.Sandbox))
 			{
-				starCount += GameProgress.GetInt(ProgressKeys.LevelStars(levelData.SceneName), 0, GameProgress.Location.Local, null);
+				starCount += GameProgress.GetInt(ProgressKeys.LevelStars(sandbox.SceneName()), 0, GameProgress.Location.Local, null);
 			}
 			return starCount;
 		}
@@ -174,9 +172,9 @@ namespace RiseAndSwine.Menus
 		private int CalculateRaceLevelStars()
 		{
 			int starCount = 0;
-			foreach (RaceLevels.LevelData levelData in WPFMonoBehaviour.gameData.m_raceLevels.Levels)
+			foreach (LevelDefinition raceLevel in LevelRegistry.LevelsOf(LevelRegistry.Race))
 			{
-				starCount += GameProgress.GetInt(ProgressKeys.LevelStars(levelData.SceneName), 0, GameProgress.Location.Local, null);
+				starCount += GameProgress.GetInt(ProgressKeys.LevelStars(raceLevel.SceneName()), 0, GameProgress.Location.Local, null);
 			}
 			return starCount;
 		}
@@ -188,9 +186,6 @@ namespace RiseAndSwine.Menus
 
 		[SerializeField]
 		private int m_episodeLevelsGameDataIndex;
-
-		[SerializeField]
-		private GameObject m_newContent;
 
 		[SerializeField]
 		private GameObject m_contentLock;

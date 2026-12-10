@@ -22,7 +22,7 @@ namespace RiseAndSwine.Menus
 		protected override void ButtonAwake()
 		{
 			CheckWiggle();
-			EventManager.Connect(new EventManager.OnEvent<UIEvent>(OnUIEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<UIEvent>(OnUIEvent));
 		}
 
 		private void OnDestroy()

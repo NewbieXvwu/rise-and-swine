@@ -7,6 +7,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Checks that the batch 3 bird conversions sample as the legacy animations did.</summary>
 public sealed class LegacyBatch3SamplingTests
 {
 	private static readonly (string Asset, string Clip)[] Cases =

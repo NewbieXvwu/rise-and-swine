@@ -52,7 +52,7 @@ H3 把名字改成了统一风格，H3f 把文件放进了目录和 namespace，
 - **拆出新类型只做纯 C# 类，不新增 MonoBehaviour**，由原组件持有、在原来调用的位置调用。辅助类只能接管原本就不序列化的私有状态，不能是 `[Serializable]`；读全局状态时每次都经访问器读，不缓存结果；不订阅事件（订阅留在原组件原来的位置）。这类切片证明不了 IL 相同，以严格回放逐位相同为准。
 - **`Singleton<T>` 机制不变，只改写法**：`Singleton<GameManager>.Instance` 改写成 `GameManager.Instance`。C# 允许经派生类名访问基类的静态成员，编译器发出的仍是 `Singleton<GameManager>::get_Instance()`，IL 逐字节相同。改写只在两个条件都成立时做：类型实参是具体的命名类型（类型参数写成 `T.Instance` 是 CS0704），而且 `T.Instance` 在该处绑定到的正是 `Singleton<T>.Instance` 这个成员。`CoroutineRunner` 用 `new static` 遮住了 `Instance`，`CoroutineRunner.Instance` 调的是它自己的属性，所以 `Singleton<CoroutineRunner>.Instance` 的写法（今天没有）一律不改写；它的调用点本来就写成 `CoroutineRunner.Instance`。改写工具逐处做绑定检查，不满足就保留原写法。
 - **WPF 的静态访问器搬出基类**：六个场景对象的访问器搬进 `RiseAndSwine.Core` 的静态类 `SceneObjects`（`SceneObjects.LevelManager`、`.IngameCamera`、`.HudCamera`、`.MainCamera`、`.EffectManager`、`.LevelSelector`），`gameData` 搬成 `GameData.Current`。方法体、缓存字段和"Unity null 就重新找"的语义原样搬。直接读缓存字段的两处（`CakeRaceMenu.cs:586`、`LootCrateSlot.cs:243`）改成读搬过去的字段（`SceneObjects` 里设为 `internal`），不改成读属性：属性在缓存为空时会去查找，改变对话框拿到相机的时刻。`PartSampleTestSupport` 按名字反射的 `s_gameData` 在同一提交里改成新类型和新字段名，找不到时照旧报错。`ScreenToZ0`、`ClipAgainstViewport` 跟着两个相机访问器走，`FindSceneObjectOfType`、`GetNumberOfHighestBit` 搬到用它们的地方或 `SceneObjects`。`WPFMonoBehaviour.ResetStatics` 删掉，`SceneObjects` 和 `GameData` 各有自己的重置方法，恰好清空搬过去的字段。`WPFMonoBehaviour` 只剩组件缓存（`CachedRigidbody` 等）和 `GetActiveComponents`/`GetComponentsOnlyInChildren`。按生命周期分两处，是因为 `gameData` 在进程里只有一个，而另外六个随场景换。
-- **`EventManager` 不动。** 它已经是一处收拢的强类型机制，模组桥接由 [I4](2026-12-06-modding-public-api.md) 加在 `Send<T>` 里。H3g 只给拆类定规矩：`Send`、`Connect`、`Disconnect` 的调用不换位置、不换先后。
+- **`EventManager` 不动。** 它已经是一处收拢的强类型机制，模组桥接由 [I4](2026-12-06-modding-public-api.md) 加在 `Send<T>` 里。H3g 只给拆类定规矩：`Send`、`Connect`、`Disconnect` 的调用不换位置、不换先后。H3g 之后的订阅属主见 [属主订阅](2026-12-10-owner-scoped-event-subscriptions.md)，它只加一个 `Connect` 重载，也遵守这条规矩。
 - **`GameProgress` 归 [H3e](2026-12-05-save-dtos.md)。** 它的 141 个方法几乎全是存档键的读写，H3e 正在把键迁进目录；H3g 在 H3e 收尾前不碰它。
 
 ### 三种切片和各自的证明
@@ -77,7 +77,7 @@ H3 把名字改成了统一风格，H3f 把文件放进了目录和 namespace，
 | H3g-3a/b/c `Contraption` P | 主文件留字段、自动属性、嵌套类型和生命周期（`Awake`、`StartContraption`、`StopContraption`、`Update`、`Clone`）。3a：`Contraption.Parts.cs`（计数、查找、零件状态查询，约 `:167-587`，421 行；其中 `:586` 的自动属性 `GameplayRandom` 留在主文件）和 `Contraption.Boosts.cs`（胶水、涡轮、磁铁、夜视的属性和方法，约 160 行）；3b：`Contraption.Power.cs`（激活、动力、引擎、齿轮箱，约 `:870-1154`，285 行）和 `Contraption.Connections.cs`（连通分量、绳子、关节表，约 `:1155-1477`、`:2197-2272`，399 行）；3c：`Contraption.Grid.cs`（网格编辑、自动对齐、翻转、校验，约 `:1478-1942`、`:2110-2196`，552 行）。行号以开工时重列的清单为准 | H3g-T |
 | H3g-5 `LevelManager` P | 主文件留 97 个字段、自动属性（如 `GameModeIndex`，`LevelManager.cs:35`）和生命周期；`LevelManager.Properties.cs`（其余有方法体的属性）、`LevelManager.Building.cs`（网格、建造区、零件计数）、`LevelManager.AutoBuild.cs`、`LevelManager.Desserts.cs`、`LevelManager.Preview.cs`（`Update` 分派出去的各状态更新；`Update` 本身留在主文件，H4 已定下指针事件和模式更新排最后） | H3g-T |
 | H3g-6 `BasePart` P | 主文件留字段、自动属性、嵌套类型（`PartType`、`PartTier`、`JointType` 等枚举，`BasePart.cs:1070` 起）、Unity 消息和虚方法；`BasePart.Connections.cs`（方向、旋转、连接判断）、`BasePart.Effects.cs`（碰撞音效、碎裂效果、闪光）。`BasePart` 不做 X：它有 29 个直接子类，除 `Empty` 外都重写了虚方法，这个虚方法面就是 Harmony 和子类的约定 | H3g-T |
-| H3g-7 起 X（按需） | 候选：`Contraption` 的连通分量搜索（`m_connectedComponents`、`m_componentsConnectedByRope`、`m_connectionSearchState` 及其方法，都是私有、不序列化的状态）拆成 `ContraptionConnectivity`；`LevelManager` 的自动搭建拆成 `AutoBuilder`。每个候选在对应 P 切片合并后重新评估：拆完文件已经好读的，不再拆类型 | 对应的 P |
+| H3g-7 起 X（按需） | 候选：`Contraption` 的连通分量搜索（`m_connectedComponents`、`m_componentsConnectedByRope`、`m_connectionSearchState` 及其方法，都是私有、不序列化的状态）拆成 `ContraptionConnectivity`（已由 [Contraption 拆成三个自有对象](2026-12-11-contraption-composition.md) 接管并扩成网格、动力、关节三个对象）；`LevelManager` 的自动搭建拆成 `AutoBuilder`。每个候选在对应 P 切片合并后重新评估：拆完文件已经好读的，不再拆类型 | 对应的 P |
 | 之后（按需） | `ConstructionUI`、`PartListing`、`WorkshopMenu`、`CakeRaceMenu`、`LevelComplete`、`GameManager` 的 P 切片。都是界面或流程代码，P 的 IL 证明足够，可交给其他代理 | H3g-T |
 
 谁来做：H3g-T、H3g-1、H3g-2 和全部 X 切片由 Claude 做或批准，跨提供方审查（G2 改的是全局访问，X 改的是物理路径上的 IL）；P 切片是可证明的机械移动，其他代理可以接。
@@ -101,6 +101,7 @@ H3 把名字改成了统一风格，H3f 把文件放进了目录和 namespace，
 - [目录与 namespace](../../implemented/architecture/2026-12-04-folders-and-namespaces.md)：新文件按它的布局放；单向链接。
 - [I2 资源 ID](2026-12-05-resource-ids.md)：`Contraption.cs` 有 73 处 `PartType` 引用要被 I2-5b 迁移，与 H3g-3 改同一文件，串行，H3g-3 在 I2-5b 之后重列成员；单向链接。
 - [按类型调用方法](2026-12-04-typed-method-calls.md)：仍由 `MethodCaller`/`PullButton` 按名字调用的方法不能移出原组件（P 切片不受影响，X 切片受影响）；单向链接。
+- [Contraption 拆成三个自有对象](2026-12-11-contraption-composition.md)：部分重叠，互链。它接管本篇 `Contraption` 的 X 候选，补上 `--member-moves` 的规则和长严格回放。
 - 没有被本篇完全吸收或变得过时的笔记。
 
 ## Alternatives considered

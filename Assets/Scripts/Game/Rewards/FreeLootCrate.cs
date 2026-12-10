@@ -70,9 +70,9 @@ namespace RiseAndSwine.Rewards
 			{
 				GameProgress.SetInt(ProgressKeys.FreeCrateCollected(m_crateId, LootCrateSaveNames.Of(m_crateType)), collectedCount + 1, GameProgress.Location.Local);
 				WorkshopMenu.AnyLootCrateCollected = true;
-				if (FreeLootCrate.OnFreeLootCrateCollected != null)
+				if (OnFreeLootCrateCollected != null)
 				{
-					FreeLootCrate.OnFreeLootCrateCollected();
+					OnFreeLootCrateCollected();
 				}
 				Camera rewardCamera = Singleton<GuiManager>.Instance.FindCamera();
 				LootCrate.SpawnLootCrateOpeningDialog(m_crateType, 1, rewardCamera, null, new LootCrate.AnalyticData(m_crateId, "free", LootCrate.AdWatched.NotApplicaple));
@@ -84,7 +84,7 @@ namespace RiseAndSwine.Rewards
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			FreeLootCrate.OnFreeLootCrateCollected = null;
+			OnFreeLootCrateCollected = null;
 		}
 
 		public static event Action OnFreeLootCrateCollected;

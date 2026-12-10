@@ -27,7 +27,7 @@ namespace RiseAndSwine.Menus
 			{
 				starCount = GameProgress.GetAllStars();
 			}
-			label.text = string.Format("{0}", starCount);
+			label.text = $"{starCount}";
 		}
 
 		private TextMeshPro label;

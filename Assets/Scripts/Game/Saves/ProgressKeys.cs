@@ -223,9 +223,6 @@
 
 		// A cutscene scene played to its end.
 
-		// An episode bundle's new content not yet seen (EpisodeButton).
-		public static string EpisodeNewContent(string bundleName) => bundleName + "_new_content";
-
 		// An AnimatedButton's unlock animation played, by the button's GameObject name.
 		public static string UnlockShown(string buttonName) => string.Format("UnlockShown_{0}", buttonName);
 
@@ -269,6 +266,27 @@
 		public static string DailyChallengeRevealed(int index) => string.Format("DailyChallenge_{0}_Revealed", index);
 
 		public static string DailyChallengeAdRevealed(int index) => string.Format("DailyChallenge_{0}_AdRevealed", index);
+
+		// The part families take a part's save name (LegacyPartIds.SaveName),
+		// the member name of BasePart.PartType the keys were built from: the
+		// sandbox parts a player has and has not yet seen unlocked, globally
+		// and per sandbox level.
+		public static string SandboxParts(SaveName part) => "part_" + part;
+
+		public static string SandboxPartsUnlocked(SaveName part) => "part_unlocked_" + part;
+
+		public static string LevelSandboxParts(string levelName, SaveName part) => levelName + "_part_" + part;
+
+		public static string LevelSandboxPartsUnlocked(string levelName, SaveName part) => levelName + "_part_unlocked_" + part;
+
+		// A part a race level unlocked (PartSelector).
+		public static string RaceLevelPartUnlocked(string levelIdentifier, SaveName part) => "race_level_part_unlocked_" + levelIdentifier + "_" + part;
+
+		// A predefined loot crate reward given (PredefinedRewards).
+		public static string PredefinedRewardGiven(SaveName part) => "Pre_RewardGiven_" + part;
+
+		// A part box's tutorial page shown (PartBox).
+		public static string PartTutorialShown(SaveName part) => "IsPartTutorialShown_" + part;
 
 		// The enum families take a name table's text (LootCrateSaveNames and the
 		// others), never an enum's ToString().

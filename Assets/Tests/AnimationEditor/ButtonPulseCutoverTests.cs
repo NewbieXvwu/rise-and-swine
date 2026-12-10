@@ -8,6 +8,7 @@ using RiseAndSwine.Modding;
 using UnityEditor;
 using UnityEngine;
 
+/// <summary>Checks the button pulse cutover: every owner converted, the state name kept, no legacy clip left.</summary>
 public sealed class ButtonPulseCutoverTests
 {
 	private static readonly string[] Assets =

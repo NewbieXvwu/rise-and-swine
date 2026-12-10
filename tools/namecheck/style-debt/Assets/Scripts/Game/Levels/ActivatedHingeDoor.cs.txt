@@ -1,1 +1,1 @@
-magic-number|1
+event-owner|2

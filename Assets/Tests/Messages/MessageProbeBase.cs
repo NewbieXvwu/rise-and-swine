@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Records the messages it receives for MessageDispatchTests.
+/// <summary>Records the messages it receives for MessageDispatchTests.</summary>
 public abstract class MessageProbeBase : MonoBehaviour
 {
 	public static readonly List<string> Log = new List<string>();

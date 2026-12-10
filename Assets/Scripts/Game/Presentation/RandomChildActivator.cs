@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Presentation
 {
@@ -7,21 +8,21 @@ namespace RiseAndSwine.Presentation
 	{
 		public GameObject ActivateChild()
 		{
-			if (children == null || children.Count == 0 || RandomChildActivator.indexToActivate > children.Count - 1)
+			if (m_children == null || m_children.Count == 0 || s_indexToActivate > m_children.Count - 1)
 			{
 				return null;
 			}
 			GameObject result = null;
-			for (int i = 0; i < children.Count; i++)
+			for (int i = 0; i < m_children.Count; i++)
 			{
-				if (i == RandomChildActivator.indexToActivate)
+				if (i == s_indexToActivate)
 				{
-					children[i].SetActive(true);
-					result = children[i];
+					m_children[i].SetActive(true);
+					result = m_children[i];
 				}
 				else
 				{
-					children[i].SetActive(false);
+					m_children[i].SetActive(false);
 				}
 			}
 			return result;
@@ -30,18 +31,20 @@ namespace RiseAndSwine.Presentation
 		[ContextMenu("Random")]
 		private void Rand()
 		{
-			RandomChildActivator.indexToActivate = UnityEngine.Random.Range(0, children.Count);
+			s_indexToActivate = UnityEngine.Random.Range(0, m_children.Count);
 		}
 
-		public List<GameObject> children;
+		[FormerlySerializedAs("children")]
+		[SerializeField]
+		private List<GameObject> m_children;
 
 		// Without a domain reload, put back what the type initializer set.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			RandomChildActivator.indexToActivate = 0;
+			s_indexToActivate = 0;
 		}
 
-		public static int indexToActivate;
+		private static int s_indexToActivate;
 	}
 }
