@@ -5,7 +5,3 @@
 # Each line is a key the YAML checks would otherwise report as no serialized
 # field of its type. Remove a line when the key or the code changes.
 RcasRendererFeature	m_Active	serialized by its base class ScriptableRendererFeature in the URP package, whose source the checker does not read; the field exists
-LevelLoader	m_prefabs	removed with the binary level reader; the 277 loader prefabs drop the key in the next commit, which removes this line
-LevelLoader	m_references	removed with the binary level reader; the 277 loader prefabs drop the key in the next commit, which removes this line
-LevelLoader	m_data	removed with the binary level reader; the 277 loader prefabs drop the key in the next commit, which removes this line
-LevelLoader	m_dataSource	removed with the binary level reader; the 277 loader prefabs drop the key in the next commit, which removes this line
