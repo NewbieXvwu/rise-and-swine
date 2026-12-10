@@ -18,8 +18,7 @@ namespace RiseAndSwine.TestSupport
 	/// The sample I2-7 of the resource IDs note must reproduce when it turns
 	/// the serialized part fields (BasePart.m_partType, the level managers' part
 	/// counts, part boxes, challenges, GameData's skins, the cake race table,
-	/// gadget buttons and part counters; the race levels' unlockable parts are
-	/// ResourceIds in their level definitions already) from the part enum into
+	/// gadget buttons and part counters) from the part enum into
 	/// ResourceId and migrates the data: every part value Unity deserializes
 	/// from a prefab or ScriptableObject asset under Assets (Assets/Tests left
 	/// out), baked levels included, as its legacy integer. A value is found by
@@ -29,6 +28,9 @@ namespace RiseAndSwine.TestSupport
 	/// it and a renamed field under its old name (s_formerNames), so the file
 	/// must not change. Scenes are not opened here (no test may); I2-7 checks
 	/// their two scenes with part fields (CakeRaceMenu, KingPigFeed) itself.
+	/// The level and episode definitions are left out: their IDs are not
+	/// parts, and namecheck pins their data, the race levels' unlockable
+	/// parts included.
 	/// Only assets are loaded: no game code runs and no object is made.
 	/// </summary>
 	public static class PartFieldSampleTestSupport
@@ -88,7 +90,11 @@ namespace RiseAndSwine.TestSupport
 			{
 				foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(path))
 				{
-					if (asset is ScriptableObject scriptable && FirstParty(scriptable.GetType()))
+					// The level and episode definitions hold level and episode IDs, not
+					// parts, and the race levels' unlockable parts were ResourceIds when
+					// they were written; namecheck pins all of their data, those parts
+					// included (tools/namecheck/expected/level-definitions.txt).
+					if (asset is ScriptableObject scriptable && FirstParty(scriptable.GetType()) && !(asset is LevelDefinition) && !(asset is EpisodeDefinition))
 					{
 						values += Walk(text, path + " |  | " + scriptable.GetType().Name + "#0", scriptable, scriptable.GetType(), "", 0);
 					}
