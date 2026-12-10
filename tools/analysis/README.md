@@ -59,3 +59,27 @@ split the compiler enforces the graph. A planned assembly that is already
 split out (the two third-party assemblies, H4f) has no sources left in
 `Assembly-CSharp`; `compile` uses Unity's own compilation of it from the
 snapshot, which the others then reference.
+
+# Find classifier (H5 step 3a)
+
+`FindClassifier/` lists every `Transform.Find` and `GameObject.Find` call in
+game code (`Assets/Scripts/Game`) and sorts it into the classes of
+[the H5 plan](../../docs/plans/phase-h5.md) (3a): Auto, when the site can
+become a serialized reference with nothing changing, or Manual, with every
+reason it cannot be proven. The call sites, their receivers and what the code
+does at run time come from Roslyn, bound against the name checker's Unity
+stub (`tools/namecheck/StyleUnityApi.cs`). Prefabs and scenes are read with
+the name checker's YAML reader (`tools/namecheck/UnityYaml.cs`) and resolved
+into GameObject hierarchies, nested prefab instances of the baked levels
+included. Neither needs Unity. The decision note is
+`.agents/notes/proposed/architecture/2026-12-10-transform-find-classifier.md`.
+
+```sh
+dotnet run --project tools/analysis/FindClassifier/FindClassifier.csproj -c Release -- classify --root . --out docs/reports/find-classification.md
+dotnet run --project tools/analysis/FindClassifier/FindClassifier.csproj -c Release -- self-test
+```
+
+The report ([docs/reports/find-classification.md](../../docs/reports/find-classification.md))
+is a snapshot; regenerate it before planning or reviewing a migration batch.
+The self-test classifies a fixture repository whose Find calls carry the
+expected class or first reason in an `// expect:` comment.

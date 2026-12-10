@@ -67,6 +67,8 @@ class ToolTests(unittest.TestCase):
     def test_format_selftests_follow_namecheck(self):
         self.assertTrue(needed("format-selftests", "tools/namecheck/YamlChecks.cs"))
         self.assertTrue(needed("format-selftests", "tools/format/SourceProof/Program.cs"))
+        self.assertTrue(needed("format-selftests", "tools/analysis/FindClassifier/Classifier.cs"))
+        self.assertFalse(needed("format-selftests", "docs/reports/find-classification.md"))
         self.assertFalse(needed("format-selftests", "Assets/Scripts/A.cs"))
 
     def test_actionlint(self):

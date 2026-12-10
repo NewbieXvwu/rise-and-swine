@@ -1,0 +1,62 @@
+namespace FindClassifier;
+
+// H5 step 3a: lists every Transform.Find and GameObject.Find call in game
+// code (Assets/Scripts/Game) and sorts it into the plan's classes, Auto or
+// Manual with the reasons (docs/plans/phase-h5.md, 3a). It reads C# with
+// Roslyn and prefabs and scenes with the name checker's Unity YAML reader;
+// it needs no Unity.
+//
+//   FindClassifier classify --root REPO [--out REPORT.md]
+//   FindClassifier self-test
+//
+// `classify` prints the totals and, with --out, writes the report
+// (docs/reports/find-classification.md).
+internal static class Program
+{
+	private static int Main(string[] args)
+	{
+		if (args is ["self-test"])
+			return SelfTest.Run();
+		if (args.Length == 0 || args[0] != "classify")
+			return Usage();
+		string? root = null, output = null;
+		for (var i = 1; i < args.Length; i++)
+		{
+			if (i + 1 >= args.Length)
+				return Usage();
+			switch (args[i])
+			{
+				case "--root": root = Path.GetFullPath(args[++i]); break;
+				case "--out": output = args[++i]; break;
+				default: return Usage();
+			}
+		}
+		if (root == null)
+			return Usage();
+		var (results, assets) = Run(root);
+		var auto = results.Count(r => r.Auto);
+		Console.WriteLine($"{results.Count} sites: {auto} Auto, {results.Count - auto} Manual.");
+		foreach (var problem in assets.Problems.Distinct())
+			Console.Error.WriteLine($"findclassifier: {problem}");
+		if (output != null)
+		{
+			File.WriteAllText(output, Classifier.Report(results, assets,
+				"dotnet run --project tools/analysis/FindClassifier/FindClassifier.csproj -c Release -- classify --root . --out docs/reports/find-classification.md"));
+			Console.WriteLine($"Wrote {output}.");
+		}
+		return 0;
+	}
+
+	public static (List<Result> Results, Assets Assets) Run(string root)
+	{
+		var code = Code.Load(root);
+		var assets = Assets.Load(root);
+		return (Classifier.Classify(code, assets), assets);
+	}
+
+	private static int Usage()
+	{
+		Console.Error.WriteLine("usage: FindClassifier classify --root REPO [--out REPORT.md]\n       FindClassifier self-test");
+		return 2;
+	}
+}
