@@ -7,6 +7,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Parts
 {
+	/// <summary>A fan or a rotor that pushes the contraption in its direction.</summary>
 	public class FanPropeller : BasePropulsion
 	{
 		// The blade angle is kept within half a turn either way.

@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Creates the game's persistent singleton objects once, from whichever scene starts first, and sets the frame rate policy.</summary>
 	public class SingletonSpawner : MonoBehaviour
 	{
 		// Phones run at this frame rate; desktops leave it to VSync.

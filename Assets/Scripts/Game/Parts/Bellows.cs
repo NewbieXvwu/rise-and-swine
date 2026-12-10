@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Parts
 {
+	/// <summary>The bellows: a touch gives one puff of air in its direction.</summary>
 	public class Bellows : BasePropulsion
 	{
 		// Default of the serialized boost; the prefab's value takes precedence.

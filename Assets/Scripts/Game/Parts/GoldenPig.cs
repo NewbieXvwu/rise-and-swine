@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Parts
 {
+	/// <summary>The golden pig part. It has its own looping rolling sound.</summary>
 	public class GoldenPig : BasePart
 	{
 		// How fast the rolling sound's volume follows its target.

@@ -4,6 +4,7 @@ using RiseAndSwine.Parts;
 
 namespace RiseAndSwine.Construction
 {
+	/// <summary>A contraption as it is saved: one entry per part with its grid cell, type, skin and rotation.</summary>
 	[XmlRoot("ContraptionDataset")]
 	public class ContraptionDataset
 	{
@@ -33,6 +34,7 @@ namespace RiseAndSwine.Construction
 
 		protected List<ContraptionDatasetUnit> m_contraptionDataSet = new List<ContraptionDatasetUnit>();
 
+		/// <summary>One saved part. The XML names are the save format.</summary>
 		public class ContraptionDatasetUnit
 		{
 			[XmlAttribute("x")]

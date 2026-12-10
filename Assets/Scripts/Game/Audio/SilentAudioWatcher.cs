@@ -3,6 +3,7 @@ using UnityEngine.SceneManagement;
 
 namespace RiseAndSwine.Audio
 {
+	/// <summary>In silent mode, moves sources that play on awake to AudioOutput's stand-in clock.</summary>
 	// Play-on-awake is native Unity behaviour: it starts before any game script can
 	// call AudioOutput.Play. The AudioManager suppresses it for the prefabs it
 	// instantiates. This watcher covers sources that come from a scene or from a

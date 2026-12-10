@@ -7,6 +7,33 @@ namespace RiseAndSwine.Parts
 {
 	public class GrapplingHook : BasePart
 	{
+		// Damper of the soft limit that holds the hook at m_maxHookDistance.
+		private const float LimitDamper = 1.5f;
+
+		// The hook gets more solver iterations than its rigidbody's default.
+		private const float HookSolverIterationFactor = 1.6f;
+
+		private const float LaunchImpulse = 20f;
+
+		// Length of the spring visualization per unit of distance to the hook.
+		private const float SpringStretchScale = 1.25f;
+
+		// An attached hook lets go once it is this much farther than m_maxHookDistance.
+		private const double DetachDistanceFactor = 1.1;
+
+		// Pull on the hook while it rewinds.
+		private const float RewindForce = 40f;
+
+		// Defaults of the serialized timings; the prefab's values take precedence.
+		private const float DefaultRewindingTime = 4f;
+
+		private const float DefaultShootTime = 2.5f;
+
+		private const int MaxJointsToBreak = 32;
+
+		// Seconds after a rewind before the hook can fire again.
+		private const float PlungerResetTime = 0.1f;
+
 		public override bool CanBeEnabled()
 		{
 			return m_canFire;
@@ -155,7 +182,7 @@ namespace RiseAndSwine.Parts
 			SoftJointLimit linearLimit = default(SoftJointLimit);
 			linearLimit.bounciness = 1f;
 			linearLimitSpring.spring = m_springStrength;
-			linearLimitSpring.damper = 1.5f;
+			linearLimitSpring.damper = LimitDamper;
 			linearLimit.limit = m_maxHookDistance;
 			m_joint.linearLimit = linearLimit;
 			m_joint.linearLimitSpring = linearLimitSpring;
@@ -167,7 +194,7 @@ namespace RiseAndSwine.Parts
 			m_hookObject.transform.rotation = transform.rotation;
 			if (m_hookSolverIterations < 0)
 			{
-				m_hookSolverIterations = (int)((float)m_hookRigidbody.solverIterations * 1.6f);
+				m_hookSolverIterations = (int)((float)m_hookRigidbody.solverIterations * HookSolverIterationFactor);
 			}
 			m_hookRigidbody.solverIterations = m_hookSolverIterations;
 			m_state = GrapplingHook.State.WindedUp;
@@ -199,7 +226,7 @@ namespace RiseAndSwine.Parts
 			m_hookObject.transform.rotation = transform.rotation;
 			m_hookObject.SetActive(true);
 			m_visualization.SetActive(false);
-			m_hookRigidbody.AddForce(launchDirection.normalized * 20f, ForceMode.Impulse);
+			m_hookRigidbody.AddForce(launchDirection.normalized * LaunchImpulse, ForceMode.Impulse);
 		}
 
 		protected override void OnTouch()
@@ -225,7 +252,7 @@ namespace RiseAndSwine.Parts
 				Vector3 hookPosition = m_hookObject.transform.position;
 				m_springVisualization.transform.rotation = Quaternion.LookRotation(Vector3.back, hookPosition - partPosition);
 				Vector3 springScale = m_springVisualization.transform.localScale;
-				springScale.y = Vector3.Distance(partPosition, hookPosition) * 1.25f;
+				springScale.y = Vector3.Distance(partPosition, hookPosition) * SpringStretchScale;
 				m_springVisualization.transform.localScale = springScale;
 				m_springVisualization.transform.position = 0.5f * (partPosition + hookPosition);
 				Vector3 springPosition = m_springVisualization.transform.localPosition;
@@ -293,7 +320,7 @@ namespace RiseAndSwine.Parts
 						}
 						else if (m_hook != null && m_hook.GetAttachType() != Hook.AttachType.None)
 						{
-							if ((double)hookDistance > 1.1 * (double)m_maxHookDistance)
+							if ((double)hookDistance > DetachDistanceFactor * (double)m_maxHookDistance)
 							{
 								PlaySound(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookDetach);
 								m_state = GrapplingHook.State.Rewind;
@@ -332,7 +359,7 @@ namespace RiseAndSwine.Parts
 						if (Time.time - m_rewindStartTime < m_rewindingTime && HookDistance() > 1f)
 						{
 							m_hook.Reset();
-							m_hookRigidbody.AddForceAtPosition((transform.position - m_hookObject.transform.position).normalized * 40f, m_hookObject.transform.position, ForceMode.Force);
+							m_hookRigidbody.AddForceAtPosition((transform.position - m_hookObject.transform.position).normalized * RewindForce, m_hookObject.transform.position, ForceMode.Force);
 							float hookSpeed = m_hookRigidbody.linearVelocity.magnitude;
 							m_hookRigidbody.linearVelocity = (transform.position - m_hookObject.transform.position).normalized * hookSpeed;
 						}
@@ -402,13 +429,13 @@ namespace RiseAndSwine.Parts
 
 		private GrapplingHook.State m_state;
 
-		public float m_rewindingTime = 4f;
+		public float m_rewindingTime = DefaultRewindingTime;
 
-		public float m_ShootTime = 2.5f;
+		public float m_ShootTime = DefaultShootTime;
 
 		private Vector3 m_direction = Vector3.right;
 
-		private FixedJoint[] m_fixedJointsToBreak = new FixedJoint[32];
+		private FixedJoint[] m_fixedJointsToBreak = new FixedJoint[MaxJointsToBreak];
 
 		private GameObject m_leftAttachment;
 
@@ -444,7 +471,7 @@ namespace RiseAndSwine.Parts
 
 		public float m_maxWindingSpeed;
 
-		private float m_plungerResetTimer = 0.1f;
+		private float m_plungerResetTimer = PlungerResetTime;
 
 		private float m_plungerTimer;
 

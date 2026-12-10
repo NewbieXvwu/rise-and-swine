@@ -7,6 +7,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Parts
 {
+	/// <summary>A balloon part, single or in a bunch of two or three, that lifts what it is attached to until it pops.</summary>
 	public class Balloon : BasePart
 	{
 		// Defaults of the serialized tuning; the prefab's values take precedence.

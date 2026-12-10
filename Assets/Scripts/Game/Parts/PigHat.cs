@@ -7,6 +7,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Parts
 {
+	/// <summary>Puts a random hat from its list on a pig. The pick draws from the global UnityEngine.Random, so it is part of the sequence the physics shares.</summary>
 	public class PigHat : MonoBehaviour
 	{
 		// The hat is destroyed after its fly-away animation.

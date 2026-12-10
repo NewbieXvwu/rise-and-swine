@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Parts
 {
+	/// <summary>A piecewise linear curve through the points added to it, in the order added. Wings and tails use it for their lift.</summary>
 	public class ResponseCurve
 	{
 		public void AddPoint(float x, float value)

@@ -2,6 +2,7 @@
 
 namespace RiseAndSwine.Levels
 {
+	/// <summary>Fades a black mask to transparent over a tenth of a second, then destroys it.</summary>
 	public class LevelLoaderMask : MonoBehaviour
 	{
 		// The mask fades in a tenth of a second.

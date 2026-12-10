@@ -14,7 +14,7 @@ namespace RiseAndSwine.Levels
 		private void LateUpdate()
 		{
 			byte b = (byte)rb.constraints;
-			Quaternion localRotation = new Quaternion(((b & 16) == 0) ? transform.localRotation.x : startRotation.x, ((b & 32) == 0) ? transform.localRotation.y : startRotation.y, ((b & 64) == 0) ? transform.localRotation.z : startRotation.z, transform.localRotation.w);
+			Quaternion localRotation = new Quaternion(((b & (int)RigidbodyConstraints.FreezeRotationX) == 0) ? transform.localRotation.x : startRotation.x, ((b & (int)RigidbodyConstraints.FreezeRotationY) == 0) ? transform.localRotation.y : startRotation.y, ((b & (int)RigidbodyConstraints.FreezeRotationZ) == 0) ? transform.localRotation.z : startRotation.z, transform.localRotation.w);
 			transform.localRotation = localRotation;
 		}
 

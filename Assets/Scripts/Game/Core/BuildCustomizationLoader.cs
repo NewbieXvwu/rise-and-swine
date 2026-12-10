@@ -2,6 +2,7 @@
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Reads the build settings from Resources/gameConfig at startup and answers them for the rest of the game.</summary>
 	public class BuildCustomizationLoader : Singleton<BuildCustomizationLoader>
 	{
 		public bool IsChina

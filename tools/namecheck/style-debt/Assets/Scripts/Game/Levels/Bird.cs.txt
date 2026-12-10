@@ -1,3 +1,2 @@
 decompiler-local|30
-magic-number|63
 missing-summary|2

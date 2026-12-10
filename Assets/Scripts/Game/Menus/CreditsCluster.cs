@@ -6,6 +6,25 @@ namespace RiseAndSwine.Menus
 {
 	public class CreditsCluster : MonoBehaviour
 	{
+		// The shadow is pushed back along the z axis so the label is drawn over it.
+		private const float ShadowDepthOffset = 0.1f;
+
+		// Character size the credits text prefab's font size was converted at;
+		// a cluster scales the font size by its own character size over this.
+		private const float PrefabCharacterSize = 0.13f;
+
+		// Default character size of a cluster.
+		private const float DefaultCharacterSize = 0.1f;
+
+		// The shadow sits this far right of and below its label.
+		private const float ShadowShift = 0.1f;
+
+		// Labels longer than this get a shortened object name. The original keeps
+		// one character fewer than the limit.
+		private const int MaxObjectNameLength = 10;
+
+		private const int ShortenedObjectNameLength = 9;
+
 		public float CreateCreditsCluster(Vector3 offset)
 		{
 			CreateCreditsLine(clusterLabelId, offset, true);
@@ -42,27 +61,27 @@ namespace RiseAndSwine.Menus
 				material.SetColor(ShaderUtilities.ID_FaceColor, shadowColor);
 				shadowLabel.fontSharedMaterial = material;
 			}
-			shadowObject.transform.localPosition += Vector3.forward * 0.1f;
+			shadowObject.transform.localPosition += Vector3.forward * ShadowDepthOffset;
 			if (localize)
 			{
 				mainObject.gameObject.AddComponent<TextMeshLocale>();
 				// The prefab's converted size is the 0.13 cluster size; the cluster
 				// picks smaller sizes for the role lines.
-				float fontScale = characterSize / 0.13f;
+				float fontScale = characterSize / PrefabCharacterSize;
 				mainLabel.fontSize *= fontScale;
 				shadowLabel.fontSize = mainLabel.fontSize;
 				shadowObject.gameObject.AddComponent<TextMeshLocale>();
 			}
 			else
 			{
-				float fontScale = characterSize / 0.13f;
+				float fontScale = characterSize / PrefabCharacterSize;
 				mainLabel.fontSize *= fontScale;
 				shadowLabel.fontSize = mainLabel.fontSize;
 			}
-			if (textContent.Length > 10)
+			if (textContent.Length > MaxObjectNameLength)
 			{
-				mainObject.name = textContent.Substring(0, 9);
-				shadowObject.name = textContent.Substring(0, 9) + "(shadow)";
+				mainObject.name = textContent.Substring(0, ShortenedObjectNameLength);
+				shadowObject.name = textContent.Substring(0, ShortenedObjectNameLength) + "(shadow)";
 			}
 			else
 			{
@@ -84,8 +103,8 @@ namespace RiseAndSwine.Menus
 		private Material dropShadowMaterial;
 
 		[SerializeField]
-		private float characterSize = 0.1f;
+		private float characterSize = DefaultCharacterSize;
 
-		private readonly Vector3 shadowOffset = new Vector3(0.1f, -0.1f, 0f);
+		private readonly Vector3 shadowOffset = new Vector3(ShadowShift, -ShadowShift, 0f);
 	}
 }

@@ -7,6 +7,7 @@ using RiseAndSwine.Ui;
 
 namespace RiseAndSwine.Construction
 {
+	/// <summary>The build screen's toolbox button: it slides the toolbox out and back in.</summary>
 	public class ToolboxButton : SliderButton
 	{
 		// A part icon placed in the toolbox starts at this scale.

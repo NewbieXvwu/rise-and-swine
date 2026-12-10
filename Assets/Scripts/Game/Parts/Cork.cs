@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Parts
 {
+	/// <summary>A soda bottle's cork after it pops: it flies and spins for its lifetime, then disappears.</summary>
 	public class Cork : WPFMonoBehaviour
 	{
 		// A popped cork flies by hand, under this gravity.

@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Parts
 {
+	/// <summary>The alien grappling hook: a touch fires its projectile (ExplodingGrapplingHookProjectile).</summary>
 	public class ExplodingGrapplingHook : BasePart
 	{
 		// The projectile sits just in front of the launcher.

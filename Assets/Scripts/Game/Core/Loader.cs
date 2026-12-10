@@ -7,6 +7,7 @@ using UnityEngine.SceneManagement;
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Loads scenes: shows the loading screen, saves the progress, loads the level's AssetBundle first and then the scene, and sends the load events.</summary>
 	public class Loader : Singleton<Loader>
 	{
 		public string LastLoadedString
