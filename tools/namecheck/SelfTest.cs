@@ -2226,7 +2226,7 @@ internal static class SelfTest
 				() =>
 				{
 					Replace(lootCrateSlot, "\t\tLocked,\n", "\t\tClosed,\n");
-					Replace(lootCrateSlot, "LootCrateSlot.State.Locked", "LootCrateSlot.State.Closed");
+					Replace(lootCrateSlot, "State.Locked", "State.Closed");
 					Replace(Script(fixture, "LootCrateSlots.cs"), "LootCrateSlot.State.Locked", "LootCrateSlot.State.Closed");
 					Replace(stateNames, "LootCrateSlot.State.Locked =>", "LootCrateSlot.State.Closed =>");
 				},
