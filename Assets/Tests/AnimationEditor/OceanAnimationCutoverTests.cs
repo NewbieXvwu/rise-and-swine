@@ -7,8 +7,8 @@ using UnityEngine;
 
 // The ocean background waves are the first A2 cutover batch: every owner of
 // OceanAnimation/OceanFoamAnimation is converted together, so both clips can
-// stop being legacy without leaving a legacy owner behind. Scenes are checked
-// by the converter report and the E6 capture; this test covers the source
+// stop being legacy without leaving a legacy owner behind. Scenes were checked
+// by the converter's report and the E6 capture; this test covers the source
 // prefabs and the clips, which is where the curve bindings live.
 public sealed class OceanAnimationCutoverTests
 {

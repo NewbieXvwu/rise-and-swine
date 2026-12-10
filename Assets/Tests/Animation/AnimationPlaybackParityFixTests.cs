@@ -500,6 +500,42 @@ public sealed class AnimationPlaybackParityFixTests
 		UnityEngine.Object.DestroyImmediate(modernObject);
 	}
 
+	// A legacy clip could animate its own Animation's m_Enabled (the level
+	// complete menu's EpisodeThreeStarStamp). The playback keeps that curve in
+	// m_PlaybackCurves and applies it to itself after sampling, but only from
+	// a state that has weight.
+	[Test]
+	public void SelfEnabledCurveFollowsOnlyAWeightedState()
+	{
+		var root = new GameObject("self-enabled");
+		try
+		{
+			AnimationClip clip = Clip("stamp", false, WrapMode.Once, 1f, 0f, ClipEndX);
+			AnimationPlayback playback = root.AddComponent<AnimationPlayback>();
+			playback.AddClip(clip, "stamp");
+			playback.Clip = clip;
+			playback.enabled = false;
+			SetPlaybackCurve(playback, "stamp", "", "m_Enabled", AnimationCurve.Linear(0f, 1f, 1f, 0f));
+			PlaybackState state = playback["stamp"];
+			state.Enabled = true;
+			state.Weight = 1f;
+			state.Time = 0f;
+			playback.Sample();
+			Assert.IsTrue(playback.enabled, "time 0 must enable the playback");
+			state.Time = 1f;
+			playback.Sample();
+			Assert.IsFalse(playback.enabled, "time 1 must disable the playback");
+			playback.enabled = true;
+			state.Weight = 0f;
+			playback.Sample();
+			Assert.IsTrue(playback.enabled, "a zero-weight state must not apply m_Enabled");
+		}
+		finally
+		{
+			UnityEngine.Object.DestroyImmediate(root);
+		}
+	}
+
 	[UnityTest]
 	public IEnumerator SteadyStateDoesNotAllocate()
 	{
@@ -561,16 +597,29 @@ public sealed class AnimationPlaybackParityFixTests
 	{
 		using (var serialized = new SerializedObject(playback))
 		{
-			SerializedProperty curves = serialized.FindProperty("m_MaterialCurves");
-			int index = curves.arraySize;
-			curves.arraySize = index + 1;
-			SerializedProperty entry = curves.GetArrayElementAtIndex(index);
-			entry.FindPropertyRelative("clip").stringValue = clip;
-			entry.FindPropertyRelative("path").stringValue = path;
-			entry.FindPropertyRelative("property").stringValue = property;
-			entry.FindPropertyRelative("curve").animationCurveValue = curve;
+			AddCurve(serialized.FindProperty("m_MaterialCurves"), clip, path, property, curve);
 			serialized.ApplyModifiedPropertiesWithoutUndo();
 		}
+	}
+
+	private static void SetPlaybackCurve(AnimationPlayback playback, string clip, string path, string property, AnimationCurve curve)
+	{
+		using (var serialized = new SerializedObject(playback))
+		{
+			AddCurve(serialized.FindProperty("m_PlaybackCurves"), clip, path, property, curve);
+			serialized.ApplyModifiedPropertiesWithoutUndo();
+		}
+	}
+
+	private static void AddCurve(SerializedProperty curves, string clip, string path, string property, AnimationCurve curve)
+	{
+		int index = curves.arraySize;
+		curves.arraySize = index + 1;
+		SerializedProperty entry = curves.GetArrayElementAtIndex(index);
+		entry.FindPropertyRelative("clip").stringValue = clip;
+		entry.FindPropertyRelative("path").stringValue = path;
+		entry.FindPropertyRelative("property").stringValue = property;
+		entry.FindPropertyRelative("curve").animationCurveValue = curve;
 	}
 }
 #endif

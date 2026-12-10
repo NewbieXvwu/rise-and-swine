@@ -18,11 +18,11 @@ Status: implemented
 
 | 删除 | 时长 | 理由 |
 |---|---:|---|
-| `AnimationPlaybackConverterParityTests`（5 个） | 14.31 s | 只测 `AnimationPlaybackConverter` 这个一次性迁移工具。A2 已经把所有 owner 转完：`tools/namecheck/known-legacy-animation-code.txt` 和 `known-legacy-animation-assets.txt` 都是空的，namecheck 拒绝任何新的 `UnityEngine.Animation` 用法和 prefab/scene 里的 `--- !u!111` 组件（实测 `Assets/` 下 0 个），没有东西可转 |
-| `Assets/Editor/AnimationPlaybackConverter.cs`（1941 行，非测试） | — | 上面那个工具本身。除这几处测试外没有调用方；不删就是一份没有测试、会慢慢烂掉的死代码。连同它的 style-debt 基线删除 |
+| `AnimationPlaybackConverterParityTests`（5 个） | 14.31 s | 主要测 `AnimationPlaybackConverter` 这个一次性迁移工具。A2 已经把所有 owner 转完：`tools/namecheck/known-legacy-animation-code.txt` 和 `known-legacy-animation-assets.txt` 都是空的；namecheck 拒绝 `Assets/Scripts` 下游戏代码里新的 `UnityEngine.Animation` 用法，并扫描 `Assets/` 下全部 prefab 和场景，拒绝 `--- !u!111` 组件（实测 0 个），没有东西可转。其中一处测的是运行时行为：`AnimationPlayback.Sample()` 按 `m_PlaybackCurves` 里的自身 `m_Enabled` 曲线开关自己，权重为 0 的状态不生效（`InGameLevelCompleteMenu.prefab` 的 `EpisodeThreeStarStamp` 在用）。这三条断言搬进 `AnimationPlaybackParityFixTests.SelfEnabledCurveFollowsOnlyAWeightedState`，直接在组件上写曲线，不经过转换器 |
+| `Assets/Editor/AnimationPlaybackConverter.cs`（1941 行，非测试） | — | 上面那个工具本身。除这几处测试外没有调用方；不删就是一份没有测试、会慢慢烂掉的死代码。连同它的 style-debt 基线删除；只为转换器测试存在的 `TestSupport/LegacyAnimationReferenceProbe.cs` 也一起删除 |
 | `AuthoredAnimationAssetTests.ConverterDoesNotExposeABatchSingleAssetEntry` | <0.01 s | 测转换器的公开 API；同时删掉 `tools/format/RenameMembers/reflection-sites.txt` 里它那一行 |
 | `LegacyBatch2CutoverTests.StandaloneConversionStaysInsideTheClipFolder` | <0.01 s | 测转换器的 `ConvertStandaloneClips` |
-| `ClipLessAnimationCleanupTests`（3 个） | 0.02 s | 前两个断言 7 个 amazon 奖励 prefab 和 `MainMenu.unity` 里没有 `Animation` 组件，与 namecheck 的零清单完全重复；第三个断言已删的 `VideoAdButtonShow.anim` 还是删的，是一次性清理的验收 |
+| `ClipLessAnimationCleanupTests`（3 个） | 0.02 s | 前两个断言 7 个 amazon 奖励 prefab 和 `MainMenu.unity` 里没有 `Animation` 组件，与 namecheck 对 prefab 和场景里 class ID 111 的扫描完全重复；第三个断言已删的 `VideoAdButtonShow.anim` 还是删的，是一次性清理的验收。它顺带证明了这 7 个 prefab 存在，而游戏按路径加载它们（`Reward.cs`、`RewardDialog.cs` 的 `Resources.Load("UI/Amazon/...")`）；这一点改由新的 `NameGuards/AmazonRewardResourceTests` 守住：按代码里的路径加载，并确认根上有代码要取的 `Reward`/`RewardIcon` |
 
 每次本机检查的 `Uncategorized` 请求少约 14.3 秒（约 11%）；`Assembly-CSharp-Editor` 少编译 1941 行。转换器测试会建、存、删临时 `.anim`、`.prefab` 和场景，带来的导入开销不在 NUnit 时长里，没有单独测，所以实际省下的不少于 14.3 秒。
 
@@ -42,7 +42,7 @@ Status: implemented
 
 | 程序集 | 类 | 个数 | 时长 | 结论 | 守什么 |
 |---|---|---:|---:|---|---|
-| AnimationEditorTests | AnimationPlaybackConverterParityTests | 5 | 14.31 | 删 | 见上 |
+| AnimationEditorTests | AnimationPlaybackConverterParityTests | 5 | 14.31 | 删（运行时断言搬走） | 见上 |
 | AnimationEditorTests | AuthoredAnimationAssetTests | 3 | 0.13 | 留 2，删 1 | `CrossPromotionOverlay.DismissDialog`、`StarLevelTransition.LoadLevel` 两个动画事件接收者（名字是数据第 7 条） |
 | AnimationEditorTests | ButtonPulseCutoverTests | 4 | 0.17 | 留 | 转换后的状态名 `ButtonPulse`、`PlayerProgressBar` 字段、代码不再缓存 `Animation` |
 | AnimationEditorTests | ButtonShakeCutoverTests | 5 | 0.08 | 留 | 空名 `OnEnable` 的默认状态、排行榜路径、剪辑合并、消费者没有 `Animation` 字段 |
@@ -80,6 +80,7 @@ Status: implemented
 | PlayModeSmoke.EditorTests | WheelTeardownTests | 1 | 7.22 | 留 | [转盘关闭时不复活已销毁的服务](../bug-fix/2026-12-04-loot-wheel-shutdown.md)的回归 |
 | SampleTests | PartSampleTests | 6 | 0.64 | 留 | I2 的逐值对照、抽奖、蓝图、宝箱槽位样本（[资源 ID](../../proposed/architecture/2026-12-05-resource-ids.md)要求到 I2-6 都不变） |
 | SaveCompatTests | 5 类 | 40 | 0.29 | 留 | 存档兼容（名字是数据第 5 条） |
+| Tests.NameGuards | AmazonRewardResourceTests（本次新增） | 1 | — | 新增 | 每日奖励的 7 个 prefab 能按代码里的 `Resources.Load` 路径加载，根上有 `Reward`/`RewardIcon`（接替被删的清理测试顺带守的部分） |
 | Tests.NameGuards | AnimationBindingConsistencyTests | 1 | 7.00 | 留 | 播放组件的默认剪辑在 `m_Clips` 里、状态名不变（legacy 一半已无对象，但扫的是同一遍 YAML，不省时间） |
 | Tests.NameGuards | AnimationNameTests | 8 | 5.25 | 留 | 动画事件接收者、曲线绑定 |
 | Tests.NameGuards | AnimationReferenceNullGuardTests | 1 | 2.40 | 留 | 序列化的动画字段不为空 |
@@ -97,7 +98,7 @@ Status: implemented
 
 | 程序集 | 类 | 个数 | 时长 | 结论 | 守什么 |
 |---|---|---:|---:|---|---|
-| AnimationTests | AnimationPlaybackApiSemanticsTests、AnimationPlaybackParityTests、AnimationPlaybackParityFixTests、LegacyAnimationPlaybackParityTests、AnimationPlaybackLazyInitializationTests、PlaybackEnableOrderTests | 33 | 0.65 | 留 | `AnimationPlayback` 与 Unity 自带的 legacy `Animation` 逐项对照（状态、事件、淡入淡出、时钟）。legacy `Animation` 仍在引擎里，`AnimationPlayback` 仍是活代码，这是"手感不变"的守护 |
+| AnimationTests | AnimationPlaybackApiSemanticsTests、AnimationPlaybackParityTests、AnimationPlaybackParityFixTests、LegacyAnimationPlaybackParityTests、AnimationPlaybackLazyInitializationTests、PlaybackEnableOrderTests | 34 | 0.65 | 留（`AnimationPlaybackParityFixTests` 新增 1 个，见上） | `AnimationPlayback` 与 Unity 自带的 legacy `Animation` 逐项对照（状态、事件、淡入淡出、时钟）。legacy `Animation` 仍在引擎里，`AnimationPlayback` 仍是活代码，这是"手感不变"的守护 |
 | AnimationTests | LegacyBatch2/3/4SamplingTests、SandboxToggleParityTests、BirdSampleTests、MaskSampleTests | 13 | 1.05 | 留 | 转换后的剪辑用 `AnimationPlayback` 采样与原剪辑（`LegacyBatch*Originals`、`BirdSampleBaseline`）用 legacy `Animation` 采样逐位一致；原剪辑副本在仓库里，对照仍然成立 |
 | AnimationTests | GoalAreaPlaybackTests | 1 | 7.30 | 留 | 终点触发后过关并播放两个剪辑（游戏流程） |
 | AnimationTests | DisableAfterAnimationTests、AuthoredEventPlaybackTests、MaskPlaybackTests、MaterialCurvePlaybackTests、PartTutorialPlaybackTests、ToonsEyesPlaybackTests | 8 | 1.11 | 留 | 已修过的回归：共享剪辑不被改写、事件接收者、材质曲线 |
@@ -113,7 +114,7 @@ Status: implemented
 
 - **把 Play Mode 里的 I2 样本（`BuildUiSampleTests` 等，共约 63 秒）当作"旧路径已删的切换样本"删掉** — 最强的理由：样本是旧枚举代码录的，旧代码已经不在了，而它们是 Play Mode 里最贵的一批。否掉：[资源 ID](../../proposed/architecture/2026-12-05-resource-ids.md) 的 I2-5g、I2-6、I2-7 还会改这些路径，笔记要求每一步样本都不变；样本本身是行为基线，不需要旧代码在场。I2-7 合并后再审。
 - **把 `Batch1CrateTests` 当作 Spine 批次 1 的切换测试删掉** — 最强的理由：名字和来历都是 Spine 烘焙批次 1，Spine 运行时已经删了，60 秒是单个最贵的类。否掉：它断言的是宝箱自己的行为（拆解、关闭、停住时间），不和 Spine 比；没有别的测试守这些。可以缩，不能删。
-- **只删测试，留下 `AnimationPlaybackConverter`** — 最强的理由：改动只碰测试，范围最小。否掉：没有东西可转（两张清单都是空的，namecheck 不许再出现旧组件），留下来就是 1941 行没有测试的死代码；要再转换可以从 git 历史取回。
+- **只删测试，留下 `AnimationPlaybackConverter`** — 最强的理由：改动只碰测试，范围最小。否掉：没有东西可转（两张清单都是空的，namecheck 不许 prefab 和场景再出现旧组件，也不许游戏代码再用 `UnityEngine.Animation`），留下来就是 1941 行没有测试的死代码；要再转换可以从 git 历史取回。
 - **顺手删掉各个 `*CutoverTests` 里与 namecheck 重复的"没有旧组件"断言** — 最强的理由：它们确实重复。否掉：这些断言和同一测试里不重复的断言写在一起，总共不到 0.1 秒，拆开只增加改动和评审量，不省时间；完全重复且可以整条删的两个已列为可删。
 
 ## Consequences
