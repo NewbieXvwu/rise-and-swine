@@ -7,6 +7,8 @@ namespace RiseAndSwine.Store
 {
 	public static class AlienCustomizationManager
 	{
+		private const int Price = 3000;
+
 		static AlienCustomizationManager()
 		{
 			if (Singleton<GameConfigurationManager>.Instance.HasData)
@@ -106,7 +108,7 @@ namespace RiseAndSwine.Store
 
 		public static int GetPrice()
 		{
-			return 3000;
+			return Price;
 		}
 
 		private static bool s_initialized;

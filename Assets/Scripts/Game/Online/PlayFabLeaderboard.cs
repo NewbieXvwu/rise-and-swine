@@ -10,6 +10,8 @@ namespace RiseAndSwine.Online
 	// online features became strictly read-only.
 	public class PlayFabLeaderboard : MonoBehaviour
 	{
+		private const int DefaultMaxEntries = 50;
+
 		public static Leaderboard LowestCup()
 		{
 			return PlayFabLeaderboard.Leaderboard.CakeRaceCupF;
@@ -28,7 +30,7 @@ namespace RiseAndSwine.Online
 			}, cb, errorCb));
 		}
 
-		public void GetLeaderboard(Leaderboard board, Action<PlayFabRest.LeaderboardResult> cb, Action<string> errorCb, bool previousSeason = false, int startPosition = 0, int maxCount = 50)
+		public void GetLeaderboard(Leaderboard board, Action<PlayFabRest.LeaderboardResult> cb, Action<string> errorCb, bool previousSeason = false, int startPosition = 0, int maxCount = DefaultMaxEntries)
 		{
 			StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.GetLeaderboard(PlayFabLeaderboard.GetBoardName(board, previousSeason), startPosition, maxCount, cb, errorCb));
 		}
