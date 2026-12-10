@@ -269,7 +269,7 @@ namespace RiseAndSwine.Rewards
 			m_dailyChallenges = new ChallengeInfo[ChallengeCount];
 			for (int i = 0; i < ChallengeCount; i++)
 			{
-				m_dailyChallenges[i] = DailyChallenge.ChallengeInfo.Empty;
+				m_dailyChallenges[i] = ChallengeInfo.Empty;
 			}
 			var random = new GameplayRandom(UnityEngine.Random.Range(0, int.MaxValue));
 			for (int j = 0; j < ChallengeCount; j++)
@@ -682,7 +682,7 @@ namespace RiseAndSwine.Rewards
 			{
 				get
 				{
-					return string.Format("{0}-{1}-{2}.png", DailyChallenge.ChallengeInfo.s_episodes[EpisodeIndex], LevelCode, PositionIndex);
+					return string.Format("{0}-{1}-{2}.png", s_episodes[EpisodeIndex], LevelCode, PositionIndex);
 				}
 			}
 
@@ -690,7 +690,7 @@ namespace RiseAndSwine.Rewards
 			{
 				get
 				{
-					return string.Format("{0}-{1}", DailyChallenge.ChallengeInfo.s_episodes[EpisodeIndex], LevelCode);
+					return string.Format("{0}-{1}", s_episodes[EpisodeIndex], LevelCode);
 				}
 			}
 
@@ -698,7 +698,7 @@ namespace RiseAndSwine.Rewards
 			{
 				get
 				{
-					return ((LevelIndex + 1) % LevelsPerJokerLevel != 0) ? (LevelIndex + 1 - LevelIndex / LevelsPerJokerLevel).ToString() : DailyChallenge.ChallengeInfo.s_jokerLevelNames[LevelIndex / LevelsPerJokerLevel];
+					return ((LevelIndex + 1) % LevelsPerJokerLevel != 0) ? (LevelIndex + 1 - LevelIndex / LevelsPerJokerLevel).ToString() : s_jokerLevelNames[LevelIndex / LevelsPerJokerLevel];
 				}
 			}
 
