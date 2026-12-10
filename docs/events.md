@@ -10,7 +10,7 @@ A call through a generic helper that hands its type argument on to the bus is li
 
 ## Summary
 
-- 36 event types, 150 send sites, 113 connect sites, 115 disconnect sites.
+- 36 event types, 151 send sites, 113 connect sites, 115 disconnect sites.
 - Helpers that pass their type argument on to the bus: `EventManager.SendCoroutine`, `EventManager.SendOnNextUpdate`, `PartEventTestSupport.RoundTrip`, `SimAttempt.SubscribeTo`.
 - Helpers no code calls, so their events are not listed below (they may be called through reflection): `SimAttempt.SubscribeTo`.
 - Event types nothing outside `TestSupport` sends (0): none.
@@ -250,6 +250,7 @@ Sent by:
 | `GameManager.LoadRaceLevelFromLevelCompleteMenu` | [GameManager.cs](../Assets/Scripts/Game/Core/GameManager.cs) |
 | `PhysicsReplay.RunBatch` (1st) | [PhysicsReplay.cs](../Assets/Scripts/Game/Core/PhysicsReplay.cs) |
 | `PhysicsReplay.RunBatch` (2nd) | [PhysicsReplay.cs](../Assets/Scripts/Game/Core/PhysicsReplay.cs) |
+| `PhysicsReplay.RunBatch` (3rd) | [PhysicsReplay.cs](../Assets/Scripts/Game/Core/PhysicsReplay.cs) |
 | `BaseGameMode.HandleUIEvent` | [BaseGameMode.cs](../Assets/Scripts/Game/Levels/BaseGameMode.cs) |
 | `BaseGameMode.Update` (1st) | [BaseGameMode.cs](../Assets/Scripts/Game/Levels/BaseGameMode.cs) |
 | `BaseGameMode.Update` (2nd) | [BaseGameMode.cs](../Assets/Scripts/Game/Levels/BaseGameMode.cs) |
