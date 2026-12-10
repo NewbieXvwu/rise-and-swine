@@ -42,9 +42,9 @@ namespace RiseAndSwine.Ui
 			if (!isDragging && !isLocked)
 			{
 				PullType pullType = this.pullType;
-				if (pullType != PullButton.PullType.Position)
+				if (pullType != PullType.Position)
 				{
-					if (pullType == PullButton.PullType.Rotation)
+					if (pullType == PullType.Rotation)
 					{
 						float angle = targetTf.localEulerAngles.z;
 						if (angle > 0f)
@@ -69,9 +69,9 @@ namespace RiseAndSwine.Ui
 		public void SetPositionOffset(Vector3 positionOffset)
 		{
 			PullType pullType = this.pullType;
-			if (pullType != PullButton.PullType.Position)
+			if (pullType != PullType.Position)
 			{
-				if (pullType == PullButton.PullType.Rotation)
+				if (pullType == PullType.Rotation)
 				{
 					targetTf.localEulerAngles = originalPosition + positionOffset;
 				}
@@ -109,9 +109,9 @@ namespace RiseAndSwine.Ui
 				float dragDelta = (worldPosition.y - lastPosition.y) * dragScale;
 				lastPosition = worldPosition;
 				PullType pullType = this.pullType;
-				if (pullType != PullButton.PullType.Position)
+				if (pullType != PullType.Position)
 				{
-					if (pullType == PullButton.PullType.Rotation)
+					if (pullType == PullType.Rotation)
 					{
 						float angle = targetTf.localEulerAngles.z;
 						if (angle > 0f)
@@ -178,9 +178,9 @@ namespace RiseAndSwine.Ui
 			{
 				fade -= Time.deltaTime * TapReturnSpeed;
 				PullType pullType = this.pullType;
-				if (pullType != PullButton.PullType.Position)
+				if (pullType != PullType.Position)
 				{
-					if (pullType == PullButton.PullType.Rotation)
+					if (pullType == PullType.Rotation)
 					{
 						targetTf.localEulerAngles = Vector3.Slerp(activatePosition, originalPosition, fade);
 					}

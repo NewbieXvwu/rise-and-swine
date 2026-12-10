@@ -39,11 +39,11 @@ namespace RiseAndSwine.Localization
 			{
 				return;
 			}
-			CjkFontFallback.s_locale = locale;
-			string[] names = CjkFontFallback.OSFontNames(locale);
+			s_locale = locale;
+			string[] names = OSFontNames(locale);
 			foreach (Font font in Resources.FindObjectsOfTypeAll<Font>())
 			{
-				CjkFontFallback.AddFallbacks(font, names);
+				AddFallbacks(font, names);
 			}
 		}
 
@@ -54,10 +54,10 @@ namespace RiseAndSwine.Localization
 				return;
 			}
 			string[] original;
-			if (!CjkFontFallback.s_originalNames.TryGetValue(font, out original))
+			if (!s_originalNames.TryGetValue(font, out original))
 			{
 				original = font.fontNames ?? new string[0];
-				CjkFontFallback.s_originalNames[font] = original;
+				s_originalNames[font] = original;
 			}
 			List<string> list = new List<string>(original);
 			for (int i = 0; i < names.Length; i++)
@@ -76,22 +76,22 @@ namespace RiseAndSwine.Localization
 			{
 				return Singleton<Localizer>.Instance.CurrentLocale;
 			}
-			return CjkFontFallback.s_locale ?? "zh-CN";
+			return s_locale ?? "zh-CN";
 		}
 
 		// Fonts inside asset bundles are only loaded with their scenes.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 		private static void RegisterSceneHook()
 		{
-			SceneManager.sceneLoaded -= CjkFontFallback.OnSceneLoaded;
-			SceneManager.sceneLoaded += CjkFontFallback.OnSceneLoaded;
+			SceneManager.sceneLoaded -= OnSceneLoaded;
+			SceneManager.sceneLoaded += OnSceneLoaded;
 		}
 
 		private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
 		{
-			if (CjkFontFallback.s_locale != null)
+			if (s_locale != null)
 			{
-				CjkFontFallback.ApplyToLoadedFonts(CjkFontFallback.s_locale);
+				ApplyToLoadedFonts(s_locale);
 			}
 		}
 
@@ -99,7 +99,7 @@ namespace RiseAndSwine.Localization
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			CjkFontFallback.s_locale = null;
+			s_locale = null;
 		}
 
 		// The names each font had before this class first added fallbacks. Not

@@ -104,13 +104,13 @@ namespace RiseAndSwine.Cameras
 			float easingProgress;
 			switch (m_easing)
 			{
-				case CameraPreview.EasingAnimation.EasingIn:
+				case EasingAnimation.EasingIn:
 					easingProgress = MathsUtil.EasingInQuad(m_timer, 0f, 1f, m_animationTime / (float)(m_controlPoints.Count - pointCountToSegmentCountOffset));
 					break;
-				case CameraPreview.EasingAnimation.EasingOut:
+				case EasingAnimation.EasingOut:
 					easingProgress = MathsUtil.EasingOutQuad(m_timer, 0f, 1f, m_animationTime / (float)(m_controlPoints.Count - pointCountToSegmentCountOffset));
 					break;
-				case CameraPreview.EasingAnimation.EasingInOut:
+				case EasingAnimation.EasingInOut:
 					easingProgress = MathsUtil.EaseInOutQuad(m_timer, 0f, 1f, m_animationTime / (float)(m_controlPoints.Count - pointCountToSegmentCountOffset));
 					break;
 				default:
@@ -156,7 +156,7 @@ namespace RiseAndSwine.Cameras
 			public CameraControlPoint()
 			{
 				Zoom = 1f;
-				Easing = CameraPreview.EasingAnimation.EasingInOut;
+				Easing = EasingAnimation.EasingInOut;
 			}
 
 			[FormerlySerializedAs("position")]

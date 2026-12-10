@@ -70,7 +70,7 @@ namespace RiseAndSwine.Levels
 
 		private void Update()
 		{
-			if (m_state == Slingshot.State.Free && m_drawPosition.sqrMagnitude > RestSquaredDraw)
+			if (m_state == State.Free && m_drawPosition.sqrMagnitude > RestSquaredDraw)
 			{
 				// Frame-rate independent version of "*= 0.95 per 60 Hz frame"; the old
 				// per-frame factor snapped back 2-4x faster on 120-240 Hz displays.
@@ -90,7 +90,7 @@ namespace RiseAndSwine.Levels
 			Vector3 pullDirection = -drawPosition.normalized;
 			float angleDegrees = RadiansToDegrees * FloatMath.Atan2(pullDirection.y, pullDirection.x);
 			Quaternion padRotation = Quaternion.AngleAxis(angleDegrees, Vector3.forward);
-			if (m_state == Slingshot.State.Free)
+			if (m_state == State.Free)
 			{
 				float pullAmount = 2f * drawPosition.sqrMagnitude;
 				if (pullAmount < 1f)
@@ -103,18 +103,18 @@ namespace RiseAndSwine.Levels
 
 		public bool IsFree()
 		{
-			return m_state == Slingshot.State.Free;
+			return m_state == State.Free;
 		}
 
 		public void StartShot()
 		{
-			m_state = Slingshot.State.InUse;
+			m_state = State.InUse;
 			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.slingshotStretched);
 		}
 
 		public void EndShot()
 		{
-			m_state = Slingshot.State.Free;
+			m_state = State.Free;
 		}
 
 		[SerializeField]

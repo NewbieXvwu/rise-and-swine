@@ -93,6 +93,7 @@ private sealed class OwnedHandler<T> where T : Event
 - `Send` 一行不改。不带属主的订阅仍是原来的委托，走原来的路径。
 - `Disconnect(handler)`：这个事件类型的 `OwnedCount` 为 0 或参数为 null 时，直接执行原来那条 `handler -= 参数`，不读调用列表、不分配，与今天逐字节相同。否则从调用列表末尾往前找第一个匹配项：包装项比较 `Wraps(handler)`，普通项比较 `Equals(handler)`。找到的是包装项，就由它 `Remove()`（`-= Invoke` 删的正是这个独一无二的包装项，计数减一）；找到的是普通项或者什么也没找到，就照旧执行 `handler -= 参数`。包装对象各不相同，普通项按"最后一个相等"删，这正好就是找到的这一项。
 - 多播参数：`-=` 把多播当作一段连续的项来删，包装项永远不可能是这段里的一项，所以普通项照旧按 `-=` 删；参数里若有一个处理函数是总线上某个包装项包着的，记一条 `Debug.LogError`（"单独退订它"），那个包装项留在总线上。没有属主订阅时不检查、不报错，结果与今天相同。今天 133 处 `Disconnect` 没有一处传多播（审查逐处核过）。
+- Mono 的 `Delegate.Remove` 有个缺陷：从多播里删掉一段多播、只剩一项时（`[x, a, b] -= a + b`），它返回的仍是只装一项的多播，再删这一项就抛 `InvalidOperationException`（2026-12-11 用 Unity 6.7 自带的 Mono 写控制台小程序实测；全是普通项时也一样，这是今天就有的行为，普通 `-=` 不改）。包装项会在派发中自己 `Remove()`，在那里抛异常会截断后面的处理函数，所以 `Remove()` 先看总线是不是只剩它这一项，是就直接置 null，否则照旧 `-= Invoke`。合并队列第一次跑 `CombinedDelegatesNeverReachOwnedEntries` 时正是撞上这一点失败的。
 - 分配：只有总线上有这个事件类型的属主订阅时，`Disconnect` 才调用 `GetInvocationList`（分配数组）。`Disconnect` 大多在 `OnDestroy`、`OnDisable` 和清理方法里调用，也有处理函数在派发中退订自己（`TimeBomb.cs:46,99`）；分配只影响 GC 时机，不调 `Random`，不改物理状态和执行顺序。
 - 不另建登记表：包装项就在 `EventTypeManager<T>.handler` 里。新增的静态状态只有计数 `EventTypeManager<T>.OwnedCount`，在同一个 `StaticState.ResetOnPlay` 回调里与 `handler` 一起归零（`StaticStateResetTests` 的泛型槽位覆盖它）。计数只在 `Connect(owner, …)` 和 `Remove()` 里变，`m_connected` 保证一个包装项只减一次。
 - 判活必须用 `UnityEngine.Object` 的 `==`，字段类型就是 `UnityEngine.Object`。不能用 `is null`、`?.`、`ReferenceEquals`：这些跳过 Unity 的已销毁检查（H3 风格检查已经拒绝这些写法）。对 MonoBehaviour 属主，`==` 只读托管侧的缓存指针，不进原生代码。
@@ -171,7 +172,7 @@ namecheck 加风格规则 `event-owner`，进 `tools/namecheck/style-debt/` 的�
 
 ## Acceptance criteria
 
-- B0：上面列出的测试全部通过（2026-12-10 在集成 Editor 上单独跑过 `OwnedEventTests`，3 个全过；之后为审阅补的 `CombinedDelegatesNeverReachOwnedEntries`、`Disconnect(null)` 和嵌套发送用例还没跑过，由合并队列的本地 Unity 检查跑）；`compare_il.py` 对不带属主的 `Connect`、`Send`、`SendOnNextUpdate` 的 IL 相同（实测：`SendCoroutine` 只有编译器生成的状态机类名因方法序号从 `d__4` 变成 `d__6`，方法体相同），`Disconnect` 的变化在 PR 里说明，6 处迁移的方法各自只多一条 `ldarg` 并换成双参数重载；`OnDestroy` 期间判活的两点实测结论写回本篇的边界情况表；namecheck 规则的自测覆盖 MonoBehaviour、它的子类、ScriptableObject、Unity 类型里的 lambda、局部函数和静态字段初始化器、Unity 类型里嵌套的纯 C# 类型（不报）、纯 C# 和静态类型（不报）、绑定失败的调用（照报）、常量 null 属主（报错）；基线入账；PlayMode 冒烟、严格回放逐位相同（由合并队列的本地 Unity 检查跑）。
+- B0：上面列出的测试全部通过（2026-12-10 在集成 Editor 上单独跑过 `OwnedEventTests`，3 个全过；之后为审阅补的 `CombinedDelegatesNeverReachOwnedEntries`、`Disconnect(null)` 和嵌套发送用例由合并队列的本地 Unity 检查跑；第一次跑时多播用例撞上上面的 Mono 缺陷，留下的一项又让下一个用例失败，所以测试类的 `[TearDown]` 现在清空探针事件的总线和计数、销毁剩下的属主，没失败的用例留下东西就判失败）；`compare_il.py` 对不带属主的 `Connect`、`Send`、`SendOnNextUpdate` 的 IL 相同（实测：`SendCoroutine` 只有编译器生成的状态机类名因方法序号从 `d__4` 变成 `d__6`，方法体相同），`Disconnect` 的变化在 PR 里说明，6 处迁移的方法各自只多一条 `ldarg` 并换成双参数重载；`OnDestroy` 期间判活的两点实测结论写回本篇的边界情况表；namecheck 规则的自测覆盖 MonoBehaviour、它的子类、ScriptableObject、Unity 类型里的 lambda、局部函数和静态字段初始化器、Unity 类型里嵌套的纯 C# 类型（不报）、纯 C# 和静态类型（不报）、绑定失败的调用（照报）、常量 null 属主（报错）；基线入账；PlayMode 冒烟、严格回放逐位相同（由合并队列的本地 Unity 检查跑）。
 - `GameMode`、`CakeRaceMode` 的批次：迁移后再加一个 PlayMode 测试复现 #49：跳过 `CleanUp` 销毁关卡，下一关的 `UIEvent.Play` 只被新游戏模式处理。
 - 每个批次：IL 差异只在 PR 列出的方法；严格回放逐位相同；PlayMode 冒烟通过；基线缩小且不新增；`DestroyImmediate` 可达性的结论写在 PR 里。
 - 完成：Unity 类型里的单参数 `Connect` 为 0，规则改为硬错误；本篇转 `implemented`。

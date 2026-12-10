@@ -129,7 +129,7 @@ namespace RiseAndSwine.Levels
 
 		public bool IsSleeping()
 		{
-			return m_state == Bird.State.Sleeping;
+			return m_state == State.Sleeping;
 		}
 
 		public float ColliderRadius
@@ -142,7 +142,7 @@ namespace RiseAndSwine.Levels
 
 		public bool IsDisturbed()
 		{
-			return m_state != Bird.State.KnockedOut && (m_state != Bird.State.Sleeping || m_disturbance >= 1f);
+			return m_state != State.KnockedOut && (m_state != State.Sleeping || m_disturbance >= 1f);
 		}
 
 		public float WakeUpProgress()
@@ -152,7 +152,7 @@ namespace RiseAndSwine.Levels
 
 		public bool IsAwake()
 		{
-			return m_state != Bird.State.Sleeping && m_state != Bird.State.KnockedOut;
+			return m_state != State.Sleeping && m_state != State.KnockedOut;
 		}
 
 		public bool IsCollided()
@@ -162,7 +162,7 @@ namespace RiseAndSwine.Levels
 
 		public bool IsAttacking()
 		{
-			return m_state == Bird.State.JumpToSlingshot || m_state == Bird.State.Aim || m_state == Bird.State.Shoot || m_state == Bird.State.Fly;
+			return m_state == State.JumpToSlingshot || m_state == State.Aim || m_state == State.Shoot || m_state == State.Fly;
 		}
 
 		public void IgnoreCollisions(Collider targetCollider)
@@ -191,7 +191,7 @@ namespace RiseAndSwine.Levels
 
 		private void Start()
 		{
-			if (m_state != Bird.State.Sleeping)
+			if (m_state != State.Sleeping)
 			{
 				return;
 			}
@@ -232,7 +232,7 @@ namespace RiseAndSwine.Levels
 
 		public void StartAfterSplit(Bird from)
 		{
-			SetState(Bird.State.Fly);
+			SetState(State.Fly);
 			CachedRigidbody.isKinematic = false;
 			m_animation = GetComponent<AnimationHandler>();
 			m_animation.Play("Normal");
@@ -262,11 +262,11 @@ namespace RiseAndSwine.Levels
 			m_state = state;
 			m_timer = 0f;
 			State state2 = m_state;
-			if (state2 != Bird.State.JumpToSlingshot)
+			if (state2 != State.JumpToSlingshot)
 			{
-				if (state2 != Bird.State.Aim)
+				if (state2 != State.Aim)
 				{
-					if (state2 == Bird.State.Fly)
+					if (state2 == State.Fly)
 					{
 						m_speed = CachedRigidbody.linearVelocity.magnitude;
 					}
@@ -294,22 +294,22 @@ namespace RiseAndSwine.Levels
 			}
 			switch (m_state)
 			{
-				case Bird.State.Sleeping:
+				case State.Sleeping:
 					Sleeping();
 					break;
-				case Bird.State.Ready:
+				case State.Ready:
 					Ready();
 					break;
-				case Bird.State.JumpToSlingshot:
+				case State.JumpToSlingshot:
 					JumpToSlingshot();
 					break;
-				case Bird.State.Aim:
+				case State.Aim:
 					Aim();
 					break;
-				case Bird.State.Shoot:
+				case State.Shoot:
 					Shoot();
 					break;
-				case Bird.State.Fly:
+				case State.Fly:
 					Fly();
 					break;
 			}
@@ -355,7 +355,7 @@ namespace RiseAndSwine.Levels
 			}
 			else
 			{
-				SetState(Bird.State.Ready);
+				SetState(State.Ready);
 				m_animation.Play("Blink");
 				SetAlarmOn(true);
 				Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.birdWakeUp);
@@ -386,7 +386,7 @@ namespace RiseAndSwine.Levels
 				{
 					m_slingshot.StartShot();
 					m_faceRotation.SetTargetDirection(Vector3.zero);
-					SetState(Bird.State.JumpToSlingshot);
+					SetState(State.JumpToSlingshot);
 					StartCoroutine(PlayAnimation("Angry", AngryAnimationDelay));
 					SetAlarmOn(false);
 				}
@@ -416,7 +416,7 @@ namespace RiseAndSwine.Levels
 			transform.position = new Vector3(x, y, ZPosition);
 			if (m_timer >= animationState.Length)
 			{
-				SetState(Bird.State.Aim);
+				SetState(State.Aim);
 			}
 		}
 
@@ -556,7 +556,7 @@ namespace RiseAndSwine.Levels
 			{
 				m_shootDirection = vector;
 				CachedRigidbody.isKinematic = false;
-				SetState(Bird.State.Shoot);
+				SetState(State.Shoot);
 				Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.birdShot);
 			}
 			m_slingshot.SetDrawPosition(transform.position - m_slingshotRestPosition - PadOffset * vector);
@@ -571,7 +571,7 @@ namespace RiseAndSwine.Levels
 			CachedRigidbody.AddForce(m_springConstant * a, ForceMode.Force);
 			if (num <= 0f)
 			{
-				SetState(Bird.State.Fly);
+				SetState(State.Fly);
 				m_slingshot.EndShot();
 			}
 			m_slingshot.SetDrawPosition(transform.position - m_slingshotRestPosition - PadOffset * normalized);
@@ -610,7 +610,7 @@ namespace RiseAndSwine.Levels
 			{
 				gameObject.layer = LayerMask.NameToLayer("Bird");
 				m_collisionsRemoved = true;
-				SetState(Bird.State.KnockedOut);
+				SetState(State.KnockedOut);
 				num = 0f;
 				if (sphereCollider)
 				{
@@ -621,7 +621,7 @@ namespace RiseAndSwine.Levels
 					Physics.IgnoreCollision(base.CachedCollider, collider, false);
 				}
 			}
-			if (sphereCollider && m_state == Bird.State.Fly)
+			if (sphereCollider && m_state == State.Fly)
 			{
 				float radius = Mathf.Max(ColliderPerStepDistance * num, m_colliderRadius);
 				sphereCollider.radius = radius;
