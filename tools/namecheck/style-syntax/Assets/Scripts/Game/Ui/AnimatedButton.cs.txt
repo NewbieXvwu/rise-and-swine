@@ -1,1 +1,1 @@
-block-getter|2
+block-getter|1
