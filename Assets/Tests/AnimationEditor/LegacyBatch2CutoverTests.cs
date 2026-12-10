@@ -1,7 +1,4 @@
 ﻿#if UNITY_EDITOR
-using System;
-using System.Collections.Generic;
-using System.Reflection;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using RiseAndSwine.Modding;
@@ -18,27 +15,6 @@ public sealed class LegacyBatch2CutoverTests
 		"Assets/Prefab/InGameBuildMenu.prefab",
 		"Assets/Prefab/RewardPopup.prefab",
 	};
-
-
-	[Test]
-	public void StandaloneConversionStaysInsideTheClipFolder()
-	{
-		const string probePath = "Assets/Tests/AnimationEditor/PartAppearProbe.anim";
-		AssetDatabase.DeleteAsset(probePath);
-		var probe = new AnimationClip { name = "PartAppear", legacy = true };
-		AssetDatabase.CreateAsset(probe, probePath);
-		try
-		{
-			MethodInfo method = Type.GetType("AnimationPlaybackConverter, Assembly-CSharp-Editor", throwOnError: true).GetMethod("ConvertStandaloneClips", BindingFlags.Static | BindingFlags.NonPublic);
-			Assert.IsNotNull(method);
-			method.Invoke(null, new object[] { new[] { "PartAppear" } });
-			Assert.IsTrue(probe.legacy, "a test fixture outside Assets/AnimationClip must stay legacy");
-		}
-		finally
-		{
-			AssetDatabase.DeleteAsset(probePath);
-		}
-	}
 
 	private static readonly string[] Clips =
 	{

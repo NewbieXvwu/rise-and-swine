@@ -34,7 +34,7 @@ namespace RiseAndSwine.CakeRace
 			{
 				m_cakeBarRenderer = m_cakeBarAnimation.GetComponent<MeshRenderer>();
 			}
-			EventManager.Connect(new EventManager.OnEvent<UIEvent>(OnUIEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<UIEvent>(OnUIEvent));
 		}
 
 		private void OnEnable()
@@ -87,8 +87,8 @@ namespace RiseAndSwine.CakeRace
 			{
 				StartCoroutine(CoroutineRunner.DelayFrames(delegate
 				{
-					SetTimeBombMode(CakeRaceHUD.TimerMode.Intro, true, false);
-					SetTimeBombMode(CakeRaceHUD.TimerMode.Normal, false, true);
+					SetTimeBombMode(TimerMode.Intro, true, false);
+					SetTimeBombMode(TimerMode.Normal, false, true);
 				}, 1));
 			}
 		}
@@ -103,12 +103,12 @@ namespace RiseAndSwine.CakeRace
 			float intermediateDelay = m_cakeRaceMode.RaceTimeLeft / 2f;
 			StartCoroutine(CoroutineRunner.DelayActionSequence(delegate
 			{
-				SetTimeBombMode(CakeRaceHUD.TimerMode.Intermediate, false, true);
+				SetTimeBombMode(TimerMode.Intermediate, false, true);
 			}, intermediateDelay, false));
 			float criticalDelay = m_cakeRaceMode.RaceTimeLeft - CriticalTimeLeftSeconds;
 			StartCoroutine(CoroutineRunner.DelayActionSequence(delegate
 			{
-				SetTimeBombMode(CakeRaceHUD.TimerMode.Critical, false, true);
+				SetTimeBombMode(TimerMode.Critical, false, true);
 			}, criticalDelay, false));
 		}
 

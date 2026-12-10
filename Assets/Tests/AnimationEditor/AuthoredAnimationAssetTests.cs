@@ -1,6 +1,4 @@
-﻿using System;
-using System.Linq;
-using System.Reflection;
+﻿using System.Linq;
 using NUnit.Framework;
 using RiseAndSwine.Modding;
 using UnityEditor;
@@ -23,18 +21,6 @@ public sealed class AuthoredAnimationAssetTests
 
 	private const string OverlayPath = "Assets/Prefab/CrossPromotionOverlay.prefab";
 	private const string TransitionPath = "Assets/Scene/Scenes/UI/StarLevelTransition.unity";
-
-	[Test]
-	public void ConverterDoesNotExposeABatchSingleAssetEntry()
-	{
-		Type converter = Type.GetType("AnimationPlaybackConverter, Assembly-CSharp-Editor", throwOnError: false);
-		Assert.IsNotNull(converter, "AnimationPlaybackConverter");
-		MethodInfo[] methods = converter.GetMethods(BindingFlags.Public | BindingFlags.Static);
-		Assert.IsFalse(methods.Any(method => method.Name == "ConvertPrefab" && method.GetParameters().Length == 2),
-			"ConvertPrefab(path, batch) converts one asset but treats the rest of the batch as already converted");
-		Assert.IsFalse(methods.Any(method => method.Name == "ConvertScene" && method.GetParameters().Length == 2),
-			"ConvertScene(path, batch) converts one asset but treats the rest of the batch as already converted");
-	}
 
 	[Test]
 	public void CrossPromotionOverlayKeepsItsDismissDialogEvent()

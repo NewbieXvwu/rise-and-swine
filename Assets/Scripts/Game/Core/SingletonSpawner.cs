@@ -13,7 +13,7 @@ namespace RiseAndSwine.Core
 		{
 			get
 			{
-				return SingletonSpawner.spawnDone;
+				return spawnDone;
 			}
 		}
 
@@ -24,7 +24,7 @@ namespace RiseAndSwine.Core
 
 		private void Initialize()
 		{
-			if (SingletonSpawner.spawnDone)
+			if (spawnDone)
 			{
 				return;
 			}
@@ -46,7 +46,7 @@ namespace RiseAndSwine.Core
 					singletonInstance.SetActive(true);
 				}
 			}
-			SingletonSpawner.spawnDone = true;
+			spawnDone = true;
 		}
 
 		private void OnEnable()
@@ -60,7 +60,7 @@ namespace RiseAndSwine.Core
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			SingletonSpawner.spawnDone = false;
+			spawnDone = false;
 		}
 
 		private static bool spawnDone;

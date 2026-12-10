@@ -20,7 +20,7 @@ namespace RiseAndSwine.Core
 
 		public void LoadLevel(string levelName, GameManager.GameState nextState, bool showLoadingScreen, bool enableGUIAfterLoad = true)
 		{
-			Loader.isLoadingLevel = true;
+			isLoadingLevel = true;
 			m_lastLoadedLevel = levelName;
 			if (showLoadingScreen)
 			{
@@ -61,7 +61,7 @@ namespace RiseAndSwine.Core
 				GameTime.Pause(false);
 			}
 			Singleton<GuiManager>.Instance.IsEnabled = enableGUIAfterLoad;
-			Loader.isLoadingLevel = false;
+			isLoadingLevel = false;
 			yield break;
 		}
 
@@ -128,7 +128,7 @@ namespace RiseAndSwine.Core
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			Loader.isLoadingLevel = false;
+			isLoadingLevel = false;
 		}
 
 		public static bool isLoadingLevel;
