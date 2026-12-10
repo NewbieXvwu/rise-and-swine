@@ -268,8 +268,12 @@ class JudgeTests(unittest.TestCase):
         self.assertNotRetried(RUN_START + GAME_ERROR + FIRST_GAP + reload(PIPELINE_ACCEPT_ERROR) + RUN_END,
                               "[ModLoader]", status(failed("A"), passed("B")))
 
-    def test_skipped_tests_did_not_run(self):
-        self.assertRetried(run(reload(), reload(PIPELINE_ACCEPT_ERROR)), status(failed(PARITY), skipped("B")))
+    def test_a_skipped_test_may_own_a_reload(self):
+        # A test can enter Play mode and then Assert.Ignore: its reload, not the
+        # failed test's, might be the last one, so several reloads are refused.
+        self.assertNotRetried(run(reload(GAME_ERROR), reload(PIPELINE_ACCEPT_ERROR)), "reloaded the domain 2 times",
+                              status(failed(PARITY), skipped("B")))
+        self.assertRetried(run(reload(PIPELINE_ACCEPT_ERROR)), status(failed(PARITY), skipped("B")))
 
     def test_any_result_but_passed_or_skipped_beside_it_is_not_retried(self):
         log = run(reload(PIPELINE_ACCEPT_ERROR))

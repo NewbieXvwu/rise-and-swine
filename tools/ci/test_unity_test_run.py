@@ -735,7 +735,7 @@ class NamedTestTests(unittest.TestCase):
             FAKE_RUN_STATUS=json.dumps(test_reload_flake.status(test_reload_flake.failed(PARITY))), FAKE_RETRY_EXIT="1",
             after='retried_failure "the parity check failed"')
         self.assertTrue(outcome.startswith("FAILED"), outcome)
-        self.assertEqual(self.after, "The retry for Unity's pipeline reload error did not start: the parity check failed")
+        self.assertEqual(self.after, "The retry for Unity's pipeline reload error did not finish: the parity check failed")
         self.assertEqual(self.runs(), 2)
         self.assertEqual(err.count("RETRY: "), 1)
 

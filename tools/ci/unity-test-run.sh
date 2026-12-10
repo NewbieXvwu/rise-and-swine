@@ -385,8 +385,8 @@ run_named_test_once() {
 
 # How many requests with_one_reload_retry ran a second time, and which
 # tests made it, for the check's summary; and whether the latest request
-# was (true), or was to be but the second request did not start
-# (not-started), so its failure says which.
+# was (true), or was to be but the second request did not finish (not
+# started, timed out or the Editor exited: not-finished), so its failure says which.
 reload_retries=0
 # shellcheck disable=SC2034 # read by local-unity-check.sh
 reload_retried=""
@@ -428,7 +428,9 @@ with_one_reload_retry() {
     reload_retried="${reload_retried:+$reload_retried, }$(jq -r '[.results[]? | select(.status == "Failed") | .fullName] | join(", ")' <<<"$test_state" 2>/dev/null || true)"
     request_retried=true
     "$@"
-    [[ "$(jq -r '.status // empty' <<<"$test_state" 2>/dev/null)" != "not started" ]] || request_retried=not-started
+    case "$(jq -r '.status // empty' <<<"$test_state" 2>/dev/null)" in
+        "not started" | "timed out" | "editor exited") request_retried=not-finished ;;
+    esac
 }
 
 # What a check's status description starts with when some request ran
@@ -444,7 +446,7 @@ reload_retry_note() {
 retried_failure() {
     case "$request_retried" in
         true) echo "Failed again after one retry for Unity's pipeline reload error: $1" ;;
-        not-started) echo "The retry for Unity's pipeline reload error did not start: $1" ;;
+        not-finished) echo "The retry for Unity's pipeline reload error did not finish: $1" ;;
         *) echo "$1" ;;
     esac
 }

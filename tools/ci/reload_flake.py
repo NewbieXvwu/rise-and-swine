@@ -402,8 +402,9 @@ def judge(status, path, log_mark):
         return False, "%s, but the Editor log since the request has no %r and %r of the run" % (
             head, RUN_STARTED.strip(), RUN_FINISHED.strip())
     start, end = section
-    ran = [r for r in results if r.get("status") != "Skipped"]
-    first, why = failed_reload_window(lines, start, end, len(ran) > 1)
+    # Skipped results count too: a [UnityTest] can enter Play mode and only
+    # then Assert.Ignore, so a skipped test may own a reload of the run.
+    first, why = failed_reload_window(lines, start, end, len(results) > 1)
     if first is None:
         return False, "%s, but %s" % (head, why)
     found, unknown = scan(lines, first, end)
