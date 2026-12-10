@@ -1000,6 +1000,11 @@ The plan says what moved; it is the only hand-written input:
   `"this"` for the owner, or the name of an owner field that stays.
 - `nestedTypes`: nested types of the owner that move, with an optional
   `access`.
+- `lookups` (optional, at the top): strings that name a moved member and that
+  a reviewer checked, each as `{ "method": "Ns.Type::Method", "string": "m_name" }`
+  (for example a test support that finds a field by name and whose head
+  hunk is reviewed apart from the proof). Each must still be in that
+  method; the summary lists them.
 
 The base is changed in memory into what the head must be (`IlMoves.cs`),
 then both are dumped and compared as `il` does, so anything the plan does
@@ -1009,13 +1014,17 @@ not explain is a difference:
   moved fields' initializers in the head's field order, then the object
   constructor, and the owner's constructor creates the helper where the
   head declares its field, instead of running those initializers. An
-  initializer may only allocate (constants, `new` of a corlib type or of a
-  type whose constructor only allocates): running it earlier or later can
-  then change nothing;
+  initializer may only allocate: constants, arrays, an empty corlib `List`,
+  `Dictionary`, `HashSet`, `Queue` or `Stack` (no constructor arguments), or
+  `new` of a class of the same assembly that derives from `object`, has no
+  static constructor and whose constructor only allocates too. Running it
+  earlier or later can then change nothing; any other `new` may run code (its
+  constructor, or a static constructor it triggers), and is refused;
 - a moved method's body stays as it was, except: `this` is the helper where
-  it is the receiver of a moved member; an appended field's read
-  `ldarg.0; ldfld F` is that parameter; any other use of `this` is the
-  appended owner (a `call` on it becomes `callvirt`);
+  it is the receiver of a moved member, or the target of a delegate to a
+  moved method; an appended field's read `ldarg.0; ldfld F` (that field
+  itself, not a base class's field it hides) is that parameter; any other use
+  of `this` is the appended owner (a `call` on it becomes `callvirt`);
 - in the owner and the helpers, a moved member used through an owner `x`
   is used through `x.helper`: `ldfld helper` right after the instruction
   that loads `x`, and `this.F op= v` in the compiler's `dup` form; a call
@@ -1042,18 +1051,36 @@ has an effect and exception handlers are compared as always. Every other assembl
 its references to the owner.
 
 The proof refuses, with the reason, what it cannot explain: a virtual,
-abstract, overriding, generic or compiler-generated method, an accessor or
-constructor, a Unity message without a forwarder, a static field, a field
-Unity serializes on the owner, an initializer that does more than allocate, a
-moved method that uses the owner without appending `"this"`, writes or takes
-the address of appended state, or reaches state that stays through a closure
-or lambda (in the head that closure would capture the state instead), a
-generated member both moved and staying code use, a delegate to a moved
-method outside the helper, and a receiver that comes from more than one
-place or cannot be loaded again for an appended argument.
+abstract, overriding, generic, vararg, synchronized (it would lock the
+helper) or compiler-generated method, an accessor or constructor, a Unity
+message (`tools/namecheck/UnityMessages.cs`) without a forwarder, a static
+field, a field Unity serializes on the owner, a holder field Unity
+serializes when the helper is `[Serializable]` or the field
+`[SerializeReference]`, an initializer that does more than allocate, a
+constructor that calls a constructor on `this` twice, a moved method that
+uses the owner without appending `"this"`, writes or takes the address of
+appended state, or reaches state that stays through a closure or lambda (in
+the head that closure would capture the state instead, and a delegate it
+makes to a method that stays, such as `GetType`, would have another target),
+a generated member both moved and staying code use, a delegate to a moved
+method outside the helper, a receiver that comes from more than one place or
+cannot be loaded again for an appended argument, and a string in the base or
+the head that names a moved field, method or nested type (alone, or after
+`.`, `+` or `/`): code that finds a member by name (`GetField`, `GetMethod`,
+`Invoke`, `SendMessage`, `Type.GetType`) would no longer find it on the
+owner, unless the plan lists it under `lookups`. Names in data (level data, prefabs, animation events) are the name
+checker's (`tools/check.py`), which runs on the slice's PR.
 
-A moved method that took an appended field now reads it where it is called,
-not where it used it. Nothing in the IL proves that nothing in between
-writes that field, so the summary lists every such read; the reviewer
-checks each one. `SourceProof self-test member-moves` runs only these cases
-(`self-test` runs them with the rest).
+A moved method that took an appended field is given its value when it is
+called, where it used to read the field at the point of use (or pass it on
+to a moved method it calls). The read is accepted only when no instruction on
+any path from the method's entry to it may write the field: a call, `new`,
+a static field access whose type has a static constructor, a store to the
+field on any object or to an address. A readonly field, and a private one
+that only the owner's constructors write (on the object they construct),
+cannot change after construction and is accepted wherever it is read. A
+refusal names the read and every instruction in between that may write the
+field. The summary lists each accepted read. `compare_il.py` fails unless
+every configuration that builds the plan's assembly proved the move there.
+`SourceProof self-test member-moves` runs only these cases (`self-test` runs
+them with the rest).

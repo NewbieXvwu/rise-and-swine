@@ -356,6 +356,90 @@ internal static class MoveSelfTest
 				Compare(Base, Head, Edit(Plan, "\"forwarder\": true, \"append\": [ \"this\" ] }", "\"forwarder\": true, \"appends\": [ \"this\" ] }")),
 				accepted: false, reason: "unknown key");
 
+			// Moves that would change behaviour though the IL looks moved
+			// (the 2026-12-11 soundness review of the proof).
+			Check("a base class's field hidden by an appended field is not read from the appended parameter",
+				Compare("namespace S { public class Part { public int Weight; } public class Animal { public Part m_pig; } "
+					+ "public class Owner : Animal { public new Part m_pig; private int m_count; public int W() => m_count + ((Animal)this).m_pig.Weight; } }",
+					"namespace S { public class Part { public int Weight; } public class Animal { public Part m_pig; } "
+					+ "public class Owner : Animal { public new Part m_pig; internal readonly OwnerParts m_parts = new OwnerParts(); public int W() => m_parts.W(m_pig); } "
+					+ "internal sealed class OwnerParts { internal int m_count; public int W(Part pig) => m_count + pig.Weight; } }",
+					"""
+					{ "assembly": "Client", "owner": "S.Owner", "helpers": [ { "type": "S.OwnerParts", "field": "m_parts", "file": "Assets/OwnerParts.cs",
+					  "fields": [ { "name": "m_count", "access": "internal" } ], "methods": [ { "member": "W()", "forwarder": true, "append": [ "m_pig" ] } ] } ] }
+					"""), accepted: false, reason: "does not append \"this\"");
+			Check("a moved closure that makes a delegate to a method that stays (GetType) on its owner is refused",
+				Compare("namespace D { public class Owner { private System.Collections.Generic.List<int> m_items = new System.Collections.Generic.List<int>(); "
+					+ "public int Kinds(int n) => System.Linq.Enumerable.Count(m_items, x => x > n && ((System.Func<System.Type>)GetType)() != null); } }",
+					"namespace D { public class Owner { internal readonly OwnerParts m_parts = new OwnerParts(); public int Kinds(int n) => m_parts.Kinds(n); } "
+					+ "internal sealed class OwnerParts { internal System.Collections.Generic.List<int> m_items = new System.Collections.Generic.List<int>(); "
+					+ "public int Kinds(int n) => System.Linq.Enumerable.Count(m_items, x => x > n && ((System.Func<System.Type>)GetType)() != null); } }",
+					"""
+					{ "assembly": "Client", "owner": "D.Owner", "helpers": [ { "type": "D.OwnerParts", "field": "m_parts", "file": "Assets/OwnerParts.cs",
+					  "fields": [ { "name": "m_items", "access": "internal" } ], "methods": [ { "member": "Kinds(System.Int32)", "forwarder": true } ] } ] }
+					"""), accepted: false, reason: "the closure reaches the owner");
+			Check("a moved field initialized with a type that has a static constructor is refused",
+				Compare(Edit(Base, "//EXTRA", "private Noisy m_noisy = new Noisy(); public class Noisy { public static int s_made = System.Environment.TickCount; }"),
+					Edit(Edit(Head, "//EXTRA", "public class Noisy { public static int s_made = System.Environment.TickCount; }"), "//HELPER", "private Owner.Noisy m_noisy = new Owner.Noisy();"),
+					Edit(Plan, "{ \"name\": \"m_links\" }", "{ \"name\": \"m_links\" }, { \"name\": \"m_noisy\" }")),
+				accepted: false, reason: "does more than allocate");
+			Check("a moved field initialized with a corlib type that is not an empty collection is refused",
+				Compare(Edit(Base, "//EXTRA", "private System.IO.MemoryStream m_stream = new System.IO.MemoryStream();"),
+					Edit(Head, "//HELPER", "private System.IO.MemoryStream m_stream = new System.IO.MemoryStream();"),
+					Edit(Plan, "{ \"name\": \"m_links\" }", "{ \"name\": \"m_links\" }, { \"name\": \"m_stream\" }")),
+				accepted: false, reason: "does more than allocate");
+			Check("a moved field initialized with a class of the assembly that only allocates still moves",
+				Compare(Edit(Base, "//EXTRA", "private Bag m_bag = new Bag(); private class Bag { public List<int> Items = new List<int>(); }"),
+					Edit(Head, "//HELPER", "private Bag m_bag = new Bag(); private class Bag { public List<int> Items = new List<int>(); }"),
+					Edit(Edit(Plan, "{ \"name\": \"m_links\" }", "{ \"name\": \"m_links\" }, { \"name\": \"m_bag\" }"),
+						"[ { \"name\": \"Link\" } ]", "[ { \"name\": \"Link\" }, { \"name\": \"Bag\" } ]")),
+				accepted: true);
+			Check("a moved method that reads appended state after a call that may write it is refused",
+				Compare(Edit(Base, "//EXTRA", "public void Bump() { m_pig = new Part(); } public int Late() { Bump(); return m_count + m_pig.Weight; }"),
+					Edit(Edit(Head, "//EXTRA", "public void Bump() { m_pig = new Part(); } public int Late() => m_parts.Late(m_pig, this);"),
+						"//HELPER", "public int Late(Part pig, Owner owner) { owner.Bump(); return m_count + pig.Weight; }"),
+					Edit(Plan, "//METHODS", ", { \"member\": \"Late()\", \"forwarder\": true, \"append\": [ \"m_pig\", \"this\" ] }")),
+				accepted: false, reason: "reads m_pig at");
+			Check("a moved method that passes appended state on after a call that may write it is refused",
+				Compare(Edit(Base, "//EXTRA", "public void Bump() { m_pig = new Part(); } public int Late() { Bump(); return Early(); } public int Early() => m_pig.Weight;"),
+					Edit(Edit(Head, "//EXTRA", "public void Bump() { m_pig = new Part(); } public int Late() => m_parts.Late(m_pig, this); public int Early() => m_parts.Early(m_pig);"),
+						"//HELPER", "public int Late(Part pig, Owner owner) { owner.Bump(); return Early(pig); } public int Early(Part pig) => pig.Weight;"),
+					Edit(Plan, "//METHODS", ", { \"member\": \"Late()\", \"forwarder\": true, \"append\": [ \"m_pig\", \"this\" ] }, "
+						+ "{ \"member\": \"Early()\", \"forwarder\": true, \"append\": [ \"m_pig\" ] }")),
+				accepted: false, reason: "reads m_pig at");
+			Check("a string that names a moved field (reflection) is refused",
+				Compare(Edit(Base, "//EXTRA", "public object Probe() => typeof(Owner).GetField(\"m_count\", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);"),
+					Edit(Head, "//EXTRA", "public object Probe() => typeof(Owner).GetField(\"m_count\", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);"),
+					Plan), accepted: false, reason: "names the moved field m_count");
+			Check("a string that names a moved field moves when the plan lists it as checked",
+				Compare(Edit(Base, "//EXTRA", "public object Probe() => typeof(Owner).GetField(\"m_count\", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);"),
+					Edit(Head, "//EXTRA", "public object Probe() => typeof(Owner).GetField(\"m_count\", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);"),
+					Edit(Plan, "\"owner\": \"N.Owner\",", "\"owner\": \"N.Owner\", \"lookups\": [ { \"method\": \"N.Owner::Probe\", \"string\": \"m_count\" } ],")),
+				accepted: true, reason: "lookups by name the plan lists: N.Owner::Probe \"m_count\"");
+			Check("a lookup the plan lists that names nothing moved is refused",
+				Compare(Base, Head, Edit(Plan, "\"owner\": \"N.Owner\",", "\"owner\": \"N.Owner\", \"lookups\": [ { \"method\": \"N.Owner::Stay\", \"string\": \"m_count\" } ],")),
+				accepted: false, reason: "names no moved member there");
+			Check("a [Serializable] helper held by a field Unity serializes is refused",
+				Compare("namespace UnityEngine { public class Object { } } "
+					+ "namespace U { public class Owner : UnityEngine.Object { private int m_hits; public void Hit() { m_hits++; } } }",
+					"namespace UnityEngine { public class Object { } } "
+					+ "namespace U { public class Owner : UnityEngine.Object { public OwnerParts m_parts = new OwnerParts(); public void Hit() { m_parts.m_hits++; } } "
+					+ "[System.Serializable] public sealed class OwnerParts { internal int m_hits; } }",
+					"""
+					{ "assembly": "Client", "owner": "U.Owner", "helpers": [ { "type": "U.OwnerParts", "field": "m_parts", "file": "Assets/OwnerParts.cs",
+					  "fields": [ { "name": "m_hits", "access": "internal" } ] } ] }
+					"""), accepted: false, reason: "Unity serializes the helper");
+			Check("a synchronized method is refused",
+				Compare(Edit(Base, "//EXTRA", "[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.Synchronized)] public int Locked() => m_count;"),
+					Edit(Head, "//HELPER", "[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.Synchronized)] public int Locked() => m_count;"),
+					Edit(Plan, "//METHODS", ", { \"member\": \"Locked()\" }")), accepted: false, reason: "synchronized");
+			Check("a Unity message the old list missed (OnAnimatorMove) needs a forwarder",
+				Compare(Edit(Base, "//EXTRA", "public void OnAnimatorMove() { m_count++; }"), Edit(Head, "//HELPER", "public void OnAnimatorMove() { m_count++; }"),
+					Edit(Plan, "//METHODS", ", { \"member\": \"OnAnimatorMove()\" }")), accepted: false, reason: "Unity calls it by name");
+			Check("a vararg method is refused",
+				Compare(Edit(Base, "//EXTRA", "public int Va(__arglist) => m_count;"), Edit(Head, "//HELPER", "public int Va(__arglist) => m_count;"),
+					Edit(Plan, "//METHODS", ", { \"member\": \"Va() VarArg\" }")), accepted: false, reason: "move it by hand");
+
 			// Another assembly's uses of the moved members.
 			{
 				var folder = Path.Combine(directory, "library");

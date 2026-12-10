@@ -667,6 +667,11 @@ def main():
         return compare_split(args, dotnet, work, split, jobs, head_jobs, base_project, head_project, search_of)
 
     failed = 0
+    moves_owner = None
+    if args.member_moves:
+        with open(args.member_moves, encoding="utf-8") as f:
+            moves_owner = json.load(f)["assembly"]
+    owner_proved = []
     for configuration, name, _, rsp_args, _ in jobs:
         search = []
         for arg in rsp_args:
@@ -692,6 +697,9 @@ def main():
             capture_output=True, text=True)
         print(f"{configuration}: {result.stdout.strip()}{result.stderr.strip()}", flush=True)
         failed += result.returncode != 0
+        # The owner's assembly reports what moved; any other one only its uses.
+        if name == moves_owner and result.returncode == 0 and " moved into " in result.stdout:
+            owner_proved.append(configuration)
         for method in args.paths if name == game else []:
             result = subprocess.run(
                 [dotnet, PROOF_DLL, "paths", *[a for f in search for a in ("--search", f)], "--method", method,
@@ -701,6 +709,14 @@ def main():
             print(f"{configuration}: {result.stdout.strip()}{result.stderr.strip()}", flush=True)
             failed += result.returncode != 0
     print(f"{len(jobs)} assemblies compared, {failed} different.")
+    if moves_owner is not None:
+        # A plan whose assembly no build has would compare every assembly
+        # plainly, and prove nothing about the move.
+        missing = sorted({job[0] for job in jobs if job[1] == moves_owner} - set(owner_proved))
+        if not owner_proved or missing:
+            print(f"compare_il.py: --member-moves: no proof of the move in {moves_owner}"
+                  + (f" ({', '.join(missing)})" if missing else ": no configuration builds it"))
+            return 1
     return 1 if failed else 0
 
 

@@ -20,10 +20,12 @@ namespace SourceProof;
 //
 // - moved fields, methods and nested types become the helper's, with the
 //   access the plan gives; the helper gets a constructor made of the moved
-//   fields' initializers (each must only allocate: constants, `new` of a
-//   corlib type or of a moved type that only allocates), in the head's field
-//   order, and the owner's constructor creates the helper where the head
-//   declares its field, instead of running those initializers;
+//   fields' initializers (each must only allocate: constants, arrays, an
+//   empty corlib List, Dictionary, HashSet, Queue or Stack, or `new` of a
+//   class of the assembly with no static constructor whose constructor only
+//   allocates too), in the head's field order, and the owner's constructor
+//   creates the helper where the head declares its field, instead of running
+//   those initializers;
 // - a moved field the plan gives a property is read and written through it
 //   (`get_P` is `ldarg.0; ldfld F; ret`) from outside the helper;
 // - a moved method keeps its body; inside it, `this` is the helper when it
@@ -51,13 +53,16 @@ namespace SourceProof;
 // methods renumbers them. Other assemblies are changed the same way through
 // their references to the owner.
 //
-// A moved method reads an appended field when the owner calls it, where it
-// used to read it at the point of use: nothing in the IL proves that nothing
-// between the two writes it. The summary lists every such read for the
-// reviewer, and a moved method that writes appended state is refused.
+// A moved method is given an appended field's value when it is called, where
+// it used to read the field at the point of use. A read is accepted only when
+// nothing on any path from the method's entry to it may write the field (no
+// call, `new`, static constructor or store to memory), or when the field
+// cannot change after construction (readonly, or private and written only by
+// the owner's constructors on their own object); the summary lists each
+// read. A string that names a moved member (a lookup by name) is refused.
 internal static class IlMoves
 {
-	public sealed record Plan(string Assembly, string Owner, List<Helper> Helpers);
+	public sealed record Plan(string Assembly, string Owner, List<Helper> Helpers, List<Lookup> Lookups);
 
 	public sealed record Helper(string Type, string Field, string File, List<FieldMove> Fields, List<MethodMove> Methods, List<NestedMove> NestedTypes);
 
@@ -67,11 +72,15 @@ internal static class IlMoves
 
 	public sealed record NestedMove(string Name, string? Access);
 
+	// A string that names a moved member, in `Type::Method`, which the
+	// reviewer checked: the lookup by that name still finds what it should.
+	public sealed record Lookup(string Method, string Text);
+
 	public static Plan Load(string path)
 	{
 		using var document = JsonDocument.Parse(File.ReadAllText(path));
 		var root = document.RootElement;
-		Keys(root, "plan", "assembly", "owner", "helpers");
+		Keys(root, "plan", "assembly", "owner", "helpers", "lookups");
 		var helpers = new List<Helper>();
 		foreach (var h in Array(root, "helpers", "plan"))
 		{
@@ -102,7 +111,12 @@ internal static class IlMoves
 		foreach (var duplicate in helpers.SelectMany(h => h.Fields.Select(f => "field " + f.Name).Concat(h.Methods.Select(m => "method " + m.Member))
 			.Concat(h.NestedTypes.Select(n => "nested type " + n.Name)).Append("helper field " + h.Field)).GroupBy(n => n).Where(g => g.Count() > 1))
 			throw new ArgumentException($"{path}: {duplicate.Key} is planned twice");
-		return new Plan(Text(root, "assembly", "plan"), Text(root, "owner", "plan"), helpers);
+		var lookups = Array(root, "lookups", "plan", optional: true).Select(l =>
+		{
+			Keys(l, "plan lookup", "method", "string");
+			return new Lookup(Text(l, "method", "plan lookup"), Text(l, "string", "plan lookup"));
+		}).ToList();
+		return new Plan(Text(root, "assembly", "plan"), Text(root, "owner", "plan"), helpers, lookups);
 	}
 
 	private static void Keys(JsonElement element, string where, params string[] allowed)
@@ -153,6 +167,9 @@ internal static class IlMoves
 		var problems = new List<string>();
 		var mover = new Mover(plan, baseAssembly.MainModule, headAssembly.MainModule, problems);
 		mover.Apply();
+		var lookups = new SortedSet<string>(StringComparer.Ordinal);
+		NamesInStrings(plan, baseAssembly.MainModule, "base", problems, lookups);
+		NamesInStrings(plan, headAssembly.MainModule, "head", problems, lookups);
 		var baseTrailer = new List<string>();
 		var headTrailer = new List<string>();
 		if (mover.DeclaresOwner && problems.Count == 0)
@@ -179,7 +196,53 @@ internal static class IlMoves
 		if (difference != null)
 			return new Outcome(false, difference);
 		var methods = a.Count(l => l.StartsWith("  method ", StringComparison.Ordinal));
-		return new Outcome(true, $"identical ({methods} methods, {a.Count} dump lines; {mover.Summary()})");
+		var listed = lookups.Count == 0 ? "" : "; lookups by name the plan lists: " + string.Join(", ", lookups);
+		return new Outcome(true, $"identical ({methods} methods, {a.Count} dump lines; {mover.Summary()}{listed})");
+	}
+
+	// Code that finds a member by its name (GetField, GetMethod, Invoke,
+	// SendMessage, Type.GetType of a nested type ...) would no longer find
+	// one that moved; the IL shows only the name as a string. Any string
+	// that names a moved member is refused, wherever it is used, unless the
+	// plan lists it under `lookups` (and each listed one must still be there).
+	private static void NamesInStrings(Plan plan, ModuleDefinition module, string side, List<string> problems, SortedSet<string> found)
+	{
+		var names = new Dictionary<string, string>(StringComparer.Ordinal);
+		foreach (var helper in plan.Helpers)
+		{
+			foreach (var field in helper.Fields)
+				names.TryAdd(field.Name, "field");
+			foreach (var method in helper.Methods)
+				names.TryAdd(method.Member[..method.Member.IndexOf('(')], "method");
+			foreach (var nested in helper.NestedTypes)
+				names.TryAdd(nested.Name, "nested type");
+		}
+		foreach (var method in module.GetTypes().Where(t => t.Name != "UnitySourceGeneratedAssemblyMonoScriptTypes_v1").SelectMany(t => t.Methods).Where(m => m.HasBody))
+		{
+			foreach (var text in method.Body.Instructions.Where(i => i.OpCode == OpCodes.Ldstr).Select(i => (string)i.Operand))
+			{
+				foreach (var (name, kind) in names)
+				{
+					if (text != name && !text.EndsWith("." + name, StringComparison.Ordinal) && !text.EndsWith("+" + name, StringComparison.Ordinal)
+						&& !text.EndsWith("/" + name, StringComparison.Ordinal))
+						continue;
+					var where = $"{method.DeclaringType.FullName}::{method.Name}";
+					if (plan.Lookups.Any(l => l.Method == where && l.Text == text))
+						found.Add($"{where} \"{text}\"");
+					else
+						problems.Add($"{where} ({side}): the string \"{text}\" names the moved {kind} {name}; a lookup by that name would no longer find it on {plan.Owner} "
+							+ "(list it under \"lookups\" once checked)");
+				}
+			}
+		}
+		// A listed lookup in this assembly that is gone or names nothing
+		// that moved is stale.
+		if (side == "head")
+		{
+			var methods = module.GetTypes().SelectMany(t => t.Methods).Select(m => $"{m.DeclaringType.FullName}::{m.Name}").ToHashSet(StringComparer.Ordinal);
+			foreach (var lookup in plan.Lookups.Where(l => methods.Contains(l.Method) && !found.Contains($"{l.Method} \"{l.Text}\"")))
+				problems.Add($"the plan lists the lookup {lookup.Method} \"{lookup.Text}\", which names no moved member there");
+		}
 	}
 
 	private static DefaultAssemblyResolver Resolver(List<string> search)
@@ -195,18 +258,11 @@ internal static class IlMoves
 
 	// `Name(Type1,Type2)` with Cecil's full names of the parameter types, the
 	// form a plan names a method by.
+	// A method with another calling convention (`__arglist`) gets it as a
+	// suffix, so a plan's `Name()` never matches a vararg overload.
 	internal static string Key(MethodReference method) =>
-		method.Name + "(" + string.Join(",", method.Parameters.Select(p => p.ParameterType.FullName)) + ")";
-
-	private static readonly HashSet<string> UnityMessages = new(StringComparer.Ordinal)
-	{
-		"Awake", "Start", "Update", "FixedUpdate", "LateUpdate", "OnEnable", "OnDisable", "OnDestroy", "OnValidate", "Reset",
-		"OnGUI", "OnApplicationPause", "OnApplicationFocus", "OnApplicationQuit", "OnBecameVisible", "OnBecameInvisible",
-		"OnCollisionEnter", "OnCollisionStay", "OnCollisionExit", "OnCollisionEnter2D", "OnCollisionStay2D", "OnCollisionExit2D",
-		"OnTriggerEnter", "OnTriggerStay", "OnTriggerExit", "OnTriggerEnter2D", "OnTriggerStay2D", "OnTriggerExit2D",
-		"OnJointBreak", "OnJointBreak2D", "OnDrawGizmos", "OnDrawGizmosSelected", "OnTransformParentChanged", "OnTransformChildrenChanged",
-		"OnMouseDown", "OnMouseUp", "OnMouseEnter", "OnMouseExit", "OnMouseOver", "OnMouseDrag", "OnRenderObject", "OnWillRenderObject",
-	};
+		method.Name + "(" + string.Join(",", method.Parameters.Select(p => p.ParameterType.FullName)) + ")"
+		+ (method.CallingConvention == MethodCallingConvention.Default ? "" : " " + method.CallingConvention);
 
 	private static readonly string[] StateMachineAttributes =
 	{
@@ -270,6 +326,7 @@ internal static class IlMoves
 		private readonly Dictionary<object, object> m_operands = new();
 		private readonly HashSet<string> m_touched = new(StringComparer.Ordinal);
 		private readonly SortedSet<string> m_stateReads = new(StringComparer.Ordinal);
+		private readonly List<(int Index, string Field)> m_reads = new();
 		private readonly Dictionary<string, FieldDefinition> m_appendedFields = new(StringComparer.Ordinal);
 		private TypeDefinition? m_owner;
 		private TypeDefinition? m_headOwner;
@@ -374,6 +431,9 @@ internal static class IlMoves
 			ExtractInitializers();
 			if (m_problems.Count > 0)
 				return;
+			// Read before any call in a body gets its appended arguments.
+			foreach (var field in m_appendedFields.Values)
+				NeverWrittenAfterConstruction(field);
 			foreach (var method in m_module.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody).ToList())
 			{
 				if (Rewrite(method) && !Normalized(method))
@@ -411,6 +471,11 @@ internal static class IlMoves
 			}
 			return false;
 		}
+
+		// Whether Unity serializes an instance field of a Unity object.
+		private static bool UnitySerializes(FieldDefinition field) =>
+			!field.IsStatic && !field.IsInitOnly && !field.IsNotSerialized
+			&& (field.IsPublic || field.CustomAttributes.Any(a => a.AttributeType.FullName is "UnityEngine.SerializeField" or "UnityEngine.SerializeReference"));
 
 		private TypeReference CoreType(string name, bool valueType)
 		{
@@ -466,6 +531,13 @@ internal static class IlMoves
 				Problem($"{m_plan.Owner}::{helper.Plan.Field}: the base already has a field of that name");
 				return;
 			}
+			// Unity would serialize the helper's fields through the holder.
+			if (IsUnityObject(m_owner) && UnitySerializes(headHolder)
+				&& ((head.Attributes & TypeAttributes.Serializable) != 0 || headHolder.CustomAttributes.Any(a => a.AttributeType.FullName == "UnityEngine.SerializeReference")))
+			{
+				Problem($"{m_plan.Owner}::{helper.Plan.Field}: Unity serializes the helper through it; make the field private, readonly or [NonSerialized], or the helper not [Serializable]");
+				return;
+			}
 			helper.HolderDefinition = new FieldDefinition(helper.Plan.Field, headHolder.Attributes, definition);
 		}
 
@@ -484,8 +556,7 @@ internal static class IlMoves
 				Problem($"field {field.Name}: static; a helper has no static state (move the field by hand)");
 				return;
 			}
-			if (unity && !field.IsInitOnly && !field.IsNotSerialized
-				&& (field.IsPublic || field.CustomAttributes.Any(a => a.AttributeType.FullName is "UnityEngine.SerializeField" or "UnityEngine.SerializeReference")))
+			if (unity && UnitySerializes(field))
 			{
 				Problem($"field {field.Name}: Unity serializes it on the owner; it stays");
 				return;
@@ -537,9 +608,16 @@ internal static class IlMoves
 				Problem($"{where}: a constructor or accessor; only ordinary methods move");
 				return;
 			}
-			if (method.HasGenericParameters)
+			if (method.HasGenericParameters || method.CallingConvention != MethodCallingConvention.Default)
 			{
-				Problem($"{where}: generic; move it by hand");
+				Problem($"{where}: generic or {method.CallingConvention}; move it by hand");
+				return;
+			}
+			// [MethodImpl(Synchronized)] locks the receiver (or the type):
+			// in the helper it would lock another object.
+			if ((method.ImplAttributes & MethodImplAttributes.Synchronized) != 0)
+			{
+				Problem($"{where}: synchronized; in the helper it would lock the helper instead of the owner");
 				return;
 			}
 			if (method.Name.StartsWith('<'))
@@ -547,7 +625,7 @@ internal static class IlMoves
 				Problem($"{where}: compiler-generated; it moves with the method that uses it");
 				return;
 			}
-			if (UnityMessages.Contains(method.Name) && !plan.Forwarder)
+			if (NameCheck.UnityMessages.Names.Contains(method.Name) && !plan.Forwarder)
 			{
 				Problem($"{where}: Unity calls it by name on the owner; it needs a forwarder");
 				return;
@@ -950,11 +1028,23 @@ internal static class IlMoves
 				}
 				var code = flow.Code;
 				var baseCall = -1;
-				for (var i = 0; i < code.Count && baseCall < 0; i++)
+				var constructorCalls = 0;
+				for (var i = 0; i < code.Count; i++)
 				{
 					if (code[i].OpCode == OpCodes.Call && code[i].Operand is MethodReference { Name: ".ctor", HasThis: true } called
 						&& flow.Producer(i, 0) is { } r && IsThis(code[r], constructor))
-						baseCall = called.DeclaringType.FullName == m_owner.FullName ? int.MaxValue : i;
+					{
+						constructorCalls++;
+						if (baseCall < 0)
+							baseCall = called.DeclaringType.FullName == m_owner.FullName ? int.MaxValue : i;
+					}
+				}
+				// C# calls one constructor of the base or the same type; the
+				// initializers run once, before it.
+				if (constructorCalls > 1)
+				{
+					Problem($"{constructor.FullName}: calls a constructor on `this` more than once");
+					continue;
 				}
 				if (baseCall == int.MaxValue)
 					continue;
@@ -1052,9 +1142,12 @@ internal static class IlMoves
 			return null;
 		}
 
-		// Whether an initializer instruction only allocates: a constant, a
-		// new array, or `new` of a corlib type or of a type of this module
-		// whose constructor only allocates too.
+		// Whether an initializer instruction only allocates, so that running
+		// it earlier or later changes nothing: a constant, a new array (which
+		// runs no static constructor), a new empty corlib collection, or `new`
+		// of a class of this module that has no static constructor and whose
+		// constructor only allocates too. Any other `new` may run code with
+		// effects: its constructor, or a static constructor it triggers.
 		private bool Allocates(Instruction instruction, int depth)
 		{
 			switch (instruction.OpCode.Code)
@@ -1063,19 +1156,32 @@ internal static class IlMoves
 				case Code.Ldnull or Code.Ldstr or Code.Newarr:
 					return true;
 				case Code.Newobj when instruction.Operand is MethodReference constructor:
-					var scope = constructor.DeclaringType.GetElementType().Scope;
-					if (scope is AssemblyNameReference { Name: "mscorlib" or "netstandard" or "System.Private.CoreLib" or "System.Runtime" }
-						|| scope is AssemblyNameReference reference && reference.Name.StartsWith("System.", StringComparison.Ordinal))
+					if (IsEmptyCollection(constructor))
 						return true;
-					return depth < 4 && Local(constructor) is { HasBody: true } definition && OnlyAllocates(definition, depth + 1);
+					return depth < 4 && Local(constructor) is { HasBody: true } definition && !definition.DeclaringType.HasGenericParameters
+						&& constructor.DeclaringType is not GenericInstanceType && OnlyAllocates(definition, depth + 1);
 				default:
 					return false;
 			}
 		}
 
+		// The corlib collections whose constructor without arguments only
+		// allocates and runs no code of their element types.
+		private static readonly HashSet<string> EmptyCollections = new(StringComparer.Ordinal)
+		{
+			"System.Collections.Generic.List`1", "System.Collections.Generic.Dictionary`2", "System.Collections.Generic.HashSet`1",
+			"System.Collections.Generic.Queue`1", "System.Collections.Generic.Stack`1",
+		};
+
+		private static bool IsEmptyCollection(MethodReference constructor) =>
+			constructor.Parameters.Count == 0 && constructor.DeclaringType is GenericInstanceType generic
+			&& EmptyCollections.Contains(generic.ElementType.FullName)
+			&& generic.ElementType.Scope is AssemblyNameReference { Name: "mscorlib" or "netstandard" or "System.Private.CoreLib" or "System.Runtime" or "System.Collections" };
+
 		private bool OnlyAllocates(MethodDefinition constructor, int depth)
 		{
-			if (constructor.DeclaringType.IsValueType)
+			var type = constructor.DeclaringType;
+			if (type.IsValueType || type.BaseType?.FullName != "System.Object" || type.Methods.Any(m => m.IsConstructor && m.IsStatic))
 				return false;
 			foreach (var instruction in constructor.Body.Instructions)
 			{
@@ -1220,7 +1326,10 @@ internal static class IlMoves
 					var name = entry[(space + 1)..];
 					var bar = name.IndexOf('|');
 					if (bar > 0 && (name[..bar] == owner.Name || name[..bar] == owner.FullName) && m_nestedNames.Contains(name[(bar + 1)..]))
-						flags[name[(bar + 1)..]] = entry[..space];
+					{
+						if (!flags.TryAdd(name[(bar + 1)..], entry[..space]))
+							Problem($"the base's MonoScript table lists {name} more than once");
+					}
 					else
 						kept.Add(entry);
 				}
@@ -1228,6 +1337,8 @@ internal static class IlMoves
 			}
 			if (!table.Any(row => ParseRow(row).Entries.Any(e => e.EndsWith(" " + ownerEntry, StringComparison.Ordinal))))
 				Problem($"the base's MonoScript table has no row for {ownerEntry}");
+			foreach (var helper in m_helpers.Where(h => table.Any(row => ParseRow(row).Path == h.Plan.File)))
+				Problem($"the base's MonoScript table already has a row for {helper.Plan.File}");
 			foreach (var helper in m_helpers)
 			{
 				var entries = new List<string> { $"00000000 {helper.Namespace}|{helper.Name}" };
@@ -1342,6 +1453,7 @@ internal static class IlMoves
 				return false;
 			}
 			var edits = new Edits(flow);
+			m_reads.Clear();
 			var where = method.DeclaringType.FullName + "::" + method.Name;
 			for (var i = 0; i < flow.Code.Count; i++)
 			{
@@ -1362,6 +1474,8 @@ internal static class IlMoves
 				if (IsHelper(ResultType(flow, method, i)) && !(InHelperContext(method) && IsThis(instruction, method)))
 					CheckHelperValue(flow, i, where);
 			}
+			if (m_reads.Count > 0)
+				CheckStateReads(flow, where);
 			if (edits.Count == 0)
 				return false;
 			edits.Apply(method.Body);
@@ -1546,7 +1660,12 @@ internal static class IlMoves
 						return;
 					}
 					if (append != "this" && self.StateParameters.TryGetValue(append, out var state))
+					{
+						// The callee's read of the field now happens at this
+						// method's entry.
 						appended.Add(Instruction.Create(OpCodes.Ldarg, state));
+						m_reads.Add((index, append));
+					}
 					else if (self.ThisParameter != null)
 					{
 						appended.Add(Instruction.Create(OpCodes.Ldarg, self.ThisParameter));
@@ -1656,12 +1775,11 @@ internal static class IlMoves
 				return;
 			if (instruction.OpCode == OpCodes.Stfld && slot == 1 && IsHelper(((FieldReference)instruction.Operand).FieldType))
 				return;
-			if (instruction.OpCode == OpCodes.Newobj && slot == 0 && flow.Producer(consumer, 1) is { } pointer
-				&& flow.Code[pointer].OpCode == OpCodes.Ldftn && flow.Code[pointer].Operand is MethodReference function
-				&& (MethodOf(function) != null || Local(function) is { } resolved && IsHelper(TopOf(resolved.DeclaringType))))
+			if (instruction.OpCode == OpCodes.Newobj && slot == 0 && IsDelegateToMoved(flow, consumer))
 				return;
+			// The appended field itself, not a base class's field it hides.
 			if (instruction.OpCode == OpCodes.Ldfld && slot == 0 && instruction.Operand is FieldReference read && self.StateParameters.TryGetValue(read.Name, out var state)
-				&& !m_fieldsByName.ContainsKey(read.Name))
+				&& m_appendedFields.TryGetValue(read.Name, out var appended) && ReferenceEquals(read, appended))
 			{
 				if (consumer != index + 1 || flow.Targets.Contains(consumer))
 				{
@@ -1670,7 +1788,7 @@ internal static class IlMoves
 				}
 				edits.Replace(flow.Code[index], OpCodes.Ldarg, state);
 				edits.Remove(instruction);
-				m_stateReads.Add($"{read.Name} in {self.Key}");
+				m_reads.Add((consumer, read.Name));
 				return;
 			}
 			if (instruction.Operand is FieldReference written && instruction.OpCode is { Code: Code.Stfld or Code.Ldflda } && slot == 0
@@ -1697,6 +1815,17 @@ internal static class IlMoves
 			}
 		}
 
+		// Whether a `newobj` makes a delegate (object, IntPtr) to a moved
+		// method or a method of a helper: only then may its target be the
+		// helper. A delegate to anything else (`GetType`, a method that stays)
+		// would run on another object.
+		private bool IsDelegateToMoved(Flow flow, int newobj) =>
+			flow.Code[newobj].Operand is MethodReference { Parameters.Count: 2 } constructor
+			&& constructor.Parameters[1].ParameterType.FullName == "System.IntPtr"
+			&& flow.Producer(newobj, 1) is { } pointer && flow.Code[pointer].OpCode == OpCodes.Ldftn
+			&& flow.Code[pointer].Operand is MethodReference function
+			&& (MethodOf(function) != null || Local(function) is { } resolved && IsHelper(TopOf(resolved.DeclaringType)));
+
 		private static MethodDefinition? TryResolve(MethodReference method)
 		{
 			try
@@ -1709,6 +1838,160 @@ internal static class IlMoves
 			}
 		}
 
+		// A moved method is given an appended field's value when it is
+		// called, where it used to read the field at the point of use (or
+		// pass it on to a moved method it calls). That is the same value only
+		// if nothing can write the field in between: no instruction that may
+		// run other code (a call, `new`, a static field's type initializer)
+		// or write memory (the field, an address) lies on any path from the
+		// entry to the read. A readonly field, or a private one only the
+		// owner's constructors write, cannot change after construction.
+		private void CheckStateReads(Flow flow, string where)
+		{
+			var code = flow.Code;
+			var predecessors = Predecessors(flow);
+			foreach (var (read, name) in m_reads.Distinct())
+			{
+				var field = m_appendedFields[name];
+				if (field.IsInitOnly || NeverWrittenAfterConstruction(field))
+				{
+					m_stateReads.Add($"{name} in {where} (never written after construction)");
+					continue;
+				}
+				var seen = new HashSet<int>();
+				var queue = new Queue<int>(predecessors[read]);
+				while (queue.Count > 0)
+				{
+					var i = queue.Dequeue();
+					if (!seen.Add(i))
+						continue;
+					foreach (var p in predecessors[i])
+						queue.Enqueue(p);
+				}
+				var between = seen.Where(i => MayWrite(code[i], field)).OrderBy(i => i).Select(i => Describe(code[i])).Distinct().ToList();
+				if (between.Count == 0)
+				{
+					m_stateReads.Add($"{name} in {where}");
+					continue;
+				}
+				Problem($"{where}: reads {name} at {code[read]} after {string.Join(", ", between)}, which may write it; "
+					+ "the moved method is given its value when it is called");
+			}
+		}
+
+		private readonly Dictionary<FieldDefinition, bool> m_neverWritten = new();
+
+		private bool NeverWrittenAfterConstruction(FieldDefinition field)
+		{
+			if (m_neverWritten.TryGetValue(field, out var known))
+				return known;
+			// Only the owner's constructors may write it, and only on the
+			// object they construct.
+			bool Writes(MethodDefinition method)
+			{
+				var code = method.Body.Instructions;
+				var writes = Enumerable.Range(0, code.Count).Where(i => code[i].OpCode.Code is Code.Stfld or Code.Ldflda
+					&& code[i].Operand is FieldReference f && (Local(f) == field || f.Name == field.Name && f is not FieldDefinition)).ToList();
+				if (writes.Count == 0)
+					return false;
+				if (!method.IsConstructor || method.IsStatic || method.DeclaringType != m_owner)
+					return true;
+				var flow = Flow.Analyze(method, OriginalParameters);
+				return flow.Error != null || writes.Any(i => code[i].OpCode.Code != Code.Stfld || flow.Producer(i, 0) is not { } r || !IsThis(flow.Code[r], method));
+			}
+			var never = field.IsPrivate && !m_module.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody).Any(Writes);
+			m_neverWritten[field] = never;
+			return never;
+		}
+
+		private static FieldDefinition? Local(FieldReference field) => field as FieldDefinition;
+
+		// An instruction that may run code or write memory, and so the field.
+		private static bool MayWrite(Instruction instruction, FieldDefinition field) => instruction.OpCode.Code switch
+		{
+			Code.Call or Code.Callvirt or Code.Calli or Code.Newobj or Code.Jmp => true,
+			Code.Stfld or Code.Ldflda => instruction.Operand is FieldReference f && f.Name == field.Name,
+			Code.Ldsfld or Code.Ldsflda or Code.Stsfld => MayRunInitializer(((FieldReference)instruction.Operand).DeclaringType),
+			Code.Stind_Ref or Code.Stind_I or Code.Stind_I1 or Code.Stind_I2 or Code.Stind_I4 or Code.Stind_I8 or Code.Stind_R4 or Code.Stind_R8
+				or Code.Stobj or Code.Initobj or Code.Cpobj or Code.Cpblk or Code.Initblk => true,
+			_ => false,
+		};
+
+		// Whether touching a static field may run its type's static
+		// constructor (which may run any code).
+		private static bool MayRunInitializer(TypeReference type)
+		{
+			try
+			{
+				return type.Resolve() is not { } definition || definition.Methods.Any(m => m.IsConstructor && m.IsStatic);
+			}
+			catch (AssemblyResolutionException)
+			{
+				return true;
+			}
+		}
+
+		private static string Describe(Instruction instruction) => instruction.Operand switch
+		{
+			MethodReference m => $"{instruction.OpCode} {m.DeclaringType.FullName}::{m.Name}",
+			FieldReference f => $"{instruction.OpCode} {f.DeclaringType.FullName}::{f.Name}",
+			_ => instruction.OpCode.ToString(),
+		};
+
+		// The instructions control can come from: fall-through, branches,
+		// and, conservatively, every instruction of a protected block for its
+		// handler, every `leave` for the finally blocks around it and every
+		// `endfinally` for every place a `leave` goes.
+		private static List<int>[] Predecessors(Flow flow)
+		{
+			var code = flow.Code;
+			var body = flow.Method.Body;
+			var predecessors = Enumerable.Range(0, code.Count).Select(_ => new List<int>()).ToArray();
+			var leaveTargets = code.Where(i => i.OpCode.Code is Code.Leave or Code.Leave_S).Select(i => flow.Index[(Instruction)i.Operand]).ToList();
+			var handlerStarts = body.ExceptionHandlers.Select(h => flow.Index[h.HandlerStart])
+				.Concat(body.ExceptionHandlers.Where(h => h.FilterStart != null).Select(h => flow.Index[h.FilterStart])).ToList();
+			for (var i = 0; i < code.Count; i++)
+			{
+				var instruction = code[i];
+				var next = new List<int>();
+				switch (instruction.OpCode.FlowControl)
+				{
+					case FlowControl.Branch:
+						next.Add(flow.Index[(Instruction)instruction.Operand]);
+						if (instruction.OpCode.Code is Code.Leave or Code.Leave_S)
+						{
+							next.AddRange(body.ExceptionHandlers.Where(h => h.HandlerType is ExceptionHandlerType.Finally or ExceptionHandlerType.Fault
+								&& flow.Index[h.TryStart] <= i && (h.TryEnd == null || i < flow.Index[h.TryEnd])).Select(h => flow.Index[h.HandlerStart]));
+						}
+						break;
+					case FlowControl.Cond_Branch:
+						if (instruction.Operand is Instruction[] targets)
+							next.AddRange(targets.Select(t => flow.Index[t]));
+						else
+							next.Add(flow.Index[(Instruction)instruction.Operand]);
+						next.Add(i + 1);
+						break;
+					case FlowControl.Return or FlowControl.Throw:
+						break;
+					default:
+						if (instruction.OpCode.Code is Code.Endfinally or Code.Endfilter)
+							next.AddRange(leaveTargets.Concat(handlerStarts));
+						else
+							next.Add(i + 1);
+						break;
+				}
+				foreach (var handler in body.ExceptionHandlers.Where(h => flow.Index[h.TryStart] <= i && (h.TryEnd == null || i < flow.Index[h.TryEnd])))
+				{
+					next.Add(flow.Index[handler.HandlerStart]);
+					if (handler.FilterStart != null)
+						next.Add(flow.Index[handler.FilterStart]);
+				}
+				foreach (var target in next.Where(t => t < code.Count).Distinct())
+					predecessors[target].Add(i);
+			}
+			return predecessors;
+		}
+
 		// A value of the helper's type outside moved methods (a moved
 		// closure's `<>4__this`) may only reach moved members.
 		private void CheckHelperValue(Flow flow, int index, string where)
@@ -1718,8 +2001,7 @@ internal static class IlMoves
 				var instruction = flow.Code[consumer];
 				if (IsMovedReceiver(flow, consumer, slot)
 					|| instruction.OpCode == OpCodes.Stfld && slot == 1 && IsHelper(((FieldReference)instruction.Operand).FieldType)
-					|| instruction.OpCode == OpCodes.Newobj && slot == 0 && instruction.Operand is MethodReference { Parameters.Count: 2 } constructor
-						&& constructor.Parameters[1].ParameterType.FullName == "System.IntPtr"
+					|| instruction.OpCode == OpCodes.Newobj && slot == 0 && IsDelegateToMoved(flow, consumer)
 					|| Slot(instruction).Kind == 'L' && IsHelper(StoredType(flow, consumer))
 					|| instruction.OpCode == OpCodes.Dup)
 					continue;

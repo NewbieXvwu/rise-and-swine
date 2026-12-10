@@ -16,4 +16,9 @@
     <PackageReference Include="Mono.Cecil" Version="0.11.4" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The one list of Unity's messages (IlMoves refuses to move one without a forwarder). -->
+    <Compile Include="../../namecheck/UnityMessages.cs" Link="NameCheck/UnityMessages.cs" />
+  </ItemGroup>
+
 </Project>
