@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+/// <summary>Checks that the baked Spine prefabs' references are wired.</summary>
 public sealed class SpineCompactReferencesTests : NameGuardTest
 {
 	private static readonly Dictionary<string, Type> s_referenceTypes = new()

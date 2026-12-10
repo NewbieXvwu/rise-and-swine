@@ -9,6 +9,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Saves
 {
+	/// <summary>Where save files live, and the saved contraptions: one encrypted XML file per level.</summary>
 	public class WPFPrefs : UnityEngine.Object
 	{
 #if UNITY_EDITOR

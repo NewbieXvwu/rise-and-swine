@@ -1,3 +1,2 @@
 global-type|1
 magic-number|4
-missing-summary|1
