@@ -31,7 +31,7 @@ namespace RiseAndSwine.Levels
 				{
 					switch (m_type)
 					{
-						case Effector.Type.Wind:
+						case Type.Wind:
 							if (m_hasLinearFadeout)
 							{
 								gameObject.GetComponent<Rigidbody>().AddForce((Vector3.right * FloatMath.Cos(m_angle * DegreesToRadians) + Vector3.up * FloatMath.Sin(m_angle * DegreesToRadians)) * m_strenght / Mathf.Clamp((gameObject.transform.position - transform.position).magnitude, 1f, MaxFadeoutDistance), ForceMode.Force);
@@ -41,10 +41,10 @@ namespace RiseAndSwine.Levels
 								gameObject.GetComponent<Rigidbody>().AddForce((Vector3.right * FloatMath.Cos(m_angle * DegreesToRadians) + Vector3.up * FloatMath.Sin(m_angle * DegreesToRadians)) * m_strenght, ForceMode.Force);
 							}
 							break;
-						case Effector.Type.Magnet:
+						case Type.Magnet:
 							gameObject.GetComponent<Rigidbody>().AddForce((transform.position + m_effectorCenterPoint - gameObject.transform.position).normalized * m_strenght, ForceMode.Acceleration);
 							break;
-						case Effector.Type.Formula:
+						case Type.Formula:
 							ApplyFormulaEffector(m_formulaType, gameObject.GetComponent<Rigidbody>());
 							break;
 					}
@@ -64,7 +64,7 @@ namespace RiseAndSwine.Levels
 				foreach (string type in m_interactionTypeList)
 				{
 					Component component = c.GetComponent(type);
-					if ((component && m_interactionType == Effector.InteractionType.Include) || (!component && m_interactionType == Effector.InteractionType.Exclude))
+					if ((component && m_interactionType == InteractionType.Include) || (!component && m_interactionType == InteractionType.Exclude))
 					{
 						m_influenceList.Add(c.gameObject);
 					}
@@ -82,7 +82,7 @@ namespace RiseAndSwine.Levels
 			if (c.rigidbody)
 			{
 				Type type = m_type;
-				if (type == Effector.Type.Bumper)
+				if (type == Type.Bumper)
 				{
 					for (int i = 0; i < c.contactCount; i++)
 					{
@@ -100,16 +100,16 @@ namespace RiseAndSwine.Levels
 		{
 			switch (type)
 			{
-				case Effector.FormulaType.Sin:
+				case FormulaType.Sin:
 					rb.AddForce((Vector3.right * FloatMath.Cos(m_angle * DegreesToRadians) + Vector3.up * FloatMath.Sin(m_angle * DegreesToRadians)) * m_strenght * FloatMath.Sin(Time.time), ForceMode.Force);
 					break;
-				case Effector.FormulaType.Cos:
+				case FormulaType.Cos:
 					rb.AddForce((Vector3.right * FloatMath.Cos(m_angle * DegreesToRadians) + Vector3.up * FloatMath.Sin(m_angle * DegreesToRadians)) * m_strenght * FloatMath.Cos(Time.time), ForceMode.Force);
 					break;
-				case Effector.FormulaType.AbsSin:
+				case FormulaType.AbsSin:
 					rb.AddForce((Vector3.right * FloatMath.Cos(m_angle * DegreesToRadians) + Vector3.up * FloatMath.Sin(m_angle * DegreesToRadians)) * m_strenght * Mathf.Abs(FloatMath.Cos(Time.time)), ForceMode.Force);
 					break;
-				case Effector.FormulaType.AbsCos:
+				case FormulaType.AbsCos:
 					rb.AddForce((Vector3.right * FloatMath.Cos(m_angle * DegreesToRadians) + Vector3.up * FloatMath.Sin(m_angle * DegreesToRadians)) * m_strenght * Mathf.Abs(FloatMath.Cos(Time.time)), ForceMode.Force);
 					break;
 			}

@@ -61,19 +61,19 @@ namespace RiseAndSwine.Rewards
 			m_backgroundDictionary = new Dictionary<BackgroundType, GameObject>
 			{
 				{
-					LootWheelRewardingRoutine.BackgroundType.Epic,
+					BackgroundType.Epic,
 					m_epicRewardBackground
 				},
 				{
-					LootWheelRewardingRoutine.BackgroundType.Rare,
+					BackgroundType.Rare,
 					m_rareRewardBackground
 				},
 				{
-					LootWheelRewardingRoutine.BackgroundType.Common,
+					BackgroundType.Common,
 					m_commonRewardBackground
 				},
 				{
-					LootWheelRewardingRoutine.BackgroundType.Regular,
+					BackgroundType.Regular,
 					m_regularRewardBackground
 				}
 			};
@@ -170,7 +170,7 @@ namespace RiseAndSwine.Rewards
 			target.transform.localPosition = Vector3.back * IconDepth;
 			target.transform.localRotation = Quaternion.identity;
 			target.transform.localScale = Vector3.one;
-			if (bgType == LootWheelRewardingRoutine.BackgroundType.Regular)
+			if (bgType == BackgroundType.Regular)
 			{
 				Transform label = background.transform.Find("Label");
 				Transform textContainer = background.transform.Find("Text");

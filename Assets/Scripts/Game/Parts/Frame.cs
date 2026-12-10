@@ -46,7 +46,7 @@ namespace RiseAndSwine.Parts
 		{
 		}
 
-		public Frame.FrameMaterial m_material;
+		public FrameMaterial m_material;
 
 		public Texture2D[] m_brokenTextures;
 

@@ -92,15 +92,15 @@ namespace RiseAndSwine.Menus
 			}
 			else if (!sandboxUnlocked && !isOdyssey)
 			{
-				if (SandboxLevelButton.sandboxUnlockDialog == null)
+				if (sandboxUnlockDialog == null)
 				{
 					GameObject dialogObject = Instantiate<GameObject>(Singleton<GameManager>.Instance.gameData.m_sandboxUnlockDialog);
 					dialogObject.transform.position = new Vector3(0f, 0f, -10f);
-					SandboxLevelButton.sandboxUnlockDialog = dialogObject.GetComponent<SandboxUnlockDialog>();
-					SandboxLevelButton.sandboxUnlockDialog.Close();
+					sandboxUnlockDialog = dialogObject.GetComponent<SandboxUnlockDialog>();
+					sandboxUnlockDialog.Close();
 				}
 				int unlockPrice = GetUnlockPrice(m_sandboxIdentifier);
-				AddSandboxUnlockDialog(GetComponent<Button>(), SandboxLevelButton.sandboxUnlockDialog, m_sandboxIdentifier, unlockPrice, () => GameProgress.SnoutCoinCount() >= unlockPrice);
+				AddSandboxUnlockDialog(GetComponent<Button>(), sandboxUnlockDialog, m_sandboxIdentifier, unlockPrice, () => GameProgress.SnoutCoinCount() >= unlockPrice);
 			}
 			else if (!sandboxUnlocked && isOdyssey)
 			{
@@ -245,9 +245,9 @@ namespace RiseAndSwine.Menus
 			{
 				onOpenUnlockDialog();
 			}
-			if (SandboxLevelButton.sandboxUnlockDialog != null)
+			if (sandboxUnlockDialog != null)
 			{
-				SandboxLevelButton.sandboxUnlockDialog.Open();
+				sandboxUnlockDialog.Open();
 			}
 		}
 
@@ -316,7 +316,7 @@ namespace RiseAndSwine.Menus
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			SandboxLevelButton.sandboxUnlockDialog = null;
+			sandboxUnlockDialog = null;
 		}
 
 		private static SandboxUnlockDialog sandboxUnlockDialog;

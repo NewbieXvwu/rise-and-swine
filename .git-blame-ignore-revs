@@ -158,3 +158,7 @@ ffaa34e681f26fcdce544c9c8627a19398bea085
 24bc13c1998cf0a7b51d26d823f069929d0d85ef
 # Modernize the getters and string.Format calls of 6 more files
 f58afcac56da2d01bdc8809dda87a605bd748b47
+# Drop the same-type qualifiers in the files no open pull request changes (H5 1a, first pass)
+d6ec63e69c1ed415186c8106f7b088674fd693c6
+# Drop the same-type qualifiers in the files no open pull request changes (H5 1a, second pass)
+afb123bf77eaf36363961796dd4df49fbe7bf843
