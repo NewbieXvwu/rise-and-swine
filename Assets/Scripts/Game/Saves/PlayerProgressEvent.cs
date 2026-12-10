@@ -2,6 +2,7 @@
 
 namespace RiseAndSwine.Saves
 {
+	/// <summary>Sent when the player's level or experience changes.</summary>
 	public class PlayerProgressEvent : EventManager.Event
 	{
 		public PlayerProgressEvent(int level, int experience, int experienceToNextLevel, int pendingExperience)

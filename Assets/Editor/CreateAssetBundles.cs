@@ -3,6 +3,7 @@ using System.IO;
 using UnityEditor;
 using UnityEngine;
 
+/// <summary>Builds the game's AssetBundles (LZ4) for a target and stages them in StreamingAssets/AssetBundles.</summary>
 public class CreateAssetBundles
 {
 	// Builds the bundles for the active platform and copies them to

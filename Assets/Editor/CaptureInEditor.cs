@@ -5,6 +5,7 @@ using UnityEditor.Build;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
+/// <summary>Runs the screenshot capture in the Editor's Play mode.</summary>
 // Runs the screenshot capture (ScreenshotCapture.cs) in Play mode, for a
 // batch-mode Editor or a locked screen, where the player cannot draw. The
 // capture composites offscreen there; see ScreenshotCapture for what that
