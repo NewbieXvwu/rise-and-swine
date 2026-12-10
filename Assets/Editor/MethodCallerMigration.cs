@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using RiseAndSwine.Audio;
+using RiseAndSwine.CakeRace;
 using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
 using RiseAndSwine.Menus;
@@ -141,6 +142,25 @@ namespace RiseAndSwine.EditorTools
 				"Assets/Prefab/InGamePauseMenu.prefab",
 				"Assets/Prefab/InGamePreviewMenu.prefab",
 			},
+			// The cake race and the daily challenge: the cake race menu, its
+			// locked, unlocked, tutorial, king's favorite, leaderboard and
+			// season end dialogs, and the daily challenge dialog with its ad
+			// and cheat buttons. Four of the dialogs' buttons store
+			// TextDialog.Close on a dialog that hides it with new
+			// (CakeRaceLockedDialog, KingsFavoriteDialog). CakeRaceMenu takes
+			// the leaderboard button's action away during the tutorial, where
+			// it called MethodCaller.Reset before.
+			new[]
+			{
+				"Assets/Prefab/CakeRaceLocked.prefab",
+				"Assets/Prefab/CakeRaceTutorialBook.prefab",
+				"Assets/Prefab/CakeRaceUnlocked.prefab",
+				"Assets/Prefab/DailyChallengeDialog.prefab",
+				"Assets/Prefab/KingsFavoritePopup.prefab",
+				"Assets/Prefab/LeaderboardDialog.prefab",
+				"Assets/Prefab/SeasonEndDialog.prefab",
+				"Assets/Scene/Scenes/UI/CakeRaceMenu.unity",
+			},
 		};
 
 		// Stored (component, method) pair → action. The types and method names are
@@ -233,6 +253,32 @@ namespace RiseAndSwine.EditorTools
 			Mapping.Of<LevelComplete, LevelCompleteAction>(nameof(LevelComplete.LoadEndingCutscene), LevelCompleteAction.Kind.LoadEndingCutscene),
 			Mapping.Of<LevelComplete, LevelCompleteAction>(nameof(LevelComplete.LoadRaceLevel), LevelCompleteAction.Kind.LoadRaceLevel, "m_argument"),
 			Mapping.Of<LevelComplete, LevelCompleteAction>(nameof(LevelComplete.LoadSandboxLevelSelection), LevelCompleteAction.Kind.LoadSandboxLevelSelection, "m_argument"),
+			Mapping.Of<CakeRaceMenu, CakeRaceMenuAction>(nameof(CakeRaceMenu.GoToMainMenu), CakeRaceMenuAction.Kind.GoToMainMenu),
+			Mapping.Of<CakeRaceMenu, CakeRaceMenuAction>(nameof(CakeRaceMenu.OpenLeaderboardDialog), CakeRaceMenuAction.Kind.OpenLeaderboardDialog),
+			Mapping.Of<CakeRaceMenu, CakeRaceMenuAction>(nameof(CakeRaceMenu.StartRace), CakeRaceMenuAction.Kind.StartRace),
+			Mapping.Of<KingsFavoriteBubble, KingsFavoriteBubbleAction>(nameof(KingsFavoriteBubble.OpenDialog)),
+			Mapping.Of<CakeRaceTutorialBook, CakeRaceTutorialBookAction>(nameof(CakeRaceTutorialBook.TurnPageLeft), CakeRaceTutorialBookAction.Kind.TurnPageLeft),
+			Mapping.Of<CakeRaceTutorialBook, CakeRaceTutorialBookAction>(nameof(CakeRaceTutorialBook.TurnPageRight), CakeRaceTutorialBookAction.Kind.TurnPageRight),
+			Mapping.Of<CakeRaceUnlockedDialog, CakeRaceUnlockedDialogAction>(nameof(CakeRaceUnlockedDialog.Close), CakeRaceUnlockedDialogAction.Kind.Close),
+			Mapping.Of<CakeRaceUnlockedDialog, CakeRaceUnlockedDialogAction>(nameof(CakeRaceUnlockedDialog.TryNow), CakeRaceUnlockedDialogAction.Kind.TryNow),
+			Mapping.Of<KingsFavoriteDialog, KingsFavoriteDialogAction>(nameof(KingsFavoriteDialog.Close)),
+			// These dialogs' buttons store TextDialog.Close, and
+			// GetComponent("TextDialog") finds the dialog, whose own type's
+			// GetMethod finds the Close that hides TextDialog's with new.
+			Mapping.Of<TextDialog, KingsFavoriteDialogAction>(nameof(TextDialog.Close)),
+			Mapping.Of<TextDialog, CakeRaceLockedDialogAction>(nameof(TextDialog.Close)),
+			Mapping.Of<LeaderboardDialog, LeaderboardDialogAction>(nameof(LeaderboardDialog.Close), LeaderboardDialogAction.Kind.Close),
+			// OpenCupView takes no parameters; the two stored strings are stale.
+			Mapping.Of<LeaderboardDialog, LeaderboardDialogAction>(nameof(LeaderboardDialog.OpenCupView), LeaderboardDialogAction.Kind.OpenCupView),
+			Mapping.Of<LeaderboardSeasonEndDialog, LeaderboardSeasonEndDialogAction>(nameof(LeaderboardSeasonEndDialog.Close)),
+			Mapping.Of<DailyChallengeDialog, DailyChallengeDialogAction>(nameof(DailyChallengeDialog.Close), DailyChallengeDialogAction.Kind.Close),
+			Mapping.Of<DailyChallengeDialog, DailyChallengeDialogAction>(nameof(DailyChallengeDialog.OpenChallengeLevel), DailyChallengeDialogAction.Kind.OpenChallengeLevel, "m_challengeIndex"),
+			// ChangeDays takes no parameters; the one stored int is stale.
+			Mapping.Of<DailyChallengeDialog, DailyChallengeDialogAction>(nameof(DailyChallengeDialog.ChangeDays), DailyChallengeDialogAction.Kind.ChangeDays),
+			Mapping.Of<DailyChallengeDialog, DailyChallengeDialogAction>(nameof(DailyChallengeDialog.ChangeLootCrate), DailyChallengeDialogAction.Kind.ChangeLootCrate),
+			Mapping.Of<DailyChallengeDialog, DailyChallengeDialogAction>(nameof(DailyChallengeDialog.OpenLootCrateShop), DailyChallengeDialogAction.Kind.OpenLootCrateShop),
+			Mapping.Of<DailyChallengeRevealAd, DailyChallengeRevealAdAction>(nameof(DailyChallengeRevealAd.WatchAd)),
+			Mapping.Of<CheatsToggle, CheatsToggleAction>(nameof(CheatsToggle.Toggle)),
 		};
 
 		private sealed class Mapping
@@ -665,7 +711,7 @@ namespace RiseAndSwine.EditorTools
 					SerializedProperty method = new SerializedObject(behaviour).FindProperty("methodToCall");
 					if (method != null && !string.IsNullOrEmpty(method.stringValue))
 					{
-						errors.Add(owner + ": PullButton.methodToCall is migrated with batch 8");
+						errors.Add(owner + ": PullButton.methodToCall is migrated with batch 9");
 					}
 					continue;
 				}
@@ -738,12 +784,11 @@ namespace RiseAndSwine.EditorTools
 				return null;
 			}
 			List<Mapping> mappings = s_mappings.Where(m => m.TargetType.Name == component && m.Method == method).ToList();
-			if (mappings.Count != 1)
+			if (mappings.Count == 0)
 			{
-				errors.Add(owner + ": " + pair + " has " + mappings.Count + " mappings; add it to MethodCallerMigration.s_mappings");
+				errors.Add(owner + ": " + pair + " has no mapping; add it to MethodCallerMigration.s_mappings");
 				return null;
 			}
-			Mapping mapping = mappings[0];
 			// The component PrepareCall finds. GetComponent(string) resolves
 			// the name to a type and returns the first component of that type
 			// or a subclass (GetMoreScrapPopup's TextDialog is a
@@ -771,6 +816,12 @@ namespace RiseAndSwine.EditorTools
 			{
 				errors.Add(owner + ": " + pair + " targets " + opened.PathOf(target.transform)
 					+ ", which is inside a nested prefab instance or a prefab variant; only an asset's own components are migrated so far");
+				return null;
+			}
+			Mapping mapping = NearestMapping(mappings, found, out string mappingError);
+			if (mapping == null)
+			{
+				errors.Add(owner + ": " + pair + ": " + mappingError);
 				return null;
 			}
 			if (!mapping.TargetType.IsInstanceOfType(found))
@@ -816,6 +867,38 @@ namespace RiseAndSwine.EditorTools
 			site.EffectiveParameters = arguments.Length;
 			site.Arguments = arguments;
 			return site;
+		}
+
+		// The mapping for the component PrepareCall finds. A stored pair has
+		// one mapping per subclass that hides the method with new
+		// (TextDialog.Close on a CakeRaceLockedDialog), and the one whose
+		// action's m_target type is nearest the component's own type is the
+		// one whose call reaches the method PrepareCall found, as --verify
+		// picks it. A pair with one mapping keeps it; CheckActionType then
+		// says when its m_target cannot hold the component.
+		private static Mapping NearestMapping(List<Mapping> mappings, Component found, out string error)
+		{
+			error = null;
+			if (mappings.Count == 1)
+			{
+				return mappings[0];
+			}
+			const BindingFlags Instance = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+			for (Type type = found.GetType(); type != null; type = type.BaseType)
+			{
+				List<Mapping> nearest = mappings.Where(m => m.ActionType.GetField("m_target", Instance)?.FieldType == type).ToList();
+				if (nearest.Count == 1)
+				{
+					return nearest[0];
+				}
+				if (nearest.Count > 1)
+				{
+					error = nearest.Count + " mappings have an m_target of type " + type.Name;
+					return null;
+				}
+			}
+			error = "none of its " + mappings.Count + " mappings' m_target can hold a " + found.GetType().Name;
+			return null;
 		}
 
 		// The values MethodCaller.PrepareCall passes: GetParameters keeps the
