@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Forwards Unity's enable, disable and visibility messages of its GameObject to callbacks, for code that watches an object it does not own.</summary>
 	public class GameObjectEvents : MonoBehaviour
 	{
 		private void OnEnable()

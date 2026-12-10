@@ -11,7 +11,7 @@ namespace RiseAndSwine.Cameras
 			{
 				return;
 			}
-			Vector2 startPosition = preview.ControlPoints[0].position;
+			Vector2 startPosition = preview.ControlPoints[0].Position;
 			transform.position = new Vector3(startPosition.x, startPosition.y, transform.position.z);
 		}
 

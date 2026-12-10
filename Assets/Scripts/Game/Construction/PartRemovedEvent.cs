@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Construction
 {
+	/// <summary>Sent when the player removes a part from the grid.</summary>
 	public struct PartRemovedEvent : EventManager.Event
 	{
 		public PartRemovedEvent(ResourceId partId, Vector3 position)

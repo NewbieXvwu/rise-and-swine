@@ -23,8 +23,8 @@ namespace RiseAndSwine.Store
 
 		public void SetScrapAmount(int scrapAmount, BasePart.PartTier tier)
 		{
-			buyScrapAmount = scrapAmount;
-			partTier = tier;
+			m_buyScrapAmount = scrapAmount;
+			m_partTier = tier;
 		}
 
 		private void RefreshLocalization()
@@ -40,7 +40,7 @@ namespace RiseAndSwine.Store
 					if (texts[i].textMesh.name.Equals("ScrapLabel") && text.Contains("{0}") && text.Contains("{1}"))
 					{
 						string arg = string.Empty;
-						switch (partTier)
+						switch (m_partTier)
 						{
 							case BasePart.PartTier.Common:
 								arg = "[common_star]";
@@ -55,7 +55,7 @@ namespace RiseAndSwine.Store
 								arg = "[legendary_icon]";
 								break;
 						}
-						texts[i].Text = string.Format(text, buyScrapAmount, arg);
+						texts[i].Text = string.Format(text, m_buyScrapAmount, arg);
 					}
 					component.enabled = false;
 					texts[i].EnsureSpriteIcon();
@@ -64,8 +64,8 @@ namespace RiseAndSwine.Store
 			}
 		}
 
-		private int buyScrapAmount;
+		private int m_buyScrapAmount;
 
-		private BasePart.PartTier partTier;
+		private BasePart.PartTier m_partTier;
 	}
 }

@@ -9,6 +9,38 @@ namespace RiseAndSwine.Menus
 {
 	public class TutorialBook : WPFMonoBehaviour
 	{
+		// The powerup tutorial pages: the book records pages up to this index as
+		// opened, then opens at the first powerup spread.
+		private const int PowerupTutorialLastPage = 119;
+
+		private const int PowerupTutorialFirstPage = 110;
+
+		// The left page sits this far left of the right page.
+		private const float LeftPageOffsetX = 4.4f;
+
+		// Sorting order added to the cover and to a turning page so they draw over
+		// the pages lying flat.
+		private const int TurningSortingOffset = 100;
+
+		// Where the first page appears on the cover as the book opens, relative to
+		// the left pages.
+		private const float OpeningPageOffsetX = 0.43f;
+
+		private const float OpeningPageOffsetY = 0.045f;
+
+		// A page's content is mirrored on its back and shifted by this much to stay
+		// inside the page.
+		private const float MirroredContentOffsetX = 0.53f;
+
+		// Hinge and page pivot angles, in degrees: the cover is open past three
+		// quarters of a turn, a page swaps its face at a quarter turn and has landed
+		// at a half turn.
+		private const float CoverOpenedAngle = 270f;
+
+		private const float QuarterTurnDegrees = 90f;
+
+		private const float HalfTurnDegrees = 180f;
+
 		public GameObject GetPage(int pageNumber)
 		{
 			int pageIndex = pageNumber - 1;
@@ -57,7 +89,7 @@ namespace RiseAndSwine.Menus
 			}
 			else if (showPowerupTutorial)
 			{
-				m_currentPage = 119;
+				m_currentPage = PowerupTutorialLastPage;
 			}
 			m_lastOpenedPage = GameProgress.GetTutorialBookLastOpenedPage();
 			if (m_currentPage > m_lastOpenedPage)
@@ -73,7 +105,7 @@ namespace RiseAndSwine.Menus
 			}
 			if (showPowerupTutorial)
 			{
-				m_currentPage = 110;
+				m_currentPage = PowerupTutorialFirstPage;
 			}
 			Initialize();
 		}
@@ -88,8 +120,8 @@ namespace RiseAndSwine.Menus
 			m_flippingPagePosition = m_flippingPage.transform.localPosition;
 			m_rightPagePosition = m_flippingPage.transform.localPosition;
 			m_leftPagePosition = m_rightPagePosition;
-			m_leftPagePosition.x = m_leftPagePosition.x + -4.4f;
-			m_cover.GetComponent<Renderer>().sortingOrder += 100;
+			m_leftPagePosition.x = m_leftPagePosition.x + -LeftPageOffsetX;
+			m_cover.GetComponent<Renderer>().sortingOrder += TurningSortingOffset;
 			SetRightPage(m_pages[m_currentPage + 1]);
 			m_leftPages.GetComponent<Renderer>().enabled = false;
 			m_opening = true;
@@ -108,21 +140,21 @@ namespace RiseAndSwine.Menus
 			}
 			if (m_opening)
 			{
-				if (m_pageState == 0 && m_hinge.transform.rotation.eulerAngles.y > 270f)
+				if (m_pageState == 0 && m_hinge.transform.rotation.eulerAngles.y > CoverOpenedAngle)
 				{
 					m_leftPages.GetComponent<Renderer>().enabled = true;
 					m_cover.GetComponent<Renderer>().enabled = false;
 					m_flippingPage = Instantiate<GameObject>(m_pages[m_currentPage]);
 					m_flippingPage.transform.parent = m_hinge.transform;
-					m_flippingPage.transform.localPosition = m_leftPages.transform.localPosition + new Vector3(0.43f, -0.045f, 0f);
-					m_flippingPage.transform.localRotation = Quaternion.AngleAxis(180f, Vector3.up);
+					m_flippingPage.transform.localPosition = m_leftPages.transform.localPosition + new Vector3(OpeningPageOffsetX, -OpeningPageOffsetY, 0f);
+					m_flippingPage.transform.localRotation = Quaternion.AngleAxis(HalfTurnDegrees, Vector3.up);
 					GameObject content = m_flippingPage.transform.Find("Content").gameObject;
 					Vector3 contentScale = content.transform.localScale;
 					contentScale.x *= -1f;
 					content.transform.localScale = contentScale;
-					content.transform.localPosition += new Vector3(-0.53f, 0f, 0f);
-					SetPageRenderOrder(m_flippingPage, 100);
-					m_cover.GetComponent<Renderer>().sortingOrder -= 100;
+					content.transform.localPosition += new Vector3(-MirroredContentOffsetX, 0f, 0f);
+					SetPageRenderOrder(m_flippingPage, TurningSortingOffset);
+					m_cover.GetComponent<Renderer>().sortingOrder -= TurningSortingOffset;
 					m_pageState = 1;
 				}
 				if (m_pageState == 1 && m_hinge.transform.rotation.eulerAngles.y == 0f)
@@ -143,11 +175,11 @@ namespace RiseAndSwine.Menus
 			}
 			if (m_turningPageRight)
 			{
-				if (m_pageState == 0 && m_pagePivot.transform.rotation.eulerAngles.y > 90f)
+				if (m_pageState == 0 && m_pagePivot.transform.rotation.eulerAngles.y > QuarterTurnDegrees)
 				{
 					Destroy(m_flippingPage);
 					m_flippingPage = Instantiate<GameObject>(m_pages[m_currentPage]);
-					SetPageRenderOrder(m_flippingPage, 100);
+					SetPageRenderOrder(m_flippingPage, TurningSortingOffset);
 					m_flippingPage.transform.parent = m_pagePivot.transform;
 					m_flippingPage.transform.localPosition = m_flippingPagePosition;
 					m_flippingPage.transform.localRotation = Quaternion.identity;
@@ -155,10 +187,10 @@ namespace RiseAndSwine.Menus
 					Vector3 contentScale = content.transform.localScale;
 					contentScale.x *= -1f;
 					content.transform.localScale = contentScale;
-					content.transform.localPosition += new Vector3(-0.53f, 0f, 0f);
+					content.transform.localPosition += new Vector3(-MirroredContentOffsetX, 0f, 0f);
 					m_pageState = 1;
 				}
-				if (m_pageState == 1 && m_pagePivot.transform.rotation.eulerAngles.y >= 180f)
+				if (m_pageState == 1 && m_pagePivot.transform.rotation.eulerAngles.y >= HalfTurnDegrees)
 				{
 					SetLeftPage(m_pages[m_currentPage]);
 					Destroy(m_flippingPage);
@@ -172,11 +204,11 @@ namespace RiseAndSwine.Menus
 			}
 			if (m_turningPageLeft)
 			{
-				if (m_pageState == 0 && m_pagePivot.transform.rotation.eulerAngles.y < 90f)
+				if (m_pageState == 0 && m_pagePivot.transform.rotation.eulerAngles.y < QuarterTurnDegrees)
 				{
 					Destroy(m_flippingPage);
 					m_flippingPage = Instantiate<GameObject>(m_pages[m_currentPage + 1]);
-					SetPageRenderOrder(m_flippingPage, 100);
+					SetPageRenderOrder(m_flippingPage, TurningSortingOffset);
 					m_flippingPage.transform.parent = m_pagePivot.transform;
 					m_flippingPage.transform.localPosition = m_flippingPagePosition;
 					m_flippingPage.transform.localRotation = Quaternion.identity;
@@ -209,7 +241,7 @@ namespace RiseAndSwine.Menus
 					Destroy(m_flippingPage);
 				}
 				m_flippingPage = Instantiate<GameObject>(m_pages[m_currentPage]);
-				SetPageRenderOrder(m_flippingPage, 100);
+				SetPageRenderOrder(m_flippingPage, TurningSortingOffset);
 				m_flippingPage.transform.parent = m_pagePivot.transform;
 				m_flippingPage.transform.localPosition = m_flippingPagePosition;
 				m_flippingPage.transform.localRotation = Quaternion.identity;
@@ -217,7 +249,7 @@ namespace RiseAndSwine.Menus
 				Vector3 contentScale = content.transform.localScale;
 				contentScale.x *= -1f;
 				content.transform.localScale = contentScale;
-				content.transform.localPosition += new Vector3(-0.53f, 0f, 0f);
+				content.transform.localPosition += new Vector3(-MirroredContentOffsetX, 0f, 0f);
 				if (!Play(m_pagePivot, "PageTurnLeft"))
 				{
 					return;
@@ -250,7 +282,7 @@ namespace RiseAndSwine.Menus
 				m_flippingPage.transform.parent = m_pagePivot.transform;
 				m_flippingPage.transform.localPosition = m_flippingPagePosition;
 				m_flippingPage.transform.localRotation = Quaternion.identity;
-				SetPageRenderOrder(m_flippingPage, 100);
+				SetPageRenderOrder(m_flippingPage, TurningSortingOffset);
 				if (!Play(m_pagePivot))
 				{
 					return;

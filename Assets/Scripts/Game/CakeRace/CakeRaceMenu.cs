@@ -49,6 +49,9 @@ namespace RiseAndSwine.CakeRace
 
 		internal bool HasPendingSeasonReward => isRewardingPlayer || ActiveSeasonEndDialog != null;
 
+		// The button whose action OnEnable takes away during the tutorial.
+		internal GameObject LeaderboardButton => leaderboardButton;
+
 		public static bool CakeRaceDisabled
 		{
 			get
@@ -171,7 +174,9 @@ namespace RiseAndSwine.CakeRace
 				if (CakeRaceMenu.IsTutorial)
 				{
 					lockIcon.gameObject.SetActive(true);
-					leaderboardButton.GetComponent<Button>().MethodToCall.Reset();
+					// The locked leaderboard only shakes: the button loses its
+					// action, as MethodCaller.Reset emptied its MethodCaller.
+					leaderboardButton.GetComponent<Button>().SetAction(null);
 					leaderboardButton.AddComponent<ButtonAnimation>().ActivateAnimationName = "ButtonShake";
 				}
 				else

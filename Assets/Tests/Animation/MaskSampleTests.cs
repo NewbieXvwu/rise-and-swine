@@ -6,11 +6,38 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Checks the converted mask clip against values sampled from the legacy one.</summary>
 // The mask clip moves the mask root and fades its Visualization material.
 // The expected values were sampled from the legacy Animation component on all
 // six prefabs before the cutover; every mask shares the same clip and layout.
 public sealed class MaskSampleTests
 {
+	// Where each value sits in a row of Expected.
+	private const int PositionX = 0;
+
+	private const int PositionY = 1;
+
+	private const int PositionZ = 2;
+
+	private const int RotationX = 3;
+
+	private const int RotationY = 4;
+
+	private const int RotationZ = 5;
+
+	private const int RotationW = 6;
+
+	private const int ColorR = 7;
+
+	private const int ColorG = 8;
+
+	private const int ColorB = 9;
+
+	private const int ColorA = 10;
+
+	// The baked curves reproduce the samples to float noise.
+	private const float SampleTolerance = 1e-5f;
+
 	private static readonly string[] Paths =
 	{
 		"Assets/Prefab/DemonMask.prefab",
@@ -93,17 +120,17 @@ public sealed class MaskSampleTests
 					Vector3 position = go.transform.localPosition;
 					Quaternion rotation = go.transform.localRotation;
 					Color color = renderer.material.color;
-					Assert.AreEqual(expected[0], position.x, 1e-5f, path + " x at " + Times[i]);
-					Assert.AreEqual(expected[1], position.y, 1e-5f, path + " y at " + Times[i]);
-					Assert.AreEqual(expected[2], position.z, 1e-5f, path + " z at " + Times[i]);
-					Assert.AreEqual(expected[3], rotation.x, 1e-5f, path + " rotation x at " + Times[i]);
-					Assert.AreEqual(expected[4], rotation.y, 1e-5f, path + " rotation y at " + Times[i]);
-					Assert.AreEqual(expected[5], rotation.z, 1e-5f, path + " rotation z at " + Times[i]);
-					Assert.AreEqual(expected[6], rotation.w, 1e-5f, path + " rotation w at " + Times[i]);
-					Assert.AreEqual(expected[7], color.r, 1e-5f, path + " color r at " + Times[i]);
-					Assert.AreEqual(expected[8], color.g, 1e-5f, path + " color g at " + Times[i]);
-					Assert.AreEqual(expected[9], color.b, 1e-5f, path + " color b at " + Times[i]);
-					Assert.AreEqual(expected[10], color.a, 1e-5f, path + " color a at " + Times[i]);
+					Assert.AreEqual(expected[PositionX], position.x, SampleTolerance, path + " x at " + Times[i]);
+					Assert.AreEqual(expected[PositionY], position.y, SampleTolerance, path + " y at " + Times[i]);
+					Assert.AreEqual(expected[PositionZ], position.z, SampleTolerance, path + " z at " + Times[i]);
+					Assert.AreEqual(expected[RotationX], rotation.x, SampleTolerance, path + " rotation x at " + Times[i]);
+					Assert.AreEqual(expected[RotationY], rotation.y, SampleTolerance, path + " rotation y at " + Times[i]);
+					Assert.AreEqual(expected[RotationZ], rotation.z, SampleTolerance, path + " rotation z at " + Times[i]);
+					Assert.AreEqual(expected[RotationW], rotation.w, SampleTolerance, path + " rotation w at " + Times[i]);
+					Assert.AreEqual(expected[ColorR], color.r, SampleTolerance, path + " color r at " + Times[i]);
+					Assert.AreEqual(expected[ColorG], color.g, SampleTolerance, path + " color g at " + Times[i]);
+					Assert.AreEqual(expected[ColorB], color.b, SampleTolerance, path + " color b at " + Times[i]);
+					Assert.AreEqual(expected[ColorA], color.a, SampleTolerance, path + " color a at " + Times[i]);
 				}
 			}
 			finally
