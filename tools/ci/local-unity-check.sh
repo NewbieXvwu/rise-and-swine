@@ -64,6 +64,8 @@
 # and record the result on the PR.
 set -euo pipefail
 
+# As given, for running again under the lock below.
+original_args=("$@")
 shortcut_only=false
 if [[ "${1:-}" == --shortcut-only ]]; then
     shortcut_only=true
@@ -124,7 +126,7 @@ project="$(cd "$project" && pwd -P)"
 
 # The lock of this worktree's Editor (each integration worktree has its own).
 if [[ "$shortcut_only" == false ]] && ! python3 -I "$(dirname "$0")/editor_lock.py" --worktree "$project" --check 2>/dev/null; then
-    exec python3 -I "$(dirname "$0")/editor_lock.py" --worktree "$project" -- "$0" "$@"
+    exec python3 -I "$(dirname "$0")/editor_lock.py" --worktree "$project" -- "$0" "${original_args[@]}"
 fi
 results="$project/Logs/local-unity-check"
 mkdir -p "$results"
@@ -191,14 +193,6 @@ fi
 
 heads=()
 changes=()
-# What each PR changes on the batch as the merge queue will merge it: main
-# and the members before it, in order (GPT-6.2-sol's review of #509: main
-# moves a file out of Assets/, an earlier member moves it back, and a later
-# one's edit of the old path changes Assets/ only on the batch). The chain
-# is made of commits in the repository's object store; nothing is checked
-# out, so --shortcut-only may build it without the lock.
-chain_changes=()
-chain=""
 # 1 when origin/main and the head were fetched for that PR: only then is
 # "its merge with main already passed" asked, never of a stale origin/main.
 fetched=()
@@ -210,7 +204,6 @@ for pr in ${prs[@]+"${prs[@]}"}; do
         heads+=("$head")
         fetched+=(1)
         changes+=("")
-        chain_changes+=("")
         continue
     fi
     read_output gh pr view "$pr" --json headRefOid --jq .headRefOid
@@ -236,17 +229,6 @@ for pr in ${prs[@]+"${prs[@]}"}; do
         fi
     fi
     changes+=("$changed")
-    chained="$changed"
-    if [[ ${#prs[@]} -gt 1 ]]; then
-        chained=""
-        [[ -n "$chain" ]] || chain="$(git -C "$project" rev-parse origin/main 2>/dev/null)" || chain=""
-        if [[ -n "$chain" ]] && merged_tree="$(clean_merge_tree "$chain" "$head")"; then
-            chained="$(git -C "$project" diff --name-only --no-renames "$chain" "$merged_tree")" || chained=""
-            chain="$(git -C "$project" -c user.name=local-unity-check -c user.email=local-unity-check@localhost \
-                commit-tree "$merged_tree" -p "$chain" -p "$head" -m "batch chain" 2>/dev/null)" || chain=""
-        fi
-    fi
-    chain_changes+=("$chained")
 done
 
 status() {
@@ -288,7 +270,10 @@ fail() {
         # that: not a request the Editor refused, a wrong build target, a
         # stale compile) fails the check there; anything else, and it runs
         # this half itself.
-        printf 'failure\t%s\t%s\n' "$1" "$([[ "$test_failure" == true ]] && echo tests || echo setup)" >"$part_result"
+        # With the tree, target and Editor it failed on, which the other run
+        # compares before it takes a test failure as the PRs'.
+        printf 'failure\t%s\t%s\t%s\t%s\t%s\n' "$1" "$([[ "$test_failure" == true ]] && echo tests || echo setup)" \
+            "${tested_tree:-}" "${build_target_answer:-unknown}" "$(editor_identity || echo unknown)" >"$part_result"
         echo "FAILED: $1" >&2
         exit 1
     fi
@@ -315,11 +300,21 @@ batch_changes=()
 # main did (batch_prs holds both).
 unity_prs=()
 passed_prs=()
+# In a batch, a member that changes no file Unity reads is left out only
+# when no member does: once one needs Unity, every member is merged into the
+# tested tree. A member's own merge with main can change no file Unity reads
+# and still do so on the batch (GPT-6.2-sol's review of #509: one member edits
+# docs/x, another moves docs/x into Assets/, so the batch has the edited
+# Assets/x; or the other way round), and only the whole merge shows that.
+needs_unity=()
+for i in ${prs[@]+"${!prs[@]}"}; do
+    if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" == 1 || "$(python3 -I "$(dirname "$0")/affected.py" unity <<<"${changes[$i]}")" != no ]]; then
+        needs_unity+=("${prs[$i]}")
+    fi
+done
 for i in ${prs[@]+"${!prs[@]}"}; do
     pr="${prs[$i]}"
-    if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 ]] &&
-        [[ "$(python3 -I "$(dirname "$0")/affected.py" unity <<<"${changes[$i]}")" == no ]] &&
-        [[ "$(python3 -I "$(dirname "$0")/affected.py" unity <<<"${chain_changes[$i]}")" == no ]]; then
+    if [[ ${#needs_unity[@]} -eq 0 ]]; then
         status "${heads[$i]}" success "Skipped: the PR changes no file Unity reads"
         if [[ "$batch" == true ]]; then
             echo "#$pr skipped: the PR changes no file Unity reads"
@@ -973,7 +968,9 @@ run_second_half() {
         printf '%s\n' "$state" >"$results/level-parity.json"
         if ! why="$(named_test_passed "$state" PhysicsReplayTests.BakedLevelsMatchBytes)"; then
             jq '[.results[]? | select(.status == "Failed")]' <<<"$state" >&2
-            test_failure=true
+            # A test failure only when it ran to the end; a request the Editor
+            # refused or did not finish is no result (GPT-6.2-sol's review of #509).
+            [[ "$(jq -r '.status // empty' <<<"$state" 2>/dev/null)" != completed ]] || test_failure=true
             fail "The baked level parity check failed ($why): see Library/PhysicsReplay/level-source-check.md"
         fi
         echo "Timing: full baked level parity check $((SECONDS - started)) s"
@@ -1001,13 +998,14 @@ verify_editor_plan() {
 # Mode results join this run's); fails the check when one of its tests
 # failed; returns 1 when it gave no usable result, for its half to run here.
 join_partner() {
-    local code=0 kind first second third fourth why
+    local code=0 kind first second third fourth fifth why mine
     step="the second worktree's half"
     wait "$partner_pid" || code=$?
     partner_pid=""
     spared_descendant=""
-    kind="" first="" second="" third="" fourth=""
-    [[ ! -s "$partner_result" ]] || IFS=$'\t' read -r kind first second third fourth <"$partner_result"
+    kind="" first="" second="" third="" fourth="" fifth=""
+    [[ ! -s "$partner_result" ]] || IFS=$'\t' read -r kind first second third fourth fifth <"$partner_result"
+    mine="$(editor_identity || echo unknown)"
     case "$kind" in
         passed)
             # An unknown target is no match, even on both sides.
@@ -1017,7 +1015,7 @@ join_partner() {
             fi
             # The same Unity Editor (version and executable, editor_identity;
             # DeepSeek's review of #509).
-            if [[ -z "$fourth" || "$fourth" == unknown || "$fourth" != "$(editor_identity || echo unknown)" ]]; then
+            if [[ -z "$fourth" || "$fourth" == unknown || "$fourth" != "$mine" ]]; then
                 echo "The second worktree ran another Editor ($fourth): its half runs here"
                 return 1
             fi
@@ -1032,7 +1030,12 @@ join_partner() {
         failure)
             # A test that failed there fails the check; a step before its
             # tests (its Editor, its checkout) says nothing about the PRs.
-            [[ "$second" != tests ]] || fail "$first (in the second worktree)"
+            # Only a test that failed on this tree, build target and Editor is
+            # the PRs' failure; anything else, and that half runs here.
+            if [[ "$second" == tests && "$third" == "$tested_tree" && "$fourth" == "$build_target_answer" &&
+                "$fourth" != unknown && "$fifth" == "$mine" && "$fifth" != unknown ]]; then
+                fail "$first (in the second worktree)"
+            fi
             why="$first"
             ;;
         exited) why="$first" ;;

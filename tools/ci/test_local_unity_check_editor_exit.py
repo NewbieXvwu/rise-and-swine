@@ -126,6 +126,8 @@ case "$1 $2 $3" in
     "command test run")
         # A request the Editor refuses (FAKE_REFUSE_RUN names its worktree).
         if [[ "${FAKE_REFUSE_RUN:-}" == "$proj" ]]; then echo '{"success":false,"errors":[{"code":"BUSY"}]}'; exit 6; fi
+        # Only the requests for one named [Explicit] test (the parity check).
+        if [[ "${FAKE_REFUSE_NAMED:-}" == "$proj" && " $* " == *" --include-explicit "* ]]; then echo '{"success":false,"errors":[{"code":"BUSY"}]}'; exit 6; fi
         mkdir -p "$(dirname "$status_file")"
         if [[ "$(mode "$@")" == playmode && -n "$FAKE_PLAYMODE_ZERO" ]]; then
             # What Pipeline answers when its filter selects nothing.
@@ -729,19 +731,22 @@ class EditorExitTests(unittest.TestCase):
         self.assertEqual(self.posted(), [])
         self.assert_untouched()
 
-    def test_shortcut_only_drops_batch_members_that_need_no_unity(self):
+    def test_shortcut_only_skips_batch_members_only_when_none_needs_unity(self):
+        # Once one member needs Unity every member is merged into the tested
+        # tree (GPT-6.2-sol's review of #509); a batch of PRs that all change
+        # no file Unity reads is skipped whole.
         docs = self.pull_request(8, {"docs/a.md": "a\n"})
         self.pull_request(9, {"Assets/C.cs": "c\n"})
         self.hold_lock()
         code, lines = self.shortcut("8", "7", "9")
         self.assertEqual(code, 10, "\n".join(lines))
-        self.assertEqual(lines[-1], "needs Unity: 7 9")
-        self.assertEqual(self.posted(), [(docs, "success", "Skipped: the PR changes no file Unity reads")])
+        self.assertEqual(lines[-1], "needs Unity: 8 7 9")
+        self.assertEqual(self.posted(), [])
         self.assert_untouched()
         docs_too = self.pull_request(11, {"tools/x.txt": "x\n"})
         code, lines = self.shortcut("8", "11")
         self.assertEqual(code, 0, "\n".join(lines))
-        self.assertEqual([head for head, _, _ in self.posted()], [docs, docs, docs_too])
+        self.assertEqual([head for head, _, _ in self.posted()], [docs, docs_too])
 
     def test_shortcut_only_answers_from_a_tree_that_passed(self):
         # A passing check of PR 7 records its merge with main; the same
@@ -757,11 +762,13 @@ class EditorExitTests(unittest.TestCase):
         self.assertTrue(lines[-1].startswith("Skipped: same files as a check that passed: #7 alone"), lines)
         self.assertEqual(self.posted()[-1][:2], (head, "success"))
         docs = self.pull_request(8, {"docs/a.md": "a\n"})
+        # With a member that needs no Unity, the batch's merge is another
+        # tree: every member is merged and run (GPT-6.2-sol's review of #509).
+        posted = len(self.posted())
         code, lines = self.shortcut("7", "8")
-        self.assertEqual(code, 0, "\n".join(lines))
-        # The merge queue reads the members that passed from this line.
-        self.assertEqual(lines[-1], "PASSED batch: #7")
-        self.assertEqual(self.posted()[-1], (docs, "success", "Skipped: the PR changes no file Unity reads"))
+        self.assertEqual(code, 10, "\n".join(lines))
+        self.assertEqual(lines[-1], "needs Unity: 7 8")
+        self.assertNotIn((docs, "success", "Skipped: the PR changes no file Unity reads"), self.posted()[posted:])
         # With a member that needs Unity it is merged into the batch all the
         # same, so the other is tested on top of it.
         self.pull_request(9, {"Assets/C.cs": "c\n"})
@@ -806,35 +813,40 @@ class EditorExitTests(unittest.TestCase):
         code, lines = self.shortcut("12")
         self.assertEqual((code, lines[-1]), (10, "needs Unity: 12"), lines)
 
-    def test_a_batch_member_whose_edit_lands_in_assets_on_the_batch_is_not_skipped(self):
-        # GPT-6.2-sol's review of #509: main has the doc outside Assets/, the
-        # first member moves it into Assets/, the second edits it where main
-        # has it. The second's merge with main changes docs/ only, its merge
-        # onto the batch changes Assets/.
+    def batch_moving_a_doc_into_assets(self):
+        """origin/main with docs/sample.cs (not read by Unity there); PR 13
+        moves it into Assets/, PR 14 edits it where main has it (adds an
+        #error). Alone, #14 changes docs/ only; on the batch, Assets/."""
         self.git(self.source, "checkout", "-q", "-b", "withdoc", self.base)
-        self.write(self.source, "docs/sample.txt", "one\ntwo\nthree\nfour\nfive\n")
+        self.write(self.source, "docs/sample.cs", "class Sample {}\n")
         self.git(self.source, "add", "-A")
         self.git(self.source, "commit", "-q", "-m", "a doc")
         doc = self.git(self.source, "rev-parse", "HEAD")
         self.git(self.origin, "fetch", "-q", self.source, f"+{doc}:refs/heads/main")
         self.git(self.source, "checkout", "-q", "-b", "pr13", doc)
-        self.git(self.source, "mv", "docs/sample.txt", "Assets/sample.txt")
+        self.git(self.source, "mv", "docs/sample.cs", "Assets/sample.cs")
         self.git(self.source, "commit", "-q", "-m", "move the doc into Assets/")
         self.env["FAKE_HEAD_13"] = self.git(self.source, "rev-parse", "HEAD")
         self.git(self.source, "checkout", "-q", "-b", "pr14", doc)
-        self.write(self.source, "docs/sample.txt", "one\ntwo\nthree\nfour\nfive, edited\n")
+        self.write(self.source, "docs/sample.cs", "#error broken\nclass Sample {}\n")
         self.git(self.source, "add", "-A")
         self.git(self.source, "commit", "-q", "-m", "edit the doc")
         self.env["FAKE_HEAD_14"] = self.git(self.source, "rev-parse", "HEAD")
         self.git(self.origin, "fetch", "-q", self.source, "pr13:refs/pull/13/head", "pr14:refs/pull/14/head")
+
+    def test_a_batch_member_that_needs_no_unity_alone_is_merged_with_one_that_does(self):
+        # GPT-6.2-sol's review of #509, both orders: the edit's merge with main
+        # changes docs/ only, the batch has the edited Assets/sample.cs.
+        self.batch_moving_a_doc_into_assets()
         self.hold_lock()
-        # Alone, #14 changes docs/ only.
         code, lines = self.shortcut("14")
         self.assertEqual((code, lines[-1]), (0, "Skipped: the PR changes no file Unity reads"), lines)
         posted = len(self.posted())
-        code, lines = self.shortcut("13", "14")
-        self.assertEqual((code, lines[-1]), (10, "needs Unity: 13 14"), lines)
-        self.assertEqual(len(self.posted()), posted, "nothing skipped in the batch")
+        for order in (("13", "14"), ("14", "13")):
+            with self.subTest(order):
+                code, lines = self.shortcut(*order)
+                self.assertEqual((code, lines[-1]), (10, "needs Unity: " + " ".join(order)), lines)
+                self.assertEqual(len(self.posted()), posted, "nothing skipped in the batch")
 
     # The second integration worktree (LOCAL_UNITY_CHECK_PARTNER): the slow
     # physics replays run there, the rest here; statuses once, after both.
@@ -1051,6 +1063,35 @@ class EditorExitTests(unittest.TestCase):
         status = subprocess.run([sys.executable, "-I", os.path.join(DIRECTORY, "editor_lock.py"), "--worktree", int2, "--status"],
                                 env=self.env, capture_output=True, text=True).stdout
         self.assertIn("holder: none", status, "the second worktree's half still runs after the check exited")
+
+    def test_a_failing_half_from_another_editor_is_run_here_not_taken(self):
+        # GPT-6.2-sol's review of #509: the Editor is compared on a failure
+        # too; a test that failed in another Editor says nothing of the PRs.
+        int2 = self.second_worktree(version="7000.0.0a1")
+        code, lines = self.check(FAKE_FAIL_REPLAY=int2)
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertIn("The second worktree gave no result", "\n".join(lines))
+        self.assertIn((self.project, "C.ReplayTest"), self.ran())
+
+    def test_a_parity_request_the_second_worktree_refuses_is_no_test_failure(self):
+        # GPT-6.2-sol's review of #509: BUSY for the parity request was taken
+        # as a failed parity check.
+        int2 = self.second_worktree()
+        result = os.path.join(self.root, "part.result")
+        run = subprocess.run(["bash", CHECK, "--part", self.base, int2], env=dict(
+            self.env, FAKE_REFUSE_NAMED=int2, LOCAL_UNITY_CHECK_PART_PARITY="yes", LOCAL_UNITY_CHECK_PART_TARGET="StandaloneOSX",
+            LOCAL_UNITY_CHECK_PART_RESULT=result), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120)
+        self.assertEqual(run.returncode, 1, run.stdout)
+        with open(result, encoding="utf-8") as f:
+            fields = f.read().rstrip("\n").split("\t")
+        self.assertEqual((fields[0], fields[2]), ("failure", "setup"), fields)
+        # A test that ran and failed (a replay here) is the PRs' failure.
+        run = subprocess.run(["bash", CHECK, "--part", self.base, int2], env=dict(
+            self.env, FAKE_FAIL_REPLAY=int2, LOCAL_UNITY_CHECK_PART_TARGET="StandaloneOSX",
+            LOCAL_UNITY_CHECK_PART_RESULT=result), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120)
+        with open(result, encoding="utf-8") as f:
+            fields = f.read().rstrip("\n").split("\t")
+        self.assertEqual((fields[0], fields[2], fields[3]), ("failure", "tests", self.git(int2, "rev-parse", self.base + "^{tree}")), fields)
 
     def test_a_second_worktree_held_by_someone_else_has_its_half_run_here(self):
         int2 = self.second_worktree()
