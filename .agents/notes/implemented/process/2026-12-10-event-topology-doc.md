@@ -14,6 +14,8 @@ Status: implemented
 - 页面不写行号：一个调用点用"文件 + 所在类型.成员"标识，同一成员里对同一事件有多处同类调用时加序号（"(2nd)"），链接只到文件、不带 `#L`。这样只有拓扑本身变了页面才变，挪动代码、在调用点上方增删行都不会让它过期，只挪动代码的并行 PR 也不会在这个文件上冲突。
 - "匹配的 `Disconnect`"：同一事件类型，指向同一个方法（直接写方法组，或通过持有该方法组的变量），或持有 lambda 的同一个变量；直接写的 lambda 永远不匹配。
 - 检查放在 `Program.Run` 里、`CheckAll` 之后：页面和生成结果不一致就报 `docs/events.md: stale (events changed: ...; new: ...; gone: ...); regenerate it with python3 -I tools/check.py --write-events-doc`，按事件小节比较，说出是哪些事件变了；只有摘要不同时说 `the summary`。`check.py --write-events-doc` 负责构建检查器并重写页面，不跑其他检查。
+- 总线方法按名字取全部单类型参数的泛型重载：`Connect` 有不带属主和带属主（`Connect(owner, handler)`，[属主订阅](../../proposed/architecture/2026-12-10-owner-scoped-event-subscriptions.md)）两个，都记作 Connect，各自的 `Disconnect` 照常匹配。只认一个重载（`SingleOrDefault`）会在第二个重载出现时抛异常，取第一个（`FirstOrDefault`）会悄悄漏掉带属主的调用点和它们的退订。
+- 事件类型也读每个 `#if` 分支：只在某个分支里声明的类型（如只在 `UNITY_EDITOR` 下存在的测试探针事件）在那个分支的编译里绑定，按完全限定名与 `EventManager.Event` 比较。否则调用点读得到、声明读不到，页面会多出一节"未声明为 `EventManager.Event`"。分支的编译只替换当前文件，别的文件里同一分支声明的类型（编辑器专用的属主类型）在其中是错误类型：这时候选的重载再按实参个数筛一次，剩一个就用它，处理函数实参按形参名或位置从语法里取。
 - 绑定失败或分不清事件类型的调用报问题，不静默跳过。
 
 ## Alternatives considered

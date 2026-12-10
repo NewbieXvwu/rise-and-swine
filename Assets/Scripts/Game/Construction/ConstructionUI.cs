@@ -128,7 +128,7 @@ namespace RiseAndSwine.Construction
 		{
 			PositionClearAndPlayButtons();
 			m_lastMoveTime = Time.time;
-			EventManager.Connect<GameTimePaused>(new EventManager.OnEvent<GameTimePaused>(ReceiveGameTimePaused));
+			EventManager.Connect<GameTimePaused>(this, new EventManager.OnEvent<GameTimePaused>(ReceiveGameTimePaused));
 			KeyListener.keyPressed += HandleKeyPressed;
 		}
 
@@ -205,8 +205,8 @@ namespace RiseAndSwine.Construction
 
 		private void Awake()
 		{
-			EventManager.Connect<UIEvent>(new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
-			EventManager.Connect<CustomizePartUI.PartCustomizationEvent>(new EventManager.OnEvent<CustomizePartUI.PartCustomizationEvent>(OnPartCustomization));
+			EventManager.Connect<UIEvent>(this, new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
+			EventManager.Connect<CustomizePartUI.PartCustomizationEvent>(this, new EventManager.OnEvent<CustomizePartUI.PartCustomizationEvent>(OnPartCustomization));
 			int columnIndex = 0;
 			int rowIndex = 0;
 			int acceptedPartCount = 0;

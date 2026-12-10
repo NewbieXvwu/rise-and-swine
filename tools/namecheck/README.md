@@ -922,6 +922,43 @@ The check runs outside `CheckAll`, so the self-test's fixture cases, which
 add sends and probes, do not trip it; `EventTopologyCases` in the self-test
 covers it on a small tree of its own.
 
+### 25. Hidden Unity message methods
+
+`HiddenMessages.cs`: Unity finds a message method (`Awake`, `OnDestroy`,
+`Update`, ...) by its name, walking up from the object's class to the first
+class that declares it, and calls only that one. A derived
+`private void OnDestroy()` therefore replaces a base class's `OnDestroy`,
+whatever its access, without a compiler warning: `ScrapButton` hid
+`SoftCurrencyButton`'s and never left `PlayerChangedEvent`.
+
+Reported: a non-static method that is not `override`, whose name is in
+`UnityMessages.Names`, in a class of a first-party script of the game's
+assemblies or of the modding API, the mod loader or the messages
+(`GameCode.OtherAssemblies`), when that class derives from
+`UnityEngine.Object` through any number of script classes and the Unity
+classes `StyleUnityApi.cs` declares (`UIBehaviour`, `Selectable`,
+`ScriptableRendererFeature`, ...), and a base class under `Assets/Scripts`
+declares an instance method of that name (any access, any parameters). A
+class whose base chain reaches a type neither the scripts nor the stubs
+declare is reported too when it would hide a method: add the type to the
+stubs. A method of a Unity base class is not looked for, since the stubs only
+model what the game calls.
+
+Not reported: a method that calls `base.<same name>(...)`, as the decompiled
+parts do with `new`. That test is syntactic: a call anywhere in the body
+counts, even on a path that does not always run, and a call in a branch the
+build's defines leave out does not, so a method that calls its base only under
+`#if UNITY_EDITOR` is reported as the player sees it. The scripts are bound
+with corlib and the stubs, as the player build and with `UNITY_EDITOR`.
+
+`UnityMessages.Names` is also the list `tools/format/RenameMembers`
+(`NameGuards`) refuses to rename. Fix a hidden method with `protected virtual`
+on the base and `protected override` calling it; the cases kept on purpose
+are in `known-hidden-messages.txt`, one `Namespace.Type.Method<TAB>reason`
+per line (nested types joined by `+`); a line without a tab and a non-empty
+reason, or naming a method that is not a Unity message, is a problem
+(`.agents/notes/implemented/process/2026-12-10-hidden-unity-message-methods.md`).
+
 ## Files to update deliberately
 
 - `unity-members.txt`: Unity engine members that the data genuinely uses.
@@ -946,6 +983,9 @@ covers it on a small tree of its own.
   below; it may only lose lines.
 - `expected/modding-api.txt`: see 19. Regenerated with the snapshots below;
   bump `ModdingApi.Version` as 19 says in the same change.
+- `known-hidden-messages.txt`: see 25. A message method that hides its
+  base's and does not call it, kept because calling the base would change the
+  game, with the reason; it may only shrink.
 - `static-state.txt`: see 21. A new mutable static member needs a reset or a
   reviewed line with a reason; prefer the reset.
 - `docs/events.md`: see 24. Generated; regenerate it, never edit it.
@@ -999,6 +1039,10 @@ Not yet covered (pre-existing, left for a later change): a static field of type 
 ### Magic numbers
 
 `magic-number` counts a numeric literal that reaches run-time logic. The allow-list is `0`, `1`, `-1`, `2` and `0.5`; the sign is part of the value, so `-2` counts although `2` does not. A literal is exempt in a `const` declaration (including a local `const`), in a `static readonly` field initializer (but not inside a lambda there, which runs later), in an attribute argument, in an enum member value, and in an array or collection initializer that is a pure data table: every element is a literal, a sign, a cast or parentheses around one, or another pure table. One computed element makes the whole initializer run-time code, so its literals count. `100` is deliberately not on the allow-list: it is a domain value (a percent, a score, a scale), not a structural one. The style check's scope already includes Editor and test code, so magic numbers there count; vendored and generated files stay out. The first baseline measures 3,494 findings in 327 files. The self-test covers the allow-list, every exemption, a non-pure initializer and the Editor/test scope.
+
+### Event owners
+
+`event-owner` (`EventOwners.cs`, [owner-scoped event subscriptions note](../../.agents/notes/proposed/architecture/2026-12-10-owner-scoped-event-subscriptions.md)) counts each call bound to the one-parameter `EventManager.Connect` whose caller is declared in a type deriving from `UnityEngine.Object`: the method, lambda, local function or field initializer containing the call, judged by the semantic model, so a plain class nested in a MonoBehaviour does not count and a subclass of one does. Such a call should name its owner, `EventManager.Connect(this, handler)`, so the subscription ends when the owner is destroyed. A plain C# or static type's Connect is not counted: whether it has an owner is for review to decide. A call that does not bind to one method still counts by its argument count when every candidate is `EventManager.Connect`. `event-owner-null` is an error: an owner argument that is a constant null (`null`, `default`, a cast of either). The first baseline measures 90 findings in 60 files; each migration batch shrinks it, and at zero the rule becomes an error. The self-test covers a MonoBehaviour, its subclass, a ScriptableObject, a lambda, a local function and a static field initializer in a Unity type, a plain class nested in one, plain and static types, an unbound call, a call of another class's `Connect`, and each spelling of a null owner.
 
 ## Self-test
 
