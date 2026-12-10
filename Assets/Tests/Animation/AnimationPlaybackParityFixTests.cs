@@ -15,6 +15,86 @@ public sealed class AnimationPlaybackParityFixTests
 {
 	private const float Delta = 1f / 60f;
 
+		// The test clips move the root's x linearly to ClipEndX, from 0, or from
+		// OffsetClipStartX so that a pose that was never sampled shows.
+		private const float ClipEndX = 10f;
+
+		private const float OffsetClipStartX = 5f;
+
+		// Unity's default delta cap, and the one the tests raise it to so that a
+		// large captured step is not clamped.
+		private const float DefaultMaximumDelta = 1f / 3f;
+
+		private const float RaisedMaximumDelta = 10f;
+
+		// OnceCrossing: one 0.2 s step from 0.9 s crosses the end of the 1 s clip;
+		// a paused clip set just below the end must stay active.
+		private const float CrossingStep = 0.2f;
+
+		private const float NearEndTime = 0.9f;
+
+		private const float JustBelowEndTime = 0.9999f;
+
+		// ReverseEvents: events at 0.2, 0.5 and 0.8 s, passed backwards from 0.9 s
+		// by one 0.7 s step.
+		private const float FirstEventTime = 0.2f;
+
+		private const float LastEventTime = 0.8f;
+
+		private const float ReverseStep = 0.7f;
+
+		// DisablingDuringDispatch: the first event disables the object, the second,
+		// a moment later in the same frame, must not fire.
+		private const float DisableEventTime = 0.205f;
+
+		private const float LaterEventTime = 0.206f;
+
+		private const float ShortClipLength = 0.1f;
+
+		private const int IntEventParameter = 7;
+
+		// The renderer clip: enabled until LastOnTime, off from 2 s to LastOffTime,
+		// on again at OnAgainTime; green fades out over GreenFadeTime.
+		private const float LastOnTime = 1.99f;
+
+		private const float LastOffTime = 2.25f;
+
+		private const float OnAgainTime = 2.26f;
+
+		private const float GreenFadeTime = 2.5f;
+
+		// Frames to wait: to settle, while inactive or before autoplay is checked,
+		// while comparing after re-enabling, before and while allocations are
+		// measured, and long enough for each event test.
+		private const int SettleFrames = 5;
+
+		private const int ShortWaitFrames = 3;
+
+		private const int ReenabledFrames = 4;
+
+		private const int WarmUpFrames = 4;
+
+		private const int MeasuredFrames = 120;
+
+		private const int DispatchFrames = 30;
+
+		private const int ShortClipFrames = 15;
+
+		private const int IntEventFrames = 40;
+
+		private const int AllocationRigs = 3;
+
+		// Steady-state playback may allocate less than this over MeasuredFrames.
+		private const int AllocationBudgetBytes = 512;
+
+		// Float noise only; a pose or time just after re-enabling may differ by a
+		// little more.
+		private const float PoseTolerance = 1e-4f;
+
+		private const float StrictTolerance = 1e-5f;
+
+		private const float ReenabledTolerance = 1e-3f;
+
 	private sealed class Receiver : MonoBehaviour
 	{
 		public readonly List<string> Events = new List<string>();
@@ -120,19 +200,19 @@ public sealed class AnimationPlaybackParityFixTests
 	public IEnumerator OnceCrossingMatchesLegacy()
 	{
 		Time.captureDeltaTime = 0f;
-		Time.maximumDeltaTime = 10f;
-		AnimationClip legacyClip = Clip("clip", true, WrapMode.Once, 1f, 0f, 10f);
-		AnimationClip modernClip = Clip("clip", false, WrapMode.Once, 1f, 0f, 10f);
+		Time.maximumDeltaTime = RaisedMaximumDelta;
+		AnimationClip legacyClip = Clip("clip", true, WrapMode.Once, 1f, 0f, ClipEndX);
+		AnimationClip modernClip = Clip("clip", false, WrapMode.Once, 1f, 0f, ClipEndX);
 		legacyClip.AddEvent(new AnimationEvent { time = 1f, functionName = "Parameterless" });
 		modernClip.AddEvent(new AnimationEvent { time = 1f, functionName = "Parameterless" });
 		Rig legacy = MakeRig(true, legacyClip);
 		Rig modern = MakeRig(false, modernClip);
-		Time.captureDeltaTime = 0.2f;
+		Time.captureDeltaTime = CrossingStep;
 		Play(legacy);
 		Play(modern);
 		yield return null;
-		legacy.Legacy["clip"].time = 0.9f;
-		modern.Playback["clip"].Time = 0.9f;
+		legacy.Legacy["clip"].time = NearEndTime;
+		modern.Playback["clip"].Time = NearEndTime;
 		legacy.Legacy.Sample();
 		modern.Playback.Sample();
 		legacy.Receiver.Events.Clear();
@@ -140,69 +220,69 @@ public sealed class AnimationPlaybackParityFixTests
 		yield return null;
 		Assert.IsFalse(legacy.Enabled, "legacy crossing completes");
 		Assert.AreEqual(legacy.Enabled, modern.Enabled, "crossing enabled");
-		Assert.AreEqual(legacy.X, modern.X, 1e-4f, "crossing end pose");
+		Assert.AreEqual(legacy.X, modern.X, PoseTolerance, "crossing end pose");
 		Assert.AreEqual(legacy.Receiver.Events.Count, modern.Receiver.Events.Count, "crossing event count");
 
 		Time.captureDeltaTime = 0f;
 		float oldScale = Time.timeScale;
 		Time.timeScale = 0f;
-		Rig pausedLegacy = MakeRig(true, Clip("clip", true, WrapMode.Once, 1f, 0f, 10f));
-		Rig pausedModern = MakeRig(false, Clip("clip", false, WrapMode.Once, 1f, 0f, 10f));
+		Rig pausedLegacy = MakeRig(true, Clip("clip", true, WrapMode.Once, 1f, 0f, ClipEndX));
+		Rig pausedModern = MakeRig(false, Clip("clip", false, WrapMode.Once, 1f, 0f, ClipEndX));
 		Play(pausedLegacy);
 		Play(pausedModern);
 		yield return null;
 		yield return null;
-		pausedLegacy.Legacy["clip"].time = 0.9999f;
-		pausedModern.Playback["clip"].Time = 0.9999f;
+		pausedLegacy.Legacy["clip"].time = JustBelowEndTime;
+		pausedModern.Playback["clip"].Time = JustBelowEndTime;
 		pausedLegacy.Legacy.Sample();
 		pausedModern.Playback.Sample();
-		for (int i = 0; i < 5; i++)
+		for (int i = 0; i < SettleFrames; i++)
 		{
 			yield return null;
 		}
 		Assert.IsTrue(pausedLegacy.Enabled, "legacy paused below the end stays active");
 		Assert.AreEqual(pausedLegacy.Enabled, pausedModern.Enabled, "paused below the end enabled");
-		Assert.AreEqual(pausedLegacy.X, pausedModern.X, 1e-4f, "paused below the end pose");
+		Assert.AreEqual(pausedLegacy.X, pausedModern.X, PoseTolerance, "paused below the end pose");
 		Destroy(legacy);
 		Destroy(modern);
 		Destroy(pausedLegacy);
 		Destroy(pausedModern);
 		Time.timeScale = oldScale;
 		Time.captureDeltaTime = 0f;
-		Time.maximumDeltaTime = 1f / 3f;
+		Time.maximumDeltaTime = DefaultMaximumDelta;
 	}
 
 	[UnityTest]
 	public IEnumerator PlayDoesNotSampleAndDeactivateMatches()
 	{
 		Time.captureDeltaTime = Delta;
-		Rig legacy = MakeRig(true, Clip("clip", true, WrapMode.Once, 1f, 5f, 10f));
-		Rig modern = MakeRig(false, Clip("clip", false, WrapMode.Once, 1f, 5f, 10f));
+		Rig legacy = MakeRig(true, Clip("clip", true, WrapMode.Once, 1f, OffsetClipStartX, ClipEndX));
+		Rig modern = MakeRig(false, Clip("clip", false, WrapMode.Once, 1f, OffsetClipStartX, ClipEndX));
 		Play(legacy);
 		Play(modern);
-		Assert.AreEqual(0f, legacy.X, 1e-5f, "legacy Play must not sample synchronously");
-		Assert.AreEqual(legacy.X, modern.X, 1e-5f, "adapter Play must not sample synchronously");
+		Assert.AreEqual(0f, legacy.X, StrictTolerance, "legacy Play must not sample synchronously");
+		Assert.AreEqual(legacy.X, modern.X, StrictTolerance, "adapter Play must not sample synchronously");
 		yield return null;
-		Assert.AreEqual(legacy.X, modern.X, 1e-4f, "first animation phase");
+		Assert.AreEqual(legacy.X, modern.X, PoseTolerance, "first animation phase");
 		Destroy(legacy);
 		Destroy(modern);
 
-		legacy = MakeRig(true, Clip("clip", true, WrapMode.Once, 1f, 5f, 10f));
-		modern = MakeRig(false, Clip("clip", false, WrapMode.Once, 1f, 5f, 10f));
+		legacy = MakeRig(true, Clip("clip", true, WrapMode.Once, 1f, OffsetClipStartX, ClipEndX));
+		modern = MakeRig(false, Clip("clip", false, WrapMode.Once, 1f, OffsetClipStartX, ClipEndX));
 		Play(legacy);
 		Play(modern);
 		legacy.Root.SetActive(false);
 		modern.Root.SetActive(false);
-		for (int i = 0; i < 3; i++) yield return null;
+		for (int i = 0; i < ShortWaitFrames; i++) yield return null;
 		legacy.Root.SetActive(true);
 		modern.Root.SetActive(true);
-		for (int i = 0; i < 4; i++)
+		for (int i = 0; i < ReenabledFrames; i++)
 		{
 			yield return null;
 			Assert.AreEqual(legacy.Playing, modern.Playing, "re-enabled playing frame " + i);
 			Assert.AreEqual(legacy.Enabled, modern.Enabled, "re-enabled state frame " + i);
-			Assert.AreEqual(legacy.Time, modern.Time, 1e-3f, "re-enabled time frame " + i);
-			Assert.AreEqual(legacy.X, modern.X, 1e-3f, "re-enabled pose frame " + i);
+			Assert.AreEqual(legacy.Time, modern.Time, ReenabledTolerance, "re-enabled time frame " + i);
+			Assert.AreEqual(legacy.X, modern.X, ReenabledTolerance, "re-enabled pose frame " + i);
 		}
 		Destroy(legacy);
 		Destroy(modern);
@@ -213,25 +293,25 @@ public sealed class AnimationPlaybackParityFixTests
 	public IEnumerator ReverseEventsDescendInTime()
 	{
 		Time.captureDeltaTime = Delta;
-		Time.maximumDeltaTime = 10f;
-		AnimationClip legacyClip = Clip("clip", true, WrapMode.Loop, 1f, 0f, 10f);
-		AnimationClip modernClip = Clip("clip", false, WrapMode.Loop, 1f, 0f, 10f);
+		Time.maximumDeltaTime = RaisedMaximumDelta;
+		AnimationClip legacyClip = Clip("clip", true, WrapMode.Loop, 1f, 0f, ClipEndX);
+		AnimationClip modernClip = Clip("clip", false, WrapMode.Loop, 1f, 0f, ClipEndX);
 		foreach (AnimationClip clip in new[] { legacyClip, modernClip })
 		{
-			clip.AddEvent(new AnimationEvent { time = 0.2f, functionName = "Receive", stringParameter = "a" });
+			clip.AddEvent(new AnimationEvent { time = FirstEventTime, functionName = "Receive", stringParameter = "a" });
 			clip.AddEvent(new AnimationEvent { time = 0.5f, functionName = "Receive", stringParameter = "b" });
-			clip.AddEvent(new AnimationEvent { time = 0.8f, functionName = "Receive", stringParameter = "c" });
+			clip.AddEvent(new AnimationEvent { time = LastEventTime, functionName = "Receive", stringParameter = "c" });
 		}
 		Rig legacy = MakeRig(true, legacyClip);
 		Rig modern = MakeRig(false, modernClip);
 		Play(legacy);
 		Play(modern);
 		for (int i = 0; i < 2; i++) yield return null;
-		Time.captureDeltaTime = 0.7f;
+		Time.captureDeltaTime = ReverseStep;
 		yield return null;
-		legacy.Legacy["clip"].time = 0.9f;
+		legacy.Legacy["clip"].time = NearEndTime;
 		legacy.Legacy["clip"].speed = -1f;
-		modern.Playback["clip"].Time = 0.9f;
+		modern.Playback["clip"].Time = NearEndTime;
 		modern.Playback["clip"].Speed = -1f;
 		legacy.Receiver.Events.Clear();
 		modern.Receiver.Events.Clear();
@@ -241,14 +321,14 @@ public sealed class AnimationPlaybackParityFixTests
 		Destroy(legacy);
 		Destroy(modern);
 		Time.captureDeltaTime = 0f;
-		Time.maximumDeltaTime = 1f / 3f;
+		Time.maximumDeltaTime = DefaultMaximumDelta;
 	}
 
 	[UnityTest]
 	public IEnumerator DisabledPlaybackStartsWhenEnabled()
 	{
 		Time.captureDeltaTime = Delta;
-		AnimationClip clip = Clip("clip", false, WrapMode.Loop, 1f, 0f, 10f);
+		AnimationClip clip = Clip("clip", false, WrapMode.Loop, 1f, 0f, ClipEndX);
 		var go = new GameObject("enable");
 		try
 		{
@@ -257,7 +337,7 @@ public sealed class AnimationPlaybackParityFixTests
 			playback.Clip = clip;
 			playback.PlayAutomatically = true;
 			playback.enabled = true;
-			for (int i = 0; i < 3; i++) yield return null;
+			for (int i = 0; i < ShortWaitFrames; i++) yield return null;
 			Assert.IsTrue(playback.IsPlayingClip("clip"), "enabling the component must start autoplay like legacy");
 		}
 		finally
@@ -271,12 +351,12 @@ public sealed class AnimationPlaybackParityFixTests
 	public IEnumerator DisablingDuringDispatchStopsLaterEvents()
 	{
 		Time.captureDeltaTime = Delta;
-		AnimationClip legacyClip = Clip("clip", true, WrapMode.Once, 1f, 0f, 10f);
-		AnimationClip modernClip = Clip("clip", false, WrapMode.Once, 1f, 0f, 10f);
+		AnimationClip legacyClip = Clip("clip", true, WrapMode.Once, 1f, 0f, ClipEndX);
+		AnimationClip modernClip = Clip("clip", false, WrapMode.Once, 1f, 0f, ClipEndX);
 		foreach (AnimationClip clip in new[] { legacyClip, modernClip })
 		{
-			clip.AddEvent(new AnimationEvent { time = 0.205f, functionName = "DisablePlayback" });
-			clip.AddEvent(new AnimationEvent { time = 0.206f, functionName = "Second" });
+			clip.AddEvent(new AnimationEvent { time = DisableEventTime, functionName = "DisablePlayback" });
+			clip.AddEvent(new AnimationEvent { time = LaterEventTime, functionName = "Second" });
 		}
 		Rig legacy = MakeRig(true, legacyClip);
 		Rig modern = MakeRig(false, modernClip);
@@ -284,7 +364,7 @@ public sealed class AnimationPlaybackParityFixTests
 		modern.Receiver.DisableTarget = modern.Root;
 		Play(legacy);
 		Play(modern);
-		for (int i = 0; i < 30; i++) yield return null;
+		for (int i = 0; i < DispatchFrames; i++) yield return null;
 		Assert.AreEqual("disable", string.Join(",", legacy.Receiver.Events), "legacy stops after disabling");
 		Assert.AreEqual(string.Join(",", legacy.Receiver.Events), string.Join(",", modern.Receiver.Events), "adapter stops after disabling");
 		Destroy(legacy);
@@ -296,17 +376,17 @@ public sealed class AnimationPlaybackParityFixTests
 	public IEnumerator IdleOnceReRegistersWhenEnabledAgain()
 	{
 		Time.captureDeltaTime = Delta;
-		AnimationClip clip = Clip("clip", false, WrapMode.Once, 0.1f, 0f, 10f);
+		AnimationClip clip = Clip("clip", false, WrapMode.Once, ShortClipLength, 0f, ClipEndX);
 		Rig modern = MakeRig(false, clip);
 		Play(modern);
-		for (int i = 0; i < 15; i++) yield return null;
+		for (int i = 0; i < ShortClipFrames; i++) yield return null;
 		PlaybackState state = modern.Playback["clip"];
 		Assert.IsFalse(state.Enabled, "the once clip completed");
 		state.Time = 0f;
 		state.Weight = 1f;
 		state.Enabled = true;
 		float before = state.Time;
-		for (int i = 0; i < 5; i++) yield return null;
+		for (int i = 0; i < SettleFrames; i++) yield return null;
 		Assert.IsTrue(state.Enabled, "re-enabled state is active");
 		Assert.Greater(state.Time, before, "re-enabled state advances again");
 		Destroy(modern);
@@ -317,12 +397,12 @@ public sealed class AnimationPlaybackParityFixTests
 	public IEnumerator UnsupportedEventParametersLogTheReceiver()
 	{
 		Time.captureDeltaTime = Delta;
-		AnimationClip clip = Clip("clip", false, WrapMode.Once, 1f, 0f, 10f);
-		clip.AddEvent(new AnimationEvent { time = 0.5f, functionName = "ReceiveInt", intParameter = 7 });
+		AnimationClip clip = Clip("clip", false, WrapMode.Once, 1f, 0f, ClipEndX);
+		clip.AddEvent(new AnimationEvent { time = 0.5f, functionName = "ReceiveInt", intParameter = IntEventParameter });
 		Rig modern = MakeRig(false, clip);
 		Play(modern);
 		LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("ReceiveInt.*parameters.*cannot pass"));
-		for (int i = 0; i < 40; i++) yield return null;
+		for (int i = 0; i < IntEventFrames; i++) yield return null;
 		Destroy(modern);
 		Time.captureDeltaTime = 0f;
 	}
@@ -341,9 +421,9 @@ public sealed class AnimationPlaybackParityFixTests
 		animation.Play("mat");
 		animation["mat"].time = 0.5f;
 		animation.Sample();
-		Assert.AreEqual(1f, legacySource.color.a, 1e-5f, "legacy must not mutate the shared asset");
+		Assert.AreEqual(1f, legacySource.color.a, StrictTolerance, "legacy must not mutate the shared asset");
 		Assert.IsFalse(ReferenceEquals(legacyRenderer.sharedMaterial, legacySource), "legacy must instantiate a material");
-		Assert.AreEqual(0.5f, legacyRenderer.sharedMaterial.color.a, 1e-4f, "legacy material alpha");
+		Assert.AreEqual(0.5f, legacyRenderer.sharedMaterial.color.a, PoseTolerance, "legacy material alpha");
 		var legacyBlock = new MaterialPropertyBlock();
 		legacyRenderer.GetPropertyBlock(legacyBlock);
 		Assert.IsTrue(legacyBlock.isEmpty, "legacy leaves the property block empty");
@@ -362,9 +442,9 @@ public sealed class AnimationPlaybackParityFixTests
 		state.Time = 0.5f;
 		state.Weight = 1f;
 		playback.Sample();
-		Assert.AreEqual(1f, modernSource.color.a, 1e-5f, "adapter must not mutate the shared asset");
+		Assert.AreEqual(1f, modernSource.color.a, StrictTolerance, "adapter must not mutate the shared asset");
 		Assert.IsFalse(ReferenceEquals(modernRenderer.sharedMaterial, modernSource), "adapter must instantiate a material");
-		Assert.AreEqual(0.5f, modernRenderer.sharedMaterial.color.a, 1e-4f, "adapter material alpha");
+		Assert.AreEqual(0.5f, modernRenderer.sharedMaterial.color.a, PoseTolerance, "adapter material alpha");
 		var modernBlock = new MaterialPropertyBlock();
 		modernRenderer.GetPropertyBlock(modernBlock);
 		Assert.IsTrue(modernBlock.isEmpty, "adapter leaves the property block empty");
@@ -399,16 +479,16 @@ public sealed class AnimationPlaybackParityFixTests
 		AnimationPlayback playback = modernObject.AddComponent<AnimationPlayback>();
 		playback.AddClip(modernClip, "renderer");
 		playback.Clip = modernClip;
-		SetCurves(playback, "renderer", "", "m_Enabled", new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1.99f, 1f), new Keyframe(2f, 0f), new Keyframe(2.25f, 0f), new Keyframe(2.26f, 1f)));
-		SetCurves(playback, "renderer", "", "_Color.g", AnimationCurve.Linear(0f, 1f, 2.5f, 0f));
+		SetCurves(playback, "renderer", "", "m_Enabled", new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(LastOnTime, 1f), new Keyframe(2f, 0f), new Keyframe(LastOffTime, 0f), new Keyframe(OnAgainTime, 1f)));
+		SetCurves(playback, "renderer", "", "_Color.g", AnimationCurve.Linear(0f, 1f, GreenFadeTime, 0f));
 		PlaybackState state = playback["renderer"];
 		state.Enabled = true;
 		state.Weight = 1f;
 		state.Time = 0.5f;
 		playback.Sample();
 		float modernGreen = modernRenderer.material.color.g;
-		Assert.AreEqual(legacyGreen, modernGreen, 1e-4f, "subclass material curve");
-		foreach (float time in new[] { 1.99f, 2f, 2.26f })
+		Assert.AreEqual(legacyGreen, modernGreen, PoseTolerance, "subclass material curve");
+		foreach (float time in new[] { LastOnTime, 2f, OnAgainTime })
 		{
 			animation["renderer"].time = time;
 			animation.Sample();
@@ -424,9 +504,9 @@ public sealed class AnimationPlaybackParityFixTests
 	public IEnumerator SteadyStateDoesNotAllocate()
 	{
 		Time.captureDeltaTime = Delta;
-		AnimationClip clip = Clip("clip", false, WrapMode.Loop, 1f, 0f, 10f);
+		AnimationClip clip = Clip("clip", false, WrapMode.Loop, 1f, 0f, ClipEndX);
 		var roots = new List<GameObject>();
-		for (int i = 0; i < 3; i++)
+		for (int i = 0; i < AllocationRigs; i++)
 		{
 			var go = new GameObject("alloc" + i);
 			roots.Add(go);
@@ -437,11 +517,11 @@ public sealed class AnimationPlaybackParityFixTests
 		}
 		try
 		{
-			for (int i = 0; i < 4; i++) yield return null;
+			for (int i = 0; i < WarmUpFrames; i++) yield return null;
 			long before = GC.GetAllocatedBytesForCurrentThread();
-			for (int i = 0; i < 120; i++) yield return null;
+			for (int i = 0; i < MeasuredFrames; i++) yield return null;
 			long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-			Assert.Less(allocated, 512, "steady state allocated " + allocated + " bytes");
+			Assert.Less(allocated, AllocationBudgetBytes, "steady state allocated " + allocated + " bytes");
 		}
 		finally
 		{
@@ -457,9 +537,9 @@ public sealed class AnimationPlaybackParityFixTests
 	{
 		var clip = new AnimationClip { name = name, legacy = legacy, wrapMode = WrapMode.Once };
 		AnimationUtility.SetEditorCurve(clip, new EditorCurveBinding { path = "", type = typeof(MeshRenderer), propertyName = "m_Enabled" },
-			new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1.99f, 1f), new Keyframe(2f, 0f), new Keyframe(2.25f, 0f), new Keyframe(2.26f, 1f)));
+			new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(LastOnTime, 1f), new Keyframe(2f, 0f), new Keyframe(LastOffTime, 0f), new Keyframe(OnAgainTime, 1f)));
 		AnimationUtility.SetEditorCurve(clip, new EditorCurveBinding { path = "", type = typeof(Material), propertyName = "_Color.g" },
-			AnimationCurve.Linear(0f, 1f, 2.5f, 0f));
+			AnimationCurve.Linear(0f, 1f, GreenFadeTime, 0f));
 		return clip;
 	}
 

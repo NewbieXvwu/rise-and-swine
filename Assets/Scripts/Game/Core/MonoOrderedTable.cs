@@ -23,6 +23,21 @@ namespace RiseAndSwine.Core
 		private const float LoadFactor = 0.72f;
 		private const uint HashPrime = 101;
 
+		// A new Hashtable starts with the smallest prime, three buckets.
+		private const int InitialBucketCount = 3;
+
+		// The smallest odd number to try as a divisor in the primality test.
+		private const int FirstOddDivisor = 3;
+
+		// djb2 string hash: both accumulators start at 5381 and multiply by 33
+		// as (h << 5) + h.
+		private const int StringHashSeed = 5381;
+
+		private const int StringHashShift = 5;
+
+		// Mono mixes the second accumulator in with this multiplier.
+		private const int SecondHashMultiplier = 1566083941;
+
 		private string[] keys;
 		private object[] values;
 		private int[] hashes;
@@ -31,9 +46,9 @@ namespace RiseAndSwine.Core
 
 		public MonoOrderedTable()
 		{
-			keys = new string[3];
-			values = new object[3];
-			hashes = new int[3];
+			keys = new string[InitialBucketCount];
+			values = new object[InitialBucketCount];
+			hashes = new int[InitialBucketCount];
 			loadSize = (int)(LoadFactor * keys.Length);
 		}
 
@@ -46,7 +61,7 @@ namespace RiseAndSwine.Core
 				Expand();
 			}
 
-			int hash = Hash(key) & 0x7fffffff;
+			int hash = Hash(key) & int.MaxValue;
 			int bucket = (int)((uint)hash % (uint)keys.Length);
 			int increment = Increment(hash, keys.Length);
 			while (true)
@@ -130,8 +145,8 @@ namespace RiseAndSwine.Core
 		{
 			unchecked
 			{
-				int hash1 = 5381;
-				int hash2 = 5381;
+				int hash1 = StringHashSeed;
+				int hash2 = StringHashSeed;
 				int index = 0;
 				while (index < key.Length)
 				{
@@ -140,7 +155,7 @@ namespace RiseAndSwine.Core
 					{
 						break;
 					}
-					hash1 = ((hash1 << 5) + hash1) ^ codeUnit;
+					hash1 = ((hash1 << StringHashShift) + hash1) ^ codeUnit;
 					index++;
 					if (index >= key.Length)
 					{
@@ -151,10 +166,10 @@ namespace RiseAndSwine.Core
 					{
 						break;
 					}
-					hash2 = ((hash2 << 5) + hash2) ^ codeUnit;
+					hash2 = ((hash2 << StringHashShift) + hash2) ^ codeUnit;
 					index++;
 				}
-				return hash1 + hash2 * 1566083941;
+				return hash1 + hash2 * SecondHashMultiplier;
 			}
 		}
 
@@ -184,7 +199,7 @@ namespace RiseAndSwine.Core
 				return candidate == 2;
 			}
 			int limit = (int)Math.Sqrt(candidate);
-			for (int divisor = 3; divisor <= limit; divisor += 2)
+			for (int divisor = FirstOddDivisor; divisor <= limit; divisor += 2)
 			{
 				if (candidate % divisor == 0)
 				{

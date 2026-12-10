@@ -18,7 +18,6 @@ ChiefPigExploded
 CollectedFirstLootCrate
 CraftCount{PartTierSaveNames}
 CraftCount{SaveName}
-CrateCrazeSale_shown
 Crate_amount_{LootCrateSaveNames}
 Crate_amount_{SaveName}
 DailyChallengeCutscene
@@ -33,7 +32,6 @@ DailyChallenge_{}_Revealed
 DataFormatVersion
 EatenDessertsCount
 FirstChallengeCollected
-ForceLocalGameConfiguration
 FreeShopCrateWood
 FullVersionUnlocked
 GameProgress_initialized
@@ -146,13 +144,8 @@ cake_race_total_wins
 cake_race_track_{}_pb_replay
 cake_race_week_wins
 cake_race_week_wins_week
-cheatMimicOlderVersion
-cheat_leaderboard_test
-cheat_leaderboard_test_local_rank
 cr_UndefinedSandboxFile_LastLoadedContraptionSlotIndex
 cr_{}_LastLoadedContraptionSlotIndex
-cup_advance_cheat
-cup_rank_cheat
 double_reward_cooldown_until
 double_reward_start_time
 enum BasePart.PartType: Balloon
@@ -209,12 +202,10 @@ exp_{ExperienceSaveNames}UndefinedSandboxFile
 exp_{ExperienceSaveNames}{}
 exp_{SaveName}{}
 extra_coins_cooldown_until
-fast_notifications
 free_crate_cooldown_until
 leaderboard_opened
 loot_crates_added_to_slots
 loot_crates_unlocked_from_slots
-notification_clicked
 part_unlocked_{BasePart.PartType}
 part_{BasePart.PartType}
 player_experience
@@ -233,7 +224,6 @@ sandbox_unlocked_S-{}
 sandbox_unlocked_{}
 scenario_31_stars
 show_content_limit_popup
-show_count_snout_intro
 slot value new
 slot value {SaveName},{SaveName}
 slot value {SaveName},{SaveName},new
