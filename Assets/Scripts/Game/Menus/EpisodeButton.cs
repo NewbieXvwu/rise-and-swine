@@ -22,7 +22,7 @@ namespace RiseAndSwine.Menus
 
 		private void Awake()
 		{
-			m_episodeBundleName = EpisodeButton.BundleName(m_type, m_episodeLevelsGameDataIndex, m_episodeBundleName);
+			m_episodeBundleName = BundleName(m_type, m_episodeLevelsGameDataIndex, m_episodeBundleName);
 			if (m_contentLock)
 			{
 				GameObject contentLock = Instantiate<GameObject>(m_contentLock);
@@ -117,7 +117,7 @@ namespace RiseAndSwine.Menus
 		/// </summary>
 		public static string BundleName(GameManager.EpisodeType type, int episodeIndex, string ownBundle)
 		{
-			return EpisodeButton.BundleName(type, episodeIndex, ownBundle, LevelRegistry.MainEpisodes, LevelRegistry.Episodes);
+			return BundleName(type, episodeIndex, ownBundle, LevelRegistry.MainEpisodes, LevelRegistry.Episodes);
 		}
 
 		// BundleName over given registries, for LevelRegistryTestSupport.

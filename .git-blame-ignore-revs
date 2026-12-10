@@ -158,3 +158,5 @@ ffaa34e681f26fcdce544c9c8627a19398bea085
 f58afcac56da2d01bdc8809dda87a605bd748b47
 # Drop the binary level data keys from the 277 level loader prefabs
 fbf604aff303aa512b982cd02b10eb83ca57c9ae
+# Drop the same-type qualifiers in the files no open pull request changes (H5 1a, first pass)
+d6ec63e69c1ed415186c8106f7b088674fd693c6

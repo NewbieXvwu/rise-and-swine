@@ -19,7 +19,7 @@ namespace RiseAndSwine.Core
 
 		public static Vector3 CatmullRomInterpolate(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float i)
 		{
-			return new Vector3(MathsUtil.CatmullRomInterpolate(a.x, b.x, c.x, d.x, i), MathsUtil.CatmullRomInterpolate(a.y, b.y, c.y, d.y, i), MathsUtil.CatmullRomInterpolate(a.z, b.z, c.z, d.z, i));
+			return new Vector3(CatmullRomInterpolate(a.x, b.x, c.x, d.x, i), CatmullRomInterpolate(a.y, b.y, c.y, d.y, i), CatmullRomInterpolate(a.z, b.z, c.z, d.z, i));
 		}
 
 		public static float EasingInQuad(float t, float b, float c, float d)

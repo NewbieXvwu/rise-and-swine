@@ -69,13 +69,13 @@ namespace RiseAndSwine.Menus
 		{
 			m_state = state;
 			m_timer = 0f;
-			if (state == MenuContraptionManager.State.Returning)
+			if (state == State.Returning)
 			{
 				m_cameraStartPosition = m_camera.transform.position;
 				m_cameraStartSize = m_camera.orthographicSize;
 				m_zoomOutPosition = m_defaultCameraPosition;
 			}
-			if (state == MenuContraptionManager.State.Default)
+			if (state == State.Default)
 			{
 				m_cameraTarget = null;
 			}
@@ -106,18 +106,18 @@ namespace RiseAndSwine.Menus
 			}
 			float targetWeight = TargetWeight;
 			float followOrthographicSize = FollowOrthographicSize;
-			if (m_state == MenuContraptionManager.State.Default)
+			if (m_state == State.Default)
 			{
 				if (m_cameraTarget)
 				{
-					SetState(MenuContraptionManager.State.Zooming);
+					SetState(State.Zooming);
 				}
 				else
 				{
 					CreateContraption();
 				}
 			}
-			else if (m_state == MenuContraptionManager.State.Zooming)
+			else if (m_state == State.Zooming)
 			{
 				float zoomDuration = ZoomDuration;
 				float zoomProgress = MathsUtil.EaseInOutQuad(m_timer, 0f, 1f, zoomDuration);
@@ -127,10 +127,10 @@ namespace RiseAndSwine.Menus
 				m_camera.orthographicSize = Mathf.Lerp(DefaultOrthographicSize, followOrthographicSize, zoomProgress);
 				if (m_timer > zoomDuration)
 				{
-					SetState(MenuContraptionManager.State.Following);
+					SetState(State.Following);
 				}
 			}
-			else if (m_state == MenuContraptionManager.State.ReturnToZoom)
+			else if (m_state == State.ReturnToZoom)
 			{
 				m_returnTimer += Time.deltaTime;
 				float returnToZoomDuration = ReturnToZoomDuration;
@@ -150,14 +150,14 @@ namespace RiseAndSwine.Menus
 				m_camera.transform.position = returnToZoomBlend * zoomedOutPosition + (1f - returnToZoomBlend) * returnToZoomFrom;
 				if (m_timer > returnToZoomDuration)
 				{
-					SetState(MenuContraptionManager.State.Following);
+					SetState(State.Following);
 				}
 			}
-			else if (m_state == MenuContraptionManager.State.Following)
+			else if (m_state == State.Following)
 			{
 				if (!m_cameraTarget)
 				{
-					SetState(MenuContraptionManager.State.Returning);
+					SetState(State.Returning);
 					return;
 				}
 				Vector3 followTarget = CameraTargetPosition();
@@ -171,20 +171,20 @@ namespace RiseAndSwine.Menus
 				if (targetPosition.x > cameraPosition.x + halfViewSize.x - ExitMargin || targetPosition.x < leftViewEdge - LeftExitMargin || targetPosition.y > cameraPosition.y + halfViewSize.y - ExitMargin || targetPosition.y < MinPigY)
 				{
 					m_contraptionController.StartRemoveTimer(RemoveDelay);
-					SetState(MenuContraptionManager.State.Returning);
+					SetState(State.Returning);
 				}
 				if (m_timer > MaxFollowSeconds)
 				{
 					m_contraptionController.StartRemoveTimer(RemoveDelay);
-					SetState(MenuContraptionManager.State.Returning);
+					SetState(State.Returning);
 				}
 				if (m_contraption.IsMovementStopped())
 				{
 					m_contraptionController.StartRemoveTimer(RemoveDelay);
-					SetState(MenuContraptionManager.State.Returning);
+					SetState(State.Returning);
 				}
 			}
-			else if (m_state == MenuContraptionManager.State.Returning)
+			else if (m_state == State.Returning)
 			{
 				float returningDuration = ReturningDuration;
 				float returningProgress = MathsUtil.EaseInOutQuad(m_timer, 0f, 1f, returningDuration);
@@ -201,7 +201,7 @@ namespace RiseAndSwine.Menus
 				if (m_timer > returningDuration - 1f)
 				{
 					m_returnTimer = m_timer;
-					SetState(MenuContraptionManager.State.ReturnToZoom);
+					SetState(State.ReturnToZoom);
 					CreateContraption();
 				}
 			}

@@ -55,7 +55,7 @@ namespace RiseAndSwine.Levels
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			LevelLoader.m_isLoadingLevel = false;
+			m_isLoadingLevel = false;
 		}
 
 		// Whether the level's objects were all made: false until the loader
@@ -69,7 +69,7 @@ namespace RiseAndSwine.Levels
 
 		public static bool IsLoadingLevel()
 		{
-			return LevelLoader.m_isLoadingLevel;
+			return m_isLoadingLevel;
 		}
 
 		public string SceneName
@@ -100,7 +100,7 @@ namespace RiseAndSwine.Levels
 		{
 			string problem;
 			bool started = false;
-			LevelLoader.m_isLoadingLevel = true;
+			m_isLoadingLevel = true;
 			try
 			{
 				problem = m_bakedLevel == null
@@ -115,7 +115,7 @@ namespace RiseAndSwine.Levels
 			{
 				CreationKey.RecordBeingLoaded = CreationKey.CreatedAfterLoad;
 				DestroyInactiveTerrainRoot();
-				LevelLoader.m_isLoadingLevel = false;
+				m_isLoadingLevel = false;
 			}
 			if (problem == null)
 			{
@@ -144,7 +144,7 @@ namespace RiseAndSwine.Levels
 		// template, named and placed as the level says, then for a terrain its
 		// section read from data, as the binary loader made every prefab record;
 		// references are the assets a terrain section refers to by index.
-		internal GameObject LoadPrefabInstance(int record, GameObject original, string name, GameObject parent, Vector3 position, Vector3 euler, Vector3 localScale, LevelLoader.DataType dataType, BinaryReader data, IReadOnlyList<UnityEngine.Object> references)
+		internal GameObject LoadPrefabInstance(int record, GameObject original, string name, GameObject parent, Vector3 position, Vector3 euler, Vector3 localScale, DataType dataType, BinaryReader data, IReadOnlyList<UnityEngine.Object> references)
 		{
 			// A light or owner made from here on, by the copy or by its code
 			// (its OnDataLoaded included), belongs to this record (CreationKey).
@@ -245,13 +245,13 @@ namespace RiseAndSwine.Levels
 			return result;
 		}
 
-		private void ReadData(int record, GameObject obj, LevelLoader.DataType dataType, BinaryReader reader, IReadOnlyList<UnityEngine.Object> references)
+		private void ReadData(int record, GameObject obj, DataType dataType, BinaryReader reader, IReadOnlyList<UnityEngine.Object> references)
 		{
-			if (dataType == LevelLoader.DataType.Terrain)
+			if (dataType == DataType.Terrain)
 			{
 				ReadTerrain(obj, reader, references);
 			}
-			LevelLoader.MarkTemplate(record, obj);
+			MarkTemplate(record, obj);
 		}
 
 		// LevelManager clones its templates in reverse creation order, as the

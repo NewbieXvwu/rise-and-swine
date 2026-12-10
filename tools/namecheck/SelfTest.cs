@@ -554,6 +554,60 @@ internal static class SelfTest
 				() => File.WriteAllText(legacyTextProbe, "public class SelfTestLegacyTextProbe\n{\n\t// UnityEngine.TextMesh is retired.\n\tprivate string m_text = \"UnityEngine.TextMesh\";\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(legacyTextProbe));
 
+			// HiddenMessages (25): a Unity message method that hides a base
+			// class's method of its name, which Unity then never calls.
+			var hiddenProbe = Path.Combine(fixture, ProbeFolder, "SelfTestHiddenProbe.cs");
+			var hiddenKnown = Path.Combine(fixture, HiddenMessages.KnownPath);
+			var scrapButton = Script(fixture, "ScrapButton.cs");
+			var restoreScrapButton = Restorer(scrapButton);
+			Check(
+				fixture,
+				failures,
+				"hide base message methods: private, virtual, through a plain base, on a ScriptableObject, in an Editor branch, and ScrapButton's again",
+				() =>
+				{
+					File.WriteAllText(hiddenProbe, "using UnityEngine;\n"
+						+ "public class SelfTestHiddenBase : MonoBehaviour\n{\n\tprivate void OnDestroy() { }\n\tprotected virtual void Update() { }\n\tprivate void OnValidate() { }\n}\n"
+						+ "public class SelfTestHiddenMiddle : SelfTestHiddenBase\n{\n}\n"
+						+ "public class SelfTestHiddenLeaf : SelfTestHiddenMiddle\n{\n\tprivate void OnDestroy() { }\n\tprotected new void Update() { }\n"
+						+ "#if UNITY_EDITOR\n\tprivate void OnValidate() { }\n#endif\n}\n"
+						+ "public class SelfTestHiddenAsset : ScriptableObject\n{\n\tpublic void OnEnable() { }\n}\n"
+						+ "public class SelfTestHiddenAssetLeaf : SelfTestHiddenAsset\n{\n\tprivate void OnEnable() { }\n}\n",
+						new UTF8Encoding(false));
+					Replace(scrapButton, "protected override void OnDestroy()", "private void OnDestroy()");
+					Replace(scrapButton, "base.OnDestroy();", "");
+				},
+				() =>
+				{
+					File.Delete(hiddenProbe);
+					restoreScrapButton();
+				},
+				"NameCheckProbes/SelfTestHiddenProbe.cs:13: SelfTestHiddenLeaf.OnDestroy hides SelfTestHiddenBase.OnDestroy",
+				"NameCheckProbes/SelfTestHiddenProbe.cs:14: SelfTestHiddenLeaf.Update hides SelfTestHiddenBase.Update",
+				"NameCheckProbes/SelfTestHiddenProbe.cs:16: SelfTestHiddenLeaf.OnValidate hides SelfTestHiddenBase.OnValidate",
+				"NameCheckProbes/SelfTestHiddenProbe.cs:25: SelfTestHiddenAssetLeaf.OnEnable hides SelfTestHiddenAsset.OnEnable",
+				"ScrapButton.OnDestroy hides SoftCurrencyButton.OnDestroy");
+			CheckClean(
+				fixture,
+				failures,
+				"override message methods, hide one that calls its base, and use message names that Unity does not send to the class",
+				() => File.WriteAllText(hiddenProbe, "using UnityEngine;\n"
+					+ "public class SelfTestHiddenBase : MonoBehaviour\n{\n\tprotected virtual void OnDestroy() { }\n\tprotected virtual void Update() { }\n\tprotected void LateUpdate() { }\n\tpublic static void Start() { }\n}\n"
+					+ "public class SelfTestHiddenLeaf : SelfTestHiddenBase\n{\n\tprotected override void OnDestroy() { base.OnDestroy(); }\n\tprotected override void Update() { }\n"
+					+ "\tprotected new void LateUpdate() { base.LateUpdate(); }\n\tprivate void Start() { }\n\tprivate void Awake() { }\n}\n"
+					+ "public class SelfTestHiddenPlain\n{\n\tpublic void OnDestroy() { }\n}\n"
+					+ "public class SelfTestHiddenPlainLeaf : SelfTestHiddenPlain\n{\n\tpublic new void OnDestroy() { }\n}\n",
+					new UTF8Encoding(false)),
+				() => File.Delete(hiddenProbe));
+			var restoreHiddenKnown = Restorer(hiddenKnown);
+			Check(
+				fixture,
+				failures,
+				"keep a hidden message method in the list after it is gone",
+				() => File.AppendAllText(hiddenKnown, "SelfTestGone.Awake\tno longer exists\n"),
+				restoreHiddenKnown,
+				$"{HiddenMessages.KnownPath}: SelfTestGone.Awake no longer hides a base class's message method");
+
 			// SerializedPropertyPaths (23): the paths given to FindProperty and
 			// FindPropertyRelative, and compared with propertyPath.
 			var propertyProbe = Path.Combine(fixture, ProbeFolder, "SelfTestPropertyProbe.cs");
@@ -1922,7 +1976,7 @@ internal static class SelfTest
 				() =>
 				{
 					Replace(lootCrateSlot, "\t\tLocked,\n", "\t\tClosed,\n");
-					Replace(lootCrateSlot, "LootCrateSlot.State.Locked", "LootCrateSlot.State.Closed");
+					Replace(lootCrateSlot, "State.Locked", "State.Closed");
 					Replace(Script(fixture, "LootCrateSlots.cs"), "LootCrateSlot.State.Locked", "LootCrateSlot.State.Closed");
 					Replace(stateNames, "LootCrateSlot.State.Locked =>", "LootCrateSlot.State.Closed =>");
 				},
@@ -2542,6 +2596,98 @@ internal static class SelfTest
 		CheckStyleSyntaxLedger(Path.Combine(root, "style-syntax"), failures);
 		CheckKnownSerializedPathsBase(Path.Combine(root, "serialized-paths-base"), failures);
 		CheckSaveKeySources(root, failures);
+		CheckEventOwners(root, failures);
+	}
+
+	// Owned event subscriptions (EventOwners): a plain Connect in a Unity
+	// object's code is debt, wherever in the type the call sits; one in a
+	// plain or static type is not; a constant null owner is an error.
+	private static void CheckEventOwners(string root, List<string> failures)
+	{
+		var source = """
+			using UnityEngine;
+			using RiseAndSwine.Core;
+			namespace RiseAndSwine.Core
+			{
+				public static class EventManager
+				{
+					public static void Connect<T>(OnEvent<T> handler) where T : Event { }
+					public static void Connect<T>(UnityEngine.Object owner, OnEvent<T> handler) where T : Event { }
+					public static void Disconnect<T>(OnEvent<T> handler) where T : Event { }
+					public delegate void OnEvent<T>(T data) where T : Event;
+					public interface Event { }
+				}
+			}
+			namespace Fixture
+			{
+				public struct Ping : EventManager.Event { }
+				public static class Other { public static void Connect<T>(EventManager.OnEvent<T> handler) where T : EventManager.Event { } }
+				public class Behaviour : MonoBehaviour
+				{
+					private static readonly System.Action s_field = () => EventManager.Connect<Ping>(Field);
+					private void Awake()
+					{
+						EventManager.Connect(new EventManager.OnEvent<Ping>(Created));
+						EventManager.Connect<Ping>(Grouped);
+						System.Action later = () => EventManager.Connect<Ping>(Lambda);
+						void Local() => EventManager.Connect<Ping>(LocalFunction);
+						EventManager.Connect<Ping>(this, Owned);
+						EventManager.Connect<Ping>(gameObject, Owned);
+						EventManager.Connect<Ping>(null, NullOwner);
+						EventManager.Connect<Ping>(default, DefaultOwner);
+						EventManager.Connect<Ping>((Object)null, CastOwner);
+						EventManager.Connect<Ping>(handler: Named, owner: null);
+						EventManager.Connect<Ping>(Missing);
+						EventManager.Disconnect<Ping>(Grouped);
+						Other.Connect<Ping>(Grouped);
+					}
+					private static void Field(Ping data) { }
+					private void Created(Ping data) { }
+					private void Grouped(Ping data) { }
+					private void Lambda(Ping data) { }
+					private void LocalFunction(Ping data) { }
+					private void Owned(Ping data) { }
+					private void NullOwner(Ping data) { }
+					private void DefaultOwner(Ping data) { }
+					private void CastOwner(Ping data) { }
+					private void Named(Ping data) { }
+					private class Nested { private Nested() => EventManager.Connect<Ping>(Inner); private static void Inner(Ping data) { } }
+				}
+				public class Derived : Behaviour { private void Start() => EventManager.Connect<Ping>(Inherited); private void Inherited(Ping data) { } }
+				public class Asset : ScriptableObject { private void OnEnable() => EventManager.Connect<Ping>(Loaded); private void Loaded(Ping data) { } }
+				public class Plain { public Plain() { EventManager.Connect<Ping>(Constructed); } private void Constructed(Ping data) { } }
+				public static class Static { public static void Hook() => EventManager.Connect<Ping>(Hooked); private static void Hooked(Ping data) { } }
+			}
+			""";
+		var tree = CSharpSyntaxTree.ParseText(source, path: Path.Combine(root, "Assets/EventOwnerProbe.cs"));
+		var found = StyleChecks.Scan(root, [tree], [tree.FilePath]);
+		s_breakages++;
+		var expected = new Dictionary<string, string[]>
+		{
+			[EventOwners.Rule] =
+			[
+				"EventManager.Connect<Ping>(Field)", "EventManager.Connect(new EventManager.OnEvent<Ping>(Created))",
+				"EventManager.Connect<Ping>(Grouped)", "EventManager.Connect<Ping>(Lambda)", "EventManager.Connect<Ping>(LocalFunction)",
+				"EventManager.Connect<Ping>(Missing)", "EventManager.Connect<Ping>(Inherited)", "EventManager.Connect<Ping>(Loaded)",
+			],
+			[EventOwners.NullRule] =
+			[
+				"EventManager.Connect<Ping>(null, NullOwner)", "EventManager.Connect<Ping>(default, DefaultOwner)",
+				"EventManager.Connect<Ping>((Object)null, CastOwner)", "EventManager.Connect<Ping>(handler: Named, owner: null)",
+			],
+		};
+		foreach (var (rule, items) in expected)
+		{
+			var actual = found.Where(hit => hit.Key.Rule == rule).Select(hit => hit.Item).Order(StringComparer.Ordinal).ToArray();
+			if (!actual.SequenceEqual(items.Order(StringComparer.Ordinal)))
+			{
+				failures.Add($"style {rule}: expected {string.Join(", ", items)}; got {string.Join(", ", actual)}");
+			}
+		}
+		if (StyleChecks.Bucket(EventOwners.Rule) != "debt" || StyleChecks.Bucket(EventOwners.NullRule) != "error")
+		{
+			failures.Add($"style {EventOwners.Rule}: unowned calls must be baseline debt and a null owner an error");
+		}
 	}
 
 	// Save keys (SaveKeySources): each untrusted key and key family argument
@@ -4544,8 +4690,10 @@ internal static class SelfTest
 		return failures;
 	}
 
-	// EventTopology on a small tree: the bus, a wrapper, method groups, a
-	// handler held in a field, a lambda, an #if branch, and an event type
+	// EventTopology on a small tree: the bus with both Connect overloads, a
+	// wrapper, method groups, a handler held in a field, a lambda, an #if
+	// branch that declares an event type of its own and connects with an
+	// owner whose type another file's branch declares, and an event type
 	// nothing uses; then the page is current, stale and missing in turn.
 	private static List<string> EventTopologyCases()
 	{
@@ -4562,6 +4710,7 @@ internal static class SelfTest
 					{
 						public static void Send<T>(T data) where T : Event { }
 						public static void Connect<T>(OnEvent<T> handler) where T : Event { }
+						public static void Connect<T>(Object owner, OnEvent<T> handler) where T : Event { }
 						public static void Disconnect<T>(OnEvent<T> handler) where T : Event { }
 						public static void SendOnNextUpdate<T>(MonoBehaviour sender, T data) where T : Event { sender.StartCoroutine(SendCoroutine<T>(data)); }
 						public static IEnumerator SendCoroutine<T>(T data) where T : Event { yield return 0; Send<T>(data); }
@@ -4578,13 +4727,21 @@ internal static class SelfTest
 					public struct Ping : EventManager.Event { }
 					public class Holder { public class Pong : EventManager.Event { } }
 					public struct Silent : EventManager.Event { }
+				#if PROBE_BRANCH
+					public struct Branch : EventManager.Event { }
+				#endif
 					public class Probe : MonoBehaviour
 					{
 						private static readonly EventManager.OnEvent<Ping> s_handler = OnStatic;
+				#if PROBE_BRANCH
+						private static readonly EventManager.OnEvent<Branch> s_onBranch = branch => { };
+						private BranchOwner m_branchOwner;
+				#endif
 						private void Awake()
 						{
 							EventManager.Connect<Ping>(OnPing); // connect method group
 							EventManager.Connect(s_handler); // connect field
+							EventManager.Connect<Ping>(this, OnPing); // connect owned
 						}
 						private void OnEnable() => EventManager.Connect<Holder.Pong>(pong => { }); // connect lambda
 						private void Start() => Relay(new Ping()); // send through Relay
@@ -4593,6 +4750,8 @@ internal static class SelfTest
 							EventManager.Send(new Ping()); // send directly
 				#if PROBE_BRANCH
 							EventManager.SendOnNextUpdate(this, new Holder.Pong()); // send next update
+							EventManager.Send(new Branch()); // send branch event
+							EventManager.Connect(m_branchOwner, s_onBranch); // connect with an owner only the branch declares
 				#endif
 						}
 						private void OnDestroy() => EventManager.Disconnect(new EventManager.OnEvent<Ping>(OnPing)); // disconnect
@@ -4607,6 +4766,11 @@ internal static class SelfTest
 			Directory.CreateDirectory(Path.Combine(root, "Assets/Scripts/Game/Core"));
 			File.WriteAllText(Path.Combine(root, "Assets/Scripts/Game/Core/EventManager.cs"), bus);
 			File.WriteAllText(probePath, probe);
+			// An owner type in another file of the same branch: the branch's
+			// compilation does not have it, so the owned Connect binds by its
+			// argument count.
+			File.WriteAllText(Path.Combine(root, "Assets/Scripts/Game/Probes/BranchOwner.cs"),
+				"#if PROBE_BRANCH\nnamespace RiseAndSwine.Probes { public class BranchOwner : UnityEngine.MonoBehaviour { } }\n#endif\n");
 			var problems = new List<string>();
 			var topology = EventTopology.Read(root, problems);
 			if (topology == null || problems.Count > 0)
@@ -4615,6 +4779,11 @@ internal static class SelfTest
 				return failures;
 			}
 			var names = topology.Events.ToDictionary(e => e.Key, e => e.Name);
+			var undeclared = string.Join(", ", topology.Events.Where(e => e.Declaration == null).Select(e => e.Name));
+			if (undeclared.Length > 0)
+			{
+				failures.Add($"event topology: expected every event type to have its declaration, also one declared in an #if branch; {undeclared} has none");
+			}
 			var sites = topology.Sites
 				.Select(site => $"{site.Kind} {names[site.Event]} by {site.Owner} #{site.Ordinal} in {site.Place.File} via {site.Via ?? "-"} handler {site.Handler?.Text ?? "-"}")
 				.OrderBy(site => site, StringComparer.Ordinal)
@@ -4625,6 +4794,9 @@ internal static class SelfTest
 				$"Connect Holder.Pong by Probe.OnEnable #0 in {file} via - handler lambda",
 				$"Connect Ping by Probe.Awake #1 in {file} via - handler Probe.OnPing",
 				$"Connect Ping by Probe.Awake #2 in {file} via - handler s_handler = Probe.OnStatic",
+				$"Connect Ping by Probe.Awake #3 in {file} via - handler Probe.OnPing",
+				$"Send Branch by Probe.Fire #0 in {file} via - handler -",
+				$"Connect Branch by Probe.Fire #0 in {file} via - handler s_onBranch = lambda",
 				$"Disconnect Ping by Probe.OnDestroy #0 in {file} via - handler Probe.OnPing",
 				$"Send Holder.Pong by Probe.Fire #0 in {file} via EventManager.SendOnNextUpdate handler -",
 				$"Send Ping by Probe.Fire #0 in {file} via - handler -",
@@ -4642,10 +4814,10 @@ internal static class SelfTest
 			var page = EventTopology.Render(topology);
 			foreach (var text in new[]
 					 {
-						 "- 3 event types, 3 send sites, 3 connect sites, 1 disconnect site.",
+						 "- 4 event types, 4 send sites, 5 connect sites, 1 disconnect site.",
 						 "- Event types nothing outside `TestSupport` sends (1): [`Silent`](#silent).",
 						 "- Event types nothing outside `TestSupport` receives (1): [`Silent`](#silent).",
-						 "### Receivers with no matching Disconnect (2)",
+						 "### Receivers with no matching Disconnect (3)",
 						 $"| `Probe.OnPing` ([Probe.cs](../{file})) | `Probe.Awake` (1st) ([Probe.cs](../{file})) | Awake | `Probe.OnDestroy` ([Probe.cs](../{file})) |",
 						 $"| `s_handler = Probe.OnStatic` ([Probe.cs](../{file})) | `Probe.Awake` (2nd) ([Probe.cs](../{file})) | Awake | **no Disconnect** |",
 						 "| OnEnable | **no Disconnect** |",
@@ -5416,6 +5588,7 @@ internal static class SelfTest
 		CopyDirectory(Path.Combine(root, "tools/namecheck/expected"), Path.Combine(fixture, "tools/namecheck/expected"));
 		CopyFile(Path.Combine(root, PartTypeUses.ListPath), Path.Combine(fixture, PartTypeUses.ListPath));
 		CopyFile(Path.Combine(root, StaticStateChecks.ListPath), Path.Combine(fixture, StaticStateChecks.ListPath));
+		CopyFile(Path.Combine(root, HiddenMessages.KnownPath), Path.Combine(fixture, HiddenMessages.KnownPath));
 		// A contraption blueprint (ContraptionBlueprints needs at least one).
 		CopyFile(Path.Combine(root, FixtureBlueprint), Path.Combine(fixture, FixtureBlueprint));
 		// The build scripts whose player defines are snapshotted.

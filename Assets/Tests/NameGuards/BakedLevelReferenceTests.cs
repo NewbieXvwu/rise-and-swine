@@ -35,10 +35,10 @@ namespace RiseAndSwine.Tests.NameGuards
 		public void EveryLoaderRefersToItsBakedLevel()
 		{
 			List<string> problems = new List<string>();
-			List<(string Path, SerializedObject Loader)> loaders = BakedLevelReferenceTests.Loaders();
+			List<(string Path, SerializedObject Loader)> loaders = Loaders();
 			foreach ((string path, SerializedObject loader) in loaders)
 			{
-				string problem = BakedLevelReferenceTests.ReferenceProblem(loader);
+				string problem = ReferenceProblem(loader);
 				if (problem != null)
 				{
 					problems.Add(path + ": " + problem);
@@ -54,13 +54,13 @@ namespace RiseAndSwine.Tests.NameGuards
 		[Test]
 		public void CheckDetectsAWrongOrMissingBakedLevel()
 		{
-			List<(string Path, SerializedObject Loader)> loaders = BakedLevelReferenceTests.Loaders();
+			List<(string Path, SerializedObject Loader)> loaders = Loaders();
 			SerializedObject loader = loaders[0].Loader;
 			SerializedProperty reference = loader.FindProperty("m_bakedLevel");
 			reference.objectReferenceValue = loaders[1].Loader.FindProperty("m_bakedLevel").objectReferenceValue;
-			StringAssert.Contains("was baked from", BakedLevelReferenceTests.ReferenceProblem(loader));
+			StringAssert.Contains("was baked from", ReferenceProblem(loader));
 			reference.objectReferenceValue = null;
-			StringAssert.Contains("refers to no baked level", BakedLevelReferenceTests.ReferenceProblem(loader));
+			StringAssert.Contains("refers to no baked level", ReferenceProblem(loader));
 			Assert.IsFalse(EditorUtility.IsDirty(loader.targetObject), "The check changed a loader.");
 		}
 
@@ -68,7 +68,7 @@ namespace RiseAndSwine.Tests.NameGuards
 		public void NoBakedLevelIsInAnAssetBundle()
 		{
 			List<string> problems = new List<string>();
-			foreach (string path in AssetDatabase.GetAllAssetPaths().Where(BakedLevelReferenceTests.IsBaked).OrderBy(path => path, StringComparer.Ordinal))
+			foreach (string path in AssetDatabase.GetAllAssetPaths().Where(IsBaked).OrderBy(path => path, StringComparer.Ordinal))
 			{
 				AssetImporter importer = AssetImporter.GetAtPath(path);
 				if (importer != null && !string.IsNullOrEmpty(importer.assetBundleName))
@@ -79,7 +79,7 @@ namespace RiseAndSwine.Tests.NameGuards
 			foreach (string bundle in AssetDatabase.GetAllAssetBundleNames())
 			{
 				string[] assets = AssetDatabase.GetAssetPathsFromAssetBundle(bundle);
-				foreach (string path in AssetDatabase.GetDependencies(assets, true).Where(BakedLevelReferenceTests.IsBaked))
+				foreach (string path in AssetDatabase.GetDependencies(assets, true).Where(IsBaked))
 				{
 					problems.Add("The asset bundle " + bundle + " would carry " + path + (assets.Contains(path) ? "." : ", which one of its assets refers to."));
 				}
@@ -101,7 +101,7 @@ namespace RiseAndSwine.Tests.NameGuards
 				return "it refers to no baked level.";
 			}
 			string levelPath = AssetDatabase.GetAssetPath(level);
-			if (level.GetType() != BakedLevelReferenceTests.s_bakedLevelType || level.transform.parent != null || !BakedLevelReferenceTests.IsBaked(levelPath))
+			if (level.GetType() != s_bakedLevelType || level.transform.parent != null || !IsBaked(levelPath))
 			{
 				return "it refers to " + level.GetType().Name + " on " + level.name + " (" + levelPath + "), not to the BakedLevel at the root of a prefab in " + BakedFolder + ".";
 			}
@@ -118,7 +118,7 @@ namespace RiseAndSwine.Tests.NameGuards
 			var loaders = new List<(string, SerializedObject)>();
 			NameGuardAssets.ForEachPrefab(NameGuardAssets.Paths(".prefab").Where(path => path.StartsWith(LoaderFolder, StringComparison.Ordinal)), (path, prefab) =>
 			{
-				Component loader = prefab.GetComponent(BakedLevelReferenceTests.s_loaderType);
+				Component loader = prefab.GetComponent(s_loaderType);
 				if (loader != null)
 				{
 					loaders.Add((path, new SerializedObject(loader)));
