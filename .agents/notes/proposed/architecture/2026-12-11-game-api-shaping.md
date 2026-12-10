@@ -99,23 +99,23 @@ namecheck 不装 Unity 也要能跑（`tools/check.py`、GitHub 检查），所�
   [HarmonyPatch(typeof(Contraption), nameof(Contraption.IsBroken))]
   static class KeepIntact
   {
-  	static void Postfix(Contraption __instance, ref bool __result)
-  	{
-  		if (__instance.NumOfIntegralParts() > 3)
-  			__result = false;
-  	}
+      static void Postfix(Contraption __instance, ref bool __result)
+      {
+          if (__instance.NumOfIntegralParts() > 3)
+              __result = false;
+      }
   }
 
   // Game internal：目标是字符串，实例是 object，调用游戏方法要反射
   [HarmonyPatch("RiseAndSwine.Construction.Contraption", "IsBroken")]
   static class KeepIntact
   {
-  	static void Postfix(object __instance, ref bool __result)
-  	{
-  		var parts = (int)AccessTools.Method(__instance.GetType(), "NumOfIntegralParts").Invoke(__instance, null);
-  		if (parts > 3)
-  			__result = false;
-  	}
+      static void Postfix(object __instance, ref bool __result)
+      {
+          var parts = (int)AccessTools.Method(__instance.GetType(), "NumOfIntegralParts").Invoke(__instance, null);
+          if (parts > 3)
+              __result = false;
+      }
   }
   ```
 
