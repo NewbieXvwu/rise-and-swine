@@ -169,15 +169,9 @@ nap_before() {
 }
 
 # The PIDs of every process below $1, parents before their children.
-# A process that end_descendants leaves alone, with what it started: the
-# second integration worktree's half (local-unity-check.sh), which gets one
-# signal of its own and is waited for (a second signal would end its exit
-# handler before it put its worktree back).
-spared_descendant=""
 descendants() {
     local child
     for child in $(pgrep -P "$1" 2>/dev/null); do
-        [[ "$child" != "$spared_descendant" ]] || continue
         echo "$child"
         descendants "$child"
     done
@@ -240,9 +234,6 @@ second_signal_exits() {
 # given back.
 interrupted_exit() {
     echo "Second signal: exiting without waiting for the Editor or putting the worktree back" >&2
-    # The second worktree's half too (DeepSeek's review of #509): left alone it
-    # would hold that worktree's lock and could still write its result.
-    spared_descendant=""
     end_descendants KILL
     end_unity_reads
     trap - EXIT
