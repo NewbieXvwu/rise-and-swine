@@ -2,6 +2,7 @@
 using RiseAndSwine.Core;
 using RiseAndSwine.Modding;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Presentation
 {
@@ -9,22 +10,26 @@ namespace RiseAndSwine.Presentation
 	{
 		private void OnEnable()
 		{
-			if (GetComponent<AnimationPlayback>() && !string.IsNullOrEmpty(animName))
+			if (GetComponent<AnimationPlayback>() && !string.IsNullOrEmpty(m_animationName))
 			{
-				GetComponent<AnimationPlayback>().Play(animName);
+				GetComponent<AnimationPlayback>().Play(m_animationName);
 			}
 			if (GetComponent<ParticleSystem>())
 			{
 				GetComponent<ParticleSystem>().Play();
 			}
-			if (soundEffect2d)
+			if (m_soundEffect2d)
 			{
-				Singleton<AudioManager>.Instance.Play2dEffect(soundEffect2d);
+				Singleton<AudioManager>.Instance.Play2dEffect(m_soundEffect2d);
 			}
 		}
 
-		public string animName;
+		[FormerlySerializedAs("animName")]
+		[SerializeField]
+		private string m_animationName;
 
-		public AudioSource soundEffect2d;
+		[FormerlySerializedAs("soundEffect2d")]
+		[SerializeField]
+		private AudioSource m_soundEffect2d;
 	}
 }

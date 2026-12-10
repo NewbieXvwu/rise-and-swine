@@ -246,7 +246,8 @@ class EditorLockTests(unittest.TestCase):
         holder = self.start("sleep", "30")
         self.wait_for_lock_file()
         waiters = [self.start(*self.work(name, 0.3)) for name in ("a", "b")]
-        time.sleep(0.5)
+        # Both are waiting (their tickets are in the queue) when it dies.
+        self.wait_for_tickets(2)
         os.killpg(holder.pid, signal.SIGKILL)
         for waiter in waiters:
             self.assertEqual(waiter.wait(timeout=30), 0)
@@ -277,7 +278,8 @@ class EditorLockTests(unittest.TestCase):
         self.assertFalse(os.path.exists(self.journal))
         self.assertTrue(os.path.exists(self.legacy), "a live owner's directory stays")
         waiter = self.start(*self.work("after", 0))
-        time.sleep(0.8)
+        # It has the flock and waits on the legacy directory when the owner dies.
+        self.wait_for_holder(waiter.pid)
         owner.kill()
         owner.wait()
         self.assertEqual(waiter.wait(timeout=30), 0)
@@ -311,14 +313,18 @@ class EditorLockTests(unittest.TestCase):
         # check it runs is still in its exit handler. The whole group gets
         # the signal, and the lock is held until the check is done.
         check = " ".join(f'"{arg}"' for arg in self.with_handler("check", 0.8))
-        holder = self.start("bash", "-c", f'{check}; echo "wrapper done"')
+        holder = self.start("bash", "-c", f'{check}; echo "end wrapper" >>"$JOURNAL"')
         self.wait_for_journal("start check")
         next_one = self.start(*self.work("next", 0))
-        time.sleep(0.3)
+        # The next holder is waiting (its ticket is in the queue) when the signal comes.
+        self.wait_for_tickets(1)
         holder.send_signal(signal.SIGTERM)
-        holder.wait(timeout=30)
+        self.assertEqual(holder.wait(timeout=30), 143)
         self.assertEqual(next_one.wait(timeout=30), 0)
         spans = self.spans()
+        # The wrapper died with the signal, before the check it waited for:
+        # only the drain held the lock through the check's cleanup.
+        self.assertNotIn("wrapper", spans, "the wrapper outlived its check, so the drain was not tested")
         self.assertLessEqual(spans["cleanup"]["end"], spans["next"]["start"])
 
     def test_a_terminated_holder_keeps_the_lock_until_its_command_has_cleaned_up(self):
@@ -332,7 +338,7 @@ class EditorLockTests(unittest.TestCase):
                 holder = self.start(*command)
                 self.wait_for_journal("start holder")
                 next_one = self.start(*self.work("next", 0))
-                time.sleep(0.3)
+                self.wait_for_tickets(1)
                 holder.send_signal(signum)
                 self.assertEqual(holder.wait(timeout=30), code)
                 self.assertEqual(next_one.wait(timeout=30), 0)
@@ -358,7 +364,15 @@ class EditorLockTests(unittest.TestCase):
         except FileNotFoundError:
             return []
 
-    def wait_for_tickets(self, count, timeout=10):
+    def wait_for_holder(self, pid, timeout=30):
+        """Until the lock file names pid: it has the flock."""
+        deadline = time.monotonic() + timeout
+        while editor_lock.recorded_holder(self.env["RS_EDITOR_LOCK_FILE"]) != pid:
+            if time.monotonic() >= deadline:
+                self.fail(f"{pid} never took the lock")
+            time.sleep(0.05)
+
+    def wait_for_tickets(self, count, timeout=30):
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             if len(self.tickets()) == count:
@@ -444,10 +458,11 @@ class EditorLockTests(unittest.TestCase):
         stale = [self.fake_ticket(dead.pid, editor_lock.start_time(os.getpid())),
                  self.fake_ticket(zombie.pid, None),
                  self.fake_ticket(reused.pid, "Thu Jan  1 00:00:00 1970")]
-        started = time.monotonic()
-        waiter = self.start(*self.work("after", 0), wait=10)
-        self.assertEqual(waiter.wait(timeout=30), 0)
-        self.assertLess(time.monotonic() - started, 8)
+        # A waiter the stale tickets held up would give up after its wait
+        # with 75; it runs at once (0) when they are removed. The wait is long
+        # enough that a loaded machine never runs out of it.
+        waiter = self.start(*self.work("after", 0), wait=60)
+        self.assertEqual(waiter.wait(timeout=90), 0)
         self.assertEqual(self.tickets(), [])
         _, err = waiter.communicate()
         for name in stale:

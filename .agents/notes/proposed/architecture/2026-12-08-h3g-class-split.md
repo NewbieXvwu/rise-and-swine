@@ -73,7 +73,7 @@ H3 把名字改成了统一风格，H3f 把文件放进了目录和 namespace，
 |---|---|---|
 | H3g-T `ci/partial-split-proof` | SourceProof 的 `il --partial-split` 和 `--member-moves`；`tools/format` 加一个按成员名把声明原样移进新 `partial` 文件的 Roslyn 工具（拒绝字段、自动属性、字段式事件、嵌套类型，拒绝跨目录，拒绝移动主文件或改它的 `.meta`，生成新文件的 `.meta`）；按文件记账的棘轮（`style-debt/`、`known-part-type-uses.txt`）允许在同一 `partial` 类型的文件之间转移额度，总数不增 | 无 |
 | H3g-1 `refactor/singleton-instance-spelling` | `Singleton<T>.Instance`、`Singleton<T>.IsInstantiated()` 改成 `T.…`（1,173 + 91 处中满足上面两个条件的）；namecheck 加一条规则：类型实参是具体类型、经 `Singleton<T>` 写法访问、而 `T.Instance` 绑定到同一成员的，报错 | H3g-T 不需要；全仓机械改写，单独跑 |
-| H3g-2 `refactor/scene-objects` | `SceneObjects`、`GameData.Current`；766 处属性调用改写，2 处直接读字段改成读新字段，`PartSampleTestSupport` 的 2 处反射改成新名字；`ResetStatics` 拆到两个新类型各自的重置方法（[静态状态](2026-12-07-static-state-without-domain-reload.md)要求每个类型自己重置）；全仓搜旧成员名的字符串（namecheck 的 `ReflectionSites` 和文本搜索）必须为 0；`wpf` 风格基线里的 `property-name` 随之清掉 | H3g-T；全仓机械改写，单独跑 |
+| H3g-2 `refactor/scene-objects` | `SceneObjects`、`GameData.Current`；766 处属性调用改写，2 处直接读字段改成读新字段，`PartSampleTestSupport` 的 2 处反射改成新名字；`ResetStatics` 拆到两个新类型各自的重置方法（[静态状态](../../implemented/architecture/2026-12-07-static-state-without-domain-reload.md)要求每个类型自己重置）；全仓搜旧成员名的字符串（namecheck 的 `ReflectionSites` 和文本搜索）必须为 0；`wpf` 风格基线里的 `property-name` 随之清掉 | H3g-T；全仓机械改写，单独跑 |
 | H3g-3a/b/c `Contraption` P | 主文件留字段、自动属性、嵌套类型和生命周期（`Awake`、`StartContraption`、`StopContraption`、`Update`、`Clone`）。3a：`Contraption.Parts.cs`（计数、查找、零件状态查询，约 `:167-587`，421 行；其中 `:586` 的自动属性 `GameplayRandom` 留在主文件）和 `Contraption.Boosts.cs`（胶水、涡轮、磁铁、夜视的属性和方法，约 160 行）；3b：`Contraption.Power.cs`（激活、动力、引擎、齿轮箱，约 `:870-1154`，285 行）和 `Contraption.Connections.cs`（连通分量、绳子、关节表，约 `:1155-1477`、`:2197-2272`，399 行）；3c：`Contraption.Grid.cs`（网格编辑、自动对齐、翻转、校验，约 `:1478-1942`、`:2110-2196`，552 行）。行号以开工时重列的清单为准 | H3g-T |
 | H3g-5 `LevelManager` P | 主文件留 97 个字段、自动属性（如 `GameModeIndex`，`LevelManager.cs:35`）和生命周期；`LevelManager.Properties.cs`（其余有方法体的属性）、`LevelManager.Building.cs`（网格、建造区、零件计数）、`LevelManager.AutoBuild.cs`、`LevelManager.Desserts.cs`、`LevelManager.Preview.cs`（`Update` 分派出去的各状态更新；`Update` 本身留在主文件，H4 已定下指针事件和模式更新排最后） | H3g-T |
 | H3g-CakeRaceMenu P | `CakeRaceMenu.Weeks.cs`（赛季周、每周赛道、剩余天数）、`CakeRaceMenu.Rewards.cs`（奖杯、本地胜场、赛季结算与奖励）；主文件留字段、静态开关、生命周期、联网与界面，以及开赛和回放一组（`StartRace`、`LoadOfflineReplay` 等，留到下一片，以免一个 PR 超过约 1,500 行改动） | H3g-T |
@@ -96,7 +96,7 @@ H3 把名字改成了统一风格，H3f 把文件放进了目录和 namespace，
 
 - [可模组化架构](2026-11-29-modding-architecture.md)、[I4 公开 API](2026-12-06-modding-public-api.md)：部分重叠，互链。本篇遵守"原版调用不改道""不引入 DI 容器"；P 切片不改方法签名，`harmony-targets.txt` 不变；X 切片和 H3g-2 改签名（H3g-1 不改），必须在里程碑 10 发布基线之前合并，I4 冻结补丁目标清单要排在这些切片之后。
 - [程序集拆分](2026-12-05-assembly-split.md)：部分重叠，互链。那篇的盘点要求"跨程序集的 partial 类型为 0"，P 切片的新文件放在主文件同一目录，H3g-T 的工具拒绝跨目录。
-- [静态状态逐个重置](2026-12-07-static-state-without-domain-reload.md)：部分重叠，互链。H3g-2 把 `WPFMonoBehaviour.ResetStatics` 拆到新类型，namecheck 第 21 项照常检查。
+- [静态状态逐个重置](../../implemented/architecture/2026-12-07-static-state-without-domain-reload.md)：部分重叠，互链。H3g-2 把 `WPFMonoBehaviour.ResetStatics` 拆到新类型，namecheck 第 21 项照常检查。
 - [H3e 存档 DTO](2026-12-05-save-dtos.md)：`GameProgress` 归它；单向链接。
 - [H3 统一命名](../../implemented/process/2026-12-03-h3-uniform-naming.md)：H3g-2 顺带清掉 WPF 访问器的命名债；单向链接。
 - [目录与 namespace](../../implemented/architecture/2026-12-04-folders-and-namespaces.md)：新文件按它的布局放；单向链接。

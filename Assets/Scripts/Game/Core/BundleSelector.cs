@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>A serialized AssetBundle name. Its load and unload methods are empty: the decompiled code kept only their signatures.</summary>
 	[Serializable]
 	public class BundleSelector
 	{

@@ -9,6 +9,16 @@ namespace RiseAndSwine.Parts
 {
 	public class FaceRotation : MonoBehaviour
 	{
+		// When the face follows the mouse, the offset from the face to the pointer is
+		// scaled by this, so the face reaches its full turn about 3.3 units away.
+		private const float MouseFollowScale = 0.3f;
+
+		// Default for how far the face features move at full turn.
+		private const float DefaultMaxMove = 0.2f;
+
+		// Default depth of the rotation pivot behind the face features (used negated).
+		private const float DefaultPivotDepth = 0.5f;
+
 		public void SetTargetDirection(Vector3 direction)
 		{
 			if (!m_followMouse)
@@ -58,7 +68,7 @@ namespace RiseAndSwine.Parts
 				Vector3 a = camera.ScreenToWorldPoint(InputManager.MousePosition);
 				Vector3 a2 = a - transform.position;
 				a2.z = 0f;
-				m_normalizedDirection = 0.3f * a2;
+				m_normalizedDirection = MouseFollowScale * a2;
 			}
 			if (m_targetDirectionSet)
 			{
@@ -117,10 +127,10 @@ namespace RiseAndSwine.Parts
 		private bool m_followMouse;
 
 		[SerializeField]
-		private float m_maxMove = 0.2f;
+		private float m_maxMove = DefaultMaxMove;
 
 		[SerializeField]
-		private float m_zOffset = -0.5f;
+		private float m_zOffset = -DefaultPivotDepth;
 
 		[SerializeField]
 		private List<TargetInfo> m_targets;

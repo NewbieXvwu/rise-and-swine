@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Plays and sets a time from its own OnEnable.</summary>
 public sealed class PlaybackEnableProbe : MonoBehaviour
 {
 	public AnimationPlayback Playback;
@@ -18,6 +19,7 @@ public sealed class PlaybackEnableProbe : MonoBehaviour
 	}
 }
 
+/// <summary>Checks playbacks that are played from a parent's OnEnable before their own object is enabled.</summary>
 public sealed class PlaybackEnableOrderTests
 {
 	[UnityTest]

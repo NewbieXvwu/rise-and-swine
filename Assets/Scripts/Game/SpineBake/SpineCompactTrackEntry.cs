@@ -1,5 +1,6 @@
 ﻿namespace RiseAndSwine.SpineBake
 {
+	/// <summary>One animation playing on a track.</summary>
 	// A port of Spine 3.4's TrackEntry (Assets/Scripts/Assembly-CSharp/Spine/TrackEntry.cs)
 	// for baked clips. The fields, their defaults (lastTime starts at -1, mix and
 	// timeScale at 1) and the callback order are the runtime's; only the animation

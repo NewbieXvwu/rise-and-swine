@@ -7,6 +7,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.TestSupport
 {
+	/// <summary>The level data tests' entry points into the game code.</summary>
 	// The LevelData EditMode tests live in an asmdef, and an asmdef cannot
 	// reference the predefined Assembly-CSharp. These are their entry points,
 	// called through reflection. It is editor-only, so players never see it.

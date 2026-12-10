@@ -7,6 +7,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Asks for a playback state from its own Awake, before the playback has woken.</summary>
 public sealed class GetStateFirstProbe : MonoBehaviour
 {
 	public AnimationPlayback Playback;
@@ -19,8 +20,17 @@ public sealed class GetStateFirstProbe : MonoBehaviour
 	}
 }
 
+/// <summary>Checks the legacy Animation calls the game makes against AnimationPlayback: manual enable and sample, cross-fades, AddClip and calls on inactive objects.</summary>
 public sealed class LegacyAnimationPlaybackParityTests
 {
+	// Clip "B" moves x from 2 to SecondClipEndX, apart from clip "A"'s range.
+	private const float SecondClipEndX = 3f;
+
+	private const float CrossFadeSeconds = 0.2f;
+
+	// Float noise only.
+	private const float Tolerance = 1e-4f;
+
 	[Test]
 	public void ManualEnableAndSampleMatchLegacy()
 	{
@@ -42,8 +52,8 @@ public sealed class LegacyAnimationPlaybackParityTests
 			legacy.Sample();
 			modern["A"].Enabled = true;
 			modern.Sample();
-			Assert.AreEqual(legacy["A"].weight, modern["A"].Weight, 1e-4f, "a: fresh enable weight");
-			Assert.AreEqual(legacyObject.transform.localPosition.x, modernObject.transform.localPosition.x, 1e-4f, "a: fresh enable pose");
+			Assert.AreEqual(legacy["A"].weight, modern["A"].Weight, Tolerance, "a: fresh enable weight");
+			Assert.AreEqual(legacyObject.transform.localPosition.x, modernObject.transform.localPosition.x, Tolerance, "a: fresh enable pose");
 
 			legacy["A"].weight = 0f;
 			legacy["A"].enabled = true;
@@ -51,8 +61,8 @@ public sealed class LegacyAnimationPlaybackParityTests
 			modern["A"].Weight = 0f;
 			modern["A"].Enabled = true;
 			modern.Sample();
-			Assert.AreEqual(legacy["A"].weight, modern["A"].Weight, 1e-4f, "b: explicit zero weight");
-			Assert.AreEqual(legacyObject.transform.localPosition.x, modernObject.transform.localPosition.x, 1e-4f, "b: explicit zero pose");
+			Assert.AreEqual(legacy["A"].weight, modern["A"].Weight, Tolerance, "b: explicit zero weight");
+			Assert.AreEqual(legacyObject.transform.localPosition.x, modernObject.transform.localPosition.x, Tolerance, "b: explicit zero pose");
 
 			legacy["A"].weight = 1f;
 			legacy["A"].enabled = true;
@@ -60,7 +70,7 @@ public sealed class LegacyAnimationPlaybackParityTests
 			modern["A"].Weight = 1f;
 			modern["A"].Enabled = true;
 			modern.Play("A");
-			Assert.AreEqual(legacy["A"].weight, modern["A"].Weight, 1e-4f, "c: Play weight");
+			Assert.AreEqual(legacy["A"].weight, modern["A"].Weight, Tolerance, "c: Play weight");
 			Assert.AreEqual(legacy.isPlaying, modern.IsPlaying, "c: playing");
 		}
 		finally
@@ -78,8 +88,8 @@ public sealed class LegacyAnimationPlaybackParityTests
 		AnimationClip legacyA = MakeClip("A", 0f, 1f);
 		AnimationClip modernA = MakeClip("A", 0f, 1f);
 		modernA.legacy = false;
-		AnimationClip legacyB = MakeClip("B", 2f, 3f);
-		AnimationClip modernB = MakeClip("B", 2f, 3f);
+		AnimationClip legacyB = MakeClip("B", 2f, SecondClipEndX);
+		AnimationClip modernB = MakeClip("B", 2f, SecondClipEndX);
 		modernB.legacy = false;
 		var legacyObject = new GameObject("Legacy");
 		var modernObject = new GameObject("Modern");
@@ -99,10 +109,10 @@ public sealed class LegacyAnimationPlaybackParityTests
 			modern["A"].Enabled = true;
 			modern["A"].Weight = 1f;
 			modern["B"].Weight = 1f;
-			legacy.CrossFade("B", 0.2f);
-			modern.CrossFade("B", 0.2f);
-			Assert.AreEqual(legacy["A"].weight, modern["A"].Weight, 1e-4f, "d: source weight");
-			Assert.AreEqual(legacy["B"].weight, modern["B"].Weight, 1e-4f, "d: target weight");
+			legacy.CrossFade("B", CrossFadeSeconds);
+			modern.CrossFade("B", CrossFadeSeconds);
+			Assert.AreEqual(legacy["A"].weight, modern["A"].Weight, Tolerance, "d: source weight");
+			Assert.AreEqual(legacy["B"].weight, modern["B"].Weight, Tolerance, "d: target weight");
 		}
 		finally
 		{
@@ -121,8 +131,8 @@ public sealed class LegacyAnimationPlaybackParityTests
 		AnimationClip legacyA = MakeClip("A", 0f, 1f);
 		AnimationClip modernA = MakeClip("A", 0f, 1f);
 		modernA.legacy = false;
-		AnimationClip legacyB = MakeClip("B", 2f, 3f);
-		AnimationClip modernB = MakeClip("B", 2f, 3f);
+		AnimationClip legacyB = MakeClip("B", 2f, SecondClipEndX);
+		AnimationClip modernB = MakeClip("B", 2f, SecondClipEndX);
 		modernB.legacy = false;
 		var legacyObject = new GameObject("Legacy");
 		var modernObject = new GameObject("Modern");
@@ -184,7 +194,7 @@ public sealed class LegacyAnimationPlaybackParityTests
 			Assert.AreEqual(legacyPlayed, modernPlayed, "f: Play result");
 			Assert.AreEqual(legacy["A"] != null, modern["A"] != null, "f: indexer state");
 			Assert.IsNull(modernObject.GetComponent<Animator>(), "f: inactive playback must not create an Animator or graph");
-			Assert.AreEqual(legacyObject.transform.localPosition.x, modernObject.transform.localPosition.x, 1e-4f, "f: inactive pose");
+			Assert.AreEqual(legacyObject.transform.localPosition.x, modernObject.transform.localPosition.x, Tolerance, "f: inactive pose");
 			yield return null;
 		}
 		finally

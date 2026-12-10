@@ -32,6 +32,8 @@ GitHub `Checks` 工作流里的 `dotnet run --project tools/namecheck/NameCheck.
 
 **`AudioOutputChecks` 只绑定可能出结果的成员访问。** `Collect` 的三个分支都要求成员名在 `SourceMembers` 或 `ListenerMembers` 里，所以名字不在其中的成员访问先跳过，不再调用 `GetSymbolInfo`。名字检查也挪到了 `exempt` 判断之前（两者都只决定是否跳过，没有副作用）。结果不变，自测里这一项检查从约 1.4 秒降到约 0.5 秒。
 
+**CI 上分四个 job 并行（12-09）。** 4 个工作进程之后，`Repository checks` 仍要 19–28 分钟（12-09 的 8 次运行：自测这一步 13.0–22.8 分钟，`tools/check.py` 3.7–4.7 分钟，其余不到 1 分钟），合并队列要等它。GitHub 的 runner 只有 4 个 vCPU，同一个 job 里再加工作进程没有用，所以把工作进程分到四个 job：`--self-test --self-test-part k/4 --self-test-workers 4 --self-test-report <文件>` 只启动 16 个工作进程里编号模 4 等于 k 的那 4 个（`SelfTestShards.RunPart`），本进程里跑的 parity、风格用例只在第 0 部分跑。每个部分在它的工作进程全部通过后写一份报告：`part k 4 16`、本进程的破坏数和无害改动数、每个工作进程的 `worker <编号> <用例总数> <跑了几个> <破坏> <无害>`、跑过的整组。最后一个 job（名字是合并队列等的 `Repository checks`）下载四份报告，`--self-test-combine` 做的检查和单机 `Run` 对它的工作进程做的一样，只是从报告里读（两者共用 `SelfTestShards.Verify`）：每个部分正好一份、拆法和工作进程总数一致，16 个工作进程每个正好报告一次，用例总数都相同且跑过的加起来正好是总数，`FirstWorkerGroups` 的每组正好一次。工具检查（`tools/check.py`、格式工具自测、actionlint）在另一个 job 里同时跑；先由一个小 job 用 `affected.py` 选出要跑的检查，四个部分在不需要自测时整个跳过。最后的 job 只有在工具 job 成功、自测要么不需要（四个部分都是 skipped）要么全部成功且报告对得上时才成功。报告以固定的名字上传、`overwrite: true`：重跑某个部分（失败或取消之后）替换它上一次的报告，没重跑的部分的报告来自同一个提交（DeepSeek 审 #479 时指出，不覆盖的话"重跑全部"会因为同名工件失败）。`--self-test-part` 必须同时给 `--self-test-workers`：各部分按同一个工作进程总数分用例，不能各自按 runner 的处理器数决定。自测里新加了 12 个用例（`CheckPartReports`，第 0 部分和单机运行都跑）：完整的一组报告通过、合计数正确；少一个部分、同一部分两份、拆法不同、工作进程总数不同、少一个或多一个工作进程、少跑一个用例、用例总数不一致、少一组或一组两次、多一行不认识的、头两行顺序不对，都被拒绝。
+
 ## Alternatives considered
 
 - **按检查的输入文件缓存每项检查的结果** — 用例只改资产时，C# 检查一项都不用重跑。但 163 个用例里只有 24 个不改 `.cs`，而每项检查读哪些文件要逐项证明，漏一个就成了静默跳过的断言。
@@ -43,6 +45,10 @@ GitHub `Checks` 工作流里的 `dotnet run --project tools/namecheck/NameCheck.
 - **在各项检查内部按文件并行绑定** — 也能让真正的 `tools/check.py` 变快。但 CI 只有 4 个 vCPU，用例已经按进程并行，再在检查内部并行没有额外收益，还要改每项检查的结果收集顺序。
 - **让 `CheckAll` 复用 `WriteLevelInitReads` 刚建好的 `CodeModel`** — 每个用例省约 0.3–0.5 秒。但 `CodeModel` 上有 `Check`、`Lookups` 和语义模型缓存，`ObjectDataCheck` / `LevelInitReads` 跑过之后它是否还和新建的一样，需要逐项论证；省下的不到一成，没有做。
 
+- **CI 上用更大的 runner** — 不改代码。但公开仓库的免费 runner 只有 4 个 vCPU，更大的 runner 要付费。
+- **四个部分各自判断，不汇总** — 少一个 job、不用传报告。但"每个用例正好跑一次"只有把所有工作进程的数加在一起才能证明：一个部分的工作进程编号或用例总数和别的部分不一致时，各部分自己都看不出来。
+- **在汇总 job 里用 Python 重写汇总逻辑** — 省掉汇总 job 里约一分钟的构建。但同一套判断就有了两份实现，单机的 `Run` 和 CI 的汇总可能慢慢不一致。
+
 ## Consequences
 
 - **收益**：本机（15 核 Apple Silicon，同时有别的代理负载，load average 6–12）同一份用例：改动前单进程 1370 秒（22.8 分钟，用户态 CPU 1269 秒）；改动后 `--self-test-workers 1` 838 秒（CPU 762 秒），4 个工作进程 256–276 秒（约 4.5 分钟，CPU 933–1022 秒），默认 8 个 171 秒（2.8 分钟）。GitHub 的公开仓库 `ubuntu-latest` 有 4 个 vCPU，默认就是 4 个工作进程；改动前 CI 上 21–28 分钟，与本机单进程相当，按 4 进程的比例估计 CI 上约 4–6 分钟，实际是 7.7–14.4 分钟（同一份代码在不同 runner 上差近一倍，没有随提交变慢的趋势），12-07 的 #361 因此两次撞上当时 15 分钟的期限。语法树复用和音频检查的过滤也让真正的名称检查从 CPU 33.6 秒降到 27.7 秒，输出逐字节不变。
@@ -51,6 +57,8 @@ GitHub `Checks` 工作流里的 `dotnet run --project tools/namecheck/NameCheck.
 - `LegacyAnimationChecks` 的快路径依赖"方法体以外没有指向 `UnityEngine.Animation` 的 `Animation`"。哪天游戏代码又在字段、签名、基类或别名里用到它，这项检查就退回到绑定全部文件，每个用例多约 1 秒，结果不变。它的论证依赖 C# 声明类型都写出来这一条；如果以后的 C# 版本允许推断字段或返回类型，要重新审视。新加的五个用例守住它：只在方法体里用到的仍被数到；另一个文件的字段和全局别名把类型带进一个不拼出 `Animation` 的文件，那个文件仍被数到；用 `\U` 转义拼出的全局别名和本文件别名（两个文件的文本里都没有 `Animation` 和 `\u`）仍被数到。去掉退回逻辑时字段和全局别名两个用例失败，让快路径什么都不绑定时第一个失败，换回按文本预筛时两个转义用例失败；main 的全绑定实现五个都通过。
 - 剩下的大头是 `StringChecks`（约 0.4 秒，主要在存档键的绑定：主循环和包装方法的调用）、`CodeModel.Load`、`LevelInitReads`、`YamlChecks`，各 0.2 秒左右。单个用例还要更快时从 `StringChecks` 入手。
 
+- **12-09 分 job 之后**：本机（15 核，负载 10–28）两个部分各 3 个工作进程同时跑，482 和 511 秒；CI 上每个部分跑四分之一的用例，预计自测从 13–23 分钟降到约 5–7 分钟，加上汇总 job 约一分钟的构建，`Repository checks` 按最慢的部分算约 8–10 分钟（原来 19–28 分钟）。代价是每次需要自测的运行多用 5 个 runner（选检查、四个部分、汇总）。最后显示的破坏数和无害改动数随工作进程总数变：每个工作进程都跑的准备代码里有 2 个破坏和 1 个无害改动各自计数（6 个工作进程 307/66，8 个 311/68，单机 `--self-test-workers 6` 与两部分共 6 个工作进程的结果相同），这是原有的计数方式，不影响"每个编号用例正好跑一次"的检查；比较两次运行的数字时要用相同的工作进程总数。
+
 ## Verification
 
 - `dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --self-test` 输出 `Namecheck self-test passed (195 deliberate breakages detected, 50 harmless changes accepted).`；`--self-test-workers 1` 和 `--self-test-workers 4` 结果相同。
@@ -58,3 +66,4 @@ GitHub `Checks` 工作流里的 `dotnet run --project tools/namecheck/NameCheck.
 - 删掉 modding API 组末尾的登记后，4 个工作进程的自测失败：`modding API versions against a Git base ran 0 time(s), not once`。`--self-test-timeout 0.75` 时 4 个工作进程都被停下，各自报出分片和最后开始的用例，没有留下进程和 fixture。不经父进程直接运行 `--self-test-shard 0/4` 以退出码 2 拒绝。
 - 第二轮：改动前后各跑一次完整自测（4 个工作进程），临时让每个用例把 `CheckAll` 返回的问题列表写到文件里：原有 182 个用例的问题列表逐行相同（只有 fixture 临时目录名不同），4 个基线都为空；新加的用例各自只报出期望的消息。改动后的自测输出 `Namecheck self-test passed (231 deliberate breakages detected, 55 harmless changes accepted).`（多出的 5 个是新用例）。复审修复只去掉了文本预筛，原先绑定的文件现在仍然绑定，所以原有用例的结论不变；这 231 个用例在修复后和换上 main 的 `LegacyAnimationChecks` 时都通过。
 - 改动前后的名称检查在仓库上（`tools/check.py` 的完整输出）和在加了一个触发音频、物理、旧动画、TextMesh、SendMessage、PlayerPrefs、存档目录各项问题的探针文件后，输出都逐字节相同。
+- 12-09 分部分：`--self-test-part 0/2` 和 `1/2`（各 `--self-test-workers 3`）同时跑都通过，`--self-test-combine` 两份报告输出 `Namecheck self-test passed (307 deliberate breakages detected, 66 harmless changes accepted).`，与单机 `--self-test --self-test-workers 6` 的输出相同；只给一份报告、删掉一个工作进程那一行、不给报告时都被拒绝（退出码 1、1、2）。

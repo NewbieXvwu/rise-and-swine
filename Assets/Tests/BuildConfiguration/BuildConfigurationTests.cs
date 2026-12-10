@@ -2,6 +2,7 @@
 using System.Reflection;
 using NUnit.Framework;
 
+/// <summary>Checks the build configuration reader against the values captured from the old one.</summary>
 // The test assembly cannot reference the predefined Assembly-CSharp, so every
 // read goes through the editor-only BuildConfigurationTestSupport class.
 public sealed class BuildConfigurationTests
