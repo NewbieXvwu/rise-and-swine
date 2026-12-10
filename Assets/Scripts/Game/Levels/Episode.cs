@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Levels
 {
+	/// <summary>An episode's names, levels and music choices, as set in its prefab.</summary>
 	public class Episode : MonoBehaviour
 	{
 		public string Name

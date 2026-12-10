@@ -115,6 +115,7 @@ namespace RiseAndSwine.Menus
 			{
 				GameObject dialogObject = Instantiate<GameObject>(gameData.m_specialSandboxUnlockDialog);
 				SpecialSandboxUnlockDialog dialog = dialogObject.GetComponent<SpecialSandboxUnlockDialog>();
+				m_unlockDialog = dialog;
 				dialogObject.transform.position = new Vector3(0f, 0f, -10f);
 				button.SetAction(button.ActionOf<SpecialSandboxUnlockDialogAction>().Set(dialog, SpecialSandboxUnlockDialogAction.Kind.Open));
 				dialog.Type = ((!collectable.Equals("Skulls")) ? SpecialSandboxUnlockDialog.UnlockType.Statue : SpecialSandboxUnlockDialog.UnlockType.Skull);
@@ -186,6 +187,9 @@ namespace RiseAndSwine.Menus
 
 		private Transform collectSet;
 
+		// The unlock dialog this button made for itself, for UnlockDialog.
+		private SpecialSandboxUnlockDialog m_unlockDialog;
+
 		// Read by the PlayMode smoke test's SelectionButtonActionCheck, which
 		// replays the MethodCaller.SetMethod calls this class made.
 		internal SandboxSelector Selector => m_sandboxSelector;
@@ -195,5 +199,7 @@ namespace RiseAndSwine.Menus
 		internal int Limit => m_Limit;
 
 		internal TextMeshPro CountText => m_Text;
+
+		internal SpecialSandboxUnlockDialog UnlockDialog => m_unlockDialog;
 	}
 }

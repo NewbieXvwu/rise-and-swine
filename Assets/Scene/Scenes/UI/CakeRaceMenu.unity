@@ -615,6 +615,7 @@ GameObject:
   - component: {fileID: 697}
   - component: {fileID: 591}
   - component: {fileID: 698}
+  - component: {fileID: 887178505}
   m_Layer: 10
   m_Name: Bubble
   m_TagString: Untagged
@@ -1168,6 +1169,7 @@ GameObject:
   - component: {fileID: 721}
   - component: {fileID: 720}
   - component: {fileID: 719}
+  - component: {fileID: 926114270}
   m_Layer: 10
   m_Name: HomeButton
   m_TagString: Untagged
@@ -1319,6 +1321,7 @@ GameObject:
   - component: {fileID: 595}
   - component: {fileID: 730}
   - component: {fileID: 1242530771}
+  - component: {fileID: 1242530772}
   m_Layer: 10
   m_Name: Leaderboard
   m_TagString: Untagged
@@ -1574,6 +1577,7 @@ GameObject:
   - component: {fileID: 596}
   - component: {fileID: 743}
   - component: {fileID: 742}
+  - component: {fileID: 291693892}
   m_Layer: 10
   m_Name: FreeCrateAd
   m_TagString: Untagged
@@ -3776,6 +3780,7 @@ GameObject:
   - component: {fileID: 598}
   - component: {fileID: 844}
   - component: {fileID: 843}
+  - component: {fileID: 848}
   m_Layer: 10
   m_Name: StartRace
   m_TagString: Untagged
@@ -63188,10 +63193,10 @@ MonoBehaviour:
   m_expressions:
   - type: 0
     texture: {fileID: 0}
-    sound: []
+    Sound: []
   - type: 1
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82748631925805996, guid: 2770a90af178a89d4b5db0313e9d1bec, type: 3}
     - {fileID: 82469216921299284, guid: 25fc4b1b4e8d9a9f461a8a5230e8e614, type: 3}
     - {fileID: 82778721889572124, guid: 6310be414c315f82430e29fbfeebf772, type: 3}
@@ -63200,7 +63205,7 @@ MonoBehaviour:
     - {fileID: 82587485801026294, guid: af5558f516e2289f4630c9a9b19409dd, type: 3}
   - type: 2
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82803813176798185, guid: f5c4b8d35ece389d40596f5b84e4b32a, type: 3}
     - {fileID: 82814290022942859, guid: 6d52d2e6bb1a2fb8402ad37e1e729447, type: 3}
     - {fileID: 82122785768473127, guid: 1652a05b284edcb6413753f2a1e14e2a, type: 3}
@@ -63210,7 +63215,7 @@ MonoBehaviour:
     - {fileID: 82755881132574762, guid: 439856191ab06aa14bbe29c0813d14f7, type: 3}
   - type: 3
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82101611558609683, guid: 1ca607af6aa8a083472ff0ef7064fdf4, type: 3}
     - {fileID: 82892305023403586, guid: 71ba3ce6d107979444bd13b6e1ba6dfb, type: 3}
     - {fileID: 82725980841729819, guid: 33ec41e8c2e7548b4e5f014b9a8c6b09, type: 3}
@@ -63221,7 +63226,7 @@ MonoBehaviour:
     - {fileID: 82022986162735390, guid: 36e60ae34cf732934bdb2892b0f13568, type: 3}
   - type: 4
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82490278097761605, guid: 37ef4c74952dd38642d3538da751524a, type: 3}
     - {fileID: 82705365267228065, guid: 08dcd2ca75ec57b647266bc229b5f93c, type: 3}
     - {fileID: 82014976985154778, guid: 69318d3c9684cf9645e51df1e0d252bc, type: 3}
@@ -63229,7 +63234,7 @@ MonoBehaviour:
     - {fileID: 82521617535359484, guid: 7be14804be4bb5864e824480aee501f5, type: 2}
   - type: 5
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82258791320179568, guid: 64335fc354e8a0a04afe59a18eee2bb4, type: 3}
     - {fileID: 82667365842402832, guid: 6e6b74af3d921fa548e2390da3beaa6d, type: 3}
     - {fileID: 82204544950349229, guid: aabe4f93303c19b04affbe9f9ea86414, type: 3}
@@ -63241,24 +63246,24 @@ MonoBehaviour:
     - {fileID: 82804997083082702, guid: 278ae470fb1ab5834756494ad8aab396, type: 3}
   - type: 6
     texture: {fileID: 0}
-    sound: []
+    Sound: []
   - type: 7
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82136868454727382, guid: 6c0cdd91be1d3b954503815a99b50d39, type: 3}
     - {fileID: 82717866265086745, guid: f11ca80492a02b90493689bd24b4765b, type: 3}
     - {fileID: 82523086668827766, guid: 2bf3a76611cb75b74c591e00076dead5, type: 3}
     - {fileID: 82492356970630089, guid: f96e516e45dc5ca4452f0f7903fedb45, type: 3}
     - {fileID: 82056674300550527, guid: b952f6f8ce2103a14f3933b651b0ac35, type: 3}
     - {fileID: 82062356228758968, guid: de7e7c4b4fc5eebe4662a6b9fe74d580, type: 3}
-  fallFearThreshold: 3
-  speedFunThreshold: 8
-  speedFearThreshold: 14
+  m_fallFearThreshold: 3
+  m_speedFunThreshold: 8
+  m_speedFearThreshold: 14
   m_currentExpression: 0
   m_expressionSetTime: 0
-  collisionStars: {fileID: 635}
-  sweatLoop: {fileID: 639}
-  starsLoop: {fileID: 646}
+  m_collisionStars: {fileID: 635}
+  m_sweatLoop: {fileID: 639}
+  m_starsLoop: {fileID: 646}
   m_isSilent: 0
   m_pitch: 1
 --- !u!114 &684
@@ -63506,19 +63511,19 @@ MonoBehaviour:
   m_enclosedPart: {fileID: 0}
   m_enclosedInto: {fileID: 0}
   m_constructionIconSprite: {fileID: 114105316222560371, guid: f4c9eb86011a1aa94993f8711fb0ec52, type: 3}
-  collisionStars: {fileID: 640}
-  collisionSweat: {fileID: 637}
-  sweatLoop: {fileID: 647}
-  starsLoop: {fileID: 642}
-  speedFearThreshold: 15
-  fallFearThreshold: 5
-  followMouse: 0
-  FearAudio:
+  m_collisionStars: {fileID: 640}
+  m_collisionSweat: {fileID: 637}
+  m_sweatLoop: {fileID: 647}
+  m_starsLoop: {fileID: 642}
+  m_speedFearThreshold: 15
+  m_fallFearThreshold: 5
+  m_followMouse: 0
+  m_fearAudio:
   - {fileID: 82288878620582335, guid: 5585d0490e5426b74f0a889766fabd8c, type: 3}
   - {fileID: 82020543432493525, guid: 839622000da86f86465ad9bb3970baa9, type: 3}
   - {fileID: 82645718999751021, guid: 26f47e29b8bb0a944da0f0a8ca4e4152, type: 3}
   - {fileID: 82675911548740614, guid: 7828454da565598546a55abd1211f695, type: 3}
-  HitAudio:
+  m_hitAudio:
   - {fileID: 82592293532527614, guid: 043b104bb25a6b834c96b01e61230b4d, type: 3}
   - {fileID: 82411403429237841, guid: 52668a659e0c319f4081ccadd570f6f7, type: 3}
   - {fileID: 82828579040082239, guid: ba3637beee2990a34116b4ae88d0360d, type: 3}
@@ -63570,10 +63575,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 47}
-    m_targetComponent: KingsFavoriteBubble
-    m_methodToInvoke: OpenDialog
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 887178505}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -63761,10 +63767,10 @@ MonoBehaviour:
   m_expressions:
   - type: 0
     texture: {fileID: 0}
-    sound: []
+    Sound: []
   - type: 1
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82748631925805996, guid: 2770a90af178a89d4b5db0313e9d1bec, type: 3}
     - {fileID: 82469216921299284, guid: 25fc4b1b4e8d9a9f461a8a5230e8e614, type: 3}
     - {fileID: 82778721889572124, guid: 6310be414c315f82430e29fbfeebf772, type: 3}
@@ -63773,7 +63779,7 @@ MonoBehaviour:
     - {fileID: 82587485801026294, guid: af5558f516e2289f4630c9a9b19409dd, type: 3}
   - type: 2
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82803813176798185, guid: f5c4b8d35ece389d40596f5b84e4b32a, type: 3}
     - {fileID: 82814290022942859, guid: 6d52d2e6bb1a2fb8402ad37e1e729447, type: 3}
     - {fileID: 82122785768473127, guid: 1652a05b284edcb6413753f2a1e14e2a, type: 3}
@@ -63783,7 +63789,7 @@ MonoBehaviour:
     - {fileID: 82755881132574762, guid: 439856191ab06aa14bbe29c0813d14f7, type: 3}
   - type: 3
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82101611558609683, guid: 1ca607af6aa8a083472ff0ef7064fdf4, type: 3}
     - {fileID: 82892305023403586, guid: 71ba3ce6d107979444bd13b6e1ba6dfb, type: 3}
     - {fileID: 82725980841729819, guid: 33ec41e8c2e7548b4e5f014b9a8c6b09, type: 3}
@@ -63794,7 +63800,7 @@ MonoBehaviour:
     - {fileID: 82022986162735390, guid: 36e60ae34cf732934bdb2892b0f13568, type: 3}
   - type: 4
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82490278097761605, guid: 37ef4c74952dd38642d3538da751524a, type: 3}
     - {fileID: 82705365267228065, guid: 08dcd2ca75ec57b647266bc229b5f93c, type: 3}
     - {fileID: 82014976985154778, guid: 69318d3c9684cf9645e51df1e0d252bc, type: 3}
@@ -63802,7 +63808,7 @@ MonoBehaviour:
     - {fileID: 82521617535359484, guid: 7be14804be4bb5864e824480aee501f5, type: 2}
   - type: 5
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82258791320179568, guid: 64335fc354e8a0a04afe59a18eee2bb4, type: 3}
     - {fileID: 82667365842402832, guid: 6e6b74af3d921fa548e2390da3beaa6d, type: 3}
     - {fileID: 82204544950349229, guid: aabe4f93303c19b04affbe9f9ea86414, type: 3}
@@ -63814,24 +63820,24 @@ MonoBehaviour:
     - {fileID: 82804997083082702, guid: 278ae470fb1ab5834756494ad8aab396, type: 3}
   - type: 6
     texture: {fileID: 0}
-    sound: []
+    Sound: []
   - type: 7
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82136868454727382, guid: 6c0cdd91be1d3b954503815a99b50d39, type: 3}
     - {fileID: 82717866265086745, guid: f11ca80492a02b90493689bd24b4765b, type: 3}
     - {fileID: 82523086668827766, guid: 2bf3a76611cb75b74c591e00076dead5, type: 3}
     - {fileID: 82492356970630089, guid: f96e516e45dc5ca4452f0f7903fedb45, type: 3}
     - {fileID: 82056674300550527, guid: b952f6f8ce2103a14f3933b651b0ac35, type: 3}
     - {fileID: 82062356228758968, guid: de7e7c4b4fc5eebe4662a6b9fe74d580, type: 3}
-  fallFearThreshold: 3
-  speedFunThreshold: 8
-  speedFearThreshold: 14
+  m_fallFearThreshold: 3
+  m_speedFunThreshold: 8
+  m_speedFearThreshold: 14
   m_currentExpression: 0
   m_expressionSetTime: 0
-  collisionStars: {fileID: 650}
-  sweatLoop: {fileID: 641}
-  starsLoop: {fileID: 636}
+  m_collisionStars: {fileID: 650}
+  m_sweatLoop: {fileID: 641}
+  m_starsLoop: {fileID: 636}
   m_isSilent: 0
   m_pitch: 1
 --- !u!114 &708
@@ -63891,10 +63897,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fdbfecb21716419448f66034caa9123e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  lootCrateSlotPrefab: {fileID: 1735888957498759, guid: 96a15aefcdc8b09e42db5155458df191, type: 3}
-  slotCount: 4
-  unlockCrateSlotDialogPrefab: {fileID: 1013852115046727, guid: d9aa08d97f485ab24522ca44573323dd, type: 3}
-  slotsFullBubble: {fileID: 45}
+  m_lootCrateSlotPrefab: {fileID: 1735888957498759, guid: 96a15aefcdc8b09e42db5155458df191, type: 3}
+  m_slotCount: 4
+  m_unlockCrateSlotDialogPrefab: {fileID: 1013852115046727, guid: d9aa08d97f485ab24522ca44573323dd, type: 3}
+  m_slotsFullBubble: {fileID: 45}
 --- !u!114 &712
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -64076,36 +64082,36 @@ MonoBehaviour:
   m_maxMove: 0.067
   m_zOffset: -0.167
   m_targets:
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 75}
-    m_zOffset: -0.167
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 71}
-    m_zOffset: -0.067
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 189}
-    m_zOffset: -0.17
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 48}
-    m_zOffset: -0.2
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 188}
-    m_zOffset: -0.067
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 75}
+    ZOffset: -0.167
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 71}
+    ZOffset: -0.067
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 189}
+    ZOffset: -0.17
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 48}
+    ZOffset: -0.2
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 188}
+    ZOffset: -0.067
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
   m_positionsSet: 0
 --- !u!114 &718
 MonoBehaviour:
@@ -64166,10 +64172,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 119}
-    m_targetComponent: CakeRaceMenu
-    m_methodToInvoke: GoToMainMenu
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 926114270}
   messageTargetObject: {fileID: 0}
   targetComponent: EpisodeSelector
   methodToInvoke: GoToMainMenu
@@ -64255,30 +64262,30 @@ MonoBehaviour:
   m_maxMove: 0.2
   m_zOffset: -0.5
   m_targets:
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 64}
-    m_zOffset: -0.5
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 86}
-    m_zOffset: -0.2
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 83}
-    m_zOffset: -0.25
-    m_scaleFactor: {x: 0.5, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 18}
-    m_zOffset: -0.5
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 64}
+    ZOffset: -0.5
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 86}
+    ZOffset: -0.2
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 83}
+    ZOffset: -0.25
+    ScaleFactor: {x: 0.5, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 18}
+    ZOffset: -0.5
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
   m_positionsSet: 0
 --- !u!114 &726
 MonoBehaviour:
@@ -64413,10 +64420,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 119}
-    m_targetComponent: CakeRaceMenu
-    m_methodToInvoke: OpenLeaderboardDialog
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 1242530772}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -64646,10 +64654,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 90}
-    m_targetComponent: FreeCrateAdReward
-    m_methodToInvoke: ClaimFreeCrate
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 291693892}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -64676,7 +64685,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2f1f341879ed8d9f42eab14045df0731, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  cratePosition: {fileID: 242}
+  m_cratePosition: {fileID: 242}
   m_errorPopup: {fileID: 1770137548406604, guid: d653627df4bd54924d8aba347a2a2bcc, type: 3}
 --- !u!114 &745
 MonoBehaviour:
@@ -64745,36 +64754,36 @@ MonoBehaviour:
   m_maxMove: 0.067
   m_zOffset: -0.167
   m_targets:
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 101}
-    m_zOffset: -0.167
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 23}
-    m_zOffset: -0.067
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 20}
-    m_zOffset: -0.17
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 138}
-    m_zOffset: -0.2
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 105}
-    m_zOffset: -0.067
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 101}
+    ZOffset: -0.167
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 23}
+    ZOffset: -0.067
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 20}
+    ZOffset: -0.17
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 138}
+    ZOffset: -0.2
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 105}
+    ZOffset: -0.067
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
   m_positionsSet: 0
 --- !u!114 &749
 MonoBehaviour:
@@ -65670,10 +65679,10 @@ MonoBehaviour:
   m_expressions:
   - type: 0
     texture: {fileID: 0}
-    sound: []
+    Sound: []
   - type: 1
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82748631925805996, guid: 2770a90af178a89d4b5db0313e9d1bec, type: 3}
     - {fileID: 82469216921299284, guid: 25fc4b1b4e8d9a9f461a8a5230e8e614, type: 3}
     - {fileID: 82778721889572124, guid: 6310be414c315f82430e29fbfeebf772, type: 3}
@@ -65682,7 +65691,7 @@ MonoBehaviour:
     - {fileID: 82587485801026294, guid: af5558f516e2289f4630c9a9b19409dd, type: 3}
   - type: 2
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82803813176798185, guid: f5c4b8d35ece389d40596f5b84e4b32a, type: 3}
     - {fileID: 82814290022942859, guid: 6d52d2e6bb1a2fb8402ad37e1e729447, type: 3}
     - {fileID: 82122785768473127, guid: 1652a05b284edcb6413753f2a1e14e2a, type: 3}
@@ -65692,7 +65701,7 @@ MonoBehaviour:
     - {fileID: 82755881132574762, guid: 439856191ab06aa14bbe29c0813d14f7, type: 3}
   - type: 3
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82101611558609683, guid: 1ca607af6aa8a083472ff0ef7064fdf4, type: 3}
     - {fileID: 82892305023403586, guid: 71ba3ce6d107979444bd13b6e1ba6dfb, type: 3}
     - {fileID: 82725980841729819, guid: 33ec41e8c2e7548b4e5f014b9a8c6b09, type: 3}
@@ -65703,7 +65712,7 @@ MonoBehaviour:
     - {fileID: 82022986162735390, guid: 36e60ae34cf732934bdb2892b0f13568, type: 3}
   - type: 4
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82490278097761605, guid: 37ef4c74952dd38642d3538da751524a, type: 3}
     - {fileID: 82705365267228065, guid: 08dcd2ca75ec57b647266bc229b5f93c, type: 3}
     - {fileID: 82014976985154778, guid: 69318d3c9684cf9645e51df1e0d252bc, type: 3}
@@ -65711,7 +65720,7 @@ MonoBehaviour:
     - {fileID: 82521617535359484, guid: 7be14804be4bb5864e824480aee501f5, type: 2}
   - type: 5
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82258791320179568, guid: 64335fc354e8a0a04afe59a18eee2bb4, type: 3}
     - {fileID: 82667365842402832, guid: 6e6b74af3d921fa548e2390da3beaa6d, type: 3}
     - {fileID: 82204544950349229, guid: aabe4f93303c19b04affbe9f9ea86414, type: 3}
@@ -65723,24 +65732,24 @@ MonoBehaviour:
     - {fileID: 82804997083082702, guid: 278ae470fb1ab5834756494ad8aab396, type: 3}
   - type: 6
     texture: {fileID: 0}
-    sound: []
+    Sound: []
   - type: 7
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82136868454727382, guid: 6c0cdd91be1d3b954503815a99b50d39, type: 3}
     - {fileID: 82717866265086745, guid: f11ca80492a02b90493689bd24b4765b, type: 3}
     - {fileID: 82523086668827766, guid: 2bf3a76611cb75b74c591e00076dead5, type: 3}
     - {fileID: 82492356970630089, guid: f96e516e45dc5ca4452f0f7903fedb45, type: 3}
     - {fileID: 82056674300550527, guid: b952f6f8ce2103a14f3933b651b0ac35, type: 3}
     - {fileID: 82062356228758968, guid: de7e7c4b4fc5eebe4662a6b9fe74d580, type: 3}
-  fallFearThreshold: 3
-  speedFunThreshold: 8
-  speedFearThreshold: 14
+  m_fallFearThreshold: 3
+  m_speedFunThreshold: 8
+  m_speedFearThreshold: 14
   m_currentExpression: 0
   m_expressionSetTime: 0
-  collisionStars: {fileID: 638}
-  sweatLoop: {fileID: 644}
-  starsLoop: {fileID: 634}
+  m_collisionStars: {fileID: 638}
+  m_sweatLoop: {fileID: 644}
+  m_starsLoop: {fileID: 634}
   m_isSilent: 0
   m_pitch: 1
 --- !u!114 &795
@@ -66008,10 +66017,10 @@ MonoBehaviour:
   m_expressions:
   - type: 0
     texture: {fileID: 0}
-    sound: []
+    Sound: []
   - type: 1
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82748631925805996, guid: 2770a90af178a89d4b5db0313e9d1bec, type: 3}
     - {fileID: 82469216921299284, guid: 25fc4b1b4e8d9a9f461a8a5230e8e614, type: 3}
     - {fileID: 82778721889572124, guid: 6310be414c315f82430e29fbfeebf772, type: 3}
@@ -66020,7 +66029,7 @@ MonoBehaviour:
     - {fileID: 82587485801026294, guid: af5558f516e2289f4630c9a9b19409dd, type: 3}
   - type: 2
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82803813176798185, guid: f5c4b8d35ece389d40596f5b84e4b32a, type: 3}
     - {fileID: 82814290022942859, guid: 6d52d2e6bb1a2fb8402ad37e1e729447, type: 3}
     - {fileID: 82122785768473127, guid: 1652a05b284edcb6413753f2a1e14e2a, type: 3}
@@ -66030,7 +66039,7 @@ MonoBehaviour:
     - {fileID: 82755881132574762, guid: 439856191ab06aa14bbe29c0813d14f7, type: 3}
   - type: 3
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82101611558609683, guid: 1ca607af6aa8a083472ff0ef7064fdf4, type: 3}
     - {fileID: 82892305023403586, guid: 71ba3ce6d107979444bd13b6e1ba6dfb, type: 3}
     - {fileID: 82725980841729819, guid: 33ec41e8c2e7548b4e5f014b9a8c6b09, type: 3}
@@ -66041,7 +66050,7 @@ MonoBehaviour:
     - {fileID: 82022986162735390, guid: 36e60ae34cf732934bdb2892b0f13568, type: 3}
   - type: 4
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82490278097761605, guid: 37ef4c74952dd38642d3538da751524a, type: 3}
     - {fileID: 82705365267228065, guid: 08dcd2ca75ec57b647266bc229b5f93c, type: 3}
     - {fileID: 82014976985154778, guid: 69318d3c9684cf9645e51df1e0d252bc, type: 3}
@@ -66049,7 +66058,7 @@ MonoBehaviour:
     - {fileID: 82521617535359484, guid: 7be14804be4bb5864e824480aee501f5, type: 2}
   - type: 5
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82258791320179568, guid: 64335fc354e8a0a04afe59a18eee2bb4, type: 3}
     - {fileID: 82667365842402832, guid: 6e6b74af3d921fa548e2390da3beaa6d, type: 3}
     - {fileID: 82204544950349229, guid: aabe4f93303c19b04affbe9f9ea86414, type: 3}
@@ -66061,24 +66070,24 @@ MonoBehaviour:
     - {fileID: 82804997083082702, guid: 278ae470fb1ab5834756494ad8aab396, type: 3}
   - type: 6
     texture: {fileID: 0}
-    sound: []
+    Sound: []
   - type: 7
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82136868454727382, guid: 6c0cdd91be1d3b954503815a99b50d39, type: 3}
     - {fileID: 82717866265086745, guid: f11ca80492a02b90493689bd24b4765b, type: 3}
     - {fileID: 82523086668827766, guid: 2bf3a76611cb75b74c591e00076dead5, type: 3}
     - {fileID: 82492356970630089, guid: f96e516e45dc5ca4452f0f7903fedb45, type: 3}
     - {fileID: 82056674300550527, guid: b952f6f8ce2103a14f3933b651b0ac35, type: 3}
     - {fileID: 82062356228758968, guid: de7e7c4b4fc5eebe4662a6b9fe74d580, type: 3}
-  fallFearThreshold: 3
-  speedFunThreshold: 8
-  speedFearThreshold: 14
+  m_fallFearThreshold: 3
+  m_speedFunThreshold: 8
+  m_speedFearThreshold: 14
   m_currentExpression: 0
   m_expressionSetTime: 0
-  collisionStars: {fileID: 649}
-  sweatLoop: {fileID: 645}
-  starsLoop: {fileID: 633}
+  m_collisionStars: {fileID: 649}
+  m_sweatLoop: {fileID: 645}
+  m_starsLoop: {fileID: 633}
   m_isSilent: 1
   m_pitch: 1
 --- !u!114 &807
@@ -66196,10 +66205,10 @@ MonoBehaviour:
   m_expressions:
   - type: 0
     texture: {fileID: 0}
-    sound: []
+    Sound: []
   - type: 1
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82748631925805996, guid: 2770a90af178a89d4b5db0313e9d1bec, type: 3}
     - {fileID: 82469216921299284, guid: 25fc4b1b4e8d9a9f461a8a5230e8e614, type: 3}
     - {fileID: 82778721889572124, guid: 6310be414c315f82430e29fbfeebf772, type: 3}
@@ -66208,7 +66217,7 @@ MonoBehaviour:
     - {fileID: 82587485801026294, guid: af5558f516e2289f4630c9a9b19409dd, type: 3}
   - type: 2
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82803813176798185, guid: f5c4b8d35ece389d40596f5b84e4b32a, type: 3}
     - {fileID: 82814290022942859, guid: 6d52d2e6bb1a2fb8402ad37e1e729447, type: 3}
     - {fileID: 82122785768473127, guid: 1652a05b284edcb6413753f2a1e14e2a, type: 3}
@@ -66218,7 +66227,7 @@ MonoBehaviour:
     - {fileID: 82755881132574762, guid: 439856191ab06aa14bbe29c0813d14f7, type: 3}
   - type: 3
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82101611558609683, guid: 1ca607af6aa8a083472ff0ef7064fdf4, type: 3}
     - {fileID: 82892305023403586, guid: 71ba3ce6d107979444bd13b6e1ba6dfb, type: 3}
     - {fileID: 82725980841729819, guid: 33ec41e8c2e7548b4e5f014b9a8c6b09, type: 3}
@@ -66229,7 +66238,7 @@ MonoBehaviour:
     - {fileID: 82022986162735390, guid: 36e60ae34cf732934bdb2892b0f13568, type: 3}
   - type: 4
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82490278097761605, guid: 37ef4c74952dd38642d3538da751524a, type: 3}
     - {fileID: 82705365267228065, guid: 08dcd2ca75ec57b647266bc229b5f93c, type: 3}
     - {fileID: 82014976985154778, guid: 69318d3c9684cf9645e51df1e0d252bc, type: 3}
@@ -66237,7 +66246,7 @@ MonoBehaviour:
     - {fileID: 82521617535359484, guid: 7be14804be4bb5864e824480aee501f5, type: 2}
   - type: 5
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82258791320179568, guid: 64335fc354e8a0a04afe59a18eee2bb4, type: 3}
     - {fileID: 82667365842402832, guid: 6e6b74af3d921fa548e2390da3beaa6d, type: 3}
     - {fileID: 82204544950349229, guid: aabe4f93303c19b04affbe9f9ea86414, type: 3}
@@ -66249,24 +66258,24 @@ MonoBehaviour:
     - {fileID: 82804997083082702, guid: 278ae470fb1ab5834756494ad8aab396, type: 3}
   - type: 6
     texture: {fileID: 0}
-    sound: []
+    Sound: []
   - type: 7
     texture: {fileID: 0}
-    sound:
+    Sound:
     - {fileID: 82136868454727382, guid: 6c0cdd91be1d3b954503815a99b50d39, type: 3}
     - {fileID: 82717866265086745, guid: f11ca80492a02b90493689bd24b4765b, type: 3}
     - {fileID: 82523086668827766, guid: 2bf3a76611cb75b74c591e00076dead5, type: 3}
     - {fileID: 82492356970630089, guid: f96e516e45dc5ca4452f0f7903fedb45, type: 3}
     - {fileID: 82056674300550527, guid: b952f6f8ce2103a14f3933b651b0ac35, type: 3}
     - {fileID: 82062356228758968, guid: de7e7c4b4fc5eebe4662a6b9fe74d580, type: 3}
-  fallFearThreshold: 3
-  speedFunThreshold: 8
-  speedFearThreshold: 14
+  m_fallFearThreshold: 3
+  m_speedFunThreshold: 8
+  m_speedFearThreshold: 14
   m_currentExpression: 0
   m_expressionSetTime: 0
-  collisionStars: {fileID: 651}
-  sweatLoop: {fileID: 632}
-  starsLoop: {fileID: 631}
+  m_collisionStars: {fileID: 651}
+  m_sweatLoop: {fileID: 632}
+  m_starsLoop: {fileID: 631}
   m_isSilent: 0
   m_pitch: 1
 --- !u!114 &812
@@ -66546,7 +66555,7 @@ MonoBehaviour:
   m_constructionIconSprite: {fileID: 114257227883273872, guid: 6f68104f520ca2ae46170bc83d41d05f, type: 3}
   m_inWorldCoordinates: 1
   m_direction: {x: 0, y: 1, z: 0}
-  m_numberOfBalloons: 1
+  m_sandbagCount: 1
   m_dropped: 0
   m_stringMaterial: {fileID: 2100000, guid: d401e55d5527b0964a2217d22055f9f2, type: 2}
   m_actualVisualizationNode: {fileID: 0}
@@ -66635,42 +66644,42 @@ MonoBehaviour:
   m_maxMove: 0.067
   m_zOffset: -0.167
   m_targets:
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 160}
-    m_zOffset: -0.167
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 212}
-    m_zOffset: -0.067
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 147}
-    m_zOffset: -0.17
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 106}
-    m_zOffset: -0.2
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 176}
-    m_zOffset: -0.067
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 6}
-    m_zOffset: -0.167
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 160}
+    ZOffset: -0.167
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 212}
+    ZOffset: -0.067
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 147}
+    ZOffset: -0.17
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 106}
+    ZOffset: -0.2
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 176}
+    ZOffset: -0.067
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 6}
+    ZOffset: -0.167
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
   m_positionsSet: 0
 --- !u!114 &833
 MonoBehaviour:
@@ -66772,42 +66781,42 @@ MonoBehaviour:
   m_maxMove: 0.067
   m_zOffset: -0.167
   m_targets:
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 153}
-    m_zOffset: -0.167
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 198}
-    m_zOffset: -0.067
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 145}
-    m_zOffset: -0.17
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 59}
-    m_zOffset: -0.2
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 127}
-    m_zOffset: -0.067
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 116}
-    m_zOffset: -0.167
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 153}
+    ZOffset: -0.167
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 198}
+    ZOffset: -0.067
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 145}
+    ZOffset: -0.17
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 59}
+    ZOffset: -0.2
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 127}
+    ZOffset: -0.067
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 116}
+    ZOffset: -0.167
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
   m_positionsSet: 0
 --- !u!114 &837
 MonoBehaviour:
@@ -66825,36 +66834,36 @@ MonoBehaviour:
   m_maxMove: 0.067
   m_zOffset: -0.167
   m_targets:
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 200}
-    m_zOffset: -0.167
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 136}
-    m_zOffset: -0.067
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 140}
-    m_zOffset: -0.17
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 99}
-    m_zOffset: -0.2
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
-  - ignoreX: 0
-    ignoreY: 0
-    m_target: {fileID: 87}
-    m_zOffset: -0.067
-    m_scaleFactor: {x: 1, y: 1}
-    m_targetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 200}
+    ZOffset: -0.167
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 136}
+    ZOffset: -0.067
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 140}
+    ZOffset: -0.17
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 99}
+    ZOffset: -0.2
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
+  - IgnoreX: 0
+    IgnoreY: 0
+    TargetObject: {fileID: 87}
+    ZOffset: -0.067
+    ScaleFactor: {x: 1, y: 1}
+    TargetPosition: {x: 0, y: 0, z: 0}
   m_positionsSet: 0
 --- !u!114 &838
 MonoBehaviour:
@@ -66962,10 +66971,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 119}
-    m_targetComponent: CakeRaceMenu
-    m_methodToInvoke: StartRace
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 848}
   messageTargetObject: {fileID: 0}
   targetComponent: MainMenu
   methodToInvoke: OpenLevelMenu
@@ -67055,6 +67065,20 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
+--- !u!114 &848
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 213}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 86bdffc7513e49e7b02813f0588b8226, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.CakeRace.CakeRaceMenuAction
+  m_target: {fileID: 765}
+  m_kind: 3
 --- !u!114 &227613253
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -67170,6 +67194,19 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 470}
   m_maskType: 0
+--- !u!114 &291693892
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 90}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15db466b87804381b2c2e1aad38f0f77, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.FreeCrateAdRewardAction
+  m_target: {fileID: 744}
 --- !u!1 &323707360
 GameObject:
   m_ObjectHideFlags: 0
@@ -67898,6 +67935,19 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 496}
   m_maskType: 0
+--- !u!114 &887178505
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 37}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5cd34e11ed54b7089afb1a3cf30d73d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.CakeRace.KingsFavoriteBubbleAction
+  m_target: {fileID: 706}
 --- !u!114 &917714432
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -67917,6 +67967,20 @@ MonoBehaviour:
   m_TimeSource: 1
   m_DefaultMix: 0.2
   m_InitialSkinName: default
+--- !u!114 &926114270
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 68}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 86bdffc7513e49e7b02813f0588b8226, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.CakeRace.CakeRaceMenuAction
+  m_target: {fileID: 765}
+  m_kind: 1
 --- !u!1 &1039856161
 GameObject:
   m_ObjectHideFlags: 0
@@ -68202,6 +68266,21 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
+--- !u!114 &1242530772
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 76}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 86bdffc7513e49e7b02813f0588b8226, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.CakeRace.CakeRaceMenuAction
+  m_target: {fileID: 765}
+  m_kind: 2
 --- !u!114 &1323894466
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -68226,6 +68305,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!114 &1356789267
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -68639,6 +68719,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1917542532
 GameObject:
   m_ObjectHideFlags: 0

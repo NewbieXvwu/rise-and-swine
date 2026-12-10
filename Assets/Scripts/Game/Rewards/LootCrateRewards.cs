@@ -263,8 +263,8 @@ namespace RiseAndSwine.Rewards
 				int scrapChance = Convert.ToInt32(LootCrateRewards.GetValue(data, "ScrapChance"));
 				int coinChance = Convert.ToInt32(LootCrateRewards.GetValue(data, "CoinChance"));
 				int goldenCupcakeChance = Convert.ToInt32(LootCrateRewards.GetValue(data, "GoldenCupCakeChance"));
-				scrapVariation = Convert.ToInt32(LootCrateRewards.GetValue(data, "ScrapVariation"));
-				lootBoxMask = Convert.ToInt32(LootCrateRewards.GetValue(data, "LootBoxMask"));
+				m_scrapVariation = Convert.ToInt32(LootCrateRewards.GetValue(data, "ScrapVariation"));
+				m_lootBoxMask = Convert.ToInt32(LootCrateRewards.GetValue(data, "LootBoxMask"));
 				if (partChance > 0)
 				{
 					partChances = FromDictionary<BasePart.PartTier, int>(LootCrateRewards.GetValue(data, "PartChances") as Dictionary<string, object>);
@@ -390,7 +390,7 @@ namespace RiseAndSwine.Rewards
 							const float percentScale = 100f;
 							roll = UnityEngine.Random.Range(0, scrapChances[scrapChances.Count - 1].Item2);
 							rewardValue = scrapChances[GetRewardIndex(scrapChances, roll)].Item1;
-							float variationPercent = (float)UnityEngine.Random.Range(-scrapVariation, scrapVariation);
+							float variationPercent = (float)UnityEngine.Random.Range(-m_scrapVariation, m_scrapVariation);
 							// The shipped IL2CPP game rounds every step to float: 75 scrap at +6 %
 							// is 75 * 1.0599999f = 79.49999f, so 79. Mono, the Editor's runtime,
 							// keeps float steps in double: 75 * 1.06 = 79.5, which rounds to even, 80.
@@ -491,7 +491,7 @@ namespace RiseAndSwine.Rewards
 			public bool ForLootCrate(LootCrateType type)
 			{
 				int crateBit = 1 << (int)type;
-				return (crateBit & lootBoxMask) == crateBit;
+				return (crateBit & m_lootBoxMask) == crateBit;
 			}
 
 			private List<RiseAndSwine.Core.Tuple<BasePart.PartTier, int>> partChances;
@@ -508,9 +508,9 @@ namespace RiseAndSwine.Rewards
 
 			private List<RiseAndSwine.Core.Tuple<Reward, int>> noDessertChances;
 
-			private int scrapVariation;
+			private int m_scrapVariation;
 
-			private int lootBoxMask;
+			private int m_lootBoxMask;
 		}
 	}
 }

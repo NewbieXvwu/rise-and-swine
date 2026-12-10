@@ -27,9 +27,10 @@ namespace RiseAndSwine.TestSupport
 	/// arguments. A button that those classes left alone must have no action.
 	///
 	/// Inactive buttons are skipped: their Start has not run. The unlock
-	/// dialogs are made by the code under test, so their instance is the one
-	/// the action targets, after checking it was made from the prefab the old
-	/// code instantiated. The PlayMode smoke test runs it on the real scenes.
+	/// dialogs are made by the code under test, so the replay takes the
+	/// instance the button's owner made and keeps (UnlockDialog), after
+	/// checking it was made from the prefab the old code instantiated. The
+	/// PlayMode smoke test runs it on the real scenes.
 	/// </summary>
 	public static class SelectionButtonActionCheck
 	{
@@ -85,7 +86,7 @@ namespace RiseAndSwine.TestSupport
 				{
 					if (gameData.m_lpaUnlockDialog != null)
 					{
-						TextDialog dialog = DialogOf<TextDialog>(button, gameData.m_lpaUnlockDialog, problems);
+						TextDialog dialog = DialogOf(button, sandbox.UnlockDialog, gameData.m_lpaUnlockDialog, problems);
 						if (dialog != null)
 						{
 							start.Add(expected => expected.SetMethod(dialog, nameof(TextDialog.Open)));
@@ -162,7 +163,7 @@ namespace RiseAndSwine.TestSupport
 				}
 				else if (gameData.m_specialSandboxUnlockDialog != null && gameData.m_genericButtonPrefab != null)
 				{
-					SpecialSandboxUnlockDialog dialog = DialogOf<SpecialSandboxUnlockDialog>(button, gameData.m_specialSandboxUnlockDialog, problems);
+					SpecialSandboxUnlockDialog dialog = DialogOf(button, skull.UnlockDialog, gameData.m_specialSandboxUnlockDialog, problems);
 					if (dialog != null)
 					{
 						start.Add(expected => expected.SetMethod(dialog, nameof(SpecialSandboxUnlockDialog.Open)));
@@ -273,7 +274,7 @@ namespace RiseAndSwine.TestSupport
 				var start = new List<Action<MethodCaller>>();
 				if (addsDialog)
 				{
-					TextDialog dialog = DialogOf<TextDialog>(confirmButton, gameData.m_roadHogsUnlockDialog, problems);
+					TextDialog dialog = DialogOf(confirmButton, race.UnlockDialog, gameData.m_roadHogsUnlockDialog, problems);
 					if (dialog == null)
 					{
 						return;
@@ -294,17 +295,20 @@ namespace RiseAndSwine.TestSupport
 			}
 		}
 
-		// The dialog a button's action targets, when it was made from the
-		// prefab the old code instantiated.
-		private static T DialogOf<T>(Button button, GameObject prefab, List<string> problems) where T : Component
+		// The dialog the button's owner made for it from the prefab the old
+		// code instantiated, which the old code passed to SetMethod: the
+		// owner keeps it, so the replay names that very object and the
+		// comparison requires the action to target it, not another clone of
+		// the same prefab made for another button. Null when the owner made
+		// none, or none from that prefab.
+		private static T DialogOf<T>(Button button, T made, GameObject prefab, List<string> problems) where T : Component
 		{
-			T dialog = button.Action != null ? button.Action.Target as T : null;
-			if (dialog == null || dialog.name != prefab.name + "(Clone)")
+			if (made == null || made.name != prefab.name + "(Clone)")
 			{
-				problems.Add(PathOf(button.transform) + ": its action does not target a " + typeof(T).Name + " made from " + prefab.name);
+				problems.Add(PathOf(button.transform) + ": its owner made no " + typeof(T).Name + " from " + prefab.name);
 				return null;
 			}
-			return dialog;
+			return made;
 		}
 
 		private static IEnumerable<T> Active<T>() where T : MonoBehaviour

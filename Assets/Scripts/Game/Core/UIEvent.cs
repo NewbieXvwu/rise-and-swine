@@ -1,5 +1,6 @@
 ﻿namespace RiseAndSwine.Core
 {
+	/// <summary>Sent by buttons and menus for the screen and dialog actions in Type.</summary>
 	public struct UIEvent : EventManager.Event
 	{
 		public UIEvent(Type type)
@@ -9,6 +10,7 @@
 
 		public Type type;
 
+		/// <summary>The UI actions. Buttons store the number as text: never reorder or renumber.</summary>
 		public enum Type
 		{
 			None,

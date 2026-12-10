@@ -17,7 +17,15 @@ internal static class SelfTest
 	/// here and runs the fixture cases in worker processes (SelfTestShards);
 	/// with one, runs that worker's share of the fixture cases.
 	/// </summary>
-	public static int Run(string root, int? workers = null, (int Index, int Count)? shard = null, TimeSpan? workerTimeout = null)
+	/// <param name="part">
+	/// Runs part Index of Count of the self-test, for CI jobs that run the
+	/// parts side by side (SelfTestShards.RunPart): its share of the
+	/// workers, and in part 0 the cases this process runs itself. The part
+	/// writes its workers' reports to reportPath, and SelfTestShards.Combine
+	/// checks the reports of all the parts as Run checks its workers.
+	/// </param>
+	public static int Run(string root, int? workers = null, (int Index, int Count)? shard = null, TimeSpan? workerTimeout = null,
+		(int Index, int Count)? part = null, string? reportPath = null)
 	{
 		var fixture = SelfTestShards.WorkerFixture ?? Path.Combine(Path.GetTempPath(), "namecheck-selftest-" + Guid.NewGuid().ToString("N"));
 		try
@@ -25,16 +33,26 @@ internal static class SelfTest
 			var failures = new List<string>();
 			if (shard == null)
 			{
-				failures = GameCodeParity(root);
-				failures.AddRange(FormerNameCases());
-				var parityFailures = failures.Count;
-				CheckStyle(fixture, failures);
-				if (failures.Count > parityFailures)
+				// The cases this process runs itself belong to part 0.
+				if (part is not { Index: > 0 })
 				{
-					Console.Error.WriteLine(string.Join('\n', failures));
-					return 1;
+					failures = GameCodeParity(root);
+					failures.AddRange(FormerNameCases());
+					var parityFailures = failures.Count;
+					CheckStyle(fixture, failures);
+					CheckPartReports(fixture + "-parts", failures);
+					if (failures.Count > parityFailures)
+					{
+						Console.Error.WriteLine(string.Join('\n', failures));
+						return 1;
+					}
 				}
 				var count = workers ?? SelfTestShards.DefaultWorkers;
+				if (part != null)
+				{
+					return SelfTestShards.RunPart(root, part.Value, count, workerTimeout ?? SelfTestShards.DefaultTimeout, failures,
+						s_breakages, s_cleanChanges, reportPath!);
+				}
 				if (count > 1)
 				{
 					return SelfTestShards.Run(root, count, workerTimeout ?? SelfTestShards.DefaultTimeout, failures, s_breakages, s_cleanChanges);
@@ -1272,14 +1290,15 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"rename a MethodCaller method",
-				// A method only unmigrated buttons call (InGameFlightMenu is batch
-				// 5): a PressAction's call of a renamed method is another problem.
+				// A method only unmigrated buttons call (CrossPromotionOverlay is
+				// batch 7): a PressAction's call of a renamed method is another
+				// problem.
 				() => Replace(
-					Script(fixture, "InGameFlightMenu.cs"),
-					"public void CompleteLevelWithOneStar(",
-					"public void CompleteLevelWithOneStarRenamed("),
-				Restorer(Script(fixture, "InGameFlightMenu.cs")),
-				"MethodCaller calls InGameFlightMenu.CompleteLevelWithOneStar, which does not exist");
+					Script(fixture, "CrossPromotionOverlay.cs"),
+					"public void CloseDialog(",
+					"public void CloseDialogRenamed("),
+				Restorer(Script(fixture, "CrossPromotionOverlay.cs")),
+				"MethodCaller calls CrossPromotionOverlay.CloseDialog, which does not exist");
 
 			var uiEvent = Script(fixture, "UIEvent.cs");
 			var eventProperty = Script(fixture, "EventProperty.cs");
@@ -1642,14 +1661,13 @@ internal static class SelfTest
 				Restorer(tooltip),
 				"TooltipInfoAction.Invoke calls TooltipInfo.Show, which is not a public or internal method");
 
-			var levelComplete = Script(fixture, "LevelComplete.cs");
 			Check(
 				fixture,
 				failures,
 				"qualify a SetMethod nameof with the wrong class",
-				() => Replace(levelComplete, "nameof(LevelComplete.LoadJokerLevel)", "nameof(TooltipInfo.Show)"),
-				Restorer(levelComplete),
-				"SetMethod calls Show on LevelComplete, but nameof names TooltipInfo");
+				() => Replace(scrollbar, "nameof(OnNewPartButtonPressed)", "nameof(TooltipInfo.Show)"),
+				Restorer(scrollbar),
+				"SetMethod calls Show on PartListingScrollbar, but nameof names TooltipInfo");
 
 			var contraption = Script(fixture, "ContraptionDataset.cs");
 			Check(
@@ -1842,6 +1860,65 @@ internal static class SelfTest
 				Restorer(legacyPartIds),
 				"LegacyPartIds.s_rows is written here");
 			CheckLegacyPartIdsAgainstBase(fixture, failures, basePart, legacyPartIds);
+
+			// The frozen level and episode tables (the level and episode
+			// definitions note, I3 D1).
+			var legacyLevelIds = Script(fixture, "LegacyLevelIds.cs");
+			var legacyEpisodeIds = Script(fixture, "LegacyEpisodeIds.cs");
+			Check(
+				fixture,
+				failures,
+				"change the ID of a LegacyLevelIds row",
+				() => Replace(legacyLevelIds, "\"rs:episode_1/level_05\"", "\"rs:episode_1/level_five\""),
+				Restorer(legacyLevelIds),
+				"LegacyLevelIds row \"rs:episode_1/level_five\tLevel_05\t\t1\" is not in tools/namecheck/expected/legacy-level-ids.txt",
+				"legacy-level-ids.txt: \"rs:episode_1/level_05\tLevel_05\t\t1\" is not a row of LegacyLevelIds");
+			Check(
+				fixture,
+				failures,
+				"put a LegacyLevelIds level under no episode",
+				() => Replace(legacyLevelIds, "\"rs:episode_1/level_05\"", "\"rs:episode_9/level_05\""),
+				Restorer(legacyLevelIds),
+				"the level ID is not under an episode ID of LegacyEpisodeIds",
+				"LegacyLevelIds row \"rs:episode_9/level_05\tLevel_05\t\t1\" is not in",
+				"legacy-level-ids.txt: \"rs:episode_1/level_05\tLevel_05\t\t1\" is not a row of LegacyLevelIds");
+			Check(
+				fixture,
+				failures,
+				"give two LegacyEpisodeIds rows the same index",
+				() => Replace(legacyEpisodeIds, "new Row(\"rs:episode_3\", \"Episode3LevelSelection\", 1),", "new Row(\"rs:episode_3\", \"Episode3LevelSelection\", 0),"),
+				Restorer(legacyEpisodeIds),
+				"LegacyEpisodeIds has 2 rows with the index 0",
+				"LegacyEpisodeIds row \"rs:episode_3\tEpisode3LevelSelection\t0\" is not in",
+				"legacy-episode-ids.txt: \"rs:episode_3\tEpisode3LevelSelection\t1\" is not a row of LegacyEpisodeIds");
+			Check(
+				fixture,
+				failures,
+				"compute a LegacyLevelIds row",
+				() => Replace(legacyLevelIds, "new Row(\"rs:episode_1/level_05\", \"Level_05\", \"\", 1)", "new Row(\"rs:episode_1/level_05\", \"Level_05\", string.Empty, 1)"),
+				Restorer(legacyLevelIds),
+				"a LegacyLevelIds row must be written as 4 literals");
+			var gameManager = Script(fixture, "GameManager.cs");
+			Check(
+				fixture,
+				failures,
+				"write GameManager's current level outside its writers",
+				() => Replace(gameManager, "\t\t\tSetCurrentLevelIndex(index);\n", "\t\t\tm_currentLevel = index;\n"),
+				Restorer(gameManager),
+				"GameManager.m_currentLevel is written here; only GameManager.SetCurrentLevelIndex writes it");
+			// A save key built from a field that a private setter writes takes
+			// the setter's arguments (SaveKeys.SetterArguments).
+			var sandboxSelector = Script(fixture, "SandboxSelector.cs");
+			Check(
+				fixture,
+				failures,
+				"change a save key a field gets through a private setter",
+				() => Replace(sandboxSelector, "UndefinedLevelFile = \"UndefinedSandboxFile\";", "UndefinedLevelFile = \"UndefinedSandboxLevelFile\";"),
+				Restorer(sandboxSelector),
+				"UndefinedSandboxLevelFile_stars\" is new",
+				"\"UndefinedSandboxFile_completed\" is listed but no longer used",
+				"UndefinedSandboxLevelFile",
+				"UndefinedSandboxFile");
 			Check(
 				fixture,
 				failures,
@@ -2428,6 +2505,85 @@ internal static class SelfTest
 		s_casesRun++;
 		SelfTestShards.Started(name);
 		return true;
+	}
+
+	// SelfTestShards.Combine accepts the reports of a complete set of parts
+	// and rejects every way a set can fall short: a part missing or twice,
+	// parts of different splits, a worker missing, a case not run, a group
+	// not run or run twice.
+	private static void CheckPartReports(string folder, List<string> failures)
+	{
+		Directory.CreateDirectory(folder);
+		var groups = FirstWorkerGroups.Select(group => "group " + group).ToArray();
+		string[][] complete =
+		[
+			["part 0 2 4", "in-process 3 1", "worker 0 10 3 5 1", "worker 2 10 2 4 1", .. groups],
+			["part 1 2 4", "in-process 0 0", "worker 1 10 3 6 0", "worker 3 10 2 2 1"],
+		];
+		int Combine(string name, params string[][] parts)
+		{
+			var paths = parts.Select((lines, index) => Path.Combine(folder, $"{name}-{index}.txt")).ToList();
+			for (var i = 0; i < parts.Length; i++)
+			{
+				File.WriteAllLines(paths[i], parts[i]);
+			}
+			var output = Console.Out;
+			var error = Console.Error;
+			var captured = new StringWriter();
+			Console.SetOut(captured);
+			Console.SetError(captured);
+			try
+			{
+				var code = SelfTestShards.Combine(paths);
+				if (code == 0 && !captured.ToString().Contains("(20 deliberate breakages detected, 4 harmless changes accepted)", StringComparison.Ordinal))
+				{
+					failures.Add($"part reports {name}: wrong totals: {captured.ToString().Trim()}");
+				}
+				return code;
+			}
+			finally
+			{
+				Console.SetOut(output);
+				Console.SetError(error);
+			}
+		}
+		try
+		{
+			if (Combine("complete", complete) != 0)
+			{
+				failures.Add("part reports: a complete set was rejected");
+			}
+			var broken = new (string Name, string[][] Parts)[]
+			{
+				("a part missing", [complete[0]]),
+				("a part twice", [complete[0], complete[0]]),
+				("another split", [complete[0], ["part 1 3 4", .. complete[1][1..]]]),
+				("another worker count", [complete[0], ["part 1 2 6", .. complete[1][1..]]]),
+				("a worker missing", [complete[0], complete[1][..3]]),
+				("a worker twice", [complete[0], [.. complete[1], "worker 1 10 3 6 0"]]),
+				("a case not run", [complete[0], ["part 1 2 4", "in-process 0 0", "worker 1 10 2 6 0", "worker 3 10 2 2 1"]]),
+				("cases counted differently", [complete[0], ["part 1 2 4", "in-process 0 0", "worker 1 11 3 6 0", "worker 3 10 2 2 1"]]),
+				("a group not run", [complete[0][..^1], complete[1]]),
+				("a group twice", [complete[0], [.. complete[1], groups[0]]]),
+				("an unknown line", [complete[0], [.. complete[1], "workers 5 10 0 0 0"]]),
+				("not a report", [complete[0], ["in-process 0 0", "part 1 2 4"]]),
+			};
+			foreach (var (name, parts) in broken)
+			{
+				if (Combine(name.Replace(' ', '-'), parts) == 0)
+				{
+					failures.Add($"part reports: accepted {name}");
+				}
+				else
+				{
+					s_breakages++;
+				}
+			}
+		}
+		finally
+		{
+			Directory.Delete(folder, recursive: true);
+		}
 	}
 
 	private static void CheckStyle(string root, List<string> failures)
