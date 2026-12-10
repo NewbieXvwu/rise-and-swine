@@ -34,13 +34,18 @@ namespace RiseAndSwine.Store
 			}
 		}
 
-		private void OnDestroy()
+		protected override void OnDestroy()
 		{
 			if (Singleton<DoubleRewardManager>.IsInstantiated())
 			{
 				DoubleRewardManager doubleRewardManager = Singleton<DoubleRewardManager>.Instance;
 				doubleRewardManager.OnRewardClaimed -= new Action(OnGainedDoubleReward);
 			}
+			// The base leaves PlayerChangedEvent; this method used to hide it, so a
+			// destroyed scrap button stayed subscribed. It runs after this class's
+			// own cleanup, which keeps running first as before; the two touch
+			// different events, so their order does not matter.
+			base.OnDestroy();
 		}
 
 		protected override void ButtonEnabled()
