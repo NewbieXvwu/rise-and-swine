@@ -16,7 +16,7 @@ A call through a generic helper that hands its type argument on to the bus is li
 - Event types nothing outside `TestSupport` sends (1): [`OwnedEventTestSupport.ProbeEvent`](#ownedeventtestsupportprobeevent).
 - Event types nothing outside `TestSupport` receives (1): [`OwnedEventTestSupport.ProbeEvent`](#ownedeventtestsupportprobeevent).
 
-An event type with no sender or no receiver may be dead code. A receiver with no matching `Disconnect` stays connected after its object is destroyed, unless it lives as long as the game does; check each one before you rely on it.
+An event type with no sender or no receiver may be dead code. A receiver with no matching `Disconnect` stays connected after its object is destroyed, unless it lives as long as the game does or was connected with an owner (`Connect(owner, handler)` ends when the owner is destroyed); check each one before you rely on it.
 
 ### Receivers with no matching Disconnect (6)
 

@@ -5,6 +5,7 @@ using System.Text;
 using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
 using RiseAndSwine.Menus;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Online;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Rewards;
@@ -38,6 +39,9 @@ namespace RiseAndSwine.Saves
 		private void Awake()
 		{
 			m_gameData = Singleton<GameManager>.Instance.gameData;
+			// The upgrades and star counts read the levels, and GameManager
+			// may wake after this.
+			LevelRegistry.Initialize(m_gameData);
 			GameProgress.instance = this;
 			GameProgress.m_currentPlayer = null;
 			GameProgress.ChangePlayer(string.Empty);
@@ -1004,9 +1008,9 @@ namespace RiseAndSwine.Saves
 							}
 						}
 					}
-					foreach (RaceLevels.LevelData level in Singleton<GameManager>.Instance.gameData.m_raceLevels.Levels)
+					foreach (LevelDefinition level in LevelRegistry.LevelsOf(LevelRegistry.Race))
 					{
-						string sceneName = level.SceneName;
+						string sceneName = level.SceneName();
 						if (GameProgress.m_data.GetBool(ProgressKeys.Challenge(sceneName, 1), false))
 						{
 							GameProgress.m_data.DeleteKey(ProgressKeys.Challenge(sceneName, 1));
@@ -1033,12 +1037,12 @@ namespace RiseAndSwine.Saves
 				int episodeIndex = 0;
 				int skullCount = GameProgress.SecretSkullCount();
 				int statueCount = GameProgress.SecretStatueCount();
-				foreach (Episode episode in GameProgress.instance.m_gameData.m_episodeLevels)
+				foreach (EpisodeDefinition episode in LevelRegistry.MainEpisodes)
 				{
 					int levelIndex = 0;
-					foreach (EpisodeLevelInfo episodeLevelInfo in episode.LevelInfos)
+					foreach (LevelDefinition level in LevelRegistry.LevelsOf(episode))
 					{
-						int levelStarCount = GameProgress.GetInt(ProgressKeys.LevelStars(episodeLevelInfo.sceneName), 0, GameProgress.Location.Local, null);
+						int levelStarCount = GameProgress.GetInt(ProgressKeys.LevelStars(level.SceneName()), 0, GameProgress.Location.Local, null);
 						bool isJokerLevel = LevelInfo.IsStarLevel(episodeIndex, levelIndex);
 						for (int starIndex = 0; starIndex < Mathf.Clamp(levelStarCount, 0, 3); starIndex++)
 						{
@@ -1055,13 +1059,13 @@ namespace RiseAndSwine.Saves
 					}
 					episodeIndex++;
 				}
-				foreach (SandboxLevels.LevelData levelData in GameProgress.instance.m_gameData.m_sandboxLevels.Levels)
+				foreach (LevelDefinition sandbox in LevelRegistry.LevelsOf(LevelRegistry.Sandbox))
 				{
-					sandboxStarCount += GameProgress.GetInt(ProgressKeys.LevelStars(levelData.SceneName), 0, GameProgress.Location.Local, null);
+					sandboxStarCount += GameProgress.GetInt(ProgressKeys.LevelStars(sandbox.SceneName()), 0, GameProgress.Location.Local, null);
 				}
-				foreach (RaceLevels.LevelData raceLevel in GameProgress.instance.m_gameData.m_raceLevels.Levels)
+				foreach (LevelDefinition raceLevel in LevelRegistry.LevelsOf(LevelRegistry.Race))
 				{
-					int raceStarCount = GameProgress.GetInt(ProgressKeys.LevelStars(raceLevel.SceneName), 0, GameProgress.Location.Local, null);
+					int raceStarCount = GameProgress.GetInt(ProgressKeys.LevelStars(raceLevel.SceneName()), 0, GameProgress.Location.Local, null);
 					for (int raceStarIndex = 0; raceStarIndex < Mathf.Clamp(raceStarCount, 0, 3); raceStarIndex++)
 					{
 						normalLevelStarCounts[raceStarIndex]++;
@@ -1116,20 +1120,20 @@ namespace RiseAndSwine.Saves
 		public static int GetAllStars()
 		{
 			int totalStars = 0;
-			foreach (Episode episode in GameProgress.instance.m_gameData.m_episodeLevels)
+			foreach (EpisodeDefinition episode in LevelRegistry.MainEpisodes)
 			{
-				foreach (EpisodeLevelInfo episodeLevelInfo in episode.LevelInfos)
+				foreach (LevelDefinition level in LevelRegistry.LevelsOf(episode))
 				{
-					totalStars += GameProgress.m_data.GetInt(ProgressKeys.LevelStars(episodeLevelInfo.sceneName), 0);
+					totalStars += GameProgress.m_data.GetInt(ProgressKeys.LevelStars(level.SceneName()), 0);
 				}
 			}
-			foreach (SandboxLevels.LevelData levelData in GameProgress.instance.m_gameData.m_sandboxLevels.Levels)
+			foreach (LevelDefinition sandbox in LevelRegistry.LevelsOf(LevelRegistry.Sandbox))
 			{
-				totalStars += GameProgress.m_data.GetInt(ProgressKeys.LevelStars(levelData.SceneName), 0);
+				totalStars += GameProgress.m_data.GetInt(ProgressKeys.LevelStars(sandbox.SceneName()), 0);
 			}
-			foreach (RaceLevels.LevelData raceLevel in GameProgress.instance.m_gameData.m_raceLevels.Levels)
+			foreach (LevelDefinition raceLevel in LevelRegistry.LevelsOf(LevelRegistry.Race))
 			{
-				totalStars += GameProgress.m_data.GetInt(ProgressKeys.LevelStars(raceLevel.SceneName), 0);
+				totalStars += GameProgress.m_data.GetInt(ProgressKeys.LevelStars(raceLevel.SceneName()), 0);
 			}
 			return totalStars;
 		}

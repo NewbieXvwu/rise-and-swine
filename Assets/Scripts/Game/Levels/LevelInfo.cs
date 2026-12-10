@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using RiseAndSwine.Core;
 using RiseAndSwine.Menus;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Saves;
 using UnityEngine;
 
@@ -8,6 +9,9 @@ namespace RiseAndSwine.Levels
 {
 	public class LevelInfo
 	{
+		// Every row of five levels ends in its star level.
+		private const int LevelsPerRow = 5;
+
 		// The full version is free now, so only the China build still has a
 		// content limit to explain; elsewhere nothing needs to be shown.
 		public static void DisplayContentLimitNotification()
@@ -39,7 +43,7 @@ namespace RiseAndSwine.Levels
 
 		public static bool IsNormalEpisode(int episodeIndex)
 		{
-			return episodeIndex >= 0 && episodeIndex < Singleton<GameManager>.Instance.gameData.m_episodeLevels.Count;
+			return episodeIndex >= 0 && episodeIndex < LevelRegistry.MainEpisodes.Count;
 		}
 
 		public static bool ValidLevelIndex(int episodeIndex, int levelIndex)
@@ -67,8 +71,7 @@ namespace RiseAndSwine.Levels
 		public static int GetStarLevelLimit(int episodeIndex, int levelIndex)
 		{
 			int starLevelIndex = levelIndex / 5;
-			Episode episode = LevelInfo.GetEpisodeData(episodeIndex);
-			return episode.StarLevelLimits[starLevelIndex];
+			return LevelInfo.GetLevels(episodeIndex)[(starLevelIndex + 1) * LevelsPerRow - 1].StarsToUnlock;
 		}
 
 		public static int GetStars(int episodeIndex, int levelIndex)
@@ -114,20 +117,20 @@ namespace RiseAndSwine.Levels
 		public static List<string> GetLevelNames(int episodeIndex)
 		{
 			List<string> levelNames = new List<string>();
-			List<EpisodeLevelInfo> levelInfos = LevelInfo.GetEpisodeData(episodeIndex).LevelInfos;
-			for (int levelIndex = 0; levelIndex < levelInfos.Count; levelIndex++)
+			IReadOnlyList<LevelDefinition> levels = LevelInfo.GetLevels(episodeIndex);
+			for (int levelIndex = 0; levelIndex < levels.Count; levelIndex++)
 			{
-				levelNames.Add(levelInfos[levelIndex].sceneName);
+				levelNames.Add(levels[levelIndex].SceneName());
 			}
 			return levelNames;
 		}
 
 		public static bool AllBasicContentPlayed()
 		{
-			for (int episodeIndex = 0; episodeIndex < Singleton<GameManager>.Instance.gameData.m_episodeLevels.Count; episodeIndex++)
+			for (int episodeIndex = 0; episodeIndex < LevelRegistry.MainEpisodes.Count; episodeIndex++)
 			{
-				Episode episode = LevelInfo.GetEpisodeData(episodeIndex);
-				for (int levelIndex = 0; levelIndex < episode.LevelInfos.Count; levelIndex++)
+				IReadOnlyList<LevelDefinition> levels = LevelInfo.GetLevels(episodeIndex);
+				for (int levelIndex = 0; levelIndex < levels.Count; levelIndex++)
 				{
 					if ((!Singleton<BuildCustomizationLoader>.Instance.IsContentLimited || !LevelInfo.IsContentLimited(episodeIndex, levelIndex)) && !LevelInfo.IsStarLevel(episodeIndex, levelIndex) && !LevelInfo.IsLevelCompleted(episodeIndex, levelIndex))
 					{
@@ -140,10 +143,10 @@ namespace RiseAndSwine.Levels
 
 		public static bool AllNonIapContentPlayed()
 		{
-			for (int episodeIndex = 0; episodeIndex < Singleton<GameManager>.Instance.gameData.m_episodeLevels.Count; episodeIndex++)
+			for (int episodeIndex = 0; episodeIndex < LevelRegistry.MainEpisodes.Count; episodeIndex++)
 			{
-				Episode episode = LevelInfo.GetEpisodeData(episodeIndex);
-				for (int levelIndex = 0; levelIndex < episode.LevelInfos.Count; levelIndex++)
+				IReadOnlyList<LevelDefinition> levels = LevelInfo.GetLevels(episodeIndex);
+				for (int levelIndex = 0; levelIndex < levels.Count; levelIndex++)
 				{
 					if ((!Singleton<BuildCustomizationLoader>.Instance.IsContentLimited || !LevelInfo.IsContentLimited(episodeIndex, levelIndex)) && !LevelInfo.IsLevelCompleted(episodeIndex, levelIndex))
 					{
@@ -151,9 +154,9 @@ namespace RiseAndSwine.Levels
 					}
 				}
 			}
-			foreach (SandboxLevels.LevelData levelData in Singleton<GameManager>.Instance.gameData.m_sandboxLevels.Levels)
+			foreach (LevelDefinition sandbox in LevelRegistry.LevelsOf(LevelRegistry.Sandbox))
 			{
-				if (GameProgress.SandboxStarCount(levelData.SceneName) == 0 && levelData.m_identifier != "S-F")
+				if (GameProgress.SandboxStarCount(sandbox.SceneName()) == 0 && sandbox.Identifier() != "S-F")
 				{
 					return false;
 				}
@@ -163,10 +166,10 @@ namespace RiseAndSwine.Levels
 
 		public static bool AllContentPlayed()
 		{
-			for (int episodeIndex = 0; episodeIndex < Singleton<GameManager>.Instance.gameData.m_episodeLevels.Count; episodeIndex++)
+			for (int episodeIndex = 0; episodeIndex < LevelRegistry.MainEpisodes.Count; episodeIndex++)
 			{
-				Episode episode = LevelInfo.GetEpisodeData(episodeIndex);
-				for (int levelIndex = 0; levelIndex < episode.LevelInfos.Count; levelIndex++)
+				IReadOnlyList<LevelDefinition> levels = LevelInfo.GetLevels(episodeIndex);
+				for (int levelIndex = 0; levelIndex < levels.Count; levelIndex++)
 				{
 					if (!LevelInfo.IsLevelCompleted(episodeIndex, levelIndex))
 					{
@@ -174,9 +177,9 @@ namespace RiseAndSwine.Levels
 					}
 				}
 			}
-			foreach (SandboxLevels.LevelData levelData in Singleton<GameManager>.Instance.gameData.m_sandboxLevels.Levels)
+			foreach (LevelDefinition sandbox in LevelRegistry.LevelsOf(LevelRegistry.Sandbox))
 			{
-				if (GameProgress.SandboxStarCount(levelData.SceneName) == 0)
+				if (GameProgress.SandboxStarCount(sandbox.SceneName()) == 0)
 				{
 					return false;
 				}
@@ -189,9 +192,9 @@ namespace RiseAndSwine.Levels
 			return (!LevelInfo.IsStarLevel(episodeIndex, levelIndex - 1)) ? (levelIndex - 1) : (levelIndex - 2);
 		}
 
-		private static Episode GetEpisodeData(int episodeIndex)
+		private static IReadOnlyList<LevelDefinition> GetLevels(int episodeIndex)
 		{
-			return Singleton<GameManager>.Instance.gameData.m_episodeLevels[episodeIndex];
+			return LevelRegistry.LevelsOf(LevelRegistry.MainEpisodes[episodeIndex]);
 		}
 
 	}

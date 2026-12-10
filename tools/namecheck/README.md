@@ -62,7 +62,7 @@ rules:
   from the audio check by that folder name, which the H3 layout keeps.
 - **Keys.** Snapshots (`expected/*.txt`), allowlists (`known-unresolved.txt`,
   `reflection-sites.txt`) and messages name a first-party type without its
-  namespace (`BasePart.PartType`, `RaceLevels+LevelData`). Two types with the
+  namespace (`BasePart.PartType`, `LevelRewardData+SandboxUnlock`). Two types with the
   same such name would merge there, so that is a problem.
   `known-legacy-animation-code.txt` names a file by its file name and the
   top-level types it declares. `BasePart.PartType` is found by its name
@@ -662,8 +662,9 @@ table is made anywhere else. Then:
   `--update-snapshots` rewrites;
 - with a base, every row of the base's snapshots is still there unchanged.
 
-That the tables describe `GameData.asset` (names, indices, identifiers, 277
-levels and 8 episodes) needs Unity: `LevelRegistryTests` checks it.
+That the tables describe `GameData.asset`'s definitions (names, indices,
+each episode's levels, 277 levels and 8 episodes) needs Unity:
+`LevelRegistryTests` checks it.
 
 The check also keeps `GameManager`'s current level in one place: only
 `SetCurrentLevelIndex`, `SetCurrentLevelName` (which also sets the level ID),
@@ -672,6 +673,26 @@ The check also keeps `GameManager`'s current level in one place: only
 `m_currentSandboxIdentifier` and `m_currentRaceLevelIdentifier` (bound with
 Roslyn, by assignment, increment and `ref`/`out`; a field of the same name in
 another class does not count).
+
+Which of those writers each `GameManager` method calls is pinned in
+`expected/current-level-writers.txt` (`Method(parameter types)`, a tab, the
+writers; sorted; `--update-snapshots` rewrites it). An entry point keeps the
+fields it does not write from the last one, and readers depend on that: a
+sandbox or race level leaves the index of the last main-episode level, which
+`DailyChallengeDialog` and the episode cutscenes' bundle lookup read. A line
+that appears, changes or goes is a problem until the snapshot is updated, so
+such a change is reviewed against the note.
+
+The definition assets themselves (`Assets/LevelDefinitions`, D2) are pinned
+too, because nothing else records their values since the episode prefabs
+they were migrated from were deleted (`LevelDefinitionData.cs`): each
+`.asset` is read with the YAML reader and written as one line, in path
+order, to `expected/level-definitions.txt` (an episode's kind, label,
+default bundle, total level count, star level transition, music and levels;
+a level's content, bundle, stars to unlock, star boxes, leaderboard and
+unlockable parts). A line that changes, appears or goes is a problem until
+`--update-snapshots` rewrites the file, so a drift in the unlock and reward
+data is reviewed.
 
 ### 21. Static state without a domain reload
 
@@ -974,7 +995,7 @@ Not yet covered (pre-existing, left for a later change): a static field of type 
 
 ### Event owners
 
-`event-owner` (`EventOwners.cs`, [owner-scoped event subscriptions note](../../.agents/notes/proposed/architecture/2026-12-10-owner-scoped-event-subscriptions.md)) counts each call bound to the one-parameter `EventManager.Connect` whose caller is declared in a type deriving from `UnityEngine.Object`: the method, lambda, local function or field initializer containing the call, judged by the semantic model, so a plain class nested in a MonoBehaviour does not count and a subclass of one does. Such a call should name its owner, `EventManager.Connect(this, handler)`, so the subscription ends when the owner is destroyed. A plain C# or static type's Connect is not counted: whether it has an owner is for review to decide. A call that does not bind to one method still counts by its argument count when every candidate is `EventManager.Connect`. `event-owner-null` is an error: an owner argument that is a constant null (`null`, `default`, a cast of either). The first baseline measures 90 findings in 61 files; each migration batch shrinks it, and at zero the rule becomes an error. The self-test covers a MonoBehaviour, its subclass, a ScriptableObject, a lambda, a local function and a static field initializer in a Unity type, a plain class nested in one, plain and static types, an unbound call, a call of another class's `Connect`, and each spelling of a null owner.
+`event-owner` (`EventOwners.cs`, [owner-scoped event subscriptions note](../../.agents/notes/proposed/architecture/2026-12-10-owner-scoped-event-subscriptions.md)) counts each call bound to the one-parameter `EventManager.Connect` whose caller is declared in a type deriving from `UnityEngine.Object`: the method, lambda, local function or field initializer containing the call, judged by the semantic model, so a plain class nested in a MonoBehaviour does not count and a subclass of one does. Such a call should name its owner, `EventManager.Connect(this, handler)`, so the subscription ends when the owner is destroyed. A plain C# or static type's Connect is not counted: whether it has an owner is for review to decide. A call that does not bind to one method still counts by its argument count when every candidate is `EventManager.Connect`. `event-owner-null` is an error: an owner argument that is a constant null (`null`, `default`, a cast of either). The first baseline measures 90 findings in 60 files; each migration batch shrinks it, and at zero the rule becomes an error. The self-test covers a MonoBehaviour, its subclass, a ScriptableObject, a lambda, a local function and a static field initializer in a Unity type, a plain class nested in one, plain and static types, an unbound call, a call of another class's `Connect`, and each spelling of a null owner.
 
 ## Self-test
 
@@ -983,7 +1004,8 @@ dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --s
 ```
 
 It copies the game scripts, one level, `Shop.prefab`, `InGameFlightMenu.prefab`,
-`EpisodeSandboxLevels.prefab` and `Workshop.unity` to a temporary directory and
+`PartButton.prefab`, `Workshop.unity` and the level and episode definition
+assets to a temporary directory and
 asserts that the copy passes. It then checks that harmless changes still
 pass: moving `UIEvent` into a namespace, declaring a `ulong` enum with the
 high bit set, mentioning `Physics` queries only in comments, strings and
