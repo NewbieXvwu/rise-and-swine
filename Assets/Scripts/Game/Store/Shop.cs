@@ -25,7 +25,7 @@ namespace RiseAndSwine.Store
 			}
 			m_BestValueRibbon.SetActive(false);
 			m_MostPopularRibbon.SetActive(false);
-			EventManager.Connect(new EventManager.OnEvent<ShopManager.PurchaseEvent>(OnPurchaseItem));
+			EventManager.Connect(this, new EventManager.OnEvent<ShopManager.PurchaseEvent>(OnPurchaseItem));
 		}
 
 		private void OnDestroy()

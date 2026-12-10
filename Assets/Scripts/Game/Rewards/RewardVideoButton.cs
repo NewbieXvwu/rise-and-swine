@@ -14,7 +14,7 @@ namespace RiseAndSwine.Rewards
 			{
 				RewardVideoManager.HadRewardAlready = false;
 			}
-			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChange));
+			EventManager.Connect(this, new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChange));
 		}
 
 		private void Update()
