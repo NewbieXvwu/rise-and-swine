@@ -17,24 +17,37 @@ namespace RiseAndSwine.Ui
 			}
 		}
 
-		public MethodCaller MethodToCall
-		{
-			get
-			{
-				return methodToCall;
-			}
-		}
-
 		public PressAction Action => m_action;
 
 		/// <summary>
-		/// Gives a button made at run time its action, as code called
-		/// MethodCaller.SetMethod on it before (LevelSelector's level buttons).
+		/// Gives a button made at run time its action (LevelSelector's level
+		/// buttons), as code called MethodCaller.SetMethod on it before the
+		/// typed method calls (.agents/notes/proposed/architecture/2026-12-04-typed-method-calls.md).
 		/// The action is on the button's GameObject and has its target set.
 		/// </summary>
 		public void SetAction(PressAction action)
 		{
 			m_action = action;
+		}
+
+		/// <summary>
+		/// The action of type T for code to set and pass to SetAction, where it
+		/// called MethodCaller.SetMethod on the button before. SetMethod
+		/// changed the button's one MethodCaller, however often it was called
+		/// (from OnEnable, say), so the T already on the button's GameObject is
+		/// reused and keeps the arguments the caller does not set; only a
+		/// GameObject without one gets a new one. The action's Set throws on a
+		/// missing target before it changes anything, as SetMethod did, so
+		/// SetAction(ActionOf&lt;T&gt;().Set(...)) leaves the button as it was.
+		/// </summary>
+		public T ActionOf<T>() where T : PressAction
+		{
+			T action = GetComponent<T>();
+			if (action == null)
+			{
+				action = gameObject.AddComponent<T>();
+			}
+			return action;
 		}
 
 		public void Lock(bool lockState)
@@ -68,7 +81,6 @@ namespace RiseAndSwine.Ui
 		{
 			originalScale = transform.localScale;
 			BindTarget();
-			methodToCall.PrepareCall();
 			if (m_action != null)
 			{
 				m_action.Prepare();
@@ -102,17 +114,9 @@ namespace RiseAndSwine.Ui
 			{
 				eventToSend.Send();
 			}
-			// A migrated button has an action and an empty MethodCaller. Code
-			// that still calls SetMethod on the button at run time fills the
-			// MethodCaller's method name, and then that call wins, as it did
-			// before the button had an action.
-			if (m_action != null && string.IsNullOrEmpty(methodToCall.MethodToInvoke))
+			if (m_action != null)
 			{
 				m_action.Invoke();
-			}
-			else if (methodToCall.TargetComponent != null)
-			{
-				methodToCall.Call();
 			}
 		}
 
@@ -212,9 +216,6 @@ namespace RiseAndSwine.Ui
 		protected virtual void ButtonUpdate()
 		{
 		}
-
-		[SerializeField]
-		private MethodCaller methodToCall;
 
 		[SerializeField]
 		private PressAction m_action;

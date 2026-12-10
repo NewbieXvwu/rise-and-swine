@@ -9,6 +9,18 @@ namespace RiseAndSwine.Parts
 {
 	public class SpringBoxingGlove : BasePart
 	{
+		// Scale of the glove's drive while it winds back.
+		private const float WindingDriveScale = 10f;
+
+		// Defaults of the serialized tuning; the prefab's values take precedence.
+		private const float DefaultTargetDistanceY = 2.5f;
+
+		private const float DefaultTargetDeviationX = 0.01f;
+
+		private const float DefaultSpringYDrive = 60f;
+
+		private const float DefaultSpringYDriveDamper = 3f;
+
 		public override bool CanBeEnabled()
 		{
 			return m_canPunch;
@@ -216,7 +228,7 @@ namespace RiseAndSwine.Parts
 				const float punchMass = 0.5f;
 				gloveBody.mass = punchMass;
 			}
-			m_state = SpringBoxingGlove.State.WindedUp;
+			m_state = State.WindedUp;
 			m_gloveObject.SetActive(false);
 		}
 
@@ -256,7 +268,7 @@ namespace RiseAndSwine.Parts
 				}
 				m_fixedJointsToBreak.Clear();
 			}
-			m_state = SpringBoxingGlove.State.Shoot;
+			m_state = State.Shoot;
 			m_enabled = true;
 			m_gloveObject.SetActive(true);
 			m_springVisualization.SetActive(true);
@@ -298,15 +310,15 @@ namespace RiseAndSwine.Parts
 		private void Update()
 		{
 			IgnoreCollisions();
-			SpringBoxingGlove.State previousState = m_state;
-			if (previousState != SpringBoxingGlove.State.Shoot)
+			State previousState = m_state;
+			if (previousState != State.Shoot)
 			{
-				if (previousState == SpringBoxingGlove.State.Winding)
+				if (previousState == State.Winding)
 				{
 					const float retractedDistanceTolerance = 0.1f;
 					if (Time.time - m_rewindStartTime > m_WindingTime || m_gloveObject.transform.localPosition.magnitude < retractedDistanceTolerance || m_gloveObject.transform.localPosition.y > 0f)
 					{
-						m_state = SpringBoxingGlove.State.WindedUp;
+						m_state = State.WindedUp;
 						m_enabled = false;
 						InitializeBoxingGlove();
 					}
@@ -314,13 +326,13 @@ namespace RiseAndSwine.Parts
 			}
 			else if (Time.time - m_punchStartTime > m_ShootTime)
 			{
-				m_state = SpringBoxingGlove.State.Winding;
+				m_state = State.Winding;
 				m_rewindStartTime = Time.time;
 				Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.springBoxingGloveWinding, transform.position);
 				ConfigurableJoint joint = m_gloveObject.GetComponent<ConfigurableJoint>();
 				joint.targetPosition = Vector3.zero;
 				JointDrive yDrive = joint.yDrive;
-				float damperScale = 10f;
+				float damperScale = WindingDriveScale;
 				const float windingDampingFraction = 0.25f;
 				yDrive.positionDamper = damperScale * windingDampingFraction;
 				yDrive.positionSpring = damperScale * m_targetDistanceY;
@@ -337,7 +349,7 @@ namespace RiseAndSwine.Parts
 					gloveBody.mass = windingMass;
 				}
 			}
-			if (m_state != SpringBoxingGlove.State.WindedUp && CachedRigidbody && m_gloveRigidbody)
+			if (m_state != State.WindedUp && CachedRigidbody && m_gloveRigidbody)
 			{
 				Vector3 partPosition = transform.position;
 				Vector3 glovePosition = m_gloveObject.transform.position;
@@ -372,19 +384,19 @@ namespace RiseAndSwine.Parts
 
 		private bool m_canPunch = true;
 
-		private SpringBoxingGlove.State m_state;
+		private State m_state;
 
-		public float m_targetDistanceY = 2.5f;
+		public float m_targetDistanceY = DefaultTargetDistanceY;
 
-		public float m_targetDeviationX = 0.01f;
+		public float m_targetDeviationX = DefaultTargetDeviationX;
 
 		public float m_WindingTime = 1f;
 
 		public float m_ShootTime = 1f;
 
-		public float m_SpringYDrive = 60f;
+		public float m_SpringYDrive = DefaultSpringYDrive;
 
-		public float m_SpringYDriveDamper = 3f;
+		public float m_SpringYDriveDamper = DefaultSpringYDriveDamper;
 
 		public bool m_checkRotation;
 

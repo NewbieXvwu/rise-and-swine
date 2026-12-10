@@ -1,6 +1,7 @@
 ﻿using System.Collections;
 using RiseAndSwine.Audio;
 using RiseAndSwine.Core;
+using RiseAndSwine.Levels;
 using RiseAndSwine.Menus;
 using RiseAndSwine.Modding;
 using RiseAndSwine.Saves;
@@ -67,7 +68,7 @@ namespace RiseAndSwine.Ui
 			RaceLevelButton component = transform.parent.GetComponent<RaceLevelButton>();
 			if (m_raceLevelSelector != null)
 			{
-				string sceneName = m_raceLevelSelector.m_raceLevels.GetLevelData(component.m_raceLevelIdentifier).SceneName;
+				string sceneName = LevelRegistry.GetRequiredByIdentifier(LevelRegistry.Race, component.m_raceLevelIdentifier).SceneName();
 				if (GameProgress.IsLevelCompleted(sceneName))
 				{
 					gameObject.SetActive(false);

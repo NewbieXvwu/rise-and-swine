@@ -1,5 +1,6 @@
 using UnityEngine;
 
+/// <summary>Holds references to a text the converter converts.</summary>
 // Holds references to a converted text in WorldTextLayoutTests'
 // ConverterKeepsPrefabInstanceReferences. The fields take a TextMesh before
 // the conversion and a TextMeshPro after it, as the game's fields do once

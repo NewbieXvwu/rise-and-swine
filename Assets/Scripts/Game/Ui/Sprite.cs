@@ -8,41 +8,44 @@ namespace RiseAndSwine.Ui
 	[ExecuteInEditMode]
 	public class Sprite : MonoBehaviour, SpriteMeshGenerator
 	{
-		public Renderer renderer
+		public Renderer Renderer
 		{
 			get
 			{
-				if (cachedRenderer == null)
+				if (m_cachedRenderer == null)
 				{
-					cachedRenderer = GetComponent<Renderer>();
+					m_cachedRenderer = GetComponent<Renderer>();
 				}
-				return cachedRenderer;
+				return m_cachedRenderer;
 			}
 		}
 
+		// Setting it only names another sprite; RebuildMesh shows it.
 		public string Id
 		{
-			get
+			get => m_id;
+			set
 			{
-				return m_id;
+				m_id = value;
 			}
 		}
 
-		public Vector2 Size
+		// The scale the sprite's size in the atlas is drawn at; RebuildMesh shows a change.
+		public float ScaleX
 		{
-			get
-			{
-				return new Vector2(transform.localScale.x * (float)m_spriteWidth / 768f * 20f, transform.localScale.y * (float)m_spriteHeight / 768f * 20f);
-			}
+			get => m_scaleX;
+			set => m_scaleX = value;
 		}
 
-		public Mesh SpriteMesh
+		public float ScaleY
 		{
-			get
-			{
-				return GetComponent<MeshFilter>().sharedMesh;
-			}
+			get => m_scaleY;
+			set => m_scaleY = value;
 		}
+
+		public Vector2 Size => new Vector2(transform.localScale.x * (float)m_spriteWidth / 768f * 20f, transform.localScale.y * (float)m_spriteHeight / 768f * 20f);
+
+		public Mesh SpriteMesh => GetComponent<MeshFilter>().sharedMesh;
 
 		public void GetPreviewImage(out float aspectRatio, out Rect uvRect)
 		{
@@ -57,15 +60,15 @@ namespace RiseAndSwine.Ui
 				SpriteData spriteData = database.Find(m_id);
 				if (spriteData != null)
 				{
-					if ((float)spriteData.height > 0f)
+					if ((float)spriteData.Height > 0f)
 					{
-						aspectRatio = (float)spriteData.width / (float)spriteData.height;
+						aspectRatio = (float)spriteData.Width / (float)spriteData.Height;
 					}
 					else
 					{
 						aspectRatio = 1f;
 					}
-					uvRect = spriteData.uv;
+					uvRect = spriteData.UV;
 				}
 				else
 				{
@@ -110,18 +113,18 @@ namespace RiseAndSwine.Ui
 
 		public void SelectSprite(SpriteData data, bool forceResetMesh = false)
 		{
-			m_id = data.id;
+			m_id = data.Id;
 			MeshFilter meshFilter = GetComponent(typeof(MeshFilter)) as MeshFilter;
-			int spriteWidth = (int)(m_scaleX * (float)data.width);
-			int spriteHeight = (int)(m_scaleY * (float)data.height);
-			int selectionCenterX = data.selectionX + data.selectionWidth / 2;
-			int selectionCenterY = data.selectionY + data.selectionHeight / 2;
-			int uvCenterX = data.UVx + data.width / 2;
-			int uvCenterY = data.UVy + data.height / 2;
+			int spriteWidth = (int)(m_scaleX * (float)data.Width);
+			int spriteHeight = (int)(m_scaleY * (float)data.Height);
+			int selectionCenterX = data.SelectionX + data.SelectionWidth / 2;
+			int selectionCenterY = data.SelectionY + data.SelectionHeight / 2;
+			int uvCenterX = data.UVx + data.Width / 2;
+			int uvCenterY = data.UVy + data.Height / 2;
 			int centerOffsetX = selectionCenterX - uvCenterX;
 			int centerOffsetY = selectionCenterY - uvCenterY;
-			int pivotX = (int)(m_scaleX * (float)(centerOffsetX + data.pivotX + m_pivotX));
-			int pivotY = (int)(m_scaleY * (float)(centerOffsetY + data.pivotY + m_pivotY));
+			int pivotX = (int)(m_scaleX * (float)(centerOffsetX + data.PivotX + m_pivotX));
+			int pivotY = (int)(m_scaleY * (float)(centerOffsetY + data.PivotY + m_pivotY));
 			if (meshFilter.sharedMesh == null || forceResetMesh || spriteWidth != m_spriteWidth || spriteHeight != m_spriteHeight || pivotX != m_spritePivotX || pivotY != m_spritePivotY)
 			{
 				m_spritePivotX = pivotX;
@@ -135,7 +138,7 @@ namespace RiseAndSwine.Ui
 					UpdateCollider();
 				}
 			}
-			else if (m_uvRect != data.uv)
+			else if (m_uvRect != data.UV)
 			{
 				ResetUVs(data, meshFilter.sharedMesh);
 			}
@@ -143,24 +146,24 @@ namespace RiseAndSwine.Ui
 
 		private void ResetUVs(SpriteData data, Mesh mesh)
 		{
-			m_uvRect = data.uv;
+			m_uvRect = data.UV;
 			float borderInsetX = 0f;
 			float borderInsetY = 0f;
-			if (data.opaqueBorderPixels > 0)
+			if (data.OpaqueBorderPixels > 0)
 			{
-				borderInsetX = (float)data.opaqueBorderPixels * data.uv.width / (float)data.width;
-				borderInsetY = (float)data.opaqueBorderPixels * data.uv.height / (float)data.height;
+				borderInsetX = (float)data.OpaqueBorderPixels * data.UV.width / (float)data.Width;
+				borderInsetY = (float)data.OpaqueBorderPixels * data.UV.height / (float)data.Height;
 			}
 			Vector2[] uvs = new Vector2[4];
-			uvs[0].x = data.uv.x + borderInsetX;
-			uvs[0].y = data.uv.y + borderInsetY;
-			uvs[1].x = data.uv.x + borderInsetX;
-			uvs[1].y = data.uv.y + data.uv.height - 1f * borderInsetY;
-			uvs[2].x = data.uv.x + data.uv.width - 1f * borderInsetX;
-			uvs[2].y = data.uv.y + data.uv.height - 1f * borderInsetY;
-			uvs[3].x = data.uv.x + data.uv.width - 1f * borderInsetX;
-			uvs[3].y = data.uv.y + borderInsetY;
-			m_uvRect = data.uv;
+			uvs[0].x = data.UV.x + borderInsetX;
+			uvs[0].y = data.UV.y + borderInsetY;
+			uvs[1].x = data.UV.x + borderInsetX;
+			uvs[1].y = data.UV.y + data.UV.height - 1f * borderInsetY;
+			uvs[2].x = data.UV.x + data.UV.width - 1f * borderInsetX;
+			uvs[2].y = data.UV.y + data.UV.height - 1f * borderInsetY;
+			uvs[3].x = data.UV.x + data.UV.width - 1f * borderInsetX;
+			uvs[3].y = data.UV.y + borderInsetY;
+			m_uvRect = data.UV;
 			if (RenderingEnabled())
 			{
 				mesh.uv = uvs;
@@ -252,19 +255,25 @@ namespace RiseAndSwine.Ui
 			}
 		}
 
-		private Renderer cachedRenderer;
+		private Renderer m_cachedRenderer;
 
-		public string m_id = string.Empty;
+		[SerializeField]
+		private string m_id = string.Empty;
 
-		public float m_scaleX = 1f;
+		[SerializeField]
+		private float m_scaleX = 1f;
 
-		public float m_scaleY = 1f;
+		[SerializeField]
+		private float m_scaleY = 1f;
 
-		public int m_pivotX;
+		[SerializeField]
+		private int m_pivotX;
 
-		public int m_pivotY;
+		[SerializeField]
+		private int m_pivotY;
 
-		public bool m_updateCollider = true;
+		[SerializeField]
+		private bool m_updateCollider = true;
 
 		public const float DefaultCameraSize = 10f;
 

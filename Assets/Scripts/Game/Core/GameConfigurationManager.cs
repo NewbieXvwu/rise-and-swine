@@ -4,6 +4,7 @@ using RiseAndSwine.Online;
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Loads the game configuration (gameconfiguration) at startup and answers its values by table and key. HasData stays false until the file has been read.</summary>
 	public class GameConfigurationManager : Singleton<GameConfigurationManager>
 	{
 		public bool HasData
@@ -66,10 +67,10 @@ namespace RiseAndSwine.Core
 				string text = config[itemKey][valueKey];
 				if (typeFromHandle == typeof(int))
 				{
-					int num;
-					if (int.TryParse(text, out num))
+					int intValue;
+					if (int.TryParse(text, out intValue))
 					{
-						return (T)((object)Convert.ChangeType(num, typeof(T)));
+						return (T)((object)Convert.ChangeType(intValue, typeof(T)));
 					}
 				}
 				else if (typeFromHandle == typeof(string))
@@ -78,10 +79,10 @@ namespace RiseAndSwine.Core
 				}
 				else if (typeFromHandle == typeof(float))
 				{
-					float num2;
-					if (float.TryParse(text, out num2))
+					float floatValue;
+					if (float.TryParse(text, out floatValue))
 					{
-						return (T)((object)Convert.ChangeType(num2, typeof(T)));
+						return (T)((object)Convert.ChangeType(floatValue, typeof(T)));
 					}
 				}
 				else if (typeFromHandle == typeof(bool))

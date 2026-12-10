@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Audio
 {
@@ -6,7 +7,7 @@ namespace RiseAndSwine.Audio
 	{
 		public virtual void Awake()
 		{
-			if (type == AudioFX.FXType.Preprocess)
+			if (m_type == FXType.Preprocess)
 			{
 				ProcessAudio();
 			}
@@ -14,7 +15,7 @@ namespace RiseAndSwine.Audio
 
 		public virtual void Update()
 		{
-			if (type == AudioFX.FXType.Continuous)
+			if (m_type == FXType.Continuous)
 			{
 				ProcessAudio();
 			}
@@ -28,8 +29,9 @@ namespace RiseAndSwine.Audio
 			}
 		}
 
+		[FormerlySerializedAs("type")]
 		[SerializeField]
-		protected FXType type;
+		protected FXType m_type;
 
 		public enum FXType
 		{

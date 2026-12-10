@@ -5,41 +5,45 @@ using System.IO;
 using RiseAndSwine.Core;
 using RiseAndSwine.Online;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Rewards
 {
 	public class DailyChallengeLoader : WPFMonoBehaviour
 	{
+		// Seconds between retries.
+		private const float RetrySeconds = 5f;
+
 		public bool ImageReady
 		{
 			get
 			{
-				return hasImage;
+				return m_hasImage;
 			}
 		}
 
 		private void Awake()
 		{
-			initialized = false;
-			DailyChallengeLoader.instances.Add(challengeIndex, this);
-			DailyChallengeLoader.dailyMaterials.Add(challengeIndex, dailyImage.GetComponent<Renderer>().material);
-			SetState(DailyChallengeLoader.State.None);
+			m_initialized = false;
+			s_instances.Add(m_challengeIndex, this);
+			s_dailyMaterials.Add(m_challengeIndex, m_dailyImage.GetComponent<Renderer>().material);
+			SetState(State.None);
 		}
 
 		private void OnEnable()
 		{
-			if (loading)
+			if (m_loading)
 			{
 				return;
 			}
-			if (!hasImage || state == DailyChallengeLoader.State.Error || state == DailyChallengeLoader.State.None)
+			if (!m_hasImage || m_state == State.Error || m_state == State.None)
 			{
 				SetDisabled();
 				Singleton<NetworkManager>.Instance.CheckAccess(new NetworkManager.OnCheckResponseDelegate(OnNetworkCheck));
 			}
-			else if (state == DailyChallengeLoader.State.Ready)
+			else if (m_state == State.Ready)
 			{
-				SetState(state);
+				SetState(m_state);
 			}
 		}
 
@@ -50,7 +54,7 @@ namespace RiseAndSwine.Rewards
 				SetDisabled();
 				return;
 			}
-			if (initialized)
+			if (m_initialized)
 			{
 				LoadImage();
 			}
@@ -73,7 +77,7 @@ namespace RiseAndSwine.Rewards
 				HatchManager.onLoginSuccess += new Action(Initialize);
 				return;
 			}
-			initialized = true;
+			m_initialized = true;
 			DailyChallenge dailyChallenge = Singleton<DailyChallenge>.Instance;
 			dailyChallenge.OnDailyChallengeChanged += new Action(LoadImage);
 			HatchManager.onLoginSuccess -= new Action(Initialize);
@@ -82,8 +86,8 @@ namespace RiseAndSwine.Rewards
 
 		private void OnDestroy()
 		{
-			DailyChallengeLoader.instances.Remove(challengeIndex);
-			DailyChallengeLoader.dailyMaterials.Remove(challengeIndex);
+			s_instances.Remove(m_challengeIndex);
+			s_dailyMaterials.Remove(m_challengeIndex);
 			if (Singleton<DailyChallenge>.IsInstantiated())
 			{
 				DailyChallenge dailyChallenge = Singleton<DailyChallenge>.Instance;
@@ -99,12 +103,12 @@ namespace RiseAndSwine.Rewards
 
 		private void SetDisabled()
 		{
-			adButton.SetActive(false);
-			errorImage.SetActive(false);
-			loadingImage.SetActive(false);
-			collected.SetActive(false);
-			dailyImage.SetActive(true);
-			disabled.SetActive(true);
+			m_adButton.SetActive(false);
+			m_errorImage.SetActive(false);
+			m_loadingImage.SetActive(false);
+			m_collected.SetActive(false);
+			m_dailyImage.SetActive(true);
+			m_disabled.SetActive(true);
 		}
 
 		private void LoadImage()
@@ -113,56 +117,56 @@ namespace RiseAndSwine.Rewards
 
 		private void SetState(State state)
 		{
-			bool isCollected = Singleton<DailyChallenge>.Instance.HasChallenge && Singleton<DailyChallenge>.Instance.DailyChallengeCollected(challengeIndex);
-			this.state = state;
+			bool isCollected = Singleton<DailyChallenge>.Instance.HasChallenge && Singleton<DailyChallenge>.Instance.DailyChallengeCollected(m_challengeIndex);
+			m_state = state;
 			switch (state)
 			{
-				case DailyChallengeLoader.State.None:
+				case State.None:
 					break;
-				case DailyChallengeLoader.State.Loading:
-					hasImage = false;
-					disabled.SetActive(false);
-					errorImage.SetActive(false);
-					dailyImage.SetActive(false);
-					collected.SetActive(false);
-					loadingImage.SetActive(true);
-					if (crateIcon != null)
+				case State.Loading:
+					m_hasImage = false;
+					m_disabled.SetActive(false);
+					m_errorImage.SetActive(false);
+					m_dailyImage.SetActive(false);
+					m_collected.SetActive(false);
+					m_loadingImage.SetActive(true);
+					if (m_crateIcon != null)
 					{
-						crateIcon.SetActive(false);
+						m_crateIcon.SetActive(false);
 					}
 					if (OnImageLoading != null)
 					{
 						OnImageLoading();
 					}
 					break;
-				case DailyChallengeLoader.State.Error:
-					dailyImage.SetActive(false);
-					loadingImage.SetActive(false);
-					collected.SetActive(false);
-					disabled.SetActive(true);
-					hasImage = false;
-					if (crateIcon != null)
+				case State.Error:
+					m_dailyImage.SetActive(false);
+					m_loadingImage.SetActive(false);
+					m_collected.SetActive(false);
+					m_disabled.SetActive(true);
+					m_hasImage = false;
+					if (m_crateIcon != null)
 					{
-						crateIcon.SetActive(false);
+						m_crateIcon.SetActive(false);
 					}
 					break;
-				case DailyChallengeLoader.State.Ready:
-					adButton.SetActive(true);
-					errorImage.SetActive(false);
-					loadingImage.SetActive(false);
-					disabled.SetActive(false);
-					dailyImage.SetActive(true);
-					collected.SetActive(isCollected);
-					DailyChallengeLoader.dailyMaterials[challengeIndex].SetFloat("_Grayness", (!isCollected) ? 0f : 1f);
+				case State.Ready:
+					m_adButton.SetActive(true);
+					m_errorImage.SetActive(false);
+					m_loadingImage.SetActive(false);
+					m_disabled.SetActive(false);
+					m_dailyImage.SetActive(true);
+					m_collected.SetActive(isCollected);
+					s_dailyMaterials[m_challengeIndex].SetFloat("_Grayness", (!isCollected) ? 0f : 1f);
 					UpdateLootCrateImage(isCollected);
-					hasImage = true;
+					m_hasImage = true;
 					if (OnImageReady != null)
 					{
 						OnImageReady();
 					}
 					OnImageReady = null;
 					break;
-				case DailyChallengeLoader.State.TimeOut:
+				case State.TimeOut:
 					if (gameObject.activeInHierarchy)
 					{
 						StartCoroutine(Retry());
@@ -170,41 +174,41 @@ namespace RiseAndSwine.Rewards
 					break;
 			}
 			// None and TimeOut show no image; TimeOut has already started its retry.
-			if (state == DailyChallengeLoader.State.None || state == DailyChallengeLoader.State.TimeOut)
+			if (state == State.None || state == State.TimeOut)
 			{
-				dailyImage.SetActive(false);
-				loadingImage.SetActive(false);
-				collected.SetActive(false);
-				errorImage.SetActive(false);
-				hasImage = false;
-				if (crateIcon != null)
+				m_dailyImage.SetActive(false);
+				m_loadingImage.SetActive(false);
+				m_collected.SetActive(false);
+				m_errorImage.SetActive(false);
+				m_hasImage = false;
+				if (m_crateIcon != null)
 				{
-					crateIcon.SetActive(false);
+					m_crateIcon.SetActive(false);
 				}
 			}
-			loading = (state == DailyChallengeLoader.State.Loading);
+			m_loading = (state == State.Loading);
 		}
 
 		private void UpdateLootCrateImage(bool collected)
 		{
-			if (crateIcon != null)
+			if (m_crateIcon != null)
 			{
-				Destroy(crateIcon);
+				Destroy(m_crateIcon);
 			}
 			if (collected)
 			{
 				return;
 			}
-			GameObject cratePrefab = WPFMonoBehaviour.gameData.m_lootCrates[(int)Singleton<DailyChallenge>.Instance.TodaysLootCrate(challengeIndex)];
-			crateIcon = Instantiate<GameObject>(cratePrefab.transform.Find("Icon").gameObject);
-			crateIcon.gameObject.layer = lootCratePos.gameObject.layer;
-			crateIcon.transform.parent = lootCratePos;
-			crateIcon.transform.localPosition = Vector3.zero;
-			for (int i = 0; i < crateIcon.transform.childCount; i++)
+			GameObject cratePrefab = WPFMonoBehaviour.gameData.m_lootCrates[(int)Singleton<DailyChallenge>.Instance.TodaysLootCrate(m_challengeIndex)];
+			m_crateIcon = Instantiate<GameObject>(cratePrefab.transform.Find("Icon").gameObject);
+			m_crateIcon.gameObject.layer = m_lootCratePosition.gameObject.layer;
+			m_crateIcon.transform.parent = m_lootCratePosition;
+			m_crateIcon.transform.localPosition = Vector3.zero;
+			for (int i = 0; i < m_crateIcon.transform.childCount; i++)
 			{
-				crateIcon.transform.GetChild(i).gameObject.layer = lootCratePos.gameObject.layer;
+				m_crateIcon.transform.GetChild(i).gameObject.layer = m_lootCratePosition.gameObject.layer;
 			}
-			Renderer[] renderers = crateIcon.GetComponentsInChildren<Renderer>();
+			Renderer[] renderers = m_crateIcon.GetComponentsInChildren<Renderer>();
 			for (int j = 0; j < renderers.Length; j++)
 			{
 				renderers[j].sortingLayerName = "Popup";
@@ -213,63 +217,71 @@ namespace RiseAndSwine.Rewards
 
 		private IEnumerator Retry()
 		{
-			yield return new WaitForRealSeconds(5f);
-			if (state == DailyChallengeLoader.State.TimeOut)
+			yield return new WaitForRealSeconds(RetrySeconds);
+			if (m_state == State.TimeOut)
 			{
 				LoadImage();
 			}
 			yield break;
 		}
 
-		public Action OnImageReady;
+		public Action OnImageReady { get; set; }
 
-		public Action OnImageLoading;
+		public Action OnImageLoading { get; set; }
 
+		[FormerlySerializedAs("errorImage")]
 		[SerializeField]
-		private GameObject errorImage;
+		private GameObject m_errorImage;
 
+		[FormerlySerializedAs("loadingImage")]
 		[SerializeField]
-		private GameObject loadingImage;
+		private GameObject m_loadingImage;
 
+		[FormerlySerializedAs("dailyImage")]
 		[SerializeField]
-		private GameObject dailyImage;
+		private GameObject m_dailyImage;
 
+		[FormerlySerializedAs("disabled")]
 		[SerializeField]
-		private GameObject disabled;
+		private GameObject m_disabled;
 
+		[FormerlySerializedAs("lootCratePos")]
 		[SerializeField]
-		private Transform lootCratePos;
+		private Transform m_lootCratePosition;
 
+		[FormerlySerializedAs("collected")]
 		[SerializeField]
-		private GameObject collected;
+		private GameObject m_collected;
 
+		[FormerlySerializedAs("adButton")]
 		[SerializeField]
-		private GameObject adButton;
+		private GameObject m_adButton;
 
+		[FormerlySerializedAs("challengeIndex")]
 		[SerializeField]
-		private int challengeIndex;
+		private int m_challengeIndex;
 
-		private bool loading;
+		private bool m_loading;
 
-		private bool hasImage;
+		private bool m_hasImage;
 
-		private bool initialized;
+		private bool m_initialized;
 
-		private GameObject crateIcon;
+		private GameObject m_crateIcon;
 
-		private State state;
+		private State m_state;
 
 		// Without a domain reload, put back what the type initializer set.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			DailyChallengeLoader.instances.Clear();
-			DailyChallengeLoader.dailyMaterials.Clear();
+			s_instances.Clear();
+			s_dailyMaterials.Clear();
 		}
 
-		private static Dictionary<int, DailyChallengeLoader> instances = new Dictionary<int, DailyChallengeLoader>();
+		private static Dictionary<int, DailyChallengeLoader> s_instances = new Dictionary<int, DailyChallengeLoader>();
 
-		private static Dictionary<int, Material> dailyMaterials = new Dictionary<int, Material>();
+		private static Dictionary<int, Material> s_dailyMaterials = new Dictionary<int, Material>();
 
 		private enum State
 		{

@@ -25,6 +25,29 @@ Status: implemented
 
 从开屏启动游戏的驱动都等 `SceneManager.sceneLoaded` 报来一个新加载的 MainMenu，不再看活动场景的名字：`CutoverScreenSmokeTestSupport`、`PlayModeSmokeTestSupport`、`WheelTraceTestSupport` 照 `Batch1CrateTestSupport` 的写法改。游戏代码不变。
 
+### 12-08 复查：漏掉的等待和 tools 自测的时间上限
+
+12-08 `AudioOutputTests.ListenerPauseFreezesAndResumesEveryClock` 又因为跨过一次系统睡眠而失败（PR #395 给那组测试换成了回放时钟）。之后把所有测试、测试驱动和 tools 自测里依赖墙钟的地方都过了一遍。C# 一侧逐个读了 `Thread.Sleep`、`WaitForSeconds*`、`Stopwatch`、`realtimeSinceStartup`、`DateTime.Now/UtcNow`、`unscaledDeltaTime`、`Time.time` 的用处；Python 一侧用 `ast` 找出 `time.sleep`、`time.monotonic`，以及所有拿流逝时间做断言的地方。
+
+**改用每帧最多 1 s 计时的等待：**
+
+- `BalloonSandbagSampleTestSupport.WaitFor` 当时漏改了，仍拿 `realtimeSinceStartupAsDouble` 算截止时间，现在改用 `TestTimeout`。
+- `Batch1CrateTestSupport` 等 `ScrapDuplicateParts` 收尾的 2.5 s 原来减的是 `Time.unscaledDeltaTime`。这个值不夹，睡醒后一帧就能把 2.5 s 用完；游戏那边的 2 s 减的是 `GameTime.RealTimeDelta`，一帧最多 1 s。现在测试改用 `TestTimeout`，和游戏按同样的方式计时，所以测试不会比游戏先等完。12-10 起这段固定等待换成了等游戏把废料图标重新显示出来（`ScrapDuplicateParts` 收尾的那一步），上限 15 s 仍用 `TestTimeout` 计，见 [Play 模式冒烟测试提速](../../implemented/testing/2026-12-10-faster-playmode-smoke.md)。
+- `PhysicsReplay` 等资源包加载的 30 s 改用 `TestTimeout`。为此 `TestTimeout` 的编译条件放宽到 `UNITY_EDITOR || RS_PLAYER_REPLAY`，和 `PhysicsReplay.cs` 一样。
+- `ModLoaderSessionPlayTests` 等主菜单的 60 s 原来用 `realtimeSinceStartup`，`PhysicsReplayTests` 等 `rs_sim.py` 状态文件的 60 s 原来用 `DateTime.UtcNow`。这两个测试程序集引用不到 Assembly-CSharp，所以就地写了同样的累加：每帧最多算 1 s。
+
+**没改的，及原因：**
+
+- `SimHost`、`SimAttempt` 等资源包的 30/60 s 也用 `realtimeSinceStartup`。它们是每个 player 都会编译进去的代码，不属于测试驱动；要改，就得把 `TestTimeout` 搬进正式代码。会碰上的只有“Mac 恰好在 SimHost 加载资源包时睡着”这一种情况，所以先记在这里。
+- NUnit `[Timeout]` 按 `Stopwatch` 计时，不算睡眠时间，上限也宽，不用改。
+- 动画测试一律设了 `Time.captureDeltaTime`，`SpineCompactPlaybackBatchTests` 自己注入真实时间步长，`DisableAfterAnimationTests` 的 `WaitForSeconds(1f)` 只是等待，后面的断言和时长无关。
+- namecheck 自测 `save-key-source` 那个 10 s 的上限：正常只要毫秒，退化后要走 2^20 条路径，余量足够。
+- `CutoverScreenSmokeTestSupport` 把网络检查时间设到 `realtimeSinceStartup + 3600`，只是一个“很久以后”，不是等待。
+
+**tools 自测：“立即结束”类测试的上限。** 12-08 晚上负载约 14 时，`test_local_unity_check_editor_exit` 的两个信号测试（慢 fetch、慢 recompile）在 `tools/check.py` 里失败过；单独跑和整套 `tools/ci` 连跑三遍（负载 37）都通过。这类测试要证明的是：某一步立即结束，不去等一个会睡 60–70 s 的替身。原来的上限只有 5–15 s，还要容下检查脚本自己的启动和退出处理，而 `check.py` 同时跑着别的检查时，这部分正好会变慢。现在的取法是：上限低于退化后最短要花的时间，也就是替身睡的时长、被测代码不该等满的那个超时。比如慢 fetch 睡 68.5 s，上限放到 30 s；等待间隔从 30 s 改成 50 s 后，上限是 25 s；停止 Editor 的单次调用上限从 20 s 改成 50 s 后，测试上限是 25 s。每处的注释写了退化时要多久。
+
+“就绪等待”和“冒烟等待”两个测试改成从替身开始挂起时计时，并检查那次调用请求的 `--timeout` 不超过剩下的时间。原先从检查开始时计时，退化时整体只要约 31 s，离 30 s 的上限太近。原先的冒烟等待只给 2 s，第一次 2 s 停顿就把时间用完了，`GetActiveScene` 的 eval 根本走不到，所以那个测试并没有测到它的等待（DeepSeek 对 #402 的审查）。现在给 5 s。把被测脚本改回“调用拿满 30 s”后，两个测试都约 31 s 失败；正常情况下分别约 6 s 和 10 s 通过。这样负载高也不误报，代码退化了照样会失败。`test_editor_lock` 里原先用 `sleep(0.5)` 猜“持锁进程已经拿到锁”，现在改为等它把 PID 写进锁文件（`wait_for_lock_file`）。负载高时，0.5 s 内等待者可能先拿到锁，那样“等不到就以 75 退出”那个测试就会误报。
+
 ## Alternatives considered
 
 - **改用 `Stopwatch` 计时** — 和测试框架的耗时、`[Timeout]` 用同一个钟，报出来的数对得上，也不计睡眠。但 `kill -STOP` 冻住 Editor 时 `Stopwatch` 照走（维护者离电时会这样冻住 Unity），醒来照样超时；每帧最多算 1 s 两种情况都挡住。

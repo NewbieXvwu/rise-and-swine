@@ -7,6 +7,7 @@ using RiseAndSwine.Modding;
 using UnityEditor;
 using UnityEngine;
 
+/// <summary>Checks the code names that animation clips store.</summary>
 // Animation clips name game code by string. An event names a method Unity
 // calls on the animated GameObject, and a curve names a component type, a
 // field and a child path. A rename compiles and the clip silently does

@@ -2,6 +2,7 @@
 
 namespace RiseAndSwine.Cameras
 {
+	/// <summary>Pans a menu background camera back and forth along x.</summary>
 	public class MenuCameraScroller : MonoBehaviour
 	{
 		private void Update()

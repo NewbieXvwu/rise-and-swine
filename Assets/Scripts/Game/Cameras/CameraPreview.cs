@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using RiseAndSwine.Core;
 using RiseAndSwine.Ui;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Cameras
 {
@@ -14,6 +15,12 @@ namespace RiseAndSwine.Cameras
 			{
 				return m_done;
 			}
+		}
+
+		public float AnimationTime
+		{
+			get => m_animationTime;
+			set => m_animationTime = value;
 		}
 
 		public List<CameraControlPoint> ControlPoints
@@ -45,7 +52,7 @@ namespace RiseAndSwine.Cameras
 			if (Singleton<BuildCustomizationLoader>.Instance.IsHDVersion)
 			{
 				const float hdBuildZoomPadding = 0.35f;
-				m_controlPoints[m_controlPoints.Count - 1].zoom += hdBuildZoomPadding;
+				m_controlPoints[m_controlPoints.Count - 1].Zoom += hdBuildZoomPadding;
 			}
 			int partSelectorRows = WPFMonoBehaviour.levelManager.ConstructionUI.PartSelectorRowCount();
 			const int tallGridLastRowThreshold = 6;
@@ -53,8 +60,8 @@ namespace RiseAndSwine.Cameras
 			{
 				const float tallGridVerticalOffset = -0.5f;
 				const float tallGridZoomPadding = 0.5f;
-				m_controlPoints[m_controlPoints.Count - 1].position += tallGridVerticalOffset * Vector2.up;
-				m_controlPoints[m_controlPoints.Count - 1].zoom += tallGridZoomPadding;
+				m_controlPoints[m_controlPoints.Count - 1].Position += tallGridVerticalOffset * Vector2.up;
+				m_controlPoints[m_controlPoints.Count - 1].Zoom += tallGridZoomPadding;
 			}
 			WPFMonoBehaviour.levelManager.ConstructionUI.SetPartSelectorMaxRowCount(partSelectorRows);
 		}
@@ -74,8 +81,8 @@ namespace RiseAndSwine.Cameras
 			const int pointCountToSegmentCountOffset = 3;
 			Vector2 currentPosition = cameraPosition;
 			m_timer += Time.deltaTime * (float)m_fastPreviewMultiplier;
-			float distanceToNextPoint = (currentPosition - new Vector2(m_controlPoints[m_currentControlPointIndex + 1].position.x, m_controlPoints[m_currentControlPointIndex + 1].position.y)).magnitude;
-			float zoomDifference = Mathf.Abs(cameraOrtoSize - m_controlPoints[m_currentControlPointIndex + 1].zoom);
+			float distanceToNextPoint = (currentPosition - new Vector2(m_controlPoints[m_currentControlPointIndex + 1].Position.x, m_controlPoints[m_currentControlPointIndex + 1].Position.y)).magnitude;
+			float zoomDifference = Mathf.Abs(cameraOrtoSize - m_controlPoints[m_currentControlPointIndex + 1].Zoom);
 			if (m_timer > m_animationTime / (float)(m_controlPoints.Count - pointCountToSegmentCountOffset))
 			{
 				m_timer = m_animationTime / (float)(m_controlPoints.Count - pointCountToSegmentCountOffset);
@@ -97,32 +104,35 @@ namespace RiseAndSwine.Cameras
 			float easingProgress;
 			switch (m_easing)
 			{
-				case CameraPreview.EasingAnimation.EasingIn:
+				case EasingAnimation.EasingIn:
 					easingProgress = MathsUtil.EasingInQuad(m_timer, 0f, 1f, m_animationTime / (float)(m_controlPoints.Count - pointCountToSegmentCountOffset));
 					break;
-				case CameraPreview.EasingAnimation.EasingOut:
+				case EasingAnimation.EasingOut:
 					easingProgress = MathsUtil.EasingOutQuad(m_timer, 0f, 1f, m_animationTime / (float)(m_controlPoints.Count - pointCountToSegmentCountOffset));
 					break;
-				case CameraPreview.EasingAnimation.EasingInOut:
+				case EasingAnimation.EasingInOut:
 					easingProgress = MathsUtil.EaseInOutQuad(m_timer, 0f, 1f, m_animationTime / (float)(m_controlPoints.Count - pointCountToSegmentCountOffset));
 					break;
 				default:
 					easingProgress = m_timer / (m_animationTime / (float)(m_controlPoints.Count - pointCountToSegmentCountOffset));
 					break;
 			}
-			float interpolatedX = MathsUtil.CatmullRomInterpolate(m_controlPoints[m_currentControlPointIndex - 1].position.x, m_controlPoints[m_currentControlPointIndex].position.x, m_controlPoints[m_currentControlPointIndex + 1].position.x, m_controlPoints[m_currentControlPointIndex + 2].position.x, easingProgress);
-			float interpolatedY = MathsUtil.CatmullRomInterpolate(m_controlPoints[m_currentControlPointIndex - 1].position.y, m_controlPoints[m_currentControlPointIndex].position.y, m_controlPoints[m_currentControlPointIndex + 1].position.y, m_controlPoints[m_currentControlPointIndex + 2].position.y, easingProgress);
-			float interpolatedZoom = MathsUtil.CatmullRomInterpolate(m_controlPoints[m_currentControlPointIndex - 1].zoom, m_controlPoints[m_currentControlPointIndex].zoom, m_controlPoints[m_currentControlPointIndex + 1].zoom, m_controlPoints[m_currentControlPointIndex + 2].zoom, easingProgress);
+			float interpolatedX = MathsUtil.CatmullRomInterpolate(m_controlPoints[m_currentControlPointIndex - 1].Position.x, m_controlPoints[m_currentControlPointIndex].Position.x, m_controlPoints[m_currentControlPointIndex + 1].Position.x, m_controlPoints[m_currentControlPointIndex + 2].Position.x, easingProgress);
+			float interpolatedY = MathsUtil.CatmullRomInterpolate(m_controlPoints[m_currentControlPointIndex - 1].Position.y, m_controlPoints[m_currentControlPointIndex].Position.y, m_controlPoints[m_currentControlPointIndex + 1].Position.y, m_controlPoints[m_currentControlPointIndex + 2].Position.y, easingProgress);
+			float interpolatedZoom = MathsUtil.CatmullRomInterpolate(m_controlPoints[m_currentControlPointIndex - 1].Zoom, m_controlPoints[m_currentControlPointIndex].Zoom, m_controlPoints[m_currentControlPointIndex + 1].Zoom, m_controlPoints[m_currentControlPointIndex + 2].Zoom, easingProgress);
 			cameraPosition = new Vector3(interpolatedX, interpolatedY, cameraPosition.z);
 			cameraOrtoSize = interpolatedZoom;
 		}
 
-		public EasingAnimation m_easing;
+		[SerializeField]
+		private EasingAnimation m_easing;
 
 		[SerializeField]
 		private List<CameraControlPoint> m_controlPoints = new List<CameraControlPoint>();
 
-		public float m_animationTime;
+		// Level data sets it; IngameCamera raises it to the level's preview time.
+		[SerializeField]
+		private float m_animationTime;
 
 		private int m_currentControlPointIndex = 1;
 
@@ -145,15 +155,21 @@ namespace RiseAndSwine.Cameras
 		{
 			public CameraControlPoint()
 			{
-				zoom = 1f;
-				easing = CameraPreview.EasingAnimation.EasingInOut;
+				Zoom = 1f;
+				Easing = EasingAnimation.EasingInOut;
 			}
 
-			public Vector2 position;
+			[FormerlySerializedAs("position")]
+			[LevelDataName("position")]
+			public Vector2 Position;
 
-			public float zoom = 2f;
+			[FormerlySerializedAs("zoom")]
+			[LevelDataName("zoom")]
+			public float Zoom = 2f;
 
-			public EasingAnimation easing;
+			[FormerlySerializedAs("easing")]
+			[LevelDataName("easing")]
+			public EasingAnimation Easing;
 		}
 	}
 }

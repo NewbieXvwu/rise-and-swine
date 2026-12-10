@@ -7,6 +7,12 @@ namespace RiseAndSwine.Core
 {
 	public class TimeManager : Singleton<TimeManager>
 	{
+		// Seconds that must pass after a server time check before another.
+		private const float MAX_UPDATE_RATE = 5f;
+
+		// Seconds are counted from the Unix epoch, 1 January 1970 UTC.
+		private const int UnixEpochYear = 1970;
+
 		public TimeManager()
 		{
 		}
@@ -25,7 +31,7 @@ namespace RiseAndSwine.Core
 		{
 			get
 			{
-				return (float)Singleton<TimeManager>.Instance.TimeFromStart.TotalSeconds - lastServerTimeCheck > 5f;
+				return (float)Singleton<TimeManager>.Instance.TimeFromStart.TotalSeconds - lastServerTimeCheck > MAX_UPDATE_RATE;
 			}
 		}
 
@@ -160,7 +166,7 @@ namespace RiseAndSwine.Core
 		private void SaveTimers()
 		{
 			List<string> list = new List<string>();
-			List<string> list2 = new List<string>();
+			List<string> savedTimerIds = new List<string>();
 			foreach (string text in timers.Keys)
 			{
 				if (timers[text].Remove)
@@ -169,7 +175,7 @@ namespace RiseAndSwine.Core
 				}
 				else
 				{
-					list2.Add(text);
+					savedTimerIds.Add(text);
 				}
 			}
 			for (int i = 0; i < list.Count; i++)
@@ -177,10 +183,10 @@ namespace RiseAndSwine.Core
 				timers.Remove(list[i]);
 				GameProgress.RemoveTimerData(list[i]);
 			}
-			GameProgress.SetTimerIds(list2.ToArray());
-			for (int j = 0; j < list2.Count; j++)
+			GameProgress.SetTimerIds(savedTimerIds.ToArray());
+			for (int j = 0; j < savedTimerIds.Count; j++)
 			{
-				GameProgress.SetTimerData(list2[j], TimeManager.ConvertDateTime2Seconds(timers[list2[j]].Date));
+				GameProgress.SetTimerData(savedTimerIds[j], TimeManager.ConvertDateTime2Seconds(timers[savedTimerIds[j]].Date));
 			}
 		}
 
@@ -252,20 +258,20 @@ namespace RiseAndSwine.Core
 			{
 				return GameProgress.GetInt(ProgressKeys.TimeOffset, 0, GameProgress.Location.Local, null);
 			}
-			int num = (int)DateTime.Now.Subtract(ServerTime).TotalSeconds;
-			GameProgress.SetInt(ProgressKeys.TimeOffset, num, GameProgress.Location.Local);
-			return num;
+			int timeOffsetSeconds = (int)DateTime.Now.Subtract(ServerTime).TotalSeconds;
+			GameProgress.SetInt(ProgressKeys.TimeOffset, timeOffsetSeconds, GameProgress.Location.Local);
+			return timeOffsetSeconds;
 		}
 
 		public static DateTime ConvertSeconds2DateTime(int seconds)
 		{
-			DateTime dateTime = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+			DateTime dateTime = new DateTime(UnixEpochYear, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 			return dateTime.AddSeconds((double)seconds);
 		}
 
 		public static int ConvertDateTime2Seconds(DateTime date)
 		{
-			double value = date.Subtract(new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
+			double value = date.Subtract(new DateTime(UnixEpochYear, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
 #if !UNITY_WEBGL
 			return (int)value;
 #else
@@ -279,8 +285,6 @@ namespace RiseAndSwine.Core
 	        }
 #endif
 		}
-
-		private const float MAX_UPDATE_RATE = 5f;
 
 		private double sessionStart;
 
@@ -307,11 +311,15 @@ namespace RiseAndSwine.Core
 
 		private class Timer
 		{
+			// Seconds between two server checks of a timed-out timer. A new
+			// timer starts one interval in the past, so it may check at once.
+			private const float CHECK_INTERVAL = 60f;
+
 			public Timer(string id, DateTime time, OnTimedOut onTimedOut, TimeManager timeMan)
 			{
 				confirmed = false;
 				confirming = false;
-				lastCheck = -60f;
+				lastCheck = -CHECK_INTERVAL;
 				this.id = id;
 				this.time = (float)time.Subtract(timeMan.CurrentTime).TotalSeconds;
 				inited = (float)timeMan.TimeFromStart.TotalSeconds;
@@ -369,7 +377,7 @@ namespace RiseAndSwine.Core
 			{
 				get
 				{
-					return TimeManager.realtimeSinceStartup - (double)lastCheck > 60.0;
+					return TimeManager.realtimeSinceStartup - (double)lastCheck > CHECK_INTERVAL;
 				}
 			}
 
@@ -412,8 +420,6 @@ namespace RiseAndSwine.Core
 			}
 
 			public const string DATE = "date";
-
-			private const float CHECK_INTERVAL = 60f;
 
 			public string id;
 

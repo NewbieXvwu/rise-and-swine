@@ -1,5 +1,6 @@
 namespace RiseAndSwine.Core
 {
+	/// <summary>A union-find structure over the integers 0 to count - 1, with path compression. Contraption uses it to find which parts are connected.</summary>
 	public class DisjointSet
 	{
 		public DisjointSet(int count)
@@ -13,12 +14,12 @@ namespace RiseAndSwine.Core
 
 		public int FindSet(int x)
 		{
-			int num = parents[x];
-			if (x == num)
+			int parent = parents[x];
+			if (x == parent)
 			{
-				return num;
+				return parent;
 			}
-			return parents[x] = FindSet(num);
+			return parents[x] = FindSet(parent);
 		}
 
 		public void Union(int x, int y)

@@ -38,7 +38,7 @@ Status: proposed
 | Game → E2d | 56 | 47 | 3 | 4 | 允许（`LevelLoader`、`BakedLevelLoader`、`TerrainColliderCooking`） |
 | Game → MentalTools | 3 | 3 | 1 | 2 | 允许（`LevelLoader`） |
 
-E2d 和 MentalTools 不引用任何一方程序集，各自单独编译 0 错误。唯一的环是 Game → Desktop，共 64 行，指向 4 个类型（行号是 `main` 上的路径；Editor 里 `compile` 报 Game 62 个错误、Desktop 21 个错误，两个玩家配置各 57 和 0 个）：
+E2d 和 MentalTools 不引用任何一方程序集，各自单独编译 0 错误；这两个已先行拆出（H4f，见[第三方程序集](../../implemented/architecture/2026-12-07-third-party-assemblies.md)），下文只剩 Game 和 Desktop。唯一的环是 Game → Desktop，共 64 行，指向 4 个类型（行号是 `main` 上的路径；Editor 里 `compile` 报 Game 62 个错误、Desktop 21 个错误，两个玩家配置各 57 和 0 个）：
 
 | 目标 | 行 / 文件 | 调用方（`file:line`） |
 |---|---|---|
@@ -87,20 +87,20 @@ T0 改 `local-unity-check.sh`，按身份键在每次运行里重建，而不是
 
 - 79 处 `Type.GetType("X, Assembly-CSharp")` 常量（Editor 2 处、测试 77 处，加上 namespace pass 之后的 `local-unity-check.sh` 的 `EVAL_SITES`），指向的全是 Game 的类型。asmdef PR 用同一个语义改写把程序集部分改成 `RiseAndSwine.Game`，必须与 asmdef 在同一提交，因为类型就在这一刻换程序集。之后测试程序集可以直接引用 `RiseAndSwine.Game`，可另开 PR 把这些字符串换成 `typeof`。
 - `Assets/Tests/AnimationEditor/GameTypeByName.cs:20` 按名字 `"Assembly-CSharp"` 找程序集：改成 `RiseAndSwine.Game`，同上。
-- `Replay/SimWorld.cs:386` 只描述 `behaviour.GetType().Assembly == typeof(SimWorld).Assembly` 的组件。拆分后 E2d 的 `e2dTerrain` 等和 MentalTools 的组件会从 SimHost 的 describe 输出里消失。改成与 `typeof(SimWorld).Assembly`、`typeof(e2dTerrain).Assembly`、`typeof(BezierCurve).Assembly` 之一相等：拆分前三者是同一个程序集，结果不变，可以先落地；Game 不能引用 Desktop，而 Desktop 唯一的组件 `ScreenshotCapture` 只在 `-rs-capture` 时创建，不会和 SimHost 同时出现。
+- `Replay/SimWorld.cs` 的 describe 已随 H4f 改成只描述 Game、E2d、MentalTools 三个程序集之一的组件（[第三方程序集](../../implemented/architecture/2026-12-07-third-party-assemblies.md)）；Game 不能引用 Desktop，而 Desktop 唯一的组件 `ScreenshotCapture` 只在 `-rs-capture` 时创建，不会和 SimHost 同时出现。
 - `Replay/SimAttempt.cs:541` 遍历 `typeof(EventManager).Assembly.GetTypes()` 订阅事件：事件类型全在 Game（E2d、MentalTools 看不到 `EventManager`，`ScreenshotCapture` 不定义事件），集合不变。Game 内类型的相对顺序也不变，而且记录按发送顺序，与订阅顺序无关。
 - `LevelDataNameTests.AttributeType.Assembly.GetTypes()`：只看带 `[LevelDataName]` 的成员，第三方代码没有，结果不变。
 - `ComponentHelper.GetComponentTypeByName` 按 `AppDomain.GetAssemblies()` 的顺序取第一个同名组件。拆分会改变 Game 在程序集列表里的位置。与 Game 组件短名相同的只有 `Button`（`UnityEngine.UI.Button`）、`GridLayout`（`UnityEngine.GridLayout`）和 6 个 TestSupport 的嵌套 `Runner`（都在 Game 里）；277 个关卡数据文件里的 4270 个组件条目只用到 31 个短名，不含这三个。MentalTools 的 `BezierCurve`、`BezierMesh` 各被关卡数据引用 15 次，`GetComponent(string)` 和 `ComponentHelper` 都能跨程序集找到：NameGuards 的 `ComponentLookupTests` 用的探针本来就在另一个 asmdef 里。
 
-**`link.xml`**：把 `<assembly fullname="Assembly-CSharp" preserve="all"/>` 换成四个新程序集各一行 `preserve="all"`（`MethodCaller`、`ObjectDeserializer` 的反射，MentalTools 的组件由关卡数据按名字加上并按字段名赋值）。不保留 `Assembly-CSharp` 那一行：拆分后不存在这个程序集，UnityLinker 对 link.xml 里解析不到的程序集是否报错没有验证过，不要留下这个问题。IL2CPP 的 `stripEngineCode: 1` 和默认托管裁剪级别不变；iOS、macOS 都编译全部四个程序集（不设平台限制，和今天一样）。
+**`link.xml`**：E2d、MentalTools 的两行 `preserve="all"` 已随 H4f 加上；S 把 `<assembly fullname="Assembly-CSharp" preserve="all"/>` 换成 Game、Desktop 各一行 `preserve="all"`（`MethodCaller`、`ObjectDeserializer` 的反射，MentalTools 的组件由关卡数据按名字加上并按字段名赋值）。不保留 `Assembly-CSharp` 那一行：拆分后不存在这个程序集，UnityLinker 对 link.xml 里解析不到的程序集是否报错没有验证过，不要留下这个问题。IL2CPP 的 `stripEngineCode: 1` 和默认托管裁剪级别不变；iOS、macOS 都编译全部四个程序集（不设平台限制，和今天一样）。
 
 **asmdef 内容**：
 
 | 程序集 | 位置 | references |
 |---|---|---|
-| `RiseAndSwine.ThirdParty.MentalTools` | `Assets/Scripts/Assembly-CSharp/MentalTools/` | 无 |
-| `RiseAndSwine.ThirdParty.E2d` | `Assets/Scripts/Assembly-CSharp/`（嵌套的 MentalTools asmdef 优先） | 无 |
-| `RiseAndSwine.Game` | `Assets/Scripts/Game/` | Messages、Modding、E2d、MentalTools、`Unity.InputSystem`、`Unity.RenderPipelines.Core.Runtime`、`Unity.RenderPipelines.Universal.Runtime`、`Unity.TextMeshPro`、`UnityEngine.UI` |
+| `RiseAndSwine.ThirdParty.MentalTools` | `Assets/Scripts/Assembly-CSharp/MentalTools/`（已落地，H4f） | 无 |
+| `RiseAndSwine.ThirdParty.E2d` | `Assets/Scripts/Assembly-CSharp/`（嵌套的 MentalTools asmdef 优先；已落地，H4f） | 无 |
+| `RiseAndSwine.Game` | `Assets/Scripts/Game/` | Messages、Modding、ModLoader、E2d、MentalTools、`Unity.InputSystem`、`Unity.RenderPipelines.Core.Runtime`、`Unity.RenderPipelines.Universal.Runtime`、`Unity.TextMeshPro`、`UnityEngine.UI` |
 | `RiseAndSwine.Desktop` | `Assets/Scripts/Desktop/` | Game、Modding、`Unity.RenderPipelines.Universal.Runtime`、`Unity.TextMeshPro`、`UnityEngine.UI` |
 
 这张表就是 `plan.json`，S 照它写 asmdef。`UnityEngine.UI` 是收紧后的 `compile` 查出来的：`TMP_Text` 继承 `UnityEngine.UI` 的 `MaskableGraphic`，少了它 Game 报 136 个错误（CS0012 等）。
@@ -109,13 +109,15 @@ T0 改 `local-unity-check.sh`，按身份键在每次运行里重建，而不是
 
 **工具**（都以 `Assembly-CSharp` 为锚点）：
 
-- namecheck 的 `GameCode`：范围改成"Assembly-CSharp 编译的，或名为 `RiseAndSwine.Game`/`RiseAndSwine.Desktop` 的 asmdef 编译的"`Assets/Scripts` 一方文件。拆分前后集合相同（今天两者正好是没有 asmdef 的一方文件），并加自测：集合为空或不含 `BasePart.cs` 时报错，不允许悄悄变空。[namecheck 不依赖位置](../../implemented/process/2026-12-04-namecheck-location-independent.md)说"拆 asmdef 时检查范围跟着程序集走"，按现在的写法范围会变成空集。
-- `compile-check.py`（`find_dags`、`plan_player` 以 `Assembly-CSharp.rsp` 找 DAG 和作模板）、`snapshot_inputs.py`（只保存玩家的 `Assembly-CSharp.rsp`）、`compare_il.py`（玩家宏取自同一文件）、`NamespacePass/Workspace.cs`（`Players`、`InPlayer`）：改成在 `Assembly-CSharp.rsp` 不存在时用 `RiseAndSwine.Game.rsp`，拆分前后都能用。拆分后集成 Editor 编译过一次新程序集，再刷新快照，`compile-check.py` 才能检查它们。
-- `affected.py`：`Assets/Scripts` 下任何 `.asmdef` 的改动都触发整关重烘焙（它决定烘焙输入脚本的程序集名）。
+- namecheck 的 `GameCode`：H4f 已让它按 `ScriptAssemblies`（最近的 `.asmdef`/`.asmref` 决定程序集）判定，带 vendored 时包含两个第三方程序集；T1 把范围改成"`ScriptAssemblies` 算出是 `GameCode.Assemblies`（Assembly-CSharp、`RiseAndSwine.Game`、`RiseAndSwine.Desktop`）之一的"`Assets/Scripts` 一方文件，拆分前后集合相同（今天两者正好是没有 asmdef 的一方文件）；`GameCode.CheckScope` 不允许它悄悄变小：`Assets/Scripts` 下的一方脚本，所在程序集既不是游戏的、也不在 `GameCode.OtherAssemblies`（Messages、Modding、ModLoader）、不是第三方也不是 Editor 程序集，就报问题（一个名字不对的 asmdef 盖住 `Desktop/` 或 `Game/` 下任何一个子目录都会被发现，只锚一个文件做不到）；游戏代码里没有 `BasePart.cs` 也报问题。自测两条：在 fixture 的 `Game/`、`Desktop/` 放上这两个名字的 asmdef，文件列表与之前逐项相同且整套检查无问题；`Game/`、`Desktop/`、`Game/Ui/` 各放一个别的名字的 asmdef，都报这条问题。[namecheck 不依赖位置](../../implemented/process/2026-12-04-namecheck-location-independent.md)说"拆 asmdef 时检查范围跟着程序集走"，T1 之前的写法会让范围变成空集。
+- `compile-check.py`（`find_dags`、`plan_player` 以 `Assembly-CSharp.rsp` 找 DAG 和作模板）、`snapshot_inputs.py`（只保存玩家的 `Assembly-CSharp.rsp`）、`compare_il.py`（玩家宏取自同一文件）、`NamespacePass/Workspace.cs`（`Players`、`InPlayer`）：T1 改成以"游戏程序集"的 rsp 为锚点（`tools/ci/game_assembly.py`，C# 的 `Workspace` 照同一规则）。不是简单的"`Assembly-CSharp.rsp` 不存在时用 `RiseAndSwine.Game.rsp`"：Bee 的 DAG 目录会留着 Unity 已不再编译的程序集的 rsp，集成 worktree 又在拆分前后的树之间来回检出，所以两个名字都有文件时按该 DAG 的 `Library/Bee/<dag>-inputdata.json`（Unity 每次规划 DAG 都重写，列出当前编译的程序集）取；不按修改时间：Bee 只在 rsp 文本变化时才重写它，worktree 回到编译过的树时，当前的 rsp 反而可能更旧（审阅时在集成 worktree 上看到各 rsp 的修改时间各不相同）。快照没有 inputdata，但只留当前程序集的 rsp，那里取较新的；inputdata 存在却读不出时报错，不猜；`dag.json` 只列当前编译的程序集，`compare_il.py` 的 `--paths` 和宏表按其中的游戏程序集名取。`compile-check.py` 的玩家模板优先取与 Editor 模板同名的玩家 rsp，玩家 DAG 还停在拆分前时退回旧名字的那个（全局宏相同；多出的包引用只会让玩家配置更宽松，不会误报）。拆分前对同一份输入输出不变：`compile-check.py --verbose` 新旧脚本的结果逐行相同（排序后），`compare_il.py` 对同一快照 base=head 的结果相同。拆分后集成 Editor 编译过一次新程序集，再刷新快照，`compile-check.py` 才能检查它们。
+- `affected.py`：`Assets/Scripts` 下任何 `.asmdef`、`.asmref` 的改动都触发整关重烘焙（它决定烘焙输入脚本的程序集名），已随 H4f 落地。
 - IL 证明（T2）。现在的 `compare_il.py` 用一份编译输入（一个 DAG 的 `jobs`，`:358–372`）编译两边，拆分前后程序集集合和每个程序集的 rsp 都不同，这样做不成立。T2 要：
   - **每边自己的编译输入**：`--base-inputs`、`--head-inputs` 各指一个 compile-input 快照，分别取自已编译过该树的 Editor。基线就是 `main` 的快照；头部快照只能在 Unity 编译过拆分后的树之后得到，所以 T0 同时给 `local-unity-check.sh` 加一个选项：重编译成功之后、测试改动 `Assets` 之前，按合并树的 key 调 `snapshot_inputs.py create`（它本来就要求 worktree 正处在该树且无本地改动）。S 的本地检查先跑一次拿到头部快照，再跑 IL 证明，最后才合并；不是合并后才刷新快照。
   - **拆分模式**：基线的 `Assembly-CSharp` 和头部四个程序集的并集按类型全名比较，类型引用的程序集作用域按映射规范化，Unity 生成的 MonoScript 表和 `TypeManagerV2` 注册表按类型取并集比较；其余程序集（Editor、测试）按名字一一比较，各用自己那边的 rsp。
   - **字符串迁移白名单**：S 有意改 `ldstr` 操作数和常量字段值：79 处 `"…, Assembly-CSharp"` → `"…, RiseAndSwine.Game"`，`GameTypeByName.Find` 里的 `"Assembly-CSharp"` → `"RiseAndSwine.Game"`（`GameTypeByName.cs:20`）。改写工具在改写时写出白名单（程序集、方法或字段、旧值、新值），证明要求每一条恰好出现一次，任何不在单子上的字符串差异、方法体差异、类型集合差异都拒绝。自测覆盖：只换作用域的接受，白名单里的迁移接受，同一方法里另一个字符串被改就拒绝。
+  - **T2 的实现**（`SourceProof il --split-names`，`tools/format/SourceProof/IlSplit.cs`；`compare_il.py --split FROM=TO,... --base-inputs --head-inputs --strings`）：两边所有程序集里，对拆分涉及的程序集（基线的 Assembly-CSharp、头部的 Game、Desktop）的类型引用一律写成作用域 `<split>`，对它们的程序集引用合成一行；各部分的类型全名不许重叠，所以 `<split>` 仍唯一确定一个类型。被拆的程序集与各部分的并集比较：程序集级的特性、安全声明、程序集引用按集合比（每个部分的都必须是基线的，合起来等于基线的）；顶层类型按名字排序，每个类型只能在一个部分里，例外是编译器和 Unity 的每程序集辅助类型（`<Module>`、`<PrivateImplementationDetails>`、嵌入的特性、MonoScript 表类、注册类及其模块初始化器），它们的成员取各部分并集后排序比较；MonoScript 表解码后取并集，各表的 `TotalFiles`/`TotalTypes` 先对照解码结果核对再屏蔽；注册类改名为 `<split>__SFR`，键（`Assembly_CSharp____X`，带点的程序集名写成 `RiseAndSwine__Game____X`）和 `"X, Assembly-CSharp"` 写成 `<split>`，分块方法和对它们的调用去掉，注册列表跨部分合并排序（类型少的程序集生成器不分块、直接在 `Register` 里调用，同样计入）。白名单条目是（基线程序集，类型或 `类型::成员`，旧值，新值），在基线上先改写；编辑器配置要求恰好出现条目数那么多次，玩家配置至多（`#if` 可能编掉）。白名单只管基线改写成什么；头部还要单独查：头部任何程序集里仍写着被拆程序集名的字符串（`ldstr` 或常量，`"X, Assembly-CSharp"` 或 `"Assembly-CSharp"`）都算差异，因为改写漏掉的字符串两边转储相同、证明看不出，拆分后却查不到类型；`"X, 部分"` 必须是该部分定义的类型，否则就是改写写错了部分（白名单由同一个工具写出，对照不出来）。演练不改字符串，`compare_il.py --synthesize-split` 因此给 SourceProof 加 `--keep-old-names`。`--split-names` 第一个名字是被拆的程序集。合并比较的辅助类型只认编译器的（尖括号名字、带 `EmbeddedAttribute` 的）和 Unity 的 MonoScript 表类、注册类、`__UnityModuleInitialization`，不认任意 `[CompilerGenerated]` 类型（否则两个部分里同名的游戏类型会被并成一个）。`--synthesize-split PLAN` 是演练：头部用基线的编译输入，按 `plan.json` 的目录切分 Assembly-CSharp 的源文件、按各 asmdef 的引用过滤引用（Unity 就是这样从 Assembly-CSharp 的命令行派生 asmdef 的命令行），引用过 Assembly-CSharp 的程序集（Assembly-CSharp-Editor）改为引用每个部分。
+  - **对当前 `main` 的演练**（`9a763303`，加上 C2 的两行 `InternalsVisibleTo`）：`compare_il.py --split Assembly-CSharp=RiseAndSwine.Game,RiseAndSwine.Desktop --synthesize-split plan.json --player-dag 200000P` 在 editor、macos-il2cpp、ios-il2cpp 三个配置里 36 个程序集全部相同（editor 里 671 个顶层类型、639 个 MonoScript 文件、546 个注册）。演练先后查出四件事，都已处理：`plan.json` 的 Game 少了 `RiseAndSwine.ModLoader`（ModLoader 的 asmdef 晚于这份计划）；ModLoader 只对 `Assembly-CSharp` 开了 `InternalsVisibleTo`，Game 用到它的 internal 成员，C2 的 PR 加了 `RiseAndSwine.Game` 那一行（`Assembly-CSharp` 那一行在 S 之后的跟进里删，否则 S 的证明会看到 ModLoader 的特性变化）；注册键里程序集名的点写成双下划线；只有一个注册的程序集不分块。
 
 **`[RuntimeInitializeOnLoadMethod]`**：拆分后同一加载阶段内不同程序集的方法顺序 Unity 不保证。[目录与 namespace](../../implemented/architecture/2026-12-04-folders-and-namespaces.md) 的 P6 已逐个核对，同一加载阶段内没有依赖；Desktop 里只剩 `ScreenshotCapture.Bootstrap`，它在 P6 的清单里。上面的切法不新增这样的方法。
 
@@ -125,14 +127,71 @@ T0 改 `local-unity-check.sh`，按身份键在每次运行里重建，而不是
 
 | PR | 内容 | 怎么证明中立 |
 |---|---|---|
-| T0 `ci/staged-bundle-identity`（namespace pass **之前**） | `local-unity-check.sh` 按身份键重建和缓存暂存 bundle；可选地在重编译后捕获 compile-input 快照 | 在集成 worktree 上连续跑：`main`、一个只改 namespace 的试验分支、再 `main`，第二次和第三次都重新暂存（或命中缓存）且回放严格哈希与 `main` 相同；键不变时不重建 |
-| C1 `refactor/shared-input-in-game`（只在 pass 先于 layout 修改执行时需要） | `TrackpadInput`、`TrackpadSwipe`、`DesktopSettingsPanel` 连 `.meta` 移进 Game 的 Core、Ui、Menus，改 namespace，删掉 Game 文件里不再需要的 `using RiseAndSwine.Desktop;`（拆分后 Game 看不到这个 namespace，留着就是 CS0246；同一程序集里 `compile-check.py` 发现不了，`AssemblySplit compile` 能）。pass 前改了 layout 就不需要这个 PR | `compare_il.py --namespace-map`（3 个类型的映射）全部相同；`AssemblySplit graph` 只剩 `GameTime → ScreenshotCapture`；本地 Unity 检查；设置面板和翻页界面的 `tools/screenshots` 截图对比 |
-| C2 `refactor/capture-pin-in-gametime` | `PinRealtime` 搬进 `GameTime`；Game 加 `InternalsVisibleTo("RiseAndSwine.Desktop")`；`SimWorld` 的程序集判断改成三个程序集之一 | `compare_il.py`：IL 有意改变，差异只能出现在 `GameTime.Update`、新属性、`ScreenshotCapture` 写开关的两个方法、`SimWorld` 的 describe 方法和新的程序集特性上，其余全部相同（发行播放器配置里 `GameTime`、`ScreenshotCapture` 在 `#if` 外的部分不变）；改变的方法附 `SourceProof paths` 输出给审阅者；`AssemblySplit compile --define DEVELOPMENT_BUILD` 无错误；Editor 截图采集（`capture.py --editor`）结果不变；本地 Unity 检查 |
-| T1 `ci/assembly-split-tools` | `GameCode` 范围和空集自测、四个工具的 rsp 锚点、`affected.py` 的 asmdef 触发 | 工具自测；拆分前对同一快照输出不变（`GameCode` 文件列表、`compile-check.py`、`compare_il.py` 结果逐项相同） |
-| T2 `ci/split-il-proof` | `compare_il.py --base-inputs/--head-inputs`、`SourceProof il` 拆分模式和字符串迁移白名单 | 自测覆盖：只换作用域的接受；白名单内的迁移接受；白名单外的字符串、方法体或类型集合差异都拒绝；两边用同一快照时结果与现在的 `compare_il.py` 相同 |
-| S `refactor/assembly-split` | 四个 `.asmdef`（新的随机 GUID `.meta`）、`link.xml`、79 处字符串和 `GameTypeByName`、`EVAL_SITES`、3658 处 `m_EditorClassIdentifier`。不移动文件，不改任何方法体 | 推送前在 S 的分支上 `AssemblySplit compile` 无错误（读真实的 asmdef 文件，含 `DEVELOPMENT_BUILD`、`RS_PLAYER_REPLAY`）；`check.py`；本地 Unity 检查（T0 按新身份重新暂存 bundle，并捕获头部快照）；用两边各自的快照跑拆分 IL 证明和白名单；本地 Unity 检查本身（编译、EditMode 含 NameGuards、PlayMode 冒烟、物理回放严格哈希、整关重烘焙无差异）；CI 的 Linux（全新 bundle）、iOS 构建和 macOS IL2CPP 回放播放器严格哈希；另一家模型审阅 |
+| T0 `ci/staged-bundle-identity`（namespace pass **之前**） | `local-unity-check.sh` 按身份键重建和缓存暂存 bundle；可选地在重编译后捕获 compile-input 快照（已落地，`tools/ci/staged_bundles.py`） | 在集成 worktree 上连续跑：`main`、一个只改 namespace 的试验分支、再 `main`，第二次和第三次都重新暂存（或命中缓存）且回放严格哈希与 `main` 相同；键不变时不重建 |
+| C1 `refactor/shared-input-in-game`（只在 pass 先于 layout 修改执行时需要） | `TrackpadInput`、`TrackpadSwipe`、`DesktopSettingsPanel` 连 `.meta` 移进 Game 的 Core、Ui、Menus，改 namespace，删掉 Game 文件里不再需要的 `using RiseAndSwine.Desktop;`（拆分后 Game 看不到这个 namespace，留着就是 CS0246；同一程序集里 `compile-check.py` 发现不了，`AssemblySplit compile` 能）。pass 前改了 layout 就不需要这个 PR（实际如此：三个类型随 namespace pass 进了 Game，没有单独的 C1） | `compare_il.py --namespace-map`（3 个类型的映射）全部相同；`AssemblySplit graph` 只剩 `GameTime → ScreenshotCapture`；本地 Unity 检查；设置面板和翻页界面的 `tools/screenshots` 截图对比 |
+| C2 `refactor/capture-pin-in-gametime` | `PinRealtime` 搬进 `GameTime`（已落地，`GameTime.CapturePinRealtime`）；Game 加 `InternalsVisibleTo("RiseAndSwine.Desktop")`（另开小 PR，必须在 S 之前，S 的 IL 证明才不必接受新的程序集特性）（`SimWorld` 的程序集判断已随 H4f 落地） | `compare_il.py`：IL 有意改变，差异只能出现在 `GameTime.Update`、新属性、`ScreenshotCapture` 写开关的两个方法和新的程序集特性上，其余全部相同（发行播放器配置里 `GameTime`、`ScreenshotCapture` 在 `#if` 外的部分不变）；改变的方法附 `SourceProof paths` 输出给审阅者；`AssemblySplit compile --define DEVELOPMENT_BUILD` 无错误；Editor 截图采集（`capture.py --editor`）结果不变；本地 Unity 检查 |
+| T1 `ci/assembly-split-tools` | `GameCode` 范围和空集自测、四个工具的 rsp 锚点（`affected.py` 的 asmdef 触发已随 H4f 落地）。已开 PR，叠在 H4f 上 | 工具自测；拆分前对同一快照输出不变（`GameCode` 文件列表、`compile-check.py`、`compare_il.py` 结果逐项相同） |
+| T2 `ci/split-il-proof` | `compare_il.py --base-inputs/--head-inputs`、`SourceProof il` 拆分模式和字符串迁移白名单（已开 PR；对 `main` 的演练见上） | 自测覆盖：只换作用域的接受；白名单内的迁移接受；白名单外的字符串、方法体或类型集合差异都拒绝；两边用同一快照时结果与现在的 `compare_il.py` 相同 |
+| S `refactor/assembly-split` | 由 `tools/format/assembly_split.py` 一条命令生成（见下面的 runbook）：Game、Desktop 两个 `.asmdef`（新的随机 GUID `.meta`；E2d、MentalTools 已随 H4f 落地）、`link.xml`、79 处字符串和 `GameTypeByName`、`EVAL_SITES`、3658 处 `m_EditorClassIdentifier`。不移动文件，不改任何方法体 | 推送前在 S 的分支上 `AssemblySplit compile` 无错误（读真实的 asmdef 文件，含 `DEVELOPMENT_BUILD`、`RS_PLAYER_REPLAY`）；`check.py`；本地 Unity 检查（T0 按新身份重新暂存 bundle，并捕获头部快照）；用两边各自的快照跑拆分 IL 证明和白名单；本地 Unity 检查本身（编译、EditMode 含 NameGuards、PlayMode 冒烟、物理回放严格哈希、整关重烘焙无差异）；CI 的 Linux（全新 bundle）、iOS 构建和 macOS IL2CPP 回放播放器严格哈希；另一家模型审阅 |
 | 收尾 | 本 note 移到 `implemented/`；之后第一次本地检查由 T0 自动按 `main` 的身份重新暂存 | `compile-check.py` 能看到四个新程序集 |
 
+### S 的 runbook
+
+S 改所有 prefab、场景和测试里的程序集名，几乎每个开着的 PR 都会和它冲突（12-09 的 36 个开着的 PR 里有 14 个新增了写着 `Assembly-CSharp` 的行：PressAction 批次的 prefab 标识、测试里的 `Type.GetType` 字符串），所以 S 一次做完，做的时候队列先清空或暂停。改写由 `tools/format/assembly_split.py` 一条命令完成（工具 PR：`chore/h4d-split-tool`），步骤如下：
+
+1. 前置都已合并：T1、T2、C2（两行 `InternalsVisibleTo`）、本工具 PR。在最新的 `main` 上重跑演练，必须全部相同、无错误；演练不过就先修计划或代码，不开 S：
+   ```sh
+   python3 -I tools/format/compare_il.py --player-dag 200000P \
+       --split Assembly-CSharp=RiseAndSwine.Game,RiseAndSwine.Desktop \
+       --synthesize-split tools/analysis/AssemblySplit/plan.json \
+       --base origin/main --head origin/main --work /private/tmp/rs-h4d-dry
+   for d in "" DEVELOPMENT_BUILD RS_PLAYER_REPLAY; do
+     dotnet run --project tools/analysis/AssemblySplit -c Release -- compile --root . --player-dag 200000P ${d:+--define $d}
+   done
+   dotnet run --project tools/analysis/AssemblySplit -c Release -- runtime --root .   # 有新的按程序集查找就补进下面的表再决定
+   ```
+2. **一条命令做出 S**：从刚拉取的 `origin/main` 建分支 `refactor/assembly-split`，运行
+   ```sh
+   python3 -I tools/format/assembly_split.py --work /private/tmp/rs-assembly-split
+   ```
+   它做三个提交：(1) 拆分本身：按 `plan.json` 写 Game、Desktop 两个 asmdef（新的随机 GUID `.meta`），`link.xml` 的 `Assembly-CSharp` 一行换成两行，`AssemblySplit sites` 用编译器找出的每个写着 `Assembly-CSharp` 的 C# 字面量（`"T, Assembly-CSharp"` 写定义 `T` 的那个部分，裸的 `"Assembly-CSharp"` 和拼接用的 `", Assembly-CSharp"` 写 Game，`InternalsVisibleTo` 不动，其余文本不动并列出），`local-unity-check.sh` 送进 Editor 的类型名，以及资源里 `m_Script` 正是该类型脚本的每个 `m_EditorClassIdentifier`；(2) 手工决定的跟进（`FOLLOW_UPS`）：`StaticStateResetTests` 的程序集表加上 Desktop，`GameTypeByName` 的两条错误信息改成 Game，`local-unity-check.sh` 加 `RS_CAPTURE_INPUTS=1` 选项（重编译成功后、测试改动 `Assets` 之前，用被测树自己的 `snapshot_inputs.py create` 保存编译输入）；(3) 第 1 个提交进 `.git-blame-ignore-revs`。白名单写到 `<work>/strings.json`。随后自动检查：除保留项外再无 `Assembly-CSharp`（资源标识、C# 字面量、仓库文本），`check.py`，用真实 asmdef 的 `AssemblySplit compile`（含 `DEVELOPMENT_BUILD`、`RS_PLAYER_REPLAY`），工具自测，以及第 1 个提交的证明演练：`compare_il.py --synthesize-split ... --strings <白名单>`。带 `--strings` 时演练不再放过旧名字（见下文 12-09 的演练），所以它和真正的证明一样检查改写后的字符串和白名单，只是头部的编译输入是从基线的命令行按 asmdef 推出来的。`compile-check.py` 不跑：Unity 编译出两个新程序集之前，它编不了引用它们的 `Assembly-CSharp-Editor`，演练会编。输出最后一行是 `The split is committed and verified.` 才推送并开 PR（`needs-review`）。
+3. 头部快照：S 改了 `local-unity-check.sh`，按脚本开头的规定要用 S 自己的副本跑一次本地检查，就在这一次带上 `RS_CAPTURE_INPUTS=1`：在 S 分支的 worktree 里，持编辑器锁，`RS_CAPTURE_INPUTS=1 tools/ci/local-unity-check.sh <S 的 PR 号> <集成 worktree>`。它在编译通过后把合并树的编译输入存成快照（`snapshot_inputs.py list` 里 rev 为合并提交的那一条）。
+4. 证明：`compare_il.py --player-dag 200000P --split Assembly-CSharp=RiseAndSwine.Game,RiseAndSwine.Desktop --base-inputs <main 的快照> --head-inputs <第 3 步的快照> --strings <白名单> --base <S 的父提交> --head <S 的拆分提交> --work /private/tmp/rs-assembly-split/il`，必须全部相同、白名单每条都用上（编辑器配置恰好、玩家配置至多）。本地检查本身（编译、NameGuards、PlayMode 冒烟、回放严格哈希、整关重烘焙无差异）、CI 的 iOS 构建和 IL2CPP 回放播放器、另一家模型审阅都过了才合并。
+5. 合并后：namecheck 加一条规则，资源标识和 C# 字符串里不许再出现指向游戏类型的 `Assembly-CSharp`（开着的 PR 合并前要重跑改写，这条规则让漏掉的 PR 过不了检查）；删掉 ModLoader 的 `InternalsVisibleTo("Assembly-CSharp")`；本 note 移到 `implemented/`。
+
+**12-09 在最新 `main`（`d0e87ec1`，`Assets` 与 `a61aa675` 相同）上的演练与试跑**（工具 PR 里做，未应用）：
+
+- 第 1 步：证明演练 36 个程序集全部相同（editor 673 个顶层类型、642 个 MonoScript 文件、547 个注册；macOS IL2CPP 643/527、iOS IL2CPP 641/525）；`AssemblySplit compile` 三种宏组合都是 `no errors`；`graph` 一开始报了一条 `NOT ALLOWED`：`Game → (unplaced)`，是 ModLoader 的 26 个类型。`Groups` 认得 Messages、Modding，不认得后来才有的 ModLoader，补上之后没有不允许的边（`plan.json` 早已给 Game 列了 ModLoader，所以 `compile` 一直是对的，只有 `graph` 的归属错了）。
+- 第 2 步在一个丢弃的分支上从头跑了三遍，第三遍全部通过、`36 assemblies compared as a split, 0 different`：102 个字面量（55 个文件），113 条 IL 字符串变化，`m_EditorClassIdentifier` 3795 处（409 个文件、37 个类型，全在 Game；Desktop 的类型没有资源），保留 3 处（`GameTypeByName` 的两条信息由跟进提交改，ModLoader 的 `InternalsVisibleTo`）。拆分提交 470 个文件。前两遍查出并修好四件事：
+  - **ModLoader 的 `InternalsVisibleTo("Assembly-CSharp")` 会被 T2 的头部检查拦下**：T2 把头部任何程序集里等于 `"Assembly-CSharp"` 的字符串都当成漏改，属性参数也算；而这一行按上文要留到 S 之后再删（删了，ModLoader 的程序集特性就变了，证明同样不过）。现在头部检查跳过程序集级 `InternalsVisibleTo` 里正好是被拆程序集名的参数：它只影响编译期可见性，没人按它找类型。自测加了两条（放过这个特性；类型上的其他属性照样拦）。
+  - **白名单的类型级条目和成员级条目重叠**：`WorldTextLayoutTests` 里同一个字符串一处在静态字段初始化器（类型级条目），一处在普通方法（成员级条目）；类型级条目先把两处都改了，成员级条目就找不到。`sites` 现在把与类型级条目同文本的成员条目也放宽到类型级。
+  - **const 字段的条目写错了新值**（写成了程序集名而不是改写后的整串），已改。
+  - **namecheck 在 linked worktree 里认错了游戏代码**：`SaveDirectoryChecks` 用 `Directory.Exists(".git")` 判断是不是仓库，worktree 里 `.git` 是文件，于是退回"`Assets/Scripts` 下不在任何 asmdef 目录里的脚本"这个给自测用的近似；拆分以后 Game、Desktop 都有 asmdef，近似变成空集，存档目录和 PlayerPrefs 检查报"游戏代码不声明 `WPFPrefs`"等 5 条。改成 `.git` 是文件或目录都算仓库，于是走 `GameCode.Files`（按 `ScriptAssemblies`，拆分前后文件相同）。拆分前在 worktree 里结果不变（`Namecheck passed`）。
+  - 审阅（GPT）又查出两处，已改：(1) CLR 也接受逗号后没有空格或有多个空格的 `"T,Assembly-CSharp"`，T2 的头部检查和工具的 Editor 调用正则原来只认 `", "`，这样写的类型名在播放器里会悄悄查不到；现在都按 `,\s*` 认，SourceProof 自测加了两条。另外 `sites` 只用 Editor 的宏绑定字符串，只在播放器分支里的字符串（`#if !UNITY_EDITOR`）它看不见、改写也漏掉；现在扫描每个文件在 Editor 解析下被关掉的 `#if` 分支，里面有写着 `Assembly-CSharp` 的字符串就报问题（白名单表达不了只在播放器里出现的条目，只能先手工改掉）。今天没有这样的字符串。(2) `Widen` 原来按条目顺序放宽，`T/N`、`T/N::F`、`T` 这样的顺序会留下重叠的范围；现在每条都放宽到包含它的最外层类型级条目。新加 `AssemblySplit self-test`，CI 在 `format-selftests` 里跑。
+  - 复审（GPT）又举出几种写法：带完整身份的 `Assembly.Load("Assembly-CSharp, Version=…")`、按裸名字加载后再按名字找 Desktop 的类型、Editor 脚本里带版本号的限定名、关掉的 `#if` 分支里的注释。不去为每个 API 建模（只有维护者一个用户），改成**拿不准就拒绝**：工具只改写三种它能确定的形式（`"T, Assembly-CSharp"`，空格随意、后面不跟任何限定；拼接用的 `", Assembly-CSharp"`；裸名字 `"Assembly-CSharp"` 只在逐个文件、按个数定下来的地方，即 `GameTypeByName` 1 处和 `StaticStateResetTests` 2 处，`Sites.s_bareSites`），其余任何写着 `Assembly-CSharp` 的字符串（完整身份、泛型名、别处的裸名字、文字说明）都报问题，工具停下，要先手工改掉；`GameTypeByName` 的两条错误信息单独列出（`s_messages`），留给跟进提交改。Editor 调用脚本里的任何其他提法、关掉的 `#if` 分支里的任何提法（注释也算，未解析的文本分不出注释和代码，拒绝的代价只是一次手改）同样拒绝。证明这一侧对应收紧：头部里在开头或逗号之后出现被拆程序集名（裸名字、完整身份、限定名、泛型里的限定名）都算漏改，白名单也不再接受带版本、文化、公钥的条目。SourceProof、`AssemblySplit`、`assembly_split.py` 的自测各加了对应用例。今天 `main` 上没有任何被拒绝的写法（`sites`：102 个字面量、0 个问题，保留 3 处）。
+  - 另外：`compile-check.py` 在拆分后的树上报 68 个错误，全是 `Assembly-CSharp-Editor` 找不到游戏类型，原因见第 2 步，所以工具不跑它。
+- 计数比上文（`9a763303`）多：字面量 79 → 102，标识 3658/402 → 3795/409（PressAction 批次的组件）。都由工具按当时的树算，不手数。
+
+IL 证明看不到的、S 必须逐处决定的事（#421 审阅的 P3）：
+
+- **按"类型在哪个程序集"做的反射**：IL 证明把 Game 和 Desktop 当成同一个 `<split>`，所以 `typeof(X).Assembly`、`Assembly.GetTypes()`/`GetType(string)`、`AppDomain.GetAssemblies()` 的扫描范围在拆分后变窄，它看不出来。`AssemblySplit runtime`（`main` `9a763303`）列出的全部这类地方和决定：
+  | 位置 | 拆分后 | 决定 |
+  |---|---|---|
+  | `Game/Replay/SimAttempt.cs:549` `typeof(EventManager).Assembly.GetTypes()` 订阅事件 | 只看 Game | 不改：事件类型全在 Game，Desktop 不定义事件；S 的 PR 里写明 |
+  | `Game/Replay/SimWorld.cs:36,398` describe 的组件程序集 | Game、E2d、MentalTools | 已随 H4f 改好；Desktop 的 `ScreenshotCapture` 不和 SimHost 同时出现 |
+  | `Game/Core/ComponentHelper.cs:20` `AppDomain.GetAssemblies()` 取第一个同名组件 | 程序集顺序变 | 不改：同名的只有 `Button`、`GridLayout`、`Runner`，关卡数据不用（见上文） |
+  | `Editor/LocalCheckBundles.cs:47` bundle 键里的程序集名 | 变成 Game/Desktop | 不改：就是要它变，T0 按新键重新暂存 |
+  | `Tests/PlayModeSmoke/Editor/StaticStateResetTests.cs:45` `s_assemblies = { "Assembly-CSharp", … }` | **Desktop 的静态字段会悄悄掉出测试** | S 改成 `RiseAndSwine.Game`、`RiseAndSwine.Desktop` 两个；`:207` 的 `Single(… "Assembly-CSharp")` 改成 Game（`Singleton<T>`、`EventManager` 都在 Game） |
+  | `Tests/AnimationEditor/GameTypeByName.cs:20` 按名字找程序集 | 找不到 | 改成 Game（上文已列） |
+  | `Tests/LevelData/LevelDataNameTests.cs:103,147` `AttributeType.Assembly.GetTypes()` | 只看 Game | 不改：`[LevelDataName]` 只在 Game 的类型上 |
+  | `Tests/SaveCompat/SaveKeyFamilyTests.cs:37`、`SaveNameTableTests.cs:57` 拼出来的 `"… , Assembly-CSharp"` | 找不到 | 改写工具改 `", Assembly-CSharp"` 那个字面量（白名单写类型级条目） |
+
+  S 之前重跑一次 `AssemblySplit runtime`，有新的地方就补进这张表再决定。
+- **`link.xml`**：`<assembly fullname="Assembly-CSharp" preserve="all"/>` 换成 Game 和 Desktop 各一行，两个部分都要保留（`MethodCaller`、`ObjectDeserializer` 的反射对两边的类型都可能发生）；IL 证明不看 `link.xml`，iOS 和 macOS 的 CI 构建是唯一的检验。
+- **白名单粒度**：`Type::Member` 条目只匹配该类型里名字正好是 Member 的方法和字段；写在 lambda、局部函数、迭代器和 async 方法里的字符串编译进编译器生成的嵌套类型和 `<Member>b__0_0` 一类的方法，这种条目匹配不到。S 的改写工具对这些位置写类型级条目（`Type`，覆盖该类型及其嵌套类型），对普通方法体才写 `Type::Member`。
+- **`compare_il.py --added PATH=ASSEMBLY`**（C2 加的）不核对 ASSEMBLY 是否就是离 PATH 最近的 asmdef 所定的程序集。写错时，新文件被编进头部的另一个程序集，而 Unity 把它编进的那个程序集两边都没有它，证明可能照样全部相同，差异就被放过了（#403 的审阅指出）。用它时要自己确认 ASSEMBLY；以后再用到时给它加上按 `ScriptAssemblies` 规则的核对。
+- **拆分证明比的是"并集"，不是"划分"**：它确认 Game 与 Desktop 合起来等于原来的 Assembly-CSharp、类型不重叠，但不检查每个类型是否落在计划的那个部分。这由 `plan.json` 和 `AssemblySplit compile`（每个部分只用自己 asmdef 的引用单独编译，放错部分的类型会编译失败）把关；S 的 PR 里两者都要过。
+- **资源里的 `m_EditorClassIdentifier`**（`Assembly-CSharp::…`）不在 IL 里，IL 证明看不到。由改写工具改、`git grep "Assembly-CSharp::"` 在资源里为 0、以及第 5 步合并后加的 namecheck 规则把关。
 可选的后续：测试程序集直接引用 `RiseAndSwine.Game`，79 处字符串换成 `typeof`；`internal` 的取舍随 Modding API（I4）定；`Assets/Scripts/Assembly-CSharp/` 只剩第三方代码，可以单独纯移动到 `Assets/Scripts/ThirdParty/`（`.editorconfig` 和 `first_party_files.py` 按文件名模式识别第三方代码，不受影响）。
 
 ## Alternatives considered

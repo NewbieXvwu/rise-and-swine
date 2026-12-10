@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -153,6 +153,92 @@ public static class LevelBaker
 		WriteInputs(loaders);
 		return string.Join("\n", lines);
 	}
+
+	// The loader folders whose levels load from their baked levels
+	// (m_dataSource Baked); every other level loads its binary data. Units
+	// switch one pull request at a time, each with its evidence (the baked
+	// levels note, I3): add the unit's folders here and run
+	// ApplyDataSources(). The baker itself never writes m_dataSource, so a
+	// rebake never switches a level back.
+	public static readonly string[] BakedFolders =
+	{
+		"episode_1",
+		"episode_1_cave",
+		"episode_2",
+		"episode_2_cave",
+		"episode_3",
+		"episode_3_cave",
+		"episode_4",
+		"episode_4_cave",
+		"episode_5",
+		"episode_5_cave",
+		"episode_race",
+		"episode_6",
+		"episode_1_sandbox",
+		"episode_2_sandbox",
+		"episode_4_sandbox",
+		"episode_6_sandbox",
+		"episode_mm",
+	};
+
+	// Sets every loader's m_dataSource to what BakedFolders says, through
+	// Unity's serialization, and returns the loaders it changed.
+	// unity command script eval 'return LevelBaker.ApplyDataSources();'
+	public static string ApplyDataSources()
+	{
+		var changed = new List<string>();
+		foreach (string path in AllLoaders())
+		{
+			GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+			var serialized = new SerializedObject(prefab.GetComponent<LevelLoader>());
+			SerializedProperty source = serialized.FindProperty("m_dataSource");
+			Require(source != null, path + " has no serialized m_dataSource.");
+			int wanted = (int)DataSourceFor(path);
+			if (source.intValue == wanted)
+			{
+				continue;
+			}
+			source.intValue = wanted;
+			serialized.ApplyModifiedPropertiesWithoutUndo();
+			AssetDatabase.SaveAssetIfDirty(prefab);
+			changed.Add(path + ": " + (LevelLoader.DataSource)wanted);
+		}
+		return changed.Count == 0 ? "Every loader already selects its source." : string.Join("\n", changed);
+	}
+
+	// Null when every loader selects the source BakedFolders gives it,
+	// otherwise each one that does not. LevelBakeTests runs it.
+	public static string CheckDataSources()
+	{
+		var problems = new List<string>();
+		var badFolders = new List<string>();
+		string[] loaders = AllLoaders();
+		foreach (string path in loaders)
+		{
+			var serialized = new SerializedObject(AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<LevelLoader>());
+			SerializedProperty source = serialized.FindProperty("m_dataSource");
+			LevelLoader.DataSource wanted = DataSourceFor(path);
+			if (source == null || source.intValue != (int)wanted)
+			{
+				problems.Add(path + " selects " + (source == null ? "nothing" : ((LevelLoader.DataSource)source.intValue).ToString()) + ", not " + wanted + ".");
+			}
+		}
+		foreach (string folder in BakedFolders.Where(folder => !loaders.Any(path => LoaderFolder(path) == folder)))
+		{
+			badFolders.Add("LevelBaker.BakedFolders names " + folder + ", which has no level loader: correct the list.");
+		}
+		if (problems.Count != 0)
+		{
+			badFolders.Add("Run LevelBaker.ApplyDataSources():\n" + string.Join("\n", problems));
+		}
+		return badFolders.Count == 0 ? null : string.Join("\n", badFolders);
+	}
+
+	private static LevelLoader.DataSource DataSourceFor(string loaderPath) =>
+		BakedFolders.Contains(LoaderFolder(loaderPath)) ? LevelLoader.DataSource.Baked : LevelLoader.DataSource.Bytes;
+
+	// "Assets/Resources/levels/episode_1/level_05_loader.prefab" → "episode_1".
+	private static string LoaderFolder(string loaderPath) => Path.GetFileName(Path.GetDirectoryName(loaderPath));
 
 	// The files a level's bake writes (those that exist), with their .meta.
 	private static IEnumerable<string> OutputFiles(string loaderPath)
@@ -326,13 +412,19 @@ public static class LevelBaker
 	// machine whose bake cannot be looked at afterwards (a CI runner; the
 	// check puts the files back) still says what changed. Lines are paired by
 	// number, which shows a changed value; after a line was added or removed
-	// only the first difference means much.
+	// only the first difference means much. Binary files (the terrain data)
+	// are compared by byte: decoded as text, two different invalid bytes both
+	// become the replacement character and the difference would vanish.
 	private static string Differences(Dictionary<string, byte[]> a, Dictionary<string, byte[]> b, string path)
 	{
 		const int shown = 6;
 		if (!a.TryGetValue(path, out byte[] x) || !b.TryGetValue(path, out byte[] y))
 		{
 			return a.ContainsKey(path) ? "  (the bake no longer writes it)" : "  (a file the bake did not write before)";
+		}
+		if (!IsText(path, x) || !IsText(path, y))
+		{
+			return ByteDifferences(x, y, shown);
 		}
 		string[] before = Encoding.UTF8.GetString(x).Split('\n');
 		string[] after = Encoding.UTF8.GetString(y).Split('\n');
@@ -348,6 +440,43 @@ public static class LevelBaker
 			}
 		}
 		text.Append($"  {differing} lines differ ({before.Length} lines before, {after.Length} now).");
+		return text.ToString();
+	}
+
+	private static readonly UTF8Encoding s_strictUtf8 = new UTF8Encoding(false, true);
+
+	// Text a line diff can show: not a .bytes file, valid UTF-8, no NUL.
+	private static bool IsText(string path, byte[] contents)
+	{
+		if (path.EndsWith(".bytes", StringComparison.OrdinalIgnoreCase) || Array.IndexOf(contents, (byte)0) >= 0)
+		{
+			return false;
+		}
+		try
+		{
+			s_strictUtf8.GetString(contents);
+			return true;
+		}
+		catch (DecoderFallbackException)
+		{
+			return false;
+		}
+	}
+
+	// The first offsets where two binary files differ, with the bytes there.
+	private static string ByteDifferences(byte[] before, byte[] after, int shown)
+	{
+		var text = new StringBuilder();
+		int differing = 0;
+		int common = Math.Min(before.Length, after.Length);
+		for (int offset = 0; offset < common; offset++)
+		{
+			if (before[offset] != after[offset] && differing++ < shown)
+			{
+				text.Append($"  byte {offset}: {before[offset]:x2} → {after[offset]:x2}\n");
+			}
+		}
+		text.Append($"  {differing} of the first {common} bytes differ ({before.Length} bytes before, {after.Length} now).");
 		return text.ToString();
 	}
 
@@ -1033,7 +1162,7 @@ public static class LevelBaker
 				Position = position,
 				Euler = euler,
 				Scale = localScale,
-				TerrainFingerprint = dataType == LevelLoader.DataType.Terrain ? LevelBaker.TerrainFingerprint(obj) : null,
+				TerrainFingerprint = dataType == LevelLoader.DataType.Terrain ? TerrainFingerprint(obj) : null,
 				Unread = unread,
 			};
 			foreach (var set in m_pendingEngine)

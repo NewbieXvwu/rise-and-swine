@@ -2,6 +2,7 @@
 using System.Globalization;
 using System.Xml.Linq;
 using RiseAndSwine.Core;
+using RiseAndSwine.ModLoader;
 using RiseAndSwine.Saves;
 using TMPro;
 using UnityEngine;
@@ -57,8 +58,55 @@ namespace RiseAndSwine.Localization
 				{
 					return allowedLocales;
 				}
-				return new string[] { "en-EN", "fr-FR", "it-IT", "de-DE", "es-ES", "zh-CN", "zh-TW", "ja-JP" };
+				return SupportedLocaleIds();
 			}
+		}
+
+		// The locale whose text every other locale falls back to.
+		public const string FallbackLocale = "en-EN";
+
+		// The locales the game ships text for. A new array each call, as callers may change it.
+		public static string[] SupportedLocaleIds()
+		{
+			return new string[] { "en-EN", "fr-FR", "it-IT", "de-DE", "es-ES", "zh-CN", "zh-TW", "ja-JP" };
+		}
+
+		// Every vanilla text by ID and then locale, for checking a mod's localization
+		// tables before they are published. Like PopulateTranslations, the first entry
+		// of a repeated ID wins.
+		public static Dictionary<string, Dictionary<string, string>> ReadVanillaTexts()
+		{
+			Dictionary<string, Dictionary<string, string>> texts = new Dictionary<string, Dictionary<string, string>>(System.StringComparer.Ordinal);
+			foreach (XElement text in LoadLocalizationFile().Element("texts").Elements("text"))
+			{
+				string textId = text.Element("text_id").Value;
+				if (texts.ContainsKey(textId))
+				{
+					continue;
+				}
+				Dictionary<string, string> byLocale = new Dictionary<string, string>(System.StringComparer.Ordinal);
+				foreach (XElement element in text.Elements())
+				{
+					byLocale[element.Name.LocalName] = element.Value;
+				}
+				texts.Add(textId, byLocale);
+			}
+			return texts;
+		}
+
+		// The vanilla text the game shows for a key in a locale, falling back to en-EN as
+		// PopulateTranslations does, or null when the key is not a vanilla text ID.
+		public static string VanillaText(Dictionary<string, Dictionary<string, string>> texts, string textId, string localeId)
+		{
+			if (!texts.TryGetValue(textId, out Dictionary<string, string> byLocale))
+			{
+				return null;
+			}
+			if (byLocale.TryGetValue(localeId, out string text))
+			{
+				return text;
+			}
+			return byLocale.TryGetValue(FallbackLocale, out string fallback) ? fallback : string.Empty;
 		}
 
 		// Empty string = follow the system language.
@@ -104,7 +152,7 @@ namespace RiseAndSwine.Localization
 
 		private string DetectLocale()
 		{
-			string localeOverride = Localizer.LocaleOverride;
+			string localeOverride = LocaleOverride;
 			if (!string.IsNullOrEmpty(localeOverride) && IsSelectableLocale(localeOverride))
 			{
 				return localeOverride;
@@ -207,13 +255,13 @@ namespace RiseAndSwine.Localization
 			{
 				if (englishTextFont == null && englishFont != null)
 				{
-					englishTextFont = Localizer.LoadTextFont(englishFontName);
+					englishTextFont = LoadTextFont(englishFontName);
 				}
 				return englishTextFont;
 			}
 			if (languageTextFont == null && languageSpecificFont != null)
 			{
-				languageTextFont = Localizer.LoadTextFont(languageFontName);
+				languageTextFont = LoadTextFont(languageFontName);
 			}
 			return languageTextFont;
 		}
@@ -225,10 +273,10 @@ namespace RiseAndSwine.Localization
 
 		private static TMP_FontAsset LoadTextFont(string fontName)
 		{
-			TMP_FontAsset fontAsset = Resources.Load<TMP_FontAsset>(Localizer.TextFontResourcePath(fontName));
+			TMP_FontAsset fontAsset = Resources.Load<TMP_FontAsset>(TextFontResourcePath(fontName));
 			if (fontAsset == null)
 			{
-				Debug.LogError("No TextMeshPro font asset for the locale font " + fontName + " at Resources/" + Localizer.TextFontResourcePath(fontName));
+				Debug.LogError("No TextMeshPro font asset for the locale font " + fontName + " at Resources/" + TextFontResourcePath(fontName));
 			}
 			return fontAsset;
 		}
@@ -259,12 +307,12 @@ namespace RiseAndSwine.Localization
 
 		private void PopulateTranslations(string localeId)
 		{
-			bool flag = englishTranslations == null;
-			if (flag)
+			bool fillEnglish = englishTranslations == null;
+			if (fillEnglish)
 			{
 				englishTranslations = new Dictionary<string, LocaleParameters>();
 			}
-			XDocument xdocument = Localizer.LoadLocalizationFile();
+			XDocument xdocument = LoadLocalizationFile();
 			XElement xelement = null;
 			foreach (XElement lang in xdocument.Element("texts").Elements("languages").Descendants())
 			{
@@ -315,12 +363,40 @@ namespace RiseAndSwine.Localization
 				if (!activeTranslations.ContainsKey(value))
 				{
 					activeTranslations.Add(value, FormulateTranslation(xelement6));
-					if (flag)
+					if (fillEnglish)
 					{
 						xelement6 = xelement5.Element("en-EN");
 						englishTranslations.Add(value, FormulateTranslation(xelement6));
 					}
 				}
+			}
+			ApplyModTexts(activeTranslations, localeId);
+			if (fillEnglish)
+			{
+				ApplyModTexts(englishTranslations, FallbackLocale);
+			}
+		}
+
+		// Mod texts go over the vanilla ones, so a mod can add keys and override vanilla
+		// text. An override keeps the vanilla entry's size and spacing factors, which tune
+		// the layout the text sits in. Outside a mod session nothing is published.
+		private static void ApplyModTexts(Dictionary<string, LocaleParameters> translations, string localeId)
+		{
+			ModLocalizationOverlay overlay = ModLocalization.Published;
+			if (overlay == null)
+			{
+				return;
+			}
+			foreach (KeyValuePair<string, string> entry in overlay.GetEntries(localeId))
+			{
+				LocaleParameters localeParameters = new LocaleParameters();
+				localeParameters.translation = entry.Value;
+				if (translations.TryGetValue(entry.Key, out LocaleParameters vanilla))
+				{
+					localeParameters.characterSizeFactor = vanilla.characterSizeFactor;
+					localeParameters.lineSpacingFactor = vanilla.lineSpacingFactor;
+				}
+				translations[entry.Key] = localeParameters;
 			}
 		}
 
@@ -352,6 +428,17 @@ namespace RiseAndSwine.Localization
 				}
 			}
 		}
+
+#if UNITY_EDITOR
+		// Rebuilds the active texts in the given locale, as a language change does, so a
+		// test can check a locale the Editor's system language does not pick.
+		internal void UseLocaleForTests(string localeId)
+		{
+			activeTranslations.Clear();
+			currentLocale = localeId;
+			PopulateTranslations(localeId);
+		}
+#endif
 
 		private void RefreshLocalization()
 		{

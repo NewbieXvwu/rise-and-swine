@@ -11,6 +11,7 @@ using RiseAndSwine.Saves;
 using RiseAndSwine.Store;
 using RiseAndSwine.Ui;
 using GridLayout = RiseAndSwine.Ui.GridLayout;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Online
 {
@@ -20,103 +21,103 @@ namespace RiseAndSwine.Online
 		{
 			get
 			{
-				return showingCupAnimationPhase >= 0;
+				return m_showingCupAnimationPhase >= 0;
 			}
 		}
 
 		protected override void OnEnable()
 		{
 			base.OnEnable();
-			if (titleLabel == null)
+			if (m_titleLabel == null)
 			{
-				Transform transform = dialogRoot.transform.Find("Title/Label");
-				if (transform != null)
+				Transform titleTransform = dialogRoot.transform.Find("Title/Label");
+				if (titleTransform != null)
 				{
-					titleLabel = transform.GetComponentsInChildren<TMP_Text>();
-					WorldText.DisableRichText(titleLabel);
+					m_titleLabel = titleTransform.GetComponentsInChildren<TMP_Text>();
+					WorldText.DisableRichText(m_titleLabel);
 				}
 			}
-			Transform transform2 = dialogRoot.transform.Find("ListContainer");
-			leaderboardListScroller = transform2.GetComponent<VerticalScroller>();
-			Transform transform3 = dialogRoot.transform.Find("ListContainer/SingleRankGrid");
-			if (transform3 != null)
+			Transform containerTransform = dialogRoot.transform.Find("ListContainer");
+			m_leaderboardListScroller = containerTransform.GetComponent<VerticalScroller>();
+			Transform singleRanksGridTransform = dialogRoot.transform.Find("ListContainer/SingleRankGrid");
+			if (singleRanksGridTransform != null)
 			{
-				singleRanksGrid = transform3.GetComponent<GridLayout>();
+				m_singleRanksGrid = singleRanksGridTransform.GetComponent<GridLayout>();
 			}
-			Transform transform4 = dialogRoot.transform.Find("ListContainer/Top50Grid");
-			if (transform4 != null)
+			Transform gridTransform = dialogRoot.transform.Find("ListContainer/Top50Grid");
+			if (gridTransform != null)
 			{
-				top50Grid = transform4.GetComponent<GridLayout>();
+				m_top50Grid = gridTransform.GetComponent<GridLayout>();
 			}
-			if (leaderboardEntries == null)
+			if (m_leaderboardEntries == null)
 			{
-				DecreaseLeaderboardScrollerHeight(top50Grid.VerticalGap);
-				leaderboardEntries = new Dictionary<int, LeaderboardEntry>();
-				if (singleRanks != null)
+				DecreaseLeaderboardScrollerHeight(m_top50Grid.VerticalGap);
+				m_leaderboardEntries = new Dictionary<int, LeaderboardEntry>();
+				if (m_singleRanks != null)
 				{
-					int num = singleRanks.Length;
+					int singleRankCount = m_singleRanks.Length;
 				}
-				for (int i = 0; i < TotalEntryCount(); i++)
+				for (int entryIndex = 0; entryIndex < TotalEntryCount(); entryIndex++)
 				{
-					string name = string.Format("{0:0000}", i);
-					GameObject gameObject = Instantiate<GameObject>((i < 50) ? entryPrefab : singleEntryPrefab);
-					gameObject.transform.parent = ((i < 50) ? top50Grid.transform : singleRanksGrid.transform);
-					gameObject.transform.SetAsLastSibling();
-					gameObject.name = name;
-					LeaderboardEntry component = gameObject.transform.GetComponent<LeaderboardEntry>();
-					component.Init(this);
-					component.ParentGrid = ((i < 50) ? top50Grid : singleRanksGrid);
-					leaderboardEntries.Add(i, component);
-					if (transform4 != null)
+					string entryName = string.Format("{0:0000}", entryIndex);
+					GameObject entryObject = Instantiate<GameObject>((entryIndex < 50) ? m_entryPrefab : m_singleEntryPrefab);
+					entryObject.transform.parent = ((entryIndex < 50) ? m_top50Grid.transform : m_singleRanksGrid.transform);
+					entryObject.transform.SetAsLastSibling();
+					entryObject.name = entryName;
+					LeaderboardEntry entry = entryObject.transform.GetComponent<LeaderboardEntry>();
+					entry.Init(this);
+					entry.ParentGrid = ((entryIndex < 50) ? m_top50Grid : m_singleRanksGrid);
+					m_leaderboardEntries.Add(entryIndex, entry);
+					if (gridTransform != null)
 					{
-						VerticalScrollButton component2 = gameObject.transform.GetComponent<VerticalScrollButton>();
-						component2.SetScroller(leaderboardListScroller);
+						VerticalScrollButton scrollButton = entryObject.transform.GetComponent<VerticalScrollButton>();
+						scrollButton.SetScroller(m_leaderboardListScroller);
 					}
 				}
 			}
 			UpdateGridLayout();
-			if (playerInfo == null)
+			if (m_playerInfo == null)
 			{
-				transform2 = dialogRoot.transform.Find("PlayerInfoContainer");
-				VerticalScroller component3 = transform2.GetComponent<VerticalScroller>();
-				transform4 = transform2.Find("ReplayGrid");
-				if (transform4 != null)
+				containerTransform = dialogRoot.transform.Find("PlayerInfoContainer");
+				VerticalScroller playerInfoScroller = containerTransform.GetComponent<VerticalScroller>();
+				gridTransform = containerTransform.Find("ReplayGrid");
+				if (gridTransform != null)
 				{
-					replayGrid = transform4.GetComponent<GridLayout>();
+					m_replayGrid = gridTransform.GetComponent<GridLayout>();
 				}
-				playerInfo = transform2.gameObject.AddComponent<LeaderboardPlayerInfo>();
-				for (int j = 0; j < 7; j++)
+				m_playerInfo = containerTransform.gameObject.AddComponent<LeaderboardPlayerInfo>();
+				for (int replayIndex = 0; replayIndex < 7; replayIndex++)
 				{
-					string name2 = string.Format("{0:0000}", j);
-					GameObject gameObject2 = Instantiate<GameObject>(cakeRaceReplayEntryPrefab);
-					gameObject2.transform.parent = replayGrid.transform;
-					gameObject2.transform.SetAsLastSibling();
-					gameObject2.name = name2;
-					CakeRaceReplayEntry component4 = gameObject2.transform.GetComponent<CakeRaceReplayEntry>();
-					component4.SetDialog(this);
-					playerInfo.AddCakeRaceReplayEntry(j, component4);
-					if (replayGrid != null && j > 0)
+					string replayName = string.Format("{0:0000}", replayIndex);
+					GameObject replayObject = Instantiate<GameObject>(m_cakeRaceReplayEntryPrefab);
+					replayObject.transform.parent = m_replayGrid.transform;
+					replayObject.transform.SetAsLastSibling();
+					replayObject.name = replayName;
+					CakeRaceReplayEntry replayEntry = replayObject.transform.GetComponent<CakeRaceReplayEntry>();
+					replayEntry.SetDialog(this);
+					m_playerInfo.AddCakeRaceReplayEntry(replayIndex, replayEntry);
+					if (m_replayGrid != null && replayIndex > 0)
 					{
-						component3.AddHeight(replayGrid.VerticalGap);
+						playerInfoScroller.AddHeight(m_replayGrid.VerticalGap);
 					}
 				}
 			}
-			replayGrid.UpdateLayout();
-			if (cupInfo == null)
+			m_replayGrid.UpdateLayout();
+			if (m_cupInfo == null)
 			{
-				transform2 = dialogRoot.transform.Find("CupInfoContainer");
-				cupInfo = transform2.gameObject.AddComponent<LeaderboardCupInfo>();
-				cupInfo.Init(this);
+				containerTransform = dialogRoot.transform.Find("CupInfoContainer");
+				m_cupInfo = containerTransform.gameObject.AddComponent<LeaderboardCupInfo>();
+				m_cupInfo.Init(this);
 			}
 			StartCoroutine(FetchLeaderboard());
 			SetTitle(GetCupAndSeasonTitle());
 			UpdateDaysLeft();
-			if (readOnlyNotice == null && daysLeftTextMesh != null && daysLeftTextMesh.Length > 0)
+			if (m_readOnlyNotice == null && m_daysLeftTextMesh != null && m_daysLeftTextMesh.Length > 0)
 			{
 				// A centred line just under the title banner and its days-left
 				// label, above the list container.
-				TMP_Text anchor = daysLeftTextMesh[0];
-				readOnlyNotice = OnlineNotice.Add(anchor, anchor.transform.parent, new Vector3(0f, -2.6f, -0.1f), anchor.transform.localScale);
+				TMP_Text anchor = m_daysLeftTextMesh[0];
+				m_readOnlyNotice = OnlineNotice.Add(anchor, anchor.transform.parent, new Vector3(0f, -2.6f, -0.1f), anchor.transform.localScale);
 			}
 			EventManager.Connect(new EventManager.OnEvent<UIEvent>(OnReceivedUIEvent));
 		}
@@ -124,23 +125,23 @@ namespace RiseAndSwine.Online
 		private IEnumerator FetchLeaderboard()
 		{
 			ChangeView(LeaderboardDialog.LeaderboardView.Loading, string.Empty);
-			loadingView = LeaderboardDialog.LeaderboardView.List;
-			currentLeaderboard = null;
-			currentPlayerLeaderboard = null;
-			leaderboardFailed = false;
-			Singleton<PlayFabManager>.Instance.Leaderboard.GetLeaderboard(CakeRaceMenu.GetCurrentLeaderboardCup(), new Action<PlayFabRest.LeaderboardResult>(OnTopLeaderboardResult), new Action<string>(OnLeaderboardError), false, 0, topRanks);
+			m_loadingView = LeaderboardDialog.LeaderboardView.List;
+			m_currentLeaderboard = null;
+			m_currentPlayerLeaderboard = null;
+			m_leaderboardFailed = false;
+			Singleton<PlayFabManager>.Instance.Leaderboard.GetLeaderboard(CakeRaceMenu.GetCurrentLeaderboardCup(), new Action<PlayFabRest.LeaderboardResult>(OnTopLeaderboardResult), new Action<string>(OnLeaderboardError), false, 0, m_topRanks);
 			Singleton<PlayFabManager>.Instance.Leaderboard.GetLeaderboardAroundPlayer(CakeRaceMenu.GetCurrentLeaderboardCup(), new Action<PlayFabRest.LeaderboardResult>(OnPlayerLeaderboardResult), new Action<string>(OnLeaderboardError), false, 1);
-			while (!leaderboardFailed && (currentLeaderboard == null || currentPlayerLeaderboard == null))
+			while (!m_leaderboardFailed && (m_currentLeaderboard == null || m_currentPlayerLeaderboard == null))
 			{
 				yield return null;
 			}
-			if (leaderboardFailed)
+			if (m_leaderboardFailed)
 			{
 				yield break;
 			}
-			if (currentView == LeaderboardDialog.LeaderboardView.Loading && loadingView == LeaderboardDialog.LeaderboardView.List)
+			if (m_currentView == LeaderboardDialog.LeaderboardView.Loading && m_loadingView == LeaderboardDialog.LeaderboardView.List)
 			{
-				UpdateLeaderboard(currentLeaderboard, currentPlayerLeaderboard);
+				UpdateLeaderboard(m_currentLeaderboard, m_currentPlayerLeaderboard);
 			}
 			yield break;
 		}
@@ -153,22 +154,22 @@ namespace RiseAndSwine.Online
 
 		public new void Close()
 		{
-			if (showingCupAnimationPhase == 0)
+			if (m_showingCupAnimationPhase == 0)
 			{
 				return;
 			}
-			if (showingCupAnimationPhase == 1 || currentView == LeaderboardDialog.LeaderboardView.List || loadingView == LeaderboardDialog.LeaderboardView.List || currentView == LeaderboardDialog.LeaderboardView.Error)
+			if (m_showingCupAnimationPhase == 1 || m_currentView == LeaderboardDialog.LeaderboardView.List || m_loadingView == LeaderboardDialog.LeaderboardView.List || m_currentView == LeaderboardDialog.LeaderboardView.Error)
 			{
-				showingCupAnimationPhase = -1;
+				m_showingCupAnimationPhase = -1;
 				base.Close();
 			}
-			else if (currentView == LeaderboardDialog.LeaderboardView.PlayerInfo || currentView == LeaderboardDialog.LeaderboardView.CupInfo)
+			else if (m_currentView == LeaderboardDialog.LeaderboardView.PlayerInfo || m_currentView == LeaderboardDialog.LeaderboardView.CupInfo)
 			{
 				ChangeView(LeaderboardDialog.LeaderboardView.List, GetCupAndSeasonTitle());
 			}
 			else
 			{
-				ChangeView(previousView, previousTitle);
+				ChangeView(m_previousView, m_previousTitle);
 			}
 		}
 
@@ -197,63 +198,63 @@ namespace RiseAndSwine.Online
 
 		private void SetTitle(string title)
 		{
-			TextMeshHelper.UpdateTextMeshes(titleLabel, title, false);
+			TextMeshHelper.UpdateTextMeshes(m_titleLabel, title, false);
 		}
 
 		private string GetCupAndSeasonTitle()
 		{
 			Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve("LEADERBOARDS_TITLE", null);
-			Localizer.LocaleParameters localeParameters2 = Singleton<Localizer>.Instance.Resolve(string.Format("CUP_{0:00}_NAME", (int)CakeRaceMenu.GetCurrentLeaderboardCup()), null);
-			return string.Format(localeParameters.translation, localeParameters2.translation, CakeRaceMenu.CurrentCakeRaceWeek());
+			Localizer.LocaleParameters cupNameParameters = Singleton<Localizer>.Instance.Resolve(string.Format("CUP_{0:00}_NAME", (int)CakeRaceMenu.GetCurrentLeaderboardCup()), null);
+			return string.Format(localeParameters.translation, cupNameParameters.translation, CakeRaceMenu.CurrentCakeRaceWeek());
 		}
 
 		private int TotalEntryCount()
 		{
-			int num = 0;
-			if (singleRanks != null)
+			int singleRankCount = 0;
+			if (m_singleRanks != null)
 			{
-				num = singleRanks.Length;
+				singleRankCount = m_singleRanks.Length;
 			}
-			return topRanks + num + 1;
+			return m_topRanks + singleRankCount + 1;
 		}
 
 		private int HighestRankEntry()
 		{
-			if (singleRanks != null && singleRanks.Length > 0)
+			if (m_singleRanks != null && m_singleRanks.Length > 0)
 			{
-				return singleRanks[singleRanks.Length - 1];
+				return m_singleRanks[m_singleRanks.Length - 1];
 			}
-			return topRanks;
+			return m_topRanks;
 		}
 
 		private void ChangeView(LeaderboardView newView, string newTitle = "")
 		{
 			UnityEngine.Debug.LogWarning("[LeaderboardDialog] ChangeView(" + newView.ToString() + ")");
-			loadingView = LeaderboardDialog.LeaderboardView.Loading;
-			previousTitle = currentTitle;
-			previousView = currentView;
+			m_loadingView = LeaderboardDialog.LeaderboardView.Loading;
+			m_previousTitle = m_currentTitle;
+			m_previousView = m_currentView;
 			if (!string.IsNullOrEmpty(newTitle))
 			{
-				currentTitle = newTitle;
+				m_currentTitle = newTitle;
 			}
-			currentView = newView;
-			if (viewContainers == null)
+			m_currentView = newView;
+			if (m_viewContainers == null)
 			{
 				return;
 			}
-			int num = (int)currentView;
-			for (int i = 0; i < viewContainers.Length; i++)
+			int viewIndex = (int)m_currentView;
+			for (int containerIndex = 0; containerIndex < m_viewContainers.Length; containerIndex++)
 			{
-				if (viewContainers[i] != null)
+				if (m_viewContainers[containerIndex] != null)
 				{
-					viewContainers[i].SetActive(num == i);
+					m_viewContainers[containerIndex].SetActive(viewIndex == containerIndex);
 				}
 			}
 			if (!string.IsNullOrEmpty(newTitle))
 			{
 				SetTitle(newTitle);
 			}
-			cupButton.SetActive(currentView != LeaderboardDialog.LeaderboardView.CupInfo && currentView != LeaderboardDialog.LeaderboardView.Loading);
+			m_cupButton.SetActive(m_currentView != LeaderboardDialog.LeaderboardView.CupInfo && m_currentView != LeaderboardDialog.LeaderboardView.Loading);
 		}
 
 		private int GetKeyFromIndex(int index)
@@ -262,31 +263,31 @@ namespace RiseAndSwine.Online
 			{
 				return TotalEntryCount() - 1;
 			}
-			if (index < topRanks)
+			if (index < m_topRanks)
 			{
 				return index;
 			}
-			int num = index - topRanks;
-			if (singleRanks != null && num >= 0 && num < singleRanks.Length)
+			int singleRankIndex = index - m_topRanks;
+			if (m_singleRanks != null && singleRankIndex >= 0 && singleRankIndex < m_singleRanks.Length)
 			{
-				return singleRanks[num];
+				return m_singleRanks[singleRankIndex];
 			}
 			return -1;
 		}
 
 		private int GetIndexFromRank(int rank)
 		{
-			if (rank <= topRanks)
+			if (rank <= m_topRanks)
 			{
 				return rank - 1;
 			}
-			if (singleRanks != null && singleRanks.Length > 0)
+			if (m_singleRanks != null && m_singleRanks.Length > 0)
 			{
-				for (int i = 0; i < singleRanks.Length; i++)
+				for (int singleRankIndex = 0; singleRankIndex < m_singleRanks.Length; singleRankIndex++)
 				{
-					if (rank == singleRanks[i])
+					if (rank == m_singleRanks[singleRankIndex])
 					{
-						return topRanks + i;
+						return m_topRanks + singleRankIndex;
 					}
 				}
 			}
@@ -295,99 +296,99 @@ namespace RiseAndSwine.Online
 
 		public void IncreaseLeaderboardScrollerHeight(float value)
 		{
-			leaderboardListScroller.AddHeight(value);
+			m_leaderboardListScroller.AddHeight(value);
 		}
 
 		public void DecreaseLeaderboardScrollerHeight(float value)
 		{
-			leaderboardListScroller.AddHeight(-value);
+			m_leaderboardListScroller.AddHeight(-value);
 		}
 
 		private void UpdateLeaderboard(List<PlayFabRest.LeaderboardEntry> leaderboard, List<PlayFabRest.LeaderboardEntry> player)
 		{
-			if ((entryPrefab == null || top50Grid == null || singleRanks == null) && !ShowingCupAnimation)
+			if ((m_entryPrefab == null || m_top50Grid == null || m_singleRanks == null) && !ShowingCupAnimation)
 			{
 				ChangeView(LeaderboardDialog.LeaderboardView.Error, string.Empty);
 			}
-			localPlayerRank = ((player.Count <= 0) ? -1 : ((player[0].StatValue <= 0) ? -1 : player[0].Position));
-			LeaderboardEntry leaderboardEntry = null;
-			for (int i = 0; i < topRanks; i++)
+			m_localPlayerRank = ((player.Count <= 0) ? -1 : ((player[0].StatValue <= 0) ? -1 : player[0].Position));
+			LeaderboardEntry playerEntry = null;
+			for (int rankIndex = 0; rankIndex < m_topRanks; rankIndex++)
 			{
-				int keyFromIndex = GetKeyFromIndex(i);
-				if (leaderboardEntries.ContainsKey(keyFromIndex))
+				int entryKey = GetKeyFromIndex(rankIndex);
+				if (m_leaderboardEntries.ContainsKey(entryKey))
 				{
-					if (i < leaderboard.Count)
+					if (rankIndex < leaderboard.Count)
 					{
-						if (HatchManager.CurrentPlayer.PlayFabID.Equals(leaderboard[i].PlayFabId))
+						if (HatchManager.CurrentPlayer.PlayFabID.Equals(leaderboard[rankIndex].PlayFabId))
 						{
-							leaderboardEntry = leaderboardEntries[keyFromIndex];
+							playerEntry = m_leaderboardEntries[entryKey];
 						}
-						leaderboardEntries[keyFromIndex].SetInfo(leaderboard[i].PlayFabId, GetEntryDisplayName(leaderboard[i]), leaderboard[i].StatValue, leaderboard[i].Position);
+						m_leaderboardEntries[entryKey].SetInfo(leaderboard[rankIndex].PlayFabId, GetEntryDisplayName(leaderboard[rankIndex]), leaderboard[rankIndex].StatValue, leaderboard[rankIndex].Position);
 					}
 					else
 					{
-						leaderboardEntries[keyFromIndex].SetInfo(string.Empty, "- empty -", 0, i);
+						m_leaderboardEntries[entryKey].SetInfo(string.Empty, "- empty -", 0, rankIndex);
 					}
-					leaderboardEntries[keyFromIndex].SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), i + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), i + 1));
+					m_leaderboardEntries[entryKey].SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), rankIndex + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), rankIndex + 1));
 				}
 			}
-			for (int j = 0; j < singleRanks.Length; j++)
+			for (int singleRankPosition = 0; singleRankPosition < m_singleRanks.Length; singleRankPosition++)
 			{
-				int indexFromRank = GetIndexFromRank(singleRanks[j]);
-				if (leaderboardEntries.ContainsKey(indexFromRank))
+				int singleRankKey = GetIndexFromRank(m_singleRanks[singleRankPosition]);
+				if (m_leaderboardEntries.ContainsKey(singleRankKey))
 				{
-					leaderboardEntries[indexFromRank].SetInfo(string.Empty, "- empty -", 0, singleRanks[j]);
+					m_leaderboardEntries[singleRankKey].SetInfo(string.Empty, "- empty -", 0, m_singleRanks[singleRankPosition]);
 				}
 			}
-			for (int k = 0; k < singleRanks.Length; k++)
+			for (int singleRankPosition = 0; singleRankPosition < m_singleRanks.Length; singleRankPosition++)
 			{
-				if (localPlayerRank <= topRanks && localPlayerRank >= 0)
+				if (m_localPlayerRank <= m_topRanks && m_localPlayerRank >= 0)
 				{
 					break;
 				}
-				int indexFromRank2 = GetIndexFromRank(singleRanks[k]);
-				int num = singleRanks[k] - 1;
-				if (leaderboardEntries.ContainsKey(indexFromRank2))
+				int singleRankKey = GetIndexFromRank(m_singleRanks[singleRankPosition]);
+				int rank = m_singleRanks[singleRankPosition] - 1;
+				if (m_leaderboardEntries.ContainsKey(singleRankKey))
 				{
-					if (localPlayerRank <= num && localPlayerRank >= 0)
+					if (m_localPlayerRank <= rank && m_localPlayerRank >= 0)
 					{
-						leaderboardEntry = leaderboardEntries[indexFromRank2];
-						leaderboardEntry.SetInfo(player[0].PlayFabId, GetEntryDisplayName(player[0]), player[0].StatValue, localPlayerRank);
-						leaderboardEntry.SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), localPlayerRank + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), localPlayerRank + 1));
+						playerEntry = m_leaderboardEntries[singleRankKey];
+						playerEntry.SetInfo(player[0].PlayFabId, GetEntryDisplayName(player[0]), player[0].StatValue, m_localPlayerRank);
+						playerEntry.SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), m_localPlayerRank + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), m_localPlayerRank + 1));
 						break;
 					}
-					if (num < leaderboard.Count)
+					if (rank < leaderboard.Count)
 					{
-						leaderboardEntries[indexFromRank2].SetInfo(leaderboard[num].PlayFabId, GetEntryDisplayName(leaderboard[num]), leaderboard[num].StatValue, num);
-						leaderboardEntries[indexFromRank2].SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), num + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), num + 1));
+						m_leaderboardEntries[singleRankKey].SetInfo(leaderboard[rank].PlayFabId, GetEntryDisplayName(leaderboard[rank]), leaderboard[rank].StatValue, rank);
+						m_leaderboardEntries[singleRankKey].SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), rank + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), rank + 1));
 					}
 				}
 			}
-			if (localPlayerRank < 0)
+			if (m_localPlayerRank < 0)
 			{
-				int keyFromIndex2 = GetKeyFromIndex((leaderboard.Count > 0) ? -1 : 0);
-				leaderboardEntry = leaderboardEntries[keyFromIndex2];
-				leaderboardEntry.SetInfo(HatchManager.CurrentPlayer.PlayFabID, HatchManager.CurrentPlayer.PlayFabDisplayName, 0, -1);
-				leaderboardEntry.SetRewards(LootCrateType.None, 0);
+				int lastEntryKey = GetKeyFromIndex((leaderboard.Count > 0) ? -1 : 0);
+				playerEntry = m_leaderboardEntries[lastEntryKey];
+				playerEntry.SetInfo(HatchManager.CurrentPlayer.PlayFabID, HatchManager.CurrentPlayer.PlayFabDisplayName, 0, -1);
+				playerEntry.SetRewards(LootCrateType.None, 0);
 			}
-			else if (localPlayerRank >= HighestRankEntry())
+			else if (m_localPlayerRank >= HighestRankEntry())
 			{
-				int keyFromIndex3 = GetKeyFromIndex(-1);
-				leaderboardEntry = leaderboardEntries[keyFromIndex3];
-				leaderboardEntry.SetInfo(player[0].PlayFabId, GetEntryDisplayName(player[0]), player[0].StatValue, localPlayerRank);
-				leaderboardEntry.SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), localPlayerRank + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), localPlayerRank + 1));
+				int playerEntryKey = GetKeyFromIndex(-1);
+				playerEntry = m_leaderboardEntries[playerEntryKey];
+				playerEntry.SetInfo(player[0].PlayFabId, GetEntryDisplayName(player[0]), player[0].StatValue, m_localPlayerRank);
+				playerEntry.SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), m_localPlayerRank + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), m_localPlayerRank + 1));
 			}
 			else
 			{
-				int keyFromIndex4 = GetKeyFromIndex(-1);
-				leaderboardEntries[keyFromIndex4].SetInfo(string.Empty, "- empty -", 0, -1);
+				int emptyEntryKey = GetKeyFromIndex(-1);
+				m_leaderboardEntries[emptyEntryKey].SetInfo(string.Empty, "- empty -", 0, -1);
 			}
 			if (!ShowingCupAnimation)
 			{
 				ChangeView(LeaderboardDialog.LeaderboardView.List, string.Empty);
 			}
 			UpdateGridLayout();
-			PositionLeaderboard(leaderboardEntry);
+			PositionLeaderboard(playerEntry);
 		}
 
 		private string GetEntryDisplayName(PlayFabRest.LeaderboardEntry entry)
@@ -407,20 +408,20 @@ namespace RiseAndSwine.Online
 
 		private void UpdateGridLayout()
 		{
-			top50Grid.UpdateLayout();
-			singleRanksGrid.UpdateLayout();
-			Transform transform = null;
-			for (int i = 0; i < top50Grid.transform.childCount; i++)
+			m_top50Grid.UpdateLayout();
+			m_singleRanksGrid.UpdateLayout();
+			Transform lastActiveChild = null;
+			for (int childIndex = 0; childIndex < m_top50Grid.transform.childCount; childIndex++)
 			{
-				Transform child = top50Grid.transform.GetChild(i);
+				Transform child = m_top50Grid.transform.GetChild(childIndex);
 				if (child.gameObject.activeSelf)
 				{
-					transform = child;
+					lastActiveChild = child;
 				}
 			}
-			if (transform != null)
+			if (lastActiveChild != null)
 			{
-				singleRanksGrid.transform.position = transform.transform.position + Vector3.down * singleRanksGrid.VerticalGap;
+				m_singleRanksGrid.transform.position = lastActiveChild.transform.position + Vector3.down * m_singleRanksGrid.VerticalGap;
 			}
 		}
 
@@ -430,47 +431,47 @@ namespace RiseAndSwine.Online
 			{
 				return;
 			}
-			Transform transform = null;
-			for (int i = 0; i < top50Grid.transform.childCount; i++)
+			Transform lastActiveChild = null;
+			for (int childIndex = 0; childIndex < m_top50Grid.transform.childCount; childIndex++)
 			{
-				Transform child = top50Grid.transform.GetChild(i);
+				Transform child = m_top50Grid.transform.GetChild(childIndex);
 				if (child.gameObject.activeSelf)
 				{
-					transform = child;
+					lastActiveChild = child;
 				}
 			}
-			if (transform == null)
+			if (lastActiveChild == null)
 			{
 				return;
 			}
-			float num = leaderboardListScroller.UpperBound;
-			Transform transform2 = target.transform;
-			num -= transform2.localPosition.y;
-			num -= (Mathf.Abs(leaderboardListScroller.UpperBound) + Mathf.Abs(leaderboardListScroller.LowerBound)) / 2f;
-			singleRanksGrid.transform.position = transform.transform.position + Vector3.down * singleRanksGrid.VerticalGap;
-			if (transform2.parent == singleRanksGrid.transform)
+			float verticalPosition = m_leaderboardListScroller.UpperBound;
+			Transform targetTransform = target.transform;
+			verticalPosition -= targetTransform.localPosition.y;
+			verticalPosition -= (Mathf.Abs(m_leaderboardListScroller.UpperBound) + Mathf.Abs(m_leaderboardListScroller.LowerBound)) / 2f;
+			m_singleRanksGrid.transform.position = lastActiveChild.transform.position + Vector3.down * m_singleRanksGrid.VerticalGap;
+			if (targetTransform.parent == m_singleRanksGrid.transform)
 			{
-				num -= transform.transform.localPosition.y + singleRanksGrid.VerticalGap;
+				verticalPosition -= lastActiveChild.transform.localPosition.y + m_singleRanksGrid.VerticalGap;
 			}
-			num = Mathf.Clamp(num, leaderboardListScroller.UpperBound, leaderboardListScroller.LowerBound + leaderboardListScroller.TotalHeight);
-			top50Grid.transform.localPosition = new Vector3(0f, num);
-			singleRanksGrid.transform.position = transform.transform.position + Vector3.down * singleRanksGrid.VerticalGap;
+			verticalPosition = Mathf.Clamp(verticalPosition, m_leaderboardListScroller.UpperBound, m_leaderboardListScroller.LowerBound + m_leaderboardListScroller.TotalHeight);
+			m_top50Grid.transform.localPosition = new Vector3(0f, verticalPosition);
+			m_singleRanksGrid.transform.position = lastActiveChild.transform.position + Vector3.down * m_singleRanksGrid.VerticalGap;
 		}
 
 		private void OnTopLeaderboardResult(PlayFabRest.LeaderboardResult result)
 		{
-			currentLeaderboard = result.Leaderboard;
+			m_currentLeaderboard = result.Leaderboard;
 		}
 
 		private void OnPlayerLeaderboardResult(PlayFabRest.LeaderboardResult result)
 		{
-			currentPlayerLeaderboard = result.Leaderboard;
+			m_currentPlayerLeaderboard = result.Leaderboard;
 		}
 
 		private void OnLeaderboardError(string error)
 		{
-			leaderboardFailed = true;
-			if (currentView == LeaderboardDialog.LeaderboardView.Loading && loadingView == LeaderboardDialog.LeaderboardView.List)
+			m_leaderboardFailed = true;
+			if (m_currentView == LeaderboardDialog.LeaderboardView.Loading && m_loadingView == LeaderboardDialog.LeaderboardView.List)
 			{
 				ChangeView(LeaderboardDialog.LeaderboardView.Error, string.Empty);
 			}
@@ -478,14 +479,14 @@ namespace RiseAndSwine.Online
 
 		public void ShowPlayerInfo(string playerName, int playerScore, int playerRank, string playfabID)
 		{
-			string[] array = playerName.Split(new char[]
+			string[] nameParts = playerName.Split(new char[]
 			{
 				'|'
 			});
-			ChangeView(LeaderboardDialog.LeaderboardView.Loading, array[0]);
-			loadingView = LeaderboardDialog.LeaderboardView.PlayerInfo;
-			playerInfo.SetRankScoreInfo(playerRank + 1, playerScore, playfabID.Equals(HatchManager.CurrentPlayer.PlayFabID));
-			playerInfo.SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), playerRank + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), playerRank + 1));
+			ChangeView(LeaderboardDialog.LeaderboardView.Loading, nameParts[0]);
+			m_loadingView = LeaderboardDialog.LeaderboardView.PlayerInfo;
+			m_playerInfo.SetRankScoreInfo(playerRank + 1, playerScore, playfabID.Equals(HatchManager.CurrentPlayer.PlayFabID));
+			m_playerInfo.SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), playerRank + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), playerRank + 1));
 			if (playfabID.Equals(HatchManager.CurrentPlayer.PlayFabID))
 			{
 				// This fork does not upload replays, so the server copy of our own
@@ -498,16 +499,16 @@ namespace RiseAndSwine.Online
 
 		private Dictionary<string, string> GetLocalReplays()
 		{
-			Dictionary<string, string> result = new Dictionary<string, string>();
-			for (int i = 0; i < 7; i++)
+			Dictionary<string, string> replays = new Dictionary<string, string>();
+			for (int trackIndex = 0; trackIndex < 7; trackIndex++)
 			{
-				string localKey = ProgressKeys.CakeRacePersonalBestReplay(i);
-				if (GameProgress.HasKey(localKey, GameProgress.Location.Local, null))
+				string progressKey = ProgressKeys.CakeRacePersonalBestReplay(trackIndex);
+				if (GameProgress.HasKey(progressKey, GameProgress.Location.Local, null))
 				{
-					result[string.Format("replay_track_{0}", i)] = GameProgress.GetString(localKey, string.Empty, GameProgress.Location.Local, null);
+					replays[string.Format("replay_track_{0}", trackIndex)] = GameProgress.GetString(progressKey, string.Empty, GameProgress.Location.Local, null);
 				}
 			}
-			return result;
+			return replays;
 		}
 
 		private void UpdatePlayerInfo(Dictionary<string, string> replayData)
@@ -517,25 +518,25 @@ namespace RiseAndSwine.Online
 				ChangeView(LeaderboardDialog.LeaderboardView.List, string.Empty);
 				return;
 			}
-			for (int i = 0; i < playerInfo.CakeRaceReplayCount; i++)
+			for (int trackIndex = 0; trackIndex < m_playerInfo.CakeRaceReplayCount; trackIndex++)
 			{
-				string text = string.Format("replay_track_{0}", i);
-				if (replayData.ContainsKey(text))
+				string replayKey = string.Format("replay_track_{0}", trackIndex);
+				if (replayData.ContainsKey(replayKey))
 				{
-					CakeRaceReplay cakeRaceReplay = new CakeRaceReplay(replayData[text]);
+					CakeRaceReplay replay = new CakeRaceReplay(replayData[replayKey]);
 					UnityEngine.Debug.LogWarning(string.Concat(new string[]
 					{
 						"[UpdatePlayerInfo] replay [",
-						text,
+						replayKey,
 						"][",
-						replayData[text],
+						replayData[replayKey],
 						"]"
 					}));
-					playerInfo.UpdateReplayEntry(i, (!CakeRaceMenu.IsWeeklyTrack(i, cakeRaceReplay.UniqueIdentifier, true)) ? null : cakeRaceReplay);
+					m_playerInfo.UpdateReplayEntry(trackIndex, (!CakeRaceMenu.IsWeeklyTrack(trackIndex, replay.UniqueIdentifier, true)) ? null : replay);
 				}
 				else
 				{
-					playerInfo.UpdateReplayEntry(i, null);
+					m_playerInfo.UpdateReplayEntry(trackIndex, null);
 				}
 			}
 			ChangeView(LeaderboardDialog.LeaderboardView.PlayerInfo, string.Empty);
@@ -543,7 +544,7 @@ namespace RiseAndSwine.Online
 
 		private void OnPlayerInfoResult(Dictionary<string, string> result)
 		{
-			if (currentView == LeaderboardDialog.LeaderboardView.Loading && loadingView == LeaderboardDialog.LeaderboardView.PlayerInfo)
+			if (m_currentView == LeaderboardDialog.LeaderboardView.Loading && m_loadingView == LeaderboardDialog.LeaderboardView.PlayerInfo)
 			{
 				UpdatePlayerInfo(result);
 			}
@@ -551,7 +552,7 @@ namespace RiseAndSwine.Online
 
 		private void OnPlayerInfoError(string error)
 		{
-			if (currentView == LeaderboardDialog.LeaderboardView.Loading && loadingView == LeaderboardDialog.LeaderboardView.PlayerInfo)
+			if (m_currentView == LeaderboardDialog.LeaderboardView.Loading && m_loadingView == LeaderboardDialog.LeaderboardView.PlayerInfo)
 			{
 				UpdatePlayerInfo(null);
 			}
@@ -559,9 +560,9 @@ namespace RiseAndSwine.Online
 
 		private void UpdateDaysLeft()
 		{
-			string arg = string.Format("{0}", SeasonDaysLeft());
-			Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(daysLeftKey, null);
-			TextMeshHelper.UpdateTextMeshes(daysLeftTextMesh, string.Format(localeParameters.translation, arg), false);
+			string daysLeft = string.Format("{0}", SeasonDaysLeft());
+			Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(m_daysLeftKey, null);
+			TextMeshHelper.UpdateTextMeshes(m_daysLeftTextMesh, string.Format(localeParameters.translation, daysLeft), false);
 		}
 
 		private int SeasonDaysLeft()
@@ -576,11 +577,11 @@ namespace RiseAndSwine.Online
 
 		public void ShowCupAnimation(int cupIndex)
 		{
-			showingCupAnimationPhase = 0;
+			m_showingCupAnimationPhase = 0;
 			OpenCupView();
-			cupInfo.ShowCupAnimation(cupIndex, delegate
+			m_cupInfo.ShowCupAnimation(cupIndex, delegate
 			{
-				showingCupAnimationPhase = 1;
+				m_showingCupAnimationPhase = 1;
 			});
 		}
 
@@ -590,76 +591,85 @@ namespace RiseAndSwine.Online
 			return localeParameters.translation;
 		}
 
+		[FormerlySerializedAs("entryPrefab")]
 		[SerializeField]
-		private GameObject entryPrefab;
+		private GameObject m_entryPrefab;
 
+		[FormerlySerializedAs("singleEntryPrefab")]
 		[SerializeField]
-		private GameObject singleEntryPrefab;
+		private GameObject m_singleEntryPrefab;
 
+		[FormerlySerializedAs("cakeRaceReplayEntryPrefab")]
 		[SerializeField]
-		private GameObject cakeRaceReplayEntryPrefab;
+		private GameObject m_cakeRaceReplayEntryPrefab;
 
+		[FormerlySerializedAs("viewContainers")]
 		[SerializeField]
-		private GameObject[] viewContainers;
+		private GameObject[] m_viewContainers;
 
+		[FormerlySerializedAs("cupButton")]
 		[SerializeField]
-		private GameObject cupButton;
+		private GameObject m_cupButton;
 
+		[FormerlySerializedAs("daysLeftTextMesh")]
 		[SerializeField]
-		private TMP_Text[] daysLeftTextMesh;
+		private TMP_Text[] m_daysLeftTextMesh;
 
-		private TMP_Text readOnlyNotice;
+		private TMP_Text m_readOnlyNotice;
 
+		[FormerlySerializedAs("daysLeftKey")]
 		[SerializeField]
-		private string daysLeftKey;
+		private string m_daysLeftKey;
 
+		[FormerlySerializedAs("topRanks")]
 		[SerializeField]
-		private int topRanks = 50;
+		private int m_topRanks = 50;
 
+		[FormerlySerializedAs("singleRanks")]
 		[SerializeField]
-		private int[] singleRanks;
+		private int[] m_singleRanks;
 
-		private GridLayout top50Grid;
+		private GridLayout m_top50Grid;
 
-		private GridLayout singleRanksGrid;
+		private GridLayout m_singleRanksGrid;
 
-		private GridLayout replayGrid;
+		private GridLayout m_replayGrid;
 
-		private string previousTitle = string.Empty;
+		private string m_previousTitle = string.Empty;
 
-		private string currentTitle = string.Empty;
+		private string m_currentTitle = string.Empty;
 
-		private LeaderboardView previousView = LeaderboardDialog.LeaderboardView.List;
+		private LeaderboardView m_previousView = LeaderboardDialog.LeaderboardView.List;
 
-		private LeaderboardView currentView = LeaderboardDialog.LeaderboardView.List;
+		private LeaderboardView m_currentView = LeaderboardDialog.LeaderboardView.List;
 
-		private LeaderboardView loadingView = LeaderboardDialog.LeaderboardView.List;
+		private LeaderboardView m_loadingView = LeaderboardDialog.LeaderboardView.List;
 
-		private Dictionary<int, LeaderboardEntry> leaderboardEntries;
+		private Dictionary<int, LeaderboardEntry> m_leaderboardEntries;
 
-		private Dictionary<int, CakeRaceReplayEntry> cakeRaceReplayEntries;
+		private Dictionary<int, CakeRaceReplayEntry> m_cakeRaceReplayEntries;
 
-		private LeaderboardPlayerInfo playerInfo;
+		private LeaderboardPlayerInfo m_playerInfo;
 
-		private LeaderboardCupInfo cupInfo;
+		private LeaderboardCupInfo m_cupInfo;
 
-		private int fetchingSingleLeaderboardEntryPosition = -1;
+		private int m_fetchingSingleLeaderboardEntryPosition = -1;
 
-		private TMP_Text[] titleLabel;
+		private TMP_Text[] m_titleLabel;
 
-		private int showingCupAnimationPhase = -1;
+		private int m_showingCupAnimationPhase = -1;
 
-		private int localPlayerRank = -1;
+		private int m_localPlayerRank = -1;
 
-		private VerticalScroller leaderboardListScroller;
+		private VerticalScroller m_leaderboardListScroller;
 
-		private List<PlayFabRest.LeaderboardEntry> currentLeaderboard;
+		private List<PlayFabRest.LeaderboardEntry> m_currentLeaderboard;
 
-		private List<PlayFabRest.LeaderboardEntry> currentPlayerLeaderboard;
+		private List<PlayFabRest.LeaderboardEntry> m_currentPlayerLeaderboard;
 
-		private bool leaderboardFailed;
+		private bool m_leaderboardFailed;
 
-		private bool snoutCoinShopChangedToCupView;
+		private bool m_snoutCoinShopChangedToCupView;
 
 		private enum LeaderboardView
 		{

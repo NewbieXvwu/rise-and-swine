@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.CakeRace
 {
+	/// <summary>A cake in a cake race track. The player or the replayed opponent can collect it; CollectedByOtherPlayer says the opponent got it first.</summary>
 	public class Cake : OneTimeCollectable
 	{
 		public event OnCakeCollectedHandler OnCakeCollected;
@@ -26,7 +27,7 @@ namespace RiseAndSwine.CakeRace
 
 		private void Awake()
 		{
-			m_cakeIndex = Cake.s_cakeCount++;
+			m_cakeIndex = s_cakeCount++;
 			CollectedByOtherPlayer = false;
 		}
 
@@ -39,7 +40,7 @@ namespace RiseAndSwine.CakeRace
 		protected override void OnDestroy()
 		{
 			base.OnDestroy();
-			Cake.s_cakeCount--;
+			s_cakeCount--;
 		}
 
 		public override void Collect()
@@ -77,7 +78,7 @@ namespace RiseAndSwine.CakeRace
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			Cake.s_cakeCount = 0;
+			s_cakeCount = 0;
 		}
 
 		private static int s_cakeCount;

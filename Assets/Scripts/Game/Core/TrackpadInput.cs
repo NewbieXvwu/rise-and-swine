@@ -20,6 +20,24 @@ namespace RiseAndSwine.Core
 	// already flipped the values, so honouring the sign honours the user's setting.
 	public static class TrackpadInput
 	{
+		// Slots of the float buffer RS_Trackpad_Poll fills; the layout is
+		// documented next to RS_Trackpad_Poll in RSTrackpad.mm.
+		private const int ScrollXSlot = 0;
+
+		private const int ScrollYSlot = 1;
+
+		private const int PreciseSlot = 2;
+
+		private const int MomentumSlot = 3;
+
+		private const int GestureSerialSlot = 4;
+
+		private const int PinchSlot = 5;
+
+		private const int BackingScaleSlot = 6;
+
+		private const int MonitorInstalledSlot = 7;
+
 		// One wheel line in the original "Mouse ScrollWheel" axis units.
 		public const float LineToWheelAxis = 0.1f;
 
@@ -34,8 +52,8 @@ namespace RiseAndSwine.Core
 		{
 			get
 			{
-				TrackpadInput.Refresh();
-				return TrackpadInput.s_nativeActive;
+				Refresh();
+				return s_nativeActive;
 			}
 		}
 
@@ -43,8 +61,8 @@ namespace RiseAndSwine.Core
 		{
 			get
 			{
-				TrackpadInput.Refresh();
-				return (!TrackpadInput.Suppressed) ? TrackpadInput.s_scroll : Vector2.zero;
+				Refresh();
+				return (!Suppressed) ? s_scroll : Vector2.zero;
 			}
 		}
 
@@ -54,8 +72,8 @@ namespace RiseAndSwine.Core
 		{
 			get
 			{
-				TrackpadInput.Refresh();
-				return TrackpadInput.s_scroll;
+				Refresh();
+				return s_scroll;
 			}
 		}
 
@@ -65,8 +83,8 @@ namespace RiseAndSwine.Core
 		{
 			get
 			{
-				TrackpadInput.Refresh();
-				return TrackpadInput.s_precise;
+				Refresh();
+				return s_precise;
 			}
 		}
 
@@ -75,8 +93,8 @@ namespace RiseAndSwine.Core
 		{
 			get
 			{
-				TrackpadInput.Refresh();
-				return TrackpadInput.s_momentum;
+				Refresh();
+				return s_momentum;
 			}
 		}
 
@@ -85,8 +103,8 @@ namespace RiseAndSwine.Core
 		{
 			get
 			{
-				TrackpadInput.Refresh();
-				return TrackpadInput.s_gestureSerial;
+				Refresh();
+				return s_gestureSerial;
 			}
 		}
 
@@ -95,8 +113,8 @@ namespace RiseAndSwine.Core
 		{
 			get
 			{
-				TrackpadInput.Refresh();
-				return (!TrackpadInput.Suppressed) ? TrackpadInput.s_pinch : 0f;
+				Refresh();
+				return (!Suppressed) ? s_pinch : 0f;
 			}
 		}
 
@@ -105,8 +123,8 @@ namespace RiseAndSwine.Core
 		{
 			get
 			{
-				TrackpadInput.Refresh();
-				return TrackpadInput.s_backingScale;
+				Refresh();
+				return s_backingScale;
 			}
 		}
 
@@ -127,13 +145,13 @@ namespace RiseAndSwine.Core
 		{
 			get
 			{
-				Vector2 scrollDelta = TrackpadInput.ScrollDelta;
+				Vector2 scrollDelta = ScrollDelta;
 				float zoomAxis = 0f;
-				if (scrollDelta.y != 0f && (!TrackpadInput.IsPreciseScroll || TrackpadInput.ZoomModifierHeld))
+				if (scrollDelta.y != 0f && (!IsPreciseScroll || ZoomModifierHeld))
 				{
 					zoomAxis += scrollDelta.y * LineToWheelAxis;
 				}
-				return zoomAxis + TrackpadInput.PinchDelta * PinchToWheelAxis;
+				return zoomAxis + PinchDelta * PinchToWheelAxis;
 			}
 		}
 
@@ -142,8 +160,8 @@ namespace RiseAndSwine.Core
 		{
 			get
 			{
-				Vector2 scrollDelta = TrackpadInput.ScrollDelta;
-				if (scrollDelta == Vector2.zero || !TrackpadInput.IsPreciseScroll || TrackpadInput.ZoomModifierHeld)
+				Vector2 scrollDelta = ScrollDelta;
+				if (scrollDelta == Vector2.zero || !IsPreciseScroll || ZoomModifierHeld)
 				{
 					return Vector2.zero;
 				}
@@ -155,14 +173,14 @@ namespace RiseAndSwine.Core
 		// so the in-game camera does not also react to it.
 		public static void ClaimScroll()
 		{
-			TrackpadInput.s_claimFrame = Time.frameCount;
+			s_claimFrame = Time.frameCount;
 		}
 
 		public static bool ScrollClaimedRecently
 		{
 			get
 			{
-				return Time.frameCount - TrackpadInput.s_claimFrame <= 1;
+				return Time.frameCount - s_claimFrame <= 1;
 			}
 		}
 
@@ -176,19 +194,19 @@ namespace RiseAndSwine.Core
 		private static void Refresh()
 		{
 			int frameCount = Time.frameCount;
-			if (frameCount == TrackpadInput.s_frame)
+			if (frameCount == s_frame)
 			{
 				return;
 			}
-			TrackpadInput.s_frame = frameCount;
-			if (TrackpadInput.PollNative())
+			s_frame = frameCount;
+			if (PollNative())
 			{
 				return;
 			}
 			Vector2 mouseScrollDelta = InputManager.MouseScroll;
-			TrackpadInput.s_scroll = mouseScrollDelta;
-			TrackpadInput.s_pinch = 0f;
-			TrackpadInput.s_momentum = false;
+			s_scroll = mouseScrollDelta;
+			s_pinch = 0f;
+			s_momentum = false;
 			if (mouseScrollDelta != Vector2.zero)
 			{
 				// Notched wheels report whole lines on a single axis; trackpads report
@@ -200,46 +218,46 @@ namespace RiseAndSwine.Core
 				if (preciseScroll)
 				{
 					const float preciseScrollHoldSeconds = 0.5f;
-					TrackpadInput.s_preciseUntil = unscaledTime + preciseScrollHoldSeconds;
+					s_preciseUntil = unscaledTime + preciseScrollHoldSeconds;
 				}
-				TrackpadInput.s_precise = preciseScroll || unscaledTime < TrackpadInput.s_preciseUntil;
+				s_precise = preciseScroll || unscaledTime < s_preciseUntil;
 			}
 		}
 
 		private static bool PollNative()
 		{
 #if UNITY_STANDALONE_OSX && !UNITY_EDITOR && ENABLE_IL2CPP
-			if (TrackpadInput.s_nativeFailed)
+			if (s_nativeFailed)
 			{
 				return false;
 			}
 			try
 			{
-				TrackpadInput.RS_Trackpad_Poll(TrackpadInput.s_buffer);
+				RS_Trackpad_Poll(s_buffer);
 			}
 			catch (Exception ex)
 			{
 				Debug.LogWarning("Trackpad bridge unavailable, falling back to Unity input: " + ex.Message);
-				TrackpadInput.s_nativeFailed = true;
-				TrackpadInput.s_nativeActive = false;
+				s_nativeFailed = true;
+				s_nativeActive = false;
 				return false;
 			}
-			if (TrackpadInput.s_buffer[7] < 0.5f)
+			if (s_buffer[MonitorInstalledSlot] < 0.5f)
 			{
-				TrackpadInput.s_nativeFailed = true;
-				TrackpadInput.s_nativeActive = false;
+				s_nativeFailed = true;
+				s_nativeActive = false;
 				return false;
 			}
-			TrackpadInput.s_nativeActive = true;
-			TrackpadInput.s_scroll = new Vector2(TrackpadInput.s_buffer[0], TrackpadInput.s_buffer[1]);
-			if (TrackpadInput.s_scroll != Vector2.zero)
+			s_nativeActive = true;
+			s_scroll = new Vector2(s_buffer[ScrollXSlot], s_buffer[ScrollYSlot]);
+			if (s_scroll != Vector2.zero)
 			{
-				TrackpadInput.s_precise = TrackpadInput.s_buffer[2] > 0.5f;
+				s_precise = s_buffer[PreciseSlot] > 0.5f;
 			}
-			TrackpadInput.s_momentum = TrackpadInput.s_buffer[3] > 0.5f;
-			TrackpadInput.s_gestureSerial = (int)TrackpadInput.s_buffer[4];
-			TrackpadInput.s_pinch = TrackpadInput.s_buffer[5];
-			TrackpadInput.s_backingScale = TrackpadInput.s_buffer[6];
+			s_momentum = s_buffer[MomentumSlot] > 0.5f;
+			s_gestureSerial = (int)s_buffer[GestureSerialSlot];
+			s_pinch = s_buffer[PinchSlot];
+			s_backingScale = s_buffer[BackingScaleSlot];
 			return true;
 #else
 			return false;
@@ -259,17 +277,17 @@ namespace RiseAndSwine.Core
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			TrackpadInput.Suppressed = false;
-			TrackpadInput.s_frame = -1;
-			TrackpadInput.s_claimFrame = UnclaimedFrame;
-			TrackpadInput.s_scroll = default;
-			TrackpadInput.s_precise = false;
-			TrackpadInput.s_preciseUntil = 0f;
-			TrackpadInput.s_momentum = false;
-			TrackpadInput.s_gestureSerial = 0;
-			TrackpadInput.s_pinch = 0f;
-			TrackpadInput.s_backingScale = 0f;
-			TrackpadInput.s_nativeActive = false;
+			Suppressed = false;
+			s_frame = -1;
+			s_claimFrame = UnclaimedFrame;
+			s_scroll = default;
+			s_precise = false;
+			s_preciseUntil = 0f;
+			s_momentum = false;
+			s_gestureSerial = 0;
+			s_pinch = 0f;
+			s_backingScale = 0f;
+			s_nativeActive = false;
 		}
 
 		private static int s_frame = -1;

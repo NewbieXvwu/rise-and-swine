@@ -99,6 +99,17 @@ namespace RiseAndSwine.Tests.Samples
 			Compare("LootCrateSlotTrace.txt", Run(null, s_support.GetMethod("LootCrateSlotTrace", PublicStatic)));
 		}
 
+		// Every part value of the prefabs and ScriptableObject assets, baked
+		// levels included, as its legacy integer: what I2-7 of the resource IDs
+		// note must reproduce when it migrates the serialized part fields to
+		// ResourceId. Only reads assets, so it runs without the sandbox.
+		[Test]
+		public void PartFieldsMatch()
+		{
+			Type support = Type.GetType("RiseAndSwine.TestSupport.PartFieldSampleTestSupport, Assembly-CSharp", throwOnError: true);
+			Compare("PartFields.txt", (string)Call(support.GetMethod("Sample", PublicStatic)));
+		}
+
 		// The same trace on a frozen copy of the maintainer's own save, which is
 		// not committed: RS_SAVE_DIR names a folder with the copy in save/
 		// (Progress.dat, Settings.xml, contraptions/) and the old code's trace in

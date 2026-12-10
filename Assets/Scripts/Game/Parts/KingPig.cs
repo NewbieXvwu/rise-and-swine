@@ -10,6 +10,44 @@ namespace RiseAndSwine.Parts
 {
 	public class KingPig : BasePart
 	{
+		private const float LaughDelay = 2.5f;
+
+		// A hit this hard stuns the king with stars for StunSeconds; a softer one
+		// above SparkSpeed only throws a burst of stars.
+		private const float StunSpeed = 6f;
+
+		private const float StunSeconds = 4f;
+
+		private const float SparkSpeed = 4f;
+
+		// The idle gaze wanders along Perlin noise rows; how fast it wanders pulses
+		// along another row.
+		private const float WanderPulseRate = 0.6f;
+
+		private const float WanderPulseRow = -1.5234f;
+
+		private const float WanderPulseEasing = 1.5f;
+
+		private const float WanderRowX = 0.123f;
+
+		private const float WanderRowY = 5.9123f;
+
+		private const float GazeEasing = 1.2f;
+
+		// A blink moves the pupils by up to this much and comes every
+		// MinBlinkSeconds to MaxBlinkSeconds.
+		private const float PupilJitter = 0.05f;
+
+		private const float MinBlinkSeconds = 2.5f;
+
+		private const float MaxBlinkSeconds = 5f;
+
+		// Once the king is free of joints his face is flattened to this depth.
+		private const float FlatFaceDepth = 0.01f;
+
+		// Falling counts towards fear more than moving sideways.
+		private const float FearVerticalWeight = 0.3f;
+
 		public bool FollowMouse
 		{
 			get => m_followMouse;
@@ -39,7 +77,7 @@ namespace RiseAndSwine.Parts
 
 		private void ReceiveObjectiveAchieved(ObjectiveAchieved data)
 		{
-			StartCoroutine(PlayAnimation(Pig.Expressions.Laugh, 2.5f));
+			StartCoroutine(PlayAnimation(Pig.Expressions.Laugh, LaughDelay));
 		}
 
 		public override bool CanBeEnclosed()
@@ -56,13 +94,13 @@ namespace RiseAndSwine.Parts
 		public override void OnCollisionEnter(Collision collision)
 		{
 			base.OnCollisionEnter(collision);
-			if (collision.relativeVelocity.magnitude >= 6f)
+			if (collision.relativeVelocity.magnitude >= StunSpeed)
 			{
 				StartCoroutine(PlayAnimation(Pig.Expressions.Hit, 1f));
 				m_starsLoop.Play();
-				m_starsTimer = 4f;
+				m_starsTimer = StunSeconds;
 			}
-			if (collision.relativeVelocity.magnitude > 4f)
+			if (collision.relativeVelocity.magnitude > SparkSpeed)
 			{
 				m_collisionStars.Play();
 			}
@@ -87,7 +125,7 @@ namespace RiseAndSwine.Parts
 			if (!string.IsNullOrEmpty(animName))
 			{
 				SpriteAnimation.Animation animation = m_faceAnimation.GetAnimation(animName);
-				float animationTime = animation.frames[animation.frames.Count - 1].endTime;
+				float animationTime = animation.Frames[animation.Frames.Count - 1].EndTime;
 				m_isPlayingAnimation = true;
 				SetExpression(exp);
 				yield return new WaitForSeconds(animationTime);
@@ -114,12 +152,12 @@ namespace RiseAndSwine.Parts
 				}
 				else
 				{
-					float wanderPulse = FloatMath.Pow(Mathf.Clamp(Mathf.PerlinNoise(0.6f * Time.time, -1.5234f), 0f, 1f), 1.5f);
+					float wanderPulse = FloatMath.Pow(Mathf.Clamp(Mathf.PerlinNoise(WanderPulseRate * Time.time, WanderPulseRow), 0f, 1f), WanderPulseEasing);
 					m_wanderPhase += wanderPulse * Time.deltaTime;
-					float noiseX = Mathf.PerlinNoise(m_wanderPhase, 0.123f);
-					float noiseY = Mathf.PerlinNoise(m_wanderPhase, 5.9123f);
+					float noiseX = Mathf.PerlinNoise(m_wanderPhase, WanderRowX);
+					float noiseY = Mathf.PerlinNoise(m_wanderPhase, WanderRowY);
 					targetDirection = new Vector3(2f * noiseX - 1f, 2f * noiseY - 1f, 0f);
-					targetDirection = FloatMath.Pow(targetDirection.magnitude, 1.2f) * targetDirection.normalized;
+					targetDirection = FloatMath.Pow(targetDirection.magnitude, GazeEasing) * targetDirection.normalized;
 				}
 				m_faceRotation.SetTargetDirection(targetDirection);
 			}
@@ -130,8 +168,8 @@ namespace RiseAndSwine.Parts
 				if (m_blinkTimer <= 0f && m_currentExpression == Pig.Expressions.Normal)
 				{
 					m_faceAnimation.Play("Blink");
-					m_pupilMover.transform.localPosition = 0.05f * UnityEngine.Random.insideUnitCircle;
-					m_blinkTimer = UnityEngine.Random.Range(2.5f, 5f);
+					m_pupilMover.transform.localPosition = PupilJitter * UnityEngine.Random.insideUnitCircle;
+					m_blinkTimer = UnityEngine.Random.Range(MinBlinkSeconds, MaxBlinkSeconds);
 					blinked = true;
 				}
 				if (!contraption || !contraption.IsRunning)
@@ -162,7 +200,7 @@ namespace RiseAndSwine.Parts
 			}
 			if (!m_faceZFlattened && !GetComponent<Joint>())
 			{
-				m_faceRotation.ScaleFaceZ(0.01f);
+				m_faceRotation.ScaleFaceZ(FlatFaceDepth);
 				m_faceZFlattened = true;
 			}
 		}
@@ -173,7 +211,7 @@ namespace RiseAndSwine.Parts
 			Pig.Expressions expression = Pig.Expressions.Normal;
 			if (Time.time > m_expressionSetTime + 1f)
 			{
-				float fearSpeed = velocity.magnitude + 0.3f * Mathf.Abs(velocity.y);
+				float fearSpeed = velocity.magnitude + FearVerticalWeight * Mathf.Abs(velocity.y);
 				if (fearSpeed > m_speedFearThreshold)
 				{
 					expression = Pig.Expressions.Fear;

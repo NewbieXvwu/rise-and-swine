@@ -11,6 +11,36 @@ namespace RiseAndSwine.Levels
 {
 	public class LevelLoader : MonoBehaviour
 	{
+		// The level data stores a colour as one RGBA word, a byte per channel from
+		// red in the high byte; a byte maps to 0-1 by ByteToUnit (1/255).
+		private const int RedShift = 24;
+
+		private const int GreenShift = 16;
+
+		private const int BlueShift = 8;
+
+		private const uint ChannelMask = 255U;
+
+		private const float ByteToUnit = 0.003921569f;
+
+		// A Vector2 in the stream is two floats.
+		private const int Vector2Size = 8;
+
+		// Terrain meshes are drawn just in front of z = 0.
+		private const float TerrainMeshZ = -0.01f;
+
+		// The terrain collider is a band around the outline, centred on z = 0. Each
+		// outline point i has a front vertex 2i and a back vertex 2i + 1; each edge
+		// to the next point is two triangles, six indices, the second triangle from
+		// index 3 on and reaching the next point's back vertex (2i + 3).
+		private const float HalfDepth = 0.5f;
+
+		private const int IndicesPerEdge = 6;
+
+		private const int SecondTriangle = 3;
+
+		private const int NextBackVertex = 3;
+
 #if UNITY_EDITOR || RS_PLAYER_REPLAY
 		internal GameObject ReplaySpawner => m_singletonSpawner;
 #endif
@@ -55,9 +85,9 @@ namespace RiseAndSwine.Levels
 		private static void ResetStatics()
 		{
 #if UNITY_EDITOR
-			LevelLoader.EditorDataSourceOverride = null;
+			EditorDataSourceOverride = null;
 #endif
-			LevelLoader.m_isLoadingLevel = false;
+			m_isLoadingLevel = false;
 		}
 
 #if UNITY_EDITOR
@@ -107,15 +137,17 @@ namespace RiseAndSwine.Levels
 		{
 			m_bakedLevel = level;
 		}
+		#endif
 
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
 		// The physics replay's level source check sets the serialized switch on
 		// a copy before it wakes, so the level loads as a loader prefab with this
-		// setting would.
+		// setting would, in the Editor and in the replay player.
 		public void SetDataSource(DataSource source)
 		{
 			m_dataSource = source;
 		}
-		#endif
+#endif
 
 		public string AssetBundleName
 		{
@@ -127,7 +159,7 @@ namespace RiseAndSwine.Levels
 
 		public static bool IsLoadingLevel()
 		{
-			return LevelLoader.m_isLoadingLevel;
+			return m_isLoadingLevel;
 		}
 
 		public string SceneName
@@ -180,7 +212,7 @@ namespace RiseAndSwine.Levels
 				Instantiate<GameObject>(m_singletonSpawner);
 			}
 			RenderSettings.ambientLight = Color.white;
-			if (ActiveDataSource == LevelLoader.DataSource.Baked)
+			if (ActiveDataSource == DataSource.Baked)
 			{
 				LoadBakedLevel();
 			}
@@ -197,7 +229,7 @@ namespace RiseAndSwine.Levels
 			using (MemoryStream memoryStream = new MemoryStream(textAsset.bytes, false))
 			{
 				BinaryReader reader = new BinaryReader(memoryStream);
-				LevelLoader.m_isLoadingLevel = true;
+				m_isLoadingLevel = true;
 				try
 				{
 					ReadLevel(reader);
@@ -207,11 +239,11 @@ namespace RiseAndSwine.Levels
 					// A level that fails to load must not leave the flag set: the
 					// next level's LevelManager and Bridges would wait for an
 					// OnDataLoaded that never comes.
-					LevelLoader.m_isLoadingLevel = false;
+					m_isLoadingLevel = false;
 					CreationKey.RecordBeingLoaded = CreationKey.CreatedAfterLoad;
 				}
 			}
-			LoadedDataSource = LevelLoader.DataSource.Bytes;
+			LoadedDataSource = DataSource.Bytes;
 			Resources.UnloadAsset(textAsset);
 		}
 
@@ -225,7 +257,7 @@ namespace RiseAndSwine.Levels
 		{
 			string problem;
 			bool started = false;
-			LevelLoader.m_isLoadingLevel = true;
+			m_isLoadingLevel = true;
 			try
 			{
 				problem = m_bakedLevel == null
@@ -240,11 +272,11 @@ namespace RiseAndSwine.Levels
 			{
 				CreationKey.RecordBeingLoaded = CreationKey.CreatedAfterLoad;
 				DestroyInactiveTerrainRoot();
-				LevelLoader.m_isLoadingLevel = false;
+				m_isLoadingLevel = false;
 			}
 			if (problem == null)
 			{
-				LoadedDataSource = LevelLoader.DataSource.Baked;
+				LoadedDataSource = DataSource.Baked;
 			}
 			else if (started)
 			{
@@ -264,14 +296,14 @@ namespace RiseAndSwine.Levels
 			using (MemoryStream memoryStream = new MemoryStream(data, false))
 			{
 				BinaryReader reader = new BinaryReader(memoryStream);
-				LevelLoader.m_isLoadingLevel = true;
+				m_isLoadingLevel = true;
 				try
 				{
 					ReadLevel(reader);
 				}
 				finally
 				{
-					LevelLoader.m_isLoadingLevel = false;
+					m_isLoadingLevel = false;
 					CreationKey.RecordBeingLoaded = CreationKey.CreatedAfterLoad;
 					m_bake = null;
 				}
@@ -286,7 +318,7 @@ namespace RiseAndSwine.Levels
 			m_bake = session;
 			try
 			{
-				return LoadPrefabInstance(record, original, name, null, position, euler, localScale, LevelLoader.DataType.Terrain, data, references);
+				return LoadPrefabInstance(record, original, name, null, position, euler, localScale, DataType.Terrain, data, references);
 			}
 			finally
 			{
@@ -344,7 +376,7 @@ namespace RiseAndSwine.Levels
 			Vector3 position = ReadVector3(reader);
 			Vector3 euler = ReadVector3(reader);
 			Vector3 localScale = ReadVector3(reader);
-			LevelLoader.DataType dataType = (LevelLoader.DataType)reader.ReadByte();
+			DataType dataType = (DataType)reader.ReadByte();
 			LoadPrefabInstance(record, original, name, parent, position, euler, localScale, dataType, reader, m_references);
 		}
 
@@ -353,7 +385,7 @@ namespace RiseAndSwine.Levels
 		// makes its records without prefab overrides here too (BakedLevelLoader),
 		// so both sources make them with the same calls; references are the assets
 		// a terrain section refers to by index.
-		internal GameObject LoadPrefabInstance(int record, GameObject original, string name, GameObject parent, Vector3 position, Vector3 euler, Vector3 localScale, LevelLoader.DataType dataType, BinaryReader data, IReadOnlyList<UnityEngine.Object> references)
+		internal GameObject LoadPrefabInstance(int record, GameObject original, string name, GameObject parent, Vector3 position, Vector3 euler, Vector3 localScale, DataType dataType, BinaryReader data, IReadOnlyList<UnityEngine.Object> references)
 		{
 			// A light or owner made from here on, by the copy or by its code
 			// (its OnDataLoaded included), belongs to this record (CreationKey).
@@ -391,7 +423,7 @@ namespace RiseAndSwine.Levels
 			return gameObject;
 		}
 
-		private GameObject InstantiatePrefabInstance(GameObject original, LevelLoader.DataType dataType, out List<MeshCollider> disabledColliders)
+		private GameObject InstantiatePrefabInstance(GameObject original, DataType dataType, out List<MeshCollider> disabledColliders)
 		{
 			disabledColliders = null;
 			if (original.GetComponent<e2dTerrain>() == null)
@@ -431,7 +463,7 @@ namespace RiseAndSwine.Levels
 		{
 			string name = reader.ReadString();
 			Vector3 position = ReadVector3(reader);
-			GameObject gameObject = LevelLoader.CreateGroup(name, parent, position);
+			GameObject gameObject = CreateGroup(name, parent, position);
 			m_bake?.ParentRead(record, gameObject, position, childCount);
 			for (int i = 0; i < (int)childCount; i++)
 			{
@@ -472,29 +504,29 @@ namespace RiseAndSwine.Levels
 
 		private Color ReadColor(BinaryReader reader)
 		{
-			uint num = reader.ReadUInt32();
+			uint rgba = reader.ReadUInt32();
 			Color result;
-			result.r = (num >> 24 & 255U) * 0.003921569f;
-			result.g = (num >> 16 & 255U) * 0.003921569f;
-			result.b = (num >> 8 & 255U) * 0.003921569f;
-			result.a = (num & 255U) * 0.003921569f;
+			result.r = (rgba >> RedShift & ChannelMask) * ByteToUnit;
+			result.g = (rgba >> GreenShift & ChannelMask) * ByteToUnit;
+			result.b = (rgba >> BlueShift & ChannelMask) * ByteToUnit;
+			result.a = (rgba & ChannelMask) * ByteToUnit;
 			return result;
 		}
 
-		private void ReadData(int record, GameObject obj, LevelLoader.DataType dataType, BinaryReader reader, IReadOnlyList<UnityEngine.Object> references)
+		private void ReadData(int record, GameObject obj, DataType dataType, BinaryReader reader, IReadOnlyList<UnityEngine.Object> references)
 		{
-			if (dataType == LevelLoader.DataType.Terrain)
+			if (dataType == DataType.Terrain)
 			{
 				ReadTerrain(obj, reader, references);
-				LevelLoader.MarkTemplate(record, obj);
+				MarkTemplate(record, obj);
 			}
-			else if (dataType == LevelLoader.DataType.PrefabOverrides)
+			else if (dataType == DataType.PrefabOverrides)
 			{
 				ReadPrefabOverrides(record, obj, reader);
 			}
 			else
 			{
-				LevelLoader.MarkTemplate(record, obj);
+				MarkTemplate(record, obj);
 			}
 		}
 
@@ -532,7 +564,7 @@ namespace RiseAndSwine.Levels
 					}
 				}
 			}
-			LevelLoader.MarkTemplate(record, obj);
+			MarkTemplate(record, obj);
 			if (m_bake != null)
 			{
 				// The baked level sends this when it is loaded (BakedLevelLoader).
@@ -541,7 +573,7 @@ namespace RiseAndSwine.Levels
 			// Every component in its order on the object, as SendMessage("OnDataLoaded")
 			// did: level objects (LevelManager among them) finish their setup here,
 			// before the next object is read.
-			MessageDispatch.Send<MonoBehaviour>(obj, LevelLoader.SendDataLoaded);
+			MessageDispatch.Send<MonoBehaviour>(obj, SendDataLoaded);
 		}
 
 		internal static void SendDataLoaded(MonoBehaviour behaviour)
@@ -711,7 +743,7 @@ namespace RiseAndSwine.Levels
 		// two floats, then triangles of one short.
 		private static void ScanMesh(BinaryReader reader)
 		{
-			Skip(reader, reader.ReadInt32(), 8);
+			Skip(reader, reader.ReadInt32(), Vector2Size);
 			Skip(reader, reader.ReadInt32(), 2);
 		}
 
@@ -741,12 +773,12 @@ namespace RiseAndSwine.Levels
 					vertices[i] = ReadVector2(reader);
 				}
 				Vector2[] uv = new Vector2[vertices.Length];
-				float num2 = 1f / terrain.FillTextureTileWidth;
-				float num3 = 1f / terrain.FillTextureTileHeight;
+				float inverseTileWidth = 1f / terrain.FillTextureTileWidth;
+				float inverseTileHeight = 1f / terrain.FillTextureTileHeight;
 				for (int j = 0; j < uv.Length; j++)
 				{
-					uv[j].x = (vertices[j].x - terrain.FillTextureTileOffsetX) * num2;
-					uv[j].y = (vertices[j].y - terrain.FillTextureTileOffsetY) * num3;
+					uv[j].x = (vertices[j].x - terrain.FillTextureTileOffsetX) * inverseTileWidth;
+					uv[j].y = (vertices[j].y - terrain.FillTextureTileOffsetY) * inverseTileHeight;
 				}
 				mesh.vertices = vertices;
 				mesh.uv = uv;
@@ -757,19 +789,19 @@ namespace RiseAndSwine.Levels
 				for (int k = 0; k < vertices.Length; k++)
 				{
 					vertices[k] = ReadVector2(reader);
-					vertices[k].z = -0.01f;
+					vertices[k].z = TerrainMeshZ;
 					colors[k].r = (float)((k + 1) % 2);
 				}
 				Vector2[] uv = new Vector2[vertices.Length];
-				int num4 = count / 2;
-				float num5 = 0f;
-				for (int l = 1; l < num4; l++)
+				int pairCount = count / 2;
+				float pathLength = 0f;
+				for (int l = 1; l < pairCount; l++)
 				{
-					int num6 = l;
-					int num7 = 2 * num6;
-					float magnitude = (vertices[num7] - vertices[num7 - 2]).magnitude;
-					num5 += magnitude;
-					uv[num7] = (uv[num7 + 1] = new Vector2(num5, (float)num6));
+					int pairIndex = l;
+					int vertexIndex = 2 * pairIndex;
+					float magnitude = (vertices[vertexIndex] - vertices[vertexIndex - 2]).magnitude;
+					pathLength += magnitude;
+					uv[vertexIndex] = (uv[vertexIndex + 1] = new Vector2(pathLength, (float)pairIndex));
 				}
 				mesh.vertices = vertices;
 				mesh.colors = colors;
@@ -805,19 +837,19 @@ namespace RiseAndSwine.Levels
 		public void CreateCollider(GameObject obj, Vector3[] polygon)
 		{
 			Vector3[] vertices = new Vector3[2 * polygon.Length];
-			int[] triangles = new int[6 * polygon.Length];
+			int[] triangles = new int[IndicesPerEdge * polygon.Length];
 			for (int i = 0; i < polygon.Length; i++)
 			{
-				int num = 2 * i;
-				vertices[num] = new Vector3(polygon[i].x, polygon[i].y, -0.5f * e2dConstants.COLLISION_MESH_Z_DEPTH);
-				vertices[num + 1] = new Vector3(polygon[i].x, polygon[i].y, 0.5f * e2dConstants.COLLISION_MESH_Z_DEPTH);
-				int num2 = 6 * i;
-				triangles[num2] = num % vertices.Length;
-				triangles[num2 + 1] = (num + 1) % vertices.Length;
-				triangles[num2 + 2] = (num + 2) % vertices.Length;
-				triangles[num2 + 3] = (num + 2) % vertices.Length;
-				triangles[num2 + 4] = (num + 1) % vertices.Length;
-				triangles[num2 + 5] = (num + 3) % vertices.Length;
+				int vertexIndex = 2 * i;
+				vertices[vertexIndex] = new Vector3(polygon[i].x, polygon[i].y, -HalfDepth * e2dConstants.COLLISION_MESH_Z_DEPTH);
+				vertices[vertexIndex + 1] = new Vector3(polygon[i].x, polygon[i].y, HalfDepth * e2dConstants.COLLISION_MESH_Z_DEPTH);
+				int triangleIndex = IndicesPerEdge * i;
+				triangles[triangleIndex] = vertexIndex % vertices.Length;
+				triangles[triangleIndex + 1] = (vertexIndex + 1) % vertices.Length;
+				triangles[triangleIndex + 2] = (vertexIndex + 2) % vertices.Length;
+				triangles[triangleIndex + SecondTriangle] = (vertexIndex + 2) % vertices.Length;
+				triangles[triangleIndex + (SecondTriangle + 1)] = (vertexIndex + 1) % vertices.Length;
+				triangles[triangleIndex + (SecondTriangle + 2)] = (vertexIndex + NextBackVertex) % vertices.Length;
 			}
 			Transform transform = obj.transform.Find(e2dConstants.COLLIDER_MESH_NAME);
 			MeshCollider collider = transform.GetComponent<MeshCollider>();
@@ -857,7 +889,7 @@ namespace RiseAndSwine.Levels
 		private BundleDataObject m_data;
 
 		[SerializeField]
-		private LevelLoader.DataSource m_dataSource;
+		private DataSource m_dataSource;
 
 		// Written by the level baker only (LevelBaker.BakeAll).
 		[SerializeField]
@@ -871,7 +903,7 @@ namespace RiseAndSwine.Levels
 
 		private GameObject m_inactiveTerrainRoot;
 
-		private LevelLoader.IBakeSession m_bake;
+		private IBakeSession m_bake;
 
 		private string m_unread;
 

@@ -9,6 +9,7 @@ using RiseAndSwine.Levels;
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Loads and unloads the game's AssetBundles. The one instance lives across scenes, checks the bundles once the splash screen has loaded, and unloads the episode bundles when the player goes back to the main menu or the episode selection.</summary>
 	public class Bundle : MonoBehaviour
 	{
 		private void Awake()
@@ -184,25 +185,6 @@ namespace RiseAndSwine.Core
 			return Bundle.bundleObjects != null && Bundle.bundleObjects.ContainsKey(bundleId) && !string.IsNullOrEmpty(Bundle.bundleObjects[bundleId].BundleLocation);
 		}
 
-		public static string GetAssetBundleID(int episodeIndex)
-		{
-			switch (episodeIndex)
-			{
-				default:
-					return Bundle.instance.assetBundles[0].assetBundleId;
-				case 1:
-					return Bundle.instance.assetBundles[2].assetBundleId;
-				case 2:
-					return Bundle.instance.assetBundles[3].assetBundleId;
-				case 3:
-					return Bundle.instance.assetBundles[1].assetBundleId;
-				case 4:
-					return Bundle.instance.assetBundles[4].assetBundleId;
-				case 5:
-					return Bundle.instance.assetBundles[5].assetBundleId;
-			}
-		}
-
 		public static T LoadObject<T>(string bundleId, string objectName) where T : UnityEngine.Object
 		{
 			if (string.IsNullOrEmpty(objectName))
@@ -251,20 +233,20 @@ namespace RiseAndSwine.Core
 
 		private void BundleLoaded(string bundleId)
 		{
-			int num = 0;
-			int num2 = 0;
+			int loadAtStartCount = 0;
+			int inMemoryCount = 0;
 			foreach (KeyValuePair<string, BundleObject> keyValuePair in Bundle.bundleObjects)
 			{
 				if (keyValuePair.Value.LoadAtStart)
 				{
-					num++;
+					loadAtStartCount++;
 				}
 				if (keyValuePair.Value.IsAssetBundleInMemory)
 				{
-					num2++;
+					inMemoryCount++;
 				}
 			}
-			if (num == num2)
+			if (loadAtStartCount == inMemoryCount)
 			{
 				Bundle.initialized = true;
 				if (Bundle.AssetBundlesLoaded != null)
@@ -319,6 +301,7 @@ namespace RiseAndSwine.Core
 
 		public GameObject exitConfirmation;
 
+		/// <summary>One AssetBundle Bundle knows about: its id, file name and location, whether to load it at start, and the loaded bundle while it is in memory.</summary>
 		public class BundleObject
 		{
 			public BundleObject(string newBundleId, string newBundleFileExtension, bool newLoadAtStart, string newBundleLocation = "")

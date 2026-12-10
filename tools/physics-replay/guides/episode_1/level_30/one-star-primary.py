@@ -1,15 +1,10 @@
-"""Start the Engine run-bar button when an available engine is observed."""
+"""Start the Engine run-bar button once and let the vehicle reach the goal."""
 BLUEPRINT = "one-star"
 TARGET = "goal"
 MIN_PASS = (8, 10)
 MAX_FRAMES = 3000
+OPEN_LOOP = True
 
 
 def play(sim):
-    started = False
-    while not sim.ended:
-        state = sim.state
-        if not started and any(part.get("class") == "Engine" and part.canBeEnabled for part in state.parts):
-            sim.gadget("Engine")
-            started = True
-        sim.step()
+    sim.gadget("Engine")

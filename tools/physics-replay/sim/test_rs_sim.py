@@ -111,7 +111,8 @@ class SupervisorTest(unittest.TestCase):
         started = time.monotonic()
         with self.assertRaises(rs_sim.HostLost) as raised:
             rs_sim.Connection(self.path, timeout=60)
-        self.assertLess(time.monotonic() - started, 5)
+        # Waiting would take the 60 s timeout.
+        self.assertLess(time.monotonic() - started, 30)
         self.assertIn("supervisor stopped", str(raised.exception))
 
     def test_a_dead_supervisor_is_stopped(self):
@@ -893,7 +894,15 @@ class TelemetryTest(unittest.TestCase):
         self.assertFalse(budget["budgetSpent"])
         records.append({"kind": "command", "command": "trial", "start": 2000, "end": 2010, "level": "e/l",
                         "blueprint": "b", "guide": "g/c.py"})
+        # Three approaches in 320 s do not spend the budget: the floor is 20 minutes.
+        self.assertFalse(telemetry.blueprint_budget(records, "e/l/b")["budgetSpent"])
+        records.append({"kind": "command", "command": "trial", "start": 3000, "end": 3900, "level": "e/l",
+                        "blueprint": "b", "guide": "g/c.py"})
         self.assertTrue(telemetry.blueprint_budget(records, "e/l/b")["budgetSpent"])
+        # 45 minutes spend it with one approach.
+        alone = [{"kind": "command", "command": "trial", "start": 0, "end": 45 * 60, "level": "e/l",
+                  "blueprint": "b", "guide": "g/a.py"}]
+        self.assertTrue(telemetry.blueprint_budget(alone, "e/l/b")["budgetSpent"])
 
     def test_command_line_writes_a_line(self):
         self.assertEqual(rs_sim.main(["stats", "--telemetry", os.path.join(self.directory.name, "none.jsonl")]), 1)

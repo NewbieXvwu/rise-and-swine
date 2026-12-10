@@ -13,15 +13,15 @@ namespace RiseAndSwine.Rewards
 	{
 		static LootCrateRewards()
 		{
-			SecureJsonManager secureJsonManager = LootCrateRewards.s_secureJson;
-			secureJsonManager.Initialize(new Action<object>(LootCrateRewards.Initialize));
+			SecureJsonManager secureJsonManager = s_secureJson;
+			secureJsonManager.Initialize(new Action<object>(Initialize));
 		}
 
 		public static bool Initialized
 		{
 			get
 			{
-				return LootCrateRewards.s_initialized;
+				return s_initialized;
 			}
 		}
 
@@ -29,21 +29,21 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				if (LootCrateRewards.s_slots == null)
+				if (s_slots == null)
 				{
-					LootCrateRewards.s_slots = new Dictionary<LootCrateType, List<Slot>>();
+					s_slots = new Dictionary<LootCrateType, List<Slot>>();
 					int crateTypeCount = Enum.GetNames(typeof(LootCrateType)).Length - 1;
 					for (int i = 0; i < crateTypeCount; i++)
 					{
 						LootCrateType key = (LootCrateType)i;
-						LootCrateRewards.s_slots.Add(key, new List<Slot>());
+						s_slots.Add(key, new List<Slot>());
 					}
 				}
-				return LootCrateRewards.s_slots;
+				return s_slots;
 			}
 			set
 			{
-				LootCrateRewards.s_slots = value;
+				s_slots = value;
 			}
 		}
 
@@ -61,11 +61,11 @@ namespace RiseAndSwine.Rewards
 					LootCrateType crateType = (LootCrateType)i;
 					if (slot.ForLootCrate(crateType))
 					{
-						LootCrateRewards.Slots[crateType].Add(slot);
+						Slots[crateType].Add(slot);
 					}
 				}
 			}
-			LootCrateRewards.s_initialized = true;
+			s_initialized = true;
 		}
 
 		private static object GetValue(Dictionary<string, object> data, string key)
@@ -80,10 +80,10 @@ namespace RiseAndSwine.Rewards
 			{
 				return null;
 			}
-			SlotRewards[] rewards = new SlotRewards[LootCrateRewards.Slots[type].Count];
-			for (int i = 0; i < LootCrateRewards.Slots[type].Count; i++)
+			SlotRewards[] rewards = new SlotRewards[Slots[type].Count];
+			for (int i = 0; i < Slots[type].Count; i++)
 			{
-				rewards[i] = LootCrateRewards.Slots[type][i].GetRewards();
+				rewards[i] = Slots[type][i].GetRewards();
 			}
 			return rewards;
 		}
@@ -91,11 +91,11 @@ namespace RiseAndSwine.Rewards
 		public static List<RiseAndSwine.Core.Tuple<Reward, BasePart.PartTier>> MinimumRewards(LootCrateType type)
 		{
 			List<RiseAndSwine.Core.Tuple<Reward, BasePart.PartTier>> minimumRewards = new List<RiseAndSwine.Core.Tuple<Reward, BasePart.PartTier>>();
-			if (!LootCrateRewards.s_initialized)
+			if (!s_initialized)
 			{
 				return minimumRewards;
 			}
-			List<Slot> crateSlots = LootCrateRewards.s_slots[type];
+			List<Slot> crateSlots = s_slots[type];
 			for (int i = 0; i < crateSlots.Count; i++)
 			{
 				minimumRewards.Add(crateSlots[i].MinimumReward());
@@ -134,15 +134,15 @@ namespace RiseAndSwine.Rewards
 		{
 			public int Compare(T x, T y)
 			{
-				if (x.Item1 == LootCrateRewards.Reward.Part && y.Item1 != LootCrateRewards.Reward.Part)
+				if (x.Item1 == Reward.Part && y.Item1 != Reward.Part)
 				{
 					return -1;
 				}
-				if (y.Item1 == LootCrateRewards.Reward.Part && x.Item1 != LootCrateRewards.Reward.Part)
+				if (y.Item1 == Reward.Part && x.Item1 != Reward.Part)
 				{
 					return 1;
 				}
-				if (x.Item1 == y.Item1 && x.Item1 == LootCrateRewards.Reward.Part)
+				if (x.Item1 == y.Item1 && x.Item1 == Reward.Part)
 				{
 					return y.Item2 - x.Item2;
 				}
@@ -170,7 +170,7 @@ namespace RiseAndSwine.Rewards
 			{
 				get
 				{
-					return (BasePart.PartTier)((type != LootCrateRewards.Reward.Part) ? 0 : value);
+					return (BasePart.PartTier)((type != Reward.Part) ? 0 : value);
 				}
 			}
 
@@ -178,7 +178,7 @@ namespace RiseAndSwine.Rewards
 			{
 				get
 				{
-					return (Powerup)((type != LootCrateRewards.Reward.Powerup) ? 0 : value);
+					return (Powerup)((type != Reward.Powerup) ? 0 : value);
 				}
 			}
 
@@ -186,7 +186,7 @@ namespace RiseAndSwine.Rewards
 			{
 				get
 				{
-					return (type != LootCrateRewards.Reward.Dessert) ? 0 : value;
+					return (type != Reward.Dessert) ? 0 : value;
 				}
 			}
 
@@ -194,7 +194,7 @@ namespace RiseAndSwine.Rewards
 			{
 				get
 				{
-					return (type != LootCrateRewards.Reward.Scrap) ? 0 : value;
+					return (type != Reward.Scrap) ? 0 : value;
 				}
 			}
 
@@ -202,7 +202,7 @@ namespace RiseAndSwine.Rewards
 			{
 				get
 				{
-					return (type != LootCrateRewards.Reward.Coin) ? 0 : value;
+					return (type != Reward.Coin) ? 0 : value;
 				}
 			}
 
@@ -210,7 +210,7 @@ namespace RiseAndSwine.Rewards
 			{
 				get
 				{
-					return type == LootCrateRewards.Reward.Dessert && value == 0;
+					return type == Reward.Dessert && value == 0;
 				}
 			}
 
@@ -222,23 +222,23 @@ namespace RiseAndSwine.Rewards
 				stringBuilder.Append("\n");
 				switch (type)
 				{
-					case LootCrateRewards.Reward.Part:
+					case Reward.Part:
 						stringBuilder.Append("Part tier: ");
 						stringBuilder.Append(PartTier);
 						break;
-					case LootCrateRewards.Reward.Powerup:
+					case Reward.Powerup:
 						stringBuilder.Append("Powerup type: ");
 						stringBuilder.Append(Powerup);
 						break;
-					case LootCrateRewards.Reward.Dessert:
+					case Reward.Dessert:
 						stringBuilder.Append("Dessert count: ");
 						stringBuilder.Append(Desserts);
 						break;
-					case LootCrateRewards.Reward.Scrap:
+					case Reward.Scrap:
 						stringBuilder.Append("Scrap count: ");
 						stringBuilder.Append(Scrap);
 						break;
-					case LootCrateRewards.Reward.Coin:
+					case Reward.Coin:
 						stringBuilder.Append("Coin amount: ");
 						stringBuilder.Append(Coins);
 						break;
@@ -257,48 +257,48 @@ namespace RiseAndSwine.Rewards
 			{
 				chances = new List<RiseAndSwine.Core.Tuple<Reward, int>>();
 				noDessertChances = new List<RiseAndSwine.Core.Tuple<Reward, int>>();
-				int partChance = Convert.ToInt32(LootCrateRewards.GetValue(data, "PartChance"));
-				int powerupChance = Convert.ToInt32(LootCrateRewards.GetValue(data, "PowerupChance"));
-				int dessertChance = Convert.ToInt32(LootCrateRewards.GetValue(data, "DessertChance"));
-				int scrapChance = Convert.ToInt32(LootCrateRewards.GetValue(data, "ScrapChance"));
-				int coinChance = Convert.ToInt32(LootCrateRewards.GetValue(data, "CoinChance"));
-				int goldenCupcakeChance = Convert.ToInt32(LootCrateRewards.GetValue(data, "GoldenCupCakeChance"));
-				scrapVariation = Convert.ToInt32(LootCrateRewards.GetValue(data, "ScrapVariation"));
-				lootBoxMask = Convert.ToInt32(LootCrateRewards.GetValue(data, "LootBoxMask"));
+				int partChance = Convert.ToInt32(GetValue(data, "PartChance"));
+				int powerupChance = Convert.ToInt32(GetValue(data, "PowerupChance"));
+				int dessertChance = Convert.ToInt32(GetValue(data, "DessertChance"));
+				int scrapChance = Convert.ToInt32(GetValue(data, "ScrapChance"));
+				int coinChance = Convert.ToInt32(GetValue(data, "CoinChance"));
+				int goldenCupcakeChance = Convert.ToInt32(GetValue(data, "GoldenCupCakeChance"));
+				m_scrapVariation = Convert.ToInt32(GetValue(data, "ScrapVariation"));
+				m_lootBoxMask = Convert.ToInt32(GetValue(data, "LootBoxMask"));
 				if (partChance > 0)
 				{
-					partChances = FromDictionary<BasePart.PartTier, int>(LootCrateRewards.GetValue(data, "PartChances") as Dictionary<string, object>);
-					chances.Add(new RiseAndSwine.Core.Tuple<Reward, int>(LootCrateRewards.Reward.Part, partChance));
-					noDessertChances.Add(new RiseAndSwine.Core.Tuple<Reward, int>(LootCrateRewards.Reward.Part, partChance));
+					partChances = FromDictionary<BasePart.PartTier, int>(GetValue(data, "PartChances") as Dictionary<string, object>);
+					chances.Add(new RiseAndSwine.Core.Tuple<Reward, int>(Reward.Part, partChance));
+					noDessertChances.Add(new RiseAndSwine.Core.Tuple<Reward, int>(Reward.Part, partChance));
 				}
 				if (powerupChance > 0)
 				{
-					powerupChances = FromDictionary<Powerup, int>(LootCrateRewards.GetValue(data, "PowerupChances") as Dictionary<string, object>);
+					powerupChances = FromDictionary<Powerup, int>(GetValue(data, "PowerupChances") as Dictionary<string, object>);
 					int powerupThreshold = (chances.Count <= 0) ? 0 : chances[chances.Count - 1].Item2;
-					chances.Add(new RiseAndSwine.Core.Tuple<Reward, int>(LootCrateRewards.Reward.Powerup, powerupChance + powerupThreshold));
-					noDessertChances.Add(new RiseAndSwine.Core.Tuple<Reward, int>(LootCrateRewards.Reward.Powerup, powerupChance + powerupThreshold));
+					chances.Add(new RiseAndSwine.Core.Tuple<Reward, int>(Reward.Powerup, powerupChance + powerupThreshold));
+					noDessertChances.Add(new RiseAndSwine.Core.Tuple<Reward, int>(Reward.Powerup, powerupChance + powerupThreshold));
 				}
 				if (dessertChance > 0)
 				{
-					dessertChances = FromDictionary<int, int>(LootCrateRewards.GetValue(data, "DessertChances") as Dictionary<string, object>);
+					dessertChances = FromDictionary<int, int>(GetValue(data, "DessertChances") as Dictionary<string, object>);
 					int dessertThreshold = (chances.Count <= 0) ? 0 : chances[chances.Count - 1].Item2;
-					chances.Add(new RiseAndSwine.Core.Tuple<Reward, int>(LootCrateRewards.Reward.Dessert, dessertChance + dessertThreshold));
+					chances.Add(new RiseAndSwine.Core.Tuple<Reward, int>(Reward.Dessert, dessertChance + dessertThreshold));
 				}
 				if (scrapChance > 0)
 				{
-					scrapChances = FromDictionary<int, int>(LootCrateRewards.GetValue(data, "ScrapChances") as Dictionary<string, object>);
+					scrapChances = FromDictionary<int, int>(GetValue(data, "ScrapChances") as Dictionary<string, object>);
 					int scrapThreshold = (chances.Count <= 0) ? 0 : chances[chances.Count - 1].Item2;
-					chances.Add(new RiseAndSwine.Core.Tuple<Reward, int>(LootCrateRewards.Reward.Scrap, scrapChance + scrapThreshold));
+					chances.Add(new RiseAndSwine.Core.Tuple<Reward, int>(Reward.Scrap, scrapChance + scrapThreshold));
 					scrapThreshold = ((noDessertChances.Count <= 0) ? 0 : noDessertChances[noDessertChances.Count - 1].Item2);
-					noDessertChances.Add(new RiseAndSwine.Core.Tuple<Reward, int>(LootCrateRewards.Reward.Scrap, scrapChance + scrapThreshold));
+					noDessertChances.Add(new RiseAndSwine.Core.Tuple<Reward, int>(Reward.Scrap, scrapChance + scrapThreshold));
 				}
 				if (coinChance > 0)
 				{
-					coinChances = FromDictionary<int, int>(LootCrateRewards.GetValue(data, "CoinChances") as Dictionary<string, object>);
+					coinChances = FromDictionary<int, int>(GetValue(data, "CoinChances") as Dictionary<string, object>);
 					int coinThreshold = (chances.Count <= 0) ? 0 : chances[chances.Count - 1].Item2;
-					chances.Add(new RiseAndSwine.Core.Tuple<Reward, int>(LootCrateRewards.Reward.Coin, coinChance + coinThreshold));
+					chances.Add(new RiseAndSwine.Core.Tuple<Reward, int>(Reward.Coin, coinChance + coinThreshold));
 					coinThreshold = ((noDessertChances.Count <= 0) ? 0 : noDessertChances[noDessertChances.Count - 1].Item2);
-					noDessertChances.Add(new RiseAndSwine.Core.Tuple<Reward, int>(LootCrateRewards.Reward.Coin, coinChance + coinThreshold));
+					noDessertChances.Add(new RiseAndSwine.Core.Tuple<Reward, int>(Reward.Coin, coinChance + coinThreshold));
 				}
 				if (goldenCupcakeChance > 0)
 				{
@@ -327,7 +327,7 @@ namespace RiseAndSwine.Rewards
 			{
 				get
 				{
-					return MaxChance(LootCrateRewards.Reward.Part) + MaxChance(LootCrateRewards.Reward.Powerup) + MaxChance(LootCrateRewards.Reward.Scrap) + MaxChance(LootCrateRewards.Reward.Coin) + MaxChance(LootCrateRewards.Reward.Dessert);
+					return MaxChance(Reward.Part) + MaxChance(Reward.Powerup) + MaxChance(Reward.Scrap) + MaxChance(Reward.Coin) + MaxChance(Reward.Dessert);
 				}
 			}
 
@@ -360,7 +360,7 @@ namespace RiseAndSwine.Rewards
 			public SlotRewards GetRewards()
 			{
 				List<RiseAndSwine.Core.Tuple<Reward, int>> currentChances = CurrentChances;
-				Reward rewardType = LootCrateRewards.Reward.None;
+				Reward rewardType = Reward.None;
 				int rewardValue = 0;
 				int roll = UnityEngine.Random.Range(0, currentChances[currentChances.Count - 1].Item2);
 				for (int i = 0; i < currentChances.Count; i++)
@@ -373,24 +373,24 @@ namespace RiseAndSwine.Rewards
 				}
 				switch (rewardType)
 				{
-					case LootCrateRewards.Reward.Part:
+					case Reward.Part:
 						roll = UnityEngine.Random.Range(0, partChances[partChances.Count - 1].Item2);
 						rewardValue = (int)partChances[GetRewardIndex(partChances, roll)].Item1;
 						break;
-					case LootCrateRewards.Reward.Powerup:
+					case Reward.Powerup:
 						roll = UnityEngine.Random.Range(0, powerupChances[powerupChances.Count - 1].Item2);
 						rewardValue = (int)powerupChances[GetRewardIndex(powerupChances, roll)].Item1;
 						break;
-					case LootCrateRewards.Reward.Dessert:
+					case Reward.Dessert:
 						roll = UnityEngine.Random.Range(0, dessertChances[dessertChances.Count - 1].Item2);
 						rewardValue = dessertChances[GetRewardIndex(dessertChances, roll)].Item1;
 						break;
-					case LootCrateRewards.Reward.Scrap:
+					case Reward.Scrap:
 						{
 							const float percentScale = 100f;
 							roll = UnityEngine.Random.Range(0, scrapChances[scrapChances.Count - 1].Item2);
 							rewardValue = scrapChances[GetRewardIndex(scrapChances, roll)].Item1;
-							float variationPercent = (float)UnityEngine.Random.Range(-scrapVariation, scrapVariation);
+							float variationPercent = (float)UnityEngine.Random.Range(-m_scrapVariation, m_scrapVariation);
 							// The shipped IL2CPP game rounds every step to float: 75 scrap at +6 %
 							// is 75 * 1.0599999f = 79.49999f, so 79. Mono, the Editor's runtime,
 							// keeps float steps in double: 75 * 1.06 = 79.5, which rounds to even, 80.
@@ -399,7 +399,7 @@ namespace RiseAndSwine.Rewards
 							rewardValue = Mathf.RoundToInt((float)((float)rewardValue * (float)(1f + (float)(variationPercent / percentScale))));
 							break;
 						}
-					case LootCrateRewards.Reward.Coin:
+					case Reward.Coin:
 						roll = UnityEngine.Random.Range(0, coinChances[coinChances.Count - 1].Item2);
 						rewardValue = coinChances[GetRewardIndex(coinChances, roll)].Item1;
 						break;
@@ -409,35 +409,35 @@ namespace RiseAndSwine.Rewards
 
 			public RiseAndSwine.Core.Tuple<Reward, BasePart.PartTier> MinimumReward()
 			{
-				if (MaxChance(LootCrateRewards.Reward.Part) == ChanceMax)
+				if (MaxChance(Reward.Part) == ChanceMax)
 				{
 					if (PartChance(BasePart.PartTier.Common) > 0)
 					{
-						return new RiseAndSwine.Core.Tuple<Reward, BasePart.PartTier>(LootCrateRewards.Reward.Part, BasePart.PartTier.Common);
+						return new RiseAndSwine.Core.Tuple<Reward, BasePart.PartTier>(Reward.Part, BasePart.PartTier.Common);
 					}
 					if (PartChance(BasePart.PartTier.Rare) > 0)
 					{
-						return new RiseAndSwine.Core.Tuple<Reward, BasePart.PartTier>(LootCrateRewards.Reward.Part, BasePart.PartTier.Rare);
+						return new RiseAndSwine.Core.Tuple<Reward, BasePart.PartTier>(Reward.Part, BasePart.PartTier.Rare);
 					}
-					return new RiseAndSwine.Core.Tuple<Reward, BasePart.PartTier>(LootCrateRewards.Reward.Part, BasePart.PartTier.Epic);
+					return new RiseAndSwine.Core.Tuple<Reward, BasePart.PartTier>(Reward.Part, BasePart.PartTier.Epic);
 				}
 				else
 				{
-					if (MaxChance(LootCrateRewards.Reward.Dessert) > 0)
+					if (MaxChance(Reward.Dessert) > 0)
 					{
-						return new RiseAndSwine.Core.Tuple<Reward, BasePart.PartTier>(LootCrateRewards.Reward.Dessert, BasePart.PartTier.Regular);
+						return new RiseAndSwine.Core.Tuple<Reward, BasePart.PartTier>(Reward.Dessert, BasePart.PartTier.Regular);
 					}
-					if (MaxChance(LootCrateRewards.Reward.Scrap) > 0)
+					if (MaxChance(Reward.Scrap) > 0)
 					{
-						return new RiseAndSwine.Core.Tuple<Reward, BasePart.PartTier>(LootCrateRewards.Reward.Scrap, BasePart.PartTier.Regular);
+						return new RiseAndSwine.Core.Tuple<Reward, BasePart.PartTier>(Reward.Scrap, BasePart.PartTier.Regular);
 					}
-					if (MaxChance(LootCrateRewards.Reward.Powerup) > 0)
+					if (MaxChance(Reward.Powerup) > 0)
 					{
-						return new RiseAndSwine.Core.Tuple<Reward, BasePart.PartTier>(LootCrateRewards.Reward.Powerup, BasePart.PartTier.Regular);
+						return new RiseAndSwine.Core.Tuple<Reward, BasePart.PartTier>(Reward.Powerup, BasePart.PartTier.Regular);
 					}
-					if (MaxChance(LootCrateRewards.Reward.Coin) > 0)
+					if (MaxChance(Reward.Coin) > 0)
 					{
-						return new RiseAndSwine.Core.Tuple<Reward, BasePart.PartTier>(LootCrateRewards.Reward.Coin, BasePart.PartTier.Regular);
+						return new RiseAndSwine.Core.Tuple<Reward, BasePart.PartTier>(Reward.Coin, BasePart.PartTier.Regular);
 					}
 					return null;
 				}
@@ -447,15 +447,15 @@ namespace RiseAndSwine.Rewards
 			{
 				switch (type)
 				{
-					case LootCrateRewards.Reward.Part:
+					case Reward.Part:
 						return (partChances == null) ? 0 : partChances[partChances.Count - 1].Item2;
-					case LootCrateRewards.Reward.Powerup:
+					case Reward.Powerup:
 						return (powerupChances == null) ? 0 : powerupChances[powerupChances.Count - 1].Item2;
-					case LootCrateRewards.Reward.Dessert:
+					case Reward.Dessert:
 						return (dessertChances == null) ? 0 : dessertChances[dessertChances.Count - 1].Item2;
-					case LootCrateRewards.Reward.Scrap:
+					case Reward.Scrap:
 						return (scrapChances == null) ? 0 : scrapChances[scrapChances.Count - 1].Item2;
-					case LootCrateRewards.Reward.Coin:
+					case Reward.Coin:
 						return (coinChances == null) ? 0 : coinChances[coinChances.Count - 1].Item2;
 				}
 				return 0;
@@ -491,7 +491,7 @@ namespace RiseAndSwine.Rewards
 			public bool ForLootCrate(LootCrateType type)
 			{
 				int crateBit = 1 << (int)type;
-				return (crateBit & lootBoxMask) == crateBit;
+				return (crateBit & m_lootBoxMask) == crateBit;
 			}
 
 			private List<RiseAndSwine.Core.Tuple<BasePart.PartTier, int>> partChances;
@@ -508,9 +508,9 @@ namespace RiseAndSwine.Rewards
 
 			private List<RiseAndSwine.Core.Tuple<Reward, int>> noDessertChances;
 
-			private int scrapVariation;
+			private int m_scrapVariation;
 
-			private int lootBoxMask;
+			private int m_lootBoxMask;
 		}
 	}
 }
