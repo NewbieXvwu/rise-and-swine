@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.SpineBake
 {
+	/// <summary>A transform or path constraint of the source skeleton.</summary>
 	// One baked Spine 3.4 animation. Each array holds the source timelines of one
 	// kind with Spine's own key times, values and curve types, so playback can
 	// evaluate them with the runtime's interval search and float order. Whether a
@@ -43,6 +44,7 @@ namespace RiseAndSwine.SpineBake
 		public bool PathConstantSpeed;
 	}
 
+	/// <summary>The keys of one constraint timeline.</summary>
 	[Serializable]
 	public sealed class SpineCompactConstraintTrack
 	{
@@ -56,6 +58,7 @@ namespace RiseAndSwine.SpineBake
 		public int[] CurveOffsets;
 	}
 
+	/// <summary>One baked Spine animation and the setup data of its skeleton.</summary>
 	[Serializable]
 	public sealed class SpineCompactClipData
 	{
@@ -85,6 +88,7 @@ namespace RiseAndSwine.SpineBake
 		public SpineCompactEvent[] Events;
 	}
 
+	/// <summary>A bone's setup pose.</summary>
 	[Serializable]
 	public sealed class SpineCompactBoneSetup
 	{
@@ -100,6 +104,7 @@ namespace RiseAndSwine.SpineBake
 		public float Length;
 	}
 
+	/// <summary>The keys of one bone timeline.</summary>
 	[Serializable]
 	public sealed class SpineCompactBoneTrack
 	{
@@ -118,6 +123,7 @@ namespace RiseAndSwine.SpineBake
 		public int[] CurveOffsets;
 	}
 
+	/// <summary>The keys of one follower, a Unity Transform that follows a bone (for icons and attached children), and which of its values they set.</summary>
 	[Serializable]
 	public sealed class SpineCompactFollowerTrack
 	{
@@ -162,6 +168,7 @@ namespace RiseAndSwine.SpineBake
 		public int[] CurveOffsets;
 	}
 
+	/// <summary>The attachment keys of one slot.</summary>
 	[Serializable]
 	public sealed class SpineCompactSlotTrack
 	{
@@ -191,6 +198,7 @@ namespace RiseAndSwine.SpineBake
 		public int[][] Orders;
 	}
 
+	/// <summary>One event key of an animation.</summary>
 	[Serializable]
 	public sealed class SpineCompactEvent
 	{
@@ -218,6 +226,7 @@ namespace RiseAndSwine.SpineBake
 		public byte[] Kinds;
 	}
 
+	/// <summary>The geometry of one attachment: a region's quad or a mesh, with its bone weights.</summary>
 	[Serializable]
 	public sealed class SpineCompactGeometry
 	{
@@ -232,6 +241,7 @@ namespace RiseAndSwine.SpineBake
 		public Vector2[][] BoneOffsets;
 	}
 
+	/// <summary>A transform's setup position, rotation and scale.</summary>
 	[Serializable]
 	public sealed class SpineCompactTransformSetup
 	{

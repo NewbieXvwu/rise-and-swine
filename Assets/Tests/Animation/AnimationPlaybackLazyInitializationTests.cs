@@ -7,6 +7,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Plays a clip from its own Awake, before the playback has woken.</summary>
 public sealed class EarlyAwakePlaybackProbe : MonoBehaviour
 {
 	public AnimationPlayback Playback;
@@ -18,6 +19,7 @@ public sealed class EarlyAwakePlaybackProbe : MonoBehaviour
 	}
 }
 
+/// <summary>Checks that a parent's Awake can play a playback that has not woken yet.</summary>
 public sealed class AnimationPlaybackLazyInitializationTests
 {
 	[UnityTest]
