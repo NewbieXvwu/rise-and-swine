@@ -3,7 +3,16 @@
 # in the integration worktree and reports them on each PR head commit as the
 # `local-unity-tests` status.
 #
-# Usage: tools/ci/local-unity-check.sh <pr-number> [<pr-number> ...] [integration-worktree]
+# Usage: tools/ci/local-unity-check.sh [--shortcut-only] <pr-number> [<pr-number> ...] [integration-worktree]
+#
+# --shortcut-only decides only what needs no Unity, without the integration
+# Editor's lock and without touching the worktree's files: it posts the
+# statuses of the shortcuts below (a PR that changes no file Unity reads, a
+# merge with main whose files already passed) and exits 0 when nothing is
+# left for Unity, or 10 with "needs Unity: <pr> ..." on its last line, the
+# PRs to run this script on (under the lock) in the given order. The merge
+# queue (~/rs-logs/run-check.sh) runs it first, so such PRs do not wait for
+# the lock behind checks that need the Editor.
 #
 # The PRs are merged in the given order onto origin/main in the worktree
 # (detached, never pushed) and the checks run once on the result, so what is
@@ -41,8 +50,9 @@
 # what the earlier ones will merge. Two variables serve it:
 #   LOCAL_UNITY_CHECK_BASE=<commit>: merge the PRs onto this commit instead
 #     of origin/main (a pinned origin/main, or the train's planned merge of
-#     the batches ahead). Conflicts and same-files shortcuts are judged
-#     against it. The worktree is still handed back on origin/main.
+#     the batches ahead). Conflicts and the shortcuts (--shortcut-only too:
+#     the changed files and the same-files lookup) are judged against it.
+#     The worktree is still handed back on origin/main.
 #   LOCAL_UNITY_CHECK_DEFER=<file>: post no status; append each one to the
 #     file instead, as "<sha> TAB <state> TAB <description>". The train
 #     posts them once the batches ahead have merged as planned, and drops
@@ -54,8 +64,16 @@
 #     Editor counts only when it is the same Editor.
 set -euo pipefail
 
+shortcut_only=false
+if [[ "${1:-}" == --shortcut-only ]]; then
+    shortcut_only=true
+    shift
+fi
+# The exit code of --shortcut-only when some PR needs Unity.
+NEEDS_UNITY=10
+
 usage() {
-    echo "usage: $0 <pr-number> [<pr-number> ...] [integration-worktree]" >&2
+    echo "usage: $0 [--shortcut-only] <pr-number> [<pr-number> ...] [integration-worktree]" >&2
     exit 2
 }
 
@@ -86,7 +104,7 @@ fi
 project="$(cd "$project" && pwd -P)"
 
 # The lock of this worktree's Editor (each integration worktree has its own).
-if ! python3 -I "$(dirname "$0")/editor_lock.py" --worktree "$project" --check 2>/dev/null; then
+if [[ "$shortcut_only" == false ]] && ! python3 -I "$(dirname "$0")/editor_lock.py" --worktree "$project" --check 2>/dev/null; then
     exec python3 -I "$(dirname "$0")/editor_lock.py" --worktree "$project" -- "$0" "$@"
 fi
 
@@ -159,6 +177,9 @@ fi
 
 heads=()
 changes=()
+# 1 when origin/main and the head were fetched for that PR: only then is
+# "its merge with main already passed" asked, never of a stale origin/main.
+fetched=()
 for pr in "${prs[@]}"; do
     read_output gh pr view "$pr" --json headRefOid --jq .headRefOid
     head="$command_output"
@@ -166,15 +187,20 @@ for pr in "${prs[@]}"; do
     # Diff locally: GitHub refuses to list the files of a pull request that
     # changes more than 300. An empty list means "run everything" in
     # affected.py, which is the safe answer when the diff cannot be read.
-    if ! interruptibly git -C "$project" fetch -q origin main "refs/pull/$pr/head" ||
-        ! changed="$(git -C "$project" diff --name-only "$check_base...$head")"; then
+    if ! interruptibly git -C "$project" fetch -q origin main "refs/pull/$pr/head"; then
         changed=""
+        fetched+=(0)
+    else
+        fetched+=(1)
+        changed="$(git -C "$project" diff --name-only "$check_base...$head")" || changed=""
     fi
     changes+=("$changed")
 done
 
 status() {
-    still_locked || return 0
+    # Without the lock, only the shortcuts post, and they do not depend on
+    # the Editor or the worktree.
+    [[ "$shortcut_only" == true ]] || still_locked || return 0
     # GitHub rejects a description longer than 140 characters.
     local description="$3"
     if [[ ${#description} -gt 140 ]]; then
@@ -225,6 +251,10 @@ fail() {
 batch_prs=()
 batch_heads=()
 batch_changes=()
+# The members whose files did not pass already, and those whose merge with
+# main did (batch_prs holds both).
+unity_prs=()
+passed_prs=()
 for i in "${!prs[@]}"; do
     pr="${prs[$i]}"
     if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 ]] &&
@@ -242,13 +272,16 @@ for i in "${!prs[@]}"; do
     # still merged, so the later members are tested on top of it as the
     # merge queue will merge them; only its own status comes from the
     # record, so a failure of the batch does not send it back to be run.
-    if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 ]] && passed="$(head_passed "${heads[$i]}" "$(checks_key "$(dirname "$0")")" "$check_base")"; then
+    if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 && "${fetched[$i]}" == 1 ]] && passed="$(head_passed "${heads[$i]}" "$(checks_key "$(dirname "$0")")" "$check_base")"; then
         status "${heads[$i]}" success "Same files as a check that passed: $passed"
         if [[ "$batch" == false ]]; then
             echo "Skipped: same files as a check that passed: $passed"
             continue
         fi
         echo "#$pr: same files as a check that passed ($passed); merged into the batch all the same"
+        passed_prs+=("$pr")
+    else
+        unity_prs+=("$pr")
     fi
     batch_prs+=("$pr")
     batch_heads+=("${heads[$i]}")
@@ -257,8 +290,19 @@ for i in "${!prs[@]}"; do
 done
 retry="${retry% }"
 
+# One member whose merge with main passed, and no other that Unity reads:
+# that merge is the whole test, and it passed. Two such members were never
+# tested together, so they still run.
+if [[ ${#unity_prs[@]} -eq 0 && ${#passed_prs[@]} -eq 1 ]]; then
+    echo "PASSED batch: #${passed_prs[0]}"
+    exit 0
+fi
 if [[ ${#batch_prs[@]} -eq 0 ]]; then
     exit 0
+fi
+if [[ "$shortcut_only" == true ]]; then
+    echo "needs Unity: ${batch_prs[*]}"
+    exit "$NEEDS_UNITY"
 fi
 
 # Whatever the last lock holder left in the Editor (a test it did not
@@ -790,6 +834,9 @@ if [[ "$parity" == yes ]]; then
         fail "The baked level parity check failed ($why): see Library/PhysicsReplay/level-source-check.md"
     fi
     echo "Timing: full baked level parity check $((SECONDS - started)) s"
+    # Where it went (PhysicsReplay.CompleteLevelSourceCheck); the rest is
+    # entering and leaving Play mode once per batch and source.
+    sed -n 's/^Time in the batches: /Timing: level parity batches /p' "$project/Library/PhysicsReplay/level-source-check.md" 2>/dev/null || true
 fi
 if [[ "$save_dir_set" == true ]]; then
     step="clearing the maintainer's save"

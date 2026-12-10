@@ -1860,6 +1860,65 @@ internal static class SelfTest
 				Restorer(legacyPartIds),
 				"LegacyPartIds.s_rows is written here");
 			CheckLegacyPartIdsAgainstBase(fixture, failures, basePart, legacyPartIds);
+
+			// The frozen level and episode tables (the level and episode
+			// definitions note, I3 D1).
+			var legacyLevelIds = Script(fixture, "LegacyLevelIds.cs");
+			var legacyEpisodeIds = Script(fixture, "LegacyEpisodeIds.cs");
+			Check(
+				fixture,
+				failures,
+				"change the ID of a LegacyLevelIds row",
+				() => Replace(legacyLevelIds, "\"rs:episode_1/level_05\"", "\"rs:episode_1/level_five\""),
+				Restorer(legacyLevelIds),
+				"LegacyLevelIds row \"rs:episode_1/level_five\tLevel_05\t\t1\" is not in tools/namecheck/expected/legacy-level-ids.txt",
+				"legacy-level-ids.txt: \"rs:episode_1/level_05\tLevel_05\t\t1\" is not a row of LegacyLevelIds");
+			Check(
+				fixture,
+				failures,
+				"put a LegacyLevelIds level under no episode",
+				() => Replace(legacyLevelIds, "\"rs:episode_1/level_05\"", "\"rs:episode_9/level_05\""),
+				Restorer(legacyLevelIds),
+				"the level ID is not under an episode ID of LegacyEpisodeIds",
+				"LegacyLevelIds row \"rs:episode_9/level_05\tLevel_05\t\t1\" is not in",
+				"legacy-level-ids.txt: \"rs:episode_1/level_05\tLevel_05\t\t1\" is not a row of LegacyLevelIds");
+			Check(
+				fixture,
+				failures,
+				"give two LegacyEpisodeIds rows the same index",
+				() => Replace(legacyEpisodeIds, "new Row(\"rs:episode_3\", \"Episode3LevelSelection\", 1),", "new Row(\"rs:episode_3\", \"Episode3LevelSelection\", 0),"),
+				Restorer(legacyEpisodeIds),
+				"LegacyEpisodeIds has 2 rows with the index 0",
+				"LegacyEpisodeIds row \"rs:episode_3\tEpisode3LevelSelection\t0\" is not in",
+				"legacy-episode-ids.txt: \"rs:episode_3\tEpisode3LevelSelection\t1\" is not a row of LegacyEpisodeIds");
+			Check(
+				fixture,
+				failures,
+				"compute a LegacyLevelIds row",
+				() => Replace(legacyLevelIds, "new Row(\"rs:episode_1/level_05\", \"Level_05\", \"\", 1)", "new Row(\"rs:episode_1/level_05\", \"Level_05\", string.Empty, 1)"),
+				Restorer(legacyLevelIds),
+				"a LegacyLevelIds row must be written as 4 literals");
+			var gameManager = Script(fixture, "GameManager.cs");
+			Check(
+				fixture,
+				failures,
+				"write GameManager's current level outside its writers",
+				() => Replace(gameManager, "\t\t\tSetCurrentLevelIndex(index);\n", "\t\t\tm_currentLevel = index;\n"),
+				Restorer(gameManager),
+				"GameManager.m_currentLevel is written here; only GameManager.SetCurrentLevelIndex writes it");
+			// A save key built from a field that a private setter writes takes
+			// the setter's arguments (SaveKeys.SetterArguments).
+			var sandboxSelector = Script(fixture, "SandboxSelector.cs");
+			Check(
+				fixture,
+				failures,
+				"change a save key a field gets through a private setter",
+				() => Replace(sandboxSelector, "UndefinedLevelFile = \"UndefinedSandboxFile\";", "UndefinedLevelFile = \"UndefinedSandboxLevelFile\";"),
+				Restorer(sandboxSelector),
+				"UndefinedSandboxLevelFile_stars\" is new",
+				"\"UndefinedSandboxFile_completed\" is listed but no longer used",
+				"UndefinedSandboxLevelFile",
+				"UndefinedSandboxFile");
 			Check(
 				fixture,
 				failures,

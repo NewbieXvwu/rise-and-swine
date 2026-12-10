@@ -20,6 +20,7 @@ Status: implemented
 - **重叠。** 第一组通过时，先给空闲槽位安排下一组，再处理第一组的合并，所以下一次检查在合并期间就开始了。列车里最多 `TRAIN_DEPTH`（默认 4）组。
 - **不变的部分。** `already checked on this head`（不检查、不占槽位）、`own` 行（只在列车为空时排在队首、用第一个槽位、用 PR 自己的脚本，旧脚本会直接贴状态）、停放、catch-up、Editor 退出重试、断网重试、`stale-success.txt`、attention 都照旧。`snapshot-main.sh` 改为合并后在后台跑（同时只有一个），排在第一个槽位的锁后面。
 - **脚本副本。** 每次检查从 `origin/main` 的 `tools/` 副本运行（约 6 MB），所以检查进行中也能 fast-forward 主检出；`run-check.sh` 在主检出里运行（gh 靠工作目录找仓库），按路径调用副本里的脚本。
+- **锁前的捷径（#412）。** `local-unity-check.sh --shortcut-only` 在拿锁之前就给不改 Unity 文件、或合并结果已通过过的 PR 定状态。在列车里它在槽位自己的 worktree 上跑，并继承 `LOCAL_UNITY_CHECK_BASE` 和 `LOCAL_UNITY_CHECK_DEFER`：排在后面的组按计划基底算改动文件、查已通过的 tree，状态同样先扣下。按 `origin/main` 算的捷径对叠在前车上的组是错的（它的合并基底不是 main），所以不按 main 算。
 - **共用记录。** 所有槽位都用第一个 worktree 的 `Logs/local-unity-check/` 记已通过的 tree 和关卡输入（`LOCAL_UNITY_CHECK_LEDGER`）；checks key 包含 Editor 可执行文件的哈希，各槽位是同一个 Editor。
 
 ### 不变量：合并的 tree 就是检查通过的 tree

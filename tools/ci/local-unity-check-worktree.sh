@@ -22,7 +22,7 @@ worktree_keep=(Library Temp Logs UserSettings AgentScripts)
 # origin/main. With $1, the worktree is left on that commit instead (the
 # merge train's base, LOCAL_UNITY_CHECK_BASE in local-unity-check.sh).
 worktree_reset() {
-    local keep=() path target="${1:-origin/main}"
+    local keep=() path target="${1:-origin/main}" main
     for path in "${worktree_keep[@]}"; do
         keep+=(-e "/$path/")
     done
@@ -34,14 +34,19 @@ worktree_reset() {
             git -C "$project" reset --quiet --hard || return 1
     fi
     worktree_unhide || return 1
-    git -C "$project" checkout --quiet --force --detach "$target" || return 1
+    # The target once (origin/main by default): a fetch without the Editor's
+    # lock (the merge queue's local-unity-check.sh --shortcut-only, an
+    # agent's own checkout) can move origin/main between the checkout and
+    # the comparison below.
+    main="$(git -C "$project" rev-parse --verify --quiet "$target^{commit}")" || return 1
+    git -C "$project" checkout --quiet --force --detach "$main" || return 1
     git -C "$project" clean -q -f -d "${keep[@]}" || return 1
     if worktree_merging; then
         echo "worktree_reset: a merge is still in progress in $project" >&2
         return 1
     fi
-    if [[ "$(git -C "$project" rev-parse HEAD)" != "$(git -C "$project" rev-parse "$target^{commit}")" ]]; then
-        echo "worktree_reset: $project is not on $target" >&2
+    if [[ "$(git -C "$project" rev-parse HEAD)" != "$main" ]]; then
+        echo "worktree_reset: $project is not on $target ($main)" >&2
         return 1
     fi
 }
