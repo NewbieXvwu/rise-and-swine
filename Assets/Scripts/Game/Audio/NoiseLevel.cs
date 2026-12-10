@@ -5,13 +5,7 @@ namespace RiseAndSwine.Audio
 {
 	public class NoiseLevel : MonoBehaviour
 	{
-		public float Level
-		{
-			get
-			{
-				return m_noiseLevel * GetComponent<AudioSource>().volume / m_baseVolume;
-			}
-		}
+		public float Level => m_noiseLevel * GetComponent<AudioSource>().volume / m_baseVolume;
 
 		private void Awake()
 		{

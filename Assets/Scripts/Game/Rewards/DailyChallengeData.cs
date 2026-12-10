@@ -8,13 +8,7 @@ namespace RiseAndSwine.Rewards
 	[Serializable]
 	public class DailyChallengeData : ScriptableObject
 	{
-		public int Count
-		{
-			get
-			{
-				return m_dailyLevels.Count;
-			}
-		}
+		public int Count => m_dailyLevels.Count;
 
 		private void OnEnable()
 		{

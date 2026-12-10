@@ -27,9 +27,15 @@ internal static class SaveDirectoryChecks
 		RunAutomationSessionKeyChecks(root, problems);
 	}
 
+	// A checkout: in a linked worktree .git is a file, not a folder. Anything
+	// else is a synthetic root (the self-test's), which has no git to list it.
+	private static bool IsRepository(string root) =>
+		(Directory.Exists(Path.Combine(root, ".git")) || File.Exists(Path.Combine(root, ".git")))
+		&& File.Exists(Path.Combine(root, ".editorconfig"));
+
 	internal static List<string> EnumerateGameScripts(string root, List<string> problems)
 	{
-		if (Directory.Exists(Path.Combine(root, ".git")) && File.Exists(Path.Combine(root, ".editorconfig")))
+		if (IsRepository(root))
 		{
 			return GameCode.Files(root, problems);
 		}
@@ -286,7 +292,7 @@ internal static class SaveDirectoryChecks
 	private static void RunAutomationSessionKeyChecks(string root, List<string> problems)
 	{
 		var files = new List<(string Relative, string FullPath)>();
-		if (Directory.Exists(Path.Combine(root, ".git")) && File.Exists(Path.Combine(root, ".editorconfig")))
+		if (IsRepository(root))
 		{
 			List<(string Glob, System.Text.RegularExpressions.Regex Regex)> vendored;
 			List<string> projectFiles;

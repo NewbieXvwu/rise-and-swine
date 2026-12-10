@@ -10,18 +10,18 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				if (LootCrateGraphicSpawner.s_instance == null)
+				if (s_instance == null)
 				{
 					GameObject spawnerObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_lootCrateGraphicsSpawner);
-					LootCrateGraphicSpawner.s_instance = spawnerObject.GetComponent<LootCrateGraphicSpawner>();
+					s_instance = spawnerObject.GetComponent<LootCrateGraphicSpawner>();
 				}
-				return LootCrateGraphicSpawner.s_instance;
+				return s_instance;
 			}
 		}
 
 		public static GameObject CreateCrate(LootCrateType type, Transform parent, Vector3 localPosition, Vector3 localScale, Quaternion localRotation)
 		{
-			if (LootCrateGraphicSpawner.Instance == null)
+			if (Instance == null)
 			{
 				return null;
 			}
@@ -29,35 +29,35 @@ namespace RiseAndSwine.Rewards
 			switch (type)
 			{
 				case LootCrateType.Wood:
-					cratePrefab = LootCrateGraphicSpawner.Instance.m_woodCrate;
+					cratePrefab = Instance.m_woodCrate;
 					break;
 				case LootCrateType.Metal:
-					cratePrefab = LootCrateGraphicSpawner.Instance.m_metalCrate;
+					cratePrefab = Instance.m_metalCrate;
 					break;
 				case LootCrateType.Gold:
-					cratePrefab = LootCrateGraphicSpawner.Instance.m_goldCrate;
+					cratePrefab = Instance.m_goldCrate;
 					break;
 				case LootCrateType.Cardboard:
-					cratePrefab = LootCrateGraphicSpawner.Instance.m_cardboardCrate;
+					cratePrefab = Instance.m_cardboardCrate;
 					break;
 				case LootCrateType.Glass:
-					cratePrefab = LootCrateGraphicSpawner.Instance.m_glassCrate;
+					cratePrefab = Instance.m_glassCrate;
 					break;
 				case LootCrateType.Bronze:
-					cratePrefab = LootCrateGraphicSpawner.Instance.m_bronzeCrate;
+					cratePrefab = Instance.m_bronzeCrate;
 					break;
 				case LootCrateType.Marble:
-					cratePrefab = LootCrateGraphicSpawner.Instance.m_marbleCrate;
+					cratePrefab = Instance.m_marbleCrate;
 					break;
 				default:
 					return null;
 			}
-			return LootCrateGraphicSpawner.CreateObject(cratePrefab, parent, localPosition, localScale, localRotation);
+			return CreateObject(cratePrefab, parent, localPosition, localScale, localRotation);
 		}
 
 		public static GameObject CreateCrateSmall(LootCrateType type, Transform parent, Vector3 localPosition, Vector3 localScale, Quaternion localRotation)
 		{
-			if (LootCrateGraphicSpawner.Instance == null)
+			if (Instance == null)
 			{
 				return null;
 			}
@@ -65,35 +65,35 @@ namespace RiseAndSwine.Rewards
 			switch (type)
 			{
 				case LootCrateType.Wood:
-					cratePrefab = LootCrateGraphicSpawner.Instance.m_woodCrateSmall;
+					cratePrefab = Instance.m_woodCrateSmall;
 					break;
 				case LootCrateType.Metal:
-					cratePrefab = LootCrateGraphicSpawner.Instance.m_metalCrateSmall;
+					cratePrefab = Instance.m_metalCrateSmall;
 					break;
 				case LootCrateType.Gold:
-					cratePrefab = LootCrateGraphicSpawner.Instance.m_goldCrateSmall;
+					cratePrefab = Instance.m_goldCrateSmall;
 					break;
 				case LootCrateType.Cardboard:
-					cratePrefab = LootCrateGraphicSpawner.Instance.m_cardboardCrateSmall;
+					cratePrefab = Instance.m_cardboardCrateSmall;
 					break;
 				case LootCrateType.Glass:
-					cratePrefab = LootCrateGraphicSpawner.Instance.m_glassCrateSmall;
+					cratePrefab = Instance.m_glassCrateSmall;
 					break;
 				case LootCrateType.Bronze:
-					cratePrefab = LootCrateGraphicSpawner.Instance.m_bronzeCrateSmall;
+					cratePrefab = Instance.m_bronzeCrateSmall;
 					break;
 				case LootCrateType.Marble:
-					cratePrefab = LootCrateGraphicSpawner.Instance.m_marbleCrateSmall;
+					cratePrefab = Instance.m_marbleCrateSmall;
 					break;
 				default:
 					return null;
 			}
-			return LootCrateGraphicSpawner.CreateObject(cratePrefab, parent, localPosition, localScale, localRotation);
+			return CreateObject(cratePrefab, parent, localPosition, localScale, localRotation);
 		}
 
 		public static GameObject CreateCrateSilhouette(LootCrateType type, Transform parent, Vector3 localPosition, Vector3 localScale, Quaternion localRotation)
 		{
-			if (LootCrateGraphicSpawner.Instance == null)
+			if (Instance == null)
 			{
 				return null;
 			}
@@ -101,30 +101,30 @@ namespace RiseAndSwine.Rewards
 			switch (type)
 			{
 				case LootCrateType.Wood:
-					cratePrefab = LootCrateGraphicSpawner.Instance.m_woodCrateSilhouette;
+					cratePrefab = Instance.m_woodCrateSilhouette;
 					break;
 				case LootCrateType.Metal:
-					cratePrefab = LootCrateGraphicSpawner.Instance.m_metalCrateSilhouette;
+					cratePrefab = Instance.m_metalCrateSilhouette;
 					break;
 				case LootCrateType.Gold:
-					cratePrefab = LootCrateGraphicSpawner.Instance.m_goldCrateSilhouette;
+					cratePrefab = Instance.m_goldCrateSilhouette;
 					break;
 				case LootCrateType.Cardboard:
-					cratePrefab = LootCrateGraphicSpawner.Instance.m_cardboardCrateSilhouette;
+					cratePrefab = Instance.m_cardboardCrateSilhouette;
 					break;
 				case LootCrateType.Glass:
-					cratePrefab = LootCrateGraphicSpawner.Instance.m_glassCrateSilhouette;
+					cratePrefab = Instance.m_glassCrateSilhouette;
 					break;
 				case LootCrateType.Bronze:
-					cratePrefab = LootCrateGraphicSpawner.Instance.m_bronzeCrateSilhouette;
+					cratePrefab = Instance.m_bronzeCrateSilhouette;
 					break;
 				case LootCrateType.Marble:
-					cratePrefab = LootCrateGraphicSpawner.Instance.m_marbleCrateSilhouette;
+					cratePrefab = Instance.m_marbleCrateSilhouette;
 					break;
 				default:
 					return null;
 			}
-			return LootCrateGraphicSpawner.CreateObject(cratePrefab, parent, localPosition, localScale, localRotation);
+			return CreateObject(cratePrefab, parent, localPosition, localScale, localRotation);
 		}
 
 		private static GameObject CreateObject(GameObject prefab, Transform parent, Vector3 localPosition, Vector3 localScale, Quaternion localRotation)
@@ -141,7 +141,7 @@ namespace RiseAndSwine.Rewards
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			LootCrateGraphicSpawner.s_instance = null;
+			s_instance = null;
 		}
 
 		private static LootCrateGraphicSpawner s_instance;

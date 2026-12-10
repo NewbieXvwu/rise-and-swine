@@ -14,7 +14,7 @@ namespace RiseAndSwine.Online
 		private static void ResetStatics()
 		{
 #if UNITY_EDITOR || RS_PLAYER_REPLAY
-			NetworkManager.SkipNetworkChecksForTests = false;
+			SkipNetworkChecksForTests = false;
 #endif
 		}
 
@@ -67,7 +67,7 @@ namespace RiseAndSwine.Online
 				lastCheck = -1f;
 				if (!checking)
 				{
-					StartCoroutine(CheckAccess(NetworkManager.CheckTimeout));
+					StartCoroutine(CheckAccess(CheckTimeout));
 				}
 			}
 		}
@@ -84,7 +84,7 @@ namespace RiseAndSwine.Online
 				return;
 			}
 			// lastCheck is negative until the first check has finished.
-			if (lastCheck >= 0f && Time.realtimeSinceStartup - lastCheck < NetworkManager.MinimumInterval)
+			if (lastCheck >= 0f && Time.realtimeSinceStartup - lastCheck < MinimumInterval)
 			{
 				OnResponse(connected);
 				return;
@@ -92,7 +92,7 @@ namespace RiseAndSwine.Online
 			OnCheckResponse += OnResponse;
 			if (!checking)
 			{
-				StartCoroutine(CheckAccess(NetworkManager.CheckTimeout));
+				StartCoroutine(CheckAccess(CheckTimeout));
 			}
 		}
 
@@ -111,11 +111,11 @@ namespace RiseAndSwine.Online
 			{
 				return;
 			}
-			if (lastCheck >= 0f && Time.realtimeSinceStartup - lastCheck < NetworkManager.UpdateInterval)
+			if (lastCheck >= 0f && Time.realtimeSinceStartup - lastCheck < UpdateInterval)
 			{
 				return;
 			}
-			StartCoroutine(CheckAccess(NetworkManager.CheckTimeout));
+			StartCoroutine(CheckAccess(CheckTimeout));
 		}
 
 		private IEnumerator CheckAccess(float timeout)

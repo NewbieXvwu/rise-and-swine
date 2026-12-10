@@ -20,9 +20,9 @@ namespace RiseAndSwine.Ui
 
 		public void Layout()
 		{
-			Vector3 step = FlowLayout.GetDirectionVector(m_direction) * m_gap;
+			Vector3 step = GetDirectionVector(m_direction) * m_gap;
 			Vector3 position = Vector3.zero;
-			if (m_direction == FlowLayout.Direction.CenterHorizontal)
+			if (m_direction == Direction.CenterHorizontal)
 			{
 				int visibleCount = 0;
 				foreach (GameObject button in m_order)
@@ -34,7 +34,7 @@ namespace RiseAndSwine.Ui
 				}
 				position.x = (float)(-(float)(visibleCount - 1)) * m_gap / 2f;
 			}
-			else if (m_direction == FlowLayout.Direction.CenterVertical)
+			else if (m_direction == Direction.CenterVertical)
 			{
 				int visibleCount = 0;
 				foreach (GameObject button in m_order)
@@ -60,13 +60,13 @@ namespace RiseAndSwine.Ui
 		{
 			switch (direction)
 			{
-				case FlowLayout.Direction.LeftToRight:
-				case FlowLayout.Direction.CenterHorizontal:
+				case Direction.LeftToRight:
+				case Direction.CenterHorizontal:
 					return Vector3.right;
-				case FlowLayout.Direction.RightToLeft:
+				case Direction.RightToLeft:
 					return Vector3.left;
-				case FlowLayout.Direction.TopToBottom:
-				case FlowLayout.Direction.CenterVertical:
+				case Direction.TopToBottom:
+				case Direction.CenterVertical:
 					return Vector3.down;
 			}
 			return Vector3.up;

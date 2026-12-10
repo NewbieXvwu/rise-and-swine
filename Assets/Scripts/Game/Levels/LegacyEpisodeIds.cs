@@ -11,8 +11,8 @@ namespace RiseAndSwine.Levels
 	/// IDs (the level and episode definitions note, I3). An episode's name is
 	/// its level selection scene, which save keys are built from
 	/// (<c>Episode1LevelSelection_3starred</c>); a main episode's index is its
-	/// place in <c>GameData.m_episodeLevels</c>, which is episodes 1, 3, 4, 2,
-	/// 5, 6 in that order, and which save keys and saved values use
+	/// place in the game's old list of episodes, which was episodes 1, 3, 4,
+	/// 2, 5, 6 in that order, and which save keys and saved values use
 	/// (<c>MinimumLockedLevel1</c> is episode 3's). Every old value enters and
 	/// leaves through this table only.
 	/// </summary>
@@ -44,6 +44,10 @@ namespace RiseAndSwine.Levels
 		private static readonly Dictionary<string, Row> s_byName = new Dictionary<string, Row>(StringComparer.Ordinal);
 		private static readonly Dictionary<ResourceId, Row> s_byId = new Dictionary<ResourceId, Row>();
 
+		// The rows of the main episodes come first, in index order.
+		private static readonly ReadOnlyCollection<ResourceId> s_mainEpisodes =
+			new ReadOnlyCollection<ResourceId>(Array.ConvertAll(Array.FindAll(s_rows, row => row.Index != NoIndex), row => row.Id));
+
 		static LegacyEpisodeIds()
 		{
 			// Lookups only: nothing enumerates these dictionaries.
@@ -72,6 +76,18 @@ namespace RiseAndSwine.Levels
 			return ResourceId.None;
 		}
 
+		/// <summary>The race levels' episode.</summary>
+		public static readonly ResourceId Race = ResourceId.Parse("rs:race");
+
+		/// <summary>The sandboxes' episode.</summary>
+		public static readonly ResourceId Sandbox = ResourceId.Parse("rs:sandbox");
+
+		/// <summary>
+		/// The IDs of the main episodes, by their index: <c>[3]</c> is
+		/// <c>rs:episode_2</c>.
+		/// </summary>
+		public static IReadOnlyList<ResourceId> MainEpisodes => s_mainEpisodes;
+
 		/// <summary>
 		/// The row of <paramref name="id" />. An ID without a row, such as a
 		/// mod's episode, returns false without logging.
@@ -79,6 +95,26 @@ namespace RiseAndSwine.Levels
 		public static bool TryGetRow(ResourceId id, out Row row)
 		{
 			return s_byId.TryGetValue(id, out row);
+		}
+
+		/// <summary>
+		/// The name of <paramref name="episode" />: its level selection scene,
+		/// which its save keys are built from. An episode without a row, such
+		/// as a mod's, logs an error and returns null.
+		/// </summary>
+		public static string SceneName(this EpisodeDefinition episode)
+		{
+			return GetRow(episode).Name;
+		}
+
+		private static Row GetRow(EpisodeDefinition episode)
+		{
+			if (episode != null && s_byId.TryGetValue(episode.Id, out Row row))
+			{
+				return row;
+			}
+			Debug.LogError($"{nameof(LegacyEpisodeIds)}: '{(episode != null ? episode.Id.ToString() : "null")}' is not one of the game's own episodes.");
+			return default;
 		}
 
 		/// <summary>One row of the table.</summary>
@@ -97,7 +133,7 @@ namespace RiseAndSwine.Levels
 			/// <summary>The episode's name: its level selection scene.</summary>
 			public string Name { get; }
 
-			/// <summary>The episode's index in <c>GameData.m_episodeLevels</c>, or <see cref="NoIndex" />.</summary>
+			/// <summary>The episode's index among the main episodes, or <see cref="NoIndex" />.</summary>
 			public int Index { get; }
 		}
 	}
