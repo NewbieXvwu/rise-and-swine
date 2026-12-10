@@ -2774,6 +2774,98 @@ internal static class SelfTest
 		CheckStyleSyntaxLedger(Path.Combine(root, "style-syntax"), failures);
 		CheckKnownSerializedPathsBase(Path.Combine(root, "serialized-paths-base"), failures);
 		CheckSaveKeySources(root, failures);
+		CheckEventOwners(root, failures);
+	}
+
+	// Owned event subscriptions (EventOwners): a plain Connect in a Unity
+	// object's code is debt, wherever in the type the call sits; one in a
+	// plain or static type is not; a constant null owner is an error.
+	private static void CheckEventOwners(string root, List<string> failures)
+	{
+		var source = """
+			using UnityEngine;
+			using RiseAndSwine.Core;
+			namespace RiseAndSwine.Core
+			{
+				public static class EventManager
+				{
+					public static void Connect<T>(OnEvent<T> handler) where T : Event { }
+					public static void Connect<T>(UnityEngine.Object owner, OnEvent<T> handler) where T : Event { }
+					public static void Disconnect<T>(OnEvent<T> handler) where T : Event { }
+					public delegate void OnEvent<T>(T data) where T : Event;
+					public interface Event { }
+				}
+			}
+			namespace Fixture
+			{
+				public struct Ping : EventManager.Event { }
+				public static class Other { public static void Connect<T>(EventManager.OnEvent<T> handler) where T : EventManager.Event { } }
+				public class Behaviour : MonoBehaviour
+				{
+					private static readonly System.Action s_field = () => EventManager.Connect<Ping>(Field);
+					private void Awake()
+					{
+						EventManager.Connect(new EventManager.OnEvent<Ping>(Created));
+						EventManager.Connect<Ping>(Grouped);
+						System.Action later = () => EventManager.Connect<Ping>(Lambda);
+						void Local() => EventManager.Connect<Ping>(LocalFunction);
+						EventManager.Connect<Ping>(this, Owned);
+						EventManager.Connect<Ping>(gameObject, Owned);
+						EventManager.Connect<Ping>(null, NullOwner);
+						EventManager.Connect<Ping>(default, DefaultOwner);
+						EventManager.Connect<Ping>((Object)null, CastOwner);
+						EventManager.Connect<Ping>(handler: Named, owner: null);
+						EventManager.Connect<Ping>(Missing);
+						EventManager.Disconnect<Ping>(Grouped);
+						Other.Connect<Ping>(Grouped);
+					}
+					private static void Field(Ping data) { }
+					private void Created(Ping data) { }
+					private void Grouped(Ping data) { }
+					private void Lambda(Ping data) { }
+					private void LocalFunction(Ping data) { }
+					private void Owned(Ping data) { }
+					private void NullOwner(Ping data) { }
+					private void DefaultOwner(Ping data) { }
+					private void CastOwner(Ping data) { }
+					private void Named(Ping data) { }
+					private class Nested { private Nested() => EventManager.Connect<Ping>(Inner); private static void Inner(Ping data) { } }
+				}
+				public class Derived : Behaviour { private void Start() => EventManager.Connect<Ping>(Inherited); private void Inherited(Ping data) { } }
+				public class Asset : ScriptableObject { private void OnEnable() => EventManager.Connect<Ping>(Loaded); private void Loaded(Ping data) { } }
+				public class Plain { public Plain() { EventManager.Connect<Ping>(Constructed); } private void Constructed(Ping data) { } }
+				public static class Static { public static void Hook() => EventManager.Connect<Ping>(Hooked); private static void Hooked(Ping data) { } }
+			}
+			""";
+		var tree = CSharpSyntaxTree.ParseText(source, path: Path.Combine(root, "Assets/EventOwnerProbe.cs"));
+		var found = StyleChecks.Scan(root, [tree], [tree.FilePath]);
+		s_breakages++;
+		var expected = new Dictionary<string, string[]>
+		{
+			[EventOwners.Rule] =
+			[
+				"EventManager.Connect<Ping>(Field)", "EventManager.Connect(new EventManager.OnEvent<Ping>(Created))",
+				"EventManager.Connect<Ping>(Grouped)", "EventManager.Connect<Ping>(Lambda)", "EventManager.Connect<Ping>(LocalFunction)",
+				"EventManager.Connect<Ping>(Missing)", "EventManager.Connect<Ping>(Inherited)", "EventManager.Connect<Ping>(Loaded)",
+			],
+			[EventOwners.NullRule] =
+			[
+				"EventManager.Connect<Ping>(null, NullOwner)", "EventManager.Connect<Ping>(default, DefaultOwner)",
+				"EventManager.Connect<Ping>((Object)null, CastOwner)", "EventManager.Connect<Ping>(handler: Named, owner: null)",
+			],
+		};
+		foreach (var (rule, items) in expected)
+		{
+			var actual = found.Where(hit => hit.Key.Rule == rule).Select(hit => hit.Item).Order(StringComparer.Ordinal).ToArray();
+			if (!actual.SequenceEqual(items.Order(StringComparer.Ordinal)))
+			{
+				failures.Add($"style {rule}: expected {string.Join(", ", items)}; got {string.Join(", ", actual)}");
+			}
+		}
+		if (StyleChecks.Bucket(EventOwners.Rule) != "debt" || StyleChecks.Bucket(EventOwners.NullRule) != "error")
+		{
+			failures.Add($"style {EventOwners.Rule}: unowned calls must be baseline debt and a null owner an error");
+		}
 	}
 
 	// Save keys (SaveKeySources): each untrusted key and key family argument
