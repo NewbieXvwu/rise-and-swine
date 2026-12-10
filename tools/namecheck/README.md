@@ -62,7 +62,7 @@ rules:
   from the audio check by that folder name, which the H3 layout keeps.
 - **Keys.** Snapshots (`expected/*.txt`), allowlists (`known-unresolved.txt`,
   `reflection-sites.txt`) and messages name a first-party type without its
-  namespace (`BasePart.PartType`, `RaceLevels+LevelData`). Two types with the
+  namespace (`BasePart.PartType`, `LevelRewardData+SandboxUnlock`). Two types with the
   same such name would merge there, so that is a problem.
   `known-legacy-animation-code.txt` names a file by its file name and the
   top-level types it declares. `BasePart.PartType` is found by its name
@@ -662,8 +662,9 @@ table is made anywhere else. Then:
   `--update-snapshots` rewrites;
 - with a base, every row of the base's snapshots is still there unchanged.
 
-That the tables describe `GameData.asset` (names, indices, identifiers, 277
-levels and 8 episodes) needs Unity: `LevelRegistryTests` checks it.
+That the tables describe `GameData.asset`'s definitions (names, indices,
+each episode's levels, 277 levels and 8 episodes) needs Unity:
+`LevelRegistryTests` checks it.
 
 The check also keeps `GameManager`'s current level in one place: only
 `SetCurrentLevelIndex`, `SetCurrentLevelName` (which also sets the level ID),
@@ -672,6 +673,26 @@ The check also keeps `GameManager`'s current level in one place: only
 `m_currentSandboxIdentifier` and `m_currentRaceLevelIdentifier` (bound with
 Roslyn, by assignment, increment and `ref`/`out`; a field of the same name in
 another class does not count).
+
+Which of those writers each `GameManager` method calls is pinned in
+`expected/current-level-writers.txt` (`Method(parameter types)`, a tab, the
+writers; sorted; `--update-snapshots` rewrites it). An entry point keeps the
+fields it does not write from the last one, and readers depend on that: a
+sandbox or race level leaves the index of the last main-episode level, which
+`DailyChallengeDialog` and the episode cutscenes' bundle lookup read. A line
+that appears, changes or goes is a problem until the snapshot is updated, so
+such a change is reviewed against the note.
+
+The definition assets themselves (`Assets/LevelDefinitions`, D2) are pinned
+too, because nothing else records their values since the episode prefabs
+they were migrated from were deleted (`LevelDefinitionData.cs`): each
+`.asset` is read with the YAML reader and written as one line, in path
+order, to `expected/level-definitions.txt` (an episode's kind, label,
+default bundle, total level count, star level transition, music and levels;
+a level's content, bundle, stars to unlock, star boxes, leaderboard and
+unlockable parts). A line that changes, appears or goes is a problem until
+`--update-snapshots` rewrites the file, so a drift in the unlock and reward
+data is reviewed.
 
 ### 21. Static state without a domain reload
 
@@ -979,7 +1000,8 @@ dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --s
 ```
 
 It copies the game scripts, one level, `Shop.prefab`, `InGameFlightMenu.prefab`,
-`EpisodeSandboxLevels.prefab` and `Workshop.unity` to a temporary directory and
+`PartButton.prefab`, `Workshop.unity` and the level and episode definition
+assets to a temporary directory and
 asserts that the copy passes. It then checks that harmless changes still
 pass: moving `UIEvent` into a namespace, declaring a `ulong` enum with the
 high bit set, mentioning `Physics` queries only in comments, strings and
