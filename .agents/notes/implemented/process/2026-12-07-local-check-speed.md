@@ -82,6 +82,7 @@ Status: implemented
 - **全量 parity 仍是最大的单项**（跑了时 10–24 分钟），但能让它少跑的，只有"这次改动不可能让烘焙和二进制两侧不同"的结构化证明。12-09 跑 parity 的检查测的都是 H2/H3 改代码的 PR，它们改的正是关卡组件的脚本，而 parity 要抓的就是改名之后关卡数据读不回来。没有这样的规则，parity 照跑；按关卡缩小也在 12-09 否决了（#449 的 `rejected/process/2026-12-09-per-level-rebake-parity.md`）。
 - **少做 domain reload**（进入 Play 模式时不重载域）：一次检查只花约 2 分钟在 reload 上；不重载会把一批关卡的静态状态带进下一批，回放比较的就不再是游戏真实的加载方式。
 - **Unity 的阶段并行**：一个项目目录只能开一个 Editor，见下面的备选方案。
+- **按 PR 的改动少跑测试组**（12-10）：只有一条规则站得住：被测 tree 只改了 C# 内容、且全部程序集的 IL 和 main 相同时，不跑 Play Mode、回放、重烘和 parity。按 asmdef 判断"只改了 Editor 代码"、只跑改了的测试程序集、单独缩小 `SimHostInvariance` 都被否决，原因和 60 次检查的量化见[按改动选测试](2026-12-10-unity-test-selection.md)。
 
 ## Alternatives considered
 

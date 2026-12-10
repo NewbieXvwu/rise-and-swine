@@ -185,6 +185,28 @@ exec python3 -c 'import time; time.sleep(300)' "$@"
 """
 
 
+# The tree's own IL proof tools (affected.py runtime-tests runs them): the
+# snapshot of every tree is FAKE_STORE/snap, and the proof finds every
+# assembly identical unless FAKE_PROOF is "different".
+FAKE_SNAPSHOT_INPUTS = """import os
+def store():
+    return os.environ["FAKE_STORE"]
+def trees(rev):
+    return {"Assets": rev}
+def key_of(trees):
+    return "snap"
+"""
+
+FAKE_COMPARE_IL = """import os, sys
+if os.environ.get("FAKE_PROOF") == "different":
+    print("editor: Game.dll: first difference at dump line 3")
+    print("1 assemblies compared, 1 different.")
+    sys.exit(1)
+print("editor: Game.dll: identical (1 methods, 2 instructions, 3 dump lines)")
+print("1 assemblies compared, 0 different.")
+"""
+
+
 class EditorExitTests(unittest.TestCase):
     def setUp(self):
         self.root = os.path.realpath(tempfile.mkdtemp(prefix="rs-editor-exit-test-"))
@@ -394,7 +416,69 @@ class EditorExitTests(unittest.TestCase):
         state, description = self.statuses()[-1]
         self.assertEqual(state, "success")
         self.assertIn("1 editor tests passed, 1 playmode tests passed", description)
+        # A new file is no change the IL proof can decide.
+        self.assertIn("Test selection: every test (Assets/B.cs is added)", lines)
         self.assert_worktree_back_on_main()
+
+    def edit_in_place(self):
+        """Makes PR 7 a change the IL proof can decide: main gets the proof's
+        stand-in tools, and the PR edits Assets/A.cs in place."""
+        source = os.path.join(self.root, "source")
+        self.git(source, "checkout", "-q", "main")
+        self.write(source, "tools/format/snapshot_inputs.py", FAKE_SNAPSHOT_INPUTS)
+        self.write(source, "tools/format/compare_il.py", FAKE_COMPARE_IL)
+        self.git(source, "add", "-A")
+        self.git(source, "commit", "-q", "-m", "proof tools")
+        self.base = self.git(source, "rev-parse", "HEAD")
+        self.git(source, "checkout", "-q", "-b", "pr2")
+        self.write(source, "Assets/A.cs", "a // reformatted\n")
+        self.git(source, "commit", "-q", "-am", "pr2")
+        self.env["FAKE_HEAD"] = self.git(source, "rev-parse", "HEAD")
+        origin = os.path.join(self.root, "origin.git")
+        self.git(origin, "fetch", "-q", source, "main:main", "pr2:pr2")
+        self.git(origin, "update-ref", "refs/pull/7/head", self.env["FAKE_HEAD"])
+        store = os.path.join(self.root, "store", "snap")
+        os.makedirs(store)
+        self.write(store, "manifest.json", "{}\n")
+        self.env["FAKE_STORE"] = os.path.dirname(store)
+
+    def test_a_tree_with_main_s_il_runs_no_runtime_test(self):
+        self.edit_in_place()
+        code, lines = self.check()
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertTrue([line for line in lines if line.startswith(
+            "Test selection: Edit Mode tests and the smoke test; no Play Mode tests")], lines)
+        state, description = self.statuses()[-1]
+        self.assertEqual(state, "success")
+        self.assertTrue(description.startswith("IL same as main: no runtime tests, compiled, 1 editor tests passed"),
+                        description)
+        self.assertNotIn("playmode", description)
+        runs = [line for line in self.requests() if line.startswith(("command test run", "command test list"))]
+        self.assertTrue(runs)
+        self.assertFalse([line for line in runs if "--mode playmode" in line], runs)
+        # The smoke test still ran.
+        self.assertTrue([line for line in self.requests() if "LevelManager" in line])
+        # The record of the tree says how it passed.
+        with open(os.path.join(self.project, "Logs", "local-unity-check", "passed-trees.txt"), encoding="utf-8") as f:
+            self.assertIn("(runtime tests left out: IL same as main)", f.read())
+        self.assertFalse(os.path.exists(os.path.join(self.root, "rs-il-proof-int")))
+        self.assert_worktree_back_on_main()
+
+    def test_a_difference_in_the_il_runs_every_test(self):
+        self.edit_in_place()
+        code, lines = self.check(FAKE_PROOF="different")
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertTrue([line for line in lines if line.startswith("Test selection: every test (the IL proof found")],
+                        lines)
+        state, description = self.statuses()[-1]
+        self.assertIn("1 editor tests passed, 1 playmode tests passed", description)
+
+    def test_forcing_the_check_runs_every_test_without_a_proof(self):
+        self.edit_in_place()
+        code, lines = self.check(LOCAL_UNITY_CHECK_FORCE="1")
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertIn("Test selection: every test (LOCAL_UNITY_CHECK_FORCE=1)", lines)
+        self.assertIn("1 playmode tests passed", self.statuses()[-1][1])
 
     def test_a_play_mode_request_that_runs_no_test_fails_the_check(self):
         # GPT's review of #352: Pipeline completes a request whose filter

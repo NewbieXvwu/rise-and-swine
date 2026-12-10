@@ -2,8 +2,8 @@
 """Split the Edit Mode tests of a local Unity check into ordered requests.
 
 Usage:
-    unity_test_plan.py <test-list.json> [--parity]
-    unity_test_plan.py --verify <test-list.json> <statuses.json> [--parity]
+    unity_test_plan.py <test-list.json> [--parity] [--same-runtime]
+    unity_test_plan.py --verify <test-list.json> <statuses.json> [--parity] [--same-runtime]
     unity_test_plan.py --resolve <test-list.json> <explicit.txt>
     unity_test_plan.py --explicit-answer < <eval output>
 
@@ -33,6 +33,13 @@ gives that plan too.
 
 A test is skipped only when it is in COVERED_BY_PARITY. Putting another
 test in the COVERED category does not skip it: that category is then run.
+
+--same-runtime leaves out every test of the slow replay categories (REPLAY
+and COVERED), as skip lines: the check passes it only when the IL proof
+(affected.py runtime-tests) found every assembly of the tree under test
+identical to main's, so the replays cannot behave differently. It changes
+nothing when the plan is the single request without a filter: everything
+runs then.
 
 --verify checks what ran against the plan instead of trusting the filters:
 <statuses.json> holds the final status of every Edit Mode request of the
@@ -196,10 +203,11 @@ def explicit_answer(output):
     return names, warnings
 
 
-def plan(tests, parity):
+def plan(tests, parity, same_runtime=False):
     """Returns (requests, skipped, why): requests is a list of (phase, filter
     type, filter); why says why the plan is the single unfiltered request,
-    or is None."""
+    or is None. same_runtime leaves out the LAST categories (see the module
+    docstring)."""
     candidates = [test for test in tests if not test.get("Explicit")]
     everything = [("first", "-", "-")]
     if not candidates:
@@ -225,12 +233,16 @@ def plan(tests, parity):
             return everything, [], (f"{test['FullName']} is in {len(chosen)} of the categories "
                                     f"{', '.join(ordered) or '(none)'}, not one")
     requests = []
+    skipped = set(covered) if skip_covered else set()
     for category in ordered:
+        if same_runtime and category in LAST:
+            skipped |= {test["FullName"] for test in candidates if in_category(test, category)}
+            continue
         if category == COVERED and skip_covered:
             continue
         phase = "last" if category in LAST else "first"
         requests.append((phase, "Category", category))
-    return requests, sorted(covered) if skip_covered else [], None
+    return requests, sorted(skipped), None
 
 
 def in_category(test, category):
@@ -246,9 +258,9 @@ def ran_names(statuses):
     return names
 
 
-def verify(tests, statuses, parity):
+def verify(tests, statuses, parity, same_runtime=False):
     """None when the requests ran exactly the planned tests, or why not."""
-    _, skipped, _ = plan(tests, parity)
+    _, skipped, _ = plan(tests, parity, same_runtime)
     expected = {t["FullName"] for t in tests if not t.get("Explicit")} - set(skipped)
     names = ran_names(statuses)
     ran = set(names)
@@ -266,7 +278,8 @@ def verify(tests, statuses, parity):
 def main(argv):
     args = argv[1:]
     parity = "--parity" in args
-    args = [a for a in args if a != "--parity"]
+    same_runtime = "--same-runtime" in args
+    args = [a for a in args if a not in ("--parity", "--same-runtime")]
     if args == ["--explicit-answer"]:
         try:
             names, warnings = explicit_answer(sys.stdin.read())
@@ -319,12 +332,12 @@ def main(argv):
             except ValueError as error:
                 print(f"cannot read {args[1]}: {error}")
                 return 1
-        why = verify(tests, statuses, parity)
+        why = verify(tests, statuses, parity, same_runtime)
         if why:
             print(why)
             return 1
         return 0
-    requests, skipped, why = plan(tests, parity)
+    requests, skipped, why = plan(tests, parity, same_runtime)
     if why:
         print(f"unity_test_plan: one request for every Edit Mode test: {why}", file=sys.stderr)
     for phase, kind, value in requests:

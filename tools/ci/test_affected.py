@@ -6,8 +6,10 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from affected import affected, unity_inputs_key  # noqa: E402
+from affected import affected, runtime_tests, same_runtime_candidate, unity_inputs_key  # noqa: E402
 import subprocess  # noqa: E402
+import time  # noqa: E402
+from unittest import mock  # noqa: E402
 
 
 def needed(check, *paths):
@@ -245,6 +247,198 @@ class LevelInputsKeyTests(unittest.TestCase):
         before = unity_inputs_key(self.root)[0]
         self.write("Assets/Prefab/Bird.prefab", "not committed\n")
         self.assertEqual(unity_inputs_key(self.root)[0], before)
+
+
+def candidate(*lines):
+    return same_runtime_candidate(list(lines))[0]
+
+
+class SameRuntimeCandidateTests(unittest.TestCase):
+    def test_csharp_edited_in_place_is_a_candidate(self):
+        self.assertTrue(candidate("M\tAssets/Scripts/Game/Parts/Bird.cs", "M\tAssets/Editor/LocalCheckBundles.cs",
+                                  "M\tAssets/Tests/Audio/AudioOutputTests.cs"))
+
+    def test_files_unity_does_not_read_do_not_count(self):
+        self.assertTrue(candidate("M\tAssets/Scripts/Game/Parts/Bird.cs", "M\ttools/namecheck/style-debt/x.txt",
+                                  "A\t.agents/notes/implemented/process/n.md", "D\tdocs/old.md"))
+
+    def test_csharp_added_deleted_or_retyped_is_not(self):
+        for status in ("A", "D", "T"):
+            self.assertFalse(candidate("M\tAssets/Scripts/A.cs", f"{status}\tAssets/Scripts/B.cs"), status)
+
+    def test_anything_else_unity_reads_is_not(self):
+        for path in ("Assets/Scripts/A.cs.meta", "Assets/Prefab/Bird.prefab", "Assets/Scripts/Messages/X.asmdef",
+                     "Assets/BundledAssets/Levels/level_1_data.bytes", "ProjectSettings/DynamicsManager.asset",
+                     "Packages/manifest.json", "Packages/com.example/Runtime/A.cs", ".gitignore",
+                     "tools/physics-replay/baselines/osxeditor-arm64.strict.json", "tools/ci/local-unity-check.sh",
+                     "Assets/csc.rsp"):
+            self.assertFalse(candidate("M\tAssets/Scripts/A.cs", f"M\t{path}"), path)
+
+    def test_the_proofs_own_tools_are_not(self):
+        # Unity does not read them, but the proof is theirs.
+        for path in ("tools/format/compare_il.py", "tools/format/SourceProof/IlProof.cs",
+                     "tools/format/snapshot_inputs.py", "tools/ci/game_assembly.py", "tools/Directory.Build.props",
+                     "tools/global.json"):
+            self.assertFalse(candidate("M\tAssets/Scripts/A.cs", f"M\t{path}"), path)
+
+    def test_no_list_or_an_unreadable_line_is_not(self):
+        self.assertFalse(candidate())
+        self.assertFalse(candidate("M Assets/Scripts/A.cs"))
+
+    def test_the_command(self):
+        script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "affected.py")
+        for lines, answer in (("M\tAssets/Scripts/A.cs\nM\tdocs/x.md\n", "yes"), ("A\tAssets/Scripts/A.cs\n", "no")):
+            result = subprocess.run([sys.executable, "-I", script, "il-candidate"], input=lines, capture_output=True,
+                                    text=True, timeout=30)
+            self.assertEqual((result.returncode, result.stdout.strip()), (0, answer), result.stderr)
+
+
+# Stand-ins for the tree's own proof tools: the snapshot is named "snap" in
+# FAKE_STORE, and the proof answers as FAKE_PROOF says, recording that it ran
+# in FAKE_MARK and leaving a file in its work folder.
+FAKE_SNAPSHOT_INPUTS = """import os
+def store():
+    return os.environ["FAKE_STORE"]
+def trees(rev):
+    return {"Assets": rev}
+def key_of(trees):
+    return "snap"
+"""
+
+FAKE_COMPARE_IL = """import os, sys, time
+args = sys.argv[1:]
+with open(os.environ["FAKE_MARK"], "a") as f:
+    f.write(" ".join(args) + "\\n")
+work = args[args.index("--work") + 1]
+os.makedirs(work, exist_ok=True)
+open(os.path.join(work, "left"), "w").close()
+mode = os.environ.get("FAKE_PROOF", "identical")
+if mode == "slow":
+    time.sleep(60)
+lines = ["Building base", "editor: Assembly-CSharp.dll: identical (5 methods, 9 instructions, 20 dump lines)"]
+if mode == "different":
+    lines.append("editor: Game.dll: first difference at dump line 3")
+    lines.append("2 assemblies compared, 1 different.")
+elif mode == "unsaid":
+    lines.append("editor: Game.dll: compared")
+    lines.append("2 assemblies compared, 0 different.")
+elif mode == "crash":
+    lines.append("Traceback: boom")
+else:
+    lines.append("editor: Game.dll: identical (1 methods, 2 instructions, 3 dump lines)")
+    lines.append("2 assemblies compared, 0 different.")
+print("\\n".join(lines))
+sys.exit(1 if mode in ("different", "crash") else 0)
+"""
+
+
+class RuntimeTestsTests(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.root)
+        self.project = os.path.join(self.root, "project")
+        self.store = os.path.join(self.root, "store")
+        self.work = os.path.join(self.root, "work")
+        self.mark = os.path.join(self.root, "ran.txt")
+        os.makedirs(os.path.join(self.store, "snap"))
+        with open(os.path.join(self.store, "snap", "manifest.json"), "w") as f:
+            f.write("{}\n")
+        os.makedirs(self.project)
+        self.git("init", "-q")
+        self.write("tools/format/snapshot_inputs.py", FAKE_SNAPSHOT_INPUTS)
+        self.write("tools/format/compare_il.py", FAKE_COMPARE_IL)
+        self.write("Assets/Scripts/A.cs", "class A {}\n")
+        self.base = self.commit()
+        patcher = mock.patch.dict(os.environ, {"FAKE_STORE": self.store, "FAKE_MARK": self.mark})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def git(self, *args):
+        return subprocess.run(["git", *args], cwd=self.project, capture_output=True, text=True,
+                              check=True).stdout.strip()
+
+    def write(self, path, text):
+        full = os.path.join(self.project, path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def commit(self):
+        self.git("add", "-A")
+        self.git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "x", "--allow-empty")
+        return self.git("rev-parse", "HEAD")
+
+    def check(self, proof="identical", seconds=60):
+        with mock.patch.dict(os.environ, {"FAKE_PROOF": proof}):
+            return runtime_tests(self.project, self.base, self.git("rev-parse", "HEAD"), self.work,
+                                 log=os.path.join(self.root, "proof.log"), seconds=seconds)
+
+    def ran(self):
+        return os.path.exists(self.mark)
+
+    def test_an_identical_proof_leaves_the_runtime_tests_out(self):
+        self.write("Assets/Scripts/A.cs", "class A { } // reformatted\n")
+        self.commit()
+        needed, reason = self.check()
+        self.assertFalse(needed, reason)
+        self.assertIn("2 assemblies", reason)
+        # The proof was given the snapshot of the base's own trees.
+        with open(self.mark) as f:
+            self.assertIn(f"--inputs {os.path.join(self.store, 'snap')} --base {self.base}", f.read())
+        self.assertFalse(os.path.exists(self.work))
+        with open(os.path.join(self.root, "proof.log")) as f:
+            self.assertIn("0 different", f.read())
+
+    def test_a_difference_a_failure_or_an_unsaid_assembly_runs_them(self):
+        self.write("Assets/Scripts/A.cs", "class A { int x; }\n")
+        self.commit()
+        for proof, words in (("different", "Game.dll: first difference"), ("crash", "Traceback"),
+                             ("unsaid", "2 assemblies, 1 identical")):
+            needed, reason = self.check(proof)
+            self.assertTrue(needed, proof)
+            self.assertIn(words, reason)
+            self.assertFalse(os.path.exists(self.work))
+
+    def test_a_proof_that_runs_too_long_is_ended(self):
+        self.write("Assets/Scripts/A.cs", "class A { }\n")
+        self.commit()
+        started = time.monotonic()
+        needed, reason = self.check("slow", seconds=2)
+        self.assertTrue(needed)
+        self.assertIn("within 2 s", reason)
+        self.assertLess(time.monotonic() - started, 30)
+        self.assertFalse(os.path.exists(self.work))
+
+    def test_no_snapshot_of_the_base_runs_them(self):
+        os.remove(os.path.join(self.store, "snap", "manifest.json"))
+        self.write("Assets/Scripts/A.cs", "class A { }\n")
+        self.commit()
+        needed, reason = self.check()
+        self.assertTrue(needed)
+        self.assertIn("no compile-input snapshot", reason)
+        self.assertFalse(self.ran())
+
+    def test_what_the_proof_cannot_cover_runs_them_without_a_proof(self):
+        self.write("Assets/Scripts/B.cs", "class B {}\n")
+        self.commit()
+        needed, reason = self.check()
+        self.assertTrue(needed)
+        self.assertIn("Assets/Scripts/B.cs is added", reason)
+        self.assertFalse(self.ran())
+
+    def test_a_change_to_the_proof_itself_runs_them(self):
+        self.write("tools/format/compare_il.py", FAKE_COMPARE_IL + "# changed\n")
+        self.write("Assets/Scripts/A.cs", "class A { }\n")
+        self.commit()
+        needed, reason = self.check()
+        self.assertTrue(needed)
+        self.assertIn("part of the IL proof", reason)
+        self.assertFalse(self.ran())
+
+    def test_an_unknown_revision_runs_them(self):
+        needed, reason = runtime_tests(self.project, self.base, "0" * 40, self.work)
+        self.assertTrue(needed)
+        self.assertIn("cannot list what changed", reason)
 
 
 if __name__ == "__main__":

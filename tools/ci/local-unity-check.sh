@@ -20,7 +20,11 @@
 # The script checks out the tree to test (detached), recompiles, stages the
 # asset bundles built from that tree, runs the EditMode and PlayMode tests,
 # plays from the splash screen to the main menu and into level 1-1, and
-# posts success with a short summary. A failed batch posts nothing beyond
+# posts success with a short summary. When every file Unity reads that the
+# merge changes is C# edited in place and every assembly compiles to main's
+# IL, it leaves out the Play Mode tests, the physics replays and the full
+# rebake and parity check, whose results cannot differ from main's ("Test
+# selection" below). A failed batch posts nothing beyond
 # those conflicts and exits 2 (3 when nothing merged), with the PRs to run
 # alone on its last line. When the Editor exits under the check (a crash),
 # that is no PR's result: nothing more is posted, the last line says
@@ -266,6 +270,9 @@ cleanup() {
         run_interruptibly clear_save_baseline 20 || true
     fi
     still_locked || return
+    # The IL proof's scratch folder, when the check ended during the proof
+    # (its own cleanup does not run when it is killed).
+    [[ -z "${il_work:-}" ]] || rm -rf "$il_work"
     worktree_reset || true
     worktree_silence || true
 }
@@ -330,6 +337,7 @@ if [[ "$batch" == false ]]; then
     # it branched (two PRs that each pass and fail together).
     interruptibly git -C "$project" fetch --quiet origin main "$head" || fail "could not fetch #${check_prs[0]} or origin/main"
     worktree_reset || fail "could not reset the integration worktree to origin/main"
+    base_commit="$(git -C "$project" rev-parse HEAD)"
     merged=0
     merge_head "$head" || merged=$?
     case "$merged" in
@@ -353,6 +361,7 @@ else
     # From the reset to worktree_silence only local git commands run, so the
     # Editor has no reason to read the checkout while its audio is on.
     worktree_reset || fail "could not reset the integration worktree to origin/main"
+    base_commit="$(git -C "$project" rev-parse HEAD)"
 
     merged_prs=()
     merged_heads=()
@@ -427,6 +436,28 @@ else
         merged_label+="#$pr "
     done
     echo "Running Unity checks on a merge of origin/main and ${merged_label% }"
+fi
+
+# Test selection. The tests of what runs in the Editor (the Play Mode tests,
+# the PhysicsReplay replays, the full rebake and parity check) are left out
+# only when the IL proof shows that what they run and read is main's: every
+# file Unity reads that the tested tree changes is C# edited in place, and
+# every first-party assembly compiles to the same IL as main's (affected.py
+# runtime-tests; the test selection note says why that is enough and why
+# narrower rules were not taken). The Edit Mode tests (the names-are-data
+# guards among them) and the smoke test always run. The proof compiles both
+# trees outside Unity, so it runs in the background while the Editor
+# compiles; its answer is read before the Edit Mode tests are planned. A
+# whole batch is one tree, so its selection covers every member at once.
+# LOCAL_UNITY_CHECK_FORCE=1 runs everything.
+il_work="${RS_IL_PROOF_WORK:-${TMPDIR:-/tmp}/rs-il-proof-$(basename "$project")}"
+proof_pid=""
+proof_started=$SECONDS
+same_runtime=no
+if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 ]]; then
+    python3 -I "$(dirname "$0")/affected.py" runtime-tests "$project" "$base_commit" "$(git -C "$project" rev-parse HEAD)" \
+        "$il_work" --log "$results/il-proof.txt" >"$results/il-proof.answer" 2>"$results/il-proof.why" </dev/null &
+    proof_pid=$!
 fi
 
 target=(--project-path "$project" --no-banner)
@@ -608,6 +639,28 @@ if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 && -n "$level_key" ]]; then
     fi
 fi
 
+# The IL proof's answer (see "Test selection" above). Anything but a clear
+# "no" runs every test.
+if [[ -n "$proof_pid" ]]; then
+    step="waiting for the IL proof"
+    waited=$SECONDS
+    proof_status=0
+    wait "$proof_pid" || proof_status=$?
+    proof_pid=""
+    why="$(sed 's/^runtime-tests: [a-z]* (//; s/)$//' "$results/il-proof.why" 2>/dev/null | tail -n 1)"
+    if [[ "$proof_status" == 0 && "$(cat "$results/il-proof.answer" 2>/dev/null)" == no ]]; then
+        same_runtime=yes
+        bake=no
+        parity=no
+        echo "Test selection: Edit Mode tests and the smoke test; no Play Mode tests, PhysicsReplay replays, full rebake or parity check: $why"
+    else
+        echo "Test selection: every test (${why:-the IL proof gave no answer, exit $proof_status})"
+    fi
+    echo "Timing: IL proof answered $((SECONDS - proof_started)) s after it started, $((SECONDS - waited)) s of that waited for"
+else
+    echo "Test selection: every test (LOCAL_UNITY_CHECK_FORCE=1)"
+fi
+
 # Tests (the test assemblies may not exist yet on older branches), through
 # unity-test-run.sh, sourced above: a request that never started must not
 # read as the previous run's result. The quickest go first, so a failure
@@ -684,6 +737,7 @@ explicit_tests
 list_tests editor
 plan_args=("$results/editor-tests.json")
 [[ "$parity" == no ]] || plan_args+=(--parity)
+[[ "$same_runtime" == no ]] || plan_args+=(--same-runtime)
 editor_plan="$(python3 -I "$(dirname "$0")/unity_test_plan.py" "${plan_args[@]}")" ||
     fail "Could not plan the Edit Mode tests"
 editor_skipped="$(grep -c '^skip' <<<"$editor_plan" || true)"
@@ -706,24 +760,27 @@ run_editor_phase() {
 run_editor_phase first
 
 playmode_passed=0
-list_tests playmode
-# Play mode reloads the domain, which drops a synchronous request, so
-# start each run and poll its status. [Explicit] tests are left out.
-# Each Play mode test assembly runs in its own request, so its own play
-# session, so no assembly sees another's leftover state.
-assemblies="$(jq -rs 'map(select(.Explicit | not) | .Assembly) | unique | sort_by(if test("PhysicsReplay") then 0 else 1 end) | .[]' "$results/playmode-tests.json")"
-[[ -n "$assemblies" ]] || fail "The Editor listed no Play Mode test that is not [Explicit]"
-: >"$results/playmode.json"
-# Read the list on fd 3: the unity commands inside the loop read stdin.
-while IFS= read -r assembly <&3; do
-    run_group playmode "$assembly" --filter-type Assembly --filter "$assembly"
-    playmode_passed=$((playmode_passed + group_passed))
-done 3<<<"$assemblies"
-# What ran is checked against the list, as for the Edit Mode tests: every
-# listed test that is not [Explicit] ran once, and nothing else did. Before
-# this, a Play Mode request that ran fewer tests than listed went unnoticed.
-if ! why="$(python3 -I "$(dirname "$0")/unity_test_plan.py" --verify "$results/playmode-tests.json" "$results/playmode.json")"; then
-    fail "The Play Mode requests did not run the listed tests: ${why:-see the log}"
+# The Play Mode tests, unless the IL proof left them out (same_runtime).
+if [[ "$same_runtime" == no ]]; then
+    list_tests playmode
+    # Play mode reloads the domain, which drops a synchronous request, so
+    # start each run and poll its status. [Explicit] tests are left out.
+    # Each Play mode test assembly runs in its own request, so its own play
+    # session, so no assembly sees another's leftover state.
+    assemblies="$(jq -rs 'map(select(.Explicit | not) | .Assembly) | unique | sort_by(if test("PhysicsReplay") then 0 else 1 end) | .[]' "$results/playmode-tests.json")"
+    [[ -n "$assemblies" ]] || fail "The Editor listed no Play Mode test that is not [Explicit]"
+    : >"$results/playmode.json"
+    # Read the list on fd 3: the unity commands inside the loop read stdin.
+    while IFS= read -r assembly <&3; do
+        run_group playmode "$assembly" --filter-type Assembly --filter "$assembly"
+        playmode_passed=$((playmode_passed + group_passed))
+    done 3<<<"$assemblies"
+    # What ran is checked against the list, as for the Edit Mode tests: every
+    # listed test that is not [Explicit] ran once, and nothing else did. Before
+    # this, a Play Mode request that ran fewer tests than listed went unnoticed.
+    if ! why="$(python3 -I "$(dirname "$0")/unity_test_plan.py" --verify "$results/playmode-tests.json" "$results/playmode.json")"; then
+        fail "The Play Mode requests did not run the listed tests: ${why:-see the log}"
+    fi
 fi
 
 if [[ "$bake" == yes ]]; then
@@ -762,12 +819,15 @@ if [[ "$save_dir_set" == true ]]; then
     clear_save_baseline || fail "Could not clear RS_SAVE_DIR in the Editor"
 fi
 
-if [[ "$editor_skipped" -gt 0 ]]; then
+if [[ "$same_runtime" == yes ]]; then
+    # Its status says so first: GitHub cuts a description at 140 characters.
+    summary="IL same as main: no runtime tests, $summary, $editor_passed editor tests passed"
+elif [[ "$editor_skipped" -gt 0 ]]; then
     summary="$summary, $editor_passed editor tests passed ($editor_skipped left to the parity check)"
 else
     summary="$summary, $editor_passed editor tests passed"
 fi
-summary="$summary, $playmode_passed playmode tests passed"
+[[ "$same_runtime" == yes ]] || summary="$summary, $playmode_passed playmode tests passed"
 [[ "$bake" == no ]] || summary="$summary, every level rebaked to the same bytes"
 [[ -z "$bake_reused" ]] || summary="$summary, the same Unity inputs rebaked as in $bake_reused"
 [[ "$parity" == no ]] || summary="$summary, every baked level loads as its binary data"
@@ -842,6 +902,11 @@ if [[ "$batch" == true ]]; then
 else
     tested="#${check_prs[0]} alone on $(date '+%m-%d %H:%M')"
 fi
+# A tree that passed without its runtime tests says so in the record, and so
+# in the status of a head found to have the same files later. Its result is
+# the tree's all the same: the proof showed that those tests run exactly
+# what they ran on main (the test selection note).
+[[ "$same_runtime" == no ]] || tested="$tested (runtime tests left out: IL same as main)"
 record_passed_tree "$tested_tree" "$(checks_key "$(dirname "$0")")" "$tested" ||
     echo "Could not record the tree that passed in $passed_trees" >&2
 level_checks=""

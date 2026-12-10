@@ -4,6 +4,8 @@
 Usage:
     affected.py <check> [--files-from FILE]   (file list on stdin by default)
     affected.py unity-inputs-key [ROOT]
+    affected.py runtime-tests PROJECT BASE HEAD WORK [--log FILE]
+    affected.py il-candidate [--files-from FILE]   (`git diff --no-renames --name-status` lines)
 
 <check> is unity, level-bake, level-parity, namecheck-selftest,
 format-selftests, actionlint, or any.
@@ -26,6 +28,23 @@ the reason on stderr. A check is skipped only when every changed path is on
 that check's list of paths it cannot be affected by. An empty or unreadable
 file list means "yes": when in doubt, run.
 
+runtime-tests decides whether the local Unity check must run the tests of
+what runs in the Editor (the Play Mode tests, the PhysicsReplay and
+PhysicsReplayCoveredByParity Edit Mode categories, the full level rebake and
+the full parity check) for the tree at HEAD, checked out in PROJECT, merged
+onto BASE (main). It prints "no" only on proof that nothing they run or read
+changed: every file Unity reads that differs between BASE and HEAD is a C#
+file under Assets/ edited in place, the IL proof's own tools are BASE's, and
+PROJECT's tools/format/compare_il.py, given the compile-input snapshot of
+BASE's own trees, finds every first-party assembly identical (see
+runtime_tests). Anything else, a failure or a timeout included, prints
+"yes". WORK is a scratch folder outside the repository, deleted before and
+after; --log keeps the proof's output. il-candidate prints "yes" for a
+change the IL proof may decide (same_runtime_candidate) and "no" otherwise,
+without running the proof: the merge queue can put such changes in a batch
+of their own, which is the only batch whose runtime tests the proof can
+leave out.
+
 The rules are deliberately narrow. A wrong "no" lets a pull request skip a
 check it needed; the full checks still run on every push to main, so such a
 miss shows up there, after the merge, instead of being lost.
@@ -33,6 +52,9 @@ miss shows up there, after the merge, instead of being lost.
 
 import hashlib
 import os
+import re
+import shutil
+import signal
 import subprocess
 import sys
 
@@ -141,6 +163,18 @@ LEVEL_PARITY_FILES = {
 
 CHECKS = ("unity", "level-bake", "level-parity") + tuple(RULES)
 
+# The tools the IL proof runs (compare_il.py, SourceProof and what they
+# import) are the tree under test's own, which runtime_tests only trusts when
+# they are main's: a change to them is no proof of anything.
+PROOF_TOOLS = ("tools/format/", "tools/ci/game_assembly.py", "tools/ci/unity_audio.py", "tools/analysis/unity_yaml.py")
+# Files that change how dotnet builds SourceProof, wherever they are.
+PROOF_BUILD_FILES = ("Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props", "global.json",
+                     "nuget.config", "NuGet.Config")
+# How long the proof may take; about 85 s on 12-10 (28 assemblies).
+PROOF_SECONDS = 1200
+PROOF_SUMMARY = re.compile(r"^(\d+) assemblies compared, (\d+) different\.$")
+PROOF_IDENTICAL = re.compile(r"^editor: [^ ]+\.dll: identical \(")
+
 
 def level_bake_inputs(path=None):
     """The paths in level-bake-inputs.txt, or None when it cannot be read."""
@@ -204,6 +238,112 @@ def affected(check, paths, inputs_path=None):
     return False, f"none of the {len(paths)} changed file(s) can affect {check}"
 
 
+def same_runtime_candidate(lines):
+    """(candidate, reason) for the lines of `git diff --no-renames
+    --name-status BASE HEAD`: a candidate is a change the IL proof can
+    decide, one whose every changed file that Unity reads (the unity rule) is
+    a C# file under Assets/ that both trees have ("M"), and that leaves the
+    proof's tools alone. A C# file added, deleted or renamed changes Unity's
+    compiler inputs (its file list) and the script GUIDs assets bind, and
+    every other file Unity reads (an asset, a .meta, an .asmdef, a project
+    setting, a package, .gitignore, the replay baselines, the check's
+    scripts) is not covered by an IL comparison at all."""
+    changes = []
+    for line in lines:
+        if not line.strip():
+            continue
+        status, _, path = line.rstrip("\n").partition("\t")
+        if not path or "\t" in path:
+            return False, f"cannot read the change {line!r}"
+        changes.append((status, path))
+    if not changes:
+        return False, "no list of changed files"
+    edited = 0
+    for status, path in changes:
+        if path.startswith(PROOF_TOOLS) or os.path.basename(path) in PROOF_BUILD_FILES:
+            return False, f"{path} is part of the IL proof"
+        if not unity_affected(path):
+            continue
+        if not (path.startswith("Assets/") and path.endswith(".cs")):
+            return False, f"{path} is read by Unity and is not C#"
+        if status != "M":
+            return False, f"{path} is {'added' if status == 'A' else 'deleted' if status == 'D' else 'changed as ' + status}"
+        edited += 1
+    return True, f"{edited} C# file(s) edited in place and nothing else Unity reads"
+
+
+def run_proof(command, cwd, log, seconds):
+    """(exit status, output) of the proof, which is ended with everything it
+    started when it runs past seconds (status None)."""
+    env = dict(os.environ, MSBUILDDISABLENODEREUSE="1", DOTNET_CLI_USE_MSBUILD_SERVER="0",
+               UseSharedCompilation="false")
+    process = subprocess.Popen(command, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                               stdin=subprocess.DEVNULL, start_new_session=True)
+    try:
+        output, _ = process.communicate(timeout=seconds)
+        status = process.returncode
+    except subprocess.TimeoutExpired:
+        os.killpg(process.pid, signal.SIGKILL)
+        output, _ = process.communicate()
+        status = None
+    text = output.decode("utf-8", "replace")
+    if log:
+        with open(log, "w", encoding="utf-8") as f:
+            f.write(text)
+    return status, text
+
+
+def runtime_tests(project, base, head, work, log=None, seconds=PROOF_SECONDS):
+    """(needed, reason): whether the tests of what runs must run for HEAD on
+    BASE; see the module docstring. The proof compiles both revisions with
+    Unity's own compiler command lines, those of the snapshot of BASE's
+    Assets, Packages and ProjectSettings trees: a candidate changes none of
+    them but C# text, so they are HEAD's command lines too. An older
+    snapshot is not used even when its file list fits: other references
+    could bind the same source differently. The Editor configuration is the
+    one the check runs; player-only code is not what it tests."""
+    try:
+        diff = subprocess.run(["git", "diff", "--no-renames", "--name-status", base, head], cwd=project,
+                              capture_output=True, text=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError) as error:
+        return True, f"cannot list what changed: {error}"
+    candidate, reason = same_runtime_candidate(diff.splitlines())
+    if not candidate:
+        return True, reason
+    tools = os.path.join(project, "tools", "format")
+    find = ("import os, sys\nsys.path.insert(0, sys.argv[1])\nimport snapshot_inputs as s\n"
+            "print(os.path.join(s.store(), s.key_of(s.trees(sys.argv[2]))))")
+    try:
+        snapshot = subprocess.run([sys.executable, "-I", "-c", find, tools, base], cwd=project,
+                                  capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError) as error:
+        return True, f"cannot name the compile-input snapshot of {base[:9]}: {error}"
+    if not os.path.isfile(os.path.join(snapshot, "manifest.json")):
+        return True, f"no compile-input snapshot of {base[:9]}'s trees ({snapshot})"
+    shutil.rmtree(work, ignore_errors=True)
+    try:
+        status, output = run_proof([sys.executable, "-I", os.path.join(tools, "compare_il.py"), "--inputs", snapshot,
+                                    "--base", base, "--head", head, "--work", work], project, log, seconds)
+    except OSError as error:
+        return True, f"the IL proof did not start: {error}"
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    if status is None:
+        return True, f"the IL proof did not finish within {seconds} s"
+    lines = [line for line in output.splitlines() if line.strip()]
+    summary = PROOF_SUMMARY.match(lines[-1]) if lines else None
+    if status != 0 or not summary:
+        first = next((line for line in lines if line.startswith("editor: ") and not PROOF_IDENTICAL.match(line)), None)
+        last = first or (lines[-1] if lines else "no output")
+        return True, f"the IL proof found a difference or failed (exit {status}): {last[:200]}"
+    compared, different = int(summary.group(1)), int(summary.group(2))
+    identical = sum(1 for line in lines if PROOF_IDENTICAL.match(line))
+    if different or compared == 0 or identical != compared:
+        return True, f"the IL proof compared {compared} assemblies, {identical} identical, {different} different"
+    return False, (f"every one of the {compared} assemblies compiles to the same IL as {base[:9]}, "
+                   f"and the change is {reason}")
+
+
 def unity_inputs_key(root):
     """(key, file count) of the Unity inputs of the tree at HEAD in root; see the module docstring."""
     listing = subprocess.run(["git", "-C", root, "ls-tree", "-r", "-z", "--full-tree", "HEAD"],
@@ -221,6 +361,29 @@ def unity_inputs_key(root):
 
 
 def main(argv):
+    if len(argv) >= 2 and argv[1] == "runtime-tests":
+        args = argv[2:]
+        log = None
+        if len(args) == 6 and args[4] == "--log":
+            log = args[5]
+            args = args[:4]
+        if len(args) != 4:
+            print(__doc__.strip(), file=sys.stderr)
+            return 2
+        needed, reason = runtime_tests(*args, log=log)
+        print("yes" if needed else "no")
+        print(f"runtime-tests: {'run' if needed else 'skip'} ({reason})", file=sys.stderr)
+        return 0
+    if argv[1:2] == ["il-candidate"] and len(argv) in (2, 4) and (len(argv) == 2 or argv[2] == "--files-from"):
+        if len(argv) == 4:
+            with open(argv[3], encoding="utf-8") as f:
+                lines = f.read().splitlines()
+        else:
+            lines = sys.stdin.read().splitlines()
+        candidate, reason = same_runtime_candidate(lines)
+        print("yes" if candidate else "no")
+        print(f"il-candidate: {'yes' if candidate else 'no'} ({reason})", file=sys.stderr)
+        return 0
     if len(argv) in (2, 3) and argv[1] == "unity-inputs-key":
         try:
             key, count = unity_inputs_key(argv[2] if len(argv) == 3 else ".")

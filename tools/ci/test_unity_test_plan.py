@@ -45,8 +45,8 @@ def selected(tests, request):
 
 
 class PlanTests(unittest.TestCase):
-    def run_plan(self, tests, parity):
-        requests, skipped, why = test_plan.plan(tests, parity)
+    def run_plan(self, tests, parity, same_runtime=False):
+        requests, skipped, why = test_plan.plan(tests, parity, same_runtime)
         runs = [selected(tests, r) for r in requests]
         everything = {t["FullName"] for t in tests if not t["Explicit"]}
         # No test runs twice, and nothing is lost but what was skipped.
@@ -102,6 +102,32 @@ class PlanTests(unittest.TestCase):
         self.assertIsNone(why)
         self.assertEqual(len(requests), 2)
 
+    def test_the_same_runtime_leaves_out_every_replay(self):
+        # The IL proof found every assembly main's: the replays run what
+        # they ran on main, so neither replay category is requested.
+        for parity in (False, True):
+            requests, skipped, why = self.run_plan(TESTS, parity, same_runtime=True)
+            self.assertIsNone(why)
+            self.assertEqual(requests, [("first", "Category", "Uncategorized")])
+            self.assertEqual(skipped, ["PhysicsReplayTests.BakedPilotLevelsMatchBytes",
+                                       "PhysicsReplayTests.FilteredStrictMatchesBaseline",
+                                       "PhysicsReplayTests.SimHostInvariance", "PhysicsReplayTests.Strict"])
+
+    def test_the_same_runtime_keeps_every_other_category(self):
+        # Only the two replay categories are the runtime's; an unknown one
+        # and the quick tests (the name guards among them) still run.
+        tests = TESTS + [test("RenderingTests.Slow", "Rendering")]
+        requests, skipped, _ = self.run_plan(tests, parity=False, same_runtime=True)
+        self.assertEqual([r[2] for r in requests], ["Uncategorized", "Rendering"])
+        self.assertNotIn("RenderingTests.Slow", skipped)
+
+    def test_the_same_runtime_skips_nothing_when_the_plan_is_one_request(self):
+        tests = TESTS + [test("Twice", "PhysicsReplay", "Rendering")]
+        requests, skipped, why = self.run_plan(tests, parity=False, same_runtime=True)
+        self.assertEqual(requests, [("first", "-", "-")])
+        self.assertEqual(skipped, [])
+        self.assertIn("Twice", why)
+
     def test_no_tests_is_one_request(self):
         requests, skipped, why = test_plan.plan([test("X", explicit=True)], parity=True)
         self.assertEqual(requests, [("first", "-", "-")])
@@ -135,6 +161,13 @@ class VerifyTests(unittest.TestCase):
         self.assertIn("ran more than once: AudioTests.A", why)
         self.assertIn("run but not planned: Other.C", why)
 
+    def test_the_same_runtime_expects_no_replay(self):
+        quick = [status("AudioTests.A", "SaveCompatTests.B", "PhysicsReplayTests.ReplayHooksAreInert")]
+        self.assertIsNone(test_plan.verify(TESTS, quick, parity=False, same_runtime=True))
+        # A replay that ran anyway is outside the plan.
+        why = test_plan.verify(TESTS, RAN_WITH_PARITY, parity=False, same_runtime=True)
+        self.assertIn("run but not planned: PhysicsReplayTests.FilteredStrictMatchesBaseline", why)
+
     def test_explicit_tests_are_not_expected(self):
         self.assertIsNone(test_plan.verify([test("A"), test("B", explicit=True)], [status("A")], parity=False))
 
@@ -158,6 +191,14 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(lines, [["run", "first", "Category", "Uncategorized"],
                                  ["run", "last", "Category", "PhysicsReplay"],
                                  ["skip", "PhysicsReplayTests.BakedPilotLevelsMatchBytes"],
+                                 ["skip", "PhysicsReplayTests.Strict"]])
+
+    def test_same_runtime_on_the_command_line(self):
+        lines, _ = self.plan("\n".join(json.dumps(t) for t in TESTS) + "\n", "--same-runtime")
+        self.assertEqual(lines, [["run", "first", "Category", "Uncategorized"],
+                                 ["skip", "PhysicsReplayTests.BakedPilotLevelsMatchBytes"],
+                                 ["skip", "PhysicsReplayTests.FilteredStrictMatchesBaseline"],
+                                 ["skip", "PhysicsReplayTests.SimHostInvariance"],
                                  ["skip", "PhysicsReplayTests.Strict"]])
 
     def test_reads_an_array(self):
