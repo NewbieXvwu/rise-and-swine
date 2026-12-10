@@ -87,7 +87,7 @@ Design: [owner-scoped event subscriptions](../../.agents/notes/proposed/architec
 1. After I3 D2 (#498), `LevelDefinition` gets an ambient field. A level's ambient is its own property, and data mods already edit `LevelDefinition`. The alternative, a component on the background prefabs, would add a new MonoBehaviour to the background prefabs and change every bake that contains one.
 2. An Editor script loads every level the way the level-parity check does, evaluates the old chain on the loaded scene (same order, same active-object rule, same `m_darkLevel` precedence) and writes the result into the definition.
 3. An EditMode or PlayMode test asserts that, for all 277 levels, the stored ambient equals what the old chain returns. The old chain stays in the test as the oracle until the next step deletes it.
-4. The other 52 `GameObject.Find` sites (`LevelComplete` 22, `MainMenu` 5, `CreditsScroller` 4, …) are classified in step 3. Only chains that encode per-level data move to I3.
+4. The other 52 `GameObject.Find` sites (`LevelComplete` 22, `MainMenu` 5, `CreditsScroller` 4, …) are migrated in step 3. Only chains that encode per-level data move to I3.
 
 **Acceptance.** All 277 levels are equal. Strict replay is identical. Screenshots of one level per ambient show no change. The audio source spawned at load is the same clip (smoke assertion).
 
@@ -97,19 +97,16 @@ Each subsystem takes its step-3 PRs one after another, never two on the same fil
 
 ### 3a. `transform.Find` → serialized references
 
-There are 370 `transform.Find` calls in 102 files and 60 `GameObject.Find` calls in 16 files. H kept every GameObject name and path fixed. H5 removes these lookups site by site, with an Editor migration tool that **classifies first**:
+There are 370 `transform.Find` calls in 102 files and 60 `GameObject.Find` calls in 16 files. H kept every GameObject name and path fixed. H5 removes these lookups **by hand, subsystem by subsystem, when a step-3 refactor touches that subsystem anyway** (the same rule as the "why" comments: the migration travels with the refactor). Each site is reviewed with evidence: the target exists at edit time in the same prefab as the script, in every prefab and scene that uses the script (found by script GUID, as #443 did); the path is unique (`Transform.Find` takes the first sibling of a name, and a serialized reference must not depend on that order); for a `GameObject.Find` site, the target and all its ancestors are active; and no code renames, re-parents, destroys, reorders or re-instantiates the target, or creates an object that the lookup would find first. A site that fails one of these, or whose miss is normal (#443's "(b)" class), stays in code with a comment, or gets its own change.
 
-| Class | Rule | Migration |
-|---|---|---|
-| Auto | The target exists at edit time in the **same prefab** as the script, in **every** prefab and scene that uses the script (found by script GUID, as #443 did); the path is unique (`Transform.Find` takes the first sibling of a name, and a serialized reference must not depend on that order); for a `GameObject.Find` site, the target and all its ancestors are active (it skips inactive objects); nothing renames, re-parents, destroys or re-instantiates the target before the lookup | The tool adds a `[SerializeField] private` field, lets Unity write it on every user, and replaces the call |
-| Manual | Targets instantiated at run time, renamed or re-parented targets, lookups across prefabs or across the scene, targets that differ between users, sites whose miss is normal (#443 "(b)" class) | Stays in code, with a comment, or gets a hand-written PR |
+Classifying sites as provably safe ("Auto") and migrating those by tool was tried and [rejected](../../.agents/notes/rejected/architecture/2026-12-11-static-find-auto-migration.md): once the classifier was sound, none of the 486 sites was Auto, and making it both sound and useful would need full dataflow analysis. `tools/analysis/FindClassifier` stays as an **inventory**: it writes [every site with the hazards it found](../reports/find-inventory.md) (Roslyn for the code, the name checker's YAML reader for prefabs and scenes, no Unity), and its [note](../../.agents/notes/proposed/architecture/2026-12-10-transform-find-classifier.md) says what it sees and what it does not. An empty hazard list is not a proof. Changes to the hierarchy it cannot tie to a site are listed once, by folder.
 
 The field holds the same type the old code used after the lookup (`Transform` or `GameObject`). A `GetComponent` after the `Find` becomes a typed field only when the component exists on the prefab at edit time.
 
-Per batch:
+Per batch (one subsystem, inside or next to its refactor PR):
 
-- The classification report goes in the PR description.
-- A NameGuards EditMode test (as H3d does for press actions) asserts that every migrated field is set on every user asset and points at the object the old path finds.
+- The inventory is regenerated, and its rows for the subsystem go in the PR description with the evidence for each site.
+- A NameGuards EditMode test (as H3d does for press actions) asserts that every migrated field is set on every user asset and points at the object the old path finds; the scene-instance YAML check from the migration-tool work (`check-migrations`, parked in #526) covers what the Editor test cannot see.
 - PlayMode smoke runs, plus screenshots for UI batches.
 - Strict replay runs for Parts batches (`GrapplingHook` 10 sites, `ExplodingGrapplingHook` 8, `SpotLight` 8, `Rocket` 6).
 - A full rebake runs when a level-placed prefab changes.
