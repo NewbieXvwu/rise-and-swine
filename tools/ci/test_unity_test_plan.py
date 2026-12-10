@@ -135,6 +135,31 @@ class VerifyTests(unittest.TestCase):
         self.assertIn("ran more than once: AudioTests.A", why)
         self.assertIn("run but not planned: Other.C", why)
 
+    def test_a_planned_test_that_did_not_pass_fails(self):
+        # GPT-6.2-Astra's review of #502: a group whose tests all came back
+        # Skipped passed the check.
+        ran = [dict(s, results=[dict(r, status="Skipped", message="Ignored") if r["fullName"] == "AudioTests.A" else r
+                                for r in s["results"]]) for s in RAN_WITH_PARITY]
+        why = test_plan.verify(TESTS, ran, parity=True)
+        self.assertIn("did not pass: AudioTests.A (Skipped: Ignored)", why)
+        inconclusive = [dict(s, results=[dict(r, status="Inconclusive") for r in s["results"]]) for s in RAN_WITH_PARITY]
+        self.assertIn("did not pass:", test_plan.verify(TESTS, inconclusive, parity=True))
+
+    def test_a_test_allowed_not_to_pass_may_skip_but_not_fail(self):
+        audio = "AudioOutputTests.PlayOnAwakeStopsNativePlaybackAndKeepsItsTime"
+        self.assertIn(audio, test_plan.ALLOWED_NOT_PASSED)
+        tests = [test("A"), test(audio), test("Save")]
+
+        def ran(audio_state, save_state):
+            return [{"status": "completed", "results": [{"fullName": "A", "status": "Passed"},
+                                                        {"fullName": audio, "status": audio_state},
+                                                        {"fullName": "Save", "status": save_state}]}]
+        self.assertIsNone(test_plan.verify(tests, ran("Inconclusive", "Passed"), parity=False))
+        self.assertIn("did not pass", test_plan.verify(tests, ran("Failed", "Passed"), parity=False))
+        # Only for this check: the maintainer's save is not on the machine.
+        self.assertIn("did not pass: Save", test_plan.verify(tests, ran("Passed", "Skipped"), parity=False))
+        self.assertIsNone(test_plan.verify(tests, ran("Passed", "Skipped"), parity=False, allowed=["Save"]))
+
     def test_explicit_tests_are_not_expected(self):
         self.assertIsNone(test_plan.verify([test("A"), test("B", explicit=True)], [status("A")], parity=False))
 
@@ -174,6 +199,9 @@ class CommandTests(unittest.TestCase):
         ok = subprocess.run([sys.executable, "-I", PLAN, "--verify", listing, "--parity", statuses],
                             capture_output=True, text=True, timeout=30)
         self.assertEqual((ok.returncode, ok.stdout), (0, ""), ok.stderr)
+        allowed = subprocess.run([sys.executable, "-I", PLAN, "--verify", listing, "--parity", statuses,
+                                  "--allow-not-passed", "Other.Name"], capture_output=True, text=True, timeout=30)
+        self.assertEqual((allowed.returncode, allowed.stdout), (0, ""), allowed.stderr)
         bad = subprocess.run([sys.executable, "-I", PLAN, "--verify", listing, statuses],
                              capture_output=True, text=True, timeout=30)
         self.assertEqual(bad.returncode, 1)

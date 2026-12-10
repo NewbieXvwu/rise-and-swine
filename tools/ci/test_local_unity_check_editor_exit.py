@@ -118,6 +118,10 @@ case "$1 $2 $3" in
         if [[ "$(mode "$@")" == playmode && -n "$FAKE_PLAYMODE_ZERO" ]]; then
             # What Pipeline answers when its filter selects nothing.
             echo '{"status":"completed","summary":{"total":0,"passed":0,"failed":0,"skipped":0,"inconclusive":0},"results":[]}' >"$status_file"
+        elif [[ "$(mode "$@")" == playmode && -n "$FAKE_PLAYMODE_SKIPPED" ]]; then
+            # Its one test ends Skipped (an Assert.Ignore): no failure, and a
+            # non-empty result.
+            echo '{"status":"completed","summary":{"total":1,"passed":0,"failed":0,"skipped":1,"inconclusive":0},"results":[{"fullName":"B.PlayTest","status":"Skipped","message":"Ignored","duration":0.1}]}' >"$status_file"
         elif [[ "$(mode "$@")" == playmode ]]; then
             passed B.PlayTest >"$status_file"
         else
@@ -414,12 +418,21 @@ class EditorExitTests(unittest.TestCase):
         self.assertEqual(state, "failure")
         self.assertIn("playmode tests (B) did not run: it ran no test", description)
 
+    def test_a_play_mode_group_whose_only_test_is_skipped_fails_the_check(self):
+        # GPT-6.2-Astra's review of #502: the group ran one test, which came
+        # back Skipped, and the check posted success.
+        code, lines = self.check(FAKE_PLAYMODE_SKIPPED="1")
+        self.assertEqual(code, 1, "\n".join(lines))
+        state, description = self.statuses()[-1]
+        self.assertEqual(state, "failure")
+        self.assertIn("did not pass: B.PlayTest (Skipped: Ignored)", description)
+
     def test_play_mode_requests_that_run_fewer_tests_than_listed_fail_the_check(self):
         code, lines = self.check(FAKE_PLAYMODE_LISTS_MORE="1")
         self.assertEqual(code, 1, "\n".join(lines))
         state, description = self.statuses()[-1]
         self.assertEqual(state, "failure")
-        self.assertIn("The Play Mode requests did not run the listed tests: planned but not run: B.NeverRuns", description)
+        self.assertIn("The Play Mode requests did not run and pass the listed tests: planned but not run: B.NeverRuns", description)
 
     def requested_timeout(self, request):
         """The --timeout of the one request that starts with request."""
