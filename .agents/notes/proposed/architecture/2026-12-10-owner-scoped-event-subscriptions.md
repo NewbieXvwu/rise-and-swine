@@ -78,7 +78,7 @@ private sealed class OwnedHandler<T> where T : Event
 
 - `Connect(owner, handler)`：`owner == null`（真 null 或已销毁）时记一条 `Debug.LogError` 并且不订阅（CLAUDE.md："找不到"必须报错）；否则 `handler += new OwnedHandler<T>(owner, handler).Invoke`。
 - `Send` 一行不改。不带属主的订阅仍是原来的委托，走原来的路径。
-- `Disconnect(handler)`：从调用列表末尾往前找第一个匹配项：包装项比较 `Wraps(handler)`，普通项比较 `Equals(handler)`；找到后用 `Delegate.Remove(list, entry)` 删掉这一项。包装对象各不相同，普通项按"最后一个相等"删，这正好就是找到的这一项，所以没有属主订阅时，结果与今天的 `-=` 完全相同。今天所有 `Disconnect` 的参数都是单方法委托（`new OnEvent<T>(M)` 或保存下来的 lambda），不支持传多播委托，API PR 的测试把这一点写死。`GetInvocationList` 会分配数组。`Disconnect` 大多在 `OnDestroy`、`OnDisable` 和清理方法里调用，也有处理函数在派发中退订自己（`TimeBomb.cs:46,99`）；分配只影响 GC 时机，不调 `Random`，不改物理状态和执行顺序。
+- `Disconnect(handler)`：从调用列表末尾往前找第一个匹配项：包装项比较 `Wraps(handler)`，普通项比较 `Equals(handler)`。找到的是包装项，就用 `Delegate.Remove(list, entry)` 删掉这一项；找到的是普通项或者什么也没找到，就照旧执行 `handler -= 参数`。包装对象各不相同，普通项按"最后一个相等"删，这正好就是找到的这一项；没有属主订阅时走的就是原来那条 `-=`，连传多播委托（今天没有调用方这样做）、传 null 的结果也与今天完全相同（B0 实现如此，没有采用"不支持多播"的写死方案）。`GetInvocationList` 会分配数组。`Disconnect` 大多在 `OnDestroy`、`OnDisable` 和清理方法里调用，也有处理函数在派发中退订自己（`TimeBomb.cs:46,99`）；分配只影响 GC 时机，不调 `Random`，不改物理状态和执行顺序。
 - 不另建登记表：包装项就在 `EventTypeManager<T>.handler` 里，`StaticState.ResetOnPlay` 清空 `handler` 时一并清掉，不用新增静态状态（namecheck 第 21 项不变）。
 - 判活必须用 `UnityEngine.Object` 的 `==`，字段类型就是 `UnityEngine.Object`。不能用 `is null`、`?.`、`ReferenceEquals`：这些跳过 Unity 的已销毁检查（H3 风格检查已经拒绝这些写法）。对 MonoBehaviour 属主，`==` 只读托管侧的缓存指针，不进原生代码。
 
@@ -102,11 +102,25 @@ private sealed class OwnedHandler<T> where T : Event
 | 连接时属主已是假 null | 报错，不订阅 | **不同**：今天会订阅一个已死对象的处理函数。报错让这种情况第一次出现就被看见 |
 | 分发中途对同一类型嵌套 `Send` | 内层读到的是已删掉死项的当前委托；外层快照里的死项被调用时直接返回 | 对活着的属主相同 |
 
-`OnDestroy` 执行期间 `this == null` 是否为假、同一层级里先销毁的组件在兄弟组件的 `OnDestroy` 里是否已经是假 null，这两点决定上表第 1、3 行的细节。Unity 文档没有写清楚，API PR 的 PlayMode 测试实测后钉住，结论写回本篇。
+`OnDestroy` 执行期间 `this == null` 是否为假、同一层级里先销毁的组件在兄弟组件的 `OnDestroy` 里是否已经是假 null，这两点决定上表第 1、3 行的细节。Unity 文档没有写清楚，B0 的 PlayMode 测试（`Assets/Tests/PlayModeSmoke/OwnedEventTests.cs` 的 `TeardownMatchesWhatTheOwnersAssume`，2026-12-10 在集成 Editor 上跑，Unity 6.7）实测结果：
+
+| 实测项 | `Destroy`（帧末） | `DestroyImmediate` |
+|---|---|---|
+| 组件在自己的 `OnDestroy` 里 `this == null` | 假（活着） | 假（活着） |
+| 同一物体的兄弟组件，它的 `OnDestroy` 已经跑过 | 活着 | 活着 |
+| 同一物体的兄弟组件，它的 `OnDestroy` 还没跑 | 活着 | 活着 |
+| 父物体与子物体的组件互看（已跑过 / 还没跑） | 活着 / 活着 | 活着 / 活着 |
+| 属主在自己的 `OnDestroy` 里发事件，自己的属主订阅 | 收到 | 收到 |
+
+也就是说，一个层级拆除期间，所有 `OnDestroy` 跑完之前，层级里的每个组件对 `==` 都还活着。上表第 1、3 行按预想成立：属主在自己的 `OnDestroy` 里发出的事件照常回到自己，兄弟组件 `OnDestroy` 里发出的事件也照常送到已经跑过 `OnDestroy` 的属主（所以迁移时保留 `Disconnect` 仍然必要）。测试把这些结论钉死，Unity 升级改变它们时测试失败。
 
 ### 迁移批次
 
-1. **B0：API 和检查。** `EventManager` 的重载、`OwnedHandler<T>`、`Disconnect` 的新实现；EditMode/PlayMode 测试覆盖：带属主与不带属主交错时的顺序、快照（中途订阅、中途退订）、`Disconnect` 删最后一个相等项（包括同一处理函数订阅两次）、处理函数在派发中退订自己（`TimeBomb` 的写法）、属主 `Destroy` 后跳过并删除、派发中 `DestroyImmediate`、连接时假 null 报错、`ResetOnPlay` 清掉包装项、上一节待实测的两点；namecheck 规则和基线（见下）。同一 PR 迁移 `GameMode`、`CakeRaceMode`（属主 `LevelManager`）和 `RefreshLocalizer`（属主是文本组件）这 5 处纯 C# 调用点，因为它们就是 #49 那一类。
+1. **B0：API 和检查。** `EventManager` 的重载、`OwnedHandler<T>`、`Disconnect` 的新实现；PlayMode 测试（`OwnedEventTests`，检查本体在 `TestSupport/OwnedEventTestSupport.cs`，只发自己的探针事件）覆盖：带属主与不带属主交错时的顺序、快照（中途订阅、中途退订）、`Disconnect` 删最后一个相等项（同一处理函数普通订阅两次、属主订阅两次、属主与普通混排时删的是排在后面的那个）、退订不存在的处理函数、退订到空、处理函数在派发中退订自己（`TimeBomb` 的写法）、属主 `Destroy` 后当帧照常调用、下一帧跳过并删除、只销毁属主组件不销毁物体、派发中 `Destroy` 与 `DestroyImmediate`、`DontDestroyOnLoad` 属主在场景卸载后仍收到而场景里的属主不再收到、连接时 null 和已销毁属主都报错且不订阅、上一节实测的两点；namecheck 规则和基线（见下）。`ResetOnPlay` 不单独测：包装项就在 `handler` 里，清空 `handler` 就清掉了它们。
+
+   B0 实际迁移的调用点：`GameMode`、`CakeRaceMode` 所在文件被在飞的 #415 改动，按"只改没有在飞 PR 的文件"推迟到它们空出来的批次，#49 的复现测试随它们一起做。B0 迁移的是这 6 处，每处都在 `Awake`/`Start`/`OnEnable`（或在 `Awake`/`Start` 里构造）订阅、在同一对象的 `OnDestroy`/`OnDisable`（或 `OnDestroy` 里的 `Dispose`）退订，属主的寿命覆盖原来的订阅区间，行为不变：`RefreshLocalizer`（属主是它包装的文本组件；两个使用者 `DailyChallengeDialog`、`PurchaseInfo` 都在自己的 `OnDestroy` 里 `Dispose`）、`SpriteLocalizer`、`MainMenu`、`DessertsCounter`、`TimeManager`、`PlayerLevelRequirement`。它们的事件（`LocalizationReloaded`、`PlayerChangedEvent`、`Dessert.DessertCollectedEvent`、`PlayerProgressEvent`）的处理函数都走不到 `DestroyImmediate`。
+
+   B0 顺带发现一处真泄漏，留给 Store 批次单独审查：`ScrapButton` 声明了自己的私有 `OnDestroy`，Unity 只调用最派生类的那个，基类 `SoftCurrencyButton.OnDestroy` 里对 `PlayerChangedEvent` 的退订从不执行。给它加属主会改变行为（销毁后的按钮不再响应），不是机械迁移。
 2. **B1 起：按目录分批**，每批只改一个子系统、只改没有其他在飞 PR 的文件，和 [H5 第 3 步](../../../../docs/plans/phase-h5.md)的其他工作按子系统交错。改法是机械的：Unity 类型里的 `EventManager.Connect(x)` 改成 `EventManager.Connect(this, x)`；`Disconnect` 不动，调用位置和先后不动（[H3g](2026-12-08-h3g-class-split.md) 定的规矩）。顺序建议：Ui、Menus → Rewards、Store、Online → CakeRace、Audio、Localization、Saves、Core → Levels → Parts、Construction。
 3. **证明。** `compare_il.py` 的差异只在含被迁移调用的方法里（每处多一条加载属主的指令，调用的重载换成双参数版本），PR 列出这些方法；严格回放逐位相同；PlayMode 冒烟通过。规则：对活着的属主，包装项与原委托调用同一个方法、在同一个位置，所以物理订阅者看到的事件序列不变；严格回放用来兜底。
 
@@ -114,8 +128,8 @@ private sealed class OwnedHandler<T> where T : Event
 
 namecheck 加风格规则 `event-owner`，进 `tools/namecheck/style-debt/` 的只减不增基线（与 `silent-lookup`、`magic-number` 同一套机制）：
 
-- 报告：调用绑定到单参数 `EventManager.Connect<T>(OnEvent<T>)`，且所在类型（含其中的 lambda 和局部函数）继承 `UnityEngine.Object`。按语义模型判断继承关系，不看文件名或基类名字。初始基线 95 处、65 个文件，随每个批次缩小，清零后改成硬错误。
-- 硬错误：`Connect(owner, …)` 的属主参数是字面量 `null`。
+- 报告：调用绑定到单参数 `EventManager.Connect<T>(OnEvent<T>)`，且所在类型（含其中的 lambda 和局部函数）继承 `UnityEngine.Object`。按语义模型判断继承关系，不看文件名或基类名字。B0 合入时的基线是 90 处、61 个文件（B0 迁移的 5 处 Unity 类型调用点已不在其中），随每个批次缩小，清零后改成硬错误。规则在 `tools/namecheck/EventOwners.cs`；调用无法绑定到唯一方法时，只要候选都是 `EventManager.Connect`，仍按实参个数判断，不跳过。
+- 硬错误 `event-owner-null`：`Connect(owner, …)` 的属主参数是常量 null（`null`、`default`、它们的强制转换）。
 - 不报告：纯 C# 类型和静态类里的单参数 `Connect`。它们是否有属主要看语义，规则判断不了；本篇上表把今天的 12 处逐一定了去向，新增的纯 C# 订阅由审查决定。
 
 [事件拓扑文档](../../../../docs/plans/phase-h5.md)（H5 1b）在迁移开始后多列一项"属主"，审查时一眼能看出哪些订阅还没有属主。
@@ -139,13 +153,14 @@ namecheck 加风格规则 `event-owner`，进 `tools/namecheck/style-debt/` 的�
 
 ## Acceptance criteria
 
-- B0：上面列出的测试全部通过；`compare_il.py` 对不带属主的 `Connect`、`Send`、`SendOnNextUpdate` 的 IL 相同，`Disconnect` 的变化在 PR 里说明；`OnDestroy` 期间判活的两点实测结论写回本篇的边界情况表；namecheck 规则的自测覆盖 MonoBehaviour、ScriptableObject、Unity 类型里的 lambda、纯 C# 类型（不报）、字面量 `null` 属主（报错）；基线 95 处入账；`GameMode`、`CakeRaceMode`、`RefreshLocalizer` 迁移后，PlayMode 冒烟、严格回放逐位相同；再加一个 PlayMode 测试复现 #49：跳过 `CleanUp` 销毁关卡，下一关的 `UIEvent.Play` 只被新游戏模式处理。
+- B0：上面列出的测试全部通过（2026-12-10 在集成 Editor 上单独跑过 `OwnedEventTests`，3 个全过）；`compare_il.py` 对不带属主的 `Connect`、`Send`、`SendOnNextUpdate` 的 IL 相同（实测：`SendCoroutine` 只有编译器生成的状态机类名因方法序号从 `d__4` 变成 `d__6`，方法体相同），`Disconnect` 的变化在 PR 里说明，6 处迁移的方法各自只多一条 `ldarg` 并换成双参数重载；`OnDestroy` 期间判活的两点实测结论写回本篇的边界情况表；namecheck 规则的自测覆盖 MonoBehaviour、它的子类、ScriptableObject、Unity 类型里的 lambda、局部函数和静态字段初始化器、Unity 类型里嵌套的纯 C# 类型（不报）、纯 C# 和静态类型（不报）、绑定失败的调用（照报）、常量 null 属主（报错）；基线入账；PlayMode 冒烟、严格回放逐位相同（由合并队列的本地 Unity 检查跑）。
+- `GameMode`、`CakeRaceMode` 的批次：迁移后再加一个 PlayMode 测试复现 #49：跳过 `CleanUp` 销毁关卡，下一关的 `UIEvent.Play` 只被新游戏模式处理。
 - 每个批次：IL 差异只在 PR 列出的方法；严格回放逐位相同；PlayMode 冒烟通过；基线缩小且不新增；`DestroyImmediate` 可达性的结论写在 PR 里。
 - 完成：Unity 类型里的单参数 `Connect` 为 0，规则改为硬错误；本篇转 `implemented`。
 
 ## Risks
 
-- **`OnDestroy` 期间的判活与预想不同。** 如果 Unity 在调用 `OnDestroy` 之前就让 `this == null` 成立，属主在自己的 `OnDestroy` 里发出的事件就不会再回到自己的处理函数，而今天会。B0 的测试先实测；结论与预想不同时，迁移只限于在 `OnDestroy` 之前就退订的调用点，或者整篇重审。
+- **`OnDestroy` 期间的判活与预想不同。** 如果 Unity 在调用 `OnDestroy` 之前就让 `this == null` 成立，属主在自己的 `OnDestroy` 里发出的事件就不会再回到自己的处理函数，而今天会。B0 已实测，与预想相同（见边界情况表下的实测表）；`OwnedEventTests` 把结论钉死，以后哪次 Unity 升级改变了它，测试先失败，届时迁移只限于在 `OnDestroy` 之前就退订的调用点，或者整篇重审。
 - **派发中 `DestroyImmediate` 的行为差异**是有意的，但可能有处理函数依赖"同一次派发里仍会被调用"。每批审查可达性；有疑问的调用点留到最后单独处理。
 - **`Disconnect` 的语义被悄悄改变。** 新实现必须在没有属主订阅时与 `-=` 完全相同；测试覆盖重复订阅、退订不存在的处理函数、退订到空。
 - **IL2CPP 代码生成。** `OwnedHandler<T>` 对 36 个事件类型各生成一份代码，值类型事件各自实例化；只影响代码体积，不影响浮点和执行顺序。最终以 macOS 回放播放器的严格哈希为准。
