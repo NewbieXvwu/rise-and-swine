@@ -61,6 +61,13 @@ namespace RiseAndSwine.Replay
 		// depend on it.
 		private const int UncappedFrameRate = 1000000;
 
+		// Render only every this many frames, so in practice a frame is drawn
+		// only when a screenshot asks for one.
+		private const int ScreenshotOnlyRenderInterval = 1000;
+
+		// How long to wait for the asset bundles to initialize, in seconds.
+		private const int BundleInitTimeoutSeconds = 30;
+
 		// Logged once per run; the sandbox smoke requires it in every player log.
 		// These are all the game's online services: the fork has no ads, IAP,
 		// analytics, news or cloud save code, and Bundle reads local files.
@@ -188,7 +195,7 @@ namespace RiseAndSwine.Replay
 				connection.Interval = Time.captureDeltaTimeRational;
 				PlayerLoop.SetPlayerLoop(hostLoop);
 				// Frames are drawn only for screenshots.
-				OnDemandRendering.renderFrameInterval = 1000;
+				OnDemandRendering.renderFrameInterval = ScreenshotOnlyRenderInterval;
 				// Before the session's singletons wake: NetworkManager and
 				// PlayFabManager live in the SingletonSpawner, and HatchManager's
 				// login (StartGameSession disables it) would go through both.
@@ -213,7 +220,7 @@ namespace RiseAndSwine.Replay
 				Application.targetFrameRate = UncappedFrameRate;
 				Application.runInBackground = true;
 				ReplayFixture.IgnoreFocusLoss = true;
-				double timeout = Time.realtimeSinceStartupAsDouble + 30;
+				double timeout = Time.realtimeSinceStartupAsDouble + BundleInitTimeoutSeconds;
 				while (!Bundle.initialized && Time.realtimeSinceStartupAsDouble < timeout)
 				{
 					yield return null;
@@ -311,6 +318,18 @@ namespace RiseAndSwine.Replay
 
 		private sealed class Connection
 		{
+			// Socket send and read timeout in milliseconds; a client that stops
+			// mid-message does not hang the host.
+			private const int SocketTimeoutMilliseconds = 5000;
+
+			// Frames the session's clock runs before the first attempt launches.
+			private const int LaunchFrames = 64;
+
+			// Screenshot size when the request does not give one.
+			private const int DefaultScreenshotWidth = 1280;
+
+			private const int DefaultScreenshotHeight = 720;
+
 			private readonly float m_timestep;
 			private SimAttempt m_attempt;
 			private NetworkStream m_stream;
@@ -332,7 +351,7 @@ namespace RiseAndSwine.Replay
 
 			public IEnumerator Serve(TcpClient client)
 			{
-				client.SendTimeout = 5000;
+				client.SendTimeout = SocketTimeoutMilliseconds;
 				m_stream = client.GetStream();
 				m_writer = new StreamWriter(m_stream, new UTF8Encoding(false)) { NewLine = "\n", AutoFlush = true };
 				while (!Shutdown && !Restart)
@@ -417,7 +436,7 @@ namespace RiseAndSwine.Replay
 					if (!started)
 					{
 						started = true;
-						m_stream.ReadTimeout = 5000;
+						m_stream.ReadTimeout = SocketTimeoutMilliseconds;
 					}
 					if (value == '\n')
 					{
@@ -517,7 +536,7 @@ namespace RiseAndSwine.Replay
 							// varies attempts after the launch instead (rs_sim.py
 							// Perturbation): the game starts the level and the contraption
 							// at Play, so a later launch tick moved only float rounding.
-							yield return AdvanceClock(Interval.Count * 64);
+							yield return AdvanceClock(Interval.Count * LaunchFrames);
 						}
 						m_clockUsed = true;
 						string level = Text(request, "level");
@@ -571,7 +590,7 @@ namespace RiseAndSwine.Replay
 					{
 						Only(request, "cmd", "width", "height", "camera", "rect");
 						var running = Current();
-						var shot = SimScreenshot.Capture(request["width"] == null ? 1280 : Int(request, "width"), request["height"] == null ? 720 : Int(request, "height"),
+						var shot = SimScreenshot.Capture(request["width"] == null ? DefaultScreenshotWidth : Int(request, "width"), request["height"] == null ? DefaultScreenshotHeight : Int(request, "height"),
 							(string)request["camera"] ?? "follow", request["rect"] as JArray, running.Manager);
 						shot["frame"] = running.Frame;
 						reply.Merge(shot);

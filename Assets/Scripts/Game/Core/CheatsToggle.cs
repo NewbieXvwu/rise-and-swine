@@ -2,6 +2,7 @@
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Shows or hides a set of cheat objects together, starting from the serialized state.</summary>
 	public class CheatsToggle : MonoBehaviour
 	{
 		private void Start()

@@ -3,12 +3,23 @@
 
 Usage:
     affected.py <check> [--files-from FILE]   (file list on stdin by default)
+    affected.py unity-inputs-key [ROOT]
 
 <check> is unity, level-bake, level-parity, namecheck-selftest,
 format-selftests, actionlint, or any.
 "any" says "no" only when every check may be skipped: the GitHub run of such
 a pull request repeats exactly what a local `python3 -I tools/check.py` ran,
 so the PR can merge after the local run without waiting for it.
+
+unity-inputs-key prints a hash of the paths and contents of every file of the
+tree checked out in ROOT (HEAD; default: the current directory) that Unity
+reads (the unity rule), and of this file, whose rule picks them. Two trees with the same key give every Unity check
+the same inputs, so local-unity-check.sh reuses a full level rebake or parity
+check that passed on one for the other. It is deliberately the whole Unity
+side, not the narrower level-bake and level-parity selections: those choose
+when a PR needs the phases, but the phases also read the replay test
+assemblies, project settings (physics, tags), packages and whatever a level
+loads, which those lists do not name.
 
 Prints "yes" when the check must run and "no" when it may be skipped, with
 the reason on stderr. A check is skipped only when every changed path is on
@@ -20,7 +31,9 @@ check it needed; the full checks still run on every push to main, so such a
 miss shows up there, after the merge, instead of being lost.
 """
 
+import hashlib
 import os
+import subprocess
 import sys
 
 # Paths Unity never reads: the Unity compile, tests and Play mode smoke test
@@ -57,11 +70,25 @@ SELF = ("tools/ci/affected.py", ".github/workflows/checks.yml")
 # copies Assets/Scripts as its fixture, so a game change can break one of its
 # cases; that is fixture drift, caught by the full run on main.
 RULES = {
-    "namecheck-selftest": ("tools/namecheck/",),
+    # GameCodeParity runs tools/format/first_party_files.py against the
+    # checker's port of it.
+    "namecheck-selftest": ("tools/namecheck/", "tools/format/first_party_files.py"),
     # RenameMembers and NamespacePass compile tools/namecheck/*.cs into
     # themselves; namespace_pass.py reads assets with unity_yaml.py.
-    "format-selftests": ("tools/format/", "tools/namecheck/", "tools/analysis/unity_yaml.py"),
+    # AssemblySplit's self-test checks the split tool's scope rules.
+    "format-selftests": ("tools/format/", "tools/namecheck/", "tools/analysis/unity_yaml.py", "tools/analysis/AssemblySplit/"),
     "actionlint": (".github/",),
+}
+
+# Files under a rule's paths that its self-test never reads. The name
+# checker's self-test builds its fixture from Assets/Scripts, a fixed list of
+# assets and the tool's other lists (SelfTest.BuildFixture), and its style
+# cases write baselines of their own; the H2/H3 PRs that only update the
+# style baselines (12 of the 38 merged PRs of 12-07 to 12-09 that ran this
+# 13-23 minute self-test) cannot change its result. A wrong entry here shows
+# up on main, where the self-test always runs.
+RULE_UNREAD = {
+    "namecheck-selftest": ("tools/namecheck/style-debt/", "tools/namecheck/README.md"),
 }
 
 # The full level rebake (LevelBakeTests.RebakingEveryLevelChangesNoFile) is
@@ -173,12 +200,37 @@ def affected(check, paths, inputs_path=None):
                 return True, f"{path} is read by Unity"
         elif path.startswith(SELF):
             return True, f"{path} changes how checks are chosen"
-        elif path.startswith(RULES[check]):
+        elif path.startswith(RULES[check]) and not path.startswith(RULE_UNREAD.get(check, ())):
             return True, f"{path} is part of what {check} covers"
     return False, f"none of the {len(paths)} changed file(s) can affect {check}"
 
 
+def unity_inputs_key(root):
+    """(key, file count) of the Unity inputs of the tree at HEAD in root; see the module docstring."""
+    listing = subprocess.run(["git", "-C", root, "ls-tree", "-r", "-z", "--full-tree", "HEAD"],
+                             capture_output=True, check=True).stdout.decode("utf-8")
+    blobs = {}
+    for item in listing.split("\0"):
+        if item:
+            meta, path = item.split("\t", 1)
+            blobs[path] = meta.split()[2]
+    # The rule itself too: main may move it after a PR branched, and a pass
+    # recorded under one selection must not be reused under another.
+    selected = sorted(path for path in blobs if unity_affected(path) or path == "tools/ci/affected.py")
+    digest = hashlib.sha256("".join(f"{path} {blobs[path]}\n" for path in selected).encode("utf-8")).hexdigest()
+    return digest[:16], len(selected)
+
+
 def main(argv):
+    if len(argv) in (2, 3) and argv[1] == "unity-inputs-key":
+        try:
+            key, count = unity_inputs_key(argv[2] if len(argv) == 3 else ".")
+        except (OSError, subprocess.CalledProcessError) as error:
+            print(f"unity-inputs-key: {error}", file=sys.stderr)
+            return 2
+        print(key)
+        print(f"unity-inputs-key: {count} files", file=sys.stderr)
+        return 0
     if len(argv) not in (2, 4) or (len(argv) == 4 and argv[2] != "--files-from"):
         print(__doc__.strip(), file=sys.stderr)
         return 2

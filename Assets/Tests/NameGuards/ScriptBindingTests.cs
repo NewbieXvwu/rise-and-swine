@@ -5,6 +5,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
+/// <summary>Checks that every script reference in the assets resolves to a class.</summary>
 // Prefabs, scenes and ScriptableObject assets store a script by its file's
 // GUID, and Unity takes the class the file declares (MonoScript.GetClass).
 // Deleting or moving a script without its .meta, or moving its class into

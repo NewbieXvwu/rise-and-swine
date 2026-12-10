@@ -12,9 +12,9 @@ GitHub Linux 定时运行（Unity 6.7，x64）的 `LevelBakeTests.RebakingEveryL
 
 ## Decision
 
-- `BakedLevel.Override` 去掉 `FinalPosition`、`FinalRotation`、`FinalScale`，烘焙器不再记录，`BakedLevelLoader` 不再在设完引擎值后比较位姿。烘焙关卡里只剩来自关卡数据、模板序列化值和烘焙器自身的数，和机器无关。
+- `BakedLevel.Override` 去掉 `FinalPosition`、`FinalRotation`、`FinalScale`，烘焙器不再记录，`BakedLevelLoader` 不再在设完引擎值后比较位姿。烘焙关卡里只剩来自关卡数据、模板序列化值和烘焙器自身的数；对现在出货的关卡数据，和机器无关。有一处例外要说清（GPT 审 #355）：`Transform` 只给出部分分量的覆盖，`ObjectDeserializer` 先从活的 `Transform` 取出 `m_LocalRotation`，再只改数据里给出的分量，烘焙器把合起来的值存进 `EngineValue.Value`，所以没给出的分量来自原生代码。现在唯一这样的记录是 `MMSandbox` 的 `DynamicPartBox_003`，只给 z 和 w，放置时欧拉角为零，存下的 x、y 是带符号的零，Linux 重烘结果相同。若以后有关卡在旋转过的记录上只给部分旋转，原生的末位差别就会进入烘焙产物；要堵上，得让烘焙器只存数据里给出的分量，那会改变烘焙格式，等真出现这种数据时再做。
 - 放置代码与烘焙时是否一致，交给在同一台机器上加载两遍的两源对比：`PhysicsReplayTests.BakedPilotLevelsMatchBytes` 每次 Unity 检查都跑试点关卡，`BakedLevelsMatchBytes` 在 `tools/ci/affected.py level-parity` 选中时跑全部关卡。它们比较整个场景（每个对象的 `Transform` 都在快照里），比只看带覆盖记录的位姿更全。
-- `LevelBaker.CheckRebake` 失败时列出每个文件前几处不同的行（按行号配对）和不同行的总数，CI 上看不到烘焙产物时也能知道差在哪里。
+- `LevelBaker.CheckRebake` 失败时列出每个文件前几处不同的行（按行号配对）和不同行的总数，二进制文件（地形数据）则列出前几处不同的字节偏移和不同字节的总数（按文本解码时，两个不同的非法字节都成了替换字符，差别会看不见；GPT 审 #355），CI 上看不到烘焙产物时也能知道差在哪里。
 
 ## Alternatives considered
 

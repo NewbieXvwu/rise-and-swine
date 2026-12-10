@@ -8,6 +8,9 @@ namespace RiseAndSwine.Store
 	// enough coins" path now shows this message instead of opening a store page.
 	public class NotEnoughCoinsPopup : MonoBehaviour
 	{
+		// The popup is placed this far in front of the HUD camera.
+		private const float PopupDistance = 3f;
+
 		private const string PopupResource = "ui/notificationpopup";
 
 		private const string MessageKey = "NOT_ENOUGH_SNOUT_COINS";
@@ -16,14 +19,14 @@ namespace RiseAndSwine.Store
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			instance = null;
+			s_instance = null;
 		}
 
-		private static NotEnoughCoinsPopup instance;
+		private static NotEnoughCoinsPopup s_instance;
 
 		public static void Show()
 		{
-			if (instance == null)
+			if (s_instance == null)
 			{
 				GameObject prefab = Resources.Load<GameObject>(PopupResource);
 				if (prefab == null)
@@ -33,23 +36,23 @@ namespace RiseAndSwine.Store
 				}
 				GameObject popup = Instantiate(prefab);
 				popup.name = "NotEnoughCoinsPopup";
-				instance = popup.GetComponent<NotEnoughCoinsPopup>();
-				if (instance == null)
+				s_instance = popup.GetComponent<NotEnoughCoinsPopup>();
+				if (s_instance == null)
 				{
-					instance = popup.AddComponent<NotEnoughCoinsPopup>();
+					s_instance = popup.AddComponent<NotEnoughCoinsPopup>();
 				}
-				instance.popup = popup.GetComponent<NotificationPopup>();
+				s_instance.m_popup = popup.GetComponent<NotificationPopup>();
 			}
-			if (instance.popup == null)
+			if (s_instance.m_popup == null)
 			{
 				UnityEngine.Debug.LogError("NotEnoughCoinsPopup: popup prefab has no NotificationPopup");
 				return;
 			}
-			instance.popup.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 3f;
-			instance.popup.SetText(MessageKey);
-			instance.popup.Open();
+			s_instance.m_popup.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 3f;
+			s_instance.m_popup.SetText(MessageKey);
+			s_instance.m_popup.Open();
 		}
 
-		private NotificationPopup popup;
+		private NotificationPopup m_popup;
 	}
 }

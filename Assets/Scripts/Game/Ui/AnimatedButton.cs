@@ -8,14 +8,6 @@ namespace RiseAndSwine.Ui
 {
 	public class AnimatedButton : Widget
 	{
-		public MethodCaller MethodToCall
-		{
-			get
-			{
-				return methodToCall;
-			}
-		}
-
 		public EventSender EventSender
 		{
 			get
@@ -28,7 +20,6 @@ namespace RiseAndSwine.Ui
 
 		private void Awake()
 		{
-			methodToCall.PrepareCall();
 			if (m_action != null)
 			{
 				m_action.Prepare();
@@ -97,7 +88,7 @@ namespace RiseAndSwine.Ui
 
 		public void UnlockSequence(bool forcePlayUnlock = false)
 		{
-			string key = string.Format("UnlockShown_{0}", gameObject.name);
+			string key = ProgressKeys.UnlockShown(gameObject.name);
 			if (!string.IsNullOrEmpty(unlock) && (forcePlayUnlock || !GameProgress.GetBool(key, false, GameProgress.Location.Local, null)))
 			{
 				skeletonAnimation.State.ClearTracks();
@@ -133,15 +124,9 @@ namespace RiseAndSwine.Ui
 			{
 				eventToSend.Send();
 			}
-			// As in Button.OnActivate: a method set at run time wins over the
-			// action of a migrated button.
-			if (m_action != null && string.IsNullOrEmpty(methodToCall.MethodToInvoke))
+			if (m_action != null)
 			{
 				m_action.Invoke();
-			}
-			else if (methodToCall.TargetComponent != null)
-			{
-				methodToCall.Call();
 			}
 		}
 
@@ -173,9 +158,6 @@ namespace RiseAndSwine.Ui
 
 		[SerializeField]
 		private string unlock;
-
-		[SerializeField]
-		private MethodCaller methodToCall;
 
 		[SerializeField]
 		private EventSender eventToSend;

@@ -3,7 +3,7 @@
 
 Usage:
     unity_test_plan.py <test-list.json> [--parity]
-    unity_test_plan.py --verify <test-list.json> <statuses.json> [--parity]
+    unity_test_plan.py --verify <test-list.json> <statuses.json> [--parity] [--allow-not-passed NAME ...]
     unity_test_plan.py --resolve <test-list.json> <explicit.txt>
     unity_test_plan.py --explicit-answer < <eval output>
 
@@ -38,9 +38,15 @@ test in the COVERED category does not skip it: that category is then run.
 <statuses.json> holds the final status of every Edit Mode request of the
 check, one JSON object per line, with every test's result (`test status
 --detail full`). It exits 0 when every test of the plan ran exactly once
-and nothing else ran, and 1, saying which tests differ, otherwise. A
-change in how the pipeline lists or filters tests then fails the check
-instead of leaving tests out unnoticed.
+and nothing else ran, and every one of them Passed, and 1, saying which
+tests differ, otherwise. A change in how the pipeline lists or filters
+tests then fails the check instead of leaving tests out unnoticed, and so
+does a group whose tests all came back Skipped or Inconclusive (an
+Assert.Ignore or Assume that no longer holds, GPT-6.2-Astra's review of
+#502): a test that did not pass is not a pass. The tests that may end
+otherwise in every local check are in ALLOWED_NOT_PASSED, each with why;
+--allow-not-passed NAME adds one for this check only (the check passes the
+save trace when the maintainer's save is not on the machine).
 
 --resolve prints the list again, one object per line, with "Explicit" set
 on every test that the pipeline leaves out of a run as [Explicit]. `test
@@ -67,6 +73,7 @@ line that is no kind of answer line continues the warning before it.
 import json
 import re
 import sys
+from collections import Counter
 
 UNCATEGORIZED = "Uncategorized"
 # The Play mode physics replays every check runs (PhysicsReplayTests.cs).
@@ -80,6 +87,11 @@ COVERED = "PhysicsReplayCoveredByParity"
 # Strict would. It also loads every level, the pilot levels included, from
 # its baked prefab and requires the same scene, hashes and full physics
 # traces, which is what BakedPilotLevelsMatchBytes asks of the pilot levels.
+# Strict loads each level from the source its loader selects (episode 1
+# from its baked levels since the baked levels note's first switch); the
+# parity check requires each baked run to be byte for byte the binary run,
+# and the binary run to match the baseline, so Strict's baked levels are
+# held to the baseline too.
 # Two things this rests on, to look at again when either test changes:
 # - BakedLevelsMatchBytes does not fail when this machine has no strict
 #   baseline (it records instead, PrepareLevelSourceCheck), where Strict
@@ -94,6 +106,15 @@ COVERED_BY_PARITY = frozenset({
     "PhysicsReplayTests.Strict",
     "PhysicsReplayTests.BakedPilotLevelsMatchBytes",
 })
+
+# Tests the local check runs that cannot pass there, by design: they end
+# Skipped or Inconclusive, never Failed, and that is no failure of the
+# check. Every other test must have Passed.
+ALLOWED_NOT_PASSED = {
+    # Assume: the check turns on Disable Unity Audio (unity_audio.py), so
+    # Unity has no audio output to play natively.
+    "AudioOutputTests.PlayOnAwakeStopsNativePlaybackAndKeepsItsTime": "Unity audio is off in the local check",
+}
 
 # Category requests in order; categories nobody listed here run between the
 # quick tests and the replays.
@@ -241,20 +262,38 @@ def ran_names(statuses):
     return names
 
 
-def verify(tests, statuses, parity):
-    """None when the requests ran exactly the planned tests, or why not."""
+def verify(tests, statuses, parity, allowed=()):
+    """None when the requests ran exactly the planned tests and every one of
+    them Passed (but those in ALLOWED_NOT_PASSED or allowed, which may also
+    end Skipped or Inconclusive), or why not."""
     _, skipped, _ = plan(tests, parity)
-    expected = {t["FullName"] for t in tests if not t.get("Explicit")} - set(skipped)
-    names = ran_names(statuses)
-    ran = set(names)
+    # Counted, not a set: two assemblies (or both test modes) can each have a
+    # test of the same full name, and a result names no assembly, so each
+    # planned copy needs a result of its own (DeepSeek's review of #506).
+    expected = Counter(t["FullName"] for t in tests if not t.get("Explicit") and t["FullName"] not in set(skipped))
+    ran = Counter(ran_names(statuses))
     problems = []
-    twice = sorted({n for n in names if names.count(n) > 1})
+    twice = sorted(n for n in ran if n in expected and ran[n] > expected[n])
     if twice:
-        problems.append(f"ran more than once: {', '.join(twice)}")
-    if expected - ran:
-        problems.append(f"planned but not run: {', '.join(sorted(expected - ran))}")
-    if ran - expected:
-        problems.append(f"run but not planned: {', '.join(sorted(n or '(no name)' for n in ran - expected))}")
+        problems.append("ran more than once: " + ", ".join(
+            n if expected[n] == 1 else f"{n} ({ran[n]} times, {expected[n]} planned)" for n in twice))
+    missing = sorted(n for n in expected if ran[n] < expected[n])
+    if missing:
+        problems.append("planned but not run: " + ", ".join(
+            n if expected[n] == 1 else f"{n} ({ran[n]} of {expected[n]} ran)" for n in missing))
+    unplanned = sorted(n or "(no name)" for n in ran if n not in expected)
+    if unplanned:
+        problems.append(f"run but not planned: {', '.join(unplanned)}")
+    may_skip = set(ALLOWED_NOT_PASSED) | set(allowed)
+    not_passed = []
+    for status in statuses:
+        for result in status.get("results") or []:
+            name, state = result.get("fullName"), result.get("status")
+            if name in expected and state != "Passed" and not (name in may_skip and state in ("Skipped", "Inconclusive")):
+                message = " ".join(str(result.get("message") or "").split())[:100]
+                not_passed.append(f"{name} ({state}{': ' + message if message else ''})")
+    if not_passed:
+        problems.append(f"did not pass: {', '.join(sorted(not_passed))}")
     return "; ".join(problems) or None
 
 
@@ -262,6 +301,14 @@ def main(argv):
     args = argv[1:]
     parity = "--parity" in args
     args = [a for a in args if a != "--parity"]
+    allowed = []
+    while "--allow-not-passed" in args:
+        at = args.index("--allow-not-passed")
+        if at + 1 >= len(args):
+            print(__doc__.strip(), file=sys.stderr)
+            return 2
+        allowed.append(args[at + 1])
+        del args[at:at + 2]
     if args == ["--explicit-answer"]:
         try:
             names, warnings = explicit_answer(sys.stdin.read())
@@ -314,7 +361,7 @@ def main(argv):
             except ValueError as error:
                 print(f"cannot read {args[1]}: {error}")
                 return 1
-        why = verify(tests, statuses, parity)
+        why = verify(tests, statuses, parity, allowed)
         if why:
             print(why)
             return 1

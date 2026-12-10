@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Checks that a converted material curve fades a hat to the legacy colours.</summary>
 public sealed class MaterialCurvePlaybackTests
 {
 	[UnityTest]

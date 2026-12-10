@@ -5,13 +5,14 @@ using UnityEngine;
 
 namespace RiseAndSwine.Levels
 {
+	/// <summary>The base of a level's star challenges. Each challenge says whether it is completed; the list holds the challenges of the loaded level.</summary>
 	public abstract class Challenge : WPFMonoBehaviour
 	{
 		public static List<Challenge> Challenges
 		{
 			get
 			{
-				return Challenge.s_challenges;
+				return s_challenges;
 			}
 		}
 
@@ -19,28 +20,28 @@ namespace RiseAndSwine.Levels
 		{
 			get
 			{
-				return Challenge.ChallengeType.DontUseParts;
+				return ChallengeType.DontUseParts;
 			}
 		}
 
 		protected virtual void Awake()
 		{
-			Challenge.s_challenges.Add(this);
+			s_challenges.Add(this);
 			Refresh();
 		}
 
 		protected virtual void OnDestroy()
 		{
-			Challenge.s_challenges.Remove(this);
+			s_challenges.Remove(this);
 			Refresh();
 		}
 
 		private void Refresh()
 		{
-			Challenge.s_challenges.Sort(new ChallengeOrder());
-			for (int i = 0; i < Challenge.s_challenges.Count; i++)
+			s_challenges.Sort(new ChallengeOrder());
+			for (int i = 0; i < s_challenges.Count; i++)
 			{
-				Challenge.s_challenges[i].m_challengeNumber = i + 1;
+				s_challenges[i].m_challengeNumber = i + 1;
 			}
 		}
 
@@ -79,7 +80,7 @@ namespace RiseAndSwine.Levels
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			Challenge.s_challenges = new List<Challenge>();
+			s_challenges = new List<Challenge>();
 		}
 
 		private static List<Challenge> s_challenges = new List<Challenge>();
@@ -87,6 +88,7 @@ namespace RiseAndSwine.Levels
 		[SerializeField]
 		private int m_challengeNumber;
 
+		/// <summary>The kinds of star challenge.</summary>
 		public enum ChallengeType
 		{
 			DontUseParts,
@@ -97,6 +99,7 @@ namespace RiseAndSwine.Levels
 			Max
 		}
 
+		/// <summary>Orders challenges by GameObject name, the order the level screens list them in.</summary>
 		public class ChallengeOrder : IComparer<Challenge>
 		{
 			public int Compare(Challenge obj1, Challenge obj2)
@@ -105,6 +108,7 @@ namespace RiseAndSwine.Levels
 			}
 		}
 
+		/// <summary>Where a challenge's icon is drawn and at what scale.</summary>
 		[Serializable]
 		public class IconPlacement
 		{

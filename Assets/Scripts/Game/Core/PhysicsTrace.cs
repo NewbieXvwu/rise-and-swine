@@ -1,4 +1,4 @@
-#if UNITY_EDITOR || RS_PLAYER_REPLAY
+﻿#if UNITY_EDITOR || RS_PLAYER_REPLAY
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -16,6 +16,11 @@ namespace RiseAndSwine.Core
 	// bits, so a diff of two runs shows the first value that differs.
 	public static class PhysicsTrace
 	{
+		// 64-bit FNV-1a offset basis and prime, for the mesh digest.
+		private const ulong FnvOffsetBasis = 14695981039346656037UL;
+
+		private const ulong FnvPrime = 1099511628211UL;
+
 		public static void WriteSnapshot(Scene scene, TextWriter writer, string heading = "before step 1")
 		{
 			writer.WriteLine("# " + heading);
@@ -44,11 +49,16 @@ namespace RiseAndSwine.Core
 		public static void WriteBodies(Scene scene, int step, TextWriter writer)
 		{
 			writer.WriteLine($"# after step {step}");
-			foreach (Transform transform in Transforms(scene))
+			// The bodies in the order of Transforms: a game object has at most
+			// one Rigidbody, and GetComponentsInChildren walks the hierarchy
+			// depth first as it does for the transforms. Every step of every
+			// attempt writes this, so it does not visit the thousands of
+			// objects that have no body.
+			foreach (Rigidbody body in Roots(scene).SelectMany(root => root.GetComponentsInChildren<Rigidbody>(true)))
 			{
-				if (transform.TryGetComponent(out Rigidbody body) && transform.gameObject.activeInHierarchy)
+				if (body.gameObject.activeInHierarchy)
 				{
-					writer.WriteLine($"{Path(transform)} pos={V(body.position)} rot={Q(body.rotation)} v={V(body.linearVelocity)} w={V(body.angularVelocity)} kin={body.isKinematic} sleeping={body.IsSleeping()}");
+					writer.WriteLine($"{Path(body.transform)} pos={V(body.position)} rot={Q(body.rotation)} v={V(body.linearVelocity)} w={V(body.angularVelocity)} kin={body.isKinematic} sleeping={body.IsSleeping()}");
 				}
 			}
 		}
@@ -57,9 +67,12 @@ namespace RiseAndSwine.Core
 		// reloads), each hierarchy depth first.
 		private static IEnumerable<Transform> Transforms(Scene scene)
 		{
-			return scene.GetRootGameObjects()
-				.OrderBy(root => root.name, StringComparer.Ordinal)
-				.SelectMany(root => root.GetComponentsInChildren<Transform>(true));
+			return Roots(scene).SelectMany(root => root.GetComponentsInChildren<Transform>(true));
+		}
+
+		private static IEnumerable<GameObject> Roots(Scene scene)
+		{
+			return scene.GetRootGameObjects().OrderBy(root => root.name, StringComparer.Ordinal);
 		}
 
 		private static string Describe(Component component)
@@ -101,10 +114,34 @@ namespace RiseAndSwine.Core
 							$" motor={hinge.useMotor}:{F(hinge.motor.targetVelocity)},{F(hinge.motor.force)},{hinge.motor.freeSpin}" +
 							$" spring={hinge.useSpring}:{F(hinge.spring.spring)},{F(hinge.spring.damper)},{F(hinge.spring.targetPosition)} extended={hinge.extendedLimits}";
 					}
+					else if (j is SpringJoint spring)
+					{
+						joint += $" spring={F(spring.spring)} damper={F(spring.damper)} distance={F(spring.minDistance)}..{F(spring.maxDistance)} tolerance={F(spring.tolerance)}";
+					}
+					else if (j is ConfigurableJoint configurable)
+					{
+						joint += Configurable(configurable);
+					}
 					return joint;
 			}
 			return null;
 		}
+
+		// Every setting of a ConfigurableJoint that PhysX gets.
+		private static string Configurable(ConfigurableJoint j) =>
+			$" secondaryAxis={V(j.secondaryAxis)} motion={j.xMotion},{j.yMotion},{j.zMotion} angularMotion={j.angularXMotion},{j.angularYMotion},{j.angularZMotion}" +
+			$" linearLimit={Limit(j.linearLimit)} linearLimitSpring={LimitSpring(j.linearLimitSpring)}" +
+			$" angularX={Limit(j.lowAngularXLimit)}..{Limit(j.highAngularXLimit)} angularXSpring={LimitSpring(j.angularXLimitSpring)}" +
+			$" angularY={Limit(j.angularYLimit)} angularZ={Limit(j.angularZLimit)} angularYZSpring={LimitSpring(j.angularYZLimitSpring)}" +
+			$" drives={Drive(j.xDrive)},{Drive(j.yDrive)},{Drive(j.zDrive)} angularDrives={Drive(j.angularXDrive)},{Drive(j.angularYZDrive)},{Drive(j.slerpDrive)} rotationDrive={j.rotationDriveMode}" +
+			$" target={V(j.targetPosition)}/{V(j.targetVelocity)}/{Q(j.targetRotation)}/{V(j.targetAngularVelocity)}" +
+			$" projection={j.projectionMode}:{F(j.projectionDistance)},{F(j.projectionAngle)} worldSpace={j.configuredInWorldSpace} swapBodies={j.swapBodies}";
+
+		private static string Limit(SoftJointLimit limit) => $"{F(limit.limit)}:{F(limit.bounciness)}:{F(limit.contactDistance)}";
+
+		private static string LimitSpring(SoftJointLimitSpring spring) => $"{F(spring.spring)}:{F(spring.damper)}";
+
+		private static string Drive(JointDrive drive) => $"{F(drive.positionSpring)}:{F(drive.positionDamper)}:{F(drive.maximumForce)}:{drive.useAcceleration}";
 
 		private static string MeshDigest(Mesh mesh)
 		{
@@ -112,16 +149,16 @@ namespace RiseAndSwine.Core
 			{
 				return "none";
 			}
-			ulong hash = 14695981039346656037UL;
+			ulong hash = FnvOffsetBasis;
 			foreach (Vector3 vertex in mesh.vertices)
 			{
-				hash = (hash ^ (uint)BitConverter.SingleToInt32Bits(vertex.x)) * 1099511628211UL;
-				hash = (hash ^ (uint)BitConverter.SingleToInt32Bits(vertex.y)) * 1099511628211UL;
-				hash = (hash ^ (uint)BitConverter.SingleToInt32Bits(vertex.z)) * 1099511628211UL;
+				hash = (hash ^ (uint)BitConverter.SingleToInt32Bits(vertex.x)) * FnvPrime;
+				hash = (hash ^ (uint)BitConverter.SingleToInt32Bits(vertex.y)) * FnvPrime;
+				hash = (hash ^ (uint)BitConverter.SingleToInt32Bits(vertex.z)) * FnvPrime;
 			}
 			foreach (int index in mesh.triangles)
 			{
-				hash = (hash ^ (uint)index) * 1099511628211UL;
+				hash = (hash ^ (uint)index) * FnvPrime;
 			}
 			return $"{mesh.vertexCount}v:{hash:x16}";
 		}

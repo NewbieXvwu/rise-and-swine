@@ -34,7 +34,7 @@ Status: proposed
 
 - `RiseAndSwine.Messages`（`MessageDispatch` 和 9 个接收接口）是游戏内部对旧 `SendMessage` 的强类型替代，名字受"Names are data"第 4 条约束，不进稳定 API，也不进快照。
 - 不加 `[ModApi]` 标记（`modding.md` 的"Game 里实际公开的成员"）。一个成员要么在稳定 API 里，要么不在；中间层只有承诺、没有检查，一个用户也用不上。
-- Game 里的 `internal`：H4d 那 19 个测试和截图钩子保持 `internal`，靠 `InternalsVisibleTo("RiseAndSwine.Desktop")` 供 Desktop 使用（与 H4d 一致）。不为模组把它们改成 public，也不为"收窄 API"把 Game 的 public 成员改成 `internal`：Harmony 的 `AccessTools` 按反射找成员，不看可见性，收窄只会产生大量改动，模组作者什么也得不到。模组要在编译期调用 Game 的 `internal` 成员，就自己用反射，或者在构建时用 publicizer，后果自负。
+- Game 里的 `internal`：H4d 那 19 个测试和截图钩子保持 `internal`，靠 `InternalsVisibleTo("RiseAndSwine.Desktop")` 供 Desktop 使用（与 H4d 一致）。不为模组把它们改成 public，也不为"收窄 API"把 Game 的 public 成员改成 `internal`：Harmony 的 `AccessTools` 按反射找成员，不看可见性，收窄只会产生大量改动，模组作者什么也得不到。模组要在编译期调用 Game 的 `internal` 成员，就自己用反射，或者在构建时用 publicizer，后果自负。（[H5 计划](../../../../docs/plans/phase-h5.md)第 4 步会重新审视"不收窄"这一点，届时另写笔记取代它，并回应这里的理由。）
 
 ### 程序集与依赖方向
 
@@ -200,7 +200,7 @@ public sealed class ModServices
 
 第一版之后按这个顺序加（维护者 2026-12-08 同意）。全部等代码模组能运行（I6 之后）再做，每一项都是 0.x 规则下的一次纯新增，只升修订号：
 
-1. 先加一个只读的装置查询服务（零件和它们的位置）。
+1. 先加一个只读的装置查询服务（零件和它们的位置），设计见[只读装置查询服务](../feature/2026-12-09-mod-contraption-query.md)。
 2. 可替换的服务，按上文"服务表"已定的规则；只在某个真实模组需要时才挑出具体是哪个服务。
 3. 可否决的"之前"事件，例如 `PartPlacing`；永远不在物理代码里发出。
 4. 按需再加普通事件：经济类事件以后可以加；物理机制的事件只做只读通知，并写明风险；`UIEvent` 多半永远不进。
@@ -212,7 +212,7 @@ public sealed class ModServices
 | 步 | 内容 | 要等什么 | 验证 | 规模 |
 |---|---|---|---|---|
 | A1 `ci/modding-api-snapshot` | **已实现**：I2-2（#314）先合并，A1 合并 main 后快照直接包含 `ResourceId`、`ContentDefinition`、`Registry<T>`，起点是 `0.2.0`（对照只有动画类型的 `0.1.0` 快照，检查接受这次纯新增的升级）。I5 L1（#322）的 `ModResolveOptions.DefaultApiVersion` 带着 `TODO(A1)`：I5 L2（#326）合并 main 时已换成 `ModResolveOptions.CurrentApiVersion`，解析 `ModdingApi.Version`，不再写死。原计划：`ModdingApi.Version = "0.1.0"`（Modding 新文件，带新 GUID 的 `.meta`）；namecheck 的 `ModdingApi` 检查、`expected/modding-api.txt`（初始内容由程序集遍历生成，不手数）、自测；`check.py` 不用改（已经传基点） | **不等** namespace pass（pass 不动 `Assets/Scripts/Modding`）和 H4d；I2-2 先合并时，A1 的初始快照就直接包含它的类型，起点是 `0.2.0` | `--self-test` 的破坏用例和不应报错的用例；`check.py`；本机检查（Modding 的 IL 只多一个类型） | S |
-| A2 文档同步 | `docs/architecture/modding.md` 的 I4 节和里程碑 2、5 按本篇改写（事件是 Modding 自己的类型、带类型属性的服务表、第一版服务清单、`Mod` 抽象类、不提供 `ctx.Harmony`、`harmony-targets.txt` 推迟、去掉 `[ModApi]`） | 本篇评审通过；可与 A1 同批 | `check.py` | S |
+| A2 文档同步 | **已完成**：I5 L4（#393）先改了事件、服务两小节；A2 补齐其余部分：模组入口与生命周期（`Mod` 抽象类、`ModContext`、服务就绪点）、事件的分发顺序和 `LevelPhase`、第一版之后的顺序、两层的边界、0.x 版本规则、不设 API 变更日志、`harmony-targets.txt` 推迟到里程碑 10，以及里程碑 2、5 和 ModLoader 的依赖。原计划：`docs/architecture/modding.md` 的 I4 节和里程碑 2、5 按本篇改写（事件是 Modding 自己的类型、带类型属性的服务表、第一版服务清单、`Mod` 抽象类、不提供 `ctx.Harmony`、`harmony-targets.txt` 推迟、去掉 `[ModApi]`） | 本篇评审通过；可与 A1 同批 | `check.py` | S |
 | I2 期间 | I2-2 把 `ResourceId` 等放进 Modding 时同步更新快照，升到 `0.2.0`；之后 I2、I3 每次碰 Modding 都按 A1 的规则升版本号 | I2 自己的顺序 | A1 的检查 | — |
 | A3 `feat/modding-api-entry` | `Mod`、`ModContext`、`ModEvents`（订阅、`internal` 的 `Raise`、按模组隔离异常、快照遍历）、`IModEvent`、5 个公开事件、`LevelPhase`、`ModServices` 和两个服务接口、`InternalsVisibleTo`；Modding 的 EditMode 测试覆盖分发顺序、异常隔离、分发中途订阅和退订、`internal` 构造函数 | **H4d S**（`InternalsVisibleTo` 的目标程序集要存在）；I2-2（`ResourceId`）；**与 I5 C1 同批合并**（C1 等 I6） | EditMode；快照升到 `0.3.0`；本机检查 | S–M |
 | A4 `feat/modding-event-bridge` | Game 的 `ModEventHook<T>`、`EventManager.Send<T>` 里的一句调用、`ModEventBridge` 的 5 个转换器、`LevelPhase` 的 24 值映射测试；服务就绪点 S 的调用；由 C1 的加载器在 `OnLoaded` 之后安装桥接器；JIT 测试档案入口和 `noop` 测试模组 | **namespace pass**、**H4d S**、I2-5e（零件事件带 ID）、I3 的 `LevelDefinition`（关卡 ID）、I5 L2（会话种类，含 `-rsReplaySession` 判为自动化）；与 C1 同批 | `compare_il.py`：只有 `EventManager.Send<T>`、`SingletonSpawner.Initialize` 里的一句调用和新类型有差异；回放入口（Editor 回放、`-rsReplaySession` 播放器）断言会话是自动化、没有加载模组，严格回放哈希与原版基线相同（Editor 和 IL2CPP 回放播放器）；PlayMode：测试模组订阅全部 5 个事件走一关，事件序列符合预期、原版处理函数先于模组运行、模组抛异常不影响原版和其他模组；JIT 测试档案（见"回放与模组"）：`noop` 已加载并收到事件，试点关卡哈希与同一播放器的原版会话相同 | M |

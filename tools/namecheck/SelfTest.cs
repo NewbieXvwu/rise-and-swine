@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -8,7 +8,7 @@ namespace NameCheck;
 /// Proves that each check fails when its data/code pairing is broken. The
 /// fixture is a small copy of the real repository: all game scripts (so
 /// snapshots and type lookups behave the same), one real level, and the
-/// prefabs/scenes that exercise MethodCaller, PullButton and serialized fields.
+/// prefabs/scenes that exercise press actions and serialized fields.
 /// </summary>
 internal static class SelfTest
 {
@@ -17,7 +17,15 @@ internal static class SelfTest
 	/// here and runs the fixture cases in worker processes (SelfTestShards);
 	/// with one, runs that worker's share of the fixture cases.
 	/// </summary>
-	public static int Run(string root, int? workers = null, (int Index, int Count)? shard = null, TimeSpan? workerTimeout = null)
+	/// <param name="part">
+	/// Runs part Index of Count of the self-test, for CI jobs that run the
+	/// parts side by side (SelfTestShards.RunPart): its share of the
+	/// workers, and in part 0 the cases this process runs itself. The part
+	/// writes its workers' reports to reportPath, and SelfTestShards.Combine
+	/// checks the reports of all the parts as Run checks its workers.
+	/// </param>
+	public static int Run(string root, int? workers = null, (int Index, int Count)? shard = null, TimeSpan? workerTimeout = null,
+		(int Index, int Count)? part = null, string? reportPath = null)
 	{
 		var fixture = SelfTestShards.WorkerFixture ?? Path.Combine(Path.GetTempPath(), "namecheck-selftest-" + Guid.NewGuid().ToString("N"));
 		try
@@ -25,15 +33,27 @@ internal static class SelfTest
 			var failures = new List<string>();
 			if (shard == null)
 			{
-				failures = GameCodeParity(root);
-				var parityFailures = failures.Count;
-				CheckStyle(fixture, failures);
-				if (failures.Count > parityFailures)
+				// The cases this process runs itself belong to part 0.
+				if (part is not { Index: > 0 })
 				{
-					Console.Error.WriteLine(string.Join('\n', failures));
-					return 1;
+					failures = GameCodeParity(root);
+					failures.AddRange(FormerNameCases());
+					failures.AddRange(EventTopologyCases());
+					var parityFailures = failures.Count;
+					CheckStyle(fixture, failures);
+					CheckPartReports(fixture + "-parts", failures);
+					if (failures.Count > parityFailures)
+					{
+						Console.Error.WriteLine(string.Join('\n', failures));
+						return 1;
+					}
 				}
 				var count = workers ?? SelfTestShards.DefaultWorkers;
+				if (part != null)
+				{
+					return SelfTestShards.RunPart(root, part.Value, count, workerTimeout ?? SelfTestShards.DefaultTimeout, failures,
+						s_breakages, s_cleanChanges, reportPath!);
+				}
 				if (count > 1)
 				{
 					return SelfTestShards.Run(root, count, workerTimeout ?? SelfTestShards.DefaultTimeout, failures, s_breakages, s_cleanChanges);
@@ -706,6 +726,246 @@ internal static class SelfTest
 				() => File.WriteAllText(legacyTextProbe, "public class SelfTestLegacyTextProbe\n{\n\t// UnityEngine.TextMesh is retired.\n\tprivate string m_text = \"UnityEngine.TextMesh\";\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(legacyTextProbe));
 
+			// HiddenMessages (25): a Unity message method that hides a base
+			// class's method of its name, which Unity then never calls.
+			var hiddenProbe = Path.Combine(fixture, ProbeFolder, "SelfTestHiddenProbe.cs");
+			var hiddenKnown = Path.Combine(fixture, HiddenMessages.KnownPath);
+			var scrapButton = Script(fixture, "ScrapButton.cs");
+			var restoreScrapButton = Restorer(scrapButton);
+			Check(
+				fixture,
+				failures,
+				"hide base message methods: private, virtual, through a plain base, on a ScriptableObject, in an Editor branch, and ScrapButton's again",
+				() =>
+				{
+					File.WriteAllText(hiddenProbe, "using UnityEngine;\n"
+						+ "public class SelfTestHiddenBase : MonoBehaviour\n{\n\tprivate void OnDestroy() { }\n\tprotected virtual void Update() { }\n\tprivate void OnValidate() { }\n}\n"
+						+ "public class SelfTestHiddenMiddle : SelfTestHiddenBase\n{\n}\n"
+						+ "public class SelfTestHiddenLeaf : SelfTestHiddenMiddle\n{\n\tprivate void OnDestroy() { }\n\tprotected new void Update() { }\n"
+						+ "#if UNITY_EDITOR\n\tprivate void OnValidate() { }\n#endif\n}\n"
+						+ "public class SelfTestHiddenAsset : ScriptableObject\n{\n\tpublic void OnEnable() { }\n}\n"
+						+ "public class SelfTestHiddenAssetLeaf : SelfTestHiddenAsset\n{\n\tprivate void OnEnable() { }\n}\n",
+						new UTF8Encoding(false));
+					Replace(scrapButton, "protected override void OnDestroy()", "private void OnDestroy()");
+					Replace(scrapButton, "base.OnDestroy();", "");
+				},
+				() =>
+				{
+					File.Delete(hiddenProbe);
+					restoreScrapButton();
+				},
+				"NameCheckProbes/SelfTestHiddenProbe.cs:13: SelfTestHiddenLeaf.OnDestroy hides SelfTestHiddenBase.OnDestroy",
+				"NameCheckProbes/SelfTestHiddenProbe.cs:14: SelfTestHiddenLeaf.Update hides SelfTestHiddenBase.Update",
+				"NameCheckProbes/SelfTestHiddenProbe.cs:16: SelfTestHiddenLeaf.OnValidate hides SelfTestHiddenBase.OnValidate",
+				"NameCheckProbes/SelfTestHiddenProbe.cs:25: SelfTestHiddenAssetLeaf.OnEnable hides SelfTestHiddenAsset.OnEnable",
+				"ScrapButton.OnDestroy hides SoftCurrencyButton.OnDestroy");
+			CheckClean(
+				fixture,
+				failures,
+				"override message methods, hide one that calls its base, and use message names that Unity does not send to the class",
+				() => File.WriteAllText(hiddenProbe, "using UnityEngine;\n"
+					+ "public class SelfTestHiddenBase : MonoBehaviour\n{\n\tprotected virtual void OnDestroy() { }\n\tprotected virtual void Update() { }\n\tprotected void LateUpdate() { }\n\tpublic static void Start() { }\n}\n"
+					+ "public class SelfTestHiddenLeaf : SelfTestHiddenBase\n{\n\tprotected override void OnDestroy() { base.OnDestroy(); }\n\tprotected override void Update() { }\n"
+					+ "\tprotected new void LateUpdate() { base.LateUpdate(); }\n\tprivate void Start() { }\n\tprivate void Awake() { }\n}\n"
+					+ "public class SelfTestHiddenPlain\n{\n\tpublic void OnDestroy() { }\n}\n"
+					+ "public class SelfTestHiddenPlainLeaf : SelfTestHiddenPlain\n{\n\tpublic new void OnDestroy() { }\n}\n",
+					new UTF8Encoding(false)),
+				() => File.Delete(hiddenProbe));
+			var restoreHiddenKnown = Restorer(hiddenKnown);
+			Check(
+				fixture,
+				failures,
+				"keep a hidden message method in the list after it is gone",
+				() => File.AppendAllText(hiddenKnown, "SelfTestGone.Awake\tno longer exists\n"),
+				restoreHiddenKnown,
+				$"{HiddenMessages.KnownPath}: SelfTestGone.Awake no longer hides a base class's message method");
+
+			// SerializedPropertyPaths (23): the paths given to FindProperty and
+			// FindPropertyRelative, and compared with propertyPath.
+			var propertyProbe = Path.Combine(fixture, ProbeFolder, "SelfTestPropertyProbe.cs");
+			var knownPaths = Path.Combine(fixture, SerializedPropertyPaths.KnownPath);
+			var unityFields = Path.Combine(fixture, SerializedPropertyPaths.UnityFieldsPath);
+			void WritePropertyProbe(string body, string members = "", string editorBody = "") =>
+				File.WriteAllText(propertyProbe, PropertyProbe(body, members, editorBody), new UTF8Encoding(false));
+			// An object of the first-party RcasRendererFeature, whose asset shows
+			// the m_Active its URP base class serializes (the real one is in
+			// Assets/Settings/Rendering/UniversalRenderer.asset).
+			var rcasAsset = Path.Combine(fixture, ProbeFolder, "SelfTestRcas.asset");
+			void WriteRcasAsset() => File.WriteAllText(rcasAsset, "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 &11400000\nMonoBehaviour:\n"
+				+ "  m_ObjectHideFlags: 0\n  m_Script: {fileID: 11500000, guid: e3cda8c9b71343cd9d4116dcf7065b9f, type: 3}\n  m_Name: RCAS\n"
+				+ "  m_Active: 1\n", new UTF8Encoding(false));
+			void DeletePropertyProbe()
+			{
+				File.Delete(rcasAsset);
+				File.Delete(propertyProbe);
+				File.Delete(knownPaths);
+				File.Delete(unityFields);
+			}
+			CheckClean(
+				fixture,
+				failures,
+				"look up serialized paths that exist, typed and untyped",
+				() => WritePropertyProbe(
+					"var serialized = new SerializedObject(probe);\n"
+					+ "SerializedProperty icons = serialized.FindProperty(\"m_icons\");\n"
+					+ "icons.GetArrayElementAtIndex(0).FindPropertyRelative(\"tag\");\n"
+					+ "SerializedProperty first = icons.GetArrayElementAtIndex(1).Copy();\n"
+					+ "first.FindPropertyRelative(\"m_size\");\n"
+					+ "serialized.FindProperty(\"m_icons.Array.data[0].m_size\");\n"
+					+ "serialized.FindProperty(\"m_list.Array.size\");\n"
+					+ "serialized.FindProperty(\"m_list.Array.data[2].tag\");\n"
+					+ "serialized.FindProperty(nameof(SelfTestPropertyProbe.offsetZ));\n"
+					+ "serialized.FindProperty(\"<Count>k__BackingField\");\n"
+					+ "serialized.FindProperty(\"m_Script\");\n"
+					+ "new SerializedObject(owner.GetComponent<SelfTestPropertyProbe>()).FindProperty(\"offsetZ\");\n"
+					+ "new SerializedObject(owner.GetComponent(\"SelfTestPropertyProbe\")).FindProperty(\"m_childOnly\");\n"
+					+ "new SerializedObject(owner.GetComponent(typeof(SelfTestPropertyProbe))).FindProperty(\"m_icons\");\n"
+					+ "new SerializedObject(transform).FindProperty(\"m_LocalPosition.x\");\n"
+					+ "Untyped(serialized, icons);\n"
+					+ "string name = \"anything\";\n"
+					+ "serialized.FindProperty(name);\n"
+					+ "if (icons.propertyPath == \"m_icons\") { }\n",
+					"private static void Untyped(SerializedObject other, SerializedProperty icons)\n{\n"
+					+ "\tother.FindProperty(\"m_icons\");\n"
+					+ "\ticons.GetArrayElementAtIndex(0).FindPropertyRelative(\"tag\");\n}\n"
+					+ "public static void Elsewhere(SerializedObject any)\n{\n\tany.FindProperty(\"m_LocalRotation\");\n}\n"),
+				DeletePropertyProbe);
+			const string referenceTypes = "\npublic interface ISelfTestPayload\n{\n}\n\n"
+				+ "[Serializable]\npublic class SelfTestPayload : ISelfTestPayload\n{\n\tpublic string m_payloadField;\n}\n\n"
+				+ "[Serializable]\npublic class SelfTestBasePayload\n{\n\t[SerializeField] private int m_baseSecret;\n}\n\n"
+				+ "[Serializable]\npublic class SelfTestDerivedPayload : SelfTestBasePayload\n{\n\tpublic int m_derivedOnly;\n}\n\n"
+				+ "public class SelfTestReferenceHolder : MonoBehaviour\n{\n"
+				+ "\t[SerializeReference] public ISelfTestPayload m_interface;\n\t[SerializeReference] public object m_object;\n"
+				+ "\t[SerializeReference] public SelfTestBasePayload[] m_payloads;\n\t[SerializeField] private SelfTestDerivedPayload m_inline;\n"
+				+ "\t[SerializeField] private SelfTestBasePayload m_inlineBase;\n\t[SerializeReference] private SelfTestBasePayload m_privateReference;\n"
+				+ "\t[field: SerializeReference] public ISelfTestPayload Managed { get; set; }\n}\n";
+			void WriteReferenceProbe(string body)
+			{
+				WriteRcasAsset();
+				WriteReferenceProbeSource(body);
+			}
+			void WriteReferenceProbeSource(string body) => File.WriteAllText(propertyProbe,
+				PropertyProbe("var holder = new SerializedObject(owner.GetComponent<SelfTestReferenceHolder>());\n"
+					+ "SerializedProperty it = holder.GetIterator();\n" + body) + referenceTypes, new UTF8Encoding(false));
+			CheckClean(
+				fixture,
+				failures,
+				"follow [SerializeReference] values, a base class's private field and propertyPath switches",
+				() => WriteReferenceProbe(
+					"holder.FindProperty(\"m_interface.m_payloadField\");\n"
+					+ "holder.FindProperty(\"m_object.m_payloadField\");\n"
+					+ "holder.FindProperty(\"m_payloads.Array.data[0].m_derivedOnly\");\n"
+					+ "holder.FindProperty(\"m_inline.m_baseSecret\");\n"
+					+ "if (it.propertyPath == \"m_payloads\") { }\n"
+					+ "switch (owner.name, it.propertyPath)\n{\n\tcase (\"a\", \"m_interface\"):\n\t\tbreak;\n"
+					+ "\tcase (\"b\", \"m_object\" or \"m_inline\"):\n\t\tbreak;\n}\n"
+					// Unity serializes a private [SerializeReference] and a
+					// [field: SerializeReference] auto-property's backing field.
+					+ "holder.FindProperty(\"m_privateReference\");\n"
+					+ "holder.FindProperty(\"m_privateReference.m_baseSecret\");\n"
+					+ "holder.FindProperty(\"<Managed>k__BackingField.m_payloadField\");\n"
+					+ "_ = (owner.name, it.propertyPath) switch\n{\n\t(_, \"m_interface\") or (_, \"m_object\") => 1,\n\t_ => 0,\n};\n"
+					// A field of the URP base class, which RCAS's asset shows.
+					+ "new SerializedObject((RiseAndSwine.Presentation.RcasRendererFeature)null).FindProperty(\"m_Active\");\n"),
+				DeletePropertyProbe);
+			Check(
+				fixture,
+				failures,
+				"look up a private [SerializeReference], a derived field inline, bad propertyPath cases and Array on a value",
+				() => WriteReferenceProbe(
+					"holder.FindProperty(\"m_inlineBase.m_derivedOnly\");\n"
+					+ "if (it.propertyPath == \"m_nothere\") { }\n"
+					+ "switch (owner.name, it.propertyPath)\n{\n\tcase (\"c\", \"m_interfaceX\"):\n\t\tbreak;\n}\n"
+					+ "new SerializedObject(probe).FindProperty(\"offsetZ.Array.size\");\n"
+					+ "_ = (owner.name, it.propertyPath) switch\n{\n\t(_, \"m_interface\") or (_, \"m_orTupleMissing\") => 1,\n\t_ => 0,\n};\n"
+					+ "new SerializedObject((RiseAndSwine.Presentation.RcasRendererFeature)null).FindProperty(\"m_Active.Array.size\");\n"
+					+ "new SerializedObject((RiseAndSwine.Presentation.RcasRendererFeature)null).FindProperty(\"m_NotInTheAsset\");\n"),
+				DeletePropertyProbe,
+				"names \"m_orTupleMissing\"",
+				"FindProperty(\"m_Active.Array.size\") steps into \"Array\" of Unity's ScriptableRendererFeature.m_Active, which is not an array",
+				"FindProperty(\"m_NotInTheAsset\") names \"m_NotInTheAsset\", which RcasRendererFeature does not declare and its base class ScriptableRendererFeature does not serialize",
+				"holder.FindProperty(\"m_inlineBase.m_derivedOnly\") names \"m_derivedOnly\", which is no serialized field of SelfTestBasePayload (in",
+				"it.propertyPath == \"m_nothere\" names \"m_nothere\", which is no serialized field of SelfTestReferenceHolder or of a class derived from it",
+				"switch (owner.name, it.propertyPath) case (\"c\", \"m_interfaceX\"): names \"m_interfaceX\"",
+				"FindProperty(\"offsetZ.Array.size\") steps into \"Array\" of a float, which is not an array");
+			// 12-09: #420 renamed a sprite icon's `tag`, and an EditMode
+			// test's FindPropertyRelative("tag") found nothing from then on.
+			Check(
+				fixture,
+				failures,
+				"rename a field an array element's FindPropertyRelative names",
+				() => File.WriteAllText(propertyProbe, PropertyProbe(
+					"var serialized = new SerializedObject(probe);\nSerializedProperty icons = serialized.FindProperty(\"m_icons\");\n"
+					+ "string text = icons.GetArrayElementAtIndex(0).FindPropertyRelative(\"tag\").stringValue;\n").Replace("public string tag;", "public string m_tag;"),
+					new UTF8Encoding(false)),
+				DeletePropertyProbe,
+				"NameCheckProbes/SelfTestPropertyProbe.cs:",
+				"icons.GetArrayElementAtIndex(0).FindPropertyRelative(\"tag\") names \"tag\", which is no serialized field of SelfTestPropertyProbe.Icon");
+			Check(
+				fixture,
+				failures,
+				"look up fields Unity does not serialize, and a property",
+				() => WritePropertyProbe(
+					"var serialized = new SerializedObject(probe);\n"
+					+ "serialized.FindProperty(\"m_hidden\");\nserialized.FindProperty(\"skipped\");\nserialized.FindProperty(\"s_shared\");\n"
+					+ "serialized.FindProperty(\"Count\");\n"),
+				DeletePropertyProbe,
+				"names SelfTestPropertyProbe.m_hidden, which Unity does not serialize (not public and without [SerializeField] or [SerializeReference])",
+				"names SelfTestPropertyProbe.skipped, which Unity does not serialize ([NonSerialized])",
+				"names SelfTestPropertyProbe.s_shared, which Unity does not serialize (static)",
+				"names the property SelfTestPropertyProbe.Count; Unity serializes fields");
+			Check(
+				fixture,
+				failures,
+				"look up a missing field through a custom editor, GetComponent by name and an array",
+				() => WritePropertyProbe(
+					"new SerializedObject(owner.GetComponent(\"SelfTestPropertyProbe\")).FindProperty(\"m_iconz\");\n"
+					+ "new SerializedObject(probe).FindProperty(\"m_icons.tag\");\n"
+					+ "new SerializedObject(probe).FindProperty(\"m_icons.Array.data[0].m_sizes\");\n",
+					"",
+					"serializedObject.FindProperty(\"m_missing\");\n"),
+				DeletePropertyProbe,
+				"FindProperty(\"m_iconz\") names \"m_iconz\", which is no serialized field of SelfTestPropertyProbe or of a class derived from it",
+				"FindProperty(\"m_icons.tag\") names \"tag\" in SelfTestPropertyProbe.Icon[], an array or list",
+				"names \"m_sizes\", which is no serialized field of SelfTestPropertyProbe.Icon (in \"m_icons.Array.data[0].m_sizes\")",
+				"serializedObject.FindProperty(\"m_missing\") names \"m_missing\", which is no serialized field of SelfTestPropertyProbe or of a class derived from it");
+			Check(
+				fixture,
+				failures,
+				"look up a key Unity's Transform does not write, and a name nothing has",
+				() => WritePropertyProbe(
+					"new SerializedObject(transform).FindProperty(\"m_LocalPositions\");\n",
+					"public static void Elsewhere(SerializedObject any, SerializedProperty property)\n{\n\tany.FindProperty(\"m_noSuchFieldAnywhere\");\n"
+					+ "\tif (property.propertyPath != \"m_noSuchPathAnywhere\") { }\n}\n"),
+				DeletePropertyProbe,
+				"names \"m_LocalPositions\", which Unity's Transform does not serialize in any of the project's assets",
+				"any.FindProperty(\"m_noSuchFieldAnywhere\") names \"m_noSuchFieldAnywhere\", which is no serialized field of any first-party type",
+				"property.propertyPath != \"m_noSuchPathAnywhere\" names \"m_noSuchPathAnywhere\"");
+			CheckClean(
+				fixture,
+				failures,
+				"list a path the check cannot resolve, with a reason",
+				() =>
+				{
+					WritePropertyProbe("", "public static void Elsewhere(SerializedObject any)\n{\n\tany.FindProperty(\"m_noSuchFieldAnywhere\");\n}\n");
+					File.WriteAllText(knownPaths, "SelfTestPropertyProbeUse.Elsewhere(SerializedObject)\tany.FindProperty(\"m_noSuchFieldAnywhere\")\tself-test\n");
+					File.WriteAllText(unityFields, "# A Unity class no asset of the fixture has.\nSelfTestUnityClass\tm_Field\n");
+				},
+				DeletePropertyProbe);
+			Check(
+				fixture,
+				failures,
+				"keep a listed path that resolves, and list a Unity field the assets show",
+				() =>
+				{
+					WritePropertyProbe("", "public static void Elsewhere(SerializedObject any)\n{\n\tany.FindProperty(\"m_LocalRotation\");\n}\n");
+					File.WriteAllText(knownPaths, "SelfTestPropertyProbeUse.Elsewhere(SerializedObject)\tany.FindProperty(\"m_LocalRotation\")\tself-test\n");
+					File.WriteAllText(unityFields, "Transform\tm_LocalPosition\n");
+				},
+				DeletePropertyProbe,
+				"any.FindProperty(\"m_LocalRotation\") is listed 1 time(s), but 0 such call(s) fail to resolve; remove the stale line",
+				"the project's assets already show Transform.m_LocalPosition; remove the line");
+
 			var audioOutput = Script(fixture, "AudioOutput.cs");
 			CheckClean(
 				fixture,
@@ -1204,27 +1464,16 @@ internal static class SelfTest
 
 			// These run before the breakages below that are left in place.
 			var partButton = Path.Combine(fixture, "Assets/Prefab/PartButton.prefab");
+			// DraggableButton's message strings went with the typed method
+			// calls; their keys may stay in assets only while empty.
 			Check(
 				fixture,
 				failures,
-				"point a DraggableButton at a method that does not exist",
-				() => Replace(partButton, "  targetComponent: \n  methodToInvoke: \n", "  targetComponent: Shop\n  methodToInvoke: ChangeShopPageRenamed\n"),
-				Restorer(partButton),
-				"DraggableButton calls Shop.ChangeShopPageRenamed, which does not exist");
-			Check(
-				fixture,
-				failures,
-				"point a DraggableButton at a method whose parameters it cannot pass",
+				"set a DraggableButton's removed method name",
 				() => Replace(partButton, "  targetComponent: \n  methodToInvoke: \n", "  targetComponent: Shop\n  methodToInvoke: ChangeShopPage\n"),
 				Restorer(partButton),
-				"DraggableButton calls Shop.ChangeShopPage, which takes parameters it cannot pass");
-			CheckClean(
-				fixture,
-				failures,
-				"point a DraggableButton at a public method with one string parameter",
-				() => Replace(partButton, "  messageTargetObject: {fileID: 0}\n  targetComponent: \n  methodToInvoke: \n",
-					"  messageTargetObject: {fileID: 1127969213659788}\n  targetComponent: Shop\n  methodToInvoke: PurchaseItem\n"),
-				Restorer(partButton));
+				"targetComponent was removed with the typed method calls, but this asset still sets it",
+				"methodToInvoke was removed with the typed method calls, but this asset still sets it");
 			var genericProbe = Path.Combine(fixture, ProbeFolder, "SelfTestSerializerProbe.cs");
 			Check(
 				fixture,
@@ -1256,15 +1505,15 @@ internal static class SelfTest
 			Check(
 				fixture,
 				failures,
-				"rename a MethodCaller method",
-				// A method only unmigrated buttons call (InGameFlightMenu is batch
-				// 5): a PressAction's call of a renamed method is another problem.
+				"set a removed MethodCaller",
+				// MethodCaller is gone; its empty key may stay until the
+				// assets are reserialized, but not a call.
 				() => Replace(
-					Script(fixture, "InGameFlightMenu.cs"),
-					"public void CompleteLevelWithOneStar(",
-					"public void CompleteLevelWithOneStarRenamed("),
-				Restorer(Script(fixture, "InGameFlightMenu.cs")),
-				"MethodCaller calls InGameFlightMenu.CompleteLevelWithOneStar, which does not exist");
+					Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab"),
+					"    m_targetObject: {fileID: 0}\n    m_targetComponent: \n    m_methodToInvoke: \n",
+					"    m_targetObject: {fileID: 1967091340660273}\n    m_targetComponent: Button\n    m_methodToInvoke: Activate\n"),
+				Restorer(Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab")),
+				"Assets/Prefab/GenericButton.prefab: Button.methodToCall was removed with the typed method calls, but this asset still sets it");
 
 			var uiEvent = Script(fixture, "UIEvent.cs");
 			var eventProperty = Script(fixture, "EventProperty.cs");
@@ -1339,23 +1588,25 @@ internal static class SelfTest
 				"rename a serialized field without FormerlySerializedAs",
 				() => Replace(
 					Script(fixture, "Button.cs"),
-					"private MethodCaller methodToCall;",
-					"private MethodCaller methodToCallRenamed;"),
+					"private float mouseOverScale = 1.2f;",
+					"private float mouseOverScaleRenamed = 1.2f;"),
 				Restorer(Script(fixture, "Button.cs")),
-				"Button.methodToCall is not a serialized field");
+				"Button.mouseOverScale is not a serialized field");
 
+			// The workshop's pull chains call press actions; their old
+			// callObject and methodToCall keys may only stay empty.
+			var workshopScene = Path.Combine(fixture, "Assets/Scene/Scenes/UI/Workshop.unity");
 			Check(
 				fixture,
 				failures,
-				"rename a PullButton receiver",
-				() => Replace(
-					Script(fixture, "WorkshopMenu.cs"),
-					"public void ChainPulled()",
-					"public void ChainPulledRenamed()"),
-				Restorer(Script(fixture, "WorkshopMenu.cs")),
-				"PullButton.methodToCall \"ChainPulled\" has no receiver");
+				"set a PullButton's removed method name",
+				() => Replace(workshopScene, "  callObject: {fileID: 0}\n  methodToCall: \n  m_action: {fileID: 360}\n", "  callObject: {fileID: 77}\n  methodToCall: ChainPulled\n  m_action: {fileID: 360}\n"),
+				Restorer(workshopScene),
+				"Assets/Scene/Scenes/UI/Workshop.unity: PullButton.callObject was removed with the typed method calls, but this asset still sets it",
+				"Assets/Scene/Scenes/UI/Workshop.unity: PullButton.methodToCall was removed with the typed method calls, but this asset still sets it");
 
 			CheckPressActions(fixture, failures);
+			CheckRemovedCallOverrides(fixture, failures);
 			CheckKeySiteListing(fixture, failures);
 
 			var probe = Path.Combine(fixture, ProbeFolder, "SelfTestProbe.cs");
@@ -1602,28 +1853,10 @@ internal static class SelfTest
 			Check(
 				fixture,
 				failures,
-				"name a SetMethod target with a string",
-				() => Replace(tooltip, "nameof(Show)", "\"Show\""),
-				Restorer(tooltip),
-				"SetMethod names its method with \"Show\"; use nameof(...)");
-
-			Check(
-				fixture,
-				failures,
-				"make a SetMethod target private",
+				"make a press action's target method private",
 				() => Replace(tooltip, "public void Show(", "private void Show("),
 				Restorer(tooltip),
-				"SetMethod calls TooltipInfo.Show, which is not a public method",
 				"TooltipInfoAction.Invoke calls TooltipInfo.Show, which is not a public or internal method");
-
-			var sandboxButton = Script(fixture, "SandboxLevelSpecialButton.cs");
-			Check(
-				fixture,
-				failures,
-				"qualify a SetMethod nameof with the wrong class",
-				() => Replace(sandboxButton, "nameof(SandboxSelector.LoadSandboxLevel)", "nameof(TooltipInfo.Show)"),
-				Restorer(sandboxButton),
-				"SetMethod calls Show on SandboxSelector, but nameof names TooltipInfo");
 
 			var contraption = Script(fixture, "ContraptionDataset.cs");
 			Check(
@@ -1697,15 +1930,6 @@ internal static class SelfTest
 				() => Replace(contraption, "[XmlRoot(\"ContraptionDataset\")]", "[XmlRoot]"),
 				Restorer(contraption),
 				"the XML name \"ContraptionDataset\" comes from a C# name; give it explicitly with [XmlRoot(\"ContraptionDataset\")]");
-
-			var customizePart = Script(fixture, "CustomizePartUI.cs");
-			Check(
-				fixture,
-				failures,
-				"pass more SetMethod parameters than the method takes",
-				() => Replace(customizePart, "public void CustomButtonPressed(int partTypeIndex, int partIndex)", "public void CustomButtonPressed(int partTypeIndex)"),
-				Restorer(customizePart),
-				"SetMethod passes 2 parameter(s) to CustomizePartUI.CustomButtonPressed, which takes 1");
 
 			var lootCrateSlot = Script(fixture, "LootCrateSlot.cs");
 			var slotKeys = Script(fixture, "ProgressKeys.cs");
@@ -1816,6 +2040,85 @@ internal static class SelfTest
 				Restorer(legacyPartIds),
 				"LegacyPartIds.s_rows is written here");
 			CheckLegacyPartIdsAgainstBase(fixture, failures, basePart, legacyPartIds);
+
+			// The frozen level and episode tables (the level and episode
+			// definitions note, I3 D1).
+			var legacyLevelIds = Script(fixture, "LegacyLevelIds.cs");
+			var legacyEpisodeIds = Script(fixture, "LegacyEpisodeIds.cs");
+			Check(
+				fixture,
+				failures,
+				"change the ID of a LegacyLevelIds row",
+				() => Replace(legacyLevelIds, "\"rs:episode_1/level_05\"", "\"rs:episode_1/level_five\""),
+				Restorer(legacyLevelIds),
+				"LegacyLevelIds row \"rs:episode_1/level_five\tLevel_05\t\t1\" is not in tools/namecheck/expected/legacy-level-ids.txt",
+				"legacy-level-ids.txt: \"rs:episode_1/level_05\tLevel_05\t\t1\" is not a row of LegacyLevelIds");
+			Check(
+				fixture,
+				failures,
+				"put a LegacyLevelIds level under no episode",
+				() => Replace(legacyLevelIds, "\"rs:episode_1/level_05\"", "\"rs:episode_9/level_05\""),
+				Restorer(legacyLevelIds),
+				"the level ID is not under an episode ID of LegacyEpisodeIds",
+				"LegacyLevelIds row \"rs:episode_9/level_05\tLevel_05\t\t1\" is not in",
+				"legacy-level-ids.txt: \"rs:episode_1/level_05\tLevel_05\t\t1\" is not a row of LegacyLevelIds");
+			Check(
+				fixture,
+				failures,
+				"give two LegacyEpisodeIds rows the same index",
+				() => Replace(legacyEpisodeIds, "new Row(\"rs:episode_3\", \"Episode3LevelSelection\", 1),", "new Row(\"rs:episode_3\", \"Episode3LevelSelection\", 0),"),
+				Restorer(legacyEpisodeIds),
+				"LegacyEpisodeIds has 2 rows with the index 0",
+				"LegacyEpisodeIds row \"rs:episode_3\tEpisode3LevelSelection\t0\" is not in",
+				"legacy-episode-ids.txt: \"rs:episode_3\tEpisode3LevelSelection\t1\" is not a row of LegacyEpisodeIds");
+			Check(
+				fixture,
+				failures,
+				"compute a LegacyLevelIds row",
+				() => Replace(legacyLevelIds, "new Row(\"rs:episode_1/level_05\", \"Level_05\", \"\", 1)", "new Row(\"rs:episode_1/level_05\", \"Level_05\", string.Empty, 1)"),
+				Restorer(legacyLevelIds),
+				"a LegacyLevelIds row must be written as 4 literals");
+			var gameManager = Script(fixture, "GameManager.cs");
+			Check(
+				fixture,
+				failures,
+				"write GameManager's current level outside its writers",
+				() => Replace(gameManager, "\t\t\tSetCurrentLevelIndex(index);\n", "\t\t\tm_currentLevel = index;\n"),
+				Restorer(gameManager),
+				"GameManager.m_currentLevel is written here; only GameManager.SetCurrentLevelIndex writes it",
+				// The entry point no longer calls the index's writer.
+				"current-level-writers.txt: GameManager.LoadLevel(int)\tSetCurrentLevelName is not listed",
+				"\"LoadLevel(int)\tSetCurrentLevelIndex, SetCurrentLevelName\" is listed but GameManager no longer calls those writers so");
+			Check(
+				fixture,
+				failures,
+				"make a sandbox entry point write the current level's index",
+				() => Replace(gameManager, "\t\t\tSetCurrentSandboxIdentifier(sandboxIdentifier);\n", "\t\t\tSetCurrentSandboxIdentifier(sandboxIdentifier);\n\t\t\tSetCurrentLevelIndex(0);\n"),
+				Restorer(gameManager),
+				"current-level-writers.txt: GameManager.LoadSandboxLevel(string, int)",
+				"is listed but GameManager no longer calls those writers so");
+			var starLevel = Path.Combine(fixture, LevelDefinitionData.Folder, "episode_1/level_33.asset");
+			Check(
+				fixture,
+				failures,
+				"change the stars a star level needs in its definition asset",
+				() => Replace(starLevel, "m_starsToUnlock: 12", "m_starsToUnlock: 11"),
+				Restorer(starLevel),
+				"level-definitions.txt: \"level rs:episode_1/level_33\tcontent=Assets/Resources/levels/episode_1_cave/level_33_loader.prefab\tbundle=\tstarsToUnlock=11",
+				"is listed but no definition asset says so");
+			// A save key built from a field that a private setter writes takes
+			// the setter's arguments (SaveKeys.SetterArguments).
+			var sandboxSelector = Script(fixture, "SandboxSelector.cs");
+			Check(
+				fixture,
+				failures,
+				"change a save key a field gets through a private setter",
+				() => Replace(sandboxSelector, "UndefinedLevelFile = \"UndefinedSandboxFile\";", "UndefinedLevelFile = \"UndefinedSandboxLevelFile\";"),
+				Restorer(sandboxSelector),
+				"UndefinedSandboxLevelFile_stars\" is new",
+				"\"UndefinedSandboxFile_completed\" is listed but no longer used",
+				"UndefinedSandboxLevelFile",
+				"UndefinedSandboxFile");
 			Check(
 				fixture,
 				failures,
@@ -2404,6 +2707,85 @@ internal static class SelfTest
 		return true;
 	}
 
+	// SelfTestShards.Combine accepts the reports of a complete set of parts
+	// and rejects every way a set can fall short: a part missing or twice,
+	// parts of different splits, a worker missing, a case not run, a group
+	// not run or run twice.
+	private static void CheckPartReports(string folder, List<string> failures)
+	{
+		Directory.CreateDirectory(folder);
+		var groups = FirstWorkerGroups.Select(group => "group " + group).ToArray();
+		string[][] complete =
+		[
+			["part 0 2 4", "in-process 3 1", "worker 0 10 3 5 1", "worker 2 10 2 4 1", .. groups],
+			["part 1 2 4", "in-process 0 0", "worker 1 10 3 6 0", "worker 3 10 2 2 1"],
+		];
+		int Combine(string name, params string[][] parts)
+		{
+			var paths = parts.Select((lines, index) => Path.Combine(folder, $"{name}-{index}.txt")).ToList();
+			for (var i = 0; i < parts.Length; i++)
+			{
+				File.WriteAllLines(paths[i], parts[i]);
+			}
+			var output = Console.Out;
+			var error = Console.Error;
+			var captured = new StringWriter();
+			Console.SetOut(captured);
+			Console.SetError(captured);
+			try
+			{
+				var code = SelfTestShards.Combine(paths);
+				if (code == 0 && !captured.ToString().Contains("(20 deliberate breakages detected, 4 harmless changes accepted)", StringComparison.Ordinal))
+				{
+					failures.Add($"part reports {name}: wrong totals: {captured.ToString().Trim()}");
+				}
+				return code;
+			}
+			finally
+			{
+				Console.SetOut(output);
+				Console.SetError(error);
+			}
+		}
+		try
+		{
+			if (Combine("complete", complete) != 0)
+			{
+				failures.Add("part reports: a complete set was rejected");
+			}
+			var broken = new (string Name, string[][] Parts)[]
+			{
+				("a part missing", [complete[0]]),
+				("a part twice", [complete[0], complete[0]]),
+				("another split", [complete[0], ["part 1 3 4", .. complete[1][1..]]]),
+				("another worker count", [complete[0], ["part 1 2 6", .. complete[1][1..]]]),
+				("a worker missing", [complete[0], complete[1][..3]]),
+				("a worker twice", [complete[0], [.. complete[1], "worker 1 10 3 6 0"]]),
+				("a case not run", [complete[0], ["part 1 2 4", "in-process 0 0", "worker 1 10 2 6 0", "worker 3 10 2 2 1"]]),
+				("cases counted differently", [complete[0], ["part 1 2 4", "in-process 0 0", "worker 1 11 3 6 0", "worker 3 10 2 2 1"]]),
+				("a group not run", [complete[0][..^1], complete[1]]),
+				("a group twice", [complete[0], [.. complete[1], groups[0]]]),
+				("an unknown line", [complete[0], [.. complete[1], "workers 5 10 0 0 0"]]),
+				("not a report", [complete[0], ["in-process 0 0", "part 1 2 4"]]),
+			};
+			foreach (var (name, parts) in broken)
+			{
+				if (Combine(name.Replace(' ', '-'), parts) == 0)
+				{
+					failures.Add($"part reports: accepted {name}");
+				}
+				else
+				{
+					s_breakages++;
+				}
+			}
+		}
+		finally
+		{
+			Directory.Delete(folder, recursive: true);
+		}
+	}
+
 	private static void CheckStyle(string root, List<string> failures)
 	{
 		var attribute = CSharpSyntaxTree.ParseText("internal sealed class LevelDataNameAttribute : System.Attribute { public LevelDataNameAttribute(string oldName) { } }",
@@ -2455,6 +2837,14 @@ internal static class SelfTest
 				private class Target : MonoBehaviour, ITarget { }
 				private class lowerType { }
 				private int lowerProperty => 1;
+				private int BlockGetter { get { return 1; } }
+				private int this[int index] { get { return index; } set { } }
+				private int TwoStatements { get { var copy = lowerProperty; return copy; } }
+				private System.Action Anonymous() => delegate { };
+				private System.Func<int, int> Typed() => delegate (int value) { return value; };
+				private string Formatted(int value) => string.Format("{0} of {1}", value, "x") + System.String.Format(@"{0}", value);
+				private string Kept(string format, int value) => string.Format(format, value)
+					+ string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0}", value) + string.Format("{0}", new object[] { value });
 				private event System.Action lowerEvent;
 				private void lowerMethod() { }
 				private bool InterfaceCheck(ITarget target) => target is null;
@@ -2524,6 +2914,9 @@ internal static class SelfTest
 						reference = 2;
 					}
 					public int Health => m_health;
+					private int Getter { get => m_health; set => m_health = value; }
+					private System.Action Lambda() => () => { };
+					private string Interpolated(int value) => $"{value} of {m_health}";
 					private Vector3 m_position;
 					private ref Vector3 Position => ref m_position;
 					private Vector3 Copied => m_position;
@@ -2578,6 +2971,9 @@ internal static class SelfTest
 			["numeric-readonly"] = ["Probe.maximum", "Probe.s_input", "Probe.s_limit"],
 			["magic-number"] = ["3f", "-4.5f", "100f", "11", "40"],
 			["unresolved-unity-type"] = ["MissingLabel", "MissingButton"],
+			["block-getter"] = ["Probe.BlockGetter", "Probe.this[int]"],
+			["anonymous-delegate"] = ["delegate in Probe.Anonymous()", "delegate(int value) in Probe.Typed()"],
+			["string-format"] = ["\"{0} of {1}\"", "@\"{0}\""],
 		};
 		foreach (var (rule, items) in expected)
 		{
@@ -2622,6 +3018,8 @@ internal static class SelfTest
 		CheckStyleUntracked(Path.Combine(root, "style-untracked"), failures);
 		CheckStyleLayout(Path.Combine(root, "style-layout"), failures);
 		CheckStyleLegacyBase(Path.Combine(root, "style-legacy"), failures);
+		CheckStyleSyntaxLedger(Path.Combine(root, "style-syntax"), failures);
+		CheckKnownSerializedPathsBase(Path.Combine(root, "serialized-paths-base"), failures);
 		CheckSaveKeySources(root, failures);
 	}
 
@@ -2961,6 +3359,9 @@ internal static class SelfTest
 						Store.GetInt(LootCrateSlotValues.Restored(sceneName, sceneName));
 						string slot = LootCrateSlotValues.Restored("Inactive", sceneName);
 						string pair = LootCrateSlotValues.Pair(sceneName, Missing.Value);
+						new SettingsData().SetInt(RiseAndSwine.TestSupport.SaveFixtureKeys.Volume, 1);
+						RiseAndSwine.TestSupport.FixtureProbe.Out(out string leaked);
+						new SettingsData().SetInt(leaked, 2);
 					}
 				}
 				public static class KeyExtensions
@@ -2976,6 +3377,10 @@ internal static class SelfTest
 				{
 					public void SetInt([SaveKey] string key, int value) { }
 					public void LoadXml(string key) { SetInt(key, 1); }
+				}
+				public static partial class FixtureHalves
+				{
+					public static void Use() => new SettingsData().SetInt(s_fixture, 1);
 				}
 			}
 			""";
@@ -2993,9 +3398,50 @@ internal static class SelfTest
 			failures.Add("style save-key-source: the probe lost its // HOPS marker, so the call diamond is not tested");
 		}
 		source = source.Replace("\t\t// HOPS\n", hops.ToString(), StringComparison.Ordinal);
+		// The save tests' fixture catalogue: trusted in TestSupport only, and
+		// held to the constant rules with no game key's text.
+		const string fixtures = """
+			#if UNITY_EDITOR
+			namespace RiseAndSwine.TestSupport
+			{
+				public static class SaveFixtureKeys
+				{
+					public const string Volume = "volume";
+					public const string Copied = "Scrap";
+					public const string Joined = "vol" + "ume";
+					public static string Family(string name) => name;
+				}
+				public static class FixtureProbe
+				{
+					public static void Seed(RiseAndSwine.Saves.SettingsData data)
+					{
+						data.SetInt(SaveFixtureKeys.Volume, 1);
+						string local = SaveFixtureKeys.Volume;
+						data.SetInt(local, 2);
+					}
+					// Written here, but used as a key outside TestSupport.
+					public static void Out(out string key)
+					{
+						key = SaveFixtureKeys.Volume;
+					}
+				}
+			}
+			namespace RiseAndSwine.Saves
+			{
+				public static partial class FixtureHalves
+				{
+					private static readonly string s_fixture = RiseAndSwine.TestSupport.SaveFixtureKeys.Volume;
+				}
+			}
+			#endif
+			""";
+		// TestSupport code can ship in a player, so the fixture catalogue is
+		// parsed as the Editor sees it, inside `#if UNITY_EDITOR`.
+		var editor = CSharpParseOptions.Default.WithPreprocessorSymbols("UNITY_EDITOR");
 		var tree = CSharpSyntaxTree.ParseText(source, path: Path.Combine(root, "Assets/SaveKeyProbe.cs"));
+		var fixtureTree = CSharpSyntaxTree.ParseText(fixtures, editor, Path.Combine(root, "Assets/Scripts/Game/TestSupport/FixtureProbe.cs"));
 		var timer = System.Diagnostics.Stopwatch.StartNew();
-		var found = StyleChecks.Scan(root, [tree], [tree.FilePath]);
+		var found = StyleChecks.Scan(root, [tree, fixtureTree], [tree.FilePath, fixtureTree.FilePath]);
 		s_breakages++;
 		if (timer.Elapsed > TimeSpan.FromSeconds(10))
 		{
@@ -3035,6 +3481,9 @@ internal static class SelfTest
 				// A value of the value catalogue is not a key, and its arguments
 				// are checked like a key family's.
 				"save key `LootCrateSlotValues.Restored(sceneName, sceneName)`", "key family argument `\"Inactive\"` of LootCrateSlotValues.Restored",
+				"save fixture key `RiseAndSwine.TestSupport.SaveFixtureKeys.Volume` outside a TestSupport folder",
+				// A fixture key set in TestSupport and used as a key elsewhere.
+				"save key `leaked`", "save key `s_fixture`",
 			],
 			[SaveKeySources.CatalogueRule] =
 			[
@@ -3045,6 +3494,11 @@ internal static class SelfTest
 				"ProgressKeys.Defaulted: parameter levelName must not have a default value",
 				// A family may use its own catalogue's constants only.
 				"LootCrateSlotValues.Foreign: `ProgressKeys.Scrap` is not a literal, a parameter, `+`, string.Format or string.Concat",
+				"SaveFixtureKeys.Copied is the game key ProgressKeys.Scrap; use it instead",
+				"SaveFixtureKeys.Joined must be a public const string set to one string literal",
+				"SaveFixtureKeys may only hold key constants",
+				// The probe outside TestSupport is a player's view.
+				"`RiseAndSwine.TestSupport.SaveFixtureKeys.Volume` names SaveFixtureKeys outside `#if UNITY_EDITOR`",
 			],
 			[SaveKeySources.BindingRule] = ["cannot bind `Store.Put(ProgressKeys.Scrap, Missing.Value)`", "cannot bind `LootCrateSlotValues.Pair(sceneName, Missing.Value)`"],
 		};
@@ -3068,6 +3522,34 @@ internal static class SelfTest
 			{
 				failures.Add($"style {rule}: unexpected hits: {string.Join(" | ", actual)}");
 			}
+		}
+		// The fixture catalogue outside a TestSupport folder.
+		s_breakages++;
+		var misplaced = CSharpSyntaxTree.ParseText(fixtures, editor, Path.Combine(root, "Assets/FixtureProbe.cs"));
+		if (!StyleChecks.Scan(root, [tree, misplaced], [misplaced.FilePath]).Any(hit => hit.Key.Rule == SaveKeySources.CatalogueRule &&
+				hit.Item.StartsWith("SaveFixtureKeys must be in a TestSupport folder", StringComparison.Ordinal)))
+		{
+			failures.Add("style save-key-catalogue: a fixture catalogue outside TestSupport should be reported");
+		}
+		// The fixture catalogue and its uses outside `#if UNITY_EDITOR`, and
+		// the same in an Editor folder, which players leave out.
+		s_breakages++;
+		var unguardedText = fixtures.Replace("#if UNITY_EDITOR\n", "", StringComparison.Ordinal).Replace("#endif\n", "", StringComparison.Ordinal);
+		var unguarded = CSharpSyntaxTree.ParseText(unguardedText, editor, fixtureTree.FilePath);
+		var unguardedHits = StyleChecks.Scan(root, [tree, unguarded], [unguarded.FilePath])
+			.Where(hit => hit.Key.Rule == SaveKeySources.CatalogueRule).Select(hit => hit.Item).ToList();
+		if (unguardedText == fixtures ||
+			!unguardedHits.Any(item => item.StartsWith("SaveFixtureKeys must be inside `#if UNITY_EDITOR`", StringComparison.Ordinal)) ||
+			!unguardedHits.Any(item => item.StartsWith("`SaveFixtureKeys.Volume` names SaveFixtureKeys outside `#if UNITY_EDITOR`", StringComparison.Ordinal)))
+		{
+			failures.Add($"style save-key-catalogue: a fixture catalogue and its uses outside #if UNITY_EDITOR should be reported; got {string.Join(" | ", unguardedHits)}");
+		}
+		s_cleanChanges++;
+		var editorFolder = CSharpSyntaxTree.ParseText(unguardedText, editor, Path.Combine(root, "Assets/Scripts/Game/TestSupport/Editor/FixtureProbe.cs"));
+		if (StyleChecks.Scan(root, [tree, editorFolder], [editorFolder.FilePath]).Any(hit => hit.Key.Rule == SaveKeySources.CatalogueRule &&
+				hit.Item.Contains("UNITY_EDITOR", StringComparison.Ordinal)))
+		{
+			failures.Add("style save-key-catalogue: a fixture catalogue in an Editor folder is Editor-only");
 		}
 		// Without one of the catalogues the rule cannot tell a key from text.
 		s_breakages++;
@@ -3132,6 +3614,68 @@ internal static class SelfTest
 		if (!grown.Any(problem => problem.Contains("baseline grew for Assets/A.cs|field-name (1 → 2)", StringComparison.Ordinal)))
 		{
 			failures.Add($"style legacy: growth over a legacy base should fail; got {string.Join(" | ", grown)}");
+		}
+	}
+
+	// The syntax forms have their own directory: a base from before it seeds
+	// them, after that they may only shrink, the debt files never hold them,
+	// and the writer writes both directories or neither.
+	private static void CheckStyleSyntaxLedger(string root, List<string> failures)
+	{
+		Directory.CreateDirectory(Path.Combine(root, "Assets"));
+		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Vendor/**.cs]\ngenerated_code\t= true\n");
+		const string source = "namespace Fixture { internal class A { private int B { get { return 1; } } private System.Action C() => delegate { }; } }";
+		var code = Path.Combine(root, "Assets/A.cs");
+		File.WriteAllText(code, source);
+		StyleChecks.Git(root, "init", "-q");
+		Directory.CreateDirectory(Path.Combine(root, StyleChecks.BaselineDirectory));
+		File.WriteAllText(Path.Combine(root, StyleChecks.CategoriesFile), "");
+		Commit(root, "Debt baseline only");
+		var problems = new List<string>();
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", problems, []);
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		var syntax = Path.Combine(root, StyleChecks.Syntax.DebtFile("Assets/A.cs"));
+		var debt = Path.Combine(root, StyleChecks.Debt.DebtFile("Assets/A.cs"));
+		if (problems.Count > 0 || !File.Exists(syntax) || File.ReadAllText(syntax) != "anonymous-delegate|1\nblock-getter|1\n"
+			|| File.Exists(debt))
+		{
+			failures.Add($"style syntax: a base without the syntax directory should seed it, apart from the debt files: {string.Join(" | ", problems)}");
+		}
+		Commit(root, "Syntax baseline");
+
+		File.WriteAllText(code, source.Replace("private int B {", "private int D { get { return 2; } } private int B {"));
+		File.WriteAllText(syntax, "anonymous-delegate|1\nblock-getter|2\n");
+		problems.Clear();
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_breakages++;
+		if (!problems.Any(problem => problem.Contains("style-syntax/Assets/A.cs.txt: baseline grew for Assets/A.cs|block-getter (1 → 2)", StringComparison.Ordinal)))
+		{
+			failures.Add($"style syntax: growth over the base should fail; got {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Git(root, "reset", "-q", "--hard");
+
+		// A cleaned getter the writer would remove stays while the debt
+		// directory fails.
+		File.WriteAllText(code, source.Replace("private int B { get { return 1; } }", "private int bad;"));
+		problems.Clear();
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", problems, []);
+		s_breakages++;
+		if (!problems.Any(problem => problem.Contains("Assets/A.cs:1: field-name: Fixture.A.bad (1 found, 0 allowed)", StringComparison.Ordinal))
+			|| File.ReadAllText(syntax) != "anonymous-delegate|1\nblock-getter|1\n" || File.Exists(debt))
+		{
+			failures.Add($"style syntax: a failing debt directory should stop the writer for both; got {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Git(root, "reset", "-q", "--hard");
+		StyleChecks.Git(root, "clean", "-qfd");
+
+		File.Delete(Path.Combine(root, StyleChecks.Syntax.CategoriesFile));
+		problems.Clear();
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_breakages++;
+		if (!problems.Any(problem => problem.Contains("style-syntax/categories.txt: missing baseline", StringComparison.Ordinal)))
+		{
+			failures.Add($"style syntax: a missing syntax categories file should fail; got {string.Join(" | ", problems)}");
 		}
 	}
 
@@ -3294,6 +3838,51 @@ internal static class SelfTest
 		}
 	}
 
+	// known-serialized-paths.txt may only shrink against the merge base: a new
+	// unresolved call with a new line fails, the same line the base had passes.
+	private static void CheckKnownSerializedPathsBase(string root, List<string> failures)
+	{
+		Directory.CreateDirectory(Path.Combine(root, "Assets/Scripts"));
+		Directory.CreateDirectory(Path.Combine(root, "tools/namecheck"));
+		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Vendor/**.cs]\ngenerated_code\t= true\n");
+		var list = Path.Combine(root, SerializedPropertyPaths.KnownPath);
+		File.WriteAllText(list, "# empty\n");
+		File.WriteAllText(Path.Combine(root, "Assets/Scripts/Probe.cs"),
+			"public static class Probe\n{\n\tpublic static void Find(UnityEditor.SerializedObject any)\n\t{\n\t\tany.FindProperty(\"m_noSuchFieldAnywhere\");\n\t}\n}\n");
+		StyleChecks.Git(root, "init", "-q");
+		StyleChecks.Git(root, "add", "-A");
+		StyleChecks.Git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "base");
+		var line = "Probe.Find(UnityEditor.SerializedObject)\tany.FindProperty(\"m_noSuchFieldAnywhere\")\tself-test\n";
+		File.WriteAllText(list, line);
+		var problems = new List<string>();
+		SerializedPropertyPaths.Run(root, "HEAD", problems);
+		s_breakages++;
+		if (!problems.Any(problem => problem.Contains("the list grew for Probe.Find(UnityEditor.SerializedObject)\tany.FindProperty(\"m_noSuchFieldAnywhere\") (0 → 1)", StringComparison.Ordinal))
+			|| problems.Count != 1)
+		{
+			failures.Add($"serialized paths base: a line added to {SerializedPropertyPaths.KnownPath} must fail against the base; got {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Git(root, "add", "-A");
+		StyleChecks.Git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "listed");
+		problems.Clear();
+		SerializedPropertyPaths.Run(root, "HEAD", problems);
+		s_cleanChanges++;
+		if (problems.Count != 0)
+		{
+			failures.Add($"serialized paths base: a line the base had must pass; got {string.Join(" | ", problems)}");
+		}
+		// A base without the list (before the check came in) allowed nothing.
+		StyleChecks.Git(root, "rm", "-q", "--cached", SerializedPropertyPaths.KnownPath);
+		StyleChecks.Git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "no list");
+		problems.Clear();
+		SerializedPropertyPaths.Run(root, "HEAD", problems);
+		s_breakages++;
+		if (!problems.Any(problem => problem.Contains("the list grew for Probe.Find(UnityEditor.SerializedObject)\tany.FindProperty(\"m_noSuchFieldAnywhere\") (0 → 1)", StringComparison.Ordinal)))
+		{
+			failures.Add($"serialized paths base: a line must fail against a base without the list; got {string.Join(" | ", problems)}");
+		}
+	}
+
 	private static void CheckStyleUntracked(string root, List<string> failures)
 	{
 		Directory.CreateDirectory(Path.Combine(root, "Assets"));
@@ -3413,8 +4002,9 @@ internal static class SelfTest
 		}
 	}
 
-	// A migrated prefab: a ConfirmationPopup and an OK button whose
-	// ConfirmationPopupAction calls ExitGame, as MethodCallerMigration writes it.
+	// A prefab with a ConfirmationPopup and an OK button whose
+	// ConfirmationPopupAction calls ExitGame, with the emptied MethodCaller key
+	// the migration left on its buttons.
 	private static string PressActionPrefab(string fixture)
 	{
 		string Guid(string script) => File.ReadLines(Script(fixture, script) + ".meta")
@@ -3442,19 +4032,66 @@ internal static class SelfTest
 			+ Behaviour(203, 200, Guid("ConfirmationPopupAction.cs"), "  m_target: {fileID: 102}\n  m_kind: 2\n");
 	}
 
+	// A prefab instance of GenericButton.prefab overriding a field of its
+	// Button (fileID 114743877778466776) with OVERRIDE.
+	private static string OverridePrefab(string fixture, string modification)
+	{
+		var guid = File.ReadLines(Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab.meta"))
+			.First(line => line.StartsWith("guid: ", StringComparison.Ordinal))["guid: ".Length..].Trim();
+		return "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!1001 &900\nPrefabInstance:\n  m_ObjectHideFlags: 0\n  serializedVersion: 2\n"
+			+ "  m_Modification:\n    serializedVersion: 3\n    m_TransformParent: {fileID: 0}\n    m_Modifications:\n"
+			+ modification.Replace("GUID", guid)
+			+ "    m_RemovedComponents: []\n    m_RemovedGameObjects: []\n    m_AddedGameObjects: []\n    m_AddedComponents: []\n"
+			+ $"  m_SourcePrefab: {{fileID: 100100000, guid: {guid}, type: 3}}\n";
+	}
+
+	private static void CheckRemovedCallOverrides(string fixture, List<string> failures)
+	{
+		var prefab = Path.Combine(fixture, "Assets/Prefab/SelfTestOverride.prefab");
+		static string Override(string target, string path, string value, string reference = "{fileID: 0}") =>
+			$"    - target: {target}\n      propertyPath: {path}\n      value: {value}\n      objectReference: {reference}\n";
+		const string Button = "{fileID: 114743877778466776, guid: GUID, type: 3}";
+		try
+		{
+			CheckClean(
+				fixture,
+				failures,
+				"override a GenericButton's emptied MethodCaller and its own targetComponent",
+				() => File.WriteAllText(prefab, OverridePrefab(fixture,
+					Override(Button, "methodToCall.m_methodToInvoke", "") + Override(Button, "targetComponent", "Shop")), new UTF8Encoding(false)),
+				() => File.Delete(prefab));
+			Check(
+				fixture,
+				failures,
+				"override a removed MethodCaller method in a prefab instance",
+				() => File.WriteAllText(prefab, OverridePrefab(fixture, Override(Button, "methodToCall.m_methodToInvoke", "Activate")), new UTF8Encoding(false)),
+				() => File.Delete(prefab),
+				"Assets/Prefab/SelfTestOverride.prefab: a prefab instance overrides Button.methodToCall.m_methodToInvoke, which was removed with the typed method calls");
+			Check(
+				fixture,
+				failures,
+				"override a removed callObject of an object the checker cannot resolve",
+				() => File.WriteAllText(prefab, OverridePrefab(fixture,
+					Override("{fileID: 1234, guid: 00000000000000000000000000000000, type: 3}", "callObject", "", "{fileID: 900}")), new UTF8Encoding(false)),
+				() => File.Delete(prefab),
+				"Assets/Prefab/SelfTestOverride.prefab: a prefab instance overrides callObject, which was removed with the typed method calls");
+		}
+		finally
+		{
+			File.Delete(prefab);
+		}
+	}
+
 	private static void CheckPressActions(string fixture, List<string> failures)
 	{
 		var prefab = Path.Combine(fixture, "Assets/Prefab/SelfTestPressAction.prefab");
-		var migrated = Path.Combine(fixture, "tools/namecheck/migrated-press-actions.txt");
-		var restoreMigrated = Restorer(migrated);
 		File.WriteAllText(prefab, PressActionPrefab(fixture), new UTF8Encoding(false));
-		File.AppendAllText(migrated, "Assets/Prefab/SelfTestPressAction.prefab\n");
 		try
 		{
 			var action = Script(fixture, "ConfirmationPopupAction.cs");
 			var popup = Script(fixture, "ConfirmationPopup.cs");
 			var restorePrefab = Restorer(prefab);
-			CheckClean(fixture, failures, "add a migrated prefab with a ConfirmationPopupAction", () => { }, () => { });
+			CheckClean(fixture, failures, "add a prefab with a ConfirmationPopupAction", () => { }, () => { });
 			Check(
 				fixture,
 				failures,
@@ -3494,10 +4131,10 @@ internal static class SelfTest
 			Check(
 				fixture,
 				failures,
-				"set a MethodCaller in a migrated asset",
+				"set the removed MethodCaller of a button with an action",
 				() => Replace(prefab, "    m_methodToInvoke:\n", "    m_methodToInvoke: ExitGame\n"),
 				restorePrefab,
-				"a MethodCaller is set in an asset tools/namecheck/migrated-press-actions.txt lists as migrated");
+				"Assets/Prefab/SelfTestPressAction.prefab: Button.methodToCall was removed with the typed method calls, but this asset still sets it");
 			Check(
 				fixture,
 				failures,
@@ -3575,7 +4212,6 @@ internal static class SelfTest
 		finally
 		{
 			File.Delete(prefab);
-			restoreMigrated();
 		}
 	}
 
@@ -4039,6 +4675,501 @@ internal static class SelfTest
 			}
 		}
 		throw new InvalidOperationException($"{Path.GetFileName(path)} has no {oldText} after {anchor}");
+	}
+
+	// The H3c verifier (FormerNames) on a small project: old keys in a
+	// component, in a nested serializable class and in a list of them, in a
+	// file with a byte order mark and in a test fixture; in prefab
+	// modifications of an object of the source prefab (a quoted path too), of
+	// a stripped object and of an object in a prefab nested in the source;
+	// attributes written through an alias, with a constant, and in another
+	// partial part. Current names, another type's field of the same name,
+	// another namespace's attribute of the same name, engine components, test
+	// scripts and package scripts are not hits. A missing target is
+	// unresolved; a missing script and a serialized asset that is not YAML are
+	// problems, except a missing script in a test fixture.
+	private static List<string> FormerNameCases()
+	{
+		var failures = new List<string>();
+		var root = Path.Combine(Path.GetTempPath(), "namecheck-former-names-" + Guid.NewGuid().ToString("N"));
+		try
+		{
+			const string thingGuid = "5e1f7e57c0de4e5a9d0e0000000000b1", otherGuid = "5e1f7e57c0de4e5a9d0e0000000000b2";
+			const string sourceGuid = "5e1f7e57c0de4e5a9d0e0000000000b3", outerGuid = "5e1f7e57c0de4e5a9d0e0000000000b4";
+			const string partialGuid = "5e1f7e57c0de4e5a9d0e0000000000b6", probeGuid = "5e1f7e57c0de4e5a9d0e0000000000b7";
+			const string packageGuid = "5e1f7e57c0de4e5a9d0e0000000000b8", missingGuid = "5e1f7e57c0de4e5a9d0e0000000000b9";
+			void Write(string relative, string text, string? guid = null, bool bom = false)
+			{
+				var path = Path.Combine(root, relative);
+				Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+				File.WriteAllText(path, text, new UTF8Encoding(bom));
+				if (guid != null)
+				{
+					File.WriteAllText(path + ".meta", $"fileFormatVersion: 2\nguid: {guid}\n");
+				}
+			}
+			Write("tools/namecheck/package-scripts.txt", $"# Format: <guid><TAB><package path>\n{packageGuid}\tPackages/com.example/Runtime/Thing.cs\n");
+			Write("tools/namecheck/known-unresolved.txt", "# Format: <type><TAB><member><TAB><reason>\n");
+			Write("Assets/Scripts/Thing.cs", """
+				using System;
+				using System.Collections.Generic;
+				using UnityEngine;
+				using UnityEngine.Serialization;
+				using FSA = UnityEngine.Serialization.FormerlySerializedAsAttribute;
+				namespace Other { public sealed class FormerlySerializedAsAttribute : System.Attribute { public FormerlySerializedAsAttribute(string o) { } } }
+				public class Thing : MonoBehaviour
+				{
+					private const string OldConstant = "oldConstant";
+					[Serializable]
+					public class Inner
+					{
+						[FormerlySerializedAs("x")]
+						public int X;
+					}
+					[FormerlySerializedAs("oldName")]
+					public int NewName;
+					public Inner Nested;
+					public List<Inner> Items;
+					[FSA("oldAlias")]
+					public int AliasField;
+					[FormerlySerializedAs(OldConstant)]
+					public int ConstantField;
+					[Other.FormerlySerializedAs("otherNamespace")]
+					public int OtherField;
+				}
+				""", thingGuid);
+			Write("Assets/Scripts/Other.cs", "using UnityEngine;\npublic class Other : MonoBehaviour\n{\n\tpublic int oldName;\n}\n", otherGuid);
+			Write("Assets/Scripts/PartialThing.cs", "using UnityEngine;\npublic partial class PartialThing : MonoBehaviour\n{\n}\n", partialGuid);
+			Write("Assets/Scripts/PartialThing.More.cs",
+				"using UnityEngine.Serialization;\npublic partial class PartialThing\n{\n\t[FormerlySerializedAs(\"oldPartial\")]\n\tpublic int PartialField;\n}\n", "5e1f7e57c0de4e5a9d0e0000000000ba");
+			Write("Assets/Tests/Probe.cs", "using UnityEngine;\npublic class Probe : MonoBehaviour\n{\n\tpublic int oldName;\n}\n", probeGuid);
+			// A partial base class whose field is in another part, sorted
+			// before the part that names the base; a field whose type is a
+			// using alias; a nested field formerly called like a Unity key; a
+			// [SerializeReference] value; an Editor object holding a game type.
+			Write("Assets/Scripts/A.BaseFields.cs", "using UnityEngine.Serialization;\npublic partial class Base\n{\n\t[FormerlySerializedAs(\"oldBase\")]\n\tpublic int BaseField;\n}\n");
+			Write("Assets/Scripts/Base.cs", "using UnityEngine;\npublic partial class Base : MonoBehaviour\n{\n}\n");
+			Write("Assets/Scripts/Host.cs", "public class Host : Base\n{\n}\n", "5e1f7e57c0de4e5a9d0e0000000000c1");
+			Write("Assets/Scripts/Data.cs", """
+				using System;
+				using UnityEngine;
+				using UnityEngine.Serialization;
+				namespace Data
+				{
+					[Serializable]
+					public class Record
+					{
+						[FormerlySerializedAs("old")]
+						public int Current;
+					}
+					[Serializable]
+					public class Item
+					{
+						[FormerlySerializedAs("m_Name")]
+						public string Label;
+					}
+					[Serializable]
+					public class Entry
+					{
+						[FormerlySerializedAs("oldEntry")]
+						public int Value;
+					}
+					[Serializable]
+					public class Wrapper<T>
+					{
+						[FormerlySerializedAs("oldValue")]
+						public T Value;
+					}
+					[Serializable]
+					public class Box<T, U>
+					{
+						public T Value;
+						public U Other;
+					}
+					public class Base2 : MonoBehaviour
+					{
+						[FormerlySerializedAs("oldBase2")]
+						public int B2;
+					}
+					[Serializable]
+					public class Step
+					{
+						[FormerlySerializedAs("oldStep")]
+						public int S;
+					}
+					[Serializable]
+					public class Phase
+					{
+						public System.Collections.Generic.List<Step> Steps;
+						public int After;
+					}
+					[Serializable]
+					public class Slot
+					{
+						public Record First;
+						public int old;
+					}
+				}
+				""");
+			Write("Assets/Scripts/Holder.cs", """
+				using System.Collections.Generic;
+				using UnityEngine;
+				using ValueType = Data.Record;
+				public class Holder : ScriptableObject
+				{
+					public ValueType Value;
+					public List<Data.Item> Items;
+					[SerializeReference]
+					public object Reference;
+					public Data.Wrapper<Data.Record> W;
+					public Data.Box<Data.Record, int> B;
+					[SerializeReference, UnityEngine.Serialization.FormerlySerializedAs("oldRef")]
+					private Data.Entry m_ref;
+					[field: SerializeField, UnityEngine.Serialization.FormerlySerializedAs("oldProp")]
+					public int Prop { get; set; }
+					[UnityEngine.Serialization.FormerlySerializedAs("oldPair")]
+					public int PairA, PairB;
+					public List<Data.Phase> Phases;
+					public List<Data.Slot> Slots;
+				}
+				""", "5e1f7e57c0de4e5a9d0e0000000000c2");
+			// A base class through a using alias, in an enclosing namespace
+			// beside a decoy of the same name, and a generic base.
+			Write("Assets/Scripts/Host2.cs", "using BaseAlias = Data.Base2;\npublic class Host2 : BaseAlias\n{\n}\n", "5e1f7e57c0de4e5a9d0e0000000000c4");
+			Write("Assets/Scripts/Base3.cs", "using UnityEngine.Serialization;\nnamespace RiseAndSwine\n{\n\tpublic class Base3 : UnityEngine.MonoBehaviour\n\t{\n\t\t[FormerlySerializedAs(\"oldBase3\")]\n\t\tpublic int B3;\n\t}\n}\n");
+			Write("Assets/Scripts/Host3.cs", "namespace RiseAndSwine.Desktop\n{\n\tpublic class Host3 : Base3\n\t{\n\t}\n}\n", "5e1f7e57c0de4e5a9d0e0000000000c5");
+			Write("Assets/Tests/Decoy.cs", "namespace Aaa\n{\n\tpublic class Base3 : UnityEngine.MonoBehaviour\n\t{\n\t}\n}\n");
+			Write("Assets/Scripts/Host4.cs", "using UnityEngine;\nusing UnityEngine.Serialization;\npublic class GenBase<T> : MonoBehaviour\n{\n\t[FormerlySerializedAs(\"oldGen\")]\n\tpublic int G;\n}\npublic class Host4 : GenBase<Host4>\n{\n}\n", "5e1f7e57c0de4e5a9d0e0000000000c6");
+			Write("Assets/Editor/EditorHolder.cs", "using UnityEngine;\npublic class EditorHolder : ScriptableObject\n{\n\tpublic Data.Record Record;\n}\n", "5e1f7e57c0de4e5a9d0e0000000000c3");
+			const string header = "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n";
+			string Behaviour(long id, string guid, string body) => $"--- !u!114 &{id}\nMonoBehaviour:\n  m_Script: {{fileID: 11500000, guid: {guid}, type: 3}}\n{body}";
+			Write("Assets/Source.prefab", header
+				+ Behaviour(11, thingGuid, "  oldName: 1\n  Nested:\n    x: 2\n  Items:\n  - x: 3\n  - X: 4\n  oldAlias: 5\n  oldConstant: 6\n  otherNamespace: 7\n")
+				+ Behaviour(12, otherGuid, "  oldName: 5\n")
+				+ Behaviour(13, thingGuid, "  NewName: 6\n")
+				+ "--- !u!4 &14\nTransform:\n  m_LocalPosition: {x: 0, y: 0, z: 0}\n"
+				+ Behaviour(15, partialGuid, "  oldPartial: 1\n")
+				+ Behaviour(16, probeGuid, "  oldName: 2\n")
+				+ Behaviour(17, packageGuid, "  oldName: 3\n"), sourceGuid);
+			// With a byte order mark, which Unity reads.
+			Write("Assets/Marked.prefab", header + Behaviour(31, thingGuid, "  oldName: 1\n"), "5e1f7e57c0de4e5a9d0e0000000000bb", bom: true);
+			Write("Assets/Tests/Things/Fixtures/Broken.prefab", header + Behaviour(41, missingGuid, "  oldName: 1\n") + Behaviour(42, thingGuid, "  oldName: 1\n"));
+			// Outer nests Source as instance 100: Source's object 11 is
+			// 100 ^ 11 in Outer, and 21 is a stripped copy of it.
+			Write("Assets/Outer.prefab", header + $$"""
+				--- !u!1001 &100
+				PrefabInstance:
+				  m_SourcePrefab: {fileID: 100100000, guid: {{sourceGuid}}, type: 3}
+				--- !u!114 &21 stripped
+				MonoBehaviour:
+				  m_CorrespondingSourceObject: {fileID: 11, guid: {{sourceGuid}}, type: 3}
+				  m_PrefabInstance: {fileID: 100}
+
+				""", outerGuid);
+			Write("Assets/Variant.prefab", header + $$"""
+				--- !u!1001 &200
+				PrefabInstance:
+				  m_Modification:
+				    m_Modifications:
+				    - target: {fileID: 11, guid: {{sourceGuid}}, type: 3}
+				      propertyPath: oldName
+				      value: 7
+				    - target: {fileID: 11, guid: {{sourceGuid}}, type: 3}
+				      propertyPath: 'Items.Array.data[0].x'
+				      value: 8
+				    - target: {fileID: 12, guid: {{sourceGuid}}, type: 3}
+				      propertyPath: oldName
+				      value: 9
+				    - target: {fileID: 14, guid: {{sourceGuid}}, type: 3}
+				      propertyPath: m_LocalPosition.x
+				      value: 1
+				    - target: {fileID: 21, guid: {{outerGuid}}, type: 3}
+				      propertyPath: Nested.x
+				      value: 10
+				    - target: {fileID: {{100 ^ 11}}, guid: {{outerGuid}}, type: 3}
+				      propertyPath: oldName
+				      value: 11
+				    - target: {fileID: 999, guid: {{sourceGuid}}, type: 3}
+				      propertyPath: NewName
+				      value: 12
+				    - target: {fileID: 11, guid: {{sourceGuid}}, type: 3}
+				      propertyPath: m_Enabled
+				      value: 0
+				  m_SourcePrefab: {fileID: 100100000, guid: {{sourceGuid}}, type: 3}
+
+				""", "5e1f7e57c0de4e5a9d0e0000000000b5");
+			File.WriteAllBytes(Path.Combine(root, "Assets/Binary.asset"), new byte[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 });
+			Write("Assets/Host.prefab", header + Behaviour(61, "5e1f7e57c0de4e5a9d0e0000000000c1", "  oldBase: 1\n"));
+			Write("Assets/Holder.asset", header + Behaviour(71, "5e1f7e57c0de4e5a9d0e0000000000c2",
+				"  Value:\n    old: 2\n  Items:\n  - m_Name: x\n  Reference:\n    rid: 5\n  references:\n    version: 2\n    RefIds:\n"
+				+ "    - rid: 5\n      type: {class: Entry, ns: Data, asm: Assembly-CSharp}\n      data:\n        oldEntry: 3\n"
+				+ "  W:\n    oldValue:\n      Current: 1\n  B:\n    Value:\n      old: 2\n    Other: 3\n  oldRef:\n    rid: 5\n  oldProp: 4\n  oldPair: 5\n"
+				// A list or a nested mapping under an element's first key belongs
+				// to that key; Slot's own field old is no hit.
+				+ "  Phases:\n  - Steps:\n    - oldStep: 1\n    After: 2\n  Slots:\n  - First:\n      old: 3\n    old: 4\n"));
+			Write("Assets/Hosts.prefab", header + Behaviour(101, "5e1f7e57c0de4e5a9d0e0000000000c4", "  oldBase2: 1\n")
+				+ Behaviour(102, "5e1f7e57c0de4e5a9d0e0000000000c5", "  oldBase3: 1\n")
+				+ Behaviour(103, "5e1f7e57c0de4e5a9d0e0000000000c6", "  oldGen: 1\n"));
+			Write("Assets/EditorHolder.asset", header + Behaviour(81, "5e1f7e57c0de4e5a9d0e0000000000c3", "  Record:\n    old: 4\n"));
+			var problems = new List<string>();
+			var model = FormerNames.LoadModel(root, problems);
+			var result = FormerNames.Find(root, model, problems);
+			var found = result.Hits.Select(h => $"{h.Asset}:{h.Owner}.{h.Field}:{h.Old}:{(h.Override ? "override" : "key")}").OrderBy(h => h, StringComparer.Ordinal).ToList();
+			var expected = new[]
+			{
+				"Assets/EditorHolder.asset:Record.Current:old:key",
+				"Assets/Holder.asset:Holder.PairA:oldPair:key",
+				"Assets/Holder.asset:Holder.Prop:oldProp:key",
+				"Assets/Holder.asset:Holder.m_ref:oldRef:key",
+				"Assets/Holder.asset:Record.Current:old:key",
+				"Assets/Holder.asset:Wrapper.Value:oldValue:key",
+				"Assets/Holder.asset:Entry.Value:oldEntry:key",
+				"Assets/Holder.asset:Item.Label:m_Name:key",
+				"Assets/Holder.asset:Record.Current:old:key",
+				"Assets/Holder.asset:Record.Current:old:key",
+				"Assets/Holder.asset:Step.S:oldStep:key",
+				"Assets/Host.prefab:Base.BaseField:oldBase:key",
+				"Assets/Hosts.prefab:Base2.B2:oldBase2:key",
+				"Assets/Hosts.prefab:Base3.B3:oldBase3:key",
+				"Assets/Hosts.prefab:GenBase.G:oldGen:key",
+				"Assets/Marked.prefab:Thing.NewName:oldName:key",
+				"Assets/Source.prefab:PartialThing.PartialField:oldPartial:key",
+				"Assets/Source.prefab:Thing+Inner.X:x:key",
+				"Assets/Source.prefab:Thing+Inner.X:x:key",
+				"Assets/Source.prefab:Thing.AliasField:oldAlias:key",
+				"Assets/Source.prefab:Thing.ConstantField:oldConstant:key",
+				"Assets/Source.prefab:Thing.NewName:oldName:key",
+				"Assets/Tests/Things/Fixtures/Broken.prefab:Thing.NewName:oldName:key",
+				"Assets/Variant.prefab:Thing+Inner.X:x:override",
+				"Assets/Variant.prefab:Thing+Inner.X:x:override",
+				"Assets/Variant.prefab:Thing.NewName:oldName:override",
+				"Assets/Variant.prefab:Thing.NewName:oldName:override",
+			};
+			if (!found.SequenceEqual(expected.OrderBy(e => e, StringComparer.Ordinal)))
+			{
+				failures.Add($"former names: found [{string.Join(", ", found)}], expected [{string.Join(", ", expected)}]");
+			}
+			if (result.Unresolved.Count != 1 || !result.Unresolved[0].Contains("fileID: 999", StringComparison.Ordinal))
+			{
+				failures.Add($"former names: the modification of a missing object is not the one unresolved: [{string.Join(", ", result.Unresolved)}]");
+			}
+			// Another namespace's attribute is no alias, so its key is one no
+			// field reads.
+			var expectedProblems = new[] { "Assets/Binary.asset: not text YAML", "Assets/Source.prefab:14: Thing has no serialized field otherNamespace" };
+			if (problems.Count != expectedProblems.Length || !expectedProblems.All(e => problems.Any(p => p.Contains(e, StringComparison.Ordinal))))
+			{
+				failures.Add($"former names: problems [{string.Join(", ", problems)}], expected [{string.Join(", ", expectedProblems)}]");
+			}
+			// The reader itself: what follows "- key:" belongs to that key, and the
+			// element's next key comes back to the element.
+			var shapes = Path.Combine(root, "shapes.yaml");
+			File.WriteAllText(shapes, "--- !u!114 &1\nMonoBehaviour:\n  Phases:\n  - Steps:\n    - a: 1\n    After: 2\n  - First:\n      b: 3\n    c: 4\n");
+			var phases = UnityYaml.Read(shapes)[0].Child("Phases");
+			var first = phases?.Items.ElementAtOrDefault(0);
+			var second = phases?.Items.ElementAtOrDefault(1);
+			if (phases?.Items.Count != 2
+				|| first?.Child("Steps")?.Items.SingleOrDefault()?.ChildValue("a") != "1" || first.Items.Count != 0 || first.ChildValue("After") != "2"
+				|| second?.Child("First")?.ChildValue("b") != "3" || second.Child("b") != null || second.ChildValue("c") != "4")
+			{
+				failures.Add("former names: the YAML reader does not give an element's first key what follows it");
+			}
+			// Each attribute once, where it is written: one for two variables,
+			// one on an auto-property's backing field.
+			var attributes = FormerNames.Attributes(root, model);
+			if (attributes.Count(a => a.Old == "oldPair") != 1 || attributes.Count(a => a.Old == "oldProp" && a.Field == "Prop") != 1)
+			{
+				failures.Add($"former names: the attribute list [{string.Join(", ", attributes.Select(a => $"{a.File}:{a.Line} {a.Old}"))}]");
+			}
+			// A key that matches no field is a problem, unless known-unresolved.txt lists it.
+			Write("Assets/Stray.asset", header + Behaviour(111, "5e1f7e57c0de4e5a9d0e0000000000c2", "  nothing: 1\n"));
+			problems.Clear();
+			FormerNames.Find(root, model, problems);
+			if (!problems.Any(p => p.Contains("Assets/Stray.asset", StringComparison.Ordinal) && p.Contains("no serialized field nothing", StringComparison.Ordinal)))
+			{
+				failures.Add($"former names: a key that matches no field is not a problem: [{string.Join(", ", problems)}]");
+			}
+			Write("tools/namecheck/known-unresolved.txt", "# Format: <type><TAB><member><TAB><reason>\nHolder\tnothing\ta self-test entry\n");
+			problems.Clear();
+			FormerNames.Find(root, model, problems);
+			if (problems.Any(p => p.Contains("Assets/Stray.asset", StringComparison.Ordinal)))
+			{
+				failures.Add($"former names: a listed key that matches no field is a problem: [{string.Join(", ", problems)}]");
+			}
+			File.Delete(Path.Combine(root, "Assets/Stray.asset"));
+			// A managed reference of a first-party type the model does not know
+			// is a problem.
+			Write("Assets/Unknown.asset", header + Behaviour(91, "5e1f7e57c0de4e5a9d0e0000000000c2",
+				"  references:\n    version: 2\n    RefIds:\n    - rid: 1\n      type: {class: Gone, ns: Data, asm: Assembly-CSharp}\n      data:\n        x: 1\n"));
+			problems.Clear();
+			FormerNames.Find(root, model, problems);
+			if (!problems.Any(p => p.Contains("Assets/Unknown.asset", StringComparison.Ordinal) && p.Contains("Data.Gone", StringComparison.Ordinal)))
+			{
+				failures.Add($"former names: an unknown managed reference type is not a problem: [{string.Join(", ", problems)}]");
+			}
+			File.Delete(Path.Combine(root, "Assets/Unknown.asset"));
+			// A missing script outside a fixture is a problem.
+			Write("Assets/Lost.prefab", header + Behaviour(51, missingGuid, "  oldName: 1\n"));
+			problems.Clear();
+			FormerNames.Find(root, model, problems);
+			if (!problems.Any(p => p.Contains("Assets/Lost.prefab", StringComparison.Ordinal) && p.Contains("script is missing", StringComparison.Ordinal)))
+			{
+				failures.Add($"former names: a missing script is not a problem: [{string.Join(", ", problems)}]");
+			}
+		}
+		finally
+		{
+			Directory.Delete(root, recursive: true);
+		}
+		return failures;
+	}
+
+	// EventTopology on a small tree: the bus, a wrapper, method groups, a
+	// handler held in a field, a lambda, an #if branch, and an event type
+	// nothing uses; then the page is current, stale and missing in turn.
+	private static List<string> EventTopologyCases()
+	{
+		var failures = new List<string>();
+		var root = Path.Combine(Path.GetTempPath(), "namecheck-event-topology-" + Guid.NewGuid().ToString("N"));
+		try
+		{
+			const string bus = """
+				using System.Collections;
+				using UnityEngine;
+				namespace RiseAndSwine.Core
+				{
+					public static class EventManager
+					{
+						public static void Send<T>(T data) where T : Event { }
+						public static void Connect<T>(OnEvent<T> handler) where T : Event { }
+						public static void Disconnect<T>(OnEvent<T> handler) where T : Event { }
+						public static void SendOnNextUpdate<T>(MonoBehaviour sender, T data) where T : Event { sender.StartCoroutine(SendCoroutine<T>(data)); }
+						public static IEnumerator SendCoroutine<T>(T data) where T : Event { yield return 0; Send<T>(data); }
+						public delegate void OnEvent<T>(T data) where T : Event;
+						public interface Event { }
+					}
+				}
+				""";
+			const string probe = """
+				using RiseAndSwine.Core;
+				using UnityEngine;
+				namespace RiseAndSwine.Probes
+				{
+					public struct Ping : EventManager.Event { }
+					public class Holder { public class Pong : EventManager.Event { } }
+					public struct Silent : EventManager.Event { }
+					public class Probe : MonoBehaviour
+					{
+						private static readonly EventManager.OnEvent<Ping> s_handler = OnStatic;
+						private void Awake()
+						{
+							EventManager.Connect<Ping>(OnPing); // connect method group
+							EventManager.Connect(s_handler); // connect field
+						}
+						private void OnEnable() => EventManager.Connect<Holder.Pong>(pong => { }); // connect lambda
+						private void Start() => Relay(new Ping()); // send through Relay
+						private void Fire()
+						{
+							EventManager.Send(new Ping()); // send directly
+				#if PROBE_BRANCH
+							EventManager.SendOnNextUpdate(this, new Holder.Pong()); // send next update
+				#endif
+						}
+						private void OnDestroy() => EventManager.Disconnect(new EventManager.OnEvent<Ping>(OnPing)); // disconnect
+						private static void Relay<T>(T data) where T : EventManager.Event => EventManager.Send(data);
+						private void OnPing(Ping ping) { }
+						private static void OnStatic(Ping ping) { }
+					}
+				}
+				""";
+			var probePath = Path.Combine(root, "Assets/Scripts/Game/Probes/Probe.cs");
+			Directory.CreateDirectory(Path.GetDirectoryName(probePath)!);
+			Directory.CreateDirectory(Path.Combine(root, "Assets/Scripts/Game/Core"));
+			File.WriteAllText(Path.Combine(root, "Assets/Scripts/Game/Core/EventManager.cs"), bus);
+			File.WriteAllText(probePath, probe);
+			var problems = new List<string>();
+			var topology = EventTopology.Read(root, problems);
+			if (topology == null || problems.Count > 0)
+			{
+				failures.Add($"event topology: the probe tree cannot be read: [{string.Join(", ", problems)}]");
+				return failures;
+			}
+			var names = topology.Events.ToDictionary(e => e.Key, e => e.Name);
+			var sites = topology.Sites
+				.Select(site => $"{site.Kind} {names[site.Event]} by {site.Owner} #{site.Ordinal} in {site.Place.File} via {site.Via ?? "-"} handler {site.Handler?.Text ?? "-"}")
+				.OrderBy(site => site, StringComparer.Ordinal)
+				.ToList();
+			const string file = "Assets/Scripts/Game/Probes/Probe.cs";
+			var expected = new[]
+			{
+				$"Connect Holder.Pong by Probe.OnEnable #0 in {file} via - handler lambda",
+				$"Connect Ping by Probe.Awake #1 in {file} via - handler Probe.OnPing",
+				$"Connect Ping by Probe.Awake #2 in {file} via - handler s_handler = Probe.OnStatic",
+				$"Disconnect Ping by Probe.OnDestroy #0 in {file} via - handler Probe.OnPing",
+				$"Send Holder.Pong by Probe.Fire #0 in {file} via EventManager.SendOnNextUpdate handler -",
+				$"Send Ping by Probe.Fire #0 in {file} via - handler -",
+				$"Send Ping by Probe.Start #0 in {file} via Probe.Relay handler -",
+			}.OrderBy(site => site, StringComparer.Ordinal).ToList();
+			if (!sites.SequenceEqual(expected))
+			{
+				failures.Add($"event topology: expected the sites [{string.Join(" | ", expected)}], got [{string.Join(" | ", sites)}]");
+			}
+			var wrappers = string.Join(", ", topology.Wrappers.Select(wrapper => $"{wrapper.Name}{(wrapper.Called ? "" : " (uncalled)")}"));
+			if (wrappers != "EventManager.SendCoroutine, EventManager.SendOnNextUpdate, Probe.Relay")
+			{
+				failures.Add($"event topology: expected the wrappers SendCoroutine, SendOnNextUpdate and Relay, got {wrappers}");
+			}
+			var page = EventTopology.Render(topology);
+			foreach (var text in new[]
+					 {
+						 "- 3 event types, 3 send sites, 3 connect sites, 1 disconnect site.",
+						 "- Event types nothing outside `TestSupport` sends (1): [`Silent`](#silent).",
+						 "- Event types nothing outside `TestSupport` receives (1): [`Silent`](#silent).",
+						 "### Receivers with no matching Disconnect (2)",
+						 $"| `Probe.OnPing` ([Probe.cs](../{file})) | `Probe.Awake` (1st) ([Probe.cs](../{file})) | Awake | `Probe.OnDestroy` ([Probe.cs](../{file})) |",
+						 $"| `s_handler = Probe.OnStatic` ([Probe.cs](../{file})) | `Probe.Awake` (2nd) ([Probe.cs](../{file})) | Awake | **no Disconnect** |",
+						 "| OnEnable | **no Disconnect** |",
+					 })
+			{
+				if (!page.Contains(text, StringComparison.Ordinal))
+				{
+					failures.Add($"event topology: the page does not contain \"{text}\":\n{page}");
+				}
+			}
+
+			// The check: a current page passes, also after lines move; a new
+			// sender, a new event type or a missing page fails, naming what changed.
+			if (!EventTopology.Write(root, problems))
+			{
+				failures.Add($"event topology: cannot write the page: [{string.Join(", ", problems)}]");
+				return failures;
+			}
+			void Expect(string name, string? expectedProblem)
+			{
+				problems.Clear();
+				EventTopology.Check(root, problems);
+				var ok = expectedProblem == null
+					? problems.Count == 0
+					: problems.Count == 1 && problems[0].Contains(expectedProblem, StringComparison.Ordinal) && problems[0].Contains(EventTopology.Regenerate, StringComparison.Ordinal);
+				if (!ok)
+				{
+					failures.Add($"event topology: {name}: expected {expectedProblem ?? "no problem"}, got [{string.Join(", ", problems)}]");
+				}
+			}
+			Expect("a current page", null);
+			File.WriteAllText(probePath, "// A line that moves every site.\n" + probe);
+			Expect("every site moved", null);
+			File.WriteAllText(probePath, probe.Replace("// send directly", "EventManager.Send(new Ping()); // send again", StringComparison.Ordinal));
+			Expect("a second send in one member", "docs/events.md: stale (events changed: Ping)");
+			File.WriteAllText(probePath, probe.Replace("public struct Silent", "public struct Quiet : EventManager.Event { }\n\tpublic struct Silent", StringComparison.Ordinal));
+			Expect("a new event type", "docs/events.md: stale (events new: Quiet)");
+			File.Delete(Path.Combine(root, EventTopology.DocPath));
+			Expect("no page", "docs/events.md: missing");
+		}
+		finally
+		{
+			Directory.Delete(root, recursive: true);
+		}
+		return failures;
 	}
 
 	// GameCode ports tools/format/first_party_files.py; both must say the same
@@ -4714,11 +5845,20 @@ internal static class SelfTest
 			Path.Combine(root, "Assets/Prefab/PartButton.prefab"),
 			Path.Combine(fixture, "Assets/Prefab/PartButton.prefab"));
 		CopyFile(
-			Path.Combine(root, "Assets/Prefab/EpisodeSandboxLevels.prefab"),
-			Path.Combine(fixture, "Assets/Prefab/EpisodeSandboxLevels.prefab"));
+			Path.Combine(root, "Assets/Prefab/GenericButton.prefab"),
+			Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab"));
+		// Its GUID, which the prefab instance overrides of the self-test name.
+		CopyFile(
+			Path.Combine(root, "Assets/Prefab/GenericButton.prefab.meta"),
+			Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab.meta"));
 		CopyFile(
 			Path.Combine(root, "Assets/Scene/Scenes/UI/Workshop.unity"),
 			Path.Combine(fixture, "Assets/Scene/Scenes/UI/Workshop.unity"));
+		// The level and episode definitions LevelDefinitionData pins.
+		foreach (var definition in Directory.EnumerateFiles(Path.Combine(root, LevelDefinitionData.Folder), "*.asset", SearchOption.AllDirectories))
+		{
+			CopyFile(definition, Path.Combine(fixture, Path.GetRelativePath(root, definition)));
+		}
 		// Animation clips with an event (played in a scene) and a script curve
 		// (played by a prefab), with the objects that play them.
 		foreach (var path in new[]
@@ -4750,22 +5890,9 @@ internal static class SelfTest
 			CopyFile(Path.Combine(root, path + ".meta"), Path.Combine(fixture, path + ".meta"));
 		}
 
-		// The migrated press action assets, which PressActionChecks reads with
-		// their list, so the real migrated data is part of the clean fixture.
-		foreach (string line in File.ReadLines(Path.Combine(root, PressActionChecks.MigratedListPath)))
-		{
-			string trimmed = line.Trim();
-			if (trimmed.Length == 0 || trimmed.StartsWith('#'))
-			{
-				continue;
-			}
-			CopyFile(Path.Combine(root, trimmed), Path.Combine(fixture, trimmed));
-			CopyFile(Path.Combine(root, trimmed + ".meta"), Path.Combine(fixture, trimmed + ".meta"));
-		}
-
 		foreach (var name in new[]
 				 {
-					 "unity-members.txt", "known-unresolved.txt", "known-methodcallers.txt", "package-scripts.txt", "migrated-press-actions.txt",
+					 "unity-members.txt", "known-unresolved.txt", "package-scripts.txt",
 					 "known-legacy-animation-code.txt", "known-legacy-animation-assets.txt",
 				 })
 		{
@@ -4776,6 +5903,7 @@ internal static class SelfTest
 		CopyDirectory(Path.Combine(root, "tools/namecheck/expected"), Path.Combine(fixture, "tools/namecheck/expected"));
 		CopyFile(Path.Combine(root, PartTypeUses.ListPath), Path.Combine(fixture, PartTypeUses.ListPath));
 		CopyFile(Path.Combine(root, StaticStateChecks.ListPath), Path.Combine(fixture, StaticStateChecks.ListPath));
+		CopyFile(Path.Combine(root, HiddenMessages.KnownPath), Path.Combine(fixture, HiddenMessages.KnownPath));
 		// A contraption blueprint (ContraptionBlueprints needs at least one).
 		CopyFile(Path.Combine(root, FixtureBlueprint), Path.Combine(fixture, FixtureBlueprint));
 		// The build scripts whose player defines are snapshotted.
@@ -4784,6 +5912,26 @@ internal static class SelfTest
 			CopyFile(path, Path.Combine(fixture, Path.GetRelativePath(root, path)));
 		}
 	}
+
+	// A component with the kinds of serialized fields, a derived class, a
+	// custom editor whose OnEnable runs editorBody, and a static class whose
+	// Probe runs body with a SelfTestPropertyProbe, a GameObject and a
+	// Transform in scope, with more members after it.
+	private static string PropertyProbe(string body, string members = "", string editorBody = "") =>
+		"using System;\nusing System.Collections.Generic;\nusing UnityEditor;\nusing UnityEngine;\n\n"
+		+ "public class SelfTestPropertyProbe : MonoBehaviour\n{\n"
+		+ "\t[Serializable]\n\tpublic struct Icon\n\t{\n\t\tpublic string tag;\n\t\t[SerializeField] private int m_size;\n\t}\n\n"
+		+ "\t[SerializeField] private Icon[] m_icons;\n\t[SerializeField] private List<Icon> m_list;\n\tpublic float offsetZ;\n"
+		+ "\t[field: SerializeField] public int Count { get; private set; }\n\tprivate int m_hidden;\n\t[NonSerialized] public int skipped;\n"
+		+ "\tprivate static readonly int s_shared = 1;\n}\n\n"
+		+ "public class SelfTestPropertyProbeChild : SelfTestPropertyProbe\n{\n\t[SerializeField] private string m_childOnly;\n}\n\n"
+		+ "[CustomEditor(typeof(SelfTestPropertyProbe))]\npublic class SelfTestPropertyProbeEditor : Editor\n{\n\tprivate void OnEnable()\n\t{\n"
+		+ Indent(editorBody, 2) + "\t}\n}\n\n"
+		+ "public static class SelfTestPropertyProbeUse\n{\n\tpublic static void Probe(SelfTestPropertyProbe probe, GameObject owner, Transform transform)\n\t{\n"
+		+ Indent(body, 2) + "\t}\n" + Indent(members, 1) + "}\n";
+
+	private static string Indent(string text, int tabs) =>
+		string.Concat(text.Split('\n').Where(line => line.Length > 0).Select(line => new string('\t', tabs) + line + "\n"));
 
 	private const string FixtureBlueprint = "Assets/Resources/menucontraptions/c1.bytes";
 

@@ -3,11 +3,15 @@ using RiseAndSwine.Core;
 using RiseAndSwine.Parts;
 using RiseAndSwine.SpineBake;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Store
 {
 	public class CustomizationsFullCheck : WPFMonoBehaviour
 	{
+		// The override driver is parked far off screen.
+		private const float OffscreenX = 10000f;
+
 		public bool AllCommon
 		{
 			get
@@ -42,9 +46,9 @@ namespace RiseAndSwine.Store
 			bool allCommon = AllCommon;
 			bool allRare = AllRare;
 			bool allEpic = AllEpic;
-			commonTierIndicator.SetActive(allCommon);
-			rareTierIndicator.SetActive(allRare);
-			epicTierIndicator.SetActive(allEpic);
+			m_commonTierIndicator.SetActive(allCommon);
+			m_rareTierIndicator.SetActive(allRare);
+			m_epicTierIndicator.SetActive(allEpic);
 			HideCompletedLamp(allCommon, m_lamp1, ref m_lamp1Hidden);
 			HideCompletedLamp(allRare, m_lamp2, ref m_lamp2Hidden);
 			HideCompletedLamp(allEpic, m_lamp3, ref m_lamp3Hidden);
@@ -65,19 +69,22 @@ namespace RiseAndSwine.Store
 			driver.SetParent(bone.parent, false);
 			driver.localRotation = bone.localRotation;
 			driver.localScale = bone.localScale;
-			driver.position = new Vector3(10000f, 0f, 0f);
+			driver.position = new Vector3(OffscreenX, 0f, 0f);
 			lamp.Source = driver;
 			lamp.Position = lamp.Rotation = lamp.Scale = true;
 		}
 
+		[FormerlySerializedAs("commonTierIndicator")]
 		[SerializeField]
-		private GameObject commonTierIndicator;
+		private GameObject m_commonTierIndicator;
 
+		[FormerlySerializedAs("rareTierIndicator")]
 		[SerializeField]
-		private GameObject rareTierIndicator;
+		private GameObject m_rareTierIndicator;
 
+		[FormerlySerializedAs("epicTierIndicator")]
 		[SerializeField]
-		private GameObject epicTierIndicator;
+		private GameObject m_epicTierIndicator;
 
 		[SerializeField]
 		private SpineCompactBoneOverride m_lamp1;

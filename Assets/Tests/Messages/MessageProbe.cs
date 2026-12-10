@@ -2,7 +2,7 @@
 using RiseAndSwine.Messages;
 using UnityEngine;
 
-// A receiver with a parameter, like TextMeshHelper.TextUpdated(GameObject).
+/// <summary>A receiver with a parameter, like TextMeshHelper.TextUpdated(GameObject).</summary>
 public class MessageProbe : MessageProbeBase, ITextObjectUpdatedReceiver
 {
 	public bool logArgument;

@@ -32,7 +32,7 @@ Status: implemented
 **改用每帧最多 1 s 计时的等待：**
 
 - `BalloonSandbagSampleTestSupport.WaitFor` 当时漏改了，仍拿 `realtimeSinceStartupAsDouble` 算截止时间，现在改用 `TestTimeout`。
-- `Batch1CrateTestSupport` 等 `ScrapDuplicateParts` 收尾的 2.5 s 原来减的是 `Time.unscaledDeltaTime`。这个值不夹，睡醒后一帧就能把 2.5 s 用完；游戏那边的 2 s 减的是 `GameTime.RealTimeDelta`，一帧最多 1 s。现在测试改用 `TestTimeout`，和游戏按同样的方式计时，所以测试不会比游戏先等完。
+- `Batch1CrateTestSupport` 等 `ScrapDuplicateParts` 收尾的 2.5 s 原来减的是 `Time.unscaledDeltaTime`。这个值不夹，睡醒后一帧就能把 2.5 s 用完；游戏那边的 2 s 减的是 `GameTime.RealTimeDelta`，一帧最多 1 s。现在测试改用 `TestTimeout`，和游戏按同样的方式计时，所以测试不会比游戏先等完。12-10 起这段固定等待换成了等游戏把废料图标重新显示出来（`ScrapDuplicateParts` 收尾的那一步），上限 15 s 仍用 `TestTimeout` 计，见 [Play 模式冒烟测试提速](../../implemented/testing/2026-12-10-faster-playmode-smoke.md)。
 - `PhysicsReplay` 等资源包加载的 30 s 改用 `TestTimeout`。为此 `TestTimeout` 的编译条件放宽到 `UNITY_EDITOR || RS_PLAYER_REPLAY`，和 `PhysicsReplay.cs` 一样。
 - `ModLoaderSessionPlayTests` 等主菜单的 60 s 原来用 `realtimeSinceStartup`，`PhysicsReplayTests` 等 `rs_sim.py` 状态文件的 60 s 原来用 `DateTime.UtcNow`。这两个测试程序集引用不到 Assembly-CSharp，所以就地写了同样的累加：每帧最多算 1 s。
 
@@ -48,7 +48,7 @@ Status: implemented
 
 “就绪等待”和“冒烟等待”两个测试改成从替身开始挂起时计时，并检查那次调用请求的 `--timeout` 不超过剩下的时间。原先从检查开始时计时，退化时整体只要约 31 s，离 30 s 的上限太近。原先的冒烟等待只给 2 s，第一次 2 s 停顿就把时间用完了，`GetActiveScene` 的 eval 根本走不到，所以那个测试并没有测到它的等待（DeepSeek 对 #402 的审查）。现在给 5 s。把被测脚本改回“调用拿满 30 s”后，两个测试都约 31 s 失败；正常情况下分别约 6 s 和 10 s 通过。这样负载高也不误报，代码退化了照样会失败。`test_editor_lock` 里原先用 `sleep(0.5)` 猜“持锁进程已经拿到锁”，现在改为等它把 PID 写进锁文件（`wait_for_lock_file`）。负载高时，0.5 s 内等待者可能先拿到锁，那样“等不到就以 75 退出”那个测试就会误报。
 
-**检查（12-08）。** 只靠约定，下一个测试还会再用 `Thread.Sleep` 或 `realtimeSinceStartup` 计时，所以 namecheck 加了 `WallClockTestChecks`（README 第 22 项）。范围是 `Assets/Tests` 下和 `TestSupport` 目录里的所有第一方 C# 文件，每个 `#if` 分支都读。Roslyn 用运行库和一份 Unity 时钟的桩来绑定名字，拦下这些用法：`Time.realtimeSinceStartup*`、`Time` 的各个 unscaled 时间、`EditorApplication.timeSinceStartup`、`DateTime.Now/UtcNow/Today`、`DateTimeOffset.Now/UtcNow`、`Environment.TickCount*`、`Thread.Sleep`、`Task.Delay`，以及对 `Stopwatch`、`WaitForSecondsRealtime` 的任何引用。别名、`using static`、全名都算；注释、字符串、`nameof`、`typeof`、别处同名的类型不算。
+**检查（12-08）。** 只靠约定，下一个测试还会再用 `Thread.Sleep` 或 `realtimeSinceStartup` 计时，所以 namecheck 加了 `WallClockTestChecks`（README 第 30 项）。范围是 `Assets/Tests` 下和 `TestSupport` 目录里的所有第一方 C# 文件，每个 `#if` 分支都读。Roslyn 用运行库和一份 Unity 时钟的桩来绑定名字，拦下这些用法：`Time.realtimeSinceStartup*`、`Time` 的各个 unscaled 时间、`EditorApplication.timeSinceStartup`、`DateTime.Now/UtcNow/Today`、`DateTimeOffset.Now/UtcNow`、`Environment.TickCount*`、`Thread.Sleep`、`Task.Delay`，以及对 `Stopwatch`、`WaitForSecondsRealtime` 的任何引用。别名、`using static`、全名都算；注释、字符串、`nameof`、`typeof`、别处同名的类型不算。
 
 豁免的只是 `TestTimeout.cs` 里的 `TestTimeout` 类，别的文件里再声明一个同名的类不算。其余留下的读法列在 `WallClockTestChecks.Allowed` 里，按“文件 + `类型.成员` + API”登记，写明理由和读的次数，现在共四条：
 
@@ -70,5 +70,5 @@ Status: implemented
 ## Consequences
 
 - **收益**：Mac 合盖睡眠、Editor 被冻住都不会让 Play 模式测试在等待里超时；真没等到时仍按原来的上限报错，消息不变。测试从开屏启动时不再受上一个测试停在哪个场景影响。
-- **代价**：一帧卡住超过 1 s（例如同步加载场景）时，这一帧也只算 1 s，真实等待时间会比上限长；整个测试仍受 `[Timeout]`（`Stopwatch` 时间）约束。新的开屏启动要等新加载的 MainMenu，这一点没有检查强制。测试代码读墙钟则由 namecheck 第 22 项拦下（见下文 12-08 的检查）。
+- **代价**：一帧卡住超过 1 s（例如同步加载场景）时，这一帧也只算 1 s，真实等待时间会比上限长；整个测试仍受 `[Timeout]`（`Stopwatch` 时间）约束。新的开屏启动要等新加载的 MainMenu，这一点没有检查强制。测试代码读墙钟则由 namecheck 第 30 项拦下（见下文 12-08 的检查）。
 - 睡醒那一帧游戏的真实时间步长仍被夹到 1 s，游戏里按真实时间走的动画会一下走完一秒，这是游戏原有的行为，测试只是不再因此误报超时。
