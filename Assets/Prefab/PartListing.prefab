@@ -905,8 +905,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 36b094b95a38fbad45a70157a9d10307, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  newBtnPrefab: {fileID: 1455098416480032, guid: 5eb099929aacb3a34106795d0a0e6418, type: 3}
-  scrollButtonTf: {fileID: 4204520766939745}
+  newPartMarkerPrefab: {fileID: 1455098416480032, guid: 5eb099929aacb3a34106795d0a0e6418, type: 3}
+  scrollThumbTransform: {fileID: 4204520766939745}
   partListing: {fileID: 114938992376528539}
   scrollButton: {fileID: 114639502411589800}
   moveArea: 10
@@ -1349,6 +1349,7 @@ GameObject:
   - component: {fileID: 114188107154106650}
   - component: {fileID: 114000418827438431}
   - component: {fileID: 114328034679059797}
+  - component: {fileID: -2158631769568205722}
   m_Layer: 10
   m_Name: Close
   m_TagString: Untagged
@@ -1462,10 +1463,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1876780712865766}
-    m_targetComponent: PartListing
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -2158631769568205722}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: GoToMainMenu
@@ -1517,6 +1519,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_anchor: 0
   relativePosition: 89.59999
+--- !u!114 &-2158631769568205722
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1188793750092672}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e8fb7abbfb6b4ee6a3f27284b1f43a95, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Construction.PartListingAction
+  m_target: {fileID: 114938992376528539}
+  m_kind: 1
 --- !u!1 &1200722237692867
 GameObject:
   m_ObjectHideFlags: 0
@@ -1904,7 +1920,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b087ca9646c844af47628f6e3cf28a78, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  graphicsTf: {fileID: 4204520766939745}
+  thumbGraphicsTransform: {fileID: 4204520766939745}
 --- !u!1 &1271460951648519
 GameObject:
   m_ObjectHideFlags: 0
@@ -3555,6 +3571,7 @@ GameObject:
   - component: {fileID: 65326154419008930}
   - component: {fileID: 114887896709889564}
   - component: {fileID: 114809557052332917}
+  - component: {fileID: -2960053091342978959}
   m_Layer: 10
   m_Name: ToggleScope
   m_TagString: Untagged
@@ -3614,10 +3631,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1876780712865766}
-    m_targetComponent: PartListing
-    m_methodToInvoke: ToggleScope
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -2960053091342978959}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: GoToMainMenu
@@ -3651,6 +3669,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_anchor: 1
   relativePosition: -89.59999
+--- !u!114 &-2960053091342978959
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1616802904944902}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e8fb7abbfb6b4ee6a3f27284b1f43a95, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Construction.PartListingAction
+  m_target: {fileID: 114938992376528539}
+  m_kind: 2
 --- !u!1 &1617063561077282
 GameObject:
   m_ObjectHideFlags: 0
@@ -4556,6 +4588,7 @@ GameObject:
   - component: {fileID: 114263439620350345}
   - component: {fileID: 65725795650183554}
   - component: {fileID: 114499445819363934}
+  - component: {fileID: 2186456364355909449}
   m_Layer: 10
   m_Name: Button
   m_TagString: Untagged
@@ -4692,10 +4725,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1876780712865766}
-    m_targetComponent: PartListing
-    m_methodToInvoke: OpenShop
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 2186456364355909449}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -4710,6 +4744,20 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
+--- !u!114 &2186456364355909449
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1832238929001070}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e8fb7abbfb6b4ee6a3f27284b1f43a95, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Construction.PartListingAction
+  m_target: {fileID: 114938992376528539}
+  m_kind: 3
 --- !u!1 &1834227890529246
 GameObject:
   m_ObjectHideFlags: 0
@@ -5098,8 +5146,8 @@ MonoBehaviour:
   darken: {r: 0.5220588, g: 0.5220588, b: 0.5220588, a: 1}
   darkenGray: {r: 0.1960784, g: 0.1960784, b: 0.1960784, a: 1}
   grayMaterial: {fileID: 2100000, guid: 5a70c133cd29d4bb49eb0d63bdec8586, type: 2}
-  newContentTag: {fileID: 1306332682373873, guid: 1093ce4d74a34ca94ad55b93ef07f50c, type: 3}
-  kingsFavoriteTag: {fileID: 1166728632981669, guid: 8c344040bd7f0abf424d0a617f015a24, type: 3}
+  newContentTagPrefab: {fileID: 1306332682373873, guid: 1093ce4d74a34ca94ad55b93ef07f50c, type: 3}
+  kingsFavoriteTagPrefab: {fileID: 1166728632981669, guid: 8c344040bd7f0abf424d0a617f015a24, type: 3}
   toggleButton: {fileID: 1616802904944902}
   sortingLayer: Popup
 --- !u!1 &1877332295923787

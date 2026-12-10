@@ -96,20 +96,20 @@ namespace RiseAndSwine.Ui
 		// Darkens a control while it is held down.
 		public static void PressFeedback(VisualElement element)
 		{
-			element.RegisterCallback<PointerDownEvent>(delegate (PointerDownEvent e)
+			element.RegisterCallback<PointerDownEvent>((PointerDownEvent e) =>
 			{
 				element.style.opacity = 0.75f;
 			}, TrickleDown.TrickleDown);
-			EventCallback<PointerUpEvent> onPointerUp = delegate (PointerUpEvent e)
+			EventCallback<PointerUpEvent> onPointerUp = (PointerUpEvent e) =>
 			{
 				element.style.opacity = 1f;
 			};
 			element.RegisterCallback<PointerUpEvent>(onPointerUp, TrickleDown.TrickleDown);
-			element.RegisterCallback<PointerLeaveEvent>(delegate (PointerLeaveEvent e)
+			element.RegisterCallback<PointerLeaveEvent>((PointerLeaveEvent e) =>
 			{
 				element.style.opacity = 1f;
 			});
-			element.RegisterCallback<PointerCancelEvent>(delegate (PointerCancelEvent e)
+			element.RegisterCallback<PointerCancelEvent>((PointerCancelEvent e) =>
 			{
 				element.style.opacity = 1f;
 			});
@@ -139,7 +139,7 @@ namespace RiseAndSwine.Ui
 				m_knob.style.top = 4f - theme.lip * 0.5f;
 				Add(m_knob);
 				m_travel = switchHeight * 1.75f - knobSize - 8f;
-				this.AddManipulator(new Clickable(delegate ()
+				this.AddManipulator(new Clickable(() =>
 				{
 					Set(!m_value);
 					if (m_onChange != null)
@@ -150,13 +150,7 @@ namespace RiseAndSwine.Ui
 				Set(value);
 			}
 
-			public bool Value
-			{
-				get
-				{
-					return m_value;
-				}
-			}
+			public bool Value => m_value;
 
 			public void Set(bool value)
 			{
@@ -195,7 +189,7 @@ namespace RiseAndSwine.Ui
 				for (int i = 0; i < options.Length; i++)
 				{
 					int index = i;
-					VisualElement item = RuntimeUi.Tappable(delegate ()
+					VisualElement item = RuntimeUi.Tappable(() =>
 					{
 						if (index == m_selected)
 						{
@@ -300,11 +294,11 @@ namespace RiseAndSwine.Ui
 				m_hit.RegisterCallback<PointerDownEvent>(new EventCallback<PointerDownEvent>(OnDown));
 				m_hit.RegisterCallback<PointerMoveEvent>(new EventCallback<PointerMoveEvent>(OnMove));
 				m_hit.RegisterCallback<PointerUpEvent>(new EventCallback<PointerUpEvent>(OnUp));
-				m_hit.RegisterCallback<PointerCaptureOutEvent>(delegate (PointerCaptureOutEvent e)
+				m_hit.RegisterCallback<PointerCaptureOutEvent>((PointerCaptureOutEvent e) =>
 				{
 					m_dragging = -1;
 				});
-				m_track.RegisterCallback<GeometryChangedEvent>(delegate (GeometryChangedEvent e)
+				m_track.RegisterCallback<GeometryChangedEvent>((GeometryChangedEvent e) =>
 				{
 					Refresh();
 				});
@@ -327,7 +321,7 @@ namespace RiseAndSwine.Ui
 				float percent = m_value * 100f;
 				m_fill.style.width = Length.Percent(percent);
 				m_knob.style.left = Length.Percent(percent);
-				m_label.text = ((m_format == null) ? string.Format("{0:0}%", percent) : m_format(m_value));
+				m_label.text = ((m_format == null) ? $"{percent:0}%" : m_format(m_value));
 			}
 
 			private void OnDown(PointerDownEvent e)
