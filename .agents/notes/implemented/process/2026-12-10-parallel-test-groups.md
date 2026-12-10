@@ -33,7 +33,7 @@ Status: implemented
 - **编译必须是这一次检出的**（GPT-6.2-sol 审 #509）。两个 Editor 都要满足，判据都来自 Unity 自己的回答（12-10 重新上线时改，见下面"上线事故"）：
   - 重编译前先删掉 Pipeline 的状态文件 `Temp/pipeline_recompile_status.json`，上一次编译的"成功"不能冒充这一次；
   - `unity recompile` 之后，`recompile_status` 没有编译错误；
-  - 再发一次 `script recompile` 请求，Unity 回答 `up_to_date`：它刷新了检出、没有要导入或编译的东西、也没有遗留的编译错误。回答 `compiling`（又找到要编的）或没回答，就等 Editor 就绪后再问，最多三轮；
+  - 再发一次 `script recompile` 请求，Unity 回答 `up_to_date`：它刷新了检出、没有要编译的东西、也没有遗留的编译错误（这个回答不看导入，排除导入靠的是每次请求前的就绪等待）。回答 `compiling`（又找到要编的）或没回答，就等 Editor 就绪后再问，最多三轮；
   - `tools/ci/compiled-scripts.eval` 核对通过：每个 Editor 程序集都已生成，没有已删除的源文件；`Assets/` 下参与编译的脚本列表的哈希，等于被测 tree 用 `git ls-tree` 列出的 `.cs` 列表的哈希。
   - `unity recompile` 的退出码只记进日志，不作判据；文件时间也不比。
 

@@ -789,8 +789,9 @@ editor_ready "the package resolve"
 # reports is used instead: Pipeline's status file of the compile, cleared
 # first so that an earlier compile's answer cannot stand in for this one
 # (its errors), and then a recompile request of its own that answers
-# "up_to_date": Unity refreshed the checkout, found nothing to import or
-# compile, and has no compile error standing.
+# "up_to_date": Unity refreshed the checkout, found nothing to compile, and
+# has no compile error standing. Pipeline's answer does not look at imports;
+# the ready wait before each request (editor_ready) is what rules them out.
 step="the recompile"
 rm -f "$project/Temp/pipeline_recompile_status.json"
 recompiled=0
