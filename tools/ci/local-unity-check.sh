@@ -918,10 +918,15 @@ run_second_half() {
 }
 
 # What ran is checked against the plan, not inferred from the filters: the
-# Edit Mode results of both halves together.
+# Edit Mode results of both halves together, and every planned test must have
+# Passed in whichever half ran it (#506). Without the maintainer's save, its
+# trace test ends Skipped (Assert.Ignore), as the save section above says.
 verify_editor_plan() {
-    if ! why="$(python3 -I "$(dirname "$0")/unity_test_plan.py" --verify "${plan_args[@]}" "$results/editor.json")"; then
-        fail "The Edit Mode requests did not run the planned tests: ${why:-see the log}"
+    local verify_args=()
+    [[ "$save_dir_set" == true ]] ||
+        verify_args=(--allow-not-passed RiseAndSwine.Tests.Samples.PartSampleTests.MaintainerSaveOperationTraceMatches)
+    if ! why="$(python3 -I "$(dirname "$0")/unity_test_plan.py" --verify "${plan_args[@]}" "$results/editor.json" ${verify_args[@]+"${verify_args[@]}"})"; then
+        fail "The Edit Mode requests did not run and pass the planned tests: ${why:-see the log}"
     fi
 }
 
@@ -1043,10 +1048,11 @@ if [[ "$part" == false ]]; then
         playmode_passed=$((playmode_passed + group_passed))
     done 3<<<"$assemblies"
     # What ran is checked against the list, as for the Edit Mode tests: every
-    # listed test that is not [Explicit] ran once, and nothing else did. Before
-    # this, a Play Mode request that ran fewer tests than listed went unnoticed.
+    # listed test that is not [Explicit] ran once and Passed, and nothing else
+    # ran. Before this, a Play Mode request that ran fewer tests than listed, or
+    # whose tests all came back Skipped, went unnoticed.
     if ! why="$(python3 -I "$(dirname "$0")/unity_test_plan.py" --verify "$results/playmode-tests.json" "$results/playmode.json")"; then
-        fail "The Play Mode requests did not run the listed tests: ${why:-see the log}"
+        fail "The Play Mode requests did not run and pass the listed tests: ${why:-see the log}"
     fi
 fi
 
@@ -1084,6 +1090,14 @@ else
     summary="$summary, $editor_passed editor tests passed"
 fi
 summary="$summary, $playmode_passed playmode tests passed"
+# The planned tests that did not pass and were allowed not to (verified
+# above: ALLOWED_NOT_PASSED in unity_test_plan.py, the save trace without the
+# maintainer's save), named so a pass does not read as every test passing.
+not_passed="$(jq -rs '[.[].results[]? | select(.status != "Passed") | "\(.fullName) (\(.status))"] | unique | "\(length)\t\(join(", "))"' \
+    "$results/editor.json" "$results/playmode.json" 2>/dev/null || true)"
+if [[ -n "$not_passed" && "${not_passed%%$'\t'*}" != 0 ]]; then
+    summary="$summary, ${not_passed%%$'\t'*} allowed not to pass: ${not_passed#*$'\t'}"
+fi
 [[ "$bake" == no ]] || summary="$summary, every level rebaked to the same bytes"
 [[ -z "$bake_reused" ]] || summary="$summary, the same Unity inputs rebaked as in $bake_reused"
 [[ "$parity" == no ]] || summary="$summary, every baked level loads as its binary data"
