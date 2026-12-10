@@ -13,16 +13,16 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return DoubleRewardIcon.s_instance;
+				return s_instance;
 			}
 		}
 
 		private void Awake()
 		{
-			if (DoubleRewardIcon.s_instance == null || DoubleRewardIcon.s_instance == this)
+			if (s_instance == null || s_instance == this)
 			{
 				m_renderers = GetComponentsInChildren<MeshRenderer>();
-				DoubleRewardIcon.s_instance = this;
+				s_instance = this;
 			}
 			else
 			{
@@ -111,7 +111,7 @@ namespace RiseAndSwine.Rewards
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			DoubleRewardIcon.s_instance = null;
+			s_instance = null;
 		}
 
 		private static DoubleRewardIcon s_instance;

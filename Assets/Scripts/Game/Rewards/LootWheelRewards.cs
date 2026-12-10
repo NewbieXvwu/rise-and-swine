@@ -122,24 +122,24 @@ namespace RiseAndSwine.Rewards
 		{
 			switch (slot)
 			{
-				case LootWheelRewards.WheelReward.Dessert1:
-					return new LootWheelReward("dessert_0", m_amounts, m_values, LootWheelRewards.RewardType.Dessert);
-				case LootWheelRewards.WheelReward.Dessert2:
-					return new LootWheelReward("dessert_1", m_amounts, m_values, LootWheelRewards.RewardType.Dessert);
-				case LootWheelRewards.WheelReward.Dessert3:
-					return new LootWheelReward("dessert_2", m_amounts, m_values, LootWheelRewards.RewardType.Dessert);
-				case LootWheelRewards.WheelReward.Scrap1:
-					return new LootWheelReward("scrap_0", m_amounts, m_values, LootWheelRewards.RewardType.Scrap);
-				case LootWheelRewards.WheelReward.Scrap2:
-					return new LootWheelReward("scrap_1", m_amounts, m_values, LootWheelRewards.RewardType.Scrap);
-				case LootWheelRewards.WheelReward.Powerup:
-					return new LootWheelReward("powerup", m_amounts, m_values, LootWheelRewards.RewardType.Powerup, GetRandomPowerup());
-				case LootWheelRewards.WheelReward.CommonPart:
-					return new LootWheelReward("common", m_amounts, m_values, LootWheelRewards.RewardType.Part, GetRandomPart(BasePart.PartTier.Common));
-				case LootWheelRewards.WheelReward.RarePart:
-					return new LootWheelReward("rare", m_amounts, m_values, LootWheelRewards.RewardType.Part, GetRandomPart(BasePart.PartTier.Rare));
-				case LootWheelRewards.WheelReward.EpicPart:
-					return new LootWheelReward("epic", m_amounts, m_values, LootWheelRewards.RewardType.Part, GetRandomPart(BasePart.PartTier.Epic));
+				case WheelReward.Dessert1:
+					return new LootWheelReward("dessert_0", m_amounts, m_values, RewardType.Dessert);
+				case WheelReward.Dessert2:
+					return new LootWheelReward("dessert_1", m_amounts, m_values, RewardType.Dessert);
+				case WheelReward.Dessert3:
+					return new LootWheelReward("dessert_2", m_amounts, m_values, RewardType.Dessert);
+				case WheelReward.Scrap1:
+					return new LootWheelReward("scrap_0", m_amounts, m_values, RewardType.Scrap);
+				case WheelReward.Scrap2:
+					return new LootWheelReward("scrap_1", m_amounts, m_values, RewardType.Scrap);
+				case WheelReward.Powerup:
+					return new LootWheelReward("powerup", m_amounts, m_values, RewardType.Powerup, GetRandomPowerup());
+				case WheelReward.CommonPart:
+					return new LootWheelReward("common", m_amounts, m_values, RewardType.Part, GetRandomPart(BasePart.PartTier.Common));
+				case WheelReward.RarePart:
+					return new LootWheelReward("rare", m_amounts, m_values, RewardType.Part, GetRandomPart(BasePart.PartTier.Rare));
+				case WheelReward.EpicPart:
+					return new LootWheelReward("epic", m_amounts, m_values, RewardType.Part, GetRandomPart(BasePart.PartTier.Epic));
 				default:
 					throw new ArgumentException("Not a valid argument!");
 			}

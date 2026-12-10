@@ -71,7 +71,7 @@ namespace RiseAndSwine.Core
 				}
 				else
 				{
-					CheatsUtility.BackToMenu();
+					BackToMenu();
 				}
 			}
 		}
@@ -123,7 +123,7 @@ namespace RiseAndSwine.Core
 
 			public Func<bool> visible;
 
-			public List<CheatsUtility.Control> controls = new List<CheatsUtility.Control>();
+			public List<Control> controls = new List<Control>();
 
 			// Built views.
 			public VisualElement row;
@@ -133,9 +133,9 @@ namespace RiseAndSwine.Core
 			public List<Action> refreshers = new List<Action>();
 		}
 
-		private CheatsUtility.Item Add(string category, string en, string zh, string descEn, string descZh)
+		private Item Add(string category, string en, string zh, string descEn, string descZh)
 		{
-			CheatsUtility.Item newItem = new CheatsUtility.Item
+			Item newItem = new Item
 			{
 				category = category,
 				en = en,
@@ -147,9 +147,9 @@ namespace RiseAndSwine.Core
 			return newItem;
 		}
 
-		private static CheatsUtility.Item Button(CheatsUtility.Item item, string en, string zh, Action action)
+		private static Item Button(Item item, string en, string zh, Action action)
 		{
-			item.controls.Add(new CheatsUtility.Control
+			item.controls.Add(new Control
 			{
 				en = en,
 				zh = zh,
@@ -158,9 +158,9 @@ namespace RiseAndSwine.Core
 			return item;
 		}
 
-		private static CheatsUtility.Item Danger(CheatsUtility.Item item, string en, string zh, Action action, Func<bool> enabled = null)
+		private static Item Danger(Item item, string en, string zh, Action action, Func<bool> enabled = null)
 		{
-			item.controls.Add(new CheatsUtility.Control
+			item.controls.Add(new Control
 			{
 				en = en,
 				zh = zh,
@@ -171,9 +171,9 @@ namespace RiseAndSwine.Core
 			return item;
 		}
 
-		private static CheatsUtility.Item Toggle(CheatsUtility.Item item, Func<bool> isOn, Action<bool> setOn)
+		private static Item Toggle(Item item, Func<bool> isOn, Action<bool> setOn)
 		{
-			item.controls.Add(new CheatsUtility.Control
+			item.controls.Add(new Control
 			{
 				isOn = isOn,
 				setOn = setOn
@@ -181,9 +181,9 @@ namespace RiseAndSwine.Core
 			return item;
 		}
 
-		private static CheatsUtility.Item Choice(CheatsUtility.Item item, string[] choices, Func<int> selected, Action<int> select)
+		private static Item Choice(Item item, string[] choices, Func<int> selected, Action<int> select)
 		{
-			item.controls.Add(new CheatsUtility.Control
+			item.controls.Add(new Control
 			{
 				choices = choices,
 				selected = selected,
@@ -194,7 +194,7 @@ namespace RiseAndSwine.Core
 
 		private static string T(string en, string zh)
 		{
-			return (!CheatsUtility.UseChinese) ? en : zh;
+			return (!UseChinese) ? en : zh;
 		}
 
 		private static bool UseChinese
@@ -212,7 +212,7 @@ namespace RiseAndSwine.Core
 
 		private static string OnOff(bool on)
 		{
-			return (!on) ? CheatsUtility.T("Off", "关") : CheatsUtility.T("On", "开");
+			return (!on) ? T("Off", "关") : T("On", "开");
 		}
 
 		private static bool LocalBool([SaveKey] string key, bool fallback)
@@ -250,23 +250,23 @@ namespace RiseAndSwine.Core
 		{
 			m_items.Clear();
 			// Progress & levels
-			CheatsUtility.Toggle(Add("progress", "Unlock all levels", "解锁全部关卡", "Every level of every episode can be played", "所有章节的所有关卡都可以直接进入"), () => CheatsUtility.LocalBool(ProgressKeys.UnlockAllLevels, false), delegate (bool on)
+			Toggle(Add("progress", "Unlock all levels", "解锁全部关卡", "Every level of every episode can be played", "所有章节的所有关卡都可以直接进入"), () => LocalBool(ProgressKeys.UnlockAllLevels, false), delegate (bool on)
 			{
-				CheatsUtility.SetLocalBool(ProgressKeys.UnlockAllLevels, on);
+				SetLocalBool(ProgressKeys.UnlockAllLevels, on);
 			});
-			CheatsUtility.Toggle(Add("progress", "Unlock all free levels", "解锁全部免费关卡", null, null), () => CheatsUtility.LocalBool(ProgressKeys.UnlockAllFreeLevels, false), delegate (bool on)
+			Toggle(Add("progress", "Unlock all free levels", "解锁全部免费关卡", null, null), () => LocalBool(ProgressKeys.UnlockAllFreeLevels, false), delegate (bool on)
 			{
-				CheatsUtility.SetLocalBool(ProgressKeys.UnlockAllFreeLevels, on);
+				SetLocalBool(ProgressKeys.UnlockAllFreeLevels, on);
 			});
-			CheatsUtility.Item starItem = Add("progress", "Level stars", "关卡星数", "Marks episode levels as completed with that many stars", "把章节关卡标记为已完成，并给出对应星数");
-			CheatsUtility.Button(starItem, "1 star on all", "全部 1 星", delegate ()
+			Item starItem = Add("progress", "Level stars", "关卡星数", "Marks episode levels as completed with that many stars", "把章节关卡标记为已完成，并给出对应星数");
+			Button(starItem, "1 star on all", "全部 1 星", delegate ()
 			{
 				ForAllLevels(delegate (IReadOnlyList<LevelDefinition> levels, int i)
 				{
 					SetStarsCompletion(levels[i], 1);
 				});
 			});
-			CheatsUtility.Button(starItem, "3 stars on all but one", "除一关外 3 星", delegate ()
+			Button(starItem, "3 stars on all but one", "除一关外 3 星", delegate ()
 			{
 				foreach (EpisodeDefinition episode in LevelRegistry.MainEpisodes)
 				{
@@ -281,60 +281,60 @@ namespace RiseAndSwine.Core
 					}
 				}
 			});
-			CheatsUtility.Button(starItem, "3 stars on all", "全部 3 星", delegate ()
+			Button(starItem, "3 stars on all", "全部 3 星", delegate ()
 			{
 				ForAllLevels(delegate (IReadOnlyList<LevelDefinition> levels, int i)
 				{
 					SetStarsCompletion(levels[i], 3);
 				});
 			});
-			CheatsUtility.Item playerLevelItem = Add("progress", "Player level", "玩家等级", null, null);
+			Item playerLevelItem = Add("progress", "Player level", "玩家等级", null, null);
 			playerLevelItem.status = (() => GameProgress.GetInt(ProgressKeys.PlayerLevel, 1, GameProgress.Location.Local, null).ToString());
-			CheatsUtility.Button(playerLevelItem, "Reset to 1", "重置为 1", delegate ()
+			Button(playerLevelItem, "Reset to 1", "重置为 1", delegate ()
 			{
-				CheatsUtility.SetPlayerLevel(1);
+				SetPlayerLevel(1);
 			});
-			CheatsUtility.Button(playerLevelItem, "Set to 5", "设为 5", delegate ()
+			Button(playerLevelItem, "Set to 5", "设为 5", delegate ()
 			{
-				CheatsUtility.SetPlayerLevel(5);
+				SetPlayerLevel(5);
 			});
-			CheatsUtility.Toggle(Add("progress", "Basic mechanic", "基础机械师", "The mechanic stays available without buying it", "机械师（自动搭建）常驻可用，无需购买"), () => CheatsUtility.LocalBool(ProgressKeys.PermanentBlueprint, false), delegate (bool on)
+			Toggle(Add("progress", "Basic mechanic", "基础机械师", "The mechanic stays available without buying it", "机械师（自动搭建）常驻可用，无需购买"), () => LocalBool(ProgressKeys.PermanentBlueprint, false), delegate (bool on)
 			{
-				CheatsUtility.SetLocalBool(ProgressKeys.PermanentBlueprint, on);
+				SetLocalBool(ProgressKeys.PermanentBlueprint, on);
 			});
 			// Items & currency
-			CheatsUtility.Item snoutCoinItem = Add("items", "Snout coins", "猪鼻币", null, null);
+			Item snoutCoinItem = Add("items", "Snout coins", "猪鼻币", null, null);
 			snoutCoinItem.status = (() => GameProgress.SnoutCoinCount().ToString());
-			CheatsUtility.Button(snoutCoinItem, "+1000", "+1000", delegate ()
+			Button(snoutCoinItem, "+1000", "+1000", delegate ()
 			{
 				GameProgress.AddSnoutCoins(1000);
 			});
-			CheatsUtility.Item scrapItem = Add("items", "Scrap", "废料", null, null);
+			Item scrapItem = Add("items", "Scrap", "废料", null, null);
 			scrapItem.status = (() => GameProgress.ScrapCount().ToString());
-			CheatsUtility.Button(scrapItem, "+100", "+100", delegate ()
+			Button(scrapItem, "+100", "+100", delegate ()
 			{
 				GameProgress.AddScrap(100);
 			});
-			CheatsUtility.Item blueprintItem = Add("items", "Autobuilds", "自动搭建", null, null);
+			Item blueprintItem = Add("items", "Autobuilds", "自动搭建", null, null);
 			blueprintItem.status = (() => GameProgress.BluePrintCount().ToString());
-			CheatsUtility.Button(blueprintItem, "+10", "+10", delegate ()
+			Button(blueprintItem, "+10", "+10", delegate ()
 			{
 				GameProgress.AddBluePrints(10);
 			});
-			CheatsUtility.Item lootCrateItem = Add("items", "Loot crates", "宝箱", "Adds one crate of that kind", "添加一个对应的宝箱");
-			CheatsUtility.Button(lootCrateItem, "Wooden", "木箱", delegate ()
+			Item lootCrateItem = Add("items", "Loot crates", "宝箱", "Adds one crate of that kind", "添加一个对应的宝箱");
+			Button(lootCrateItem, "Wooden", "木箱", delegate ()
 			{
 				GameProgress.AddLootcrate(LootCrateType.Wood, 1);
 			});
-			CheatsUtility.Button(lootCrateItem, "Metal", "铁箱", delegate ()
+			Button(lootCrateItem, "Metal", "铁箱", delegate ()
 			{
 				GameProgress.AddLootcrate(LootCrateType.Metal, 1);
 			});
-			CheatsUtility.Button(lootCrateItem, "Golden", "金箱", delegate ()
+			Button(lootCrateItem, "Golden", "金箱", delegate ()
 			{
 				GameProgress.AddLootcrate(LootCrateType.Gold, 1);
 			});
-			CheatsUtility.Item powerUpItem = Add("items", "Power-ups", "道具", "Super glue, magnet, turbo charge and night vision", "超级胶水、超级磁铁、涡轮增压和夜视镜");
+			Item powerUpItem = Add("items", "Power-ups", "道具", "Super glue, magnet, turbo charge and night vision", "超级胶水、超级磁铁、涡轮增压和夜视镜");
 			powerUpItem.status = (() => string.Format("{0} / {1} / {2} / {3}", new object[]
 			{
 				GameProgress.SuperGlueCount(),
@@ -342,14 +342,14 @@ namespace RiseAndSwine.Core
 				GameProgress.TurboChargeCount(),
 				GameProgress.NightVisionCount()
 			}));
-			CheatsUtility.Button(powerUpItem, "+10 each", "各 +10", delegate ()
+			Button(powerUpItem, "+10 each", "各 +10", delegate ()
 			{
 				GameProgress.AddSuperGlue(10);
 				GameProgress.AddSuperMagnet(10);
 				GameProgress.AddTurboCharge(10);
 				GameProgress.AddNightVision(10);
 			});
-			CheatsUtility.Button(Add("items", "Desserts", "甜点", "Adds a random handful of desserts", "随机添加若干甜点"), "Add some", "添加", delegate ()
+			Button(Add("items", "Desserts", "甜点", "Adds a random handful of desserts", "随机添加若干甜点"), "Add some", "添加", delegate ()
 			{
 				int dessertCount = WPFMonoBehaviour.gameData.m_desserts.Count;
 				int dessertAmount = UnityEngine.Random.Range(1, dessertCount);
@@ -358,7 +358,7 @@ namespace RiseAndSwine.Core
 					GameProgress.AddDesserts(WPFMonoBehaviour.gameData.m_desserts[UnityEngine.Random.Range(0, dessertCount)].name, UnityEngine.Random.Range(1, 6));
 				}
 			});
-			CheatsUtility.Item rewardTimerItem = Add("items", "Reward timer", "奖励计时", "Reward time / reset time of the daily reward", "每日奖励的领取间隔 / 重置间隔");
+			Item rewardTimerItem = Add("items", "Reward timer", "奖励计时", "Reward time / reset time of the daily reward", "每日奖励的领取间隔 / 重置间隔");
 			rewardTimerItem.visible = (() => Singleton<RewardSystem>.IsInstantiated());
 			rewardTimerItem.status = delegate ()
 			{
@@ -378,36 +378,36 @@ namespace RiseAndSwine.Core
 						return "?";
 				}
 			};
-			CheatsUtility.Button(rewardTimerItem, "Next", "切换", delegate ()
+			Button(rewardTimerItem, "Next", "切换", delegate ()
 			{
 				Singleton<RewardSystem>.Instance.ChangeTimerMode();
 			});
 			// Parts & customization
-			CheatsUtility.Button(Add("parts", "Unlock all custom parts", "解锁全部自定义零件", null, null), "Unlock", "解锁", delegate ()
+			Button(Add("parts", "Unlock all custom parts", "解锁全部自定义零件", null, null), "Unlock", "解锁", delegate ()
 			{
 				UnlockParts(BasePart.PartTier.Common);
 				UnlockParts(BasePart.PartTier.Rare);
 				UnlockParts(BasePart.PartTier.Epic);
 				UnlockParts(BasePart.PartTier.Legendary);
 			});
-			CheatsUtility.Item tierItem = Add("parts", "Unlock parts by tier", "按稀有度解锁零件", null, null);
-			CheatsUtility.Button(tierItem, "Common", "普通", delegate ()
+			Item tierItem = Add("parts", "Unlock parts by tier", "按稀有度解锁零件", null, null);
+			Button(tierItem, "Common", "普通", delegate ()
 			{
 				UnlockParts(BasePart.PartTier.Common);
 			});
-			CheatsUtility.Button(tierItem, "Rare", "稀有", delegate ()
+			Button(tierItem, "Rare", "稀有", delegate ()
 			{
 				UnlockParts(BasePart.PartTier.Rare);
 			});
-			CheatsUtility.Button(tierItem, "Epic", "史诗", delegate ()
+			Button(tierItem, "Epic", "史诗", delegate ()
 			{
 				UnlockParts(BasePart.PartTier.Epic);
 			});
-			CheatsUtility.Button(tierItem, "Legendary", "传说", delegate ()
+			Button(tierItem, "Legendary", "传说", delegate ()
 			{
 				UnlockParts(BasePart.PartTier.Legendary);
 			});
-			CheatsUtility.Button(Add("parts", "Unlock all craftable items", "解锁全部可合成物品", null, null), "Unlock", "解锁", delegate ()
+			Button(Add("parts", "Unlock all craftable items", "解锁全部可合成物品", null, null), "Unlock", "解锁", delegate ()
 			{
 				CustomizationManager.PartFlags flags = CustomizationManager.PartFlags.Locked | CustomizationManager.PartFlags.Craftable;
 				UnlockParts(BasePart.PartTier.Common, flags);
@@ -415,7 +415,7 @@ namespace RiseAndSwine.Core
 				UnlockParts(BasePart.PartTier.Epic, flags);
 				UnlockParts(BasePart.PartTier.Legendary, flags);
 			});
-			CheatsUtility.Button(Add("parts", "All customizations but one", "除一件外的全部定制", "Leaves one per tier locked, to test unlocking the last one", "每个稀有度留一件不解锁，用来测试最后一件的解锁流程"), "Unlock", "解锁", delegate ()
+			Button(Add("parts", "All customizations but one", "除一件外的全部定制", "Leaves one per tier locked, to test unlocking the last one", "每个稀有度留一件不解锁，用来测试最后一件的解锁流程"), "Unlock", "解锁", delegate ()
 			{
 				for (int tier = 1; tier < 4; tier++)
 				{
@@ -427,7 +427,7 @@ namespace RiseAndSwine.Core
 				}
 			});
 			// Sandbox
-			CheatsUtility.Button(Add("sandbox", "Unlock all sandboxes", "解锁全部沙盒", "Except Field of Dreams and Little Pig Adventure", "不含 Field of Dreams 和 Little Pig Adventure"), "Unlock", "解锁", delegate ()
+			Button(Add("sandbox", "Unlock all sandboxes", "解锁全部沙盒", "Except Field of Dreams and Little Pig Adventure", "不含 Field of Dreams 和 Little Pig Adventure"), "Unlock", "解锁", delegate ()
 			{
 				GameProgress.UnlockButton("EpisodeButtonSandbox");
 				foreach (LevelDefinition sandboxLevel in LevelRegistry.LevelsOf(LevelRegistry.Sandbox))
@@ -438,16 +438,16 @@ namespace RiseAndSwine.Core
 					}
 				}
 			});
-			CheatsUtility.Item specialSandboxItem = Add("sandbox", "Special sandboxes", "特殊沙盒", null, null);
-			CheatsUtility.Button(specialSandboxItem, "Field of Dreams", "Field of Dreams", delegate ()
+			Item specialSandboxItem = Add("sandbox", "Special sandboxes", "特殊沙盒", null, null);
+			Button(specialSandboxItem, "Field of Dreams", "Field of Dreams", delegate ()
 			{
 				GameProgress.SetSandboxUnlocked("S-F", true);
 			});
-			CheatsUtility.Button(specialSandboxItem, "Little Pig Adventure", "Little Pig Adventure", delegate ()
+			Button(specialSandboxItem, "Little Pig Adventure", "Little Pig Adventure", delegate ()
 			{
 				GameProgress.SetSandboxUnlocked("S-M", true);
 			});
-			CheatsUtility.Button(Add("sandbox", "All star boxes", "全部星星箱", "Collects every star box in every sandbox", "收集所有沙盒里的全部星星箱"), "Collect", "收集", delegate ()
+			Button(Add("sandbox", "All star boxes", "全部星星箱", "Collects every star box in every sandbox", "收集所有沙盒里的全部星星箱"), "Collect", "收集", delegate ()
 			{
 				foreach (LevelDefinition sandboxLevel in LevelRegistry.LevelsOf(LevelRegistry.Sandbox))
 				{
@@ -457,7 +457,7 @@ namespace RiseAndSwine.Core
 					}
 				}
 			});
-			CheatsUtility.Button(Add("sandbox", "Unlimited sandbox parts", "无限沙盒零件", "Tops every part up to 99", "把每种零件补到 99 个"), "Fill", "补满", delegate ()
+			Button(Add("sandbox", "Unlimited sandbox parts", "无限沙盒零件", "Tops every part up to 99", "把每种零件补到 99 个"), "Fill", "补满", delegate ()
 			{
 				foreach (object partTypeValue in Enum.GetValues(typeof(BasePart.PartType)))
 				{
@@ -469,10 +469,10 @@ namespace RiseAndSwine.Core
 				}
 			});
 			// Cake Race
-			CheatsUtility.Choice(Add("cakerace", "Game mode", "游戏模式", null, null), new string[]
+			Choice(Add("cakerace", "Game mode", "游戏模式", null, null), new string[]
 			{
-				CheatsUtility.T("Normal", "普通"),
-				CheatsUtility.T("Cake Race preview", "蛋糕赛预览")
+				T("Normal", "普通"),
+				T("Cake Race preview", "蛋糕赛预览")
 			}, () => Mathf.Clamp(UserSettings.GetInt(SettingsKeys.GameMode, 0), 0, 1), delegate (int i)
 			{
 				if (i == 0)
@@ -484,7 +484,7 @@ namespace RiseAndSwine.Core
 					UserSettings.SetInt(SettingsKeys.GameMode, i);
 				}
 			});
-			CheatsUtility.Button(Add("cakerace", "Race levels", "竞速关卡", "Unlocks and 3-stars every race level but the last", "解锁除最后一关外的全部竞速关卡并给 3 星"), "Unlock", "解锁", delegate ()
+			Button(Add("cakerace", "Race levels", "竞速关卡", "Unlocks and 3-stars every race level but the last", "解锁除最后一关外的全部竞速关卡并给 3 星"), "Unlock", "解锁", delegate ()
 			{
 				IReadOnlyList<LevelDefinition> raceLevels = LevelRegistry.LevelsOf(LevelRegistry.Race);
 				for (int raceLevelIndex = 0; raceLevelIndex < raceLevels.Count - 1; raceLevelIndex++)
@@ -494,41 +494,41 @@ namespace RiseAndSwine.Core
 					GameProgress.SetRaceLevelUnlocked(raceLevels[raceLevelIndex].Identifier(), true);
 				}
 			});
-			CheatsUtility.Button(Add("cakerace", "Skip the Cake Race tutorial", "跳过蛋糕赛教程", null, null), "Skip", "跳过", delegate ()
+			Button(Add("cakerace", "Skip the Cake Race tutorial", "跳过蛋糕赛教程", null, null), "Skip", "跳过", delegate ()
 			{
 				if (GameProgress.GetInt(ProgressKeys.CakeRaceTotalWins, 0, GameProgress.Location.Local, null) < 7)
 				{
 					GameProgress.SetInt(ProgressKeys.CakeRaceTotalWins, 7, GameProgress.Location.Local);
 				}
 			});
-			CheatsUtility.Item cupItem = Add("cakerace", "Cup", "奖杯", null, null);
+			Item cupItem = Add("cakerace", "Cup", "奖杯", null, null);
 			cupItem.status = (() => CakeRaceMenu.GetCurrentLeaderboardCup().ToString());
-			CheatsUtility.Button(cupItem, "Reset", "重置", delegate ()
+			Button(cupItem, "Reset", "重置", delegate ()
 			{
 				GameProgress.SetInt(ProgressKeys.CakeRaceCurrentCup, CakeRaceMenu.GetCupIndexFromPlayerLevel(), GameProgress.Location.Local);
 			});
 			// Tutorials & popups
-			CheatsUtility.Button(Add("intros", "Workshop tutorial", "工坊教程", null, null), "Show again", "重新显示", delegate ()
+			Button(Add("intros", "Workshop tutorial", "工坊教程", null, null), "Show again", "重新显示", delegate ()
 			{
 				GameProgress.DeleteKey(ProgressKeys.WorkshopTutorial, GameProgress.Location.Local);
 			});
-			CheatsUtility.Button(Add("intros", "Alien crafting machine intro", "外星合成机介绍", null, null), "Show again", "重新显示", delegate ()
+			Button(Add("intros", "Alien crafting machine intro", "外星合成机介绍", null, null), "Show again", "重新显示", delegate ()
 			{
-				CheatsUtility.ResetKey(ProgressKeys.AlienCraftingMachineShown);
+				ResetKey(ProgressKeys.AlienCraftingMachineShown);
 			});
-			CheatsUtility.Button(Add("intros", "Cake Race unlock", "蛋糕赛解锁动画", null, null), "Show again", "重新显示", delegate ()
+			Button(Add("intros", "Cake Race unlock", "蛋糕赛解锁动画", null, null), "Show again", "重新显示", delegate ()
 			{
 				if (GameProgress.HasKey(ProgressKeys.CakeRaceUnlockShown, GameProgress.Location.Local, null))
 				{
-					CheatsUtility.SetLocalBool(ProgressKeys.CakeRaceUnlockShown, false);
+					SetLocalBool(ProgressKeys.CakeRaceUnlockShown, false);
 				}
 				if (GameProgress.HasKey(ProgressKeys.CakeRaceButtonUnlockShown, GameProgress.Location.Local, null))
 				{
-					CheatsUtility.SetLocalBool(ProgressKeys.CakeRaceButtonUnlockShown, false);
+					SetLocalBool(ProgressKeys.CakeRaceButtonUnlockShown, false);
 				}
 			});
 			// Performance & diagnostics
-			CheatsUtility.Choice(Add("diagnostics", "Target frame rate", "目标帧率", "Application.targetFrameRate", "Application.targetFrameRate"), new string[] { "25", "60" }, delegate ()
+			Choice(Add("diagnostics", "Target frame rate", "目标帧率", "Application.targetFrameRate", "Application.targetFrameRate"), new string[] { "25", "60" }, delegate ()
 			{
 				int targetFrameRate = Application.targetFrameRate;
 				return (targetFrameRate == 25) ? 0 : ((targetFrameRate != 60) ? -1 : 1);
@@ -536,14 +536,14 @@ namespace RiseAndSwine.Core
 			{
 				Application.targetFrameRate = ((i != 0) ? 60 : 25);
 			});
-			CheatsUtility.Item gcItem = Add("diagnostics", "Garbage collection", "垃圾回收", "Forces a full collection", "强制执行一次完整回收");
+			Item gcItem = Add("diagnostics", "Garbage collection", "垃圾回收", "Forces a full collection", "强制执行一次完整回收");
 			gcItem.status = (() => string.Format("{0:0.0} MB", (double)GC.GetTotalMemory(false) / 1048576.0));
-			CheatsUtility.Button(gcItem, "Collect", "回收", delegate ()
+			Button(gcItem, "Collect", "回收", delegate ()
 			{
 				GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced);
 			});
 			// Reset & destructive
-			CheatsUtility.Danger(Add("danger", "Reset progress", "重置进度", "Deletes all game progress and user settings", "删除全部游戏进度和用户设置"), "Reset", "重置", delegate ()
+			Danger(Add("danger", "Reset progress", "重置进度", "Deletes all game progress and user settings", "删除全部游戏进度和用户设置"), "Reset", "重置", delegate ()
 			{
 				GameProgress.DeleteAll();
 				GameProgress.InitializeGameProgressData();
@@ -555,7 +555,7 @@ namespace RiseAndSwine.Core
 					Singleton<DailyChallenge>.Instance.ForceNewChallenge();
 				}
 			});
-			CheatsUtility.Danger(Add("danger", "Clear PlayerPrefs", "清空 PlayerPrefs", "Deletes everything stored in PlayerPrefs, including settings (Vanilla sessions only)", "删除 PlayerPrefs 里的全部内容，包括设置（仅限原版会话）"), "Clear", "清空", delegate ()
+			Danger(Add("danger", "Clear PlayerPrefs", "清空 PlayerPrefs", "Deletes everything stored in PlayerPrefs, including settings (Vanilla sessions only)", "删除 PlayerPrefs 里的全部内容，包括设置（仅限原版会话）"), "Clear", "清空", delegate ()
 			{
 				if (!InstallId.CanClearPlayerPrefs)
 				{
@@ -563,13 +563,13 @@ namespace RiseAndSwine.Core
 				}
 				PlayerPrefs.DeleteAll();
 			}, () => InstallId.CanClearPlayerPrefs);
-			CheatsUtility.Danger(Add("danger", "Throw an exception", "抛出异常", "Throws a NullReferenceException, to test error reporting", "抛出 NullReferenceException，用来测试错误上报"), "Throw", "抛出", delegate ()
+			Danger(Add("danger", "Throw an exception", "抛出异常", "Throws a NullReferenceException, to test error reporting", "抛出 NullReferenceException，用来测试错误上报"), "Throw", "抛出", delegate ()
 			{
 				string nullText = null;
 				nullText.ToString();
 			});
 			// Legacy (mobile-era services)
-			CheatsUtility.Button(Add("legacy", "Pretend to be installed as 1.8.0", "模拟 1.8.0 安装版本", "Takes effect after restarting the game", "重启游戏后生效"), "Apply", "应用", delegate ()
+			Button(Add("legacy", "Pretend to be installed as 1.8.0", "模拟 1.8.0 安装版本", "Takes effect after restarting the game", "重启游戏后生效"), "Apply", "应用", delegate ()
 			{
 				GameProgress.SetString(ProgressKeys.InstallVersion, "1.8.0", GameProgress.Location.Local);
 				GameProgress.DeleteKey(ProgressKeys.LastKnownVersion, GameProgress.Location.Local);
@@ -622,15 +622,15 @@ namespace RiseAndSwine.Core
 			return new UiTheme
 			{
 				font = RuntimeUi.PlainFont(RuntimeUi.CurrentLocale),
-				text = CheatsUtility.Text,
-				subtext = CheatsUtility.Muted,
-				card = CheatsUtility.Card,
+				text = Text,
+				subtext = Muted,
+				card = Card,
 				cardRadius = 10f,
-				accent = CheatsUtility.Accent,
-				accentEdge = CheatsUtility.Accent,
+				accent = Accent,
+				accentEdge = Accent,
 				accentText = Color.white,
 				track = new Color32(18, 21, 26, byte.MaxValue),
-				trackText = CheatsUtility.Muted,
+				trackText = Muted,
 				knob = Color.white,
 				controlHeight = 38f,
 				titleSize = 16f,
@@ -650,7 +650,7 @@ namespace RiseAndSwine.Core
 			documentRoot.Clear();
 			m_root = new VisualElement();
 			RuntimeUi.Fill(m_root);
-			m_root.style.backgroundColor = CheatsUtility.Background;
+			m_root.style.backgroundColor = Background;
 			m_root.style.unityFontDefinition = theme.font;
 			documentRoot.Add(m_root);
 			m_root.Add(BuildHeader(theme));
@@ -665,7 +665,7 @@ namespace RiseAndSwine.Core
 			m_nav.style.flexBasis = StyleKeyword.Auto;
 			m_nav.style.width = 210f;
 			m_nav.style.borderRightWidth = 1f;
-			m_nav.style.borderRightColor = CheatsUtility.Line;
+			m_nav.style.borderRightColor = Line;
 			m_nav.contentContainer.style.paddingTop = 8f;
 			contentRow.Add(m_nav);
 			m_list = RuntimeUi.Scroller();
@@ -675,11 +675,11 @@ namespace RiseAndSwine.Core
 			contentRow.Add(m_list);
 			RuntimeUi.AddScrollBar(m_list, new Color(1f, 1f, 1f, 0.06f), new Color(1f, 1f, 1f, 0.32f));
 			m_sections.Clear();
-			foreach (string[] category in CheatsUtility.Categories)
+			foreach (string[] category in Categories)
 			{
-				BuildSection(theme, category[0], CheatsUtility.T(category[1], category[2]));
+				BuildSection(theme, category[0], T(category[1], category[2]));
 			}
-			m_empty = RuntimeUi.Text(CheatsUtility.T("Nothing matches.", "没有匹配的项目。"), 15f, CheatsUtility.Muted);
+			m_empty = RuntimeUi.Text(T("Nothing matches.", "没有匹配的项目。"), 15f, Muted);
 			m_empty.style.marginTop = 40f;
 			m_empty.style.alignSelf = Align.Center;
 			RuntimeUi.SetVisible(m_empty, false);
@@ -704,15 +704,15 @@ namespace RiseAndSwine.Core
 			header.style.flexDirection = FlexDirection.Row;
 			header.style.flexWrap = Wrap.Wrap;
 			header.style.alignItems = Align.Center;
-			header.style.backgroundColor = CheatsUtility.Surface;
+			header.style.backgroundColor = Surface;
 			header.style.borderBottomWidth = 1f;
-			header.style.borderBottomColor = CheatsUtility.Line;
+			header.style.borderBottomColor = Line;
 			RuntimeUi.Padding(header, 10f, 16f);
 			header.style.flexShrink = 0f;
 			VisualElement titleBlock = RuntimeUi.Box();
 			titleBlock.style.marginRight = 16f;
 			titleBlock.style.flexShrink = 0f;
-			Label titleLabel = RuntimeUi.Text(CheatsUtility.T("Debug menu", "调试菜单"), 20f, CheatsUtility.Text);
+			Label titleLabel = RuntimeUi.Text(T("Debug menu", "调试菜单"), 20f, Text);
 			titleLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
 			titleBlock.Add(titleLabel);
 			string versionText = string.Empty;
@@ -729,7 +729,7 @@ namespace RiseAndSwine.Core
 			{
 				versionText += " modded";
 			}
-			titleBlock.Add(RuntimeUi.Text(versionText, 12f, CheatsUtility.Muted));
+			titleBlock.Add(RuntimeUi.Text(versionText, 12f, Muted));
 			header.Add(titleBlock);
 			m_search = new TextField();
 			m_search.style.flexGrow = 1f;
@@ -737,20 +737,20 @@ namespace RiseAndSwine.Core
 			m_search.style.marginRight = 12f;
 			m_search.style.marginTop = 4f;
 			m_search.style.marginBottom = 4f;
-			m_search.textSelection.cursorColor = CheatsUtility.Text;
+			m_search.textSelection.cursorColor = Text;
 			m_search.textSelection.selectionColor = new Color(0.36f, 0.61f, 1f, 0.4f);
 			VisualElement searchField = m_search.Q(null, TextField.inputUssClassName) ?? m_search;
-			searchField.style.backgroundColor = CheatsUtility.Background;
-			RuntimeUi.Border(searchField, 1f, CheatsUtility.Line);
+			searchField.style.backgroundColor = Background;
+			RuntimeUi.Border(searchField, 1f, Line);
 			RuntimeUi.Radius(searchField, 8f);
 			RuntimeUi.Padding(searchField, 0f, 12f);
 			searchField.style.minHeight = theme.controlHeight;
 			searchField.style.justifyContent = Justify.Center;
-			searchField.style.color = CheatsUtility.Text;
+			searchField.style.color = Text;
 			searchField.style.fontSize = 15f;
 			// A grey hint instead of the built-in placeholder, whose colour needs a
 			// style sheet.
-			Label searchHint = RuntimeUi.Text(CheatsUtility.T("Search", "搜索"), 15f, CheatsUtility.Muted);
+			Label searchHint = RuntimeUi.Text(T("Search", "搜索"), 15f, Muted);
 			searchHint.style.position = Position.Absolute;
 			searchHint.style.left = 13f;
 			searchHint.style.top = 0f;
@@ -766,7 +766,7 @@ namespace RiseAndSwine.Core
 				RuntimeUi.ScrollTo(m_list, 0f);
 			});
 			header.Add(m_search);
-			VisualElement backButton = FlatButton(theme, CheatsUtility.T("Back to main menu", "返回主菜单"), CheatsUtility.ButtonFace, new Action(CheatsUtility.BackToMenu));
+			VisualElement backButton = FlatButton(theme, T("Back to main menu", "返回主菜单"), ButtonFace, new Action(BackToMenu));
 			backButton.style.flexShrink = 0f;
 			header.Add(backButton);
 			return header;
@@ -774,7 +774,7 @@ namespace RiseAndSwine.Core
 
 		private VisualElement FlatButton(UiTheme theme, string text, Color face, Action onTap)
 		{
-			VisualElement button = UiControls.Pill(theme, text, face, face, CheatsUtility.Text, onTap);
+			VisualElement button = UiControls.Pill(theme, text, face, face, Text, onTap);
 			RuntimeUi.Radius(button, 8f);
 			RuntimeUi.Padding(button, 0f, 14f);
 			button.style.marginLeft = 6f;
@@ -793,12 +793,12 @@ namespace RiseAndSwine.Core
 
 			public VisualElement navItem;
 
-			public List<CheatsUtility.Item> items = new List<CheatsUtility.Item>();
+			public List<Item> items = new List<Item>();
 		}
 
 		private void BuildSection(UiTheme theme, string id, string title)
 		{
-			CheatsUtility.Section section = new CheatsUtility.Section();
+			Section section = new Section();
 			section.id = id;
 			bool collapsible = id == "legacy";
 			section.header = RuntimeUi.Box();
@@ -807,14 +807,14 @@ namespace RiseAndSwine.Core
 			section.header.style.marginTop = 18f;
 			section.header.style.marginBottom = 8f;
 			section.header.style.minHeight = 28f;
-			Label sectionTitle = RuntimeUi.Text(title, 14f, (id != "danger") ? CheatsUtility.Accent : CheatsUtility.Red);
+			Label sectionTitle = RuntimeUi.Text(title, 14f, (id != "danger") ? Accent : Red);
 			sectionTitle.style.unityFontStyleAndWeight = FontStyle.Bold;
 			sectionTitle.style.flexGrow = 1f;
 			section.header.Add(sectionTitle);
 			m_list.Add(section.header);
 			section.body = RuntimeUi.Box();
 			m_list.Add(section.body);
-			foreach (CheatsUtility.Item entry in m_items)
+			foreach (Item entry in m_items)
 			{
 				if (entry.category == id)
 				{
@@ -824,12 +824,12 @@ namespace RiseAndSwine.Core
 			}
 			if (collapsible)
 			{
-				Label collapseHint = RuntimeUi.Text(string.Empty, 13f, CheatsUtility.Muted);
+				Label collapseHint = RuntimeUi.Text(string.Empty, 13f, Muted);
 				section.header.Add(collapseHint);
 				section.header.pickingMode = PickingMode.Position;
 				Action syncHint = delegate ()
 				{
-					collapseHint.text = ((!m_legacyOpen) ? CheatsUtility.T("Show", "展开") : CheatsUtility.T("Hide", "收起"));
+					collapseHint.text = ((!m_legacyOpen) ? T("Show", "展开") : T("Hide", "收起"));
 				};
 				section.header.AddManipulator(new Clickable(delegate ()
 				{
@@ -854,19 +854,19 @@ namespace RiseAndSwine.Core
 			section.navItem.style.minHeight = 40f;
 			section.navItem.style.justifyContent = Justify.Center;
 			RuntimeUi.Padding(section.navItem, 0f, 16f);
-			section.navItem.Add(RuntimeUi.Text(title, 14f, (id != "danger") ? CheatsUtility.Text : CheatsUtility.Red));
+			section.navItem.Add(RuntimeUi.Text(title, 14f, (id != "danger") ? Text : Red));
 			UiControls.PressFeedback(section.navItem);
 			m_nav.Add(section.navItem);
 			m_sections.Add(section);
 		}
 
-		private VisualElement BuildRow(UiTheme theme, CheatsUtility.Item item)
+		private VisualElement BuildRow(UiTheme theme, Item item)
 		{
 			VisualElement row = RuntimeUi.Box();
 			row.style.flexDirection = FlexDirection.Row;
 			row.style.flexWrap = Wrap.Wrap;
 			row.style.alignItems = Align.Center;
-			row.style.backgroundColor = CheatsUtility.Card;
+			row.style.backgroundColor = Card;
 			RuntimeUi.Radius(row, 10f);
 			RuntimeUi.Padding(row, 8f, 14f);
 			row.style.marginBottom = 6f;
@@ -881,10 +881,10 @@ namespace RiseAndSwine.Core
 			titleRow.style.flexDirection = FlexDirection.Row;
 			titleRow.style.flexWrap = Wrap.Wrap;
 			titleRow.style.alignItems = Align.Center;
-			titleRow.Add(RuntimeUi.Text(CheatsUtility.T(item.en, item.zh), theme.titleSize, CheatsUtility.Text));
+			titleRow.Add(RuntimeUi.Text(T(item.en, item.zh), theme.titleSize, Text));
 			if (item.status != null)
 			{
-				item.statusLabel = RuntimeUi.Text(string.Empty, 13f, CheatsUtility.Accent);
+				item.statusLabel = RuntimeUi.Text(string.Empty, 13f, Accent);
 				item.statusLabel.style.marginLeft = 10f;
 				item.statusLabel.style.backgroundColor = new Color(0.36f, 0.61f, 1f, 0.12f);
 				RuntimeUi.Radius(item.statusLabel, 6f);
@@ -892,10 +892,10 @@ namespace RiseAndSwine.Core
 				titleRow.Add(item.statusLabel);
 			}
 			textBlock.Add(titleRow);
-			string description = CheatsUtility.T(item.descEn, item.descZh);
+			string description = T(item.descEn, item.descZh);
 			if (!string.IsNullOrEmpty(description))
 			{
-				Label descriptionLabel = RuntimeUi.Text(description, theme.descriptionSize, CheatsUtility.Muted);
+				Label descriptionLabel = RuntimeUi.Text(description, theme.descriptionSize, Muted);
 				descriptionLabel.style.marginTop = 3f;
 				textBlock.Add(descriptionLabel);
 			}
@@ -905,7 +905,7 @@ namespace RiseAndSwine.Core
 			controlsRow.style.flexWrap = Wrap.Wrap;
 			controlsRow.style.alignItems = Align.Center;
 			controlsRow.style.flexShrink = 0f;
-			foreach (CheatsUtility.Control control in item.controls)
+			foreach (Control control in item.controls)
 			{
 				controlsRow.Add(BuildControl(theme, item, control));
 			}
@@ -914,15 +914,15 @@ namespace RiseAndSwine.Core
 			return row;
 		}
 
-		private VisualElement BuildControl(UiTheme theme, CheatsUtility.Item item, CheatsUtility.Control control)
+		private VisualElement BuildControl(UiTheme theme, Item item, Control control)
 		{
-			string entryLabel = CheatsUtility.T(item.en, item.zh);
+			string entryLabel = T(item.en, item.zh);
 			if (control.isOn != null)
 			{
 				UiControls.Switch switchControl = null;
 				switchControl = new UiControls.Switch(theme, control.isOn(), delegate (bool on)
 				{
-					Run(entryLabel + ": " + CheatsUtility.OnOff(on), delegate
+					Run(entryLabel + ": " + OnOff(on), delegate
 					{
 						control.setOn(on);
 					});
@@ -952,10 +952,10 @@ namespace RiseAndSwine.Core
 				return segmented;
 			}
 			const float DisabledButtonOpacity = 0.45f;
-			string controlLabel = CheatsUtility.T(control.en, control.zh);
+			string controlLabel = T(control.en, control.zh);
 			VisualElement controlButton = null;
 			bool armedForConfirmation = false;
-			controlButton = FlatButton(theme, controlLabel, (!control.danger) ? CheatsUtility.ButtonFace : CheatsUtility.DangerFace, delegate ()
+			controlButton = FlatButton(theme, controlLabel, (!control.danger) ? ButtonFace : DangerFace, delegate ()
 			{
 				if (control.Enabled != null && !control.Enabled())
 				{
@@ -965,13 +965,13 @@ namespace RiseAndSwine.Core
 				{
 					// First tap arms the button; a second tap within 3 s runs it.
 					armedForConfirmation = true;
-					UiControls.SetPillText(controlButton, CheatsUtility.T("Tap again to confirm", "再点一次确认"));
-					controlButton.style.backgroundColor = CheatsUtility.Red;
+					UiControls.SetPillText(controlButton, T("Tap again to confirm", "再点一次确认"));
+					controlButton.style.backgroundColor = Red;
 					controlButton.schedule.Execute((Action)delegate ()
 					{
 						armedForConfirmation = false;
 						UiControls.SetPillText(controlButton, controlLabel);
-						controlButton.style.backgroundColor = CheatsUtility.DangerFace;
+						controlButton.style.backgroundColor = DangerFace;
 					}).ExecuteLater(3000L);
 					return;
 				}
@@ -979,7 +979,7 @@ namespace RiseAndSwine.Core
 				UiControls.SetPillText(controlButton, controlLabel);
 				if (control.danger)
 				{
-					controlButton.style.backgroundColor = CheatsUtility.DangerFace;
+					controlButton.style.backgroundColor = DangerFace;
 				}
 				Run(entryLabel + (string.IsNullOrEmpty(controlLabel) ? string.Empty : (" · " + controlLabel)), control.action);
 			});
@@ -1001,7 +1001,7 @@ namespace RiseAndSwine.Core
 					{
 						armedForConfirmation = false;
 						UiControls.SetPillText(controlButton, controlLabel);
-						controlButton.style.backgroundColor = CheatsUtility.DangerFace;
+						controlButton.style.backgroundColor = DangerFace;
 					}
 				});
 			}
@@ -1014,11 +1014,11 @@ namespace RiseAndSwine.Core
 			try
 			{
 				action();
-				Toast(CheatsUtility.T("Done: ", "已完成：") + what, new Color32(46, 125, 50, 240));
+				Toast(T("Done: ", "已完成：") + what, new Color32(46, 125, 50, 240));
 			}
 			catch (Exception exception)
 			{
-				Toast(CheatsUtility.T("Failed: ", "失败：") + exception.GetType().Name, new Color32(198, 40, 40, 240));
+				Toast(T("Failed: ", "失败：") + exception.GetType().Name, new Color32(198, 40, 40, 240));
 				Refresh();
 				throw;
 			}
@@ -1046,20 +1046,20 @@ namespace RiseAndSwine.Core
 		{
 			bool searching = !string.IsNullOrEmpty(m_query);
 			int visibleCount = 0;
-			foreach (CheatsUtility.Section section in m_sections)
+			foreach (Section section in m_sections)
 			{
 				bool sectionVisible = section.id != "legacy" || m_legacyOpen || searching;
 				int sectionCount = 0;
-				foreach (CheatsUtility.Item item in section.items)
+				foreach (Item item in section.items)
 				{
-					bool entryVisible = CheatsUtility.Safe(item.visible, true) && (!searching || Matches(item));
+					bool entryVisible = Safe(item.visible, true) && (!searching || Matches(item));
 					RuntimeUi.SetVisible(item.row, entryVisible && sectionVisible);
 					if (entryVisible)
 					{
 						sectionCount++;
 						if (item.statusLabel != null)
 						{
-							item.statusLabel.text = CheatsUtility.SafeText(item.status);
+							item.statusLabel.text = SafeText(item.status);
 						}
 						foreach (Action refresher in item.refreshers)
 						{
@@ -1081,7 +1081,7 @@ namespace RiseAndSwine.Core
 			RuntimeUi.SetVisible(m_empty, visibleCount == 0);
 		}
 
-		private bool Matches(CheatsUtility.Item item)
+		private bool Matches(Item item)
 		{
 			string[] searchFields = new string[] { item.en, item.zh, item.descEn, item.descZh };
 			foreach (string searchFieldText in searchFields)
@@ -1091,7 +1091,7 @@ namespace RiseAndSwine.Core
 					return true;
 				}
 			}
-			foreach (CheatsUtility.Control control in item.controls)
+			foreach (Control control in item.controls)
 			{
 				if ((control.en != null && control.en.IndexOf(m_query, StringComparison.OrdinalIgnoreCase) >= 0) || (control.zh != null && control.zh.IndexOf(m_query, StringComparison.OrdinalIgnoreCase) >= 0))
 				{
@@ -1161,9 +1161,9 @@ namespace RiseAndSwine.Core
 		[SerializeField]
 		private TextMeshPro textMesh;
 
-		private readonly List<CheatsUtility.Item> m_items = new List<CheatsUtility.Item>();
+		private readonly List<Item> m_items = new List<Item>();
 
-		private readonly List<CheatsUtility.Section> m_sections = new List<CheatsUtility.Section>();
+		private readonly List<Section> m_sections = new List<Section>();
 
 		private UIDocument m_document;
 

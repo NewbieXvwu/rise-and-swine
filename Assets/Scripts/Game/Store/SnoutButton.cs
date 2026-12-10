@@ -10,11 +10,11 @@ namespace RiseAndSwine.Store
 {
 	public class SnoutButton : SoftCurrencyButton, IShowButtonReceiver
 	{
-		public static SnoutButton Instance => SnoutButton.instance;
+		public static SnoutButton Instance => instance;
 
 		protected override void ButtonAwake()
 		{
-			SnoutButton.instance = this;
+			instance = this;
 		}
 
 		protected override void ButtonEnabled()
@@ -92,7 +92,7 @@ namespace RiseAndSwine.Store
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			SnoutButton.instance = null;
+			instance = null;
 		}
 
 		protected static SnoutButton instance;

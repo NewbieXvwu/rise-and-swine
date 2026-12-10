@@ -17,53 +17,53 @@ namespace RiseAndSwine.Audio
 
 		public float FadeIn()
 		{
-			m_activeFade = AudioVolumeFader.ActiveFade.FadeIn;
+			m_activeFade = ActiveFade.FadeIn;
 			StartCoroutine(DoFadeIn());
 			return m_fadeTime;
 		}
 
 		public float FadeOut()
 		{
-			m_activeFade = AudioVolumeFader.ActiveFade.FadeOut;
+			m_activeFade = ActiveFade.FadeOut;
 			StartCoroutine(DoFadeOut());
 			return m_fadeTime;
 		}
 
 		private IEnumerator DoFadeOut()
 		{
-			while (m_activeFade == AudioVolumeFader.ActiveFade.FadeIn)
+			while (m_activeFade == ActiveFade.FadeIn)
 			{
 				yield return new WaitForEndOfFrame();
 			}
-			m_activeFade = AudioVolumeFader.ActiveFade.FadeOut;
+			m_activeFade = ActiveFade.FadeOut;
 			float linearVolume = m_fadeAudioSource.volume;
-			while (linearVolume > 0f && m_activeFade != AudioVolumeFader.ActiveFade.FadeIn)
+			while (linearVolume > 0f && m_activeFade != ActiveFade.FadeIn)
 			{
 				linearVolume -= m_fadeStep * Time.deltaTime;
 				linearVolume = Mathf.Clamp(linearVolume, 0f, m_originalVolume);
 				m_fadeAudioSource.volume = linearVolume;
 				yield return new WaitForEndOfFrame();
 			}
-			m_activeFade = AudioVolumeFader.ActiveFade.NoFade;
+			m_activeFade = ActiveFade.NoFade;
 			yield break;
 		}
 
 		private IEnumerator DoFadeIn()
 		{
-			while (m_activeFade == AudioVolumeFader.ActiveFade.FadeOut)
+			while (m_activeFade == ActiveFade.FadeOut)
 			{
 				yield return new WaitForEndOfFrame();
 			}
-			m_activeFade = AudioVolumeFader.ActiveFade.FadeIn;
+			m_activeFade = ActiveFade.FadeIn;
 			float linearVolume = m_fadeAudioSource.volume;
-			while (linearVolume < m_originalVolume && m_activeFade != AudioVolumeFader.ActiveFade.FadeOut)
+			while (linearVolume < m_originalVolume && m_activeFade != ActiveFade.FadeOut)
 			{
 				linearVolume += m_fadeStep * Time.deltaTime;
 				linearVolume = Mathf.Clamp(linearVolume, 0f, m_originalVolume);
 				m_fadeAudioSource.volume = linearVolume;
 				yield return new WaitForEndOfFrame();
 			}
-			m_activeFade = AudioVolumeFader.ActiveFade.NoFade;
+			m_activeFade = ActiveFade.NoFade;
 			yield break;
 		}
 
