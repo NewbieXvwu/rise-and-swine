@@ -109,7 +109,7 @@ namespace RiseAndSwine.Construction
 			{
 				CreateTestPartList();
 			}
-			EventManager.Connect<CustomizePartUI.PartCustomizationEvent>(new EventManager.OnEvent<CustomizePartUI.PartCustomizationEvent>(OnPartCustomized));
+			EventManager.Connect<CustomizePartUI.PartCustomizationEvent>(this, new EventManager.OnEvent<CustomizePartUI.PartCustomizationEvent>(OnPartCustomized));
 		}
 
 		private void OnDestroy()
