@@ -41,6 +41,10 @@ namespace RiseAndSwine.Tests.NameGuards
 		// The cake race and the daily challenge.
 		private const int CakeRaceBatch = 7;
 
+		// The reward screens, the cross promotion overlay, the tutorial book
+		// and the cutscenes, whose scenes are left out here.
+		private const int RewardsBatch = 8;
+
 		private static readonly Type s_checks = Type.GetType("RiseAndSwine.EditorTools.PressActionAssetChecks, Assembly-CSharp-Editor", true);
 
 		private static readonly Type s_migration = Type.GetType("RiseAndSwine.EditorTools.MethodCallerMigration, Assembly-CSharp-Editor", true);
@@ -88,6 +92,12 @@ namespace RiseAndSwine.Tests.NameGuards
 		}
 
 		[Test]
+		public void RewardsBatchCanBeMigrated()
+		{
+			AssertPasses(s_migration.GetMethod("CheckPrefabs"), RewardsBatch);
+		}
+
+		[Test]
 		public void MigratingCopiesOfThePilotLeavesBoundActions()
 		{
 			AssertMigratesInMemory(PilotBatch);
@@ -121,6 +131,12 @@ namespace RiseAndSwine.Tests.NameGuards
 		public void MigratingCopiesOfTheCakeRaceBatchLeavesBoundActions()
 		{
 			AssertMigratesInMemory(CakeRaceBatch);
+		}
+
+		[Test]
+		public void MigratingCopiesOfTheRewardsBatchLeavesBoundActions()
+		{
+			AssertMigratesInMemory(RewardsBatch);
 		}
 
 		// The migration only edits scenes it opened itself, so that closing

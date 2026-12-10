@@ -7,14 +7,14 @@ Regenerate: python3 tools/analysis/methodcaller_inventory.py --text tools/analys
 Assets scanned:          3424 (.prefab, .unity, .asset under Assets; Tests/Fixtures skipped)
 Assets with sites:       105
 Sites:                   483 (481 MethodCaller, 2 PullButton)
-  active                 70
-  empty                  413
+  active                 33
+  empty                  450
   runtime (null target)  0
   partial                0
-Distinct (component, method) pairs: 43 serialized (42 carry a call, 1 empty slot shape)
-  MethodCaller pairs:    41
+Distinct (component, method) pairs: 29 serialized (28 carry a call, 1 empty slot shape)
+  MethodCaller pairs:    27
   PullButton pairs:      2
-Active sites with parameters: 8, without: 62
+Active sites with parameters: 2, without: 31
 Known stale parameter entries: 2
 Code MethodCaller.SetMethod call sites: 27 (28 method names)
 PullButton.methodToCall code reads: 2
@@ -37,7 +37,7 @@ Assets/Prefab/CakeRaceUnlocked.prefab	methodcaller=3 pullbutton=0 active=0 empty
 Assets/Prefab/CommonPart.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/ContentNotAvailable.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/CreditsMenu.prefab	methodcaller=3 pullbutton=0 active=0 empty=3 runtime=0 partial=0
-Assets/Prefab/CrossPromotionOverlay.prefab	methodcaller=7 pullbutton=0 active=7 empty=0 runtime=0 partial=0
+Assets/Prefab/CrossPromotionOverlay.prefab	methodcaller=7 pullbutton=0 active=0 empty=7 runtime=0 partial=0
 Assets/Prefab/DailyChallengeDialog.prefab	methodcaller=17 pullbutton=0 active=0 empty=17 runtime=0 partial=0
 Assets/Prefab/EpicPart.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/EpisodeButtonFODSandbox.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
@@ -76,7 +76,7 @@ Assets/Prefab/LevelButton.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 ru
 Assets/Prefab/LevelJokerButton.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/LevelJokerButtonHalloween.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/LevelJokerButtonMM.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
-Assets/Prefab/LootCratePopup.prefab	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
+Assets/Prefab/LootCratePopup.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/NoFreeSlotsPopup.prefab	methodcaller=3 pullbutton=0 active=0 empty=3 runtime=0 partial=0
 Assets/Prefab/PartListing.prefab	methodcaller=3 pullbutton=0 active=3 empty=0 runtime=0 partial=0
 Assets/Prefab/PurchaseLootcrateConfirmation.prefab	methodcaller=3 pullbutton=0 active=0 empty=3 runtime=0 partial=0
@@ -84,7 +84,7 @@ Assets/Prefab/PurchaseProductConfirmation.prefab	methodcaller=3 pullbutton=0 act
 Assets/Prefab/RarePart.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/RegularPart.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/ResourceBar.prefab	methodcaller=3 pullbutton=0 active=0 empty=3 runtime=0 partial=0
-Assets/Prefab/RewardPopup.prefab	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
+Assets/Prefab/RewardPopup.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/RoadHogsUnlockDialog.prefab	methodcaller=4 pullbutton=0 active=3 empty=1 runtime=0 partial=0
 Assets/Prefab/SandboxUnlock.prefab	methodcaller=3 pullbutton=0 active=3 empty=0 runtime=0 partial=0
 Assets/Prefab/ScrapButton.prefab	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
@@ -93,8 +93,8 @@ Assets/Prefab/SeasonEndDialog.prefab	methodcaller=2 pullbutton=0 active=0 empty=
 Assets/Prefab/Shop.prefab	methodcaller=40 pullbutton=0 active=0 empty=40 runtime=0 partial=0
 Assets/Prefab/Slot.prefab	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
 Assets/Prefab/SpecialSandboxUnlock.prefab	methodcaller=4 pullbutton=0 active=3 empty=1 runtime=0 partial=0
-Assets/Prefab/TutorialBook.prefab	methodcaller=5 pullbutton=0 active=4 empty=1 runtime=0 partial=0
-Assets/Prefab/UnlockLootCrateSlot.prefab	methodcaller=4 pullbutton=0 active=4 empty=0 runtime=0 partial=0
+Assets/Prefab/TutorialBook.prefab	methodcaller=5 pullbutton=0 active=0 empty=5 runtime=0 partial=0
+Assets/Prefab/UnlockLootCrateSlot.prefab	methodcaller=4 pullbutton=0 active=0 empty=4 runtime=0 partial=0
 Assets/Prefab/UnlockRoadHogsPartsDialog.prefab	methodcaller=4 pullbutton=0 active=3 empty=1 runtime=0 partial=0
 Assets/Prefab/WorkshopIntroduction.prefab	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
 Assets/Resources/optionbuttons/aboutbutton.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
@@ -106,22 +106,22 @@ Assets/Resources/ui/aboutpage.prefab	methodcaller=1 pullbutton=0 active=0 empty=
 Assets/Resources/ui/confirmationpopup.prefab	methodcaller=2 pullbutton=0 active=0 empty=2 runtime=0 partial=0
 Assets/Resources/ui/notificationpopup.prefab	methodcaller=2 pullbutton=0 active=0 empty=2 runtime=0 partial=0
 Assets/Resources/ui/tutorialpage.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
-Assets/Scene/Scenes/Cutscenes/CakeRaceIntro.unity	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
-Assets/Scene/Scenes/Cutscenes/DailyChallenge.unity	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
-Assets/Scene/Scenes/Cutscenes/Episode1_End.unity	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
-Assets/Scene/Scenes/Cutscenes/Episode1_Start.unity	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
-Assets/Scene/Scenes/Cutscenes/Episode2_End.unity	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
-Assets/Scene/Scenes/Cutscenes/Episode2_Start.unity	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
-Assets/Scene/Scenes/Cutscenes/Episode2a_End.unity	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
-Assets/Scene/Scenes/Cutscenes/Episode2a_Start.unity	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
-Assets/Scene/Scenes/Cutscenes/Episode3_End.unity	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
-Assets/Scene/Scenes/Cutscenes/Episode3_Start.unity	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
-Assets/Scene/Scenes/Cutscenes/Episode5_End.unity	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
-Assets/Scene/Scenes/Cutscenes/Episode5_Mid.unity	methodcaller=5 pullbutton=0 active=5 empty=0 runtime=0 partial=0
-Assets/Scene/Scenes/Cutscenes/Episode5_Start.unity	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
-Assets/Scene/Scenes/Cutscenes/Episode6_End.unity	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
-Assets/Scene/Scenes/Cutscenes/Episode6_Mid.unity	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
-Assets/Scene/Scenes/Cutscenes/Episode6_Start.unity	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
+Assets/Scene/Scenes/Cutscenes/CakeRaceIntro.unity	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
+Assets/Scene/Scenes/Cutscenes/DailyChallenge.unity	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
+Assets/Scene/Scenes/Cutscenes/Episode1_End.unity	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
+Assets/Scene/Scenes/Cutscenes/Episode1_Start.unity	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
+Assets/Scene/Scenes/Cutscenes/Episode2_End.unity	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
+Assets/Scene/Scenes/Cutscenes/Episode2_Start.unity	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
+Assets/Scene/Scenes/Cutscenes/Episode2a_End.unity	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
+Assets/Scene/Scenes/Cutscenes/Episode2a_Start.unity	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
+Assets/Scene/Scenes/Cutscenes/Episode3_End.unity	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
+Assets/Scene/Scenes/Cutscenes/Episode3_Start.unity	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
+Assets/Scene/Scenes/Cutscenes/Episode5_End.unity	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
+Assets/Scene/Scenes/Cutscenes/Episode5_Mid.unity	methodcaller=5 pullbutton=0 active=0 empty=5 runtime=0 partial=0
+Assets/Scene/Scenes/Cutscenes/Episode5_Start.unity	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
+Assets/Scene/Scenes/Cutscenes/Episode6_End.unity	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
+Assets/Scene/Scenes/Cutscenes/Episode6_Mid.unity	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
+Assets/Scene/Scenes/Cutscenes/Episode6_Start.unity	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Scene/Scenes/UI/CakeRaceMenu.unity	methodcaller=5 pullbutton=0 active=0 empty=5 runtime=0 partial=0
 Assets/Scene/Scenes/UI/KingPigFeed.unity	methodcaller=7 pullbutton=0 active=5 empty=2 runtime=0 partial=0
 Assets/Scene/Scenes/UI/LevelSelection/Episode1LevelSelection.unity	methodcaller=8 pullbutton=0 active=0 empty=8 runtime=0 partial=0
@@ -140,25 +140,14 @@ Assets/SpineBaked/Wheel_Parent/LootWheel_Baked.prefab	methodcaller=3 pullbutton=
 Pairs
 -----
 kind	component	method	sites	assets	argument kinds	resolutions
-methodcaller			413	78	none	=413
-methodcaller	ComicPlayer	Continue	15	15	none	ok=15
-methodcaller	CrossPromotionOverlay	OpenUrl	6	1	enum:LinkType	ok=6
+methodcaller			450	98	none	=450
 methodcaller	TextDialog	Close	3	2	none	ok=3
-methodcaller	ComicPlayer	ShowConfirmationPopup	2	1	none	ok=2
 methodcaller	SandboxUnlockDialog	Close	2	1	none	ok=2
 methodcaller	SpecialSandboxUnlockDialog	Close	2	1	none	ok=2
-methodcaller	TutorialBook	TurnPageLeft	2	1	none	ok=2
-methodcaller	TutorialBook	TurnPageRight	2	1	none	ok=2
-methodcaller	UnlockLootCrateSlotDialog	Close	2	1	none	ok=2
 methodcaller	UnlockRoadHogsParts	Close	2	1	none	ok=2
-methodcaller	ComicPlayer	CrossPromoLink	1	1	none	ok=1
-methodcaller	CrossPromotionOverlay	CloseDialog	1	1	none	ok=1
-methodcaller	Cutscene	Continue	1	1	none	ok=1
-methodcaller	Dialog	Close	1	1	none	ok=1
 methodcaller	DoubleRewardButton	ClaimDoubleReward	1	1	none	ok=1
 methodcaller	KingPigFeedLevel	GoBack	1	1	none	ok=1
 methodcaller	KingPigFeedLevel	OpenShop	1	1	none	ok=1
-methodcaller	LootCrateOpenDialog	Close	1	1	none	ok=1
 methodcaller	LootCrateSlot	OnSlotPressed	1	1	none	ok=1
 methodcaller	LootWheel	Spin	1	1	none	ok=1
 methodcaller	LootWheelPopup	Close	1	1	bool	param-count (known)=1
@@ -166,15 +155,12 @@ methodcaller	LootWheelRewardingRoutine	OnPressed	1	1	none	ok=1
 methodcaller	PartListing	Close	1	1	none	ok=1
 methodcaller	PartListing	OpenShop	1	1	none	ok=1
 methodcaller	PartListing	ToggleScope	1	1	none	ok=1
-methodcaller	RewardPigRescuePopup	ClaimReward	1	1	none	ok=1
 methodcaller	SandboxUnlockDialog	Confirm	1	1	none	ok=1
 methodcaller	ScrapButton	OpenWorkshop	1	1	none	ok=1
 methodcaller	ScrollList	ScrollLeft	1	1	none	ok=1
 methodcaller	ScrollList	ScrollRight	1	1	none	ok=1
 methodcaller	SpecialSandboxUnlockDialog	Confirm	1	1	none	ok=1
 methodcaller	TextDialog	Confirm	1	1	none	ok=1
-methodcaller	UnlockLootCrateSlotDialog	StartUnlockingNow	1	1	none	ok=1
-methodcaller	UnlockLootCrateSlotDialog	TryToUnlock	1	1	none	ok=1
 methodcaller	UnlockRoadHogsParts	Confirm	1	1	string	param-count (known)=1
 methodcaller	WorkshopMenu	CollectReward	1	1	bool	ok=1
 methodcaller	WorkshopMenu	GoBack	1	1	none	ok=1
@@ -203,13 +189,13 @@ empty	Assets/Prefab/ContentNotAvailable.prefab:780	Button	/ContentNotAvailable	m
 empty	Assets/Prefab/CreditsMenu.prefab:6341	Button	/CreditsMenu/CreditsScrollerNew/11HeadofAudio/GameObject/PrivacyPolicyButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/CreditsMenu.prefab:17665	Button	/CreditsMenu/CreditsScrollerNew/09Animator/FreeMetal/Button	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/CreditsMenu.prefab:94715	Button	/CreditsMenu/BackButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/CrossPromotionOverlay.prefab:132	Button	/CrossPromotionOverlay/Layout/StarWarsButton	methodToCall	/CrossPromotionOverlay	CrossPromotionOverlay	yes	OpenUrl	enum:LinkType	18	18	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/CrossPromotionOverlay.prefab:456	Button	/CrossPromotionOverlay/Layout/SeasonsButton	methodToCall	/CrossPromotionOverlay	CrossPromotionOverlay	yes	OpenUrl	enum:LinkType	19	19	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/CrossPromotionOverlay.prefab:636	Button	/CrossPromotionOverlay/Layout/SpaceButton	methodToCall	/CrossPromotionOverlay	CrossPromotionOverlay	yes	OpenUrl	enum:LinkType	11	11	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/CrossPromotionOverlay.prefab:961	Button	/CrossPromotionOverlay/CloseButton	methodToCall	/CrossPromotionOverlay	CrossPromotionOverlay	yes	CloseDialog	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/CrossPromotionOverlay.prefab:1210	Button	/CrossPromotionOverlay/Layout/ClassicButton	methodToCall	/CrossPromotionOverlay	CrossPromotionOverlay	yes	OpenUrl	enum:LinkType	10	10	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/CrossPromotionOverlay.prefab:1390	Button	/CrossPromotionOverlay/Layout/GoButton	methodToCall	/CrossPromotionOverlay	CrossPromotionOverlay	yes	OpenUrl	enum:LinkType	20	20	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/CrossPromotionOverlay.prefab:1620	Button	/CrossPromotionOverlay/Layout/ShopButton	methodToCall	/CrossPromotionOverlay	CrossPromotionOverlay	yes	OpenUrl	enum:LinkType	13	13	ok	Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/CrossPromotionOverlay.prefab:133	Button	/CrossPromotionOverlay/Layout/StarWarsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/CrossPromotionOverlay.prefab:469	Button	/CrossPromotionOverlay/Layout/SeasonsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/CrossPromotionOverlay.prefab:661	Button	/CrossPromotionOverlay/Layout/SpaceButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/CrossPromotionOverlay.prefab:998	Button	/CrossPromotionOverlay/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/CrossPromotionOverlay.prefab:1266	Button	/CrossPromotionOverlay/Layout/ClassicButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/CrossPromotionOverlay.prefab:1458	Button	/CrossPromotionOverlay/Layout/GoButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/CrossPromotionOverlay.prefab:1700	Button	/CrossPromotionOverlay/Layout/ShopButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/DailyChallengeDialog.prefab:589	Button	/DailyChallengeDialog/Ads/WatchAd_1/Enabled	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/DailyChallengeDialog.prefab:808	Button	/DailyChallengeDialog/BackButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/DailyChallengeDialog.prefab:1627	Button	/DailyChallengeDialog/GoToLevelCheats/GoToLevelCheat_2	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
@@ -409,7 +395,7 @@ empty	Assets/Prefab/LevelButton.prefab:611	Button	/LevelButton	methodToCall	(non
 empty	Assets/Prefab/LevelJokerButton.prefab:1468	Button	/LevelJokerButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/LevelJokerButtonHalloween.prefab:1467	Button	/LevelJokerButtonHalloween	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/LevelJokerButtonMM.prefab:1137	Button	/LevelJokerButtonMM	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/LootCratePopup.prefab:884	Button	/LootCratePopup/CloseButton	methodToCall	/LootCratePopup	LootCrateOpenDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/LootCratePopup.prefab:885	Button	/LootCratePopup/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/NoFreeSlotsPopup.prefab:3682	Button	/NoFreeSlotsPopup/SkeletonUtility-Root/root/BN_Shake/BuyButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/NoFreeSlotsPopup.prefab:4901	Button	/NoFreeSlotsPopup/SkeletonUtility-Root/root/BN_Shake/DiscardButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/NoFreeSlotsPopup.prefab:5440	Button	/NoFreeSlotsPopup/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
@@ -427,7 +413,7 @@ empty	Assets/Prefab/RegularPart.prefab:151	Button	/RegularPart	methodToCall	(non
 empty	Assets/Prefab/ResourceBar.prefab:4881	Button	/ResourceBar/Right/ScrapButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/ResourceBar.prefab:5705	Button	/ResourceBar/Left/PlayerProgress/LevelUpButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/ResourceBar.prefab:11094	Button	/ResourceBar/Left/PlayerProgress	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/RewardPopup.prefab:1105	Button	/RewardPopup/ClaimButton	methodToCall	/RewardPopup	RewardPigRescuePopup	yes	ClaimReward	none	-	-	ok	Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/RewardPopup.prefab:1106	Button	/RewardPopup/ClaimButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/RoadHogsUnlockDialog.prefab:183	Button	/RoadHogsUnlockDialog/SkeletonUtility-Root/root/BN_Shake/OKButton	methodToCall	/RoadHogsUnlockDialog	TextDialog	yes	Confirm	none	-	-	ok	Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/RoadHogsUnlockDialog.prefab:346	Button	/RoadHogsUnlockDialog/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	/RoadHogsUnlockDialog	TextDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/RoadHogsUnlockDialog.prefab:432	Button	/RoadHogsUnlockDialog/BackgroundBox	methodToCall	/RoadHogsUnlockDialog	TextDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
@@ -484,15 +470,15 @@ active	Assets/Prefab/SpecialSandboxUnlock.prefab:685	Button	/SpecialSandboxUnloc
 active	Assets/Prefab/SpecialSandboxUnlock.prefab:1047	Button	/SpecialSandboxUnlock/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	/SpecialSandboxUnlock	SpecialSandboxUnlockDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/SpecialSandboxUnlock.prefab:1214	Button	/SpecialSandboxUnlock/SkeletonUtility-Root/root/BN_Shake/DisabledOKButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/SpecialSandboxUnlock.prefab:1383	Button	/SpecialSandboxUnlock/BackgroundBox	methodToCall	/SpecialSandboxUnlock	SpecialSandboxUnlockDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/TutorialBook.prefab:133	Button	/TutorialBook/RightPages	methodToCall	/TutorialBook	TutorialBook	yes	TurnPageRight	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/TutorialBook.prefab:372	Button	/TutorialBook/Hinge/LeftPages	methodToCall	/TutorialBook	TutorialBook	yes	TurnPageLeft	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Prefab/TutorialBook.prefab:661	Button	/TutorialBook/Buttons/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
-active	Assets/Prefab/TutorialBook.prefab:841	Button	/TutorialBook/Buttons/NextPageButton	methodToCall	/TutorialBook	TutorialBook	yes	TurnPageRight	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/TutorialBook.prefab:1391	Button	/TutorialBook/Buttons/PreviousPageButton	methodToCall	/TutorialBook	TutorialBook	yes	TurnPageLeft	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/UnlockLootCrateSlot.prefab:2062	Button	/UnlockLootCrateSlot/BackgroundBox	methodToCall	/UnlockLootCrateSlot	UnlockLootCrateSlotDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/UnlockLootCrateSlot.prefab:2238	Button	/UnlockLootCrateSlot/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	/UnlockLootCrateSlot	UnlockLootCrateSlotDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/UnlockLootCrateSlot.prefab:5402	Button	/UnlockLootCrateSlot/SkeletonUtility-Root/root/BN_Shake/OpenNow/BuyButton	methodToCall	/UnlockLootCrateSlot	UnlockLootCrateSlotDialog	yes	TryToUnlock	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/UnlockLootCrateSlot.prefab:6058	Button	/UnlockLootCrateSlot/SkeletonUtility-Root/root/BN_Shake/UnlockNow/StartUnlockButton	methodToCall	/UnlockLootCrateSlot	UnlockLootCrateSlotDialog	yes	StartUnlockingNow	none	-	-	ok	Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/TutorialBook.prefab:134	Button	/TutorialBook/RightPages	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/TutorialBook.prefab:390	Button	/TutorialBook/Hinge/LeftPages	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/TutorialBook.prefab:694	Button	/TutorialBook/Buttons/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
+empty	Assets/Prefab/TutorialBook.prefab:876	Button	/TutorialBook/Buttons/NextPageButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/TutorialBook.prefab:1444	Button	/TutorialBook/Buttons/PreviousPageButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/UnlockLootCrateSlot.prefab:2063	Button	/UnlockLootCrateSlot/BackgroundBox	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/UnlockLootCrateSlot.prefab:2255	Button	/UnlockLootCrateSlot/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/UnlockLootCrateSlot.prefab:5435	Button	/UnlockLootCrateSlot/SkeletonUtility-Root/root/BN_Shake/OpenNow/BuyButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/UnlockLootCrateSlot.prefab:6107	Button	/UnlockLootCrateSlot/SkeletonUtility-Root/root/BN_Shake/UnlockNow/StartUnlockButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/UnlockRoadHogsPartsDialog.prefab:495	Button	/UnlockRoadHogsPartsDialog/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	/UnlockRoadHogsPartsDialog	UnlockRoadHogsParts	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/UnlockRoadHogsPartsDialog.prefab:793	Button	/UnlockRoadHogsPartsDialog/SkeletonUtility-Root/root/BN_Shake/OKButton	methodToCall	/UnlockRoadHogsPartsDialog	UnlockRoadHogsParts	yes	Confirm	string	""	(+1 stored ignored)	param-count (known)	Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/UnlockRoadHogsPartsDialog.prefab:884	Button	/UnlockRoadHogsPartsDialog/BackgroundBox	methodToCall	/UnlockRoadHogsPartsDialog	UnlockRoadHogsParts	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
@@ -509,26 +495,26 @@ empty	Assets/Resources/ui/confirmationpopup.prefab:592	Button	/confirmationpopup
 empty	Assets/Resources/ui/notificationpopup.prefab:165	Button	/notificationpopup/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Resources/ui/notificationpopup.prefab:818	Button	/notificationpopup/SkeletonUtility-Root/root/BN_Shake/OKButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Resources/ui/tutorialpage.prefab:1627	Button	/tutorialpage/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/Cutscenes/CakeRaceIntro.unity:771	Button	/CakeRace/ContinueButton	methodToCall	/CakeRace	ComicPlayer	yes	Continue	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/Cutscenes/DailyChallenge.unity:700	Button	/DailyChallenge/ContinueButton	methodToCall	/DailyChallenge	ComicPlayer	yes	Continue	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/Cutscenes/Episode1_End.unity:614	Button	/Episode1_End/ContinueButton	methodToCall	/Episode1_End	ComicPlayer	yes	Continue	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/Cutscenes/Episode1_Start.unity:917	Button	/Episode1_Start/ContinueButton	methodToCall	/Episode1_Start	Cutscene	yes	Continue	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/Cutscenes/Episode2_End.unity:614	Button	/Episode2_End/ContinueButton	methodToCall	/Episode2_End	ComicPlayer	yes	Continue	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/Cutscenes/Episode2_Start.unity:853	Button	/Episode2_Start/ContinueButton	methodToCall	/Episode2_Start	ComicPlayer	yes	Continue	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/Cutscenes/Episode2a_End.unity:831	Button	/Episode2a_End/ContinueButton	methodToCall	/Episode2a_End	ComicPlayer	yes	Continue	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/Cutscenes/Episode2a_Start.unity:795	Button	/Episode2a_Start/ContinueButton	methodToCall	/Episode2a_Start	ComicPlayer	yes	Continue	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/Cutscenes/Episode3_End.unity:626	Button	/Episode3_End/ContinueButton	methodToCall	/Episode3_End	ComicPlayer	yes	Continue	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/Cutscenes/Episode3_Start.unity:757	Button	/Episode3_Start/ContinueButton	methodToCall	/Episode3_Start	ComicPlayer	yes	Continue	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/Cutscenes/Episode5_End.unity:656	Button	/Episode5_End/ContinueButton	methodToCall	/Episode5_End	ComicPlayer	yes	Continue	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/Cutscenes/Episode5_Mid.unity:1586	Button	/Episode5_Mid/Comic_2/Crosslink	methodToCall	/Episode5_Mid	ComicPlayer	yes	ShowConfirmationPopup	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/Cutscenes/Episode5_Mid.unity:1679	Button	/Episode5_Mid/ContinueButton	methodToCall	/Episode5_Mid	ComicPlayer	yes	Continue	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/Cutscenes/Episode5_Mid.unity:1728	Button	/MusicPromoPopup/CloseButton	methodToCall	/MusicPromoPopup	Dialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/Cutscenes/Episode5_Mid.unity:1880	Button	/Episode5_Mid/Comic_2/SpeechBubble	methodToCall	/Episode5_Mid	ComicPlayer	yes	ShowConfirmationPopup	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/Cutscenes/Episode5_Mid.unity:1959	Button	/MusicPromoPopup/OkButton	methodToCall	/Episode5_Mid	ComicPlayer	yes	CrossPromoLink	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/Cutscenes/Episode5_Start.unity:784	Button	/Episode5_Start/ContinueButton	methodToCall	/Episode5_Start	ComicPlayer	yes	Continue	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/Cutscenes/Episode6_End.unity:632	Button	/Episode6_End/ContinueButton	methodToCall	/Episode6_End	ComicPlayer	yes	Continue	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/Cutscenes/Episode6_Mid.unity:3026	Button	/Episode6_Mid/ContinueButton	methodToCall	/Episode6_Mid	ComicPlayer	yes	Continue	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/Cutscenes/Episode6_Start.unity:702	Button	/Episode6_Start/ContinueButton	methodToCall	/Episode6_Start	ComicPlayer	yes	Continue	none	-	-	ok	Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/Cutscenes/CakeRaceIntro.unity:772	Button	/CakeRace/ContinueButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/Cutscenes/DailyChallenge.unity:701	Button	/DailyChallenge/ContinueButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/Cutscenes/Episode1_End.unity:615	Button	/Episode1_End/ContinueButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/Cutscenes/Episode1_Start.unity:918	Button	/Episode1_Start/ContinueButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/Cutscenes/Episode2_End.unity:615	Button	/Episode2_End/ContinueButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/Cutscenes/Episode2_Start.unity:854	Button	/Episode2_Start/ContinueButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/Cutscenes/Episode2a_End.unity:832	Button	/Episode2a_End/ContinueButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/Cutscenes/Episode2a_Start.unity:796	Button	/Episode2a_Start/ContinueButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/Cutscenes/Episode3_End.unity:627	Button	/Episode3_End/ContinueButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/Cutscenes/Episode3_Start.unity:758	Button	/Episode3_Start/ContinueButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/Cutscenes/Episode5_End.unity:657	Button	/Episode5_End/ContinueButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/Cutscenes/Episode5_Mid.unity:1591	Button	/Episode5_Mid/Comic_2/Crosslink	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/Cutscenes/Episode5_Mid.unity:1685	Button	/Episode5_Mid/ContinueButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/Cutscenes/Episode5_Mid.unity:1735	Button	/MusicPromoPopup/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/Cutscenes/Episode5_Mid.unity:1888	Button	/Episode5_Mid/Comic_2/SpeechBubble	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/Cutscenes/Episode5_Mid.unity:1968	Button	/MusicPromoPopup/OkButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/Cutscenes/Episode5_Start.unity:785	Button	/Episode5_Start/ContinueButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/Cutscenes/Episode6_End.unity:633	Button	/Episode6_End/ContinueButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/Cutscenes/Episode6_Mid.unity:3027	Button	/Episode6_Mid/ContinueButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/Cutscenes/Episode6_Start.unity:703	Button	/Episode6_Start/ContinueButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Scene/Scenes/UI/CakeRaceMenu.unity:63580	Button	/CakeRaceMenu/KingsFavorite/BubbleAnimation/root/EpicWow/Bubble	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Scene/Scenes/UI/CakeRaceMenu.unity:64177	Button	/CakeRaceMenu/HomeButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Scene/Scenes/UI/CakeRaceMenu.unity:64425	Button	/CakeRaceMenu/RightButtons/Leaderboard	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
@@ -714,7 +700,6 @@ Other MethodCaller code reads
 asset:line	containing	kind	expression
 Assets/Scripts/Game/Construction/PartListingScrollbar.cs:88	PartListingScrollbar.SetNewPartButton	read.SetMethod	component.MethodToCall.SetMethod(this
 Assets/Scripts/Game/Store/CustomizePartUI.cs:51	CustomizePartUI.InitButtons	read.SetMethod	button.MethodToCall.SetMethod(this
-Assets/Scripts/Game/TestSupport/Batch1CrateTestSupport.cs:314	Runner.Drive	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
 Assets/Scripts/Game/TestSupport/CakeRaceMenuButtonActionCheck.cs:41	CakeRaceMenuButtonActionCheck.Problem	read.MethodToInvoke	button.MethodToCall.MethodToInvoke))
 Assets/Scripts/Game/TestSupport/CakeRaceMenuButtonActionCheck.cs:43	CakeRaceMenuButtonActionCheck.Problem	read.MethodToInvoke	button.MethodToCall.MethodToInvoke + "; its action is called only while its MethodCaller is empty"
 Assets/Scripts/Game/TestSupport/LevelButtonActionCheck.cs:72	LevelButtonActionCheck.Compare	read.MethodToInvoke	button.MethodToCall.MethodToInvoke))

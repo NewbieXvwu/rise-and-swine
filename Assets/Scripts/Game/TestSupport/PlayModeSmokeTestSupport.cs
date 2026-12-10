@@ -122,11 +122,12 @@ namespace RiseAndSwine.TestSupport
 		private static int s_legacySandboxErrors;
 
 		// The NullReferenceExceptions let through from the skull and statue
-		// buttons' count label line, and that line's frame: update the line
-		// number when SandboxSkullLevelButton.cs moves the statement.
+		// buttons' count label, and the start of that frame: the method that
+		// holds the label's line and nothing else, named with nameof, so the
+		// filter follows the line wherever the file moves it.
 		private static int s_legacySkullCountErrors;
 
-		private const string SkullCountLabelFrame = "RiseAndSwine.Menus.SandboxSkullLevelButton.Start () (at Assets/Scripts/Game/Menus/SandboxSkullLevelButton.cs:85)";
+		private static readonly string s_skullCountLabelFrame = typeof(SandboxSkullLevelButton).FullName + "." + nameof(SandboxSkullLevelButton.ShowCollectedCount) + " (";
 
 		private static bool s_inLegacySandboxScene;
 
@@ -158,7 +159,7 @@ namespace RiseAndSwine.TestSupport
 		// another exception, even from the same method, still fails the run.
 		// SandboxSkullLevelButton.Start throws a plain NullReferenceException
 		// from other lines too (a missing selector, a missing star count), so
-		// its frame must be the count label's line, and the run requires as
+		// its first frame must be the count label's method, and the run requires as
 		// many of them as the scene has buttons without the label.
 		private static bool LegacySandboxSceneError(LogType type, string message, string stackTrace)
 		{
@@ -172,7 +173,7 @@ namespace RiseAndSwine.TestSupport
 				case "MissingReferenceException: The object of type 'RiseAndSwine.Menus.CompactEpisodeSelector' has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object. Parameter name: obj":
 					return firstFrame.StartsWith("RiseAndSwine.Menus.UnlockSandboxSequence.Awake ", StringComparison.Ordinal);
 				case "NullReferenceException: Object reference not set to an instance of an object":
-					if (firstFrame != SkullCountLabelFrame)
+					if (!firstFrame.StartsWith(s_skullCountLabelFrame, StringComparison.Ordinal))
 					{
 						return false;
 					}

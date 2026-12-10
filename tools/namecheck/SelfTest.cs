@@ -1290,15 +1290,15 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"rename a MethodCaller method",
-				// A method only unmigrated buttons call (CrossPromotionOverlay is
-				// batch 7): a PressAction's call of a renamed method is another
+				// A method only unmigrated buttons call (Workshop.unity is
+				// batch 9): a PressAction's call of a renamed method is another
 				// problem.
 				() => Replace(
-					Script(fixture, "CrossPromotionOverlay.cs"),
-					"public void CloseDialog(",
-					"public void CloseDialogRenamed("),
-				Restorer(Script(fixture, "CrossPromotionOverlay.cs")),
-				"MethodCaller calls CrossPromotionOverlay.CloseDialog, which does not exist");
+					Script(fixture, "WorkshopMenu.cs"),
+					"public void GoBack(",
+					"public void GoBackRenamed("),
+				Restorer(Script(fixture, "WorkshopMenu.cs")),
+				"MethodCaller calls WorkshopMenu.GoBack, which does not exist");
 
 			var uiEvent = Script(fixture, "UIEvent.cs");
 			var eventProperty = Script(fixture, "EventProperty.cs");

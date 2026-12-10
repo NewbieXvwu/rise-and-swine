@@ -157,7 +157,7 @@ public PressAction Action => m_action;
    - 调用的方法必须是目标类型（含基类）的 public 或 internal 方法；参数只能是动作自己的序列化字段，按反射类型名逐个与某个重载的参数类型一致。
    - 动作类里不允许按名字查找：`ReflectionSites.NameCalls` 里的调用（`GetMethod`、`SendMessage`、`FindProperty` 等），以及带非 `typeof` 参数的 `GetComponent*`/`AddComponent`/`Invoke`/`StartCoroutine`。
    - 从 YAML 侧检查：任何类型为 `PressAction`（或子类）的序列化字段（即 `Button.m_action`）引用的都是同一文件里、同一 GameObject 上、脚本 GUID 映射到能赋给该字段的动作类的组件；每个动作组件恰好被一个这样的字段引用；`m_target` 指向同一文件里的脚本组件，且其类型能赋给动作类声明的 `m_target`；`m_kind` 是已定义且不是 `None` 的值。这直接替代旧的“组件名存在、方法存在”检查，并且能发现“组件名对但没挂在目标对象上”的旧检查盲区（`LootWheel_Baked.prefab` 就是这种）。Prefab 实例对这些字段的 override 暂不检查（试点资产没有嵌套实例），由第一个迁移嵌套实例的批次补上。
-3. **枚举快照**：`tools/namecheck/expected/press-actions.txt` 记录每个多方法 family 的 `Type.Kind.Member = number`（约 33 个枚举）。重排、插入、改号都会让检查失败；新动作只能追加。单方法 family 没有 `Kind`，不写快照。
+3. **枚举快照**：`tools/namecheck/expected/press-actions.txt` 记录每个多方法 family 的 `Type.Kind.Member = number`（约 33 个枚举）。重排、插入、改号都会让检查失败；新动作只能追加。单方法 family 没有 `Kind`，不写快照。批次 8 起，动作序列化的其他枚举字段（参数，目前只有 `CrossPromotionOverlayAction.m_linkType` 的 `URLManager.LinkType`）也按 `Type.field Enum Member = number` 写进同一份快照：Unity 把枚举字段存成数字。
 4. **EditMode 测试 `Assets/Tests/NameGuards/PressActionTests.cs`**（试点已实现）：检查代码在 Editor 程序集里（`Assets/Editor/PressActionAssetChecks.cs`、`MethodCallerMigration.cs`），测试按 `LevelBakeTests` 的方式反射调用。
    - `PrefabActionsAreBound`：对每个依赖动作脚本的 prefab（读资产，不实例化），每个 `Button.m_action` 是本 prefab 的动作、在按钮的 GameObject 上，有动作的按钮没有 MethodCaller 调用；每个动作恰好属于一个按钮，`Target` 非空且在同一 prefab 里，`m_kind` 已定义且不是 `None`。
    - `PilotBatchCanBeMigrated`、`ShopBatchCanBeMigrated`：对批次 1、2 只读运行 `MethodCallerMigration.Check(N)`。迁移之后这批没有站点，检查自然通过；它们守的是迁移前的那次运行和以后改脚本时不把已迁移资产判成错。
@@ -180,7 +180,7 @@ public PressAction Action => m_action;
 | 5. 选关：沙盒、竞速与章节选择 | `SandboxLevelSelection`（4）、`RaceLevelSelection`（3）、`EpisodeSelection`（3）、7 个 `EpisodeButton*.prefab`（7），以及它们运行时 `SetMethod` 的调用方（`SandboxLevelButton`、`SandboxLevelSpecialButton`、`SandboxSkullLevelButton`、`RaceLevelButton`、`ContentLock`、`TooltipInfo`） | 17 | EpisodeButtonAction、SandboxSelectorAction、RaceLevelSelectorAction、PageSelectorAction |
 | 6. 游戏内菜单 | `InGameLevelCompleteMenu`（10）、`InGameBuildMenu`（5）、`InGamePreviewMenu`（4）、`InGamePauseMenu`（3）、`InGameFlightMenu`（3）、`InGameCakeRaceCompleteMenu`（2 runtime）、`EpisodeLootCrate`（2） | 29 | LevelCompleteAction、CustomizePartWidgetAction、ExtendedScrollListAction、ScrollListAction、SchematicButtonAction、ToolboxButtonAction |
 | 7. 蛋糕赛与每日挑战 | `CakeRaceMenu.unity`（5）、`CakeRaceLocked`/`CakeRaceUnlocked`/`CakeRaceTutorialBook`（10）、`KingsFavoritePopup`（3）、`LeaderboardDialog`（2）、`SeasonEndDialog`（2）、`DailyChallengeDialog`（17），以及 `CakeRaceMenu.OnEnable` 的运行时 `Reset` | 39 | CakeRaceMenuAction、CakeRace*DialogAction、LeaderboardDialogAction、DailyChallengeDialogAction |
-| 8. 奖励、转盘与过场 | `CrossPromotionOverlay`（7）、`TutorialBook`（4）、`UnlockLootCrateSlot`（4）、`LootCratePopup`（1）、`RewardPopup`（1）、16 个 `Cutscenes/*.unity`（20） | 37 | LootWheel*Action、ComicPlayerAction、CutsceneAction、CrossPromotionOverlayAction |
+| 8. 奖励、推广与过场 | `CrossPromotionOverlay`（7）、`TutorialBook`（4）、`UnlockLootCrateSlot`（4）、`LootCratePopup`（1）、`RewardPopup`（1）、16 个 `Cutscenes/*.unity`（20） | 37 | ComicPlayerAction、CutsceneAction、CrossPromotionOverlayAction、TutorialBookAction |
 | 9. Workshop 与剩余 | `Workshop.unity`（7，含 2 个 PullButton）、`KingPigFeed.unity`（5）、`PartListing`（3）、`ScrapButton`（1）、`WorkshopIntroduction`（1）、`Slot`（1）、`UnlockRoadHogsPartsDialog`（3）、`RoadHogsUnlockDialog`（3）、`SandboxUnlock`（3）、`SpecialSandboxUnlock`（3） | 30 | WorkshopMenuAction、KingPigFeedLevelAction、PartListingAction、ScrollListAction、SandboxUnlockDialogAction |
 | 10. 收尾 | `SpineBaked/Wheel_Parent/LootWheel_Baked.prefab`（2 个 active 目标缺组件，1 个正常）；删除 `MethodCaller`/`methodToCall`/旧检查/双路径；`[FormerlySerializedAs]` 无需新增（字段删除，不是改名） | 3 | 无（修复或删除这个未被引用的 bake 试点） |
 
@@ -230,7 +230,7 @@ public PressAction Action => m_action;
 
 还剩什么（在试点的清单之外）：
 
-1. 枚举参数（`URLManager.LinkType`）：脚本和 `--verify` 目前只支持 `string`/`int`/`bool`，遇到别的类型报错。
+1. 枚举参数（`URLManager.LinkType`）：脚本和 `--verify` 目前只支持 `string`/`int`/`bool`，遇到别的类型报错。（批次 8 已支持，见“批次 8”。）
 2. 本批按钮没有在 Play mode 里逐个按过；商店购买需要目录和货币，确认路径只由 `--verify`、EditMode 绑定检查和本地 Unity 检查的冒烟测试覆盖。
 
 ## 批次 3（主菜单与选项）
@@ -343,7 +343,7 @@ public PressAction Action => m_action;
 - **存的是基类名、找到的是隐藏方法**：`CakeRaceLocked` 的 3 个按钮和 `KingsFavoritePopup` 的背景按钮存的是 `TextDialog.Close`，`GetComponent("TextDialog")` 找到的是 `CakeRaceLockedDialog`/`KingsFavoriteDialog`，两者都用 `public new void Close()` 隐藏了 `TextDialog.Close`，`PrepareCall` 在组件自己的类型上 `GetMethod`，调的是 `new` 的那个。迁移脚本的映射表原来按存储的 `(component, method)` 只允许一个映射，这里同一对要落到三个动作上（普通 `TextDialog` 仍是 `TextDialogAction`）。现在一对可以有多个映射，脚本在找到组件之后，从组件的实际类型往基类走，取 `m_target` 类型最近的那个映射，与 `--verify` 的 `expected_action` 选法相同；只有一个映射的对照旧，`CheckActionType` 仍然拒绝 `m_target` 放不下组件或调用到不了同一方法的映射。`CakeRaceTutorialBook` 用 `override` 改写 `TutorialBook` 的翻页方法，`--verify` 拒绝通过更上层的 `m_target` 去够声明在下层的方法，所以它有自己的动作；以后 `TutorialBook.prefab` 的批次另加 `TutorialBookAction`。
 - **运行时调用方**：只有 `CakeRaceMenu.OnEnable`。蛋糕赛教程期间（`cake_race_total_wins` < 3）它对排行榜按钮调 `MethodCaller.Reset`，让按钮只抖动不打开排行榜。迁移后 MethodCaller 已空，`Reset` 不再起作用，所以同批改成 `SetAction(null)`：按钮不再调用动作，空 MethodCaller 的 `Call` 在目标为 null 时直接返回，与 `Reset` 后相同。动作组件仍留在按钮的 GameObject 上，只是不再被按钮引用。
 - **运行时检查**：新的 `TestSupport/CakeRaceMenuButtonActionCheck` 把排行榜按钮 GameObject 上迁移写入的那个动作当作“场景存的是什么”（`--verify` 已对照旧数据验证过它），用 `PressActionDispatch` 读出调用，要求它就是菜单的 `OpenLeaderboardDialog`（方法名在检查里用 `nameof` 写明）；在自己的 `MethodCaller` 上照此 `SetMethod`，教程期间再 `Reset`，用 `PressActionDispatch.Compare` 与按钮当前的动作比较。新的 PlayMode 测试 `CakeRaceMenuButtonMatchesItsOldMethodCaller` 用新存档打开蛋糕赛菜单（教程中）检查一次，再把 `ProgressKeys.CakeRaceTotalWins`（新加的键常量，文本与原调用点相同）写成 3 后重新打开检查一次，两个分支都在 Play mode 里走到。CakeRaceMenu 新加了只读属性 `LeaderboardButton` 给检查用。
-- **批次 5 测试支持的收紧**（GPT 对 #382 的 P3）：沙盒选关场景里 `SandboxSkullLevelButton.Start` 抛的 `NullReferenceException` 原来按“通用文本 + 抛出方法”放行，但同一方法里缺 `SandboxSelector`、缺星数文字也抛同样文本的异常。现在只放行第一帧正好是写数量文字那一行（`SandboxSkullLevelButton.cs:85`）的，并要求放行的次数等于场景里已启动、`CountText` 为 null 的骷髅/雕像按钮数。行号写死，改动那个文件时测试会失败并提示更新，宁可误报也不漏放。
+- **批次 5 测试支持的收紧**（GPT 对 #382 的 P3）：沙盒选关场景里 `SandboxSkullLevelButton.Start` 抛的 `NullReferenceException` 原来按“通用文本 + 抛出方法”放行，但同一方法里缺 `SandboxSelector`、缺星数文字也抛同样文本的异常。现在只放行第一帧正好是写数量文字那一行（`SandboxSkullLevelButton.cs:85`）的，并要求放行的次数等于场景里已启动、`CountText` 为 null 的骷髅/雕像按钮数。行号写死，改动那个文件时测试会失败并提示更新，宁可误报也不漏放。（#389 审查的 P3：批次 8 改成按专门方法的名字锚定，见“批次 8”。）
 - **场景与 prefab 保存**：7 个 prefab 和 1 个场景与迁移前逐文档比较（按 fileID，结构化解析）：除了 39 个新增动作组件、39 个按钮的 `m_action`/`methodToCall` 和它们 GameObject 组件列表末尾追加的一项之外，只有三类变化：`CakeRaceTutorialBook` 的 1 个空槽按钮写出了默认的 `m_action: {fileID: 0}`，13 个 `AnimationPlayback` 写出了默认的 `m_PlaybackCurves: []`，Unity 按 `[FormerlySerializedAs]` 把 `CakeRaceMenu.unity` 里 `Pig`（5 个）、`KingPig`、`FaceRotation`（6 个）、`LootCrateSlots`、`FreeCrateAdReward`、`Sandbag` 和 `LeaderboardDialog` 里 `VerticalScroller`（2 个）的旧字段名写成新名字；逐个比较，改名前后的值按顺序完全相同。菜单里的 `Pig`/`KingPig`/`Sandbag` 是装饰用的物理对象，它们的数据没有变。
 - 重跑 inventory：active 站点 109 → 70，空槽 374 → 413，不同调用对 63 → 43，已知陈旧参数 4 → 2（`DailyChallengeDialog.ChangeDays`、`LeaderboardDialog.OpenCupView` 各 1 个站点被 `PrepareCall` 丢掉的存储项随迁移消失）；代码里的 `SetMethod` 调用点 26 → 27（`CakeRaceMenuButtonActionCheck` 的 1 处是对照用的）；`--strict` 只剩 2 个 `LootWheel_Baked`。`--verify tools/analysis/press-action-manifests/batch-7.json --base <迁移前提交>` 通过；把蛋糕赛菜单开始按钮的 `m_kind` 临时改成 1 时它报 `m_kind is 1; CakeRaceMenu.StartRace maps to 3`。
 - 测试：`CakeRaceBatchCanBeMigrated`（`CheckPrefabs(7)`）、`MigratingCopiesOfTheCakeRaceBatchLeavesBoundActions`（7 个 prefab）。
@@ -353,6 +353,30 @@ public PressAction Action => m_action;
 还剩什么（在前几批的清单之外）：
 
 1. 本批按钮没有在 Play mode 里逐个按过；排行榜按钮由运行时检查在教程中和教程后比较，其余只由 `--verify`、namecheck 的 YAML 检查和截图覆盖。
+
+## 批次 8（奖励、推广与过场）
+
+`Prefab/CrossPromotionOverlay`（7）、`TutorialBook`（4）、`UnlockLootCrateSlot`（4）、`LootCratePopup`（1）、`RewardPopup`（1）这 5 个 prefab 和 16 个 `Scene/Scenes/Cutscenes/*.unity`（20）共 37 个站点，由 `MethodCallerMigration.Apply(8)` 在集成 Editor 里改写（同样的锁、reset、分离检出到代码提交，`Apply` 之前先跑 `Check(8)` 和 `CheckMigrateInMemory(8)`，都一次通过），结果单独成一个提交，没有手改 YAML。37 个站点都得到动作，没有目标为 null 的槽。过场场景里的继续按钮和 `ComicPlayer`/`Cutscene` 都是场景自己的对象，不在嵌套 prefab 实例里。分批表原来写的 `LootWheel*Action` 不在本批：转盘的站点只在 `LootWheel_Baked.prefab`（批次 10），`LootWheelAction` 等在批次 3 已经加了。
+
+新增动作：`CrossPromotionOverlayAction`（`OpenUrl = 1`、`CloseDialog = 2`，`OpenUrl` 的参数字段 `m_linkType`，类型 `URLManager.LinkType`）、`TutorialBookAction`（`TurnPageLeft = 1`、`TurnPageRight = 2`）、`ComicPlayerAction`（`Continue = 1`、`ShowConfirmationPopup = 2`、`CrossPromoLink = 3`），以及单方法的 `CutsceneAction`（`Episode1_Start` 是 `Cutscene`，其余过场是 `ComicPlayer`）、`LootCrateOpenDialogAction`、`RewardPigRescuePopupAction`。`UnlockLootCrateSlotDialogAction` 追加 `Close = 3`、`StartUnlockingNow = 4`（批次 2 已有 1、2）；`Close` 是 `public new void Close()`，存的组件名就是 `UnlockLootCrateSlotDialog`，`m_target` 的声明类型也是它，调到的是同一个 `new` 方法。复用 `DialogAction`（`Episode5_Mid` 的 `MusicPromoPopup/CloseButton`，组件就是 `Dialog`）。`TutorialBook.prefab` 的组件就是 `TutorialBook`，`TurnPage*` 是 virtual，`CakeRaceTutorialBook` 的批次 7 动作不受影响：`--verify` 按最近的 `m_target` 类型分别选中两个动作。
+
+这批验证并修正了什么：
+
+- **第一个枚举参数**：`CrossPromotionOverlay.OpenUrl(URLManager.LinkType)` 的 6 个站点存的是 `stringValue: 18` 这样的数字文本，`CreateParameterObjects` 用 `Enum.Parse(type, stringValue)` 读，数字文本得到同号的值，成员名得到该成员的值，空串或不认识的名字抛异常。迁移脚本的 `EffectiveArguments` 照此支持枚举（底层类型必须是 int，`Enum.Parse` 拒绝的文本和缺失的存储项都报错、不迁移），按数字写进动作的枚举字段（Unity 把枚举字段存成数字），manifest 也写数字。`--verify` 独立地从源码读枚举成员和值（显式值只认字面数字，其他初始化表达式之后的成员不猜），按 `Enum.Parse` 的规则把 base 时存的文本换成数字，与动作 YAML 的数字和 manifest 比较；动作字段的类型现在也认 `Outer.Type` 这样的嵌套名。单元测试覆盖数字、成员名、显式值后的成员、不能猜的成员、动作数字不符、拒绝的文本和 manifest 不符。把星战按钮的 `m_linkType` 临时改成 17 时 `--verify` 报 `m_linkType is '17'; OpenUrl's parameter 0 was '18' at base`；把 `Episode5_Mid` 对话气泡的 `m_kind` 临时改成 1 时报 `m_kind is 1; ComicPlayer.ShowConfirmationPopup maps to 2`。
+- **枚举参数的数字进快照**：`URLManager.LinkType` 以前就靠存储的数字文本工作，迁移后存成动作字段的数字，重排同样会改变意义。namecheck 的 press-actions 快照现在除了 `Kind`，也收录动作序列化的每个枚举字段的成员和值（`CrossPromotionOverlayAction.m_linkType URLManager.LinkType Member = n`，24 条），按 `Kind` 的规矩只能追加。没有放进 `frozen-enums`：那份清单按角色手列，这里是动作字段自动推出，以后的枚举参数不用再手加。
+- **没有运行时调用方**：本批资产的按钮没有代码 `SetMethod`/`Reset`。代码里按字符串读这些按钮的只有 `Batch1CrateTestSupport`（宝箱开箱测试要求关闭按钮的 `MethodToInvoke` 是 `Close`），改成用 `PressActionDispatch.Resolve` 从动作的 IL 读出调用，要求目标就是对话框、方法是 `LootCrateOpenDialog.Close`。namecheck 自检里“改名 MethodCaller 方法”的用例原来用 `CrossPromotionOverlay.CloseDialog`，本批迁移后改用 `Workshop.unity`（批次 9）的 `WorkshopMenu.GoBack`。
+- **只影响 Editor 的修正**：`MusicPromoPopup/CloseButton` 存的是 `Dialog.Close`，与批次 2 的 `Shop/ConfirmationPopupRestore` 一样，Editor 里 `GetComponent("Dialog")` 解析到 Input System 的 Editor 类型而找不到组件；迁移后在 Editor 的 Play mode 里也能关闭。player 里不变（推断）。
+- **#389 审查的 P3**：批次 7 把沙盒选关场景 `SandboxSkullLevelButton.Start` 的数量文字异常按写死的行号 `SandboxSkullLevelButton.cs:85` 放行。现在那一行搬进专门的方法 `SandboxSkullLevelButton.ShowCollectedCount(iconTag, collectedCount)`（只有这一句赋值，`[MethodImpl(NoInlining)]` 保证栈里有这一帧），`TextUpdatedMessage.Send` 留在原处，顺序不变；`PlayModeSmokeTestSupport` 要求第一帧以 `typeof(SandboxSkullLevelButton).FullName + "." + nameof(ShowCollectedCount) + " ("` 开头，放行次数仍须等于没有数量文字的已启动按钮数。文件里的行怎么移动都不用改测试；这个方法里只有 `m_Text` 为 null 能抛 `NullReferenceException`，所以不会放过别的异常。这一改动没有在 Play mode 里跑：本地检查由合并队列执行。
+- **场景与 prefab 保存**：5 个 prefab 和 16 个场景与迁移前逐文档比较（按 fileID，结构化解析）：除了 37 个新增动作组件、37 个按钮的 `m_action`/`methodToCall` 和它们 GameObject 组件列表末尾追加的一项之外，只有三类变化：`TutorialBook` 的 1 个空槽关闭按钮写出了默认的 `m_action: {fileID: 0}`，4 个 `AnimationPlayback`（推广浮层 1 个、教程书 3 个）写出了默认的空 `m_PlaybackCurves`（推广浮层的还有空 `m_MaterialCurves`），Unity 按 `[FormerlySerializedAs]` 把 `LootCratePopup` 里 `LootCrateOpenDialog` 的 5 个字段和 `UnlockLootCrateSlot` 里 `UnlockLootCrateSlotDialog` 的 13 个字段写成新名字；逐项比较，改名前后的值按顺序完全相同。16 个场景除了按钮和动作没有别的变化。
+- 重跑 inventory：active 站点 70 → 33，空槽 413 → 450，不同调用对 43 → 29，带参数的 active 站点 8 → 2；代码里的 `SetMethod` 调用点不变（27）；`--strict` 只剩 2 个 `LootWheel_Baked`。`--verify tools/analysis/press-action-manifests/batch-8.json --base <迁移前提交>` 通过。
+- 测试：`RewardsBatchCanBeMigrated`（`CheckPrefabs(8)`）、`MigratingCopiesOfTheRewardsBatchLeavesBoundActions`（5 个 prefab）。
+
+截图（离屏 Editor 截图，1920x1080，`--filter` 取 16 个过场、开槽对话框 `text/shop/SlotUnlock` 和开箱对话框 `text/shop/LootCrateOpen`，18 张）：迁移前（代码提交）截两次、迁移后截一次。三两比较中 17 张逐像素相同；`SlotUnlock` 每一对都有极小差异（迁移前两次之间平均差 0.062，迁移前与迁移后 0.004 和 0.058），远低于阈值，是截图本身的噪声。推广浮层、教程书和救猪奖励弹窗没有截图目标，只由 `--verify`、namecheck 的 YAML 检查和 EditMode 绑定测试覆盖。
+
+还剩什么（在前几批的清单之外）：
+
+1. 本批按钮没有在 Play mode 里逐个按过。宝箱开箱测试按关闭按钮（读调用的那一步改了），其余只由 `--verify`、namecheck 的 YAML 检查和截图覆盖。
+2. 这一批没有本地跑 `local-unity-check.sh`（集成 Editor 的锁拥堵时由合并队列跑），EditMode/PlayMode 测试的结果以合并队列为准。
 
 ## 未决问题
 
