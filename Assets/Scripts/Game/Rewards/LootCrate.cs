@@ -45,7 +45,7 @@ namespace RiseAndSwine.Rewards
 			m_originalCratePosition = transform.position;
 			if (m_dialog == null)
 			{
-				m_dialog = LootCrate.SpawnLootCrateOpeningDialog();
+				m_dialog = SpawnLootCrateOpeningDialog();
 			}
 			CachedRigidbody.useGravity = false;
 			CachedRigidbody.isKinematic = true;
@@ -110,7 +110,7 @@ namespace RiseAndSwine.Rewards
 				m_dialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * FoundCrateDialogDistance;
 				m_dialog.gameObject.SetActive(true);
 				m_dialog.onClose += ContinueGame;
-				m_dialog.AddLootCrate(m_crateType, 1, new AnalyticData(string.Format("daily_{0}", m_dailyIndex), "found", (!m_isAdRevealed) ? LootCrate.AdWatched.No : LootCrate.AdWatched.Yes), false, experience);
+				m_dialog.AddLootCrate(m_crateType, 1, new AnalyticData(string.Format("daily_{0}", m_dailyIndex), "found", (!m_isAdRevealed) ? AdWatched.No : AdWatched.Yes), false, experience);
 			}
 			ResourceBar.Instance.ShowItem(ResourceBar.Item.PlayerProgress, true, false);
 			Destroy(gameObject);

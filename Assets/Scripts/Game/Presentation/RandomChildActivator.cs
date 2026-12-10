@@ -8,14 +8,14 @@ namespace RiseAndSwine.Presentation
 	{
 		public GameObject ActivateChild()
 		{
-			if (m_children == null || m_children.Count == 0 || RandomChildActivator.s_indexToActivate > m_children.Count - 1)
+			if (m_children == null || m_children.Count == 0 || s_indexToActivate > m_children.Count - 1)
 			{
 				return null;
 			}
 			GameObject result = null;
 			for (int i = 0; i < m_children.Count; i++)
 			{
-				if (i == RandomChildActivator.s_indexToActivate)
+				if (i == s_indexToActivate)
 				{
 					m_children[i].SetActive(true);
 					result = m_children[i];
@@ -31,7 +31,7 @@ namespace RiseAndSwine.Presentation
 		[ContextMenu("Random")]
 		private void Rand()
 		{
-			RandomChildActivator.s_indexToActivate = UnityEngine.Random.Range(0, m_children.Count);
+			s_indexToActivate = UnityEngine.Random.Range(0, m_children.Count);
 		}
 
 		[FormerlySerializedAs("children")]
@@ -42,7 +42,7 @@ namespace RiseAndSwine.Presentation
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			RandomChildActivator.s_indexToActivate = 0;
+			s_indexToActivate = 0;
 		}
 
 		private static int s_indexToActivate;

@@ -6,10 +6,10 @@
 		[UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			RewardVideoManager.AddTimeRewardOnLevelStart = false;
-			RewardVideoManager.HadRewardAlready = false;
-			RewardVideoManager.AddTimeRewardCounterOnLevelStart = false;
-			RewardVideoManager.TimeToReward = 2;
+			AddTimeRewardOnLevelStart = false;
+			HadRewardAlready = false;
+			AddTimeRewardCounterOnLevelStart = false;
+			TimeToReward = 2;
 		}
 
 		public static bool AddTimeRewardOnLevelStart;

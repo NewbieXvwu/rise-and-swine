@@ -51,6 +51,7 @@ internal static class YamlChecks
 		var unknownScripts = new HashSet<string>(StringComparer.Ordinal);
 		var eventEnums = EventEnums.Find(model, problems);
 		var pressActions = PressActionChecks.Load(root, model, problems);
+		var prefabSources = new PrefabSources(root);
 		foreach (var file in files)
 		{
 			List<YamlDocument> documents;
@@ -75,10 +76,8 @@ internal static class YamlChecks
 			}
 			CheckSerializedFields(relative, documents, model, config, unknownScripts, problems);
 			CheckEventProperties(relative, documents, eventEnums, problems);
-			CheckMethodCallers(relative, documents, model, config, problems);
-			CheckPullButtons(relative, documents, model, config, problems);
 			pressActions.CheckAsset(relative, documents, problems);
-			CheckDraggableButtons(relative, documents, model, problems);
+			CheckRemovedCallOverrides(relative, documents, model, prefabSources, problems);
 			if (!relative.EndsWith(".asset", StringComparison.OrdinalIgnoreCase))
 			{
 				CheckMeshColliderCookingOptions(relative, documents, problems);
@@ -187,6 +186,17 @@ internal static class YamlChecks
 			return;
 		}
 		var field = model.FindSerializedField(owner, node.Key);
+		if (field == null && IsRemovedCallField(model, owner, node.Key))
+		{
+			// Unity drops the key the next time it saves the asset; until the
+			// assets are reserialized it may stay, but only empty, so no call
+			// is silently lost with the field.
+			if (!IsEmptyValue(node))
+			{
+				problems.Add($"{relative}: {owner.NameWithoutNamespace}.{node.Key} was removed with the typed method calls, but this asset still sets it; give the button a PressAction (line {node.Line})");
+			}
+			return;
+		}
 		if (field == null)
 		{
 			if (!config.KnownUnresolved.ContainsKey((owner.NameWithoutNamespace, node.Key)))
@@ -287,247 +297,129 @@ internal static class YamlChecks
 		}
 	}
 
+	// The fields that held a button's call by name: Button's and
+	// AnimatedButton's MethodCaller, PullButton's methodToCall and
+	// callObject, and DraggableButton's message strings
+	// (.agents/notes/proposed/architecture/2026-12-04-typed-method-calls.md).
+	private static readonly HashSet<(string Type, string Field)> RemovedCallFields = new()
+	{
+		("Button", "methodToCall"),
+		("AnimatedButton", "methodToCall"),
+		("PullButton", "methodToCall"),
+		("PullButton", "callObject"),
+		("DraggableButton", "messageTargetObject"),
+		("DraggableButton", "targetComponent"),
+		("DraggableButton", "methodToInvoke"),
+		("DraggableButton", "messageParameter"),
+	};
+
+	// The removed call fields' names, for a prefab instance override whose
+	// target's class cannot be resolved.
+	private static readonly HashSet<string> RemovedCallFieldNames = RemovedCallFields.Select(field => field.Field).ToHashSet(StringComparer.Ordinal);
+
 	/// <summary>
-	/// A DraggableButton calls the public method `methodToInvoke` of the
-	/// component `targetComponent` (on `messageTargetObject`), found with
-	/// GetComponent(string) and GetMethod(name) like MethodCaller. A stored
-	/// pair must name a component and one public method that takes no
-	/// parameter or one string (messageParameter); empty means no call.
+	/// A prefab instance can override a removed call field of a component of
+	/// its source prefab (propertyPath methodToCall.m_methodToInvoke, say);
+	/// Unity drops that value as silently as one in the component's own
+	/// YAML, so it may only be empty too. The override's target is resolved
+	/// in its source prefab to the component's class, so Button's own
+	/// targetComponent and methodToInvoke, which were not removed, may still
+	/// be overridden; a target that cannot be resolved (a nested instance's
+	/// object) is held to the rule whenever the field has a removed name.
 	/// </summary>
-	private static void CheckDraggableButtons(string relative, List<YamlDocument> documents, CodeModel model, List<string> problems)
+	private static void CheckRemovedCallOverrides(string relative, List<YamlDocument> documents, CodeModel model, PrefabSources sources, List<string> problems)
 	{
-		foreach (var document in documents)
+		foreach (var document in documents.Where(document => document.TypeName == "PrefabInstance"))
 		{
-			if (document.TypeName != "MonoBehaviour" || document.Child("m_Script") is not { } script
-				|| UnityYaml.ScriptGuid(script.Value) is not { } guid || !model.GuidToScript.TryGetValue(guid, out var scriptPath)
-				|| model.TypeForScript(scriptPath) is not { } type
-				|| !model.BaseChain(type).Prepend(type).Any(t => t.SimpleName == "DraggableButton"))
+			var modifications = document.Child("m_Modification")?.Child("m_Modifications");
+			foreach (var item in modifications?.Items ?? new List<YamlNode>())
 			{
-				continue;
-			}
-			var componentName = document.Child("targetComponent")?.Value.Trim() ?? "";
-			var methodNode = document.Child("methodToInvoke");
-			var methodName = methodNode?.Value.Trim() ?? "";
-			if (componentName.Length == 0 && methodName.Length == 0)
-			{
-				continue;
-			}
-			var component = model.BySimpleName(componentName);
-			if (component == null || !model.IsComponentType(component))
-			{
-				problems.Add($"{relative}: DraggableButton target component \"{componentName}\" does not exist (line {document.Line})");
-			}
-			else if (model.FindPublicMethods(component, methodName) is not [var method])
-			{
-				problems.Add($"{relative}: DraggableButton calls {componentName}.{methodName}, which does not exist, is not public or is overloaded (line {methodNode?.Line ?? document.Line})");
-			}
-			else if (method.ParameterTypes.Count > 1 || (method.ParameterTypes.Count == 1 && model.ReflectionTypeName(method.ParameterTypes[0], component) != "System.String"))
-			{
-				// OnActivate passes messageParameter when the first parameter
-				// is a string, and nothing otherwise, so any other method
-				// throws when the button is pressed.
-				problems.Add($"{relative}: DraggableButton calls {componentName}.{methodName}, which takes parameters it cannot pass (it passes none or one string) (line {methodNode?.Line ?? document.Line})");
+				var propertyPath = item.ChildValue("propertyPath")?.Trim() ?? "";
+				var field = propertyPath.Split('.', '[')[0];
+				if (!RemovedCallFieldNames.Contains(field))
+				{
+					continue;
+				}
+				var value = item.ChildValue("value")?.Trim() ?? "";
+				var reference = UnityYaml.FileIdOf(item.ChildValue("objectReference") ?? "");
+				if ((value.Length == 0 || value == "0") && reference is null or 0)
+				{
+					continue;
+				}
+				var targetNode = item.Child("target");
+				var owner = targetNode == null ? null : sources.ScriptType(model, UnityYaml.ScriptGuid(targetNode.Value), UnityYaml.FileIdOf(targetNode.Value));
+				if (owner != null && !IsRemovedCallField(model, owner, field))
+				{
+					continue;
+				}
+				problems.Add($"{relative}: a prefab instance overrides {(owner != null ? owner.NameWithoutNamespace + "." : "")}{propertyPath}, which was removed with the typed method calls; give the button a PressAction (line {item.Line})");
 			}
 		}
 	}
 
-	private static void CheckMethodCallers(
-		string relative,
-		List<YamlDocument> documents,
-		CodeModel model,
-		Config config,
-		List<string> problems)
+	// The objects of the prefabs a prefab instance can name as a source, by
+	// the prefab's GUID; read once, when an override first needs them.
+	private sealed class PrefabSources
 	{
-		foreach (var document in documents)
+		private readonly string _root;
+		private Dictionary<string, string>? _paths;
+		private readonly Dictionary<string, Dictionary<long, YamlDocument>?> _documents = new(StringComparer.OrdinalIgnoreCase);
+
+		public PrefabSources(string root)
 		{
-			foreach (var node in document.Children.SelectMany(UnityYaml.Walk))
+			_root = root;
+		}
+
+		// The script class of the object fileId in the prefab guid, or null.
+		public ModelType? ScriptType(CodeModel model, string? guid, long? fileId)
+		{
+			if (guid == null || fileId == null)
 			{
-				if (node.Children.Count == 0)
+				return null;
+			}
+			if (_paths == null)
+			{
+				_paths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+				foreach (var meta in Directory.EnumerateFiles(Path.Combine(_root, "Assets"), "*.prefab.meta", SearchOption.AllDirectories))
 				{
-					continue;
-				}
-				var componentNode = node.Child("m_targetComponent");
-				var methodNode = node.Child("m_methodToInvoke");
-				if (componentNode == null || methodNode == null)
-				{
-					continue;
-				}
-				var componentName = componentNode.Value.Trim();
-				var methodName = methodNode.Value.Trim();
-				if (componentName.Length == 0 || methodName.Length == 0)
-				{
-					continue;
-				}
-
-				var component = model.BySimpleName(componentName);
-				if (component == null || !model.IsComponentType(component))
-				{
-					if (!config.KnownMethodCallers.ContainsKey((componentName, methodName, "missing")))
+					var line = File.ReadLines(meta).FirstOrDefault(text => text.StartsWith("guid: ", StringComparison.Ordinal));
+					if (line != null)
 					{
-						problems.Add($"{relative}: MethodCaller target component {componentName} does not exist (line {methodNode.Line})");
-					}
-					continue;
-				}
-
-				var methods = model.FindPublicMethods(component, methodName);
-				if (methods.Count == 0)
-				{
-					if (!config.KnownMethodCallers.ContainsKey((componentName, methodName, "missing")))
-					{
-						problems.Add($"{relative}: MethodCaller calls {componentName}.{methodName}, which does not exist or is not public (line {methodNode.Line})");
-					}
-					continue;
-				}
-				if (methods.Count > 1)
-				{
-					if (!config.KnownMethodCallers.ContainsKey((componentName, methodName, "ambiguous")))
-					{
-						problems.Add($"{relative}: MethodCaller calls overloaded {componentName}.{methodName}; GetMethod(name) throws AmbiguousMatchException (line {methodNode.Line})");
-					}
-					continue;
-				}
-
-				var method = methods[0];
-				var parameters = node.Child("m_parameters");
-				var items = parameters?.Items ?? new List<YamlNode>();
-				if (parameters != null && parameters.Value == "[]")
-				{
-					items = new List<YamlNode>();
-				}
-				if (items.Count != method.ParameterTypes.Count)
-				{
-					if (!config.KnownMethodCallers.ContainsKey((componentName, methodName, "parameters")))
-					{
-						problems.Add($"{relative}: MethodCaller passes {items.Count} parameter(s) to {componentName}.{methodName}, which takes {method.ParameterTypes.Count} (line {methodNode.Line})");
-					}
-					continue;
-				}
-				for (var i = 0; i < items.Count; i++)
-				{
-					var stored = items[i].Child("typeName")?.Value.Trim() ?? "";
-					var expected = model.ReflectionTypeName(method.ParameterTypes[i], component);
-					if (stored.Length > 0 && !SameTypeName(stored, expected) &&
-						!config.KnownMethodCallers.ContainsKey((componentName, methodName, "parameters")))
-					{
-						problems.Add($"{relative}: MethodCaller parameter {i} of {componentName}.{methodName} is stored as {stored}, expected {expected} (line {items[i].Line})");
+						_paths[line["guid: ".Length..].Trim()] = meta[..^".meta".Length];
 					}
 				}
 			}
+			if (!_documents.TryGetValue(guid, out var byId))
+			{
+				byId = _paths.TryGetValue(guid, out var path) ? UnityYaml.Read(path).GroupBy(d => d.FileId).ToDictionary(g => g.Key, g => g.First()) : null;
+				_documents[guid] = byId;
+			}
+			if (byId == null || !byId.TryGetValue(fileId.Value, out var target) || target.Child("m_Script") is not { } script
+				|| UnityYaml.ScriptGuid(script.Value) is not { } scriptGuid || !model.GuidToScript.TryGetValue(scriptGuid, out var scriptPath))
+			{
+				return null;
+			}
+			return model.TypeForScript(scriptPath);
 		}
 	}
 
-	private static bool SameTypeName(string stored, string expected)
+	private static bool IsRemovedCallField(CodeModel model, ModelType owner, string key) =>
+		model.BaseChain(owner).Prepend(owner).Any(type => RemovedCallFields.Contains((type.NameWithoutNamespace, key)));
+
+	// An empty string, an empty list, a null reference ({fileID: 0}), or a
+	// mapping (an emptied MethodCaller) whose values are all empty.
+	private static bool IsEmptyValue(YamlNode node)
 	{
-		static string Normalize(string value) =>
-			value.Replace('+', '.').Replace("System.Void", "void", StringComparison.Ordinal).Trim();
-
-		if (Normalize(stored) == Normalize(expected))
+		if (node.Children.Count > 0)
 		{
-			return true;
+			return node.Children.All(IsEmptyValue);
 		}
-		// Unity sometimes stores a nested type without its outer name when the
-		// enum is declared in the component itself; accept the suffix.
-		var storedParts = Normalize(stored).Split('.');
-		var expectedParts = Normalize(expected).Split('.');
-		return storedParts.Length < expectedParts.Length &&
-			   expectedParts.Skip(expectedParts.Length - storedParts.Length)
-				   .SequenceEqual(storedParts, StringComparer.Ordinal);
-	}
-
-	private static void CheckPullButtons(
-		string relative,
-		List<YamlDocument> documents,
-		CodeModel model,
-		Config config,
-		List<string> problems)
-	{
-		var byId = documents.GroupBy(d => d.FileId).ToDictionary(g => g.Key, g => g.First());
-		foreach (var document in documents)
+		if (node.Items.Count > 0)
 		{
-			if (document.TypeName != "MonoBehaviour")
-			{
-				continue;
-			}
-			var script = document.Child("m_Script");
-			var guid = script == null ? null : UnityYaml.ScriptGuid(script.Value);
-			if (guid == null || !model.GuidToScript.TryGetValue(guid, out var scriptPath))
-			{
-				continue;
-			}
-			var type = model.TypeForScript(scriptPath);
-			if (type == null || type.SimpleName != "PullButton")
-			{
-				continue;
-			}
-
-			var methodNode = document.Child("methodToCall");
-			var callObjectNode = document.Child("callObject");
-			if (methodNode == null || callObjectNode == null)
-			{
-				continue;
-			}
-			var method = methodNode.Value.Trim();
-			if (method.Length == 0)
-			{
-				continue;
-			}
-			var callObjectId = UnityYaml.FileIdOf(callObjectNode.Value);
-			if (callObjectId is null or 0)
-			{
-				continue;
-			}
-			if (!byId.TryGetValue(callObjectId.Value, out var gameObjectDoc) || gameObjectDoc.ClassId != 1)
-			{
-				continue;
-			}
-
-			var componentIds = new List<long>();
-			var components = gameObjectDoc.Child("m_Component");
-			if (components != null)
-			{
-				foreach (var item in components.Items)
-				{
-					var reference = item.Children.FirstOrDefault(c => c.Key == "component") ?? item;
-					var fileId = UnityYaml.FileIdOf(reference.Value);
-					if (fileId != null)
-					{
-						componentIds.Add(fileId.Value);
-					}
-				}
-			}
-
-			var found = false;
-			var checkedAnyScript = false;
-			foreach (var id in componentIds)
-			{
-				if (!byId.TryGetValue(id, out var componentDoc) || componentDoc.TypeName != "MonoBehaviour")
-				{
-					continue;
-				}
-				var componentScript = componentDoc.Child("m_Script");
-				var componentGuid = componentScript == null ? null : UnityYaml.ScriptGuid(componentScript.Value);
-				if (componentGuid == null || !model.GuidToScript.TryGetValue(componentGuid, out var componentPath))
-				{
-					continue;
-				}
-				var componentType = model.TypeForScript(componentPath);
-				if (componentType == null)
-				{
-					continue;
-				}
-				checkedAnyScript = true;
-				if (model.FindMethods(componentType, method).Count > 0)
-				{
-					found = true;
-					break;
-				}
-			}
-
-			if (checkedAnyScript && !found)
-			{
-				problems.Add($"{relative}: PullButton.methodToCall \"{method}\" has no receiver on callObject {callObjectId} (line {methodNode.Line})");
-			}
+			return false;
 		}
+		var value = node.Value.Trim();
+		return value.Length == 0 || value == "[]" || UnityYaml.FileIdOf(value) == 0;
 	}
 
 	private static void CheckMeshColliderCookingOptions(

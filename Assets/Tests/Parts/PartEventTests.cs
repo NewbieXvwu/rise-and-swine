@@ -25,7 +25,7 @@ namespace RiseAndSwine.Tests.Parts
 		[Test]
 		public void EventsDeliverTheirPart()
 		{
-			PartEventTests.Check(s_support.GetMethod("CheckEventsDeliverTheirPart"));
+			Check(s_support.GetMethod("CheckEventsDeliverTheirPart"));
 		}
 
 		[Test]
@@ -33,7 +33,7 @@ namespace RiseAndSwine.Tests.Parts
 		{
 			Object flightMenu = AssetDatabase.LoadMainAssetAtPath(FlightMenuPath);
 			Assert.IsNotNull(flightMenu, FlightMenuPath + " not found");
-			PartEventTests.Check(s_support.GetMethod("CheckGadgetButtons"), flightMenu);
+			Check(s_support.GetMethod("CheckGadgetButtons"), flightMenu);
 		}
 
 		private static void Check(MethodInfo check, params object[] arguments)

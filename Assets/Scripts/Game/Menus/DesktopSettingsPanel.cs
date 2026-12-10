@@ -25,11 +25,11 @@ namespace RiseAndSwine.Menus
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			DesktopSettingsPanel.IsOpen = false;
-			DesktopSettingsPanel.s_instance = null;
-			DesktopSettingsPanel.s_entryVisible = false;
-			DesktopSettingsPanel.s_scrollToMods = false;
-			DesktopSettingsPanel.s_showedBlockedMods = false;
+			IsOpen = false;
+			s_instance = null;
+			s_entryVisible = false;
+			s_scrollToMods = false;
+			s_showedBlockedMods = false;
 		}
 
 		public static bool IsOpen { get; private set; }
@@ -38,20 +38,20 @@ namespace RiseAndSwine.Menus
 		// or over its entry button, so the game should ignore that pointer.
 		public static bool CapturesPointer(Vector3 screenPosition)
 		{
-			if (DesktopSettingsPanel.IsOpen)
+			if (IsOpen)
 			{
 				return true;
 			}
-			return DesktopSettingsPanel.s_entryVisible && DesktopSettingsPanel.s_instance != null && RuntimeUi.Captures(DesktopSettingsPanel.s_instance.m_document, screenPosition);
+			return s_entryVisible && s_instance != null && RuntimeUi.Captures(s_instance.m_document, screenPosition);
 		}
 
 		public static void Open()
 		{
-			DesktopSettingsPanel.IsOpen = true;
+			IsOpen = true;
 			TrackpadInput.Suppressed = true;
-			if (DesktopSettingsPanel.s_instance != null)
+			if (s_instance != null)
 			{
-				DesktopSettingsPanel.s_instance.m_dirty = true;
+				s_instance.m_dirty = true;
 			}
 		}
 
@@ -59,40 +59,40 @@ namespace RiseAndSwine.Menus
 		// the mod loader blocked the session, so the player sees why.
 		public static void OpenMods()
 		{
-			DesktopSettingsPanel.s_scrollToMods = true;
-			DesktopSettingsPanel.Open();
+			s_scrollToMods = true;
+			Open();
 		}
 
 		// Once per run: a session the mod loader blocked opens on the Mods page at
 		// the first main menu, so the player learns why nothing is saved.
 		public static void ShowModsIfBlocked()
 		{
-			if (DesktopSettingsPanel.s_showedBlockedMods || !ModLoaderRuntime.Session.IsBlocked)
+			if (s_showedBlockedMods || !ModLoaderRuntime.Session.IsBlocked)
 			{
 				return;
 			}
-			DesktopSettingsPanel.s_showedBlockedMods = true;
-			DesktopSettingsPanel.OpenMods();
+			s_showedBlockedMods = true;
+			OpenMods();
 		}
 
 		public static void Close()
 		{
-			DesktopSettingsPanel.IsOpen = false;
+			IsOpen = false;
 			TrackpadInput.Suppressed = false;
 		}
 
 		private void Awake()
 		{
-			DesktopSettingsPanel.s_instance = this;
+			s_instance = this;
 			const int panelSortingOrder = 900;
 			m_document = RuntimeUi.CreateDocument(gameObject, panelSortingOrder);
 		}
 
 		private void OnDestroy()
 		{
-			if (DesktopSettingsPanel.s_instance == this)
+			if (s_instance == this)
 			{
-				DesktopSettingsPanel.s_instance = null;
+				s_instance = null;
 			}
 		}
 
@@ -102,27 +102,27 @@ namespace RiseAndSwine.Menus
 			bool modifierHeld = keyboard != null && (keyboard.leftCommandKey.isPressed || keyboard.rightCommandKey.isPressed || keyboard.ctrlKey.isPressed);
 			if ((modifierHeld && keyboard.commaKey.wasPressedThisFrame) || keyboard?.f10Key.wasPressedThisFrame == true)
 			{
-				if (DesktopSettingsPanel.IsOpen)
+				if (IsOpen)
 				{
-					DesktopSettingsPanel.Close();
+					Close();
 				}
 				else
 				{
-					DesktopSettingsPanel.Open();
+					Open();
 				}
 			}
-			else if (DesktopSettingsPanel.IsOpen && keyboard?.escapeKey.wasPressedThisFrame == true)
+			else if (IsOpen && keyboard?.escapeKey.wasPressedThisFrame == true)
 			{
-				DesktopSettingsPanel.Close();
+				Close();
 			}
-			DesktopSettingsPanel.s_entryVisible = !DesktopSettingsPanel.IsOpen && SettingsPopup.AnyOpen;
+			s_entryVisible = !IsOpen && SettingsPopup.AnyOpen;
 			Sync();
 		}
 
 		private void OnDisable()
 		{
-			DesktopSettingsPanel.Close();
-			DesktopSettingsPanel.s_entryVisible = false;
+			Close();
+			s_entryVisible = false;
 			Sync();
 		}
 
@@ -134,7 +134,7 @@ namespace RiseAndSwine.Menus
 			{
 				return;
 			}
-			bool isShown = DesktopSettingsPanel.IsOpen || DesktopSettingsPanel.s_entryVisible;
+			bool isShown = IsOpen || s_entryVisible;
 			string currentLocale = RuntimeUi.CurrentLocale;
 			if (currentLocale != m_locale)
 			{
@@ -161,9 +161,9 @@ namespace RiseAndSwine.Menus
 			m_root.style.paddingRight = safeInsets.z;
 			m_root.style.paddingBottom = safeInsets.w;
 			RuntimeUi.SetVisible(m_root, isShown);
-			RuntimeUi.SetVisible(m_backdrop, DesktopSettingsPanel.IsOpen);
-			RuntimeUi.SetVisible(m_frame, DesktopSettingsPanel.IsOpen);
-			RuntimeUi.SetVisible(m_entry, DesktopSettingsPanel.s_entryVisible);
+			RuntimeUi.SetVisible(m_backdrop, IsOpen);
+			RuntimeUi.SetVisible(m_frame, IsOpen);
+			RuntimeUi.SetVisible(m_entry, s_entryVisible);
 		}
 
 		// --- look ------------------------------------------------------------------
@@ -213,7 +213,7 @@ namespace RiseAndSwine.Menus
 				font = RuntimeUi.GameFont(locale),
 				text = Color.white,
 				subtext = new Color32(subtextRed, subtextGreen, byte.MaxValue, byte.MaxValue),
-				textOutline = DesktopSettingsPanel.Ink,
+				textOutline = Ink,
 				textOutlineWidth = outlineWidth,
 				card = new Color32(cardRed, cardGreen, cardBlue, cardAlpha),
 				cardRadius = themeCardRadius,
@@ -237,7 +237,7 @@ namespace RiseAndSwine.Menus
 		{
 			m_dirty = false;
 			m_locale = locale;
-			m_lang = DesktopSettingsPanel.LanguageIndex(locale);
+			m_lang = LanguageIndex(locale);
 			UiTheme theme = Theme(locale);
 			m_theme = theme;
 			VisualElement rootVisualElement = m_document.rootVisualElement;
@@ -250,7 +250,7 @@ namespace RiseAndSwine.Menus
 			m_root.style.alignItems = Align.Center;
 			m_root.style.justifyContent = Justify.Center;
 			rootVisualElement.Add(m_root);
-			m_backdrop = RuntimeUi.Tappable(new Action(DesktopSettingsPanel.Close));
+			m_backdrop = RuntimeUi.Tappable(new Action(Close));
 			m_backdrop.style.position = Position.Absolute;
 			const float backdropOverhang = 200f;
 			m_backdrop.style.left = -backdropOverhang;
@@ -297,14 +297,14 @@ namespace RiseAndSwine.Menus
 			panel.style.marginRight = panelMargin;
 			panel.style.marginTop = panelMargin;
 			panel.style.marginBottom = panelMargin;
-			panel.style.backgroundColor = DesktopSettingsPanel.BlueDark;
+			panel.style.backgroundColor = BlueDark;
 			RuntimeUi.Radius(panel, panelCornerRadius);
 			RuntimeUi.Padding(panel, rimPadding, rimPadding);
 			VisualElement face = new VisualElement();
 			face.style.flexGrow = 1f;
-			face.style.backgroundColor = DesktopSettingsPanel.Blue;
+			face.style.backgroundColor = Blue;
 			RuntimeUi.Radius(face, faceCornerRadius);
-			RuntimeUi.Border(face, faceBorderWidth, DesktopSettingsPanel.BlueLight);
+			RuntimeUi.Border(face, faceBorderWidth, BlueLight);
 			RuntimeUi.Padding(face, faceVerticalPadding, faceHorizontalPadding);
 			face.style.overflow = Overflow.Hidden;
 			panel.Add(face);
@@ -316,9 +316,9 @@ namespace RiseAndSwine.Menus
 			Label titleLabel = UiControls.Title(theme, T("title"), titleTextSize, Color.white);
 			titleLabel.style.flexGrow = 1f;
 			titleLabel.style.flexShrink = 1f;
-			RuntimeUi.Outline(titleLabel, titleOutlineWidth, DesktopSettingsPanel.Ink);
+			RuntimeUi.Outline(titleLabel, titleOutlineWidth, Ink);
 			header.Add(titleLabel);
-			header.Add(DesktopSettingsPanel.CloseButton());
+			header.Add(CloseButton());
 			face.Add(header);
 			ScrollView scrollView = RuntimeUi.Scroller();
 			scrollView.contentContainer.style.paddingBottom = scrollBottomPadding;
@@ -331,7 +331,7 @@ namespace RiseAndSwine.Menus
 			AddDeveloper(scrollView, theme);
 			// Reset sits at the end of the list; closing is the red button (or a
 			// tap outside), as on the game's own popups.
-			VisualElement resetButton = UiControls.Pill(theme, T("reset"), DesktopSettingsPanel.ButtonYellow, DesktopSettingsPanel.ButtonYellowEdge, DesktopSettingsPanel.Brown, delegate ()
+			VisualElement resetButton = UiControls.Pill(theme, T("reset"), ButtonYellow, ButtonYellowEdge, Brown, delegate ()
 			{
 				GraphicsOptions.ResetToDefaults();
 				if (Singleton<Localizer>.IsInstantiated())
@@ -347,9 +347,9 @@ namespace RiseAndSwine.Menus
 			scrollView.Add(resetButton);
 			face.Add(scrollView);
 			m_scrollView = scrollView;
-			if (DesktopSettingsPanel.s_scrollToMods && DesktopSettingsPanel.IsOpen)
+			if (s_scrollToMods && IsOpen)
 			{
-				DesktopSettingsPanel.s_scrollToMods = false;
+				s_scrollToMods = false;
 				m_keptScroll = float.NaN;
 				ScrollToOnLayout(scrollView, m_modsTitle, () => m_modsTitle.layout.y);
 			}
@@ -387,7 +387,7 @@ namespace RiseAndSwine.Menus
 			const float crossBarHeight = 5f;
 			const float crossBarCornerRadius = 2.5f;
 			const float crossBarAngle = 45f;
-			VisualElement button = RuntimeUi.Tappable(new Action(DesktopSettingsPanel.Close));
+			VisualElement button = RuntimeUi.Tappable(new Action(Close));
 			button.style.width = buttonSize;
 			button.style.height = buttonSize;
 			button.style.flexShrink = 0f;
@@ -416,7 +416,7 @@ namespace RiseAndSwine.Menus
 		{
 			const float entryBottomOffset = 12f;
 			const float entryBorderWidth = 3f;
-			VisualElement entryButton = UiControls.Pill(theme, T("title"), theme.accent, theme.accentEdge, Color.white, new Action(DesktopSettingsPanel.Open));
+			VisualElement entryButton = UiControls.Pill(theme, T("title"), theme.accent, theme.accentEdge, Color.white, new Action(Open));
 			entryButton.style.position = Position.Absolute;
 			entryButton.style.bottom = entryBottomOffset;
 			entryButton.style.alignSelf = Align.Center;
@@ -433,8 +433,8 @@ namespace RiseAndSwine.Menus
 			const float topMargin = 12f;
 			const float bottomMargin = 6f;
 			const float leftMargin = 6f;
-			Label label = UiControls.Title(theme, T(key), titleSize, DesktopSettingsPanel.Yellow);
-			RuntimeUi.Outline(label, outlineWidth, DesktopSettingsPanel.Ink);
+			Label label = UiControls.Title(theme, T(key), titleSize, Yellow);
+			RuntimeUi.Outline(label, outlineWidth, Ink);
 			label.style.marginTop = topMargin;
 			label.style.marginBottom = bottomMargin;
 			label.style.flexShrink = 0f;
@@ -464,7 +464,7 @@ namespace RiseAndSwine.Menus
 		{
 			const float strengthIndent = 24f;
 			Section(parent, theme, "graphics");
-			parent.Add(Row(theme, "msaa", new UiControls.Segmented(theme, new string[] { T("off"), "2x", "4x", "8x" }, DesktopSettingsPanel.Index(GraphicsOptions.MsaaChoices, GraphicsOptions.Msaa), delegate (int i)
+			parent.Add(Row(theme, "msaa", new UiControls.Segmented(theme, new string[] { T("off"), "2x", "4x", "8x" }, Index(GraphicsOptions.MsaaChoices, GraphicsOptions.Msaa), delegate (int i)
 			{
 				GraphicsOptions.Msaa = GraphicsOptions.MsaaChoices[i];
 			})));
@@ -508,7 +508,7 @@ namespace RiseAndSwine.Menus
 					GraphicsOptions.VSync = on;
 				})));
 			}
-			parent.Add(Row(theme, "fps", new UiControls.Segmented(theme, new string[] { T("display"), "30", "60", "120" }, DesktopSettingsPanel.Index(GraphicsOptions.FrameRateCapChoices, GraphicsOptions.FrameRateCap), delegate (int i)
+			parent.Add(Row(theme, "fps", new UiControls.Segmented(theme, new string[] { T("display"), "30", "60", "120" }, Index(GraphicsOptions.FrameRateCapChoices, GraphicsOptions.FrameRateCap), delegate (int i)
 			{
 				GraphicsOptions.FrameRateCap = GraphicsOptions.FrameRateCapChoices[i];
 			})));
@@ -542,7 +542,7 @@ namespace RiseAndSwine.Menus
 				int selectedIndex = 0;
 				for (int i = 0; i < locales.Length; i++)
 				{
-					localeLabels[i + 1] = DesktopSettingsPanel.LocaleName(locales[i]);
+					localeLabels[i + 1] = LocaleName(locales[i]);
 					if (locales[i] == Localizer.LocaleOverride)
 					{
 						selectedIndex = i + 1;
@@ -587,7 +587,7 @@ namespace RiseAndSwine.Menus
 		private void AddMods(VisualElement parent, UiTheme theme)
 		{
 			m_modsTitle = Section(parent, theme, "mods");
-			if (!DesktopSettingsPanel.IsOpen)
+			if (!IsOpen)
 			{
 				return;
 			}
@@ -629,7 +629,7 @@ namespace RiseAndSwine.Menus
 			shortcutsBox.style.backgroundColor = theme.card;
 			RuntimeUi.Radius(shortcutsBox, theme.cardRadius);
 			RuntimeUi.Padding(shortcutsBox, shortcutsVerticalPadding, shortcutsHorizontalPadding);
-			foreach (string[] shortcut in DesktopSettingsPanel.Shortcuts)
+			foreach (string[] shortcut in Shortcuts)
 			{
 				string actionText = Pick(shortcut, 0).Replace("{mod}", modifierName).Replace("{alt}", altName);
 				if (shortcut.Length > macKeysColumn)
@@ -642,7 +642,7 @@ namespace RiseAndSwine.Menus
 				shortcutRow.style.paddingTop = shortcutVerticalPadding;
 				shortcutRow.style.paddingBottom = shortcutVerticalPadding;
 				shortcutRow.style.flexShrink = 0f;
-				Label keysLabel = UiControls.Title(theme, actionText, shortcutTextSize, DesktopSettingsPanel.Yellow);
+				Label keysLabel = UiControls.Title(theme, actionText, shortcutTextSize, Yellow);
 				keysLabel.style.flexBasis = keysColumnWidth;
 				keysLabel.style.flexGrow = 0f;
 				keysLabel.style.flexShrink = 0f;
@@ -668,7 +668,7 @@ namespace RiseAndSwine.Menus
 			const float debugButtonEdgeAlpha = 0.25f;
 			parent.Add(Row(theme, "debug", UiControls.Pill(theme, T("open"), theme.track, new Color(0f, 0f, 0f, debugButtonEdgeAlpha), Color.white, delegate ()
 			{
-				DesktopSettingsPanel.Close();
+				Close();
 				Singleton<GameManager>.Instance.LoadCheatsPanel();
 			})));
 		}
@@ -736,7 +736,7 @@ namespace RiseAndSwine.Menus
 		private string T(string key, bool required)
 		{
 			string[] translations;
-			if (!DesktopSettingsPanel.Strings.TryGetValue(key, out translations))
+			if (!Strings.TryGetValue(key, out translations))
 			{
 				return (!required) ? null : key;
 			}

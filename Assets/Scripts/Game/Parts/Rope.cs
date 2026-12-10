@@ -184,7 +184,7 @@ namespace RiseAndSwine.Parts
 		{
 			if (RightPart && RightPart.GetComponent<Rope>())
 			{
-				Rope.Node lastNode = m_nodes[m_nodes.Count - 1];
+				Node lastNode = m_nodes[m_nodes.Count - 1];
 				lastNode.gameObject.transform.position = RightPart.GetComponent<Rope>().FirstSegment.transform.position;
 				CreateJoint(lastNode.gameObject, RightPart.GetComponent<Rope>().FirstSegment.GetComponent<Rigidbody>());
 			}
@@ -277,7 +277,7 @@ namespace RiseAndSwine.Parts
 				for (int sampleIndex = 0; sampleIndex < SplineSamples; sampleIndex++)
 				{
 					float sampleProgress = (float)sampleIndex / LastSplineSample;
-					lineRenderer.SetPosition(sampleIndex, Rope.PositionOnSpline(m_splinePoints, sampleProgress));
+					lineRenderer.SetPosition(sampleIndex, PositionOnSpline(m_splinePoints, sampleProgress));
 				}
 			}
 			else
@@ -338,7 +338,7 @@ namespace RiseAndSwine.Parts
 					ConnectJointToBody(pendingJoint, segmentBody);
 					pendingJoint = null;
 				}
-				m_nodes.Add(new Rope.Node(segmentObject, segmentBody, pendingJoint));
+				m_nodes.Add(new Node(segmentObject, segmentBody, pendingJoint));
 				if (segmentIndex == segmentCount - 1 && rightPart && !rightPart.GetComponent<Rope>())
 				{
 					pendingJoint = CreateJoint(rightPart.gameObject, segmentBody);
@@ -553,7 +553,7 @@ namespace RiseAndSwine.Parts
 
 		private BasePart m_rightPart;
 
-		private List<Rope.Node> m_nodes = new List<Rope.Node>();
+		private List<Node> m_nodes = new List<Node>();
 
 		private LineRenderer m_lineRenderer;
 

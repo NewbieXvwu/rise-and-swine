@@ -33,6 +33,7 @@ Status: implemented
 - **收益**：三只鸟的根位置采样与旧组件逐位一致；strict physics replay 通过；事件顺序、交叉淡化权重和手动采样由 PlayMode 对照测试固定下来。转换器和隔离副本规则可以直接复用到 A2。
 - **代价与已知边界**：普通时钟的相位已对齐旧 `Animation`；`Fixed` 时钟仍走 `FixedUpdate`。`PlaybackCulling.BasedOnRenderers`、多层叠加语义、瞬时队列句柄的生命周期和 `animatePhysics` 尚未在真实内容上验证。转换器目前只处理试点资产，`RiseAndSwine.Modding` 还没有 SemVer 快照；这些都在 A2 前补齐。
 - **未迁移的共享剪辑**：转换器会复制成隔离副本，所以旧 owner 继续看到 legacy 剪辑；代价是剪辑资产会出现两份，A2 完成所有 owner 后要合并。
+- **转换器已删除**：A2 转完全部 owner 后，namecheck 的两张旧 `Animation` 清单都是空的，`Assets/Editor/AnimationPlaybackConverter.cs` 和它的测试随之删除（[删掉只为一次迁移写的测试](../testing/2026-12-10-prune-temporary-tests.md)）。各批次笔记里写的转换器行为是当时的做法，要再转换得从 git 历史里取回。
 - **测试资产**：鸟的旧采样位模式来自转换前的 legacy 组件，保存在 `Assets/Tests/Animation/BirdSampleBaseline.cs`；它不是运行时数据，只用于试点回归。
 
 ## Testing

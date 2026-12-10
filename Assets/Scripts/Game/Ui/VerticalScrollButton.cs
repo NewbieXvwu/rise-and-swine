@@ -7,6 +7,8 @@ namespace RiseAndSwine.Ui
 {
 	public class VerticalScrollButton : Widget
 	{
+		private const float DefaultDragStartLimit = 0.2f;
+
 		public void SetScroller(VerticalScroller scroller)
 		{
 			m_scroller = scroller;
@@ -46,7 +48,7 @@ namespace RiseAndSwine.Ui
 
 		[FormerlySerializedAs("dragStartLimit")]
 		[SerializeField]
-		private float m_dragStartLimit = 0.2f;
+		private float m_dragStartLimit = DefaultDragStartLimit;
 
 		private float m_dragStartedAt = -1f;
 

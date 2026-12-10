@@ -821,6 +821,7 @@ GameObject:
   - component: {fileID: 114367282674327447}
   - component: {fileID: 65306191246191530}
   - component: {fileID: 114541476374899753}
+  - component: {fileID: -3112349369455554102}
   m_Layer: 10
   m_Name: OKButton
   m_TagString: Untagged
@@ -953,10 +954,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1758161771622777}
-    m_targetComponent: TextDialog
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -3112349369455554102}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -971,6 +973,20 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
+--- !u!114 &-3112349369455554102
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1187955177872847}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0875ecf298754c1ca80af75b87765487, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Ui.TextDialogAction
+  m_target: {fileID: 114373195428382446}
+  m_kind: 1
 --- !u!1 &1224471956783189
 GameObject:
   m_ObjectHideFlags: 0

@@ -10,6 +10,11 @@ namespace RiseAndSwine.Parts
 	/// <summary>A fan or a rotor that pushes the contraption in its direction.</summary>
 	public class FanPropeller : BasePropulsion
 	{
+		// The blade angle is kept within half a turn either way.
+		private const float HalfTurn = 180f;
+
+		private const float FullTurn = 360f;
+
 		public override BasePart.JointConnectionStrength GetJointConnectionStrength()
 		{
 			if (Id == PartIds.Fan && m_gridRotation == BasePart.GridRotation.Deg_270)
@@ -107,9 +112,9 @@ namespace RiseAndSwine.Parts
 				m_rotationSpeed *= fastSpinRetention;
 			}
 			m_angle += m_rotationSpeed * Time.deltaTime;
-			if (m_angle > 180f)
+			if (m_angle > HalfTurn)
 			{
-				m_angle -= 360f;
+				m_angle -= FullTurn;
 			}
 			if (!m_enabled)
 			{
