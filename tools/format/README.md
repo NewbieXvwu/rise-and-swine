@@ -163,16 +163,25 @@ Editor's inputs for the assemblies a player includes. The script first prints
 every symbol the sources test with `#if` and whether each configuration
 defines it; check that table when the code starts testing a new symbol.
 
-`--generated-names` handles the compiler's numbering of generated type names:
-deleting a private method that has no generated code moves the ordinal of
-every later iterator and lambda (`<M>d__5` becomes `<M>d__4`). The flag pairs
-the base's and head's generated types and methods by owner, kind, stable
+`--generated-names` handles the compiler's numbering of generated names:
+deleting a private method that has no generated code, or adding a field
+(H4a's constants), moves the method ordinal of every later iterator, lambda,
+lambda cache and closure (`<M>d__5` becomes `<M>d__4`, `<>9__5_0` and
+`<M>b__5_0` become `4_0`, `<>c__DisplayClass5_0` becomes `4_0`). The flag
+pairs the base's and head's generated types and methods by owner, kind, stable
 lambda/local-function ordinal and, when several share that key, signature and
-body fingerprint, then writes the paired member's canonical name at every
-type and member reference. It never rewrites text, so a string literal is
-still compared; `<M>b__0` and `<M>b__1` keep separate names; an ambiguous or
-unpaired pair fails instead of being merged. The removed method and its own
-generated types are still differences.
+body fingerprint (a signature's generated type names without their ordinal,
+since a local function takes its closure struct by reference), pairs a
+lambda's static delegate cache with the lambda, then
+writes the paired member's canonical name at every type, method and field
+reference. Roslyn lists a type's generated nested types by name, so an ordinal
+that gains a digit reorders them; the dump lists them in canonical order. It
+never rewrites text, so a string literal is still compared; `<M>b__0` and
+`<M>b__1` keep separate names; an ambiguous or unpaired pair fails instead of
+being merged, and a cache on one side only keeps its own name. The removed
+method and its own generated types are still differences, and a changed body
+in a lambda, closure or state machine still shows (the self-test shifts every
+kind with a constant and changes each one).
 
 `SourceProof self-test` builds small before/after cases with Roslyn and
 shows that each proof accepts what a whitespace pass may do and catches, among
@@ -720,3 +729,41 @@ What the proof does not prove, and why the pass accepts it:
   name strings are mapped. Any other attribute string that names a moved type
   by its full name is a difference, which the proof reports; `audit` lists
   such strings as "type name literal".
+
+### A nested type moved to the top level
+
+A map entry may also move a nested type out of its declaring type, under a new
+name, which the namespace pass never does: the resource IDs note's I2-6 renames
+`BasePart.PartType` to a top-level `LegacyPartType`. The old name is Cecil's,
+with `/` before the nested name:
+
+```json
+{ "types": [ { "assembly": "Assembly-CSharp", "old": "RiseAndSwine.Parts.BasePart/PartType",
+               "new": "RiseAndSwine.Parts.LegacyPartType" } ], "files": [] }
+```
+
+Before the base is dumped, the proof moves that type definition to the
+module's top level with its new namespace and name and the top-level form of
+its visibility (a `protected` nested type has none and is reported), and
+rewrites every reference another assembly makes to it. Its MonoScript entry
+(`RiseAndSwine.Parts.BasePart|PartType`), a `TypeManagerV2` key and a
+`"RiseAndSwine.Parts.BasePart+PartType, Assembly-CSharp"` string are mapped
+like a moved top-level type's. The type then counts among the "types under
+their new names". With no file moved, the head compiles the base's file list,
+so the type is declared at the top level of the file it was nested in.
+
+A string is mapped only where `Type.GetType` would find the nested type
+(`Ns.Outer+Kind`); the dotted `"Ns.Outer.Kind, Assembly"` names no type, so a
+base string written that way stays a difference. Code that reads the type's
+name at run time compiles to the same IL before and after, yet sees another
+name: `Type.Name` and `FullName` (`PartType` becomes `LegacyPartType`),
+`GetNestedType("PartType")`, a type name string without its assembly or built
+by concatenation. The proof cannot see those; find them before the rename.
+
+The rename itself has no tool: the IL proof is what makes it safe. A trial on
+`0f5f860b` (`BasePart.PartType` replaced by `LegacyPartType` in 43 files, the
+enum moved below `BasePart` in `BasePart.cs`, and three message strings that
+named it kept as they were) compiled with `compile-check.py`, and `compare_il.py
+--player-dag 200000P` found all 36 assemblies identical in the Editor, macOS
+IL2CPP and iOS IL2CPP configurations. The same run with the map's new name
+misspelt (`LegacyPartTypes`) fails at the first operand that names the type.

@@ -80,7 +80,12 @@ class CaptureLockTests(unittest.TestCase):
                                    'echo "next $(python3 -c \'import time; print(time.time())\')" >>"$JOURNAL"'],
                                   env=self.env, stderr=subprocess.DEVNULL)
         self.addCleanup(waiter.kill)
-        time.sleep(0.5)
+        # Waiting: its ticket is in the lock's queue.
+        queue = os.path.realpath(self.env["RS_EDITOR_LOCK_FILE"]) + ".queue"
+        deadline = time.monotonic() + 30
+        while not (os.path.isdir(queue) and any(not name.startswith(".") for name in os.listdir(queue))):
+            self.assertLess(time.monotonic(), deadline, "the next user never queued")
+            time.sleep(0.05)
         return waiter
 
     def start_fake_editor(self):

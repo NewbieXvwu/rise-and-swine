@@ -7,6 +7,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Levels
 {
+	/// <summary>The clouds below a level: the first time a part touches them, its whole connected group is marked, the pig in it stops holding the camera, and, if the collider has an effect, the fall plays and the game returns to the build screen five seconds later.</summary>
 	public class CloudCollider : WPFMonoBehaviour
 	{
 		private void Start()

@@ -12,6 +12,21 @@ namespace RiseAndSwine.Menus
 {
 	public class PlayerProgressBar : MonoBehaviour, ICurrencyParticleEffectTarget, IEnableButtonReceiver, IDisableButtonReceiver
 	{
+		// Experience particles fly out in a random direction at a random speed in
+		// this range. Particles sent from a target transform spread wider than
+		// ones sent from a position.
+		private const float TargetParticleMinSpeed = 5f;
+
+		private const float PositionParticleMinSpeed = 20f;
+
+		private const float ParticleMaxSpeed = 25f;
+
+		// The fill meter never shrinks to zero width.
+		private const float MinFillRatio = 0.001f;
+
+		// Width of the fill meter at full experience.
+		private const float FullFillScale = 15f;
+
 		public static PlayerProgressBar Instance
 		{
 			get
@@ -169,7 +184,7 @@ namespace RiseAndSwine.Menus
 				{
 					particleDelay += 1f / burstRate;
 				}
-				effect.AddParticle(target.transform, UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(5f, 25f), delay + particleDelay);
+				effect.AddParticle(target.transform, UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(TargetParticleMinSpeed, ParticleMaxSpeed), delay + particleDelay);
 			}
 			if (onFinished != null)
 			{
@@ -192,7 +207,7 @@ namespace RiseAndSwine.Menus
 				{
 					particleDelay += 1f / burstRate;
 				}
-				effect.AddParticle(position, UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(20f, 25f), delay + particleDelay);
+				effect.AddParticle(position, UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(PositionParticleMinSpeed, ParticleMaxSpeed), delay + particleDelay);
 			}
 			if (onFinished != null)
 			{
@@ -228,7 +243,7 @@ namespace RiseAndSwine.Menus
 				currentExperience = Mathf.Min(currentExperience, experienceToNextLevel);
 				TextMeshHelper.UpdateTextMeshes(levelLabel, level.ToString(), false);
 				TextMeshHelper.UpdateTextMeshes(experienceLabel, string.Format("{0}/{1}", currentExperience, experienceToNextLevel), false);
-				float fillRatio = Mathf.Clamp((float)currentExperience / (float)experienceToNextLevel, 0.001f, 1f);
+				float fillRatio = Mathf.Clamp((float)currentExperience / (float)experienceToNextLevel, MinFillRatio, 1f);
 				experienceFillMeter.localScale = Vector3.forward + Vector3.up + Vector3.right * fillRatio * maxFill;
 			}
 		}
@@ -336,7 +351,7 @@ namespace RiseAndSwine.Menus
 				else
 				{
 					TextMeshHelper.UpdateTextMeshes(experienceLabel, string.Format("{0}/{1}", targetExperience, experienceToNextLevel), false);
-					float fillRatio = Mathf.Clamp((float)currentExperience / (float)experienceToNextLevel, 0.001f, 1f);
+					float fillRatio = Mathf.Clamp((float)currentExperience / (float)experienceToNextLevel, MinFillRatio, 1f);
 					experienceFillMeter.localScale = Vector3.forward + Vector3.up + Vector3.right * fillRatio * maxFill;
 				}
 			}
@@ -392,7 +407,7 @@ namespace RiseAndSwine.Menus
 		[SerializeField]
 		private GameObject shine;
 
-		private float maxFill = 15f;
+		private float maxFill = FullFillScale;
 
 		private bool delayUpdate;
 
