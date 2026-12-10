@@ -72,7 +72,7 @@ namespace RiseAndSwine.Construction
 				}
 				else
 				{
-					Debug.LogError(string.Format("SchematicButton: no Slot{0:00} child", i + 1), this);
+					Debug.LogError($"SchematicButton: no Slot{i + 1:00} child", this);
 				}
 			}
 			if (!GameProgress.HasKey(SchematicButton.LastLoadedSlotKey, GameProgress.Location.Local, null))
