@@ -221,6 +221,7 @@ namespace RiseAndSwine.CakeRace
 			int attempt;
 			if (!OfflineCakeRace.attempts.TryGetValue(key, out attempt))
 			{
+				// The first attempt at this race this week.
 				attempt = 0;
 			}
 			OfflineCakeRace.attempts[key] = attempt + 1;
