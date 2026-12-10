@@ -15,7 +15,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `SameTypeQualifiers/` | H5 step 1a: drops a type's own name in front of its members and nested types (`BasePart.Direction` inside `BasePart`) where the shortened name binds to the same symbol in every configuration; lists every site it leaves and why, and the open PRs the pass would conflict with. `--self-test` (CI runs it). See "Same-type qualifiers (H5)". |
 | `RenameLocals/` | H2: renames local variables from a mapping file with the semantic model, refusing anything unsafe; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming locals (H2)". |
 | `SourceProof paths` | H4: compares what one method does on every path in two builds, for control-flow rewrites whose IL differs. Evidence for the reviewer, not a proof. See "Control-flow rewrites (H4)". |
-| `RenameMembers/` | H3/H4: renames properties, fields, methods and events from a mapping file across every assembly Unity compiles, by the symbol each identifier binds to, refusing anything unsafe and any name the data stores (through `tools/namecheck`); inserts `[FormerlySerializedAs]`/`[LevelDataName]` when asked; `list` writes a mapping to start from; `strip-formerly-serialized-as` deletes every `[FormerlySerializedAs]` once `NameCheck --former-names` finds no old key and lists the same attributes, one by one by file, line and name (H3c; `--skip-data-check` is a dry run that cannot be combined with `--write`). `--self-test` (CI runs it). See "Renaming members". |
+| `RenameMembers/` | H3/H4: renames properties, fields, methods and events from a mapping file across every assembly Unity compiles, by the symbol each identifier binds to, refusing anything unsafe and any name the data stores (through `tools/namecheck`); inserts `[FormerlySerializedAs]` when asked (refuses the deleted `[LevelDataName]`); `list` writes a mapping to start from; `strip-formerly-serialized-as` deletes every `[FormerlySerializedAs]` once `NameCheck --former-names` finds no old key and lists the same attributes, one by one by file, line and name (H3c; `--skip-data-check` is a dry run that cannot be combined with `--write`). `--self-test` (CI runs it). See "Renaming members". |
 | `renames/` | The H2 local and H3/H4 member mapping files, one per slice, kept as the input of each rename commit. |
 | `NamespacePass/` | H3 step 3: moves every first-party file to its folder and namespace from `namespaces/layout.json`, adds the usings, aliases and qualifications that keep every name bound as before, and proves it (bindings in every configuration, a text proof per file); `audit` lists every site where a namespace or a move can reach data. `--self-test` (CI runs it). See "Folders and namespaces". |
 | `namespaces/` | The layout of the namespace pass: the folder and namespace of every first-party file. |
@@ -468,8 +468,9 @@ mapping format, with `"new"` empty. Copy the ones worth renaming into
   adds `using UnityEngine.Serialization;` if the file lacks it.
   `"levelDataName": true` asked for `[LevelDataName("old")]` while Rovio's
   binary level data named members; the data and the attribute are gone since
-  I3 step (d), so it is now always refused (the flag stays readable for older
-  mappings). `list` sets `formerlySerializedAs` where it is needed; leave it
+  I3 step (d), so `apply` now refuses it and `list` never sets it; the flag
+  stays readable because the mapping files in `renames/` are the inputs of
+  the proofs of earlier commits, which still accept it. `list` sets `formerlySerializedAs` where it is needed; leave it
   as `list` prints it.
 - An entry with a `"note"` is one the tool will refuse whatever the new name
   (a Unity message such as `Update`, a member data looks up, a member another
@@ -594,8 +595,9 @@ compiler-generated names that start with the method's name (lambdas, local
 functions, iterator and async state machines: `<Old>b__3_0`, `<Old>d__3`),
 which it renames only where the head has the new name and not the old one.
 The head is dumped as it is, except that each requested
-`[FormerlySerializedAs("old")]` or `[LevelDataName("old")]` on the renamed
-member is left out, and must be there. The IL must then be identical in every
+`[FormerlySerializedAs("old")]` (or, for a mapping from before I3 step (d),
+`[LevelDataName("old")]`) on the renamed member is left out, and must be
+there. The IL must then be identical in every
 assembly: a use the rename missed, another name, a missing or extra
 attribute or any other change is a difference. Each side's assemblies are
 compiled against that side's own builds of the assemblies they reference, so
@@ -606,7 +608,7 @@ another shows up too.
 
 - The mapping is the only hand-written input; every new name reads well
   where it is used and follows the naming rules above.
-- Every `formerlySerializedAs` and `levelDataName` is one the tool asked for.
+- Every `formerlySerializedAs` is one the tool asked for.
   The old names stay in the assets and levels until Unity reserializes them;
   the attributes are what reads them, so they are never dropped in this PR.
 - The output commit is exactly what `apply --write` produces from the mapping

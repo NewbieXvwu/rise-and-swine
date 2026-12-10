@@ -34,6 +34,8 @@ internal static class IlRenames
 	public sealed record Result(List<string> Base, List<string> Head, List<string> Problems, int Renamed, int Attributes);
 
 	private const string FormerlySerializedAs = "UnityEngine.Serialization.FormerlySerializedAsAttribute";
+	// I3 step (d) deleted the attribute; the mapping files of the renames
+	// before it still ask for it, and their proofs run on those commits.
 	private const string LevelDataName = "RiseAndSwine.Core.LevelDataNameAttribute";
 
 	private static readonly string[] PropertyAccessors = { "get_", "set_" };

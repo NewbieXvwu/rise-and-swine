@@ -9,8 +9,9 @@ namespace RenameMembers;
 
 // The H3 refusals: a member whose name is data (AGENTS.md, "Names are data")
 // is not renamed, unless the mapping asks for the attribute that keeps the
-// old name readable ([FormerlySerializedAs] for Unity's YAML,
-// [LevelDataName] for level data), and only members the batch may touch are
+// old name readable ([FormerlySerializedAs] for Unity's YAML, which baked
+// level values are too since I3 step (d) deleted Rovio's binary level data
+// and [LevelDataName]), and only members the batch may touch are
 // renamed at all. What data names is learned from tools/namecheck, which
 // reads the data: Lookups holds every member name its checks look up, by
 // type and check. Program runs namecheck again on the renamed sources before
@@ -33,7 +34,6 @@ public sealed class NameGuards
 	public IReadOnlyList<(string Member, string Call, string Reason)>? ReflectionSites { get; init; }
 
 	// namecheck's check names (tools/namecheck/Program.cs, CheckAll).
-	public const string LevelData = "level data";
 	public const string Yaml = "prefab, scene and asset YAML";
 	public const string Animation = "animation clips";
 
@@ -79,7 +79,8 @@ public sealed class NameGuards
 	// old name decides is checked.
 	public string? Check(MemberRename rename, ISymbol symbol, IReadOnlyDictionary<string, CSharpCompilation> compilations, string root, bool probe = false)
 	{
-		return Scope(symbol)
+		return Deleted(rename)
+			?? Scope(symbol)
 			?? Kind(symbol)
 			?? Unity(rename, symbol, probe)
 			?? Serialization(symbol, compilations, root)
@@ -87,13 +88,13 @@ public sealed class NameGuards
 			?? Strings(rename, symbol, compilations, root, probe);
 	}
 
-	// Whether level data looks the member's name up on its type family, for
-	// RenameMembers list to fill in "levelDataName".
-	public bool LevelDataNames(ISymbol symbol, IReadOnlyDictionary<string, CSharpCompilation> compilations)
-	{
-		var family = Family(symbol.ContainingType, compilations);
-		return Lookups.Any(l => l.Check == LevelData && l.Name == symbol.Name && family.Contains(l.Type));
-	}
+	// The mapping files of renames made before I3 step (d) still say
+	// "levelDataName" (the proofs of those commits read them), but nothing may
+	// ask for [LevelDataName] now: the attribute and the binary level data it
+	// kept names readable for are deleted.
+	private static string? Deleted(MemberRename rename) => rename.LevelDataName
+		? "it asks for [LevelDataName], which I3 step (d) deleted with Rovio's binary level data; baked level values are prefab overrides, so ask for \"formerlySerializedAs\": true"
+		: null;
 
 	private string? Scope(ISymbol symbol)
 	{
@@ -366,21 +367,16 @@ public sealed class NameGuards
 		var checks = Lookups.Where(l => l.Name == rename.Old && Here(l)).Select(l => l.Check).Distinct().ToList();
 		foreach (var check in checks)
 		{
-			if (check == LevelData && rename.LevelDataName)
-				continue;
 			if (check == Yaml && rename.FormerlySerializedAs)
 				continue;
 			var keep = check switch
 			{
-				LevelData => "; ask for \"levelDataName\": true to keep the old name readable",
 				Yaml when symbol is IFieldSymbol => "; ask for \"formerlySerializedAs\": true to keep the old name readable",
 				Animation => " (animation curves and events bind by the current name; no attribute keeps the old one)",
 				_ => "",
 			};
 			return $"namecheck finds `{rename.Old}` on {type.Name} or a related type in {check}{keep}";
 		}
-		if (rename.LevelDataName && !checks.Contains(LevelData))
-			return "no level data names it, so [LevelDataName] would keep nothing (Rovio's binary level data and the attribute are gone since I3 step (d))";
 		if (probe)
 			return null;
 		var taken = Lookups.FirstOrDefault(l => l.Name == rename.New && (family.Contains(l.Type) || l.Type.Length == 0));
