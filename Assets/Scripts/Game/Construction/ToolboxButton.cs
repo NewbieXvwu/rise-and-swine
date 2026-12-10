@@ -10,6 +10,9 @@ namespace RiseAndSwine.Construction
 	/// <summary>The build screen's toolbox button: it slides the toolbox out and back in.</summary>
 	public class ToolboxButton : SliderButton
 	{
+		// A part icon placed in the toolbox starts at this scale.
+		private const float PlacedIconScale = 0.2f;
+
 		public bool ToolboxOpen
 		{
 			get
@@ -40,7 +43,7 @@ namespace RiseAndSwine.Construction
 				localPosition.x = (localPosition.y = 0f);
 				child.localPosition = localPosition;
 				child.localRotation = Quaternion.identity;
-				child.localScale = Vector3.one * 0.2f;
+				child.localScale = Vector3.one * PlacedIconScale;
 			}
 			isButtonOut = false;
 		}

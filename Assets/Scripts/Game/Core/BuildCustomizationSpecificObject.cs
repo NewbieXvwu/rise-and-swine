@@ -8,11 +8,11 @@ namespace RiseAndSwine.Core
 		private void Start()
 		{
 			Condition condition = m_condition;
-			if (condition != BuildCustomizationSpecificObject.Condition.IsContentLimited)
+			if (condition != Condition.IsContentLimited)
 			{
-				if (condition != BuildCustomizationSpecificObject.Condition.IsContentLimitedHasFieldOfDreams)
+				if (condition != Condition.IsContentLimitedHasFieldOfDreams)
 				{
-					if (condition == BuildCustomizationSpecificObject.Condition.HasLeaderboards)
+					if (condition == Condition.HasLeaderboards)
 					{
 						DestroyIf(true);
 					}

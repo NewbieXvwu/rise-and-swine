@@ -4730,6 +4730,7 @@ GameObject:
   - component: {fileID: 114526870635254815}
   - component: {fileID: 114092882239580672}
   - component: {fileID: 114129469944708740}
+  - component: {fileID: -8517709400819074265}
   m_Layer: 10
   m_Name: Slot
   m_TagString: Untagged
@@ -4847,10 +4848,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1735888957498759}
-    m_targetComponent: LootCrateSlot
-    m_methodToInvoke: OnSlotPressed
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -8517709400819074265}
   messageTargetObject: {fileID: 0}
   targetComponent: EpisodeSelector
   methodToInvoke: GoToMainMenu
@@ -4895,12 +4897,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7cca0b800c8459964eb375d7ed692278, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  openNowLocalization: LOOT_CRATE_OPEN_NOW
-  activeTf: {fileID: 4218367050798586}
-  emptyTf: {fileID: 4929709316575067}
-  unlockedTf: {fileID: 4387854192025052}
-  animationTf: {fileID: 4821252137497572}
-  skeletonAnimation: {fileID: 3954259337651841466}
+  m_openNowLocalization: LOOT_CRATE_OPEN_NOW
+  m_activeRoot: {fileID: 4218367050798586}
+  m_emptyRoot: {fileID: 4929709316575067}
+  m_unlockedRoot: {fileID: 4387854192025052}
+  m_animationRoot: {fileID: 4821252137497572}
+  m_skeletonAnimation: {fileID: 3954259337651841466}
+--- !u!114 &-8517709400819074265
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1735888957498759}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 632864a4806e47409c73eff6d365c75c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.LootCrateSlotAction
+  m_target: {fileID: 114129469944708740}
 --- !u!1 &1746137003860385
 GameObject:
   m_ObjectHideFlags: 0

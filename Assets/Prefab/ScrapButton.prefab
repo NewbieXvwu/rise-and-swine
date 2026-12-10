@@ -2558,6 +2558,7 @@ GameObject:
   - component: {fileID: 114423588224457354}
   - component: {fileID: 114640692447119040}
   - component: {fileID: 114862475888335577}
+  - component: {fileID: -7488300397186268888}
   m_Layer: 10
   m_Name: ScrapButton
   m_TagString: Untagged
@@ -2675,10 +2676,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1448214363158081}
-    m_targetComponent: ScrapButton
-    m_methodToInvoke: OpenWorkshop
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -7488300397186268888}
   messageTargetObject: {fileID: 0}
   targetComponent: Shop
   methodToInvoke: Close
@@ -2798,6 +2800,19 @@ MonoBehaviour:
   lastLocalPosition: {x: 0, y: 0, z: 0}
   doubleRewardedPosition: -337.28
   regularPosition: -267.776
+--- !u!114 &-7488300397186268888
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1448214363158081}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3f08ebae02f4269ba51e21f6467502e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Store.ScrapButtonAction
+  m_target: {fileID: 114862475888335577}
 --- !u!1 &1685271894469739
 GameObject:
   m_ObjectHideFlags: 0

@@ -13,7 +13,7 @@ namespace RiseAndSwine.Parts
 		{
 			m_triggered = false;
 			m_renderer = GetComponentInChildren<Renderer>();
-			EventManager.Connect<UIEvent>(new EventManager.OnEvent<UIEvent>(OnUIEvent));
+			EventManager.Connect<UIEvent>(this, new EventManager.OnEvent<UIEvent>(OnUIEvent));
 			m_forceDirection = transform.parent.TransformDirection(Vector3.right).normalized;
 			CachedRigidbody.AddForceAtPosition(m_forceDirection * m_force, Vector3.zero, ForceMode.Impulse);
 			if (CachedRigidbody == null)
