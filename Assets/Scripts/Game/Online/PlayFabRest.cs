@@ -208,7 +208,7 @@ namespace RiseAndSwine.Online
 					}
 					request.SetRequestHeader("X-Authorization", SessionTicket);
 				}
-				request.timeout = PlayFabRest.RequestTimeoutSeconds;
+				request.timeout = RequestTimeoutSeconds;
 				yield return request.SendWebRequest();
 				if (request.result != UnityWebRequest.Result.Success)
 				{

@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eef8399733db4d159336ef630edf6e82, type: 3}
+  m_Name: episode_3
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.EpisodeDefinition
+  m_id:
+    m_value: rs:episode_3
+  m_kind: 1
+  m_label: 3
+  m_levels:
+  - m_value: rs:episode_3/level_01
+  - m_value: rs:episode_3/level_16
+  - m_value: rs:episode_3/level_02
+  - m_value: rs:episode_3/level_03
+  - m_value: rs:episode_3/level_35
+  - m_value: rs:episode_3/level_04
+  - m_value: rs:episode_3/test03
+  - m_value: rs:episode_3/level_07
+  - m_value: rs:episode_3/level_12
+  - m_value: rs:episode_3/level_34
+  - m_value: rs:episode_3/test49
+  - m_value: rs:episode_3/test01
+  - m_value: rs:episode_3/test48
+  - m_value: rs:episode_3/level_11
+  - m_value: rs:episode_3/level_36
+  - m_value: rs:episode_3/test14
+  - m_value: rs:episode_3/test17
+  - m_value: rs:episode_3/level_37
+  - m_value: rs:episode_3/test06
+  - m_value: rs:episode_3/test18
+  - m_value: rs:episode_3/level_38
+  - m_value: rs:episode_3/level_39
+  - m_value: rs:episode_3/level_40
+  - m_value: rs:episode_3/level_41
+  - m_value: rs:episode_3/test50
+  - m_value: rs:episode_3/level_09
+  - m_value: rs:episode_3/level_19
+  - m_value: rs:episode_3/test04
+  - m_value: rs:episode_3/level_42
+  - m_value: rs:episode_3/level_48
+  - m_value: rs:episode_3/level_44
+  - m_value: rs:episode_3/level_46
+  - m_value: rs:episode_3/level_45
+  - m_value: rs:episode_3/level_47
+  - m_value: rs:episode_3/test12
+  - m_value: rs:episode_3/level_06
+  - m_value: rs:episode_3/test07
+  - m_value: rs:episode_3/level_08
+  - m_value: rs:episode_3/test10
+  - m_value: rs:episode_3/test09
+  - m_value: rs:episode_3/test08
+  - m_value: rs:episode_3/level_13
+  - m_value: rs:episode_3/test27
+  - m_value: rs:episode_3/level_10
+  - m_value: rs:episode_3/test16
+  m_defaultBundle: Episode_3_Levels
+  m_totalLevelCount: 45
+  m_showStarLevelTransition: 1
+  m_inFlightMusic:
+    m_bundle: 
+    m_name: 
+  m_buildingMusic:
+    m_bundle: 
+    m_name: 

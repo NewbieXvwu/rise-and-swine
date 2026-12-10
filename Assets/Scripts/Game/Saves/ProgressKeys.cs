@@ -223,9 +223,6 @@
 
 		// A cutscene scene played to its end.
 
-		// An episode bundle's new content not yet seen (EpisodeButton).
-		public static string EpisodeNewContent(string bundleName) => bundleName + "_new_content";
-
 		// An AnimatedButton's unlock animation played, by the button's GameObject name.
 		public static string UnlockShown(string buttonName) => string.Format("UnlockShown_{0}", buttonName);
 

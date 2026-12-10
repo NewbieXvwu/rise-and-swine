@@ -86,6 +86,7 @@ LegacyLevelIds.s_byId	const	Filled from s_rows by the static constructor and onl
 [Assets/Scripts/Game/Levels/LegacyEpisodeIds.cs]
 LegacyEpisodeIds.s_rows	const	The fixed table of the game's 8 episode rows, only read.
 LegacyEpisodeIds.s_inTableOrder	const	A read-only view of s_rows.
+LegacyEpisodeIds.s_mainEpisodes	const	A read-only list of the main episodes' IDs, made from s_rows by its initializer.
 LegacyEpisodeIds.s_byName	const	Filled from s_rows by the static constructor and only read with TryGetValue afterwards.
 LegacyEpisodeIds.s_byId	const	Filled from s_rows by the static constructor and only read with TryGetValue afterwards.
 
@@ -275,6 +276,9 @@ LevelPartSampleTestSupport.s_goalBlueprint	const	The fixed goal blueprint, only 
 LevelPartSampleTestSupport.s_slotBlueprint	const	The fixed slot blueprint, only enumerated.
 LevelPartSampleTestSupport.s_goalSequences	const	The fixed goal sequences, only enumerated.
 LevelPartSampleTestSupport+RecordingGoal.CheckIfReached	const	A reflection lookup of Goal.CheckIfPartReachedGoal, which does not change while the domain lives.
+[Assets/Scripts/Game/TestSupport/LevelRegistryTestSupport.cs]
+LevelRegistryTestSupport.s_mainEpisodeBundles	const	The fixed table of the bundles the main episodes' buttons used before the definitions, only read.
+
 [Assets/Scripts/Game/TestSupport/PartFieldSampleTestSupport.cs]
 PartFieldSampleTestSupport.s_partType	const	The type of BasePart.m_partType, read once by reflection; it does not change while the domain lives.
 PartFieldSampleTestSupport.s_formerNames	const	A fixed table of former field names that is only read.
