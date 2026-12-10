@@ -155,6 +155,11 @@ whitespace at the start and end of each line.
 compares declarations, attributes, constants, marshalling and P/Invoke
 metadata and method bodies with Mono.Cecil, without the module ID or debug
 information. Every type and member is named with the assembly it comes from.
+An attribute's named arguments are compared in the order of its blob, fields
+and properties interleaved as written: the runtime sets them in that order,
+and a property setter may read a field another argument sets. A blob that
+does not read as expected is dumped as bytes, which can only add a
+difference.
 The folder must be the same: Unity's MonoScript source generator compiles the
 absolute source paths into each assembly. The release players use IL2CPP, and
 Unity writes no compiler inputs for a player until one is built, so
