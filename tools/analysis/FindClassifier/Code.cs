@@ -62,8 +62,9 @@ internal enum Change { Reparent, DetachChildren, Rename, Destroy, Reorder, Deact
 // and the game component the changed object carries (null when it can be
 // any object), or, with Child, the component its parent carries. Own: the
 // object is the one the script itself is on. NewName: a rename's constant
-// value, null when it is not constant.
-internal sealed record Mutation(INamedTypeSymbol? Type, string TypeName, Change Change, INamedTypeSymbol? Carrier, bool Child, Origin Origin, bool Own, string? NewName, string Where)
+// value, null when it is not constant. Fresh: the object is one the code
+// has just created, which can be anywhere once it is parented.
+internal sealed record Mutation(INamedTypeSymbol? Type, string TypeName, Change Change, INamedTypeSymbol? Carrier, bool Child, Origin Origin, bool Own, string? NewName, string Where, bool Fresh = false)
 {
 	public bool Equals(Mutation? other) => other != null && Where == other.Where && Change == other.Change;
 	public override int GetHashCode() => HashCode.Combine(Where, Change);
@@ -71,6 +72,7 @@ internal sealed record Mutation(INamedTypeSymbol? Type, string TypeName, Change 
 	public string Describe()
 	{
 		var what = Own ? "its own object"
+			: Fresh ? "an object it has just created"
 			: Carrier != null ? (Child ? $"a child of an object with {Carrier.Name}" : $"an object with {Carrier.Name}")
 			: Origin.Reach == Reach.Outside ? "an object of any type from anywhere"
 			: $"an object of any type in a prefab or scene with {string.Join(" or ", Origin.Anchors.Select(a => a[(a.LastIndexOf('.') + 1)..]).OrderBy(a => a, StringComparer.Ordinal))}";
@@ -106,6 +108,9 @@ internal sealed class Code
 	public HashSet<INamedTypeSymbol> AddedAtRunTime { get; } = new(SymbolEqualityComparer.Default);
 	// AddComponent calls whose type is only known at run time (ObjectDeserializer).
 	public SortedSet<string> AddedByRunTimeType { get; } = new(StringComparer.Ordinal);
+	// Fields and properties set through reflection (FieldInfo/PropertyInfo.SetValue):
+	// such a field can hold any object, whatever a prefab or scene put in it.
+	public SortedSet<string> SetByReflection { get; } = new(StringComparer.Ordinal);
 	// Every change run-time code makes to the hierarchy (CollectMutations).
 	public List<Mutation> Mutations { get; } = new();
 	// The script file GUID of each MonoBehaviour class Unity can bind (the
@@ -174,10 +179,13 @@ internal sealed class Code
 		var options = new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: defines);
 		var trees = texts.Select(kv => CSharpSyntaxTree.ParseText(kv.Value, options, kv.Key)).ToList();
 		trees.Add(CSharpSyntaxTree.ParseText(NameCheck.StyleUnityApi.Source, options, "<UnityStub>"));
-		// UI Toolkit elements have a `name` too; it is not an object's name.
+		// UI Toolkit elements and render graph textures have a `name` too; it is
+		// not an object's name. UI Toolkit font assets are assets, not objects.
 		trees.Add(CSharpSyntaxTree.ParseText(
-			"namespace UnityEngine.UIElements { public class VisualElement { public string name { get; set; } } public class TextElement : VisualElement { } public class Label : TextElement { } }",
-			options, "<UiToolkitStub>"));
+			"namespace UnityEngine.UIElements { public class VisualElement { public string name { get; set; } } public class TextElement : VisualElement { } public class Label : TextElement { } }"
+			+ " namespace UnityEngine.Rendering.RenderGraphModule { public struct TextureDesc { public string name; } }"
+			+ " namespace UnityEngine.TextCore.Text { public class FontAsset : UnityEngine.ScriptableObject { } }",
+			options, "<PackageStub>"));
 		return CSharpCompilation.Create(
 			"FindClassifier",
 			trees,
@@ -500,6 +508,11 @@ internal sealed class Code
 					case AssignmentExpressionSyntax assignment when assignment.IsKind(SyntaxKind.SimpleAssignmentExpression) && AssignsName(model, assignment.Left):
 						AddName(model, assignment.Right);
 						break;
+					case InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "SetValue" } } reflection
+						when model.GetSymbolInfo(reflection).Symbol?.ContainingType?.ToDisplayString() is "System.Reflection.FieldInfo" or "System.Reflection.PropertyInfo":
+						var at = reflection.GetLocation().GetLineSpan().StartLinePosition;
+						SetByReflection.Add($"{tree.FilePath}:{at.Line + 1}:{at.Character + 1}");
+						break;
 					case InvocationExpressionSyntax invocation when IsAddComponent(invocation):
 						switch (AddedComponent(model, invocation))
 						{
@@ -611,9 +624,13 @@ internal sealed class Code
 	// result) can only be an object that has that script in some prefab or
 	// scene; anything else (a Transform, a GameObject, a parameter, a loop
 	// over children) is unbounded. Objects the code has just created are
-	// appended to their parent after the edit-time children, so changing
-	// them never changes what Transform.Find returns for an edit-time
-	// target; they are skipped.
+	// appended to their parent after the edit-time children, so moving,
+	// destroying or deactivating them never changes what a lookup of an
+	// edit-time target returns; they are skipped. Moving one before its
+	// siblings can put it ahead of an edit-time namesake for Transform.Find,
+	// and giving it a name not known until run time can make it the object
+	// GameObject.Find returns, so those two changes are kept, unbounded: once
+	// parented, a new object can be anywhere.
 	private void CollectMutations(CSharpCompilation compilation, Origins origins)
 	{
 		foreach (var tree in compilation.SyntaxTrees.Where(t => !t.FilePath.StartsWith('<')))
@@ -642,7 +659,7 @@ internal sealed class Code
 							case "DetachChildren" when receiver != null && IsUnityMember(model, invocation, "UnityEngine.Transform"):
 								(subject, change) = (receiver, Change.DetachChildren);
 								break;
-							case "SetSiblingIndex" or "SetAsFirstSibling" when receiver != null && IsUnityMember(model, invocation, "UnityEngine.Transform"):
+							case "SetSiblingIndex" or "SetAsFirstSibling" or "SetAsLastSibling" when receiver != null && IsUnityMember(model, invocation, "UnityEngine.Transform"):
 								(subject, change) = (receiver, Change.Reorder);
 								break;
 							case "SetActive" when receiver != null && IsUnityMember(model, invocation, "UnityEngine.GameObject") &&
@@ -683,15 +700,20 @@ internal sealed class Code
 				var origin = own
 					? (container != null && IsComponent(container, out _) ? Origin.In(MetadataName(container)) : Origin.Outside)
 					: origins.Of(model, subject);
-				if (origin.Reach == Reach.Fresh)
-					continue;
 				var (hierarchy, carrier, child) = own
 					? (true, container != null && IsComponent(container, out _) ? container : null, false)
 					: Carrier(model, subject, container);
 				if (!hierarchy)
 					continue;
+				var fresh = origin.Reach == Reach.Fresh;
+				if (fresh)
+				{
+					if (!(change == Change.Reorder || change == Change.Rename && newName == null))
+						continue;
+					(origin, carrier, child) = (Origin.Outside, null, false);
+				}
 				var start = node.GetLocation().GetLineSpan().StartLinePosition;
-				var mutation = new Mutation(container, container?.Name ?? Path.GetFileNameWithoutExtension(tree.FilePath), change, carrier, child, origin, own, newName, $"{tree.FilePath}:{start.Line + 1}:{start.Character + 1}");
+				var mutation = new Mutation(container, container?.Name ?? Path.GetFileNameWithoutExtension(tree.FilePath), change, carrier, child, origin, own, newName, $"{tree.FilePath}:{start.Line + 1}:{start.Character + 1}", fresh);
 				if (!Mutations.Contains(mutation))
 					Mutations.Add(mutation);
 			}
@@ -736,14 +758,15 @@ internal sealed class Code
 		if (expression is IdentifierNameSyntax id && model.GetSymbolInfo(id).Symbol is ILocalSymbol local)
 		{
 			var declaration = local.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax();
-			// `foreach (Transform child in x.transform)`: a child of x.
+			// `foreach (Transform child in x.transform)`: a child of x. Over a
+			// collection, the element type below bounds it.
 			if (declaration is ForEachStatementSyntax loop)
 			{
-				return model.GetTypeInfo(loop.Expression).Type?.ToDisplayString() is "UnityEngine.Transform" or null &&
-					Carrier(model, loop.Expression, container, depth + 1) is (true, { } parent, false) ? (true, parent, true) : any;
+				if (model.GetTypeInfo(loop.Expression).Type?.ToDisplayString() is "UnityEngine.Transform" or null)
+					return Carrier(model, loop.Expression, container, depth + 1) is (true, { } parent, false) ? (true, parent, true) : any;
 			}
 			// A local whose every value has the same bound.
-			if (LocalValues(model, id, local) is { Count: > 0 } values)
+			else if (LocalValues(model, id, local) is { Count: > 0 } values)
 			{
 				var bounds = values.Select(v => Carrier(model, v, container, depth + 1)).Distinct().ToList();
 				if (bounds.Count == 1 && bounds[0].Carrier != null)
@@ -751,6 +774,12 @@ internal sealed class Code
 			}
 		}
 		var type = model.GetTypeInfo(expression).Type as INamedTypeSymbol;
+		// A member the stub does not know of a package's asset (a TextMeshPro
+		// font asset's material): an asset holds assets, not scene objects.
+		if (type?.TypeKind is null or TypeKind.Error && expression is MemberAccessExpressionSyntax access && model.GetSymbolInfo(access).Symbol == null &&
+			model.GetTypeInfo(access.Expression).Type is INamedTypeSymbol { TypeKind: TypeKind.Class } owner &&
+			owner.DeclaringSyntaxReferences.All(r => r.SyntaxTree.FilePath.StartsWith('<')) && IsUnityObject(owner) && !IsHierarchyType(owner))
+			return (false, null, false);
 		if (type == null || type.TypeKind == TypeKind.Error)
 			return any;
 		if (!IsHierarchyType(type))
@@ -806,6 +835,16 @@ internal sealed class Code
 		}
 		// UnityEngine.Object itself can be anything; its other subclasses are assets.
 		return type.ToDisplayString() == "UnityEngine.Object" || !isUnityObject && type.TypeKind != TypeKind.Struct;
+	}
+
+	private static bool IsUnityObject(INamedTypeSymbol type)
+	{
+		for (var current = type; current != null; current = current.BaseType)
+		{
+			if (current.ToDisplayString() == "UnityEngine.Object")
+				return true;
+		}
+		return false;
 	}
 
 	// A component other than a Transform: destroying it leaves the hierarchy alone.

@@ -107,7 +107,7 @@ jobs:
         if: needs.plan.outputs.format-selftests == 'yes'
         run: dotnet run --project tools/analysis/AssemblySplit/AssemblySplit.csproj -c Release -- self-test
 
-      - name: Find classifier self-test
+      - name: Find inventory self-test
         if: needs.plan.outputs.format-selftests == 'yes'
         run: dotnet run --project tools/analysis/FindClassifier/FindClassifier.csproj -c Release -- self-test
 

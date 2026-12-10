@@ -3,11 +3,11 @@ using System.Text;
 namespace FindClassifier;
 
 /// <summary>
-/// `FindClassifier self-test`: classifies a small fixture repository and
-/// compares every site with the `// expect:` comment on its line, which
-/// lists the class or first Manual reason of each Find call on the line, in
-/// column order. Every Find call must be on such a line, and every listed
-/// one must be found.
+/// `FindClassifier self-test`: lists the hazards of a small fixture
+/// repository and compares every site with the `// expect:` comment on its
+/// line, which gives the first hazard of each Find call on the line, or
+/// `none`, in column order. Every Find call must be on such a line, and
+/// every listed one must be found.
 /// </summary>
 internal static class SelfTest
 {
@@ -33,6 +33,12 @@ internal static class SelfTest
 	private const string LevelOnlyGuid = "a0000000000000000000000000000013";
 	private const string WildGuid = "a0000000000000000000000000000014";
 	private const string ClearerGuid = "a0000000000000000000000000000015";
+	private const string ShakenGuid = "a0000000000000000000000000000016";
+	private const string ShufflerGuid = "a0000000000000000000000000000017";
+	private const string StackerGuid = "a0000000000000000000000000000018";
+	private const string LifterGuid = "a0000000000000000000000000000019";
+	private const string CopierGuid = "a000000000000000000000000000001a";
+	private const string NamerGuid = "a000000000000000000000000000001b";
 	private const string PanelPrefabGuid = "b0000000000000000000000000000001";
 	private const string NestedPrefabGuid = "b0000000000000000000000000000002";
 
@@ -51,16 +57,16 @@ internal static class SelfTest
 
 					private void Awake()
 					{
-						transform.Find("Body"); // expect: Auto
-						base.transform.Find("Body/Label"); // expect: Auto
-						gameObject.transform.Find(BodyName); // expect: Auto
-						transform.Find("Body").Find("Label"); // expect: Auto, Auto
+						transform.Find("Body"); // expect: none
+						base.transform.Find("Body/Label"); // expect: none
+						gameObject.transform.Find(BodyName); // expect: none
+						transform.Find("Body").Find("Label"); // expect: none, none
 						transform.Find("Dup"); // expect: ambiguous: duplicate sibling names
 						transform.Find("OnlyA"); // expect: target missing in some users
 						transform.Find("Extra"); // expect: target missing in some users
 						transform.Find("Nowhere"); // expect: target missing in every user
-						transform.Find("Quoted Name"); // expect: Auto
-						transform.Find("Kärry"); // expect: Auto
+						transform.Find("Quoted Name"); // expect: none
+						transform.Find("Kärry"); // expect: none
 						transform.Find("Body//Label"); // expect: unusual path
 						transform.Find("Made"); // expect: name given at run time
 						transform.Find("Slot3"); // expect: name given at run time
@@ -120,10 +126,12 @@ internal static class SelfTest
 				{
 					[SerializeField] private GameObject m_prefab;
 					[SerializeField] private HingeJoint m_joint;
+					[SerializeField] private TMPro.TMP_FontAsset m_font;
+					[SerializeField] private UnityEngine.Rendering.RenderGraphModule.TextureDesc m_desc;
 
 					private void Start()
 					{
-						transform.Find("Body"); // expect: Auto
+						transform.Find("Body"); // expect: none
 						GameObject gameObject = Instantiate<GameObject>(m_prefab);
 						gameObject.transform.parent = transform;
 						gameObject.name = m_prefab.name;
@@ -133,6 +141,8 @@ internal static class SelfTest
 						Destroy(gameObject);
 						transform.parent = null;
 						Mesh mesh = new Mesh { name = "Generated" };
+						m_desc.name = "Sharp";
+						m_font.material.name = "Twin Material";
 					}
 				}
 			}
@@ -174,13 +184,14 @@ internal static class SelfTest
 				{
 					private void Start()
 					{
-						GameObject.Find("UniqueThing"); // expect: Auto
+						GameObject.Find("UniqueThing"); // expect: none
 						GameObject.Find("Dup"); // expect: name not unique across scenes and prefabs
 						GameObject.Find("Sleeper"); // expect: target or an ancestor is inactive
 						GameObject.Find("UniqueThing/Child"); // expect: GameObject.Find with a path
 						GameObject.Find("Nowhere"); // expect: no object of that name in any scene or prefab
 						GameObject.Find("Elsewhere"); // expect: target not in the script's scene
 						GameObject.Find("Toggled"); // expect: another type can change the target
+						GameObject.Find("Lone"); // expect: none
 					}
 
 					private static void Lookup()
@@ -203,6 +214,7 @@ internal static class SelfTest
 						host.AddComponent<Spawned>();
 						new GameObject("Made");
 						host.name = "Slot" + i;
+						typeof(Panel).GetField("m_other").SetValue(host, null);
 					}
 				}
 			}
@@ -243,7 +255,8 @@ internal static class SelfTest
 			}
 			""",
 		// Changes objects found anywhere, but typed: only objects with Tagged or
-		// Named. Renaming to a constant is a change too (the old name is gone).
+		// Named, also through a loop over a typed collection. Renaming to a
+		// constant is a change too (the old name is gone).
 		["Ui/Grabber.cs"] = """
 			using UnityEngine;
 
@@ -255,6 +268,8 @@ internal static class SelfTest
 					{
 						Destroy(FindAnyObjectByType<Tagged>().gameObject);
 						FindAnyObjectByType<Named>().name = "Fixed";
+						foreach (Named named in FindObjectsByType<Named>())
+							Destroy(named.gameObject);
 					}
 				}
 			}
@@ -282,7 +297,7 @@ internal static class SelfTest
 				{
 					private void Start()
 					{
-						transform.Find("Body"); // expect: Auto
+						transform.Find("Body"); // expect: none
 					}
 				}
 			}
@@ -329,7 +344,7 @@ internal static class SelfTest
 				{
 					private void Start()
 					{
-						transform.Find("Gone"); // expect: Auto
+						transform.Find("Gone"); // expect: none
 					}
 				}
 			}
@@ -345,8 +360,114 @@ internal static class SelfTest
 				{
 					private void Start()
 					{
-						transform.Find("Body/Added"); // expect: Auto
+						transform.Find("Body/Added"); // expect: none
 						transform.Find("Gone"); // expect: target missing in every user
+					}
+				}
+			}
+			""",
+		// On the root of a prefab whose root also has a Tagged: Shuffler moves a
+		// child of a Tagged object, which here is Body.
+		["Ui/Shaken.cs"] = """
+			using UnityEngine;
+
+			namespace Fixture.Ui
+			{
+				public class Shaken : MonoBehaviour
+				{
+					private void Start()
+					{
+						transform.Find("Body"); // expect: another type can change the target
+					}
+				}
+			}
+			""",
+		["Ui/Shuffler.cs"] = """
+			using UnityEngine;
+
+			namespace Fixture.Ui
+			{
+				public class Shuffler : MonoBehaviour
+				{
+					[SerializeField] private Tagged m_tagged;
+
+					private void Start()
+					{
+						m_tagged.transform.GetChild(0).parent = null;
+					}
+				}
+			}
+			""",
+		// Moves a new object ahead of its siblings: it can shadow Body.
+		["Ui/Stacker.cs"] = """
+			using UnityEngine;
+
+			namespace Fixture.Ui
+			{
+				public class Stacker : MonoBehaviour
+				{
+					[SerializeField] private GameObject m_prefab;
+
+					private void Start()
+					{
+						transform.Find("Body"); // expect: type changes the hierarchy at run time
+						Transform made = Instantiate<GameObject>(m_prefab).transform;
+						made.SetParent(transform);
+						made.SetAsFirstSibling();
+					}
+				}
+			}
+			""",
+		["Ui/Lifter.cs"] = """
+			using UnityEngine;
+
+			namespace Fixture.Ui
+			{
+				public class Lifter : MonoBehaviour
+				{
+					private void Start()
+					{
+						transform.Find("Body"); // expect: type changes the hierarchy at run time
+						transform.Find("Body").SetAsLastSibling(); // expect: type changes the hierarchy at run time
+					}
+				}
+			}
+			""",
+		// A copy of a collection holds the copied collection's objects.
+		["Ui/Copier.cs"] = """
+			using System.Collections.Generic;
+			using UnityEngine;
+
+			namespace Fixture.Ui
+			{
+				public class Copier : MonoBehaviour
+				{
+					private void Start()
+					{
+						transform.Find("Body"); // expect: type changes the hierarchy at run time
+						List<Transform> copy = new List<Transform>(GetComponentsInChildren<Transform>());
+						foreach (Transform child in copy)
+							Destroy(child.gameObject);
+					}
+				}
+			}
+			""",
+		// Gives a new object a name known only at run time: GameObject.Find may find it.
+		["Ui/Namer.cs"] = """
+			using UnityEngine;
+
+			namespace Fixture.Ui
+			{
+				public class Namer : MonoBehaviour
+				{
+					[SerializeField] private GameObject m_prefab;
+					[SerializeField] private string m_label;
+
+					private void Start()
+					{
+						GameObject.Find("Lone"); // expect: type changes the hierarchy at run time
+						GameObject made = Instantiate<GameObject>(m_prefab);
+						made.name = m_label;
 					}
 				}
 			}
@@ -367,8 +488,8 @@ internal static class SelfTest
 			""",
 	};
 
-	// One change nothing bounds (a Unity message's parameter): it reaches
-	// every site, so it has a fixture of its own.
+	// One change nothing bounds (a Unity message's parameter): it may reach
+	// any site, but only the report's list of such changes names it.
 	private static readonly Dictionary<string, string> UnboundedScripts = new()
 	{
 		["Ui/Wild.cs"] = """
@@ -380,7 +501,7 @@ internal static class SelfTest
 				{
 					private void Start()
 					{
-						transform.Find("Body"); // expect: an object of any type is changed at run time
+						transform.Find("Body"); // expect: none
 					}
 				}
 			}
@@ -408,12 +529,26 @@ internal static class SelfTest
 			var problems = new List<string>();
 			if (!report.Contains("| **All** |", StringComparison.Ordinal))
 				problems.Add("the report has no totals");
+			if (!report.Contains("An empty hazard list is not a proof", StringComparison.Ordinal))
+				problems.Add("the report does not say that a site without a hazard is not proven safe");
+			var reflection = report.IndexOf("## Fields and properties set through reflection", StringComparison.Ordinal);
+			if (reflection < 0 || !report[reflection..].Contains("- `Ui/Helper.cs:", StringComparison.Ordinal))
+				problems.Add("the report does not list the field set through reflection");
+			foreach (var type in new[] { "Stacker", "Copier", "Namer" })
+			{
+				if (!report.Contains($"| `{type}` | {type} ", StringComparison.Ordinal))
+					problems.Add($"the report does not list {type}'s change among the unbounded ones");
+			}
+			if (report.Contains("| `Grabber` |", StringComparison.Ordinal))
+				problems.Add("the report lists a change to typed objects among the unbounded ones");
 			if (!report.Contains("chained Find, replaces `Ui/Panel.cs:16:", StringComparison.Ordinal) || !report.Contains(", inner link of `Ui/Panel.cs:16:", StringComparison.Ordinal))
 				problems.Add("the report does not tie the links of a chained Find together");
 			return problems;
 		});
 		failures.AddRange(RunFixture(UnboundedScripts, WriteUnboundedAssets, report =>
-			report.Contains("| `Ui/Clearer.cs:", StringComparison.Ordinal) ? new List<string>() : new List<string> { "the report does not list the unbounded change" }));
+			report.Contains("### Ui", StringComparison.Ordinal) && report.Contains("| `Ui/Clearer.cs:", StringComparison.Ordinal)
+				? new List<string>()
+				: new List<string> { "the report does not list the unbounded change under its folder" }));
 		foreach (var failure in failures)
 			Console.Error.WriteLine($"self-test: {failure}");
 		Console.WriteLine(failures.Count == 0 ? "FindClassifier self-test passed." : $"FindClassifier self-test failed ({failures.Count}).");
@@ -457,7 +592,7 @@ internal static class SelfTest
 		}
 		foreach (var group in results.GroupBy(r => (r.Site.File, r.Site.Line)))
 		{
-			var actual = group.OrderBy(r => r.Site.Column).Select(r => r.Auto ? "Auto" : r.Reasons[0].Key).ToList();
+			var actual = group.OrderBy(r => r.Site.Column).Select(r => r.Hazards.Count == 0 ? "none" : r.Hazards[0].Key).ToList();
 			if (!expected.Remove(group.Key, out var wanted))
 			{
 				failures.Add($"{group.Key.File}:{group.Key.Line}: unexpected site(s): {string.Join(", ", actual)}");
@@ -465,7 +600,7 @@ internal static class SelfTest
 			}
 			if (!actual.SequenceEqual(wanted))
 			{
-				var all = string.Join(" / ", group.OrderBy(r => r.Site.Column).Select(r => string.Join("; ", r.Reasons.Select(x => $"{x.Key} ({x.Detail})"))));
+				var all = string.Join(" / ", group.OrderBy(r => r.Site.Column).Select(r => string.Join("; ", r.Hazards.Select(x => $"{x.Key} ({x.Detail})"))));
 				failures.Add($"{group.Key.File}:{group.Key.Line}: expected {string.Join(", ", wanted)}, got {string.Join(", ", actual)} [{all}]");
 			}
 		}
@@ -497,6 +632,12 @@ internal static class SelfTest
 		["Ui/LevelOnly.cs"] = LevelOnlyGuid,
 		["Ui/Wild.cs"] = WildGuid,
 		["Ui/Clearer.cs"] = ClearerGuid,
+		["Ui/Shaken.cs"] = ShakenGuid,
+		["Ui/Shuffler.cs"] = ShufflerGuid,
+		["Ui/Stacker.cs"] = StackerGuid,
+		["Ui/Lifter.cs"] = LifterGuid,
+		["Ui/Copier.cs"] = CopierGuid,
+		["Ui/Namer.cs"] = NamerGuid,
 	};
 
 	private static void WriteScripts(string root, Dictionary<string, string> scripts)
@@ -533,6 +674,10 @@ internal static class SelfTest
 		Write(root, "Assets/Prefabs/Moved.prefab", "b0000000000000000000000000000006", Yaml(new Go("Moved", new[] { MoverGuid }, new Go("Body"))));
 		Write(root, "Assets/Prefabs/Quiet.prefab", "b0000000000000000000000000000007", Yaml(new Go("Quiet", new[] { QuietGuid }, new Go("Body"))));
 		Write(root, "Assets/Prefabs/Swept.prefab", "b0000000000000000000000000000008", Yaml(new Go("Swept", new[] { SweptGuid, SweeperGuid }, new Go("Body"))));
+		Write(root, "Assets/Prefabs/Shaken.prefab", "b000000000000000000000000000000b", Yaml(new Go("Shaken", new[] { ShakenGuid, TaggedGuid, ShufflerGuid }, new Go("Body"))));
+		Write(root, "Assets/Prefabs/Stacked.prefab", "b000000000000000000000000000000c", Yaml(new Go("Stacked", new[] { StackerGuid }, new Go("Body"))));
+		Write(root, "Assets/Prefabs/Lifted.prefab", "b000000000000000000000000000000d", Yaml(new Go("Lifted", new[] { LifterGuid }, new Go("Body"))));
+		Write(root, "Assets/Prefabs/Copied.prefab", "b000000000000000000000000000000e", Yaml(new Go("Copied", new[] { CopierGuid }, new Go("Body"))));
 		// A baked level that nests PanelA: it renames Extra (missing in that
 		// user), removes Gone and the Dropped component, adds Body/Added and
 		// a LevelOnly component on the instance's root.
@@ -540,9 +685,9 @@ internal static class SelfTest
 		Write(root, "Assets/LevelBaked/level.prefab", NestedPrefabGuid, level + Nested(panelA));
 		// The scene: Scener, a unique active UniqueThing, an inactive Sleeper,
 		// a Dup that clashes with the prefabs', a Toggled that turns itself
-		// off, and the Grabber.
+		// off, the Grabber, the Namer and the Lone object it looks for.
 		var scene = Yaml(new Go("Scener", new[] { ScenerGuid }), new Go("UniqueThing"), new Go("Off", null, new Go("Sleeper")) { Active = false }, new Go("Dup"),
-			new Go("Toggled", new[] { TogglerGuid }), new Go("Grabbing", new[] { GrabberGuid }));
+			new Go("Toggled", new[] { TogglerGuid }), new Go("Grabbing", new[] { GrabberGuid }), new Go("Naming", new[] { NamerGuid }), new Go("Lone"));
 		Write(root, "Assets/Scenes/Main.unity", "b0000000000000000000000000000004", scene);
 		Write(root, "Assets/Scenes/Other.unity", "b0000000000000000000000000000005", Yaml(new Go("Elsewhere")));
 	}

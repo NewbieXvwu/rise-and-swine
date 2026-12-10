@@ -3,21 +3,22 @@ using Microsoft.CodeAnalysis;
 namespace FindClassifier;
 
 /// <summary>
-/// Whether code anywhere can change what a Find site finds before or after
-/// the call, so that a serialized reference to the edit-time object would
-/// differ from what the lookup returns. Every change in the code
-/// (Code.Mutations) is checked against the objects the lookup goes through
-/// in each user; a change bounded to objects with some script counts only
-/// when such an object is on the lookup's path (or beside it, for a change
-/// that can give an object the target's name), and an unbounded change
-/// counts for every site.
+/// Which changes in the code (Code.Mutations) can change what a Find site
+/// finds, so that a serialized reference to the edit-time object would
+/// differ from what the lookup returns. A change made by the site's own type
+/// (or a base or subclass) is a hazard of the site when it can reach the
+/// objects the lookup goes through in some user; so is a change in another
+/// type that one of the two bounds (the component the changed object
+/// carries, the prefabs and scenes it can be in) ties to those objects. A
+/// change in another type that neither bound limits is not repeated on
+/// every site: the report lists those by folder and type. The bounds are a
+/// best effort (Origins.cs), so a site without a hazard is not proven safe.
 /// </summary>
 internal sealed class MutationCheck
 {
 	public const string OwnType = "type changes the hierarchy at run time";
 	public const string OtherType = "another type can change the target";
-	public const string AnyObject = "an object of any type is changed at run time";
-	public const string UnboundedSection = "Changes the classifier cannot bound";
+	public const string UnboundedSection = "Changes the tool cannot bound";
 
 	private readonly Code _code;
 	private readonly HashSet<string> _usedGuids;
@@ -29,7 +30,7 @@ internal sealed class MutationCheck
 		_usedGuids = assets.Files.SelectMany(f => f.Nodes()).SelectMany(n => n.Scripts).Select(s => s.Guid).ToHashSet(StringComparer.Ordinal);
 	}
 
-	public IEnumerable<(string Key, string Detail)> Reasons(Site site, List<(Node User, List<Node> Path)> found, Node? target)
+	public IEnumerable<(string Key, string Detail)> Hazards(Site site, List<(Node User, List<Node> Path)> found, Node? target)
 	{
 		var buckets = new SortedDictionary<string, List<Mutation>>(StringComparer.Ordinal);
 		foreach (var mutation in _code.Mutations)
@@ -46,41 +47,43 @@ internal sealed class MutationCheck
 			var key = mutation.Type != null && site.Script != null &&
 				(Code.Derives(site.Script, mutation.Type) || Code.Derives(mutation.Type, site.Script))
 				? OwnType
-				: guids != null || anchors != null ? OtherType : AnyObject;
+				: guids != null || anchors != null ? OtherType : null;
+			// Listed once, under UnboundedSection.
+			if (key == null)
+				continue;
 			if (!buckets.TryGetValue(key, out var list))
 				buckets[key] = list = new List<Mutation>();
 			list.Add(mutation);
 		}
-		foreach (var key in new[] { OwnType, OtherType, AnyObject })
+		foreach (var key in new[] { OwnType, OtherType })
 		{
 			if (!buckets.TryGetValue(key, out var list))
 				continue;
-			// The same for every site: the report lists them once.
-			if (key == AnyObject)
-			{
-				yield return (key, $"{list.Select(m => m.Where).Distinct().Count()} changes, listed under \"{UnboundedSection}\"");
-				continue;
-			}
 			var shown = list.OrderBy(m => m.Where, StringComparer.Ordinal).Select(m => $"{m.Describe()} at `{m.Where[Code.GameFolder.Length..]}`").Distinct().ToList();
 			yield return (key, shown.Count > 3 ? string.Join("; ", shown.Take(3)) + $"; and {shown.Count - 3} more" : string.Join("; ", shown));
 		}
 	}
 
-	// A change neither bound can limit: it counts for every site.
+	// A change neither bound can limit: it may reach any site.
 	public bool Unbounded(Mutation mutation) =>
 		(mutation.Carrier == null || Guids(mutation.Carrier) == null) && Anchors(mutation.Origin) == null;
 
 	// Transform.Find returns the first child of each name, and finds inactive
 	// objects too. It changes when an object on the path is moved, renamed or
 	// destroyed, or when an object beside the path gets a path name or is
-	// moved before its namesake.
+	// moved before its namesake. A new object is appended after the
+	// edit-time children, so only moving it ahead of them matters.
 	private static bool HarmsTransform(Mutation mutation, HashSet<string>? guids, List<(Node User, List<Node> Path)> found)
 	{
-		if (mutation.Change == Change.Deactivate)
+		if (mutation.Change == Change.Deactivate || mutation.Fresh && mutation.Change != Change.Reorder)
 			return false;
 		if (guids == null)
 			return true;
-		bool Carries(Node node) => node.Scripts.Any(s => guids.Contains(s.Guid));
+		// The objects the change can apply to: those with the carrier, or
+		// with Child their children (a user's root is a path object's parent).
+		bool Carries(Node node) => mutation.Child
+			? node.Parent != null && node.Parent.Scripts.Any(s => guids.Contains(s.Guid))
+			: node.Scripts.Any(s => guids.Contains(s.Guid));
 		// The objects whose children the lookup searches.
 		IEnumerable<Node> Searched((Node User, List<Node> Path) p) => p.Path.SkipLast(1).Prepend(p.User);
 		return mutation.Change switch
@@ -102,10 +105,12 @@ internal sealed class MutationCheck
 			return false;
 		if (guids == null)
 			return true;
-		// No single target: the site is Manual already.
+		// No single target: the site already has a hazard for that.
 		if (target == null)
 			return false;
-		bool Carries(Node node) => node.Scripts.Any(s => guids.Contains(s.Guid));
+		bool Carries(Node node) => mutation.Child
+			? node.Parent != null && node.Parent.Scripts.Any(s => guids.Contains(s.Guid))
+			: node.Scripts.Any(s => guids.Contains(s.Guid));
 		var chain = new List<Node>();
 		for (var node = target; node != null; node = node.Parent)
 			chain.Add(node);

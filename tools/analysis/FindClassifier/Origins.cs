@@ -212,9 +212,13 @@ internal sealed class Origins
 				return Of(model, suppress.Operand, depth + 1);
 			case ConditionalExpressionSyntax conditional:
 				return Of(model, conditional.WhenTrue, depth + 1).Merge(Of(model, conditional.WhenFalse, depth + 1));
-			// A new collection has no elements until something is stored in it.
+			// A new collection has no elements until something is stored in it,
+			// except those of a collection it copies (`new List<T>(other)`); a
+			// capacity is not an element.
 			case BaseObjectCreationExpressionSyntax creation when creation.Initializer == null && model.GetTypeInfo(creation).Type?.ToDisplayString() != "UnityEngine.GameObject" && IsCollection(model.GetTypeInfo(creation).Type):
-				return Origin.Fresh;
+				return MergeAll((creation.ArgumentList?.Arguments ?? default)
+					.Where(a => model.GetTypeInfo(a.Expression).Type?.SpecialType is not (SpecialType.System_Int32 or SpecialType.System_Int64))
+					.Select(a => Of(model, a.Expression, depth + 1)));
 			case ArrayCreationExpressionSyntax { Initializer: null }:
 				return Origin.Fresh;
 			case ArrayCreationExpressionSyntax { Initializer: { } elements }:
