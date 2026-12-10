@@ -24,15 +24,15 @@ namespace RiseAndSwine.Menus
 			}
 			set
 			{
-				colliders = GetComponentsInChildren<Collider>();
-				renderers = GetComponentsInChildren<Renderer>();
-				for (int colliderIndex = 0; colliderIndex < colliders.Length; colliderIndex++)
+				m_colliders = GetComponentsInChildren<Collider>();
+				m_renderers = GetComponentsInChildren<Renderer>();
+				for (int colliderIndex = 0; colliderIndex < m_colliders.Length; colliderIndex++)
 				{
-					colliders[colliderIndex].enabled = value;
+					m_colliders[colliderIndex].enabled = value;
 				}
-				for (int rendererIndex = 0; rendererIndex < renderers.Length; rendererIndex++)
+				for (int rendererIndex = 0; rendererIndex < m_renderers.Length; rendererIndex++)
 				{
-					renderers[rendererIndex].enabled = value;
+					m_renderers[rendererIndex].enabled = value;
 				}
 				m_enabled = value;
 			}
@@ -42,7 +42,7 @@ namespace RiseAndSwine.Menus
 		{
 			get
 			{
-				return visibilityCondition;
+				return m_visibilityCondition;
 			}
 		}
 
@@ -72,10 +72,10 @@ namespace RiseAndSwine.Menus
 			{
 				soundEffect = Singleton<GameManager>.Instance.gameData.commonAudioCollection.gadgetButtonClick;
 			}
-			levelManager = WPFMonoBehaviour.levelManager;
-			colliders = GetComponentsInChildren<Collider>();
-			renderers = GetComponentsInChildren<Renderer>();
-			visibilityCondition = GetComponent<VisibilityCondition>();
+			m_levelManager = WPFMonoBehaviour.levelManager;
+			m_colliders = GetComponentsInChildren<Collider>();
+			m_renderers = GetComponentsInChildren<Renderer>();
+			m_visibilityCondition = GetComponent<VisibilityCondition>();
 		}
 
 		protected override void OnActivate()
@@ -124,9 +124,9 @@ namespace RiseAndSwine.Menus
 			{
 				UpdateGadgetState();
 			}
-			else if (levelManager && levelManager.ContraptionRunning)
+			else if (m_levelManager && m_levelManager.ContraptionRunning)
 			{
-				bool allPartsEnabled = levelManager.ContraptionRunning.AllPoweredPartsEnabled();
+				bool allPartsEnabled = m_levelManager.ContraptionRunning.AllPoweredPartsEnabled();
 				if (allPartsEnabled)
 				{
 					m_spriteAnimation.Play("On");
@@ -141,11 +141,11 @@ namespace RiseAndSwine.Menus
 
 		private void UpdateGadgetState()
 		{
-			if (!levelManager || !levelManager.ContraptionRunning)
+			if (!m_levelManager || !m_levelManager.ContraptionRunning)
 			{
 				return;
 			}
-			bool partsEnabled = (m_partTier != BasePart.PartTier.Regular) ? levelManager.ContraptionRunning.AnyPartsEnabled(Id, m_partTier, m_direction) : levelManager.ContraptionRunning.AnyPartsEnabled(Id, m_direction);
+			bool partsEnabled = (m_partTier != BasePart.PartTier.Regular) ? m_levelManager.ContraptionRunning.AnyPartsEnabled(Id, m_partTier, m_direction) : m_levelManager.ContraptionRunning.AnyPartsEnabled(Id, m_direction);
 			if (!partsEnabled && m_partsEnabled)
 			{
 				m_gadgetSprite.transform.localPosition = new Vector3(0f, 0f, -0.1f);
@@ -166,9 +166,9 @@ namespace RiseAndSwine.Menus
 			m_partsEnabled = partsEnabled;
 			if (Id != PartIds.Engine)
 			{
-				if (!levelManager.ShowOnlyEngineButton)
+				if (!m_levelManager.ShowOnlyEngineButton)
 				{
-					Enabled = levelManager.ContraptionRunning.HasActiveParts(Id, m_direction);
+					Enabled = m_levelManager.ContraptionRunning.HasActiveParts(Id, m_direction);
 				}
 				else
 				{
@@ -183,11 +183,12 @@ namespace RiseAndSwine.Menus
 
 		public BasePart.PartTier m_partTier;
 
-		public SpriteAnimation m_buttonAnimationPrefab;
+		[SerializeField]
+		private SpriteAnimation m_buttonAnimationPrefab;
 
 		private float m_placementOrder;
 
-		private LevelManager levelManager;
+		private LevelManager m_levelManager;
 
 		private GameObject m_gadgetSprite;
 
@@ -201,10 +202,10 @@ namespace RiseAndSwine.Menus
 
 		private SpriteAnimation m_spriteAnimation;
 
-		private Collider[] colliders;
+		private Collider[] m_colliders;
 
-		private Renderer[] renderers;
+		private Renderer[] m_renderers;
 
-		private VisibilityCondition visibilityCondition;
+		private VisibilityCondition m_visibilityCondition;
 	}
 }

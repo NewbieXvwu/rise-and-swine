@@ -48,6 +48,13 @@ namespace RiseAndSwine.Replay
 		private readonly HashSet<AudioSource> m_managedSources = new();
 		private readonly Dictionary<Object, int> m_runtimeNumbers = new();
 		private readonly List<Object> m_runtimeObjects = new();
+		// Nothing runs while the snapshot is written, so an asset's reference
+		// text, a game object's components and a type's name stay as they were
+		// first read: each is read once (a level has thousands of references
+		// to the same few materials, scripts and sprites).
+		private readonly Dictionary<Object, string> m_assetReferences = new();
+		private readonly Dictionary<GameObject, Component[]> m_components = new();
+		private readonly Dictionary<Type, string> m_typeNames = new();
 
 		private LevelSceneSnapshot(Scene scene, TextWriter writer)
 		{
@@ -126,7 +133,7 @@ namespace RiseAndSwine.Replay
 			// differs between two loads.
 			bool managedSource = obj.TryGetComponent(out AudioSource own) && m_managedSources.Contains(own);
 			WriteProperties(obj, "  ", managedSource ? "m_NavMeshLayer" : null);
-			Component[] components = obj.GetComponents<Component>();
+			Component[] components = Components(obj);
 			for (int i = 0; i < components.Length; i++)
 			{
 				Component component = components[i];
@@ -135,7 +142,7 @@ namespace RiseAndSwine.Replay
 					m_writer.WriteLine($"  c{i} (missing script)");
 					continue;
 				}
-				m_writer.WriteLine($"  c{i} {component.GetType().FullName}");
+				m_writer.WriteLine($"  c{i} {TypeName(component)}");
 				switch (component)
 				{
 					case LevelLoader _:
@@ -171,14 +178,14 @@ namespace RiseAndSwine.Replay
 				while (property.Next(enterChildren))
 				{
 					string path = property.propertyPath;
-					enterChildren = path != skippedPath && path != otherSkippedPath && WriteProperty(property, indent);
+					enterChildren = path != skippedPath && path != otherSkippedPath && WriteProperty(property, path, indent);
 				}
 			}
 		}
 
 		// Writes a property that has a value of its own and returns false, or
 		// returns true for one whose children hold its values.
-		private bool WriteProperty(SerializedProperty property, string indent)
+		private bool WriteProperty(SerializedProperty property, string path, string indent)
 		{
 			string value;
 			switch (property.propertyType)
@@ -186,7 +193,7 @@ namespace RiseAndSwine.Replay
 				case SerializedPropertyType.Generic:
 					return true;
 				case SerializedPropertyType.ManagedReference:
-					m_writer.WriteLine($"{indent}{property.propertyPath}=managed {property.managedReferenceFullTypename}");
+					WriteLine(indent, path, "managed " + property.managedReferenceFullTypename);
 					return true;
 				case SerializedPropertyType.Integer:
 					value = property.numericType == SerializedPropertyNumericType.UInt64 ?
@@ -266,11 +273,21 @@ namespace RiseAndSwine.Replay
 					value = Gradient(property.gradientValue);
 					break;
 				default:
-					m_writer.WriteLine($"{indent}{property.propertyPath}=({property.propertyType})");
+					WriteLine(indent, path, $"({property.propertyType})");
 					return property.hasChildren;
 			}
-			m_writer.WriteLine($"{indent}{property.propertyPath}={value}");
+			WriteLine(indent, path, value);
 			return false;
+		}
+
+		// "<indent><path>=<value>", written a piece at a time: a level has
+		// hundreds of thousands of these lines.
+		private void WriteLine(string indent, string path, string value)
+		{
+			m_writer.Write(indent);
+			m_writer.Write(path);
+			m_writer.Write('=');
+			m_writer.WriteLine(value);
 		}
 
 		private string Reference(Object target, bool assigned)
@@ -284,13 +301,19 @@ namespace RiseAndSwine.Replay
 				case GameObject obj when obj.scene.IsValid():
 					return ScenePrefix(obj.scene) + Path(obj.transform);
 				case Component component when component.gameObject.scene.IsValid():
-					int index = Array.IndexOf(component.GetComponents<Component>(), component);
-					return $"{ScenePrefix(component.gameObject.scene)}{Path(component.transform)}#c{index}:{component.GetType().FullName}";
+					int index = Array.IndexOf(Components(component.gameObject), component);
+					return $"{ScenePrefix(component.gameObject.scene)}{Path(component.transform)}#c{index}:{TypeName(component)}";
+			}
+			if (m_assetReferences.TryGetValue(target, out string asset))
+			{
+				return asset;
 			}
 			if (EditorUtility.IsPersistent(target))
 			{
 				AssetDatabase.TryGetGUIDAndLocalFileIdentifier(target, out string guid, out long localId);
-				return $"asset {AssetDatabase.GetAssetPath(target)} {localId.ToString(CultureInfo.InvariantCulture)} {target.GetType().FullName} {Quote(target.name)}";
+				asset = $"asset {AssetDatabase.GetAssetPath(target)} {localId.ToString(CultureInfo.InvariantCulture)} {TypeName(target)} {Quote(target.name)}";
+				m_assetReferences.Add(target, asset);
+				return asset;
 			}
 			// Made while the level loaded (a terrain mesh, a sprite's material):
 			// numbered in the order the snapshot meets it, so two objects that
@@ -302,6 +325,27 @@ namespace RiseAndSwine.Replay
 				m_runtimeObjects.Add(target);
 			}
 			return $"runtime#{number}";
+		}
+
+		private Component[] Components(GameObject obj)
+		{
+			if (!m_components.TryGetValue(obj, out Component[] components))
+			{
+				components = obj.GetComponents<Component>();
+				m_components.Add(obj, components);
+			}
+			return components;
+		}
+
+		private string TypeName(Object obj)
+		{
+			Type type = obj.GetType();
+			if (!m_typeNames.TryGetValue(type, out string name))
+			{
+				name = type.FullName;
+				m_typeNames.Add(type, name);
+			}
+			return name;
 		}
 
 		private string ScenePrefix(Scene scene) => scene == m_scene ? string.Empty : $"scene {Quote(scene.name)}:";
