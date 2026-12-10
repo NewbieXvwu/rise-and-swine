@@ -86,6 +86,7 @@ LegacyLevelIds.s_byId	const	Filled from s_rows by the static constructor and onl
 [Assets/Scripts/Game/Levels/LegacyEpisodeIds.cs]
 LegacyEpisodeIds.s_rows	const	The fixed table of the game's 8 episode rows, only read.
 LegacyEpisodeIds.s_inTableOrder	const	A read-only view of s_rows.
+LegacyEpisodeIds.s_mainEpisodes	const	A read-only list of the main episodes' IDs, made from s_rows by its initializer.
 LegacyEpisodeIds.s_byName	const	Filled from s_rows by the static constructor and only read with TryGetValue afterwards.
 LegacyEpisodeIds.s_byId	const	Filled from s_rows by the static constructor and only read with TryGetValue afterwards.
 
@@ -244,6 +245,9 @@ ContraptionSampleTestSupport.s_anyPartsOfTierEnabled	const	A reflection lookup o
 ContraptionSampleTestSupport.s_activatePartType	const	A reflection lookup of Contraption.ActivatePartType, which does not change while the domain lives.
 ContraptionSampleTestSupport.s_blueprints	const	A fixed list of blueprint paths that is only enumerated.
 ContraptionSampleTestSupport.s_extraBlueprint	const	The fixed extra blueprint, only enumerated.
+
+[Assets/Scripts/Game/TestSupport/LevelRegistryTestSupport.cs]
+LevelRegistryTestSupport.s_mainEpisodeBundles	const	The fixed table of the bundles the main episodes' buttons used before the definitions, only read.
 
 [Assets/Scripts/Game/TestSupport/PartFieldSampleTestSupport.cs]
 PartFieldSampleTestSupport.s_partType	const	The type of BasePart.m_partType, read once by reflection; it does not change while the domain lives.

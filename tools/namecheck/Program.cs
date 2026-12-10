@@ -76,6 +76,7 @@ internal static class Program
 		string? styleBase = null;
 		TextWriter? levelInitReport = null;
 		var saveKeySites = false;
+		var writeEventsDoc = false;
 		for (var i = 0; i < args.Length; i++)
 		{
 			switch (args[i])
@@ -161,6 +162,10 @@ internal static class Program
 					// migration to the key catalogues.
 					saveKeySites = true;
 					break;
+				case "--write-events-doc":
+					// Writes docs/events.md (EventTopology) from the code.
+					writeEventsDoc = true;
+					break;
 				case "--former-names":
 					// The H3c verifier: old serialized keys that only a
 					// [FormerlySerializedAs] keeps readable (FormerNames); run
@@ -185,7 +190,7 @@ internal static class Program
 					return staticProblems.Count == 0 ? 0 : 1;
 				case "--help":
 				case "-h":
-					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test [--self-test-workers <n>] [--self-test-timeout <minutes>] [--self-test-part <i>/<n> --self-test-report <file>]] [--self-test-combine <report>...] [--update-snapshots] [--level-init-report] [--save-key-sites] [--static-state-report] [--static-state [<list>...]] [--former-names] [--write-style-baseline] [--style-base <ref>]");
+					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test [--self-test-workers <n>] [--self-test-timeout <minutes>] [--self-test-part <i>/<n> --self-test-report <file>]] [--self-test-combine <report>...] [--update-snapshots] [--level-init-report] [--save-key-sites] [--static-state-report] [--static-state [<list>...]] [--former-names] [--write-events-doc] [--write-style-baseline] [--style-base <ref>]");
 					return 0;
 				default:
 					Console.Error.WriteLine($"namecheck: unknown argument: {args[i]}");
@@ -208,6 +213,17 @@ internal static class Program
 		{
 			return SelfTest.Run(root, selfTestWorkers, selfTestShard, selfTestTimeout, selfTestPart, selfTestReport);
 		}
+		if (writeEventsDoc)
+		{
+			var eventProblems = new List<string>();
+			var written = EventTopology.Write(root, eventProblems);
+			eventProblems.ForEach(problem => Console.Error.WriteLine($"namecheck: {problem}"));
+			if (written)
+			{
+				Console.WriteLine($"Wrote {EventTopology.DocPath}.");
+			}
+			return written ? 0 : 1;
+		}
 		if (saveKeySites)
 		{
 			var listed = SaveKeySites(root, out var sites);
@@ -219,6 +235,12 @@ internal static class Program
 		}
 
 		var problems = writeStyleBaseline ? new List<string>() : CheckAll(root, updateSnapshots, levelInitReport: levelInitReport, baseRef: styleBase);
+		if (!writeStyleBaseline)
+		{
+			// Not part of CheckAll: the page lists line numbers, which the
+			// self-test's fixture cases change; EventTopologyCases covers it.
+			EventTopology.Check(root, problems);
+		}
 		var notices = new List<string>();
 		if (writeStyleBaseline && styleBase == null)
 		{
@@ -278,6 +300,7 @@ internal static class Program
 		PartTypeUses.Run(root, model, baseRef, updateSnapshots, problems);
 		LegacyPartIdTable.Run(root, model, baseRef, updateSnapshots, problems);
 		LevelIdTables.Run(root, model, baseRef, updateSnapshots, problems);
+		LevelDefinitionData.Run(root, updateSnapshots, problems);
 		ContraptionBlueprints.Run(root, model, problems);
 		model.Check = "animation clips";
 		AnimationChecks.Run(root, model, problems);

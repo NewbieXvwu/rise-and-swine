@@ -7,6 +7,12 @@ namespace RiseAndSwine.Ui
 {
 	public class SliderButton : MonoBehaviour
 	{
+		// A placed button turns half a turn away from its side and shrinks to this
+		// scale before it slides in.
+		private const float HalfTurn = 180f;
+
+		private const float HiddenScale = 0.1f;
+
 		protected virtual void Start()
 		{
 			SetInitialValues();
@@ -35,8 +41,8 @@ namespace RiseAndSwine.Ui
 						m_originalButtonTransforms.Add(buttonName, originalTransform);
 					}
 					float xSign = Mathf.Sign(buttonTransform.transform.position.x);
-					buttonTransform.transform.localRotation *= Quaternion.AngleAxis(xSign * -180f, Vector3.back);
-					buttonTransform.transform.localScale = Vector3.one * 0.1f;
+					buttonTransform.transform.localRotation *= Quaternion.AngleAxis(xSign * -HalfTurn, Vector3.back);
+					buttonTransform.transform.localScale = Vector3.one * HiddenScale;
 					placedCount++;
 				}
 			}

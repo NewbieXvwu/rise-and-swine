@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Pre-commit checks that run without Unity.
 
-Usage: python3 -I tools/check.py [--base <ref>]
+Usage: python3 -I tools/check.py [--base <ref>] [--write-events-doc]
 
 Every agent and contributor runs this before each commit (see AGENTS.md).
 It exits non-zero and prints one line per problem. Further checks (name
@@ -183,19 +183,11 @@ def find_dotnet():
     return None
 
 
-def check_namecheck(base):
-    """Check names stored in data and enforce the first-party style baselines.
+def build_namecheck(dotnet):
+    """Builds the name checker when a source is newer than its DLL.
 
-    The tool is a .NET console app so C# is parsed with Roslyn instead of
-    regexes. It is optional for contributors without a .NET SDK: the check
-    says so and passes, because most Unity-only contributors cannot install
-    one. CI installs .NET 8 and therefore always runs it.
+    Returns the environment to run it with, or None when it does not build.
     """
-    dotnet = find_dotnet()
-    if dotnet is None:
-        print("Namecheck skipped: a .NET 8 SDK was not found (install one to run it).")
-        return []
-
     sources = [NAME_CHECK_PROJECT]
     for directory, _, files in os.walk(NAME_CHECK_DIR):
         if os.sep + "bin" in directory or os.sep + "obj" in directory:
@@ -221,7 +213,25 @@ def check_namecheck(base):
         if build.returncode != 0:
             print(build.stdout, end="", file=sys.stderr)
             print(build.stderr, end="", file=sys.stderr)
-            return ["tools/namecheck: the name checker does not build"]
+            return None
+    return env
+
+
+def check_namecheck(base):
+    """Check names stored in data and enforce the first-party style baselines.
+
+    The tool is a .NET console app so C# is parsed with Roslyn instead of
+    regexes. It is optional for contributors without a .NET SDK: the check
+    says so and passes, because most Unity-only contributors cannot install
+    one. CI installs .NET 8 and therefore always runs it.
+    """
+    dotnet = find_dotnet()
+    if dotnet is None:
+        print("Namecheck skipped: a .NET 8 SDK was not found (install one to run it).")
+        return []
+    env = build_namecheck(dotnet)
+    if env is None:
+        return ["tools/namecheck: the name checker does not build"]
 
     command = [dotnet, NAME_CHECK_DLL, "--root", ROOT]
     if base is not None:
@@ -509,6 +519,19 @@ def stop_children():
 CHECKS = [check_meta_files, check_duplicate_guids, check_offline_cake_race, check_blame_ignore, check_replay_guides, check_tool_tests]
 
 
+def write_events_doc():
+    """Regenerates docs/events.md, the event topology the name checker compares."""
+    dotnet = find_dotnet()
+    if dotnet is None:
+        print("A .NET 8 SDK was not found; it is needed to generate docs/events.md.", file=sys.stderr)
+        return 1
+    env = build_namecheck(dotnet)
+    if env is None:
+        print("tools/namecheck: the name checker does not build", file=sys.stderr)
+        return 1
+    return subprocess.run([dotnet, NAME_CHECK_DLL, "--root", ROOT, "--write-events-doc"], cwd=ROOT, env=env).returncode
+
+
 def default_base():
     event = os.environ.get("GITHUB_EVENT_NAME")
     if event == "pull_request" or (event == "push" and os.environ.get("GITHUB_REF") == "refs/heads/main"):
@@ -524,7 +547,11 @@ def default_base():
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--base", default=default_base(), help="ref to diff against (default: origin/main)")
+    parser.add_argument("--write-events-doc", action="store_true",
+                        help="regenerate docs/events.md from the code and run no checks")
     args = parser.parse_args()
+    if args.write_events_doc:
+        return write_events_doc()
 
     # SIGTERM (timeout, a cancelled CI job) stops the child processes too:
     # they run in process groups of their own, which a signal to this

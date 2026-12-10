@@ -38,6 +38,7 @@ internal static class SelfTest
 				{
 					failures = GameCodeParity(root);
 					failures.AddRange(FormerNameCases());
+					failures.AddRange(EventTopologyCases());
 					var parityFailures = failures.Count;
 					CheckStyle(fixture, failures);
 					CheckPartReports(fixture + "-parts", failures);
@@ -1858,7 +1859,27 @@ internal static class SelfTest
 				"write GameManager's current level outside its writers",
 				() => Replace(gameManager, "\t\t\tSetCurrentLevelIndex(index);\n", "\t\t\tm_currentLevel = index;\n"),
 				Restorer(gameManager),
-				"GameManager.m_currentLevel is written here; only GameManager.SetCurrentLevelIndex writes it");
+				"GameManager.m_currentLevel is written here; only GameManager.SetCurrentLevelIndex writes it",
+				// The entry point no longer calls the index's writer.
+				"current-level-writers.txt: GameManager.LoadLevel(int)\tSetCurrentLevelName is not listed",
+				"\"LoadLevel(int)\tSetCurrentLevelIndex, SetCurrentLevelName\" is listed but GameManager no longer calls those writers so");
+			Check(
+				fixture,
+				failures,
+				"make a sandbox entry point write the current level's index",
+				() => Replace(gameManager, "\t\t\tSetCurrentSandboxIdentifier(sandboxIdentifier);\n", "\t\t\tSetCurrentSandboxIdentifier(sandboxIdentifier);\n\t\t\tSetCurrentLevelIndex(0);\n"),
+				Restorer(gameManager),
+				"current-level-writers.txt: GameManager.LoadSandboxLevel(string, int)",
+				"is listed but GameManager no longer calls those writers so");
+			var starLevel = Path.Combine(fixture, LevelDefinitionData.Folder, "episode_1/level_33.asset");
+			Check(
+				fixture,
+				failures,
+				"change the stars a star level needs in its definition asset",
+				() => Replace(starLevel, "m_starsToUnlock: 12", "m_starsToUnlock: 11"),
+				Restorer(starLevel),
+				"level-definitions.txt: \"level rs:episode_1/level_33\tcontent=Assets/Resources/levels/episode_1_cave/level_33_loader.prefab\tbundle=\tstarsToUnlock=11",
+				"is listed but no definition asset says so");
 			// A save key built from a field that a private setter writes takes
 			// the setter's arguments (SaveKeys.SetterArguments).
 			var sandboxSelector = Script(fixture, "SandboxSelector.cs");
@@ -4776,6 +4797,155 @@ internal static class SelfTest
 		return failures;
 	}
 
+	// EventTopology on a small tree: the bus, a wrapper, method groups, a
+	// handler held in a field, a lambda, an #if branch, and an event type
+	// nothing uses; then the page is current, stale and missing in turn.
+	private static List<string> EventTopologyCases()
+	{
+		var failures = new List<string>();
+		var root = Path.Combine(Path.GetTempPath(), "namecheck-event-topology-" + Guid.NewGuid().ToString("N"));
+		try
+		{
+			const string bus = """
+				using System.Collections;
+				using UnityEngine;
+				namespace RiseAndSwine.Core
+				{
+					public static class EventManager
+					{
+						public static void Send<T>(T data) where T : Event { }
+						public static void Connect<T>(OnEvent<T> handler) where T : Event { }
+						public static void Disconnect<T>(OnEvent<T> handler) where T : Event { }
+						public static void SendOnNextUpdate<T>(MonoBehaviour sender, T data) where T : Event { sender.StartCoroutine(SendCoroutine<T>(data)); }
+						public static IEnumerator SendCoroutine<T>(T data) where T : Event { yield return 0; Send<T>(data); }
+						public delegate void OnEvent<T>(T data) where T : Event;
+						public interface Event { }
+					}
+				}
+				""";
+			const string probe = """
+				using RiseAndSwine.Core;
+				using UnityEngine;
+				namespace RiseAndSwine.Probes
+				{
+					public struct Ping : EventManager.Event { }
+					public class Holder { public class Pong : EventManager.Event { } }
+					public struct Silent : EventManager.Event { }
+					public class Probe : MonoBehaviour
+					{
+						private static readonly EventManager.OnEvent<Ping> s_handler = OnStatic;
+						private void Awake()
+						{
+							EventManager.Connect<Ping>(OnPing); // connect method group
+							EventManager.Connect(s_handler); // connect field
+						}
+						private void OnEnable() => EventManager.Connect<Holder.Pong>(pong => { }); // connect lambda
+						private void Start() => Relay(new Ping()); // send through Relay
+						private void Fire()
+						{
+							EventManager.Send(new Ping()); // send directly
+				#if PROBE_BRANCH
+							EventManager.SendOnNextUpdate(this, new Holder.Pong()); // send next update
+				#endif
+						}
+						private void OnDestroy() => EventManager.Disconnect(new EventManager.OnEvent<Ping>(OnPing)); // disconnect
+						private static void Relay<T>(T data) where T : EventManager.Event => EventManager.Send(data);
+						private void OnPing(Ping ping) { }
+						private static void OnStatic(Ping ping) { }
+					}
+				}
+				""";
+			var probePath = Path.Combine(root, "Assets/Scripts/Game/Probes/Probe.cs");
+			Directory.CreateDirectory(Path.GetDirectoryName(probePath)!);
+			Directory.CreateDirectory(Path.Combine(root, "Assets/Scripts/Game/Core"));
+			File.WriteAllText(Path.Combine(root, "Assets/Scripts/Game/Core/EventManager.cs"), bus);
+			File.WriteAllText(probePath, probe);
+			var problems = new List<string>();
+			var topology = EventTopology.Read(root, problems);
+			if (topology == null || problems.Count > 0)
+			{
+				failures.Add($"event topology: the probe tree cannot be read: [{string.Join(", ", problems)}]");
+				return failures;
+			}
+			var names = topology.Events.ToDictionary(e => e.Key, e => e.Name);
+			var sites = topology.Sites
+				.Select(site => $"{site.Kind} {names[site.Event]} by {site.Owner} #{site.Ordinal} in {site.Place.File} via {site.Via ?? "-"} handler {site.Handler?.Text ?? "-"}")
+				.OrderBy(site => site, StringComparer.Ordinal)
+				.ToList();
+			const string file = "Assets/Scripts/Game/Probes/Probe.cs";
+			var expected = new[]
+			{
+				$"Connect Holder.Pong by Probe.OnEnable #0 in {file} via - handler lambda",
+				$"Connect Ping by Probe.Awake #1 in {file} via - handler Probe.OnPing",
+				$"Connect Ping by Probe.Awake #2 in {file} via - handler s_handler = Probe.OnStatic",
+				$"Disconnect Ping by Probe.OnDestroy #0 in {file} via - handler Probe.OnPing",
+				$"Send Holder.Pong by Probe.Fire #0 in {file} via EventManager.SendOnNextUpdate handler -",
+				$"Send Ping by Probe.Fire #0 in {file} via - handler -",
+				$"Send Ping by Probe.Start #0 in {file} via Probe.Relay handler -",
+			}.OrderBy(site => site, StringComparer.Ordinal).ToList();
+			if (!sites.SequenceEqual(expected))
+			{
+				failures.Add($"event topology: expected the sites [{string.Join(" | ", expected)}], got [{string.Join(" | ", sites)}]");
+			}
+			var wrappers = string.Join(", ", topology.Wrappers.Select(wrapper => $"{wrapper.Name}{(wrapper.Called ? "" : " (uncalled)")}"));
+			if (wrappers != "EventManager.SendCoroutine, EventManager.SendOnNextUpdate, Probe.Relay")
+			{
+				failures.Add($"event topology: expected the wrappers SendCoroutine, SendOnNextUpdate and Relay, got {wrappers}");
+			}
+			var page = EventTopology.Render(topology);
+			foreach (var text in new[]
+					 {
+						 "- 3 event types, 3 send sites, 3 connect sites, 1 disconnect site.",
+						 "- Event types nothing outside `TestSupport` sends (1): [`Silent`](#silent).",
+						 "- Event types nothing outside `TestSupport` receives (1): [`Silent`](#silent).",
+						 "### Receivers with no matching Disconnect (2)",
+						 $"| `Probe.OnPing` ([Probe.cs](../{file})) | `Probe.Awake` (1st) ([Probe.cs](../{file})) | Awake | `Probe.OnDestroy` ([Probe.cs](../{file})) |",
+						 $"| `s_handler = Probe.OnStatic` ([Probe.cs](../{file})) | `Probe.Awake` (2nd) ([Probe.cs](../{file})) | Awake | **no Disconnect** |",
+						 "| OnEnable | **no Disconnect** |",
+					 })
+			{
+				if (!page.Contains(text, StringComparison.Ordinal))
+				{
+					failures.Add($"event topology: the page does not contain \"{text}\":\n{page}");
+				}
+			}
+
+			// The check: a current page passes, also after lines move; a new
+			// sender, a new event type or a missing page fails, naming what changed.
+			if (!EventTopology.Write(root, problems))
+			{
+				failures.Add($"event topology: cannot write the page: [{string.Join(", ", problems)}]");
+				return failures;
+			}
+			void Expect(string name, string? expectedProblem)
+			{
+				problems.Clear();
+				EventTopology.Check(root, problems);
+				var ok = expectedProblem == null
+					? problems.Count == 0
+					: problems.Count == 1 && problems[0].Contains(expectedProblem, StringComparison.Ordinal) && problems[0].Contains(EventTopology.Regenerate, StringComparison.Ordinal);
+				if (!ok)
+				{
+					failures.Add($"event topology: {name}: expected {expectedProblem ?? "no problem"}, got [{string.Join(", ", problems)}]");
+				}
+			}
+			Expect("a current page", null);
+			File.WriteAllText(probePath, "// A line that moves every site.\n" + probe);
+			Expect("every site moved", null);
+			File.WriteAllText(probePath, probe.Replace("// send directly", "EventManager.Send(new Ping()); // send again", StringComparison.Ordinal));
+			Expect("a second send in one member", "docs/events.md: stale (events changed: Ping)");
+			File.WriteAllText(probePath, probe.Replace("public struct Silent", "public struct Quiet : EventManager.Event { }\n\tpublic struct Silent", StringComparison.Ordinal));
+			Expect("a new event type", "docs/events.md: stale (events new: Quiet)");
+			File.Delete(Path.Combine(root, EventTopology.DocPath));
+			Expect("no page", "docs/events.md: missing");
+		}
+		finally
+		{
+			Directory.Delete(root, recursive: true);
+		}
+		return failures;
+	}
+
 	// GameCode ports tools/format/first_party_files.py; both must say the same
 	// about the same globs, .editorconfig files and file headers.
 	private static List<string> GameCodeParity(string root)
@@ -5450,11 +5620,13 @@ internal static class SelfTest
 			Path.Combine(root, "Assets/Prefab/GenericButton.prefab.meta"),
 			Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab.meta"));
 		CopyFile(
-			Path.Combine(root, "Assets/Prefab/EpisodeSandboxLevels.prefab"),
-			Path.Combine(fixture, "Assets/Prefab/EpisodeSandboxLevels.prefab"));
-		CopyFile(
 			Path.Combine(root, "Assets/Scene/Scenes/UI/Workshop.unity"),
 			Path.Combine(fixture, "Assets/Scene/Scenes/UI/Workshop.unity"));
+		// The level and episode definitions LevelDefinitionData pins.
+		foreach (var definition in Directory.EnumerateFiles(Path.Combine(root, LevelDefinitionData.Folder), "*.asset", SearchOption.AllDirectories))
+		{
+			CopyFile(definition, Path.Combine(fixture, Path.GetRelativePath(root, definition)));
+		}
 		// Animation clips with an event (played in a scene) and a script curve
 		// (played by a prefab), with the objects that play them.
 		foreach (var path in new[]

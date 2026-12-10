@@ -4,6 +4,8 @@ namespace RiseAndSwine.Ui
 {
 	public class NeatLayout : MonoBehaviour
 	{
+		private const int DefaultRowItems = 4;
+
 		private int TotalRows
 		{
 			get
@@ -135,7 +137,7 @@ namespace RiseAndSwine.Ui
 		private float verticalGap;
 
 		[SerializeField]
-		private int rowItems = 4;
+		private int rowItems = DefaultRowItems;
 
 		[SerializeField]
 		private bool evenDistribution;

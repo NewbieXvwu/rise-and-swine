@@ -196,6 +196,7 @@ internal static class SelfTest
 		failures += GeneratedNameCase();
 		failures += IlRenameCases();
 		failures += NamespaceCases();
+		failures += UnnestCases();
 		failures += DropAttributeCases();
 		failures += SplitCases();
 		Console.WriteLine(failures == 0 ? "Self-test passed." : $"Self-test: {failures} cases failed.");
@@ -1158,7 +1159,6 @@ internal static class SelfTest
 				var ok = same ? difference == null : difference != null;
 				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il (split): {name}: {difference?.Replace("\n", " ") ?? "identical"}");
 				failures += ok ? 0 : 1;
-		failures += UnnestCases();
 			}
 
 			Check("one assembly split in two, with its tables, registrations and private data merged, and a listed string", Prove("same"), same: true);
