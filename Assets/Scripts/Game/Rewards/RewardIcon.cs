@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Rewards
 {
@@ -33,28 +34,34 @@ namespace RiseAndSwine.Rewards
 				{
 					if (buttonState == RewardIcon.State.Claimed)
 					{
-						disabledSprite.SetActive(true);
-						claimNowSprite.SetActive(false);
+						m_disabledSprite.SetActive(true);
+						m_claimNowSprite.SetActive(false);
 					}
 				}
 				else
 				{
-					disabledSprite.SetActive(false);
-					claimNowSprite.SetActive(true);
+					m_disabledSprite.SetActive(false);
+					m_claimNowSprite.SetActive(true);
 				}
 			}
 			else
 			{
-				disabledSprite.SetActive(true);
-				claimNowSprite.SetActive(false);
+				m_disabledSprite.SetActive(true);
+				m_claimNowSprite.SetActive(false);
 			}
 		}
 
-		[SerializeField]
-		public GameObject disabledSprite;
+		public GameObject DisabledSprite => m_disabledSprite;
 
+		public GameObject ClaimNowSprite => m_claimNowSprite;
+
+		[FormerlySerializedAs("disabledSprite")]
 		[SerializeField]
-		public GameObject claimNowSprite;
+		private GameObject m_disabledSprite;
+
+		[FormerlySerializedAs("claimNowSprite")]
+		[SerializeField]
+		private GameObject m_claimNowSprite;
 
 		private State m_buttonState;
 

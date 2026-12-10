@@ -811,9 +811,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   methodToCall:
     m_targetObject: {fileID: 0}
-    m_targetComponent: RewardVideoButton
-    m_methodToInvoke: AddRewardOnRetryLevel
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 0}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -1115,6 +1116,7 @@ MonoBehaviour:
     m_targetComponent: 
     m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 0}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -4443,9 +4445,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   methodToCall:
     m_targetObject: {fileID: 0}
-    m_targetComponent: RewardVideoButton
-    m_methodToInvoke: AddRewardOnRetryLevel
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 0}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 

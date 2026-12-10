@@ -12,12 +12,12 @@ namespace RiseAndSwine.Online
 		private void OnEnable()
 		{
 			Init(null);
-			if (leaderboardDialog != null && leaderboardDialog.ShowingCupAnimation)
+			if (m_leaderboardDialog != null && m_leaderboardDialog.ShowingCupAnimation)
 			{
 				return;
 			}
 			int currentLeaderboardCup = (int)CakeRaceMenu.GetCurrentLeaderboardCup();
-			for (int i = 1; i <= cups.Length; i++)
+			for (int i = 1; i <= m_cups.Length; i++)
 			{
 				EnableCup((PlayFabLeaderboard.Leaderboard)i, i == currentLeaderboardCup);
 			}
@@ -25,9 +25,9 @@ namespace RiseAndSwine.Online
 
 		private void OnDisable()
 		{
-			for (int i = 0; i < cups.Length; i++)
+			for (int i = 0; i < m_cups.Length; i++)
 			{
-				GameObject gameObject = cups[i].Find("CupIcon").gameObject;
+				GameObject gameObject = m_cups[i].Find("CupIcon").gameObject;
 				AnimationPlayback playback = (!gameObject) ? null : gameObject.GetComponent<AnimationPlayback>();
 				if (playback)
 				{
@@ -38,39 +38,39 @@ namespace RiseAndSwine.Online
 
 		public void Init(LeaderboardDialog newDialog = null)
 		{
-			if (initialized)
+			if (m_initialized)
 			{
 				return;
 			}
 			if (newDialog != null)
 			{
-				leaderboardDialog = newDialog;
+				m_leaderboardDialog = newDialog;
 			}
-			if (cups == null)
+			if (m_cups == null)
 			{
-				cups = new Transform[6];
+				m_cups = new Transform[6];
 				for (int i = 1; i <= 6; i++)
 				{
 					string name = string.Format("CupGrid/Cup{0}", i);
-					cups[i - 1] = transform.Find(name);
+					m_cups[i - 1] = transform.Find(name);
 				}
 			}
-			initialized = true;
+			m_initialized = true;
 		}
 
 		private IEnumerator AnimEnableCup(PlayFabLeaderboard.Leaderboard cup, bool enable)
 		{
 			Init(null);
-			if (cups == null)
+			if (m_cups == null)
 			{
 				yield break;
 			}
 			int cupIndex = (int)cup;
 			cupIndex--;
-			if (cupIndex >= 0 && cupIndex < cups.Length && cups[cupIndex] != null)
+			if (cupIndex >= 0 && cupIndex < m_cups.Length && m_cups[cupIndex] != null)
 			{
-				Transform currentCupGraphics = cups[cupIndex].Find("BarYou");
-				Transform shine = cups[cupIndex].Find("Shine");
+				Transform currentCupGraphics = m_cups[cupIndex].Find("BarYou");
+				Transform shine = m_cups[cupIndex].Find("Shine");
 				if (currentCupGraphics.gameObject.activeSelf == enable)
 				{
 					yield break;
@@ -93,7 +93,7 @@ namespace RiseAndSwine.Online
 					{
 						shine.transform.localScale = Vector3.Lerp(Vector3.one, Vector3.zero, t);
 					}));
-					GameObject icon = cups[cupIndex].Find("CupIcon").gameObject;
+					GameObject icon = m_cups[cupIndex].Find("CupIcon").gameObject;
 					AnimationPlayback playback = (!icon) ? null : icon.GetComponent<AnimationPlayback>();
 					if (playback)
 					{
@@ -111,15 +111,15 @@ namespace RiseAndSwine.Online
 		private void EnableCup(PlayFabLeaderboard.Leaderboard cup, bool enable)
 		{
 			Init(null);
-			if (cups == null)
+			if (m_cups == null)
 			{
 				return;
 			}
 			int cupIndex = cup - PlayFabLeaderboard.Leaderboard.CakeRaceCupF;
-			if (cupIndex >= 0 && cupIndex < cups.Length && cups[cupIndex] != null)
+			if (cupIndex >= 0 && cupIndex < m_cups.Length && m_cups[cupIndex] != null)
 			{
-				Transform transform = cups[cupIndex].Find("BarYou");
-				Transform shineTransform = cups[cupIndex].Find("Shine");
+				Transform transform = m_cups[cupIndex].Find("BarYou");
+				Transform shineTransform = m_cups[cupIndex].Find("Shine");
 				if (transform)
 				{
 					transform.gameObject.SetActive(enable);
@@ -139,7 +139,7 @@ namespace RiseAndSwine.Online
 		private IEnumerator PlayCupAdvanceAnimation(PlayFabLeaderboard.Leaderboard newCup, Action callback)
 		{
 			int oldCupIndex = newCup - PlayFabLeaderboard.Leaderboard.CakeRaceCupF;
-			for (int i = 0; i <= cups.Length; i++)
+			for (int i = 0; i <= m_cups.Length; i++)
 			{
 				EnableCup((PlayFabLeaderboard.Leaderboard)i, false);
 			}
@@ -154,10 +154,10 @@ namespace RiseAndSwine.Online
 			yield break;
 		}
 
-		private Transform[] cups;
+		private Transform[] m_cups;
 
-		private LeaderboardDialog leaderboardDialog;
+		private LeaderboardDialog m_leaderboardDialog;
 
-		private bool initialized;
+		private bool m_initialized;
 	}
 }

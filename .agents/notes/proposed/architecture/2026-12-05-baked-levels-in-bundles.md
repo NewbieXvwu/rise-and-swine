@@ -65,6 +65,21 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
   4. 截图：`tools/screenshots/capture.py --editor` 用 `LevelLoader.EditorDataSourceOverride` 各拍一遍二进制和烘焙，再拍至少四遍二进制作噪声；烘焙与二进制之间每个不同的像素都必须落在噪声掩码里（试点笔记的截图门槛），即 `compare.py --noise-runs`（第 4 步，见[截图对比](../../implemented/testing/2026-11-30-screenshot-comparison.md)）。只拍一遍噪声不够：实测噪声落在固定的一组位置上、每次随机取状态，一次噪声运行时章节选择最多 698 个像素留在掩码外，四次时 45 个；有像素落在掩码外就再加一次噪声运行重比，真实差别每次都在。暗关（E6 的 15 个和暗沙盒）的遮罩按真实时钟闪烁，掩码占画面 7–31%，超过 2% 的上限，有差别的一对要人看；E6 和沙盒切换之前最好先让截图工具固定这个时钟。Editor 和 player 现在走同一条加载路径，player 的证据由第 3 条给出，截图只在 Editor 里拍。
   5. Play 模式冒烟测试照常。
   6. 只在 E1：同一 Editor 里二进制与烘焙各跑一遍 1000 步的严格回放（`PHYSICS_REPLAY_STEPS=1000`），结果逐项相同；已知的例外只有[动态对象顺序](../../implemented/bug-fix/2026-11-30-deterministic-dynamic-object-order.md)里记的真实时钟音效（`AudioManager.CheckRepeatLimit` 按真实时间抑制重复音效，可能吵醒熟睡的鸟），出现时单独核对。
+- 实现（第 6–10 步，E2、E3、E4、E5、竞速，`feat/baked-episode-2` 到 `feat/baked-race`，各一个 PR，依次叠在 E1 上）：每个 PR 往 `LevelBaker.BakedFolders` 加这一单位的文件夹，再提交 `ApplyDataSources()` 写出的 loader（E2、E3、E4 各 45 个，E5 30 个，竞速 8 个，共 173 个，每个只有 `m_dataSource: 0` → `1` 一行；Unity 一次写完全部 173 个，再按文件夹分进各 PR）。证据在叠到最上面的 `feat/baked-race` 上一次量完，覆盖五个单位（2026-12-09）：
+  1. `PhysicsReplayTests.Strict` 在 E1 到竞速全部切换后的树上通过，基线一字不改。
+  2. 全量 Editor 对比由合并队列跑。
+  3. player 两源检查：[48138522080](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/48138522080)，173 关、20 批，613 行全部相同（384 条蓝图），日志没有回退。两源检查用 loader 副本显式设来源，与 loader 是否切换无关，所以也覆盖叠在下面的每个 PR。
+  4. 截图：`^level/(Episode[2-5]LevelSelection/|race/)`，346 张，二进制基线 1 遍、噪声 8 遍、烘焙 1 遍，`compare.py --noise-runs ... --envelope '/run$'`（#429 的 `compare.py`，要在合了 #429 的 `main` 上跑）。
+     - 173 张构造界面：8 遍噪声时 171 张过（6 遍时 170 张）。`E3-29` 的差别全在掩码里，但掩码占 14.8%（背景一条带子在两种状态间换，二进制运行之间也换），人看过。`E2-01` 掩码外 25 个像素，在一条背景接缝上差 1 到 2 个灰度级，8 遍二进制运行都没碰到这个状态；与排序并列的接缝同类，人看过。`E5-16` 6 遍噪声时掩码外 18 个像素（也是背景接缝），8 遍时进了掩码，所以不在 8 遍的 2 张里。
+     - 173 张开跑画面：26 张不过，其中 25 张是运行包络不过，1 张（`E3-13`）是有一遍二进制噪声运行在截图时关卡已经完成、帧状态对不上，没有包络可比；E2–E5 的开跑画面比 E1 乱得多（平均差最高 41 个灰度级）。逐张门槛在这里分不开烘焙和二进制，所以按同样的轮换看总数（这是对照测量，不是正式门槛：五遍噪声少于门槛要求的六遍，脚本里把 `MIN_ENVELOPE_RUNS` 临时设成 5）：基线固定、每遍二进制噪声轮流当候选、其余五遍当噪声，二进制候选有 35 到 68 张开跑画面不过；烘焙候选在同样的六种五遍噪声下有 41 到 52 张不过，落在二进制的范围里。
+  5. Play 模式冒烟由合并队列跑。
+  6. 同一 Editor 里五个单位按 `PHYSICS_REPLAY_STEPS=1000` 各录一遍烘焙（切换后）和二进制（只切 E1 的树）：440 行，384 行跑了蓝图，哈希、步数、结果、起始时钟全部相同。
+- 实现（第 11、12 步，E6 和 14 个沙盒，`feat/baked-episode-6`、`feat/baked-sandboxes`，叠在竞速上）：E6 加 `episode_6`（45 个 loader，含 15 个暗关），沙盒加 `episode_1_sandbox`、`episode_2_sandbox`、`episode_4_sandbox`、`episode_6_sandbox`、`episode_mm`（14 个）。Unity 一次写完 59 个 loader，按文件夹分进两个 PR，每个只有 `m_dataSource` 一行。这之后 277 关全部读烘焙关卡。证据在 `feat/baked-sandboxes` 上一次量完（2026-12-09）：
+  1. `PhysicsReplayTests.Strict` 在 277 关全部切换的树上通过，基线一字不改。
+  2. 全量 Editor 对比和 Play 模式冒烟由合并队列跑。
+  3. player 两源检查（E6 加 14 个沙盒，暗沙盒和其它沙盒都回放借用蓝图）：[48221909276](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/48221909276)，59 关、12 批，209 行全部相同（122 条回放，含 14 个沙盒各自的借用蓝图，暗沙盒也在内），日志没有回退。
+  4. 同一 Editor 里 1000 步，烘焙（切换后）对二进制（竞速为止的树）：136 行，108 行跑了蓝图（含 15 个暗关），哈希、步数、结果、起始时钟全部相同；沙盒没有自己的蓝图，这一条对它们只证明加载后能跑。
+  5. 截图：`^level/(Episode6LevelSelection/|sandbox/)`，104 张，二进制基线 1 遍、噪声 8 遍、烘焙 1 遍，`--envelope '/run$'`。14 个沙盒和 44 张 E6 构造界面全部过（暗关在 #380 之后不再闪）；`E6-15` 掩码外 9 个像素，二进制轮换里 8 次有 6 次同样不过，是噪声。7 张开跑画面不过运行包络；按同样的轮换（每遍噪声轮流当候选，其余 7 遍当噪声）二进制候选有 6 到 11 张不过，烘焙候选在同样的 8 种噪声组合下有 5 到 10 张，落在二进制的范围里。
 - 不做统计回放：同一引擎上的重构以逐位哈希为绊线，两条路径加载出逐字节相同的 PhysX 状态与随机数状态。
 - 实现（第 5 步，E1，`feat/baked-episode-1`，叠在 #388 上）：
   - 切换写在一处：`LevelBaker.BakedFolders`（这次是 `episode_1`、`episode_1_cave`）列出读烘焙关卡的 loader 文件夹，`LevelBaker.ApplyDataSources()` 用 `SerializedObject` 把每个 loader 的 `m_dataSource` 写成它该有的值。45 个 loader 的 diff 只有 `m_dataSource: 0` → `1` 这一行，没有手改 YAML。`LevelBakeTests.LoadersSelectTheSwitchedUnits`（每次 Unity 检查都跑）调用 `LevelBaker.CheckDataSources()`，要求每个 loader 选的来源与列表一致；名单里写了不存在的文件夹也算失败。下一个单位切换时只改列表，再跑一次 `ApplyDataSources()`。烘焙器照旧只写 `m_bakedLevel`，全量重烘比对仍会拦住改了 `m_dataSource` 的重烘。
@@ -101,9 +116,9 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 | 3 | `feat/player-level-source-check` | 第三节：每关加载后的 PhysX 快照、暗沙盒的 player 借用蓝图、两源模式、`LoadedDataSource` 断言；先跑试点六关和 E1（已实现，#388） | 2 |
 | 4 | `feat/screenshot-noise-mask` | `compare.py` 的逐像素噪声掩码 `--noise-runs`（只动 `tools/screenshots/`，已实现） | 无，可与 1–3 并行 |
 | 5 | `feat/baked-episode-1` | E1 切换，第四节全部证据（已实现，见第四节） | 2、3、4 |
-| 6–10 | `feat/baked-episode-<n>` | E2、E3、E4、E5、竞速，各一个 PR；本机 Unity 检查可以把几个 PR 合成一批跑 | 5 |
-| 11 | `feat/baked-episode-6` | E6，含 15 个暗关 | 1、5 |
-| 12 | `feat/baked-sandboxes` | 14 个沙盒 | 5 |
+| 6–10 | `feat/baked-episode-<n>`，竞速是 `feat/baked-race` | E2、E3、E4、E5、竞速，各一个 PR；本机 Unity 检查可以把几个 PR 合成一批跑（已实现，见第四节） | 5 |
+| 11 | `feat/baked-episode-6` | E6，含 15 个暗关（已实现，见第四节） | 1、5 |
+| 12 | `feat/baked-sandboxes` | 14 个沙盒（已实现，见第四节） | 5 |
 
 之后才是 I3 的第 (d) 步：全部切到 `Baked`、I2-7 合并之后删除 `ObjectDeserializer`、`IBakeSession`、读覆盖文本的代码、`[LevelDataName]`、`*_data.bytes` 和 loader 的 `m_data`/`m_dataSource`，空掉的竞速与沙盒包随之处理（`EpisodeButton` 用 `Bundle.HasBundle` 判断"内容不可用"，删包之前要改这个判断）。
 
@@ -115,7 +130,7 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 - 依赖从哪来：`StageAssetBundles` 把 `BuildAssetBundles` 生成的 manifest 包也复制进 `StreamingAssets/AssetBundles/`，`Bundle` 启动时加载它，用 `AssetBundleManifest.GetAllDependencies` 得到每个包的完整依赖（构建名是小写的 `episode_1_levels.unity3d`，运行时 ID 是 `Episode_1_Levels`，映射沿用 `CreateAssetBundles.GetFileName`）。一个 EditMode 测试核对每个依赖都在 `Bundle.prefab` 的列表里。
 - 加载顺序：`Bundle.LoadBundleAsync(episode)` 先加载全部依赖，再加载 episode 包；`IsBundleLoaded(episode)` 在依赖都就位后才为真，`Loader.LoadLevelAsync` 的等待不变。Web 上依赖同样经 `UnityWebRequestAssetBundle`。
 - 卸载与内存：episode 包照旧在回到菜单时 `Unload(true)`；共享包按引用计数，最后一个依赖它的 episode 包卸掉、关卡场景已经卸载之后才 `Unload(true)`，不能早于场景（否则关卡对象的模板与材质被抽走）。LZ4 包打开时只常驻索引与读过的块，模板按需加载，与今天 Resources 里按需加载相同；实测用 `docs/research/runtime-memory.md` 的方法。
-- 先有"谁来决定加载哪个包"：今天包名是从 Resources 里的 loader 读出来的，loader 进包以后就要由 `EpisodeDefinition` 或一张放在 player 里的表给出，这也是那一步的工作。
+- 先有"谁来决定加载哪个包"：今天包名是从 Resources 里的 loader 读出来的，loader 进包以后就要由 `EpisodeDefinition` 或一张放在 player 里的表给出，这也是那一步的工作。[关卡与章节定义](2026-12-09-level-and-episode-definitions.md)定为章节定义的默认包 `DefaultBundle`，关卡定义可以用 `Bundle` 另指（四个沙盒今天就在另一个包里），章节与关卡的元数据留在 player 里，关卡内容由定义延迟引用。
 
 ## Alternatives considered
 

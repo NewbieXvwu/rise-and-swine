@@ -51,6 +51,16 @@ public sealed class PlayModeSmokeTests
 		}
 	}
 
+	// The cake race menu's leaderboard button, whose action the menu takes
+	// away during the tutorial, matches the MethodCaller.Reset it replaced,
+	// in the tutorial and after it.
+	[UnityTest]
+	[Timeout(120_000)]
+	public IEnumerator CakeRaceMenuButtonMatchesItsOldMethodCaller()
+	{
+		yield return Run(profile => Invoke("BeginCakeRace", profile), false);
+	}
+
 	private static IEnumerator Run(Action<string> begin, bool checkSave)
 	{
 		string profile = Path.GetFullPath(Path.Combine(
