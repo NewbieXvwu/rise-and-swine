@@ -2088,6 +2088,7 @@ GameObject:
   - component: {fileID: 114662412794660294}
   - component: {fileID: 114096950786024563}
   - component: {fileID: 114183481496609997}
+  - component: {fileID: 2678853663671950478}
   m_Layer: 10
   m_Name: CheatButton
   m_TagString: Untagged
@@ -2235,10 +2236,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1813164476138917}
-    m_targetComponent: DailyChallengeButton
-    m_methodToInvoke: CreateNewChallenge
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 2678853663671950478}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -2253,6 +2255,20 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
+--- !u!114 &2678853663671950478
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1440548403979913}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d4ca57098ec24fa682e33028c27d44c4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.DailyChallengeButtonAction
+  m_target: {fileID: 114790654275948975}
+  m_kind: 2
 --- !u!1 &1452514905459473
 GameObject:
   m_ObjectHideFlags: 0
@@ -3238,6 +3254,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1727444916135828
 GameObject:
   m_ObjectHideFlags: 0
@@ -3630,6 +3647,7 @@ GameObject:
   - component: {fileID: 114076883897283455}
   - component: {fileID: 114808244473795524}
   - component: {fileID: 114790654275948975}
+  - component: {fileID: 8021010753130523601}
   m_Layer: 10
   m_Name: EpisodeLootCrate
   m_TagString: Untagged
@@ -3704,15 +3722,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1813164476138917}
-    m_targetComponent: DailyChallengeButton
-    m_methodToInvoke: OnPress
-    m_parameters:
-    - typeName: System.String
-      name: levelSelectionPage
-      stringValue: Episode1LevelSelection
-      intValue: 0
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
+  m_action: {fileID: 8021010753130523601}
   messageTargetObject: {fileID: 1813164476138917}
   targetComponent: EpisodeButton
   methodToInvoke: GoToLevelSelection
@@ -3775,6 +3789,20 @@ MonoBehaviour:
   anim: {fileID: 5121487561612515073}
   noConnection: {fileID: 1711490582510393}
   loadingIndicator: {fileID: 1604866747986387}
+--- !u!114 &8021010753130523601
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1813164476138917}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d4ca57098ec24fa682e33028c27d44c4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.DailyChallengeButtonAction
+  m_target: {fileID: 114790654275948975}
+  m_kind: 1
 --- !u!1 &1819069837993513
 GameObject:
   m_ObjectHideFlags: 0
