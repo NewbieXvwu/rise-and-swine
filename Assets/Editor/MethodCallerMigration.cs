@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using RiseAndSwine.Audio;
+using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
 using RiseAndSwine.Menus;
 using RiseAndSwine.Online;
@@ -123,6 +124,23 @@ namespace RiseAndSwine.EditorTools
 				"Assets/Scene/Scenes/UI/LevelSelection/SandboxLevelSelection.unity",
 				"Assets/Scene/Scenes/UI/Prefabs/EpisodeSelection.unity",
 			},
+			// The in-game menus: the build, preview, flight, pause and level
+			// complete screens, and the episode loot crate button. The cake
+			// race complete screen's two buttons name a method but have no
+			// target. LevelComplete gives its reward buttons their actions,
+			// turns its cutscene button and sets its race level button's
+			// argument at run time, where it called MethodCaller.SetMethod and
+			// SetParameter before.
+			new[]
+			{
+				"Assets/Prefab/EpisodeLootCrate.prefab",
+				"Assets/Prefab/InGameBuildMenu.prefab",
+				"Assets/Prefab/InGameCakeRaceCompleteMenu.prefab",
+				"Assets/Prefab/InGameFlightMenu.prefab",
+				"Assets/Prefab/InGameLevelCompleteMenu.prefab",
+				"Assets/Prefab/InGamePauseMenu.prefab",
+				"Assets/Prefab/InGamePreviewMenu.prefab",
+			},
 		};
 
 		// Stored (component, method) pair → action. The types and method names are
@@ -197,6 +215,24 @@ namespace RiseAndSwine.EditorTools
 			Mapping.Of<RaceLevelSelector, RaceLevelSelectorAction>(nameof(RaceLevelSelector.GoToEpisodeSelection), RaceLevelSelectorAction.Kind.GoToEpisodeSelection),
 			Mapping.Of<RaceLevelSelector, RaceLevelSelectorAction>(nameof(RaceLevelSelector.OpenLeaderboard), RaceLevelSelectorAction.Kind.OpenLeaderboard),
 			Mapping.Of<SandboxSelector, SandboxSelectorAction>(nameof(SandboxSelector.GoToEpisodeSelection), SandboxSelectorAction.Kind.GoToEpisodeSelection),
+			Mapping.Of<DailyChallengeButton, DailyChallengeButtonAction>(nameof(DailyChallengeButton.OnPress), DailyChallengeButtonAction.Kind.OnPress),
+			Mapping.Of<DailyChallengeButton, DailyChallengeButtonAction>(nameof(DailyChallengeButton.CreateNewChallenge), DailyChallengeButtonAction.Kind.CreateNewChallenge),
+			Mapping.Of<ToolboxButton, ToolboxButtonAction>(nameof(ToolboxButton.OnPressed)),
+			Mapping.Of<SchematicButton, SchematicButtonAction>(nameof(SchematicButton.OnPressed)),
+			Mapping.Of<CustomizePartWidget, CustomizePartWidgetAction>(nameof(CustomizePartWidget.OpenPartList)),
+			Mapping.Of<ExtendedScrollList, ExtendedScrollListAction>(nameof(ExtendedScrollList.ScrollLeft), ExtendedScrollListAction.Kind.ScrollLeft),
+			Mapping.Of<ExtendedScrollList, ExtendedScrollListAction>(nameof(ExtendedScrollList.ScrollRight), ExtendedScrollListAction.Kind.ScrollRight),
+			Mapping.Of<RewardVideoButton, RewardVideoButtonAction>(nameof(RewardVideoButton.StartRewardVideo), RewardVideoButtonAction.Kind.StartRewardVideo),
+			Mapping.Of<RewardVideoButton, RewardVideoButtonAction>(nameof(RewardVideoButton.AddRewardOnRetryLevel), RewardVideoButtonAction.Kind.AddRewardOnRetryLevel),
+			Mapping.Of<InGameFlightMenu, InGameFlightMenuAction>(nameof(InGameFlightMenu.CompleteLevelWithOneStar), InGameFlightMenuAction.Kind.CompleteLevelWithOneStar),
+			Mapping.Of<InGameFlightMenu, InGameFlightMenuAction>(nameof(InGameFlightMenu.CompleteLevelWithThreeStars), InGameFlightMenuAction.Kind.CompleteLevelWithThreeStars),
+			Mapping.Of<ExtraCoinsRewardButton, ExtraCoinsRewardButtonAction>(nameof(ExtraCoinsRewardButton.OnPress)),
+			Mapping.Of<DoubleRewardButton, DoubleRewardButtonAction>(nameof(DoubleRewardButton.ClaimDoubleReward)),
+			Mapping.Of<PreviewMenu, PreviewMenuAction>(nameof(PreviewMenu.OpenObjectiveTutorial), "m_slot"),
+			Mapping.Of<LevelComplete, LevelCompleteAction>(nameof(LevelComplete.OpenObjectiveTutorial), LevelCompleteAction.Kind.OpenObjectiveTutorial, "m_argument"),
+			Mapping.Of<LevelComplete, LevelCompleteAction>(nameof(LevelComplete.LoadEndingCutscene), LevelCompleteAction.Kind.LoadEndingCutscene),
+			Mapping.Of<LevelComplete, LevelCompleteAction>(nameof(LevelComplete.LoadRaceLevel), LevelCompleteAction.Kind.LoadRaceLevel, "m_argument"),
+			Mapping.Of<LevelComplete, LevelCompleteAction>(nameof(LevelComplete.LoadSandboxLevelSelection), LevelCompleteAction.Kind.LoadSandboxLevelSelection, "m_argument"),
 		};
 
 		private sealed class Mapping

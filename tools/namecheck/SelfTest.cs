@@ -1290,14 +1290,15 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"rename a MethodCaller method",
-				// A method only unmigrated buttons call (InGameFlightMenu is batch
-				// 5): a PressAction's call of a renamed method is another problem.
+				// A method only unmigrated buttons call (CrossPromotionOverlay is
+				// batch 7): a PressAction's call of a renamed method is another
+				// problem.
 				() => Replace(
-					Script(fixture, "InGameFlightMenu.cs"),
-					"public void CompleteLevelWithOneStar(",
-					"public void CompleteLevelWithOneStarRenamed("),
-				Restorer(Script(fixture, "InGameFlightMenu.cs")),
-				"MethodCaller calls InGameFlightMenu.CompleteLevelWithOneStar, which does not exist");
+					Script(fixture, "CrossPromotionOverlay.cs"),
+					"public void CloseDialog(",
+					"public void CloseDialogRenamed("),
+				Restorer(Script(fixture, "CrossPromotionOverlay.cs")),
+				"MethodCaller calls CrossPromotionOverlay.CloseDialog, which does not exist");
 
 			var uiEvent = Script(fixture, "UIEvent.cs");
 			var eventProperty = Script(fixture, "EventProperty.cs");
@@ -1660,14 +1661,13 @@ internal static class SelfTest
 				Restorer(tooltip),
 				"TooltipInfoAction.Invoke calls TooltipInfo.Show, which is not a public or internal method");
 
-			var levelComplete = Script(fixture, "LevelComplete.cs");
 			Check(
 				fixture,
 				failures,
 				"qualify a SetMethod nameof with the wrong class",
-				() => Replace(levelComplete, "nameof(LevelComplete.LoadJokerLevel)", "nameof(TooltipInfo.Show)"),
-				Restorer(levelComplete),
-				"SetMethod calls Show on LevelComplete, but nameof names TooltipInfo");
+				() => Replace(scrollbar, "nameof(OnNewPartButtonPressed)", "nameof(TooltipInfo.Show)"),
+				Restorer(scrollbar),
+				"SetMethod calls Show on PartListingScrollbar, but nameof names TooltipInfo");
 
 			var contraption = Script(fixture, "ContraptionDataset.cs");
 			Check(
