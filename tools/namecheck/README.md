@@ -959,6 +959,31 @@ per line (nested types joined by `+`); a line without a tab and a non-empty
 reason, or naming a method that is not a Unity message, is a problem
 (`.agents/notes/implemented/process/2026-12-10-hidden-unity-message-methods.md`).
 
+### 30. Wall clock in tests
+
+Test code does not time its waits with the wall clock
+(`WallClockTestChecks.cs`). `Time.realtimeSinceStartup` and the unscaled
+times, `EditorApplication.timeSinceStartup` and `DateTime.Now` keep running
+while the Mac sleeps, which it does every few seconds with the lid closed on
+battery. `Thread.Sleep`, `Task.Delay`, a `Stopwatch` and
+`WaitForSecondsRealtime` race whatever else a loaded machine runs. A test that
+waits on them fails without a regression. A wait counts with `TestTimeout` (at
+most a second a frame), a fake clock (`ReplayFixture.RealTime`,
+`Time.captureDeltaTime`) or frames.
+
+Test code is every first-party file under `Assets/Tests` and in a
+`TestSupport` folder, read in every `#if` branch through `Sources`, so
+RenameMembers checks the text a rename would write. Roslyn binds the names
+against the runtime and a stub of the Unity clocks. Aliases (reported where
+they are used), `using static` and full names count; comments, strings,
+`nameof`, `typeof`, using directives and other types of the same name do not.
+Code inside the class `TestTimeout` in its own file is exempt; a class of the
+same name in another file is not. The other reads that stay are listed in
+`WallClockTestChecks.Allowed` by file, `Type.Member` and API, each with a
+reason and the number of reads it has, counted one per occurrence. Another
+clock in an allowed method fails, as does a different number of reads or an
+entry that matches nothing any more.
+
 ## Files to update deliberately
 
 - `unity-members.txt`: Unity engine members that the data genuinely uses.
@@ -1035,6 +1060,10 @@ Not every count can reach zero with the same IL. Which rewrites of these forms k
 The style self-test's save key probe reports a literal key (positional and named), a literal passed to a `[SaveKey]` constructor and timer id, a literal, enum `ToString()`, `nameof` and concatenation passed to a key family, a local with one write from an enum, a local reassigned from a parameter, a plain parameter, a PlayerPrefs literal and an unknown constant, a catalogue constant built by concatenation, a family using `nameof`, an enum parameter, a block body and a default value, an ambiguous call, a renamed catalogue, a named PlayerPrefs key through an alias, an unassigned field, a serialized field, a pattern and a deconstruction variable, a dictionary value, and `string.Empty`, a static readonly field, a literal-returning property and method, a `switch` expression, `?.` and an unbound call with a literal passed to a key family; an initialized get-only, static and public static auto-property, `ToString()` of a literal and of such a property, a `ToString` format, `"text".Trim()`, `string.Intern`, an element of an array literal, of a static array, of a local array and of a list holding text, a dictionary value, an identity method given text, `?? "text"` and an `out` value a game method sets to text passed to a key family; `Id(Id(text))`, a brace array and a list initializer holding text, an `init` and a `private set` auto-property and a game method diamond given text passed to a key family; an `out` key a game method sets to text, a list initializer holding text as a key, and a key from a nested tuple literal; and a key from a tuple literal deconstructed into an existing local, a dictionary key added and a list item inserted by named arguments, a list element changed with `+=` and an element of an uninitialized sized array; it accepts a timer store's restore, create and write-back, a constructor key kept in a private field, a local whose writes are all catalogue keys, a mutable instance field and auto-property and a property returning one, an unbound call without text, a PlayerPrefs call through an alias, `a ?? b` of two parameters, an identity method given a parameter, `sceneName.Trim()`, an `out var` a game method sets from a parameter, a list element added from a parameter, `out` keys a game method sets from a `[SaveKey]` parameter and from a catalogue key, brace array, list and dictionary initializers of keys and of run-time data, a 20-level diamond of game methods given a parameter (the probe fails if it takes over 10 s), and `SettingsData.LoadXml`.
 
 Not yet covered (pre-existing, left for a later change): a static field of type `object` holding text passes as run-time data; `ToString()` of a nullable enum (`Crate?`) is not recognised as an enum name; and `null ?? x` passes when `x` does, although the key is then only `x`'s.
+
+### Silent lookups
+
+`silent-lookup` (`SilentLookups.cs`) counts a lookup by a name or key in the game's own scripts (`Assets/Scripts`, not `TestSupport`) whose miss runs no `Debug.Log*`/`Debug.Assert`, no `throw` and no comment saying why a miss is normal there (AGENTS.md: a lookup that fails logs an error). The lookups are those data drive: `Resources.Load`, `AssetBundle.LoadAsset`, `GameObject.Find`, `Transform.Find` and `Shader.Find` by name, and `TryGetValue` and a registry's `TryGet` by key. A miss is swallowed when the result is used through `?.` or a `??` that does not throw, when a `TryGetValue` result is dropped, or when the first `if` or `?:` that tests it (`== null`, `!= null`, `is null`, `!x`, a bare `x`, the `TryGetValue` call itself, also inside `&&` and `||`, directly or through the local the result is stored in) sends a miss into a branch that is silent; a missing `else` is silent, and so is the code after an `if (found) { ...; return; }` up to the next statement that leaves the block. Not counted: a result used before any test (a miss throws there), a test the rule cannot read (the result returned, passed on, switched on), a duplicate check whose found branch logs, and a cache or counter whose miss branch stores into the dictionary it read, and a miss inside a Try-pattern method (named `Try` and an upper-case letter, returning `bool`, not inside a lambda) whose miss path returns `false`: the method hands the miss to its caller. A comment on the `if`, in the miss branch, or on the statement or expression-bodied member with the `?.` acknowledges a normal miss. `GetComponent` is not counted: whether a prefab must have a component is not in the code. The first baseline measures 161 findings in 72 files; the self-test covers each kind of finding and each exemption, and code outside `Assets/Scripts`.
 
 ### Magic numbers
 
@@ -1194,6 +1223,17 @@ the expected problem:
     folder every exemption's class goes missing too; passing:
     the game's and desktop folders in `RiseAndSwine.Game` and
     `RiseAndSwine.Desktop`, with the same game code files as before).
+
+32. reads the wall clock in a test through every API the check knows, each
+    one written out in the probe: by type, alias use, `using static` and full
+    name. Reads it in an Editor-only branch of a `TestSupport` file, from a
+    second type in `TestTimeout.cs`, and from another
+    `RiseAndSwine.TestSupport.TestTimeout` in another file. Reads the allowed
+    clock twice more on one line of an allowed method, which counts as two
+    reads. Swaps an allowed read for `Thread.Sleep`, which fails both as a new
+    clock and as a stale entry. Passing: clocks named only in comments,
+    strings, `nameof`, `typeof` and an unused alias directive; game time; a
+    test's own `Stopwatch` and `Sleep`; the wall clock read in game code.
 
 CI runs it on every pull request.
 

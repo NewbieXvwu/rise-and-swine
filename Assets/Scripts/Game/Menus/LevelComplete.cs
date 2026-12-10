@@ -593,6 +593,11 @@ namespace RiseAndSwine.Menus
 						if (tiers[i].Stars > num - newStars && tiers[i].Stars <= num && tiers[i].Stars > num2)
 						{
 							partId = tiers[i].Part;
+							if (!LegacyPartIds.TryToLegacy(partId, out _))
+							{
+								Debug.LogError($"{nameof(LevelComplete)}: the race level part '{tiers[i].Part}' is not one of the game's own parts.");
+								partId = ResourceId.None;
+							}
 							num2 = tiers[i].Stars;
 							m_raceLevelNumber = raceLevel;
 							race_level_id = raceLevel.Identifier();
