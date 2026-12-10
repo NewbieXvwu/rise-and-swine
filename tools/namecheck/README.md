@@ -915,6 +915,44 @@ The check runs outside `CheckAll`, so the self-test's fixture cases, which
 add sends and probes, do not trip it; `EventTopologyCases` in the self-test
 covers it on a small tree of its own.
 
+### 25. Level game states (`docs/architecture/game-states.md`)
+
+`GameStateTable.cs` generates `docs/architecture/game-states.md`, the state
+machine of `LevelManager.GameState` as the code implements it (H5 step 5,
+[note](../../.agents/notes/proposed/architecture/2026-12-11-levelmanager-transition-table.md)).
+Every call of `LevelManager.SetGameState` is a request; each is listed with
+the conditions it runs under and the source states those conditions allow.
+Only comparisons of the current state (`LevelManager.gameState`, a mode's
+current-state parameter, and locals assigned once from those in the same
+function with no request or `yield` in between) with constants are
+evaluated; any other condition allows every state. A method code only calls
+directly, that is not virtual, an interface method or a Unity message, is
+entered in the states its callers call it in. After an earlier request in
+the same block the source is what that request stores, after a `yield` any
+state. For each override of the mode's `SetGameState(current, requested)` the
+page lists, per requested state, the statements it runs in order with their
+conditions and what they may reach (calls of `UnityEngine.Random`,
+`Time.timeScale` and rigidbody flag writes, events sent, `GameProgress`
+writes, coroutines, state requests: a static call graph over every override
+and into lambdas, not following calls it cannot bind or the Unity messages
+that `Instantiate` and the like run), and the state it stores, following the
+assignments to its requested-state parameter (`Continue`). From these come
+the (source, stored) pairs of game code, the `GameStateChanged` receivers
+with the states they name, and every other member that reads the state or
+names one. Requests in Editor test drivers, the replay harness and the
+screenshot tool (`s_tooling`) are listed apart.
+
+The page is a static upper bound, not a record of play; it has no line
+numbers. A stale page fails with the states whose sections changed;
+regenerate it with:
+
+```sh
+python3 -I tools/check.py --write-game-states-doc
+```
+
+Like the event topology, the check runs outside `CheckAll`;
+`GameStateTableCases` in the self-test covers it on a small level of its own.
+
 ## Files to update deliberately
 
 - `unity-members.txt`: Unity engine members that the data genuinely uses.

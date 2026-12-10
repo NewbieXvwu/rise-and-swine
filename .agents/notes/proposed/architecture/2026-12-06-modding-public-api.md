@@ -120,7 +120,7 @@ namespace RiseAndSwine.Modding
   | `Completed` | `Completed`、`CakeRaceCompleted` |
   | 保持当前阶段 | `Undefined`、`Preview`、`PreviewMoving`、`IngamePurchase`、`Purchasing`、`TutorialBook`、`Snapshot`、`MechanicInfoScreen`、`MechanicGiftScreen`、`LootCrateOpening` |
 
-  这张表是草案，实现的 PR 要按 `GameMode.SetGameState` 和各模式的转移逐个核实（`Continue`、`Snapshot`、`LootCrateOpening` 尤其要核），并用一个 EditMode 测试枚举全部 24 个值钉住；以后新增内部状态时，测试逼着作者做选择。每次进关时阶段重置为 `None`。`modding.md` 里的 `LevelCompleted`、`ContraptionStarted` 就是 `Building → Running` 和 `→ Completed` 两种转移，不另设事件。
+  这张表是草案，实现的 PR 要按 `GameMode.SetGameState` 和各模式的转移逐个核实（`Continue`、`Snapshot`、`LootCrateOpening` 尤其要核），并用一个 EditMode 测试枚举全部 24 个值钉住；以后新增内部状态时，测试逼着作者做选择。每次进关时阶段重置为 `None`。`modding.md` 里的 `LevelCompleted`、`ContraptionStarted` 就是 `Building → Running` 和 `→ Completed` 两种转移，不另设事件。核对依据是[转移表](2026-12-11-levelmanager-transition-table.md)和它生成的 `docs/architecture/game-states.md`：`Continue` 从不被存下，不会出现在 `GameStateChanged` 里；`IngamePurchase`、`Purchasing`、`Snapshot`、`MechanicInfoScreen` 没有任何代码请求或读取。
 - **分发**：`ctx.Events.Subscribe<T>(Action<T> handler) where T : struct, IModEvent`，返回 `IDisposable`，用来退订。同步分发，顺序是：先跑全部原版处理函数，再按 I5 的加载顺序跑各个模组，同一模组内按订阅顺序。分发时遍历的是订阅表的快照，分发中途的订阅和退订从下一次发送起生效（与多播委托相同）。处理函数里再触发的事件同步嵌套分发，和 `EventManager` 一样。
 - **异常隔离**：每个模组处理函数单独 `try/catch`。异常记一条带模组 ID 和事件类型的错误日志，按 I5 的规则这个模组本次会话停用（退订它的全部处理函数），其他模组和原版不受影响。原版处理函数抛异常仍然和今天一样中断 `Send`，模组也就收不到这一次。
 - **物理回调里的事件**：`LevelPhaseChanged(Completed)` 在 `OnTriggerEnter` 里同步发出。处理函数里调 `UnityEngine.Random`、改刚体或场景，都会改变原版结果；这由模组作者负责（`modding.md` 决策表"Mod events"一行），API 文档在这个事件上写明。不改成延迟到下一帧分发：`modding.md` 已经否掉了延迟分发（否决理由是做不了否决）。

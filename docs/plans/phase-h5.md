@@ -41,7 +41,7 @@ Base implementation PRs on current `main`. The counts below were measured on `or
 | 2b | I3: scene-level `GameObject.Find` chains become level data | After I3 D2 (#498) | Equality test over all 277 levels |
 | 3 | Per subsystem: `transform.Find` → serialized references; owner-scoped subscriptions; `Contraption` composition; "why" comments | After 2a | NameGuards per batch; strict and statistical replay plus samples for `Contraption` |
 | 4 | Public API shaping and a Game API snapshot | After #441 and 2a | IL proof, snapshot |
-| 5 | `LevelManager`: transition table first, state objects only if still worth it | After 3 | Transition test |
+| 5 | `LevelManager`: transition table (static page now, recorder and pinned table after 3); no state objects | T0 now; T1–T3 after 3 | Static page, transition recorder, strict replay |
 
 ## Step 1 — now, low conflict
 
@@ -159,10 +159,19 @@ Content:
 
 **Acceptance.** Visibility changes are proved by `compare_il.py` with only access flags differing. Method → property changes are proved with a `--member-renames` mapping (`X()` → `get_X`). Strict replay is identical. The snapshot exists, and every public Game member is either in it on purpose or `internal`.
 
-## Step 5 — `LevelManager`, only if still worth it
+## Step 5 — `LevelManager`: transition table, no state objects
 
-1. **Transition table first.** `LevelManager.GameState` has 24 states, and `SetGameState` is called from 69 sites in 14 files. Write the allowed transitions into `docs/architecture/` with the `file:line` that performs each one. Add a test hook, plus a PlayMode test that records every `(from, to)` pair during the smoke run, the replays and the samples, and fails on a pair the table does not list.
-2. **State objects** (`OnEnter`/`OnUpdate`/`OnExit`) only after that, and only if the table shows structure worth encoding. The hard part of `LevelManager` is coroutine and frame ordering (transitions started from coroutines, `SendOnNextUpdate`, the H4 rule that the pointer event and mode update run last in `Update`). State objects do not make that ordering clearer, and moving logic between them can move it across frames.
+Design: [LevelManager transition table](../../.agents/notes/proposed/architecture/2026-12-11-levelmanager-transition-table.md). The generated table: [game-states.md](../architecture/game-states.md).
+
+What the code does today, measured on `origin/main` at `3f5afc66` (2026-12-11) with the generator below. `LevelManager.GameState` has 24 states. `LevelManager.SetGameState` hands the current and the requested state to the game mode's `SetGameState(current, requested)` (`BaseGameMode`, `CakeRaceMode`), which runs the requested state's side effects and returns the state to store; LevelManager stores it and then sends `GameStateChanged`. No request is refused, so which transitions exist is decided by the conditions around the 46 requests in game code (8 files; 27 more in Editor, replay and capture tooling, 7 files). `Continue` is never stored: both modes turn it into `Building`, `CustomizingPart`, `Running` or `Completed` by the source state, without running those states' side effects. Four states (`IngamePurchase`, `Purchasing`, `Snapshot`, `MechanicInfoScreen`) are named by nothing but the enum. 20 receivers handle `GameStateChanged`, among them the physics objects (`LevelRigidbody`, `Bridge`, `PressureButton`, `WindArea`, `Goal`) and `AncestorPig`, which calls `UnityEngine.Random` on `Building` and `Running`.
+
+1. **T0 (this design, now).** `tools/namecheck/GameStateTable.cs` writes `docs/architecture/game-states.md`: every request with its conditions and the source states they allow, each mode's statements per requested state in order with what they may reach (`UnityEngine.Random`, `Time.timeScale`, rigidbody flags, events, `GameProgress` writes), the stored state, the (source, stored) pairs, the receivers and every other reader. It is a static upper bound. `tools/check.py` fails when the page is stale, so every PR that changes a transition shows it in its diff. No game code changes.
+2. **T1: recorder and pinned table** (after step 3 has been through `Levels/`). An `internal static` hook in `LevelManager.SetGameState`, called after the state is stored and before `GameStateChanged` is sent, with (source, requested, stored); reset in `ResetStatics`. A PlayMode `[SetUpFixture]` in `PlayModeSmoke` installs a recorder for the smoke run and the I2 samples (the strict replay records too, as tooling). It fails on a (mode, source, requested, stored) triple missing from a checked-in table of observed transitions, and the smoke run also pins its exact sequence. `tools/check.py` checks that every observed triple is in the static page's set. Proof: `compare_il.py` differs only in `SetGameState`, `ResetStatics` and the new field in every configuration; strict replay identical; PlayMode smoke and samples pass.
+3. **T2: dead states.** Remove the four states nothing names, giving every remaining member its current value explicitly; update the `LevelPhase` draft of the I4 note. Proof: IL differs only in the enum; strict replay identical; the page loses the four sections and nothing else.
+4. **T3 (optional): one `Continue` rule.** Both modes resolve `Continue` with the same chain; it becomes one pure helper called at the same place in each case, and the generator learns to evaluate it, so the page's "stores it as" lines stay byte-identical. Proof: IL differs only in the two `Continue` cases and the helper; strict replay identical; page unchanged.
+5. **State objects (`OnEnter`/`OnUpdate`/`OnExit`): not done.** The table shows no exit actions, entry actions that depend on the source in two places, a pseudo-state (`Continue`) that is a rule rather than a state, and most per-state behaviour outside LevelManager (20 receivers, about 45 readers). State objects would move only the two modes' switch cases and five `Update` methods, across frames and classes, for no reader-visible gain. Revisit only if a third game mode appears (for example from a code mod).
+
+**Acceptance.** T0: the page matches the code and its self-test covers each rule. T1–T3: as listed above, each with strict replay identical and no change to the static page except what the PR states.
 
 ## Rejected in this plan
 
