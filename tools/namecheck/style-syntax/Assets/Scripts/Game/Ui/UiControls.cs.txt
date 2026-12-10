@@ -1,3 +1,0 @@
-anonymous-delegate|8
-block-getter|1
-string-format|1
