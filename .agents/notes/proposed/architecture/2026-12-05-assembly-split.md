@@ -141,7 +141,8 @@ S 改所有 prefab、场景和测试里的程序集名，几乎每个开着的 P
 
 1. 前置都已合并：T1、T2、C2（两行 `InternalsVisibleTo`）、本工具 PR。在最新的 `main` 上重跑演练，必须全部相同、无错误；演练不过就先修计划或代码，不开 S：
    ```sh
-   python3 -I tools/format/compare_il.py --player-dag 200000P \
+   # bash：zsh 不按空格拆 ${d:+--define $d}，DEVELOPMENT_BUILD 那两轮会只打印用法
+   python3 -I tools/format/compare_il.py --player-dag 200000P --player-define-sets \
        --split Assembly-CSharp=RiseAndSwine.Game,RiseAndSwine.Desktop \
        --synthesize-split tools/analysis/AssemblySplit/plan.json \
        --base origin/main --head origin/main --work /private/tmp/rs-h4d-dry
@@ -172,6 +173,28 @@ S 改所有 prefab、场景和测试里的程序集名，几乎每个开着的 P
   - 另外：`compile-check.py` 在拆分后的树上报 68 个错误，全是 `Assembly-CSharp-Editor` 找不到游戏类型，原因见第 2 步，所以工具不跑它。
 - 计数比上文（`9a763303`）多：字面量 79 → 102，标识 3658/402 → 3795/409（PressAction 批次的组件）。都由工具按当时的树算，不手数。
 
+**12-11 就绪检查（`main` `a5c07fc9`，快照 `759064f5` = `4debf371`；其后只改了两个 Game 文件的内容，文件列表不变）**：
+
+- 计划仍然有效。`plan.json` 按目录归属，没有失效的文件：Game 702 个文件、Desktop 1 个（只剩 `ScreenshotCapture.cs`），未归属 0。`graph` 没有 `NOT ALLOWED` 的边；跨边的 `internal` 成员 56 处，都已由 `InternalsVisibleTo` 覆盖（Desktop → Game 42 处由 Game 的 `InternalsVisibleTo("RiseAndSwine.Desktop")` 覆盖；Game → ModLoader 14 处由 ModLoader 已列出的 `RiseAndSwine.Game` 覆盖）。`compile` 在无宏、`DEVELOPMENT_BUILD`、`RS_PLAYER_REPLAY` 下都是 `no errors`。
+- 证明演练（第 1 步，加 `--player-define-sets`）：44 个程序集全部相同（editor 726 个顶层类型、695 个 MonoScript 文件；macOS IL2CPP 684、iOS IL2CPP 682、回放播放器 687、截图构建 685），约 2.5 分钟。
+- `sites` 报了 1 个问题，挡住了第 2 步：`PartFieldSampleTestSupport.cs:121` 的裸名字 `"Assembly-CSharp"`（I2-7 的零件字段样本，12-10 新增）。它是 `GetName().Name` 比较，拆分后指 Game，而同一行的 `RiseAndSwine.` 前缀判断已经包含 Game 和 Desktop。处理：加进 `Sites.s_bareSites`（拆分提交把它改成 Game，IL 证明照常核对这条字符串迁移），`FOLLOW_UPS` 再删掉多余的比较和过时的注释；不在拆分之前改 Game 代码。之后 `sites`：103 个字面量（57 个文件）、114 条 IL 字符串变化、保留 3 处、0 个问题。
+- `assembly_split.py` 的证明演练原来不带 `--player-define-sets`，回放播放器（`RS_PLAYER_REPLAY`）和截图构建的配置没有比；现在带上。
+- 第 2 步在丢弃的分支上完整跑了一遍（约 7 分钟），最后一行 `The split is committed and verified.`：拆分提交 490 个文件（2 个 asmdef 及其 `.meta`、`link.xml`、57 个 C# 文件、`local-unity-check.sh`、396 个 prefab、30 个场景、1 个 asset），`m_EditorClassIdentifier` 3880 处、78 个类型，全在 Game；改写后 `sites --after-split` 只剩保留的 ModLoader `InternalsVisibleTo`；`check.py`、三种宏组合的 `compile`、各工具自测、44 个程序集的证明演练都通过。
+- **叠在 #532（删除二进制关卡路径）上**：#532 和 `main` 有冲突，在一个合并了 `main` 的临时树上量（冲突取 #532 的一侧）。#532 删 11 个 C# 文件，`main` 的快照列着它们，`AssemblySplit` 和 `compare_il.py --split` 都要求快照的文件列表与树相同，所以用从 `main` 的快照删掉这 11 个文件的临时快照（只用于度量）。结果：Game 697 个文件；`graph` 没有不允许的边；`compile` 三种宏组合 `no errors`；证明演练 44 个程序集全部相同；`sites` 98 个字面量、109 条 IL 字符串变化，问题仍只有上面那一条（本 PR 已解决）；运行期查找 127 → 117，`ComponentHelper` 的 `GetAssemblies` 和 `LevelDataNameTests` 两条决定随文件一起消失，`link.xml` 的理由少了 `ObjectDeserializer`。S 本身几乎不变小：它不移动文件，#532 删掉的东西本来就不在 S 的改写里。缩小的是 2a 的移动：Replay 从 10 个文件变成 9 个（`LevelSceneSnapshot` 删除），`PhysicsReplay.cs` 从 2214 行变成 1785 行，Editor 里的 `LevelBaker` 和平价检查整体消失，不再需要搬。
+- **2a 的移动**（S 之后，一次一个，`plan-2a.json`，见 [tools/analysis/README.md](../../../../tools/analysis/README.md)）：`graph --plan plan-2a.json --place PhysicsReplay.cs=RiseAndSwine.Replay --place ReplayFixture.cs=RiseAndSwine.Game` 只报三条要先切的边，#532 前后相同：Game → `PhysicsReplay`（`BundleDataObject.cs:62,65`、`Contraption.cs:577`、`WPFPrefs.cs:61`，都只在 Editor）、`PhysicsReplay` → `TestTimeout`（TestSupport，`:972–992`）、`SpineCompactPlayback.cs:186` → `GameTime.RealTimeDelta`。`compile` 其余的错误全是 CS0122（以及由它引起的 CS0311），即 Game 的 `internal` 成员：Replay 用到 26 个、TestSupport 62 个，TestSupport 还用到 ModLoader 的 1 个；各自的 `InternalsVisibleTo` 能解决。Game 不引用 TestSupport。`AssemblySplit` 只读 `Assembly-CSharp`，S 合并后就量不了这些移动；第一个移动 PR 先给 `graph`/`compile` 加源程序集参数（`RiseAndSwine.Game`），用 S 的头部快照验证。
+- **和开着的 PR**（12-11 的 44 个）：对每个 PR 做 `git merge-tree`，比较它和 `main`、和 S 的冲突文件。S 新增的文本冲突只有两个：#532（`link.xml`、`LevelDataNameTests.cs`、`ComponentLookupTests.cs`、`PhysicsReplayTests.cs`）和 #489（测试与 Editor 脚本的 namespace，27 个测试文件，正是 S 改字符串的那些行）。不冲突但会在 S 之后失效的：新增 `"T, Assembly-CSharp"` 字符串的 PR，#517 及叠在它上面的 #521–#524、#527、#528（`OwnedEventTestSupport`），#497、#469、#415、#398、#384（`LegacyPartIds`、`LevelPartSampleTestSupport`、`SimNameTestSupport`），#489（62 处）。`throwOnError: true` 的会在本地 Unity 检查里失败，不抛的会悄悄返回 null，所以合并后的 namecheck 规则（第 5 步）不能拖。
+
+**在安静的队列上执行 H4d S 的顺序**（替代上面第 1 步前的"前置都已合并"）：
+
+1. 窗口之前：合并本 PR；#532 先合（它和 S 冲突、又删掉两条运行期决定），合并后等 `main` 的本地检查留下 `main` 的快照（`~/rs-logs/snapshot-main.sh`，`snapshot_inputs.py list` 里 rev 为新 `main`），否则第 2 步的 `namespace_pass.snapshot()` 找不到文件列表相同的快照。#489 要么在 S 之前合并（S 会顺带改它的 62 处字符串），要么在 S 之后重做。上面那批新增 `"T, Assembly-CSharp"` 的 PR，快合的放到 S 之前，其余的在 S 之后各自把字符串改成 `RiseAndSwine.Game`。
+2. 暂停合并队列（`~/rs-logs/queue.sh` 不再启动新的一批），`python3 -I tools/ci/editor_lock.py --status` 没有持有者。
+3. 在最新的 `origin/main` 上跑第 1 步的演练（bash），全部相同、`no errors`，`runtime` 没有表外的新地方。
+4. 第 2 步：`git switch -c refactor/assembly-split origin/main`，`python3 -I tools/format/assembly_split.py --work /private/tmp/rs-assembly-split`，最后一行必须是 `The split is committed and verified.`，推送、开 PR（`needs-review`）。
+5. 第 3 步：持编辑器锁、在 S 的 worktree 里 `RS_CAPTURE_INPUTS=1 tools/ci/local-unity-check.sh <S> <集成 worktree>`。预期：编译、EditMode（含 NameGuards）、PlayMode 冒烟、物理回放严格哈希；T0 按新的脚本身份重新暂存 bundle；`affected.py level-bake` 为 yes（`Assets/LevelBaked/` 的标识变了），整关重烘焙必须与改写后的标识逐字节相同。
+6. 第 4 步：两边各用自己的快照、带白名单和 `--player-define-sets` 跑拆分 IL 证明。
+7. GitHub：`Checks`；`Linux Unity`（全新 bundle、各平台播放器）；`iOS Release`；`macOS Release` 带 `strict_replay`（Editor 与 IL2CPP、Mono、CoreCLR 回放播放器，和合并基点上的 `strict_replay` 运行比）。另一家模型审阅。
+8. 合并后（第 5 步）：namecheck 规则、删 ModLoader 的 `InternalsVisibleTo("Assembly-CSharp")`、本 note 移到 `implemented/`，恢复队列；开着的 PR 里还写着 `Assembly-CSharp` 的各自重跑改写。
+
 IL 证明看不到的、S 必须逐处决定的事（#421 审阅的 P3）：
 
 - **按"类型在哪个程序集"做的反射**：IL 证明把 Game 和 Desktop 当成同一个 `<split>`，所以 `typeof(X).Assembly`、`Assembly.GetTypes()`/`GetType(string)`、`AppDomain.GetAssemblies()` 的扫描范围在拆分后变窄，它看不出来。`AssemblySplit runtime`（`main` `9a763303`）列出的全部这类地方和决定：
@@ -179,11 +202,12 @@ IL 证明看不到的、S 必须逐处决定的事（#421 审阅的 P3）：
   |---|---|---|
   | `Game/Replay/SimAttempt.cs:549` `typeof(EventManager).Assembly.GetTypes()` 订阅事件 | 只看 Game | 不改：事件类型全在 Game，Desktop 不定义事件；S 的 PR 里写明 |
   | `Game/Replay/SimWorld.cs:36,398` describe 的组件程序集 | Game、E2d、MentalTools | 已随 H4f 改好；Desktop 的 `ScreenshotCapture` 不和 SimHost 同时出现 |
-  | `Game/Core/ComponentHelper.cs:20` `AppDomain.GetAssemblies()` 取第一个同名组件 | 程序集顺序变 | 不改：同名的只有 `Button`、`GridLayout`、`Runner`，关卡数据不用（见上文） |
+  | `Game/Core/ComponentHelper.cs:21` `AppDomain.GetAssemblies()` 取第一个同名组件 | 程序集顺序变 | 不改：同名的只有 `Button`、`GridLayout`、`Runner`，关卡数据不用（见上文）。#532 删掉整个文件 |
   | `Editor/LocalCheckBundles.cs:47` bundle 键里的程序集名 | 变成 Game/Desktop | 不改：就是要它变，T0 按新键重新暂存 |
   | `Tests/PlayModeSmoke/Editor/StaticStateResetTests.cs:45` `s_assemblies = { "Assembly-CSharp", … }` | **Desktop 的静态字段会悄悄掉出测试** | S 改成 `RiseAndSwine.Game`、`RiseAndSwine.Desktop` 两个；`:207` 的 `Single(… "Assembly-CSharp")` 改成 Game（`Singleton<T>`、`EventManager` 都在 Game） |
   | `Tests/AnimationEditor/GameTypeByName.cs:20` 按名字找程序集 | 找不到 | 改成 Game（上文已列） |
-  | `Tests/LevelData/LevelDataNameTests.cs:103,147` `AttributeType.Assembly.GetTypes()` | 只看 Game | 不改：`[LevelDataName]` 只在 Game 的类型上 |
+  | `Tests/LevelData/LevelDataNameTests.cs:104,148` `AttributeType.Assembly.GetTypes()` | 只看 Game | 不改：`[LevelDataName]` 只在 Game 的类型上。#532 删掉整个文件 |
+  | `Game/TestSupport/PartFieldSampleTestSupport.cs:120` `FirstParty` 比较 `type.Assembly.GetName().Name == "Assembly-CSharp"`（12-11 新增） | 裸名字改成 Game；Desktop 由同一行的 `RiseAndSwine.` 前缀覆盖 | 加进 `Sites.s_bareSites`（1 处）；跟进提交删掉多余的 `== "RiseAndSwine.Game"`（前缀判断已包含），注释随之改 |
   | `Tests/SaveCompat/SaveKeyFamilyTests.cs:37`、`SaveNameTableTests.cs:57` 拼出来的 `"… , Assembly-CSharp"` | 找不到 | 改写工具改 `", Assembly-CSharp"` 那个字面量（白名单写类型级条目） |
 
   S 之前重跑一次 `AssemblySplit runtime`，有新的地方就补进这张表再决定。
