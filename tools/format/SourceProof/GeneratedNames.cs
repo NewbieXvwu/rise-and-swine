@@ -22,6 +22,10 @@ internal static class GeneratedNames
 	{
 		public Dictionary<string, string> Types { get; } = new(StringComparer.Ordinal);
 		public Dictionary<string, string> Methods { get; } = new(StringComparer.Ordinal);
+
+		// The delegate cache of a lambda (`<>9__5_0` beside `<A>b__5_0`), by
+		// `Type::field`; it carries the same method ordinal as the lambda.
+		public Dictionary<string, string> Fields { get; } = new(StringComparer.Ordinal);
 	}
 
 	internal sealed record Entry(TypeDefinition Type, string Key, string Fingerprint);
@@ -151,6 +155,7 @@ internal static class GeneratedNames
 				var canonical = $"{parsed.Prefix}{parsed.Kind}#{NextIndex(maps, baseMethod.Type.FullName)}";
 				maps.Base.Methods[baseMethod.Method.FullName] = canonical;
 				maps.Head.Methods[headMethod.Method.FullName] = canonical;
+				PairCache(baseMethod.Type, baseMethod.Method, headMethod.Type, headMethod.Method, canonical, maps);
 			}
 		}
 	}
@@ -199,14 +204,43 @@ internal static class GeneratedNames
 				var canonical = $"{parsed.Prefix}{parsed.Kind}#{methodIndex++}";
 				maps.Base.Methods[baseMethod.FullName] = canonical;
 				maps.Head.Methods[headMethod.FullName] = canonical;
+				PairCache(baseType, baseMethod, headType, headMethod, canonical, maps);
 			}
 		}
 	}
 
+	// A lambda `<A>b__5_0` that captures nothing is cached in the static field
+	// `<>9__5_0` of the same type. When the lambdas pair, their caches pair
+	// too, under a name built from the lambda's canonical name. A cache on
+	// one side only keeps its own name, so it still differs.
+	private static void PairCache(TypeDefinition baseType, MethodDefinition baseMethod, TypeDefinition headType, MethodDefinition headMethod,
+		string canonical, (Map Base, Map Head) maps)
+	{
+		var baseField = CacheField(baseType, baseMethod);
+		var headField = CacheField(headType, headMethod);
+		if (baseField == null || headField == null)
+			return;
+		maps.Base.Fields[baseType.FullName + "::" + baseField.Name] = "<>9__" + canonical;
+		maps.Head.Fields[headType.FullName + "::" + headField.Name] = "<>9__" + canonical;
+	}
+
+	private static FieldDefinition? CacheField(TypeDefinition type, MethodDefinition lambda)
+	{
+		var close = lambda.Name.IndexOf('>');
+		if (close < 0 || !lambda.Name.AsSpan(close + 1).StartsWith("b__"))
+			return null;
+		var name = "<>9__" + lambda.Name[(close + 4)..];
+		return type.Fields.FirstOrDefault(f => f.Name == name && f.IsStatic);
+	}
+
+	// The signature in a key leaves out the ordinals of generated types: a
+	// local function that captures a local takes its closure struct
+	// (`<>c__DisplayClass5_0`) by reference, so the ordinal is in its
+	// parameters too.
 	private static string MethodKey(MethodDefinition method)
 	{
 		var parsed = Parse(method.Name);
-		return $"{parsed.Prefix}|{parsed.Kind}|{parsed.Ordinal}|{Signature(method)}";
+		return $"{parsed.Prefix}|{parsed.Kind}|{parsed.Ordinal}|{Ordinal.Replace(Signature(method), "$1$2#")}";
 	}
 
 	private static string Signature(MethodReference method) =>

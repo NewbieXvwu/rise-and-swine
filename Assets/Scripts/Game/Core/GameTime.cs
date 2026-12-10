@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>The game's pause state and the delta times game code reads, so a pause, the screenshot harness and the replay tools can all control time in one place.</summary>
 	public class GameTime : MonoBehaviour
 	{
 		// The screenshot harness advances game time by Time.captureDeltaTime per

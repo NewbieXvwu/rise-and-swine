@@ -4,9 +4,17 @@ namespace RiseAndSwine.Core
 {
 	public static class MathsUtil
 	{
+		// Coefficients of the Catmull-Rom basis (times two) for the two inner
+		// control points: b weighs 3i^3 - 5i^2 + 2, c weighs -3i^3 + 4i^2 + i.
+		private const float InnerCubicCoefficient = 3f;
+
+		private const float SecondPointSquareCoefficient = 5f;
+
+		private const float ThirdPointSquareCoefficient = 4f;
+
 		public static float CatmullRomInterpolate(float a, float b, float c, float d, float i)
 		{
-			return a * ((-i + 2f) * i - 1f) * i * 0.5f + b * ((3f * i - 5f) * i * i + 2f) * 0.5f + c * ((-3f * i + 4f) * i + 1f) * i * 0.5f + d * ((i - 1f) * i * i) * 0.5f;
+			return a * ((-i + 2f) * i - 1f) * i * 0.5f + b * ((InnerCubicCoefficient * i - SecondPointSquareCoefficient) * i * i + 2f) * 0.5f + c * ((-InnerCubicCoefficient * i + ThirdPointSquareCoefficient) * i + 1f) * i * 0.5f + d * ((i - 1f) * i * i) * 0.5f;
 		}
 
 		public static Vector3 CatmullRomInterpolate(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float i)
