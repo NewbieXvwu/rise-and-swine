@@ -329,6 +329,7 @@ namespace RiseAndSwine.ModLoader
 			for (int index = 0; index < states.Count; index++)
 			{
 				ModState state = states[index];
+				// A mod that was not resolved is listed with its disable reason.
 				if (resolvedByState.TryGetValue(state, out ResolvedMod loaded))
 				{
 					allMods.Add(loaded);
@@ -484,6 +485,7 @@ namespace RiseAndSwine.ModLoader
 						ModDependency dependency = dependencies[depIndex];
 						if (!byId.TryGetValue(dependency.Id, out ModState target))
 						{
+							// Disable records the reason in the load log and the Mods page.
 							Disable(
 								state,
 								ModDisableReasonKind.MissingDependency,
@@ -561,6 +563,7 @@ namespace RiseAndSwine.ModLoader
 			for (int index = 0; index < activeIds.Count; index++)
 			{
 				string id = activeIds[index];
+				// Only the mods on a cycle have a reason.
 				if (cycleDisableReasons.TryGetValue(id, out string reason))
 				{
 					Disable(byId[id], ModDisableReasonKind.DependencyCycle, reason, log);

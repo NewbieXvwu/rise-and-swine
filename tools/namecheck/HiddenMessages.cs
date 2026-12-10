@@ -16,47 +16,44 @@ namespace NameCheck;
 /// base, instead.
 ///
 /// Read with Roslyn over a compilation of everything under Assets/Scripts
-/// with corlib only (game classes bind, Unity's are error types), once as the
-/// player build sees it and once with UNITY_EDITOR. Reported for the classes
-/// declared in first-party game code (GameCode) that derive from
-/// MonoBehaviour or ScriptableObject; a method declared `override` is the
-/// base's own method and is not reported, nor is one that calls the base's
-/// (`base.LateUpdate()`), as decompiled parts do with `new`. The cases left on purpose are in
-/// known-hidden-messages.txt, by `Type.Method` without the namespace; an
-/// entry that is no longer found is a problem too, so the list only shrinks.
+/// with corlib and the Unity stubs of StyleUnityApi (game classes and the
+/// Unity classes the stubs declare bind; others are error types), once as the
+/// player build sees it and once with UNITY_EDITOR. Covered: the classes
+/// declared in the first-party scripts of the game's assemblies and of
+/// GameCode.OtherAssemblies (the modding API, the mod loader, the messages)
+/// that derive, through any number of first-party or stubbed Unity classes,
+/// from UnityEngine.Object; the method names are UnityMessages.Names. A base
+/// class Unity declares is not searched for the hidden method: the stubs only
+/// model what the game calls. A class whose base chain reaches a type neither
+/// declares is a problem when it would hide a method, since the check cannot
+/// tell whether Unity sends it messages; add the type to StyleUnityApi.
+///
+/// Not reported: a method declared `override`, which is the base's own; one
+/// that calls the base's (`base.LateUpdate()`), as decompiled parts do with
+/// `new`. That test is syntactic: a call anywhere in the body counts, even
+/// one that only some paths reach, and a call in code the build's defines
+/// leave out (`#if`) does not, so a method that calls the base only with
+/// UNITY_EDITOR is reported as the player sees it. The cases left on purpose
+/// are in known-hidden-messages.txt, one `Namespace.Type.Method<TAB>reason`
+/// per line; an entry that is no longer found is a problem too, so the list
+/// only shrinks.
 /// </summary>
 internal static class HiddenMessages
 {
 	public const string KnownPath = "tools/namecheck/known-hidden-messages.txt";
 
-	private static readonly HashSet<string> UnityRoots = new(StringComparer.Ordinal) { "MonoBehaviour", "ScriptableObject" };
-
-	// The messages Unity sends to a MonoBehaviour or a ScriptableObject by name.
-	private static readonly HashSet<string> Messages = new(StringComparer.Ordinal)
-	{
-		"Awake", "Start", "Update", "FixedUpdate", "LateUpdate", "OnEnable", "OnDisable", "OnDestroy",
-		"OnValidate", "Reset", "OnGUI", "OnApplicationFocus", "OnApplicationPause", "OnApplicationQuit",
-		"OnBecameVisible", "OnBecameInvisible", "OnWillRenderObject", "OnRenderObject", "OnPreCull",
-		"OnPreRender", "OnPostRender", "OnRenderImage", "OnDrawGizmos", "OnDrawGizmosSelected",
-		"OnCollisionEnter", "OnCollisionStay", "OnCollisionExit", "OnCollisionEnter2D", "OnCollisionStay2D", "OnCollisionExit2D",
-		"OnTriggerEnter", "OnTriggerStay", "OnTriggerExit", "OnTriggerEnter2D", "OnTriggerStay2D", "OnTriggerExit2D",
-		"OnControllerColliderHit", "OnJointBreak", "OnJointBreak2D", "OnParticleCollision", "OnParticleTrigger",
-		"OnParticleSystemStopped", "OnMouseDown", "OnMouseDrag", "OnMouseEnter", "OnMouseExit", "OnMouseOver",
-		"OnMouseUp", "OnMouseUpAsButton", "OnTransformChildrenChanged", "OnTransformParentChanged",
-		"OnBeforeTransformParentChanged", "OnRectTransformDimensionsChange", "OnCanvasGroupChanged",
-		"OnDidApplyAnimationProperties", "OnAnimatorIK", "OnAnimatorMove", "OnAudioFilterRead",
-	};
+	private const string StubPath = "<StyleUnityApi>";
 
 	public static void Run(string root, List<string> problems)
 	{
 		var known = LoadKnown(root, problems);
-		var firstParty = GameCode.Files(root, problems)
+		var firstParty = GameCode.Files(root, problems, includeOtherAssemblies: true)
 			.Select(file => CodeModel.Relative(root, file))
 			.ToHashSet(StringComparer.Ordinal);
 		var found = new SortedDictionary<string, string>(StringComparer.Ordinal);
 		foreach (var symbols in new[] { Array.Empty<string>(), new[] { "UNITY_EDITOR" } })
 		{
-			Collect(root, symbols, firstParty, found, problems);
+			Collect(root, symbols, firstParty, found);
 		}
 		foreach (var (key, message) in found)
 		{
@@ -77,6 +74,9 @@ internal static class HiddenMessages
 		}
 	}
 
+	/// <summary>The listed methods by key. A line is a key
+	/// (`Namespace.Type.Method`, nested types joined by +), a tab and a
+	/// reason; anything else is a problem and lists nothing.</summary>
 	private static Dictionary<string, string> LoadKnown(string root, List<string> problems)
 	{
 		var known = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -86,24 +86,32 @@ internal static class HiddenMessages
 			problems.Add($"{KnownPath}: missing");
 			return known;
 		}
-		foreach (var raw in File.ReadLines(path))
+		var number = 0;
+		foreach (var line in File.ReadLines(path))
 		{
-			var line = raw.Trim();
-			if (line.Length == 0 || line.StartsWith('#'))
+			number++;
+			if (string.IsNullOrWhiteSpace(line) || line.StartsWith('#'))
 			{
 				continue;
 			}
-			var key = line.Split('\t')[0];
-			if (!known.TryAdd(key, line))
+			var fields = line.Split('\t');
+			var key = fields[0];
+			var dot = key.LastIndexOf('.');
+			if (fields.Length != 2 || fields[1].Trim().Length == 0 || dot <= 0 || key.Any(char.IsWhiteSpace)
+				|| !UnityMessages.Names.Contains(key[(dot + 1)..]))
 			{
-				problems.Add($"{KnownPath}: {key} is listed twice");
+				problems.Add($"{KnownPath}:{number}: expected `Namespace.Type.Method<TAB>reason` with a Unity message method and a reason, got '{line}'");
+				continue;
+			}
+			if (!known.TryAdd(key, fields[1]))
+			{
+				problems.Add($"{KnownPath}:{number}: {key} is listed twice");
 			}
 		}
 		return known;
 	}
 
-	private static void Collect(string root, string[] symbols, HashSet<string> firstParty,
-		SortedDictionary<string, string> found, List<string> problems)
+	private static void Collect(string root, string[] symbols, HashSet<string> firstParty, SortedDictionary<string, string> found)
 	{
 		var options = new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: symbols);
 		var scripts = Path.Combine(root, "Assets", "Scripts");
@@ -115,9 +123,11 @@ internal static class HiddenMessages
 			.OrderBy(path => path, StringComparer.Ordinal)
 			.Select(path => Sources.Parse(Sources.Read(path), options, path))
 			.ToList();
-		var compilation = CSharpCompilation.Create("HiddenMessagesCheck", trees,
+		var compilation = CSharpCompilation.Create("HiddenMessagesCheck",
+			trees.Append(CSharpSyntaxTree.ParseText(StyleUnityApi.Source, options, StubPath)),
 			new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
 			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+		var unityObject = compilation.GetTypeByMetadataName("UnityEngine.Object")!;
 		foreach (var tree in trees)
 		{
 			var relative = CodeModel.Relative(root, tree.FilePath);
@@ -129,9 +139,9 @@ internal static class HiddenMessages
 			foreach (var method in tree.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>())
 			{
 				var name = method.Identifier.ValueText;
-				if (!Messages.Contains(name) || method.Modifiers.Any(SyntaxKind.OverrideKeyword) || method.Modifiers.Any(SyntaxKind.StaticKeyword)
+				if (!UnityMessages.Names.Contains(name) || method.Modifiers.Any(SyntaxKind.OverrideKeyword) || method.Modifiers.Any(SyntaxKind.StaticKeyword)
 					|| method.Parent is not ClassDeclarationSyntax declaration
-					|| semantic.GetDeclaredSymbol(declaration) is not INamedTypeSymbol type || !IsUnityObject(type))
+					|| semantic.GetDeclaredSymbol(declaration) is not INamedTypeSymbol type)
 				{
 					continue;
 				}
@@ -142,32 +152,49 @@ internal static class HiddenMessages
 				}
 				var key = $"{ModelName(type)}.{name}";
 				var line = method.Identifier.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
-				found.TryAdd(key, $"{relative}:{line}: {key} hides {ModelName(hidden.ContainingType)}.{name}, and Unity calls only the most derived "
-					+ $"message method, so the base's never runs; make the base method protected virtual and this one protected override calling it "
-					+ $"(or list it in {KnownPath} with the reason)");
+				switch (UnityObject(type, unityObject, out var unresolved))
+				{
+					case true:
+						found.TryAdd(key, $"{relative}:{line}: {key} hides {ModelName(hidden.ContainingType)}.{name}, and Unity calls only the most derived "
+							+ $"message method, so the base's never runs; make the base method protected virtual and this one protected override calling it "
+							+ $"(or list it in {KnownPath} with the reason)");
+						break;
+					case null:
+						found.TryAdd(key, $"{relative}:{line}: {key} hides {ModelName(hidden.ContainingType)}.{name}, but whether Unity sends it messages is "
+							+ $"unknown: its base {unresolved} is not a first-party class nor one StyleUnityApi.cs declares; add the type there");
+						break;
+				}
 			}
 		}
 	}
 
-	/// <summary>Whether the class derives from MonoBehaviour or ScriptableObject,
-	/// which bind as error types without Unity's assemblies.</summary>
-	private static bool IsUnityObject(INamedTypeSymbol type)
+	/// <summary>Whether the class derives from UnityEngine.Object through
+	/// first-party classes and the Unity classes StyleUnityApi declares; null,
+	/// with the first base neither declares, when that cannot be told.</summary>
+	private static bool? UnityObject(INamedTypeSymbol type, INamedTypeSymbol unityObject, out string? unresolved)
 	{
+		unresolved = null;
 		for (var current = type.BaseType; current != null; current = current.BaseType)
 		{
-			if (current.TypeKind == TypeKind.Error || current.Locations.All(location => !location.IsInSource))
+			if (SymbolEqualityComparer.Default.Equals(current.OriginalDefinition, unityObject))
 			{
-				return UnityRoots.Contains(current.Name);
+				return true;
+			}
+			if (current.TypeKind == TypeKind.Error)
+			{
+				unresolved = current.ToDisplayString();
+				return null;
 			}
 		}
 		return false;
 	}
 
-	/// <summary>The nearest base class method of that name, or null: any access
-	/// and any parameters, because Unity looks a message up by its name.</summary>
+	/// <summary>The nearest method of that name on a base class declared
+	/// under Assets/Scripts, or null: any access and any parameters, because
+	/// Unity looks a message up by its name.</summary>
 	private static IMethodSymbol? HiddenBase(INamedTypeSymbol type, string name)
 	{
-		for (var current = type.BaseType; current != null && current.TypeKind != TypeKind.Error; current = current.BaseType)
+		for (var current = type.BaseType; current != null && current.Locations.Any(IsScript); current = current.BaseType)
 		{
 			var method = current.GetMembers(name).OfType<IMethodSymbol>().FirstOrDefault(m => !m.IsStatic && m.MethodKind == MethodKind.Ordinary);
 			if (method != null)
@@ -178,12 +205,18 @@ internal static class HiddenMessages
 		return null;
 	}
 
+	private static bool IsScript(Location location) => location.IsInSource && location.SourceTree?.FilePath != StubPath;
+
 	/// <summary>Whether the method calls the base's method of its name
-	/// (`base.LateUpdate()`): the base's work still runs, as in FanPropeller.</summary>
+	/// (`base.LateUpdate()`): the base's work still runs, as in FanPropeller.
+	/// Syntactic, as the class summary says: inactive `#if` code is trivia and
+	/// not searched.</summary>
 	private static bool CallsBase(MethodDeclarationSyntax method, string name) =>
 		method.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(call =>
 			call.Expression is MemberAccessExpressionSyntax { Expression: BaseExpressionSyntax } access && access.Name.Identifier.ValueText == name);
 
+	/// <summary>namecheck's type naming: Namespace.Outer+Inner.</summary>
 	private static string ModelName(INamedTypeSymbol type) =>
-		type.ContainingType != null ? ModelName(type.ContainingType) + "+" + type.Name : type.Name;
+		type.ContainingType != null ? ModelName(type.ContainingType) + "+" + type.Name
+		: type.ContainingNamespace.IsGlobalNamespace ? type.Name : type.ContainingNamespace.ToDisplayString() + "." + type.Name;
 }

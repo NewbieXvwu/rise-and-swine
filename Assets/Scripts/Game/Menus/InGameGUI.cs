@@ -105,7 +105,7 @@ namespace RiseAndSwine.Menus
 
 		private void OnEnable()
 		{
-			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangedEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangedEvent));
 		}
 
 		private void OnDisable()

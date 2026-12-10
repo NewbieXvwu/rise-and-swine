@@ -1,3 +1,4 @@
 decompiler-local|1
 magic-number|7
 missing-summary|1
+silent-lookup|8
