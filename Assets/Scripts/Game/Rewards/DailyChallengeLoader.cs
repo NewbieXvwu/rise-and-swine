@@ -11,6 +11,9 @@ namespace RiseAndSwine.Rewards
 {
 	public class DailyChallengeLoader : WPFMonoBehaviour
 	{
+		// Seconds between retries.
+		private const float RetrySeconds = 5f;
+
 		public bool ImageReady
 		{
 			get
@@ -214,7 +217,7 @@ namespace RiseAndSwine.Rewards
 
 		private IEnumerator Retry()
 		{
-			yield return new WaitForRealSeconds(5f);
+			yield return new WaitForRealSeconds(RetrySeconds);
 			if (m_state == DailyChallengeLoader.State.TimeOut)
 			{
 				LoadImage();

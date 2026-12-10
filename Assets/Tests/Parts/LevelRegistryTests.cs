@@ -10,10 +10,11 @@ namespace RiseAndSwine.Tests.Parts
 {
 	/// <summary>
 	/// The frozen level and episode tables (LegacyLevelIds, LegacyEpisodeIds)
-	/// describe GameData exactly, and the level registry (LevelRegistry, the
-	/// level and episode definitions note I3 D1) lists the episodes and their
-	/// levels in GameData's order, with each level's content where the game
-	/// loads it from. Save keys and saved values are built from the tables'
+	/// describe GameData's definitions exactly, and the level registry
+	/// (LevelRegistry, the level and episode definitions note I3) lists the
+	/// episodes and their levels in GameData's order, with each level's
+	/// content where the game loads it from and its bundle the one its loader
+	/// names. Save keys and saved values are built from the tables'
 	/// names and indices, so a table that drifts from the data changes the
 	/// player's progress. The game code is in the predefined Assembly-CSharp,
 	/// so the checks are called through reflection (LevelRegistryTestSupport);
@@ -38,6 +39,13 @@ namespace RiseAndSwine.Tests.Parts
 		{
 			LogAssert.Expect(LogType.Error, "Registry<LevelDefinition> is frozen and cannot register 'rs:level_registry_test/late'.");
 			LevelRegistryTests.Check(s_support.GetMethod("CheckRegistries"), LevelRegistryTests.GameData());
+		}
+
+		// An episode button is unavailable while its bundle is missing.
+		[Test]
+		public void EpisodeButtonsWaitForTheBundlesTheyDid()
+		{
+			LevelRegistryTests.Check(s_support.GetMethod("CheckEpisodeButtons"), LevelRegistryTests.GameData());
 		}
 
 		// A scene or episode name without a row logs an error once each.

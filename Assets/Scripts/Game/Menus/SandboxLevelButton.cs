@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using RiseAndSwine.Audio;
 using RiseAndSwine.Core;
+using RiseAndSwine.Levels;
 using RiseAndSwine.Saves;
 using RiseAndSwine.Store;
 using RiseAndSwine.Ui;
@@ -24,7 +25,7 @@ namespace RiseAndSwine.Menus
 				}
 				Button button = GetComponent<Button>();
 				button.SetAction(button.ActionOf<SandboxSelectorAction>().Set(m_sandboxSelector, SandboxSelectorAction.Kind.LoadSandboxLevel, m_sandboxIdentifier));
-				string starBoxCount = WPFMonoBehaviour.gameData.m_sandboxLevels.GetRequiredLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
+				string starBoxCount = LevelRegistry.GetRequiredByIdentifier(LevelRegistry.Sandbox, m_sandboxIdentifier).StarBoxCount.ToString();
 				m_starsText.text = GameProgress.SandboxStarCount(m_sandboxSelector.FindLevelFile(m_sandboxIdentifier)).ToString() + "/" + starBoxCount;
 				for (int unlockedIndex = 0; unlockedIndex < hideOnContentUnlocked.Length; unlockedIndex++)
 				{
@@ -119,7 +120,7 @@ namespace RiseAndSwine.Menus
 				}
 				Button button = GetComponent<Button>();
 				button.SetAction(button.ActionOf<SandboxSelectorAction>().Set(m_sandboxSelector, SandboxSelectorAction.Kind.LoadSandboxLevel, m_sandboxIdentifier));
-				string starBoxCount = WPFMonoBehaviour.gameData.m_sandboxLevels.GetRequiredLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
+				string starBoxCount = LevelRegistry.GetRequiredByIdentifier(LevelRegistry.Sandbox, m_sandboxIdentifier).StarBoxCount.ToString();
 				m_starsText.text = GameProgress.SandboxStarCount(m_sandboxSelector.FindLevelFile(m_sandboxIdentifier)).ToString() + "/" + starBoxCount;
 				for (int unlockedIndex = 0; unlockedIndex < hideOnContentUnlocked.Length; unlockedIndex++)
 				{
@@ -128,7 +129,7 @@ namespace RiseAndSwine.Menus
 			}
 			else if (!sandboxUnlocked && m_starsText != null)
 			{
-				string arg = WPFMonoBehaviour.gameData.m_sandboxLevels.GetRequiredLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
+				string arg = LevelRegistry.GetRequiredByIdentifier(LevelRegistry.Sandbox, m_sandboxIdentifier).StarBoxCount.ToString();
 				m_starsText.text = string.Format("{0}/{1}", 0, arg);
 				for (int lockedIndex = 0; lockedIndex < hideOnContentLocked.Length; lockedIndex++)
 				{

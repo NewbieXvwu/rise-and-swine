@@ -12,6 +12,10 @@ namespace RiseAndSwine.Saves
 	/// <summary>Where save files live, and the saved contraptions: one encrypted XML file per level.</summary>
 	public class WPFPrefs : UnityEngine.Object
 	{
+		// A contraption's file name is the start of its level name's hash: the first
+		// characters of the dashed hex dump, dashes removed.
+		private const int FileNameHashLength = 30;
+
 #if UNITY_EDITOR
 		// The PlayMode smoke test redirects only the save folder. Unlike
 		// PhysicsReplay.ProfilePath, this must not change how episode assets load:
@@ -100,7 +104,7 @@ namespace RiseAndSwine.Saves
 		public static string ContraptionFileName(string levelName)
 		{
 			byte[] hashBytes = CryptoUtility.ComputeHash(Encoding.UTF8.GetBytes(levelName));
-			return BitConverter.ToString(hashBytes).Substring(0, 30).Replace("-", string.Empty) + ".contraption";
+			return BitConverter.ToString(hashBytes).Substring(0, FileNameHashLength).Replace("-", string.Empty) + ".contraption";
 		}
 
 		public static void SaveContraptionDataset(string levelName, ContraptionDataset cds)

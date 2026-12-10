@@ -12,9 +12,12 @@ namespace RiseAndSwine.Rewards
 {
 	public class ExtraCoinsRewardButton : MonoBehaviour
 	{
+		// The reward when the game configuration does not set one.
+		private const int DefaultRewardAmount = 50;
+
 		private void Awake()
 		{
-			m_rewardAmount = 50;
+			m_rewardAmount = DefaultRewardAmount;
 			if (Singleton<GameConfigurationManager>.IsInstantiated() && Singleton<GameConfigurationManager>.Instance.HasData)
 			{
 				m_rewardAmount = Singleton<GameConfigurationManager>.Instance.GetValue<int>("extra_coins_video", "coin_reward");
