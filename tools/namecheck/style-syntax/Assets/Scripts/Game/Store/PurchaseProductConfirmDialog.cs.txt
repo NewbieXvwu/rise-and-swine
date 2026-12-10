@@ -1,2 +1,0 @@
-block-getter|6
-string-format|2
