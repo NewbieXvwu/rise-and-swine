@@ -125,6 +125,7 @@ GameObject:
   - component: {fileID: 27}
   - component: {fileID: 40}
   - component: {fileID: 41}
+  - component: {fileID: 44}
   m_Layer: 0
   m_Name: ContinueButton
   m_TagString: Untagged
@@ -912,10 +913,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 5}
-    m_targetComponent: Cutscene
-    m_methodToInvoke: Continue
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 44}
   messageTargetObject: {fileID: 5}
   targetComponent: Cutscene
   methodToInvoke: Continue
@@ -995,6 +997,19 @@ MonoBehaviour:
     assetName: Comic_Episode_Intro_01
   targetRenderer: {fileID: 22}
   targetMaterialIndex: 0
+--- !u!114 &44
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d4a854d9f33f4ee2b5c555a32cd1fc16, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.CutsceneAction
+  m_target: {fileID: 34}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

@@ -10,6 +10,7 @@ using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
 using RiseAndSwine.Menus;
+using RiseAndSwine.Modding;
 using RiseAndSwine.ModLoader;
 using RiseAndSwine.Online;
 using RiseAndSwine.Parts;
@@ -49,6 +50,10 @@ namespace RiseAndSwine.TestSupport
 		private const string ProgressKey = "56SA%FG42Dv5#4aG67f2";
 		private const string LevelSelectionScene = "Episode1LevelSelection";
 		private const string ExpectedLevel = "Level_21";
+		// Episode 2, whose opening cutscene the bundle check opens after a
+		// level of episode 1.
+		private const int OtherEpisodeIndex = 3;
+		private const float StepTimeout = 30f;
 
 		// Without a domain reload, put back what the type initializer set.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -97,6 +102,18 @@ namespace RiseAndSwine.TestSupport
 			Begin(profileDirectory, workshop ? Flow.Workshop : Flow.Level);
 		}
 
+		/// <summary>
+		/// Starts the bundle check of the level and episode definitions note:
+		/// enter level 1-1, go back to the episode selection, open episode 2's
+		/// level selection and its opening cutscene, and require that the
+		/// bundle loaded for the cutscene is episode 2's, which its pages are
+		/// in, not that of the level played last.
+		/// </summary>
+		public static void BeginEpisodeCutscene(string profileDirectory)
+		{
+			Begin(profileDirectory, Flow.EpisodeCutscene);
+		}
+
 		// The selections run reports the errors and exceptions logged while it
 		// runs itself (its test turns LogAssert's off), so that it can let
 		// through the two the legacy sandbox level selection has always
@@ -122,11 +139,12 @@ namespace RiseAndSwine.TestSupport
 		private static int s_legacySandboxErrors;
 
 		// The NullReferenceExceptions let through from the skull and statue
-		// buttons' count label line, and that line's frame: update the line
-		// number when SandboxSkullLevelButton.cs moves the statement.
+		// buttons' count label, and the start of that frame: the method that
+		// holds the label's line and nothing else, named with nameof, so the
+		// filter follows the line wherever the file moves it.
 		private static int s_legacySkullCountErrors;
 
-		private const string SkullCountLabelFrame = "RiseAndSwine.Menus.SandboxSkullLevelButton.Start () (at Assets/Scripts/Game/Menus/SandboxSkullLevelButton.cs:85)";
+		private static readonly string s_skullCountLabelFrame = typeof(SandboxSkullLevelButton).FullName + "." + nameof(SandboxSkullLevelButton.ShowCollectedCount) + " (";
 
 		private static bool s_inLegacySandboxScene;
 
@@ -158,7 +176,7 @@ namespace RiseAndSwine.TestSupport
 		// another exception, even from the same method, still fails the run.
 		// SandboxSkullLevelButton.Start throws a plain NullReferenceException
 		// from other lines too (a missing selector, a missing star count), so
-		// its frame must be the count label's line, and the run requires as
+		// its first frame must be the count label's method, and the run requires as
 		// many of them as the scene has buttons without the label.
 		private static bool LegacySandboxSceneError(LogType type, string message, string stackTrace)
 		{
@@ -172,7 +190,7 @@ namespace RiseAndSwine.TestSupport
 				case "MissingReferenceException: The object of type 'RiseAndSwine.Menus.CompactEpisodeSelector' has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object. Parameter name: obj":
 					return firstFrame.StartsWith("RiseAndSwine.Menus.UnlockSandboxSequence.Awake ", StringComparison.Ordinal);
 				case "NullReferenceException: Object reference not set to an instance of an object":
-					if (firstFrame != SkullCountLabelFrame)
+					if (!firstFrame.StartsWith(s_skullCountLabelFrame, StringComparison.Ordinal))
 					{
 						return false;
 					}
@@ -241,6 +259,7 @@ namespace RiseAndSwine.TestSupport
 			Workshop,
 			Selections,
 			CakeRace,
+			EpisodeCutscene,
 		}
 
 		private sealed class Runner : MonoBehaviour
@@ -382,6 +401,11 @@ namespace RiseAndSwine.TestSupport
 						return activeManager != null && activeManager.gameState == LevelManager.GameState.Building;
 					},
 					"level 1-1 to reach the build screen", 30f);
+				if (flow == Flow.EpisodeCutscene)
+				{
+					yield return DriveEpisodeCutscene();
+					yield break;
+				}
 
 				LevelManager manager = ActiveLevelManager();
 				Require(manager != null, "Level 1-1 did not create a LevelManager.");
@@ -472,6 +496,40 @@ namespace RiseAndSwine.TestSupport
 				saved.Load();
 				SavedCompleted = saved.GetInt(ProgressKeys.LevelCompleted(levelName), 0) == 1;
 				SavedStars = saved.GetInt(ProgressKeys.LevelStars(levelName), 0);
+			}
+
+			// From level 1-1 of episode 1: back to the episode selection, then
+			// episode 2's opening cutscene. The cutscene sets no current level,
+			// so Loader takes the bundle of the opened episode's level at the
+			// index level 1-1 left; episode 1's would leave its pages blank.
+			private static IEnumerator DriveEpisodeCutscene()
+			{
+				GameManager gameManager = Singleton<GameManager>.Instance;
+				gameManager.LoadEpisodeSelection(false);
+				yield return WaitFor(() => SceneManager.GetActiveScene().name == "EpisodeSelection" && !Loader.isLoadingLevel,
+					"the episode selection after level 1-1", StepTimeout);
+				EpisodeDefinition episode = LevelRegistry.MainEpisodes[OtherEpisodeIndex];
+				string levelSelection = episode.SceneName();
+				gameManager.LoadLevelSelection(levelSelection, false);
+				LevelSelector selector = null;
+				yield return WaitFor(
+					() =>
+					{
+						selector = SceneManager.GetActiveScene().name == levelSelection && !Loader.isLoadingLevel
+							? UnityEngine.Object.FindAnyObjectByType<LevelSelector>() : null;
+						return selector != null && selector.Levels.Count > 0 && gameManager.CurrentEpisodeIndex == OtherEpisodeIndex;
+					},
+					levelSelection, StepTimeout);
+				string cutscene = selector.OpeningCutscene;
+				Require(!string.IsNullOrEmpty(cutscene), levelSelection + " has no opening cutscene.");
+				selector.LoadOpeningCutscene("0");
+				yield return WaitFor(() => SceneManager.GetActiveScene().name == cutscene && !Loader.isLoadingLevel,
+					"the opening cutscene " + cutscene, StepTimeout);
+				string bundle = gameManager.CurrentLevelBundle();
+				Require(bundle == episode.DefaultBundle,
+					$"The opening cutscene of {levelSelection} loaded the bundle {bundle}, not its episode's {episode.DefaultBundle}.");
+				Require(Bundle.HasBundle(bundle), $"The bundle {bundle} of {cutscene} is not registered, so the check would prove nothing.");
+				Require(Bundle.IsBundleLoaded(bundle), $"The bundle {bundle} was not loaded for {cutscene}.");
 			}
 
 			private static LevelManager ActiveLevelManager()

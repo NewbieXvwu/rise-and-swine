@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
 using RiseAndSwine.Menus;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Ui;
 using TMPro;
 using UnityEngine;
@@ -17,7 +18,7 @@ namespace RiseAndSwine.TestSupport
 	/// batch 6). What the screen's prefab stores is the prefab button's
 	/// action as Invoke's compiled code dispatches it (--verify checked the
 	/// migration that wrote it against the old data). For a button that
-	/// LevelComplete changed, it sets that up on a MethodCaller of its own,
+	/// LevelComplete changed, it sets that up on a ReplayedCall,
 	/// replays the SetMethod and SetParameter calls LevelComplete made on the
 	/// button under the conditions the old code tested, and
 	/// PressActionDispatch requires the live button's action to call the same
@@ -64,12 +65,12 @@ namespace RiseAndSwine.TestSupport
 						break;
 				}
 				Button button = screen.transform.Find("Rewards").Find(reward).Find("Open").Find("JokerLevelButton").GetComponent<Button>();
-				string sceneName = manager.GetCurrentRowJokerLevel().sceneName;
+				string sceneName = manager.GetCurrentRowJokerLevel().SceneName();
 				For(replays, button).Calls.Add(expected => expected.SetMethod(screen.gameObject.GetComponent<LevelComplete>(), nameof(LevelComplete.LoadJokerLevel), sceneName));
 			}
 			else if (screen.RaceLevelPartUnlocked)
 			{
-				RaceLevels.LevelUnlockablePartsData raceLevel = screen.RaceLevelNumber;
+				LevelDefinition raceLevel = screen.RaceLevelNumber;
 				if (raceLevel != null)
 				{
 					// The coroutine finds the reward by name, as here, and after a
@@ -79,12 +80,12 @@ namespace RiseAndSwine.TestSupport
 					Transform reward = rewards != null ? rewards.transform.Find("UnlockRaceLevelPart") : null;
 					Transform number = reward != null ? reward.Find("Open/RaceLevelButton/LevelNumber") : null;
 					TextMeshPro label = number != null ? number.GetComponent<TextMeshPro>() : null;
-					if (label != null && label.text == raceLevel.m_levelNumber)
+					if (label != null && label.text == raceLevel.Identifier().Substring(2))
 					{
 						Replay replay = For(replays, reward.Find("Open/RaceLevelButton").GetComponent<Button>());
 						replay.StoredMethod = nameof(LevelComplete.LoadRaceLevel);
 						replay.Seed = (expected, target, arguments) => expected.SetMethod(target, nameof(LevelComplete.LoadRaceLevel), arguments);
-						replay.Calls.Add(expected => expected.SetParameter(raceLevel.m_identifier));
+						replay.Calls.Add(expected => expected.SetParameter(raceLevel.Identifier()));
 					}
 				}
 			}
@@ -120,11 +121,7 @@ namespace RiseAndSwine.TestSupport
 			foreach (Button button in screen.GetComponentsInChildren<Button>(true))
 			{
 				string problem;
-				if (!string.IsNullOrEmpty(button.MethodToCall.MethodToInvoke))
-				{
-					problem = "its MethodCaller calls " + button.MethodToCall.MethodToInvoke + "; its action is called only while its MethodCaller is empty";
-				}
-				else if (button.Action != null && button.Action.gameObject != button.gameObject)
+				if (button.Action != null && button.Action.gameObject != button.gameObject)
 				{
 					problem = "its action is on another GameObject";
 				}
@@ -163,12 +160,12 @@ namespace RiseAndSwine.TestSupport
 			{
 				return "the prefab's button calls " + (storedMethod ?? "nothing") + ", but LevelComplete's calls start from " + (replay.StoredMethod ?? "nothing");
 			}
-			var expected = new MethodCaller();
+			var expected = new ReplayedCall();
 			if (stored != null)
 			{
 				replay.Seed(expected, (Component)stored.Target, stored.Arguments);
 			}
-			foreach (Action<MethodCaller> call in replay.Calls)
+			foreach (Action<ReplayedCall> call in replay.Calls)
 			{
 				call(expected);
 			}
@@ -296,9 +293,9 @@ namespace RiseAndSwine.TestSupport
 		{
 			public string StoredMethod;
 
-			public Action<MethodCaller, Component, object[]> Seed;
+			public Action<ReplayedCall, Component, object[]> Seed;
 
-			public readonly List<Action<MethodCaller>> Calls = new List<Action<MethodCaller>>();
+			public readonly List<Action<ReplayedCall>> Calls = new List<Action<ReplayedCall>>();
 		}
 	}
 }

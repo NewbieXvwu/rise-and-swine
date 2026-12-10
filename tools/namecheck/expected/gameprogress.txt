@@ -249,7 +249,6 @@ traveledDistance
 {}_dessert_placement split ';'
 {}_isNew
 {}_isUsed
-{}_new_content
 {}_part_unlocked_{BasePart.PartType}
 {}_part_{BasePart.PartType}
 {}_part_{}

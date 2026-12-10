@@ -1,0 +1,2 @@
+anonymous-delegate|2
+string-format|1
