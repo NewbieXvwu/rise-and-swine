@@ -32,8 +32,8 @@ namespace RiseAndSwine.Store
 		private void Awake()
 		{
 			SetAsPersistant();
-			EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
-			EventManager.Connect(new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoadedEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
+			EventManager.Connect(this, new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoadedEvent));
 		}
 
 		private void Start()

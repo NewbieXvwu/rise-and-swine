@@ -23,7 +23,7 @@ internal static class StyleChecks
 	// baseline does not list at all is seeded from its measured rows.
 	private static readonly string[] s_debtCategories =
 	[
-		"decompiler-local", "event-name", "field-name", "global-type", "magic-number", "method-name",
+		"decompiler-local", "event-name", EventOwners.Rule, "field-name", "global-type", "magic-number", "method-name",
 		"missing-summary", "numeric-readonly", "property-name", "public-unity-field", SaveKeySources.SourceRule,
 		"struct-property-mutation", "type-name", "unity-null",
 	];
@@ -97,13 +97,7 @@ internal static class StyleChecks
 			.Select(file => file.Path).ToHashSet(StringComparer.Ordinal);
 		var trees = sources.Select(file => CSharpSyntaxTree.ParseText(Sources.Read(file.Path), options, file.Path)).ToArray();
 		var groups = PartialGroups.Of(sources.Zip(trees, (file, tree) => (file.Relative, tree)));
-		var hits = Scan(root, trees, firstParty).ToLookup(hit => hit.Key.Rule switch
-		{
-			"formerly-serialized-as" or "level-data-name" => "alias",
-			"unresolved-unity-type" or SaveKeySources.BindingRule or SaveKeySources.CatalogueRule => "error",
-			var rule when s_syntaxCategories.Contains(rule) => "syntax",
-			_ => "debt",
-		});
+		var hits = Scan(root, trees, firstParty).ToLookup(hit => Bucket(hit.Key.Rule));
 		problems.AddRange(hits["error"].Select(Diagnostic));
 		notices.Add($"H3 transition attributes: [FormerlySerializedAs] {hits["alias"].Count(hit => hit.Key.Rule == "formerly-serialized-as")}; [LevelDataName] {hits["alias"].Count(hit => hit.Key.Rule == "level-data-name")}.");
 		// The writer writes both directories or, after any problem, neither.
@@ -117,6 +111,16 @@ internal static class StyleChecks
 			}
 		}
 	}
+
+	// Where a rule's findings go: transition attributes are only counted,
+	// errors fail at once, the rest is held to a baseline directory.
+	internal static string Bucket(string rule) => rule switch
+	{
+		"formerly-serialized-as" or "level-data-name" => "alias",
+		"unresolved-unity-type" or SaveKeySources.BindingRule or SaveKeySources.CatalogueRule or EventOwners.NullRule => "error",
+		_ when s_syntaxCategories.Contains(rule) => "syntax",
+		_ => "debt",
+	};
 
 	// Checks one baseline directory; in write mode, returns the write to do
 	// once every directory has been checked.
@@ -694,6 +698,22 @@ internal static class StyleChecks
 				SwitchExpressionArmSyntax arm when IsNullPattern(arm.Pattern) => (arm.Parent as SwitchExpressionSyntax)?.GoverningExpression,
 				_ => null,
 			};
+			if (node is InvocationExpressionSyntax connect && EventOwners.Classify(connect, semantic) is var (ownerRule, caller))
+			{
+				if (ownerRule == EventOwners.NullRule)
+				{
+					Add(node, ownerRule, SiteText(node));
+				}
+				else if (caller != null)
+				{
+					if (style.UnityType(caller, field: false, out var missing))
+					{
+						Add(node, ownerRule, SiteText(node));
+					}
+					CheckBinding(node, caller.ToDisplayString(), missing);
+				}
+			}
+
 			if (operand != null)
 			{
 				var type = semantic.GetTypeInfo(operand).Type;
