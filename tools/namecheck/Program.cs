@@ -320,6 +320,7 @@ internal static class Program
 		PlayerBuildDefines.Run(root, config, problems, updateSnapshots);
 		ModdingApiChecks.Run(root, baseRef, updateSnapshots, problems);
 		StaticStateChecks.Run(root, problems);
+		TestProfileChecks.Run(root, problems);
 		return problems;
 	}
 

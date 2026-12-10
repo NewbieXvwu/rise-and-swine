@@ -915,6 +915,22 @@ The check runs outside `CheckAll`, so the self-test's fixture cases, which
 add sends and probes, do not trip it; `EventTopologyCases` in the self-test
 covers it on a small tree of its own.
 
+### 25. Test profiles end with `TestProfile.Leave`
+
+The PlayMode drivers in `TestSupport` bind the running game to a test profile
+with `TestProfile.Use`, and the game keeps running after each test with that
+profile's progress. A type of the game code that calls `TestProfile.Use` must
+also call `TestProfile.Leave`, which stops `GameProgress` autosave before it
+puts the profile path back, and must not assign `TestProfilePath` itself.
+Otherwise the game keeps saving the test's progress after the test (today
+into the test's deleted folder, where the write fails). A type is a top-level type with its nested types, the parts of
+a partial type count as one, and every `#if` branch is read. The call is
+found by syntax: `TestProfile.Use(...)` written plainly or qualified, not
+through a `using static` or an alias. Code that moves only the save folder
+for one call (`SaveCompatTestSupport`, `ModLoaderTestSupport`) does not call
+`Use` and is not checked. The check does not see that `Leave` runs in the
+teardown, only that the type calls it.
+
 ## Files to update deliberately
 
 - `unity-members.txt`: Unity engine members that the data genuinely uses.
@@ -1143,6 +1159,10 @@ the expected problem:
     folder every exemption's class goes missing too; passing:
     the game's and desktop folders in `RiseAndSwine.Game` and
     `RiseAndSwine.Desktop`, with the same game code files as before).
+32. binds a test profile with `TestProfile.Use` and puts only its path back;
+    binds one by its qualified name and assigns `TestProfilePath` in a nested
+    type next to `TestProfile.Leave` (passing: `Use` in an `#if` branch of
+    one part of a partial class and `Leave` in another file).
 
 CI runs it on every pull request.
 

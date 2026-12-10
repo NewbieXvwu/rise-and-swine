@@ -130,13 +130,8 @@ namespace RiseAndSwine.TestSupport
 			LevelManager.GameModeIndex = 0;
 			CakeRaceMode.OpponentReplay = null;
 			CakeRaceMode.CurrentReplay = null;
-			var autoSave = typeof(GameProgress).GetProperty("EnableAutoSave", BindingFlags.Static | BindingFlags.NonPublic);
-			if (autoSave != null)
-			{
-				autoSave.SetValue(null, false);
-			}
 			RestoreNetwork();
-			WPFPrefs.TestProfilePath = s_previousProfile;
+			TestProfile.Leave(s_previousProfile);
 			HatchManager.SkipOnlineLoginForTests = s_previousSkipLogin;
 			AudioOutput.SilentMode = s_previousSilentMode;
 			EditorUtility.audioMasterMute = s_previousMute;

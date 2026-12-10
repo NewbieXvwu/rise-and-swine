@@ -28,6 +28,15 @@ namespace RiseAndSwine.Saves
 
 		private static bool EnableAutoSave { get; set; }
 
+#if UNITY_EDITOR
+		// For TestProfile.Leave: a test's teardown stops autosave so the game,
+		// which keeps running, never saves its progress anywhere after the test.
+		internal static void StopAutoSaveForTests()
+		{
+			GameProgress.EnableAutoSave = false;
+		}
+#endif
+
 		public static bool Initialized
 		{
 			get
