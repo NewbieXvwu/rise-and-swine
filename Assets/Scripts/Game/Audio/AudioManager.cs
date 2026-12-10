@@ -273,6 +273,7 @@ namespace RiseAndSwine.Audio
 		public void RemoveCombinedLoopingEffect(AudioSource prefab, GameObject loopingEffect)
 		{
 			CombinedLoopingEffect combinedLoopingEffect;
+			// A prefab whose loops were never combined has nothing to remove.
 			if (m_combinedLoops.TryGetValue(prefab, out combinedLoopingEffect))
 			{
 				combinedLoopingEffect.RemoveLoop(loopingEffect);
@@ -446,8 +447,8 @@ namespace RiseAndSwine.Audio
 			m_combinedLoopValues = m_combinedLoops.Values.GetEnumerator();
 			LoadAudioParams();
 			GraphicsOptions.Changed += ApplyListenerVolume;
-			EventManager.Connect(new EventManager.OnEvent<GameTimePaused>(ReceiveGameTimePaused));
-			EventManager.Connect(new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoaded));
+			EventManager.Connect(this, new EventManager.OnEvent<GameTimePaused>(ReceiveGameTimePaused));
+			EventManager.Connect(this, new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoaded));
 		}
 
 		private void OnDestroy()

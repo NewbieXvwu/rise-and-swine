@@ -62,6 +62,11 @@ public sealed class Groups
 	{
 		if (m_overrides.TryGetValue(Path.GetFileName(path), out var placed))
 			return placed;
+		// A planned assembly in a folder inside Game or Desktop (H5 step 2a:
+		// Replay, TestSupport, SpineBake) takes that folder, as the nearest
+		// asmdef does in Unity.
+		if (NestedOwner(Plan, path) is { } nested)
+			return nested;
 		// After the pass the folder decides, as the asmdefs will.
 		if (path.StartsWith("Assets/Scripts/Game/", StringComparison.Ordinal))
 			return Game;
@@ -81,6 +86,13 @@ public sealed class Groups
 			return ModLoader;
 		return Unplaced;
 	}
+
+	// The planned assembly whose folder, inside Game's or Desktop's, holds
+	// path most closely, or null.
+	internal static string? NestedOwner(IEnumerable<PlannedAssembly> plan, string path) =>
+		plan.Where(p => p.Folder.StartsWith("Assets/Scripts/Game/", StringComparison.Ordinal) || p.Folder.StartsWith("Assets/Scripts/Desktop/", StringComparison.Ordinal))
+			.Where(p => path.StartsWith(p.Folder + "/", StringComparison.Ordinal))
+			.MaxBy(p => p.Folder.Length)?.Name;
 
 	public bool Allowed(string from, string to) =>
 		from == to || Plan.Any(p => p.Name == from && p.References.Contains(to));

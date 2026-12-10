@@ -21,8 +21,8 @@ namespace RiseAndSwine.Store
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			ShopManager.onPurchaseSucceeded = null;
-			ShopManager.onPurchaseFailed = null;
+			onPurchaseSucceeded = null;
+			onPurchaseFailed = null;
 		}
 
 		public static event PurchaseSucceeded onPurchaseSucceeded;
@@ -32,8 +32,8 @@ namespace RiseAndSwine.Store
 		private void Awake()
 		{
 			SetAsPersistant();
-			EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
-			EventManager.Connect(new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoadedEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
+			EventManager.Connect(this, new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoadedEvent));
 		}
 
 		private void Start()
@@ -94,7 +94,7 @@ namespace RiseAndSwine.Store
 
 		public bool SnoutCoinPurchasable(ShopProduct type)
 		{
-			return !string.IsNullOrEmpty(ShopManager.GetCatalogId(type));
+			return !string.IsNullOrEmpty(GetCatalogId(type));
 		}
 
 		public int SnoutCoinPrice(ShopProduct type)
@@ -108,45 +108,45 @@ namespace RiseAndSwine.Store
 			if (!SnoutCoinPurchasable(type))
 			{
 				UnityEngine.Debug.LogError("[ShopManager] No catalog entry for " + type);
-				ShopManager.NotifyPurchaseFailed(type);
+				NotifyPurchaseFailed(type);
 				return;
 			}
 			int price = Singleton<VirtualCatalogManager>.Instance.GetProductPrice(type);
 			if (price <= 0)
 			{
 				UnityEngine.Debug.LogError("[ShopManager] Invalid snout coin price for " + type);
-				ShopManager.NotifyPurchaseFailed(type);
+				NotifyPurchaseFailed(type);
 				return;
 			}
 			// A one-off unlock must never charge twice: the shop row stays clickable
 			// until its price refresh lands, and the delivery below would fail.
 			if (IsItemPurchased(type))
 			{
-				ShopManager.NotifyPurchaseFailed(type);
+				NotifyPurchaseFailed(type);
 				return;
 			}
 			if (!GameProgress.UseSnoutCoins(price))
 			{
-				ShopManager.NotifyPurchaseFailed(type);
+				NotifyPurchaseFailed(type);
 				return;
 			}
 			if (!DeliverItem(type))
 			{
-				ShopManager.NotifyPurchaseFailed(type);
+				NotifyPurchaseFailed(type);
 				return;
 			}
 			Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinUse);
-			if (ShopManager.onPurchaseSucceeded != null)
+			if (onPurchaseSucceeded != null)
 			{
-				ShopManager.onPurchaseSucceeded(type);
+				onPurchaseSucceeded(type);
 			}
 		}
 
 		private static void NotifyPurchaseFailed(ShopProduct type)
 		{
-			if (ShopManager.onPurchaseFailed != null)
+			if (onPurchaseFailed != null)
 			{
-				ShopManager.onPurchaseFailed(type);
+				onPurchaseFailed(type);
 			}
 		}
 

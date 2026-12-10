@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using RiseAndSwine.Modding;
+using RiseAndSwine.Saves;
 using UnityEngine;
 
 namespace RiseAndSwine.Parts
@@ -165,22 +166,46 @@ namespace RiseAndSwine.Parts
 
 		/// <summary>
 		/// The enum member name of <paramref name="id" />, which save keys are
-		/// built from (<c>part_Balloon</c>). <see cref="ResourceId.None" /> is
-		/// <c>Unknown</c>, as <c>BasePart.PartType.Unknown.ToString()</c> was.
-		/// An ID without a row logs an error and returns an empty string.
+		/// built from (<c>part_Balloon</c>, <c>ProgressKeys.SandboxParts</c>).
+		/// <see cref="ResourceId.None" /> is <c>Unknown</c>, as
+		/// <c>BasePart.PartType.Unknown.ToString()</c> was. An ID without a row
+		/// logs an error and gives an empty name.
 		/// </summary>
-		public static string SaveName(ResourceId id)
+		/// <remarks>
+		/// Besides the save name tables (LootCrateSaveNames and the others),
+		/// only the two SaveName methods here may make a SaveName
+		/// (tools/namecheck, SaveNameTables).
+		/// </remarks>
+		public static SaveName SaveName(ResourceId id)
 		{
 			if (s_byId.TryGetValue(id, out Row row))
 			{
-				return row.SaveName;
+				return new SaveName(row.SaveName);
 			}
 			if (id == ResourceId.None)
 			{
-				return nameof(BasePart.PartType.Unknown);
+				return new SaveName(nameof(BasePart.PartType.Unknown));
 			}
 			Debug.LogError($"{nameof(LegacyPartIds)}: '{id}' is not one of the game's own parts and has no save name.");
-			return string.Empty;
+			return new SaveName(string.Empty);
+		}
+
+		/// <summary>
+		/// The save name of an enum value, for the keys only the enum can name:
+		/// <c>MAX</c>, which the cheat menu's "Unlimited sandbox parts" writes
+		/// as <c>part_MAX</c>, has no row and no ID. A row's value is its name;
+		/// any other value is its <c>ToString()</c>, the text the keys were
+		/// built from (<c>Unknown</c>, <c>MAX</c>, or a number no member has).
+		/// </summary>
+		public static SaveName SaveName(BasePart.PartType type)
+		{
+			int integer = (int)type;
+			// The unsigned compare also rejects negative integers.
+			if ((uint)integer < (uint)s_idByInteger.Length && s_idByInteger[integer].IsValid)
+			{
+				return new SaveName(s_byId[s_idByInteger[integer]].SaveName);
+			}
+			return new SaveName(type.ToString());
 		}
 
 		/// <summary>
