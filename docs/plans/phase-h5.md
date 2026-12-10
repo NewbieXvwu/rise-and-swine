@@ -1,0 +1,171 @@
+# Phase H5 — from readable to well-structured
+
+H made the game code readable: one naming convention, namespaces and folders, no `goto`, named constants, typed messages and press actions. H5 makes it well-structured: fewer names looked up at run time, subsystems that own their state, event subscriptions that cannot outlive their owner, and a public surface that mods can bind to on purpose.
+
+Base implementation PRs on current `main`. The counts below were measured on `origin/main` at `bd7ec065` (2026-12-10) with `rg` over `Assets/Scripts/Game` unless a step says otherwise; they are textual and only size the work. Every step measures its own sites with Roslyn when it starts.
+
+## Why now, and why in this order
+
+- **There is no release date.** The game ships when it is polished. Nothing below is cut for time.
+- **The first public release freezes the API.** From the public mod launch ([modding.md](../architecture/modding.md), milestone 10) every release publishes `harmony-targets.txt`, and a renamed or moved method needs a forwarding stub for a minor version. Today there are no users, so changing a signature costs only our own work. After the release it costs every mod. Anything in H5 that changes signatures (steps 3 and 4) has to land before that release, or not at all.
+- **The merge queue is the bottleneck.** About 50 PRs are open, most of them H3, H3g, I2 and I3 batches. A repository-wide rewrite conflicts with all of them. So H5 never runs two repository-wide passes at once, schedules each one for a short queue, and otherwise works one subsystem at a time, with one PR per file set in flight (CLAUDE.md: mechanical rewrites are separate tasks, one at a time).
+
+## Rules for every H5 step
+
+1. **Behaviour stays the same** unless a step says otherwise and has its own acceptance criteria (CLAUDE.md, "Behaviour must not change").
+2. **One subsystem per PR**, about 1,500 changed lines at most, and never two open PRs on the same file. A step's batches follow the file ownership of the PRs already open.
+3. **Mechanical passes are one tool-output commit** with nothing else in it, run on a fresh `origin/main` when the queue is short, then listed in `.git-blame-ignore-revs` in a follow-up commit.
+4. **Pick the safety net that can actually see the change.**
+
+   | Net | What it sees | What it does not see |
+   |---|---|---|
+   | `tools/format/compare_il.py` | Emitted IL, for the Editor and the macOS and iOS player configurations | Anything that is not code: prefabs, scenes, bundles |
+   | Strict replay | Every active rigidbody's position, rotation and velocities at each of 120 steps, for 607 blueprints built from XML by `GameMode.BuildContraption` | Construction mode (grid edits, clear, auto-align, flip, blueprint save and load), menus, audio, rendering |
+   | Statistical replay | Completion rates over 50 seeds × 1,000 steps | Bit-level differences |
+   | I2 sample tests (`Assets/Tests/Samples`, `PlayModeSmoke/*SampleTests`) | Contraption queries, activation, `AutoAlign`, saved XML, 25 scripted grid edits, auto-build order, loot draws | Whatever a sample does not record |
+   | PlayMode smoke | Splash → main menu → 1-1 | Every other screen |
+   | NameGuards (EditMode) | Unity's own binding of prefab assets | Scenes (not opened in tests) |
+   | Full rebake (`LevelBaker.BakeAll()`) | Every byte of the 277 baked levels | Code paths that run only in Play |
+   | Screenshots (`tools/screenshots/`) | A changed rendered path | Behaviour |
+
+5. **"Why" comments travel with the refactor.** Whoever refactors a subsystem writes its "why" comments in the same PR. Every claim cites its evidence: a commit or PR, a decision note, or an experiment (for example a replay run showing that `FloatMath.Pow` is needed, as in the [CoreCLR float math note](../../.agents/notes/implemented/bug-fix/2026-12-07-coreclr-float-math.md)). A claim without evidence is written as a conjecture ("Probably …", "Not verified: …"). The reviewer checks every claim against its source.
+
+## Order
+
+| Step | Content | Starts when | Main safety net |
+|---|---|---|---|
+| 1a | Remove redundant same-type qualifiers | Tool now; pass when the queue is short | IL identical |
+| 1b | Event topology document generated from code | Now | Generator self-test, staleness check |
+| 1c | Owner-scoped `EventManager` subscriptions: design | Now (this PR's note) | Review |
+| 2a | H4d assembly split; move test, replay and baking infrastructure out of Game | Queue drained | `AssemblySplit`, full rebake, strict replay, player builds |
+| 2b | I3: scene-level `GameObject.Find` chains become level data | After I3 D2 (#498) | Equality test over all 277 levels |
+| 3 | Per subsystem: `transform.Find` → serialized references; owner-scoped subscriptions; `Contraption` composition; "why" comments | After 2a | NameGuards per batch; strict and statistical replay plus samples for `Contraption` |
+| 4 | Public API shaping and a Game API snapshot | After #441 and 2a | IL proof, snapshot |
+| 5 | `LevelManager`: transition table first, state objects only if still worth it | After 3 | Transition test |
+
+## Step 1 — now, low conflict
+
+### 1a. Redundant same-type qualifiers
+
+Decompiled code qualifies a type's own members with the type name: `BasePart.Direction` inside `BasePart`, `EventManager.EventTypeManager<T>.handler` inside `EventManager` (`Core/EventManager.cs:12,21,26`). A rough textual count finds about 3,100 such qualifiers in 161 game files (`GameProgress` 311, `BasePart` 160, `CheatsUtility` 159, `ObjectDeserializer` 132). That is an upper bound: some qualifiers are needed.
+
+1. **Tool PR.** `tools/format/SameTypeQualifiers/` ([note](../../.agents/notes/implemented/process/2026-12-10-same-type-qualifiers.md), `tools/format/README.md` "Same-type qualifiers (H5)"): drop `T.` when `T` is the containing type or an enclosing type of the use site and the shortened name binds to the same symbol, checked by recompiling every configuration that compiles the site rather than by speculative binding alone. It keeps the qualifier when a local, parameter, member or nested type of the same name would capture the shortened name, inside `nameof`, in attribute arguments and in `#if` branches that the given compile configurations do not compile. IDE0002 is not used: it also drops other qualifiers and type arguments, which H1.3 had to revert with `--allow-prefix`. Self-tests cover each refusal. Dry run at `dd653b58`: 3,341 qualifiers in 173 files, 16 left; IL identical in all five configurations.
+2. **The pass.** Run on a fresh `origin/main` when few open PRs touch the 161 files. The tool lists the open PRs whose files it would change, so the timing can be chosen. Output is one commit, followed by the blame-ignore commit.
+
+**Acceptance.** `compare_il.py` reports identical IL for the Editor, macOS IL2CPP and iOS IL2CPP configurations, plus the replay player's `RS_PLAYER_REPLAY` defines. The token proof (`SourceProof`, as in H1.2 and H1.3) shows that only qualifier tokens were removed. `tools/check.py` passes.
+
+### 1b. Event topology document
+
+A Roslyn generator (a `tools/analysis` subcommand) writes `docs/architecture/events.md`. For each of the 36 event types it lists every `Send` site (file, method), every `Connect` and `Disconnect` site (file, the lifecycle method it runs in, owner once 1c lands), and the types whose handlers can send further events. Current totals: `Send` 142 (134 in Game, 8 in `ScreenshotCapture`), `SendOnNextUpdate` 2, `Connect` 107 in 73 files, `Disconnect` 109 in 72 files. `tools/check.py` regenerates the document and fails when the checked-in copy is stale.
+
+The document makes the 1c migration and step 5 reviewable. It does not change any code. It is a separate task from 1c.
+
+**Acceptance.** The generator's self-test covers a method-group handler, a lambda handler, a generic `SubscribeTo<T>` site (`Replay/SimAttempt.cs:561`) and a handler that sends another event. The totals match the measurement above, adjusted for whatever has merged in between. The staleness check fails on a fixture that adds a `Connect`.
+
+### 1c. Owner-scoped subscriptions: design
+
+Design: [owner-scoped event subscriptions](../../.agents/notes/proposed/architecture/2026-12-10-owner-scoped-event-subscriptions.md). In short: `EventManager.Connect(owner, handler)` takes a `UnityEngine.Object`. The subscription stays in the same single multicast delegate, in the same slot a plain `Connect` would take, so dispatch order does not change. It is skipped and removed once the owner is destroyed, so a dead level's game mode can no longer answer the next level's `UIEvent` (the bug fixed by hand in [#49](https://github.com/NewbieXvwu/rise-and-swine/pull/49)). A namecheck ratchet reports an unowned `Connect` in a Unity type. The API PR and the `GameMode` pilot land when `Core/EventManager.cs` and `Levels/GameMode.cs` are free. The caller batches run in step 3.
+
+## Step 2 — after the queue drains
+
+### 2a. H4d assembly split, then infrastructure out of Game
+
+1. **H4d S** as its [note](../../.agents/notes/proposed/architecture/2026-12-05-assembly-split.md) and #490 (one command) describe, run alone.
+2. **Then, one PR per move**, measured first with `AssemblySplit graph --place`:
+   - **Replay** (`Game/Replay/`, 10 files, about 4,000 lines; `Core/PhysicsReplay.cs`, 2,135 lines) moves to its own assembly. Game reads `ReplayFixture` in 16 non-test files (`RealTimeSinceStartup`, `AttemptSeed`, `ContraptionInput`, `HudInput`, `IgnoreFocusLoss`), so `ReplayFixture` stays in Game as the hook, and the harness that sets it moves out.
+   - **TestSupport** (30 files, about 11,000 lines, Editor-only) moves to its own assembly. Today only `PhysicsReplay.cs` uses it from outside, so it moves with or after Replay.
+   - **SpineBake** (13 files, about 4,350 lines) becomes a runtime assembly that Game references; about 20 game files use it. It uses Game once (`SpineCompactPlayback.cs` → `RiseAndSwine.Core`), and that edge is cut first.
+   - What must stay in Game becomes a thin `internal` hook with `InternalsVisibleTo`, in the pattern H4d already uses for `GameTime.CapturePinRealtime` (`Core/GameTime.cs:16–21`): the game exposes a switch, and the tool sets it.
+3. **Script identity changes are data changes.** Moving a type to another assembly changes its `m_EditorClassIdentifier` in every asset (`SpineBakedRenderer` alone has 1,664) and its MonoScript identity in bundles. Each move PR rewrites the identifiers with `namespace_pass.py`'s structured rewrite, restages bundles, and **rebakes all 277 levels** (`LevelBaker.BakeAll()`). The rebake diff may contain only identifier strings.
+
+**Acceptance.** `AssemblySplit graph` shows no edge from Game to the moved assemblies. `compile-check.py` passes for every configuration, including `DEVELOPMENT_BUILD` and `RS_PLAYER_REPLAY`. The release player's Game IL changes only by the removed types and the hooks. Strict replay is identical. The level-parity check passes on the rebake. The macOS replay player builds and matches. `StaticStateResetTests` lists the new assemblies.
+
+### 2b. I3: scene `Find` chains become level data
+
+`LevelManager.OnDataLoaded` chooses the ambient sound by probing the scene: eight `GameObject.Find("Background_…")` calls with `m_darkLevel` mixed into the chain (Jungle and Plateau are checked before darkness, `Levels/LevelManager.cs:754–785`). The names carry Unity's duplicate suffixes (`"Background_Cave_01_SET 1"`), and `GameObject.Find` skips inactive objects.
+
+1. After I3 D2 (#498), `LevelDefinition` gets an ambient field. A level's ambient is its own property, and data mods already edit `LevelDefinition`. The alternative, a component on the background prefabs, would add a new MonoBehaviour to the background prefabs and change every bake that contains one.
+2. An Editor script loads every level the way the level-parity check does, evaluates the old chain on the loaded scene (same order, same active-object rule, same `m_darkLevel` precedence) and writes the result into the definition.
+3. An EditMode or PlayMode test asserts that, for all 277 levels, the stored ambient equals what the old chain returns. The old chain stays in the test as the oracle until the next step deletes it.
+4. The other 52 `GameObject.Find` sites (`LevelComplete` 22, `MainMenu` 5, `CreditsScroller` 4, …) are classified in step 3. Only chains that encode per-level data move to I3.
+
+**Acceptance.** All 277 levels are equal. Strict replay is identical. Screenshots of one level per ambient show no change. The audio source spawned at load is the same clip (smoke assertion).
+
+## Step 3 — interleaved by subsystem
+
+Each subsystem takes its step-3 PRs one after another, never two on the same files. Suggested order, from least to most physics: Ui and Menus → Rewards and Store → Online → CakeRace → Levels → Parts → Construction and `Contraption`.
+
+### 3a. `transform.Find` → serialized references
+
+There are 370 `transform.Find` calls in 102 files and 60 `GameObject.Find` calls in 16 files. H kept every GameObject name and path fixed. H5 removes these lookups site by site, with an Editor migration tool that **classifies first**:
+
+| Class | Rule | Migration |
+|---|---|---|
+| Auto | The target exists at edit time in the **same prefab** as the script, in **every** prefab and scene that uses the script (found by script GUID, as #443 did); the path is unique (`Transform.Find` takes the first sibling of a name, and a serialized reference must not depend on that order); for a `GameObject.Find` site, the target and all its ancestors are active (it skips inactive objects); nothing renames, re-parents, destroys or re-instantiates the target before the lookup | The tool adds a `[SerializeField] private` field, lets Unity write it on every user, and replaces the call |
+| Manual | Targets instantiated at run time, renamed or re-parented targets, lookups across prefabs or across the scene, targets that differ between users, sites whose miss is normal (#443 "(b)" class) | Stays in code, with a comment, or gets a hand-written PR |
+
+The field holds the same type the old code used after the lookup (`Transform` or `GameObject`). A `GetComponent` after the `Find` becomes a typed field only when the component exists on the prefab at edit time.
+
+Per batch:
+
+- The classification report goes in the PR description.
+- A NameGuards EditMode test (as H3d does for press actions) asserts that every migrated field is set on every user asset and points at the object the old path finds.
+- PlayMode smoke runs, plus screenshots for UI batches.
+- Strict replay runs for Parts batches (`GrapplingHook` 10 sites, `ExplodingGrapplingHook` 8, `SpotLight` 8, `Rocket` 6).
+- A full rebake runs when a level-placed prefab changes.
+
+### 3b. Owner-scoped subscription batches
+
+These follow the [1c note](../../.agents/notes/proposed/architecture/2026-12-10-owner-scoped-event-subscriptions.md): 95 unowned `Connect` sites in Unity types, batched by folder (Menus 30, Levels 17, Parts 10, Store 7, Construction 6, Ui 6, Rewards 5, CakeRace 4, Audio 4, …). Each batch only adds an owner, and the existing `Disconnect` calls stay. Proof: `compare_il.py` differs only in the methods containing the migrated calls; strict replay is identical; PlayMode smoke runs. The namecheck ratchet shrinks with each batch.
+
+### 3c. `Contraption` composition
+
+After the H3g `partial` slices (#434, #436, #440), the H3g X candidates become H5 work. `Contraption` (2,508 lines) gets three plain C# objects that it owns: the **grid** (edits, auto-align, flip, validation), the **power network** (activation, engines, gearbox) and the **joint builder** (connections, ropes, joint table, connected components). The [H3g constraints](../../.agents/notes/proposed/architecture/2026-12-08-h3g-class-split.md) apply unchanged:
+
+- Helpers take only private, non-serialized state. `Clone()` is `Instantiate`, which copies serialized fields only.
+- No new MonoBehaviour.
+- Helpers do not `Connect`.
+- Helpers do not cache global accessors.
+- The one `Random.Range` in `StartContraption` and the `m_parts` order stay where they are.
+
+**Safety net.** These slices change IL on the physics path, so each one runs:
+
+- strict replay, identical in the Editor;
+- the macOS replay player, every backend compared row by row with the merge base (H3g X);
+- statistical replay.
+
+Strict replay hashes only rigidbody trajectories of contraptions built from XML. Construction mode is covered by the I2 samples: `ContraptionSampleTests` (queries, activation, `AutoAlign`, saved XML), `BuildUiSampleTests` (25 `SetPartAt` edits, `ClearCollidingParts` branches), `AutoBuildSampleTests` and `BalloonSandbagSampleTests`. Before the grid slice, a sample for clear, blueprint save and load and flip is recorded on the old code where the existing samples do not cover them. There is no undo in the construction code today (`rg -i undo Game/Construction` finds nothing), so there is nothing to sample there.
+
+### 3d. "Why" comments
+
+Each step-3 PR writes the "why" comments of the code it restructures, under rule 5 above.
+
+## Step 4 — public API shaping
+
+**Starts after** #441 (MethodCaller's `callObject`/`methodToCall` deleted, so prefabs stop naming the methods buttons call) and after 2a (the assembly boundary is what makes `internal` mean something).
+
+This reverses one point of the [I4 public API note](../../.agents/notes/proposed/architecture/2026-12-06-modding-public-api.md), which keeps Game's members `public` because "Harmony's `AccessTools` ignores visibility and narrowing gives mod authors nothing". The step starts with its own note that supersedes that point and answers its reasons:
+
+- Code mods do not only patch: they call game code, and they compile against what is public. After the release, every public member is a binding that a rename breaks with `MissingMethodException`. A small public surface is what keeps later refactors cheap.
+- The churn costs only our own work while there are no users, and there is no deadline.
+- The I4 objection to a middle tier ("a promise without a check") is answered by the snapshot below.
+
+Content:
+
+1. Decide what mods get. Start from the queries mods have asked for (for example the [mod contraption query note](../../.agents/notes/proposed/feature/2026-12-09-mod-contraption-query.md)): contraption and part state, level state, game time. Everything else becomes `internal`, with `InternalsVisibleTo` for Desktop, the moved infrastructure assemblies and the tests. Unity messages, serialized fields and animation-event targets keep working, because Unity binds them regardless of visibility.
+2. Side-effect-free queries become properties (`Contraption.IsBroken()`, `NumOfIntegralParts()`, `BasePart.IsFlipped()`; about 180 public parameterless `Is`/`Has`/`Get`/`NumOf`/`Can` methods textually). Getter/setter method pairs become properties (about 100 public one-parameter `Set…` methods; pairs are counted when the step starts). Names follow CLAUDE.md. A virtual method changes together with every override (`BasePart` has 29 subclasses). Methods named by animation events stay methods.
+3. Extend namecheck check 19 from `RiseAndSwine.Modding` (`tools/namecheck/expected/modding-api.txt`) to the Game surface exposed to mods (`expected/game-api.txt`). Before the release, the snapshot changes freely but visibly in each PR's diff. From the release on, a change is a reviewed API change. `harmony-targets.txt` stays at milestone 10.
+4. The names-are-data constraints that remain at that point are animation events (list 7), serialized fields (`[FormerlySerializedAs]` until the H3c cleanup), level data names (until `ObjectDeserializer` is deleted) and save keys. CLAUDE.md lists 2 and 4 are rewritten in #441's follow-up, when MethodCaller and `PullButton.methodToCall` are gone.
+
+**Acceptance.** Visibility changes are proved by `compare_il.py` with only access flags differing. Method → property changes are proved with a `--member-renames` mapping (`X()` → `get_X`). Strict replay is identical. The snapshot exists, and every public Game member is either in it on purpose or `internal`.
+
+## Step 5 — `LevelManager`, only if still worth it
+
+1. **Transition table first.** `LevelManager.GameState` has 24 states, and `SetGameState` is called from 69 sites in 14 files. Write the allowed transitions into `docs/architecture/` with the `file:line` that performs each one. Add a test hook, plus a PlayMode test that records every `(from, to)` pair during the smoke run, the replays and the samples, and fails on a pair the table does not list.
+2. **State objects** (`OnEnter`/`OnUpdate`/`OnExit`) only after that, and only if the table shows structure worth encoding. The hard part of `LevelManager` is coroutine and frame ordering (transitions started from coroutines, `SendOnNextUpdate`, the H4 rule that the pointer event and mode update run last in `Update`). State objects do not make that ordering clearer, and moving logic between them can move it across frames.
+
+## Rejected in this plan
+
+- **Splitting `EventManager` into a global bus and a per-level bus.** The most attractive option, because a level's subscriptions would die with the level's bus. But the subscribers of level events include objects that outlive the level: `GameManager` (`UIEvent`), `MusicManager` (`GameStateChanged`, `LoadLevelEvent`), `AudioManager` (`GameTimePaused`, `LevelLoadedEvent`) and `GameProgress` (`LoadLevelEvent`), all kept with `DontDestroyOnLoad`. Two buses dispatch one event in two passes, which changes the order between level and non-level handlers, and that order is behaviour (`GameStateChanged` has physics subscribers). Owner-scoped subscriptions (1c) get the same lifetime guarantee on one bus.
+- **Turning getters into properties now.** They are public signatures in files that #441, H3 batches, H3g slices and I2 batches are all editing. Converting them before #441 and H4d means a repository-wide rename in the middle of the busiest queue, and it would have to be redone for the `internal` decision anyway. It waits for step 4.
+- **A repository-wide "why comments" pass.** Comments written without evidence restate the code or guess. A wrong "why" in decompiled physics code is worse than none, because the next reader trusts it. Comments are written by whoever restructures the code, with evidence (rule 5).

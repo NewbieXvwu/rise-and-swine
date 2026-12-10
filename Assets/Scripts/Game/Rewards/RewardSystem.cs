@@ -37,7 +37,7 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return RewardSystem.CurrentRewardStatus.Level;
+				return CurrentRewardStatus.Level;
 			}
 		}
 
@@ -45,7 +45,7 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return RewardSystem.CurrentRewardStatus.PendingRewardLevel;
+				return CurrentRewardStatus.PendingRewardLevel;
 			}
 		}
 
@@ -53,11 +53,11 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return RewardSystem.mFreezeResetTime;
+				return mFreezeResetTime;
 			}
 			set
 			{
-				RewardSystem.mFreezeResetTime = value;
+				mFreezeResetTime = value;
 			}
 		}
 
@@ -69,7 +69,7 @@ namespace RiseAndSwine.Rewards
 				return;
 			}
 			SetAsPersistant();
-			RewardSystem.CurrentRewardStatus = LoadSavedData();
+			CurrentRewardStatus = LoadSavedData();
 			HandleServerTime();
 		}
 
@@ -85,7 +85,7 @@ namespace RiseAndSwine.Rewards
 		{
 			if (HatchManager.IsLoggedIn)
 			{
-				RewardSystem.CurrentRewardStatus = LoadSavedData();
+				CurrentRewardStatus = LoadSavedData();
 			}
 			else if (!mLoginListener)
 			{
@@ -96,12 +96,12 @@ namespace RiseAndSwine.Rewards
 
 		public static int RandomSeed(int level)
 		{
-			return RewardSystem.CurrentRewardStatus.RandomSeed + level;
+			return CurrentRewardStatus.RandomSeed + level;
 		}
 
 		public static RewardIcon.State GetRewardStateForDay(int dayIndex)
 		{
-			int level = RewardSystem.CurrentRewardStatus.Level;
+			int level = CurrentRewardStatus.Level;
 			RewardIcon.State result;
 			if (dayIndex == level && Singleton<RewardSystem>.Instance.SecondsToNextReward() <= 0)
 			{
@@ -124,7 +124,7 @@ namespace RiseAndSwine.Rewards
 			{
 				RewardTime = -1,
 				Level = 0,
-				TimerMode = ((!Singleton<BuildCustomizationLoader>.Instance.CheatsEnabled) ? 0 : RewardSystem.CurrentRewardStatus.TimerMode),
+				TimerMode = ((!Singleton<BuildCustomizationLoader>.Instance.CheatsEnabled) ? 0 : CurrentRewardStatus.TimerMode),
 				RandomSeed = UnityEngine.Random.Range(0, int.MaxValue),
 				ServerTime = -1,
 				ResetTime = -1,
@@ -135,28 +135,28 @@ namespace RiseAndSwine.Rewards
 
 		public int GetTimerMode()
 		{
-			return RewardSystem.CurrentRewardStatus.TimerMode;
+			return CurrentRewardStatus.TimerMode;
 		}
 
 		public void ChangeTimerMode()
 		{
 			if (Singleton<BuildCustomizationLoader>.Instance.CheatsEnabled)
 			{
-				if (RewardSystem.CurrentRewardStatus.TimerMode < 4)
+				if (CurrentRewardStatus.TimerMode < 4)
 				{
-					RewardSystem.CurrentRewardStatus.TimerMode = RewardSystem.CurrentRewardStatus.TimerMode + 1;
+					CurrentRewardStatus.TimerMode = CurrentRewardStatus.TimerMode + 1;
 				}
 				else
 				{
-					RewardSystem.CurrentRewardStatus.TimerMode = 0;
+					CurrentRewardStatus.TimerMode = 0;
 				}
 			}
 			else
 			{
-				RewardSystem.CurrentRewardStatus.TimerMode = 0;
+				CurrentRewardStatus.TimerMode = 0;
 			}
-			GameProgress.SetInt(ProgressKeys.AmazonTimerMode, RewardSystem.CurrentRewardStatus.TimerMode, GameProgress.Location.Local);
-			RewardSystem.CurrentRewardStatus = LoadSavedData();
+			GameProgress.SetInt(ProgressKeys.AmazonTimerMode, CurrentRewardStatus.TimerMode, GameProgress.Location.Local);
+			CurrentRewardStatus = LoadSavedData();
 		}
 
 		public void OpenDialog()
@@ -218,24 +218,24 @@ namespace RiseAndSwine.Rewards
 
 		public bool IsRewardReady()
 		{
-			return SecondsToNextReward() <= 0 || RewardSystem.PendingRewardLevel >= 0;
+			return SecondsToNextReward() <= 0 || PendingRewardLevel >= 0;
 		}
 
 		public int SecondsToNextReward()
 		{
-			int num = SecondsToTriggerTime(RewardSystem.CurrentRewardStatus.ServerTime, RewardSystem.CurrentRewardStatus.RewardTime);
-			return num - (Mathf.RoundToInt(Time.realtimeSinceStartup) - RewardSystem.CurrentRewardStatus.ServerTimeUpdated);
+			int secondsAtServerTime = SecondsToTriggerTime(CurrentRewardStatus.ServerTime, CurrentRewardStatus.RewardTime);
+			return secondsAtServerTime - (Mathf.RoundToInt(Time.realtimeSinceStartup) - CurrentRewardStatus.ServerTimeUpdated);
 		}
 
 		public int SecondsToNextReset()
 		{
-			int num = SecondsToTriggerTime(RewardSystem.CurrentRewardStatus.ServerTime, RewardSystem.CurrentRewardStatus.ResetTime);
-			return num - (Mathf.RoundToInt(Time.realtimeSinceStartup) - RewardSystem.CurrentRewardStatus.ServerTimeUpdated);
+			int secondsAtServerTime = SecondsToTriggerTime(CurrentRewardStatus.ServerTime, CurrentRewardStatus.ResetTime);
+			return secondsAtServerTime - (Mathf.RoundToInt(Time.realtimeSinceStartup) - CurrentRewardStatus.ServerTimeUpdated);
 		}
 
 		private int CurrentTime()
 		{
-			return RewardSystem.CurrentRewardStatus.ServerTime + (Mathf.RoundToInt(Time.realtimeSinceStartup) - RewardSystem.CurrentRewardStatus.ServerTimeUpdated);
+			return CurrentRewardStatus.ServerTime + (Mathf.RoundToInt(Time.realtimeSinceStartup) - CurrentRewardStatus.ServerTimeUpdated);
 		}
 
 		private int SecondsToTriggerTime(int currentTime, int triggerTime)
@@ -259,7 +259,7 @@ namespace RiseAndSwine.Rewards
 			{
 				return;
 			}
-			List<DailyReward> list = rewardBundle.GetRewards(RewardSystem.CurrentRewardStatus.PendingRewardLevel);
+			List<DailyReward> list = rewardBundle.GetRewards(CurrentRewardStatus.PendingRewardLevel);
 			if (list == null)
 			{
 				return;
@@ -292,27 +292,27 @@ namespace RiseAndSwine.Rewards
 		public void ClaimReward()
 		{
 			int currentTime = CurrentTime();
-			if (!RewardSystem.mFreezeResetTime && ResetTimePassed(currentTime, RewardSystem.CurrentRewardStatus.ResetTime))
+			if (!mFreezeResetTime && ResetTimePassed(currentTime, CurrentRewardStatus.ResetTime))
 			{
 				return;
 			}
-			if (EligibleForReward(currentTime, RewardSystem.CurrentRewardStatus.RewardTime))
+			if (EligibleForReward(currentTime, CurrentRewardStatus.RewardTime))
 			{
-				RewardSystem.CurrentRewardStatus.PendingRewardLevel = RewardSystem.CurrentRewardStatus.Level;
+				CurrentRewardStatus.PendingRewardLevel = CurrentRewardStatus.Level;
 			}
-			else if (RewardSystem.CurrentRewardStatus.PendingRewardLevel < 0)
+			else if (CurrentRewardStatus.PendingRewardLevel < 0)
 			{
 				return;
 			}
-			DailyRewardBundle rewardBundle = rewards[RewardSystem.CurrentRewardStatus.PendingRewardLevel];
+			DailyRewardBundle rewardBundle = rewards[CurrentRewardStatus.PendingRewardLevel];
 			GiveReward(rewardBundle);
-			RewardSystem.CurrentRewardStatus.PendingRewardLevel = -1;
-			RewardSystem.CurrentRewardStatus.Level = RewardSystem.CurrentRewardStatus.Level + 1;
+			CurrentRewardStatus.PendingRewardLevel = -1;
+			CurrentRewardStatus.Level = CurrentRewardStatus.Level + 1;
 		}
 
 		private bool ResetTimePassed(int currentTime, int resetTime)
 		{
-			return !RewardSystem.mFreezeResetTime && resetTime > 0 && currentTime > resetTime;
+			return !mFreezeResetTime && resetTime > 0 && currentTime > resetTime;
 		}
 
 		private bool EligibleForReward(int currentTime, int rewardTime)
@@ -329,8 +329,8 @@ namespace RiseAndSwine.Rewards
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			RewardSystem.mFreezeResetTime = false;
-			RewardSystem.CurrentRewardStatus = default;
+			mFreezeResetTime = false;
+			CurrentRewardStatus = default;
 		}
 
 		private static bool mFreezeResetTime;

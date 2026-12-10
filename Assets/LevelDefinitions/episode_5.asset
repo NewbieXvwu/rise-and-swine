@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eef8399733db4d159336ef630edf6e82, type: 3}
+  m_Name: episode_5
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.EpisodeDefinition
+  m_id:
+    m_value: rs:episode_5
+  m_kind: 1
+  m_label: 5
+  m_levels:
+  - m_value: rs:episode_5/scenario_55
+  - m_value: rs:episode_5/scenario_45
+  - m_value: rs:episode_5/scenario_26
+  - m_value: rs:episode_5/scenario_44
+  - m_value: rs:episode_5/scenario_46
+  - m_value: rs:episode_5/scenario_24
+  - m_value: rs:episode_5/track_04
+  - m_value: rs:episode_5/scenario_37
+  - m_value: rs:episode_5/scenario_21
+  - m_value: rs:episode_5/scenario_97
+  - m_value: rs:episode_5/scenario_02
+  - m_value: rs:episode_5/test55
+  - m_value: rs:episode_5/test57
+  - m_value: rs:episode_5/scenario_31
+  - m_value: rs:episode_5/scenario_10
+  - m_value: rs:episode_5/test30
+  - m_value: rs:episode_5/track_13
+  - m_value: rs:episode_5/scenario_83
+  - m_value: rs:episode_5/scenario_05
+  - m_value: rs:episode_5/scenario_08
+  - m_value: rs:episode_5/scenario_100
+  - m_value: rs:episode_5/scenario_09
+  - m_value: rs:episode_5/scenario_78
+  - m_value: rs:episode_5/scenario_13
+  - m_value: rs:episode_5/scenario_06
+  - m_value: rs:episode_5/scenario_95
+  - m_value: rs:episode_5/scenario_96
+  - m_value: rs:episode_5/scenario_98
+  - m_value: rs:episode_5/track_30
+  - m_value: rs:episode_5/scenario_99
+  m_defaultBundle: Episode_5_Levels
+  m_totalLevelCount: 30
+  m_showStarLevelTransition: 0
+  m_inFlightMusic:
+    m_bundle: Episode_5_Levels
+    m_name: InFlightMusicHalloween
+  m_buildingMusic:
+    m_bundle: Episode_5_Levels
+    m_name: BuildingMusicHalloween

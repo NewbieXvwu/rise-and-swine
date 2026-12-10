@@ -16,7 +16,7 @@ namespace RiseAndSwine.TestSupport
 	/// the action the migration put on the button's GameObject, which stays
 	/// there either way, as Invoke's compiled code dispatches it (--verify
 	/// checked the migration against the old data). The check sets that up
-	/// on a MethodCaller of its own, replays the Reset under the condition
+	/// on a ReplayedCall, replays the Reset under the condition
 	/// the old code tested, and PressActionDispatch requires the live
 	/// button's action to call the same method on the same component, or the
 	/// button to have none when the MethodCaller was reset.
@@ -38,10 +38,6 @@ namespace RiseAndSwine.TestSupport
 
 		private static string Problem(CakeRaceMenu menu, Button button)
 		{
-			if (!string.IsNullOrEmpty(button.MethodToCall.MethodToInvoke))
-			{
-				return "its MethodCaller calls " + button.MethodToCall.MethodToInvoke + "; its action is called only while its MethodCaller is empty";
-			}
 			if (button.Action != null && button.Action.gameObject != button.gameObject)
 			{
 				return "its action is on another GameObject";
@@ -66,7 +62,7 @@ namespace RiseAndSwine.TestSupport
 			{
 				return "the scene's action passes arguments to a method that takes none";
 			}
-			var expected = new MethodCaller();
+			var expected = new ReplayedCall();
 			expected.SetMethod(menu, nameof(CakeRaceMenu.OpenLeaderboardDialog));
 			// OnEnable: the tutorial locks the leaderboard.
 			if (CakeRaceMenu.IsTutorial)
