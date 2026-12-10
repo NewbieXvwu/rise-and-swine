@@ -7,8 +7,8 @@ namespace RiseAndSwine.Saves
 	{
 		private void Awake()
 		{
-			UserSettings.m_data = new SettingsData(WPFPrefs.PersistentDataPath + "/Settings.xml", false, string.Empty);
-			UserSettings.m_data.Load();
+			m_data = new SettingsData(WPFPrefs.PersistentDataPath + "/Settings.xml", false, string.Empty);
+			m_data.Load();
 			DontDestroyOnLoad(this);
 		}
 
@@ -18,86 +18,86 @@ namespace RiseAndSwine.Saves
 		{
 			get
 			{
-				return UserSettings.m_data != null;
+				return m_data != null;
 			}
 		}
 
 		public static void SetInt([SaveKey] string key, int value)
 		{
-			UserSettings.m_data.SetInt(key, value);
-			UserSettings.Save();
+			m_data.SetInt(key, value);
+			Save();
 		}
 
 		public static int GetInt([SaveKey] string key, int defaultValue = 0)
 		{
-			return UserSettings.m_data.GetInt(key, defaultValue);
+			return m_data.GetInt(key, defaultValue);
 		}
 
 		public static void SetFloat([SaveKey] string key, float value)
 		{
-			UserSettings.m_data.SetFloat(key, value);
-			UserSettings.Save();
+			m_data.SetFloat(key, value);
+			Save();
 		}
 
 		public static float GetFloat([SaveKey] string key, float defaultValue = 0f)
 		{
-			return UserSettings.m_data.GetFloat(key, defaultValue);
+			return m_data.GetFloat(key, defaultValue);
 		}
 
 		public static void SetString([SaveKey] string key, string value)
 		{
-			UserSettings.m_data.SetString(key, value);
-			UserSettings.Save();
+			m_data.SetString(key, value);
+			Save();
 		}
 
 		public static string GetString([SaveKey] string key, string defaultValue = "")
 		{
-			return UserSettings.m_data.GetString(key, defaultValue);
+			return m_data.GetString(key, defaultValue);
 		}
 
 		public static void SetBool([SaveKey] string key, bool value)
 		{
-			UserSettings.m_data.SetBool(key, value);
-			UserSettings.Save();
+			m_data.SetBool(key, value);
+			Save();
 		}
 
 		public static bool GetBool([SaveKey] string key, bool defaultValue = false)
 		{
-			return UserSettings.m_data.GetBool(key, defaultValue);
+			return m_data.GetBool(key, defaultValue);
 		}
 
 		public static bool HasKey([SaveKey] string key)
 		{
-			return UserSettings.m_data.HasKey(key);
+			return m_data.HasKey(key);
 		}
 
 		public static void DeleteKey([SaveKey] string key)
 		{
-			UserSettings.m_data.DeleteKey(key);
+			m_data.DeleteKey(key);
 		}
 
 		public static void DeleteAll()
 		{
-			UserSettings.m_data.DeleteAll();
+			m_data.DeleteAll();
 		}
 
 		// DeleteKey() and friends do not save by themselves; flush on quit.
 		private void OnApplicationQuit()
 		{
-			if (UserSettings.m_data != null)
+			if (m_data != null)
 			{
-				UserSettings.m_data.Save();
+				m_data.Save();
 			}
 		}
 
 		public static void Save()
 		{
-			UserSettings.m_data.Save();
+			m_data.Save();
 		}
 
 		public static void Load()
 		{
-			UserSettings.m_data.Load();
+			m_data.Load();
 		}
 
 #if UNITY_EDITOR
@@ -123,7 +123,7 @@ namespace RiseAndSwine.Saves
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			UserSettings.m_data = null;
+			m_data = null;
 		}
 
 		private static SettingsData m_data;

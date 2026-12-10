@@ -170,6 +170,10 @@ namespace RiseAndSwine.Ui
 				{
 					fonts.Add(asset);
 				}
+				else
+				{
+					Debug.LogError("WorldTextFontFallbacks: no CJK font asset at Resources/" + FontFolder + "/" + name + " SDF");
+				}
 			}
 			return fonts;
 		}
@@ -212,6 +216,7 @@ namespace RiseAndSwine.Ui
 		public static List<TMP_FontAsset> WithFallbacks(TMP_FontAsset asset, IReadOnlyList<TMP_FontAsset> original, IReadOnlyDictionary<TMP_FontAsset, TMP_FontAsset> twins, IReadOnlyList<TMP_FontAsset> cjk)
 		{
 			var chain = new List<TMP_FontAsset>();
+			// Only a font with a dynamic in-memory twin has one to add.
 			if (twins.TryGetValue(asset, out TMP_FontAsset twin))
 			{
 				chain.Add(twin);
@@ -225,6 +230,7 @@ namespace RiseAndSwine.Ui
 						continue;
 					}
 					chain.Add(fallback);
+					// Only a font with a dynamic in-memory twin has one to add.
 					if (twins.TryGetValue(fallback, out TMP_FontAsset fallbackTwin))
 					{
 						chain.Add(fallbackTwin);

@@ -28,7 +28,7 @@ namespace RiseAndSwine.Rewards
 
 		private void Awake()
 		{
-			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangeEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangeEvent));
 			m_timeText = m_timeRewardText.GetComponent<TextMeshPro>();
 			m_timeTextShadow = m_timeRewardTextShadow.GetComponent<TextMeshPro>();
 		}

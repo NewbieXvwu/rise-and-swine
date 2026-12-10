@@ -1,3 +1,0 @@
-field-name|41
-global-type|4
-magic-number|3
