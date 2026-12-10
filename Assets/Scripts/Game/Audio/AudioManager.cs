@@ -447,8 +447,8 @@ namespace RiseAndSwine.Audio
 			m_combinedLoopValues = m_combinedLoops.Values.GetEnumerator();
 			LoadAudioParams();
 			GraphicsOptions.Changed += ApplyListenerVolume;
-			EventManager.Connect(new EventManager.OnEvent<GameTimePaused>(ReceiveGameTimePaused));
-			EventManager.Connect(new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoaded));
+			EventManager.Connect(this, new EventManager.OnEvent<GameTimePaused>(ReceiveGameTimePaused));
+			EventManager.Connect(this, new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoaded));
 		}
 
 		private void OnDestroy()

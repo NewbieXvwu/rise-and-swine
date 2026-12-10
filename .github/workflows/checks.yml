@@ -79,6 +79,10 @@ jobs:
         if: needs.plan.outputs.format-selftests == 'yes'
         run: dotnet run --project tools/format/ModernizeSyntax/ModernizeSyntax.csproj -c Release -- --self-test
 
+      - name: Same-type qualifier pass self-test
+        if: needs.plan.outputs.format-selftests == 'yes'
+        run: dotnet run --project tools/format/SameTypeQualifiers/SameTypeQualifiers.csproj -c Release -- --self-test
+
       - name: Local rename self-test
         if: needs.plan.outputs.format-selftests == 'yes'
         run: dotnet run --project tools/format/RenameLocals/RenameLocals.csproj -c Release -- --self-test
@@ -102,6 +106,10 @@ jobs:
       - name: Assembly split scan self-test
         if: needs.plan.outputs.format-selftests == 'yes'
         run: dotnet run --project tools/analysis/AssemblySplit/AssemblySplit.csproj -c Release -- self-test
+
+      - name: Find inventory self-test
+        if: needs.plan.outputs.format-selftests == 'yes'
+        run: dotnet run --project tools/analysis/FindClassifier/FindClassifier.csproj -c Release -- self-test
 
       - name: Check the workflows with actionlint
         if: needs.plan.outputs.actionlint == 'yes'

@@ -213,7 +213,7 @@ namespace RiseAndSwine.Menus
 		{
 			switch (m_cutsceneType)
 			{
-				case ComicPlayer.Type.EpisodeStart:
+				case Type.EpisodeStart:
 					if (GameProgress.GetInt(ProgressKeys.CutscenePlayed(Singleton<GameManager>.Instance.CurrentSceneName), 0, GameProgress.Location.Local, null) == 1)
 					{
 						Singleton<GameManager>.Instance.LoadLevelSelection(Singleton<GameManager>.Instance.CurrentEpisode, false);
@@ -223,13 +223,13 @@ namespace RiseAndSwine.Menus
 						Singleton<GameManager>.Instance.LoadLevel(0);
 					}
 					break;
-				case ComicPlayer.Type.EpisodeEnd:
+				case Type.EpisodeEnd:
 					Singleton<GameManager>.Instance.LoadEpisodeSelection(false);
 					break;
-				case ComicPlayer.Type.EpisodeOneTime:
+				case Type.EpisodeOneTime:
 					Singleton<GameManager>.Instance.LoadLevel(Singleton<GameManager>.Instance.CurrentLevel);
 					break;
-				case ComicPlayer.Type.EpisodeContinue:
+				case Type.EpisodeContinue:
 					if (Singleton<GameManager>.Instance.IsCutsceneStartedFromLevelSelection || (Singleton<BuildCustomizationLoader>.Instance.IsChina && GameProgress.GetInt(ProgressKeys.Scenario31Stars, 0, GameProgress.Location.Local, null) != 3))
 					{
 						Singleton<GameManager>.Instance.LoadLevelSelection(Singleton<GameManager>.Instance.CurrentEpisode, false);
@@ -243,10 +243,10 @@ namespace RiseAndSwine.Menus
 						Singleton<GameManager>.Instance.LoadLevelSelection(Singleton<GameManager>.Instance.CurrentEpisode, false);
 					}
 					break;
-				case ComicPlayer.Type.DailyChallenge:
+				case Type.DailyChallenge:
 					Singleton<GameManager>.Instance.LoadEpisodeSelection(false);
 					break;
-				case ComicPlayer.Type.CakeRace:
+				case Type.CakeRace:
 					Singleton<GameManager>.Instance.LoadCakeRaceMenu(false);
 					break;
 			}

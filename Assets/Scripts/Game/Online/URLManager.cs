@@ -15,14 +15,14 @@ namespace RiseAndSwine.Online
 		{
 			switch (type)
 			{
-				case URLManager.LinkType.Youtube:
-				case URLManager.LinkType.YoutubeChina:
-				case URLManager.LinkType.CrossPromoNewsLetter:
+				case LinkType.Youtube:
+				case LinkType.YoutubeChina:
+				case LinkType.CrossPromoNewsLetter:
 					// The Rovio channels are gone; send news/info links to the fork.
-					Application.OpenURL(URLManager.ProjectUrl);
+					Application.OpenURL(ProjectUrl);
 					break;
-				case URLManager.LinkType.Eula:
-					Application.OpenURL(URLManager.LicenseUrl);
+				case LinkType.Eula:
+					Application.OpenURL(LicenseUrl);
 					break;
 				default:
 					// Facebook, Twitter, Renren, Weibo, the app-store links and the
@@ -34,7 +34,7 @@ namespace RiseAndSwine.Online
 
 		private const string ProjectUrl = "https://github.com/NewbieXvwu/rise-and-swine";
 
-		private const string LicenseUrl = URLManager.ProjectUrl + "/blob/main/LICENSE";
+		private const string LicenseUrl = ProjectUrl + "/blob/main/LICENSE";
 
 		public enum LinkType
 		{

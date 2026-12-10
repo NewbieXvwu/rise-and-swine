@@ -41,7 +41,7 @@ namespace RiseAndSwine.Menus
 		{
 			get
 			{
-				return CompactEpisodeSelector.instance;
+				return instance;
 			}
 		}
 
@@ -110,7 +110,7 @@ namespace RiseAndSwine.Menus
 		{
 			m_leftLimit = 0f;
 			m_rightLimit = 0f;
-			CompactEpisodeSelector.instance = this;
+			instance = this;
 			Singleton<GameManager>.Instance.CreateMenuBackground();
 			m_hudCamera = GameObject.FindGameObjectWithTag("HUDCamera").GetComponent<Camera>();
 			m_scrollPivot = transform.Find("ScrollPivot").gameObject;
@@ -838,7 +838,7 @@ namespace RiseAndSwine.Menus
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			CompactEpisodeSelector.instance = null;
+			instance = null;
 		}
 
 		private static CompactEpisodeSelector instance;

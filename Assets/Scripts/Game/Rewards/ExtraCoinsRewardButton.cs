@@ -38,7 +38,7 @@ namespace RiseAndSwine.Rewards
 				gameObject.SetActive(false);
 				return;
 			}
-			SetStatus(ExtraCoinsRewardButton.Status.Initialized);
+			SetStatus(Status.Initialized);
 		}
 
 		public void OnPress()
@@ -47,7 +47,7 @@ namespace RiseAndSwine.Rewards
 			{
 				return;
 			}
-			GameProgress.StartExtraCoinsCooldown(ExtraCoinsRewardButton.CooldownSeconds);
+			GameProgress.StartExtraCoinsCooldown(CooldownSeconds);
 			GameProgress.AddSnoutCoins(m_rewardAmount);
 			SnoutButton.Instance.AddParticles(gameObject, m_rewardAmount, 1f / (float)m_rewardAmount, 0f, m_particleRandom);
 			gameObject.SetActive(false);
@@ -60,11 +60,11 @@ namespace RiseAndSwine.Rewards
 
 		public void SetStatus(Status newStatus)
 		{
-			if (newStatus != ExtraCoinsRewardButton.Status.Error)
+			if (newStatus != Status.Error)
 			{
-				if (newStatus != ExtraCoinsRewardButton.Status.Initialized)
+				if (newStatus != Status.Initialized)
 				{
-					if (newStatus == ExtraCoinsRewardButton.Status.Uninitialized)
+					if (newStatus == Status.Uninitialized)
 					{
 						m_loadSpinner.SetActive(true);
 						m_errorContent.SetActive(false);
