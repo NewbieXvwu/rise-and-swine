@@ -277,6 +277,7 @@ internal static class Program
 		StringChecks.Run(root, model, config, problems, updateSnapshots);
 		PartTypeUses.Run(root, model, baseRef, updateSnapshots, problems);
 		LegacyPartIdTable.Run(root, model, baseRef, updateSnapshots, problems);
+		LevelIdTables.Run(root, model, baseRef, updateSnapshots, problems);
 		ContraptionBlueprints.Run(root, model, problems);
 		model.Check = "SetMethod calls";
 		MethodCallerCodeChecks.Run(root, model, problems);

@@ -8,6 +8,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Checks closing an initialized loot wheel while its scene is torn down.</summary>
 public sealed class WheelTeardownTests
 {
 	private const string PrevAutomationKey = "RiseAndSwine.WheelTeardownTests.PrevAutomation";

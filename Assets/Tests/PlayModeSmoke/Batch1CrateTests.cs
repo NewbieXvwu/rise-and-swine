@@ -6,6 +6,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Opens and closes loot crates in the real scenes.</summary>
 // End-to-end loot crate runs with the batch 1 baked rigs (reward elements and
 // close button), driven by Batch1CrateTestSupport in the real scenes: the menu
 // popup closed with its button and with Esc, and an in-level crate opened with

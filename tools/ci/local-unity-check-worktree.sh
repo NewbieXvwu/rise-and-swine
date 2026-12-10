@@ -21,7 +21,7 @@ worktree_keep=(Library Temp Logs UserSettings AgentScripts)
 # 1, with git's message on stderr, when the worktree is not left on
 # origin/main.
 worktree_reset() {
-    local keep=() path
+    local keep=() path main
     for path in "${worktree_keep[@]}"; do
         keep+=(-e "/$path/")
     done
@@ -33,14 +33,18 @@ worktree_reset() {
             git -C "$project" reset --quiet --hard || return 1
     fi
     worktree_unhide || return 1
-    git -C "$project" checkout --quiet --force --detach origin/main || return 1
+    # origin/main once: a fetch without the Editor's lock (the merge queue's
+    # local-unity-check.sh --shortcut-only, an agent's own checkout) can move
+    # it between the checkout and the comparison below.
+    main="$(git -C "$project" rev-parse --verify --quiet 'origin/main^{commit}')" || return 1
+    git -C "$project" checkout --quiet --force --detach "$main" || return 1
     git -C "$project" clean -q -f -d "${keep[@]}" || return 1
     if worktree_merging; then
         echo "worktree_reset: a merge is still in progress in $project" >&2
         return 1
     fi
-    if [[ "$(git -C "$project" rev-parse HEAD)" != "$(git -C "$project" rev-parse origin/main)" ]]; then
-        echo "worktree_reset: $project is not on origin/main" >&2
+    if [[ "$(git -C "$project" rev-parse HEAD)" != "$main" ]]; then
+        echo "worktree_reset: $project is not on origin/main ($main)" >&2
         return 1
     fi
 }

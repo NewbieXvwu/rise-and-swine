@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Presentation
 {
@@ -24,7 +25,7 @@ namespace RiseAndSwine.Presentation
 
 		private void StartAnimation()
 		{
-			if (!animating)
+			if (!m_animating)
 			{
 				StartCoroutine(Animate());
 			}
@@ -32,25 +33,25 @@ namespace RiseAndSwine.Presentation
 
 		private void StopAnimation()
 		{
-			animating = false;
+			m_animating = false;
 		}
 
 		private IEnumerator Animate()
 		{
-			animating = true;
-			while (animating)
+			m_animating = true;
+			while (m_animating)
 			{
-				for (int i = 0; i < animStates.Count; i++)
+				for (int i = 0; i < m_animStates.Count; i++)
 				{
-					for (int j = 0; j < animStates[i].objectStates.Count; j++)
+					for (int j = 0; j < m_animStates[i].ObjectStates.Count; j++)
 					{
-						Transform obj = animStates[i].objectStates[j].obj;
+						Transform obj = m_animStates[i].ObjectStates[j].TargetTransform;
 						if (!(obj == null))
 						{
-							if (animStates[i].objectStates[j].enabled)
+							if (m_animStates[i].ObjectStates[j].Enabled)
 							{
 								obj.gameObject.SetActive(true);
-								obj.localPosition = new Vector3(animStates[i].objectStates[j].pos.x, animStates[i].objectStates[j].pos.y, obj.localPosition.z);
+								obj.localPosition = new Vector3(m_animStates[i].ObjectStates[j].TargetPosition.x, m_animStates[i].ObjectStates[j].TargetPosition.y, obj.localPosition.z);
 							}
 							else
 							{
@@ -58,37 +59,44 @@ namespace RiseAndSwine.Presentation
 							}
 						}
 					}
-					yield return new WaitForSeconds(animStates[i].length);
+					yield return new WaitForSeconds(m_animStates[i].AnimationLength);
 				}
 			}
 			yield break;
 		}
 
-		public List<AnimState> animStates;
+		[FormerlySerializedAs("animStates")]
+		[SerializeField]
+		private List<AnimState> m_animStates;
 
-		private bool animating;
+		private bool m_animating;
 
 		[Serializable]
 		public class ObjectState
 		{
+			[FormerlySerializedAs("obj")]
 			[SerializeField]
-			public Transform obj;
+			public Transform TargetTransform;
 
+			[FormerlySerializedAs("pos")]
 			[SerializeField]
-			public Vector2 pos;
+			public Vector2 TargetPosition;
 
+			[FormerlySerializedAs("enabled")]
 			[SerializeField]
-			public bool enabled;
+			public bool Enabled;
 		}
 
 		[Serializable]
 		public class AnimState
 		{
+			[FormerlySerializedAs("objectStates")]
 			[SerializeField]
-			public List<ObjectState> objectStates;
+			public List<ObjectState> ObjectStates;
 
+			[FormerlySerializedAs("length")]
 			[SerializeField]
-			public float length;
+			public float AnimationLength;
 		}
 	}
 }

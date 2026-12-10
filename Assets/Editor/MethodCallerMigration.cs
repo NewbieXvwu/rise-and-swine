@@ -5,6 +5,8 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using RiseAndSwine.Audio;
+using RiseAndSwine.CakeRace;
+using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
 using RiseAndSwine.Menus;
 using RiseAndSwine.Online;
@@ -123,6 +125,74 @@ namespace RiseAndSwine.EditorTools
 				"Assets/Scene/Scenes/UI/LevelSelection/SandboxLevelSelection.unity",
 				"Assets/Scene/Scenes/UI/Prefabs/EpisodeSelection.unity",
 			},
+			// The in-game menus: the build, preview, flight, pause and level
+			// complete screens, and the episode loot crate button. The cake
+			// race complete screen's two buttons name a method but have no
+			// target. LevelComplete gives its reward buttons their actions,
+			// turns its cutscene button and sets its race level button's
+			// argument at run time, where it called MethodCaller.SetMethod and
+			// SetParameter before.
+			new[]
+			{
+				"Assets/Prefab/EpisodeLootCrate.prefab",
+				"Assets/Prefab/InGameBuildMenu.prefab",
+				"Assets/Prefab/InGameCakeRaceCompleteMenu.prefab",
+				"Assets/Prefab/InGameFlightMenu.prefab",
+				"Assets/Prefab/InGameLevelCompleteMenu.prefab",
+				"Assets/Prefab/InGamePauseMenu.prefab",
+				"Assets/Prefab/InGamePreviewMenu.prefab",
+			},
+			// The cake race and the daily challenge: the cake race menu, its
+			// locked, unlocked, tutorial, king's favorite, leaderboard and
+			// season end dialogs, and the daily challenge dialog with its ad
+			// and cheat buttons. Four of the dialogs' buttons store
+			// TextDialog.Close on a dialog that hides it with new
+			// (CakeRaceLockedDialog, KingsFavoriteDialog). CakeRaceMenu takes
+			// the leaderboard button's action away during the tutorial, where
+			// it called MethodCaller.Reset before.
+			new[]
+			{
+				"Assets/Prefab/CakeRaceLocked.prefab",
+				"Assets/Prefab/CakeRaceTutorialBook.prefab",
+				"Assets/Prefab/CakeRaceUnlocked.prefab",
+				"Assets/Prefab/DailyChallengeDialog.prefab",
+				"Assets/Prefab/KingsFavoritePopup.prefab",
+				"Assets/Prefab/LeaderboardDialog.prefab",
+				"Assets/Prefab/SeasonEndDialog.prefab",
+				"Assets/Scene/Scenes/UI/CakeRaceMenu.unity",
+			},
+			// The reward screens, the cross promotion overlay, the tutorial
+			// book and the cutscenes: the loot crate opening, pig rescue and
+			// slot unlock dialogs, and each cutscene's continue button, which
+			// the cutscene scenes hold as their own objects. The first enum
+			// argument (CrossPromotionOverlay.OpenUrl's URLManager.LinkType,
+			// stored as text that Enum.Parse read). The slot unlock dialog's
+			// Close hides TextDialog's with new. No code gives these buttons
+			// their actions at run time.
+			new[]
+			{
+				"Assets/Prefab/CrossPromotionOverlay.prefab",
+				"Assets/Prefab/LootCratePopup.prefab",
+				"Assets/Prefab/RewardPopup.prefab",
+				"Assets/Prefab/TutorialBook.prefab",
+				"Assets/Prefab/UnlockLootCrateSlot.prefab",
+				"Assets/Scene/Scenes/Cutscenes/CakeRaceIntro.unity",
+				"Assets/Scene/Scenes/Cutscenes/DailyChallenge.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode1_End.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode1_Start.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode2_End.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode2_Start.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode2a_End.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode2a_Start.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode3_End.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode3_Start.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode5_End.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode5_Mid.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode5_Start.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode6_End.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode6_Mid.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode6_Start.unity",
+			},
 		};
 
 		// Stored (component, method) pair → action. The types and method names are
@@ -197,6 +267,62 @@ namespace RiseAndSwine.EditorTools
 			Mapping.Of<RaceLevelSelector, RaceLevelSelectorAction>(nameof(RaceLevelSelector.GoToEpisodeSelection), RaceLevelSelectorAction.Kind.GoToEpisodeSelection),
 			Mapping.Of<RaceLevelSelector, RaceLevelSelectorAction>(nameof(RaceLevelSelector.OpenLeaderboard), RaceLevelSelectorAction.Kind.OpenLeaderboard),
 			Mapping.Of<SandboxSelector, SandboxSelectorAction>(nameof(SandboxSelector.GoToEpisodeSelection), SandboxSelectorAction.Kind.GoToEpisodeSelection),
+			Mapping.Of<DailyChallengeButton, DailyChallengeButtonAction>(nameof(DailyChallengeButton.OnPress), DailyChallengeButtonAction.Kind.OnPress),
+			Mapping.Of<DailyChallengeButton, DailyChallengeButtonAction>(nameof(DailyChallengeButton.CreateNewChallenge), DailyChallengeButtonAction.Kind.CreateNewChallenge),
+			Mapping.Of<ToolboxButton, ToolboxButtonAction>(nameof(ToolboxButton.OnPressed)),
+			Mapping.Of<SchematicButton, SchematicButtonAction>(nameof(SchematicButton.OnPressed)),
+			Mapping.Of<CustomizePartWidget, CustomizePartWidgetAction>(nameof(CustomizePartWidget.OpenPartList)),
+			Mapping.Of<ExtendedScrollList, ExtendedScrollListAction>(nameof(ExtendedScrollList.ScrollLeft), ExtendedScrollListAction.Kind.ScrollLeft),
+			Mapping.Of<ExtendedScrollList, ExtendedScrollListAction>(nameof(ExtendedScrollList.ScrollRight), ExtendedScrollListAction.Kind.ScrollRight),
+			Mapping.Of<RewardVideoButton, RewardVideoButtonAction>(nameof(RewardVideoButton.StartRewardVideo), RewardVideoButtonAction.Kind.StartRewardVideo),
+			Mapping.Of<RewardVideoButton, RewardVideoButtonAction>(nameof(RewardVideoButton.AddRewardOnRetryLevel), RewardVideoButtonAction.Kind.AddRewardOnRetryLevel),
+			Mapping.Of<InGameFlightMenu, InGameFlightMenuAction>(nameof(InGameFlightMenu.CompleteLevelWithOneStar), InGameFlightMenuAction.Kind.CompleteLevelWithOneStar),
+			Mapping.Of<InGameFlightMenu, InGameFlightMenuAction>(nameof(InGameFlightMenu.CompleteLevelWithThreeStars), InGameFlightMenuAction.Kind.CompleteLevelWithThreeStars),
+			Mapping.Of<ExtraCoinsRewardButton, ExtraCoinsRewardButtonAction>(nameof(ExtraCoinsRewardButton.OnPress)),
+			Mapping.Of<DoubleRewardButton, DoubleRewardButtonAction>(nameof(DoubleRewardButton.ClaimDoubleReward)),
+			Mapping.Of<PreviewMenu, PreviewMenuAction>(nameof(PreviewMenu.OpenObjectiveTutorial), "m_slot"),
+			Mapping.Of<LevelComplete, LevelCompleteAction>(nameof(LevelComplete.OpenObjectiveTutorial), LevelCompleteAction.Kind.OpenObjectiveTutorial, "m_argument"),
+			Mapping.Of<LevelComplete, LevelCompleteAction>(nameof(LevelComplete.LoadEndingCutscene), LevelCompleteAction.Kind.LoadEndingCutscene),
+			Mapping.Of<LevelComplete, LevelCompleteAction>(nameof(LevelComplete.LoadRaceLevel), LevelCompleteAction.Kind.LoadRaceLevel, "m_argument"),
+			Mapping.Of<LevelComplete, LevelCompleteAction>(nameof(LevelComplete.LoadSandboxLevelSelection), LevelCompleteAction.Kind.LoadSandboxLevelSelection, "m_argument"),
+			Mapping.Of<CakeRaceMenu, CakeRaceMenuAction>(nameof(CakeRaceMenu.GoToMainMenu), CakeRaceMenuAction.Kind.GoToMainMenu),
+			Mapping.Of<CakeRaceMenu, CakeRaceMenuAction>(nameof(CakeRaceMenu.OpenLeaderboardDialog), CakeRaceMenuAction.Kind.OpenLeaderboardDialog),
+			Mapping.Of<CakeRaceMenu, CakeRaceMenuAction>(nameof(CakeRaceMenu.StartRace), CakeRaceMenuAction.Kind.StartRace),
+			Mapping.Of<KingsFavoriteBubble, KingsFavoriteBubbleAction>(nameof(KingsFavoriteBubble.OpenDialog)),
+			Mapping.Of<CakeRaceTutorialBook, CakeRaceTutorialBookAction>(nameof(CakeRaceTutorialBook.TurnPageLeft), CakeRaceTutorialBookAction.Kind.TurnPageLeft),
+			Mapping.Of<CakeRaceTutorialBook, CakeRaceTutorialBookAction>(nameof(CakeRaceTutorialBook.TurnPageRight), CakeRaceTutorialBookAction.Kind.TurnPageRight),
+			Mapping.Of<CakeRaceUnlockedDialog, CakeRaceUnlockedDialogAction>(nameof(CakeRaceUnlockedDialog.Close), CakeRaceUnlockedDialogAction.Kind.Close),
+			Mapping.Of<CakeRaceUnlockedDialog, CakeRaceUnlockedDialogAction>(nameof(CakeRaceUnlockedDialog.TryNow), CakeRaceUnlockedDialogAction.Kind.TryNow),
+			Mapping.Of<KingsFavoriteDialog, KingsFavoriteDialogAction>(nameof(KingsFavoriteDialog.Close)),
+			// These dialogs' buttons store TextDialog.Close, and
+			// GetComponent("TextDialog") finds the dialog, whose own type's
+			// GetMethod finds the Close that hides TextDialog's with new.
+			Mapping.Of<TextDialog, KingsFavoriteDialogAction>(nameof(TextDialog.Close)),
+			Mapping.Of<TextDialog, CakeRaceLockedDialogAction>(nameof(TextDialog.Close)),
+			Mapping.Of<LeaderboardDialog, LeaderboardDialogAction>(nameof(LeaderboardDialog.Close), LeaderboardDialogAction.Kind.Close),
+			// OpenCupView takes no parameters; the two stored strings are stale.
+			Mapping.Of<LeaderboardDialog, LeaderboardDialogAction>(nameof(LeaderboardDialog.OpenCupView), LeaderboardDialogAction.Kind.OpenCupView),
+			Mapping.Of<LeaderboardSeasonEndDialog, LeaderboardSeasonEndDialogAction>(nameof(LeaderboardSeasonEndDialog.Close)),
+			Mapping.Of<DailyChallengeDialog, DailyChallengeDialogAction>(nameof(DailyChallengeDialog.Close), DailyChallengeDialogAction.Kind.Close),
+			Mapping.Of<DailyChallengeDialog, DailyChallengeDialogAction>(nameof(DailyChallengeDialog.OpenChallengeLevel), DailyChallengeDialogAction.Kind.OpenChallengeLevel, "m_challengeIndex"),
+			// ChangeDays takes no parameters; the one stored int is stale.
+			Mapping.Of<DailyChallengeDialog, DailyChallengeDialogAction>(nameof(DailyChallengeDialog.ChangeDays), DailyChallengeDialogAction.Kind.ChangeDays),
+			Mapping.Of<DailyChallengeDialog, DailyChallengeDialogAction>(nameof(DailyChallengeDialog.ChangeLootCrate), DailyChallengeDialogAction.Kind.ChangeLootCrate),
+			Mapping.Of<DailyChallengeDialog, DailyChallengeDialogAction>(nameof(DailyChallengeDialog.OpenLootCrateShop), DailyChallengeDialogAction.Kind.OpenLootCrateShop),
+			Mapping.Of<DailyChallengeRevealAd, DailyChallengeRevealAdAction>(nameof(DailyChallengeRevealAd.WatchAd)),
+			Mapping.Of<CheatsToggle, CheatsToggleAction>(nameof(CheatsToggle.Toggle)),
+			Mapping.Of<CrossPromotionOverlay, CrossPromotionOverlayAction>(nameof(CrossPromotionOverlay.OpenUrl), CrossPromotionOverlayAction.Kind.OpenUrl, "m_linkType"),
+			Mapping.Of<CrossPromotionOverlay, CrossPromotionOverlayAction>(nameof(CrossPromotionOverlay.CloseDialog), CrossPromotionOverlayAction.Kind.CloseDialog),
+			Mapping.Of<TutorialBook, TutorialBookAction>(nameof(TutorialBook.TurnPageLeft), TutorialBookAction.Kind.TurnPageLeft),
+			Mapping.Of<TutorialBook, TutorialBookAction>(nameof(TutorialBook.TurnPageRight), TutorialBookAction.Kind.TurnPageRight),
+			Mapping.Of<UnlockLootCrateSlotDialog, UnlockLootCrateSlotDialogAction>(nameof(UnlockLootCrateSlotDialog.Close), UnlockLootCrateSlotDialogAction.Kind.Close),
+			Mapping.Of<UnlockLootCrateSlotDialog, UnlockLootCrateSlotDialogAction>(nameof(UnlockLootCrateSlotDialog.StartUnlockingNow), UnlockLootCrateSlotDialogAction.Kind.StartUnlockingNow),
+			Mapping.Of<LootCrateOpenDialog, LootCrateOpenDialogAction>(nameof(LootCrateOpenDialog.Close)),
+			Mapping.Of<RewardPigRescuePopup, RewardPigRescuePopupAction>(nameof(RewardPigRescuePopup.ClaimReward)),
+			Mapping.Of<ComicPlayer, ComicPlayerAction>(nameof(ComicPlayer.Continue), ComicPlayerAction.Kind.Continue),
+			Mapping.Of<ComicPlayer, ComicPlayerAction>(nameof(ComicPlayer.ShowConfirmationPopup), ComicPlayerAction.Kind.ShowConfirmationPopup),
+			Mapping.Of<ComicPlayer, ComicPlayerAction>(nameof(ComicPlayer.CrossPromoLink), ComicPlayerAction.Kind.CrossPromoLink),
+			Mapping.Of<Cutscene, CutsceneAction>(nameof(Cutscene.Continue)),
 		};
 
 		private sealed class Mapping
@@ -247,7 +373,7 @@ namespace RiseAndSwine.EditorTools
 			// before it calls anything, so it is emptied and gets no action.
 			public Mapping Mapping;
 			public Component Target;
-			// What PrepareCall would pass: one string, int or bool per
+			// What PrepareCall would pass: one string, int, bool or enum per
 			// parameter of the method, for the fields Mapping.Arguments names.
 			public object[] Arguments = Array.Empty<object>();
 		}
@@ -278,7 +404,7 @@ namespace RiseAndSwine.EditorTools
 			// The Kind value, or -1 for an action without a Kind.
 			public int Kind;
 			// The effective arguments written to the action's fields, as text
-			// (bools as true/false), in parameter order.
+			// (bools as true/false, enums as their number), in parameter order.
 			public List<string> Arguments = new List<string>();
 			// The action's fields they were written to, in the same order:
 			// --verify compares it with the order Invoke passes them, which
@@ -629,7 +755,7 @@ namespace RiseAndSwine.EditorTools
 					SerializedProperty method = new SerializedObject(behaviour).FindProperty("methodToCall");
 					if (method != null && !string.IsNullOrEmpty(method.stringValue))
 					{
-						errors.Add(owner + ": PullButton.methodToCall is migrated with batch 8");
+						errors.Add(owner + ": PullButton.methodToCall is migrated with batch 9");
 					}
 					continue;
 				}
@@ -702,12 +828,11 @@ namespace RiseAndSwine.EditorTools
 				return null;
 			}
 			List<Mapping> mappings = s_mappings.Where(m => m.TargetType.Name == component && m.Method == method).ToList();
-			if (mappings.Count != 1)
+			if (mappings.Count == 0)
 			{
-				errors.Add(owner + ": " + pair + " has " + mappings.Count + " mappings; add it to MethodCallerMigration.s_mappings");
+				errors.Add(owner + ": " + pair + " has no mapping; add it to MethodCallerMigration.s_mappings");
 				return null;
 			}
-			Mapping mapping = mappings[0];
 			// The component PrepareCall finds. GetComponent(string) resolves
 			// the name to a type and returns the first component of that type
 			// or a subclass (GetMoreScrapPopup's TextDialog is a
@@ -735,6 +860,12 @@ namespace RiseAndSwine.EditorTools
 			{
 				errors.Add(owner + ": " + pair + " targets " + opened.PathOf(target.transform)
 					+ ", which is inside a nested prefab instance or a prefab variant; only an asset's own components are migrated so far");
+				return null;
+			}
+			Mapping mapping = NearestMapping(mappings, found, out string mappingError);
+			if (mapping == null)
+			{
+				errors.Add(owner + ": " + pair + ": " + mappingError);
 				return null;
 			}
 			if (!mapping.TargetType.IsInstanceOfType(found))
@@ -782,14 +913,48 @@ namespace RiseAndSwine.EditorTools
 			return site;
 		}
 
+		// The mapping for the component PrepareCall finds. A stored pair has
+		// one mapping per subclass that hides the method with new
+		// (TextDialog.Close on a CakeRaceLockedDialog), and the one whose
+		// action's m_target type is nearest the component's own type is the
+		// one whose call reaches the method PrepareCall found, as --verify
+		// picks it. A pair with one mapping keeps it; CheckActionType then
+		// says when its m_target cannot hold the component.
+		private static Mapping NearestMapping(List<Mapping> mappings, Component found, out string error)
+		{
+			error = null;
+			if (mappings.Count == 1)
+			{
+				return mappings[0];
+			}
+			const BindingFlags Instance = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+			for (Type type = found.GetType(); type != null; type = type.BaseType)
+			{
+				List<Mapping> nearest = mappings.Where(m => m.ActionType.GetField("m_target", Instance)?.FieldType == type).ToList();
+				if (nearest.Count == 1)
+				{
+					return nearest[0];
+				}
+				if (nearest.Count > 1)
+				{
+					error = nearest.Count + " mappings have an m_target of type " + type.Name;
+					return null;
+				}
+			}
+			error = "none of its " + mappings.Count + " mappings' m_target can hold a " + found.GetType().Name;
+			return null;
+		}
+
 		// The values MethodCaller.PrepareCall passes: GetParameters keeps the
 		// stored entry at each index of the method's parameters, gives it the
 		// parameter's type and reads the value field of that type; a missing
 		// entry is a new Parameter (empty string, 0, false), and the entries
 		// beyond the parameters are dropped. A stored entry of another type
 		// would pass whatever its other value field holds; no site does that,
-		// so it is refused rather than reproduced. Enum parameters come with
-		// the batch that first has one (URLManager.LinkType).
+		// so it is refused rather than reproduced. An enum value is the stored
+		// text through Enum.Parse, as CreateParameterObjects reads it (a
+		// number or a member name); text that Enum.Parse rejects, an empty
+		// one included, made the old call throw, so it is refused too.
 		private static object[] EffectiveArguments(MethodInfo method, SerializedProperty stored, out string error)
 		{
 			ParameterInfo[] parameters = method.GetParameters();
@@ -797,13 +962,18 @@ namespace RiseAndSwine.EditorTools
 			for (int i = 0; i < parameters.Length; i++)
 			{
 				Type type = parameters[i].ParameterType;
-				if (type != typeof(string) && type != typeof(int) && type != typeof(bool))
+				if (type != typeof(string) && type != typeof(int) && type != typeof(bool) && !type.IsEnum)
 				{
-					error = "parameter " + i + " is a " + type.FullName + "; only string, int and bool parameters are migrated so far";
+					error = "parameter " + i + " is a " + type.FullName + "; only string, int, bool and enum parameters are migrated so far";
 					return null;
 				}
 				if (i >= stored.arraySize)
 				{
+					if (type.IsEnum)
+					{
+						error = "parameter " + i + " is a " + type.FullName + " with no stored entry; Enum.Parse of an empty text throws";
+						return null;
+					}
 					values[i] = type == typeof(string) ? string.Empty : type == typeof(int) ? (object)0 : false;
 					continue;
 				}
@@ -813,6 +983,27 @@ namespace RiseAndSwine.EditorTools
 				{
 					error = "stored parameter " + i + " is a " + typeName + ", the method takes a " + type.FullName;
 					return null;
+				}
+				if (type.IsEnum)
+				{
+					string text = entry.FindPropertyRelative("stringValue").stringValue;
+					try
+					{
+						values[i] = Enum.Parse(type, text);
+					}
+					catch (Exception parseError) when (parseError is ArgumentException || parseError is OverflowException)
+					{
+						// A name it does not know, or a number outside the
+						// underlying type: the old call threw.
+						error = "stored parameter " + i + " is \"" + text + "\", which Enum.Parse cannot read as a " + type.FullName + " (" + parseError.GetType().Name + ")";
+						return null;
+					}
+					if (Enum.GetUnderlyingType(type) != typeof(int))
+					{
+						error = "parameter " + i + " is a " + type.FullName + ", whose underlying type is not int";
+						return null;
+					}
+					continue;
 				}
 				values[i] = type == typeof(string) ? entry.FindPropertyRelative("stringValue").stringValue
 					: type == typeof(int) ? (object)entry.FindPropertyRelative("intValue").intValue
@@ -967,6 +1158,10 @@ namespace RiseAndSwine.EditorTools
 							case bool on:
 								argument.boolValue = on;
 								break;
+							case Enum value:
+								// Unity stores an enum field as its number.
+								argument.intValue = Convert.ToInt32(value);
+								break;
 							default:
 								throw new InvalidOperationException(site.Asset + " " + site.OwnerPath + ": cannot write argument " + i);
 						}
@@ -1007,10 +1202,25 @@ namespace RiseAndSwine.EditorTools
 				entry.ActionFileId = LocalFileId(action);
 				entry.TargetFileId = LocalFileId(site.Target);
 				entry.Kind = site.Mapping.Kind ?? -1;
-				entry.Arguments = site.Arguments.Select(value => value is bool on ? (on ? "true" : "false") : Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture)).ToList();
+				entry.Arguments = site.Arguments.Select(ManifestValue).ToList();
 				entry.ArgumentFields = site.Mapping.Arguments.ToList();
 			}
 			return entry;
+		}
+
+		// An argument as the manifest writes it: bools as true/false, an enum
+		// as its number, which is what the action's YAML stores.
+		private static string ManifestValue(object value)
+		{
+			if (value is bool on)
+			{
+				return on ? "true" : "false";
+			}
+			if (value is Enum)
+			{
+				value = Convert.ToInt32(value);
+			}
+			return Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture);
 		}
 
 		private static SerializedProperty Required(SerializedProperty property, SerializedObject serialized, Site site)

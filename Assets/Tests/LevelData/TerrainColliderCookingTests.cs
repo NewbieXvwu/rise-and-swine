@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Checks that terrain colliders added at run time get the original cooking options.</summary>
 public sealed class TerrainColliderCookingTests
 {
 	private readonly List<UnityEngine.Object> m_cleanup = new List<UnityEngine.Object>();

@@ -7,6 +7,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Checks that animation events authored in clips reach their real receivers at the authored times.</summary>
 public sealed class AuthoredEventPlaybackTests
 {
 	private static GameObject InstantiateWithoutSprites(GameObject prefab)

@@ -6,6 +6,7 @@ using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 
+/// <summary>Checks the cake race replay reader against fixtures captured from MiniJSON.</summary>
 // CakeRaceReplay(string) reads opponent replays and the personal bests saved
 // in Progress.dat. F4 step 3 moved it from MiniJSON to Json.NET; both readers
 // read every case the same before MiniJSON was deleted, and the fixtures were

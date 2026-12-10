@@ -8,6 +8,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
+/// <summary>Checks MessageDispatch against Unity's SendMessage.</summary>
 // MessageDispatch replaces SendMessage(..., DontRequireReceiver) in game code.
 // Each test builds the same objects twice, sends once with Unity's SendMessage
 // and once with MessageDispatch, and expects the same receivers in the same

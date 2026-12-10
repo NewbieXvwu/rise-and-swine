@@ -141,6 +141,7 @@ GameObject:
   - component: {fileID: 22}
   - component: {fileID: 35}
   - component: {fileID: 34}
+  - component: {fileID: 36}
   m_Layer: 0
   m_Name: ContinueButton
   m_TagString: Untagged
@@ -826,10 +827,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 5}
-    m_targetComponent: ComicPlayer
-    m_methodToInvoke: Continue
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 36}
   messageTargetObject: {fileID: 5}
   targetComponent: ComicPlayer
   methodToInvoke: Continue
@@ -844,6 +846,20 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
+--- !u!114 &36
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c80ba5744d9e418ab7164f1eda4e4c11, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.ComicPlayerAction
+  m_target: {fileID: 31}
+  m_kind: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
