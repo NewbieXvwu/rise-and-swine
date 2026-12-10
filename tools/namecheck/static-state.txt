@@ -115,6 +115,9 @@ RcasRendererFeature.Con	cleared	Read only while Enabled is on, and DesktopGraphi
 RcasRendererFeature.Available	domain	Set by Create and Dispose of the renderer feature asset, which outlives Play mode and is not created again without a domain reload; a reset would turn RCAS off.
 RcasRendererFeature.s_lastBaseCamera	cleared	FindLastBaseCamera rewrites it from beginContextRendering at the start of every frame, before AddRenderPasses compares cameras with it.
 
+[Assets/Scripts/Game/Replay/ReplayFixture.cs]
+ReplayFixture.EpisodeAsset	cache	PhysicsReplay.ProvideEpisodeAssets sets it to PhysicsReplay.EpisodeAsset when the Editor loads the domain ([InitializeOnLoadMethod]); that method is the same in every Play session.
+
 [Assets/Scripts/Game/Replay/SimHost.cs]
 SimHost.s_strict	const	The JSON load settings are built once and only passed to JToken.Parse, never changed.
 
