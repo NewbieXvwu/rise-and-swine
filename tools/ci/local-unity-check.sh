@@ -191,6 +191,14 @@ fi
 
 heads=()
 changes=()
+# What each PR changes on the batch as the merge queue will merge it: main
+# and the members before it, in order (GPT-6.2-sol's review of #509: main
+# moves a file out of Assets/, an earlier member moves it back, and a later
+# one's edit of the old path changes Assets/ only on the batch). The chain
+# is made of commits in the repository's object store; nothing is checked
+# out, so --shortcut-only may build it without the lock.
+chain_changes=()
+chain=""
 # 1 when origin/main and the head were fetched for that PR: only then is
 # "its merge with main already passed" asked, never of a stale origin/main.
 fetched=()
@@ -202,6 +210,7 @@ for pr in ${prs[@]+"${prs[@]}"}; do
         heads+=("$head")
         fetched+=(1)
         changes+=("")
+        chain_changes+=("")
         continue
     fi
     read_output gh pr view "$pr" --json headRefOid --jq .headRefOid
@@ -227,6 +236,17 @@ for pr in ${prs[@]+"${prs[@]}"}; do
         fi
     fi
     changes+=("$changed")
+    chained="$changed"
+    if [[ ${#prs[@]} -gt 1 ]]; then
+        chained=""
+        [[ -n "$chain" ]] || chain="$(git -C "$project" rev-parse origin/main 2>/dev/null)" || chain=""
+        if [[ -n "$chain" ]] && merged_tree="$(clean_merge_tree "$chain" "$head")"; then
+            chained="$(git -C "$project" diff --name-only --no-renames "$chain" "$merged_tree")" || chained=""
+            chain="$(git -C "$project" -c user.name=local-unity-check -c user.email=local-unity-check@localhost \
+                commit-tree "$merged_tree" -p "$chain" -p "$head" -m "batch chain" 2>/dev/null)" || chain=""
+        fi
+    fi
+    chain_changes+=("$chained")
 done
 
 status() {
@@ -253,6 +273,9 @@ editor_exited() {
 }
 
 retry=""
+# Set right before fail() when tests ran and failed, as opposed to the check
+# around them (the second worktree's half tells them apart, join_partner).
+test_failure=false
 fail() {
     # Whatever failed, an Editor that has exited explains it: the PR's
     # result is not known (a dead Editor answers every request with an error,
@@ -261,9 +284,11 @@ fail() {
         editor_exited
     fi
     if [[ "$part" == true ]]; then
-        # The other run decides what it means: a test that failed fails the
-        # check there; anything else, and it runs this half itself.
-        printf 'failure\t%s\t%s\n' "$1" "$step" >"$part_result"
+        # The other run decides what it means: a test that failed (and only
+        # that: not a request the Editor refused, a wrong build target, a
+        # stale compile) fails the check there; anything else, and it runs
+        # this half itself.
+        printf 'failure\t%s\t%s\n' "$1" "$([[ "$test_failure" == true ]] && echo tests || echo setup)" >"$part_result"
         echo "FAILED: $1" >&2
         exit 1
     fi
@@ -293,7 +318,8 @@ passed_prs=()
 for i in ${prs[@]+"${!prs[@]}"}; do
     pr="${prs[$i]}"
     if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 ]] &&
-        [[ "$(python3 -I "$(dirname "$0")/affected.py" unity <<<"${changes[$i]}")" == no ]]; then
+        [[ "$(python3 -I "$(dirname "$0")/affected.py" unity <<<"${changes[$i]}")" == no ]] &&
+        [[ "$(python3 -I "$(dirname "$0")/affected.py" unity <<<"${chain_changes[$i]}")" == no ]]; then
         status "${heads[$i]}" success "Skipped: the PR changes no file Unity reads"
         if [[ "$batch" == true ]]; then
             echo "#$pr skipped: the PR changes no file Unity reads"
@@ -379,7 +405,13 @@ cleanup() {
         run_interruptibly clear_save_baseline 20 || true
     fi
     still_locked || return
-    worktree_reset || true
+    # Said, not swallowed (GPT-6.2-sol's review of #509): a worktree left on
+    # this check's merge (an index.lock, say) makes the next check's reset
+    # fail, which for the second worktree means its half runs in the first.
+    if ! worktree_reset; then
+        echo "Could not put $project back on origin/main; the next check resets it again first" >&2
+        printf '%s could not put %s back on origin/main after a check\n' "$(date '+%F %T')" "$project" >>"${RS_EDITOR_RESTART_LOG:-$HOME/rs-logs/editor-restarts.log}" || true
+    fi
     worktree_silence || true
 }
 
@@ -462,7 +494,13 @@ elif [[ "$batch" == false ]]; then
     # green on its own can still break main together with what merged since
     # it branched (two PRs that each pass and fail together).
     interruptibly git -C "$project" fetch --quiet origin main "$head" || fail "could not fetch #${check_prs[0]} or origin/main"
-    worktree_reset || fail "could not reset the integration worktree to origin/main"
+    if [[ "${check_prs[0]}" == main ]]; then
+        # main as it was read above, whose commit gets the status, even if
+        # origin/main moved since (GPT-6.2-sol's review of #509).
+        worktree_reset "$head" || fail "could not reset the integration worktree to $head"
+    else
+        worktree_reset || fail "could not reset the integration worktree to origin/main"
+    fi
     merged=0
     merge_head "$head" || merged=$?
     case "$merged" in
@@ -628,11 +666,11 @@ start_partner() {
     # this one's.
     log="$(env -u RS_EDITOR_LOG python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); import editor_reset; print(editor_reset.editor_log(sys.argv[2]))' \
         "$(dirname "$0")" "$partner")"
-    rm -f "$partner_result"
+    rm -f "$partner_result" "$partner_result.editor.json"
     # In a process group of its own, so a signal to this check's group does
     # not reach it as well: the exit handler sends it exactly one.
     RS_EDITOR_LOG="$log" LOCAL_UNITY_CHECK_PART_RESULT="$partner_result" \
-        LOCAL_UNITY_CHECK_PART_PARITY="$parity" \
+        LOCAL_UNITY_CHECK_PART_PARITY="$parity" LOCAL_UNITY_CHECK_PART_TARGET="$build_target_answer" \
         perl -e 'setpgrp(0, 0); exec @ARGV' \
         python3 -I "$(dirname "$0")/editor_lock.py" --worktree "$partner" --wait "${LOCAL_UNITY_CHECK_PARTNER_WAIT:-120}" \
         -- "$0" --part "$commit" "$partner" >"$results/partner.log" 2>&1 &
@@ -707,7 +745,8 @@ editor_ready "the package resolve"
 # Recompile and wait for the domain reload to finish. The CLI polls the
 # compile itself; a recompile of the whole project takes minutes at most.
 step="the recompile"
-unity_within 1800 recompile "$project" --no-banner >"$results/compile.txt" 2>&1 || true
+recompiled=0
+unity_within 1800 recompile "$project" --no-banner >"$results/compile.txt" 2>&1 || recompiled=$?
 editor_ready "the recompile"
 unity_read 120 command script recompile_status "${target[@]}" --format json || fail "Could not read the compile result"
 compile="$unity_output"
@@ -717,6 +756,25 @@ if [[ "$(jq -r '.failed' <<<"$compile")" == true ]]; then
     jq '.errors' <<<"$compile" >&2
     fail "Compile errors: $(jq -r '.errors[0] | if type == "object" then .message else . end // "see log"' <<<"$compile" | cut -c1-100)"
 fi
+# The tests run on what the Editor built from this checkout, never on the
+# last compile's assemblies (GPT-6.2-sol's review of #509: an Editor that
+# refused the recompile still answered with the earlier compile's success).
+# The recompile must have run and finished, and every Editor assembly must
+# be newer than its sources, from exactly this tree's scripts under Assets/
+# (compiled-scripts.eval).
+[[ "$recompiled" == 0 ]] || fail "The recompile did not run (exit $recompiled): $(first_lines "$(tail -n 3 "$results/compile.txt")")"
+case "$(jq -r '.status // empty' <<<"$compile")" in
+    completed | up_to_date) ;;
+    *) fail "The recompile did not finish: $(jq -c . <<<"$compile" | cut -c1-80)" ;;
+esac
+step="reading what the Editor compiled"
+editor_read "$(<"$(dirname "$0")/compiled-scripts.eval")" ||
+    fail "Could not ask the Editor what it compiled: $(first_lines "$unity_output")"
+compiled="$(tail -n 1 <<<"$unity_output")"
+expected_scripts="scripts $(git -C "$project" ls-tree -r --name-only "$tested_tree" -- Assets |
+    { grep '\.cs$' || true; } | LC_ALL=C sort | shasum -a 256 | cut -c1-64)"
+[[ "$compiled" == "$expected_scripts" ]] ||
+    fail "The Editor's assemblies are not built from this checkout's scripts (${compiled:0:80})"
 
 # Older commits predate AudioOutput; do not fail on them.
 if editor_read 'return System.Type.GetType("RiseAndSwine.Audio.AudioOutput, Assembly-CSharp") != null;' && grep -q True <<<"$unity_output"; then
@@ -807,6 +865,7 @@ run_group() {
     failed="$(jq '.summary.failed' <<<"$state")"
     if [[ "$failed" != 0 ]]; then
         jq '[.results[] | select(.status == "Failed")]' <<<"$state" >&2
+        test_failure=true
         fail "$failed $mode test(s) failed: $(jq -r '[.results[] | select(.status == "Failed")][0].fullName' <<<"$state")"
     fi
     group_passed="$(jq '.summary.passed' <<<"$state")"
@@ -908,6 +967,7 @@ run_second_half() {
         printf '%s\n' "$state" >"$results/level-parity.json"
         if ! why="$(named_test_passed "$state" PhysicsReplayTests.BakedLevelsMatchBytes)"; then
             jq '[.results[]? | select(.status == "Failed")]' <<<"$state" >&2
+            test_failure=true
             fail "The baked level parity check failed ($why): see Library/PhysicsReplay/level-source-check.md"
         fi
         echo "Timing: full baked level parity check $((SECONDS - started)) s"
@@ -944,11 +1004,14 @@ join_partner() {
     [[ ! -s "$partner_result" ]] || IFS=$'\t' read -r kind first second third <"$partner_result"
     case "$kind" in
         passed)
-            if [[ "$first" != "$tested_tree" || "$third" != "$build_target_answer" ]]; then
+            # An unknown target is no match, even on both sides.
+            if [[ "$first" != "$tested_tree" || "$third" != "$build_target_answer" || "$third" == unknown ]]; then
                 echo "The second worktree tested tree $first with target $third, not $tested_tree with $build_target_answer: its half runs here"
                 return 1
             fi
-            cat "$partner/Logs/local-unity-check/editor.json" >>"$results/editor.json"
+            # Its results as it copied them under its lock: the worktree's own
+            # file may belong to its next holder by now.
+            cat "$partner_result.editor.json" >>"$results/editor.json" || return 1
             editor_passed=$((editor_passed + second))
             echo "Second worktree: $second editor tests passed"
             grep '^Timing: ' "$results/partner.log" | sed 's/^Timing: /Timing (second worktree): /' || true
@@ -957,10 +1020,7 @@ join_partner() {
         failure)
             # A test that failed there fails the check; a step before its
             # tests (its Editor, its checkout) says nothing about the PRs.
-            case "$second" in
-                "the editor tests"* | "the baked level parity check")
-                    fail "$first (in the second worktree)" ;;
-            esac
+            [[ "$second" != tests ]] || fail "$first (in the second worktree)"
             why="$first"
             ;;
         exited) why="$first" ;;
@@ -1057,6 +1117,11 @@ if [[ "$part" == false ]]; then
 fi
 
 if [[ "$part" == true ]]; then
+    # Its tests only on the build target the other run tested with: a wrong
+    # one is no result, not a test failure.
+    refresh_build_target 60
+    [[ "$build_target_answer" != unknown && "$build_target_answer" == "${LOCAL_UNITY_CHECK_PART_TARGET:-}" ]] ||
+        fail "the second worktree's Editor has build target $build_target_answer, not ${LOCAL_UNITY_CHECK_PART_TARGET:-unknown}"
     run_second_half
     if [[ "$save_dir_set" == true ]]; then
         step="clearing the maintainer's save"
@@ -1064,6 +1129,8 @@ if [[ "$part" == true ]]; then
     fi
     still_locked || exit 1
     refresh_build_target 60
+    # Copied while this run still holds the worktree's lock.
+    cp "$results/editor.json" "$part_result.editor.json"
     printf 'passed\t%s\t%s\t%s\n' "$tested_tree" "$editor_passed" "$build_target_answer" >"$part_result"
     echo "Second worktree's half passed: $editor_passed editor tests"
     exit 0
@@ -1117,13 +1184,20 @@ if [[ "$batch" == true ]]; then
 else
     tested="#${check_prs[0]} alone on $(date '+%m-%d %H:%M')"
 fi
-record_passed_tree "$tested_tree" "$(checks_key "$(dirname "$0")")" "$tested" ||
-    echo "Could not record the tree that passed in $passed_trees" >&2
-level_checks=""
-[[ "$bake" == no ]] || level_checks="bake"
-[[ "$parity" == no ]] || level_checks="${level_checks:+$level_checks,}parity"
-record_passed_level_inputs "$level_key" "$checks" "$level_checks" "$tested" ||
-    echo "Could not record the level inputs that passed in $passed_level_inputs" >&2
+# Not recorded when the Editor's build target is unknown: such a key would
+# match another check whose target was unknown too.
+refresh_build_target 60
+if [[ "$build_target_answer" == unknown ]]; then
+    echo "The Editor's build target is unknown: the trees and level inputs that passed are not recorded" >&2
+else
+    record_passed_tree "$tested_tree" "$(checks_key "$(dirname "$0")")" "$tested" ||
+        echo "Could not record the tree that passed in $passed_trees" >&2
+    level_checks=""
+    [[ "$bake" == no ]] || level_checks="bake"
+    [[ "$parity" == no ]] || level_checks="${level_checks:+$level_checks,}parity"
+    record_passed_level_inputs "$level_key" "$checks" "$level_checks" "$tested" ||
+        echo "Could not record the level inputs that passed in $passed_level_inputs" >&2
+fi
 
 if [[ "$batch" == true ]]; then
     for i in "${!check_prs[@]}"; do

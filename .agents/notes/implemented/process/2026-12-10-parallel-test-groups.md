@@ -29,7 +29,16 @@ Status: implemented
   - 两边测的是同一个 tree、同一个构建目标；
   - 合并两边的 Edit Mode 结果，再用 `unity_test_plan.py --verify` 核对整个计划；
   - 两边都通过才贴状态，而且只贴一次，与今天完全相同。
-- int2 那一半有测试失败（Edit Mode 测试或 parity）时，整次检查失败，失败状态写明 "(in the second worktree)"。
+- int2 那一半有测试失败（Edit Mode 测试或 parity）时，整次检查失败，失败状态写明 "(in the second worktree)"。只有真正跑了的测试失败才算：int2 拒绝启动测试请求、构建目标不对（它在跑测试之前，先拿自己 Editor 的构建目标和 int 传来的比）、编译不新鲜，都按"没有结果"处理，由 int 补跑。int2 的 Edit Mode 结果和 int 的合在一起，走同一道"计划里每个测试都跑了且 Passed"的核对（#506）。所以 int2 里只有 Skipped 的回放组，同样让检查失败。
+- **编译必须是这一次检出的**（GPT-6.2-sol 审 #509）。两个 Editor 都要满足：
+  - `unity recompile` 的退出码为 0；
+  - `recompile_status` 是 `completed` 或 `up_to_date`；
+  - `tools/ci/compiled-scripts.eval` 核对通过：每个 Editor 程序集都比它的每个源文件新，没有已删除的源文件；`Assets/` 下参与编译的脚本列表的哈希，等于被测 tree 用 `git ls-tree` 列出的 `.cs` 列表的哈希。
+
+  12-10 在 int2 的真 Editor 上试过：只改一行注释、重编译后，`Assembly-CSharp.dll` 也会重写（比源文件新）；不变时状态是 `up_to_date`；899 个脚本和 git 列表完全一致；touch 一个源文件后报 stale。之前不看退出码，一个拒绝重编译、却回答上次编译成功的 Editor 也能贴成功。
+- int2 在持锁期间就把自己的 Edit Mode 结果复制到 int 的结果目录，int 不读 int2 worktree 里那个固定路径的文件（锁交出后，它可能已属于下一个持锁者）。
+- 构建目标未知时，哪怕两边都是未知，也算不一致；而且不写通过记录，免得两个"未知"互相命中。
+- 收尾时 worktree 放不回 `origin/main`（比如有 `index.lock`），会打到日志和 `editor-restarts.log` 里，不再静默；下一次检查开头的重置会再失败，int2 的那一半于是由 int 补跑。
 - 以下情况 int 自己补跑那一半，等同今天的行为：
   - int2 不存在；
   - int2 的锁 120 秒内拿不到；
@@ -44,7 +53,7 @@ Status: implemented
 - **用户目录**：`editor_reset.py` 启动 `rise-and-swine-int<N>` 的 Editor 时设 `CFFIXED_USER_HOME=<worktree>/Logs/home`。否则两个 Editor 共用 `~/Library/Application Support/NewbieXvwu/Rise and Swine`（存档、设置、每次测试运行的 `TestResults.xml`）。12-10 在 int2 上试跑时，`PhysicsReplayTests.SimHostInvariance` 就是因为 int 同时写的 `TestResults.xml` 而失败。
 - **端口**：同时设 `RS_SIM_PORT=47610+N`。两个 SimHost 都监听 47610 时，int2 的试跑失败了，还让 int 上正在检查的 #503 假失败了一次。
 - 已在跑却没带这两个变量的 Editor 会被换掉。进程环境在 macOS 上用 `ps -E` 读，在 Linux 上读 `/proc/<pid>/environ`。
-- **PlayerPrefs** 由 cfprefsd 按真实用户管理，隔离不了。三处断言"原版 InstallId 不变"的地方改为：原来有 ID 就要求不变；原来没有，只要求它不是本次会话自己的 ID（另一个 Editor 可能在中间创建了它）。三处是 `ModLoaderSessionPlayTests` 的两个测试和 `PlayModeSmokeTestSupport.VanillaInstallIdUnchanged`。
+- **PlayerPrefs** 由 cfprefsd 按真实用户管理，隔离不了。断言"原版 InstallId 不变"的三处测试保持严格，不放宽（GPT-6.2-sol 指出，放宽会漏掉"原来没有 ID 时的第一次写入"）。三处是 `ModLoaderSessionPlayTests` 的两个测试和 `PlayModeSmokeTestSupport.VanillaInstallIdUnchanged`。保持严格是安全的，因为 int2 的那一半根本不碰原版 InstallId：它只跑 `PhysicsReplayTests` 里的回放和 parity，这些测试进 Play 模式之前都先 `BeginAutomationSessionState()`，自动化会话只用临时 ID（`InstallId.GetOrCreate` 的 Automation 分支），从不写 PlayerPrefs。会写原版 ID 的检查末尾冒烟、以及上面三个测试，都在 int 里按顺序跑。剩下的干扰只可能来自代理自己的 Editor，这是原有情况。
 
 ### 顺带修的几处
 
@@ -53,7 +62,8 @@ Status: implemented
   - 持锁时问活的 Editor（重置后再问一次，记录用这个）；
   - 锁前捷径不能给别人正在用的 Editor 发请求，于是用上一次持锁检查问到的值。
 - **记录文件**：passed-trees 和 passed-level-inputs 在 flock 下原地追加和裁剪，`~/rs-logs/checkpy-cache.sh` 的账本也一样。
-- **检查 main 本身**：`local-unity-check.sh main` 检查 `origin/main`，状态贴在 main 的 head 提交上。一批只合并了部分被测成员时（后面的成员被拒、停放或中止），main 停在一个没人测过的 tree 上。这是原有的漏洞，是推测列车的审查暴露出来的。现在 `queue.sh` 会把一行 `main` 放到队首；失败写进 attention。
+- **检查 main 本身**：`local-unity-check.sh main` 检查 `origin/main`，测的和贴状态的都是开头读到的那个提交（中途 main 动了也不换）。一批只合并了部分被测成员时（后面的成员被拒、停放或中止），main 停在一个没人测过的 tree 上。这是原有的漏洞，是推测列车的审查暴露出来的。现在 `queue.sh` 会把一行 `main` 放到队首。main 检查失败时写 attention，并写 `~/rs-logs/main-broken`：在 main 通过之前队列不再合并任何东西。有人手工合并修复、main 动了时，会先重查 main；也可以手工删掉这个文件。
+- **批次成员按"批次链"分类**：一个成员要走"不改 Unity 文件"的捷径，它与 main 的合并、和它合到"main + 排在它前面的成员"上的合并，都不能改 Unity 读的文件（GPT-6.2-sol 审 #509）。例如 main 把文件移出 `Assets/`、前一个成员又移回去、后一个成员改原路径，后者在批次上改的是 `Assets/`。链用对象库里的提交构造，不检出，所以锁前捷径也能做。
 - **`front()` 丢 PR**：队列只剩这一行时，`front()` 会把 PR 丢掉（grep 找不到行，后面的 `&& mv` 就不执行），已修。
 
 ## Alternatives considered
@@ -95,4 +105,5 @@ Status: implemented
   - `main` 检查；
   - 改名进 `Assets/` 不再被跳过。
 - `test_editor_lock.py`、`test_editor_reset.py`、`test_local_unity_check.py` 覆盖每个 worktree 一把锁、用户目录与端口、构建目标进 checks key、并发追加不丢行。
-- 队列脚本：`~/rs-logs/queue-tests/scenarios.sh`（基本、部分合并后先查 main、main 失败、只剩一行时 `front()`），说明见 `~/rs-logs/README-parallel-test-groups.md`。
+- 同一文件里还覆盖：编译被拒、程序集陈旧（int 自己失败，int2 则交给 int 补跑）；构建目标未知；int2 只有 Skipped 的回放；int2 拒绝测试请求；批次链分类；main 中途移动时状态贴在被测提交上。
+- 队列脚本：`~/rs-logs/queue-tests/scenarios.sh`（基本；部分合并后先查 main；main 失败后停止合并、手工修复后重查并继续；只剩一行时的 `front()`），说明见 `~/rs-logs/README-parallel-test-groups.md`。

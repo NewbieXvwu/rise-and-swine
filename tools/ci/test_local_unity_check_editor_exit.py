@@ -114,14 +114,18 @@ fi
 alive || { echo '{"success":false,"errors":[{"code":"EDITOR_NOT_RUNNING"}]}'; exit 12; }
 case "$1 $2 $3" in
     "status --until-ready "*) exit 0 ;;
-    "recompile "*) exit 0 ;;
+    # An Editor that refuses the recompile (FAKE_RECOMPILE_REFUSED names its
+    # worktree), and answers its status with the last compile's success.
+    "recompile "*) [[ "${FAKE_RECOMPILE_REFUSED:-}" != "$proj" ]] || exit 6; exit 0 ;;
     "command script recompile_status")
         if [[ -n "$FAKE_COMPILE_ERROR" ]]; then
             echo '{"failed":true,"errors":[{"message":"Assets/B.cs(1,1): error CS1002"}]}'
         else
-            echo '{"failed":false,"errors":[]}'
+            echo '{"status":"completed","failed":false,"errors":[]}'
         fi ;;
     "command test run")
+        # A request the Editor refuses (FAKE_REFUSE_RUN names its worktree).
+        if [[ "${FAKE_REFUSE_RUN:-}" == "$proj" ]]; then echo '{"success":false,"errors":[{"code":"BUSY"}]}'; exit 6; fi
         mkdir -p "$(dirname "$status_file")"
         if [[ "$(mode "$@")" == playmode && -n "$FAKE_PLAYMODE_ZERO" ]]; then
             # What Pipeline answers when its filter selects nothing.
@@ -136,7 +140,9 @@ case "$1 $2 $3" in
         elif [[ " $* " == *" --filter PhysicsReplay "* ]]; then
             # The slow physics replays (FAKE_REPLAY): failing with
             # FAKE_FAIL_REPLAY, in the Editor of that worktree only.
-            if [[ "$FAKE_FAIL_REPLAY" == "$proj" ]]; then
+            if [[ "${FAKE_SKIP_REPLAY:-}" == "$proj" ]]; then
+                echo '{"status":"completed","summary":{"total":1,"passed":0,"failed":0,"skipped":1,"inconclusive":0},"results":[{"fullName":"C.ReplayTest","status":"Skipped","message":"Ignored","duration":0.1}]}' >"$status_file"
+            elif [[ "$FAKE_FAIL_REPLAY" == "$proj" ]]; then
                 echo '{"status":"completed","summary":{"total":1,"passed":0,"failed":1,"skipped":0,"inconclusive":0},"results":[{"fullName":"C.ReplayTest","status":"Failed","duration":0.1}]}' >"$status_file"
             else
                 passed C.ReplayTest >"$status_file"
@@ -172,8 +178,13 @@ case "$1 $2 $3" in
                 [[ -z "$FAKE_SMOKE_LATE" ]] || sleep "$FAKE_SMOKE_LATE"
                 echo MainMenu ;;
             *LevelManager*) echo Building ;;
+            # What the Editor compiled (compiled-scripts.eval): the scripts of
+            # its checkout, or stale assemblies (FAKE_STALE names its worktree).
+            *CompilationPipeline.GetAssemblies*)
+                if [[ "${FAKE_STALE:-}" == "$proj" ]]; then echo "stale: Assets/A.cs is newer than Assembly-CSharp"
+                else echo "scripts $("$FAKE_REAL_GIT" -C "$proj" ls-tree -r --name-only 'HEAD^{tree}' -- Assets | { grep '\.cs$' || true; } | LC_ALL=C sort | shasum -a 256 | cut -c1-64)"; fi ;;
             # Another build target in the second worktree's Editor.
-            *activeBuildTarget*) if [[ "$proj" == "${FAKE_INT2:-}" ]]; then echo "${FAKE_TARGET2:-StandaloneOSX}"; else echo StandaloneOSX; fi ;;
+            *activeBuildTarget*) if [[ "$proj" == "${FAKE_INT2:-}" ]]; then echo "${FAKE_TARGET2-StandaloneOSX}"; else echo "${FAKE_TARGET1-StandaloneOSX}"; fi ;;
             # The tests a run leaves out as [Explicit] (explicit-tests.eval):
             # FAKE_EXPLICIT's "assembly:name" entries, hex-encoded with their
             # end line, or an answer cut short with FAKE_EXPLICIT_CUT.
@@ -206,6 +217,11 @@ esac
 
 # git, slow to fetch with FAKE_SLOW_FETCH, failing to with FAKE_FAIL_FETCH.
 FAKE_GIT = r"""#!/usr/bin/env bash
+# origin/main moving between a check's two fetches (FAKE_MAIN_MOVES_TO, in
+# the origin FAKE_ORIGIN).
+if [[ -n "$FAKE_MAIN_MOVES_TO" && " $* " == *" fetch --quiet origin main "* ]]; then
+    "$FAKE_REAL_GIT" -C "$FAKE_ORIGIN" update-ref refs/heads/main "$FAKE_MAIN_MOVES_TO"
+fi
 # The second worktree reporting another tree than it checked out.
 if [[ -n "$FAKE_TREE2" && "$*" == "-C $FAKE_INT2 rev-parse HEAD^{tree}" ]]; then echo "$FAKE_TREE2"; exit 0; fi
 if [[ -n "$FAKE_SLOW_FETCH" && " $* " == *" fetch "* ]]; then exec sleep "68.5$FAKE_TAG"; fi
@@ -786,6 +802,36 @@ class EditorExitTests(unittest.TestCase):
         code, lines = self.shortcut("12")
         self.assertEqual((code, lines[-1]), (10, "needs Unity: 12"), lines)
 
+    def test_a_batch_member_whose_edit_lands_in_assets_on_the_batch_is_not_skipped(self):
+        # GPT-6.2-sol's review of #509: main has the doc outside Assets/, the
+        # first member moves it into Assets/, the second edits it where main
+        # has it. The second's merge with main changes docs/ only, its merge
+        # onto the batch changes Assets/.
+        self.git(self.source, "checkout", "-q", "-b", "withdoc", self.base)
+        self.write(self.source, "docs/sample.txt", "one\ntwo\nthree\nfour\nfive\n")
+        self.git(self.source, "add", "-A")
+        self.git(self.source, "commit", "-q", "-m", "a doc")
+        doc = self.git(self.source, "rev-parse", "HEAD")
+        self.git(self.origin, "fetch", "-q", self.source, f"+{doc}:refs/heads/main")
+        self.git(self.source, "checkout", "-q", "-b", "pr13", doc)
+        self.git(self.source, "mv", "docs/sample.txt", "Assets/sample.txt")
+        self.git(self.source, "commit", "-q", "-m", "move the doc into Assets/")
+        self.env["FAKE_HEAD_13"] = self.git(self.source, "rev-parse", "HEAD")
+        self.git(self.source, "checkout", "-q", "-b", "pr14", doc)
+        self.write(self.source, "docs/sample.txt", "one\ntwo\nthree\nfour\nfive, edited\n")
+        self.git(self.source, "add", "-A")
+        self.git(self.source, "commit", "-q", "-m", "edit the doc")
+        self.env["FAKE_HEAD_14"] = self.git(self.source, "rev-parse", "HEAD")
+        self.git(self.origin, "fetch", "-q", self.source, "pr13:refs/pull/13/head", "pr14:refs/pull/14/head")
+        self.hold_lock()
+        # Alone, #14 changes docs/ only.
+        code, lines = self.shortcut("14")
+        self.assertEqual((code, lines[-1]), (0, "Skipped: the PR changes no file Unity reads"), lines)
+        posted = len(self.posted())
+        code, lines = self.shortcut("13", "14")
+        self.assertEqual((code, lines[-1]), (10, "needs Unity: 13 14"), lines)
+        self.assertEqual(len(self.posted()), posted, "nothing skipped in the batch")
+
     # The second integration worktree (LOCAL_UNITY_CHECK_PARTNER): the slow
     # physics replays run there, the rest here; statuses once, after both.
 
@@ -855,8 +901,10 @@ class EditorExitTests(unittest.TestCase):
         int2 = self.second_worktree()
         code, lines = self.check(FAKE_TARGET2="iOS")
         self.assertEqual(code, 0, "\n".join(lines))
-        self.assertIn("with target iOS, not", "\n".join(lines))
-        self.assertIn((int2, "C.ReplayTest"), self.ran())
+        # Found before its tests run (GPT-6.2-sol's review of #509): no
+        # result, not a test failure.
+        self.assertIn("has build target iOS, not StandaloneOSX): its half runs here", "\n".join(lines))
+        self.assertNotIn((int2, "C.ReplayTest"), self.ran())
         self.assertIn((self.project, "C.ReplayTest"), self.ran())
         self.assertEqual([state for state, _ in self.statuses()], ["pending", "success"])
 
@@ -864,7 +912,9 @@ class EditorExitTests(unittest.TestCase):
         int2 = self.second_worktree()
         code, lines = self.check(FAKE_TREE2="0" * 40)
         self.assertEqual(code, 0, "\n".join(lines))
-        self.assertIn("The second worktree tested tree " + "0" * 40, "\n".join(lines))
+        # Seen as soon as its scripts do not match the tree it reports, before
+        # its tests; or else when its result names the other tree.
+        self.assertIn("its half runs here", "\n".join(lines))
         self.assertIn((self.project, "C.ReplayTest"), self.ran())
         self.assertEqual([state for state, _ in self.statuses()], ["pending", "success"])
 
@@ -893,6 +943,51 @@ class EditorExitTests(unittest.TestCase):
                                 env=self.env, capture_output=True, text=True).stdout
         self.assertIn("holder: none", status)
 
+    def test_a_second_worktree_whose_build_target_is_unknown_has_its_half_run_here(self):
+        # Unknown on both sides is no match (GPT-6.2-sol's review of #509).
+        int2 = self.second_worktree()
+        code, lines = self.check(FAKE_TARGET2="", FAKE_TARGET1="")
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertIn("its half runs here", "\n".join(lines))
+        self.assertIn((self.project, "C.ReplayTest"), self.ran())
+        self.assertIn("build target is unknown: the trees and level inputs that passed are not recorded", "\n".join(lines))
+
+    def test_a_second_worktree_that_did_not_recompile_has_its_half_run_here(self):
+        # GPT-6.2-sol's review of #509: an Editor that refused the recompile
+        # answered with the last compile's success.
+        int2 = self.second_worktree()
+        for switch in ("FAKE_RECOMPILE_REFUSED", "FAKE_STALE"):
+            with self.subTest(switch):
+                os.remove(os.path.join(self.root, "ran.txt")) if os.path.exists(os.path.join(self.root, "ran.txt")) else None
+                code, lines = self.check(LOCAL_UNITY_CHECK_FORCE="1", **{switch: int2})
+                self.assertEqual(code, 0, "\n".join(lines))
+                self.assertIn("its half runs here", "\n".join(lines))
+                self.assertNotIn((int2, "C.ReplayTest"), self.ran())
+                self.assertIn((self.project, "C.ReplayTest"), self.ran())
+
+    def test_a_check_whose_own_editor_did_not_recompile_fails(self):
+        for switch, text in (("FAKE_RECOMPILE_REFUSED", "The recompile did not run (exit 6)"),
+                             ("FAKE_STALE", "The Editor's assemblies are not built from this checkout's scripts")):
+            with self.subTest(switch):
+                code, lines = self.check(LOCAL_UNITY_CHECK_FORCE="1", **{switch: self.project})
+                self.assertEqual(code, 1, "\n".join(lines))
+                self.assertIn(text, self.statuses()[-1][1])
+
+    def test_a_replay_that_is_only_skipped_in_the_second_worktree_fails_the_check(self):
+        # GPT-6.2-sol's review of #509: its results go through the same
+        # "every planned test Passed" check (#506) as this run's.
+        int2 = self.second_worktree()
+        code, lines = self.check(FAKE_SKIP_REPLAY=int2)
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("did not pass: C.ReplayTest (Skipped", self.statuses()[-1][1])
+
+    def test_a_test_request_the_second_worktree_refuses_has_its_half_run_here(self):
+        int2 = self.second_worktree()
+        code, lines = self.check(FAKE_REFUSE_RUN=int2)
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertIn("its half runs here", "\n".join(lines))
+        self.assertIn((self.project, "C.ReplayTest"), self.ran())
+
     def test_a_second_worktree_held_by_someone_else_has_its_half_run_here(self):
         int2 = self.second_worktree()
         holder = subprocess.Popen([sys.executable, "-I", os.path.join(DIRECTORY, "editor_lock.py"), "--worktree", int2, "--",
@@ -905,6 +1000,18 @@ class EditorExitTests(unittest.TestCase):
         self.assertIn("The second worktree gave no result", "\n".join(lines))
         self.assertIn((self.project, "C.ReplayTest"), self.ran())
         self.assertNotIn((int2, "C.ReplayTest"), self.ran())
+
+    def test_a_main_check_posts_on_the_commit_it_tested_when_main_moves(self):
+        # GPT-6.2-sol's review of #509: main moved between the two fetches;
+        # the pass was recorded for the new tree, the status put on the old
+        # commit. Now both are the commit read first.
+        moved = self.pull_request(15, {"Assets/M.cs": "m\n"})
+        code, lines = self.check_args("main", FAKE_MAIN_MOVES_TO=moved, FAKE_ORIGIN=self.origin)
+        self.assertEqual(code, 0, "\n".join(lines))
+        with open(os.path.join(self.root, "statuses.txt"), encoding="utf-8") as f:
+            self.assertTrue(all(line.startswith(self.base + " ") for line in f.read().splitlines()))
+        with open(os.path.join(self.project, "Logs", "local-unity-check", "passed-trees.txt"), encoding="utf-8") as f:
+            self.assertEqual(f.read().split()[0], self.git(self.project, "rev-parse", self.base + "^{tree}"))
 
     def test_main_itself_is_checked_with_its_status_on_its_head(self):
         code, lines = self.check_args("main")
