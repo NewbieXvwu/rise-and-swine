@@ -98,11 +98,11 @@ namespace RiseAndSwine.Ui
 					Vector2 position = new Vector2(horizontalGap, verticalGap);
 					int row = placedIndex / RowMax;
 					Align align = this.align;
-					if (align != NeatLayout.Align.Middle)
+					if (align != Align.Middle)
 					{
-						if (align != NeatLayout.Align.Right)
+						if (align != Align.Right)
 						{
-							if (align == NeatLayout.Align.Left)
+							if (align == Align.Left)
 							{
 								position.y = verticalGap * (float)row;
 								position.x = horizontalGap * (float)placedIndex;

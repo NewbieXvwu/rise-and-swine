@@ -12,7 +12,7 @@ namespace RiseAndSwine.Levels
 		{
 			get
 			{
-				return Challenge.s_challenges;
+				return s_challenges;
 			}
 		}
 
@@ -20,28 +20,28 @@ namespace RiseAndSwine.Levels
 		{
 			get
 			{
-				return Challenge.ChallengeType.DontUseParts;
+				return ChallengeType.DontUseParts;
 			}
 		}
 
 		protected virtual void Awake()
 		{
-			Challenge.s_challenges.Add(this);
+			s_challenges.Add(this);
 			Refresh();
 		}
 
 		protected virtual void OnDestroy()
 		{
-			Challenge.s_challenges.Remove(this);
+			s_challenges.Remove(this);
 			Refresh();
 		}
 
 		private void Refresh()
 		{
-			Challenge.s_challenges.Sort(new ChallengeOrder());
-			for (int i = 0; i < Challenge.s_challenges.Count; i++)
+			s_challenges.Sort(new ChallengeOrder());
+			for (int i = 0; i < s_challenges.Count; i++)
 			{
-				Challenge.s_challenges[i].m_challengeNumber = i + 1;
+				s_challenges[i].m_challengeNumber = i + 1;
 			}
 		}
 
@@ -80,7 +80,7 @@ namespace RiseAndSwine.Levels
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			Challenge.s_challenges = new List<Challenge>();
+			s_challenges = new List<Challenge>();
 		}
 
 		private static List<Challenge> s_challenges = new List<Challenge>();

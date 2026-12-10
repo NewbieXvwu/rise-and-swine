@@ -554,6 +554,60 @@ internal static class SelfTest
 				() => File.WriteAllText(legacyTextProbe, "public class SelfTestLegacyTextProbe\n{\n\t// UnityEngine.TextMesh is retired.\n\tprivate string m_text = \"UnityEngine.TextMesh\";\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(legacyTextProbe));
 
+			// HiddenMessages (25): a Unity message method that hides a base
+			// class's method of its name, which Unity then never calls.
+			var hiddenProbe = Path.Combine(fixture, ProbeFolder, "SelfTestHiddenProbe.cs");
+			var hiddenKnown = Path.Combine(fixture, HiddenMessages.KnownPath);
+			var scrapButton = Script(fixture, "ScrapButton.cs");
+			var restoreScrapButton = Restorer(scrapButton);
+			Check(
+				fixture,
+				failures,
+				"hide base message methods: private, virtual, through a plain base, on a ScriptableObject, in an Editor branch, and ScrapButton's again",
+				() =>
+				{
+					File.WriteAllText(hiddenProbe, "using UnityEngine;\n"
+						+ "public class SelfTestHiddenBase : MonoBehaviour\n{\n\tprivate void OnDestroy() { }\n\tprotected virtual void Update() { }\n\tprivate void OnValidate() { }\n}\n"
+						+ "public class SelfTestHiddenMiddle : SelfTestHiddenBase\n{\n}\n"
+						+ "public class SelfTestHiddenLeaf : SelfTestHiddenMiddle\n{\n\tprivate void OnDestroy() { }\n\tprotected new void Update() { }\n"
+						+ "#if UNITY_EDITOR\n\tprivate void OnValidate() { }\n#endif\n}\n"
+						+ "public class SelfTestHiddenAsset : ScriptableObject\n{\n\tpublic void OnEnable() { }\n}\n"
+						+ "public class SelfTestHiddenAssetLeaf : SelfTestHiddenAsset\n{\n\tprivate void OnEnable() { }\n}\n",
+						new UTF8Encoding(false));
+					Replace(scrapButton, "protected override void OnDestroy()", "private void OnDestroy()");
+					Replace(scrapButton, "base.OnDestroy();", "");
+				},
+				() =>
+				{
+					File.Delete(hiddenProbe);
+					restoreScrapButton();
+				},
+				"NameCheckProbes/SelfTestHiddenProbe.cs:13: SelfTestHiddenLeaf.OnDestroy hides SelfTestHiddenBase.OnDestroy",
+				"NameCheckProbes/SelfTestHiddenProbe.cs:14: SelfTestHiddenLeaf.Update hides SelfTestHiddenBase.Update",
+				"NameCheckProbes/SelfTestHiddenProbe.cs:16: SelfTestHiddenLeaf.OnValidate hides SelfTestHiddenBase.OnValidate",
+				"NameCheckProbes/SelfTestHiddenProbe.cs:25: SelfTestHiddenAssetLeaf.OnEnable hides SelfTestHiddenAsset.OnEnable",
+				"ScrapButton.OnDestroy hides SoftCurrencyButton.OnDestroy");
+			CheckClean(
+				fixture,
+				failures,
+				"override message methods, hide one that calls its base, and use message names that Unity does not send to the class",
+				() => File.WriteAllText(hiddenProbe, "using UnityEngine;\n"
+					+ "public class SelfTestHiddenBase : MonoBehaviour\n{\n\tprotected virtual void OnDestroy() { }\n\tprotected virtual void Update() { }\n\tprotected void LateUpdate() { }\n\tpublic static void Start() { }\n}\n"
+					+ "public class SelfTestHiddenLeaf : SelfTestHiddenBase\n{\n\tprotected override void OnDestroy() { base.OnDestroy(); }\n\tprotected override void Update() { }\n"
+					+ "\tprotected new void LateUpdate() { base.LateUpdate(); }\n\tprivate void Start() { }\n\tprivate void Awake() { }\n}\n"
+					+ "public class SelfTestHiddenPlain\n{\n\tpublic void OnDestroy() { }\n}\n"
+					+ "public class SelfTestHiddenPlainLeaf : SelfTestHiddenPlain\n{\n\tpublic new void OnDestroy() { }\n}\n",
+					new UTF8Encoding(false)),
+				() => File.Delete(hiddenProbe));
+			var restoreHiddenKnown = Restorer(hiddenKnown);
+			Check(
+				fixture,
+				failures,
+				"keep a hidden message method in the list after it is gone",
+				() => File.AppendAllText(hiddenKnown, "SelfTestGone.Awake\tno longer exists\n"),
+				restoreHiddenKnown,
+				$"{HiddenMessages.KnownPath}: SelfTestGone.Awake no longer hides a base class's message method");
+
 			// SerializedPropertyPaths (23): the paths given to FindProperty and
 			// FindPropertyRelative, and compared with propertyPath.
 			var propertyProbe = Path.Combine(fixture, ProbeFolder, "SelfTestPropertyProbe.cs");
@@ -2172,7 +2226,7 @@ internal static class SelfTest
 				() =>
 				{
 					Replace(lootCrateSlot, "\t\tLocked,\n", "\t\tClosed,\n");
-					Replace(lootCrateSlot, "LootCrateSlot.State.Locked", "LootCrateSlot.State.Closed");
+					Replace(lootCrateSlot, "State.Locked", "State.Closed");
 					Replace(Script(fixture, "LootCrateSlots.cs"), "LootCrateSlot.State.Locked", "LootCrateSlot.State.Closed");
 					Replace(stateNames, "LootCrateSlot.State.Locked =>", "LootCrateSlot.State.Closed =>");
 				},
@@ -5809,6 +5863,7 @@ internal static class SelfTest
 		CopyDirectory(Path.Combine(root, "tools/namecheck/expected"), Path.Combine(fixture, "tools/namecheck/expected"));
 		CopyFile(Path.Combine(root, PartTypeUses.ListPath), Path.Combine(fixture, PartTypeUses.ListPath));
 		CopyFile(Path.Combine(root, StaticStateChecks.ListPath), Path.Combine(fixture, StaticStateChecks.ListPath));
+		CopyFile(Path.Combine(root, HiddenMessages.KnownPath), Path.Combine(fixture, HiddenMessages.KnownPath));
 		// A contraption blueprint (ContraptionBlueprints needs at least one).
 		CopyFile(Path.Combine(root, FixtureBlueprint), Path.Combine(fixture, FixtureBlueprint));
 		// The build scripts whose player defines are snapshotted.

@@ -88,9 +88,9 @@ namespace RiseAndSwine.Menus
 			{
 				RuntimeSpriteDatabase spriteDatabase = Singleton<RuntimeSpriteDatabase>.Instance;
 				UnlockType currentUnlockType = this.unlockType;
-				if (currentUnlockType != SpecialSandboxUnlockDialog.UnlockType.Skull)
+				if (currentUnlockType != UnlockType.Skull)
 				{
-					if (currentUnlockType == SpecialSandboxUnlockDialog.UnlockType.Statue)
+					if (currentUnlockType == UnlockType.Statue)
 					{
 						sandboxLogo.SelectSprite(spriteDatabase.Find(TextDialog.LocalizeSprite.GetLocalizedSprite(statueEpisodeIcon, Singleton<Localizer>.Instance.CurrentLocale)), true);
 					}
@@ -107,9 +107,9 @@ namespace RiseAndSwine.Menus
 			string iconTag = string.Empty;
 			string costLabel = $"[snout] {cost}";
 			UnlockType currentUnlockType = this.unlockType;
-			if (currentUnlockType != SpecialSandboxUnlockDialog.UnlockType.Skull)
+			if (currentUnlockType != UnlockType.Skull)
 			{
-				if (currentUnlockType == SpecialSandboxUnlockDialog.UnlockType.Statue)
+				if (currentUnlockType == UnlockType.Statue)
 				{
 					iconTag = "[statue]";
 				}
