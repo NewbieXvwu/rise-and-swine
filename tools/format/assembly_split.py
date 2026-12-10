@@ -462,7 +462,8 @@ def main():
     steps += [(f"{os.path.basename(p)} self-test", [dotnet, "run", "--project", p, "-c", "Release", "--", *a]) for p, a in SELF_TESTS]
     if not args.skip_il:
         steps.append(("the proof's dry run", [sys.executable, "-I", "tools/format/compare_il.py", "--inputs", inputs,
-                                              "--player-dag", PLAYER_DAG, "--split", f"{FROM}={','.join(PARTS)}",
+                                              "--player-dag", PLAYER_DAG, "--player-define-sets",
+                                              "--split", f"{FROM}={','.join(PARTS)}",
                                               "--synthesize-split", PLAN, "--strings", strings,
                                               "--base", base, "--head", split, "--work", os.path.join(work, "il")]))
     for name, command in steps:
