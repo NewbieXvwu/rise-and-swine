@@ -25,25 +25,21 @@ namespace NameCheck;
 /// script is an action the field can hold; every action is referenced by
 /// exactly one such field; its m_target references a component of the same
 /// file that m_target can hold; its m_kind is a defined Kind other than None.
-/// An asset listed in tools/namecheck/migrated-press-actions.txt has no
-/// MethodCaller call and no PullButton methodToCall or callObject left. The
-/// Kind numbers, and those of every other enum an action serializes (an
-/// argument), are snapshotted
-/// (expected/press-actions.txt) by StringChecks.
+/// The Kind numbers, and those of every other enum an action serializes (an
+/// argument), are snapshotted (expected/press-actions.txt) by StringChecks.
+/// The fields that named a call before the actions (MethodCaller and the
+/// others) may only stay empty (YamlChecks).
 ///
 /// Not checked yet: prefab instance overrides of these fields, which no
-/// migrated asset has; the batch that first migrates a nested instance adds it.
+/// asset has; add it with the first asset that needs one.
 /// </summary>
 internal sealed class PressActionChecks
 {
-	public const string MigratedListPath = "tools/namecheck/migrated-press-actions.txt";
-
 	private const string BaseName = "PressAction";
 	private const string KindName = "Kind";
 	private const string NoKind = "None";
 	private const string TargetField = "m_target";
 	private const string KindField = "m_kind";
-	private const string PullButtonName = "PullButton";
 
 	// Calls that find a component or member by a string, besides
 	// ReflectionSites.NameCalls; allowed only with typeof or a type argument.
@@ -63,7 +59,6 @@ internal sealed class PressActionChecks
 	private readonly CodeModel _model;
 	private readonly ModelType? _base;
 	private readonly Dictionary<ModelType, Action> _actions = new();
-	private readonly HashSet<string> _migrated = new(StringComparer.Ordinal);
 	// The serialized fields of a script type that hold a PressAction, with their declared type.
 	private readonly Dictionary<ModelType, List<(ModelField Field, ModelType Declared)>> _actionFields = new();
 
@@ -73,7 +68,7 @@ internal sealed class PressActionChecks
 		_base = baseType;
 	}
 
-	/// <summary>Checks the action classes and the migrated list; the result checks assets.</summary>
+	/// <summary>Checks the action classes; the result checks assets.</summary>
 	public static PressActionChecks Load(string root, CodeModel model, List<string> problems)
 	{
 		var bases = model.AllSimpleName(BaseName).Where(t => t.Kind == ModelTypeKind.Class).ToList();
@@ -103,7 +98,6 @@ internal sealed class PressActionChecks
 				checks._actions[type] = action;
 			}
 		}
-		checks.LoadMigrated(root, problems);
 		return checks;
 	}
 
@@ -414,34 +408,6 @@ internal sealed class PressActionChecks
 		}
 	}
 
-	private void LoadMigrated(string root, List<string> problems)
-	{
-		var path = Path.Combine(root, MigratedListPath);
-		if (!File.Exists(path))
-		{
-			problems.Add($"{MigratedListPath}: missing");
-			return;
-		}
-		var number = 0;
-		foreach (var raw in File.ReadLines(path))
-		{
-			number++;
-			var line = raw.Trim();
-			if (line.Length == 0 || line.StartsWith('#'))
-			{
-				continue;
-			}
-			if (!_migrated.Add(line))
-			{
-				problems.Add($"{MigratedListPath}: {line} is listed twice (line {number})");
-			}
-			if (!File.Exists(Path.Combine(root, line)))
-			{
-				problems.Add($"{MigratedListPath}: {line} does not exist (line {number})");
-			}
-		}
-	}
-
 	private bool IsPressAction(ModelType? type) =>
 		type != null && _base != null && (type == _base || _model.BaseChain(type).Contains(_base));
 
@@ -563,35 +529,6 @@ internal sealed class PressActionChecks
 				if (!valid)
 				{
 					problems.Add($"{relative}: {name}.{KindField} {stored} is {NoKind} or not a value of {name}.{KindName} (line {kindNode?.Line ?? document.Line})");
-				}
-			}
-		}
-
-		if (_migrated.Contains(relative))
-		{
-			foreach (var document in documents)
-			{
-				foreach (var node in document.Children.SelectMany(UnityYaml.Walk))
-				{
-					if (node.Child("m_targetComponent") is not { } component || node.Child("m_methodToInvoke") is not { } method)
-					{
-						continue;
-					}
-					if (component.Value.Trim().Length > 0 || method.Value.Trim().Length > 0 ||
-						UnityYaml.FileIdOf(node.ChildValue("m_targetObject") ?? "") is not (null or 0))
-					{
-						problems.Add($"{relative}: a MethodCaller is set in an asset {MigratedListPath} lists as migrated; use a PressAction (line {component.Line})");
-					}
-				}
-				// A PullButton sent its methodToCall to its callObject.
-				if (ScriptType(document) is { } type && _model.BaseChain(type).Prepend(type).Any(t => t.NameWithoutNamespace == PullButtonName))
-				{
-					var pullMethod = document.Child("methodToCall");
-					var callObject = document.Child("callObject");
-					if ((pullMethod != null && pullMethod.Value.Trim().Length > 0) || UnityYaml.FileIdOf(callObject?.Value ?? "") is not (null or 0))
-					{
-						problems.Add($"{relative}: a PullButton's methodToCall or callObject is set in an asset {MigratedListPath} lists as migrated; use a PressAction (line {(pullMethod ?? callObject)!.Line})");
-					}
 				}
 			}
 		}
