@@ -44,7 +44,7 @@ namespace RiseAndSwine.Parts
 				yield return null;
 			}
 			audioManager = Singleton<AudioManager>.Instance;
-			EventManager.Connect(new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
 			fanSound = WPFMonoBehaviour.gameData.commonAudioCollection.environmentFanLoop;
 			targetVolume = fanSound.volume;
 			InitValues();
