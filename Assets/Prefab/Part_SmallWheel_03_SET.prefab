@@ -116,7 +116,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4194551549842604}
-  - component: {fileID: 114399668070534874}
   - component: {fileID: 23684590329707066}
   - component: {fileID: 33194661469938937}
   - component: {fileID: 114819133054960365}
@@ -145,18 +144,6 @@ Transform:
   - {fileID: 4850671643501881}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &114399668070534874
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1387214432640031}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0ba8e06e9ea2bb8c49f219784a5ff3d8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!23 &23684590329707066
 MeshRenderer:
   m_ObjectHideFlags: 0

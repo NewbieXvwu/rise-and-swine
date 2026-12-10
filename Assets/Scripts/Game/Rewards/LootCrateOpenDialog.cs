@@ -16,6 +16,13 @@ namespace RiseAndSwine.Rewards
 {
 	public class LootCrateOpenDialog : WPFMonoBehaviour
 	{
+		// The crate animation is created this far above the scene, out of view.
+		private const float OffscreenAnimationHeight = 1000f;
+
+		// Rolls for a part reward that is not already in this crate; after this
+		// many the last roll is kept even if it repeats.
+		private const int MaxPartRolls = 10;
+
 		public static bool DialogOpen
 		{
 			get
@@ -38,7 +45,7 @@ namespace RiseAndSwine.Rewards
 
 		private void Awake()
 		{
-			m_lootCrateAnimationInstance = Instantiate<GameObject>(m_lootCrateAnimation, Vector3.up * 1000f, Quaternion.identity);
+			m_lootCrateAnimationInstance = Instantiate<GameObject>(m_lootCrateAnimation, Vector3.up * OffscreenAnimationHeight, Quaternion.identity);
 			m_lootCrateAnimationInstance.SetActive(false);
 		}
 
@@ -61,7 +68,7 @@ namespace RiseAndSwine.Rewards
 			{
 				if (m_lootCrateAnimationInstance == null)
 				{
-					m_lootCrateAnimationInstance = Instantiate<GameObject>(m_lootCrateAnimation, Vector3.up * 1000f, Quaternion.identity);
+					m_lootCrateAnimationInstance = Instantiate<GameObject>(m_lootCrateAnimation, Vector3.up * OffscreenAnimationHeight, Quaternion.identity);
 				}
 				else
 				{
@@ -135,7 +142,7 @@ namespace RiseAndSwine.Rewards
 								{
 									bool isDuplicatePart = false;
 									int salvageAmount = 0;
-									int partTries = 10;
+									int partTries = MaxPartRolls;
 									BasePart randomLootCrateRewardPartFromTier;
 									do
 									{

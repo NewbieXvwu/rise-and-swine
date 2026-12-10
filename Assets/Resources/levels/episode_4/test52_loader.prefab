@@ -154,5 +154,5 @@ MonoBehaviour:
   m_data:
     assetBundle: Episode_4_Levels
     assetName: test52_data
-  m_dataSource: 0
+  m_dataSource: 1
   m_bakedLevel: {fileID: 4412678211706583086, guid: ba084f58679d94c9a85337a1c7018cc8, type: 3}

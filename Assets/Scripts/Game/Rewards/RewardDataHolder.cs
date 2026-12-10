@@ -6,11 +6,11 @@
 		{
 			get
 			{
-				return mTimerMode;
+				return m_timerMode;
 			}
 			set
 			{
-				mTimerMode = value;
+				m_timerMode = value;
 			}
 		}
 
@@ -18,11 +18,11 @@
 		{
 			get
 			{
-				return mLevel;
+				return m_level;
 			}
 			set
 			{
-				mLevel = value;
+				m_level = value;
 			}
 		}
 
@@ -30,11 +30,11 @@
 		{
 			get
 			{
-				return mPendingRewardLevel;
+				return m_pendingRewardLevel;
 			}
 			set
 			{
-				mPendingRewardLevel = value;
+				m_pendingRewardLevel = value;
 			}
 		}
 
@@ -42,11 +42,11 @@
 		{
 			get
 			{
-				return mRewardTime;
+				return m_rewardTime;
 			}
 			set
 			{
-				mRewardTime = value;
+				m_rewardTime = value;
 			}
 		}
 
@@ -54,11 +54,11 @@
 		{
 			get
 			{
-				return mResetTime;
+				return m_resetTime;
 			}
 			set
 			{
-				mResetTime = value;
+				m_resetTime = value;
 			}
 		}
 
@@ -66,11 +66,11 @@
 		{
 			get
 			{
-				return mServerTime;
+				return m_serverTime;
 			}
 			set
 			{
-				mServerTime = value;
+				m_serverTime = value;
 			}
 		}
 
@@ -78,11 +78,11 @@
 		{
 			get
 			{
-				return mServerTimeUpdated;
+				return m_serverTimeUpdated;
 			}
 			set
 			{
-				mServerTimeUpdated = value;
+				m_serverTimeUpdated = value;
 			}
 		}
 
@@ -90,28 +90,28 @@
 		{
 			get
 			{
-				return mRandomSeed;
+				return m_randomSeed;
 			}
 			set
 			{
-				mRandomSeed = value;
+				m_randomSeed = value;
 			}
 		}
 
-		private int mTimerMode;
+		private int m_timerMode;
 
-		private int mLevel;
+		private int m_level;
 
-		private int mPendingRewardLevel;
+		private int m_pendingRewardLevel;
 
-		private int mRewardTime;
+		private int m_rewardTime;
 
-		private int mResetTime;
+		private int m_resetTime;
 
-		private int mServerTime;
+		private int m_serverTime;
 
-		private int mServerTimeUpdated;
+		private int m_serverTimeUpdated;
 
-		private int mRandomSeed;
+		private int m_randomSeed;
 	}
 }
