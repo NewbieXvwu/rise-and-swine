@@ -2,6 +2,7 @@
 
 namespace RiseAndSwine.Parts
 {
+	/// <summary>Draws a rope between two anchors with a LineRenderer.</summary>
 	public class RopeVisualization : MonoBehaviour
 	{
 		private void Awake()

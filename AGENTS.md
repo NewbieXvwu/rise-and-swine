@@ -15,7 +15,10 @@ A maintained fork of a decompiled Bad Piggies 2.3.6. It is on Unity 6 (Universal
 
 | Path | What it is |
 |---|---|
-| `Assets/Scripts/Assembly-CSharp/` | Decompiled game code (about 640 files) plus our own code. `Desktop/` is new code written for this fork. Also holds decompiled third-party code: `PlayFab/`, `Ionic/`, `MentalTools/` and the `e2d*` terrain files. |
+| `Assets/Scripts/Game/` | The game code (about 650 files): the decompiled game and the code this fork added to it, in one namespace folder per subsystem (`Audio`, `CakeRace`, `Cameras`, `Construction`, `Core`, `Levels`, `Localization`, `Menus`, `Online`, `Parts`, `Presentation`, `Replay`, `Rewards`, `Saves`, `SpineBake`, `Store`, `TestSupport`, `Ui`; namespace `RiseAndSwine.<folder>`). It still compiles into `Assembly-CSharp`. Fork code that every platform uses lives here too, such as the URP bootstrap, RCAS and the graphics options in `Presentation/`, and the trackpad input and the settings panel. |
+| `Assets/Scripts/Desktop/` | Desktop-only code (`ScreenshotCapture`), also compiled into `Assembly-CSharp` until the H4d split. |
+| `Assets/Scripts/Messages/`, `Modding/`, `ModLoader/` | Assemblies written for this fork: the typed messages, the modding API (`RiseAndSwine.Modding`, versioned by `tools/namecheck/expected/modding-api.txt`) and the mod loader. |
+| `Assets/Scripts/Assembly-CSharp/` | Decompiled third-party code only, each in its own read-only assembly: the `e2d*` terrain files (`RiseAndSwine.ThirdParty.E2d`) and `MentalTools/`. PlayFab, Ionic and the Spine runtime have been deleted. |
 | `Assets/BundledAssets/` | Content shipped in AssetBundles, including level data (`*_data.bytes`). |
 | `Assets/Editor/` | Build scripts used by CI (`MacReleaseBuild`, `IosReleaseBuild`, `ReleaseBuildSteps`, `CreateAssetBundles`) and Editor tools such as the level baker (`LevelBake/`). |
 | `Assets/LevelBaked/` | Every level baked by `LevelBake`, one folder per episode: a prefab with the record table and the records that have prefab overrides, the level's terrain sections, and a report per level. Each level loader refers to its baked level, so the bakes ship in Resources with the loaders (never in an asset bundle: `BakedLevelReferenceTests`); every level still loads its binary data until its episode is switched to `Baked`. Rebake them with `LevelBaker.BakeAll()` after changing a level's data, a template or the baker, never edit them by hand: an unchanged level rebakes to the same bytes, every Unity check rebakes the pilot levels, and when a change can alter the bakes (`tools/ci/affected.py level-bake`) it rebakes every level and fails on any difference. |
@@ -66,10 +69,10 @@ Unless a task explicitly says it changes behaviour:
 - New code: modern C# that Unity's compiler accepts. One naming convention for all first-party code: `m_camelCase` for private and protected instance fields, `s_camelCase` for private static fields, `PascalCase` for types, constants and all other members, `camelCase` for locals and parameters. A MonoBehaviour or ScriptableObject has no public fields: use `[SerializeField] private` with a property. Plain data structs and DTOs may keep `PascalCase` public fields. No `this.` unless needed. Use `+=`/`-=` for events. The reasons and the plan for existing code are in `docs/plans/phase-h.md` (H3).
 - Two-letter acronyms may be uppercase (such as `IOStream`); longer acronyms use normal casing (such as `HttpClient` and `Hud`).
 - Indent with tabs, as most existing files do. Keep the file's existing encoding (most `.cs` files have a UTF-8 BOM) and line endings.
-- Comments explain *why*, especially when code preserves an odd original behaviour. Match the comment style of `Assets/Scripts/Assembly-CSharp/Desktop/`.
+- Comments explain *why*, especially when code preserves an odd original behaviour. Match the comment style of the code written for this fork, such as `Assets/Scripts/Modding/`, `Assets/Scripts/ModLoader/` and `Assets/Scripts/Game/Presentation/DesktopGraphicsPipeline.cs`.
 - Code, comments, commit messages and PR descriptions are in English. Player-facing text goes through localization and must exist in all 8 languages.
 - Decompiled code: do not reformat or rename outside the task you were given. Repository-wide mechanical rewrites (formatting, reserialization) are done as separate tasks, one at a time, never in parallel with other work.
-- Third-party code (e2dTerrain, PlayFab, Ionic, MentalTools) is not edited except to delete it or replace it with upstream source.
+- Third-party code (e2dTerrain and MentalTools, in `Assets/Scripts/Assembly-CSharp/`) is not edited except to delete it or replace it with upstream source.
 
 ## Unity
 

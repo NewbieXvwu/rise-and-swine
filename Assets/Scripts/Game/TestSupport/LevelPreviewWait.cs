@@ -15,7 +15,8 @@ namespace RiseAndSwine.TestSupport
 	// the wait running out does; entering PreviewMoving puts PreviewTime back to
 	// 0 and the pan still plays at its own speed. Call it each frame while
 	// waiting for a level's build screen; outside the Preview state it does
-	// nothing.
+	// nothing. PlayModeSmokeTestSupport does not call it, so the wait running
+	// out by itself stays covered.
 	public static class LevelPreviewWait
 	{
 		public static void End()

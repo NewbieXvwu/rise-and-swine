@@ -16,15 +16,17 @@ Status: implemented
 
 **关卡预览。** 新增 `LevelPreviewWait.End()`（`Assets/Scripts/Game/TestSupport/LevelPreviewWait.cs`，仅 Editor）：当前 `levelManager` 处于 `Preview` 时，把 `PreviewTime` 设成正无穷。下一次 `LevelManager.Update` 里 `UpdatePreview` 的判断 `m_previewTime > m_previewWaitTime` 成立，走的就是等待到点时的同一个 `SetGameState(PreviewMoving)`；进入 `PreviewMoving` 时 `BaseGameMode`/`CakeRaceMode` 把 `PreviewTime` 置回 0，平移仍按原速播完，`CameraPreviewDone` 照常决定进 `Building` 还是 `ShowingUnlockedParts`。不在 `Preview` 状态时它什么也不做。
 
-驱动里每个“等关卡到建造界面”的 `WaitFor` 条件，每帧先调一次它：`PlayModeSmokeTestSupport`、`Batch1CrateTestSupport`（关卡模式）、`BuildUiSampleTestSupport.LoadLevel`、`CutoverScreenSmokeTestSupport`（蛋糕赛和 1-1）、`AutoBuildSampleTestSupport`、`ContraptionSampleTestSupport`、`BalloonSandbagSampleTestSupport`、`GoalAreaTestSupport`。超时上限和消息不变。
+驱动里每个“等关卡到建造界面”的 `WaitFor` 条件，每帧先调一次它：`Batch1CrateTestSupport`（关卡模式）、`BuildUiSampleTestSupport.LoadLevel`、`CutoverScreenSmokeTestSupport`（蛋糕赛和 1-1）、`AutoBuildSampleTestSupport`、`ContraptionSampleTestSupport`、`BalloonSandbagSampleTestSupport`、`GoalAreaTestSupport`。超时上限和消息不变。
+
+`PlayModeSmokeTestSupport`（`MainMenuToLevelCompleteAndSave`）例外，故意不调，让预览等到时长自己结束。全部驱动都推 `PreviewTime` 的话，`LevelManager.UpdatePreview` 一旦不再走超时那一支，每关都会卡在预览第一个点上，所有测试却照样通过；留这一个测试走自然等待，这条路径才仍有覆盖，代价是这个测试多花约 2 s（DeepSeek 对 #500 的审查）。
 
 **战利品箱收尾。** `ScrapDuplicateParts` 对每个重复零件：等跳出动画结束，播废料动画，按 `GameTime.RealTimeDelta` 等 2 s，然后把这个零件图标根节点下的子物体全部 `SetActive(true)`，其中包括 `SetScrapIcon` 建好后隐藏的废料图标；最后一个重复零件做完这一步，协程就结束了。驱动在开箱前先检查每个重复零件的根节点（按它在 `rewardElements` 里的序号取 `m_iconRoots`，和游戏一样）下确有隐藏的子物体，否则直接失败，免得后面的等待条件一开始就成立；收尾时等这些根节点下的子物体全部激活，上限 15 s，用 `TestTimeout` 计时。实测最后一个废料动画（约 3.7 s）播完时，游戏那 2 s 早已过去，所以这个等待基本当帧就满足。
 
-游戏代码不改：没有动物理、`Random` 的调用顺序，也没有把逻辑在 `Update`/`FixedUpdate` 之间挪动。断言一条没少，测试一个没删。
+游戏代码不改：没有动物理、`Random` 的调用顺序，也没有把逻辑在 `Update`/`FixedUpdate` 之间挪动。断言一条没少，测试一个没删；被测路径上唯一少掉的是其余驱动里预览第一个点上的停留，见 Consequences。
 
 ## 实测
 
-同一个集成 Editor、同一次会话（`editor_lock.py` 下，12-10 06:05–06:11），先跑 origin/main 3be98df5f，再跑本分支 2ecd1dd87，两个程序集全部通过（18/18、55/55），三份录制样本都一致：
+同一个集成 Editor、同一次会话（`editor_lock.py` 下，12-10 06:05–06:11），先跑 origin/main 3be98df5f，再跑本分支 2ecd1dd87，两个程序集全部通过（18/18、55/55），四份录制样本（BuildUi、AutoBuild、BalloonSandbag、Contraption）都一致。那次测量时 `MainMenuToLevelCompleteAndSave` 也跳过了预览等待，之后按审查意见改回自然等待，它会回到约 11.8 s，下表其余各项不受影响：
 
 | 测试 | 之前 | 之后 |
 |---|---|---|
@@ -33,7 +35,7 @@ Status: implemented
 | Batch1CrateTests.InLevelCrateOpensWithTimeStopped | 26.2 s | 21.7 s |
 | Batch1CrateTests.PopupCrateClosesWithItsButton | 19.6 s | 15.1 s |
 | Batch1CrateTests.PopupCrateClosesWithEscape | 19.6 s | 14.8 s |
-| PlayModeSmokeTests.MainMenuToLevelCompleteAndSave | 11.8 s | 9.9 s |
+| PlayModeSmokeTests.MainMenuToLevelCompleteAndSave | 11.8 s | 9.9 s（合并版回到约 11.8 s） |
 | AutoBuildSampleTests.PigMechanicBuildsLevelOneInTheRecordedOrder | 10.3 s | 8.3 s |
 | ContraptionSampleTests.ContraptionAnswersAsRecorded | 6.6 s | 4.6 s |
 | BalloonSandbagSampleTests.BalloonsAndSandbagsStartAsRecorded | 6.2 s | 4.2 s |
@@ -52,7 +54,7 @@ Status: implemented
 
 ## Consequences
 
-- **收益**：每次本地 Unity 检查的 Play 模式部分少约 31 s（冒烟程序集 −28.6 s，动画程序集 −2 s）。战利品箱收尾现在等的是游戏实际完成的那一步，不再是一个固定时长；开箱前还会检查废料图标确实建好并隐藏着。
-- **代价**：测试不再覆盖预览第一个点上的那段停留。这段时间里没有断言，相机停着、动态物体也还没激活；平移和 `CameraPreviewDone` 仍然照常执行。驱动里新写的“等建造界面”要记得调 `LevelPreviewWait.End()`，否则只是慢，不会出错；没有检查强制这一点。
+- **收益**：每次本地 Unity 检查的 Play 模式部分少约 29 s（冒烟程序集实测 −28.6 s，恢复冒烟测试的自然预览等待后约 −26.6 s；动画程序集 −2 s）。战利品箱收尾现在等的是游戏实际完成的那一步，不再是一个固定时长；开箱前还会检查废料图标确实建好并隐藏着。
+- **代价**：除 `MainMenuToLevelCompleteAndSave` 外，测试不再覆盖预览第一个点上的那段停留；“等待到点后自己进入平移”这条路径只剩那一个测试覆盖。这段时间里没有断言，相机停着、动态物体也还没激活；平移和 `CameraPreviewDone` 仍然照常执行。驱动里新写的“等建造界面”要记得调 `LevelPreviewWait.End()`，否则只是慢，不会出错；没有检查强制这一点。
 - `LevelManager.PreviewTime` 的公开 setter 本来就有，游戏代码没有为此改动。以后有人改 `UpdatePreview` 的判断方式（比如不再读 `m_previewTime`），这个跳过就不再起作用，测试会退回原来的速度，结果不受影响。
 - 剩下的时间主要花在真实时间的游戏流程上：关卡数据加载、预览平移、关卡跑到终点、结算和开箱动画。不改变时间流速的话，测试驱动这边已经没有明显可省的空等了。

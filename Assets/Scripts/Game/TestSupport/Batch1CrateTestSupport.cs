@@ -37,6 +37,24 @@ namespace RiseAndSwine.TestSupport
 	{
 		private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
 
+		// Real-time limits, in seconds, for a scene to load, a level to start, an
+		// animation or a dialog step, and a short wait.
+		private const float SceneLoadTimeout = 60f;
+
+		private const float LevelStartTimeout = 30f;
+
+		private const float StepTimeout = 30f;
+
+		private const float ShortTimeout = 15f;
+
+		private const float TapTimeout = 10f;
+
+		// The in-level dialog is placed this far in front of the HUD camera.
+		private const float DialogDistance = 5f;
+
+		// A crate opens after a few taps; more than this is a failure.
+		private const int MaxTaps = 12;
+
 		// Without a domain reload, put back what the type initializer set.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
@@ -170,7 +188,7 @@ namespace RiseAndSwine.TestSupport
 				UnityEngine.Events.UnityAction<Scene, LoadSceneMode> onLoaded = (scene, loadMode) => menuLoaded |= scene.name == "MainMenu";
 				SceneManager.sceneLoaded += onLoaded;
 				SceneManager.LoadScene("SplashScreen", LoadSceneMode.Single);
-				yield return WaitFor(() => menuLoaded && UnityEngine.Object.FindAnyObjectByType<MainMenu>() != null && LootCrateRewards.Initialized, "the main menu and the crate rewards", 60f);
+				yield return WaitFor(() => menuLoaded && UnityEngine.Object.FindAnyObjectByType<MainMenu>() != null && LootCrateRewards.Initialized, "the main menu and the crate rewards", SceneLoadTimeout);
 				SceneManager.sceneLoaded -= onLoaded;
 				UnlockEveryPart();
 				LootCrateType crateType = CrateWithRareAndEpicParts();
@@ -180,7 +198,7 @@ namespace RiseAndSwine.TestSupport
 				if (Mode == "level")
 				{
 					Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel("Episode1LevelSelection", 0);
-					yield return WaitFor(() => { LevelPreviewWait.End(); return WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building; }, "the build screen", 60f);
+					yield return WaitFor(() => { LevelPreviewWait.End(); return WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building; }, "the build screen", SceneLoadTimeout);
 					// A crate is collected by a running contraption: build level
 					// 1-1's shipped contraption and press the build screen's play
 					// button, as the PlayMode smoke test does.
@@ -200,7 +218,7 @@ namespace RiseAndSwine.TestSupport
 					}
 					Require(play != null, "Could not find the build screen's play button.");
 					play.Activate();
-					yield return WaitFor(() => manager.gameState == LevelManager.GameState.Running, "the level to start running", 30f);
+					yield return WaitFor(() => manager.gameState == LevelManager.GameState.Running, "the level to start running", LevelStartTimeout);
 					// LootCrate.Start, then OnGoalEnter/SpawnDialog with the bullet
 					// time already at its end: time stopped, the level in its crate
 					// state, the dialog opened in front of the HUD camera.
@@ -208,7 +226,7 @@ namespace RiseAndSwine.TestSupport
 					Require(dialog != null, "LootCrate.SpawnLootCrateOpeningDialog returned no dialog in the level.");
 					GameTime.Pause(true);
 					dialog.PrepareOpening();
-					dialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 5f;
+					dialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * DialogDistance;
 					dialog.gameObject.SetActive(true);
 					dialog.AddLootCrate(crateType, 1, data, false, 0);
 					Require(Time.timeScale == 0f, "Time did not stop for the in-level crate.");
@@ -234,7 +252,9 @@ namespace RiseAndSwine.TestSupport
 				Require(watched.Count > 0, "The crate gave no duplicate rare or epic part.");
 				// ScrapDuplicateParts ends by showing the hidden scrap icon under each
 				// duplicate's icon root, indexed by its place in rewardElements.
-				var iconRoots = (Transform[])typeof(LootCrateButton).GetField("m_iconRoots", PrivateInstance).GetValue(crate);
+				FieldInfo iconRootsField = typeof(LootCrateButton).GetField("m_iconRoots", PrivateInstance);
+				Require(iconRootsField != null, "LootCrateButton.m_iconRoots was not found; update Batch1CrateTestSupport.");
+				var iconRoots = (Transform[])iconRootsField.GetValue(crate);
 				var duplicateRoots = new List<Transform>();
 				for (int index = 0; index < elements.Count; index++)
 				{
@@ -251,8 +271,8 @@ namespace RiseAndSwine.TestSupport
 				int taps = 0;
 				while (crateCollider.enabled)
 				{
-					Require(taps < 12, "The crate did not open after " + taps + " taps.");
-					yield return WaitFor(() => (bool)canBeHit.GetValue(crate) || !crateCollider.enabled, "the crate to accept a tap", 30f);
+					Require(taps < MaxTaps, "The crate did not open after " + taps + " taps.");
+					yield return WaitFor(() => (bool)canBeHit.GetValue(crate) || !crateCollider.enabled, "the crate to accept a tap", StepTimeout);
 					if (!crateCollider.enabled)
 					{
 						break;
@@ -267,7 +287,7 @@ namespace RiseAndSwine.TestSupport
 
 				var closeButton = (GameObject)typeof(LootCrateOpenDialog).GetField("closeButton", PrivateInstance).GetValue(dialog);
 				FieldInfo crateOpened = typeof(LootCrateOpenDialog).GetField("crateOpened", PrivateInstance);
-				yield return WaitFor(() => closeButton.activeSelf && (bool)crateOpened.GetValue(dialog), "the close button", 30f);
+				yield return WaitFor(() => closeButton.activeSelf && (bool)crateOpened.GetValue(dialog), "the close button", StepTimeout);
 				// Activating the close button ran its player's Awake; CrateOpened
 				// then queued Intro1 on the empty track, which takes it without a
 				// Start callback. It must end on its own.
@@ -276,7 +296,7 @@ namespace RiseAndSwine.TestSupport
 				SpineCompactTrackEntry intro = closePlayback.State.GetCurrent(0);
 				Require(intro != null && intro.ToString() == "Intro1", "The close button is not playing Intro1 (" + closePlayback.State + ").");
 				var close = new Watch(closePlayback, "close button", m_report);
-				yield return WaitFor(() => close.Ended.ContainsKey("Intro1"), "the close button's Intro1 to end", 15f);
+				yield return WaitFor(() => close.Ended.ContainsKey("Intro1"), "the close button's Intro1 to end", ShortTimeout);
 				// LootCrateButton scraps each duplicate once its jump has ended
 				// (WaitJumpAnimation). The jump is queued by WaitForOpening, one
 				// real second after the opening starts and once the element's socket
@@ -290,7 +310,7 @@ namespace RiseAndSwine.TestSupport
 				{
 					string jump = item.Element.Tier == BasePart.PartTier.Rare ? "Rare_Item" : "Epic_Item";
 					Watch watch = item.Watch;
-					yield return WaitFor(() => watch.Ended.ContainsKey("Scrap1"), item.Element.Tier + " duplicate's scrap animation", 30f);
+					yield return WaitFor(() => watch.Ended.ContainsKey("Scrap1"), item.Element.Tier + " duplicate's scrap animation", StepTimeout);
 					if (watch.Current.TryGetValue(jump, out int jumped) && jumped < watch.Started["Scrap1"])
 					{
 						// WaitJumpAnimation waits for the jump's End; the jump must have
@@ -310,7 +330,7 @@ namespace RiseAndSwine.TestSupport
 				// one it is done. Wait for those icons rather than a fixed 2.5 s:
 				// the last scrap's two seconds have usually passed by the time its
 				// Scrap1 ends, so this returns at once instead of 2.5 s later.
-				yield return WaitFor(() => duplicateRoots.TrueForAll(root => !HasInactiveChild(root)), "ScrapDuplicateParts to show the scrap icons", 15f);
+				yield return WaitFor(() => duplicateRoots.TrueForAll(root => !HasInactiveChild(root)), "ScrapDuplicateParts to show the scrap icons", ShortTimeout);
 
 				if (Mode == "escape")
 				{
@@ -323,9 +343,9 @@ namespace RiseAndSwine.TestSupport
 				{
 					Button button = closeButton.GetComponentInChildren<Button>(true);
 					Require(button != null && button.MethodToCall != null && button.MethodToCall.MethodToInvoke == nameof(LootCrateOpenDialog.Close), "The close button does not call Close.");
-					yield return WaitFor(() => Tap(button, button.GetComponent<Collider>()), "a raycast hit on the close button", 10f);
+					yield return WaitFor(() => Tap(button, button.GetComponent<Collider>()), "a raycast hit on the close button", TapTimeout);
 				}
-				yield return WaitFor(() => !LootCrateOpenDialog.DialogOpen && !dialog.gameObject.activeSelf, "the dialog to close", 15f);
+				yield return WaitFor(() => !LootCrateOpenDialog.DialogOpen && !dialog.gameObject.activeSelf, "the dialog to close", ShortTimeout);
 				if (Mode == "level")
 				{
 					yield return null;

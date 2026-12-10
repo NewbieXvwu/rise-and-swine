@@ -3,6 +3,7 @@ using System.Collections.Generic;
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>One table of the game configuration: string values by key.</summary>
 	public class ConfigData
 	{
 		public ConfigData(string configId)
