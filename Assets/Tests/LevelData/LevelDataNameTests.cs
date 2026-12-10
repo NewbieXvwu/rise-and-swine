@@ -9,6 +9,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
+/// <summary>Checks that renamed members still get their values from the shipped level data.</summary>
 // Level data (*_data.bytes) names members by their old names, and
 // [LevelDataName] keeps those names for renamed members. These tests load the
 // shipped levels with the game's own ObjectDeserializer, so unlike the name

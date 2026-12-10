@@ -49,9 +49,6 @@ namespace RiseAndSwine.TestSupport
 
 		private const float TapTimeout = 10f;
 
-		// How long the dialog may take to settle after the last duplicate's scrap.
-		private const double SettleSeconds = 2.5;
-
 		// The in-level dialog is placed this far in front of the HUD camera.
 		private const float DialogDistance = 5f;
 
@@ -201,7 +198,7 @@ namespace RiseAndSwine.TestSupport
 				if (Mode == "level")
 				{
 					Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel("Episode1LevelSelection", 0);
-					yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, "the build screen", SceneLoadTimeout);
+					yield return WaitFor(() => { LevelPreviewWait.End(); return WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building; }, "the build screen", SceneLoadTimeout);
 					// A crate is collected by a running contraption: build level
 					// 1-1's shipped contraption and press the build screen's play
 					// button, as the PlayMode smoke test does.
@@ -253,6 +250,31 @@ namespace RiseAndSwine.TestSupport
 					}
 				}
 				Require(watched.Count > 0, "The crate gave no duplicate rare or epic part.");
+				// ScrapDuplicateParts ends by showing the scrap icon that SetScrapIcon
+				// hid in each duplicate's slot, the icon root the element itself
+				// was parented to (LootCrateButton.SetIcon). Keep those icons to see
+				// the same objects come back at the end.
+				var scrapIcons = new List<(GameObject Icon, Transform Slot)>();
+				foreach (LootRewardElement element in elements)
+				{
+					if (!element.IsDuplicatePart)
+					{
+						continue;
+					}
+					Transform slot = element.transform.parent;
+					Require(slot != null, "Duplicate " + element.name + " is not in an icon slot.");
+					int hidden = 0;
+					for (int i = 0; i < slot.childCount; i++)
+					{
+						GameObject child = slot.GetChild(i).gameObject;
+						if (!child.activeSelf)
+						{
+							scrapIcons.Add((child, slot));
+							hidden++;
+						}
+					}
+					Require(hidden > 0, "The slot of duplicate " + element.name + " has no hidden scrap icon.");
+				}
 
 				FieldInfo canBeHit = typeof(LootCrateButton).GetField("canBeHit", PrivateInstance);
 				var crateCollider = crate.GetComponent<Collider>();
@@ -313,16 +335,12 @@ namespace RiseAndSwine.TestSupport
 					}
 				}
 				Require(jumpedFirst > 0, "No duplicate jumped before its scrap.");
-				// ScrapDuplicateParts waits two real-time seconds after the last
-				// scrap before it shows the scrap icons again. It counts
-				// GameTime.RealTimeDelta, at most a second a frame; TestTimeout
-				// counts the same way, so a system sleep cannot end this wait
-				// before the game's.
-				var settle = new TestTimeout(SettleSeconds);
-				while (!settle.Expired())
-				{
-					yield return null;
-				}
+				// ScrapDuplicateParts waits two real-time seconds after each scrap
+				// starts, then shows that duplicate's scrap icons; after the last
+				// one it is done. Wait for those icons rather than a fixed 2.5 s:
+				// the last scrap's two seconds have usually passed by the time its
+				// Scrap1 ends, so this returns at once instead of 2.5 s later.
+				yield return WaitFor(() => scrapIcons.TrueForAll(scrap => scrap.Icon != null && scrap.Icon.transform.parent == scrap.Slot && scrap.Icon.activeSelf), "ScrapDuplicateParts to show the scrap icons", ShortTimeout);
 
 				if (Mode == "escape")
 				{
@@ -334,7 +352,10 @@ namespace RiseAndSwine.TestSupport
 				else
 				{
 					Button button = closeButton.GetComponentInChildren<Button>(true);
-					Require(button != null && button.MethodToCall != null && button.MethodToCall.MethodToInvoke == nameof(LootCrateOpenDialog.Close), "The close button does not call Close.");
+					// The prefab's close button calls Close through its press
+					// action; read the call from the action's IL.
+					PressActionDispatch.Call closeCall = button != null && button.Action != null ? PressActionDispatch.Resolve(button.Action, out string _) : null;
+					Require(closeCall != null && ReferenceEquals(closeCall.Target, dialog) && closeCall.Method.Name == nameof(LootCrateOpenDialog.Close), "The close button does not call the dialog's Close.");
 					yield return WaitFor(() => Tap(button, button.GetComponent<Collider>()), "a raycast hit on the close button", TapTimeout);
 				}
 				yield return WaitFor(() => !LootCrateOpenDialog.DialogOpen && !dialog.gameObject.activeSelf, "the dialog to close", ShortTimeout);

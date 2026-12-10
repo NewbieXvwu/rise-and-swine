@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Presentation
 {
@@ -7,13 +8,15 @@ namespace RiseAndSwine.Presentation
 		private void Update()
 		{
 			float realtimeSinceStartup = Time.realtimeSinceStartup;
-			float deltaTime = Time.realtimeSinceStartup - lastRealtimeSinceStartup;
-			lastRealtimeSinceStartup = realtimeSinceStartup;
-			transform.Rotate(Vector3.back, deltaTime * speed);
+			float deltaTime = Time.realtimeSinceStartup - m_lastRealtimeSinceStartup;
+			m_lastRealtimeSinceStartup = realtimeSinceStartup;
+			transform.Rotate(Vector3.back, deltaTime * m_speed);
 		}
 
-		public float speed = 90f;
+		[FormerlySerializedAs("speed")]
+		[SerializeField]
+		private float m_speed = 90f;
 
-		private float lastRealtimeSinceStartup;
+		private float m_lastRealtimeSinceStartup;
 	}
 }

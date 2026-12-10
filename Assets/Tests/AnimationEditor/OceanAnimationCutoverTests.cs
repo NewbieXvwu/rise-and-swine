@@ -5,6 +5,7 @@ using RiseAndSwine.Modding;
 using UnityEditor;
 using UnityEngine;
 
+/// <summary>Checks the ocean wave cutover.</summary>
 // The ocean background waves are the first A2 cutover batch: every owner of
 // OceanAnimation/OceanFoamAnimation is converted together, so both clips can
 // stop being legacy without leaving a legacy owner behind. Scenes were checked

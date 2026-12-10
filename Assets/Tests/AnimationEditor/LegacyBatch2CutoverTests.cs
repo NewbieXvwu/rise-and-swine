@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Checks the batch 2 cutover: owners use playbacks, and runtime AddClip sources are not legacy.</summary>
 public sealed class LegacyBatch2CutoverTests
 {
 	private static readonly string[] Owners =

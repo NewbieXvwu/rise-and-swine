@@ -13,6 +13,7 @@ using RiseAndSwine.Saves;
 
 namespace RiseAndSwine.TestSupport
 {
+	/// <summary>The cake race replay tests' entry points into the game code.</summary>
 	// The EditMode test assembly cannot reference Assembly-CSharp, so the Cake
 	// Race replay tests reach the reader and the cases through this helper. The
 	// MiniJSON reader it was compared with is gone; the fixtures it produced stay.

@@ -32,7 +32,7 @@ Status: implemented
 **改用每帧最多 1 s 计时的等待：**
 
 - `BalloonSandbagSampleTestSupport.WaitFor` 当时漏改了，仍拿 `realtimeSinceStartupAsDouble` 算截止时间，现在改用 `TestTimeout`。
-- `Batch1CrateTestSupport` 等 `ScrapDuplicateParts` 收尾的 2.5 s 原来减的是 `Time.unscaledDeltaTime`。这个值不夹，睡醒后一帧就能把 2.5 s 用完；游戏那边的 2 s 减的是 `GameTime.RealTimeDelta`，一帧最多 1 s。现在测试改用 `TestTimeout`，和游戏按同样的方式计时，所以测试不会比游戏先等完。
+- `Batch1CrateTestSupport` 等 `ScrapDuplicateParts` 收尾的 2.5 s 原来减的是 `Time.unscaledDeltaTime`。这个值不夹，睡醒后一帧就能把 2.5 s 用完；游戏那边的 2 s 减的是 `GameTime.RealTimeDelta`，一帧最多 1 s。现在测试改用 `TestTimeout`，和游戏按同样的方式计时，所以测试不会比游戏先等完。12-10 起这段固定等待换成了等游戏把废料图标重新显示出来（`ScrapDuplicateParts` 收尾的那一步），上限 15 s 仍用 `TestTimeout` 计，见 [Play 模式冒烟测试提速](../../implemented/testing/2026-12-10-faster-playmode-smoke.md)。
 - `PhysicsReplay` 等资源包加载的 30 s 改用 `TestTimeout`。为此 `TestTimeout` 的编译条件放宽到 `UNITY_EDITOR || RS_PLAYER_REPLAY`，和 `PhysicsReplay.cs` 一样。
 - `ModLoaderSessionPlayTests` 等主菜单的 60 s 原来用 `realtimeSinceStartup`，`PhysicsReplayTests` 等 `rs_sim.py` 状态文件的 60 s 原来用 `DateTime.UtcNow`。这两个测试程序集引用不到 Assembly-CSharp，所以就地写了同样的累加：每帧最多算 1 s。
 
