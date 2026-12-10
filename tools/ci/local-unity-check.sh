@@ -756,6 +756,9 @@ if [[ "$parity" == yes ]]; then
         fail "The baked level parity check failed ($why): see Library/PhysicsReplay/level-source-check.md"
     fi
     echo "Timing: full baked level parity check $((SECONDS - started)) s"
+    # Where it went (PhysicsReplay.CompleteLevelSourceCheck); the rest is
+    # entering and leaving Play mode once per batch and source.
+    sed -n 's/^Time in the batches: /Timing: level parity batches /p' "$project/Library/PhysicsReplay/level-source-check.md" 2>/dev/null || true
 fi
 if [[ "$save_dir_set" == true ]]; then
     step="clearing the maintainer's save"
