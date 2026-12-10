@@ -33,13 +33,7 @@ namespace RiseAndSwine.Levels
 		}
 
 		/// <summary>The resource ID of <see cref="partType" />, the part the box gives.</summary>
-		public ResourceId Id
-		{
-			get
-			{
-				return LegacyPartIds.ToId(partType);
-			}
-		}
+		public ResourceId Id => LegacyPartIds.ToId(partType);
 
 		public void OnDataLoaded()
 		{
