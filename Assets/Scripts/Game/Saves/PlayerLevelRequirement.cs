@@ -48,7 +48,7 @@ namespace RiseAndSwine.Saves
 				levelRequirement = requiredLevel;
 			}
 			Lock(levelRequirement > Singleton<PlayerProgress>.Instance.Level);
-			EventManager.Connect(new EventManager.OnEvent<PlayerProgressEvent>(OnPlayerProgressEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<PlayerProgressEvent>(OnPlayerProgressEvent));
 		}
 
 		private void OnDisable()

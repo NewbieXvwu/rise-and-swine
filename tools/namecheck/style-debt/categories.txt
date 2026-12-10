@@ -3,6 +3,7 @@
 # last row is removed.
 decompiler-local
 event-name
+event-owner
 field-name
 global-type
 magic-number
