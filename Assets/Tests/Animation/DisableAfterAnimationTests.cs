@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Checks DisableAfterAnimation with shared clips and ButtonLock's read of a playback being disabled.</summary>
 public sealed class DisableAfterAnimationTests
 {
 	private const string SharedClipPath = "Assets/AnimationClip/LevelCompleteUnlockPartAnimation.anim";

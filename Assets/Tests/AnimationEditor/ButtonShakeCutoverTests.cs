@@ -11,6 +11,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+/// <summary>Checks the button shake cutover: every owner converted, the clips merged, no Animation fields left.</summary>
 public sealed class ButtonShakeCutoverTests
 {
 	private static readonly Dictionary<string, string> Owners = new Dictionary<string, string>(StringComparer.Ordinal)

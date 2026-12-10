@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEditor;
 
+/// <summary>The TextMeshPro settings that make world text behave like TextMesh.</summary>
 // TMP Settings for world text. The asset comes from TMP Essential Resources;
 // these are the values that differ from Unity's, so that a TextMeshPro text
 // behaves like the TextMesh it replaces unless it says otherwise:

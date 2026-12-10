@@ -1,5 +1,6 @@
 using UnityEngine;
 
+/// <summary>The target the animation name guard tests break on purpose.</summary>
 // The component the animation name guard tests send events to and animate,
 // to prove the checks catch a missing method, a wrong signature, a renamed
 // field and a missing path.
