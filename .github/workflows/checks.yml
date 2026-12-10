@@ -79,6 +79,10 @@ jobs:
         if: needs.plan.outputs.format-selftests == 'yes'
         run: dotnet run --project tools/format/ModernizeSyntax/ModernizeSyntax.csproj -c Release -- --self-test
 
+      - name: Same-type qualifier pass self-test
+        if: needs.plan.outputs.format-selftests == 'yes'
+        run: dotnet run --project tools/format/SameTypeQualifiers/SameTypeQualifiers.csproj -c Release -- --self-test
+
       - name: Local rename self-test
         if: needs.plan.outputs.format-selftests == 'yes'
         run: dotnet run --project tools/format/RenameLocals/RenameLocals.csproj -c Release -- --self-test
