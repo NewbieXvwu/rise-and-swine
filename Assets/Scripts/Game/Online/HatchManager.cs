@@ -11,16 +11,16 @@ namespace RiseAndSwine.Online
 		private static void ResetStatics()
 		{
 #if UNITY_EDITOR || RS_PLAYER_REPLAY
-			HatchManager.SkipOnlineLoginForTests = false;
+			SkipOnlineLoginForTests = false;
 #endif
-			HatchManager.CurrentPlayer = null;
-			HatchManager.m_initialized = false;
-			HatchManager.m_isLoggedIn = false;
-			HatchManager.m_hasLoginError = false;
-			HatchManager.onLoginSuccess = null;
-			HatchManager.onLoginFailed = null;
-			HatchManager.onLogout = null;
-			HatchManager.onPlayFabLoginSuccess = null;
+			CurrentPlayer = null;
+			m_initialized = false;
+			m_isLoggedIn = false;
+			m_hasLoginError = false;
+			onLoginSuccess = null;
+			onLoginFailed = null;
+			onLogout = null;
+			onPlayFabLoginSuccess = null;
 		}
 
 #if UNITY_EDITOR || RS_PLAYER_REPLAY
@@ -29,41 +29,23 @@ namespace RiseAndSwine.Online
 		internal static bool SkipOnlineLoginForTests;
 #endif
 
-		public static bool IsInitialized
-		{
-			get
-			{
-				return Singleton<HatchManager>.instance != null && HatchManager.m_initialized;
-			}
-		}
+		public static bool IsInitialized => Singleton<HatchManager>.instance != null && m_initialized;
 
-		public static bool IsLoggedIn
-		{
-			get
-			{
-				return Singleton<HatchManager>.instance != null && HatchManager.m_isLoggedIn;
-			}
-		}
+		public static bool IsLoggedIn => Singleton<HatchManager>.instance != null && m_isLoggedIn;
 
 		public static HatchPlayer CurrentPlayer { get; private set; }
 
-		public static bool HasLoginError
-		{
-			get
-			{
-				return Singleton<HatchManager>.instance == null || HatchManager.m_hasLoginError;
-			}
-		}
+		public static bool HasLoginError => Singleton<HatchManager>.instance == null || m_hasLoginError;
 
 		private void Awake()
 		{
-			if (Singleton<HatchManager>.IsInstantiated() || HatchManager.m_initialized)
+			if (Singleton<HatchManager>.IsInstantiated() || m_initialized)
 			{
 				Destroy(gameObject);
 				return;
 			}
 			SetAsPersistant();
-			HatchManager.m_initialized = true;
+			m_initialized = true;
 		}
 
 		private void Start()
@@ -99,27 +81,27 @@ namespace RiseAndSwine.Online
 
 		private void LoginAuto()
 		{
-			HatchManager.m_isLoggedIn = false;
+			m_isLoggedIn = false;
 			InitPlayer(true);
 		}
 
 		private void OnLoginError()
 		{
 			InitPlayer(false);
-			if (HatchManager.onLoginFailed != null)
+			if (onLoginFailed != null)
 			{
-				HatchManager.onLoginFailed();
+				onLoginFailed();
 			}
-			HatchManager.m_hasLoginError = true;
+			m_hasLoginError = true;
 		}
 
 		private void InitPlayer(bool online)
 		{
-			if (HatchManager.CurrentPlayer == null)
+			if (CurrentPlayer == null)
 			{
 				string installId = InstallId.GetOrCreate();
-				HatchManager.CurrentPlayer = new HatchPlayer(installId, installId);
-				HatchManager.CurrentPlayer.AddPlayFabDisplayName(InstallId.FormatGuestDisplayName(installId));
+				CurrentPlayer = new HatchPlayer(installId, installId);
+				CurrentPlayer.AddPlayFabDisplayName(InstallId.FormatGuestDisplayName(installId));
 			}
 			if (online)
 			{
@@ -134,10 +116,10 @@ namespace RiseAndSwine.Online
 			// alternate offline save to switch to. Do not call ChangePlayer here:
 			// it would re-read Progress.dat from disk and could discard progress
 			// earned since start-up that the auto-save has not flushed yet.
-			HatchManager.m_isLoggedIn = true;
-			if (HatchManager.onLoginSuccess != null)
+			m_isLoggedIn = true;
+			if (onLoginSuccess != null)
 			{
-				HatchManager.onLoginSuccess();
+				onLoginSuccess();
 			}
 		}
 
@@ -145,7 +127,7 @@ namespace RiseAndSwine.Online
 		{
 			PlayFabManager instance = Singleton<PlayFabManager>.Instance;
 			instance.OnLogin += new Action<string, string>(OnPlayFabLogin);
-			Singleton<PlayFabManager>.Instance.Login(HatchManager.CurrentPlayer);
+			Singleton<PlayFabManager>.Instance.Login(CurrentPlayer);
 		}
 
 		private void OnPlayFabLogin(string playFabId, string facebookId)
@@ -154,11 +136,11 @@ namespace RiseAndSwine.Online
 			instance.OnLogin -= new Action<string, string>(OnPlayFabLogin);
 			if (!string.IsNullOrEmpty(playFabId))
 			{
-				if (HatchManager.onPlayFabLoginSuccess != null)
+				if (onPlayFabLoginSuccess != null)
 				{
-					HatchManager.onPlayFabLoginSuccess();
+					onPlayFabLoginSuccess();
 				}
-				HatchManager.CurrentPlayer.AddPlayFabID(playFabId);
+				CurrentPlayer.AddPlayFabID(playFabId);
 				PlayerIsReady();
 			}
 			else

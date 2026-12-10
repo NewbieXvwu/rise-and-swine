@@ -4,6 +4,11 @@ namespace RiseAndSwine.Presentation
 {
 	public class CloudMover : MonoBehaviour
 	{
+		// Defaults of the serialized tuning; the scene's values take precedence.
+		private const float DefaultVelocity = 10f;
+
+		private const float DefaultLimits = 100f;
+
 		private void Update()
 		{
 			Vector3 position = transform.position + Vector3.right * m_velocity * Time.deltaTime;
@@ -19,9 +24,9 @@ namespace RiseAndSwine.Presentation
 		}
 
 		[HideInInspector]
-		public float m_velocity = 10f;
+		public float m_velocity = DefaultVelocity;
 
 		[HideInInspector]
-		public float m_limits = 100f;
+		public float m_limits = DefaultLimits;
 	}
 }

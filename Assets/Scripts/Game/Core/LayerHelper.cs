@@ -2,6 +2,7 @@
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Sets the sorting layer, the order in layer or the layer of a GameObject and, if asked, of all its children.</summary>
 	public static class LayerHelper
 	{
 		public static void SetSortingLayer(GameObject go, string layer, bool children)
@@ -15,7 +16,7 @@ namespace RiseAndSwine.Core
 			{
 				for (int j = 0; j < go.transform.childCount; j++)
 				{
-					LayerHelper.SetSortingLayer(go.transform.GetChild(j).gameObject, layer, children);
+					SetSortingLayer(go.transform.GetChild(j).gameObject, layer, children);
 				}
 			}
 		}
@@ -31,7 +32,7 @@ namespace RiseAndSwine.Core
 			{
 				for (int j = 0; j < go.transform.childCount; j++)
 				{
-					LayerHelper.SetOrderInLayer(go.transform.GetChild(j).gameObject, order, children);
+					SetOrderInLayer(go.transform.GetChild(j).gameObject, order, children);
 				}
 			}
 		}
@@ -43,7 +44,7 @@ namespace RiseAndSwine.Core
 			{
 				for (int i = 0; i < go.transform.childCount; i++)
 				{
-					LayerHelper.SetLayer(go.transform.GetChild(i).gameObject, layer, children);
+					SetLayer(go.transform.GetChild(i).gameObject, layer, children);
 				}
 			}
 		}

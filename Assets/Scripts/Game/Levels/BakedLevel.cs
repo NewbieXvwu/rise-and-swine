@@ -5,6 +5,7 @@ using Object = UnityEngine.Object;
 
 namespace RiseAndSwine.Levels
 {
+	/// <summary>A level baked from its binary level data.</summary>
 	// The root of a level prefab made by the Editor level baker
 	// (Assets/Editor/LevelBake) from a level's binary data. Records lists every
 	// record of that data in the binary loader's order (an index here is
@@ -82,7 +83,7 @@ namespace RiseAndSwine.Levels
 		[SerializeField]
 		private List<Object> m_references = new List<Object>();
 
-		// One record of the binary level data.
+		/// <summary>One record of the binary level data: an object or a group, its template and where the level places it.</summary>
 		[Serializable]
 		public sealed class Record
 		{
@@ -108,7 +109,7 @@ namespace RiseAndSwine.Levels
 			public Vector3 Scale = Vector3.one;
 		}
 
-		// A record with prefab overrides.
+		/// <summary>A record with prefab overrides: its baked object and the engine values the level data sets on it.</summary>
 		[Serializable]
 		public sealed class Override
 		{
@@ -135,12 +136,18 @@ namespace RiseAndSwine.Levels
 			// ways on the same machine instead (PhysicsReplayTests).
 		}
 
+		/// <summary>Where a terrain record's data is in the level's binary data, with a hash to check it against.</summary>
 		// A terrain record's section of Terrain: from Start up to End, and the
 		// FNV-1a hash of those bytes as the bake's reader read them from the level
 		// data, so a section that moved or changed does not build a terrain.
 		[Serializable]
 		public sealed class TerrainSection
 		{
+			// FNV-1a, 64 bit.
+			private const ulong FnvOffsetBasis = 14695981039346656037UL;
+
+			private const ulong FnvPrime = 1099511628211UL;
+
 			public int Record;
 
 			public int Start;
@@ -151,15 +158,16 @@ namespace RiseAndSwine.Levels
 
 			public static long HashOf(byte[] bytes, int start, int end)
 			{
-				ulong hash = 14695981039346656037UL;
+				ulong hash = FnvOffsetBasis;
 				for (int i = start; i < end; i++)
 				{
-					hash = (hash ^ bytes[i]) * 1099511628211UL;
+					hash = (hash ^ bytes[i]) * FnvPrime;
 				}
 				return unchecked((long)hash);
 			}
 		}
 
+		/// <summary>A Transform, collider, rigidbody, Behaviour.enabled, camera or particle value that the level data sets on a component.</summary>
 		// One engine value of a component in a record. Target is the component
 		// in the record's baked object; the reference follows the template's
 		// component when the template changes, where a path and an index would
@@ -175,6 +183,7 @@ namespace RiseAndSwine.Levels
 			public Vector4 Value;
 		}
 
+		/// <summary>Which engine value an EngineValue sets.</summary>
 		// The engine values level data sets (ObjectDeserializer's engine cases).
 		// The baked prefab stores the numbers: never renumber them.
 		public enum EngineMember

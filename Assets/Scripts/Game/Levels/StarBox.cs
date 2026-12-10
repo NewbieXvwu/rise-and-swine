@@ -6,14 +6,15 @@ using UnityEngine;
 
 namespace RiseAndSwine.Levels
 {
+	/// <summary>A box that gives a star when the contraption collects it.</summary>
 	public class StarBox : OneTimeCollectable
 	{
 		// Without a domain reload, put back what the type initializer set.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			StarBox.onCollected = null;
-			StarBox.starBoxes = new List<StarBox>();
+			onCollected = null;
+			starBoxes = new List<StarBox>();
 		}
 
 		public static event Collected onCollected;
@@ -24,19 +25,19 @@ namespace RiseAndSwine.Levels
 		{
 			get
 			{
-				return StarBox.starBoxes;
+				return starBoxes;
 			}
 		}
 
 		protected virtual void Awake()
 		{
-			StarBox.starBoxes.Add(this);
+			starBoxes.Add(this);
 		}
 
 		protected override void OnDestroy()
 		{
 			base.OnDestroy();
-			StarBox.starBoxes.Remove(this);
+			starBoxes.Remove(this);
 		}
 
 		public override bool IsDisabled()
@@ -85,9 +86,9 @@ namespace RiseAndSwine.Levels
 					GameProgress.AddSandboxStar(Singleton<GameManager>.Instance.CurrentSceneName, NameKey, false);
 				}
 			}
-			if (StarBox.onCollected != null)
+			if (onCollected != null)
 			{
-				StarBox.onCollected();
+				onCollected();
 			}
 			if (onCollect != null)
 			{
@@ -97,6 +98,7 @@ namespace RiseAndSwine.Levels
 
 		private static List<StarBox> starBoxes = new List<StarBox>();
 
+		/// <summary>Called when a star box is collected.</summary>
 		public delegate void Collected();
 	}
 }

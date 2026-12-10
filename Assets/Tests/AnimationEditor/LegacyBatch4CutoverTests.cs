@@ -4,6 +4,7 @@ using System.IO;
 using NUnit.Framework;
 using UnityEditor;
 
+/// <summary>Checks the batch 4 cutover's scene wiring.</summary>
 public sealed class LegacyBatch4CutoverTests
 {
 	private const string KingPig = "Assets/Scene/Scenes/UI/KingPigFeed.unity";

@@ -486,7 +486,7 @@ namespace RiseAndSwine.Menus
 				AddExperienceParticles(m_starThree, count5, thirdStarTime + coinEffectDelay);
 			}
 			bool wasRowThreeStarred = Singleton<GameManager>.Instance.CurrentStarLevelUnlocked();
-			GameProgress.SetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_stars", totalStars, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.LevelStars(Singleton<GameManager>.Instance.CurrentSceneName), totalStars, GameProgress.Location.Local);
 			bool isRowThreeStarred = Singleton<GameManager>.Instance.CurrentStarLevelUnlocked();
 			m_jokerLevelUnlocked = (isRowThreeStarred && !wasRowThreeStarred);
 			StartCoroutine(StartMusic(thirdStarTime + 1f, WPFMonoBehaviour.gameData.commonAudioCollection.starLoops[totalStars - 1]));
@@ -583,18 +583,22 @@ namespace RiseAndSwine.Menus
 			BasePart.PartType partType = BasePart.PartType.Unknown;
 			int num2 = 0;
 			string race_level_id = string.Empty;
-			foreach (RaceLevels.LevelUnlockablePartsData levelUnlockablePartsData in WPFMonoBehaviour.gameData.m_raceLevels.LevelUnlockables)
+			foreach (LevelDefinition raceLevel in LevelRegistry.LevelsOf(LevelRegistry.Race))
 			{
-				if (GameProgress.GetRaceLevelUnlocked(levelUnlockablePartsData.m_identifier))
+				if (GameProgress.GetRaceLevelUnlocked(raceLevel.Identifier()))
 				{
-					for (int i = 0; i < levelUnlockablePartsData.m_tiers.Count; i++)
+					IReadOnlyList<PartUnlock> tiers = raceLevel.UnlockableParts;
+					for (int i = 0; i < tiers.Count; i++)
 					{
-						if (levelUnlockablePartsData.m_tiers[i].m_starLimit > num - newStars && levelUnlockablePartsData.m_tiers[i].m_starLimit <= num && levelUnlockablePartsData.m_tiers[i].m_starLimit > num2)
+						if (tiers[i].Stars > num - newStars && tiers[i].Stars <= num && tiers[i].Stars > num2)
 						{
-							partType = levelUnlockablePartsData.m_tiers[i].m_part;
-							num2 = levelUnlockablePartsData.m_tiers[i].m_starLimit;
-							m_raceLevelNumber = levelUnlockablePartsData;
-							race_level_id = levelUnlockablePartsData.m_identifier;
+							if (!LegacyPartIds.TryToLegacy(tiers[i].Part, out partType))
+							{
+								Debug.LogError($"{nameof(LevelComplete)}: the race level part '{tiers[i].Part}' is not one of the game's own parts.");
+							}
+							num2 = tiers[i].Stars;
+							m_raceLevelNumber = raceLevel;
+							race_level_id = raceLevel.Identifier();
 						}
 					}
 				}
@@ -611,7 +615,7 @@ namespace RiseAndSwine.Menus
 			if (m_jokerLevelUnlocked)
 			{
 				string text = LevelSelector.DifferentiatedLevelLabel(Singleton<GameManager>.Instance.GetCurrentRowJokerLevelIndex());
-				EpisodeLevelInfo currentRowJokerLevel = Singleton<GameManager>.Instance.GetCurrentRowJokerLevel();
+				LevelDefinition currentRowJokerLevel = Singleton<GameManager>.Instance.GetCurrentRowJokerLevel();
 				string text2 = string.Empty;
 				int currentEpisodeIndex = Singleton<GameManager>.Instance.CurrentEpisodeIndex;
 				if (currentEpisodeIndex != 4)
@@ -630,19 +634,19 @@ namespace RiseAndSwine.Menus
 					text2 = "BonusLevelUnlockHalloween";
 				}
 				Button component = transform.Find("Rewards").Find(text2).Find("Open").Find("JokerLevelButton").GetComponent<Button>();
-				component.MethodToCall.SetMethod(gameObject.GetComponent<LevelComplete>(), nameof(LevelComplete.LoadJokerLevel), currentRowJokerLevel.sceneName);
+				component.SetAction(component.ActionOf<LevelCompleteAction>().Set(gameObject.GetComponent<LevelComplete>(), LevelCompleteAction.Kind.LoadJokerLevel, currentRowJokerLevel.SceneName()));
 				component.transform.Find("LevelNumber").GetComponent<TextMeshPro>().text = text;
 				string currentLevelIdentifier = Singleton<GameManager>.Instance.CurrentLevelIdentifier;
 				SendUnlockedBonusLevelFlurryEvent(currentLevelIdentifier, Singleton<GameManager>.Instance.CurrentEpisodeLabel + "-" + text);
 				StartCoroutine(ShowUnlockedLevel(delay, text2));
 			}
-			else if (m_unlockedRaceLevelPart != BasePart.PartType.Unknown)
+			else if (RaceLevelPartUnlocked)
 			{
 				delay += 0.5f;
 				StartCoroutine(ShowUnlockedRaceLevelPart(delay + 1f));
 				delay += 0.5f;
 			}
-			else if (m_unlockedPart != BasePart.PartType.Unknown)
+			else if (PartUnlocked)
 			{
 				delay += 0.5f;
 				StartCoroutine(ShowUnlockedPart(delay + 1f));
@@ -655,7 +659,7 @@ namespace RiseAndSwine.Menus
 					return false;
 				}
 				Button component2 = transform.Find("Rewards/SandboxUnlock/Open/Sandbox").GetComponent<Button>();
-				component2.MethodToCall.SetMethod(gameObject.GetComponent<LevelComplete>(), nameof(LevelComplete.LoadSandboxLevelSelection));
+				component2.SetAction(component2.ActionOf<LevelCompleteAction>().Set(gameObject.GetComponent<LevelComplete>(), LevelCompleteAction.Kind.LoadSandboxLevelSelection));
 				StartCoroutine(ShowUnlockedSandbox(delay + 1f));
 			}
 			return true;
@@ -728,23 +732,25 @@ namespace RiseAndSwine.Menus
 						}
 						if (Singleton<GameManager>.Instance.IsLastLevelInEpisode())
 						{
-							array[(int)nextButtonState].GetComponent<Button>().MethodToCall.SetMethod(this, nameof(LoadEndingCutscene));
-							if (Singleton<BuildCustomizationLoader>.Instance.IsChina && GameProgress.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_stars", 0, GameProgress.Location.Local, null) != 3)
+							Button cutsceneButton = array[(int)nextButtonState].GetComponent<Button>();
+							cutsceneButton.SetAction(cutsceneButton.ActionOf<LevelCompleteAction>().Set(this, LevelCompleteAction.Kind.LoadEndingCutscene));
+							if (Singleton<BuildCustomizationLoader>.Instance.IsChina && GameProgress.GetInt(ProgressKeys.LevelStars(Singleton<GameManager>.Instance.CurrentSceneName), 0, GameProgress.Location.Local, null) != 3)
 							{
 								array[(int)nextButtonState].gameObject.SetActive(false);
 								return;
 							}
-							GameProgress.SetInt(Singleton<GameManager>.Instance.EndingCutscene + "_played", 1, GameProgress.Location.Local);
+							GameProgress.SetInt(ProgressKeys.CutscenePlayed(Singleton<GameManager>.Instance.EndingCutscene), 1, GameProgress.Location.Local);
 						}
 						else if (Singleton<GameManager>.Instance.HasMidCutsceneEnabled())
 						{
-							array[(int)nextButtonState].GetComponent<Button>().MethodToCall.SetMethod(this, nameof(LoadMidCutscene));
-							if (Singleton<BuildCustomizationLoader>.Instance.IsChina && GameProgress.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_stars", 0, GameProgress.Location.Local, null) != 3)
+							Button cutsceneButton = array[(int)nextButtonState].GetComponent<Button>();
+							cutsceneButton.SetAction(cutsceneButton.ActionOf<LevelCompleteAction>().Set(this, LevelCompleteAction.Kind.LoadMidCutscene));
+							if (Singleton<BuildCustomizationLoader>.Instance.IsChina && GameProgress.GetInt(ProgressKeys.LevelStars(Singleton<GameManager>.Instance.CurrentSceneName), 0, GameProgress.Location.Local, null) != 3)
 							{
 								array[(int)nextButtonState].gameObject.SetActive(false);
 								return;
 							}
-							GameProgress.SetInt(Singleton<GameManager>.Instance.MidCutscene + "_played", 1, GameProgress.Location.Local);
+							GameProgress.SetInt(ProgressKeys.CutscenePlayed(Singleton<GameManager>.Instance.MidCutscene), 1, GameProgress.Location.Local);
 						}
 						array[(int)nextButtonState].position -= Vector3.forward * 8f;
 					}
@@ -780,7 +786,7 @@ namespace RiseAndSwine.Menus
 		public void ResumeAnimations()
 		{
 			SetNextLevelButtons();
-			int @int = GameProgress.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_stars", 0, GameProgress.Location.Local, null);
+			int @int = GameProgress.GetInt(ProgressKeys.LevelStars(Singleton<GameManager>.Instance.CurrentSceneName), 0, GameProgress.Location.Local, null);
 			if (!GameProgress.IsChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, m_challenges[0].ChallengeNumber))
 			{
 				m_starTwo.GetComponent<Renderer>().enabled = false;
@@ -789,7 +795,7 @@ namespace RiseAndSwine.Menus
 			{
 				m_starThree.GetComponent<Renderer>().enabled = false;
 			}
-			if (!m_jokerLevelUnlocked && m_unlockedPart == BasePart.PartType.Unknown && m_unlockedRaceLevelPart == BasePart.PartType.Unknown && !m_sandboxUnlocked)
+			if (!m_jokerLevelUnlocked && !PartUnlocked && !RaceLevelPartUnlocked && !m_sandboxUnlocked)
 			{
 				StartCoroutine(ShowLonelyPig(0f, @int, false));
 			}
@@ -900,8 +906,10 @@ namespace RiseAndSwine.Menus
 			reward.SetPart(m_unlockedRaceLevelPart);
 			if (m_raceLevelNumber != null)
 			{
-				reward.transform.Find("Open/RaceLevelButton/LevelNumber").GetComponent<TextMeshPro>().text = m_raceLevelNumber.m_levelNumber;
-				reward.transform.Find("Open/RaceLevelButton").GetComponent<Button>().MethodToCall.SetParameter(m_raceLevelNumber.m_identifier);
+				// A race level's number is its identifier without the "R-", as
+				// the level's own label is.
+				reward.transform.Find("Open/RaceLevelButton/LevelNumber").GetComponent<TextMeshPro>().text = m_raceLevelNumber.Identifier().Substring(2);
+				((LevelCompleteAction)reward.transform.Find("Open/RaceLevelButton").GetComponent<Button>().Action).SetArgument(m_raceLevelNumber.Identifier());
 			}
 			Play(GameObject.Find("Rewards"), "RewardAnimation");
 			PlayLoop(GameObject.Find("PigLevelComplete"), "PigLevelCompleteAnimation");
@@ -1211,7 +1219,7 @@ namespace RiseAndSwine.Menus
 
 		private BasePart.PartType m_unlockedRaceLevelPart;
 
-		private RaceLevels.LevelUnlockablePartsData m_raceLevelNumber;
+		private LevelDefinition m_raceLevelNumber;
 
 		private bool m_sandboxUnlocked;
 
@@ -1341,5 +1349,19 @@ namespace RiseAndSwine.Menus
 			PlayLoop(target ? target.gameObject : null, clip);
 		}
 
+		// Read by the PlayMode smoke test's LevelCompleteButtonActionCheck,
+		// which replays the MethodCaller.SetMethod and SetParameter calls this
+		// class made.
+		internal GameObject ControlsPanel => m_controlsPanel;
+
+		internal bool JokerLevelUnlocked => m_jokerLevelUnlocked;
+
+		internal bool PartUnlocked => m_unlockedPart != BasePart.PartType.Unknown;
+
+		internal bool RaceLevelPartUnlocked => m_unlockedRaceLevelPart != BasePart.PartType.Unknown;
+
+		internal LevelDefinition RaceLevelNumber => m_raceLevelNumber;
+
+		internal bool SandboxUnlocked => m_sandboxUnlocked;
 	}
 }

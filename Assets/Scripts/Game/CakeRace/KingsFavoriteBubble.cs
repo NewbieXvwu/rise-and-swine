@@ -2,6 +2,7 @@
 using RiseAndSwine.Core;
 using RiseAndSwine.SpineBake;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.CakeRace
 {
@@ -9,9 +10,9 @@ namespace RiseAndSwine.CakeRace
 	{
 		private void Awake()
 		{
-			if (anim != null)
+			if (m_spinePlayback != null)
 			{
-				anim.gameObject.SetActive(false);
+				m_spinePlayback.gameObject.SetActive(false);
 			}
 		}
 
@@ -37,46 +38,49 @@ namespace RiseAndSwine.CakeRace
 			{
 				return;
 			}
-			if (partContainer.childCount > 0)
+			if (m_partContainer.childCount > 0)
 			{
-				for (int i = 0; i < partContainer.childCount; i++)
+				for (int i = 0; i < m_partContainer.childCount; i++)
 				{
-					Destroy(partContainer.GetChild(i).gameObject);
+					Destroy(m_partContainer.GetChild(i).gameObject);
 				}
 			}
 			GameObject partIcon = Instantiate<GameObject>(Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_constructionIconSprite.gameObject);
-			partIcon.transform.parent = partContainer;
+			partIcon.transform.parent = m_partContainer;
 			partIcon.transform.localPosition = Vector3.back * 0.5f;
-			GameObject tierBackground = Instantiate<GameObject>(partTierBackgrounds[(int)Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_partTier]);
-			tierBackground.transform.parent = partContainer;
+			GameObject tierBackground = Instantiate<GameObject>(m_partTierBackgrounds[(int)Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_partTier]);
+			tierBackground.transform.parent = m_partContainer;
 			tierBackground.transform.localScale = Vector3.one * 0.5f;
 			tierBackground.transform.localPosition = Vector3.zero;
-			if (anim != null)
+			if (m_spinePlayback != null)
 			{
-				anim.gameObject.SetActive(true);
-				anim.State.SetAnimation(0, "Intro1", false);
+				m_spinePlayback.gameObject.SetActive(true);
+				m_spinePlayback.State.SetAnimation(0, "Intro1", false);
 			}
 		}
 
 		public void OpenDialog()
 		{
-			if (dialog == null)
+			if (m_dialog == null)
 			{
-				dialog = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_kingsFavoriteDialog).GetComponent<KingsFavoriteDialog>();
-				dialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 5f;
+				m_dialog = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_kingsFavoriteDialog).GetComponent<KingsFavoriteDialog>();
+				m_dialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 5f;
 			}
-			dialog.Open();
+			m_dialog.Open();
 		}
 
+		[FormerlySerializedAs("partContainer")]
 		[SerializeField]
-		private Transform partContainer;
+		private Transform m_partContainer;
 
+		[FormerlySerializedAs("partTierBackgrounds")]
 		[SerializeField]
-		private GameObject[] partTierBackgrounds;
+		private GameObject[] m_partTierBackgrounds;
 
+		[FormerlySerializedAs("anim")]
 		[SerializeField]
-		private SpineCompactPlayback anim;
+		private SpineCompactPlayback m_spinePlayback;
 
-		private KingsFavoriteDialog dialog;
+		private KingsFavoriteDialog m_dialog;
 	}
 }

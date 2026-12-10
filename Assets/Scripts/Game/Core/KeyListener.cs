@@ -8,18 +8,19 @@ using UnityEngine.InputSystem;
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Turns keyboard and scroll input into events. Objects can take the focus in a stack: while any holds it, only the handler of the newest one is called.</summary>
 	public class KeyListener : Singleton<KeyListener>
 	{
 		// Without a domain reload, put back what the type initializer set.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			KeyListener.keyPressed = null;
-			KeyListener.keyReleased = null;
-			KeyListener.keyHold = null;
-			KeyListener.mouseWheel = null;
-			KeyListener.mouseScroll = null;
-			KeyListener.focusCount = 0;
+			keyPressed = null;
+			keyReleased = null;
+			keyHold = null;
+			mouseWheel = null;
+			mouseScroll = null;
+			focusCount = 0;
 		}
 
 		public static event Action<KeyCode> keyPressed;
@@ -36,13 +37,13 @@ namespace RiseAndSwine.Core
 
 		public void GrabFocus(object obj)
 		{
-			KeyListener.focusCount++;
+			focusCount++;
 			m_focusQueue.Add(obj);
 		}
 
 		public void ReleaseFocus(object obj)
 		{
-			KeyListener.focusCount--;
+			focusCount--;
 			m_focusQueue.Remove(obj);
 		}
 
@@ -87,7 +88,7 @@ namespace RiseAndSwine.Core
 				return;
 			}
 			var keyboard = Keyboard.current;
-			if (keyboard != null && (KeyListener.keyPressed != null || KeyListener.keyReleased != null || KeyListener.keyHold != null))
+			if (keyboard != null && (keyPressed != null || keyReleased != null || keyHold != null))
 			{
 				for (int i = 0; i < m_hotkeys.Count; i++)
 				{
@@ -98,34 +99,34 @@ namespace RiseAndSwine.Core
 						continue;
 					}
 					var control = keyboard[key];
-					if (control.wasReleasedThisFrame && KeyListener.keyReleased != null)
+					if (control.wasReleasedThisFrame && keyReleased != null)
 					{
-						InvokeDelegates(KeyListener.keyReleased, keyCode);
+						InvokeDelegates(keyReleased, keyCode);
 					}
-					if (control.wasPressedThisFrame && KeyListener.keyPressed != null)
+					if (control.wasPressedThisFrame && keyPressed != null)
 					{
-						InvokeDelegates(KeyListener.keyPressed, keyCode);
+						InvokeDelegates(keyPressed, keyCode);
 					}
-					if (control.isPressed && KeyListener.keyHold != null)
+					if (control.isPressed && keyHold != null)
 					{
-						InvokeDelegates(KeyListener.keyHold, keyCode);
+						InvokeDelegates(keyHold, keyCode);
 					}
 				}
 			}
-			if (KeyListener.mouseWheel != null)
+			if (mouseWheel != null)
 			{
 				float axisRaw = InputManager.MouseWheelAxis;
 				if (axisRaw != 0f)
 				{
-					InvokeDelegates(KeyListener.mouseWheel, axisRaw);
+					InvokeDelegates(mouseWheel, axisRaw);
 				}
 			}
-			if (KeyListener.mouseScroll != null)
+			if (mouseScroll != null)
 			{
 				Vector2 scrollDelta = TrackpadInput.ScrollDelta;
 				if (scrollDelta != Vector2.zero)
 				{
-					InvokeDelegates(KeyListener.mouseScroll, scrollDelta);
+					InvokeDelegates(mouseScroll, scrollDelta);
 				}
 			}
 		}

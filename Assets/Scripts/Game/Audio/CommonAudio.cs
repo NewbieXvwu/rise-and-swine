@@ -1,274 +1,191 @@
 ﻿using System.Collections.Generic;
 using RiseAndSwine.Core;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Audio
 {
 	public class CommonAudio : ScriptableObject
 	{
-		public GameObject MusicTheme
-		{
-			get
-			{
-				return bundleMusicTheme.LoadValue<GameObject>();
-			}
-		}
+		public GameObject MusicTheme => m_bundleMusicTheme.LoadValue<GameObject>();
 
-		public GameObject LevelSelectionMusic
-		{
-			get
-			{
-				return bundleLevelSelectionMusic.LoadValue<GameObject>();
-			}
-		}
+		public GameObject LevelSelectionMusic => m_bundleLevelSelectionMusic.LoadValue<GameObject>();
 
-		public GameObject InFlightMusic
-		{
-			get
-			{
-				return bundleInFlightMusic.LoadValue<GameObject>();
-			}
-		}
+		public GameObject InFlightMusic => m_bundleInFlightMusic.LoadValue<GameObject>();
 
-		public GameObject BuildMusic
-		{
-			get
-			{
-				return bundleBuildMusic.LoadValue<GameObject>();
-			}
-		}
+		public GameObject BuildMusic => m_bundleBuildMusic.LoadValue<GameObject>();
 
-		public GameObject FeedingMusic
-		{
-			get
-			{
-				return bundleFeedingMusic.LoadValue<GameObject>();
-			}
-		}
+		public GameObject FeedingMusic => m_bundleFeedingMusic.LoadValue<GameObject>();
 
-		public GameObject AmbientJungle
-		{
-			get
-			{
-				return bundleAmbientJungle.LoadValue<GameObject>();
-			}
-		}
+		public GameObject AmbientJungle => m_bundleAmbientJungle.LoadValue<GameObject>();
 
-		public GameObject AmbientPlateau
-		{
-			get
-			{
-				return bundleAmbientPlateau.LoadValue<GameObject>();
-			}
-		}
+		public GameObject AmbientPlateau => m_bundleAmbientPlateau.LoadValue<GameObject>();
 
-		public GameObject AmbientCave
-		{
-			get
-			{
-				return bundleAmbientCave.LoadValue<GameObject>();
-			}
-		}
+		public GameObject AmbientCave => m_bundleAmbientCave.LoadValue<GameObject>();
 
-		public GameObject AmbientNight
-		{
-			get
-			{
-				return bundleAmbientNight.LoadValue<GameObject>();
-			}
-		}
+		public GameObject AmbientNight => m_bundleAmbientNight.LoadValue<GameObject>();
 
-		public GameObject AmbientMorning
-		{
-			get
-			{
-				return bundleAmbientMorning.LoadValue<GameObject>();
-			}
-		}
+		public GameObject AmbientMorning => m_bundleAmbientMorning.LoadValue<GameObject>();
 
-		public GameObject AmbientHalloween
-		{
-			get
-			{
-				return bundleAmbientHalloween.LoadValue<GameObject>();
-			}
-		}
+		public GameObject AmbientHalloween => m_bundleAmbientHalloween.LoadValue<GameObject>();
 
-		public GameObject AmbientMaya
-		{
-			get
-			{
-				return bundleAmbientMaya.LoadValue<GameObject>();
-			}
-		}
+		public GameObject AmbientMaya => m_bundleAmbientMaya.LoadValue<GameObject>();
 
-		public GameObject CakeRaceTheme
-		{
-			get
-			{
-				return bundleCakeRaceTheme.LoadValue<GameObject>();
-			}
-		}
+		public GameObject CakeRaceTheme => m_bundleCakeRaceTheme.LoadValue<GameObject>();
 
-		public GameObject XmasThemeSong
-		{
-			get
-			{
-				return bundleXmasThemeSong.LoadValue<GameObject>();
-			}
-		}
+		public GameObject XmasThemeSong => m_bundleXmasThemeSong.LoadValue<GameObject>();
 
 		public void Initialize()
 		{
-			menuClick = GetAudioSource(bundleMenuClick);
-			gadgetButtonClick = GetAudioSource(bundleGadgetButtonClick);
-			menuHover = GetAudioSource(bundleMenuHover);
-			goalBoxCollected = GetAudioSource(bundleGoalBoxCollected);
-			bonusBoxCollected = GetAudioSource(bundleBonusBoxCollected);
-			dessertCollected = GetAudioSource(bundleDessertCollected);
-			placePart = GetAudioSource(bundlePlacePart);
-			rotatePart = GetAudioSource(bundleRotatePart);
-			dragPart = GetAudioSource(bundleDragPart);
-			removePart = GetAudioSource(bundleRemovePart);
-			clearBuildGrid = GetAudioSource(bundleClearBuildGrid);
-			buildContraption = GetAudioSource(bundleBuildContraption);
-			victory = GetAudioSource(bundleVictory);
-			starEffects = GetAudioSources(bundleStarEffects);
-			starLoops = GetAudioSources(bundleStarLoops);
-			balloonPop = GetAudioSource(bundleBalloonPop);
-			fan = GetAudioSource(bundleFan);
-			propeller = GetAudioSource(bundlePropeller);
-			motorWheelLoop = GetAudioSource(bundleMotorWheelLoop);
-			normalWheelLoop = GetAudioSource(bundleNormalWheelLoop);
-			smallWheelLoop = GetAudioSource(bundleSmallWheelLoop);
-			woodenWheelLoop = GetAudioSource(bundleWoodenWheelLoop);
-			stickyWheelLoop = GetAudioSource(bundleStickyWheelLoop);
-			rotorLoop = GetAudioSource(bundleRotorLoop);
-			bellowsPuff = GetAudioSource(bundleBellowsPuff);
-			electricEngine = GetAudioSource(bundleElectricEngine);
-			engine = GetAudioSource(bundleEngine);
-			V8Engine = GetAudioSource(bundleV8Engine);
-			bottleCork = GetAudioSource(bundleBottleCork);
-			umbrellaOpen = GetAudioSource(bundleUmbrellaOpen);
-			umbrellaClose = GetAudioSource(bundleUmbrellaClose);
-			tntExplosion = GetAudioSource(bundleTntExplosion);
-			sandbagCollision = GetAudioSource(bundleSandbagCollision);
-			springBoxingGloveShoot = GetAudioSource(bundleSpringBoxingGloveShoot);
-			springBoxingGloveWinding = GetAudioSource(bundleSpringBoxingGloveWinding);
-			grapplingHookAttach = GetAudioSource(bundleGrapplingHookAttach);
-			grapplingHookDetach = GetAudioSource(bundleGrapplingHookDetach);
-			grapplingHookLaunch = GetAudioSource(bundleGrapplingHookLaunch);
-			grapplingHookMiss = GetAudioSource(bundleGrapplingHookMiss);
-			grapplingHookReeling = GetAudioSource(bundleGrapplingHookReeling);
-			grapplingHookReset = GetAudioSource(bundleGrapplingHookReset);
-			kickerDetach = GetAudioSource(bundleKickerDetach);
-			SuperGlueApplied = GetAudioSource(bundleSuperGlueApplied);
-			SuperMagnetApplied = GetAudioSource(bundleSuperMagnetApplied);
-			TurboChargeApplied = GetAudioSource(bundleTurboChargeApplied);
-			collisionMetalHit = GetAudioSources(bundleCollisionMetalHit);
-			collisionMetalDamage = GetAudioSources(bundleCollisionMetalDamage);
-			collisionMetalBreak = GetAudioSources(bundleCollisionMetalBreak);
-			collisionWoodHit = GetAudioSources(bundleCollisionWoodHit);
-			collisionWoodDamage = GetAudioSources(bundleCollisionWoodDamage);
-			collisionWoodDestroy = GetAudioSources(bundleCollisionWoodDestroy);
-			tutorialIn = GetAudioSource(bundleTutorialIn);
-			tutorialOut = GetAudioSource(bundleTutorialOut);
-			tutorialFlip = GetAudioSource(bundleTutorialFlip);
-			cameraZoomIn = GetAudioSource(bundleCameraZoomIn);
-			cameraZoomOut = GetAudioSource(bundleCameraZoomOut);
-			jokerLevelUnlocked = GetAudioSource(bundleJokerLevelUnlocked);
-			sandboxLevelUnlocked = GetAudioSource(bundleSandboxLevelUnlocked);
-			birdWakeUp = GetAudioSource(bundleBirdWakeUp);
-			birdShot = GetAudioSource(bundleBirdShot);
-			slingshotStretched = GetAudioSource(bundleSlingshotStretched);
-			partSlideOnIceLoop = GetAudioSources(bundlePartSlideOnIceLoop);
-			motorWheelOnIceStart = GetAudioSource(bundleMotorWheelOnIceStart);
-			motorWheelOnIceLoop = GetAudioSource(bundleMotorWheelOnIceLoop);
-			gearboxSwitch = GetAudioSource(bundleGearboxSwitch);
-			environmentFanStart = GetAudioSource(bundleEnvironmentFanStart);
-			environmentFanLoop = GetAudioSource(bundleEnvironmentFanLoop);
-			toggleNightVision = GetAudioSource(bundleToggleNightVision);
-			toggleLamp = GetAudioSource(bundleToggleLamp);
-			ancientPigDisappear = GetAudioSource(bundleAncientPigDisappear);
-			goldenPigHit = GetAudioSources(bundleGoldenPigHit);
-			goldenPigRoll = GetAudioSource(bundleGoldenPigRoll);
-			secretStatueFound = GetAudioSource(bundleSecretStatueFound);
-			pigFall = GetAudioSource(bundlePigFall);
-			bridgeBreak = GetAudioSource(bundleBridgeBreak);
-			pressureButtonClick = GetAudioSource(bundlePressureButtonClick);
-			pressureButtonRelease = GetAudioSource(bundlePressureButtonRelease);
-			collisionRockBreak = GetAudioSources(bundleCollisionRockBreak);
-			snoutCoinHit = GetAudioSources(bundleSnoutCoinHit);
-			snoutCoinFly = GetAudioSources(bundleSnoutCoinFly);
-			snoutCoinPurchase = GetAudioSource(bundleSnoutCoinPurchase);
-			snoutCoinIntro = GetAudioSource(bundleSnoutCoinIntro);
-			snoutCoinUse = GetAudioSource(bundleSnoutCoinUse);
-			snoutCoinUnlock = GetAudioSource(bundleSnoutCoinUnlock);
-			inactiveButton = GetAudioSource(bundleInactiveButton);
-			toggleEpisode = GetAudioSource(bundleToggleEpisode);
-			snoutCoinCounterLoop = GetAudioSource(bundleSnoutCoinCounterLoop);
-			craftAmbience = GetAudioSource(bundleCraftAmbience);
-			craftEmpty = GetAudioSource(bundleCraftEmpty);
-			craftLeverCrank = GetAudioSource(bundleCraftLeverCrank);
-			machineIdles = GetAudioSources(bundleMachineIdles);
-			machineIntro = GetAudioSource(bundleMachineIntro);
-			craftPart = GetAudioSource(bundleCraftPart);
-			ejectScrap = GetAudioSource(bundleEjectScrap);
-			ejectScrapButton = GetAudioSource(bundleEjectScrapButton);
-			insertScrap = GetAudioSource(bundleInsertScrap);
-			lightBulb = GetAudioSource(bundleLightBulb);
-			pullChain = GetAudioSource(bundlePullChain);
-			releaseChain = GetAudioSource(bundleReleaseChain);
-			goldenCrateHits = GetAudioSources(bundleGoldenCrateHits);
-			metalCrateHits = GetAudioSources(bundleMetalCrateHits);
-			woodenCrateHits = GetAudioSources(bundleWoodenCrateHits);
-			salvagePart = GetAudioSource(bundleSalvagePart);
-			bellowsFarts = GetAudioSources(bundleBellowsFarts);
-			alienEngineLoop = GetAudioSource(bundleAlienEngineLoop);
-			giftTNTExplosion = GetAudioSource(bundleGiftTNTExplosion);
-			cratePillowHit = GetAudioSources(bundleCratePillowHit);
-			pillowDrops = GetAudioSources(bundlePillowDrops);
-			nutFly = GetAudioSources(bundleNutFly);
-			nutHit = GetAudioSources(bundleNutHit);
-			lootcrateEpicWow = GetAudioSource(bundleLootcrateEpicWow);
-			partCraftedJingle = GetAudioSource(bundlePartCraftedJingle);
-			rewardBounce = GetAudioSources(bundleRewardBounce);
-			lootWheelTickSounds = GetAudioSources(bundleLootWheelTickSounds);
-			lootWheelJackPot = GetAudioSource(bundleLootWheelJackPot);
-			lootWheelPrizeFly = GetAudioSource(bundleLootWheelPrizeFly);
-			lootWheelStarExplosion = GetAudioSource(bundleLootWheelStarExplosion);
-			confetti = GetAudioSource(bundleConfetti);
-			refereePigFall = GetAudioSource(bundleRefereePigFall);
-			refereePigFallImpact = GetAudioSource(bundleRefereePigFallImpact);
-			refereePigFlag = GetAudioSource(bundleRefereePigFlag);
-			refereePigImpact = GetAudioSource(bundleRefereePigImpact);
-			refereePigWhistle = GetAudioSource(bundleRefereePigWhistle);
-			safeDrop = GetAudioSource(bundleSafeDrop);
-			scoreCountDown = GetAudioSources(bundleScoreCountDown);
-			scoreCountUp = GetAudioSources(bundleScoreCountUp);
-			winTrumpet = GetAudioSources(bundleWinTrumpet);
-			youWinPillowAppear = GetAudioSource(bundleYouWinPillowAppear);
-			xpGain = GetAudioSources(bundleXPGain);
-			ghostBalloonPop = GetAudioSources(bundleGhostBalloonPop);
-			ghostBalloonWail = GetAudioSources(bundleGhostBalloonWail);
-			marbleCrateHits = GetAudioSources(bundleMarbleCrateHits);
-			glassCrateHits = GetAudioSources(bundleGlassCrateHits);
-			timeBombAlarm = GetAudioSources(bundleTimeBombAlarm);
-			alienLaserFire = GetAudioSources(bundleAlienLaserFire);
-			alienFan = GetAudioSource(bundleAlienFan);
-			alienRotor = GetAudioSource(bundleAlienRotor);
-			jingleBell = GetAudioSource(bundleJingleBell);
-			alienSodaBottleStart = GetAudioSource(bundleAlienSodaBottleStart);
-			alienSodaBottleLoop = GetAudioSource(bundleAlienSodaBottleLoop);
-			alienBeepBoop = GetAudioSource(bundleAlienBeepBoop);
-			alienLanguage = GetAudioSources(bundleAlienLanguage);
-			alienMachineReveal = GetAudioSource(bundleAlienMachineReveal);
-			craftingSlime = GetAudioSource(bundleCraftingSlime);
-			alienBellows = GetAudioSources(bundleAlienBellows);
-			alienPunch = GetAudioSource(bundleAlienPunch);
-			scoreAnticipation = GetAudioSources(bundleScoreAnticipation);
-			scoreImpact = GetAudioSource(bundleScoreImpact);
-			Bundle.UnloadAssetBundle(bundleEnvironmentFanLoop.AssetBundle, false);
+			menuClick = GetAudioSource(m_bundleMenuClick);
+			gadgetButtonClick = GetAudioSource(m_bundleGadgetButtonClick);
+			menuHover = GetAudioSource(m_bundleMenuHover);
+			goalBoxCollected = GetAudioSource(m_bundleGoalBoxCollected);
+			bonusBoxCollected = GetAudioSource(m_bundleBonusBoxCollected);
+			dessertCollected = GetAudioSource(m_bundleDessertCollected);
+			placePart = GetAudioSource(m_bundlePlacePart);
+			rotatePart = GetAudioSource(m_bundleRotatePart);
+			dragPart = GetAudioSource(m_bundleDragPart);
+			removePart = GetAudioSource(m_bundleRemovePart);
+			clearBuildGrid = GetAudioSource(m_bundleClearBuildGrid);
+			buildContraption = GetAudioSource(m_bundleBuildContraption);
+			victory = GetAudioSource(m_bundleVictory);
+			starEffects = GetAudioSources(m_bundleStarEffects);
+			starLoops = GetAudioSources(m_bundleStarLoops);
+			balloonPop = GetAudioSource(m_bundleBalloonPop);
+			fan = GetAudioSource(m_bundleFan);
+			propeller = GetAudioSource(m_bundlePropeller);
+			motorWheelLoop = GetAudioSource(m_bundleMotorWheelLoop);
+			normalWheelLoop = GetAudioSource(m_bundleNormalWheelLoop);
+			smallWheelLoop = GetAudioSource(m_bundleSmallWheelLoop);
+			woodenWheelLoop = GetAudioSource(m_bundleWoodenWheelLoop);
+			stickyWheelLoop = GetAudioSource(m_bundleStickyWheelLoop);
+			rotorLoop = GetAudioSource(m_bundleRotorLoop);
+			bellowsPuff = GetAudioSource(m_bundleBellowsPuff);
+			electricEngine = GetAudioSource(m_bundleElectricEngine);
+			engine = GetAudioSource(m_bundleEngine);
+			V8Engine = GetAudioSource(m_bundleV8Engine);
+			bottleCork = GetAudioSource(m_bundleBottleCork);
+			umbrellaOpen = GetAudioSource(m_bundleUmbrellaOpen);
+			umbrellaClose = GetAudioSource(m_bundleUmbrellaClose);
+			tntExplosion = GetAudioSource(m_bundleTntExplosion);
+			sandbagCollision = GetAudioSource(m_bundleSandbagCollision);
+			springBoxingGloveShoot = GetAudioSource(m_bundleSpringBoxingGloveShoot);
+			springBoxingGloveWinding = GetAudioSource(m_bundleSpringBoxingGloveWinding);
+			grapplingHookAttach = GetAudioSource(m_bundleGrapplingHookAttach);
+			grapplingHookDetach = GetAudioSource(m_bundleGrapplingHookDetach);
+			grapplingHookLaunch = GetAudioSource(m_bundleGrapplingHookLaunch);
+			grapplingHookMiss = GetAudioSource(m_bundleGrapplingHookMiss);
+			grapplingHookReeling = GetAudioSource(m_bundleGrapplingHookReeling);
+			grapplingHookReset = GetAudioSource(m_bundleGrapplingHookReset);
+			kickerDetach = GetAudioSource(m_bundleKickerDetach);
+			SuperGlueApplied = GetAudioSource(m_bundleSuperGlueApplied);
+			SuperMagnetApplied = GetAudioSource(m_bundleSuperMagnetApplied);
+			TurboChargeApplied = GetAudioSource(m_bundleTurboChargeApplied);
+			collisionMetalHit = GetAudioSources(m_bundleCollisionMetalHit);
+			collisionMetalDamage = GetAudioSources(m_bundleCollisionMetalDamage);
+			collisionMetalBreak = GetAudioSources(m_bundleCollisionMetalBreak);
+			collisionWoodHit = GetAudioSources(m_bundleCollisionWoodHit);
+			collisionWoodDamage = GetAudioSources(m_bundleCollisionWoodDamage);
+			collisionWoodDestroy = GetAudioSources(m_bundleCollisionWoodDestroy);
+			tutorialIn = GetAudioSource(m_bundleTutorialIn);
+			tutorialOut = GetAudioSource(m_bundleTutorialOut);
+			tutorialFlip = GetAudioSource(m_bundleTutorialFlip);
+			cameraZoomIn = GetAudioSource(m_bundleCameraZoomIn);
+			cameraZoomOut = GetAudioSource(m_bundleCameraZoomOut);
+			jokerLevelUnlocked = GetAudioSource(m_bundleJokerLevelUnlocked);
+			sandboxLevelUnlocked = GetAudioSource(m_bundleSandboxLevelUnlocked);
+			birdWakeUp = GetAudioSource(m_bundleBirdWakeUp);
+			birdShot = GetAudioSource(m_bundleBirdShot);
+			slingshotStretched = GetAudioSource(m_bundleSlingshotStretched);
+			partSlideOnIceLoop = GetAudioSources(m_bundlePartSlideOnIceLoop);
+			motorWheelOnIceStart = GetAudioSource(m_bundleMotorWheelOnIceStart);
+			motorWheelOnIceLoop = GetAudioSource(m_bundleMotorWheelOnIceLoop);
+			gearboxSwitch = GetAudioSource(m_bundleGearboxSwitch);
+			environmentFanStart = GetAudioSource(m_bundleEnvironmentFanStart);
+			environmentFanLoop = GetAudioSource(m_bundleEnvironmentFanLoop);
+			toggleNightVision = GetAudioSource(m_bundleToggleNightVision);
+			toggleLamp = GetAudioSource(m_bundleToggleLamp);
+			ancientPigDisappear = GetAudioSource(m_bundleAncientPigDisappear);
+			goldenPigHit = GetAudioSources(m_bundleGoldenPigHit);
+			goldenPigRoll = GetAudioSource(m_bundleGoldenPigRoll);
+			secretStatueFound = GetAudioSource(m_bundleSecretStatueFound);
+			pigFall = GetAudioSource(m_bundlePigFall);
+			bridgeBreak = GetAudioSource(m_bundleBridgeBreak);
+			pressureButtonClick = GetAudioSource(m_bundlePressureButtonClick);
+			pressureButtonRelease = GetAudioSource(m_bundlePressureButtonRelease);
+			collisionRockBreak = GetAudioSources(m_bundleCollisionRockBreak);
+			snoutCoinHit = GetAudioSources(m_bundleSnoutCoinHit);
+			snoutCoinFly = GetAudioSources(m_bundleSnoutCoinFly);
+			snoutCoinPurchase = GetAudioSource(m_bundleSnoutCoinPurchase);
+			snoutCoinIntro = GetAudioSource(m_bundleSnoutCoinIntro);
+			snoutCoinUse = GetAudioSource(m_bundleSnoutCoinUse);
+			snoutCoinUnlock = GetAudioSource(m_bundleSnoutCoinUnlock);
+			inactiveButton = GetAudioSource(m_bundleInactiveButton);
+			toggleEpisode = GetAudioSource(m_bundleToggleEpisode);
+			snoutCoinCounterLoop = GetAudioSource(m_bundleSnoutCoinCounterLoop);
+			craftAmbience = GetAudioSource(m_bundleCraftAmbience);
+			craftEmpty = GetAudioSource(m_bundleCraftEmpty);
+			craftLeverCrank = GetAudioSource(m_bundleCraftLeverCrank);
+			machineIdles = GetAudioSources(m_bundleMachineIdles);
+			machineIntro = GetAudioSource(m_bundleMachineIntro);
+			craftPart = GetAudioSource(m_bundleCraftPart);
+			ejectScrap = GetAudioSource(m_bundleEjectScrap);
+			ejectScrapButton = GetAudioSource(m_bundleEjectScrapButton);
+			insertScrap = GetAudioSource(m_bundleInsertScrap);
+			lightBulb = GetAudioSource(m_bundleLightBulb);
+			pullChain = GetAudioSource(m_bundlePullChain);
+			releaseChain = GetAudioSource(m_bundleReleaseChain);
+			goldenCrateHits = GetAudioSources(m_bundleGoldenCrateHits);
+			metalCrateHits = GetAudioSources(m_bundleMetalCrateHits);
+			woodenCrateHits = GetAudioSources(m_bundleWoodenCrateHits);
+			salvagePart = GetAudioSource(m_bundleSalvagePart);
+			bellowsFarts = GetAudioSources(m_bundleBellowsFarts);
+			alienEngineLoop = GetAudioSource(m_bundleAlienEngineLoop);
+			giftTNTExplosion = GetAudioSource(m_bundleGiftTNTExplosion);
+			cratePillowHit = GetAudioSources(m_bundleCratePillowHit);
+			pillowDrops = GetAudioSources(m_bundlePillowDrops);
+			nutFly = GetAudioSources(m_bundleNutFly);
+			nutHit = GetAudioSources(m_bundleNutHit);
+			lootcrateEpicWow = GetAudioSource(m_bundleLootcrateEpicWow);
+			partCraftedJingle = GetAudioSource(m_bundlePartCraftedJingle);
+			rewardBounce = GetAudioSources(m_bundleRewardBounce);
+			lootWheelTickSounds = GetAudioSources(m_bundleLootWheelTickSounds);
+			lootWheelJackPot = GetAudioSource(m_bundleLootWheelJackPot);
+			lootWheelPrizeFly = GetAudioSource(m_bundleLootWheelPrizeFly);
+			lootWheelStarExplosion = GetAudioSource(m_bundleLootWheelStarExplosion);
+			confetti = GetAudioSource(m_bundleConfetti);
+			refereePigFall = GetAudioSource(m_bundleRefereePigFall);
+			refereePigFallImpact = GetAudioSource(m_bundleRefereePigFallImpact);
+			refereePigFlag = GetAudioSource(m_bundleRefereePigFlag);
+			refereePigImpact = GetAudioSource(m_bundleRefereePigImpact);
+			refereePigWhistle = GetAudioSource(m_bundleRefereePigWhistle);
+			safeDrop = GetAudioSource(m_bundleSafeDrop);
+			scoreCountDown = GetAudioSources(m_bundleScoreCountDown);
+			scoreCountUp = GetAudioSources(m_bundleScoreCountUp);
+			winTrumpet = GetAudioSources(m_bundleWinTrumpet);
+			youWinPillowAppear = GetAudioSource(m_bundleYouWinPillowAppear);
+			xpGain = GetAudioSources(m_bundleXPGain);
+			ghostBalloonPop = GetAudioSources(m_bundleGhostBalloonPop);
+			ghostBalloonWail = GetAudioSources(m_bundleGhostBalloonWail);
+			marbleCrateHits = GetAudioSources(m_bundleMarbleCrateHits);
+			glassCrateHits = GetAudioSources(m_bundleGlassCrateHits);
+			timeBombAlarm = GetAudioSources(m_bundleTimeBombAlarm);
+			alienLaserFire = GetAudioSources(m_bundleAlienLaserFire);
+			alienFan = GetAudioSource(m_bundleAlienFan);
+			alienRotor = GetAudioSource(m_bundleAlienRotor);
+			jingleBell = GetAudioSource(m_bundleJingleBell);
+			alienSodaBottleStart = GetAudioSource(m_bundleAlienSodaBottleStart);
+			alienSodaBottleLoop = GetAudioSource(m_bundleAlienSodaBottleLoop);
+			alienBeepBoop = GetAudioSource(m_bundleAlienBeepBoop);
+			alienLanguage = GetAudioSources(m_bundleAlienLanguage);
+			alienMachineReveal = GetAudioSource(m_bundleAlienMachineReveal);
+			craftingSlime = GetAudioSource(m_bundleCraftingSlime);
+			alienBellows = GetAudioSources(m_bundleAlienBellows);
+			alienPunch = GetAudioSource(m_bundleAlienPunch);
+			scoreAnticipation = GetAudioSources(m_bundleScoreAnticipation);
+			scoreImpact = GetAudioSource(m_bundleScoreImpact);
+			Bundle.UnloadAssetBundle(m_bundleEnvironmentFanLoop.AssetBundle, false);
 		}
 
 		private AudioSource GetAudioSource(BundleDataObject bundleDataObject)
@@ -319,932 +236,1094 @@ namespace RiseAndSwine.Audio
 			return loadedSources[bundleDataObject.AssetName];
 		}
 
+		[FormerlySerializedAs("bundleMusicTheme")]
 		[SerializeField]
-		private BundleDataObject bundleMusicTheme;
+		private BundleDataObject m_bundleMusicTheme;
 
+		[FormerlySerializedAs("bundleLevelSelectionMusic")]
 		[SerializeField]
-		private BundleDataObject bundleLevelSelectionMusic;
+		private BundleDataObject m_bundleLevelSelectionMusic;
 
+		[FormerlySerializedAs("bundleInFlightMusic")]
 		[SerializeField]
-		private BundleDataObject bundleInFlightMusic;
+		private BundleDataObject m_bundleInFlightMusic;
 
+		[FormerlySerializedAs("bundleBuildMusic")]
 		[SerializeField]
-		private BundleDataObject bundleBuildMusic;
+		private BundleDataObject m_bundleBuildMusic;
 
+		[FormerlySerializedAs("bundleFeedingMusic")]
 		[SerializeField]
-		private BundleDataObject bundleFeedingMusic;
+		private BundleDataObject m_bundleFeedingMusic;
 
+		[FormerlySerializedAs("bundleAmbientJungle")]
 		[SerializeField]
-		private BundleDataObject bundleAmbientJungle;
+		private BundleDataObject m_bundleAmbientJungle;
 
+		[FormerlySerializedAs("bundleAmbientPlateau")]
 		[SerializeField]
-		private BundleDataObject bundleAmbientPlateau;
+		private BundleDataObject m_bundleAmbientPlateau;
 
+		[FormerlySerializedAs("bundleAmbientCave")]
 		[SerializeField]
-		private BundleDataObject bundleAmbientCave;
+		private BundleDataObject m_bundleAmbientCave;
 
+		[FormerlySerializedAs("bundleAmbientNight")]
 		[SerializeField]
-		private BundleDataObject bundleAmbientNight;
+		private BundleDataObject m_bundleAmbientNight;
 
+		[FormerlySerializedAs("bundleAmbientMorning")]
 		[SerializeField]
-		private BundleDataObject bundleAmbientMorning;
+		private BundleDataObject m_bundleAmbientMorning;
 
+		[FormerlySerializedAs("bundleAmbientHalloween")]
 		[SerializeField]
-		private BundleDataObject bundleAmbientHalloween;
+		private BundleDataObject m_bundleAmbientHalloween;
 
+		[FormerlySerializedAs("bundleAmbientMaya")]
 		[SerializeField]
-		private BundleDataObject bundleAmbientMaya;
+		private BundleDataObject m_bundleAmbientMaya;
 
+		[FormerlySerializedAs("bundleCakeRaceTheme")]
 		[SerializeField]
-		private BundleDataObject bundleCakeRaceTheme;
+		private BundleDataObject m_bundleCakeRaceTheme;
 
+		[FormerlySerializedAs("bundleXmasThemeSong")]
 		[SerializeField]
-		private BundleDataObject bundleXmasThemeSong;
+		private BundleDataObject m_bundleXmasThemeSong;
 
+		[FormerlySerializedAs("bundleMenuClick")]
 		[SerializeField]
-		private BundleDataObject bundleMenuClick;
+		private BundleDataObject m_bundleMenuClick;
 
 		[HideInInspector]
 		public AudioSource menuClick;
 
+		[FormerlySerializedAs("bundleGadgetButtonClick")]
 		[SerializeField]
-		private BundleDataObject bundleGadgetButtonClick;
+		private BundleDataObject m_bundleGadgetButtonClick;
 
 		[HideInInspector]
 		public AudioSource gadgetButtonClick;
 
+		[FormerlySerializedAs("bundleMenuHover")]
 		[SerializeField]
-		private BundleDataObject bundleMenuHover;
+		private BundleDataObject m_bundleMenuHover;
 
 		[HideInInspector]
 		public AudioSource menuHover;
 
+		[FormerlySerializedAs("bundleGoalBoxCollected")]
 		[SerializeField]
-		private BundleDataObject bundleGoalBoxCollected;
+		private BundleDataObject m_bundleGoalBoxCollected;
 
 		[HideInInspector]
 		public AudioSource goalBoxCollected;
 
+		[FormerlySerializedAs("bundleBonusBoxCollected")]
 		[SerializeField]
-		private BundleDataObject bundleBonusBoxCollected;
+		private BundleDataObject m_bundleBonusBoxCollected;
 
 		[HideInInspector]
 		public AudioSource bonusBoxCollected;
 
+		[FormerlySerializedAs("bundleDessertCollected")]
 		[SerializeField]
-		private BundleDataObject bundleDessertCollected;
+		private BundleDataObject m_bundleDessertCollected;
 
 		[HideInInspector]
 		public AudioSource dessertCollected;
 
+		[FormerlySerializedAs("bundlePlacePart")]
 		[SerializeField]
-		private BundleDataObject bundlePlacePart;
+		private BundleDataObject m_bundlePlacePart;
 
 		[HideInInspector]
 		public AudioSource placePart;
 
+		[FormerlySerializedAs("bundleRotatePart")]
 		[SerializeField]
-		private BundleDataObject bundleRotatePart;
+		private BundleDataObject m_bundleRotatePart;
 
 		[HideInInspector]
 		public AudioSource rotatePart;
 
+		[FormerlySerializedAs("bundleDragPart")]
 		[SerializeField]
-		private BundleDataObject bundleDragPart;
+		private BundleDataObject m_bundleDragPart;
 
 		[HideInInspector]
 		public AudioSource dragPart;
 
+		[FormerlySerializedAs("bundleRemovePart")]
 		[SerializeField]
-		private BundleDataObject bundleRemovePart;
+		private BundleDataObject m_bundleRemovePart;
 
 		[HideInInspector]
 		public AudioSource removePart;
 
+		[FormerlySerializedAs("bundleClearBuildGrid")]
 		[SerializeField]
-		private BundleDataObject bundleClearBuildGrid;
+		private BundleDataObject m_bundleClearBuildGrid;
 
 		[HideInInspector]
 		public AudioSource clearBuildGrid;
 
+		[FormerlySerializedAs("bundleBuildContraption")]
 		[SerializeField]
-		private BundleDataObject bundleBuildContraption;
+		private BundleDataObject m_bundleBuildContraption;
 
 		[HideInInspector]
 		public AudioSource buildContraption;
 
+		[FormerlySerializedAs("bundleVictory")]
 		[SerializeField]
-		private BundleDataObject bundleVictory;
+		private BundleDataObject m_bundleVictory;
 
 		[HideInInspector]
 		public AudioSource victory;
 
+		[FormerlySerializedAs("bundleStarEffects")]
 		[SerializeField]
-		private BundleDataObject[] bundleStarEffects;
+		private BundleDataObject[] m_bundleStarEffects;
 
 		[HideInInspector]
 		public AudioSource[] starEffects;
 
+		[FormerlySerializedAs("bundleStarLoops")]
 		[SerializeField]
-		private BundleDataObject[] bundleStarLoops;
+		private BundleDataObject[] m_bundleStarLoops;
 
 		[HideInInspector]
 		public AudioSource[] starLoops;
 
+		[FormerlySerializedAs("bundleBalloonPop")]
 		[SerializeField]
-		private BundleDataObject bundleBalloonPop;
+		private BundleDataObject m_bundleBalloonPop;
 
 		[HideInInspector]
 		public AudioSource balloonPop;
 
+		[FormerlySerializedAs("bundleFan")]
 		[SerializeField]
-		private BundleDataObject bundleFan;
+		private BundleDataObject m_bundleFan;
 
 		[HideInInspector]
 		public AudioSource fan;
 
+		[FormerlySerializedAs("bundlePropeller")]
 		[SerializeField]
-		private BundleDataObject bundlePropeller;
+		private BundleDataObject m_bundlePropeller;
 
 		[HideInInspector]
 		public AudioSource propeller;
 
+		[FormerlySerializedAs("bundleMotorWheelLoop")]
 		[SerializeField]
-		private BundleDataObject bundleMotorWheelLoop;
+		private BundleDataObject m_bundleMotorWheelLoop;
 
 		[HideInInspector]
 		public AudioSource motorWheelLoop;
 
+		[FormerlySerializedAs("bundleNormalWheelLoop")]
 		[SerializeField]
-		private BundleDataObject bundleNormalWheelLoop;
+		private BundleDataObject m_bundleNormalWheelLoop;
 
 		[HideInInspector]
 		public AudioSource normalWheelLoop;
 
+		[FormerlySerializedAs("bundleSmallWheelLoop")]
 		[SerializeField]
-		private BundleDataObject bundleSmallWheelLoop;
+		private BundleDataObject m_bundleSmallWheelLoop;
 
 		[HideInInspector]
 		public AudioSource smallWheelLoop;
 
+		[FormerlySerializedAs("bundleWoodenWheelLoop")]
 		[SerializeField]
-		private BundleDataObject bundleWoodenWheelLoop;
+		private BundleDataObject m_bundleWoodenWheelLoop;
 
 		[HideInInspector]
 		public AudioSource woodenWheelLoop;
 
+		[FormerlySerializedAs("bundleStickyWheelLoop")]
 		[SerializeField]
-		private BundleDataObject bundleStickyWheelLoop;
+		private BundleDataObject m_bundleStickyWheelLoop;
 
 		[HideInInspector]
 		public AudioSource stickyWheelLoop;
 
+		[FormerlySerializedAs("bundleRotorLoop")]
 		[SerializeField]
-		private BundleDataObject bundleRotorLoop;
+		private BundleDataObject m_bundleRotorLoop;
 
 		[HideInInspector]
 		public AudioSource rotorLoop;
 
+		[FormerlySerializedAs("bundleBellowsPuff")]
 		[SerializeField]
-		private BundleDataObject bundleBellowsPuff;
+		private BundleDataObject m_bundleBellowsPuff;
 
 		[HideInInspector]
 		public AudioSource bellowsPuff;
 
+		[FormerlySerializedAs("bundleElectricEngine")]
 		[SerializeField]
-		private BundleDataObject bundleElectricEngine;
+		private BundleDataObject m_bundleElectricEngine;
 
 		[HideInInspector]
 		public AudioSource electricEngine;
 
+		[FormerlySerializedAs("bundleEngine")]
 		[SerializeField]
-		private BundleDataObject bundleEngine;
+		private BundleDataObject m_bundleEngine;
 
 		[HideInInspector]
 		public AudioSource engine;
 
+		[FormerlySerializedAs("bundleV8Engine")]
 		[SerializeField]
-		private BundleDataObject bundleV8Engine;
+		private BundleDataObject m_bundleV8Engine;
 
 		[HideInInspector]
 		public AudioSource V8Engine;
 
+		[FormerlySerializedAs("bundleBottleCork")]
 		[SerializeField]
-		private BundleDataObject bundleBottleCork;
+		private BundleDataObject m_bundleBottleCork;
 
 		[HideInInspector]
 		public AudioSource bottleCork;
 
+		[FormerlySerializedAs("bundleUmbrellaOpen")]
 		[SerializeField]
-		private BundleDataObject bundleUmbrellaOpen;
+		private BundleDataObject m_bundleUmbrellaOpen;
 
 		[HideInInspector]
 		public AudioSource umbrellaOpen;
 
+		[FormerlySerializedAs("bundleUmbrellaClose")]
 		[SerializeField]
-		private BundleDataObject bundleUmbrellaClose;
+		private BundleDataObject m_bundleUmbrellaClose;
 
 		[HideInInspector]
 		public AudioSource umbrellaClose;
 
+		[FormerlySerializedAs("bundleTntExplosion")]
 		[SerializeField]
-		private BundleDataObject bundleTntExplosion;
+		private BundleDataObject m_bundleTntExplosion;
 
 		[HideInInspector]
 		public AudioSource tntExplosion;
 
+		[FormerlySerializedAs("bundleSandbagCollision")]
 		[SerializeField]
-		private BundleDataObject bundleSandbagCollision;
+		private BundleDataObject m_bundleSandbagCollision;
 
 		[HideInInspector]
 		public AudioSource sandbagCollision;
 
+		[FormerlySerializedAs("bundleSpringBoxingGloveShoot")]
 		[SerializeField]
-		private BundleDataObject bundleSpringBoxingGloveShoot;
+		private BundleDataObject m_bundleSpringBoxingGloveShoot;
 
 		[HideInInspector]
 		public AudioSource springBoxingGloveShoot;
 
+		[FormerlySerializedAs("bundleSpringBoxingGloveWinding")]
 		[SerializeField]
-		private BundleDataObject bundleSpringBoxingGloveWinding;
+		private BundleDataObject m_bundleSpringBoxingGloveWinding;
 
 		[HideInInspector]
 		public AudioSource springBoxingGloveWinding;
 
+		[FormerlySerializedAs("bundleGrapplingHookAttach")]
 		[SerializeField]
-		private BundleDataObject bundleGrapplingHookAttach;
+		private BundleDataObject m_bundleGrapplingHookAttach;
 
 		[HideInInspector]
 		public AudioSource grapplingHookAttach;
 
+		[FormerlySerializedAs("bundleGrapplingHookDetach")]
 		[SerializeField]
-		private BundleDataObject bundleGrapplingHookDetach;
+		private BundleDataObject m_bundleGrapplingHookDetach;
 
 		[HideInInspector]
 		public AudioSource grapplingHookDetach;
 
+		[FormerlySerializedAs("bundleGrapplingHookLaunch")]
 		[SerializeField]
-		private BundleDataObject bundleGrapplingHookLaunch;
+		private BundleDataObject m_bundleGrapplingHookLaunch;
 
 		[HideInInspector]
 		public AudioSource grapplingHookLaunch;
 
+		[FormerlySerializedAs("bundleGrapplingHookMiss")]
 		[SerializeField]
-		private BundleDataObject bundleGrapplingHookMiss;
+		private BundleDataObject m_bundleGrapplingHookMiss;
 
 		[HideInInspector]
 		public AudioSource grapplingHookMiss;
 
+		[FormerlySerializedAs("bundleGrapplingHookReeling")]
 		[SerializeField]
-		private BundleDataObject bundleGrapplingHookReeling;
+		private BundleDataObject m_bundleGrapplingHookReeling;
 
 		[HideInInspector]
 		public AudioSource grapplingHookReeling;
 
+		[FormerlySerializedAs("bundleGrapplingHookReset")]
 		[SerializeField]
-		private BundleDataObject bundleGrapplingHookReset;
+		private BundleDataObject m_bundleGrapplingHookReset;
 
 		[HideInInspector]
 		public AudioSource grapplingHookReset;
 
+		[FormerlySerializedAs("bundleKickerDetach")]
 		[SerializeField]
-		private BundleDataObject bundleKickerDetach;
+		private BundleDataObject m_bundleKickerDetach;
 
 		[HideInInspector]
 		public AudioSource kickerDetach;
 
+		[FormerlySerializedAs("bundleSuperGlueApplied")]
 		[SerializeField]
-		private BundleDataObject bundleSuperGlueApplied;
+		private BundleDataObject m_bundleSuperGlueApplied;
 
 		[HideInInspector]
 		public AudioSource SuperGlueApplied;
 
+		[FormerlySerializedAs("bundleSuperMagnetApplied")]
 		[SerializeField]
-		private BundleDataObject bundleSuperMagnetApplied;
+		private BundleDataObject m_bundleSuperMagnetApplied;
 
 		[HideInInspector]
 		public AudioSource SuperMagnetApplied;
 
+		[FormerlySerializedAs("bundleTurboChargeApplied")]
 		[SerializeField]
-		private BundleDataObject bundleTurboChargeApplied;
+		private BundleDataObject m_bundleTurboChargeApplied;
 
 		[HideInInspector]
 		public AudioSource TurboChargeApplied;
 
+		[FormerlySerializedAs("bundleCollisionMetalHit")]
 		[SerializeField]
-		private BundleDataObject[] bundleCollisionMetalHit;
+		private BundleDataObject[] m_bundleCollisionMetalHit;
 
 		[HideInInspector]
 		public AudioSource[] collisionMetalHit;
 
+		[FormerlySerializedAs("bundleCollisionMetalDamage")]
 		[SerializeField]
-		private BundleDataObject[] bundleCollisionMetalDamage;
+		private BundleDataObject[] m_bundleCollisionMetalDamage;
 
 		[HideInInspector]
 		public AudioSource[] collisionMetalDamage;
 
+		[FormerlySerializedAs("bundleCollisionMetalBreak")]
 		[SerializeField]
-		private BundleDataObject[] bundleCollisionMetalBreak;
+		private BundleDataObject[] m_bundleCollisionMetalBreak;
 
 		[HideInInspector]
 		public AudioSource[] collisionMetalBreak;
 
+		[FormerlySerializedAs("bundleCollisionWoodHit")]
 		[SerializeField]
-		private BundleDataObject[] bundleCollisionWoodHit;
+		private BundleDataObject[] m_bundleCollisionWoodHit;
 
 		[HideInInspector]
 		public AudioSource[] collisionWoodHit;
 
+		[FormerlySerializedAs("bundleCollisionWoodDamage")]
 		[SerializeField]
-		private BundleDataObject[] bundleCollisionWoodDamage;
+		private BundleDataObject[] m_bundleCollisionWoodDamage;
 
 		[HideInInspector]
 		public AudioSource[] collisionWoodDamage;
 
+		[FormerlySerializedAs("bundleCollisionWoodDestroy")]
 		[SerializeField]
-		private BundleDataObject[] bundleCollisionWoodDestroy;
+		private BundleDataObject[] m_bundleCollisionWoodDestroy;
 
 		[HideInInspector]
 		public AudioSource[] collisionWoodDestroy;
 
+		[FormerlySerializedAs("bundleTutorialIn")]
 		[SerializeField]
-		private BundleDataObject bundleTutorialIn;
+		private BundleDataObject m_bundleTutorialIn;
 
 		[HideInInspector]
 		public AudioSource tutorialIn;
 
+		[FormerlySerializedAs("bundleTutorialOut")]
 		[SerializeField]
-		private BundleDataObject bundleTutorialOut;
+		private BundleDataObject m_bundleTutorialOut;
 
 		[HideInInspector]
 		public AudioSource tutorialOut;
 
+		[FormerlySerializedAs("bundleTutorialFlip")]
 		[SerializeField]
-		private BundleDataObject bundleTutorialFlip;
+		private BundleDataObject m_bundleTutorialFlip;
 
 		[HideInInspector]
 		public AudioSource tutorialFlip;
 
+		[FormerlySerializedAs("bundleCameraZoomIn")]
 		[SerializeField]
-		private BundleDataObject bundleCameraZoomIn;
+		private BundleDataObject m_bundleCameraZoomIn;
 
 		[HideInInspector]
 		public AudioSource cameraZoomIn;
 
+		[FormerlySerializedAs("bundleCameraZoomOut")]
 		[SerializeField]
-		private BundleDataObject bundleCameraZoomOut;
+		private BundleDataObject m_bundleCameraZoomOut;
 
 		[HideInInspector]
 		public AudioSource cameraZoomOut;
 
+		[FormerlySerializedAs("bundleJokerLevelUnlocked")]
 		[SerializeField]
-		private BundleDataObject bundleJokerLevelUnlocked;
+		private BundleDataObject m_bundleJokerLevelUnlocked;
 
 		[HideInInspector]
 		public AudioSource jokerLevelUnlocked;
 
+		[FormerlySerializedAs("bundleSandboxLevelUnlocked")]
 		[SerializeField]
-		private BundleDataObject bundleSandboxLevelUnlocked;
+		private BundleDataObject m_bundleSandboxLevelUnlocked;
 
 		[HideInInspector]
 		public AudioSource sandboxLevelUnlocked;
 
+		[FormerlySerializedAs("bundleBirdWakeUp")]
 		[SerializeField]
-		private BundleDataObject bundleBirdWakeUp;
+		private BundleDataObject m_bundleBirdWakeUp;
 
 		[HideInInspector]
 		public AudioSource birdWakeUp;
 
+		[FormerlySerializedAs("bundleBirdShot")]
 		[SerializeField]
-		private BundleDataObject bundleBirdShot;
+		private BundleDataObject m_bundleBirdShot;
 
 		[HideInInspector]
 		public AudioSource birdShot;
 
+		[FormerlySerializedAs("bundleSlingshotStretched")]
 		[SerializeField]
-		private BundleDataObject bundleSlingshotStretched;
+		private BundleDataObject m_bundleSlingshotStretched;
 
 		[HideInInspector]
 		public AudioSource slingshotStretched;
 
+		[FormerlySerializedAs("bundlePartSlideOnIceLoop")]
 		[SerializeField]
-		private BundleDataObject[] bundlePartSlideOnIceLoop;
+		private BundleDataObject[] m_bundlePartSlideOnIceLoop;
 
 		[HideInInspector]
 		public AudioSource[] partSlideOnIceLoop;
 
+		[FormerlySerializedAs("bundleMotorWheelOnIceStart")]
 		[SerializeField]
-		private BundleDataObject bundleMotorWheelOnIceStart;
+		private BundleDataObject m_bundleMotorWheelOnIceStart;
 
 		[HideInInspector]
 		public AudioSource motorWheelOnIceStart;
 
+		[FormerlySerializedAs("bundleMotorWheelOnIceLoop")]
 		[SerializeField]
-		private BundleDataObject bundleMotorWheelOnIceLoop;
+		private BundleDataObject m_bundleMotorWheelOnIceLoop;
 
 		[HideInInspector]
 		public AudioSource motorWheelOnIceLoop;
 
+		[FormerlySerializedAs("bundleGearboxSwitch")]
 		[SerializeField]
-		private BundleDataObject bundleGearboxSwitch;
+		private BundleDataObject m_bundleGearboxSwitch;
 
 		[HideInInspector]
 		public AudioSource gearboxSwitch;
 
+		[FormerlySerializedAs("bundleEnvironmentFanStart")]
 		[SerializeField]
-		private BundleDataObject bundleEnvironmentFanStart;
+		private BundleDataObject m_bundleEnvironmentFanStart;
 
 		[HideInInspector]
 		public AudioSource environmentFanStart;
 
+		[FormerlySerializedAs("bundleEnvironmentFanLoop")]
 		[SerializeField]
-		private BundleDataObject bundleEnvironmentFanLoop;
+		private BundleDataObject m_bundleEnvironmentFanLoop;
 
 		[HideInInspector]
 		public AudioSource environmentFanLoop;
 
+		[FormerlySerializedAs("bundleToggleNightVision")]
 		[SerializeField]
-		private BundleDataObject bundleToggleNightVision;
+		private BundleDataObject m_bundleToggleNightVision;
 
 		[HideInInspector]
 		public AudioSource toggleNightVision;
 
+		[FormerlySerializedAs("bundleToggleLamp")]
 		[SerializeField]
-		private BundleDataObject bundleToggleLamp;
+		private BundleDataObject m_bundleToggleLamp;
 
 		[HideInInspector]
 		public AudioSource toggleLamp;
 
+		[FormerlySerializedAs("bundleAncientPigDisappear")]
 		[SerializeField]
-		private BundleDataObject bundleAncientPigDisappear;
+		private BundleDataObject m_bundleAncientPigDisappear;
 
 		[HideInInspector]
 		public AudioSource ancientPigDisappear;
 
+		[FormerlySerializedAs("bundleGoldenPigHit")]
 		[SerializeField]
-		private BundleDataObject[] bundleGoldenPigHit;
+		private BundleDataObject[] m_bundleGoldenPigHit;
 
 		[HideInInspector]
 		public AudioSource[] goldenPigHit;
 
+		[FormerlySerializedAs("bundleGoldenPigRoll")]
 		[SerializeField]
-		private BundleDataObject bundleGoldenPigRoll;
+		private BundleDataObject m_bundleGoldenPigRoll;
 
 		[HideInInspector]
 		public AudioSource goldenPigRoll;
 
+		[FormerlySerializedAs("bundleSecretStatueFound")]
 		[SerializeField]
-		private BundleDataObject bundleSecretStatueFound;
+		private BundleDataObject m_bundleSecretStatueFound;
 
 		[HideInInspector]
 		public AudioSource secretStatueFound;
 
+		[FormerlySerializedAs("bundlePigFall")]
 		[SerializeField]
-		private BundleDataObject bundlePigFall;
+		private BundleDataObject m_bundlePigFall;
 
 		[HideInInspector]
 		public AudioSource pigFall;
 
+		[FormerlySerializedAs("bundleBridgeBreak")]
 		[SerializeField]
-		private BundleDataObject bundleBridgeBreak;
+		private BundleDataObject m_bundleBridgeBreak;
 
 		[HideInInspector]
 		public AudioSource bridgeBreak;
 
+		[FormerlySerializedAs("bundlePressureButtonClick")]
 		[SerializeField]
-		private BundleDataObject bundlePressureButtonClick;
+		private BundleDataObject m_bundlePressureButtonClick;
 
 		[HideInInspector]
 		public AudioSource pressureButtonClick;
 
+		[FormerlySerializedAs("bundlePressureButtonRelease")]
 		[SerializeField]
-		private BundleDataObject bundlePressureButtonRelease;
+		private BundleDataObject m_bundlePressureButtonRelease;
 
 		[HideInInspector]
 		public AudioSource pressureButtonRelease;
 
+		[FormerlySerializedAs("bundleCollisionRockBreak")]
 		[SerializeField]
-		private BundleDataObject[] bundleCollisionRockBreak;
+		private BundleDataObject[] m_bundleCollisionRockBreak;
 
 		[HideInInspector]
 		public AudioSource[] collisionRockBreak;
 
+		[FormerlySerializedAs("bundleSnoutCoinHit")]
 		[SerializeField]
-		private BundleDataObject[] bundleSnoutCoinHit;
+		private BundleDataObject[] m_bundleSnoutCoinHit;
 
 		[HideInInspector]
 		public AudioSource[] snoutCoinHit;
 
+		[FormerlySerializedAs("bundleSnoutCoinFly")]
 		[SerializeField]
-		private BundleDataObject[] bundleSnoutCoinFly;
+		private BundleDataObject[] m_bundleSnoutCoinFly;
 
 		[HideInInspector]
 		public AudioSource[] snoutCoinFly;
 
+		[FormerlySerializedAs("bundleSnoutCoinPurchase")]
 		[SerializeField]
-		private BundleDataObject bundleSnoutCoinPurchase;
+		private BundleDataObject m_bundleSnoutCoinPurchase;
 
 		[HideInInspector]
 		public AudioSource snoutCoinPurchase;
 
+		[FormerlySerializedAs("bundleSnoutCoinIntro")]
 		[SerializeField]
-		private BundleDataObject bundleSnoutCoinIntro;
+		private BundleDataObject m_bundleSnoutCoinIntro;
 
 		[HideInInspector]
 		public AudioSource snoutCoinIntro;
 
+		[FormerlySerializedAs("bundleSnoutCoinUse")]
 		[SerializeField]
-		private BundleDataObject bundleSnoutCoinUse;
+		private BundleDataObject m_bundleSnoutCoinUse;
 
 		[HideInInspector]
 		public AudioSource snoutCoinUse;
 
+		[FormerlySerializedAs("bundleSnoutCoinUnlock")]
 		[SerializeField]
-		private BundleDataObject bundleSnoutCoinUnlock;
+		private BundleDataObject m_bundleSnoutCoinUnlock;
 
 		[HideInInspector]
 		public AudioSource snoutCoinUnlock;
 
+		[FormerlySerializedAs("bundleInactiveButton")]
 		[SerializeField]
-		private BundleDataObject bundleInactiveButton;
+		private BundleDataObject m_bundleInactiveButton;
 
 		[HideInInspector]
 		public AudioSource inactiveButton;
 
+		[FormerlySerializedAs("bundleToggleEpisode")]
 		[SerializeField]
-		private BundleDataObject bundleToggleEpisode;
+		private BundleDataObject m_bundleToggleEpisode;
 
 		[HideInInspector]
 		public AudioSource toggleEpisode;
 
+		[FormerlySerializedAs("bundleSnoutCoinCounterLoop")]
 		[SerializeField]
-		private BundleDataObject bundleSnoutCoinCounterLoop;
+		private BundleDataObject m_bundleSnoutCoinCounterLoop;
 
 		[HideInInspector]
 		public AudioSource snoutCoinCounterLoop;
 
+		[FormerlySerializedAs("bundleCraftAmbience")]
 		[SerializeField]
-		private BundleDataObject bundleCraftAmbience;
+		private BundleDataObject m_bundleCraftAmbience;
 
 		[HideInInspector]
 		public AudioSource craftAmbience;
 
+		[FormerlySerializedAs("bundleCraftEmpty")]
 		[SerializeField]
-		private BundleDataObject bundleCraftEmpty;
+		private BundleDataObject m_bundleCraftEmpty;
 
 		[HideInInspector]
 		public AudioSource craftEmpty;
 
+		[FormerlySerializedAs("bundleCraftLeverCrank")]
 		[SerializeField]
-		private BundleDataObject bundleCraftLeverCrank;
+		private BundleDataObject m_bundleCraftLeverCrank;
 
 		[HideInInspector]
 		public AudioSource craftLeverCrank;
 
+		[FormerlySerializedAs("bundleMachineIdles")]
 		[SerializeField]
-		private BundleDataObject[] bundleMachineIdles;
+		private BundleDataObject[] m_bundleMachineIdles;
 
 		[HideInInspector]
 		public AudioSource[] machineIdles;
 
+		[FormerlySerializedAs("bundleMachineIntro")]
 		[SerializeField]
-		private BundleDataObject bundleMachineIntro;
+		private BundleDataObject m_bundleMachineIntro;
 
 		[HideInInspector]
 		public AudioSource machineIntro;
 
+		[FormerlySerializedAs("bundleCraftPart")]
 		[SerializeField]
-		private BundleDataObject bundleCraftPart;
+		private BundleDataObject m_bundleCraftPart;
 
 		[HideInInspector]
 		public AudioSource craftPart;
 
+		[FormerlySerializedAs("bundleEjectScrap")]
 		[SerializeField]
-		private BundleDataObject bundleEjectScrap;
+		private BundleDataObject m_bundleEjectScrap;
 
 		[HideInInspector]
 		public AudioSource ejectScrap;
 
+		[FormerlySerializedAs("bundleEjectScrapButton")]
 		[SerializeField]
-		private BundleDataObject bundleEjectScrapButton;
+		private BundleDataObject m_bundleEjectScrapButton;
 
 		[HideInInspector]
 		public AudioSource ejectScrapButton;
 
+		[FormerlySerializedAs("bundleInsertScrap")]
 		[SerializeField]
-		private BundleDataObject bundleInsertScrap;
+		private BundleDataObject m_bundleInsertScrap;
 
 		[HideInInspector]
 		public AudioSource insertScrap;
 
+		[FormerlySerializedAs("bundleLightBulb")]
 		[SerializeField]
-		private BundleDataObject bundleLightBulb;
+		private BundleDataObject m_bundleLightBulb;
 
 		[HideInInspector]
 		public AudioSource lightBulb;
 
+		[FormerlySerializedAs("bundlePullChain")]
 		[SerializeField]
-		private BundleDataObject bundlePullChain;
+		private BundleDataObject m_bundlePullChain;
 
 		[HideInInspector]
 		public AudioSource pullChain;
 
+		[FormerlySerializedAs("bundleReleaseChain")]
 		[SerializeField]
-		private BundleDataObject bundleReleaseChain;
+		private BundleDataObject m_bundleReleaseChain;
 
 		[HideInInspector]
 		public AudioSource releaseChain;
 
+		[FormerlySerializedAs("bundleGoldenCrateHits")]
 		[SerializeField]
-		private BundleDataObject[] bundleGoldenCrateHits;
+		private BundleDataObject[] m_bundleGoldenCrateHits;
 
 		[HideInInspector]
 		public AudioSource[] goldenCrateHits;
 
+		[FormerlySerializedAs("bundleMetalCrateHits")]
 		[SerializeField]
-		private BundleDataObject[] bundleMetalCrateHits;
+		private BundleDataObject[] m_bundleMetalCrateHits;
 
 		[HideInInspector]
 		public AudioSource[] metalCrateHits;
 
+		[FormerlySerializedAs("bundleWoodenCrateHits")]
 		[SerializeField]
-		private BundleDataObject[] bundleWoodenCrateHits;
+		private BundleDataObject[] m_bundleWoodenCrateHits;
 
 		[HideInInspector]
 		public AudioSource[] woodenCrateHits;
 
+		[FormerlySerializedAs("bundleSalvagePart")]
 		[SerializeField]
-		private BundleDataObject bundleSalvagePart;
+		private BundleDataObject m_bundleSalvagePart;
 
 		[HideInInspector]
 		public AudioSource salvagePart;
 
+		[FormerlySerializedAs("bundleBellowsFarts")]
 		[SerializeField]
-		private BundleDataObject[] bundleBellowsFarts;
+		private BundleDataObject[] m_bundleBellowsFarts;
 
 		[HideInInspector]
 		public AudioSource[] bellowsFarts;
 
+		[FormerlySerializedAs("bundleAlienEngineLoop")]
 		[SerializeField]
-		private BundleDataObject bundleAlienEngineLoop;
+		private BundleDataObject m_bundleAlienEngineLoop;
 
 		[HideInInspector]
 		public AudioSource alienEngineLoop;
 
+		[FormerlySerializedAs("bundleGiftTNTExplosion")]
 		[SerializeField]
-		private BundleDataObject bundleGiftTNTExplosion;
+		private BundleDataObject m_bundleGiftTNTExplosion;
 
 		[HideInInspector]
 		public AudioSource giftTNTExplosion;
 
+		[FormerlySerializedAs("bundleCratePillowHit")]
 		[SerializeField]
-		private BundleDataObject[] bundleCratePillowHit;
+		private BundleDataObject[] m_bundleCratePillowHit;
 
 		[HideInInspector]
 		public AudioSource[] cratePillowHit;
 
+		[FormerlySerializedAs("bundlePillowDrops")]
 		[SerializeField]
-		private BundleDataObject[] bundlePillowDrops;
+		private BundleDataObject[] m_bundlePillowDrops;
 
 		[HideInInspector]
 		public AudioSource[] pillowDrops;
 
+		[FormerlySerializedAs("bundleNutFly")]
 		[SerializeField]
-		private BundleDataObject[] bundleNutFly;
+		private BundleDataObject[] m_bundleNutFly;
 
 		[HideInInspector]
 		public AudioSource[] nutFly;
 
+		[FormerlySerializedAs("bundleNutHit")]
 		[SerializeField]
-		private BundleDataObject[] bundleNutHit;
+		private BundleDataObject[] m_bundleNutHit;
 
 		[HideInInspector]
 		public AudioSource[] nutHit;
 
+		[FormerlySerializedAs("bundleLootcrateEpicWow")]
 		[SerializeField]
-		private BundleDataObject bundleLootcrateEpicWow;
+		private BundleDataObject m_bundleLootcrateEpicWow;
 
 		[HideInInspector]
 		public AudioSource lootcrateEpicWow;
 
+		[FormerlySerializedAs("bundlePartCraftedJingle")]
 		[SerializeField]
-		private BundleDataObject bundlePartCraftedJingle;
+		private BundleDataObject m_bundlePartCraftedJingle;
 
 		[HideInInspector]
 		public AudioSource partCraftedJingle;
 
+		[FormerlySerializedAs("bundleRewardBounce")]
 		[SerializeField]
-		private BundleDataObject[] bundleRewardBounce;
+		private BundleDataObject[] m_bundleRewardBounce;
 
 		[HideInInspector]
 		public AudioSource[] rewardBounce;
 
+		[FormerlySerializedAs("bundleLootWheelTickSounds")]
 		[SerializeField]
-		private BundleDataObject[] bundleLootWheelTickSounds;
+		private BundleDataObject[] m_bundleLootWheelTickSounds;
 
 		[HideInInspector]
 		public AudioSource[] lootWheelTickSounds;
 
+		[FormerlySerializedAs("bundleLootWheelJackPot")]
 		[SerializeField]
-		private BundleDataObject bundleLootWheelJackPot;
+		private BundleDataObject m_bundleLootWheelJackPot;
 
 		[HideInInspector]
 		public AudioSource lootWheelJackPot;
 
+		[FormerlySerializedAs("bundleLootWheelPrizeFly")]
 		[SerializeField]
-		private BundleDataObject bundleLootWheelPrizeFly;
+		private BundleDataObject m_bundleLootWheelPrizeFly;
 
 		[HideInInspector]
 		public AudioSource lootWheelPrizeFly;
 
+		[FormerlySerializedAs("bundleLootWheelStarExplosion")]
 		[SerializeField]
-		private BundleDataObject bundleLootWheelStarExplosion;
+		private BundleDataObject m_bundleLootWheelStarExplosion;
 
 		[HideInInspector]
 		public AudioSource lootWheelStarExplosion;
 
+		[FormerlySerializedAs("bundleConfetti")]
 		[SerializeField]
-		private BundleDataObject bundleConfetti;
+		private BundleDataObject m_bundleConfetti;
 
 		[HideInInspector]
 		public AudioSource confetti;
 
+		[FormerlySerializedAs("bundleRefereePigFall")]
 		[SerializeField]
-		private BundleDataObject bundleRefereePigFall;
+		private BundleDataObject m_bundleRefereePigFall;
 
 		[HideInInspector]
 		public AudioSource refereePigFall;
 
+		[FormerlySerializedAs("bundleRefereePigFallImpact")]
 		[SerializeField]
-		private BundleDataObject bundleRefereePigFallImpact;
+		private BundleDataObject m_bundleRefereePigFallImpact;
 
 		[HideInInspector]
 		public AudioSource refereePigFallImpact;
 
+		[FormerlySerializedAs("bundleRefereePigFlag")]
 		[SerializeField]
-		private BundleDataObject bundleRefereePigFlag;
+		private BundleDataObject m_bundleRefereePigFlag;
 
 		[HideInInspector]
 		public AudioSource refereePigFlag;
 
+		[FormerlySerializedAs("bundleRefereePigImpact")]
 		[SerializeField]
-		private BundleDataObject bundleRefereePigImpact;
+		private BundleDataObject m_bundleRefereePigImpact;
 
 		[HideInInspector]
 		public AudioSource refereePigImpact;
 
+		[FormerlySerializedAs("bundleRefereePigWhistle")]
 		[SerializeField]
-		private BundleDataObject bundleRefereePigWhistle;
+		private BundleDataObject m_bundleRefereePigWhistle;
 
 		[HideInInspector]
 		public AudioSource refereePigWhistle;
 
+		[FormerlySerializedAs("bundleSafeDrop")]
 		[SerializeField]
-		private BundleDataObject bundleSafeDrop;
+		private BundleDataObject m_bundleSafeDrop;
 
 		[HideInInspector]
 		public AudioSource safeDrop;
 
+		[FormerlySerializedAs("bundleScoreCountDown")]
 		[SerializeField]
-		private BundleDataObject[] bundleScoreCountDown;
+		private BundleDataObject[] m_bundleScoreCountDown;
 
 		[HideInInspector]
 		public AudioSource[] scoreCountDown;
 
+		[FormerlySerializedAs("bundleScoreCountUp")]
 		[SerializeField]
-		private BundleDataObject[] bundleScoreCountUp;
+		private BundleDataObject[] m_bundleScoreCountUp;
 
 		[HideInInspector]
 		public AudioSource[] scoreCountUp;
 
+		[FormerlySerializedAs("bundleWinTrumpet")]
 		[SerializeField]
-		private BundleDataObject[] bundleWinTrumpet;
+		private BundleDataObject[] m_bundleWinTrumpet;
 
 		[HideInInspector]
 		public AudioSource[] winTrumpet;
 
+		[FormerlySerializedAs("bundleYouWinPillowAppear")]
 		[SerializeField]
-		private BundleDataObject bundleYouWinPillowAppear;
+		private BundleDataObject m_bundleYouWinPillowAppear;
 
 		[HideInInspector]
 		public AudioSource youWinPillowAppear;
 
+		[FormerlySerializedAs("bundleXPGain")]
 		[SerializeField]
-		private BundleDataObject[] bundleXPGain;
+		private BundleDataObject[] m_bundleXPGain;
 
 		[HideInInspector]
 		public AudioSource[] xpGain;
 
+		[FormerlySerializedAs("bundleGhostBalloonPop")]
 		[SerializeField]
-		private BundleDataObject[] bundleGhostBalloonPop;
+		private BundleDataObject[] m_bundleGhostBalloonPop;
 
 		[HideInInspector]
 		public AudioSource[] ghostBalloonPop;
 
+		[FormerlySerializedAs("bundleGhostBalloonWail")]
 		[SerializeField]
-		private BundleDataObject[] bundleGhostBalloonWail;
+		private BundleDataObject[] m_bundleGhostBalloonWail;
 
 		[HideInInspector]
 		public AudioSource[] ghostBalloonWail;
 
+		[FormerlySerializedAs("bundleMarbleCrateHits")]
 		[SerializeField]
-		private BundleDataObject[] bundleMarbleCrateHits;
+		private BundleDataObject[] m_bundleMarbleCrateHits;
 
 		[HideInInspector]
 		public AudioSource[] marbleCrateHits;
 
+		[FormerlySerializedAs("bundleGlassCrateHits")]
 		[SerializeField]
-		private BundleDataObject[] bundleGlassCrateHits;
+		private BundleDataObject[] m_bundleGlassCrateHits;
 
 		[HideInInspector]
 		public AudioSource[] glassCrateHits;
 
+		[FormerlySerializedAs("bundleTimeBombAlarm")]
 		[SerializeField]
-		private BundleDataObject[] bundleTimeBombAlarm;
+		private BundleDataObject[] m_bundleTimeBombAlarm;
 
 		[HideInInspector]
 		public AudioSource[] timeBombAlarm;
 
+		[FormerlySerializedAs("bundleAlienLaserFire")]
 		[SerializeField]
-		private BundleDataObject[] bundleAlienLaserFire;
+		private BundleDataObject[] m_bundleAlienLaserFire;
 
 		[HideInInspector]
 		public AudioSource[] alienLaserFire;
 
+		[FormerlySerializedAs("bundleAlienFan")]
 		[SerializeField]
-		private BundleDataObject bundleAlienFan;
+		private BundleDataObject m_bundleAlienFan;
 
 		[HideInInspector]
 		public AudioSource alienFan;
 
+		[FormerlySerializedAs("bundleAlienRotor")]
 		[SerializeField]
-		private BundleDataObject bundleAlienRotor;
+		private BundleDataObject m_bundleAlienRotor;
 
 		[HideInInspector]
 		public AudioSource alienRotor;
 
+		[FormerlySerializedAs("bundleJingleBell")]
 		[SerializeField]
-		private BundleDataObject bundleJingleBell;
+		private BundleDataObject m_bundleJingleBell;
 
 		[HideInInspector]
 		public AudioSource jingleBell;
 
+		[FormerlySerializedAs("bundleAlienSodaBottleStart")]
 		[SerializeField]
-		private BundleDataObject bundleAlienSodaBottleStart;
+		private BundleDataObject m_bundleAlienSodaBottleStart;
 
 		[HideInInspector]
 		public AudioSource alienSodaBottleStart;
 
+		[FormerlySerializedAs("bundleAlienSodaBottleLoop")]
 		[SerializeField]
-		private BundleDataObject bundleAlienSodaBottleLoop;
+		private BundleDataObject m_bundleAlienSodaBottleLoop;
 
 		[HideInInspector]
 		public AudioSource alienSodaBottleLoop;
 
+		[FormerlySerializedAs("bundleAlienBeepBoop")]
 		[SerializeField]
-		private BundleDataObject bundleAlienBeepBoop;
+		private BundleDataObject m_bundleAlienBeepBoop;
 
 		[HideInInspector]
 		public AudioSource alienBeepBoop;
 
+		[FormerlySerializedAs("bundleAlienLanguage")]
 		[SerializeField]
-		private BundleDataObject[] bundleAlienLanguage;
+		private BundleDataObject[] m_bundleAlienLanguage;
 
 		[HideInInspector]
 		public AudioSource[] alienLanguage;
 
+		[FormerlySerializedAs("bundleAlienMachineReveal")]
 		[SerializeField]
-		private BundleDataObject bundleAlienMachineReveal;
+		private BundleDataObject m_bundleAlienMachineReveal;
 
 		[HideInInspector]
 		public AudioSource alienMachineReveal;
 
+		[FormerlySerializedAs("bundleCraftingSlime")]
 		[SerializeField]
-		private BundleDataObject bundleCraftingSlime;
+		private BundleDataObject m_bundleCraftingSlime;
 
 		[HideInInspector]
 		public AudioSource craftingSlime;
 
+		[FormerlySerializedAs("bundleAlienBellows")]
 		[SerializeField]
-		private BundleDataObject[] bundleAlienBellows;
+		private BundleDataObject[] m_bundleAlienBellows;
 
 		[HideInInspector]
 		public AudioSource[] alienBellows;
 
+		[FormerlySerializedAs("bundleAlienPunch")]
 		[SerializeField]
-		private BundleDataObject bundleAlienPunch;
+		private BundleDataObject m_bundleAlienPunch;
 
 		[HideInInspector]
 		public AudioSource alienPunch;
 
+		[FormerlySerializedAs("bundleScoreAnticipation")]
 		[SerializeField]
-		private BundleDataObject[] bundleScoreAnticipation;
+		private BundleDataObject[] m_bundleScoreAnticipation;
 
 		[HideInInspector]
 		public AudioSource[] scoreAnticipation;
 
+		[FormerlySerializedAs("bundleScoreImpact")]
 		[SerializeField]
-		private BundleDataObject bundleScoreImpact;
+		private BundleDataObject m_bundleScoreImpact;
 
 		[HideInInspector]
 		public AudioSource scoreImpact;

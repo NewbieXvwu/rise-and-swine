@@ -2,6 +2,7 @@
 
 namespace RiseAndSwine.Levels
 {
+	/// <summary>Completed when the contraption reaches the goal without breaking.</summary>
 	public class PerfectFlightChallenge : Challenge
 	{
 		public override ChallengeType Type

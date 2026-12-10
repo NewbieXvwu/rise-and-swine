@@ -13,6 +13,29 @@ namespace RiseAndSwine.Ui
 {
 	public partial class GuiManager : Singleton<GuiManager>
 	{
+		// Pointers tracked at once (mouse or touches).
+		private const int MaxPointers = 4;
+
+		// The smallest window opened when the game started in full screen, and
+		// the fraction of the display it otherwise takes.
+		private const int MinimumWindowWidth = 640;
+
+		private const int MinimumWindowHeight = 480;
+
+		private const float WindowedDisplayFraction = 0.75f;
+
+		// How far the GUI raycast reaches from the GUI camera.
+		private const float RaycastDistance = 100f;
+
+		// A second click within this time and distance (logical pixels) is a
+		// double click.
+		private const float DoubleClickSeconds = 0.4f;
+
+		private const float DoubleClickLogicalPixels = 100f;
+
+		// Far enough in the past that no full-screen change is pending at start.
+		private const float NoFullScreenChangeTime = -10f;
+
 		public static int PointerCount
 		{
 			get
@@ -105,7 +128,7 @@ namespace RiseAndSwine.Ui
 			m_touchIds = new List<int>();
 			m_focusData = new List<FocusData>();
 			m_pointers = new List<Pointer>();
-			for (int pointerIndex = 0; pointerIndex < 4; pointerIndex++)
+			for (int pointerIndex = 0; pointerIndex < MaxPointers; pointerIndex++)
 			{
 				m_touchIds.Add(-1);
 				m_focusData.Add(new FocusData());
@@ -121,8 +144,8 @@ namespace RiseAndSwine.Ui
 				// (kept up to date by TrackWindowedSize). If the game has never been
 				// windowed, open a comfortable window instead of a display-sized one.
 				Resolution currentResolution = Screen.currentResolution;
-				m_originalResolutionWidth = Mathf.Max(640, Mathf.RoundToInt((float)currentResolution.width * 0.75f));
-				m_originalResolutionHeight = Mathf.Max(480, Mathf.RoundToInt((float)currentResolution.height * 0.75f));
+				m_originalResolutionWidth = Mathf.Max(MinimumWindowWidth, Mathf.RoundToInt((float)currentResolution.width * WindowedDisplayFraction));
+				m_originalResolutionHeight = Mathf.Max(MinimumWindowHeight, Mathf.RoundToInt((float)currentResolution.height * WindowedDisplayFraction));
 			}
 		}
 
@@ -155,14 +178,14 @@ namespace RiseAndSwine.Ui
 			Ray ray = camera.ScreenPointToRay(screenPosition);
 			RaycastHit raycastHit;
 #if UNITY_EDITOR
-			bool didHit = GamePhysics.Raycast(ray, out raycastHit, 100f, guiLayerMask);
+			bool didHit = GamePhysics.Raycast(ray, out raycastHit, RaycastDistance, guiLayerMask);
 			if (RaycastTraced != null)
 			{
 				RaycastTraced(ray, didHit, raycastHit);
 			}
 			if (didHit)
 #else
-			if (GamePhysics.Raycast(ray, out raycastHit, 100f, guiLayerMask))
+			if (GamePhysics.Raycast(ray, out raycastHit, RaycastDistance, guiLayerMask))
 #endif
 			{
 				widget = raycastHit.collider.gameObject.GetComponent<Widget>();
@@ -310,7 +333,7 @@ namespace RiseAndSwine.Ui
 
 		private bool m_lastFullScreen;
 
-		private float m_fullScreenChangeTime = -10f;
+		private float m_fullScreenChangeTime = NoFullScreenChangeTime;
 
 		private bool m_pointerCapturedByOverlay;
 

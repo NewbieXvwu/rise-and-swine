@@ -229,7 +229,6 @@ GameObject:
   - component: {fileID: 4628613066942352}
   - component: {fileID: 65718262929598929}
   - component: {fileID: 114027069616030621}
-  - component: {fileID: 114101609972492723}
   m_Layer: 9
   m_Name: Part_MetalWings_01_SET
   m_TagString: Untagged
@@ -323,18 +322,6 @@ MonoBehaviour:
   m_constructionIconSprite: {fileID: 114668120662353275, guid: 2e4c36c9d7a3c296499a4b768ae330f9, type: 3}
   liftConstant: 1.5
   dragConstant: 0.4
---- !u!114 &114101609972492723
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1604820865569163}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0ba8e06e9ea2bb8c49f219784a5ff3d8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1 &1944097688951099
 GameObject:
   m_ObjectHideFlags: 0

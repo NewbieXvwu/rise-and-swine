@@ -199,8 +199,8 @@ namespace RiseAndSwine.Ui
 				else if (pointer.up)
 				{
 					// 100 logical pixels, i.e. 200 physical pixels on a 2x Retina display.
-					float doubleClickDistance = DisplayMetrics.Scale(100f);
-					if (Time.time - m_doubleClickStartTime < 0.4f && (pointer.position - m_doubleClickPosition).sqrMagnitude < doubleClickDistance * doubleClickDistance)
+					float doubleClickDistance = DisplayMetrics.Scale(DoubleClickLogicalPixels);
+					if (Time.time - m_doubleClickStartTime < DoubleClickSeconds && (pointer.position - m_doubleClickPosition).sqrMagnitude < doubleClickDistance * doubleClickDistance)
 					{
 						m_doubleClickActive = false;
 						pointer.doubleClick = true;

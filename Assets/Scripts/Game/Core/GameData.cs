@@ -16,6 +16,17 @@ namespace RiseAndSwine.Core
 {
 	public class GameData : ScriptableObject
 	{
+		// The episode and level definition assets (the level and episode
+		// definitions note, D2), in registration order: the main episodes in
+		// their index order (LegacyEpisodeIds), then the race levels and the
+		// sandboxes; the levels episode by episode.
+		[SerializeField] private List<EpisodeDefinition> m_episodes = new List<EpisodeDefinition>();
+		[SerializeField] private List<LevelDefinition> m_levels = new List<LevelDefinition>();
+
+		public IReadOnlyList<EpisodeDefinition> Episodes => m_episodes;
+
+		public IReadOnlyList<LevelDefinition> Levels => m_levels;
+
 		public GameObject GetPart(BasePart.PartType type)
 		{
 			return GetPart(LegacyPartIds.ToId(type));
@@ -45,7 +56,7 @@ namespace RiseAndSwine.Core
 		{
 			foreach (CustomPartInfo customPartInfo in m_customParts)
 			{
-				if (id != PartIds.Pumpkin || GameProgress.HasKey("SecretPumpkin", GameProgress.Location.Local, null))
+				if (id != PartIds.Pumpkin || GameProgress.HasKey(ProgressKeys.SecretPumpkin, GameProgress.Location.Local, null))
 				{
 					if (customPartInfo.Id == id)
 					{
@@ -126,11 +137,6 @@ namespace RiseAndSwine.Core
 				Debug.LogError($"{nameof(GameData)}: no part reaction for '{id}'.");
 			}
 			return result;
-		}
-
-		public RaceLevels.LevelData FindRaceLevel(string identifier)
-		{
-			return m_raceLevels.GetLevelData(identifier);
 		}
 
 		private void ReadPartReactions()
@@ -256,12 +262,6 @@ namespace RiseAndSwine.Core
 		public List<GameObject> m_parts;
 
 		public List<CustomPartInfo> m_customParts;
-
-		public List<Episode> m_episodeLevels;
-
-		public SandboxLevels m_sandboxLevels;
-
-		public RaceLevels m_raceLevels;
 
 		public List<GameObject> m_desserts;
 

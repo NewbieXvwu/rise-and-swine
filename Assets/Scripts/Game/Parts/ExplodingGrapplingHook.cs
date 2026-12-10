@@ -5,8 +5,12 @@ using UnityEngine;
 
 namespace RiseAndSwine.Parts
 {
+	/// <summary>The alien grappling hook: a touch fires its projectile (ExplodingGrapplingHookProjectile).</summary>
 	public class ExplodingGrapplingHook : BasePart
 	{
+		// The projectile sits just in front of the launcher.
+		private const float ProjectileDepth = 0.1f;
+
 		public override bool CanBeEnabled()
 		{
 			return true;
@@ -89,7 +93,7 @@ namespace RiseAndSwine.Parts
 			m_currentProjectile = Instantiate<GameObject>(m_projectilePrefab).GetComponent<ExplodingGrapplingHookProjectile>();
 			m_particleEffect.Play();
 			m_currentProjectile.transform.parent = transform;
-			m_currentProjectile.transform.localPosition = Vector3.forward * 0.1f;
+			m_currentProjectile.transform.localPosition = Vector3.forward * ProjectileDepth;
 			m_currentProjectile.transform.rotation = transform.rotation;
 			Physics.IgnoreCollision(m_currentProjectile.GetComponentInChildren<Collider>(), gameObject.GetComponentInChildren<Collider>());
 			ExplodingGrapplingHookProjectile projectile = m_currentProjectile;

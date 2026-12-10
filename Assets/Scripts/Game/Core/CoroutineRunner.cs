@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>A persistent object that runs coroutines for code that has no MonoBehaviour of its own, or whose object may be destroyed before the coroutine ends. It creates itself on first use.</summary>
 	public class CoroutineRunner : Singleton<CoroutineRunner>
 	{
 		public new static CoroutineRunner Instance
@@ -33,7 +34,7 @@ namespace RiseAndSwine.Core
 
 		public void DelayAction(Action action, float seconds, bool realTime = true)
 		{
-			StartCoroutine(CoroutineRunner.DelayActionSequence(action, seconds, realTime));
+			StartCoroutine(DelayActionSequence(action, seconds, realTime));
 		}
 
 		public static IEnumerator DelayActionSequence(Action action, float seconds, bool realTime)

@@ -4,8 +4,15 @@ using UnityEngine;
 
 namespace RiseAndSwine.Parts
 {
+	/// <summary>The hook at the end of a grappling hook's rope: it sticks to what it hits, with a fixed joint on a rigidbody (Dynamic) or held in place on static ground (Static).</summary>
 	public class Hook : MonoBehaviour
 	{
+		// The hook only checks for a surface when it moves at least this far in a step.
+		private const float MinTravelDistance = 0.1f;
+
+		// Position Z and rotation X and Y frozen: the hook moves in the level's plane.
+		private const RigidbodyConstraints PlanarConstraints = (RigidbodyConstraints)56;
+
 		public bool activeInHierarchy
 		{
 			get
@@ -17,13 +24,13 @@ namespace RiseAndSwine.Parts
 		public void Awake()
 		{
 			m_rigidbody = GetComponent<Rigidbody>();
-			attachType = Hook.AttachType.None;
+			attachType = AttachType.None;
 		}
 
 		private void FixedUpdate()
 		{
 			float travelDistance = m_rigidbody.linearVelocity.magnitude * Time.fixedDeltaTime;
-			if (travelDistance > 0.1f)
+			if (travelDistance > MinTravelDistance)
 			{
 				Ray ray = new Ray(transform.position, transform.right);
 				LayerMask layerMask = 1 << LayerMask.NameToLayer("Light");
@@ -31,7 +38,7 @@ namespace RiseAndSwine.Parts
 				if (GamePhysics.Raycast(ray, out raycastHit, travelDistance, ~layerMask.value) && (raycastHit.collider.tag == "Dynamic" || raycastHit.collider.tag == "Contraption"))
 				{
 					transform.parent = null;
-					attachType = Hook.AttachType.Dynamic;
+					attachType = AttachType.Dynamic;
 					m_rigidbody.linearVelocity = Vector3.zero;
 					m_rigidbody.angularVelocity = Vector3.zero;
 					transform.position = raycastHit.point;
@@ -80,18 +87,18 @@ namespace RiseAndSwine.Parts
 			{
 				return;
 			}
-			if (coll != null && attachType == Hook.AttachType.None && m_stickingAllowed)
+			if (coll != null && attachType == AttachType.None && m_stickingAllowed)
 			{
 				transform.parent = null;
 				if (coll.rigidbody != null)
 				{
 					AttachToRigidbody(coll.rigidbody);
-					attachType = Hook.AttachType.Dynamic;
+					attachType = AttachType.Dynamic;
 				}
 				else
 				{
 					m_rigidbody.constraints = RigidbodyConstraints.FreezeAll;
-					attachType = Hook.AttachType.Static;
+					attachType = AttachType.Static;
 				}
 				m_rigidbody.linearVelocity = Vector3.zero;
 				m_rigidbody.angularVelocity = Vector3.zero;
@@ -108,7 +115,7 @@ namespace RiseAndSwine.Parts
 
 		public void OnEnable()
 		{
-			attachType = Hook.AttachType.None;
+			attachType = AttachType.None;
 			allowSticking(true);
 			if (transform.parent != null)
 			{
@@ -116,7 +123,7 @@ namespace RiseAndSwine.Parts
 			}
 		}
 
-		public Hook.AttachType GetAttachType()
+		public AttachType GetAttachType()
 		{
 			return attachType;
 		}
@@ -128,13 +135,13 @@ namespace RiseAndSwine.Parts
 
 		public void Reset()
 		{
-			m_rigidbody.constraints = (RigidbodyConstraints)56;
+			m_rigidbody.constraints = PlanarConstraints;
 			if (m_dynamicJoint != null)
 			{
 				Destroy(m_dynamicJoint);
 			}
 			allowSticking(false);
-			attachType = Hook.AttachType.None;
+			attachType = AttachType.None;
 		}
 
 		public void allowSticking(bool allow)
@@ -153,11 +160,12 @@ namespace RiseAndSwine.Parts
 
 		private FixedJoint m_dynamicJoint;
 
-		private Hook.AttachType attachType;
+		private AttachType attachType;
 
 		[SerializeField]
 		private BasePart.JointConnectionStrength m_dynamicAttachJointStrength;
 
+		/// <summary>What the hook is stuck to.</summary>
 		public enum AttachType
 		{
 			None,

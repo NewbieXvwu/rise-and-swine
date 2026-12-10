@@ -3,6 +3,7 @@ using UnityEngine.SceneManagement;
 
 namespace RiseAndSwine.Levels
 {
+	/// <summary>Gives terrain colliders the PhysX cooking options the original game had.</summary>
 	// Keeps terrain MeshColliders on PhysX BVH33 (without UseFastMidphase),
 	// including colliders added dynamically at runtime by third-party e2dTerrain
 	// scripts and scene-placed terrain instances.

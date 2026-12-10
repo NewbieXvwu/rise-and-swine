@@ -117,6 +117,7 @@ GameObject:
   - component: {fileID: 104}
   - component: {fileID: 103}
   - component: {fileID: 102}
+  - component: {fileID: 2048039414}
   m_Layer: 10
   m_Name: ShopButton
   m_TagString: Untagged
@@ -171,6 +172,7 @@ GameObject:
   - component: {fileID: 79}
   - component: {fileID: 108}
   - component: {fileID: 107}
+  - component: {fileID: 1604292188}
   m_Layer: 10
   m_Name: SandboxToggle
   m_TagString: Untagged
@@ -310,6 +312,7 @@ GameObject:
   - component: {fileID: 122}
   - component: {fileID: 121}
   - component: {fileID: 120}
+  - component: {fileID: 262454232}
   m_Layer: 10
   m_Name: HomeButton
   m_TagString: Untagged
@@ -2042,6 +2045,7 @@ MonoBehaviour:
     m_targetComponent: 
     m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 0}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -2202,10 +2206,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 6}
-    m_targetComponent: ShopOpener
-    m_methodToInvoke: OpenShop
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 2048039414}
   messageTargetObject: {fileID: 0}
   targetComponent: MainMenu
   methodToInvoke: OpenShop
@@ -2232,7 +2237,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bf0ae0e57ceb838e42df66d247f265b9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_sandboxLevels: {fileID: 114899624038428348, guid: 7b3a66837edc77ae40a65287cc721daf, type: 3}
 --- !u!114 &107
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2264,15 +2268,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 17}
-    m_targetComponent: CompactEpisodeSelector
-    m_methodToInvoke: ReleaseRotation
-    m_parameters:
-    - typeName: System.Boolean
-      name: toggleRotation
-      stringValue: 
-      intValue: 0
-      boolValue: 1
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
+  m_action: {fileID: 1604292188}
   messageTargetObject: {fileID: 0}
   targetComponent: MainMenu
   methodToInvoke: OpenShop
@@ -2400,6 +2400,7 @@ MonoBehaviour:
     m_targetComponent: 
     m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 0}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -2510,10 +2511,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 17}
-    m_targetComponent: CompactEpisodeSelector
-    m_methodToInvoke: GoToMainMenu
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 262454232}
   messageTargetObject: {fileID: 17}
   targetComponent: EpisodeSelector
   methodToInvoke: GoToMainMenu
@@ -2689,8 +2691,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4c02ed192e6a198f414115144d07634e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  episodeSelector: {fileID: 123}
-  clickThreshold: 0.2
+  m_episodeSelector: {fileID: 123}
+  m_clickThreshold: 0.2
   m_toggleSound: {fileID: 82732633668074576, guid: 1f431b6ccf41d584423b3cb635eebe41, type: 3}
 --- !u!114 &129
 MonoBehaviour:
@@ -2793,6 +2795,21 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
+--- !u!114 &262454232
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 16}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 098c08f26ade464b9636f1c2d456d3ce, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.CompactEpisodeSelectorAction
+  m_target: {fileID: 123}
+  m_kind: 1
+  m_toggleRotation: 0
 --- !u!114 &294526762
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -2817,6 +2834,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!114 &370103929
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -2841,6 +2859,35 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
+--- !u!114 &1604292188
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 098c08f26ade464b9636f1c2d456d3ce, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.CompactEpisodeSelectorAction
+  m_target: {fileID: 123}
+  m_kind: 2
+  m_toggleRotation: 1
+--- !u!114 &2048039414
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f3b2d88fcbc4cf9b800cb2599508eab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Store.ShopOpenerAction
+  m_target: {fileID: 103}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
