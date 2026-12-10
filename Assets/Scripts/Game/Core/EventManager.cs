@@ -26,6 +26,7 @@ namespace RiseAndSwine.Core
 		/// slot a plain Connect would, so the order handlers run in is the same,
 		/// and once the owner is destroyed it is no longer called and leaves the
 		/// bus the next time the event is sent. Disconnect still ends it early.
+		/// The handler must be a single method, not a combined delegate.
 		/// </summary>
 		public static void Connect<T>(UnityEngine.Object owner, OnEvent<T> handler) where T : Event
 		{
@@ -40,42 +41,68 @@ namespace RiseAndSwine.Core
 			{
 				return;
 			}
+			if (handler.GetInvocationList().Length > 1)
+			{
+				// Disconnect matches an owned entry by the one handler it
+				// wraps, so a combined delegate could never be disconnected.
+				Debug.LogError($"EventManager.Connect<{typeof(T).Name}>: an owned handler must be a single method, not a combined delegate; the handler is not connected");
+				return;
+			}
 			EventManager.EventTypeManager<T>.handler += new OwnedHandler<T>(owner, handler).Invoke;
+			EventManager.EventTypeManager<T>.OwnedCount++;
 		}
 
 		public static void Disconnect<T>(OnEvent<T> handler) where T : Event
 		{
-			Delegate owned = EventManager.LastOwnedMatch(handler);
-			if (owned != null)
+			if (EventManager.EventTypeManager<T>.OwnedCount > 0 && handler != null)
 			{
-				EventManager.EventTypeManager<T>.handler = (OnEvent<T>)Delegate.Remove(EventManager.EventTypeManager<T>.handler, owned);
+				OwnedHandler<T> owned = EventManager.LastOwnedMatch(handler);
+				if (owned != null)
+				{
+					owned.Remove();
+					return;
+				}
 			}
-			else
-			{
-				EventManager.EventTypeManager<T>.handler -= handler;
-			}
+			EventManager.EventTypeManager<T>.handler -= handler;
 		}
 
 		// Disconnect removes the last entry equal to its argument, as -= does,
 		// where an owned entry counts as equal to the handler it wraps. This is
 		// that entry when it is an owned one, and null when it is a plain one or
 		// there is none, so the plain -= of the original removes it: without
-		// owned subscriptions Disconnect is exactly what it always was.
-		private static Delegate LastOwnedMatch<T>(OnEvent<T> handler) where T : Event
+		// owned subscriptions Disconnect is exactly what it always was, and
+		// does not even read the invocation list.
+		private static OwnedHandler<T> LastOwnedMatch<T>(OnEvent<T> handler) where T : Event
 		{
 			OnEvent<T> connected = EventManager.EventTypeManager<T>.handler;
-			if (connected == null || handler == null)
+			if (connected == null)
 			{
 				return null;
 			}
 			Delegate[] entries = connected.GetInvocationList();
+			Delegate[] parts = handler.GetInvocationList();
+			if (parts.Length > 1)
+			{
+				// -= removes a combined delegate as a run of entries, which an
+				// owned entry can never be part of: only the plain entries can
+				// go, and an owned handler named in it stays connected.
+				foreach (Delegate entry in entries)
+				{
+					if (entry.Target is OwnedHandler<T> owned && Array.Exists(parts, part => owned.Wraps(part)))
+					{
+						Debug.LogError($"EventManager.Disconnect<{typeof(T).Name}>: {owned.Name} was connected with an owner and cannot be disconnected as part of a combined delegate; disconnect it on its own");
+						break;
+					}
+				}
+				return null;
+			}
 			for (int i = entries.Length - 1; i >= 0; i--)
 			{
 				if (entries[i].Target is OwnedHandler<T> owned)
 				{
 					if (owned.Wraps(handler))
 					{
-						return entries[i];
+						return owned;
 					}
 				}
 				else if (entries[i].Equals(handler))
@@ -113,6 +140,9 @@ namespace RiseAndSwine.Core
 		{
 			private readonly UnityEngine.Object m_owner;
 			private readonly OnEvent<T> m_handler;
+			// Each Connect makes its own wrapper, so a wrapper is on the bus
+			// at most once; this says whether it still is.
+			private bool m_connected = true;
 
 			public OwnedHandler(UnityEngine.Object owner, OnEvent<T> handler)
 			{
@@ -120,20 +150,32 @@ namespace RiseAndSwine.Core
 				m_handler = handler;
 			}
 
+			public string Name => m_handler.Method.Name;
+
 			public void Invoke(T data)
 			{
 				if (m_owner == null)
 				{
 					// Send calls the handlers it read before the first one ran,
 					// so leaving the bus here does not change who else this send
-					// reaches.
-					EventManager.EventTypeManager<T>.handler -= Invoke;
+					// reaches. A nested send may already have removed it.
+					if (m_connected)
+					{
+						Remove();
+					}
 					return;
 				}
 				m_handler(data);
 			}
 
-			public bool Wraps(OnEvent<T> handler) => m_handler.Equals(handler);
+			public bool Wraps(Delegate handler) => m_handler.Equals(handler);
+
+			public void Remove()
+			{
+				EventManager.EventTypeManager<T>.handler -= Invoke;
+				EventManager.EventTypeManager<T>.OwnedCount--;
+				m_connected = false;
+			}
 		}
 
 		private class EventTypeManager<T> where T : Event
@@ -142,10 +184,18 @@ namespace RiseAndSwine.Core
 			// connected and never disconnected would still be called.
 			static EventTypeManager()
 			{
-				StaticState.ResetOnPlay(() => EventManager.EventTypeManager<T>.handler = null);
+				StaticState.ResetOnPlay(() =>
+				{
+					EventManager.EventTypeManager<T>.handler = null;
+					EventManager.EventTypeManager<T>.OwnedCount = 0;
+				});
 			}
 
 			public static OnEvent<T> handler;
+
+			// How many owned entries handler holds: while there are none,
+			// Disconnect is the plain -= and reads nothing else.
+			public static int OwnedCount;
 		}
 	}
 }

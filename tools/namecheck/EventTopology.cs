@@ -19,7 +19,8 @@ namespace NameCheck;
 /// generic method that passes its own type parameter on to Send, Connect or
 /// Disconnect (EventManager.SendOnNextUpdate, a test helper) is a wrapper:
 /// its call sites are listed with the type argument they give it, and the
-/// calls inside it are not. Every #if branch is read.
+/// calls inside it are not. Every #if branch is read, for the calls and
+/// for the event types it declares.
 /// </summary>
 internal static class EventTopology
 {
@@ -185,21 +186,28 @@ internal static class EventTopology
 		var busMethods = new HashSet<string>(StringComparer.Ordinal);
 		foreach (var kind in Enum.GetValues<Kind>())
 		{
-			var method = manager.GetMembers(kind.ToString()).OfType<IMethodSymbol>().SingleOrDefault(m => m.TypeParameters.Length == 1);
-			if (method == null)
+			// Every overload: Connect also takes an owner.
+			var methods = manager.GetMembers(kind.ToString()).OfType<IMethodSymbol>().Where(m => m.TypeParameters.Length == 1).ToList();
+			if (methods.Count == 0)
 			{
 				problems.Add($"{DocPath}: EventManager has no generic {kind} method");
 				return null;
 			}
-			bus[Key(method)] = [(kind, 0)];
-			busNames.Add(method.Name);
-			busMethods.Add(Key(method));
+			foreach (var method in methods)
+			{
+				bus[Key(method)] = [(kind, 0)];
+				busNames.Add(method.Name);
+				busMethods.Add(Key(method));
+			}
 		}
 		var wrappers = new Dictionary<string, string>(StringComparer.Ordinal);
 
 		// Every call in every #if branch; the trees of a branch other than the
 		// default one are bound in a compilation that has them instead.
 		var calls = new List<(Func<SemanticModel> Semantic, InvocationExpressionSyntax Call, string Name)>();
+		// Types that only another branch declares (an editor-only test event):
+		// their calls are read, so their declarations are too.
+		var branchTypes = new List<(Func<SemanticModel> Semantic, BaseTypeDeclarationSyntax Declaration)>();
 		foreach (var tree in trees)
 		{
 			var text = tree.GetText().ToString();
@@ -216,6 +224,13 @@ internal static class EventTopology
 						calls.Add((Semantic, call, name));
 					}
 				}
+				if (variant != tree)
+				{
+					// Only a base list can make a type an event.
+					branchTypes.AddRange(variant.GetRoot().DescendantNodes().OfType<BaseTypeDeclarationSyntax>()
+						.Where(declaration => declaration.BaseList != null)
+						.Select(declaration => (Semantic: (Func<SemanticModel>)Semantic, Declaration: declaration)));
+				}
 			}
 		}
 
@@ -231,10 +246,16 @@ internal static class EventTopology
 				// arguments are already inferred: the one candidate is the call.
 				var candidates = info.CandidateSymbols.OfType<IMethodSymbol>().Select(m => m.GetConstructedReducedFrom() ?? m)
 					.Where(m => bus.ContainsKey(Key(m))).ToList();
-				if (method == null && candidates.Count == 1 && !candidates[0].TypeArguments.Any(type =>
-					type.TypeKind == TypeKind.Error || type is ITypeParameterSymbol parameter && SymbolEqualityComparer.Default.Equals(parameter.DeclaringMethod, candidates[0].OriginalDefinition)))
+				// The same for overloads of one bus method (Connect with and
+				// without an owner), told apart by how many arguments they
+				// take: an editor-only owner type declared in another file is
+				// an error type in an #if branch's compilation.
+				var arity = call.Call.ArgumentList.Arguments.Count;
+				var matching = candidates.Count == 1 ? candidates : candidates.Where(m => m.Parameters.Length == arity).ToList();
+				if (method == null && matching.Count == 1 && !matching[0].TypeArguments.Any(type =>
+					type.TypeKind == TypeKind.Error || type is ITypeParameterSymbol parameter && SymbolEqualityComparer.Default.Equals(parameter.DeclaringMethod, matching[0].OriginalDefinition)))
 				{
-					method = candidates[0];
+					method = matching[0];
 				}
 				method = method?.GetConstructedReducedFrom() ?? method;
 				if (method == null && candidates.Count > 0)
@@ -310,9 +331,10 @@ internal static class EventTopology
 				if (kind != Kind.Send)
 				{
 					var argument = (semantic.GetOperation(call.Call) as IInvocationOperation)?.Arguments
-						.FirstOrDefault(argument => argument.Parameter?.Type is INamedTypeSymbol parameterType && Key(parameterType.OriginalDefinition) == onEventKey);
+						.FirstOrDefault(argument => argument.Parameter?.Type is INamedTypeSymbol parameterType && Key(parameterType.OriginalDefinition) == onEventKey)?.Value
+						?? HandlerArgument(call.Call, method, onEventKey, semantic);
 					handler = argument != null
-						? DescribeHandler(root, argument.Value, semantic, nested: false)
+						? DescribeHandler(root, argument, semantic, nested: false)
 						: new Handler($"handler inside {via}", SourcePlace(root, definition.Locations.FirstOrDefault()),
 							$"{Key(definition)}@{place.File}:{place.Line}:{column}");
 				}
@@ -331,6 +353,17 @@ internal static class EventTopology
 		{
 			events[Key(type)] = new EventType(Key(type), TypeName(type), Namespace(type), SourcePlace(root, type.Locations.FirstOrDefault()));
 		}
+		var eventKey = Key(eventInterface);
+		foreach (var (semantic, declaration) in branchTypes)
+		{
+			// Bound in the branch's own compilation, whose symbols are not the
+			// default one's: compared by name.
+			if (semantic().GetDeclaredSymbol(declaration) is INamedTypeSymbol type && !events.ContainsKey(Key(type))
+				&& type.AllInterfaces.Any(candidate => Key(candidate) == eventKey))
+			{
+				events[Key(type)] = new EventType(Key(type), TypeName(type), Namespace(type), SourcePlace(root, type.Locations.FirstOrDefault()));
+			}
+		}
 		foreach (var site in sites.Values.Where(site => !events.ContainsKey(site.Event)))
 		{
 			// Sent or connected with a type the code does not declare as an
@@ -348,6 +381,22 @@ internal static class EventTopology
 			.ToList();
 		return new Topology(events.Values.ToList(), numbered,
 			wrappers.Select(wrapper => (wrapper.Value, calledWrappers.Contains(wrapper.Key))).OrderBy(wrapper => wrapper.Value, StringComparer.Ordinal).ToList());
+	}
+
+	// The handler argument of a call that only bound by its candidate (an
+	// owner of an error type): no invocation operation, so found by its
+	// parameter's name or position.
+	private static IOperation? HandlerArgument(InvocationExpressionSyntax call, IMethodSymbol method, string onEventKey, SemanticModel semantic)
+	{
+		var parameter = method.Parameters.FirstOrDefault(parameter => parameter.Type is INamedTypeSymbol type && Key(type.OriginalDefinition) == onEventKey);
+		if (parameter == null)
+		{
+			return null;
+		}
+		var arguments = call.ArgumentList.Arguments;
+		var argument = arguments.FirstOrDefault(argument => argument.NameColon?.Name.Identifier.ValueText == parameter.Name)
+			?? (parameter.Ordinal < arguments.Count && arguments[parameter.Ordinal].NameColon == null ? arguments[parameter.Ordinal] : null);
+		return argument != null ? semantic.GetOperation(argument.Expression) : null;
 	}
 
 	private static Handler DescribeHandler(string root, IOperation value, SemanticModel semantic, bool nested)

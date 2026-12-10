@@ -159,6 +159,15 @@ namespace RiseAndSwine.TestSupport
 			EventManager.Disconnect(twice);
 			Empty(errors, "plain then owned");
 
+			// Disconnect(null) removes nothing, with or without owned entries.
+			EventManager.Connect(one);
+			EventManager.Connect(owner, two);
+			EventManager.Disconnect<ProbeEvent>(null);
+			Expect(errors, calls, "disconnect null", "1", "2");
+			EventManager.Disconnect(one);
+			EventManager.Disconnect(two);
+			Empty(errors, "disconnect null");
+
 			// A handler that disconnects itself while it runs (TimeBomb).
 			EventManager.OnEvent<ProbeEvent> once = null;
 			once = data =>
@@ -238,6 +247,34 @@ namespace RiseAndSwine.TestSupport
 				Empty(errors, check);
 			}
 
+			// A send nested in another, after the outer one's dead owned entry
+			// was read: the inner send removes it, and the outer one, which
+			// still holds it, skips it without removing anything again.
+			OwnedEventOwner nestedVictim = NewOwner("nested victim");
+			bool nested = false;
+			EventManager.OnEvent<ProbeEvent> nester = data =>
+			{
+				calls.Add(nested ? "inner" : "outer");
+				if (!nested)
+				{
+					nested = true;
+					Object.DestroyImmediate(nestedVictim.gameObject);
+					EventManager.Send(default(ProbeEvent));
+				}
+			};
+			EventManager.OnEvent<ProbeEvent> nestedHandler = Record(calls, "victim");
+			EventManager.Connect(nester);
+			EventManager.Connect(nestedVictim, nestedHandler);
+			EventManager.Connect(owner, three);
+			Expect(errors, calls, "nested send over a dead owned entry", "outer", "inner", "3", "3");
+			if (Entries() != 2 || OwnedEntries() != 1)
+			{
+				errors.Add($"nested send over a dead owned entry: {Entries()} entries and {OwnedEntries()} owned left, expected 2 and 1");
+			}
+			EventManager.Disconnect(nester);
+			EventManager.Disconnect(three);
+			Empty(errors, "nested send over a dead owned entry");
+
 			// An owner kept with DontDestroyOnLoad outlives the scene it came
 			// from; an owner in that scene dies with it.
 			Scene scene = SceneManager.CreateScene("OwnedEventScene");
@@ -279,6 +316,49 @@ namespace RiseAndSwine.TestSupport
 			int gained = Entries() - before;
 			EventManager.Disconnect(handler);
 			return gained;
+		}
+
+		/// <summary>
+		/// Combined (multicast) delegates. Connect with an owner refuses one
+		/// and logs; Disconnect with one removes the plain entries as -= always
+		/// did and logs when it names an owned handler, which stays connected.
+		/// Each case that logs is marked "logs"; the test expects one error
+		/// for each, in order. Adds what went wrong to errors.
+		/// </summary>
+		public static void CheckCombinedDelegates(List<string> errors)
+		{
+			List<string> calls = new List<string>();
+			OwnedEventOwner owner = NewOwner("combined");
+			EventManager.OnEvent<ProbeEvent> one = Record(calls, "1");
+			EventManager.OnEvent<ProbeEvent> two = Record(calls, "2");
+			EventManager.OnEvent<ProbeEvent> three = Record(calls, "3");
+
+			// logs
+			EventManager.Connect(owner, one + two);
+			Expect(errors, calls, "owned connect of a combined delegate");
+			Empty(errors, "owned connect of a combined delegate");
+
+			// The plain rule, with an unrelated owned entry on the bus.
+			EventManager.Connect(owner, three);
+			EventManager.Connect(one);
+			EventManager.Connect(two);
+			EventManager.Disconnect(one + two);
+			Expect(errors, calls, "plain entries disconnected as a combined delegate", "3");
+			EventManager.Disconnect(three);
+			Empty(errors, "plain entries disconnected as a combined delegate");
+
+			// logs
+			OwnedEventOwner other = NewOwner("combined other");
+			EventManager.Connect(owner, one);
+			EventManager.Connect(other, two);
+			EventManager.Disconnect(one + two);
+			Expect(errors, calls, "owned entries named in a combined delegate stay", "1", "2");
+			EventManager.Disconnect(one);
+			EventManager.Disconnect(two);
+			Empty(errors, "owned entries named in a combined delegate");
+
+			Object.DestroyImmediate(owner.gameObject);
+			Object.DestroyImmediate(other.gameObject);
 		}
 
 		private static OwnedEventOwner NewOwner(string name)
@@ -359,6 +439,11 @@ namespace RiseAndSwine.TestSupport
 			{
 				errors.Add($"{check}: {entries} entries left on the bus");
 			}
+			int owned = OwnedEntries();
+			if (owned != 0)
+			{
+				errors.Add($"{check}: EventManager counts {owned} owned entries on an empty bus");
+			}
 		}
 
 		// The entries of the probe event's multicast delegate, read through
@@ -371,6 +456,16 @@ namespace RiseAndSwine.TestSupport
 				?? throw new InvalidOperationException("EventManager.EventTypeManager<T>.handler not found");
 			Delegate handler = (Delegate)field.GetValue(null);
 			return handler == null ? 0 : handler.GetInvocationList().Length;
+		}
+
+		// EventManager's count of the probe event's owned entries.
+		private static int OwnedEntries()
+		{
+			Type manager = typeof(EventManager).GetNestedType("EventTypeManager`1", BindingFlags.NonPublic)
+				?? throw new InvalidOperationException("EventManager.EventTypeManager<T> not found");
+			FieldInfo field = manager.MakeGenericType(typeof(ProbeEvent)).GetField("OwnedCount", BindingFlags.Public | BindingFlags.Static)
+				?? throw new InvalidOperationException("EventManager.EventTypeManager<T>.OwnedCount not found");
+			return (int)field.GetValue(null);
 		}
 	}
 }

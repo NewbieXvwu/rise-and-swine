@@ -71,6 +71,18 @@ namespace RiseAndSwine.PlayModeSmokeTests
 			}
 		}
 
+		[Test]
+		public void CombinedDelegatesNeverReachOwnedEntries()
+		{
+			MethodInfo check = s_support.GetMethod("CheckCombinedDelegates", BindingFlags.Public | BindingFlags.Static);
+			Assert.That(check, Is.Not.Null);
+			LogAssert.Expect(LogType.Error, new Regex("an owned handler must be a single method, not a combined delegate; the handler is not connected"));
+			LogAssert.Expect(LogType.Error, new Regex("was connected with an owner and cannot be disconnected as part of a combined delegate"));
+			var errors = new List<string>();
+			check.Invoke(null, new object[] { errors });
+			Assert.That(errors, Is.Empty, string.Join("\n", errors));
+		}
+
 		private static IEnumerator Run(MethodInfo method, object result)
 		{
 			Assert.That(method, Is.Not.Null);
