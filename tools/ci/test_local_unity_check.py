@@ -454,7 +454,8 @@ class WorktreeTests(unittest.TestCase):
         scripts = tempfile.mkdtemp(prefix="rs-local-check-scripts-")
         self.addCleanup(shutil.rmtree, scripts)
         for name in ("local-unity-check.sh", "local-unity-check-worktree.sh", "unity-test-run.sh", "unity_test_plan.py",
-                     "explicit-tests.eval", "staged_bundles.py", "affected.py", "editor_reset.py", "unity_audio.py"):
+                     "explicit-tests.eval", "compiled-scripts.eval", "staged_bundles.py", "affected.py", "editor_reset.py",
+                     "unity_audio.py"):
             with open(os.path.join(scripts, name), "w", encoding="utf-8") as f:
                 f.write(name)
         # No Editor: a key that matches no other, so nothing is reused.
@@ -474,7 +475,8 @@ class WorktreeTests(unittest.TestCase):
         scripts = tempfile.mkdtemp(prefix="rs-local-check-scripts-")
         self.addCleanup(shutil.rmtree, scripts)
         for name in ("local-unity-check.sh", "local-unity-check-worktree.sh", "unity-test-run.sh", "unity_test_plan.py",
-                     "explicit-tests.eval", "staged_bundles.py", "affected.py", "editor_reset.py", "unity_audio.py"):
+                     "explicit-tests.eval", "compiled-scripts.eval", "staged_bundles.py", "affected.py", "editor_reset.py",
+                     "unity_audio.py"):
             with open(os.path.join(scripts, name), "w", encoding="utf-8") as f:
                 f.write(name)
         save = os.path.join(scripts, "save-baseline")
@@ -503,6 +505,14 @@ class WorktreeTests(unittest.TestCase):
             f.write("changed")
         changed = key()
         self.assertNotEqual(changed, saved)
+        # The Editor's build target, as the run read it from the live Editor
+        # (build_target_answer): another target compiles other code.
+        code, mac, err = self.bash(f'build_target_answer=StandaloneOSX; RS_SAVE_BASELINE="{save}" checks_key "{scripts}"')
+        self.assertEqual(code, 0, err)
+        code, ios, err = self.bash(f'build_target_answer=iOS; RS_SAVE_BASELINE="{save}" checks_key "{scripts}"')
+        self.assertEqual(code, 0, err)
+        self.assertNotEqual(mac, ios)
+        self.assertNotEqual(mac, changed)
 
     def test_no_record_means_no_pass(self):
         head = self.branch("pr", {"Assets/B.cs": "b\n"})
