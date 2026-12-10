@@ -43,8 +43,9 @@ Status: implemented
 
 ### 实测（12-10）
 
-- 第二个 worktree `~/rise-and-swine-int2`：检出 + Library 约 2–3.5 GB（第一个是 3.5 GB，Library 2.0 GB，不是此前估计的 10 GB 以上）；batchmode 首次导入约 5 分钟内就 ready（M5 Pro，此时第一个 Editor 同时在跑真实检查）。
-- 内存：一次检查中 Editor 进程树（含 import worker、DataStore、Burst）的 RSS 在 7–10 GB 之间，峰值约 10 GB；int2 首次导入时峰值 13.3 GB；两个 Editor 同时工作时合计峰值约 20.7 GB。此时整机 `PhysMem` 46 GB used，压缩器约 10 GB，swap 用了 5 GB 且没有增长，`memory_pressure` 报 69% free。第三个 Editor 还要 7–13 GB，会把整机推进持续换页，所以默认 N=2；N 可以在 `train-slots.txt` 里加行配置（列车本身对 N 没有限制）。
+- 第二个 worktree `~/rise-and-swine-int2`：检出 + Library + 用户目录共 2.1 GB（第一个是 3.5 GB，Library 2.0 GB，不是此前估计的 10 GB 以上）；batchmode 首次导入约 4 分钟（10:55:48 到 10:59:41，M5 Pro，此时第一个 Editor 同时在跑真实检查）。
+- 只用 int2 的真实试跑（状态只写进文件）：#382 #389 叠在 #499 #500 的计划合并上。前两次分别撞上共享的存档目录和 SimHost 端口（见上一节；第二次还让队列里同时检查的 #503 假失败了一次）；第三次在隔离之后通过，用时 10.5 分钟（含一次 Editor 重启），期间 int 在检查队列里的 #412。
+- 内存：一次检查中 Editor 进程树（含 import worker、DataStore、Burst）的 RSS 在 7–10 GB 之间，峰值约 10 GB；int2 首次导入时峰值 13.3 GB；两个 Editor 同时工作时合计峰值约 20.7 GB（int2 首次导入加 int 的检查），两个都在检查时约 14.9 GB（int2 7.0 GB，int 8.1 GB）。此时整机 `PhysMem` 46 GB used，压缩器约 10 GB，swap 用了 5 GB 且没有增长，`memory_pressure` 报 69% free。第三个 Editor 还要 7–13 GB，会把整机推进持续换页，所以默认 N=2；N 可以在 `train-slots.txt` 里加行配置（列车本身对 N 没有限制）。
 - 吞吐（估计）：两组都通过时，一轮约等于一次检查加第一组的合并，第二组的合并和下一次检查重叠，两个槽位每 ~25 分钟合并约 10 个 PR，是原来（每 ~30 分钟 5 个）的约 1.7–2 倍。一组失败时，它后面的组作废（最多浪费一个槽位的一次检查），失败组的成员照旧拆成单独检查。
 
 ## Alternatives considered
