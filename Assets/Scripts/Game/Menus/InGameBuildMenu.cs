@@ -109,8 +109,8 @@ namespace RiseAndSwine.Menus
 
 		private void Awake()
 		{
-			EventManager.Connect<PartPlacedEvent>(new EventManager.OnEvent<PartPlacedEvent>(OnPartPlaced));
-			EventManager.Connect<PartRemovedEvent>(new EventManager.OnEvent<PartRemovedEvent>(OnPartRemoved));
+			EventManager.Connect<PartPlacedEvent>(this, new EventManager.OnEvent<PartPlacedEvent>(OnPartPlaced));
+			EventManager.Connect<PartRemovedEvent>(this, new EventManager.OnEvent<PartRemovedEvent>(OnPartRemoved));
 		}
 
 		private void OnDestroy()
@@ -181,11 +181,11 @@ namespace RiseAndSwine.Menus
 			bool @bool = GameProgress.GetBool(ProgressKeys.AutoBuildAvailable(Singleton<GameManager>.Instance.CurrentSceneName), false, GameProgress.Location.Local, null);
 			m_superBlueprintButton.SetUsedState(@bool);
 			SetSuperAutoBuildAvailable(@bool);
-			EventManager.Connect<InGameBuildMenu.AutoBuildEvent>(new EventManager.OnEvent<InGameBuildMenu.AutoBuildEvent>(SetSuperAutoBuildButtonAmount));
-			EventManager.Connect<InGameBuildMenu.ApplySuperGlueEvent>(new EventManager.OnEvent<InGameBuildMenu.ApplySuperGlueEvent>(SetSuperGlueButtonAmount));
-			EventManager.Connect<InGameBuildMenu.ApplySuperMagnetEvent>(new EventManager.OnEvent<InGameBuildMenu.ApplySuperMagnetEvent>(SetSuperMagnetButtonAmount));
-			EventManager.Connect<InGameBuildMenu.ApplyTurboChargeEvent>(new EventManager.OnEvent<InGameBuildMenu.ApplyTurboChargeEvent>(SetTurboChargeButtonAmount));
-			EventManager.Connect<InGameBuildMenu.ApplyNightVisionEvent>(new EventManager.OnEvent<InGameBuildMenu.ApplyNightVisionEvent>(SetNightVisionButtonAmount));
+			EventManager.Connect<InGameBuildMenu.AutoBuildEvent>(this, new EventManager.OnEvent<InGameBuildMenu.AutoBuildEvent>(SetSuperAutoBuildButtonAmount));
+			EventManager.Connect<InGameBuildMenu.ApplySuperGlueEvent>(this, new EventManager.OnEvent<InGameBuildMenu.ApplySuperGlueEvent>(SetSuperGlueButtonAmount));
+			EventManager.Connect<InGameBuildMenu.ApplySuperMagnetEvent>(this, new EventManager.OnEvent<InGameBuildMenu.ApplySuperMagnetEvent>(SetSuperMagnetButtonAmount));
+			EventManager.Connect<InGameBuildMenu.ApplyTurboChargeEvent>(this, new EventManager.OnEvent<InGameBuildMenu.ApplyTurboChargeEvent>(SetTurboChargeButtonAmount));
+			EventManager.Connect<InGameBuildMenu.ApplyNightVisionEvent>(this, new EventManager.OnEvent<InGameBuildMenu.ApplyNightVisionEvent>(SetNightVisionButtonAmount));
 			OnPurchaseSucceeded component = m_superGlueButton.GetComponent<OnPurchaseSucceeded>();
 			if (component != null)
 			{
