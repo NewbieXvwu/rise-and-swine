@@ -165,6 +165,17 @@ IL2CPP 把方法搬到别的类型、加一层转发后，生成的 C++ 和内�
 - IL 证明（T 的 `compare_il.py --member-moves`，五种配置）：现有快照只编译没有 partial 文件的版本，所以照 D 的做法走一条链。B 是把 D 的六个 partial 文件按固定顺序拼回一个 `Contraption.cs` 的临时提交，H 是对本分支（去掉样本支撑那一处）做同样拼接的临时提交。`--partial-split B → D`：44 个程序集 0 处不同；`--member-moves B → H`：44 个程序集里只有 `Assembly-CSharp` 在五种配置下各差一行，都是 `FinishConnectedComponentSearch` 的方法头 `initlocals` 由 False 变 True，指令逐条相同。原因：方法体变长，超出小方法头能放的 63 字节，编译器改用大方法头并照例设 `localsinit`；这个方法没有局部变量，这个标志不起作用。这是工具的缺口，已报给 T：没有局部变量时应忽略这个标志。拼接本身没有对本分支单独证明（带辅助对象文件的提交做基点会被判为快照过期），依据是 B 用同一个拼接脚本、`B → D` 已证明拼接只改布局。
 - 还要跑：T 合并（并补上 `initlocals` 规则）后在真实分支上重跑证明；合并队列里的严格回放、五个样本逐字节相同、PlayMode 冒烟；macOS 回放播放器三个后端逐行比合并基点；1000 步长严格回放。
 
+**X2 状态（2026-12-11，草稿 PR，叠在 X1 上）**：按上面的归属全部搬完，没有搬不动的成员，也没有改归属。
+
+- 搬进 `ContraptionPower` 的字段：三张计数表 `m_oneShotPartAmount`、`m_poweredPartAmount`、`m_pushablePartAmount`，在辅助对象里改成 `readonly`（从来不整表替换）。主人只在 `StartContraption` 的气球段经内部属性 `OneShotPartAmount` 读第一张表。`Contraption` 的字段声明处换成 `private readonly ContraptionPower m_power = new ContraptionPower();`，位置就是原来第一张表的位置。
+- 搬走的 23 个方法体逐句不变，只有证明规则允许的改写：`m_parts` 变成追加的 `parts` 参数（15 个方法），`ActivatePartType` 和 `ActivateOnePartOfType` 另外追加 `m_pig`；辅助对象内部互相调用时把这些参数照原样往下传。`ActivatePartType` 的 lambda 只捕获 `partId`、`direction`、`startAll`，闭包类随方法搬走。20 个公开方法在 `Contraption` 留一行转发；原本私有的 `ActivateOnePartOfType`、`EnableComponentEngines`、`InitializeEngines` 不留转发，主人的三处启动/重建序列（`StartContraption`、`Update`、`FinishConnectedComponentSearch`）直接调 `m_power.InitializeEngines(m_parts)`、`m_power.CountActiveParts(m_parts)`，顺序不变。
+- 样本支撑：`ContraptionSampleTestSupport` 先读 `Contraption.m_power` 再读三张表，输出里的表名不变；`BalloonSandbagSampleTestSupport` 原来反射调私有的 `Contraption.ActivateOnePartOfType(part)`，现在调 `ContraptionPower.ActivateOnePartOfType(part, parts, pig)`，传入 `running.Parts`（就是 `m_parts` 本身）和 `running.m_pig`，与转发会传的完全相同。`static-state.txt` 增加两个 `s_power`。
+- 风格棘轮：`new int[8]` 三处和 `Value[3]` 一处的 `magic-number` 债务随方法从 `.Parts.cs`、`.Power.cs` 搬到 `ContraptionPower.cs`，X1 加的"搬家计划把辅助文件并进主人文件组"直接适用，组内总数不变。
+- 计划文件 `tools/format/moves/h5-x2-contraption-power.json`。
+- IL 证明（T 在 3001b5d64，含 `initlocals` 规则）：仍走临时提交链。B 是 X1 头 `70f999f5f` 把六个 partial 文件按 X1 的顺序拼成一个 `Contraption.cs`，再把 `ContraptionJoints.cs` 作为第二个命名空间块接在后面（它的 using 放进块内，免得文件顶层的 `using System` 让 `Object.Destroy` 有歧义）；H 是本分支做同样拼接，两个样本支撑文件取 X1 的版本。`--member-moves`：44 个程序集 0 处不同，五种配置下 `Assembly-CSharp` 都是"3 个字段、23 个方法（20 个有转发）、1 个生成成员搬进 `ContraptionPower`"。工具列出的"追加状态改在调用处读"共 16 处：15 处 `m_parts`、1 处 `m_pig`（`ActivateOnePartOfType`）。逐条核对：`m_parts` 只在初始化器和 `StartContraption` 开头整表替换，`m_pig` 只在 `StartContraption` 的第一圈循环里写，两者都早于主人在 `StartContraption` 里调动力网络的位置；被搬的方法体只调零件的方法（`SetEnabled`、`ProcessTouch`、`InitializeEngine` 等）和调用方给的谓词，`StartContraption` 只由游戏模式在新克隆上调（`BaseGameMode`、`CakeRaceMode`、`MenuContraptionController`），碰不到正在执行的这个装置；没有 `Contraption` 的子类。所以每处读到的值与原来相同。
+- 没证明的仍是两处：拼接对本分支的布局中性（理由同 X1），和样本支撑改动。
+- 还要跑：T 合并后在真实分支上重跑证明；合并队列里的严格回放、五个样本逐字节相同、PlayMode 冒烟；macOS 回放播放器三个后端；1000 步长严格回放。
+
 ### 模组看到什么
 
 - **今天**：模组编译时看到 `Contraption` 的全部公开成员（4 个 public 字段、约 94 个公开方法和属性）；Harmony 的补丁目标就是这些方法。`expected/modding-api.txt` 只管 `RiseAndSwine.Modding`，不含 `Contraption`。
