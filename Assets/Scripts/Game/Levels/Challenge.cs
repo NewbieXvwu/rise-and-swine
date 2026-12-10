@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Levels
 {
+	/// <summary>The base of a level's star challenges. Each challenge says whether it is completed; the list holds the challenges of the loaded level.</summary>
 	public abstract class Challenge : WPFMonoBehaviour
 	{
 		public static List<Challenge> Challenges
@@ -87,6 +88,7 @@ namespace RiseAndSwine.Levels
 		[SerializeField]
 		private int m_challengeNumber;
 
+		/// <summary>The kinds of star challenge.</summary>
 		public enum ChallengeType
 		{
 			DontUseParts,
@@ -97,6 +99,7 @@ namespace RiseAndSwine.Levels
 			Max
 		}
 
+		/// <summary>Orders challenges by GameObject name, the order the level screens list them in.</summary>
 		public class ChallengeOrder : IComparer<Challenge>
 		{
 			public int Compare(Challenge obj1, Challenge obj2)
@@ -105,6 +108,7 @@ namespace RiseAndSwine.Levels
 			}
 		}
 
+		/// <summary>Where a challenge's icon is drawn and at what scale.</summary>
 		[Serializable]
 		public class IconPlacement
 		{

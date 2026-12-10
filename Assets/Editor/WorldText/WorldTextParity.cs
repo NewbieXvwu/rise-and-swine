@@ -28,6 +28,67 @@ public static class WorldTextParity
 
 	private const int RenderLayer = 31;
 
+	// Length of "<quad", the tag that starts an icon in legacy TextMesh text.
+	private const int QuadTagLength = 5;
+
+	// TextAnchor is laid out in rows of three: column = value % 3, row = value / 3.
+	private const int AnchorColumns = 3;
+
+	// An anchor moves the block by half its size per column right or row down.
+	private const float HalfBlock = 0.5f;
+
+	// Sample strings per locale for the layout comparison and per font for the
+	// rendered one.
+	private const int LayoutSamplesPerLocale = 12;
+
+	private const int RenderSamplesPerFont = 4;
+
+	// TextMeshPro's line spacing is an offset in hundredths of a line.
+	private const float TmpLineSpacingScale = 100f;
+
+	// A TextMesh draws one font unit at a tenth of a world unit per unit of
+	// character size.
+	private const float TextMeshUnitScale = 0.1f;
+
+	private const int WhiteTextureSize = 4;
+
+	// Line spacing of the rendered comparison.
+	private const float RenderLineSpacing = 0.8f;
+
+	// The render cameras sit in front of everything they draw.
+	private const float CameraZ = -10f;
+
+	// The rendered comparison draws at PixelsPerUnit with a margin of
+	// RenderMargin units, up to MaxRenderSize pixels a side.
+	private const float PixelsPerUnit = 100f;
+
+	private const float RenderMargin = 2f;
+
+	private const int MaxRenderSize = 4096;
+
+	private const int DepthBufferBits = 24;
+
+	// Kerning that differs by less than this is the same.
+	private const float KerningTolerance = 0.001f;
+
+	// The depth check: a 20-unit blue quad at z = -1, white "WWW" drawn behind it
+	// and then in front of it at z = -2.
+	private const float DepthCheckOrthographicSize = 5f;
+
+	private const float BackgroundQuadSize = 20f;
+
+	private const float InFrontZ = -2f;
+
+	private const float DepthCheckFontSize = 19.2f;
+
+	private const int VisibilityRenderSize = 200;
+
+	// A pixel with red and green above this is white text, not the blue quad.
+	private const int BrightChannel = 128;
+
+	// The fourth corner of a glyph quad (two triangles over corners 0 to 3).
+	private const int QuadLastCorner = 3;
+
 	// The results of the last runs, for WorldTextLayoutTests.
 	public static int LastLargestPixelDifference;
 
@@ -66,7 +127,7 @@ public static class WorldTextParity
 		char previous = '\0';
 		for (int i = 0; i < text.Length; i++)
 		{
-			bool isQuad = text[i] == '<' && string.CompareOrdinal(text, i, "<quad", 0, 5) == 0;
+			bool isQuad = text[i] == '<' && string.CompareOrdinal(text, i, "<quad", 0, QuadTagLength) == 0;
 			if (previous != '\0' && !isQuad && text[i] != '\n')
 			{
 				float kerning = Kerning(font, previous, text[i]);
@@ -92,7 +153,7 @@ public static class WorldTextParity
 				continue;
 			}
 			var element = new Element { Origin = pen, Line = lines.Count };
-			if (text[i] == '<' && string.CompareOrdinal(text, i, "<quad", 0, 5) == 0)
+			if (text[i] == '<' && string.CompareOrdinal(text, i, "<quad", 0, QuadTagLength) == 0)
 			{
 				int end = text.IndexOf('>', i);
 				string tag = text.Substring(i, end - i + 1);
@@ -120,8 +181,8 @@ public static class WorldTextParity
 		alignedWidths.Add(pen - lastKerning);
 		float blockWidth = widths.Max();
 		float blockHeight = lineHeight + (lines.Count - 1) * lineHeight * lineSpacing;
-		float left = -0.5f * ((int)anchor % 3) * blockWidth;
-		float top = 0.5f * ((int)anchor / 3) * blockHeight;
+		float left = -HalfBlock * ((int)anchor % AnchorColumns) * blockWidth;
+		float top = HalfBlock * ((int)anchor / AnchorColumns) * blockHeight;
 		var result = new List<Element>();
 		for (int i = 0; i < lines.Count; i++)
 		{
@@ -218,7 +279,7 @@ public static class WorldTextParity
 				text.fontSharedMaterial = fontAsset.material;
 				float localeWorst = 0f;
 				int cases = 0;
-				var strings = SampleStrings(locale, 12);
+				var strings = SampleStrings(locale, LayoutSamplesPerLocale);
 				strings.Add(" [snout] 2500 ");
 				foreach (string sample in strings)
 				{
@@ -234,13 +295,13 @@ public static class WorldTextParity
 								{
 									List<Element> expected = LegacyLayout(font, legacyText, anchor, alignment, lineSpacing);
 									text.fontSize = font.fontSize * characterSize;
-									text.lineSpacing = (lineSpacing - 1f) * 100f;
+									text.lineSpacing = (lineSpacing - 1f) * TmpLineSpacingScale;
 									layout.GetType().GetProperty("Anchor").SetValue(layout, anchor);
 									layout.GetType().GetProperty("Alignment").SetValue(layout, alignment);
 									text.text = textMeshProText;
 									text.ForceMeshUpdate(true, true);
 									TMP_TextInfo info = text.textInfo;
-									float unit = characterSize * 0.1f;
+									float unit = characterSize * TextMeshUnitScale;
 									int next = 0;
 									for (int i = 0; i < info.characterCount; i++)
 									{
@@ -315,7 +376,7 @@ public static class WorldTextParity
 			objects.Add(modelObject);
 			MeshRenderer modelRenderer = modelObject.AddComponent<MeshRenderer>();
 			MeshFilter modelFilter = modelObject.AddComponent<MeshFilter>();
-			var white = new Texture2D(4, 4) { hideFlags = HideFlags.HideAndDontSave };
+			var white = new Texture2D(WhiteTextureSize, WhiteTextureSize) { hideFlags = HideFlags.HideAndDontSave };
 			objects.Add(white);
 			var quadMaterial = new Material(Shader.Find("Unlit/Texture")) { mainTexture = white, hideFlags = HideFlags.HideAndDontSave };
 			objects.Add(quadMaterial);
@@ -325,7 +386,7 @@ public static class WorldTextParity
 				Font font = Resources.Load<Font>("Localization/Fonts/" + fontName);
 				string locale = fontNames.First(pair => pair.Value == fontName).Key;
 				textMesh.font = font;
-				var strings = SampleStrings(locale, 4);
+				var strings = SampleStrings(locale, RenderSamplesPerFont);
 				strings.Add(LegacyIconText("[snout]", " [snout] 2500 "));
 				int fontWorst = 0;
 				foreach (string sample in strings)
@@ -341,30 +402,26 @@ public static class WorldTextParity
 							textMesh.text = sample;
 							textMesh.anchor = anchor;
 							textMesh.alignment = alignment;
-							textMesh.lineSpacing = 0.8f;
-							List<Element> layout = LegacyLayout(font, sample, anchor, alignment, 0.8f);
+							textMesh.lineSpacing = RenderLineSpacing;
+							List<Element> layout = LegacyLayout(font, sample, anchor, alignment, RenderLineSpacing);
 							Mesh mesh = ModelMesh(layout);
 							objects.Add(mesh);
 							modelFilter.sharedMesh = mesh;
 							Bounds bounds = textRenderer.bounds;
 							bounds.Encapsulate(mesh.bounds);
-							camera.transform.position = new Vector3(bounds.center.x, bounds.center.y, -10f);
+							camera.transform.position = new Vector3(bounds.center.x, bounds.center.y, CameraZ);
 							camera.orthographicSize = bounds.extents.y + 1f;
-							int width = Mathf.Min(4096, Mathf.CeilToInt((bounds.size.x + 2f) * 100f));
-							int height = Mathf.Min(4096, Mathf.CeilToInt((bounds.size.y + 2f) * 100f));
+							int width = Mathf.Min(MaxRenderSize, Mathf.CeilToInt((bounds.size.x + RenderMargin) * PixelsPerUnit));
+							int height = Mathf.Min(MaxRenderSize, Mathf.CeilToInt((bounds.size.y + RenderMargin) * PixelsPerUnit));
 							camera.aspect = (float)width / height;
-							camera.orthographicSize = (height / 100f) * 0.5f;
+							camera.orthographicSize = (height / PixelsPerUnit) * 0.5f;
 							modelObject.SetActive(false);
 							textObject.SetActive(true);
 							Color32[] legacy = Render(camera, width, height);
 							textObject.SetActive(false);
 							modelObject.SetActive(true);
 							Color32[] model = Render(camera, width, height);
-							int caseWorst = 0;
-							for (int i = 0; i < legacy.Length; i++)
-							{
-								caseWorst = Mathf.Max(caseWorst, Mathf.Abs(legacy[i].r - model[i].r), Mathf.Abs(legacy[i].g - model[i].g), Mathf.Abs(legacy[i].b - model[i].b));
-							}
+							int caseWorst = LargestChannelDifference(legacy, model);
 							if (caseWorst > 1)
 							{
 								report.AppendLine("    " + caseWorst + " " + anchor + " " + alignment + " \"" + sample.Replace("\n", "\\n") + "\"");
@@ -387,6 +444,38 @@ public static class WorldTextParity
 			}
 		}
 		return report.ToString();
+	}
+
+	// The largest difference of a red, green or blue value between two
+	// renders of the same size. Written out without Mathf.Max: its
+	// four-argument overload takes a params array, one allocation per pixel
+	// of every render compared, which was most of the time of
+	// WorldTextLayoutTests.TextMeshMatchesTheLayoutModel (12-09: 90 s with it,
+	// 15 s without).
+	private static int LargestChannelDifference(Color32[] first, Color32[] second)
+	{
+		int largest = 0;
+		for (int i = 0; i < first.Length; i++)
+		{
+			Color32 a = first[i];
+			Color32 b = second[i];
+			int red = a.r > b.r ? a.r - b.r : b.r - a.r;
+			int green = a.g > b.g ? a.g - b.g : b.g - a.g;
+			int blue = a.b > b.b ? a.b - b.b : b.b - a.b;
+			if (red > largest)
+			{
+				largest = red;
+			}
+			if (green > largest)
+			{
+				largest = green;
+			}
+			if (blue > largest)
+			{
+				largest = blue;
+			}
+		}
+		return largest;
 	}
 
 	// Every pair of letters, digits and common punctuation: the kerning
@@ -423,7 +512,7 @@ public static class WorldTextParity
 					{
 						kerned++;
 					}
-					if (Mathf.Abs(legacy - asset) > 0.001f)
+					if (Mathf.Abs(legacy - asset) > KerningTolerance)
 					{
 						report.AppendLine("  " + fontName + ": \"" + first + second + "\" differs: TextMesh " + legacy + ", font asset " + asset);
 					}
@@ -446,8 +535,8 @@ public static class WorldTextParity
 			objects.Add(cameraObject);
 			Camera camera = cameraObject.AddComponent<Camera>();
 			camera.orthographic = true;
-			camera.orthographicSize = 5f;
-			camera.transform.position = new Vector3(0f, 0f, -10f);
+			camera.orthographicSize = DepthCheckOrthographicSize;
+			camera.transform.position = new Vector3(0f, 0f, CameraZ);
 			camera.clearFlags = CameraClearFlags.SolidColor;
 			camera.backgroundColor = Color.black;
 			camera.cullingMask = 1 << RenderLayer;
@@ -458,7 +547,7 @@ public static class WorldTextParity
 			objects.Add(quad);
 			UnityEngine.Object.DestroyImmediate(quad.GetComponent<Collider>());
 			quad.transform.position = new Vector3(0f, 0f, -1f);
-			quad.transform.localScale = new Vector3(20f, 20f, 1f);
+			quad.transform.localScale = new Vector3(BackgroundQuadSize, BackgroundQuadSize, 1f);
 			var opaque = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { color = Color.blue, hideFlags = HideFlags.HideAndDontSave };
 			objects.Add(opaque);
 			quad.GetComponent<MeshRenderer>().sharedMaterial = opaque;
@@ -482,13 +571,13 @@ public static class WorldTextParity
 				}
 				text.fontSharedMaterial = preset;
 				text.text = "WWW";
-				text.fontSize = 19.2f;
+				text.fontSize = DepthCheckFontSize;
 				text.alignment = TextAlignmentOptions.Center;
 				text.rectTransform.sizeDelta = Vector2.zero;
 				text.color = Color.white;
 				text.ForceMeshUpdate(true, true);
 				bool drawnBehind = Visible(camera) > 0;
-				tmpObject.transform.position = new Vector3(0f, 0f, -2f);
+				tmpObject.transform.position = new Vector3(0f, 0f, InFrontZ);
 				bool drawnInFront = Visible(camera) > 0;
 				tmpObject.SetActive(false);
 				bool same = drawnBehind == visibleBehind && drawnInFront;
@@ -509,9 +598,9 @@ public static class WorldTextParity
 	private static int Visible(Camera camera)
 	{
 		int visible = 0;
-		foreach (Color32 pixel in Render(camera, 200, 200))
+		foreach (Color32 pixel in Render(camera, VisibilityRenderSize, VisibilityRenderSize))
 		{
-			if (pixel.r > 128 && pixel.g > 128)
+			if (pixel.r > BrightChannel && pixel.g > BrightChannel)
 			{
 				visible++;
 			}
@@ -529,12 +618,12 @@ public static class WorldTextParity
 		{
 			int first = vertices.Count;
 			Rect box = element.Box;
-			vertices.Add(new Vector3(element.Origin + box.xMin, element.Baseline + box.yMin) * 0.1f);
-			vertices.Add(new Vector3(element.Origin + box.xMin, element.Baseline + box.yMax) * 0.1f);
-			vertices.Add(new Vector3(element.Origin + box.xMax, element.Baseline + box.yMax) * 0.1f);
-			vertices.Add(new Vector3(element.Origin + box.xMax, element.Baseline + box.yMin) * 0.1f);
+			vertices.Add(new Vector3(element.Origin + box.xMin, element.Baseline + box.yMin) * TextMeshUnitScale);
+			vertices.Add(new Vector3(element.Origin + box.xMin, element.Baseline + box.yMax) * TextMeshUnitScale);
+			vertices.Add(new Vector3(element.Origin + box.xMax, element.Baseline + box.yMax) * TextMeshUnitScale);
+			vertices.Add(new Vector3(element.Origin + box.xMax, element.Baseline + box.yMin) * TextMeshUnitScale);
 			uvs.AddRange(element.Uv);
-			(element.IsQuad ? quads : glyphs).AddRange(new[] { first, first + 1, first + 2, first, first + 2, first + 3 });
+			(element.IsQuad ? quads : glyphs).AddRange(new[] { first, first + 1, first + 2, first, first + 2, first + QuadLastCorner });
 		}
 		var mesh = new Mesh { hideFlags = HideFlags.HideAndDontSave, subMeshCount = quads.Count > 0 ? 2 : 1 };
 		mesh.SetVertices(vertices);
@@ -550,7 +639,7 @@ public static class WorldTextParity
 
 	private static Color32[] Render(Camera camera, int width, int height)
 	{
-		RenderTexture target = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32);
+		RenderTexture target = RenderTexture.GetTemporary(width, height, DepthBufferBits, RenderTextureFormat.ARGB32);
 		camera.targetTexture = target;
 		camera.Render();
 		RenderTexture active = RenderTexture.active;

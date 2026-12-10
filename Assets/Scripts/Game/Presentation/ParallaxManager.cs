@@ -5,6 +5,22 @@ namespace RiseAndSwine.Presentation
 {
 	public class ParallaxManager : MonoBehaviour
 	{
+		// How far each layer moves for each unit the camera moves sideways: 1 follows
+		// the camera exactly, smaller values lag behind (farther away), and the foreground
+		// moves against the camera because it is closer than the play plane.
+		private const float ForegroundSpeedX = 0.4f;
+
+		private const float FurtherSpeedX = 0.7f;
+
+		private const float FarSpeedX = 0.6f;
+
+		private const float NearSpeedX = 0.4f;
+
+		private const float SkySpeedX = 0.8f;
+
+		// The foreground slides down by this fraction of the camera's vertical movement.
+		private const float ForegroundSpeedY = 0.2f;
+
 		private void Start()
 		{
 			m_backgroundLayerFurther = GameObject.FindGameObjectsWithTag("ParallaxLayerFurther");
@@ -66,11 +82,11 @@ namespace RiseAndSwine.Presentation
 			m_offset.x = m_offset.x + deltaX;
 			if (deltaX != 0f)
 			{
-				SetHorizontalPosition(m_backgroundLayerForeground, -0.4f);
-				SetHorizontalPosition(m_backgroundLayerFurther, 0.7f);
-				SetHorizontalPosition(m_backgroundLayerFar, 0.6f);
-				SetHorizontalPosition(m_backgroundLayerNear, 0.4f);
-				SetHorizontalPosition(m_backgroundLayerSky, 0.8f);
+				SetHorizontalPosition(m_backgroundLayerForeground, -ForegroundSpeedX);
+				SetHorizontalPosition(m_backgroundLayerFurther, FurtherSpeedX);
+				SetHorizontalPosition(m_backgroundLayerFar, FarSpeedX);
+				SetHorizontalPosition(m_backgroundLayerNear, NearSpeedX);
+				SetHorizontalPosition(m_backgroundLayerSky, SkySpeedX);
 				SetHorizontalPosition(m_backgroundLayerFixedFollowCamera, 1f);
 				for (int customLayerIndex = 0; customLayerIndex < m_miscellanousLayer.Count; customLayerIndex++)
 				{
@@ -88,7 +104,7 @@ namespace RiseAndSwine.Presentation
 					Vector3 foregroundPosition = foregroundLayer.transform.position;
 					if (foregroundPosition.y <= m_fgLimitY)
 					{
-						foregroundPosition -= Vector3.up * deltaY * 0.2f;
+						foregroundPosition -= Vector3.up * deltaY * ForegroundSpeedY;
 					}
 					else
 					{
