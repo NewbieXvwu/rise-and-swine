@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Checks DisableAfterAnimation with shared clips and ButtonLock's read of a playback being disabled.</summary>
 public sealed class DisableAfterAnimationTests
 {
 	private const string SharedClipPath = "Assets/AnimationClip/LevelCompleteUnlockPartAnimation.anim";
@@ -29,8 +30,8 @@ public sealed class DisableAfterAnimationTests
 			Component disable = reward.AddComponent(type);
 			using (var serialized = new SerializedObject(disable))
 			{
-				serialized.FindProperty("target").objectReferenceValue = target;
-				serialized.FindProperty("animName").stringValue = "LevelCompleteUnlockPartAnimation";
+				serialized.FindProperty("m_targetObject").objectReferenceValue = target;
+				serialized.FindProperty("m_animationName").stringValue = "LevelCompleteUnlockPartAnimation";
 				serialized.ApplyModifiedPropertiesWithoutUndo();
 			}
 			reward.SetActive(true);

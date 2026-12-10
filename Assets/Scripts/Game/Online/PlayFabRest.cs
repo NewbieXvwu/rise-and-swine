@@ -42,7 +42,7 @@ namespace RiseAndSwine.Online
 				{ "CustomId", customId },
 				{ "CreateAccount", true }
 			};
-			yield return Send("/Client/LoginWithCustomID", body, false, delegate (JObject data)
+			yield return Send("/Client/LoginWithCustomID", body, false, (JObject data) =>
 			{
 				string ticket = GetRequiredString(data, "SessionTicket");
 				string playFabId = GetRequiredString(data, "PlayFabId");
@@ -59,7 +59,7 @@ namespace RiseAndSwine.Online
 				{ "StartPosition", startPosition },
 				{ "MaxResultsCount", maxCount }
 			};
-			yield return Send("/Client/GetLeaderboard", body, true, delegate (JObject data)
+			yield return Send("/Client/GetLeaderboard", body, true, (JObject data) =>
 			{
 				onSuccess?.Invoke(ParseLeaderboard(data));
 			}, onError);
@@ -72,7 +72,7 @@ namespace RiseAndSwine.Online
 				{ "StatisticName", statisticName },
 				{ "MaxResultsCount", maxCount }
 			};
-			yield return Send("/Client/GetLeaderboardAroundPlayer", body, true, delegate (JObject data)
+			yield return Send("/Client/GetLeaderboardAroundPlayer", body, true, (JObject data) =>
 			{
 				onSuccess?.Invoke(ParseLeaderboard(data));
 			}, onError);
@@ -81,7 +81,7 @@ namespace RiseAndSwine.Online
 		public IEnumerator GetPlayerStatistics(List<string> statisticNames, Action<PlayerStatisticsResult> onSuccess, Action<string> onError)
 		{
 			JObject body = new JObject { { "StatisticNames", ToJArray(statisticNames) } };
-			yield return Send("/Client/GetPlayerStatistics", body, true, delegate (JObject data)
+			yield return Send("/Client/GetPlayerStatistics", body, true, (JObject data) =>
 			{
 				JArray statistics = data["Statistics"] as JArray;
 				if (statistics == null)
@@ -114,7 +114,7 @@ namespace RiseAndSwine.Online
 				{ "PlayFabId", playFabId },
 				{ "Keys", ToJArray(keys) }
 			};
-			yield return Send("/Client/GetUserData", body, true, delegate (JObject data)
+			yield return Send("/Client/GetUserData", body, true, (JObject data) =>
 			{
 				JObject records = data["Data"] as JObject;
 				if (records == null)
@@ -139,7 +139,7 @@ namespace RiseAndSwine.Online
 		public IEnumerator GetTitleData(List<string> keys, Action<TitleDataResult> onSuccess, Action<string> onError)
 		{
 			JObject body = new JObject { { "Keys", ToJArray(keys) } };
-			yield return Send("/Client/GetTitleData", body, true, delegate (JObject data)
+			yield return Send("/Client/GetTitleData", body, true, (JObject data) =>
 			{
 				JObject values = data["Data"] as JObject;
 				if (values == null)
@@ -162,7 +162,7 @@ namespace RiseAndSwine.Online
 			{
 				body["FunctionParameter"] = parameters;
 			}
-			yield return Send("/Client/ExecuteCloudScript", body, true, delegate (JObject data)
+			yield return Send("/Client/ExecuteCloudScript", body, true, (JObject data) =>
 			{
 				// PlayFab reports script failures inside an HTTP 200 with an Error
 				// object and no FunctionResult. Treating that as success made the

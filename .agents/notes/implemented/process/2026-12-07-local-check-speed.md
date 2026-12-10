@@ -27,7 +27,7 @@ Status: implemented
 6. 全量 parity（选中时）；
 7. 冒烟（启动画面 → 主菜单 → 1-1），和以前一样放在最后。
 
-跳过的条件写死在 `unity_test_plan.py` 的 `COVERED_BY_PARITY` 里，只有这两个全名。别的测试被标上这个 category 也照样跑。每个非 `[Explicit]` 测试必须正好被一次请求选中（或者被跳过）；有测试同时属于两个已知 category 时，计划退回到不带过滤器的一次请求，跑全部，和改动前一样。列表读不出来、或者 tree 里还没有这些 category（本 PR 之前的分支）时，结果都是一次请求跑全部，而且不跳过任何测试。覆盖范围不只靠过滤规则推断：最后一次 Edit Mode 请求之后，`unity_test_plan.py --verify` 把各次请求实际跑过的测试名（`--detail full` 的全部结果）和计划对一遍，要求计划里的每个测试正好跑一次、没有计划外的测试，否则检查失败。流水线包更新、列表或过滤语义变了，检查会直接失败，不会悄悄少跑。
+跳过的条件写死在 `unity_test_plan.py` 的 `COVERED_BY_PARITY` 里，只有这两个全名。别的测试被标上这个 category 也照样跑。每个非 `[Explicit]` 测试必须正好被一次请求选中（或者被跳过）；有测试同时属于两个已知 category 时，计划退回到不带过滤器的一次请求，跑全部，和改动前一样。列表读不出来、或者 tree 里还没有这些 category（本 PR 之前的分支）时，结果都是一次请求跑全部，而且不跳过任何测试。覆盖范围不只靠过滤规则推断：最后一次 Edit Mode 请求之后，`unity_test_plan.py --verify` 把各次请求实际跑过的测试名（`--detail full` 的全部结果）和计划对一遍，要求计划里的每个测试正好跑一次、没有计划外的测试，否则检查失败。流水线包更新、列表或过滤语义变了，检查会直接失败，不会悄悄少跑。12-10 起它还要求计划里的每个测试都是 `Passed`：原来一组测试只要结果非空、没有 Failed 就算过，全组都是 Skipped（`Assert.Ignore`、`Assume` 不再成立）也会贴成功（GPT-6.2-Astra 审 #502 时指出）。Play Mode 的核对用的是同一个函数。在本机检查里按设计就过不了的测试，写在 `unity_test_plan.py` 的 `ALLOWED_NOT_PASSED` 里，各自注明原因，而且只允许 Skipped 或 Inconclusive，不允许 Failed。目前只有一个：`AudioOutputTests.PlayOnAwakeStopsNativePlaybackAndKeepsItsTime`，因为检查关掉了 Unity 音频。机器上没有维护者存档时，检查用 `--allow-not-passed` 只放过这一次的存档轨迹测试。允许不通过的测试，在成功状态的摘要里写明名字和状态（`allowed not to pass: ...`），免得一次通过被读成每个测试都通过了。结果只带测试的全名，不带程序集，所以核对时按全名计数而不是看集合：两个程序集里同名的两个测试，要有两条结果（DeepSeek 审 #506 时指出）。
 
 为什么 parity 能替代这两个测试：`BakedLevelsMatchBytes` 把 277 关的每个蓝图先从二进制数据回放一遍，每批一个 Play 会话，用同样的规范 `startTicks`，和同一份 `osxeditor-arm64.strict.json` 基线比 missing、哈希、步数和通过数，并要求基线里每一项都跑到。这正是 `Strict` 的 `Compare` 做的全部比较（`CompleteLevelSourceCheck` 与 `Compare`，`PhysicsReplay.cs`）。准备阶段的检查也相同：Unity 版本、步长、关卡集合与基线一致。它还从烘焙 prefab 再加载每一关（试点的六关也在内），要求场景快照、哈希和完整物理轨迹逐字节相同，这就是 `BakedPilotLevelsMatchBytes` 对试点关卡的全部断言。两者唯一的差别是 parity 在二进制那一侧多写了轨迹和场景快照。如果写快照改变了物理，parity 的二进制一侧会和基线对不上，检查失败，不会让本该失败的检查通过。另外，被过滤的会话能否复现全量结果，由每次都跑的 `FilteredStrictMatchesBaseline` 负责。还有一处依赖：本机没有严格基线文件时，parity 只录不比，`Strict` 会失败；这种情况下仍然要求基线文件、并让检查失败的，是始终运行的 `FilteredStrictMatchesBaseline`。这两条都写在 `COVERED_BY_PARITY` 的注释里，改这三个测试中任何一个时都要重新确认。
 
@@ -82,10 +82,11 @@ Status: implemented
 **合并时的 check.py 提前跑并记账（队列脚本，仓库外）。** 合并要检查的 tree 在 Unity 检查还在跑时就已确定：批次里第 i 个 PR 合进的是"main 加上它前面的成员"，12-05 到 12-09 main 上 137 个 GitHub 合并提交的 tree 都和 `git merge-tree` 对它的两个父提交算出的一样，12-08 夜里 main 的 24 次合并全部来自队列。所以 `~/rs-logs/checkpy-prefixes.sh` 在 Unity 检查期间按队列顺序在本地搭出这条链，对每一环跑 `tools/check.py`（上一环作 `--base`）；`checkpy-cache.sh` 把通过记进 `~/rs-logs/checkpy-passed.txt`，key 是 HEAD 的 tree、`merge-base(base, HEAD)` 的 tree（check.py 对它比空白、风格棘轮读它），以及决定 check.py 跑哪些测试、怎么跑的工具：python3 和它的 numpy、Pillow，`/usr/bin/python3`，两个 dotnet 候选和它们的 SDK，node、npx 和 `npx -y tsx` 解析到的 tsx，`test_explicit_tests_eval.py` 用自己的查找函数找到的 Unity .NET SDK 和 NUnit、test runner 程序集（按内容）。工作区不是正好它的提交（`git status` 失败或有任何输出，或 `Assets/` 下有被忽略的文件）时既不复用也不跑，直接失败；跑完之后工作区变成这样，也不算通过。`merge-h2.sh` 和 `catch-up.sh` 把 main 钉住后调用它：key 相同就不再跑，任何一处不同（main 被别人动过、PR head 变了、前面的成员没合进去）都照常跑 check.py。合并前 `merge-h2.sh` 再取一次远端：`origin/main` 必须还是合并检查用的那个提交，PR 必须还在检查过的 head 上（`gh pr merge --match-head-commit`），否则不合并、重新排队；live 脚本原来没有这一步，合并检查和 `gh pr merge` 之间 main 或 head 动了也照样合并（DeepSeek 审这组脚本时指出）。剩下的只有取远端到 GitHub 建合并提交之间那一两秒：GitHub 没有"只在 base 是某个提交时合并"的选项。说明和安装步骤在 `~/rs-logs/README-checkpy-ledger.md`；12-09 实测：同一条链的第二个 PR 命中（换了提交者身份、tree 相同），main 动过之后不命中并照常跑。提前跑的 check.py 不用 `nice`：工具测试里有墙钟上限，降了优先级在忙的机器上会超时（12-09 试跑时负载 27、`nice -n 10` 下 `test_unity_test_run.py` 失败过一次），失败只是少一次复用。
 
 **看过、没有改的。**
-- **下一批的检查在合并收尾时就开始**：有了上面的记账和本节的并行，合并循环每合并一个 PR 约 1–2 分钟，加上 `snapshot-main.sh`，一个三人批次的检查间隔约 4–7 分钟，而检查本身 12–30 分钟。安全的做法要三处改动：`local-unity-check.sh` 能在指定的基底（上一批测过的合并）上测、不贴状态、只记已通过的 tree；`passed-trees.txt` 要能按整批的合并查（现在只查 main 加一个 PR）；队列在后台合并，之后对下一批正常再跑一次，main 恰好如预想时命中已通过的 tree，否则整次照跑。成员合并失败或 main 被别处动过时整次推测作废，`snapshot-main.sh` 也要排在它后面等 Editor。收益小、改动大，先不做；记账装上之后，检查间隔仍占队列忙碌时间的约 15% 以上时再看。
+- **下一批的检查在合并收尾时就开始**：有了上面的记账和本节的并行，合并循环每合并一个 PR 约 1–2 分钟，加上 `snapshot-main.sh`，一个三人批次的检查间隔约 4–7 分钟，而检查本身 12–30 分钟。安全的做法要三处改动：`local-unity-check.sh` 能在指定的基底（上一批测过的合并）上测、不贴状态、只记已通过的 tree；`passed-trees.txt` 要能按整批的合并查（现在只查 main 加一个 PR）；队列在后台合并，之后对下一批正常再跑一次，main 恰好如预想时命中已通过的 tree，否则整次照跑。成员合并失败或 main 被别处动过时整次推测作废，`snapshot-main.sh` 也要排在它后面等 Editor。收益小、改动大，先不做；记账装上之后，检查间隔仍占队列忙碌时间的约 15% 以上时再看。12-10 试过它的扩展：用第二个 Editor 在前一组的计划合并上同时检查下一组。被否，见[推测合并列车](../../rejected/process/2026-12-10-speculative-merge-train.md)。
 - **全量 parity 仍是最大的单项**（跑了时 10–24 分钟），但能让它少跑的，只有"这次改动不可能让烘焙和二进制两侧不同"的结构化证明。12-09 跑 parity 的检查测的都是 H2/H3 改代码的 PR，它们改的正是关卡组件的脚本，而 parity 要抓的就是改名之后关卡数据读不回来。没有这样的规则，parity 照跑；按关卡缩小也在 12-09 否决了（#449 的 `rejected/process/2026-12-09-per-level-rebake-parity.md`）。
 - **少做 domain reload**（进入 Play 模式时不重载域）：一次检查只花约 2 分钟在 reload 上；不重载会把一批关卡的静态状态带进下一批，回放比较的就不再是游戏真实的加载方式。
 - **Unity 的阶段并行**：一个项目目录只能开一个 Editor，见下面的备选方案。
+- **IL 证明相同时跳过运行时测试**（12-10，#502）：60 次检查只有 1 次能用上，三轮审查仍有漏洞，已否决，见[按 IL 相同跳过运行时测试](../../rejected/process/2026-12-10-il-identical-test-selection.md)。
 
 ## 全量 parity 少做重复的事（12-10）
 
@@ -99,14 +100,24 @@ Status: implemented
 
 **结果（12-10，集成 Editor，一个 Unity 会话）。** 试点六关两侧都设 `PHYSICS_REPLAY_TRACE` 保留全部文件，旧代码（只加计时）和新代码各跑一遍：32 个文件（场景快照和轨迹）逐字节相同；批内写快照 5 → 4 秒、写轨迹 2 → 1 秒。新代码跑全量 `BakedLevelsMatchBytes`：通过，491 秒（同日改前 583、621 秒），批内 425 秒：写快照 184 秒、写轨迹 36 秒、比较文件 5 秒，其余约 200 秒是加载关卡和回放；进出 28 次 Play 模式约 66 秒。
 
-**剩下的。** 写快照仍占批内时间的四成多，一份 0.33 秒，几乎都是 `SerializedObject` 逐属性读原生值（每行约 1 微秒）。再快只能少写属性，那就是少比较，不做。
+**剩下的。** 写快照占批内时间的四成多，平均每份 0.33 秒。这一轮只给整份快照计时，属性类型、路径、值和写文本各花多久，见下节。
 
 **`SimHostInvariance` 不改。** 80 秒里约 40 秒是 `rs_sim.py selftest --pause 2` 在 20 个断点上各等 2 秒真实时间，其余主要是每次新尝试都要的新 Play 会话（哈希取决于起始的 `Time.time`，同一会话里时钟不能倒回）。它要证明的正是"真实时间流逝不影响轨迹"，游戏里读真实时间的阈值有 0.15 秒（音效重复限制）到 1 秒（`LootCrateSlot`）乃至按整秒取整（`RewardSystem`）的，缩短或减少暂停就是放过一部分泄漏。
+
+## 场景快照复用顶层字段的格式（12-10）
+
+在 `ci/faster-parity-check` 的 `64b6b3e28` 上，对 13 关的二进制与烘焙场景各测一次。原写法先正常输出，再对同一场景用带分段计时的写法输出到另一个文件。后一遍 `LevelSceneSnapshot.Write` 平均 390 毫秒（含计时开销）：属性类型 85 毫秒，属性路径 69 毫秒，读取并格式化值 91 毫秒（其中解析对象引用 30 毫秒），写属性行 41 毫秒，创建 `SerializedObject` 和取得迭代器 34 毫秒，`Next` 22 毫秒，其余 48 毫秒。仅 `episode_6_level_10` 就反复写同名的顶层字段，例如每个对象和组件都有 `m_ObjectHideFlags`。
+
+`LevelSceneSnapshot` 仍按 Unity 的迭代顺序读取每条实际路径和值。顶层字段的种类和数值类型由对象的具体类型声明，同一份快照内按具体类型、缩进和完整路径复用这两项以及“缩进、路径、等号”这段文字。若按上一个组件的字段序号直接套用，数组长度一变，后面的值就会写错行。嵌套路径即使相同，也可能属于不同的托管引用类型，因此每次向 Unity 取种类。对象引用每次仍读目标，同一目标只拼一次引用文字，空目标仍查标识符以区分 `missing` 和 `null`。代价是字典要留到这份快照写完，下一份重新建立。比较和保留两侧完整差异文件的代码保持原样。
+
+**全量复测。** 在同一个批处理集成 Editor 里移除分段计时，先跑原分支，再只替换 `LevelSceneSnapshot.cs`。两次 `PhysicsReplayTests.BakedLevelsMatchBytes` 都通过了全部 277 关。测试时长从 489.78 秒降到 466.10 秒（少 4.8%）。`level-source-check.md` 记录的批内时间从 436 秒降到 411 秒：写场景从 187 秒降到 163 秒（少 12.8%），写物理轨迹从 38 秒降到 37 秒，比较文件两次都是 5 秒。这里的写场景时间也包括文件末尾原样保留的 PhysX 快照。
+
+两次全量运行都在测试删除相同文件前，用硬链接保留同一批 22 关的二进制和烘焙快照：全部六个试点、`episode_6_level_10` 和第一章的 15 个 `level_NN`。两边各有 44 份非空场景文件。临时目录内 `diff -rq base-full candidate-full` 无输出，退出码为 0。
 
 ## Alternatives considered
 
 - **parity 只跑受改动影响的关卡** — 一个只改了某个零件脚本的 PR 只需要比较用到这个零件的那几十关，parity 能从 10 分钟降到一两分钟，是剩下最大的一块。但现在烘焙器只写出全部关卡输入的并集（`level-bake-inputs.txt`），没有每关的输入；要按关挑选，得先让 `LevelBaker` 为每关写输入清单（一次全量重烘），并重新论证"其他关卡不受影响"，包括加载顺序、共享模板和关卡间的静态状态。12-09 按合并历史量过之后否决：12-04 以来选中 parity 的 58 次合并没有一次只改了个别关卡的输入，见[按关卡重烘和比对 parity](../../rejected/process/2026-12-09-per-level-rebake-parity.md)。
-- **在两个 Editor 里并行跑 parity 和其余测试** — 同一个项目目录只能有一个 Editor，第二个 worktree 要自己的 `Library`（10 GB 以上，首次导入十多分钟），维护者的 Mac 也放不下两份同时跑的 Unity。
+- **在两个 Editor 里并行跑 parity 和其余测试** — 同一个项目目录只能有一个 Editor，第二个 worktree 要自己的 `Library`（10 GB 以上，首次导入十多分钟），维护者的 Mac 也放不下两份同时跑的 Unity。12-10 实测推翻了后两条理由：第二个 worktree 连 `Library` 约 2 GB，两个 Editor 同时检查合计约 15 GB 内存。现在一次检查的测试分在两个 Editor 里跑，见[并行测试组](2026-12-10-parallel-test-groups.md)。
 - **给 `WorldTextLayoutTests` 这类慢的资产扫描测试也按输入缓存** — 它读遍所有带世界文字的 prefab、字体和文字代码，输入没法像关卡输入那样由一个已有的规则准确列出，猜一个清单就是在没有依据的地方跳过测试。
 
 - **parity 写快照和轨迹的哈希而不是全文** — 不再写 13 MB 的文件、也不再读回比较，能省下文件读写。但 12-10 测得比较文件只占 5 秒，时间在读属性而不在写文件；有差别时还得带着 `PHYSICS_REPLAY_TRACE` 重跑才知道差在哪一行。

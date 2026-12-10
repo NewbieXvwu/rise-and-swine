@@ -5,6 +5,7 @@ using UnityEngine.SceneManagement;
 
 namespace RiseAndSwine.Localization
 {
+	/// <summary>Adds the right OS fonts for the current Chinese or Japanese locale to the game's fonts.</summary>
 	// The game's fonts (CC Battle Cry, Angry Birds) only contain Latin glyphs. The
 	// Chinese and Japanese locales use copies of them whose fallbacks are bundled
 	// CJK fonts (see localization/fonts); OS fonts only fill in characters those

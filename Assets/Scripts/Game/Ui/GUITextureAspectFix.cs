@@ -23,10 +23,7 @@ namespace RiseAndSwine.Ui
 
 		public Texture Texture
 		{
-			get
-			{
-				return texture;
-			}
+			get => texture;
 			set
 			{
 				texture = value;

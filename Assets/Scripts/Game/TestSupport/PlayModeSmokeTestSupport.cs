@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using RiseAndSwine.Audio;
+using RiseAndSwine.CakeRace;
 using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
@@ -30,12 +31,19 @@ namespace RiseAndSwine.TestSupport
 	// main menu's level button, the first episode button, the first level button,
 	// the build screen's play button and the results screen's continue button. It
 	// never calls GameManager.LoadLevelSelectionAndLevel, which would skip the UI.
+	// On the results screen it checks the actions LevelComplete gave its
+	// buttons (LevelCompleteButtonActionCheck) before it presses continue.
 	//
 	// The selections run (BeginSelections) loads the episode selection, with
 	// its episodes and then its sandboxes shown, and the race and sandbox
 	// level selections, and checks the actions code gave their buttons
 	// against the MethodCaller.SetMethod calls it made before
 	// (SelectionButtonActionCheck).
+	//
+	// The cake race run (BeginCakeRace) loads the cake race menu with a new
+	// save, which is in the cake race tutorial, and again after the
+	// tutorial's wins, and checks the leaderboard button that the menu's
+	// OnEnable locks during the tutorial (CakeRaceMenuButtonActionCheck).
 	public static class PlayModeSmokeTestSupport
 	{
 		private const string ProgressKey = "56SA%FG42Dv5#4aG67f2";
@@ -60,6 +68,7 @@ namespace RiseAndSwine.TestSupport
 			NoLoaderPathsAtMainMenu = false;
 			s_unexpectedLogs.Clear();
 			s_legacySandboxErrors = 0;
+			s_legacySkullCountErrors = 0;
 			s_inLegacySandboxScene = false;
 		}
 
@@ -96,15 +105,29 @@ namespace RiseAndSwine.TestSupport
 		{
 			s_unexpectedLogs.Clear();
 			s_legacySandboxErrors = 0;
+			s_legacySkullCountErrors = 0;
 			s_inLegacySandboxScene = false;
 			Application.logMessageReceived -= RecordLog;
 			Application.logMessageReceived += RecordLog;
 			Begin(profileDirectory, Flow.Selections);
 		}
 
+		public static void BeginCakeRace(string profileDirectory)
+		{
+			Begin(profileDirectory, Flow.CakeRace);
+		}
+
 		private static readonly List<string> s_unexpectedLogs = new List<string>();
 
 		private static int s_legacySandboxErrors;
+
+		// The NullReferenceExceptions let through from the skull and statue
+		// buttons' count label, and the start of that frame: the method that
+		// holds the label's line and nothing else, named with nameof, so the
+		// filter follows the line wherever the file moves it.
+		private static int s_legacySkullCountErrors;
+
+		private static readonly string s_skullCountLabelFrame = typeof(SandboxSkullLevelButton).FullName + "." + nameof(SandboxSkullLevelButton.ShowCollectedCount) + " (";
 
 		private static bool s_inLegacySandboxScene;
 
@@ -114,7 +137,7 @@ namespace RiseAndSwine.TestSupport
 			{
 				return;
 			}
-			if (s_inLegacySandboxScene && LegacySandboxSceneError(stackTrace))
+			if (s_inLegacySandboxScene && LegacySandboxSceneError(type, message, stackTrace))
 			{
 				s_legacySandboxErrors++;
 				return;
@@ -129,16 +152,39 @@ namespace RiseAndSwine.TestSupport
 		// and statue buttons have no m_Text for SandboxSkullLevelButton.Start
 		// to write; and SandboxLevelSpecialButton.Start finds no
 		// SandboxSelector above its button, so the action's Set throws on the
-		// missing target, as MethodCaller.SetMethod did.
-		private static bool LegacySandboxSceneError(string stackTrace)
+		// missing target, as MethodCaller.SetMethod did. Each is matched by
+		// its exception's exact text and the game method it is thrown from
+		// (the first frame of the game's own code: Unity's checks for a
+		// destroyed object come first in the MissingReferenceException), so
+		// another exception, even from the same method, still fails the run.
+		// SandboxSkullLevelButton.Start throws a plain NullReferenceException
+		// from other lines too (a missing selector, a missing star count), so
+		// its first frame must be the count label's method, and the run requires as
+		// many of them as the scene has buttons without the label.
+		private static bool LegacySandboxSceneError(LogType type, string message, string stackTrace)
 		{
-			// The first frame of the game's own code: Unity's checks for a
-			// destroyed object come first in a MissingReferenceException.
+			if (type != LogType.Exception)
+			{
+				return false;
+			}
 			string firstFrame = stackTrace.Split('\n').FirstOrDefault(frame => frame.StartsWith("RiseAndSwine.", StringComparison.Ordinal)) ?? string.Empty;
-			return firstFrame.StartsWith("RiseAndSwine.Menus.UnlockSandboxSequence.Awake ", StringComparison.Ordinal) ||
-				firstFrame.StartsWith("RiseAndSwine.Menus.SandboxSkullLevelButton.Start ", StringComparison.Ordinal) ||
-				firstFrame.StartsWith("RiseAndSwine.Ui.PressAction.RequireTarget ", StringComparison.Ordinal) &&
-				stackTrace.Contains("RiseAndSwine.Menus.SandboxLevelSpecialButton.Start ");
+			switch (message)
+			{
+				case "MissingReferenceException: The object of type 'RiseAndSwine.Menus.CompactEpisodeSelector' has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object. Parameter name: obj":
+					return firstFrame.StartsWith("RiseAndSwine.Menus.UnlockSandboxSequence.Awake ", StringComparison.Ordinal);
+				case "NullReferenceException: Object reference not set to an instance of an object":
+					if (!firstFrame.StartsWith(s_skullCountLabelFrame, StringComparison.Ordinal))
+					{
+						return false;
+					}
+					s_legacySkullCountErrors++;
+					return true;
+				case "NullReferenceException: A press action was given no target.":
+					return firstFrame.StartsWith("RiseAndSwine.Ui.PressAction.RequireTarget ", StringComparison.Ordinal) &&
+						stackTrace.Contains("RiseAndSwine.Menus.SandboxLevelSpecialButton.Start ");
+				default:
+					return false;
+			}
 		}
 
 		private static void Begin(string profileDirectory, Flow flow)
@@ -195,6 +241,7 @@ namespace RiseAndSwine.TestSupport
 			Level,
 			Workshop,
 			Selections,
+			CakeRace,
 		}
 
 		private sealed class Runner : MonoBehaviour
@@ -273,6 +320,11 @@ namespace RiseAndSwine.TestSupport
 				if (flow == Flow.Selections)
 				{
 					yield return DriveSelections();
+					yield break;
+				}
+				if (flow == Flow.CakeRace)
+				{
+					yield return DriveCakeRace();
 					yield break;
 				}
 
@@ -401,6 +453,14 @@ namespace RiseAndSwine.TestSupport
 						return resultsContinueButton != null;
 					},
 					"the results screen's continue button", 30f);
+				// The screen has shown its rewards and controls, which is when
+				// LevelComplete has given its buttons their actions.
+				LevelComplete screen = UnityEngine.Object.FindAnyObjectByType<LevelComplete>();
+				Require(screen != null, "The results screen has no LevelComplete.");
+				string levelCompleteError = LevelCompleteButtonActionCheck.Check(screen, manager.InGameGUI.LevelCompleteMenuPrefab, out int levelCompleteButtons, out int changedButtons);
+				Require(levelCompleteError == null, levelCompleteError);
+				Require(levelCompleteButtons > 0, "LevelCompleteButtonActionCheck found no button on the results screen.");
+				Debug.Log("LevelCompleteButtonActionCheck: " + levelCompleteButtons + " results screen button(s), " + changedButtons + " of them changed by LevelComplete, match their old MethodCallers.");
 				resultsContinueButton.Activate();
 				yield return WaitFor(
 					() => Singleton<GameManager>.Instance.CurrentLevel == 1,
@@ -491,7 +551,46 @@ namespace RiseAndSwine.TestSupport
 				RequireSelectionButtons(CheckSelectionButtons(), "the sandbox level selection");
 				s_inLegacySandboxScene = false;
 				Require(s_unexpectedLogs.Count == 0, "Errors were logged in the sandbox level selection:\n" + string.Join("\n", s_unexpectedLogs));
+				// One count label exception per started skull or statue button
+				// that has no label, and none from any other.
+				int unlabelled = InActiveScene<SandboxSkullLevelButton>().Count(button => button.isActiveAndEnabled && button.CountText == null);
+				Require(s_legacySkullCountErrors == unlabelled, "The sandbox level selection's skull and statue buttons threw " + s_legacySkullCountErrors +
+					" count label exception(s), but " + unlabelled + " of them have no count label.");
 				Debug.Log("PlayModeSmoke: the sandbox level selection threw its " + s_legacySandboxErrors + " known exception(s) of its own.");
+			}
+
+			// CakeRaceMenu.IsTutorial: fewer wins than this.
+			private const int TutorialWins = 3;
+
+			private static IEnumerator DriveCakeRace()
+			{
+				yield return LoadCakeRaceMenu(null);
+				Require(CakeRaceMenu.IsTutorial, "A new save is not in the cake race tutorial.");
+				CakeRaceMenu tutorialMenu = CheckCakeRaceMenu("in the tutorial");
+				GameProgress.SetInt(ProgressKeys.CakeRaceTotalWins, TutorialWins, GameProgress.Location.Local);
+				yield return LoadCakeRaceMenu(tutorialMenu);
+				Require(!CakeRaceMenu.IsTutorial, "The save is still in the cake race tutorial after " + TutorialWins + " wins.");
+				CheckCakeRaceMenu("after the tutorial");
+			}
+
+			// Waits for a cake race menu other than the one already loaded.
+			private static IEnumerator LoadCakeRaceMenu(CakeRaceMenu previous)
+			{
+				Singleton<GameManager>.Instance.LoadCakeRaceMenu(false);
+				yield return WaitFor(
+					() => SceneManager.GetActiveScene().name == "CakeRaceMenu" && !Loader.isLoadingLevel &&
+						InActiveScene<CakeRaceMenu>().Any(menu => menu != previous),
+					"the cake race menu", SceneLoadTimeout);
+				yield return Frames(SettleFrames);
+			}
+
+			private static CakeRaceMenu CheckCakeRaceMenu(string when)
+			{
+				CakeRaceMenu menu = InActiveScene<CakeRaceMenu>().Single();
+				string error = CakeRaceMenuButtonActionCheck.Check(menu);
+				Require(error == null, error);
+				Debug.Log("CakeRaceMenuButtonActionCheck: the leaderboard button " + when + " matches its old MethodCaller.");
+				return menu;
 			}
 
 			// The number of buttons the check compared in the active scene.

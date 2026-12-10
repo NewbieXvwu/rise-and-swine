@@ -570,7 +570,7 @@ public static class AnimationPlaybackConverter
 		{
 			using (var serialized = new SerializedObject(unscaled))
 			{
-				SerializedProperty animation = serialized.FindProperty("animation");
+				SerializedProperty animation = serialized.FindProperty("m_animationPlayback");
 				if (animation.objectReferenceValue is Animation legacy)
 				{
 					s_PreparedReferences.Add(legacy);
@@ -593,7 +593,7 @@ public static class AnimationPlaybackConverter
 			}
 			using (var serialized = new SerializedObject(unscaled))
 			{
-				serialized.FindProperty("animation").objectReferenceValue = playback;
+				serialized.FindProperty("m_animationPlayback").objectReferenceValue = playback;
 				serialized.ApplyModifiedPropertiesWithoutUndo();
 			}
 		}
@@ -1898,6 +1898,7 @@ public static class AnimationPlaybackConverter
 		public readonly Dictionary<AnimationClip, float> RecordedLength = new Dictionary<AnimationClip, float>();
 	}
 
+	/// <summary>What converting one asset did: how many owners were converted, which references were rewired and which remain.</summary>
 	public sealed class ConversionReport
 	{
 		public ConversionReport(string path)

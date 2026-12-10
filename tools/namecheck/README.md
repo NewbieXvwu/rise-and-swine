@@ -162,31 +162,28 @@ Other `.bytes` files (localization XML, `guisystem` tables, menu-contraption
 XML, JSON config) are not `ObjectDeserializer` payloads and are not parsed by
 this check.
 
-### 2. `MethodCaller`
+### 2. Removed call fields
 
-Every serialized `MethodCaller` mapping (`m_targetComponent`, `m_methodToInvoke`,
-`m_parameters`) must name a component class that exists, and a public method
-that `Type.GetMethod(name)` can resolve. An overload with a different signature
-would throw `AmbiguousMatchException`, so that is an error. Stored parameter
-counts and type names must match the method.
+`MethodCaller` (`Button.methodToCall`, `AnimatedButton.methodToCall`),
+`PullButton.methodToCall` and `callObject`, and `DraggableButton`'s
+`messageTargetObject`, `targetComponent`, `methodToInvoke` and
+`messageParameter` stored a call by component and method name. They were
+removed when buttons got press actions (18; [typed method calls
+note](../../.agents/notes/proposed/architecture/2026-12-04-typed-method-calls.md)).
+Unity drops a removed field's key the next time it saves the asset; until the
+assets are reserialized, these keys may stay, but only empty (an empty string
+or list, `{fileID: 0}`, or a mapping of such values). A key that still holds a
+call fails, so no call is silently dropped with its field; any other key that
+is not a serialized field fails as before (`... is not a serialized field`).
+The same holds for a prefab instance's override of one of these fields
+(`m_Modifications`, `propertyPath: methodToCall.m_methodToInvoke`, say): its
+target is resolved in the source prefab to the component's class, so an
+override of `Button`'s own `targetComponent` passes, and a target that cannot
+be resolved is held to the rule whenever the field has a removed name.
 
-`MethodCaller.PrepareCall` rewrites `m_parameters` from the method, so some
-current prefabs store stale extra parameters that are harmless today. Those are
-listed in `known-methodcallers.txt`; a *new* stale entry fails.
+### 3. (merged into 2)
 
-### 3. `PullButton.methodToCall`
-
-For each `PullButton`, `callObject` is resolved in the same YAML file, and at
-least one script on that object must have a method with the `methodToCall` name
-that `SendMessage` could call (including private methods).
-
-`DraggableButton` calls the public method `methodToInvoke` of the component
-`targetComponent` with `GetComponent(string)` and `GetMethod`, as
-`MethodCaller` does, and passes `messageParameter` when the method's first
-parameter is a string and nothing otherwise. A stored pair must name a
-component and exactly one public method that takes no parameter or one
-string; both empty means no call (every shipped `DraggableButton` stores
-none today).
+`PullButton.methodToCall` was the last string message; see 2.
 
 ### 4. `EventSender` events
 
@@ -216,7 +213,7 @@ snapshot:
 
 | File | Collected names |
 |---|---|
-| `expected/send-messages.txt` | `SendMessage`, `SendMessageUpwards`, `BroadcastMessage` (empty: the game sends typed messages with `MessageDispatch`; only `PullButton`'s data-driven name is left, see 3) |
+| `expected/send-messages.txt` | `SendMessage`, `SendMessageUpwards`, `BroadcastMessage` (empty: the game sends typed messages with `MessageDispatch`, and no data-driven name is left, see 2) |
 | `expected/invokes.txt` | `Invoke`, `CancelInvoke`, `StartCoroutine(string)` |
 | `expected/playerprefs.txt` | `PlayerPrefs` keys |
 | `expected/gameprogress.txt` | `GameProgress` get/set/has/delete keys, as key patterns (see below); `TimeManager` timer ids as `timer <pattern>`, because it saves them in `TimerIds` and `{id}_date`; a stored value that holds an enum name as `<key> = <value>` (`LootCrateSlot_{} = {LootCrateSlot.State},{LootCrateType}`) and the separators a read value is split on, directly or through the local it is stored in, as `<key> split ','` (`TimerIds split ','`); and the members of every enum a key or such a value is built from |
@@ -331,24 +328,13 @@ the symbols its `#if` and `#elif` directives test, so Editor-only and
 platform branches are checked too. `Physics2D` is not checked: the game has
 no 2D physics and the replay isolates only 3D physics scenes.
 
-### 9. `MethodCaller.SetMethod` in code
+### 9. (removed: `MethodCaller.SetMethod`)
 
-`SetMethod(component, name, ...)` stores a method name that `MethodCaller`
-resolves later with `Type.GetMethod(name)`. The name must be `nameof(...)` or a
-`const string`, so renaming the method renames the call. Each name (both
-branches of `c ? a : b`) must be a public method of the target type that
-`GetMethod` resolves to exactly one method. The target type is the declared
-type of the first argument when the syntax shows it (`this`, a local,
-parameter, field or property, a cast, `as`, `GetComponent<T>()`); otherwise
-the `nameof` must be qualified, `nameof(Type.Method)`, and that type is used.
-When both are known, the qualifier must be the target type or one of its base
-classes. `SetParameter(s)` writes one method parameter per value, so the method
-must take at least as many parameters as `SetMethod` passes (one value, or the
-elements of an `object[]` written in place). The class that owns `SetMethod` is found by its
-`SetMethod(Component, string)` signature, not by name; its own overloads are
-not checked. At run time `MethodCaller.PrepareCall` logs an error when the
-component has no such public method, and `Call()` logs one when the component
-is missing, before the call fails.
+`MethodCaller.SetMethod` is gone; code gives a button its call with a press
+action's `Set` and `Button.SetAction`, which the compiler checks. The run-time
+checks in `TestSupport` replay the old calls on `ReplayedCall`, whose method
+names are `nameof` constants at the callers (listed in
+`tools/format/RenameMembers/reflection-sites.txt`).
 
 ### 10. Animation clips and script references
 
@@ -534,7 +520,7 @@ at all. Level data and other binary `.bytes` are skipped by their first byte.
 
 ### 18. Typed button actions (`PressAction`)
 
-Buttons are moving from `MethodCaller` names to `PressAction` components
+Buttons call `PressAction` components, which replaced `MethodCaller` names
 ([typed method calls note](../../.agents/notes/proposed/architecture/2026-12-04-typed-method-calls.md)).
 `PressActionChecks` reads every concrete subclass of `PressAction` with Roslyn:
 a serialized `m_target` of a game component type, `Target => m_target`, and an
@@ -549,8 +535,9 @@ In YAML, a field of a `PressAction` type (`Button.m_action`) references an
 action of the same file on the same GameObject; every action is referenced by
 exactly one; `m_target` references a component of the same file that the
 action's `m_target` can hold; `m_kind` is a defined value other than `None`.
-An asset listed in `migrated-press-actions.txt` must not set a `MethodCaller`
-(target, component or method). The `Kind` numbers are the snapshot
+The removed call fields may only stay empty (2). The `Kind` numbers, and the members and
+numbers of every other enum an action serializes (an argument such as
+`CrossPromotionOverlayAction.m_linkType`), are the snapshot
 `expected/press-actions.txt`. Prefab instance overrides of these fields are
 not checked yet. `Assets/Tests/NameGuards/PressActionTests.cs` checks the same
 binding through the AssetDatabase.
@@ -895,13 +882,8 @@ name, `propertyPath` compared in other ways (`Equals`, `StartsWith`), and
 - `package-scripts.txt`: package scripts that prefabs, scenes and assets use,
   by GUID. Add a line only after finding the GUID in a package's `.meta`
   (`Library/PackageCache`), never to hide a deleted script.
-- `known-methodcallers.txt`: existing broken or stale `MethodCaller` entries,
-  with a reason. Same rule: remove when fixed; a new entry fails.
 - `known-part-type-uses.txt`: see 16. Regenerated with the snapshots below;
   it may only lose rows or counts.
-- `migrated-press-actions.txt`: assets whose buttons use `PressAction`;
-  `MethodCallerMigration.Apply` appends a batch. Never remove a line to let a
-  `MethodCaller` back in.
 - `expected/third-party-files.txt`: see 21. Regenerated with the snapshots
   below; it may only lose lines.
 - `expected/modding-api.txt`: see 19. Regenerated with the snapshots below;
@@ -931,9 +913,21 @@ dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --w
 
 The writer compares with the merge base of `origin/main` (or `HEAD` without it); use `--style-base <ref>` if that is not the intended comparison. The base must have a baseline. `[FormerlySerializedAs]` and `[LevelDataName]` totals are reported separately and carry no allowance: H3 adds them to keep old data readable. Turn that report into a hard zero check during the reserialization/alias cleanup after the relevant data has migrated. The check runs separately from `CheckAll`, which `RenameMembers` uses to verify names stored in data. The small style self-test does not repeat the full asset checks.
 
+### Old syntax forms (`style-syntax/`)
+
+Three categories count the old spellings that H3's "IL-neutral syntax modernisation" step replaces. Each is one Roslyn node kind, checked in the same scan:
+
+- `block-getter`: a `get` accessor whose block body is a single `return expr;` (`get { return m_x; }`, an indexer's too). The modern form is `get => m_x;`, or `Type Name => m_x;` for a getter-only property.
+- `anonymous-delegate`: an anonymous method, `delegate (int x) { ... }` or `delegate { ... }`. The modern form is a lambda.
+- `string-format`: a call to `string.Format` whose format argument is a string literal and whose arguments are written out. The modern form is an interpolated string. A format read from data or a constant, an `IFormatProvider` overload and an `object[]` passed whole are not counted, because an interpolated string cannot say them.
+
+Their rows live in a second directory, `style-syntax/`, laid out exactly like `style-debt/` (one `<source path>.txt` per source, a `categories.txt`) and held to the same rules: the counts must match, they may only shrink against the merge base, and a category stays sealed after its last row. The second directory exists so that adding these categories did not edit the `style-debt/` files that open pull requests change. A base that has no `style-syntax/` predates it: it is read as empty, so the writer seeds every syntax category from its measured rows. `--write-style-baseline` writes both directories, and writes neither when either one has a problem.
+
+Not every count can reach zero with the same IL. Which rewrites of these forms keep the IL identical, and which do not, is recorded in `.agents/notes/implemented/process/2026-12-09-syntax-modernization-ratchet.md`; `tools/format/ModernizeSyntax` makes only the rewrites that are proven identical.
+
 ### Save key sources
 
-`save-key-source` (`SaveKeySources.cs`, save DTOs note check 1) counts each save key whose text is not from the key catalogues. It binds every call, `new` and `: base(...)`/`: this(...)` with Roslyn, named arguments included, and checks the argument of every parameter marked `[SaveKey]` (`SettingsData`, `GameProgress` and `UserSettings` key parameters, `TimeManager`'s timer ids, `GraphicsOptions.Option`'s key) and the `key` parameter of `UnityEngine.PlayerPrefs` (in the Unity stub, so named arguments and `using` aliases bind). When an argument of a type the check cannot see makes overload resolution fail, the candidates are narrowed by argument count and names, and one left is used. The argument is trusted when it is a catalogue constant, a catalogue key family call, a `[SaveKey]` parameter of the calling method, the result of a `[SaveKeySource]` method (`GameProgress.GetTimerIds`) or an element of one (`ids[i]`), the value of a game property or method returning `string` that takes no parameter but plain `int`s (an extension's receiver included) and whose every return is itself a catalogue constant or key family call, or a `?:` of them (`SchematicButton.LastLoadedSlotKey` returns one of two key families; `LootCrateSlot.GetSlotIdentifier(int index)` returns `ProgressKeys.LootCrateSlot(index)`). Nothing else is followed there (no local, field, other method, recursion or iterator), and the member must have the one body a call runs, so not an auto-property or an abstract, virtual, override, extern or interface member. A family's text arguments are checked where it is called, where a parameter counts as run-time data, so a wrapper with a text parameter (`Wrap(string name) => ProgressKeys.Level(name)`, through a local, a field or as `"Wrong".WrapExt()`) would let `Wrap("Wrong")` through and is not trusted. A reduced extension call `key.Save()` of `Save([SaveKey] this string key)` checks its receiver as the key; a copy of a trusted collection (`.ToArray()`, `.ToList()`, a dictionary's `.Keys`, a `foreach` variable over one), a new collection that starts empty or with trusted elements (`{ ... }` array and collection initializers, a dictionary's by their keys), what a game method writes to an `out` argument when each value it assigns there is trusted (`[SaveKey]` parameters and catalogue keys; the BCL and the engine never write a key), or a local or private, non-serialized field with at least one write the check can see, every one of them trusted: its initializer, its plain and `??=` assignments, an element of a tuple literal it is deconstructed from (nested tuples included), what a call writes to it as an `out` argument, and for a collection every `Add`/`TryAdd`/`Insert`/`AddRange` (the stored argument found by parameter, so named arguments count) and indexer store (the key for a dictionary, the value for a list). `+=` (on the variable or an element), a deconstruction of anything but a tuple literal, passing it by `ref`, or a declaration that gets its value without an assignment (a pattern, deconstruction or `catch` variable) makes it untrusted, and so does a sized array without an initializer (`new string[1]` holds nulls). An array or list element is trusted with its collection; a dictionary's `dict[k]` reads a value, and only keys are tracked, so it is not. A key family's `string` and `object` arguments may be run-time data (a parameter, a mutable instance field or auto-property, `i.ToString()` of a number, `a ?? b` of two such values, a property or game method whose returns are run-time data) but not a string literal, a concatenation, an interpolated string, `nameof`, `string.Format`/`Concat`/`Join`, a non-catalogue string constant, a static field or static auto-property of text unless it is private and every write to it is run-time data (`string.Empty` is not), an enum value, the `ToString()` of an enum or of a type the semantic pass cannot see, an unbound call with text in it, or an expression the check does not know (a `switch` expression, `?.`, `default`). A local, a readonly field and an auto-property that only the type can set (get-only, `init` or a restricted setter such as `private set`) are followed through their writes (an auto-property's initializer included); a property getter and a game method through their returns, and an `out` value through what the callee assigns to that parameter, with each parameter standing for whether the caller's argument passed (judged in the caller, so `Id(Id("text"))` of `Id(string s) => s` is text). A method is followed once per part and argument result and a recursive call assumes success, so a diamond of calls costs one pass per method, not one per path. A BCL or engine call passes when its receiver and every text argument do (`sceneName.Trim()`, not `"text".Trim()`, `string.Intern("text")` or `index.ToString("D4")`). An indexer reads an element of an array or list, which is followed through the collection's writes; a dictionary's values are not followed, so `dict[k]` is rejected. Each untrusted argument is one finding, counted per file in the style baseline until the H3e migration ends; `SettingsData.LoadXml` is exempt, because it stores the keys it reads from the file. `Assets/Tests` cannot reference the catalogues and passes keys only through reflection, so it has no findings.
+`save-key-source` (`SaveKeySources.cs`, save DTOs note check 1) counts each save key whose text is not from the key catalogues. It binds every call, `new` and `: base(...)`/`: this(...)` with Roslyn, named arguments included, and checks the argument of every parameter marked `[SaveKey]` (`SettingsData`, `GameProgress` and `UserSettings` key parameters, `TimeManager`'s timer ids, `GraphicsOptions.Option`'s key) and the `key` parameter of `UnityEngine.PlayerPrefs` (in the Unity stub, so named arguments and `using` aliases bind). When an argument of a type the check cannot see makes overload resolution fail, the candidates are narrowed by argument count and names, and one left is used. The argument is trusted when it is a catalogue constant, a catalogue key family call, a `[SaveKey]` parameter of the calling method, the result of a `[SaveKeySource]` method (`GameProgress.GetTimerIds`) or an element of one (`ids[i]`), the value of a game property or method returning `string` that takes no parameter but plain `int`s (an extension's receiver included) and whose every return is itself a catalogue constant or key family call, or a `?:` of them (`SchematicButton.LastLoadedSlotKey` returns one of two key families; `LootCrateSlot.GetSlotIdentifier(int index)` returns `ProgressKeys.LootCrateSlot(index)`). Nothing else is followed there (no local, field, other method, recursion or iterator), and the member must have the one body a call runs, so not an auto-property or an abstract, virtual, override, extern or interface member. A family's text arguments are checked where it is called, where a parameter counts as run-time data, so a wrapper with a text parameter (`Wrap(string name) => ProgressKeys.Level(name)`, through a local, a field or as `"Wrong".WrapExt()`) would let `Wrap("Wrong")` through and is not trusted. A reduced extension call `key.Save()` of `Save([SaveKey] this string key)` checks its receiver as the key; a copy of a trusted collection (`.ToArray()`, `.ToList()`, a dictionary's `.Keys`, a `foreach` variable over one), a new collection that starts empty or with trusted elements (`{ ... }` array and collection initializers, a dictionary's by their keys), what a game method writes to an `out` argument when each value it assigns there is trusted (`[SaveKey]` parameters and catalogue keys; the BCL and the engine never write a key), or a local or private, non-serialized field with at least one write the check can see, every one of them trusted: its initializer, its plain and `??=` assignments, an element of a tuple literal it is deconstructed from (nested tuples included), what a call writes to it as an `out` argument, and for a collection every `Add`/`TryAdd`/`Insert`/`AddRange` (the stored argument found by parameter, so named arguments count) and indexer store (the key for a dictionary, the value for a list). `+=` (on the variable or an element), a deconstruction of anything but a tuple literal, passing it by `ref`, or a declaration that gets its value without an assignment (a pattern, deconstruction or `catch` variable) makes it untrusted, and so does a sized array without an initializer (`new string[1]` holds nulls). An array or list element is trusted with its collection; a dictionary's `dict[k]` reads a value, and only keys are tracked, so it is not. A key family's `string` and `object` arguments may be run-time data (a parameter, a mutable instance field or auto-property, `i.ToString()` of a number, `a ?? b` of two such values, a property or game method whose returns are run-time data) but not a string literal, a concatenation, an interpolated string, `nameof`, `string.Format`/`Concat`/`Join`, a non-catalogue string constant, a static field or static auto-property of text unless it is private and every write to it is run-time data (`string.Empty` is not), an enum value, the `ToString()` of an enum or of a type the semantic pass cannot see, an unbound call with text in it, or an expression the check does not know (a `switch` expression, `?.`, `default`). A local, a readonly field and an auto-property that only the type can set (get-only, `init` or a restricted setter such as `private set`) are followed through their writes (an auto-property's initializer included); a property getter and a game method through their returns, and an `out` value through what the callee assigns to that parameter, with each parameter standing for whether the caller's argument passed (judged in the caller, so `Id(Id("text"))` of `Id(string s) => s` is text). A method is followed once per part and argument result and a recursive call assumes success, so a diamond of calls costs one pass per method, not one per path. A BCL or engine call passes when its receiver and every text argument do (`sceneName.Trim()`, not `"text".Trim()`, `string.Intern("text")` or `index.ToString("D4")`). An indexer reads an element of an array or list, which is followed through the collection's writes; a dictionary's values are not followed, so `dict[k]` is rejected. Each untrusted argument is one finding, counted per file in the style baseline until the H3e migration ends; `SettingsData.LoadXml` is exempt, because it stores the keys it reads from the file. The save tests' invented keys (`SaveCompatTestSupport`'s golden files) come from the fixture catalogue `RiseAndSwine.TestSupport.SaveFixtureKeys`: its constants are trusted only in a file in a `TestSupport` folder (anywhere else a use is the finding `save fixture key … outside a TestSupport folder`, and a value set from one in TestSupport is no key in another file, through an `out` argument or a partial class's field), and under `save-key-catalogue` the catalogue must itself be in a `TestSupport` folder, hold only `public const string` literals, and repeat no game catalogue constant's text (a real key such as `InstallVersion` comes from its own catalogue). TestSupport folders can ship in a player (`LegacyAnimationReferenceProbe.cs` does), so the catalogue and every name of it must be Editor-only: in an `Editor` folder, or inside `#if UNITY_EDITOR` (the check parses the file again without `UNITY_EDITOR` and requires the declaration or name to fall in disabled text; a file parsed without `UNITY_EDITOR` is a player's view, where any name of it is an error). It is not a game catalogue, so its keys are in no snapshot. Methods that take a key from the tests (`ProgressInt`, `SettingsBool`, the timer ids of `WriteTimerProgressXml`) mark it `[SaveKey]`, like any forwarding method. `Assets/Tests` cannot reference the catalogues and passes keys only through reflection, so it has no findings.
 
 `save-key-catalogue` (check 2) is an error, not debt: a catalogue is a static class of `public const string` fields set to one string literal and `public static string` key families with an expression body built from string literals, the family's own parameters, `+`, `string.Format` and `string.Concat` (also over `new object[] { ... }`), with `string`, `int`, `object` or `SaveName` parameters and no default values. A catalogue that no longer exists while `SaveKeyAttribute` does is an error too, as is a call that could reach a `[SaveKey]` parameter or a key family but does not bind to one method (`save-key-binding`).
 
@@ -979,7 +973,7 @@ the expected problem:
    `Challenge`, `[global::LevelDataName]`,
    `TargetTime` as a property with a setter, and an alias of a private base
    field's name, which `GetField` does not see;
-2. renames `Shop.ChangeShopPage`, which a `MethodCaller` uses;
+2. sets a removed `MethodCaller` key of `GenericButton.prefab` to a call;
 3. stores an undefined `UIEvent.Type` in a button's UI event;
 4. renumbers `EventProperty.EventType.UI`, which prefabs store as 1;
 5. swaps `UIEvent.Type.Play` and `Pause`, which keeps every stored number valid
@@ -987,12 +981,10 @@ the expected problem:
 6. gives `EventProperty.EventType` a `byte` underlying type and a value of 300;
 7. gives it a `ulong` value with the high bit set, which must be evaluated
    without overflowing;
-8. renames `Button.methodToCall`, a serialized field with no
+8. renames `Button.mouseOverScale`, a serialized field with no
    `[FormerlySerializedAs]`;
-9. renames `WorkshopMenu.ChainPulled`, a `PullButton` receiver, and points a
-   `DraggableButton` in `PartButton.prefab` at a method that does not exist and
-   at one whose parameters it cannot pass (passing: at a target object and a
-   public method with one string parameter);
+9. puts a method name back on the workshop's scrap chain (`PullButton`) and on
+   a `DraggableButton` in `PartButton.prefab`, whose fields were removed;
 10. adds `SendMessage("X")`, which is not in the snapshot and has no receiver;
 11. adds a `PlayerPrefs` key through a `const`, which is not in the snapshot;
 12. reads `Application.persistentDataPath` directly (split across two lines or
@@ -1007,9 +999,7 @@ the expected problem:
 16. queries `Physics.defaultPhysicsScene`;
 17. queries `Physics` inside `#if UNITY_EDITOR && !UNITY_IOS`;
 18. renames the `TimeChallenge` class, a component the level data names;
-19. writes a `SetMethod` name as a string, makes a `SetMethod` target private,
-    qualifies a `nameof` with a class the target is not, and passes more
-    parameters than the method takes;
+19. makes the method a press action calls private;
 20. renames a contraption `[XmlAttribute]`, drops one, renames the public
     `ContraptionDatasetList` property `XmlSerializer` writes, and adds an
     `[XmlAttribute]` in a new base class of `ContraptionDatasetUnit` (passing:
@@ -1147,8 +1137,3 @@ otherwise (`LegacyAnimationChecks.FilesToBind` gives the reasoning).
 - Outside save keys, runtime strings built from variables or interpolated
   strings are outside the snapshots. The game code should prefer `nameof`
   where it can.
-- Expression types are read from syntax only (see 9); a `SetMethod` target
-  the checker cannot type needs a qualified `nameof`.
-- `GetComponent(string)` for `MethodCaller` is checked against the class name.
-  The target object is not required to have the component in the same YAML
-  file, because scripts can add it at run time.

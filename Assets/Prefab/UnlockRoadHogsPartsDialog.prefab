@@ -359,6 +359,7 @@ GameObject:
   - component: {fileID: 114310449898015217}
   - component: {fileID: 65811380911772804}
   - component: {fileID: 114119534630211297}
+  - component: {fileID: 4916823557178409259}
   m_Layer: 10
   m_Name: CloseButton
   m_TagString: Untagged
@@ -490,10 +491,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1263385261130674}
-    m_targetComponent: UnlockRoadHogsParts
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 4916823557178409259}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -508,6 +510,20 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
+--- !u!114 &4916823557178409259
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1243517493205600}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25dd3446df904270ba04ef0cbb00951c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Store.UnlockRoadHogsPartsAction
+  m_target: {fileID: 114611553743247701}
+  m_kind: 1
 --- !u!1 &1263385261130674
 GameObject:
   m_ObjectHideFlags: 0
@@ -656,6 +672,7 @@ GameObject:
   - component: {fileID: 114236107443696117}
   - component: {fileID: 65547020316351404}
   - component: {fileID: 114296238855309895}
+  - component: {fileID: -1019994062855005488}
   m_Layer: 10
   m_Name: OKButton
   m_TagString: Untagged
@@ -788,15 +805,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1263385261130674}
-    m_targetComponent: UnlockRoadHogsParts
-    m_methodToInvoke: Confirm
-    m_parameters:
-    - typeName: System.String
-      name: value
-      stringValue: 
-      intValue: 0
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
+  m_action: {fileID: -1019994062855005488}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -811,6 +824,20 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
+--- !u!114 &-1019994062855005488
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1383473760938406}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25dd3446df904270ba04ef0cbb00951c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Store.UnlockRoadHogsPartsAction
+  m_target: {fileID: 114611553743247701}
+  m_kind: 2
 --- !u!1 &1615662058920308
 GameObject:
   m_ObjectHideFlags: 0
@@ -823,6 +850,7 @@ GameObject:
   - component: {fileID: 65528270245018666}
   - component: {fileID: 114871888684806506}
   - component: {fileID: 114474546167354091}
+  - component: {fileID: -1089216251072986775}
   m_Layer: 10
   m_Name: BackgroundBox
   m_TagString: Untagged
@@ -879,10 +907,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1263385261130674}
-    m_targetComponent: UnlockRoadHogsParts
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -1089216251072986775}
   messageTargetObject: {fileID: 0}
   targetComponent: MainMenu
   methodToInvoke: OpenConfirmationPopup
@@ -910,6 +939,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   sortingLayerName: Popup
+--- !u!114 &-1089216251072986775
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1615662058920308}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25dd3446df904270ba04ef0cbb00951c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Store.UnlockRoadHogsPartsAction
+  m_target: {fileID: 114611553743247701}
+  m_kind: 1
 --- !u!1 &1695980052056245
 GameObject:
   m_ObjectHideFlags: 0
@@ -1535,6 +1578,7 @@ MonoBehaviour:
     m_targetComponent: 
     m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 0}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 

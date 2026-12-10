@@ -40,6 +40,8 @@
 		public const string TotalDessertCount = "TotalDessertCount";
 		public const string EatenDessertsCount = "EatenDessertsCount";
 		public const string RaceLevelUnlockedStars = "race_level_unlocked_stars";
+		// The cake races won; the first ones are the tutorial (CakeRaceMenu.IsTutorial).
+		public const string CakeRaceTotalWins = "cake_race_total_wins";
 		public const string UnlockAllLevels = "UnlockAllLevels";
 		public const string UnlockAllFreeLevels = "UnlockAllFreeLevels";
 		// Found the secret pumpkin: the pumpkin's skins show (GameData,
@@ -59,7 +61,6 @@
 		// Misspelt in the original game.
 		public const string BeginOpeningTutorialShown = "BeginOpeninTutorialShown";
 		public const string LeaderboardOpened = "leaderboard_opened";
-		public const string CakeRaceTotalWins = "cake_race_total_wins";
 		public const string CakeRaceTotalLosses = "cake_race_total_losses";
 		public const string CakeRaceCurrentWeek = "cake_race_current_week";
 		public const string CakeRaceCurrentCup = "cake_race_current_cup";
