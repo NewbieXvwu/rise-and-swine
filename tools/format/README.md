@@ -1034,9 +1034,11 @@ not explain is a difference:
 
 Bodies of the owner, the helpers and any other method the rewrite changed
 are compared without offsets, code size, max stack or short instruction
-forms, since inserted instructions move them; the instructions, their
-operands and their order, branch targets, locals and exception handlers are
-compared as always. Every other assembly is compared the same way through
+forms, since inserted instructions move them, and without the initlocals
+flag when the body has no locals and no `localloc` (a body that outgrows the
+tiny header gets the flag, which then zeroes nothing); the instructions,
+their operands and their order, branch targets, locals, initlocals where it
+has an effect and exception handlers are compared as always. Every other assembly is compared the same way through
 its references to the owner.
 
 The proof refuses, with the reason, what it cannot explain: a virtual,

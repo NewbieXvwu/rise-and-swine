@@ -219,13 +219,15 @@ internal static class MoveSelfTest
 				.Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
 			var failures = 0;
 			var count = 0;
-			IlMoves.Outcome Compare(string before, string after, string plan)
+			IlMoves.Outcome Compare(string before, string after, string plan, string? clearInitLocals = null)
 			{
 				var folder = Path.Combine(directory, (count++).ToString());
 				Directory.CreateDirectory(Path.Combine(folder, "base"));
 				Directory.CreateDirectory(Path.Combine(folder, "head"));
 				SelfTest.Compile(Path.Combine(folder, "base"), "Client", before, runtime, optimize: true);
 				SelfTest.Compile(Path.Combine(folder, "head"), "Client", after, runtime, optimize: true);
+				if (clearInitLocals != null)
+					ClearInitLocals(Path.Combine(folder, "head", "Client.dll"), clearInitLocals);
 				File.WriteAllText(Path.Combine(folder, "plan.json"), plan.Replace("//METHODS", "", StringComparison.Ordinal));
 				var search = new List<string> { Path.Combine(folder, "base"), Path.GetDirectoryName(typeof(object).Assembly.Location)! };
 				try
@@ -273,6 +275,27 @@ internal static class MoveSelfTest
 				Compare("namespace F { public class Counter { private int m_first = 1; private int m_hits; public void Hit() { m_hits++; } } }",
 					"namespace F { public class Counter { private int m_first = 1; private CounterState m_state; public Counter() { m_state = new CounterState(); } "
 					+ "public void Hit() { m_state.m_hits++; } } internal sealed class CounterState { internal int m_hits; } }", fieldPlan), accepted: false, reason: Different);
+			// Six reads through the helper take a body with no locals past
+			// the tiny header's 63 bytes: the fat header sets initlocals,
+			// which zeroes nothing there.
+			Check("a body with no locals that outgrows the tiny header",
+				Compare("namespace F { public class Counter { private int m_hits; "
+					+ "public int Mix() => m_hits + m_hits + m_hits + m_hits + m_hits + m_hits; } }",
+					"namespace F { public class Counter { private readonly CounterState m_state = new CounterState(); "
+					+ "public int Mix() => m_state.m_hits + m_state.m_hits + m_state.m_hits + m_state.m_hits + m_state.m_hits + m_state.m_hits; } "
+					+ "internal sealed class CounterState { internal int m_hits; } }", fieldPlan), accepted: true);
+			Check("initlocals cleared on a body with locals is reported",
+				Compare("namespace F { public class Counter { private int m_hits; "
+					+ "public int Sum() { int s = 0; for (int i = 0; i < m_hits; i++) s += i; return s; } } }",
+					"namespace F { public class Counter { private readonly CounterState m_state = new CounterState(); "
+					+ "public int Sum() { int s = 0; for (int i = 0; i < m_state.m_hits; i++) s += i; return s; } } "
+					+ "internal sealed class CounterState { internal int m_hits; } }", fieldPlan, clearInitLocals: "F.Counter::Sum"), accepted: false, reason: "initlocals=True");
+			Check("initlocals cleared on a body with no locals that stackallocs is reported",
+				Compare("namespace F { public class Counter { private int m_hits; "
+					+ "public int Peek() => Read(stackalloc int[4]) + m_hits; private static int Read(System.Span<int> s) => s[0]; } }",
+					"namespace F { public class Counter { private readonly CounterState m_state = new CounterState(); "
+					+ "public int Peek() => Read(stackalloc int[4]) + m_state.m_hits; private static int Read(System.Span<int> s) => s[0]; } "
+					+ "internal sealed class CounterState { internal int m_hits; } }", fieldPlan, clearInitLocals: "F.Counter::Peek"), accepted: false, reason: "initlocals=True");
 
 			// Changes the mapping does not explain.
 			Check("a moved method with two statements swapped is reported",
@@ -356,5 +379,16 @@ internal static class MoveSelfTest
 		{
 			Directory.Delete(directory, recursive: true);
 		}
+	}
+
+	// Clears initlocals on one method of a built assembly, as
+	// [SkipLocalsInit] would without adding the attribute to the dump.
+	private static void ClearInitLocals(string path, string method)
+	{
+		var bytes = File.ReadAllBytes(path);
+		using var assembly = Mono.Cecil.AssemblyDefinition.ReadAssembly(new MemoryStream(bytes));
+		var target = assembly.MainModule.Types.SelectMany(t => t.Methods).Single(m => $"{m.DeclaringType.FullName}::{m.Name}" == method);
+		target.Body.InitLocals = false;
+		assembly.Write(path);
 	}
 }

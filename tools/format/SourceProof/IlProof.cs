@@ -442,10 +442,15 @@ internal static class IlProof
 	// branches name the number they go to, every macro is written in its
 	// long form (`ldarg.1` and `ldarg.s 1` are `ldarg 1`, `br.s` is `br`),
 	// and the code size and max stack, which follow from the instructions,
-	// are left out. Everything else is written as in a plain body.
+	// are left out. Everything else is written as in a plain body, except
+	// initlocals in a body with no locals and no localloc: the flag only
+	// zeroes those, and the compiler sets it whenever a body outgrows the
+	// tiny header (64 bytes), which a field read through the helper can make
+	// it do.
 	private static void NormalizedBody(List<string> lines, MethodBody body)
 	{
-		lines.Add($"    body normalized initlocals={body.InitLocals}");
+		var initLocals = body.HasVariables || body.Instructions.Any(i => i.OpCode.Code == Code.Localloc) ? body.InitLocals.ToString() : "-";
+		lines.Add($"    body normalized initlocals={initLocals}");
 		foreach (var local in body.Variables)
 			lines.Add($"      local {local.Index} {Name(local.VariableType)}");
 		var index = new Dictionary<Instruction, int>();
