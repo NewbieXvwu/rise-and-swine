@@ -5470,9 +5470,6 @@ internal static class SelfTest
 			Path.Combine(root, "Assets/Prefab/GenericButton.prefab.meta"),
 			Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab.meta"));
 		CopyFile(
-			Path.Combine(root, "Assets/Prefab/EpisodeSandboxLevels.prefab"),
-			Path.Combine(fixture, "Assets/Prefab/EpisodeSandboxLevels.prefab"));
-		CopyFile(
 			Path.Combine(root, "Assets/Scene/Scenes/UI/Workshop.unity"),
 			Path.Combine(fixture, "Assets/Scene/Scenes/UI/Workshop.unity"));
 		// The level and episode definitions LevelDefinitionData pins.
