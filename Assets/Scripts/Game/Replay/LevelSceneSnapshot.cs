@@ -46,15 +46,13 @@ namespace RiseAndSwine.Replay
 		private readonly Dictionary<Transform, string> m_paths = new();
 		// The sources AudioManager made, see WriteObject.
 		private readonly HashSet<AudioSource> m_managedSources = new();
-		private readonly Dictionary<Object, int> m_runtimeNumbers = new();
 		private readonly List<Object> m_runtimeObjects = new();
-		// Nothing runs while the snapshot is written, so an asset's reference
-		// text, a game object's components and a type's name stay as they were
-		// first read: each is read once (a level has thousands of references
-		// to the same few materials, scripts and sprites).
-		private readonly Dictionary<Object, string> m_assetReferences = new();
+		// Nothing runs during a snapshot: paths, component indices, asset
+		// identities and the runtime numbers we assign stay put until it ends.
+		private readonly Dictionary<Object, string> m_references = new();
 		private readonly Dictionary<GameObject, Component[]> m_components = new();
 		private readonly Dictionary<Type, string> m_typeNames = new();
+		private readonly Dictionary<(Type, string), Dictionary<string, PropertyFormat>> m_rootFields = new();
 
 		private LevelSceneSnapshot(Scene scene, TextWriter writer)
 		{
@@ -169,34 +167,70 @@ namespace RiseAndSwine.Replay
 			}
 		}
 
-		private void WriteProperties(Object target, string indent, string skippedPath = null, string otherSkippedPath = null)
+		private readonly struct PropertyFormat
 		{
-			using (var serialized = new SerializedObject(target))
+			public readonly SerializedPropertyType Kind;
+			public readonly SerializedPropertyNumericType NumericType;
+			public readonly string Prefix;
+
+			public PropertyFormat(SerializedProperty property, string indent, string path)
 			{
-				SerializedProperty property = serialized.GetIterator();
-				bool enterChildren = true;
-				while (property.Next(enterChildren))
+				Kind = property.propertyType;
+				NumericType = Kind is SerializedPropertyType.Integer or SerializedPropertyType.Float ? property.numericType : default;
+				Prefix = Kind == SerializedPropertyType.Generic ? null : indent + path + "=";
+			}
+		}
+
+		private void WriteProperties(Object target, string indent, string skippedPath = null)
+		{
+			using var serialized = new SerializedObject(target);
+			using var property = serialized.GetIterator();
+			var key = (target.GetType(), indent);
+			if (!m_rootFields.TryGetValue(key, out var fields))
+			{
+				fields = new Dictionary<string, PropertyFormat>(StringComparer.Ordinal);
+				m_rootFields.Add(key, fields);
+			}
+
+			bool enterChildren = true;
+			while (property.Next(enterChildren))
+			{
+				string path = property.propertyPath;
+				if (path == skippedPath)
 				{
-					string path = property.propertyPath;
-					enterChildren = path != skippedPath && path != otherSkippedPath && WriteProperty(property, path, indent);
+					enterChildren = false;
+					continue;
 				}
+				if (!fields.TryGetValue(path, out PropertyFormat format))
+				{
+					format = new PropertyFormat(property, indent, path);
+					// A top-level field is declared by this concrete type. Still
+					// look up its actual path on every visit, never its ordinal.
+					// Nested fields can belong to different managed reference
+					// types at the same path; ask Unity for their kind each time.
+					if (path.IndexOf('.') < 0)
+					{
+						fields.Add(path, format);
+					}
+				}
+				enterChildren = WriteProperty(property, format);
 			}
 		}
 
 		// Writes a property that has a value of its own and returns false, or
 		// returns true for one whose children hold its values.
-		private bool WriteProperty(SerializedProperty property, string path, string indent)
+		private bool WriteProperty(SerializedProperty property, PropertyFormat format)
 		{
 			string value;
-			switch (property.propertyType)
+			switch (format.Kind)
 			{
 				case SerializedPropertyType.Generic:
 					return true;
 				case SerializedPropertyType.ManagedReference:
-					WriteLine(indent, path, "managed " + property.managedReferenceFullTypename);
+					WriteLine(format, "managed " + property.managedReferenceFullTypename);
 					return true;
 				case SerializedPropertyType.Integer:
-					value = property.numericType == SerializedPropertyNumericType.UInt64 ?
+					value = format.NumericType == SerializedPropertyNumericType.UInt64 ?
 						property.ulongValue.ToString(CultureInfo.InvariantCulture) :
 						property.longValue.ToString(CultureInfo.InvariantCulture);
 					break;
@@ -204,7 +238,7 @@ namespace RiseAndSwine.Replay
 					value = Bool(property.boolValue);
 					break;
 				case SerializedPropertyType.Float:
-					value = property.numericType == SerializedPropertyNumericType.Double ?
+					value = format.NumericType == SerializedPropertyNumericType.Double ?
 						BitConverter.DoubleToInt64Bits(property.doubleValue).ToString("x16", CultureInfo.InvariantCulture) :
 						F(property.floatValue);
 					break;
@@ -215,10 +249,12 @@ namespace RiseAndSwine.Replay
 					value = C(property.colorValue);
 					break;
 				case SerializedPropertyType.ObjectReference:
-					value = Reference(property.objectReferenceValue, property.objectReferenceEntityIdValue.IsValid());
+					Object target = property.objectReferenceValue;
+					value = target != null ? Reference(target) : (property.objectReferenceEntityIdValue.IsValid() ? "missing" : "null");
 					break;
 				case SerializedPropertyType.ExposedReference:
-					value = Reference(property.exposedReferenceValue, property.exposedReferenceValue != null);
+					Object exposed = property.exposedReferenceValue;
+					value = exposed != null ? Reference(exposed) : "null";
 					break;
 				case SerializedPropertyType.LayerMask:
 				case SerializedPropertyType.Enum:
@@ -273,29 +309,31 @@ namespace RiseAndSwine.Replay
 					value = Gradient(property.gradientValue);
 					break;
 				default:
-					WriteLine(indent, path, $"({property.propertyType})");
+					WriteLine(format, $"({format.Kind})");
 					return property.hasChildren;
 			}
-			WriteLine(indent, path, value);
+			WriteLine(format, value);
 			return false;
 		}
 
-		// "<indent><path>=<value>", written a piece at a time: a level has
-		// hundreds of thousands of these lines.
-		private void WriteLine(string indent, string path, string value)
+		private void WriteLine(PropertyFormat format, string value)
 		{
-			m_writer.Write(indent);
-			m_writer.Write(path);
-			m_writer.Write('=');
+			m_writer.Write(format.Prefix);
 			m_writer.WriteLine(value);
 		}
 
-		private string Reference(Object target, bool assigned)
+		private string Reference(Object target)
 		{
-			if (target == null)
+			if (!m_references.TryGetValue(target, out string text))
 			{
-				return assigned ? "missing" : "null";
+				text = DescribeReference(target);
+				m_references.Add(target, text);
 			}
+			return text;
+		}
+
+		private string DescribeReference(Object target)
+		{
 			switch (target)
 			{
 				case GameObject obj when obj.scene.IsValid():
@@ -304,26 +342,16 @@ namespace RiseAndSwine.Replay
 					int index = Array.IndexOf(Components(component.gameObject), component);
 					return $"{ScenePrefix(component.gameObject.scene)}{Path(component.transform)}#c{index}:{TypeName(component)}";
 			}
-			if (m_assetReferences.TryGetValue(target, out string asset))
-			{
-				return asset;
-			}
 			if (EditorUtility.IsPersistent(target))
 			{
 				AssetDatabase.TryGetGUIDAndLocalFileIdentifier(target, out string guid, out long localId);
-				asset = $"asset {AssetDatabase.GetAssetPath(target)} {localId.ToString(CultureInfo.InvariantCulture)} {TypeName(target)} {Quote(target.name)}";
-				m_assetReferences.Add(target, asset);
-				return asset;
+				return $"asset {AssetDatabase.GetAssetPath(target)} {localId.ToString(CultureInfo.InvariantCulture)} {TypeName(target)} {Quote(target.name)}";
 			}
 			// Made while the level loaded (a terrain mesh, a sprite's material):
 			// numbered in the order the snapshot meets it, so two objects that
 			// share one show it, and described once at the end.
-			if (!m_runtimeNumbers.TryGetValue(target, out int number))
-			{
-				number = m_runtimeObjects.Count;
-				m_runtimeNumbers.Add(target, number);
-				m_runtimeObjects.Add(target);
-			}
+			int number = m_runtimeObjects.Count;
+			m_runtimeObjects.Add(target);
 			return $"runtime#{number}";
 		}
 
