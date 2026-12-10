@@ -64,18 +64,10 @@ Status: implemented
 - **checks key** 包含 Editor 的构建目标：
   - 持锁时问活的 Editor（重置后再问一次，记录用这个）；
   - 锁前捷径不能给别人正在用的 Editor 发请求，于是用上一次持锁检查问到的值。
-- **记录文件**：passed-trees 和 passed-level-inputs 在 flock 下原地追加和裁剪，`~/rs-logs/checkpy-cache.sh` 的账本也一样。
-- **检查 main 本身**：`local-unity-check.sh main` 检查 `origin/main`，测的和贴状态的都是开头读到的那个提交（中途 main 动了也不换）。一批只合并了部分被测成员时（后面的成员被拒、停放或中止），main 停在一个没人测过的 tree 上。这是原有的漏洞，是推测列车的审查暴露出来的。`main` 检查从不走"同样的文件已经通过"的捷径（DeepSeek 审 #509）：它的改动列表为空，所以选中全部阶段；而同一个 tree 的记录，可能来自一个选得更少的单 PR 检查（PR 单独通过、批次里后面的成员没合并、main 正好等于那个 PR 的 tree）。
-
-  **"main 要先查"是一个文件，不是队列里的一行**（GPT-6.2-sol 对 #509 的最终检查）。原来队列在 `queue.txt` 队首放一行 `main`：这一行被取走之后、检查结束之前，`merging.txt` 已删、`main-broken` 还没建，队列这时被杀，重启后就直接合并下一个 PR，main 根本没查；写回这一行的 `mv` 失败时也照样往下合并。现在：
-  - 需要查 main 时，原子地（先写临时文件再 `mv`）创建 `~/rs-logs/main-unchecked`：批次只合并了部分被测成员；启动时发现 `merging.txt`（合并到一半被杀，attention 写明那一批，没合并的成员由人重排，不做要联网的恢复）；main 检查通过但不算数。写不了这个文件，队列写 attention 后退出，不往下合并。
-  - 每一轮开头，只要 `main-unchecked` 或 `main-broken` 在，这一轮就只查 main，不合并别的。只有 `main-broken`（没有 `main-unchecked`）时，main 没动就不查，停止合并等人；main 动了（有人手工合并修复）才再查。
-  - 只有有效的通过（检查前后两次 fetch 都成功，`origin/main` 仍是被测提交）才删掉 `main-unchecked` 和 `main-broken`；main 动了或 fetch 失败，两个文件都保留，再查一次。检查失败把 `main-unchecked` 换成 `main-broken`（被测提交）并写 attention，在 main 通过之前队列不再合并任何东西；也可以手工删掉 `main-broken`。Editor 退出（exit 4）只重试一次，同一个 main 第二次就当失败处理。
-  - 结果只看开头的 `PR main exit <n>:`，后面的说明里出现 "exit 0" 也不会被当成通过。
-  - 一批的崩溃安全按这个顺序：第一次合并前写 `merging.txt`；合并完先建 `main-unchecked`（部分合并时），再把没合并的成员写回 `queue.txt`，最后删 `merging.txt`。任何一步写失败，队列写 attention 后退出，`merging.txt` 留着，下次启动能看到。
-  - `queue.txt` 里遗留的 `main` 行直接丢掉。
+- **记录文件**：passed-trees 和 passed-level-inputs 在 flock 下原地追加和裁剪。
+- **检查 main 本身**：`local-unity-check.sh main` 检查 `origin/main`，测的和贴状态的都是开头读到的那个提交（中途 main 动了也不换）。`main` 检查从不走"同样的文件已经通过"的捷径（DeepSeek 审 #509）：它的改动列表为空，所以选中全部阶段；而同一个 tree 的记录，可能来自一个选得更少的单 PR 检查。已安装的队列不会用到这个模式。
+- **队列本身不在这个 PR 里改**（2026-12-10 拆分）：审查过程中一起写的队列状态改动——批次只合并一部分后先查 main（`main-unchecked`）、main 失败后停止合并（`main-broken`）、合并到一半被杀的标记（`merging.txt`）、账本加锁——每一轮审查都又找出新的状态路径（合并后状态查询失败、队列被 SIGKILL 后旧的合并进程还在合并、标记写失败、出队早于记录等），而且大多已安装的队列本来就有。为了让并行测试组先上线，这些全部移到单独的后续任务：草稿和全部未决问题在 `~/rs-logs/queue-hardening/`。#509 只要求 `run-check.sh` 多导出一个 `LOCAL_UNITY_CHECK_PARTNER`，已安装的 `queue.sh` 不变，合并语义与今天完全相同；`run-check.sh` 打印给队列的行和退出码不变。
 - **批次里的"不改 Unity 文件"捷径**：只要有一个成员需要 Unity，所有成员都合进被测 tree；只有全部成员都不改 Unity 读的文件时（纯文档批次），才整批跳过（GPT-6.2-sol 审 #509）。一个成员单看不改 Unity 文件，放到批次里却可能改：一个改 `docs/x`，另一个把 `docs/x` 挪进 `Assets/`，批次里就有了改过的 `Assets/x`；反过来也一样。只有整批合并才看得出来。上一版逐成员按"批次链"分类，只覆盖了其中一个方向，现在不再需要。代价是：已经通过的 PR 和一个纯文档 PR 同批时，也要重跑一次 Unity。
-- **`front()` 丢 PR**：队列只剩这一行时，`front()` 会把 PR 丢掉（grep 找不到行，后面的 `&& mv` 就不执行），已修。
 
 ## Alternatives considered
 
@@ -84,13 +76,9 @@ Status: implemented
 - **int2 的一半由 run-check.sh 在外面协调**：被否。状态贴出、批次失败语义、冲突处理都在 `local-unity-check.sh` 里，放在外面就得把这些重写一遍。
 - **按测试程序集或按类别细分、动态均衡**：被否。目前只有两类慢测试（物理回放、parity），按计划阶段切开已经接近均衡；细分要改 `unity_test_plan.py` 的计划格式。
 
-### 当前队列的已知漏洞（不在 #509 里修）
+### 当前队列的已知漏洞
 
-下面三处在已安装的队列里本来就有，#509 既不加重也不修，留给后续 PR（GPT-6.2-sol 审 #509 第三轮）：
-
-- **`merge-h2.sh` 信的是 PR head 上的状态，不是被测的 tree。** 它只看 head 上的 `local-unity-tests`，再确认 head 没动。检查之后 main 动了（手工合并或别的 PR），它在新 main 上只跑一次 `check.py` 就合并：落到 main 上的 tree 没有经过 Unity 检查。
-- **"同样的文件已经通过"的捷径在选测试之前就走了。** `local-unity-check.sh` 先用 `head_passed` 跳过 tree 已通过的 PR，之后才决定 `bake` 和 `parity`。如果之前那次通过选的阶段更少（没重烘焙、没 parity），而当前基底的改动本该选上，这些阶段就被跳过。
-- **`queue.txt` 和 `parked.txt` 会丢行。** 去重（`awk ... > queue.txt.dedup && mv`）和其他改写 `queue.txt` 的地方，会丢掉在读和 `mv` 之间别人追加的行；停放循环在 `gh pr view` 失败时，把仍是 OPEN 的 PR 当成已关闭丢掉。
+已移到 `~/rs-logs/queue-hardening/README.md`，和队列状态草稿放在一起（`merge-h2.sh` 只信 head 上的状态、同样文件捷径在选测试之前、`queue.txt`/`parked.txt` 丢行，以及 GPT-6.2-sol 最后一次检查找到的几处）。其中"同样文件捷径在选测试之前"在 `local-unity-check.sh` 里，修的时候改仓库。
 
 ## Consequences
 
@@ -128,4 +116,4 @@ Status: implemented
   - 改名进 `Assets/` 不再被跳过。
 - `test_editor_lock.py`、`test_editor_reset.py`、`test_local_unity_check.py` 覆盖每个 worktree 一把锁、用户目录与端口、构建目标进 checks key、并发追加不丢行。
 - 同一文件里还覆盖：编译被拒、程序集陈旧（int 自己失败，int2 则交给 int 补跑）；构建目标未知；int2 只有 Skipped 的回放；int2 拒绝测试请求；批次链分类；main 中途移动时状态贴在被测提交上。
-- 队列脚本：`~/rs-logs/queue-tests/scenarios.sh`（基本；部分合并后先查 main；main 失败后停止合并、手工修复后重查并继续；只剩一行时的 `front()`；合并到一半被杀，先查 main；写回队列时被杀，标记仍在；main 检查期间 main 动了，没有 `main-broken` 也先重查；通过后 fetch 失败，`main-broken` 保留；查 main 时被杀，重启后先再查 main；状态文件写不了时队列停下），说明见 `~/rs-logs/README-parallel-test-groups.md`。
+- 已安装的队列：`~/rs-logs/queue-tests/installed.sh` 用替身把已安装的 `queue.sh`（只改了固定路径）跑了三个场景：一批通过后全部合并；中间成员停放时第一个合并、最后一个重查后合并；批次失败后各自单独检查，好的那个合并。说明见 `~/rs-logs/README-parallel-test-groups.md`。
