@@ -321,6 +321,9 @@ namespace RiseAndSwine.TestSupport
 				}
 				levelButton.Activate();
 
+				// The other drivers end the preview's wait (LevelPreviewWait);
+				// this one lets it run out, so the preview still has to advance
+				// to the build screen on its own somewhere in the tests.
 				yield return WaitFor(
 					() =>
 					{
