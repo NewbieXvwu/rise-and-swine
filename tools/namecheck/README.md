@@ -857,16 +857,34 @@ covers it on a small tree of its own.
 class that declares it, and calls only that one. A derived
 `private void OnDestroy()` therefore replaces a base class's `OnDestroy`,
 whatever its access, without a compiler warning: `ScrapButton` hid
-`SoftCurrencyButton`'s and never left `PlayerChangedEvent`. Reported: in a
-first-party game class that derives from `MonoBehaviour` or
-`ScriptableObject`, a non-static method that is not `override`, whose name is
-in the check's message list and which a first-party base class also declares
-as an instance method (any access, any parameters). Not reported: a method
-that calls `base.<same name>(...)`, as the decompiled parts do with `new`. The
-scripts are bound with corlib only, as the player build and with
-`UNITY_EDITOR`. Fix one with `protected virtual` on the base and
-`protected override` calling it; the cases kept on purpose are in
-`known-hidden-messages.txt` with the reason
+`SoftCurrencyButton`'s and never left `PlayerChangedEvent`.
+
+Reported: a non-static method that is not `override`, whose name is in
+`UnityMessages.Names`, in a class of a first-party script of the game's
+assemblies or of the modding API, the mod loader or the messages
+(`GameCode.OtherAssemblies`), when that class derives from
+`UnityEngine.Object` through any number of script classes and the Unity
+classes `StyleUnityApi.cs` declares (`UIBehaviour`, `Selectable`,
+`ScriptableRendererFeature`, ...), and a base class under `Assets/Scripts`
+declares an instance method of that name (any access, any parameters). A
+class whose base chain reaches a type neither the scripts nor the stubs
+declare is reported too when it would hide a method: add the type to the
+stubs. A method of a Unity base class is not looked for, since the stubs only
+model what the game calls.
+
+Not reported: a method that calls `base.<same name>(...)`, as the decompiled
+parts do with `new`. That test is syntactic: a call anywhere in the body
+counts, even on a path that does not always run, and a call in a branch the
+build's defines leave out does not, so a method that calls its base only under
+`#if UNITY_EDITOR` is reported as the player sees it. The scripts are bound
+with corlib and the stubs, as the player build and with `UNITY_EDITOR`.
+
+`UnityMessages.Names` is also the list `tools/format/RenameMembers`
+(`NameGuards`) refuses to rename. Fix a hidden method with `protected virtual`
+on the base and `protected override` calling it; the cases kept on purpose
+are in `known-hidden-messages.txt`, one `Namespace.Type.Method<TAB>reason`
+per line (nested types joined by `+`); a line without a tab and a non-empty
+reason, or naming a method that is not a Unity message, is a problem
 (`.agents/notes/implemented/process/2026-12-10-hidden-unity-message-methods.md`).
 
 ## Files to update deliberately
