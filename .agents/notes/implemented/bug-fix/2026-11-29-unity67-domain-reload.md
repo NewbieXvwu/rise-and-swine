@@ -17,4 +17,4 @@ Status: implemented
 ## Consequences
 
 - **收益**：编辑器里的 Play 模式和测试行为与构建一致。
-- **代价与已知上限**：每次进入 Play 模式多几秒。若以后要关闭域重载，必须先处理所有静态状态：逐个重置和检查见[不重载脚本域也能进 Play 模式](../../proposed/architecture/2026-12-07-static-state-without-domain-reload.md)，工程设置在升级 6.8 前保持每次重载。
+- **代价与已知上限**：每次进入 Play 模式多几秒。若以后要关闭域重载，必须先处理所有静态状态：逐个重置和检查见[不重载脚本域也能进 Play 模式](../../implemented/architecture/2026-12-07-static-state-without-domain-reload.md)，工程设置在升级 6.8 前保持每次重载。

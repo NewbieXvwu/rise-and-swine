@@ -1,5 +1,6 @@
 ﻿namespace RiseAndSwine.Core
 {
+	/// <summary>A mutable pair. It predates System.Tuple in the game's code and is kept because ResourceBar uses it.</summary>
 	public class Tuple<T1, T2>
 	{
 		public Tuple()

@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Construction
 {
+	/// <summary>Sent when the player places a part on the grid.</summary>
 	public struct PartPlacedEvent : EventManager.Event
 	{
 		public PartPlacedEvent(ResourceId partId, BasePart.PartTier partTier, Vector3 position)
