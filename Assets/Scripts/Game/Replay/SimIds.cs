@@ -61,11 +61,27 @@ namespace RiseAndSwine.Replay
 			}
 		}
 
-		public static string PartId(BasePart part, bool isProto) => PartId(part.m_coordX, part.m_coordY, part.m_partType, isProto);
+		public static string PartId(BasePart part, bool isProto) => PartId(part.m_coordX, part.m_coordY, PartName(part.Id), isProto);
 
-		public static string PartId(int x, int y, BasePart.PartType type, bool isProto)
+		public static string PartId(int x, int y, string partName, bool isProto)
 		{
-			return $"{(isProto ? "proto" : "part")}:{x},{y}:{type}";
+			return $"{(isProto ? "proto" : "part")}:{x},{y}:{partName}";
+		}
+
+		// The name the replay tools give a part in ids, records and actions:
+		// the BasePart.PartType member name, which its save keys use and the
+		// accepted guides and Python tools compare (sim.part("Bellows")), or
+		// the full ID of a part the table does not hold (a mod's).
+		public static string PartName(ResourceId id)
+		{
+			return LegacyPartIds.TryToLegacy(id, out _) ? LegacyPartIds.SaveName(id).ToString() : id.ToString();
+		}
+
+		// The name of a part number a blueprint stores, as the enum's
+		// ToString() wrote it: a number no member has stays a number.
+		public static string BlueprintPartName(int partType)
+		{
+			return LegacyPartIds.SaveName((BasePart.PartType)partType).ToString();
 		}
 
 		// A running part's id, fixed the first time the part is seen, so a part
