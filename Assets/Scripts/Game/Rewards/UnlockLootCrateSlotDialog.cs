@@ -33,6 +33,7 @@ namespace RiseAndSwine.Rewards
 		{
 			base.Awake();
 			GameObject tutorialObject = GameObject.Find("CakeRaceTutorial");
+			// Only the cake race menu has the tutorial.
 			if (tutorialObject != null)
 			{
 				m_cakeRaceTutorial = tutorialObject.GetComponent<CakeRaceTutorial>();

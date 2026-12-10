@@ -90,6 +90,7 @@ namespace RiseAndSwine.Audio
 				m_musicPrefab = data.Music.gameObject;
 				m_musicPrefabInstanceID = m_musicPrefab.GetEntityId();
 				float resumeTime;
+				// No position saved for this music: it starts from the beginning.
 				if (data.Option == MusicManager.MusicStartOption.StartFromPreviousPosition && m_musicPositions.TryGetValue(m_musicPrefabInstanceID, out resumeTime))
 				{
 					AudioOutput.SetTime(m_music.GetComponent<AudioSource>(), resumeTime);

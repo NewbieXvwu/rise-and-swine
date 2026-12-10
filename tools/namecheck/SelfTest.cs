@@ -2911,7 +2911,139 @@ internal static class SelfTest
 		CheckStyleSyntaxLedger(Path.Combine(root, "style-syntax"), failures);
 		CheckKnownSerializedPathsBase(Path.Combine(root, "serialized-paths-base"), failures);
 		CheckSaveKeySources(root, failures);
+		CheckSilentLookups(root, failures);
 		CheckEventOwners(root, failures);
+	}
+
+	// Silent lookups (SilentLookups): each lookup whose miss runs no log, no
+	// throw and no comment is one finding; a cache that fills its miss, a
+	// duplicate check, a lookup used without a test and code outside the
+	// game's scripts are not.
+	private static void CheckSilentLookups(string root, List<string> failures)
+	{
+		var source = """
+			using System.Collections.Generic;
+			using UnityEngine;
+			public class LookupProbe : MonoBehaviour
+			{
+				private Dictionary<string, int> m_map = new Dictionary<string, int>();
+				private Dictionary<string, int> m_cache = new Dictionary<string, int>();
+				private int Probe(string k, Texture2D fallback)
+				{
+					GameObject go = GameObject.Find("A");
+					if (go != null)
+					{
+						go.name = "found";
+					}
+					Transform t = transform.Find("B");
+					if (t == null)
+					{
+						return 0;
+					}
+					string loaded = Resources.Load<Texture2D>("C")?.name;
+					Texture2D texture = Resources.Load<Texture2D>("D") ?? fallback;
+					if (!m_map.TryGetValue(k, out int v))
+					{
+						return 1;
+					}
+					m_map.TryGetValue(k, out int w);
+					Transform logged = transform.Find("E");
+					if (logged == null)
+					{
+						Debug.LogError("no E");
+						return 2;
+					}
+					Texture2D thrown = Resources.Load<Texture2D>("F") ?? throw new System.InvalidOperationException("no F");
+					GameObject optional = GameObject.Find("G");
+					// Only some scenes have G.
+					if (optional != null)
+					{
+						optional.name = "G";
+					}
+					Transform child = transform.Find("H");
+					if (child == null)
+					{
+						// H is optional.
+						return 3;
+					}
+					if (!m_cache.TryGetValue(k, out int cached))
+					{
+						cached = k.Length;
+						m_cache[k] = cached;
+					}
+					if (m_map.TryGetValue(k + "d", out int duplicate))
+					{
+						Debug.LogError("duplicate");
+					}
+					GameObject.Find("I").name = "used";
+					if (m_map.TryGetValue(k + "x", out int x))
+					{
+						return x;
+					}
+					return m_map.TryGetValue(k + "y", out int y) ? y : -1;
+				}
+				// Try-pattern methods hand a miss to the caller by returning false.
+				public bool TryFind(string k, out int value)
+				{
+					if (m_map.TryGetValue(k + "t", out int t))
+					{
+						value = t;
+						return true;
+					}
+					value = 0;
+					return false;
+				}
+				public bool TryMiss(string k, out int value)
+				{
+					if (!m_map.TryGetValue(k + "m", out value))
+					{
+						return false;
+					}
+					return true;
+				}
+				// Not the pattern: true on a miss, or not named Try.
+				public bool TryQuiet(string k)
+				{
+					if (m_map.TryGetValue(k + "q", out int q))
+					{
+						return true;
+					}
+					return true;
+				}
+				public bool Has(string k)
+				{
+					if (m_map.TryGetValue(k + "h", out int h))
+					{
+						return true;
+					}
+					return false;
+				}
+			}
+			""";
+		var game = CSharpSyntaxTree.ParseText(source, path: Path.Combine(root, "Assets/Scripts/LookupProbe.cs"));
+		var editor = CSharpSyntaxTree.ParseText(source, path: Path.Combine(root, "Assets/Editor/LookupProbe.cs"));
+		var found = StyleChecks.Scan(root, [game, editor], [game.FilePath, editor.FilePath])
+			.Where(hit => hit.Key.Rule == SilentLookups.Rule).ToList();
+		var expected = new[]
+		{
+			"GameObject.Find, no else for a miss: GameObject.Find(\"A\")",
+			"Transform.Find, silent miss branch: transform.Find(\"B\")",
+			"Resources.Load, used through ?.: Resources.Load<Texture2D>(\"C\")",
+			"Resources.Load, ?? default: Resources.Load<Texture2D>(\"D\")",
+			"TryGetValue, silent miss branch: m_map.TryGetValue(k, out int v)",
+			"TryGetValue, result dropped: m_map.TryGetValue(k, out int w)",
+			"TryGetValue, silent after the if: m_map.TryGetValue(k + \"x\", out int x)",
+			"TryGetValue, silent miss branch: m_map.TryGetValue(k + \"y\", out int y)",
+			"TryGetValue, silent after the if: m_map.TryGetValue(k + \"q\", out int q)",
+			"TryGetValue, silent after the if: m_map.TryGetValue(k + \"h\", out int h)",
+		};
+		s_breakages++;
+		var actual = found.Select(hit => hit.Item).OrderBy(item => item, StringComparer.Ordinal).ToList();
+		if (!actual.SequenceEqual(expected.OrderBy(item => item, StringComparer.Ordinal))
+			|| found.Any(hit => hit.Key.File != "Assets/Scripts/LookupProbe.cs"))
+		{
+			failures.Add($"style {SilentLookups.Rule}: expected {string.Join(" | ", expected)}; got {string.Join(" | ", found.Select(hit => $"{hit.Key.File}: {hit.Item}"))}");
+		}
 	}
 
 	// Owned event subscriptions (EventOwners): a plain Connect in a Unity

@@ -41,6 +41,7 @@ namespace RiseAndSwine.Saves
 		public T Get<T>([SaveKey] string key, T defaultValue)
 		{
 			object storedValue;
+			// A key never set reads as the caller's default.
 			if (m_data.TryGetValue(key, out storedValue))
 			{
 				return (T)((object)storedValue);
@@ -61,6 +62,7 @@ namespace RiseAndSwine.Saves
 		public int AddToInt([SaveKey] string key, int delta, int minValue = -2147483648, int maxValue = 2147483647)
 		{
 			object storedValue;
+			// A key never set starts from zero.
 			if (m_data.TryGetValue(key, out storedValue))
 			{
 				int clampedValue = Mathf.Clamp((int)storedValue + delta, minValue, maxValue);
