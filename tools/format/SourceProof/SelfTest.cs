@@ -358,8 +358,17 @@ internal static class SelfTest
 			const string named = "using System; class A : Attribute { public int F; public int P { get; set; } public A() { } "
 				+ "public A(Type t, E e, int[] a, object o, string s) { } } enum E : short { X, Y } {0} class U { }";
 			const string allKinds = "typeof(int), E.Y, new[] { 1, 2 }, (object)3, null, ";
+			// The same for a security attribute, kept in a declaration's own blob
+			// (DeepSeek's review of #505).
+			const string security = "using System; using System.Security; using System.Security.Permissions; "
+				+ "class S : CodeAccessSecurityAttribute { public int F; public int P { get; set; } public S(SecurityAction a) : base(a) { } "
+				+ "public override IPermission CreatePermission() => null; } class U { {0} void M() { } }";
 			var cases = new (string Name, string Before, string After, MetadataReference[] BeforeRefs, MetadataReference[] AfterRefs, bool Allowed, bool LocalNames)[]
 			{
+				("a security attribute's named field and property swapped", security.Replace("{0}", "[S(SecurityAction.Demand, F = 1, P = 2)]"),
+					security.Replace("{0}", "[S(SecurityAction.Demand, P = 2, F = 1)]"), none, none, false, false),
+				("the same security attribute built twice", security.Replace("{0}", "[S(SecurityAction.Demand, P = 2, F = 1)]"),
+					security.Replace("{0}", "[S(SecurityAction.Demand, P = 2, F = 1)]"), none, none, true, false),
 				("an attribute's named field and property swapped", named.Replace("{0}", "[A(F = 1, P = 2)]"),
 					named.Replace("{0}", "[A(P = 2, F = 1)]"), none, none, false, false),
 				("named arguments swapped after every kind of fixed argument", named.Replace("{0}", "[A(" + allKinds + "F = 1, P = 2)]"),
@@ -407,6 +416,13 @@ internal static class SelfTest
 				.Any(line => line.Contains("property P=") && line.IndexOf("property P=") < line.IndexOf("field F=") && !line.Contains("named-blob"));
 			Console.WriteLine($"{(readOrder ? "ok  " : "FAIL")} il: named arguments are dumped in blob order");
 			failures += readOrder ? 0 : 1;
+			var securityFolder = Path.Combine(directory, "security-order");
+			Directory.CreateDirectory(securityFolder);
+			Compile(securityFolder, "Client", security.Replace("{0}", "[S(SecurityAction.Demand, P = 2, F = 1)]"), runtime);
+			var securityOrder = IlProof.Dump(Path.Combine(securityFolder, "Client.dll"), search, false)
+				.Any(line => line.Contains(" security ") && line.Contains("P=") && line.IndexOf("P=") < line.IndexOf("F=") && !line.Contains("named-blob"));
+			Console.WriteLine($"{(securityOrder ? "ok  " : "FAIL")} il: a security attribute's named arguments are dumped in blob order");
+			failures += securityOrder ? 0 : 1;
 			failures += PathCases(directory, runtime, search);
 			return failures;
 		}

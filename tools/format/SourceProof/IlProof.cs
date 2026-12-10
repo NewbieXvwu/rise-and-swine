@@ -494,10 +494,19 @@ internal static class IlProof
 			return;
 		foreach (var declaration in provider.SecurityDeclarations)
 		{
-			var blob = declaration.HasSecurityAttributes
-				? string.Join("; ", declaration.SecurityAttributes.Select(a => Name(a.AttributeType) + "("
-					+ string.Join(", ", a.Fields.Concat(a.Properties).Select(n => $"{n.Name}={Argument(n.Argument)}")) + ")"))
-				: Convert.ToHexString(declaration.GetBlob());
+			string blob;
+			if (!declaration.HasSecurityAttributes)
+				blob = Convert.ToHexString(declaration.GetBlob());
+			else
+			{
+				// Named arguments in the order the blob lists them, as for a
+				// custom attribute (DeepSeek's review of #505).
+				var orders = SecurityNamedOrders(declaration);
+				blob = string.Join("; ", declaration.SecurityAttributes.Select((a, i) => Name(a.AttributeType) + "("
+					+ string.Join(", ", InOrder(a, orders?[i], f => $"{f.Name}={Argument(f.Argument)}", p => $"{p.Name}={Argument(p.Argument)}")) + ")"));
+				if (orders == null)
+					blob += " named-blob " + Convert.ToHexString(declaration.GetBlob());
+			}
 			lines.Add($"{indent}security {declaration.Action} {blob}");
 		}
 	}
@@ -538,15 +547,56 @@ internal static class IlProof
 	// dumped instead, which can only add a difference.
 	private static IEnumerable<string> NamedArguments(CustomAttribute attribute)
 	{
-		var fields = attribute.Fields.Select(f => $"field {f.Name}={Argument(f.Argument)}").ToList();
-		var properties = attribute.Properties.Select(p => $"property {p.Name}={Argument(p.Argument)}").ToList();
-		if (fields.Count == 0 || properties.Count == 0)
-			return fields.Concat(properties);
-		var order = NamedOrder(attribute);
+		var order = attribute.Fields.Count == 0 || attribute.Properties.Count == 0 ? null : NamedOrder(attribute);
+		var arguments = InOrder(attribute, order, f => $"field {f.Name}={Argument(f.Argument)}",
+			p => $"property {p.Name}={Argument(p.Argument)}");
+		return order == null && attribute.Fields.Count > 0 && attribute.Properties.Count > 0
+			? arguments.Append("named-blob " + Convert.ToHexString(attribute.GetBlob()))
+			: arguments;
+	}
+
+	// The named arguments, fields then properties, or in the blob order
+	// given (true for a field).
+	private static List<string> InOrder(ICustomAttribute attribute, List<bool>? order,
+		Func<CustomAttributeNamedArgument, string> field, Func<CustomAttributeNamedArgument, string> property)
+	{
+		var fields = attribute.Fields.Select(field).ToList();
+		var properties = attribute.Properties.Select(property).ToList();
 		if (order == null)
-			return fields.Concat(properties).Append("named-blob " + Convert.ToHexString(attribute.GetBlob()));
-		int field = 0, property = 0;
-		return order.Select(isField => isField ? fields[field++] : properties[property++]).ToList();
+			return fields.Concat(properties).ToList();
+		int f = 0, p = 0;
+		return order.Select(isField => isField ? fields[f++] : properties[p++]).ToList();
+	}
+
+	// For each security attribute of a declaration, the blob order of its
+	// named arguments (II.23.1.3: '.', the attribute count, and per attribute
+	// its type name, the length of the rest and the named arguments, counted
+	// as a compressed integer); null when the blob does not read so. A
+	// declaration with neither kind mixed needs no order, but is read all
+	// the same.
+	private static List<List<bool>>? SecurityNamedOrders(SecurityDeclaration declaration)
+	{
+		try
+		{
+			var reader = new BlobReader(declaration.GetBlob());
+			if (reader.Byte() != (byte)'.' || reader.CompressedLength() != declaration.SecurityAttributes.Count)
+				return null;
+			var orders = new List<List<bool>>();
+			foreach (var attribute in declaration.SecurityAttributes)
+			{
+				reader.SerString();
+				reader.CompressedLength();
+				var order = ReadNamed(reader, reader.CompressedLength(), attribute);
+				if (order == null)
+					return null;
+				orders.Add(order);
+			}
+			return reader.AtEnd ? orders : null;
+		}
+		catch (Exception e) when (e is IndexOutOfRangeException or ArgumentException or InvalidDataException)
+		{
+			return null;
+		}
 	}
 
 	// For each named argument in blob order, whether it is a field; null when
@@ -561,34 +611,41 @@ internal static class IlProof
 				return null;
 			foreach (var argument in attribute.ConstructorArguments)
 				reader.Skip(argument);
-			int count = reader.UInt16();
-			if (count != attribute.Fields.Count + attribute.Properties.Count)
-				return null;
-			var order = new List<bool>();
-			int field = 0, property = 0;
-			for (var i = 0; i < count; i++)
-			{
-				var kind = reader.Byte();
-				reader.FieldOrPropType();
-				var name = reader.SerString();
-				CustomAttributeNamedArgument named;
-				if (kind == 0x53 && field < attribute.Fields.Count)
-					named = attribute.Fields[field++];
-				else if (kind == 0x54 && property < attribute.Properties.Count)
-					named = attribute.Properties[property++];
-				else
-					return null;
-				if (named.Name != name)
-					return null;
-				reader.Skip(named.Argument);
-				order.Add(kind == 0x53);
-			}
-			return reader.AtEnd ? order : null;
+			var order = ReadNamed(reader, reader.UInt16(), attribute);
+			return order != null && reader.AtEnd ? order : null;
 		}
 		catch (Exception e) when (e is IndexOutOfRangeException or ArgumentException or InvalidDataException)
 		{
 			return null;
 		}
+	}
+
+	// count named arguments read from the blob, checked against what Cecil
+	// decoded: for each, whether it is a field. Null when they differ.
+	private static List<bool>? ReadNamed(BlobReader reader, int count, ICustomAttribute attribute)
+	{
+		if (count != attribute.Fields.Count + attribute.Properties.Count)
+			return null;
+		var order = new List<bool>();
+		int field = 0, property = 0;
+		for (var i = 0; i < count; i++)
+		{
+			var kind = reader.Byte();
+			reader.FieldOrPropType();
+			var name = reader.SerString();
+			CustomAttributeNamedArgument named;
+			if (kind == 0x53 && field < attribute.Fields.Count)
+				named = attribute.Fields[field++];
+			else if (kind == 0x54 && property < attribute.Properties.Count)
+				named = attribute.Properties[property++];
+			else
+				return null;
+			if (named.Name != name)
+				return null;
+			reader.Skip(named.Argument);
+			order.Add(kind == 0x53);
+		}
+		return order;
 	}
 
 	private sealed class BlobReader
@@ -611,7 +668,7 @@ internal static class IlProof
 			m_position += count;
 		}
 
-		private int CompressedLength()
+		public int CompressedLength()
 		{
 			var first = Byte();
 			if ((first & 0x80) == 0)
