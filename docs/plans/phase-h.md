@@ -2,6 +2,8 @@
 
 Base implementation PRs on current `main`. The source citations below use [`ad5eeebf`](https://github.com/NewbieXvwu/rise-and-swine/tree/ad5eeebf), Unity `6000.7.0b11` (`ProjectSettings/ProjectVersion.txt:1`). The [original inventory](https://github.com/NewbieXvwu/rise-and-swine/blob/729a1ae77a42e8433af56f2aa4b3e8d8c0f393fd/docs/plans/phase-h.md#appendix-a--subsystem-file-roster) is a starting point for file ownership. Refresh each slice against current callers, especially Desktop, UI and shop. C# paths without a prefix start at `Assets/Scripts/Assembly-CSharp/`.
 
+The next phase, from readable to well-structured, is [H5](phase-h5.md).
+
 ## Starting point
 
 Input System [#36](https://github.com/NewbieXvwu/rise-and-swine/pull/36), typed messages and event enums [#39](https://github.com/NewbieXvwu/rise-and-swine/pull/39), URP [#32](https://github.com/NewbieXvwu/rise-and-swine/pull/32), level teardown [#49](https://github.com/NewbieXvwu/rise-and-swine/pull/49) and the product/save-folder change [#51](https://github.com/NewbieXvwu/rise-and-swine/pull/51) have landed. Preserve the new input paths, typed dispatch order and enum values, camera stacks and RCAS, teardown ordering and macOS bundle-ID save path. The separately proposed timestep and dynamic-object order fixes change behaviour and have their own acceptance criteria. [Decision notes](../../.agents/notes/)
