@@ -17,6 +17,7 @@ public sealed class Groups
 	public const string MentalTools = "RiseAndSwine.ThirdParty.MentalTools";
 	public const string Messages = "RiseAndSwine.Messages";
 	public const string Modding = "RiseAndSwine.Modding";
+	public const string ModLoader = "RiseAndSwine.ModLoader";
 	public const string Unplaced = "(unplaced)";
 
 	// The split assemblies, lowest first, and what each references (Plan): the
@@ -76,6 +77,8 @@ public sealed class Groups
 			return Messages;
 		if (path.StartsWith("Assets/Scripts/Modding/", StringComparison.Ordinal))
 			return Modding;
+		if (path.StartsWith("Assets/Scripts/ModLoader/", StringComparison.Ordinal))
+			return ModLoader;
 		return Unplaced;
 	}
 

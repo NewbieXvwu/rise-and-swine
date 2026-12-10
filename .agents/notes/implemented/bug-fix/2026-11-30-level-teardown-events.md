@@ -35,7 +35,7 @@ Status: implemented
 ## Consequences
 
 - **收益**：在旋转教程未完成时离开 1-11 后，游戏不再带着一个死掉的游戏模式继续跑；第 6 章夜间关可以正常开跑。截图扫描的开跑镜头不再随 Editor 会话变化，可以重新评估是否改用严格阈值（见 [每关截图对比](../testing/2026-11-30-screenshot-comparison.md)）。
-- **代价与已知上限**：只修了拆除时实际抛异常的处理者。拆除时对象的销毁顺序没有保证，以后新增的 `GameStateChanged` 处理者如果在 `Undefined` 上碰别的场景物体，还会中断其余处理者；不过 `GameMode` 已经不会再因此泄漏。蛋糕赛和主菜单两处没有实际复现。正常路径上不抛异常时，代码行为与原来逐条相同，`UnityEngine.Random` 的调用次数和顺序不变。
+- **代价与已知上限**：只修了拆除时实际抛异常的处理者。拆除时对象的销毁顺序没有保证，以后新增的 `GameStateChanged` 处理者如果在 `Undefined` 上碰别的场景物体，还会中断其余处理者；不过 `GameMode` 已经不会再因此泄漏。让这一类泄漏在结构上不再可能的提案见 [属主订阅](../../proposed/architecture/2026-12-10-owner-scoped-event-subscriptions.md)。蛋糕赛和主菜单两处没有实际复现。正常路径上不抛异常时，代码行为与原来逐条相同，`UnityEngine.Random` 的调用次数和顺序不变。
 
 ## Verification
 

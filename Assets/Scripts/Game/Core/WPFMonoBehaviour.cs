@@ -11,6 +11,9 @@ namespace RiseAndSwine.Core
 {
 	public class WPFMonoBehaviour : MonoBehaviour
 	{
+		// The highest bit of a positive int.
+		private const int HighestValueBit = 30;
+
 		public AnimationPlayback CachedPlayback
 		{
 			get
@@ -79,16 +82,16 @@ namespace RiseAndSwine.Core
 		{
 			get
 			{
-				if (WPFMonoBehaviour.s_ingameCamera)
+				if (s_ingameCamera)
 				{
-					return WPFMonoBehaviour.s_ingameCamera;
+					return s_ingameCamera;
 				}
 				IngameCamera[] cameras = FindObjectsByType<IngameCamera>();
 				if (cameras.Length > 0)
 				{
-					WPFMonoBehaviour.s_ingameCamera = cameras[0];
+					s_ingameCamera = cameras[0];
 				}
-				return WPFMonoBehaviour.s_ingameCamera;
+				return s_ingameCamera;
 			}
 		}
 
@@ -96,12 +99,12 @@ namespace RiseAndSwine.Core
 		{
 			get
 			{
-				if (WPFMonoBehaviour.s_levelSelector)
+				if (s_levelSelector)
 				{
-					return WPFMonoBehaviour.s_levelSelector;
+					return s_levelSelector;
 				}
-				WPFMonoBehaviour.s_levelSelector = FindAnyObjectByType<LevelSelector>();
-				return WPFMonoBehaviour.s_levelSelector;
+				s_levelSelector = FindAnyObjectByType<LevelSelector>();
+				return s_levelSelector;
 			}
 		}
 
@@ -109,16 +112,16 @@ namespace RiseAndSwine.Core
 		{
 			get
 			{
-				if (WPFMonoBehaviour.s_hudCamera)
+				if (s_hudCamera)
 				{
-					return WPFMonoBehaviour.s_hudCamera;
+					return s_hudCamera;
 				}
 				GameObject hudCameraObject = GameObject.FindGameObjectWithTag("HUDCamera");
 				if (hudCameraObject)
 				{
-					WPFMonoBehaviour.s_hudCamera = hudCameraObject.GetComponent<Camera>();
+					s_hudCamera = hudCameraObject.GetComponent<Camera>();
 				}
-				return WPFMonoBehaviour.s_hudCamera;
+				return s_hudCamera;
 			}
 		}
 
@@ -126,12 +129,12 @@ namespace RiseAndSwine.Core
 		{
 			get
 			{
-				if (WPFMonoBehaviour.s_mainCamera)
+				if (s_mainCamera)
 				{
-					return WPFMonoBehaviour.s_mainCamera;
+					return s_mainCamera;
 				}
-				WPFMonoBehaviour.s_mainCamera = Camera.main;
-				return WPFMonoBehaviour.s_mainCamera;
+				s_mainCamera = Camera.main;
+				return s_mainCamera;
 			}
 		}
 
@@ -139,9 +142,9 @@ namespace RiseAndSwine.Core
 		{
 			get
 			{
-				if (WPFMonoBehaviour.s_levelManager)
+				if (s_levelManager)
 				{
-					return WPFMonoBehaviour.s_levelManager;
+					return s_levelManager;
 				}
 				if (!Singleton<GameManager>.Instance.IsInGame())
 				{
@@ -150,9 +153,9 @@ namespace RiseAndSwine.Core
 				LevelManager[] levelManagers = FindObjectsByType<LevelManager>();
 				if (levelManagers.Length > 0)
 				{
-					WPFMonoBehaviour.s_levelManager = levelManagers[0];
+					s_levelManager = levelManagers[0];
 				}
-				return WPFMonoBehaviour.s_levelManager;
+				return s_levelManager;
 			}
 		}
 
@@ -160,16 +163,16 @@ namespace RiseAndSwine.Core
 		{
 			get
 			{
-				if (WPFMonoBehaviour.s_effectManager)
+				if (s_effectManager)
 				{
-					return WPFMonoBehaviour.s_effectManager;
+					return s_effectManager;
 				}
 				EffectManager[] effectManagers = FindObjectsByType<EffectManager>();
 				if (effectManagers.Length > 0)
 				{
-					WPFMonoBehaviour.s_effectManager = effectManagers[0];
+					s_effectManager = effectManagers[0];
 				}
-				return WPFMonoBehaviour.s_effectManager;
+				return s_effectManager;
 			}
 		}
 
@@ -177,26 +180,26 @@ namespace RiseAndSwine.Core
 		{
 			get
 			{
-				if (WPFMonoBehaviour.s_gameData)
+				if (s_gameData)
 				{
-					return WPFMonoBehaviour.s_gameData;
+					return s_gameData;
 				}
-				WPFMonoBehaviour.s_gameData = Singleton<GameManager>.Instance.gameData;
-				return WPFMonoBehaviour.s_gameData;
+				s_gameData = Singleton<GameManager>.Instance.gameData;
+				return s_gameData;
 			}
 		}
 
 		public static Vector3 ScreenToZ0(Vector3 pos)
 		{
-			if (WPFMonoBehaviour.ingameCamera && WPFMonoBehaviour.ingameCamera.GetComponent<Camera>().orthographic)
+			if (ingameCamera && ingameCamera.GetComponent<Camera>().orthographic)
 			{
-				Camera orthographicCamera = WPFMonoBehaviour.mainCamera;
+				Camera orthographicCamera = mainCamera;
 				pos.z = orthographicCamera.farClipPlane;
 				Vector3 orthographicPoint = orthographicCamera.ScreenToWorldPoint(pos);
 				orthographicPoint.z = 0f;
 				return orthographicPoint;
 			}
-			Camera camera = WPFMonoBehaviour.mainCamera;
+			Camera camera = mainCamera;
 			pos.z = camera.farClipPlane;
 			Vector3 worldPoint = camera.ScreenToWorldPoint(pos);
 			worldPoint.z = 0f;
@@ -215,7 +218,7 @@ namespace RiseAndSwine.Core
 
 		public static int GetNumberOfHighestBit(int val)
 		{
-			for (int bitIndex = 30; bitIndex >= 0; bitIndex--)
+			for (int bitIndex = HighestValueBit; bitIndex >= 0; bitIndex--)
 			{
 				bool isBitSet = (val & 1 << bitIndex) != 0;
 				if (isBitSet)
@@ -228,7 +231,7 @@ namespace RiseAndSwine.Core
 
 		public static Vector3 ClipAgainstViewport(Vector3 pos1, Vector3 pos2)
 		{
-			Camera camera = WPFMonoBehaviour.mainCamera;
+			Camera camera = mainCamera;
 			Vector3 viewportStart = camera.WorldToViewportPoint(pos1);
 			Vector3 viewportEnd = camera.WorldToViewportPoint(pos2);
 			Vector3 viewportDelta = viewportEnd - viewportStart;
@@ -314,13 +317,13 @@ namespace RiseAndSwine.Core
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			WPFMonoBehaviour.s_ingameCamera = null;
-			WPFMonoBehaviour.s_hudCamera = null;
-			WPFMonoBehaviour.s_mainCamera = null;
-			WPFMonoBehaviour.s_levelManager = null;
-			WPFMonoBehaviour.s_gameData = null;
-			WPFMonoBehaviour.s_effectManager = null;
-			WPFMonoBehaviour.s_levelSelector = null;
+			s_ingameCamera = null;
+			s_hudCamera = null;
+			s_mainCamera = null;
+			s_levelManager = null;
+			s_gameData = null;
+			s_effectManager = null;
+			s_levelSelector = null;
 		}
 
 		protected static IngameCamera s_ingameCamera;

@@ -21,27 +21,27 @@ namespace RiseAndSwine.Presentation
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 		private static void Initialize()
 		{
-			RenderPipelineManager.beginContextRendering -= OverlayCameraStacking.Stack;
-			RenderPipelineManager.beginContextRendering += OverlayCameraStacking.Stack;
+			RenderPipelineManager.beginContextRendering -= Stack;
+			RenderPipelineManager.beginContextRendering += Stack;
 		}
 
 		private static void Stack(ScriptableRenderContext context, List<Camera> renderedCameras)
 		{
 			int count = Camera.allCamerasCount;
-			if (OverlayCameraStacking.s_cameras.Length < count)
+			if (s_cameras.Length < count)
 			{
-				OverlayCameraStacking.s_cameras = new Camera[count * 2];
+				s_cameras = new Camera[count * 2];
 			}
-			count = Camera.GetAllCameras(OverlayCameraStacking.s_cameras);
+			count = Camera.GetAllCameras(s_cameras);
 			for (int i = 0; i < count; i++)
 			{
-				Camera overlay = OverlayCameraStacking.s_cameras[i];
+				Camera overlay = s_cameras[i];
 				UniversalAdditionalCameraData data;
-				if (overlay.targetTexture != null || !overlay.TryGetComponent<UniversalAdditionalCameraData>(out data) || data.renderType != CameraRenderType.Overlay || OverlayCameraStacking.IsStacked(overlay, count))
+				if (overlay.targetTexture != null || !overlay.TryGetComponent<UniversalAdditionalCameraData>(out data) || data.renderType != CameraRenderType.Overlay || IsStacked(overlay, count))
 				{
 					continue;
 				}
-				Camera host = OverlayCameraStacking.FindHost(overlay, count);
+				Camera host = FindHost(overlay, count);
 				if (host == null)
 				{
 					continue;
@@ -54,7 +54,7 @@ namespace RiseAndSwine.Presentation
 				}
 				stack.Insert(index, overlay);
 			}
-			System.Array.Clear(OverlayCameraStacking.s_cameras, 0, count);
+			System.Array.Clear(s_cameras, 0, count);
 		}
 
 		private static bool IsStacked(Camera overlay, int count)
@@ -62,7 +62,7 @@ namespace RiseAndSwine.Presentation
 			for (int i = 0; i < count; i++)
 			{
 				UniversalAdditionalCameraData data;
-				if (OverlayCameraStacking.s_cameras[i].TryGetComponent<UniversalAdditionalCameraData>(out data) && data.renderType == CameraRenderType.Base && data.cameraStack != null && data.cameraStack.Contains(overlay))
+				if (s_cameras[i].TryGetComponent<UniversalAdditionalCameraData>(out data) && data.renderType == CameraRenderType.Base && data.cameraStack != null && data.cameraStack.Contains(overlay))
 				{
 					return true;
 				}
@@ -76,7 +76,7 @@ namespace RiseAndSwine.Presentation
 			Camera host = null;
 			for (int i = 0; i < count; i++)
 			{
-				Camera camera = OverlayCameraStacking.s_cameras[i];
+				Camera camera = s_cameras[i];
 				UniversalAdditionalCameraData data;
 				bool isBase = !camera.TryGetComponent<UniversalAdditionalCameraData>(out data) || data.renderType == CameraRenderType.Base;
 				if (isBase && camera.targetTexture == null && camera.depth <= overlay.depth && (host == null || camera.depth >= host.depth))
@@ -91,7 +91,7 @@ namespace RiseAndSwine.Presentation
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			OverlayCameraStacking.s_cameras = new Camera[InitialCameraCapacity];
+			s_cameras = new Camera[InitialCameraCapacity];
 		}
 
 		// Grown to twice the camera count when a scene has more cameras.

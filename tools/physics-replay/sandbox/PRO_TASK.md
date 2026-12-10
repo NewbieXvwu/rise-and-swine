@@ -103,6 +103,13 @@ Record the set as complete in `progress.json` only after that check passes.
   `infeasible`, with the rule and evidence; do not spend time on them. A
   blueprint that could not be probed is listed under `errors`; report it, do
   not guess its targets.
+- **Targets the package already guides are done.** The package's
+  `tools/physics-replay/guides/` holds the guides CI accepts already. Do not
+  re-run acceptance on them, and do not count them as your work: in the
+  2026-12-10 session, 25 of 51 acceptance runs re-accepted guides that were
+  already in the package. Rewrite such a guide only when it breaks a rule below:
+  one that never acts, or one that observes state without letting it decide
+  anything. Deliver the rewrite as a new revision of the same file.
 - **Only coverage closes a target as impossible.** A target is done when it has
   a guide accepted by `rs_sim.py guides` at 10 of 10 (below), or when `coverage` lists it as
   `infeasible` (a structural verdict with its rule). Nothing else proves a
@@ -116,11 +123,16 @@ Record the set as complete in `progress.json` only after that check passes.
   with `coverage --filter <levels>`. Inside a batch, work easiest first:
   one-star targets before three-star ones, and a shorter `MAX_FRAMES` before
   a longer one.
-- **A budget per target.** Spend at most three approaches, or 45 minutes of
-  eligible time, on one target, whichever comes first; then record it as
-  `unsolved` and move on. Both are measured from the telemetry, not from your
-  own notes: `rs_sim.py stats --blueprint <level>/<blueprint>` prints the
-  target's `eligibleSeconds`, its `approaches` and `budgetSpent`.
+- **A budget per target.** Spend up to 45 minutes of eligible time on one
+  target. Once three approaches have been graded, you may stop after 20
+  minutes instead. Then record the target as `unsolved` and move on. Three
+  approaches alone do not spend the budget. In the 2026-12-10 session, three
+  one-seed drafts closed 35 targets after a median of 145 s, one of them after
+  9 s. Use the time to make an approach work: read its trial reports, watch a
+  session, and revise. Do not start new files to reach three. Both numbers
+  come from the telemetry, not from your own notes:
+  `rs_sim.py stats --blueprint <level>/<blueprint>` prints the target's
+  `eligibleSeconds`, its `approaches` and `budgetSpent`.
   - Eligible time is the time of every command, trial and graded guide on
     that blueprint, each counted from the pause before it (your thinking) to
     its end; time spent on another target, and two overlapping jobs, count
@@ -168,6 +180,17 @@ Record the set as complete in `progress.json` only after that check passes.
 - **Deliverables** are the guides and the acceptance reports the tools write
   (`guides --report`, `coverage --report`). Prose summaries, strategy notes
   and self-written evidence files are not requested and do not count.
+  Upload only these files to Drive:
+  - guides;
+  - their trial and acceptance reports;
+  - coverage reports;
+  - crash logs;
+  - telemetry;
+  - `progress.json`.
+
+  Keep `describe` dumps, screenshots, session logs, helper scripts,
+  disassembly and bundles under `/mnt/data`. The 2026-12-10 session uploaded
+  48 `describe` dumps of 4.4 MB each, while a third of its time was idle.
 - **Your acceptance runs are a pre-check.** The maintainer commits every
   delivered guide to the repository and re-runs acceptance on it in CI, with
   new seeds and the maintainer's own grader. Only that run counts: a guide
@@ -199,8 +222,11 @@ Record the set as complete in `progress.json` only after that check passes.
 - **Do not submit a guide that never acts.** The report counts the gadget
   presses and touches of every attempt (`actionsIssued`). A guide that only
   watches replays the level as it is: one trajectory, whatever the seed, and
-  no evidence of play. Leave such a target `unsolved` (open), or `infeasible`
-  when coverage's structural rules say so.
+  no evidence of play. When the blueprint reaches the target with no input
+  and no available action changes its run, record the target as `open` with
+  the reason `passive`. Add the no-input session as evidence. Do not spend
+  approaches on touches that change nothing. Coverage's structural rules can
+  still make such a target `infeasible`.
 - **Deliver at 10 of 10.** Physics differs across CPUs and the maintainer's
   CI draws its own seeds and start lags on every run: guides that passed here
   at 8 or 9 of 10 fell to 5–7 of 10 in CI, and guides CI accepted at 8 or 9 of

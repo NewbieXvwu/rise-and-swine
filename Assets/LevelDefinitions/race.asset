@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eef8399733db4d159336ef630edf6e82, type: 3}
+  m_Name: race
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.EpisodeDefinition
+  m_id:
+    m_value: rs:race
+  m_kind: 3
+  m_label: R
+  m_levels:
+  - m_value: rs:race/level_race_04
+  - m_value: rs:race/level_race_05
+  - m_value: rs:race/level_race_06
+  - m_value: rs:race/level_race_01
+  - m_value: rs:race/level_race_02
+  - m_value: rs:race/level_race_03
+  - m_value: rs:race/level_race_07
+  - m_value: rs:race/level_race_08
+  m_defaultBundle: Episode_Race_Levels
+  m_totalLevelCount: 0
+  m_showStarLevelTransition: 0
+  m_inFlightMusic:
+    m_bundle: 
+    m_name: 
+  m_buildingMusic:
+    m_bundle: 
+    m_name: 

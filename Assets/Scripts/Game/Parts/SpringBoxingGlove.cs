@@ -228,7 +228,7 @@ namespace RiseAndSwine.Parts
 				const float punchMass = 0.5f;
 				gloveBody.mass = punchMass;
 			}
-			m_state = SpringBoxingGlove.State.WindedUp;
+			m_state = State.WindedUp;
 			m_gloveObject.SetActive(false);
 		}
 
@@ -268,7 +268,7 @@ namespace RiseAndSwine.Parts
 				}
 				m_fixedJointsToBreak.Clear();
 			}
-			m_state = SpringBoxingGlove.State.Shoot;
+			m_state = State.Shoot;
 			m_enabled = true;
 			m_gloveObject.SetActive(true);
 			m_springVisualization.SetActive(true);
@@ -310,15 +310,15 @@ namespace RiseAndSwine.Parts
 		private void Update()
 		{
 			IgnoreCollisions();
-			SpringBoxingGlove.State previousState = m_state;
-			if (previousState != SpringBoxingGlove.State.Shoot)
+			State previousState = m_state;
+			if (previousState != State.Shoot)
 			{
-				if (previousState == SpringBoxingGlove.State.Winding)
+				if (previousState == State.Winding)
 				{
 					const float retractedDistanceTolerance = 0.1f;
 					if (Time.time - m_rewindStartTime > m_WindingTime || m_gloveObject.transform.localPosition.magnitude < retractedDistanceTolerance || m_gloveObject.transform.localPosition.y > 0f)
 					{
-						m_state = SpringBoxingGlove.State.WindedUp;
+						m_state = State.WindedUp;
 						m_enabled = false;
 						InitializeBoxingGlove();
 					}
@@ -326,7 +326,7 @@ namespace RiseAndSwine.Parts
 			}
 			else if (Time.time - m_punchStartTime > m_ShootTime)
 			{
-				m_state = SpringBoxingGlove.State.Winding;
+				m_state = State.Winding;
 				m_rewindStartTime = Time.time;
 				Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.springBoxingGloveWinding, transform.position);
 				ConfigurableJoint joint = m_gloveObject.GetComponent<ConfigurableJoint>();
@@ -349,7 +349,7 @@ namespace RiseAndSwine.Parts
 					gloveBody.mass = windingMass;
 				}
 			}
-			if (m_state != SpringBoxingGlove.State.WindedUp && CachedRigidbody && m_gloveRigidbody)
+			if (m_state != State.WindedUp && CachedRigidbody && m_gloveRigidbody)
 			{
 				Vector3 partPosition = transform.position;
 				Vector3 glovePosition = m_gloveObject.transform.position;
@@ -384,7 +384,7 @@ namespace RiseAndSwine.Parts
 
 		private bool m_canPunch = true;
 
-		private SpringBoxingGlove.State m_state;
+		private State m_state;
 
 		public float m_targetDistanceY = DefaultTargetDistanceY;
 

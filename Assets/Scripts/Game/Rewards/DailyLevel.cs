@@ -14,13 +14,7 @@ namespace RiseAndSwine.Rewards
 			this.m_levelIndex = levelIndex;
 		}
 
-		public int Count
-		{
-			get
-			{
-				return (m_collectablePositions != null) ? m_collectablePositions.Count : 0;
-			}
-		}
+		public int Count => (m_collectablePositions != null) ? m_collectablePositions.Count : 0;
 
 		public string GetKey()
 		{

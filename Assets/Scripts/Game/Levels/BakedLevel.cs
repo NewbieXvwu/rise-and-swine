@@ -143,6 +143,11 @@ namespace RiseAndSwine.Levels
 		[Serializable]
 		public sealed class TerrainSection
 		{
+			// FNV-1a, 64 bit.
+			private const ulong FnvOffsetBasis = 14695981039346656037UL;
+
+			private const ulong FnvPrime = 1099511628211UL;
+
 			public int Record;
 
 			public int Start;
@@ -153,10 +158,10 @@ namespace RiseAndSwine.Levels
 
 			public static long HashOf(byte[] bytes, int start, int end)
 			{
-				ulong hash = 14695981039346656037UL;
+				ulong hash = FnvOffsetBasis;
 				for (int i = start; i < end; i++)
 				{
-					hash = (hash ^ bytes[i]) * 1099511628211UL;
+					hash = (hash ^ bytes[i]) * FnvPrime;
 				}
 				return unchecked((long)hash);
 			}
