@@ -6,6 +6,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Checks that a language change refreshes the fallback glyphs of an existing label.</summary>
 [PrebuildSetup(typeof(RiseAndSwine.PlayModeSmokeTests.PlayModeSmokeAutomationSetup))]
 [PostBuildCleanup(typeof(RiseAndSwine.PlayModeSmokeTests.PlayModeSmokeAutomationSetup))]
 public sealed class WorldTextLocaleTests

@@ -6,6 +6,7 @@ using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
+/// <summary>Steps every command-line player build shares.</summary>
 // Steps shared by the command-line builds (MacReleaseBuild, IosReleaseBuild
 // and the Linux CI players: LinuxPlayerBuild, WindowsPlayerBuild,
 // AndroidPlayerBuild, WebPlayerBuild). Each of those classes only compiles

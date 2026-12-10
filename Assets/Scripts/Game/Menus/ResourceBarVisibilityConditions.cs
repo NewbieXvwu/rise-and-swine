@@ -72,21 +72,9 @@ namespace RiseAndSwine.Menus
 		[Serializable]
 		private class ResourceBarItemCondition : IComplexVisibilityObject
 		{
-			public List<ComplexVisibilityManager.Condition> ShowConditions
-			{
-				get
-				{
-					return showConditions;
-				}
-			}
+			public List<ComplexVisibilityManager.Condition> ShowConditions => showConditions;
 
-			public List<ComplexVisibilityManager.Condition> HideConditions
-			{
-				get
-				{
-					return hideConditions;
-				}
-			}
+			public List<ComplexVisibilityManager.Condition> HideConditions => hideConditions;
 
 			public void OnStateChanged(bool newState)
 			{

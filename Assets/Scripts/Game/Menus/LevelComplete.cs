@@ -583,18 +583,22 @@ namespace RiseAndSwine.Menus
 			BasePart.PartType partType = BasePart.PartType.Unknown;
 			int num2 = 0;
 			string race_level_id = string.Empty;
-			foreach (RaceLevels.LevelUnlockablePartsData levelUnlockablePartsData in WPFMonoBehaviour.gameData.m_raceLevels.LevelUnlockables)
+			foreach (LevelDefinition raceLevel in LevelRegistry.LevelsOf(LevelRegistry.Race))
 			{
-				if (GameProgress.GetRaceLevelUnlocked(levelUnlockablePartsData.m_identifier))
+				if (GameProgress.GetRaceLevelUnlocked(raceLevel.Identifier()))
 				{
-					for (int i = 0; i < levelUnlockablePartsData.m_tiers.Count; i++)
+					IReadOnlyList<PartUnlock> tiers = raceLevel.UnlockableParts;
+					for (int i = 0; i < tiers.Count; i++)
 					{
-						if (levelUnlockablePartsData.m_tiers[i].m_starLimit > num - newStars && levelUnlockablePartsData.m_tiers[i].m_starLimit <= num && levelUnlockablePartsData.m_tiers[i].m_starLimit > num2)
+						if (tiers[i].Stars > num - newStars && tiers[i].Stars <= num && tiers[i].Stars > num2)
 						{
-							partType = levelUnlockablePartsData.m_tiers[i].m_part;
-							num2 = levelUnlockablePartsData.m_tiers[i].m_starLimit;
-							m_raceLevelNumber = levelUnlockablePartsData;
-							race_level_id = levelUnlockablePartsData.m_identifier;
+							if (!LegacyPartIds.TryToLegacy(tiers[i].Part, out partType))
+							{
+								Debug.LogError($"{nameof(LevelComplete)}: the race level part '{tiers[i].Part}' is not one of the game's own parts.");
+							}
+							num2 = tiers[i].Stars;
+							m_raceLevelNumber = raceLevel;
+							race_level_id = raceLevel.Identifier();
 						}
 					}
 				}
@@ -611,7 +615,7 @@ namespace RiseAndSwine.Menus
 			if (m_jokerLevelUnlocked)
 			{
 				string text = LevelSelector.DifferentiatedLevelLabel(Singleton<GameManager>.Instance.GetCurrentRowJokerLevelIndex());
-				EpisodeLevelInfo currentRowJokerLevel = Singleton<GameManager>.Instance.GetCurrentRowJokerLevel();
+				LevelDefinition currentRowJokerLevel = Singleton<GameManager>.Instance.GetCurrentRowJokerLevel();
 				string text2 = string.Empty;
 				int currentEpisodeIndex = Singleton<GameManager>.Instance.CurrentEpisodeIndex;
 				if (currentEpisodeIndex != 4)
@@ -630,7 +634,7 @@ namespace RiseAndSwine.Menus
 					text2 = "BonusLevelUnlockHalloween";
 				}
 				Button component = transform.Find("Rewards").Find(text2).Find("Open").Find("JokerLevelButton").GetComponent<Button>();
-				component.SetAction(component.ActionOf<LevelCompleteAction>().Set(gameObject.GetComponent<LevelComplete>(), LevelCompleteAction.Kind.LoadJokerLevel, currentRowJokerLevel.sceneName));
+				component.SetAction(component.ActionOf<LevelCompleteAction>().Set(gameObject.GetComponent<LevelComplete>(), LevelCompleteAction.Kind.LoadJokerLevel, currentRowJokerLevel.SceneName()));
 				component.transform.Find("LevelNumber").GetComponent<TextMeshPro>().text = text;
 				string currentLevelIdentifier = Singleton<GameManager>.Instance.CurrentLevelIdentifier;
 				SendUnlockedBonusLevelFlurryEvent(currentLevelIdentifier, Singleton<GameManager>.Instance.CurrentEpisodeLabel + "-" + text);
@@ -902,8 +906,10 @@ namespace RiseAndSwine.Menus
 			reward.SetPart(m_unlockedRaceLevelPart);
 			if (m_raceLevelNumber != null)
 			{
-				reward.transform.Find("Open/RaceLevelButton/LevelNumber").GetComponent<TextMeshPro>().text = m_raceLevelNumber.m_levelNumber;
-				((LevelCompleteAction)reward.transform.Find("Open/RaceLevelButton").GetComponent<Button>().Action).SetArgument(m_raceLevelNumber.m_identifier);
+				// A race level's number is its identifier without the "R-", as
+				// the level's own label is.
+				reward.transform.Find("Open/RaceLevelButton/LevelNumber").GetComponent<TextMeshPro>().text = m_raceLevelNumber.Identifier().Substring(2);
+				((LevelCompleteAction)reward.transform.Find("Open/RaceLevelButton").GetComponent<Button>().Action).SetArgument(m_raceLevelNumber.Identifier());
 			}
 			Play(GameObject.Find("Rewards"), "RewardAnimation");
 			PlayLoop(GameObject.Find("PigLevelComplete"), "PigLevelCompleteAnimation");
@@ -1213,7 +1219,7 @@ namespace RiseAndSwine.Menus
 
 		private BasePart.PartType m_unlockedRaceLevelPart;
 
-		private RaceLevels.LevelUnlockablePartsData m_raceLevelNumber;
+		private LevelDefinition m_raceLevelNumber;
 
 		private bool m_sandboxUnlocked;
 
@@ -1354,7 +1360,7 @@ namespace RiseAndSwine.Menus
 
 		internal bool RaceLevelPartUnlocked => m_unlockedRaceLevelPart != BasePart.PartType.Unknown;
 
-		internal RaceLevels.LevelUnlockablePartsData RaceLevelNumber => m_raceLevelNumber;
+		internal LevelDefinition RaceLevelNumber => m_raceLevelNumber;
 
 		internal bool SandboxUnlocked => m_sandboxUnlocked;
 	}

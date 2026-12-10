@@ -5,6 +5,7 @@ using RiseAndSwine.Rewards;
 
 namespace RiseAndSwine.Saves
 {
+	/// <summary>The player's level and experience, including experience earned but not yet counted (PendingExperience).</summary>
 	public class PlayerProgress : Singleton<PlayerProgress>
 	{
 		public bool Initialized { get; private set; }
@@ -282,6 +283,7 @@ namespace RiseAndSwine.Saves
 
 		private static Dictionary<ExperienceType, int> pendingExperienceTypes;
 
+		/// <summary>Where experience comes from. The save and the app config use the member names and numbers: never rename or renumber.</summary>
 		[Flags]
 		public enum ExperienceType
 		{
