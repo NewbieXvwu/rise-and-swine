@@ -157,6 +157,9 @@ def check_whitespace(base):
 NAME_CHECK_DIR = os.path.join(ROOT, "tools", "namecheck")
 NAME_CHECK_PROJECT = os.path.join(NAME_CHECK_DIR, "NameCheck.csproj")
 NAME_CHECK_DLL = os.path.join(NAME_CHECK_DIR, "bin", "Release", "net8.0", "NameCheck.dll")
+FIND_CLASSIFIER_DIR = os.path.join(ROOT, "tools", "analysis", "FindClassifier")
+FIND_CLASSIFIER_PROJECT = os.path.join(FIND_CLASSIFIER_DIR, "FindClassifier.csproj")
+FIND_CLASSIFIER_DLL = os.path.join(FIND_CLASSIFIER_DIR, "bin", "Release", "net8.0", "FindClassifier.dll")
 
 
 def has_dotnet_sdk(dotnet):
@@ -188,15 +191,23 @@ def build_namecheck(dotnet):
 
     Returns the environment to run it with, or None when it does not build.
     """
-    sources = [NAME_CHECK_PROJECT]
-    for directory, _, files in os.walk(NAME_CHECK_DIR):
-        if os.sep + "bin" in directory or os.sep + "obj" in directory:
-            continue
-        sources += [os.path.join(directory, f) for f in files if f.endswith(".cs")]
+    return build_tool(dotnet, NAME_CHECK_PROJECT, NAME_CHECK_DLL, [NAME_CHECK_DIR])
 
-    needs_build = not os.path.exists(NAME_CHECK_DLL)
+
+def build_tool(dotnet, project, dll, directories):
+    """Builds a .NET tool when a C# file under one of directories, or its
+    project, is newer than its DLL; the environment to run it with, or None.
+    """
+    sources = [project]
+    for root in directories:
+        for directory, _, files in os.walk(root):
+            if os.sep + "bin" in directory or os.sep + "obj" in directory:
+                continue
+            sources += [os.path.join(directory, f) for f in files if f.endswith(".cs")]
+
+    needs_build = not os.path.exists(dll)
     if not needs_build:
-        built = os.path.getmtime(NAME_CHECK_DLL)
+        built = os.path.getmtime(dll)
         needs_build = any(os.path.getmtime(source) > built for source in sources)
 
     env = os.environ.copy()
@@ -207,7 +218,7 @@ def build_namecheck(dotnet):
     )
     if needs_build:
         build = run_child(
-            [dotnet, "build", NAME_CHECK_PROJECT, "-c", "Release", "-v", "q", "--nologo"],
+            [dotnet, "build", project, "-c", "Release", "-v", "q", "--nologo"],
             cwd=ROOT, env=env, capture_output=True, text=True,
         )
         if build.returncode != 0:
@@ -245,6 +256,34 @@ def check_namecheck(base):
         return []
     problems = [line for line in result.stdout.splitlines() if line.strip()]
     return problems or ["tools/namecheck: the name checker failed"]
+
+
+def check_find_migrations():
+    """The H5 3a Find migrations that Unity's name guard cannot see.
+
+    FindClassifier's `check-migrations` compares the fields marked
+    [FormerFindPath] with Assets/Tests/NameGuards/FindMigrations.txt and
+    reads every scene's and prefab's instances of a migrated script for an
+    override of the field or a renamed, removed or shadowed object on its
+    path. It builds the classifier with the name checker's YAML reader, so
+    both directories are its sources. Skipped without a .NET SDK, as the
+    name checker is.
+    """
+    dotnet = find_dotnet()
+    if dotnet is None:
+        print("Find migration check skipped: a .NET 8 SDK was not found (install one to run it).")
+        return []
+    env = build_tool(dotnet, FIND_CLASSIFIER_PROJECT, FIND_CLASSIFIER_DLL, [FIND_CLASSIFIER_DIR, NAME_CHECK_DIR])
+    if env is None:
+        return ["tools/analysis/FindClassifier: the Find classifier does not build"]
+    result = run_child(
+        [dotnet, FIND_CLASSIFIER_DLL, "check-migrations", "--root", ROOT],
+        cwd=ROOT, env=env, capture_output=True, text=True,
+    )
+    if result.returncode == 0:
+        return []
+    problems = [line for line in result.stdout.splitlines() if line.strip()]
+    return problems or ["tools/analysis/FindClassifier: check-migrations failed: " + result.stderr.strip()]
 
 
 def check_offline_cake_race(files):
@@ -563,15 +602,17 @@ def main():
     # processes that share nothing; they run while the quick checks do, and
     # the problems are listed in the same order as when they ran in turn.
     tests = ThreadPoolExecutor(max_workers=TOOL_TEST_WORKERS)
-    others = ThreadPoolExecutor(max_workers=3)
+    others = ThreadPoolExecutor(max_workers=4)
     try:
         tool_tests = others.submit(check_tool_tests, files, tests)
         namecheck = others.submit(check_namecheck, args.base)
         notes = others.submit(check_decision_notes)
+        find_migrations = others.submit(check_find_migrations)
         for check in CHECKS:
             problems += tool_tests.result() if check is check_tool_tests else check(files)
         problems += check_whitespace(args.base)
         problems += namecheck.result()
+        problems += find_migrations.result()
         problems += notes.result()
     except KeyboardInterrupt:
         # Stop at once, as the serial runs did: subprocess.run killed its

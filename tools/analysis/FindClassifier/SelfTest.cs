@@ -444,6 +444,8 @@ internal static class SelfTest
 	private const string CardGuid = "c0000000000000000000000000000001";
 	private const string ChainGuid = "c0000000000000000000000000000002";
 	private const string StagedGuid = "c0000000000000000000000000000003";
+	private const string GoChainGuid = "c0000000000000000000000000000004";
+	private const string CardPrefabGuid = "d0000000000000000000000000000001";
 
 	private const string AttributeSource = """
 		using System;
@@ -536,6 +538,24 @@ internal static class SelfTest
 		}
 		""";
 
+	// The inner Find's result reaches the outer one through
+	// `.gameObject.transform`: its own use is a GameObject, but it is the
+	// receiver of a Find all the same.
+	private const string GoChainSource = """
+		using UnityEngine;
+
+		namespace Fixture.Ui
+		{
+			public class GoChain : MonoBehaviour
+			{
+				private void Awake()
+				{
+					transform.Find("Body").gameObject.transform.Find("Label");
+				}
+			}
+		}
+		""";
+
 	private const string StagedSource = """
 		using UnityEngine;
 
@@ -564,6 +584,7 @@ internal static class SelfTest
 				["Core/FormerFindPathAttribute.cs"] = (AttributeSource, "c0000000000000000000000000000009"),
 				["Ui/Card.cs"] = (CardSource, CardGuid),
 				["Chain/Chain.cs"] = (ChainSource, ChainGuid),
+				["GoChain/GoChain.cs"] = (GoChainSource, GoChainGuid),
 				["Staged/Staged.cs"] = (StagedSource, StagedGuid),
 			};
 			foreach (var (file, (text, guid)) in files)
@@ -573,7 +594,7 @@ internal static class SelfTest
 				File.WriteAllText(path, text + "\n");
 				File.WriteAllText(path + ".meta", $"fileFormatVersion: 2\nguid: {guid}\n");
 			}
-			Write(root, "Assets/Prefabs/Card.prefab", "d0000000000000000000000000000001", Yaml(new Go("Card", new[] { CardGuid, ChainGuid },
+			Write(root, "Assets/Prefabs/Card.prefab", CardPrefabGuid, Yaml(new Go("Card", new[] { CardGuid, ChainGuid, GoChainGuid },
 				new Go("Title"), new Go("Body", null, new Go("Label")), new Go("Icon"))));
 			Write(root, "Assets/Scenes/Stage.unity", "d0000000000000000000000000000002", Yaml(new Go("Stage", new[] { StagedGuid }, new Go("Body"))));
 
@@ -605,12 +626,120 @@ internal static class SelfTest
 				failures.Add("rewrite Staged/: a script a scene uses was not refused");
 			if (!Refusals("Nowhere/").Any())
 				failures.Add("rewrite Nowhere/: an empty selection was not refused");
+			var inner = results.Single(r => r.Site.File.EndsWith("GoChain.cs", StringComparison.Ordinal) && r.Site.Inner == null);
+			if (!inner.Auto || inner.Site.Use != "GameObject")
+				failures.Add("rewrite fixture: GoChain's inner Find should be Auto and used as a GameObject");
+			var innerSite = $"GoChain/GoChain.cs:{inner.Site.Line}:{inner.Site.Column}";
+			if (!Refusals(innerSite).Any(e => e.Contains("receiver of another Find", StringComparison.Ordinal)))
+				failures.Add($"rewrite {innerSite}: a Find whose result another Find searches through `.gameObject.transform` was not refused");
+
+			// The rewrite itself: the files, and the manifest it adds the fields to.
+			var manifest = Path.Combine(root, Migrations.ManifestPath);
+			Directory.CreateDirectory(Path.GetDirectoryName(manifest)!);
+			File.WriteAllText(manifest, "# The fixture's list.\n");
+			var output = Console.Out;
+			Console.SetOut(TextWriter.Null);
+			int status;
+			try
+			{
+				status = Rewrite.Run(root, new[] { "Ui/" }, dryRun: false);
+			}
+			finally
+			{
+				Console.SetOut(output);
+			}
+			if (status != 0)
+				failures.Add($"rewrite Ui/: exited {status}");
+			if (File.ReadAllText(Path.Combine(root, card)) != CardExpected + "\n")
+				failures.Add("rewrite Ui/: the written Card.cs is not as expected");
+			const string ManifestExpected = "# The fixture's list.\nFixture.Ui.Card\tm_bodyLabel\tBody/Label\nFixture.Ui.Card\tm_iconTransform\tIcon\nFixture.Ui.Card\tm_title\tTitle\n";
+			if (File.ReadAllText(manifest) != ManifestExpected)
+				failures.Add($"rewrite Ui/: the manifest is not as expected:\n{File.ReadAllText(manifest)}");
+			failures.AddRange(MigrationCheckTest(root, card, manifest));
 		}
 		finally
 		{
 			if (Directory.Exists(root))
 				Directory.Delete(root, recursive: true);
 		}
+		return failures;
+	}
+
+	// `check-migrations` on the rewritten fixture: clean as written, then one
+	// problem per broken scene, list or field.
+	private static List<string> MigrationCheckTest(string root, string card, string manifest)
+	{
+		var failures = new List<string>();
+		failures.AddRange(Migrations.Check(root).Select(p => $"check-migrations: unexpected problem after the rewrite: {p}"));
+
+		// Card.prefab: Card 100 (Transform 101, the Card component 102), Title 200, Body 300, Label 400, Icon 500.
+		string Source(long id) => $"{{fileID: {id}, guid: {CardPrefabGuid}, type: 3}}";
+		string Modification(long target, string property, string value) =>
+			$"    - target: {Source(target)}\n      propertyPath: {property}\n      value: {value}\n      objectReference: {{fileID: 0}}\n";
+		string Instance(string modifications = "", string extra = "") =>
+			"--- !u!1001 &9000\nPrefabInstance:\n  m_ObjectHideFlags: 0\n  serializedVersion: 2\n  m_Modification:\n    serializedVersion: 3\n" +
+			"    m_TransformParent: {fileID: 0}\n" + (modifications.Length == 0 ? "    m_Modifications: []\n" : "    m_Modifications:\n" + modifications) + extra +
+			$"  m_SourcePrefab: {{fileID: 100100000, guid: {CardPrefabGuid}, type: 3}}\n";
+		// An object named Label added under the instance's Body.
+		var addedLabel =
+			$"--- !u!4 &9003 stripped\nTransform:\n  m_CorrespondingSourceObject: {Source(301)}\n  m_PrefabInstance: {{fileID: 9000}}\n  m_PrefabAsset: {{fileID: 0}}\n" +
+			"--- !u!1 &9100\nGameObject:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n" +
+			"  serializedVersion: 6\n  m_Component:\n  - component: {fileID: 9101}\n  m_Layer: 0\n  m_Name: Label\n  m_TagString: Untagged\n  m_IsActive: 1\n" +
+			"--- !u!4 &9101\nTransform:\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_GameObject: {fileID: 9100}\n  m_Children: []\n  m_Father: {fileID: 9003}\n";
+		var scenes = new (string Name, string Text, string? Expected)[]
+		{
+			("Clean", Instance(Modification(100, "m_Name", "CardInScene")), null),
+			("Override", Instance(Modification(102, "m_bodyLabel", "")), "overrides the field"),
+			("Renamed", Instance(Modification(400, "m_Name", "Caption")), "no child \"Label\""),
+			("Removed", Instance(extra: $"    m_RemovedGameObjects:\n    - {Source(300)}\n"), "no child \"Body\""),
+			("Shadowed", Instance() + addedLabel, "2 children named \"Label\""),
+			("Swapped", Instance(Modification(400, "m_Name", "Caption")) + addedLabel, "Find returns Card/Body/Label here, but the field inherits"),
+			("Own", Yaml(new Go("Host", new[] { CardGuid }, new Go("Title"), new Go("Body", null, new Go("Label")), new Go("Icon"))), "a scene object has the script"),
+		};
+		for (var i = 0; i < scenes.Length; i++)
+			Write(root, $"Assets/Scenes/{scenes[i].Name}.unity", $"e{i + 1:D31}", scenes[i].Text);
+		var problems = Migrations.Check(root);
+		foreach (var (name, _, expected) in scenes)
+		{
+			var found = problems.Where(p => p.StartsWith($"Assets/Scenes/{name}.unity:", StringComparison.Ordinal)).ToList();
+			if (expected == null)
+				failures.AddRange(found.Select(p => $"check-migrations: unexpected problem: {p}"));
+			else if (found.Count == 0 || !found.All(p => p.Contains(expected, StringComparison.Ordinal)))
+				failures.Add($"check-migrations: {name}.unity: expected only \"{expected}\", got [{string.Join(" | ", found)}]");
+		}
+		failures.AddRange(problems.Where(p => !p.StartsWith("Assets/Scenes/", StringComparison.Ordinal)).Select(p => $"check-migrations: unexpected problem: {p}"));
+		foreach (var (name, _, _) in scenes)
+			File.Delete(Path.Combine(root, $"Assets/Scenes/{name}.unity"));
+
+		// The list and the code must agree, and the fields keep their contract.
+		var listed = File.ReadAllText(manifest);
+		List<string> With(string path, Func<string, string> edit)
+		{
+			var full = Path.Combine(root, path);
+			var before = File.ReadAllText(full);
+			File.WriteAllText(full, edit(before));
+			try
+			{
+				return Migrations.Check(root);
+			}
+			finally
+			{
+				File.WriteAllText(full, before);
+			}
+		}
+		void Expect(string what, List<string> got, string expected)
+		{
+			if (got.Count == 0 || !got.All(p => p.Contains(expected, StringComparison.Ordinal)))
+				failures.Add($"check-migrations: {what}: expected only \"{expected}\", got [{string.Join(" | ", got)}]");
+		}
+		Expect("an unlisted field", With(Migrations.ManifestPath, text => text.Replace("Fixture.Ui.Card\tm_title\tTitle\n", "", StringComparison.Ordinal)), "does not list");
+		Expect("a listed field that does not exist", With(Migrations.ManifestPath, text => text + "Fixture.Ui.Card\tm_gone\tGone\n"), "no field of that type and name");
+		Expect("a public field", With(card, text => text.Replace("private Transform m_bodyLabel", "public Transform m_bodyLabel", StringComparison.Ordinal)), "[SerializeField] private");
+		Expect("a Renderer field", With(card, text => text.Replace("private Transform m_bodyLabel", "private Renderer m_bodyLabel", StringComparison.Ordinal)), "holds a Transform or a GameObject");
+		File.Delete(manifest);
+		if (!Migrations.Check(root).Any(p => p.StartsWith($"{Migrations.ManifestPath}: missing", StringComparison.Ordinal)))
+			failures.Add("check-migrations: a missing list was not reported");
+		File.WriteAllText(manifest, listed);
 		return failures;
 	}
 

@@ -8,6 +8,7 @@ namespace FindClassifier;
 //
 //   FindClassifier classify --root REPO [--out REPORT.md]
 //   FindClassifier rewrite --root REPO [--dry-run] SELECTOR...
+//   FindClassifier check-migrations --root REPO
 //   FindClassifier self-test
 //
 // `classify` prints the totals and, with --out, writes the report
@@ -15,6 +16,8 @@ namespace FindClassifier;
 // sites into serialized fields (Rewrite.cs); a selector is a site as the
 // report writes it (`Online/LeaderboardEntry.cs:19:41`) or a file or folder
 // prefix under Assets/Scripts/Game/ (`Online/`), which takes its Auto sites.
+// `check-migrations`, which tools/check.py runs, checks the migrated fields
+// against their list and the scenes' and prefabs' instances (Migrations.cs).
 internal static class Program
 {
 	private static int Main(string[] args)
@@ -23,6 +26,8 @@ internal static class Program
 			return SelfTest.Run();
 		if (args.Length > 0 && args[0] == "rewrite")
 			return RewriteCommand(args);
+		if (args is ["check-migrations", "--root", var checkRoot])
+			return Migrations.Run(Path.GetFullPath(checkRoot));
 		if (args.Length == 0 || args[0] != "classify")
 			return Usage();
 		string? root = null, output = null;
@@ -86,7 +91,7 @@ internal static class Program
 
 	private static int Usage()
 	{
-		Console.Error.WriteLine("usage: FindClassifier classify --root REPO [--out REPORT.md]\n       FindClassifier rewrite --root REPO [--dry-run] SELECTOR...\n       FindClassifier self-test");
+		Console.Error.WriteLine("usage: FindClassifier classify --root REPO [--out REPORT.md]\n       FindClassifier rewrite --root REPO [--dry-run] SELECTOR...\n       FindClassifier check-migrations --root REPO\n       FindClassifier self-test");
 		return 2;
 	}
 }

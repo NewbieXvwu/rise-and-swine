@@ -18,13 +18,16 @@ namespace FindClassifier;
 /// The edit is exact and minimal: the call's text is replaced, the fields
 /// are inserted after the type's last field (or before its closing brace),
 /// a using is added only when missing, and nothing else in the file moves.
-/// The prefabs are written by the Editor tool FindMigration, which reads the
-/// attribute; until it has run, the fields are empty.
+/// Each field is also added to the manifest FindMigrations.txt, which the
+/// name guard and `check-migrations` compare with the code. The prefabs are
+/// written by the Editor tool FindMigration, which reads the attribute;
+/// until it has run, the fields are empty.
 ///
 /// The rewrite refuses, and writes nothing, when a selected site is not
 /// Auto, when it is a kind this rewrite does not handle (GameObject.Find, a
-/// chained Find, a Find whose result is the receiver of another Find, Editor-only
-/// code, a script a scene uses), when a field name cannot be chosen without clashing, or when the
+/// chained Find, a Find whose result is the receiver of another Find, also
+/// through `.gameObject.transform`, Editor-only code, a script a scene uses),
+/// when a field name cannot be chosen without clashing, or when the
 /// rewritten files bind differently from the originals (a new compiler
 /// diagnostic against the Unity stub).
 /// </summary>
@@ -47,6 +50,9 @@ internal static class Rewrite
 		var (edits, migrated, errors) = Plan(code, results, selectors);
 		if (errors.Count == 0)
 			errors.AddRange(Verify(code, edits));
+		var manifest = Migrations.WithLines(root, ManifestLines(migrated));
+		if (manifest == null)
+			errors.Add($"{Migrations.ManifestPath}: missing; the rewrite lists every field it adds there");
 		foreach (var error in errors)
 			Console.Error.WriteLine($"findclassifier rewrite: {error}");
 		if (errors.Count > 0)
@@ -62,6 +68,7 @@ internal static class Rewrite
 		}
 		foreach (var (file, text) in edits)
 			Write(Path.Combine(root, file), text);
+		Write(Path.Combine(root, Migrations.ManifestPath), manifest!);
 		Console.WriteLine($"Rewrote {migrated.Count} sites in {edits.Count} files. Run the Editor apply (FindMigration.ApplyFromCommandLine) before using them.");
 		return 0;
 	}
@@ -81,9 +88,12 @@ internal static class Rewrite
 					selected.Add(result);
 			}
 		}
+		// Sites whose result another Find searches under, directly or through
+		// `.transform`/`.gameObject` (the classifier links them as a chain).
+		var receivers = results.Select(r => r.Site.Inner).OfType<Site>().ToHashSet();
 		foreach (var result in selected)
 		{
-			if (Unsupported(result) is { } why)
+			if (Unsupported(result, receivers) is { } why)
 				errors.Add($"{Where(result)}: {why}");
 		}
 		if (selected.Count == 0 && errors.Count == 0)
@@ -164,7 +174,7 @@ internal static class Rewrite
 		return under.Where(r => r.Auto).ToList();
 	}
 
-	private static string? Unsupported(Result result)
+	private static string? Unsupported(Result result, HashSet<Site> receivers)
 	{
 		var site = result.Site;
 		if (!result.Auto)
@@ -173,7 +183,7 @@ internal static class Rewrite
 			return "GameObject.Find is not rewritten yet (the field would be a scene reference)";
 		if (site.Anchor != Anchor.Self)
 			return "a chained Find is not rewritten yet";
-		if (site.Use == "receiver of Find")
+		if (site.Use == "receiver of Find" || receivers.Contains(site))
 			return "the result is the receiver of another Find; a chain is not rewritten yet";
 		if (site.EditorOnly || site.Syntax == null || site.Script == null || site.FullPath == null)
 			return "not a player-compiled call with a constant path in a component";
@@ -396,6 +406,10 @@ internal static class Rewrite
 		var bom = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
 		File.WriteAllText(path, text, new UTF8Encoding(bom));
 	}
+
+	/// <summary>The manifest line of each field the batch adds, as FindMigration writes it from the FieldInfo.</summary>
+	public static IEnumerable<string> ManifestLines(List<Migrated> migrated) =>
+		migrated.Select(m => $"{Code.MetadataName(m.Result.Site.Script!)}\t{m.Field}\t{m.Result.Site.FullPath}").Distinct();
 
 	private static string Where(Result result) => $"{result.Site.File[Code.GameFolder.Length..]}:{result.Site.Line}:{result.Site.Column}";
 

@@ -24,6 +24,10 @@ internal sealed class Node
 	public bool Unresolved { get; set; }
 	// The MonoBehaviour scripts on the object: (component file ID, script GUID).
 	public List<(long Component, string Guid)> Scripts { get; } = new();
+	// For a node cloned from a nested prefab instance: the node of the
+	// source prefab it stands for, and the instance.
+	public Node? Original { get; private set; }
+	public Instance? Instance { get; private set; }
 
 	public bool IsRoot => Parent == null;
 
@@ -45,15 +49,27 @@ internal sealed class Node
 		return string.Join("/", names);
 	}
 
+	public void SetInstance(Instance instance) => Instance = instance;
+
 	public Node Clone(Node? parent, AssetFile file, Dictionary<Node, Node> map)
 	{
-		var copy = new Node { File = file, Id = Id, Name = Name, Active = Active, Parent = parent, ChildrenUnknown = ChildrenUnknown, Unresolved = Unresolved };
+		var copy = new Node { File = file, Id = Id, Name = Name, Active = Active, Parent = parent, ChildrenUnknown = ChildrenUnknown, Unresolved = Unresolved, Original = this };
 		copy.Scripts.AddRange(Scripts);
 		map[this] = copy;
 		foreach (var child in Children)
 			copy.Children.Add(child.Clone(copy, file, map));
 		return copy;
 	}
+}
+
+/// <summary>A nested prefab instance (or a variant's base) and what it overrides.</summary>
+internal sealed class Instance
+{
+	public long Id { get; init; }
+	public string? SourceGuid { get; init; }
+	public AssetFile? Source { get; init; }
+	// m_Modifications: the target's GUID and file ID, and the property path.
+	public List<(string? Guid, long Id, string PropertyPath)> Modifications { get; } = new();
 }
 
 internal sealed class AssetFile
@@ -335,6 +351,11 @@ internal sealed class Assets
 		}
 		var root = source.Roots[0].Clone(null, file, map);
 		var modification = doc.Child("m_Modification");
+		var instance = new Instance { Id = doc.FileId, SourceGuid = guid, Source = source };
+		foreach (var item in modification?.Child("m_Modifications")?.Items ?? new List<YamlNode>())
+			instance.Modifications.Add((UnityYaml.ScriptGuid(item.ChildValue("target") ?? ""), Ref(item.ChildValue("target")), item.ChildValue("propertyPath") ?? ""));
+		foreach (var copy in map.Values)
+			copy.SetInstance(instance);
 		Node? Target(string? value)
 		{
 			if (UnityYaml.ScriptGuid(value ?? "") != guid)
