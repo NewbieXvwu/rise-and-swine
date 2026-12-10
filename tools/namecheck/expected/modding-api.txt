@@ -54,6 +54,22 @@ class RiseAndSwine.Modding.ContentDefinition | member | protected void SetId(Ris
 class RiseAndSwine.Modding.ContentDefinition | member | public RiseAndSwine.Modding.ResourceId Id { get; }
 class RiseAndSwine.Modding.ContentDefinition | serialized | m_id: RiseAndSwine.Modding.ResourceId
 class RiseAndSwine.Modding.ContentDefinition | type | public abstract class RiseAndSwine.Modding.ContentDefinition
+class RiseAndSwine.Modding.EpisodeDefinition | base | RiseAndSwine.Modding.ContentDefinition
+class RiseAndSwine.Modding.EpisodeDefinition | member | public EpisodeDefinition()
+class RiseAndSwine.Modding.EpisodeDefinition | member | public RiseAndSwine.Modding.EpisodeKind Kind { get; }
+class RiseAndSwine.Modding.EpisodeDefinition | member | public System.Collections.Generic.IReadOnlyList<RiseAndSwine.Modding.ResourceId> Levels { get; }
+class RiseAndSwine.Modding.EpisodeDefinition | member | public static RiseAndSwine.Modding.EpisodeDefinition Create(RiseAndSwine.Modding.ResourceId id, RiseAndSwine.Modding.EpisodeKind kind, string label, System.Collections.Generic.IEnumerable<RiseAndSwine.Modding.ResourceId> levels)
+class RiseAndSwine.Modding.EpisodeDefinition | member | public string Label { get; }
+class RiseAndSwine.Modding.EpisodeDefinition | serialized | m_kind: RiseAndSwine.Modding.EpisodeKind
+class RiseAndSwine.Modding.EpisodeDefinition | serialized | m_label: string
+class RiseAndSwine.Modding.EpisodeDefinition | serialized | m_levels: System.Collections.Generic.List<RiseAndSwine.Modding.ResourceId>
+class RiseAndSwine.Modding.EpisodeDefinition | type | public sealed class RiseAndSwine.Modding.EpisodeDefinition
+class RiseAndSwine.Modding.LevelDefinition | base | RiseAndSwine.Modding.ContentDefinition
+class RiseAndSwine.Modding.LevelDefinition | member | public LevelDefinition()
+class RiseAndSwine.Modding.LevelDefinition | member | public static RiseAndSwine.Modding.LevelDefinition Create(RiseAndSwine.Modding.ResourceId id, string content)
+class RiseAndSwine.Modding.LevelDefinition | member | public string Content { get; }
+class RiseAndSwine.Modding.LevelDefinition | serialized | m_content: string
+class RiseAndSwine.Modding.LevelDefinition | type | public sealed class RiseAndSwine.Modding.LevelDefinition
 class RiseAndSwine.Modding.ModdingApi | member | public static string Version { get; }
 class RiseAndSwine.Modding.ModdingApi | type | public static class RiseAndSwine.Modding.ModdingApi
 class RiseAndSwine.Modding.PartDefinition | base | RiseAndSwine.Modding.ContentDefinition
@@ -88,6 +104,11 @@ class RiseAndSwine.Modding.Registry<T> | member | public bool TryGet(RiseAndSwin
 class RiseAndSwine.Modding.Registry<T> | member | public void Freeze()
 class RiseAndSwine.Modding.Registry<T> | member | public void Register(T definition)
 class RiseAndSwine.Modding.Registry<T> | type | public sealed class RiseAndSwine.Modding.Registry<T>
+enum RiseAndSwine.Modding.EpisodeKind | base | int
+enum RiseAndSwine.Modding.EpisodeKind | member | Normal = 1
+enum RiseAndSwine.Modding.EpisodeKind | member | Race = 3
+enum RiseAndSwine.Modding.EpisodeKind | member | Sandbox = 2
+enum RiseAndSwine.Modding.EpisodeKind | type | public enum RiseAndSwine.Modding.EpisodeKind
 enum RiseAndSwine.Modding.PlaybackClock | base | int
 enum RiseAndSwine.Modding.PlaybackClock | member | Fixed = 1
 enum RiseAndSwine.Modding.PlaybackClock | member | Normal = 0

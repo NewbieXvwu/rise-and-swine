@@ -14,6 +14,99 @@ public sealed class AnimationPlaybackParityTests
 {
 	private const float Delta = 1f / 60f;
 
+		// Each test clip moves the root's x linearly: "clip" and "a" from 0 to
+		// ClipEndX, "b" from SecondClipStartX to SecondClipEndX, so the pose shows
+		// which clip plays and how far.
+		private const float ClipEndX = 10f;
+
+		private const float SecondClipStartX = 100f;
+
+		private const float SecondClipEndX = 200f;
+
+		// MakeClip's events sit at the start, a quarter, the middle and the end.
+		private const float QuarterOfClip = 0.25f;
+
+		// Lengths of the clips that must not finish (PlayerLoopRestore) and that end
+		// on an event (ReplayFromLastFrame), in seconds.
+		private const float LongClipLength = 10f;
+
+		private const float EndEventClipLength = 2f;
+
+		// Frames to run at 60 fps: a little past one 1 s clip, past a 1 s Once clip,
+		// and past two seconds of a loop or of the 2 s clip.
+		private const int OneClipFrames = 70;
+
+		private const int OnceFrames = 80;
+
+		private const int TwoSecondFrames = 130;
+
+		// Frames before a cross-fade or a switch, while one runs, and after a stop.
+		private const int LeadInFrames = 10;
+
+		private const int CrossFadeFrames = 50;
+
+		private const int ReturnFadeFrames = 20;
+
+		private const int SettleFrames = 5;
+
+		// Frames before the player-loop snapshot.
+		private const int SnapshotFrames = 3;
+
+		private const float ReturnFadeSeconds = 0.2f;
+
+		private const float ManualSampleTime = 0.6f;
+
+		// Float noise only: event times, a sampled pose, a stopped cursor.
+		private const float ExactTolerance = 1e-4f;
+
+		// How closely the legacy and modern traces must agree: state time at an
+		// event, by default and where timing is looser (loops, reverse play);
+		// pose, weight and time per frame.
+		private const float DefaultStateTolerance = 3e-3f;
+
+		private const float LooseStateTolerance = 0.02f;
+
+		private const float CrossFadePoseTolerance = 0.05f;
+
+		private const float CrossFadeWeightTolerance = 0.03f;
+
+		private const float FinalWeightTolerance = 0.02f;
+
+		private const float FinalPoseTolerance = 0.01f;
+
+		private const float TailPoseTolerance = 0.02f;
+
+		private const float FrameWeightTolerance = 0.06f;
+
+		private const float FramePoseTolerance = 1e-3f;
+
+		private const float LoopPoseTolerance = 0.01f;
+
+		private const float ReversePoseTolerance = 0.02f;
+
+		private const float FrameTimeTolerance = 0.02f;
+
+		// A comparison must cover at least this many frames, or tail frames.
+		private const int MinComparedFrames = 10;
+
+		private const int MinTailFrames = 3;
+
+		// The interruption test compares the last InterruptionTailFrames frames, where
+		// a stop mid-fade leaves the pose further apart.
+		private const int InterruptionTailFrames = 8;
+
+		private const float InterruptionPoseTolerance = 0.2f;
+
+		// ReverseAcrossSeveralLoops: one 3 s step (with the delta cap raised) from
+		// 3.8 s back to 0.8 s on a 1 s loop passes the start event three times.
+		private const float RaisedMaximumDelta = 10f;
+
+		private const float ReverseStep = 3f;
+
+		private const float ReverseStartTime = 3.8f;
+
+		private const int ReverseLoopHits = 3;
+
 	private sealed class FrameRecord
 	{
 		public int Frame;
@@ -226,7 +319,7 @@ public sealed class AnimationPlaybackParityTests
 		if (events)
 		{
 			AddEvent(clip, 0f, "t0");
-			AddEvent(clip, length * 0.25f, "t25");
+			AddEvent(clip, length * QuarterOfClip, "t25");
 			AddEvent(clip, length * 0.5f, "t50");
 			AddEvent(clip, length, "t100");
 		}
@@ -304,7 +397,7 @@ public sealed class AnimationPlaybackParityTests
 		return text.ToString();
 	}
 
-	private static void AssertEventsMatch(Trace legacy, Trace modern, string context, float stateTolerance = 3e-3f)
+	private static void AssertEventsMatch(Trace legacy, Trace modern, string context, float stateTolerance = DefaultStateTolerance)
 	{
 		var legacyEvents = legacy.Events.FindAll(e => !e.Name.StartsWith("typed:", StringComparison.Ordinal));
 		var modernEvents = modern.Events.FindAll(e => !e.Name.StartsWith("typed:", StringComparison.Ordinal));
@@ -312,14 +405,14 @@ public sealed class AnimationPlaybackParityTests
 		for (int i = 0; i < legacyEvents.Count; i++)
 		{
 			Assert.AreEqual(legacyEvents[i].Name, modernEvents[i].Name, context + " event name at " + i + "\nlegacy:\n" + EventDump(legacy) + "\nmodern:\n" + EventDump(modern));
-			Assert.AreEqual(legacyEvents[i].EventTime, modernEvents[i].EventTime, 1e-4f, context + " event time at " + i);
+			Assert.AreEqual(legacyEvents[i].EventTime, modernEvents[i].EventTime, ExactTolerance, context + " event time at " + i);
 			Assert.AreEqual(legacyEvents[i].Frame, modernEvents[i].Frame, context + " event frame at " + i + "\nlegacy:\n" + EventDump(legacy) + "\nmodern:\n" + EventDump(modern));
 			Assert.AreEqual(legacyEvents[i].StateTime, modernEvents[i].StateTime, stateTolerance, context + " state time at " + i + "\nlegacy:\n" + EventDump(legacy) + "\nmodern:\n" + EventDump(modern));
 		}
 		foreach (EventRecord typed in modern.Events.FindAll(e => e.Name.StartsWith("typed:", StringComparison.Ordinal)))
 		{
 			string name = typed.Name.Substring("typed:".Length);
-			Assert.IsTrue(legacyEvents.Exists(e => e.Name == name && Mathf.Abs(e.EventTime - typed.EventTime) < 1e-4f && e.Frame == typed.Frame), context + " typed event " + name);
+			Assert.IsTrue(legacyEvents.Exists(e => e.Name == name && Mathf.Abs(e.EventTime - typed.EventTime) < ExactTolerance && e.Frame == typed.Frame), context + " typed event " + name);
 		}
 	}
 
@@ -360,24 +453,24 @@ public sealed class AnimationPlaybackParityTests
 				continue;
 			}
 			Assert.AreEqual(legacyFrame.Playing, modernFrame.Playing, context + " playing at " + modernFrame.Frame);
-			Assert.AreEqual(legacyFrame.X, modernFrame.X, 0.05f, context + " pose at " + modernFrame.Frame + "\nlegacy:\n" + legacy.Dump() + "\nmodern:\n" + modern.Dump());
+			Assert.AreEqual(legacyFrame.X, modernFrame.X, CrossFadePoseTolerance, context + " pose at " + modernFrame.Frame + "\nlegacy:\n" + legacy.Dump() + "\nmodern:\n" + modern.Dump());
 			for (int j = 0; j < modernFrame.Weights.Length; j++)
 			{
-				Assert.AreEqual(legacyFrame.Weights[j], modernFrame.Weights[j], 0.03f, context + " weight " + j + " at " + modernFrame.Frame);
+				Assert.AreEqual(legacyFrame.Weights[j], modernFrame.Weights[j], CrossFadeWeightTolerance, context + " weight " + j + " at " + modernFrame.Frame);
 			}
 			compared++;
 		}
-		Assert.Greater(compared, 10, context + " frames compared");
+		Assert.Greater(compared, MinComparedFrames, context + " frames compared");
 		FrameRecord lastModern = modern.Frames[modern.Frames.Count - 1];
 		FrameRecord lastLegacy = legacyByFrame[lastModern.Frame];
 		for (int j = 0; j < lastModern.Weights.Length; j++)
 		{
-			Assert.AreEqual(lastLegacy.Weights[j], lastModern.Weights[j], 0.02f, context + " final weight " + j);
+			Assert.AreEqual(lastLegacy.Weights[j], lastModern.Weights[j], FinalWeightTolerance, context + " final weight " + j);
 		}
-		Assert.AreEqual(lastLegacy.X, lastModern.X, 0.01f, context + " final pose");
+		Assert.AreEqual(lastLegacy.X, lastModern.X, FinalPoseTolerance, context + " final pose");
 	}
 
-	private static void AssertTailMatches(Trace legacy, Trace modern, string context, int tail, float poseTolerance = 0.02f)
+	private static void AssertTailMatches(Trace legacy, Trace modern, string context, int tail, float poseTolerance = TailPoseTolerance)
 	{
 		Dictionary<int, FrameRecord> legacyByFrame = ByFrame(legacy);
 		int compared = 0;
@@ -393,14 +486,14 @@ public sealed class AnimationPlaybackParityTests
 			Assert.AreEqual(legacyFrame.X, modernFrame.X, poseTolerance, context + " pose at " + modernFrame.Frame + "\nlegacy:\n" + legacy.Dump() + "\nmodern:\n" + modern.Dump());
 			for (int j = 0; j < modernFrame.Weights.Length; j++)
 			{
-				Assert.AreEqual(legacyFrame.Weights[j], modernFrame.Weights[j], 0.03f, context + " weight " + j + " at " + modernFrame.Frame);
+				Assert.AreEqual(legacyFrame.Weights[j], modernFrame.Weights[j], CrossFadeWeightTolerance, context + " weight " + j + " at " + modernFrame.Frame);
 			}
 			compared++;
 		}
-		Assert.Greater(compared, 3, context + " tail frames compared");
+		Assert.Greater(compared, MinTailFrames, context + " tail frames compared");
 	}
 
-	private static void AssertFramesMatch(Trace legacy, Trace modern, string context, int frameOffset = 0, float weightTolerance = 0.06f, float poseTolerance = 1e-3f)
+	private static void AssertFramesMatch(Trace legacy, Trace modern, string context, int frameOffset = 0, float weightTolerance = FrameWeightTolerance, float poseTolerance = FramePoseTolerance)
 	{
 		Dictionary<int, FrameRecord> legacyByFrame = ByFrame(legacy);
 		int compared = 0;
@@ -410,7 +503,7 @@ public sealed class AnimationPlaybackParityTests
 			{
 				continue;
 			}
-			Assert.Less(Mathf.Abs(match.Time - frame.Time), 0.02f, context + " frame time " + frame.Time + "\nlegacy:\n" + legacy.Dump() + "\nmodern:\n" + modern.Dump());
+			Assert.Less(Mathf.Abs(match.Time - frame.Time), FrameTimeTolerance, context + " frame time " + frame.Time + "\nlegacy:\n" + legacy.Dump() + "\nmodern:\n" + modern.Dump());
 			Assert.AreEqual(match.Enabled, frame.Enabled, context + " enabled at " + frame.Frame);
 			Assert.AreEqual(match.Playing, frame.Playing, context + " playing at " + frame.Frame);
 			Assert.AreEqual(match.X, frame.X, poseTolerance, context + " pose at " + frame.Frame + "\nlegacy:\n" + legacy.Dump() + "\nmodern:\n" + modern.Dump());
@@ -420,18 +513,18 @@ public sealed class AnimationPlaybackParityTests
 			}
 			compared++;
 		}
-		Assert.Greater(compared, 10, context + " frames compared");
+		Assert.Greater(compared, MinComparedFrames, context + " frames compared");
 	}
 
 	[UnityTest]
 	public IEnumerator OnceMatchesLegacy()
 	{
 		Time.captureDeltaTime = Delta;
-		Rig legacy = MakeRig("legacy", true, MakeClip("clip", true, WrapMode.Once, 1f, 0f, 10f, true));
-		Rig modern = MakeRig("modern", false, MakeClip("clip", false, WrapMode.Once, 1f, 0f, 10f, true));
+		Rig legacy = MakeRig("legacy", true, MakeClip("clip", true, WrapMode.Once, 1f, 0f, ClipEndX, true));
+		Rig modern = MakeRig("modern", false, MakeClip("clip", false, WrapMode.Once, 1f, 0f, ClipEndX, true));
 		legacy.Play("clip");
 		modern.Play("clip");
-		for (int i = 0; i < 80; i++)
+		for (int i = 0; i < OnceFrames; i++)
 		{
 			yield return null;
 		}
@@ -446,16 +539,16 @@ public sealed class AnimationPlaybackParityTests
 	public IEnumerator LoopMatchesLegacy()
 	{
 		Time.captureDeltaTime = Delta;
-		Rig legacy = MakeRig("legacy", true, MakeClip("clip", true, WrapMode.Loop, 1f, 0f, 10f, true));
-		Rig modern = MakeRig("modern", false, MakeClip("clip", false, WrapMode.Loop, 1f, 0f, 10f, true));
+		Rig legacy = MakeRig("legacy", true, MakeClip("clip", true, WrapMode.Loop, 1f, 0f, ClipEndX, true));
+		Rig modern = MakeRig("modern", false, MakeClip("clip", false, WrapMode.Loop, 1f, 0f, ClipEndX, true));
 		legacy.Play("clip");
 		modern.Play("clip");
-		for (int i = 0; i < 130; i++)
+		for (int i = 0; i < TwoSecondFrames; i++)
 		{
 			yield return null;
 		}
-		AssertEventsMatch(legacy.Trace, modern.Trace, "Loop", 0.02f);
-		AssertFramesMatch(legacy.Trace, modern.Trace, "Loop", 0, 0.06f, 0.01f);
+		AssertEventsMatch(legacy.Trace, modern.Trace, "Loop", LooseStateTolerance);
+		AssertFramesMatch(legacy.Trace, modern.Trace, "Loop", 0, FrameWeightTolerance, LoopPoseTolerance);
 		Destroy(legacy);
 		Destroy(modern);
 		Time.captureDeltaTime = 0f;
@@ -466,20 +559,20 @@ public sealed class AnimationPlaybackParityTests
 	{
 		Time.captureDeltaTime = Delta;
 		Rig legacy = MakeRig("legacy", true,
-			MakeClip("a", true, WrapMode.Loop, 1f, 0f, 10f, false),
-			MakeClip("b", true, WrapMode.Loop, 1f, 100f, 200f, false));
+			MakeClip("a", true, WrapMode.Loop, 1f, 0f, ClipEndX, false),
+			MakeClip("b", true, WrapMode.Loop, 1f, SecondClipStartX, SecondClipEndX, false));
 		Rig modern = MakeRig("modern", false,
-			MakeClip("a", false, WrapMode.Loop, 1f, 0f, 10f, false),
-			MakeClip("b", false, WrapMode.Loop, 1f, 100f, 200f, false));
+			MakeClip("a", false, WrapMode.Loop, 1f, 0f, ClipEndX, false),
+			MakeClip("b", false, WrapMode.Loop, 1f, SecondClipStartX, SecondClipEndX, false));
 		legacy.Play("a");
 		modern.Play("a");
-		for (int i = 0; i < 10; i++)
+		for (int i = 0; i < LeadInFrames; i++)
 		{
 			yield return null;
 		}
 		legacy.CrossFade("b", 0.5f);
 		modern.CrossFade("b", 0.5f);
-		for (int i = 0; i < 50; i++)
+		for (int i = 0; i < CrossFadeFrames; i++)
 		{
 			yield return null;
 		}
@@ -493,27 +586,27 @@ public sealed class AnimationPlaybackParityTests
 	public IEnumerator ManualSampleMatchesLegacy()
 	{
 		Time.captureDeltaTime = Delta;
-		Rig legacy = MakeRig("legacy", true, MakeClip("clip", true, WrapMode.Once, 1f, 0f, 10f, true));
-		Rig modern = MakeRig("modern", false, MakeClip("clip", false, WrapMode.Once, 1f, 0f, 10f, true));
+		Rig legacy = MakeRig("legacy", true, MakeClip("clip", true, WrapMode.Once, 1f, 0f, ClipEndX, true));
+		Rig modern = MakeRig("modern", false, MakeClip("clip", false, WrapMode.Once, 1f, 0f, ClipEndX, true));
 		legacy.Play("clip");
 		modern.Play("clip");
-		for (int i = 0; i < 5; i++)
+		for (int i = 0; i < SettleFrames; i++)
 		{
 			yield return null;
 		}
 		legacy.Legacy["clip"].enabled = true;
-		legacy.Legacy["clip"].time = 0.6f;
+		legacy.Legacy["clip"].time = ManualSampleTime;
 		legacy.Legacy["clip"].weight = 1f;
 		legacy.Sample();
 		modern.Playback["clip"].Enabled = true;
-		modern.Playback["clip"].Time = 0.6f;
+		modern.Playback["clip"].Time = ManualSampleTime;
 		modern.Playback["clip"].Weight = 1f;
 		modern.Sample();
-		Assert.AreEqual(legacy.Root.transform.localPosition.x, modern.Root.transform.localPosition.x, 1e-4f, "manual sample pose");
+		Assert.AreEqual(legacy.Root.transform.localPosition.x, modern.Root.transform.localPosition.x, ExactTolerance, "manual sample pose");
 		legacy.Stop();
 		modern.Stop();
-		Assert.AreEqual(legacy.Root.transform.localPosition.x, modern.Root.transform.localPosition.x, 1e-4f, "stopped pose");
-		Assert.AreEqual(legacy.Legacy["clip"].time, modern.Playback["clip"].Time, 1e-4f, "stopped cursor");
+		Assert.AreEqual(legacy.Root.transform.localPosition.x, modern.Root.transform.localPosition.x, ExactTolerance, "stopped pose");
+		Assert.AreEqual(legacy.Legacy["clip"].time, modern.Playback["clip"].Time, ExactTolerance, "stopped cursor");
 		Destroy(legacy);
 		Destroy(modern);
 		Time.captureDeltaTime = 0f;
@@ -523,8 +616,8 @@ public sealed class AnimationPlaybackParityTests
 	public IEnumerator ReverseMatchesLegacy()
 	{
 		Time.captureDeltaTime = Delta;
-		Rig legacy = MakeRig("legacy", true, MakeClip("clip", true, WrapMode.Once, 1f, 0f, 10f, true));
-		Rig modern = MakeRig("modern", false, MakeClip("clip", false, WrapMode.Once, 1f, 0f, 10f, true));
+		Rig legacy = MakeRig("legacy", true, MakeClip("clip", true, WrapMode.Once, 1f, 0f, ClipEndX, true));
+		Rig modern = MakeRig("modern", false, MakeClip("clip", false, WrapMode.Once, 1f, 0f, ClipEndX, true));
 		legacy.Play("clip");
 		modern.Play("clip");
 		legacy.Legacy["clip"].time = 1f;
@@ -533,12 +626,12 @@ public sealed class AnimationPlaybackParityTests
 		modern.Playback["clip"].Speed = -1f;
 		legacy.Sample();
 		modern.Sample();
-		for (int i = 0; i < 70; i++)
+		for (int i = 0; i < OneClipFrames; i++)
 		{
 			yield return null;
 		}
-		AssertEventsMatch(legacy.Trace, modern.Trace, "Reverse", 0.02f);
-		AssertFramesMatch(legacy.Trace, modern.Trace, "Reverse", 0, 0.06f, 0.02f);
+		AssertEventsMatch(legacy.Trace, modern.Trace, "Reverse", LooseStateTolerance);
+		AssertFramesMatch(legacy.Trace, modern.Trace, "Reverse", 0, FrameWeightTolerance, ReversePoseTolerance);
 		Destroy(legacy);
 		Destroy(modern);
 		Time.captureDeltaTime = 0f;
@@ -549,37 +642,37 @@ public sealed class AnimationPlaybackParityTests
 	{
 		Time.captureDeltaTime = Delta;
 		Rig legacy = MakeRig("legacy", true,
-			MakeClip("a", true, WrapMode.Once, 1f, 0f, 10f, true),
-			MakeClip("b", true, WrapMode.Once, 1f, 100f, 200f, true));
+			MakeClip("a", true, WrapMode.Once, 1f, 0f, ClipEndX, true),
+			MakeClip("b", true, WrapMode.Once, 1f, SecondClipStartX, SecondClipEndX, true));
 		Rig modern = MakeRig("modern", false,
-			MakeClip("a", false, WrapMode.Once, 1f, 0f, 10f, true),
-			MakeClip("b", false, WrapMode.Once, 1f, 100f, 200f, true));
+			MakeClip("a", false, WrapMode.Once, 1f, 0f, ClipEndX, true),
+			MakeClip("b", false, WrapMode.Once, 1f, SecondClipStartX, SecondClipEndX, true));
 		legacy.Play("a");
 		modern.Play("a");
-		for (int i = 0; i < 10; i++)
+		for (int i = 0; i < LeadInFrames; i++)
 		{
 			yield return null;
 		}
 		legacy.Play("b");
 		modern.Play("b");
-		for (int i = 0; i < 10; i++)
+		for (int i = 0; i < LeadInFrames; i++)
 		{
 			yield return null;
 		}
-		legacy.CrossFade("a", 0.2f);
-		modern.CrossFade("a", 0.2f);
-		for (int i = 0; i < 20; i++)
+		legacy.CrossFade("a", ReturnFadeSeconds);
+		modern.CrossFade("a", ReturnFadeSeconds);
+		for (int i = 0; i < ReturnFadeFrames; i++)
 		{
 			yield return null;
 		}
 		legacy.Stop();
 		modern.Stop();
-		for (int i = 0; i < 5; i++)
+		for (int i = 0; i < SettleFrames; i++)
 		{
 			yield return null;
 		}
-		AssertEventsMatch(legacy.Trace, modern.Trace, "Interruption", 0.02f);
-		AssertTailMatches(legacy.Trace, modern.Trace, "Interruption", 8, 0.2f);
+		AssertEventsMatch(legacy.Trace, modern.Trace, "Interruption", LooseStateTolerance);
+		AssertTailMatches(legacy.Trace, modern.Trace, "Interruption", InterruptionTailFrames, InterruptionPoseTolerance);
 		Destroy(legacy);
 		Destroy(modern);
 		Time.captureDeltaTime = 0f;
@@ -589,10 +682,10 @@ public sealed class AnimationPlaybackParityTests
 	public IEnumerator PlayerLoopRestoreReinstallsAutomaticPlayback()
 	{
 		Time.captureDeltaTime = Delta;
-		AnimationClip clip = MakeClip("clip", false, WrapMode.Once, 10f, 0f, 10f, false);
+		AnimationClip clip = MakeClip("clip", false, WrapMode.Once, LongClipLength, 0f, ClipEndX, false);
 		Rig modern = MakeRig("modern", false, clip);
 		modern.Play("clip");
-		for (int i = 0; i < 3; i++)
+		for (int i = 0; i < SnapshotFrames; i++)
 		{
 			yield return null;
 		}
@@ -610,7 +703,7 @@ public sealed class AnimationPlaybackParityTests
 			MethodInfo restore = replayType.GetMethod("RestorePlayerLoop", BindingFlags.Static | BindingFlags.NonPublic);
 			Assert.IsNotNull(restore, "PhysicsReplay.RestorePlayerLoop");
 			restore.Invoke(null, new object[] { without });
-			for (int i = 0; i < 5; i++)
+			for (int i = 0; i < SettleFrames; i++)
 			{
 				yield return null;
 			}
@@ -628,7 +721,7 @@ public sealed class AnimationPlaybackParityTests
 	public IEnumerator ReverseAcrossSeveralLoopsFiresEveryEvent()
 	{
 		Time.captureDeltaTime = Delta;
-		AnimationClip clip = MakeClip("clip", false, WrapMode.Loop, 1f, 0f, 10f, false);
+		AnimationClip clip = MakeClip("clip", false, WrapMode.Loop, 1f, 0f, ClipEndX, false);
 		AddEvent(clip, 0f, "zero");
 		Rig modern = MakeRig("modern", false, clip);
 		modern.Play("clip");
@@ -638,15 +731,15 @@ public sealed class AnimationPlaybackParityTests
 		}
 		PlaybackState state = modern.Playback["clip"];
 		float oldMaximum = Time.maximumDeltaTime;
-		Time.maximumDeltaTime = 10f;
-		Time.captureDeltaTime = 3f;
+		Time.maximumDeltaTime = RaisedMaximumDelta;
+		Time.captureDeltaTime = ReverseStep;
 		yield return null;
-		state.Time = 3.8f;
+		state.Time = ReverseStartTime;
 		state.Speed = -1f;
 		modern.Trace.Events.Clear();
 		yield return null;
 		int hits = modern.Trace.Events.FindAll(evt => evt.Name == "Hit").Count;
-		Assert.AreEqual(3, hits, "3.8 s -> 0.8 s on a 1 s loop must fire the event in loops 3, 2 and 1\n" + modern.Trace.Dump());
+		Assert.AreEqual(ReverseLoopHits, hits, "3.8 s -> 0.8 s on a 1 s loop must fire the event in loops 3, 2 and 1\n" + modern.Trace.Dump());
 		Time.maximumDeltaTime = oldMaximum;
 		Destroy(modern);
 		Time.captureDeltaTime = 0f;
@@ -656,8 +749,8 @@ public sealed class AnimationPlaybackParityTests
 	public IEnumerator ReplayFromLastFrameEventClearsTheCompletionFlag()
 	{
 		Time.captureDeltaTime = Delta;
-		AnimationClip clip = MakeClip("clip", false, WrapMode.Once, 2f, 0f, 10f, false);
-		AddEvent(clip, 2f, "end");
+		AnimationClip clip = MakeClip("clip", false, WrapMode.Once, EndEventClipLength, 0f, ClipEndX, false);
+		AddEvent(clip, EndEventClipLength, "end");
 		Rig modern = MakeRig("modern", false, clip);
 		bool replayed = false;
 		modern.Playback.EventFired += (state, evt) =>
@@ -670,7 +763,7 @@ public sealed class AnimationPlaybackParityTests
 			}
 		};
 		modern.Play("clip");
-		for (int i = 0; i < 130; i++)
+		for (int i = 0; i < TwoSecondFrames; i++)
 		{
 			yield return null;
 		}
@@ -724,19 +817,19 @@ public sealed class AnimationPlaybackParityTests
 	public IEnumerator DynamicCompletionMatchesLegacy()
 	{
 		Time.captureDeltaTime = Delta;
-		AnimationClip legacyClip = MakeClip("clip", true, WrapMode.Once, 1f, 0f, 10f, false);
-		AnimationClip modernClip = MakeClip("clip", false, WrapMode.Once, 1f, 0f, 10f, false);
+		AnimationClip legacyClip = MakeClip("clip", true, WrapMode.Once, 1f, 0f, ClipEndX, false);
+		AnimationClip modernClip = MakeClip("clip", false, WrapMode.Once, 1f, 0f, ClipEndX, false);
 		Rig legacy = MakeRig("legacy", true, legacyClip);
 		Rig modern = MakeRig("modern", false, modernClip);
 		legacy.Play("clip");
 		modern.Play("clip");
-		for (int i = 0; i < 5; i++)
+		for (int i = 0; i < SettleFrames; i++)
 		{
 			yield return null;
 		}
 		AddEvent(legacyClip, legacyClip.length, "t100");
 		AddEvent(modernClip, modernClip.length, "t100");
-		for (int i = 0; i < 70; i++)
+		for (int i = 0; i < OneClipFrames; i++)
 		{
 			yield return null;
 		}

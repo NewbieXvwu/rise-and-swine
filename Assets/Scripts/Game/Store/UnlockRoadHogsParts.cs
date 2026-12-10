@@ -2,6 +2,7 @@
 using RiseAndSwine.Ui;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Store
 {
@@ -11,8 +12,8 @@ namespace RiseAndSwine.Store
 		{
 			set
 			{
-				enabledOkButtonText.text = value;
-				disabledOkButtonText.text = value;
+				m_enabledOkButtonText.text = value;
+				m_disabledOkButtonText.text = value;
 			}
 		}
 
@@ -57,10 +58,12 @@ namespace RiseAndSwine.Store
 			base.OpenShop();
 		}
 
+		[FormerlySerializedAs("enabledOkButtonText")]
 		[SerializeField]
-		private TextMeshPro enabledOkButtonText;
+		private TextMeshPro m_enabledOkButtonText;
 
+		[FormerlySerializedAs("disabledOkButtonText")]
 		[SerializeField]
-		private TextMeshPro disabledOkButtonText;
+		private TextMeshPro m_disabledOkButtonText;
 	}
 }

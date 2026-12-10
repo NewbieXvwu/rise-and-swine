@@ -2691,7 +2691,6 @@ GameObject:
   - component: {fileID: 4554725485697852}
   - component: {fileID: 114633154980909033}
   - component: {fileID: 65549255750292154}
-  - component: {fileID: 114562832244887055}
   m_Layer: 9
   m_Name: Part_Fan_01_SET
   m_TagString: Untagged
@@ -2791,15 +2790,3 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.45, y: 1, z: 1}
   m_Center: {x: -0.16, y: 0, z: 0}
---- !u!114 &114562832244887055
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1523103295288595}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0ba8e06e9ea2bb8c49f219784a5ff3d8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 

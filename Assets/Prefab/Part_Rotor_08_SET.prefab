@@ -173,7 +173,6 @@ GameObject:
   - component: {fileID: 4920013996837773}
   - component: {fileID: 65292730424367697}
   - component: {fileID: 114890008077967649}
-  - component: {fileID: 114952304152180356}
   m_Layer: 9
   m_Name: Part_Rotor_08_SET
   m_TagString: Untagged
@@ -273,15 +272,3 @@ MonoBehaviour:
   m_defaultSpeed: 7
   m_fanVisualization: {fileID: 4656193151337711}
   smokeCloud: {fileID: 0}
---- !u!114 &114952304152180356
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1664686099897745}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0ba8e06e9ea2bb8c49f219784a5ff3d8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 

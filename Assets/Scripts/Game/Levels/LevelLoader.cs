@@ -11,6 +11,36 @@ namespace RiseAndSwine.Levels
 {
 	public class LevelLoader : MonoBehaviour
 	{
+		// The level data stores a colour as one RGBA word, a byte per channel from
+		// red in the high byte; a byte maps to 0-1 by ByteToUnit (1/255).
+		private const int RedShift = 24;
+
+		private const int GreenShift = 16;
+
+		private const int BlueShift = 8;
+
+		private const uint ChannelMask = 255U;
+
+		private const float ByteToUnit = 0.003921569f;
+
+		// A Vector2 in the stream is two floats.
+		private const int Vector2Size = 8;
+
+		// Terrain meshes are drawn just in front of z = 0.
+		private const float TerrainMeshZ = -0.01f;
+
+		// The terrain collider is a band around the outline, centred on z = 0. Each
+		// outline point i has a front vertex 2i and a back vertex 2i + 1; each edge
+		// to the next point is two triangles, six indices, the second triangle from
+		// index 3 on and reaching the next point's back vertex (2i + 3).
+		private const float HalfDepth = 0.5f;
+
+		private const int IndicesPerEdge = 6;
+
+		private const int SecondTriangle = 3;
+
+		private const int NextBackVertex = 3;
+
 #if UNITY_EDITOR || RS_PLAYER_REPLAY
 		internal GameObject ReplaySpawner => m_singletonSpawner;
 #endif
@@ -476,10 +506,10 @@ namespace RiseAndSwine.Levels
 		{
 			uint num = reader.ReadUInt32();
 			Color result;
-			result.r = (num >> 24 & 255U) * 0.003921569f;
-			result.g = (num >> 16 & 255U) * 0.003921569f;
-			result.b = (num >> 8 & 255U) * 0.003921569f;
-			result.a = (num & 255U) * 0.003921569f;
+			result.r = (num >> RedShift & ChannelMask) * ByteToUnit;
+			result.g = (num >> GreenShift & ChannelMask) * ByteToUnit;
+			result.b = (num >> BlueShift & ChannelMask) * ByteToUnit;
+			result.a = (num & ChannelMask) * ByteToUnit;
 			return result;
 		}
 
@@ -713,7 +743,7 @@ namespace RiseAndSwine.Levels
 		// two floats, then triangles of one short.
 		private static void ScanMesh(BinaryReader reader)
 		{
-			Skip(reader, reader.ReadInt32(), 8);
+			Skip(reader, reader.ReadInt32(), Vector2Size);
 			Skip(reader, reader.ReadInt32(), 2);
 		}
 
@@ -759,7 +789,7 @@ namespace RiseAndSwine.Levels
 				for (int k = 0; k < vertices.Length; k++)
 				{
 					vertices[k] = ReadVector2(reader);
-					vertices[k].z = -0.01f;
+					vertices[k].z = TerrainMeshZ;
 					colors[k].r = (float)((k + 1) % 2);
 				}
 				Vector2[] uv = new Vector2[vertices.Length];
@@ -807,19 +837,19 @@ namespace RiseAndSwine.Levels
 		public void CreateCollider(GameObject obj, Vector3[] polygon)
 		{
 			Vector3[] vertices = new Vector3[2 * polygon.Length];
-			int[] triangles = new int[6 * polygon.Length];
+			int[] triangles = new int[IndicesPerEdge * polygon.Length];
 			for (int i = 0; i < polygon.Length; i++)
 			{
 				int num = 2 * i;
-				vertices[num] = new Vector3(polygon[i].x, polygon[i].y, -0.5f * e2dConstants.COLLISION_MESH_Z_DEPTH);
-				vertices[num + 1] = new Vector3(polygon[i].x, polygon[i].y, 0.5f * e2dConstants.COLLISION_MESH_Z_DEPTH);
-				int num2 = 6 * i;
+				vertices[num] = new Vector3(polygon[i].x, polygon[i].y, -HalfDepth * e2dConstants.COLLISION_MESH_Z_DEPTH);
+				vertices[num + 1] = new Vector3(polygon[i].x, polygon[i].y, HalfDepth * e2dConstants.COLLISION_MESH_Z_DEPTH);
+				int num2 = IndicesPerEdge * i;
 				triangles[num2] = num % vertices.Length;
 				triangles[num2 + 1] = (num + 1) % vertices.Length;
 				triangles[num2 + 2] = (num + 2) % vertices.Length;
-				triangles[num2 + 3] = (num + 2) % vertices.Length;
-				triangles[num2 + 4] = (num + 1) % vertices.Length;
-				triangles[num2 + 5] = (num + 3) % vertices.Length;
+				triangles[num2 + SecondTriangle] = (num + 2) % vertices.Length;
+				triangles[num2 + (SecondTriangle + 1)] = (num + 1) % vertices.Length;
+				triangles[num2 + (SecondTriangle + 2)] = (num + NextBackVertex) % vertices.Length;
 			}
 			Transform transform = obj.transform.Find(e2dConstants.COLLIDER_MESH_NAME);
 			MeshCollider collider = transform.GetComponent<MeshCollider>();

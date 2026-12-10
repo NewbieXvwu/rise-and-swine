@@ -11,7 +11,6 @@ GameObject:
   - component: {fileID: 4031800253749850}
   - component: {fileID: 65540060655160775}
   - component: {fileID: 114003249199466492}
-  - component: {fileID: 114363839832408292}
   - component: {fileID: 33722691530832105}
   - component: {fileID: 23620418148694382}
   - component: {fileID: 114256933432930870}
@@ -132,18 +131,6 @@ MonoBehaviour:
   m_particlesFiringInstance: {fileID: 198043975471342959}
   m_content: {fileID: 0}
   m_content2: {fileID: 0}
---- !u!114 &114363839832408292
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1131304487062347}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0ba8e06e9ea2bb8c49f219784a5ff3d8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!33 &33722691530832105
 MeshFilter:
   m_ObjectHideFlags: 0

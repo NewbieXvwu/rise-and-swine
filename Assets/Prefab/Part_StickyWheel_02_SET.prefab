@@ -151,7 +151,6 @@ GameObject:
   m_Component:
   - component: {fileID: 4020335574041048}
   - component: {fileID: 114818788874453237}
-  - component: {fileID: 114709602739707095}
   - component: {fileID: 135033368884212321}
   - component: {fileID: 23037766765472240}
   - component: {fileID: 33125190167441641}
@@ -233,18 +232,6 @@ MonoBehaviour:
   m_stickiness: 350
   m_drag: 2
   hasHit: 0
---- !u!114 &114709602739707095
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1505413845940396}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0ba8e06e9ea2bb8c49f219784a5ff3d8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!135 &135033368884212321
 SphereCollider:
   m_ObjectHideFlags: 0

@@ -444,6 +444,10 @@ namespace RiseAndSwine.Core
 					table.AppendLine("- " + error);
 				}
 			}
+			// Where the time went, for the local check's timing line.
+			table.AppendLine().AppendLine(string.Format(CultureInfo.InvariantCulture,
+				"Time in the batches: {0:0} s, of which {1:0} s writing the loaded scenes, {2:0} s writing the physics traces, {3:0} s comparing the two runs' files.",
+				session.totalSeconds, session.SnapshotSeconds, session.TraceSeconds, session.CompareSeconds));
 			Debug.Log("Physics replay level source check:\n" + table);
 			string reportFolder = Path.GetDirectoryName(Path.GetFullPath(session.outputPath));
 			Directory.CreateDirectory(reportFolder);
@@ -871,6 +875,10 @@ namespace RiseAndSwine.Core
 			string keyPrefix = secondRun ? BakedKeyPrefix : string.Empty;
 			string stepHashPath = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_STEP_HASHES");
 			var stopwatch = Stopwatch.StartNew();
+			// What the level source check spends its time on, for its report.
+			var snapshotTime = new Stopwatch();
+			var compareTime = new Stopwatch();
+			TimeSpan traceTime = TimeSpan.Zero;
 			Scene replayScene = default;
 			var batchResults = new List<Result>();
 			var batchComparisons = new List<LevelSourceComparison>();
@@ -1001,6 +1009,7 @@ namespace RiseAndSwine.Core
 								// joints, apart from the first step's snapshot: the
 								// only physics a level without a blueprint shows.
 								string snapshot = SnapshotPath(keyPrefix + level, session.traceFolder);
+								snapshotTime.Start();
 								using (var writer = new StreamWriter(snapshot, false))
 								{
 #if UNITY_EDITOR
@@ -1008,9 +1017,12 @@ namespace RiseAndSwine.Core
 #endif
 									PhysicsTrace.WriteSnapshot(replayScene, writer, "physics once loaded");
 								}
+								snapshotTime.Stop();
 								if (secondRun)
 								{
+									compareTime.Start();
 									batchComparisons.Add(CompareWithBytes(level + SceneSuffix, SnapshotPath(level, session.traceFolder), snapshot));
+									compareTime.Stop();
 								}
 							}
 							// Every shipped template comes from the loader, and the clones
@@ -1178,11 +1190,15 @@ namespace RiseAndSwine.Core
 									File.AppendAllText(stepHashPath, result.key + "\t" + string.Join(",",
 										attempt.StepHashes.Select(hash => hash.ToString("x16", CultureInfo.InvariantCulture))) + "\n");
 								}
+								attempt.Close();
+								traceTime += attempt.TraceTime;
 								attempt = null;
 								if (secondRun)
 								{
 									string key = result.key.Substring(BakedKeyPrefix.Length);
+									compareTime.Start();
 									batchComparisons.Add(CompareWithBytes(key, TracePath(key, session.traceFolder), TracePath(result.key, session.traceFolder)));
+									compareTime.Stop();
 								}
 							}
 							else
@@ -1210,6 +1226,17 @@ namespace RiseAndSwine.Core
 			}
 			finally
 			{
+				// Only a failed batch still has a trace open here. Closing flushes it and
+				// can throw (full disk); that must not skip the restores below or hide
+				// the failure that got us here.
+				try
+				{
+					attempt?.Close();
+				}
+				catch (Exception error)
+				{
+					Debug.LogException(error);
+				}
 				attempt = null;
 				stepFailure = null;
 				ReplayFixture.Scene = null;
@@ -1243,6 +1270,9 @@ namespace RiseAndSwine.Core
 			}
 
 			session.totalSeconds += stopwatch.Elapsed.TotalSeconds;
+			session.SnapshotSeconds += snapshotTime.Elapsed.TotalSeconds;
+			session.TraceSeconds += traceTime.TotalSeconds;
+			session.CompareSeconds += compareTime.Elapsed.TotalSeconds;
 			session.results.AddRange(batchResults);
 			session.SourceComparisons.AddRange(batchComparisons);
 			session.LevelLoads.AddRange(batchLoads);
@@ -1774,16 +1804,30 @@ namespace RiseAndSwine.Core
 			// before the first step and its bodies after each step, or null.
 			public string TracePath { get; set; }
 
-			private void Trace(Action<TextWriter> write, bool append)
+			// The time spent writing the trace (the level source check's timing).
+			public TimeSpan TraceTime => m_traceTime.Elapsed;
+
+			// Open from the first step until Close, not reopened for each step.
+			private StreamWriter m_traceWriter;
+			private readonly Stopwatch m_traceTime = new();
+
+			private void Trace(Action<TextWriter> write)
 			{
 				if (TracePath == null)
 				{
 					return;
 				}
-				using (var writer = new StreamWriter(TracePath, append))
-				{
-					write(writer);
-				}
+				m_traceTime.Start();
+				m_traceWriter ??= new StreamWriter(TracePath, false);
+				write(m_traceWriter);
+				m_traceTime.Stop();
+			}
+
+			// Writes out the rest of the trace; call it before the file is read.
+			public void Close()
+			{
+				m_traceWriter?.Dispose();
+				m_traceWriter = null;
 			}
 
 			public Attempt(Scene scene, bool statistical, float timestep)
@@ -1799,11 +1843,11 @@ namespace RiseAndSwine.Core
 				if (Steps == 0)
 				{
 					RequireDarkLevelLightCollidersInitialized();
-					Trace(writer => PhysicsTrace.WriteSnapshot(scene, writer), false);
+					Trace(writer => PhysicsTrace.WriteSnapshot(scene, writer));
 				}
 				scene.GetPhysicsScene().Simulate(timestep);
 				Steps++;
-				Trace(writer => PhysicsTrace.WriteBodies(scene, Steps, writer), true);
+				Trace(writer => PhysicsTrace.WriteBodies(scene, Steps, writer));
 				if (statistical)
 				{
 					return;
@@ -1994,6 +2038,11 @@ namespace RiseAndSwine.Core
 			public string selection;
 			public float timestep;
 			public double totalSeconds;
+			// Of totalSeconds, the level source check's time writing the loaded
+			// scenes, writing the physics traces and comparing the two runs' files.
+			public double SnapshotSeconds;
+			public double TraceSeconds;
+			public double CompareSeconds;
 			public string traceFolder = string.Empty;
 			public List<BatchPlan> batches = new();
 			public List<Result> results = new();

@@ -622,7 +622,6 @@ GameObject:
   m_Component:
   - component: {fileID: 4800006637085581}
   - component: {fileID: 82915690034670138}
-  - component: {fileID: 114189693905970121}
   - component: {fileID: 114051573662385786}
   - component: {fileID: 114175155543763510}
   m_Layer: 9
@@ -753,18 +752,6 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 0
---- !u!114 &114189693905970121
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1755400221790513}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0ba8e06e9ea2bb8c49f219784a5ff3d8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!114 &114051573662385786
 MonoBehaviour:
   m_ObjectHideFlags: 0

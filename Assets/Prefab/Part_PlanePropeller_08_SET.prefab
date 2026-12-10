@@ -11,7 +11,6 @@ GameObject:
   - component: {fileID: 4725732060549692}
   - component: {fileID: 65165670934833897}
   - component: {fileID: 114320540474901182}
-  - component: {fileID: 114588155946854670}
   m_Layer: 9
   m_Name: Part_PlanePropeller_08_SET
   m_TagString: Untagged
@@ -110,18 +109,6 @@ MonoBehaviour:
   m_defaultSpeed: 16
   m_fanVisualization: {fileID: 4154613295085241}
   smokeCloud: {fileID: 0}
---- !u!114 &114588155946854670
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1109908861412083}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0ba8e06e9ea2bb8c49f219784a5ff3d8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1 &1462417025730024
 GameObject:
   m_ObjectHideFlags: 0

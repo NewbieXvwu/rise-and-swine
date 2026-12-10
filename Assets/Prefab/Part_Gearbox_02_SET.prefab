@@ -120,7 +120,6 @@ GameObject:
   - component: {fileID: 4313257007474839}
   - component: {fileID: 65591494715673864}
   - component: {fileID: 82099861274030683}
-  - component: {fileID: 114553368028359889}
   - component: {fileID: 114189048178831115}
   m_Layer: 9
   m_Name: Part_Gearbox_02_SET
@@ -264,18 +263,6 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 0
---- !u!114 &114553368028359889
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1637188976486552}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0ba8e06e9ea2bb8c49f219784a5ff3d8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!114 &114189048178831115
 MonoBehaviour:
   m_ObjectHideFlags: 0
