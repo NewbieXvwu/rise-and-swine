@@ -124,7 +124,7 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 - 依赖从哪来：`StageAssetBundles` 把 `BuildAssetBundles` 生成的 manifest 包也复制进 `StreamingAssets/AssetBundles/`，`Bundle` 启动时加载它，用 `AssetBundleManifest.GetAllDependencies` 得到每个包的完整依赖（构建名是小写的 `episode_1_levels.unity3d`，运行时 ID 是 `Episode_1_Levels`，映射沿用 `CreateAssetBundles.GetFileName`）。一个 EditMode 测试核对每个依赖都在 `Bundle.prefab` 的列表里。
 - 加载顺序：`Bundle.LoadBundleAsync(episode)` 先加载全部依赖，再加载 episode 包；`IsBundleLoaded(episode)` 在依赖都就位后才为真，`Loader.LoadLevelAsync` 的等待不变。Web 上依赖同样经 `UnityWebRequestAssetBundle`。
 - 卸载与内存：episode 包照旧在回到菜单时 `Unload(true)`；共享包按引用计数，最后一个依赖它的 episode 包卸掉、关卡场景已经卸载之后才 `Unload(true)`，不能早于场景（否则关卡对象的模板与材质被抽走）。LZ4 包打开时只常驻索引与读过的块，模板按需加载，与今天 Resources 里按需加载相同；实测用 `docs/research/runtime-memory.md` 的方法。
-- 先有"谁来决定加载哪个包"：今天包名是从 Resources 里的 loader 读出来的，loader 进包以后就要由 `EpisodeDefinition` 或一张放在 player 里的表给出，这也是那一步的工作。
+- 先有"谁来决定加载哪个包"：今天包名是从 Resources 里的 loader 读出来的，loader 进包以后就要由 `EpisodeDefinition` 或一张放在 player 里的表给出，这也是那一步的工作。[关卡与章节定义](2026-12-09-level-and-episode-definitions.md)定为章节定义的默认包 `DefaultBundle`，关卡定义可以用 `Bundle` 另指（四个沙盒今天就在另一个包里），章节与关卡的元数据留在 player 里，关卡内容由定义延迟引用。
 
 ## Alternatives considered
 
