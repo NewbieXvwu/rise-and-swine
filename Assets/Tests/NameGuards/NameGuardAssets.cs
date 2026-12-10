@@ -124,6 +124,7 @@ internal static class NameGuardAssets
 	}
 }
 
+/// <summary>The base of the name guard tests.</summary>
 // Every name guard test must leave the Editor as it found it: the same loaded
 // scenes with the same root objects, and no new scene, DontDestroyOnLoad or
 // hidden objects (which game scripts running in Edit mode would leave).

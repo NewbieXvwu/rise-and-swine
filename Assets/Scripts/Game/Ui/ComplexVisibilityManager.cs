@@ -224,7 +224,7 @@ namespace RiseAndSwine.Ui
 				{
 					IComplexVisibilityObject target = listenerState.Key;
 					bool newState = visible;
-					notification += new Action(delegate ()
+					notification += new Action(() =>
 					{
 						listeners[target] = newState;
 						target.OnStateChanged(newState);

@@ -6,6 +6,7 @@ using RiseAndSwine.Modding;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Checks that the Toons eyes switch their renderers at the authored times.</summary>
 public sealed class ToonsEyesPlaybackTests
 {
 	[UnityTest]

@@ -32,8 +32,8 @@ namespace RiseAndSwine.CakeRace
 
 		private void UpdateRandomPart(int newSeed)
 		{
-			randomSeed = newSeed;
-			var random = new GameplayRandom(randomSeed);
+			m_randomSeed = newSeed;
+			var random = new GameplayRandom(m_randomSeed);
 			BasePart.PartTier partTier = (BasePart.PartTier)random.Range(0, 4);
 			List<BasePart> allTierParts = CustomizationManager.GetAllTierParts(partTier, (partTier != BasePart.PartTier.Regular) ? CustomizationManager.PartFlags.Craftable : CustomizationManager.PartFlags.None);
 			if (allTierParts.Count > 0)
@@ -49,11 +49,11 @@ namespace RiseAndSwine.CakeRace
 
 		private void FetchRandomSeed()
 		{
-			if (isFetchingSeed)
+			if (m_isFetchingSeed)
 			{
 				return;
 			}
-			isFetchingSeed = true;
+			m_isFetchingSeed = true;
 			Singleton<PlayFabManager>.Instance.GetTitleData(new List<string>
 			{
 				"kings_favorite_random_seed"
@@ -67,12 +67,12 @@ namespace RiseAndSwine.CakeRace
 			{
 				UpdateRandomPart(newSeed);
 			}
-			isFetchingSeed = false;
+			m_isFetchingSeed = false;
 		}
 
 		private void OnSeedFetchError(string error)
 		{
-			isFetchingSeed = false;
+			m_isFetchingSeed = false;
 		}
 
 		public void ClearCurrentFavorite()
@@ -81,10 +81,10 @@ namespace RiseAndSwine.CakeRace
 			FetchRandomSeed();
 		}
 
-		public Action OnPartAcquired;
+		public Action OnPartAcquired { get; set; }
 
-		private bool isFetchingSeed;
+		private bool m_isFetchingSeed;
 
-		private int randomSeed;
+		private int m_randomSeed;
 	}
 }

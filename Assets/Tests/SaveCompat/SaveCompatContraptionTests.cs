@@ -1,6 +1,7 @@
 using System.IO;
 using NUnit.Framework;
 
+/// <summary>Checks that saved contraptions decrypt, load and save byte for byte as the golden files.</summary>
 public sealed class SaveCompatContraptionTests
 {
 	private string m_tempDirectory;
