@@ -1052,10 +1052,10 @@ namespace RiseAndSwine.TestSupport
 
 			private static IEnumerator WaitFor(Func<bool> condition, string stage, float timeout)
 			{
-				double deadline = Time.realtimeSinceStartupAsDouble + timeout;
+				var limit = new TestTimeout(timeout);
 				while (!condition())
 				{
-					if (Time.realtimeSinceStartupAsDouble >= deadline)
+					if (limit.Expired())
 					{
 						throw new TimeoutException($"Timed out after {timeout:0}s waiting for {stage}.");
 					}

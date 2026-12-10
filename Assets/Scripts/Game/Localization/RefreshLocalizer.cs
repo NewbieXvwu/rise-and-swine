@@ -16,7 +16,9 @@ namespace RiseAndSwine.Localization
 			originalFontSize = target.fontSize;
 			originalLineSpacing = WorldText.ToTextMeshLineSpacing(target.lineSpacing);
 			ReloadLocalization(default(LocalizationReloaded));
-			EventManager.Connect(new EventManager.OnEvent<LocalizationReloaded>(ReloadLocalization));
+			// The text owns the subscription, so a language change never reaches
+			// a text that was destroyed without Dispose.
+			EventManager.Connect(target, new EventManager.OnEvent<LocalizationReloaded>(ReloadLocalization));
 		}
 
 		public Func<string> Update

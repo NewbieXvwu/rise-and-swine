@@ -1,4 +1,5 @@
 decompiler-local|1
+event-owner|1
 field-name|1
 magic-number|1
 missing-summary|1
