@@ -17,29 +17,29 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return levelComplete;
+				return m_levelComplete;
 			}
 			set
 			{
-				levelComplete = value;
+				m_levelComplete = value;
 			}
 		}
 
 		private void Awake()
 		{
-			enabledIcon = transform.Find("Button/EnabledIcon").gameObject;
-			disabledIcon = transform.Find("Button/DisabledIcon").gameObject;
-			texts = transform.Find("Button/Texts").gameObject;
-			button = transform.Find("Button/Button").gameObject;
-			snoutCoins = transform.Find("Button/SnoutCoins").gameObject;
-			colliders = GetComponentsInChildren<Collider>();
-			SetRewardText(snoutCoins.transform);
+			m_enabledIcon = transform.Find("Button/EnabledIcon").gameObject;
+			m_disabledIcon = transform.Find("Button/DisabledIcon").gameObject;
+			m_texts = transform.Find("Button/Texts").gameObject;
+			m_button = transform.Find("Button/Button").gameObject;
+			m_snoutCoins = transform.Find("Button/SnoutCoins").gameObject;
+			m_colliders = GetComponentsInChildren<Collider>();
+			SetRewardText(m_snoutCoins.transform);
 			Disable();
 		}
 
 		private void Start()
 		{
-			Localize(texts.transform);
+			Localize(m_texts.transform);
 		}
 
 		private void Localize(Transform texts)
@@ -76,11 +76,11 @@ namespace RiseAndSwine.Rewards
 		{
 			if (TextMeshHelper.UsesKanjiCharacters())
 			{
-				TextMeshHelper.Wrap(target, maxKanjiCharactersInLine, false);
+				TextMeshHelper.Wrap(target, m_maxKanjiCharactersInLine, false);
 			}
 			else
 			{
-				TextMeshHelper.Wrap(target, maxCharacterInLine, false);
+				TextMeshHelper.Wrap(target, m_maxCharacterInLine, false);
 			}
 		}
 
@@ -91,9 +91,9 @@ namespace RiseAndSwine.Rewards
 
 		private void Enable()
 		{
-			for (int i = 0; i < colliders.Length; i++)
+			for (int i = 0; i < m_colliders.Length; i++)
 			{
-				colliders[i].enabled = false;
+				m_colliders[i].enabled = false;
 			}
 			if (Singleton<DoubleRewardManager>.Instance.HasDoubleReward || !Singleton<DoubleRewardManager>.Instance.CanClaimReward)
 			{
@@ -116,19 +116,19 @@ namespace RiseAndSwine.Rewards
 			int totalCoins = 0;
 			totalCoins += Singleton<DoubleRewardManager>.Instance.RewardCoins;
 			SnoutButton.Instance.AddParticles(gameObject, Singleton<DoubleRewardManager>.Instance.RewardCoins, 0f, 0f);
-			if (levelComplete && (levelComplete.CoinsCollectedNow & LevelComplete.CoinsCollected.Challenge1) == LevelComplete.CoinsCollected.Challenge1)
+			if (m_levelComplete && (m_levelComplete.CoinsCollectedNow & LevelComplete.CoinsCollected.Challenge1) == LevelComplete.CoinsCollected.Challenge1)
 			{
-				SnoutButton.Instance.AddParticles(starOne, value, 0f, 0f);
+				SnoutButton.Instance.AddParticles(m_starOne, value, 0f, 0f);
 				totalCoins += value;
 			}
-			if (levelComplete && (levelComplete.CoinsCollectedNow & LevelComplete.CoinsCollected.Challenge2) == LevelComplete.CoinsCollected.Challenge2)
+			if (m_levelComplete && (m_levelComplete.CoinsCollectedNow & LevelComplete.CoinsCollected.Challenge2) == LevelComplete.CoinsCollected.Challenge2)
 			{
-				SnoutButton.Instance.AddParticles(starTwo, challengeTwoReward, 0f, 0f);
+				SnoutButton.Instance.AddParticles(m_starTwo, challengeTwoReward, 0f, 0f);
 				totalCoins += challengeTwoReward;
 			}
-			if (levelComplete && (levelComplete.CoinsCollectedNow & LevelComplete.CoinsCollected.Challenge3) == LevelComplete.CoinsCollected.Challenge3)
+			if (m_levelComplete && (m_levelComplete.CoinsCollectedNow & LevelComplete.CoinsCollected.Challenge3) == LevelComplete.CoinsCollected.Challenge3)
 			{
-				SnoutButton.Instance.AddParticles(starThree, challengeThreeReward, 0f, 0f);
+				SnoutButton.Instance.AddParticles(m_starThree, challengeThreeReward, 0f, 0f);
 				totalCoins += challengeThreeReward;
 			}
 			GameProgress.AddSnoutCoins(totalCoins);
@@ -137,14 +137,14 @@ namespace RiseAndSwine.Rewards
 
 		private void Disable()
 		{
-			SetRenderers(texts, false);
-			SetRenderers(enabledIcon, false);
-			SetRenderers(snoutCoins, false);
-			SetRenderers(disabledIcon, false);
-			SetRenderers(button, false);
-			for (int i = 0; i < colliders.Length; i++)
+			SetRenderers(m_texts, false);
+			SetRenderers(m_enabledIcon, false);
+			SetRenderers(m_snoutCoins, false);
+			SetRenderers(m_disabledIcon, false);
+			SetRenderers(m_button, false);
+			for (int i = 0; i < m_colliders.Length; i++)
 			{
-				colliders[i].enabled = false;
+				m_colliders[i].enabled = false;
 			}
 		}
 
@@ -163,57 +163,64 @@ namespace RiseAndSwine.Rewards
 
 		private IEnumerator ShowAnimation()
 		{
-			if (sklAnimation != null)
+			if (m_skeletonAnimation != null)
 			{
-				sklAnimation.State.SetAnimation(0, "Intro1", false);
+				m_skeletonAnimation.State.SetAnimation(0, "Intro1", false);
 			}
 			yield return null;
-			SetRenderers(texts, true);
-			SetRenderers(enabledIcon, true);
-			SetRenderers(snoutCoins, true);
-			SetRenderers(disabledIcon, false);
-			SetRenderers(button, true);
-			for (int i = 0; i < colliders.Length; i++)
+			SetRenderers(m_texts, true);
+			SetRenderers(m_enabledIcon, true);
+			SetRenderers(m_snoutCoins, true);
+			SetRenderers(m_disabledIcon, false);
+			SetRenderers(m_button, true);
+			for (int i = 0; i < m_colliders.Length; i++)
 			{
-				colliders[i].enabled = true;
+				m_colliders[i].enabled = true;
 			}
 			yield break;
 		}
 
+		[FormerlySerializedAs("starOne")]
 		[SerializeField]
-		private GameObject starOne;
+		private GameObject m_starOne;
 
+		[FormerlySerializedAs("starTwo")]
 		[SerializeField]
-		private GameObject starTwo;
+		private GameObject m_starTwo;
 
+		[FormerlySerializedAs("starThree")]
 		[SerializeField]
-		private GameObject starThree;
+		private GameObject m_starThree;
 
+		[FormerlySerializedAs("sklAnimation")]
 		[SerializeField]
 		[FormerlySerializedAs("animation")]
-		private SpineCompactPlayback sklAnimation;
+		private SpineCompactPlayback m_skeletonAnimation;
 
+		[FormerlySerializedAs("maxCharacterInLine")]
 		[SerializeField]
-		private int maxCharacterInLine;
+		private int m_maxCharacterInLine;
 
+		[FormerlySerializedAs("maxKanjiCharactersInLine")]
 		[SerializeField]
-		private int maxKanjiCharactersInLine;
+		private int m_maxKanjiCharactersInLine;
 
+		[FormerlySerializedAs("unlockGo")]
 		[SerializeField]
-		private GameObject unlockGo;
+		private GameObject m_unlockObject;
 
-		private Collider[] colliders;
+		private Collider[] m_colliders;
 
-		private GameObject enabledIcon;
+		private GameObject m_enabledIcon;
 
-		private GameObject disabledIcon;
+		private GameObject m_disabledIcon;
 
-		private GameObject texts;
+		private GameObject m_texts;
 
-		private GameObject button;
+		private GameObject m_button;
 
-		private GameObject snoutCoins;
+		private GameObject m_snoutCoins;
 
-		private LevelComplete levelComplete;
+		private LevelComplete m_levelComplete;
 	}
 }

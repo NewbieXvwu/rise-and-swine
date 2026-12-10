@@ -323,11 +323,11 @@ namespace RiseAndSwine.Core
 		{
 			get
 			{
-				foreach (LevelRewardData.SandboxUnlock sandboxUnlock in m_levelRewardData.sandboxUnlocks)
+				foreach (LevelRewardData.SandboxUnlock sandboxUnlock in m_levelRewardData.SandboxUnlocks)
 				{
-					if (sandboxUnlock.levelIdentifier == CurrentLevelIdentifier)
+					if (sandboxUnlock.LevelIdentifier == CurrentLevelIdentifier)
 					{
-						return sandboxUnlock.sandboxIdentifier;
+						return sandboxUnlock.SandboxIdentifier;
 					}
 				}
 				return string.Empty;

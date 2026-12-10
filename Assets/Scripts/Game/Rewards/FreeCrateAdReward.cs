@@ -10,7 +10,7 @@ namespace RiseAndSwine.Rewards
 	{
 		private void Awake()
 		{
-			renderers = GetComponentsInChildren<Renderer>(true);
+			m_renderers = GetComponentsInChildren<Renderer>(true);
 			m_colliders = GetComponentsInChildren<Collider>(true);
 			Activate(false);
 			if (Singleton<GameConfigurationManager>.Instance.HasData)
@@ -31,11 +31,11 @@ namespace RiseAndSwine.Rewards
 			string value = Singleton<GameConfigurationManager>.Instance.GetValue<string>("free_crate_ad_reward", "LootCrateType");
 			try
 			{
-				reward = (LootCrateType)Enum.Parse(typeof(LootCrateType), value);
+				m_reward = (LootCrateType)Enum.Parse(typeof(LootCrateType), value);
 			}
 			catch (ArgumentException)
 			{
-				reward = LootCrateType.Cardboard;
+				m_reward = LootCrateType.Cardboard;
 			}
 			if (GameProgress.IsFreeCrateCooldownActive())
 			{
@@ -52,17 +52,17 @@ namespace RiseAndSwine.Rewards
 			{
 				Destroy(m_currentCrateIcon);
 			}
-			m_currentCrateIcon = LootCrateGraphicSpawner.CreateCrate(reward, m_cratePosition, Vector3.zero, Vector3.one, Quaternion.identity);
+			m_currentCrateIcon = LootCrateGraphicSpawner.CreateCrate(m_reward, m_cratePosition, Vector3.zero, Vector3.one, Quaternion.identity);
 			LayerHelper.SetLayer(m_currentCrateIcon, gameObject.layer, true);
 		}
 
 		private void Activate(bool activate)
 		{
-			for (int i = 0; i < renderers.Length; i++)
+			for (int i = 0; i < m_renderers.Length; i++)
 			{
-				if (renderers[i] != null)
+				if (m_renderers[i] != null)
 				{
-					renderers[i].enabled = activate;
+					m_renderers[i].enabled = activate;
 				}
 			}
 			for (int j = 0; j < m_colliders.Length; j++)
@@ -85,7 +85,7 @@ namespace RiseAndSwine.Rewards
 				return;
 			}
 			GameProgress.StartFreeCrateCooldown(FreeCrateAdReward.CooldownSeconds);
-			LootCrate.SpawnLootCrateOpeningDialog(reward, 1, WPFMonoBehaviour.hudCamera, null, new LootCrate.AnalyticData("Advertisement", "0", LootCrate.AdWatched.NotApplicaple));
+			LootCrate.SpawnLootCrateOpeningDialog(m_reward, 1, WPFMonoBehaviour.hudCamera, null, new LootCrate.AnalyticData("Advertisement", "0", LootCrate.AdWatched.NotApplicaple));
 			Activate(false);
 		}
 
@@ -98,11 +98,11 @@ namespace RiseAndSwine.Rewards
 		[SerializeField]
 		private GameObject m_errorPopup;
 
-		private Renderer[] renderers;
+		private Renderer[] m_renderers;
 
 		private Collider[] m_colliders;
 
-		private LootCrateType reward;
+		private LootCrateType m_reward;
 
 		private GameObject m_currentCrateIcon;
 	}
