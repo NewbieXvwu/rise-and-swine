@@ -70,6 +70,7 @@ namespace RiseAndSwine.SpineBake
 
 		public float GetMix(SpineCompactClipData from, SpineCompactClipData to)
 		{
+			// No mix set for the pair: the default, as Spine's AnimationStateData.GetMix.
 			return m_Mixes.TryGetValue((from, to), out float duration) ? duration : DefaultMix;
 		}
 	}
