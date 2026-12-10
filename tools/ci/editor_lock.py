@@ -2,25 +2,9 @@
 """The integration Editor's lock: one process at a time drives the Editor.
 
 Usage:
-    python3 -I tools/ci/editor_lock.py [--worktree PATH] [--wait SECONDS] [--priority high|normal] -- COMMAND [ARGS...]
-    python3 -I tools/ci/editor_lock.py [--worktree PATH] --check
-    python3 -I tools/ci/editor_lock.py [--worktree PATH] --status
-
-Each integration worktree has its own Editor and its own lock. Without
---worktree (or RS_EDITOR_LOCK_WORKTREE), and for the first integration
-worktree, <checkout parent>/rise-and-swine-int, the lock is the one
-described below, which every other user of "the integration Editor"
-(screenshot captures, agents' one-off sessions, snapshot-main.sh) takes.
-The merge queue's further integration worktrees, named
-rise-and-swine-int<N> (rise-and-swine-int2, ...), each have a lock of
-their own, the lock file's name with "-int<N>" added before ".flock"
-(/tmp/rs-local-check-int2.flock), with its own ticket directory, and no
-legacy directory. Any other folder takes the first one's lock. The name
-decides, not the variable alone, so a worktree's holder can only be its
-own: tools/ci/editor_reset.py and local-unity-check.sh pass the folder they
-work on. COMMAND and everything it starts see RS_EDITOR_LOCK_WORKTREE set to
-the worktree whose lock they hold (or unset for the first one), so a nested
---check without --worktree checks that lock.
+    python3 -I tools/ci/editor_lock.py [--wait SECONDS] [--priority high|normal] -- COMMAND [ARGS...]
+    python3 -I tools/ci/editor_lock.py --check
+    python3 -I tools/ci/editor_lock.py --status
 
 The first form takes an exclusive flock on /tmp/rs-local-check.flock (a plain
 file, made if missing), runs COMMAND as a child with the lock held, gives the
@@ -101,7 +85,6 @@ import fcntl
 import hashlib
 import json
 import os
-import re
 import shutil
 import signal
 import subprocess
@@ -109,13 +92,9 @@ import sys
 import time
 
 DEFAULT_LOCK = "/tmp/rs-local-check.flock"
-# The first integration worktree's folder name; rise-and-swine-int<N>
-# names the merge queue's further ones.
-FIRST_WORKTREE = "rise-and-swine-int"
 DEFAULT_LEGACY = "/tmp/rs-local-check.lock"
 HELD = "RS_EDITOR_LOCK_HELD"
 PRIORITY = "RS_EDITOR_LOCK_PRIORITY"
-WORKTREE = "RS_EDITOR_LOCK_WORKTREE"
 # Ticket names start with the rank, so high-priority tickets sort first.
 RANKS = {"high": 0, "normal": 1}
 EXIT_TIMEOUT = 75
@@ -136,37 +115,8 @@ COUNTER = "counter"
 PS_ENV = {"PATH": os.environ.get("PATH", os.defpath), "TZ": "UTC0", "LC_ALL": "C"}
 
 
-def worktree_number(worktree):
-    """N for a folder named rise-and-swine-int<N>, None for any other (the
-    first integration worktree included). Its real path's name decides: the
-    merge queue reaches the first one through a symlink."""
-    if not worktree:
-        return None
-    name = os.path.basename(os.path.realpath(worktree).rstrip("/"))
-    match = re.fullmatch(re.escape(FIRST_WORKTREE) + r"([0-9]+)", name)
-    return match.group(1) if match else None
-
-
-# The worktree given with --worktree; main() sets it. None: the variable.
-selected_worktree = None
-
-
-def selected():
-    return selected_worktree if selected_worktree is not None else os.environ.get(WORKTREE) or None
-
-
-def lock_path(worktree=None):
-    """The lock file of the worktree (default: the selected one)."""
-    first = os.path.realpath(os.environ.get("RS_EDITOR_LOCK_FILE", DEFAULT_LOCK))
-    number = worktree_number(worktree if worktree is not None else selected())
-    if number is None:
-        return first
-    root, ext = os.path.splitext(first)
-    return f"{root}-int{number}{ext}"
-
-
-def is_first_lock(path):
-    return path == lock_path(FIRST_WORKTREE)
+def lock_path():
+    return os.path.realpath(os.environ.get("RS_EDITOR_LOCK_FILE", DEFAULT_LOCK))
 
 
 def legacy_path():
@@ -258,25 +208,23 @@ def recorded_holder(path):
     return int(text) if text.isdigit() else None
 
 
-def held_by_ancestor(worktree=None):
-    """Returns None when an ancestor of this process holds the lock of the
-    worktree (default: the selected one), or why not: the variable must name
-    this lock file and the PID the holder wrote into it, that process must
-    be an ancestor, and the lock must be held."""
-    lock = lock_path(worktree)
+def held_by_ancestor():
+    """Returns None when an ancestor of this process holds the lock, or why
+    not: the variable must name this lock file and the PID the holder wrote
+    into it, that process must be an ancestor, and the lock must be held."""
     value = os.environ.get(HELD, "")
     path, _, pid = value.rpartition(":")
     if not value or not pid.isdigit():
         return f"{HELD} is not set"
-    if os.path.realpath(path) != lock:
-        return f"{HELD} names {path}, not {lock}"
-    holder = recorded_holder(lock)
+    if os.path.realpath(path) != lock_path():
+        return f"{HELD} names {path}, not {lock_path()}"
+    holder = recorded_holder(lock_path())
     if holder != int(pid):
-        return f"{HELD} names process {pid}, but {lock} was taken by {holder}"
+        return f"{HELD} names process {pid}, but {lock_path()} was taken by {holder}"
     if int(pid) not in ancestors(os.getpid()):
         return f"process {pid} from {HELD} is not an ancestor of this process"
-    if not lock_is_held(lock):
-        return f"nobody holds {lock}"
+    if not lock_is_held(lock_path()):
+        return f"nobody holds {lock_path()}"
     return None
 
 
@@ -569,8 +517,7 @@ def run_locked(command, wait, priority):
         if fd is None:
             print(f"editor_lock: {lock_path()} still held after {wait} s", file=sys.stderr)
             return EXIT_TIMEOUT
-        # Only the first integration worktree has ever had the old directory.
-        made = take_legacy(legacy, deadline) if is_first_lock(lock_path()) else False
+        made = take_legacy(legacy, deadline)
         if made is None:
             print(f"editor_lock: {legacy} still owned after {wait} s", file=sys.stderr)
             return EXIT_TIMEOUT
@@ -592,11 +539,6 @@ def run_command(command):
     env[HELD] = f"{lock_path()}:{os.getpid()}"
     # The priority was this wait's; nested calls do not wait.
     env.pop(PRIORITY, None)
-    # A nested --check without --worktree checks the lock held here.
-    if worktree_number(selected()) is None:
-        env.pop(WORKTREE, None)
-    else:
-        env[WORKTREE] = os.path.realpath(selected())
     drain = float(os.environ.get("RS_EDITOR_LOCK_DRAIN", "120"))
     started = []
     pending = []
@@ -651,11 +593,9 @@ def status():
     held = lock_is_held(path)
     holder = recorded_holder(path) if held else None
     print(f"holder: {describe(holder) if holder is not None else 'unknown' if held else 'none'}")
-    if not is_first_lock(path):
-        print(f"lock: {path}")
     owner = read_pid(legacy_path())
     # The holder keeps the old directory too; only another owner is news.
-    if is_first_lock(path) and os.path.isdir(legacy_path()) and (owner is None or owner != holder):
+    if os.path.isdir(legacy_path()) and (owner is None or owner != holder):
         print(f"old lock directory {legacy_path()}: {describe(owner) if owner is not None else 'no pid'}")
     directory = queue_path()
     tickets = remove_dead(directory, read_queue(directory))
@@ -678,11 +618,7 @@ def status():
 
 
 def main(argv):
-    global selected_worktree
     args = argv[1:]
-    if len(args) >= 2 and args[0] == "--worktree":
-        selected_worktree = args[1]
-        args = args[2:]
     if args == ["--check"]:
         reason = held_by_ancestor()
         if reason is not None:
@@ -693,11 +629,9 @@ def main(argv):
         return status()
     wait = None
     priority = os.environ.get(PRIORITY) or "normal"
-    while len(args) >= 2 and args[0] in ("--wait", "--priority", "--worktree"):
+    while len(args) >= 2 and args[0] in ("--wait", "--priority"):
         if args[0] == "--wait":
             wait = float(args[1])
-        elif args[0] == "--worktree":
-            selected_worktree = args[1]
         else:
             priority = args[1]
         args = args[2:]

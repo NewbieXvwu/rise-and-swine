@@ -19,10 +19,9 @@ worktree_keep=(Library Temp Logs UserSettings AgentScripts)
 # left exactly as origin/main has it, Disable Unity Audio included: callers
 # turn that on again with worktree_silence once the merges are done. Returns
 # 1, with git's message on stderr, when the worktree is not left on
-# origin/main. With $1, the worktree is left on that commit instead (the
-# second integration worktree's half of a check, local-unity-check.sh).
+# origin/main.
 worktree_reset() {
-    local keep=() path main target="${1:-origin/main}"
+    local keep=() path main
     for path in "${worktree_keep[@]}"; do
         keep+=(-e "/$path/")
     done
@@ -34,11 +33,10 @@ worktree_reset() {
             git -C "$project" reset --quiet --hard || return 1
     fi
     worktree_unhide || return 1
-    # The target once (origin/main by default): a fetch without the Editor's
-    # lock (the merge queue's local-unity-check.sh --shortcut-only, an agent's
-    # own checkout) can move origin/main between the checkout and the
-    # comparison below.
-    main="$(git -C "$project" rev-parse --verify --quiet "$target^{commit}")" || return 1
+    # origin/main once: a fetch without the Editor's lock (the merge queue's
+    # local-unity-check.sh --shortcut-only, an agent's own checkout) can move
+    # it between the checkout and the comparison below.
+    main="$(git -C "$project" rev-parse --verify --quiet 'origin/main^{commit}')" || return 1
     git -C "$project" checkout --quiet --force --detach "$main" || return 1
     git -C "$project" clean -q -f -d "${keep[@]}" || return 1
     if worktree_merging; then
@@ -46,7 +44,7 @@ worktree_reset() {
         return 1
     fi
     if [[ "$(git -C "$project" rev-parse HEAD)" != "$main" ]]; then
-        echo "worktree_reset: $project is not on $target ($main)" >&2
+        echo "worktree_reset: $project is not on origin/main ($main)" >&2
         return 1
     fi
 }
@@ -202,7 +200,7 @@ print(info.get("CFBundleVersion", ""), info.get("UnityBuildNumber", ""))' "$app/
 # tests. The check scripts in folder $1, the Unity Editor that runs it
 # (editor_identity; started from the worktree's ProjectVersion.txt when it
 # started, not from the tree under test; when none runs, a key that matches
-# no other, so nothing is reused), its build target (refresh_build_target), the macOS version (the strict replay hashes are platform-sensitive), and the
+# no other, so nothing is reused), the macOS version (the strict replay hashes are platform-sensitive), and the
 # maintainer's save baseline outside the repository (RS_SAVE_BASELINE, default
 # ~/rs-save-baseline), which a test reads when it is there. A tree that
 # passed under another key has not passed this one.
@@ -210,10 +208,9 @@ checks_key() {
     local scripts="$1" save="${RS_SAVE_BASELINE:-$HOME/rs-save-baseline}" file
     {
         (cd "$scripts" && cat local-unity-check.sh local-unity-check-worktree.sh unity-test-run.sh \
-            unity_test_plan.py explicit-tests.eval compiled-scripts.eval staged_bundles.py affected.py editor_reset.py unity_audio.py)
+            unity_test_plan.py explicit-tests.eval staged_bundles.py affected.py editor_reset.py unity_audio.py)
         echo "macOS $(sw_vers -productVersion 2>/dev/null || true)"
         echo "Editor $(editor_identity || echo "unknown $(date +%s) $$ $RANDOM")"
-        echo "target ${build_target_answer:-unknown}"
         if [[ -d "$save" ]]; then
             echo "save baseline"
             (cd "$save" && find . -type f -print0 | LC_ALL=C sort -z |
@@ -222,35 +219,6 @@ checks_key() {
             echo "no save baseline"
         fi
     } | shasum -a 256 | cut -c1-16
-}
-
-# The build target of the Editor that has the worktree open (another target
-# compiles other code, so the checks key names it). refresh_build_target
-# asks the live Editor, in at most $1 seconds (default 30), sets
-# build_target_answer, which checks_key reads, and keeps the answer in
-# Logs/local-unity-check/build-target. "unknown" when the Editor does not
-# answer, which matches no record (a check records with the target it read
-# after its reset). --shortcut-only must not send the Editor anything (it
-# runs without the lock, while another check may use it): it takes the
-# target the last check under the lock read (read_build_target), so a
-# target switched by hand since then is seen by the next check that holds
-# the lock, not by the shortcuts before it.
-build_target_answer=""
-refresh_build_target() {
-    local seconds="${1:-30}"
-    build_target_answer="$(perl -e 'alarm shift; exec @ARGV' $((seconds + 10)) unity command script eval \
-        'return UnityEditor.EditorUserBuildSettings.activeBuildTarget.ToString();' \
-        --project-path "$project" --no-banner --timeout "$seconds" 2>/dev/null | tail -n 1 | tr -dc 'A-Za-z0-9')" || build_target_answer=""
-    if [[ -n "$build_target_answer" ]]; then
-        mkdir -p "$project/Logs/local-unity-check"
-        printf '%s\n' "$build_target_answer" >"$project/Logs/local-unity-check/build-target" || true
-    else
-        build_target_answer="unknown"
-    fi
-}
-read_build_target() {
-    build_target_answer="$(tr -dc 'A-Za-z0-9' <"$project/Logs/local-unity-check/build-target" 2>/dev/null)" || build_target_answer=""
-    [[ -n "$build_target_answer" ]] || build_target_answer="unknown"
 }
 
 # Prints what passed on tree $1 under checks key $2, the newest entry.
@@ -263,27 +231,10 @@ passed_tree() {
 
 # Records that tree $1 passed under checks key $2; $3 says what passed.
 record_passed_tree() {
-    append_record "$passed_trees" "$1 $2 $(date +%s) $3"
-}
-
-# Appends line $2 to record $1 and keeps its newest PASSED_TREES_KEEP lines,
-# under a flock on the file and in place: a trim that replaced the file
-# could drop a line another check had just appended.
-append_record() {
-    python3 -I -c '
-import fcntl, sys
-path, line, keep = sys.argv[1], sys.argv[2], int(sys.argv[3])
-with open(path, "a+", encoding="utf-8") as f:
-    fcntl.flock(f, fcntl.LOCK_EX)
-    f.write(line + "\n")
-    f.flush()
-    f.seek(0)
-    lines = f.read().splitlines(True)
-    if len(lines) > keep:
-        f.seek(0)
-        f.truncate()
-        f.writelines(lines[-keep:])
-' "$1" "$2" "$PASSED_TREES_KEEP"
+    printf '%s %s %s %s\n' "$1" "$2" "$(date +%s)" "$3" >>"$passed_trees" || return 1
+    if [[ "$(wc -l <"$passed_trees")" -gt "$PASSED_TREES_KEEP" ]]; then
+        tail -n "$PASSED_TREES_KEEP" "$passed_trees" >"$passed_trees.new" && mv "$passed_trees.new" "$passed_trees"
+    fi
 }
 
 # The Unity inputs that passed the slow level checks, in $passed_level_inputs,
@@ -313,7 +264,10 @@ passed_level_inputs() {
 # $2; $4 says what passed.
 record_passed_level_inputs() {
     [[ -n "$1" && -n "$3" ]] || return 0
-    append_record "$passed_level_inputs" "$1 $2 $(date +%s) $3 $4"
+    printf '%s %s %s %s %s\n' "$1" "$2" "$(date +%s)" "$3" "$4" >>"$passed_level_inputs" || return 1
+    if [[ "$(wc -l <"$passed_level_inputs")" -gt "$PASSED_TREES_KEEP" ]]; then
+        tail -n "$PASSED_TREES_KEEP" "$passed_level_inputs" >"$passed_level_inputs.new" && mv "$passed_level_inputs.new" "$passed_level_inputs"
+    fi
 }
 
 # Prints what passed on the tree head $1 would be tested on, its merge with
