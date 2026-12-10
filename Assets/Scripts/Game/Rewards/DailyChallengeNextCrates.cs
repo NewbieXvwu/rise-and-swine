@@ -7,6 +7,9 @@ namespace RiseAndSwine.Rewards
 {
 	public class DailyChallengeNextCrates : WPFMonoBehaviour
 	{
+		// The crate is drawn just in front of its silhouette.
+		private const float CrateInFront = 0.1f;
+
 		private void Start()
 		{
 			if (!Singleton<DailyChallenge>.IsInstantiated())
@@ -94,7 +97,7 @@ namespace RiseAndSwine.Rewards
 				silhouette.layer = base.gameObject.layer;
 				silhouette.GetComponent<Renderer>().sortingLayerName = "Popup";
 				crate.transform.parent = m_lootCrates.transform;
-				crate.transform.localPosition = silhouette.transform.localPosition + new Vector3(0f, 0f, -0.1f);
+				crate.transform.localPosition = silhouette.transform.localPosition + new Vector3(0f, 0f, -CrateInFront);
 				crate.transform.localScale = m_cratePositions[j].transform.localScale;
 				crate.transform.localRotation = m_cratePositions[j].transform.localRotation;
 				crate.layer = base.gameObject.layer;

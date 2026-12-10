@@ -8,6 +8,12 @@ namespace RiseAndSwine.Rewards
 {
 	public class SnoutCoinSingle : WPFMonoBehaviour
 	{
+		// Shorter delays start the coin at once.
+		private const float MinDelay = 0.01f;
+
+		// The coin grows from this scale.
+		private const float StartScale = 0.01f;
+
 		public static void Spawn(Vector3 position, float delay = 0f)
 		{
 			if (SnoutCoinSingle.s_snoutCoinSinglePrefab == null)
@@ -18,7 +24,7 @@ namespace RiseAndSwine.Rewards
 			{
 				return;
 			}
-			if (delay > 0.01f)
+			if (delay > MinDelay)
 			{
 				CoroutineRunner.Instance.StartCoroutine(SnoutCoinSingle.SpawnDelay(position, delay));
 				return;
@@ -42,7 +48,7 @@ namespace RiseAndSwine.Rewards
 		{
 			m_lifeTime -= Time.deltaTime;
 			transform.position += Vector3.up * m_speed * Time.deltaTime;
-			transform.localScale = Vector3.Lerp(Vector3.one * 0.01f, Vector3.one, Mathf.Clamp01(m_lifeTime * 2f));
+			transform.localScale = Vector3.Lerp(Vector3.one * StartScale, Vector3.one, Mathf.Clamp01(m_lifeTime * 2f));
 			if (m_lifeTime <= 0f)
 			{
 				Destroy(gameObject);

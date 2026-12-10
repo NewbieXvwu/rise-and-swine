@@ -8,6 +8,9 @@ namespace RiseAndSwine.Menus
 {
 	public class SplashScreenSequence : MonoBehaviour
 	{
+		// How long the splash waits for the game configuration, in real seconds.
+		private const float ConfigurationTimeout = 5f;
+
 		private IEnumerator Start()
 		{
 			StartCoroutine(PlaySplashSequence());
@@ -50,7 +53,7 @@ namespace RiseAndSwine.Menus
 			{
 				yield return null;
 			}
-			float timeout = 5f;
+			float timeout = ConfigurationTimeout;
 			while (!Singleton<GameConfigurationManager>.Instance.HasData && timeout > 0f)
 			{
 				timeout -= GameTime.RealTimeDelta;
