@@ -6,6 +6,19 @@ namespace RiseAndSwine.Levels
 {
 	public class Effector : WPFMonoBehaviour
 	{
+		private const float DegreesToRadians = 0.0174532924f;
+
+		// A wind with linear fadeout weakens with distance, but no further than this.
+		private const float MaxFadeoutDistance = 100f;
+
+		// A bumper bumps what hits it within about 45 degrees of its face.
+		private const float MaxBumpNormalDot = 0.707f;
+
+		// Defaults of the serialized tuning; the level's values take precedence.
+		private const float DefaultRange = 5f;
+
+		private const float DefaultStrength = 5f;
+
 		private void Start()
 		{
 		}
@@ -21,11 +34,11 @@ namespace RiseAndSwine.Levels
 						case Effector.Type.Wind:
 							if (m_hasLinearFadeout)
 							{
-								gameObject.GetComponent<Rigidbody>().AddForce((Vector3.right * FloatMath.Cos(m_angle * 0.0174532924f) + Vector3.up * FloatMath.Sin(m_angle * 0.0174532924f)) * m_strenght / Mathf.Clamp((gameObject.transform.position - transform.position).magnitude, 1f, 100f), ForceMode.Force);
+								gameObject.GetComponent<Rigidbody>().AddForce((Vector3.right * FloatMath.Cos(m_angle * DegreesToRadians) + Vector3.up * FloatMath.Sin(m_angle * DegreesToRadians)) * m_strenght / Mathf.Clamp((gameObject.transform.position - transform.position).magnitude, 1f, MaxFadeoutDistance), ForceMode.Force);
 							}
 							else
 							{
-								gameObject.GetComponent<Rigidbody>().AddForce((Vector3.right * FloatMath.Cos(m_angle * 0.0174532924f) + Vector3.up * FloatMath.Sin(m_angle * 0.0174532924f)) * m_strenght, ForceMode.Force);
+								gameObject.GetComponent<Rigidbody>().AddForce((Vector3.right * FloatMath.Cos(m_angle * DegreesToRadians) + Vector3.up * FloatMath.Sin(m_angle * DegreesToRadians)) * m_strenght, ForceMode.Force);
 							}
 							break;
 						case Effector.Type.Magnet:
@@ -74,7 +87,7 @@ namespace RiseAndSwine.Levels
 					for (int i = 0; i < c.contactCount; i++)
 					{
 						ContactPoint contactPoint = c.GetContact(i);
-						if (Vector3.Dot(contactPoint.normal, transform.up) <= 0.707f)
+						if (Vector3.Dot(contactPoint.normal, transform.up) <= MaxBumpNormalDot)
 						{
 							Bump(contactPoint.otherCollider.gameObject);
 						}
@@ -88,16 +101,16 @@ namespace RiseAndSwine.Levels
 			switch (type)
 			{
 				case Effector.FormulaType.Sin:
-					rb.AddForce((Vector3.right * FloatMath.Cos(m_angle * 0.0174532924f) + Vector3.up * FloatMath.Sin(m_angle * 0.0174532924f)) * m_strenght * FloatMath.Sin(Time.time), ForceMode.Force);
+					rb.AddForce((Vector3.right * FloatMath.Cos(m_angle * DegreesToRadians) + Vector3.up * FloatMath.Sin(m_angle * DegreesToRadians)) * m_strenght * FloatMath.Sin(Time.time), ForceMode.Force);
 					break;
 				case Effector.FormulaType.Cos:
-					rb.AddForce((Vector3.right * FloatMath.Cos(m_angle * 0.0174532924f) + Vector3.up * FloatMath.Sin(m_angle * 0.0174532924f)) * m_strenght * FloatMath.Cos(Time.time), ForceMode.Force);
+					rb.AddForce((Vector3.right * FloatMath.Cos(m_angle * DegreesToRadians) + Vector3.up * FloatMath.Sin(m_angle * DegreesToRadians)) * m_strenght * FloatMath.Cos(Time.time), ForceMode.Force);
 					break;
 				case Effector.FormulaType.AbsSin:
-					rb.AddForce((Vector3.right * FloatMath.Cos(m_angle * 0.0174532924f) + Vector3.up * FloatMath.Sin(m_angle * 0.0174532924f)) * m_strenght * Mathf.Abs(FloatMath.Cos(Time.time)), ForceMode.Force);
+					rb.AddForce((Vector3.right * FloatMath.Cos(m_angle * DegreesToRadians) + Vector3.up * FloatMath.Sin(m_angle * DegreesToRadians)) * m_strenght * Mathf.Abs(FloatMath.Cos(Time.time)), ForceMode.Force);
 					break;
 				case Effector.FormulaType.AbsCos:
-					rb.AddForce((Vector3.right * FloatMath.Cos(m_angle * 0.0174532924f) + Vector3.up * FloatMath.Sin(m_angle * 0.0174532924f)) * m_strenght * Mathf.Abs(FloatMath.Cos(Time.time)), ForceMode.Force);
+					rb.AddForce((Vector3.right * FloatMath.Cos(m_angle * DegreesToRadians) + Vector3.up * FloatMath.Sin(m_angle * DegreesToRadians)) * m_strenght * Mathf.Abs(FloatMath.Cos(Time.time)), ForceMode.Force);
 					break;
 			}
 		}
@@ -124,10 +137,10 @@ namespace RiseAndSwine.Levels
 		public bool m_isTrigger = true;
 
 		[HideInInspector]
-		public float m_range = 5f;
+		public float m_range = DefaultRange;
 
 		[HideInInspector]
-		public float m_strenght = 5f;
+		public float m_strenght = DefaultStrength;
 
 		[HideInInspector]
 		public float m_angle;

@@ -6,6 +6,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Construction
 {
+	/// <summary>Shows and removes the glue effect on glued parts.</summary>
 	public class Glue : MonoBehaviour
 	{
 		public static void ShowSuperGlue(Contraption contraption, Type type)
@@ -203,6 +204,7 @@ namespace RiseAndSwine.Construction
 
 		public int m_GlueDirectionMask;
 
+		/// <summary>The sides of a part that glue joins, as bits of a mask.</summary>
 		public enum Direction
 		{
 			Left = 1,
@@ -211,6 +213,7 @@ namespace RiseAndSwine.Construction
 			Down = 8
 		}
 
+		/// <summary>The kinds of glue.</summary>
 		public enum Type
 		{
 			None,

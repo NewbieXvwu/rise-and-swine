@@ -8,6 +8,12 @@ namespace RiseAndSwine.Ui
 	[RequireComponent(typeof(BoxCollider))]
 	public class DraggableButton : Widget
 	{
+		// An animated button grows to this scale while held down and shrinks back
+		// to 1, changing its scale by this much per second.
+		private const float PressedScale = 1.2f;
+
+		private const float PressScaleSpeed = 7f;
+
 		public override void SetListener(WidgetListener listener)
 		{
 			m_listener = listener;
@@ -189,13 +195,13 @@ namespace RiseAndSwine.Ui
 			if (animate)
 			{
 				float currentScale = transform.localScale.x;
-				if (down && currentScale < 1.2f)
+				if (down && currentScale < PressedScale)
 				{
-					currentScale = Mathf.Min(currentScale + Time.deltaTime * 7f, 1.2f);
+					currentScale = Mathf.Min(currentScale + Time.deltaTime * PressScaleSpeed, PressedScale);
 				}
 				else if (!down && currentScale > 1f)
 				{
-					currentScale = Mathf.Max(currentScale - Time.deltaTime * 7f, 1f);
+					currentScale = Mathf.Max(currentScale - Time.deltaTime * PressScaleSpeed, 1f);
 				}
 				transform.localScale = new Vector3(currentScale, currentScale, 1f);
 			}

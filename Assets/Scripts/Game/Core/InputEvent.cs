@@ -2,6 +2,7 @@
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>One pointer event that GuiManager passes to the widget under the pointer.</summary>
 	public struct InputEvent
 	{
 		public InputEvent(EventType type, Vector3 position)
@@ -14,6 +15,7 @@ namespace RiseAndSwine.Core
 
 		public Vector3 position;
 
+		/// <summary>What the pointer did.</summary>
 		public enum EventType
 		{
 			Press,

@@ -2,6 +2,7 @@
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Sets the sorting layer, the order in layer or the layer of a GameObject and, if asked, of all its children.</summary>
 	public static class LayerHelper
 	{
 		public static void SetSortingLayer(GameObject go, string layer, bool children)

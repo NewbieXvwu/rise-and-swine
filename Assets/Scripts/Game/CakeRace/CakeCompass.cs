@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.CakeRace
 {
+	/// <summary>Places an indicator for each cake in the level that points towards it until it is collected.</summary>
 	public class CakeCompass : WPFMonoBehaviour
 	{
 		private void OnEnable()
