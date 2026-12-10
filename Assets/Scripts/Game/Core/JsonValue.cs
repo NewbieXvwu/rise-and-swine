@@ -8,6 +8,7 @@ using Newtonsoft.Json;
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Reads JSON into the object graph the game's configuration and replay code expect.</summary>
 	// The game's JSON boundary. Read builds the object graph the MiniJSON library
 	// (removed in F4 step 3) used to build, and the To* methods turn it into typed
 	// collections once, in the order the source table enumerates it. That order is

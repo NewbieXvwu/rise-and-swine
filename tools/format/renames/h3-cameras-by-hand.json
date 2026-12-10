@@ -1,0 +1,5 @@
+[
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Cameras.CameraPreview.CameraControlPoint.position", "new": "Position", "formerlySerializedAs": true, "levelDataName": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Cameras.IngameCamera.PanningData.time", "new": "Time" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Cameras.IngameCamera.PanningData.delta", "new": "Delta" }
+]

@@ -19,6 +19,7 @@ namespace RiseAndSwine.Cameras
 			}
 		}
 
-		public List<GameObject> m_cameraPrefabs;
+		[SerializeField]
+		private List<GameObject> m_cameraPrefabs;
 	}
 }

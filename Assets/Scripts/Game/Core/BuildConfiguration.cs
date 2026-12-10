@@ -2,6 +2,7 @@
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>The build settings read from Resources/gameConfig. Several of them describe Rovio's old build variants (China, AppUp, HD, content-limited); they stay because code still branches on them.</summary>
 	[Serializable]
 	public class BuildConfiguration
 	{

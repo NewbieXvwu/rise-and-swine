@@ -8984,36 +8984,36 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Cameras.CameraPreview
   m_easing: 0
   m_controlPoints:
-  - position: {x: -256.4377, y: 78.69967}
-    zoom: 8
-    easing: 3
-  - position: {x: -251.0367, y: 35.66158}
-    zoom: 10
-    easing: 3
-  - position: {x: -227.7639, y: 10.13163}
-    zoom: 12
-    easing: 3
-  - position: {x: -188.0256, y: 12.06895}
-    zoom: 15
-    easing: 3
-  - position: {x: -143.227, y: 21.63545}
-    zoom: 18
-    easing: 3
-  - position: {x: -109.421, y: 56.11767}
-    zoom: 35
-    easing: 3
-  - position: {x: -136.669, y: 77.89771}
-    zoom: 30
-    easing: 3
-  - position: {x: -158.4897, y: 98.59254}
-    zoom: 20
-    easing: 3
-  - position: {x: -211.4121, y: 75.06772}
-    zoom: 11
-    easing: 3
-  - position: {x: -256.4392, y: 78.97417}
-    zoom: 6
-    easing: 3
+  - Position: {x: -256.4377, y: 78.69967}
+    Zoom: 8
+    Easing: 3
+  - Position: {x: -251.0367, y: 35.66158}
+    Zoom: 10
+    Easing: 3
+  - Position: {x: -227.7639, y: 10.13163}
+    Zoom: 12
+    Easing: 3
+  - Position: {x: -188.0256, y: 12.06895}
+    Zoom: 15
+    Easing: 3
+  - Position: {x: -143.227, y: 21.63545}
+    Zoom: 18
+    Easing: 3
+  - Position: {x: -109.421, y: 56.11767}
+    Zoom: 35
+    Easing: 3
+  - Position: {x: -136.669, y: 77.89771}
+    Zoom: 30
+    Easing: 3
+  - Position: {x: -158.4897, y: 98.59254}
+    Zoom: 20
+    Easing: 3
+  - Position: {x: -211.4121, y: 75.06772}
+    Zoom: 11
+    Easing: 3
+  - Position: {x: -256.4392, y: 78.97417}
+    Zoom: 6
+    Easing: 3
   m_animationTime: 16
 --- !u!20 &8427074034174918678 stripped
 Camera:

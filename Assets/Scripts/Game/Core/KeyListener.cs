@@ -8,6 +8,7 @@ using UnityEngine.InputSystem;
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Turns keyboard and scroll input into events. Objects can take the focus in a stack: while any holds it, only the handler of the newest one is called.</summary>
 	public class KeyListener : Singleton<KeyListener>
 	{
 		// Without a domain reload, put back what the type initializer set.

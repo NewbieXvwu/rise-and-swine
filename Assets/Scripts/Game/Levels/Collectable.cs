@@ -6,6 +6,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Levels
 {
+	/// <summary>A goal the contraption collects by reaching it, such as the box of a box challenge; it can be disabled and its children hidden.</summary>
 	public class Collectable : Goal, IDataLoadedReceiver
 	{
 		public void OnDataLoaded()

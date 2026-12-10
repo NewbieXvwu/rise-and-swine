@@ -16,10 +16,34 @@ namespace RiseAndSwine.SpineBake
 	/// </summary>
 	public static class SpineCompactFormat
 	{
+		// "SBC" and the version digit in ASCII, most significant byte first.
 		private const int Magic8 = 0x53424338;
+
 		private const int Magic7 = 0x53424337;
+
 		private const int Magic2 = 0x53424332;
+
 		private const int Magic6 = 0x53424336;
+
+		// The header is the magic and the clip count, one int each.
+		private const int HeaderSize = 8;
+
+		// The version that added each part of a clip. Version 3 added the bone
+		// inheritance flags and shear, version 4 mesh triangles and weights, version 5
+		// constraints, version 7 (the current layout) skins, slot setup keys, raw region
+		// offsets and bone lengths, and version 8 deform timelines.
+		private const int InheritanceAndShearVersion = 3;
+
+		private const int MeshTrianglesVersion = 4;
+
+		private const int ConstraintsVersion = 5;
+
+		private const int CurrentLayoutVersion = 7;
+
+		private const int DeformsVersion = 8;
+
+		// An old ear track's setup: position x and y, rotation, and scale x and y.
+		private const int LegacyEarSetupFloatCount = 5;
 
 		public static byte[] Pack(SpineCompactClipData[] clips)
 		{
@@ -43,7 +67,7 @@ namespace RiseAndSwine.SpineBake
 
 		public static SpineCompactClipData[] Unpack(byte[] data)
 		{
-			if (data == null || data.Length < 8)
+			if (data == null || data.Length < HeaderSize)
 			{
 				return new SpineCompactClipData[0];
 			}
@@ -244,7 +268,7 @@ namespace RiseAndSwine.SpineBake
 
 		private static SpineCompactClipData ReadClip(BinaryReader reader, int version)
 		{
-			bool current = version >= 7;
+			bool current = version >= CurrentLayoutVersion;
 			var clip = new SpineCompactClipData
 			{
 				Name = reader.ReadString(),
@@ -266,13 +290,13 @@ namespace RiseAndSwine.SpineBake
 				Position = ReadVector3(r),
 				Rotation = r.ReadSingle(),
 				Scale = ReadVector3(r),
-				InheritRotation = version < 3 || r.ReadBoolean(),
-				InheritScale = version < 3 || r.ReadBoolean(),
-				ShearX = version >= 3 ? r.ReadSingle() : 0f,
-				ShearY = version >= 3 ? r.ReadSingle() : 0f,
+				InheritRotation = version < InheritanceAndShearVersion || r.ReadBoolean(),
+				InheritScale = version < InheritanceAndShearVersion || r.ReadBoolean(),
+				ShearX = version >= InheritanceAndShearVersion ? r.ReadSingle() : 0f,
+				ShearY = version >= InheritanceAndShearVersion ? r.ReadSingle() : 0f,
 				Length = current ? r.ReadSingle() : 0f,
 			});
-			clip.Constraints = version >= 5 ? ReadArray(reader, r => new SpineCompactConstraint
+			clip.Constraints = version >= ConstraintsVersion ? ReadArray(reader, r => new SpineCompactConstraint
 			{
 				Kind = r.ReadInt32(),
 				Name = r.ReadString(),
@@ -302,7 +326,7 @@ namespace RiseAndSwine.SpineBake
 				PathClosed = r.ReadBoolean(),
 				PathConstantSpeed = r.ReadBoolean(),
 			}) : Array.Empty<SpineCompactConstraint>();
-			clip.ConstraintTracks = version >= 5 ? ReadArray(reader, r => new SpineCompactConstraintTrack
+			clip.ConstraintTracks = version >= ConstraintsVersion ? ReadArray(reader, r => new SpineCompactConstraintTrack
 			{
 				Kind = r.ReadInt32(),
 				ConstraintIndex = r.ReadInt32(),
@@ -363,9 +387,9 @@ namespace RiseAndSwine.SpineBake
 					Offsets = current && r.ReadBoolean() ? ReadFloats(r) : null,
 					Vertices = ReadArray(r, ReadVector3),
 					UVs = ReadArray(r, rr => new Vector2(rr.ReadSingle(), rr.ReadSingle())),
-					Triangles = version >= 4 ? ReadInts(r) : Array.Empty<int>(),
+					Triangles = version >= MeshTrianglesVersion ? ReadInts(r) : Array.Empty<int>(),
 				};
-				if (version >= 4 && r.ReadBoolean())
+				if (version >= MeshTrianglesVersion && r.ReadBoolean())
 				{
 					geometry.BonePaths = ReadArray(r, rr => ReadArray(rr, rrr => current ? geometryBones[rrr.ReadInt32()] : rrr.ReadString()));
 					geometry.BoneWeights = ReadArray(r, rr => ReadArray(rr, rrr => rrr.ReadSingle()));
@@ -374,7 +398,7 @@ namespace RiseAndSwine.SpineBake
 				return geometry;
 			});
 			clip.Events = ReadArray(reader, ReadEvent);
-			if (version >= 8)
+			if (version >= DeformsVersion)
 			{
 				clip.Deforms = ReadArray(reader, r => new SpineCompactDeformTrack
 				{
@@ -426,7 +450,7 @@ namespace RiseAndSwine.SpineBake
 				int chainLength = reader.ReadInt32();
 				for (int i = 0; i < chainLength; i++) reader.ReadString();
 				reader.ReadInt32(); // Channel kind.
-				for (int i = 0; i < 5; i++) reader.ReadSingle(); // Setup position, rotation and scale.
+				for (int i = 0; i < LegacyEarSetupFloatCount; i++) reader.ReadSingle(); // Setup position, rotation and scale.
 				ReadFloats(reader); // Times.
 				ReadFloats(reader); // X.
 				ReadFloats(reader); // Y.
