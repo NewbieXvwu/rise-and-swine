@@ -209,6 +209,9 @@ namespace RiseAndSwine.Menus
 		[SerializeField]
 		private GameObject m_levelCompleteMenuPrefab;
 
+		// The smoke test checks this prefab's buttons without opening the menu.
+		public GameObject LevelCompleteMenuPrefab => m_levelCompleteMenuPrefab;
+
 		[FormerlySerializedAs("tutorialBookMenuPrefab")]
 		[SerializeField]
 		private GameObject m_tutorialBookMenuPrefab;
