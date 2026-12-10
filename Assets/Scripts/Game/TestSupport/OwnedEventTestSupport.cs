@@ -338,7 +338,10 @@ namespace RiseAndSwine.TestSupport
 			Expect(errors, calls, "owned connect of a combined delegate");
 			Empty(errors, "owned connect of a combined delegate");
 
-			// The plain rule, with an unrelated owned entry on the bus.
+			// The plain rule, with an unrelated owned entry on the bus. The
+			// owned entry is all the plain -= leaves, in the one-entry
+			// multicast delegate Mono's Delegate.Remove then throws on, so
+			// its Disconnect must still empty the bus.
 			EventManager.Connect(owner, three);
 			EventManager.Connect(one);
 			EventManager.Connect(two);
@@ -359,6 +362,37 @@ namespace RiseAndSwine.TestSupport
 
 			Object.DestroyImmediate(owner.gameObject);
 			Object.DestroyImmediate(other.gameObject);
+		}
+
+		/// <summary>
+		/// Disconnects everything from the probe event and destroys every
+		/// owner the checks made, so a check that failed half way cannot
+		/// leave entries for the next one. Returns what it found, "" when
+		/// the bus was empty and no owner was left.
+		/// </summary>
+		public static string Clear()
+		{
+			List<string> left = new List<string>();
+			int entries = Entries();
+			int owned = OwnedEntries();
+			if (entries != 0 || owned != 0)
+			{
+				left.Add($"{entries} entries and {owned} owned entries of the probe event");
+			}
+			HandlerField().SetValue(null, null);
+			OwnedCountField().SetValue(null, 0);
+			OwnedEventOwner[] owners = Object.FindObjectsByType<OwnedEventOwner>(FindObjectsInactive.Include);
+			if (owners.Length != 0)
+			{
+				left.Add($"{owners.Length} owners");
+			}
+			foreach (OwnedEventOwner owner in owners)
+			{
+				// Without its check, its OnDestroy has nothing to report.
+				owner.Destroying = null;
+				Object.DestroyImmediate(owner.gameObject);
+			}
+			return string.Join(", ", left);
 		}
 
 		private static OwnedEventOwner NewOwner(string name)
@@ -450,22 +484,33 @@ namespace RiseAndSwine.TestSupport
 		// reflection because the bus keeps it private.
 		private static int Entries()
 		{
-			Type manager = typeof(EventManager).GetNestedType("EventTypeManager`1", BindingFlags.NonPublic)
-				?? throw new InvalidOperationException("EventManager.EventTypeManager<T> not found");
-			FieldInfo field = manager.MakeGenericType(typeof(ProbeEvent)).GetField("handler", BindingFlags.Public | BindingFlags.Static)
-				?? throw new InvalidOperationException("EventManager.EventTypeManager<T>.handler not found");
-			Delegate handler = (Delegate)field.GetValue(null);
+			Delegate handler = (Delegate)HandlerField().GetValue(null);
 			return handler == null ? 0 : handler.GetInvocationList().Length;
 		}
 
 		// EventManager's count of the probe event's owned entries.
 		private static int OwnedEntries()
 		{
+			return (int)OwnedCountField().GetValue(null);
+		}
+
+		private static FieldInfo HandlerField()
+		{
+			return ProbeManager().GetField("handler", BindingFlags.Public | BindingFlags.Static)
+				?? throw new InvalidOperationException("EventManager.EventTypeManager<T>.handler not found");
+		}
+
+		private static FieldInfo OwnedCountField()
+		{
+			return ProbeManager().GetField("OwnedCount", BindingFlags.Public | BindingFlags.Static)
+				?? throw new InvalidOperationException("EventManager.EventTypeManager<T>.OwnedCount not found");
+		}
+
+		private static Type ProbeManager()
+		{
 			Type manager = typeof(EventManager).GetNestedType("EventTypeManager`1", BindingFlags.NonPublic)
 				?? throw new InvalidOperationException("EventManager.EventTypeManager<T> not found");
-			FieldInfo field = manager.MakeGenericType(typeof(ProbeEvent)).GetField("OwnedCount", BindingFlags.Public | BindingFlags.Static)
-				?? throw new InvalidOperationException("EventManager.EventTypeManager<T>.OwnedCount not found");
-			return (int)field.GetValue(null);
+			return manager.MakeGenericType(typeof(ProbeEvent));
 		}
 	}
 }

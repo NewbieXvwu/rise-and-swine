@@ -6,6 +6,8 @@ namespace RiseAndSwine.Ui
 	[ExecuteInEditMode]
 	public class GridLayout : MonoBehaviour
 	{
+		private const int DefaultItems = 5;
+
 		public float HorizontalGap
 		{
 			get
@@ -43,9 +45,9 @@ namespace RiseAndSwine.Ui
 			}
 			float alignOffset = 0f;
 			GridAlign gridAlign = this.gridAlign;
-			if (gridAlign != GridLayout.GridAlign.Center)
+			if (gridAlign != GridAlign.Center)
 			{
-				if (gridAlign == GridLayout.GridAlign.Right)
+				if (gridAlign == GridAlign.Right)
 				{
 					alignOffset = (float)Mathf.Clamp(activeCount - 1, 0, items - 1) * horizontalGap;
 				}
@@ -68,9 +70,9 @@ namespace RiseAndSwine.Ui
 						column = 0;
 					}
 					GridType gridType = this.gridType;
-					if (gridType != GridLayout.GridType.Horizontal)
+					if (gridType != GridType.Horizontal)
 					{
-						if (gridType == GridLayout.GridType.Vertical)
+						if (gridType == GridType.Vertical)
 						{
 							child.localPosition = -Vector3.up * (verticalGap * (float)column) + Vector3.right * (horizontalGap * (float)row);
 						}
@@ -96,7 +98,7 @@ namespace RiseAndSwine.Ui
 		private GridAlign gridAlign;
 
 		[SerializeField]
-		private int items = 5;
+		private int items = DefaultItems;
 
 		[SerializeField]
 		private float horizontalGap = 2f;

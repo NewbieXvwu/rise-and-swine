@@ -10,6 +10,9 @@ namespace RiseAndSwine.Levels
 	/// <summary>The clouds below a level: the first time a part touches them, its whole connected group is marked, the pig in it stops holding the camera, and, if the collider has an effect, the fall plays and the game returns to the build screen five seconds later.</summary>
 	public class CloudCollider : WPFMonoBehaviour
 	{
+		// Seconds before the level goes back to the build screen.
+		private const float BackToBuildingDelay = 5f;
+
 		private void Start()
 		{
 			EventManager.Connect(this, new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
@@ -66,7 +69,7 @@ namespace RiseAndSwine.Levels
 			{
 				WPFMonoBehaviour.effectManager.CreateParticles(particleEffect, component.transform.position, true);
 				Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.pigFall, other.transform.position);
-				StartCoroutine(DelayedToBuilding(5f));
+				StartCoroutine(DelayedToBuilding(BackToBuildingDelay));
 			}
 		}
 

@@ -29,6 +29,7 @@ A2 要把剩余的旧版 `UnityEngine.Animation` 组件逐批切到 `AnimationPl
 - **代价与边界**：`AnimationPlayback` 首次求值会在每个 owner 上创建私有 `Animator` 和 `PlayableGraph`；它们不写回资产，但会出现在运行时的组件列表里。`MainMenu.unity` 等场景被 Unity 重写，diff 比组件数大。E6 的主菜单在转换前后都会因 cross-promotion 异步加载而超时，不能作为逐像素证据；海浪所在的底部条带在 E6 中逐像素相同。
 - **E6 噪声**：`ui/episode_selection` 左侧宝箱/奖励图标是逐帧动画，两次独立的 legacy 基线之间也会出现同样的差异：`before` vs `before-b` 平均差 2.5746、超阈值 2.2644%，bbox `(362,278)-(671,940)`；`before` vs `after` 是 2.5743、2.2644%，bbox 完全相同。`before` vs `before-c` 则是 1.6081、1.1867%。因此该图不是本批造成的回归，噪声底就是这个量级；`RaceLevelSelection` 和 `SandboxLevelSelection` 在两次基线之间也有 1.867 / 1.547% 的差异。
 - **后续批次**：继续用 `ConvertBatch` 指定剪辑集合；在转换某个剪辑的最后一个 owner 之前不要翻转它的 legacy。`ButtonPulse`、`LoadingIndicatorRoll` 这类多 owner 剪辑会需要单独的批次和代码路径改动。
+- **转换器已删除**：12-10 A2 全部完成后，`AnimationPlaybackConverter` 和它的测试已删除（[删掉只为一次迁移写的测试](../testing/2026-12-10-prune-temporary-tests.md)）；本篇的 `ConvertBatch` 是当时的做法。
 
 ## Testing
 

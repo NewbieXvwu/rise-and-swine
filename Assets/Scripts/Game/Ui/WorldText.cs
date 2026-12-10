@@ -8,6 +8,11 @@ namespace RiseAndSwine.Ui
 	// way they drove the TextMesh.
 	public static class WorldText
 	{
+		// TextMeshPro's line spacing is an offset in hundredths of a line.
+		private const float TmpLineSpacingScale = 100f;
+
+		private const float TmpLineSpacingUnit = 0.01f;
+
 		// TextMesh multiplies the line height by lineSpacing; TextMeshPro adds
 		// lineSpacing hundredths of the font size to it. The two agree because a
 		// world-text font's line height is its size (see WorldTextFontBuilder).
@@ -30,12 +35,12 @@ namespace RiseAndSwine.Ui
 
 		public static float ToTextMeshProLineSpacing(float textMeshLineSpacing)
 		{
-			return (textMeshLineSpacing - 1f) * 100f;
+			return (textMeshLineSpacing - 1f) * TmpLineSpacingScale;
 		}
 
 		public static float ToTextMeshLineSpacing(float textMeshProLineSpacing)
 		{
-			return 1f + textMeshProLineSpacing * 0.01f;
+			return 1f + textMeshProLineSpacing * TmpLineSpacingUnit;
 		}
 
 		// The locale font supplies the new atlas while the current material
@@ -45,7 +50,7 @@ namespace RiseAndSwine.Ui
 			Color color = source.GetColor(ShaderUtilities.ID_FaceColor);
 			float depthTest = source.GetFloat(DepthTestProperty);
 			var key = (font, color, depthTest);
-			if (!WorldText.s_localeMaterials.TryGetValue(key, out Material material) || material == null)
+			if (!s_localeMaterials.TryGetValue(key, out Material material) || material == null)
 			{
 				material = new Material(font.material);
 				// Not DontUnloadUnusedAsset: a domain reload empties the cache, and the
@@ -53,7 +58,7 @@ namespace RiseAndSwine.Ui
 				material.hideFlags = HideFlags.HideAndDontSave & ~HideFlags.DontUnloadUnusedAsset;
 				material.SetColor(ShaderUtilities.ID_FaceColor, color);
 				material.SetFloat(DepthTestProperty, depthTest);
-				WorldText.s_localeMaterials[key] = material;
+				s_localeMaterials[key] = material;
 			}
 			return material;
 		}
@@ -72,7 +77,7 @@ namespace RiseAndSwine.Ui
 		// fontSize = font size x characterSize the same way).
 		public static float FontSize(float characterSize)
 		{
-			return WorldText.LegacyFontSize * characterSize;
+			return LegacyFontSize * characterSize;
 		}
 
 		public const float LegacyFontSize = 64f;

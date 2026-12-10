@@ -40,6 +40,20 @@ namespace RiseAndSwine.PlayModeSmokeTests
 			["own handler from OnDestroy after DestroyImmediate"] = "reached",
 		};
 
+		// Each case starts from an empty probe bus, whatever an earlier case
+		// left when it failed half way. A case that has not failed but left
+		// something connected or alive fails here.
+		[TearDown]
+		public void ClearTheProbe()
+		{
+			bool failed = TestContext.CurrentContext.Result.Outcome.Status == NUnit.Framework.Interfaces.TestStatus.Failed;
+			string left = (string)s_support.GetMethod("Clear", BindingFlags.Public | BindingFlags.Static).Invoke(null, null);
+			if (!failed && left.Length != 0)
+			{
+				Assert.Fail("left behind: " + left);
+			}
+		}
+
 		[UnityTest]
 		[Timeout(60_000)]
 		public IEnumerator TeardownMatchesWhatTheOwnersAssume()

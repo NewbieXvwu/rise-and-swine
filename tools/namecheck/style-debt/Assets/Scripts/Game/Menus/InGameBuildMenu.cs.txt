@@ -1,2 +1,1 @@
-event-owner|7
 missing-summary|6
