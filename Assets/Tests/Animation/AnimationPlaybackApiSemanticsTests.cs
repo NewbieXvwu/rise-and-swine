@@ -8,6 +8,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Plays a clip from its own Awake, before the playback's child states exist, and can restore a time.</summary>
 public sealed class ApiEarlyPlaybackProbe : MonoBehaviour
 {
 	public AnimationPlayback Playback;
@@ -24,6 +25,7 @@ public sealed class ApiEarlyPlaybackProbe : MonoBehaviour
 	}
 }
 
+/// <summary>Checks AnimationPlayback's lookups by name and clip, and that a parent's Awake can play and restore time before the child states exist.</summary>
 public sealed class AnimationPlaybackApiSemanticsTests
 {
 	[Test]

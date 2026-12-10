@@ -8,6 +8,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Checks the pig mask's detach animation end to end.</summary>
 // End-to-end mask path: PigHat.Detaching plays the converted mask through the
 // normal player loop (not Sample), the clip runs past its end, and the pig
 // root with the attached mask is destroyed after the 1.2 s delay.

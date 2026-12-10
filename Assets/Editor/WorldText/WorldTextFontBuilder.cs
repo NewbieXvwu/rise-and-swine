@@ -10,6 +10,7 @@ using UnityEngine;
 using UnityEngine.TextCore;
 using UnityEngine.TextCore.LowLevel;
 
+/// <summary>Builds the TextMeshPro font assets of converted world text.</summary>
 // Builds the static TextMeshPro font assets that converted world text uses,
 // one for every legacy locale font and one for every bundled CJK fallback, from
 // the font files the game already ships:

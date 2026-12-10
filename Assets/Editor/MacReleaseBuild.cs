@@ -5,6 +5,7 @@ using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
+/// <summary>Builds the macOS release player: Apple silicon, IL2CPP with speed-optimized code, minimal stripping, with the AssetBundles staged for the build.</summary>
 public static class MacReleaseBuild
 {
 	private const BuildTarget Target = BuildTarget.StandaloneOSX;

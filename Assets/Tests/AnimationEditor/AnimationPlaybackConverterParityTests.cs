@@ -11,6 +11,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+/// <summary>Checks that the animation converter rebinds references, copies curves and refuses references it cannot rewire.</summary>
 public sealed class AnimationPlaybackConverterParityTests
 {
 	private const string Fixture = "Assets/Tests/AnimationEditor/ConverterParityFixture.prefab";
