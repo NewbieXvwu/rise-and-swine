@@ -21,7 +21,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `namespace_pass.py` | The real namespace pass as one command: the moves, the rewrite with everything that depends on the old paths and names, the blame entry, and every check. See "Folders and namespaces". |
 | `assembly_split.py` | H4d step S, the assembly split, as one command: the two asmdefs, `link.xml`, every C# literal and Editor eval string that names `Assembly-CSharp`, every asset's `m_EditorClassIdentifier`, the hand-decided follow-ups, the blame entry, the IL proof's allowlist and every check that runs before Unity has compiled the split. See "The assembly split (H4d)". |
 | `snapshot_inputs.py` | Makes, finds and prunes compile-input snapshots, so the tools never need the integration worktree. See "Inputs". |
-| `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass; `--added PATH=ASSEMBLY` for a C# file the head adds, which the DAG cannot compile yet; `--split FROM=TO,...` with `--base-inputs`, `--head-inputs` and `--strings` for the H4d assembly split, `--synthesize-split PLAN` for its dry run; `--drop-attribute TYPE` leaves one attribute type out of both builds, for H3c). |
+| `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass; a C# file the snapshot does not list is compiled into its assembly by Unity's rules, see "Inputs"; `--split FROM=TO,...` with `--base-inputs`, `--head-inputs` and `--strings` for the H4d assembly split, `--synthesize-split PLAN` for its dry run; `--drop-attribute TYPE` leaves one attribute type out of both builds, for H3c). |
 
 The formatter settings live in `/.editorconfig`. Its sections with
 `generated_code = true` are the list of vendored C#: Roslyn analyzers, code
@@ -59,9 +59,27 @@ batchmode (`-quit`, no window, the Hub install from `ProjectVersion.txt`, or
 and never opens a window. `create` is the lower-level step and refuses unless
 the worktree is at that revision's trees with no local changes there and its
 Editor DAG compiles exactly the revision's tracked C# files under `Assets`.
-`compare_il.py` reports a snapshot that no longer compiles the compared
-revision's tracked files as `snapshot stale` and prints the `refresh` command
-to run. Sources are not in a snapshot: they come from your checkout.
+Sources are not in a snapshot: they come from your checkout.
+
+`compare_il.py` compiles the C# files each compared revision has, not the
+snapshot's list, so it works on revisions the snapshot is not of, such as a
+PR stacked on another PR's branch. A file the snapshot does not list (one the
+base branch adds before `main` has it) is compiled into the assembly Unity
+puts it in at that revision: the nearest `.asmdef` or `.asmref`, else
+`Assembly-CSharp`, `-Editor`, `-firstpass` or `-Editor-firstpass` by the
+Editor, Plugins and Standard Assets folders, the rules
+`tools/ci/unity_assemblies.py` shares with `tools/ci/compile-check.py`. A file
+the snapshot lists that the revision lacks is left out. The script prints
+each such file, and stops, printing the `refresh` command to run, when the
+snapshot's command lines cannot compile the revision: a file whose assembly
+the snapshot does not compile (a new asmdef), a file the snapshot compiles
+into another assembly than the revision's asmdefs do (a moved asmdef), or an
+assembly with every file deleted. It cannot see a changed asmdef's
+references, defines or constraints: both sides are compiled with the
+snapshot's. `--added PATH=ASSEMBLY` is no longer needed; it is kept as a
+check that the base lacks PATH, the head has it and Unity puts it in
+ASSEMBLY. With `--split`, each side's snapshot must list exactly its
+revision's files.
 
 You never need the integration worktree. Every tool takes `--inputs SNAPSHOT`
 and, without it, uses the snapshot of the first commit on your branch's

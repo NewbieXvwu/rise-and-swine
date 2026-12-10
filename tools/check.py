@@ -348,7 +348,7 @@ def check_decision_notes():
 # holds the tests of the blame ignore check.
 TOOL_TEST_DIRS = ["tools", os.path.join("tools", "analysis"), os.path.join("tools", "screenshots"), os.path.join("tools", "physics-replay"),
                   os.path.join("tools", "physics-replay", "sim"), os.path.join("tools", "physics-replay", "sandbox"), os.path.join("tools", "ci"),
-                  os.path.join(".github", "scripts")]
+                  os.path.join("tools", "format"), os.path.join(".github", "scripts")]
 
 
 def check_replay_guides(files):

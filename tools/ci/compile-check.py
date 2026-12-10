@@ -84,6 +84,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
+import unity_assemblies  # noqa: E402
 from game_assembly import game_rsp as game_rsp_path  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -91,7 +92,6 @@ INTEGRATION_WORKTREE = "rise-and-swine-int"
 
 PREDEFINED = ("Assembly-CSharp", "Assembly-CSharp-firstpass", "Assembly-CSharp-Editor", "Assembly-CSharp-Editor-firstpass")
 PLAYER_PREDEFINED = ("Assembly-CSharp", "Assembly-CSharp-firstpass")
-FIRSTPASS_FOLDERS = ("Plugins", "Standard Assets", "Pro Standard Assets")
 # The player platform whose asmdef include/exclude lists decide which
 # assemblies a release build compiles.
 PLAYER_PLATFORM = "macOSStandalone"
@@ -295,11 +295,6 @@ def choose_editor_inputs(explicit, sources):
 	return project, f"the live integration worktree {project}, at whatever commit it has open", None
 
 
-def ignored(name):
-	# Unity skips hidden files and folders, names ending in ~, and cvs folders.
-	return name.startswith(".") or name.endswith("~") or name.lower() == "cvs"
-
-
 def read_json(path):
 	try:
 		return json.loads(path.read_text(encoding="utf-8-sig"))
@@ -325,60 +320,30 @@ def asmdef_references(data, guids):
 
 
 def assign_sources(root):
-	"""Which assembly each .cs file under Assets/ belongs to, by Unity's rules.
+	"""Which assembly each .cs file under Assets/ belongs to, by Unity's rules (unity_assemblies.py).
 
-	The nearest folder with an .asmdef or .asmref decides; otherwise the
-	predefined assemblies: Plugins, Standard Assets and Pro Standard Assets at
-	the top of Assets/ make firstpass, any folder named Editor makes -Editor.
-	Returns the sources per assembly name, the asmdef JSON per name, and the
-	first-party assemblies each asmdef references.
+	Returns the sources per assembly name, in Unity's order, the asmdef JSON
+	per name, and the first-party assemblies each asmdef references.
 	"""
-	assets = root / "Assets"
-	owner = {}
-	asmdefs = {}
-	guids = {}
-	asmrefs = {}
-	files = []
-	for folder, dirs, names in os.walk(assets):
-		dirs[:] = sorted(d for d in dirs if not ignored(d))
-		folder = Path(folder)
-		for name in sorted(names):
-			if ignored(name):
-				continue
-			path = folder / name
-			lower = name.lower()
-			if lower.endswith(".asmdef"):
-				data = read_json(path)
-				owner[folder] = data["name"]
-				asmdefs[data["name"]] = data
-				meta = path.with_name(name + ".meta")
-				if meta.is_file():
-					match = re.search(r"^guid: *([0-9a-f]+)", meta.read_text(encoding="utf-8-sig"), re.M)
-					if match:
-						guids[match.group(1)] = data["name"]
-			elif lower.endswith(".asmref"):
-				asmrefs[folder] = read_json(path).get("reference", "")
-			elif lower.endswith(".cs"):
-				files.append(path)
-	for folder, reference in asmrefs.items():
-		owner[folder] = guids.get(reference[len("GUID:"):], reference) if reference.startswith("GUID:") else reference
+	paths = []
+	for folder, dirs, names in os.walk(root / "Assets"):
+		dirs[:] = sorted(d for d in dirs if not unity_assemblies.ignored(d))
+		paths += [(Path(folder) / name).relative_to(root).as_posix() for name in names if not unity_assemblies.ignored(name)]
 
+	def read(path):
+		try:
+			return (root / path).read_text(encoding="utf-8-sig")
+		except OSError:
+			return None
+
+	try:
+		owner, asmdefs, guids = unity_assemblies.assign(paths, read)
+	except ValueError as error:
+		fail(str(error))
 	sources = {}
-	for path in files:
-		relative = path.relative_to(root)
-		assembly = None
-		for folder in path.parents:
-			if folder in owner:
-				assembly = owner[folder]
-				break
-			if folder == assets:
-				break
-		if assembly is None:
-			parts = relative.parts[1:-1]
-			firstpass = bool(parts) and parts[0] in FIRSTPASS_FOLDERS
-			editor = any(part.lower() == "editor" for part in parts)
-			assembly = "Assembly-CSharp" + ("-Editor" if editor else "") + ("-firstpass" if firstpass else "")
-		sources.setdefault(assembly, []).append(relative.as_posix())
+	# Bee lists an assembly's sources in ordinal order.
+	for path in sorted(owner, key=lambda p: p.encode("utf-8")):
+		sources.setdefault(owner[path], []).append(path)
 	references = {name: asmdef_references(data, guids) for name, data in asmdefs.items()}
 	return sources, asmdefs, references
 

@@ -60,11 +60,21 @@ the proof lets them pass; with --strings the head is the split's own
 rewrite (tools/format/assembly_split.py), and they are checked as in the
 real proof, before any Editor has compiled it.
 
-With --added PATH=ASSEMBLY (repeatable), the head adds the C# file PATH, which
-the DAG cannot compile yet: the head build of ASSEMBLY compiles it too, in
-every configuration that has ASSEMBLY, in Unity's source order. The base must
-not have the file and the head must, and nothing else about the DAG's file
-list may differ.
+Each side compiles the C# files its revision has, not the DAG's list: a file
+the DAG does not list (one the revision adds, such as a file a stacked PR's
+base branch adds before main has it) is compiled into the assembly Unity's
+rules put it in at that revision (tools/ci/unity_assemblies.py: the nearest
+.asmdef or .asmref, else the predefined assemblies of the Plugins, Standard
+Assets and Editor folders), in every configuration that has the assembly, in
+Unity's source order; a file the DAG lists that the revision does not have is
+left out. The script prints each such file. It stops when that cannot be
+done: the file's assembly is one the DAG does not compile (a new asmdef), a
+file the DAG lists belongs to another assembly at the revision (a moved or
+changed asmdef), or the revision deletes every file of an assembly. With
+--split, each side's DAG must list exactly its revision's files.
+--added PATH=ASSEMBLY (repeatable) is no longer needed, and stays as a check:
+the base must not have PATH, the head must, and Unity's rules must put it in
+ASSEMBLY.
 
 under the new type names (IlNamespaces). A map entry whose old name has a
 '/' (`Ns.Outer/Inner`) moves that nested type to the top level under its new
@@ -83,6 +93,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 import first_party_files  # noqa: E402
 import snapshot_inputs  # noqa: E402
+import unity_assemblies  # noqa: E402
 from game_assembly import game_name, game_rsp  # noqa: E402
 from run_format import PROOF_DLL, PROOF_PROJECT, find_dotnet  # noqa: E402
 
@@ -220,13 +231,8 @@ def load_moves(path):
         return {m["old"]: m["new"] for m in json.load(f)["files"]}
 
 
-def moved(sources, moves):
-    """The sources after the moves, sorted by path as Bee sorts them."""
-    return sorted((moves.get(s, s) for s in sources), key=lambda s: s.encode("utf-8"))
-
-
 def load_added(values, base, head):
-    """assembly -> [path] from --added PATH=ASSEMBLY, each checked against the two revisions."""
+    """assembly -> [path] from --added PATH=ASSEMBLY, each checked against the two revisions (and by check_added)."""
     added = {}
     for value in values:
         path, sep, assembly = value.partition("=")
@@ -240,57 +246,94 @@ def load_added(values, base, head):
     return added
 
 
-def check_snapshot(snapshot, revs, moves=None, added=()):
-    """Explain a stale snapshot before csc fails with a wall of missing types."""
-    if not os.path.isfile(os.path.join(snapshot, "manifest.json")):
-        return
-    dag = os.path.join(snapshot, "Library", "Bee", "artifacts", "200b0aE.dag")
-    sources = set()
-    for name in os.listdir(dag):
-        if name.endswith(".rsp"):
-            for arg in read_rsp(os.path.join(dag, name)):
-                if not arg.startswith(("-", "/")) and arg.endswith(".cs"):
-                    sources.add(arg)
-                    if moves and arg in moves:
-                        sources.add(moves[arg])
-    for rev in revs:
-        tracked = {p for p in subprocess.run(
-            ["git", "ls-tree", "-r", "--name-only", rev, "--", "Assets"],
-            cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines() if p.endswith(".cs")}
-        missing = sorted(tracked - sources - set(added))
-        if missing:
-            sys.exit(
-                f"compare_il.py: the compile-input snapshot {snapshot} is stale for {rev}: it does not "
-                f"compile {len(missing)} tracked C# file(s) (first: {missing[0]}).\n"
-                f"Run:\n  python3 -I tools/format/snapshot_inputs.py refresh --unity-project <your worktree> --rev {rev}")
+def dag_sources(unity_project, dag):
+    """assembly -> the sources the DAG lists, for every assembly it compiles."""
+    return {name: [a for a in read_rsp(rsp_path(unity_project, dag, name)) if is_source(a)]
+            for name in csc_nodes(unity_project, dag)}
 
 
-def plan(unity_project, dag, players, moves=None, added=()):
-    """(configuration, assembly name, csc node, rsp args, sources) for each first-party assembly."""
+def revision_files(rev):
+    """(every file under Assets at rev, read(path) -> its text at rev or None)."""
+    listed = subprocess.run(["git", "ls-tree", "-r", "-z", "--name-only", rev, "--", "Assets"],
+                            cwd=ROOT, capture_output=True, check=True).stdout.decode("utf-8")
+
+    def read(path):
+        result = subprocess.run(["git", "cat-file", "blob", f"{rev}:{path}"], cwd=ROOT, capture_output=True)
+        return result.stdout.decode("utf-8-sig") if result.returncode == 0 else None
+
+    return [p for p in listed.split("\0") if p], read
+
+
+def side_sources(rev, listed, files, read, moves=None, strict=False):
+    """assembly -> the sources Unity compiles at rev, from the DAG's lists (see the module docstring).
+
+    listed is dag_sources(); files and read are revision_files(rev). With
+    moves (the namespace pass's head), the DAG's files are at their new paths.
+    With strict, rev must have exactly the files the DAG lists. Exits with
+    every reason when the DAG's command lines cannot compile rev.
+    """
+    moves = moves or {}
+    expected = {moves.get(s, s): name for name, sources in listed.items() for s in sources if s.startswith("Assets/")}
+    try:
+        owner = unity_assemblies.assign(files, read)[0]
+    except ValueError as error:
+        sys.exit(f"compare_il.py: {rev}: {error}")
+    extra = sorted(p for p in owner if p not in expected)
+    gone = sorted(p for p in expected if p not in owner)
+    problems = []
+    if strict:
+        problems += [f"{p}: the DAG does not compile it" for p in extra]
+        problems += [f"{p}: the DAG compiles it, {rev} does not have it" for p in gone]
+    else:
+        problems += [f"{p}: Unity compiles it into {owner[p]}, which the DAG does not compile (a new assembly definition?)"
+                     for p in extra if owner[p] not in listed]
+        problems += [f"{p}: Unity compiles it into {owner[p]} at {rev}, the DAG into {expected[p]} (a moved or changed "
+                     "assembly definition?)" for p in sorted(owner) if p in expected and owner[p] != expected[p]]
+    result = {}
+    for name, sources in listed.items():
+        kept = [s for s in (moves.get(s, s) for s in sources) if not s.startswith("Assets/") or s in owner]
+        own = kept + [p for p in extra if owner[p] == name]
+        if sources and not own:
+            problems.append(f"{name}: {rev} deletes every file the DAG compiles into it")
+        # Bee lists an assembly's sources in ordinal order.
+        result[name] = own if own == sources else sorted(own, key=lambda s: s.encode("utf-8"))
+    if problems:
+        sys.exit(f"compare_il.py: the compile inputs cannot compile {rev}:\n  " + "\n  ".join(problems)
+                 + "\nIf the compile-input snapshot is stale, run:\n  python3 -I tools/format/snapshot_inputs.py refresh "
+                 f"--unity-project <your worktree> --rev {rev}")
+    if not strict:
+        for path in extra:
+            print(f"{rev}: {path} is compiled into {owner[path]} (the DAG does not list it)")
+        for path in gone:
+            print(f"{rev}: {path} is left out of {expected[path]} ({rev} does not have it)")
+    return result
+
+
+def check_added(added, sources, head):
+    """Each --added file is in the head's build of the assembly it names (load_added)."""
+    for assembly, paths in added.items():
+        for path in paths:
+            actual = [name for name, files in sources.items() if path in files]
+            if actual != [assembly]:
+                sys.exit(f"compare_il.py: --added {path}={assembly}: Unity compiles it into "
+                         f"{', '.join(actual) or 'no assembly'} at {head}")
+
+
+def plan(unity_project, dag, players, moves=None):
+    """(configuration, assembly name, csc node, rsp args, sources) for each first-party assembly.
+
+    The sources are the DAG's; side_sources() gives each revision's."""
     moves = moves or {}
     back = {new: old for old, new in moves.items()}
     first_party = {back.get(f, f) for f in first_party_files.classify(ROOT)[0]}
     definitions = asmdefs()
     nodes = csc_nodes(unity_project, dag)
-    # A DAG from a revision with fewer files still compiles, without them.
-    compiled = {a for name in nodes for a in read_rsp(rsp_path(unity_project, dag, name)) if is_source(a)}
-    compiled |= {moves[a] for a in compiled if a in moves}
-    tracked = subprocess.run(["git", "ls-files", "-z", "--", "Assets/*.cs"], cwd=ROOT,
-                             capture_output=True, check=True).stdout.decode("utf-8").split("\0")
-    missing = sorted(p for p in tracked if p and p not in compiled and p not in added)
-    if missing:
-        sys.exit(f"compare_il.py: the {dag} DAG compiles none of these files, so it is from another revision; "
-                 "let Unity compile this revision there first:\n  " + "\n  ".join(missing))
     jobs = []
     for name, node in sorted(nodes.items()):
         args = read_rsp(rsp_path(unity_project, dag, name))
         sources = [a for a in args if is_source(a)]
         if not first_party.intersection(sources):
             continue
-        if any(not os.path.isfile(os.path.join(ROOT, s)) and not os.path.isfile(os.path.join(ROOT, moves.get(s, s)))
-               for s in sources):
-            sys.exit(f"compare_il.py: {dag}/{name}.rsp lists files this checkout does not have; "
-                     "let Unity compile this revision there first")
         jobs.append(("editor", name, node, args, sources))
         for configuration, defines in players.items():
             if in_player(name, PLAYERS[configuration][0], defines, definitions):
@@ -299,12 +342,16 @@ def plan(unity_project, dag, players, moves=None, added=()):
     return jobs
 
 
-def print_symbols(jobs, dotnet, game, moves=None):
+def symbols(dotnet, tree, sources):
+    """The symbols the sources (each assembly's, in an exported revision) test with #if."""
+    files = sorted({s for paths in sources.values() for s in paths if s.startswith("Assets/")})
+    return set(subprocess.run([dotnet, PROOF_DLL, "symbols", "--root", tree, *files],
+                              capture_output=True, text=True, check=True).stdout.split())
+
+
+def print_symbols(jobs, game, listed):
     """The symbols the compiled sources test, and whether the game's assembly defines them in each configuration."""
-    moves = moves or {}
-    sources = sorted({s if os.path.isfile(os.path.join(ROOT, s)) else moves.get(s, s) for job in jobs for s in job[4]})
-    listed = subprocess.run([dotnet, PROOF_DLL, "symbols", "--root", ROOT, *sources],
-                            capture_output=True, text=True, check=True).stdout.split()
+    listed = sorted(listed)
     configurations = {}
     for configuration, name, _, args, _ in jobs:
         if name == game:
@@ -405,13 +452,12 @@ def synthesize(jobs, source, parts, plan_path):
     return head
 
 
-def build(jobs, unity_project, tree, out_root, moves=None, added=None):
+def build(jobs, unity_project, tree, out_root, side=None):
+    """Compiles the jobs in tree, each assembly from its sources in side (side_sources) or else the job's own."""
     built = {}
     for configuration, name, node, args, sources in build_order(jobs):
-        if moves:
-            sources = moved(sources, moves)
-        if added and name in added:
-            sources = sorted(sources + added[name], key=lambda s: s.encode("utf-8"))
+        if side is not None:
+            sources = side[name]
         out_dir = os.path.join(out_root, configuration)
         os.makedirs(out_dir, exist_ok=True)
         rsp = os.path.join(out_dir, name + ".rsp")
@@ -542,22 +588,22 @@ def main():
         sys.exit("compare_il.py: --synthesize-split builds the head from the base's inputs; drop --head-inputs")
     moves = load_moves(args.namespace_map)
     added = load_added(args.added, args.base, args.head)
-    added_paths = {path for paths in added.values() for path in paths}
     if split:
         base_project = snapshot_inputs.resolve(args.base_inputs or args.inputs, args.unity_project, (args.base,))
         head_project = base_project if args.synthesize_split else snapshot_inputs.resolve(
             args.head_inputs or args.inputs, args.unity_project, (args.head,))
     else:
         base_project = head_project = snapshot_inputs.resolve(args.inputs, args.unity_project, (args.base, args.head))
-    if not args.unity_project:
-        if base_project == head_project:
-            check_snapshot(base_project, (args.base, args.head), moves, added_paths)
-        else:
-            check_snapshot(base_project, (args.base,))
-            check_snapshot(head_project, (args.head,))
+    # Each side's sources, checked before anything is built. The split's dry
+    # run divides the base's lists itself (synthesize), so it builds the jobs'.
+    base_side = side_sources(args.base, dag_sources(base_project, args.dag), *revision_files(args.base), strict=bool(split))
+    head_side = side_sources(args.head, dag_sources(head_project, args.dag), *revision_files(args.head), moves, strict=bool(split))
+    check_added(added, head_side, args.head)
+    if split:
+        base_side = head_side = None
 
     players = player_defines(base_project, args.player_dag) if args.player_dag else {}
-    jobs = plan(base_project, args.dag, players, moves, added_paths)
+    jobs = plan(base_project, args.dag, players, moves)
     unknown = sorted(set(added) - {job[1] for job in jobs})
     if unknown:
         sys.exit(f"compare_il.py: --added names assemblies the DAG does not compile: {', '.join(unknown)}")
@@ -573,14 +619,16 @@ def main():
                    check=True, capture_output=True)
     # The --paths methods are the game's, whatever its assembly is called.
     game = game_name({job[1] for job in jobs})
-    print_symbols(jobs, dotnet, game, moves)
     tree = os.path.join(work, "tree")
-    for side, rev, side_jobs, project in (("base", args.base, jobs, base_project), ("head", args.head, head_jobs, head_project)):
+    listed = set()
+    for side, rev, side_jobs, project, sources in (("base", args.base, jobs, base_project, base_side),
+                                                   ("head", args.head, head_jobs, head_project, head_side)):
         print(f"Building {side} ({rev})", flush=True)
         export(rev, tree)
-        build(side_jobs, project, tree, os.path.join(work, side), moves if side == "head" else None,
-              added if side == "head" else None)
+        listed |= symbols(dotnet, tree, sources or {job[1]: job[4] for job in side_jobs})
+        build(side_jobs, project, tree, os.path.join(work, side), sources)
     shutil.rmtree(tree)
+    print_symbols(jobs, game, listed)
 
     def search_of(side_jobs, project, configuration):
         """The folders of every reference of a configuration's assemblies on one side, and the side's outputs."""
