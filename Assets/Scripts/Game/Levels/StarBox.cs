@@ -6,6 +6,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Levels
 {
+	/// <summary>A box that gives a star when the contraption collects it.</summary>
 	public class StarBox : OneTimeCollectable
 	{
 		// Without a domain reload, put back what the type initializer set.
@@ -97,6 +98,7 @@ namespace RiseAndSwine.Levels
 
 		private static List<StarBox> starBoxes = new List<StarBox>();
 
+		/// <summary>Called when a star box is collected.</summary>
 		public delegate void Collected();
 	}
 }

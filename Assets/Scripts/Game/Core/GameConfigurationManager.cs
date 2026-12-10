@@ -4,6 +4,7 @@ using RiseAndSwine.Online;
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Loads the game configuration (gameconfiguration) at startup and answers its values by table and key. HasData stays false until the file has been read.</summary>
 	public class GameConfigurationManager : Singleton<GameConfigurationManager>
 	{
 		public bool HasData

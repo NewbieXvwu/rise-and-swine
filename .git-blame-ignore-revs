@@ -122,6 +122,8 @@ ffdba3f00e814b43f5e6b6f43e28a5eec8d9a738
 be8f2e119d321dc99a1d8e0fa314ef6990add725
 # Rename the rest of the menus locals from the H2 mapping (H2)
 f76ac71e493b980cac658e4393f503299e8b0517
+# Rename the camera members (H3)
+ec0f014139d7a3b673d78f0b50044dc9def17afa
 # Rename the daily challenge members (H3)
 d9de2811ea382aa4f7b2c887d8bf05b79b78b62e
 # Rename the sprite members (H3)
@@ -131,3 +133,10 @@ d9de2811ea382aa4f7b2c887d8bf05b79b78b62e
 b1626539bb4257f4cf0327f2812b748d2504d26d
 # Rename the construction, parts, presentation, rewards and store locals
 21f8853ff29b657853a575f63c673599afeebe65
+# Rename the rewards and store members (H3)
+ffaa34e681f26fcdce544c9c8627a19398bea085
+
+# Rename the audio members (H3)
+0837b16969614ae026198d3fa339c13c2deb509b
+# Rename SpriteData.uv (H3)
+24bc13c1998cf0a7b51d26d823f069929d0d85ef

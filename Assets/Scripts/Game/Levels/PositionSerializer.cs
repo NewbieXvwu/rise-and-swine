@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Levels
 {
+	/// <summary>Rebuilds its children from a prefab at their saved local positions when the level data has loaded; SavePositions records the positions.</summary>
 	[ExecuteInEditMode]
 	public class PositionSerializer : ExportAction, IDataLoadedReceiver
 	{

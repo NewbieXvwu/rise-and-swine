@@ -77,7 +77,7 @@ namespace RiseAndSwine.Menus
 					Singleton<GameManager>.Instance.LoadEpisodeSelection(false);
 				}
 			}
-			else if (GameProgress.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_played", 0, GameProgress.Location.Local, null) == 1)
+			else if (GameProgress.GetInt(ProgressKeys.CutscenePlayed(Singleton<GameManager>.Instance.CurrentSceneName), 0, GameProgress.Location.Local, null) == 1)
 			{
 				Singleton<GameManager>.Instance.LoadLevelSelection(Singleton<GameManager>.Instance.CurrentEpisode, false);
 			}
@@ -85,7 +85,7 @@ namespace RiseAndSwine.Menus
 			{
 				Singleton<GameManager>.Instance.LoadLevel(0);
 			}
-			GameProgress.SetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_played", 1, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.CutscenePlayed(Singleton<GameManager>.Instance.CurrentSceneName), 1, GameProgress.Location.Local);
 		}
 
 		private void CalculateScrollVelocity(Vector3 newDelta)

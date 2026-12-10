@@ -4,6 +4,7 @@ using RiseAndSwine.Ui;
 
 namespace RiseAndSwine.CakeRace
 {
+	/// <summary>The dialog that tells the player the cake race is unlocked and can take them there.</summary>
 	public class CakeRaceUnlockedDialog : TextDialog
 	{
 		protected override void Awake()

@@ -8,6 +8,32 @@ namespace RiseAndSwine.Store
 {
 	public class CurrencyParticleEffect : MonoBehaviour
 	{
+		// Shorter delays add the particle at once.
+		private const float MinDelay = 0.01f;
+
+		// New particles are drawn this far behind the target.
+		private const float DepthBehindTarget = 0.1f;
+
+		private const float FlySoundDelay = 0.1f;
+
+		// Rates at which the target shrinks back to its size and the particles turn
+		// towards it.
+		private const float TargetShrinkRate = 5f;
+
+		private const float SteeringRate = 4f;
+
+		// A collected particle pops the target to this scale and emits this many
+		// collect particles.
+		private const float TargetPopScale = 1.3f;
+
+		private const int CollectBurst = 5;
+
+		// At most this many hit or fly sounds play at once, each started at least
+		// SoundCooldown seconds apart.
+		private const int MaxActiveSounds = 5;
+
+		private const float SoundCooldown = 0.2f;
+
 		private void Awake()
 		{
 			hitAudioSources = new List<AudioSource>();
@@ -39,7 +65,7 @@ namespace RiseAndSwine.Store
 
 		public void AddParticle(Vector3 position, Vector3 velocity, float delay = 0f, System.Random random = null)
 		{
-			if (delay > 0.01f)
+			if (delay > MinDelay)
 			{
 				StartCoroutine(DelayAddParticle(position, velocity, delay, random));
 				return;
@@ -52,10 +78,10 @@ namespace RiseAndSwine.Store
 			{
 				currencyParticles = new List<CurrencyParticle>();
 			}
-			position.z = moveTarget.position.z + 0.1f;
+			position.z = moveTarget.position.z + DepthBehindTarget;
 			GameObject gameObject = Instantiate<GameObject>(particlePrefab, position, Quaternion.identity);
 			currencyParticles.Add(new CurrencyParticle(gameObject.transform, velocity, random));
-			StartCoroutine(DelayFlySound(0.1f, random));
+			StartCoroutine(DelayFlySound(FlySoundDelay, random));
 		}
 
 		private IEnumerator DelayFlySound(float delay, System.Random random)
@@ -67,7 +93,7 @@ namespace RiseAndSwine.Store
 
 		public void AddParticle(Transform target, Vector3 velocity, float delay = 0f, System.Random random = null)
 		{
-			if (delay > 0.01f)
+			if (delay > MinDelay)
 			{
 				StartCoroutine(DelayAddParticle(target, velocity, delay, random));
 				return;
@@ -98,7 +124,7 @@ namespace RiseAndSwine.Store
 			{
 				return;
 			}
-			moveTarget.localScale = Vector3.Lerp(moveTarget.localScale, originalMoveTargetSize, GameTime.RealTimeDelta * 5f);
+			moveTarget.localScale = Vector3.Lerp(moveTarget.localScale, originalMoveTargetSize, GameTime.RealTimeDelta * TargetShrinkRate);
 			if (currencyParticles == null)
 			{
 				return;
@@ -111,7 +137,7 @@ namespace RiseAndSwine.Store
 					Vector3 vector = moveTarget.position - currencyParticles[i].tf.position;
 					float distance = Vector3.Distance(currencyParticles[i].tf.position, moveTarget.position);
 					float d = velocityCurve.Evaluate(currencyParticles[i].totalLifeTime);
-					currencyParticles[i].velocity = Vector3.Lerp(currencyParticles[i].velocity, vector.normalized * d, GameTime.RealTimeDelta * 4f);
+					currencyParticles[i].velocity = Vector3.Lerp(currencyParticles[i].velocity, vector.normalized * d, GameTime.RealTimeDelta * SteeringRate);
 					currencyParticles[i].Update();
 					if (distance < 1f)
 					{
@@ -119,10 +145,10 @@ namespace RiseAndSwine.Store
 						currencyParticles[i].Destroy();
 						finishedCount++;
 						targetCurrencyButton.CurrencyParticleAdded(1);
-						moveTarget.localScale = originalMoveTargetSize * 1.3f;
+						moveTarget.localScale = originalMoveTargetSize * TargetPopScale;
 						if (collectParticleEffect != null)
 						{
-							collectParticleEffect.Emit(5);
+							collectParticleEffect.Emit(CollectBurst);
 						}
 					}
 				}
@@ -159,7 +185,7 @@ namespace RiseAndSwine.Store
 					activeSoundCount++;
 				}
 			}
-			if (activeSoundCount < 5)
+			if (activeSoundCount < MaxActiveSounds)
 			{
 				hitAudioSources.Add(PlayRandomSound(targetCurrencyButton.GetHitSounds(), random));
 			}
@@ -186,7 +212,7 @@ namespace RiseAndSwine.Store
 					activeSoundCount++;
 				}
 			}
-			if (activeSoundCount < 5)
+			if (activeSoundCount < MaxActiveSounds)
 			{
 				flyAudioSources.Add(PlayRandomSound(targetCurrencyButton.GetFlySounds(), random));
 			}
@@ -252,11 +278,11 @@ namespace RiseAndSwine.Store
 
 		private List<AudioSource> flyAudioSources;
 
-		private float hitSoundCooldown = 0.2f;
+		private float hitSoundCooldown = SoundCooldown;
 
 		private float lastPlayedHitSound;
 
-		private float flySoundCooldown = 0.2f;
+		private float flySoundCooldown = SoundCooldown;
 
 		private float lastPlayedFlySound;
 

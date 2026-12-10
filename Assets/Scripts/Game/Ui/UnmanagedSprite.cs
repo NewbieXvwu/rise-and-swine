@@ -7,6 +7,26 @@ namespace RiseAndSwine.Ui
 	[RequireComponent(typeof(MeshFilter))]
 	public class UnmanagedSprite : MonoBehaviour
 	{
+		// Sprite pixels map to world units as on the original 768 pixel high
+		// screen, where the camera's orthographic size is 10 (a view 20 units
+		// high).
+		public const float DefaultCameraSize = 10f;
+
+		public const float DefaultCameraHeight = 20f;
+
+		public const float DefaultScreenHeight = 768f;
+
+		// Width of a sprite atlas in pixels; borders are given in its pixels.
+		public const float DefaultAtlasSize = 1024f;
+
+		// The UVs are inset by half a texel of a 1024 pixel atlas so that
+		// neighbouring sprites do not bleed in.
+		private const float HalfTexelInset = 0.00048828125f;
+
+		// An atlas is divided into a 16 by 16 grid by default, and a sprite
+		// covers the whole grid unless the prefab sets its size.
+		private const int DefaultAtlasGridSubdivisions = 16;
+
 		public Renderer Renderer
 		{
 			get
@@ -23,7 +43,7 @@ namespace RiseAndSwine.Ui
 		{
 			get
 			{
-				return new Vector2(transform.localScale.x * (float)m_spriteWidth / 768f * 20f, transform.localScale.y * (float)m_spriteHeight / 768f * 20f);
+				return new Vector2(transform.localScale.x * (float)m_spriteWidth / DefaultScreenHeight * DefaultCameraHeight, transform.localScale.y * (float)m_spriteHeight / DefaultScreenHeight * DefaultCameraHeight);
 			}
 		}
 
@@ -86,8 +106,8 @@ namespace RiseAndSwine.Ui
 		public Vector2[] CalculateUVs(int UVx, int UVy, int width, int height)
 		{
 			float cellSize = 1f / (float)m_atlasGridSubdivisions;
-			float texelInset = 0.00048828125f;
-			float borderInset = (float)m_border / 1024f;
+			float texelInset = HalfTexelInset;
+			float borderInset = (float)m_border / DefaultAtlasSize;
 			float uMin = (float)UVx * cellSize + texelInset + borderInset;
 			float vMin = (float)UVy * cellSize + texelInset + borderInset;
 			float uMax = uMin + cellSize * (float)width - 2f * texelInset - 2f * borderInset;
@@ -112,8 +132,8 @@ namespace RiseAndSwine.Ui
 
 		public void CreatePlane(MeshFilter mf, int width, int height)
 		{
-			float halfWidth = (float)width * 10f / 768f;
-			float halfHeight = (float)height * 10f / 768f;
+			float halfWidth = (float)width * DefaultCameraSize / DefaultScreenHeight;
+			float halfHeight = (float)height * DefaultCameraSize / DefaultScreenHeight;
 			mf.sharedMesh = new Mesh
 			{
 				name = string.Concat(new object[]
@@ -219,13 +239,13 @@ namespace RiseAndSwine.Ui
 		private int m_uvY;
 
 		[SerializeField]
-		private int m_width = 16;
+		private int m_width = DefaultAtlasGridSubdivisions;
 
 		[SerializeField]
-		private int m_height = 16;
+		private int m_height = DefaultAtlasGridSubdivisions;
 
 		[SerializeField]
-		private int m_atlasGridSubdivisions = 16;
+		private int m_atlasGridSubdivisions = DefaultAtlasGridSubdivisions;
 
 		[SerializeField]
 		private int m_border;
@@ -236,14 +256,6 @@ namespace RiseAndSwine.Ui
 		[HideInInspector]
 		[SerializeField]
 		private Rect m_uvRect;
-
-		public const float DefaultCameraSize = 10f;
-
-		public const float DefaultCameraHeight = 20f;
-
-		public const float DefaultScreenHeight = 768f;
-
-		public const float DefaultAtlasSize = 1024f;
 
 		protected Mesh m_spriteMesh;
 

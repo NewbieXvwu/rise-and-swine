@@ -9,6 +9,7 @@ using RiseAndSwine.Levels;
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Loads and unloads the game's AssetBundles. The one instance lives across scenes, checks the bundles once the splash screen has loaded, and unloads the episode bundles when the player goes back to the main menu or the episode selection.</summary>
 	public class Bundle : MonoBehaviour
 	{
 		private void Awake()
@@ -319,6 +320,7 @@ namespace RiseAndSwine.Core
 
 		public GameObject exitConfirmation;
 
+		/// <summary>One AssetBundle Bundle knows about: its id, file name and location, whether to load it at start, and the loaded bundle while it is in memory.</summary>
 		public class BundleObject
 		{
 			public BundleObject(string newBundleId, string newBundleFileExtension, bool newLoadAtStart, string newBundleLocation = "")

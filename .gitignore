@@ -89,3 +89,11 @@ crashlytics-build.properties
 /[Aa]ssets/[Ss]treaming[Aa]ssets/AssetBundles/*
 
 __pycache__/
+
+# Build output of the .NET tools under tools/ (namecheck, the formatter
+# passes and their proofs). One rule here instead of a .gitignore in each
+# tool's folder: a folder's .gitignore leaves with the tool when a worktree
+# checks out a branch without it, and the bin/ and obj/ left behind would
+# then be untracked files that tools/check.py checks.
+/tools/**/bin/
+/tools/**/obj/

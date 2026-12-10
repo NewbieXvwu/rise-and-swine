@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>The serialized event of a button and the arguments to build it with; Send builds the event and sends it through EventManager.</summary>
 	[Serializable]
 	public class EventSender
 	{
@@ -60,6 +61,7 @@ namespace RiseAndSwine.Core
 		[SerializeField]
 		private List<Parameter> m_parameters;
 
+		/// <summary>One stored constructor argument of a button's event.</summary>
 		[Serializable]
 		public class Parameter
 		{

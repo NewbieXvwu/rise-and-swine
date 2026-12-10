@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Levels
 {
+	/// <summary>A dessert the contraption collects in a level.</summary>
 	public class Dessert : OneTimeCollectable
 	{
 		private void Awake()
@@ -54,6 +55,7 @@ namespace RiseAndSwine.Levels
 		[NonSerialized]
 		public DessertPlace place;
 
+		/// <summary>Sent when a dessert is collected.</summary>
 		public struct DessertCollectedEvent : EventManager.Event
 		{
 			public DessertCollectedEvent(Dessert dessert)

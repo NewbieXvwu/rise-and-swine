@@ -6,6 +6,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Levels
 {
+	/// <summary>A pressure plate: a part on it sends PressureButtonPressed with its id, and leaving it sends PressureButtonReleased after a delay.</summary>
 	public class PressureButton : WPFMonoBehaviour, IDataLoadedReceiver
 	{
 		public void OnDataLoaded()
