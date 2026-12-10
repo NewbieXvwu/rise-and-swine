@@ -592,7 +592,8 @@ internal static class EventTopology
 		Line($"- Event types nothing outside `TestSupport` receives ({unheard.Count}): {(unheard.Count == 0 ? "none" : string.Join(", ", unheard.Select(EventLink)))}.");
 		Line();
 		Line("An event type with no sender or no receiver may be dead code. A receiver with no matching `Disconnect` stays connected "
-			+ "after its object is destroyed, unless it lives as long as the game does; check each one before you rely on it.");
+			+ "after its object is destroyed, unless it lives as long as the game does or was connected with an owner "
+			+ "(`Connect(owner, handler)` ends when the owner is destroyed); check each one before you rely on it.");
 		Line();
 		Line($"### Receivers with no matching Disconnect ({leaks.Count})");
 		Line();

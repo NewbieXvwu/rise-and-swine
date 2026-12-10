@@ -144,7 +144,7 @@ private sealed class OwnedHandler<T> where T : Event
 
 namecheck 加风格规则 `event-owner`，进 `tools/namecheck/style-debt/` 的只减不增基线（与 `silent-lookup`、`magic-number` 同一套机制）：
 
-- 报告：调用绑定到单参数 `EventManager.Connect<T>(OnEvent<T>)`，且所在类型（含其中的 lambda 和局部函数）继承 `UnityEngine.Object`。按语义模型判断继承关系，不看文件名或基类名字。B0 合入时的基线是 90 处、61 个文件（B0 迁移的 5 处 Unity 类型调用点已不在其中），随每个批次缩小，清零后改成硬错误。规则在 `tools/namecheck/EventOwners.cs`；调用无法绑定到唯一方法时，只要候选都是 `EventManager.Connect`，仍按实参个数判断，不跳过。
+- 报告：调用绑定到单参数 `EventManager.Connect<T>(OnEvent<T>)`，且所在类型（含其中的 lambda 和局部函数）继承 `UnityEngine.Object`。按语义模型判断继承关系，不看文件名或基类名字。B0 合入时的基线是 90 处、60 个文件（B0 迁移的 5 处 Unity 类型调用点已不在其中），随每个批次缩小，清零后改成硬错误。规则在 `tools/namecheck/EventOwners.cs`；调用无法绑定到唯一方法时，只要候选都是 `EventManager.Connect`，仍按实参个数判断，不跳过。
 - 硬错误 `event-owner-null`：`Connect(owner, …)` 的属主参数是常量 null（`null`、`default`、它们的强制转换）。
 - 不报告：纯 C# 类型和静态类里的单参数 `Connect`。它们是否有属主要看语义，规则判断不了；本篇上表把今天的 12 处逐一定了去向，新增的纯 C# 订阅由审查决定。
 
@@ -169,7 +169,7 @@ namecheck 加风格规则 `event-owner`，进 `tools/namecheck/style-debt/` 的�
 
 ## Acceptance criteria
 
-- B0：上面列出的测试全部通过（2026-12-10 在集成 Editor 上单独跑过 `OwnedEventTests`，3 个全过）；`compare_il.py` 对不带属主的 `Connect`、`Send`、`SendOnNextUpdate` 的 IL 相同（实测：`SendCoroutine` 只有编译器生成的状态机类名因方法序号从 `d__4` 变成 `d__6`，方法体相同），`Disconnect` 的变化在 PR 里说明，6 处迁移的方法各自只多一条 `ldarg` 并换成双参数重载；`OnDestroy` 期间判活的两点实测结论写回本篇的边界情况表；namecheck 规则的自测覆盖 MonoBehaviour、它的子类、ScriptableObject、Unity 类型里的 lambda、局部函数和静态字段初始化器、Unity 类型里嵌套的纯 C# 类型（不报）、纯 C# 和静态类型（不报）、绑定失败的调用（照报）、常量 null 属主（报错）；基线入账；PlayMode 冒烟、严格回放逐位相同（由合并队列的本地 Unity 检查跑）。
+- B0：上面列出的测试全部通过（2026-12-10 在集成 Editor 上单独跑过 `OwnedEventTests`，3 个全过；之后为审阅补的 `CombinedDelegatesNeverReachOwnedEntries`、`Disconnect(null)` 和嵌套发送用例还没跑过，由合并队列的本地 Unity 检查跑）；`compare_il.py` 对不带属主的 `Connect`、`Send`、`SendOnNextUpdate` 的 IL 相同（实测：`SendCoroutine` 只有编译器生成的状态机类名因方法序号从 `d__4` 变成 `d__6`，方法体相同），`Disconnect` 的变化在 PR 里说明，6 处迁移的方法各自只多一条 `ldarg` 并换成双参数重载；`OnDestroy` 期间判活的两点实测结论写回本篇的边界情况表；namecheck 规则的自测覆盖 MonoBehaviour、它的子类、ScriptableObject、Unity 类型里的 lambda、局部函数和静态字段初始化器、Unity 类型里嵌套的纯 C# 类型（不报）、纯 C# 和静态类型（不报）、绑定失败的调用（照报）、常量 null 属主（报错）；基线入账；PlayMode 冒烟、严格回放逐位相同（由合并队列的本地 Unity 检查跑）。
 - `GameMode`、`CakeRaceMode` 的批次：迁移后再加一个 PlayMode 测试复现 #49：跳过 `CleanUp` 销毁关卡，下一关的 `UIEvent.Play` 只被新游戏模式处理。
 - 每个批次：IL 差异只在 PR 列出的方法；严格回放逐位相同；PlayMode 冒烟通过；基线缩小且不新增；`DestroyImmediate` 可达性的结论写在 PR 里。
 - 完成：Unity 类型里的单参数 `Connect` 为 0，规则改为硬错误；本篇转 `implemented`。

@@ -172,6 +172,9 @@ namespace RiseAndSwine.Core
 
 			public void Remove()
 			{
+				// Only once: a second remove would count OwnedCount down for an entry that is already gone.
+				if (!m_connected)
+					return;
 				EventManager.EventTypeManager<T>.handler -= Invoke;
 				EventManager.EventTypeManager<T>.OwnedCount--;
 				m_connected = false;
