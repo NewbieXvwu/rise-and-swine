@@ -256,6 +256,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1071443695027819
 GameObject:
   m_ObjectHideFlags: 0
@@ -2810,6 +2811,7 @@ MonoBehaviour:
     m_targetComponent: 
     m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 0}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: GoToMainMenu
@@ -3020,6 +3022,7 @@ GameObject:
   - component: {fileID: 114897706225256414}
   - component: {fileID: 114922327341268639}
   - component: {fileID: 114467730516658534}
+  - component: {fileID: 8969289234400676266}
   m_Layer: 10
   m_Name: AudioOffButton
   m_TagString: Untagged
@@ -3133,10 +3136,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1584941033737709}
-    m_targetComponent: AudioButton
-    m_methodToInvoke: ToggleAudio
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 8969289234400676266}
   messageTargetObject: {fileID: 1584941033737709}
   targetComponent: AudioButton
   methodToInvoke: ToggleAudio
@@ -3183,6 +3187,19 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &8969289234400676266
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1643004459825638}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5fbf4aa5b214d1d83060e13e6609421, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Audio.AudioButtonAction
+  m_target: {fileID: 114075833539959234}
 --- !u!1 &1647566551767633
 GameObject:
   m_ObjectHideFlags: 0
@@ -3560,6 +3577,7 @@ MonoBehaviour:
     m_targetComponent: 
     m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 0}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: GoToMainMenu
@@ -3949,6 +3967,7 @@ GameObject:
   - component: {fileID: 114607320178496650}
   - component: {fileID: 114740304368485174}
   - component: {fileID: 114877007698953365}
+  - component: {fileID: -8310168888306071377}
   m_Layer: 10
   m_Name: EpisodeLootCrate
   m_TagString: Untagged
@@ -4019,15 +4038,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1733362514897190}
-    m_targetComponent: DailyChallengeButton
-    m_methodToInvoke: OnPress
-    m_parameters:
-    - typeName: System.String
-      name: levelSelectionPage
-      stringValue: Episode1LevelSelection
-      intValue: 0
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
+  m_action: {fileID: -8310168888306071377}
   messageTargetObject: {fileID: 1733362514897190}
   targetComponent: EpisodeButton
   methodToInvoke: GoToLevelSelection
@@ -4119,6 +4134,20 @@ MonoBehaviour:
   condition: 41
   not: 1
   disableGameObject: 1
+--- !u!114 &-8310168888306071377
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1733362514897190}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d4ca57098ec24fa682e33028c27d44c4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.DailyChallengeButtonAction
+  m_target: {fileID: 114607320178496650}
+  m_kind: 1
 --- !u!1 &1751087647200186
 GameObject:
   m_ObjectHideFlags: 0
@@ -4412,6 +4441,7 @@ GameObject:
   - component: {fileID: 114746698045928177}
   - component: {fileID: 114392920203647358}
   - component: {fileID: 114173663581187336}
+  - component: {fileID: 4005970816397536534}
   m_Layer: 10
   m_Name: AudioOnButton
   m_TagString: Untagged
@@ -4525,10 +4555,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1584941033737709}
-    m_targetComponent: AudioButton
-    m_methodToInvoke: ToggleAudio
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 4005970816397536534}
   messageTargetObject: {fileID: 1584941033737709}
   targetComponent: AudioButton
   methodToInvoke: ToggleAudio
@@ -4575,6 +4606,19 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &4005970816397536534
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1811714944671150}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5fbf4aa5b214d1d83060e13e6609421, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Audio.AudioButtonAction
+  m_target: {fileID: 114075833539959234}
 --- !u!1 &1833287198060050
 GameObject:
   m_ObjectHideFlags: 0
