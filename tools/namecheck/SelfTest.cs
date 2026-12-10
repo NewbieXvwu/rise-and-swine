@@ -233,6 +233,178 @@ internal static class SelfTest
 				Restorer(audioOutputFile),
 				"AudioOutput.cs:", "AudioSource.Play bypasses AudioOutput");
 
+			// Test code reads no wall clock across a wait: every clock API the
+			// check knows, each spelled out here (not taken from the check's own
+			// tables), by type, alias use, using static and full name, under
+			// Assets/Tests and in a TestSupport folder, in every #if branch.
+			var clockProbe = Path.Combine(fixture, "Assets/Tests/NameCheckProbes/SelfTestClockProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"read the wall clock in a test",
+				() =>
+				{
+					Directory.CreateDirectory(Path.GetDirectoryName(clockProbe)!);
+					File.WriteAllText(clockProbe, """
+						using System;
+						using System.Collections;
+						using System.Diagnostics;
+						using System.Threading;
+						using System.Threading.Tasks;
+						using UnityEditor;
+						using UnityEngine;
+						using Sw = System.Diagnostics.Stopwatch;
+						using static System.Threading.Thread;
+
+						public class SelfTestClockProbe
+						{
+							private IEnumerator Probe()
+							{
+								Thread.Sleep(10);
+								float a = Time.realtimeSinceStartup;
+								double b = UnityEngine.Time.realtimeSinceStartupAsDouble + Time.unscaledDeltaTime;
+								var watch = new Stopwatch();
+								DateTime now = DateTime.UtcNow;
+								yield return new WaitForSecondsRealtime(1f);
+								double c = EditorApplication.timeSinceStartup;
+								Sleep(1);
+								Task.Delay(1).Wait();
+								var aliased = Sw.StartNew();
+								double d = Time.unscaledTime + Time.unscaledTimeAsDouble + Time.fixedUnscaledTime + Time.fixedUnscaledTimeAsDouble + Time.fixedUnscaledDeltaTime;
+								DateTime e = DateTime.Now.Add(DateTime.Today.TimeOfDay);
+								DateTimeOffset f = DateTimeOffset.Now > DateTimeOffset.UtcNow ? DateTimeOffset.Now : default;
+								long g = Environment.TickCount + Environment.TickCount64;
+							}
+						}
+
+						""".Replace("\r\n", "\n"), new UTF8Encoding(false));
+				},
+				() => Directory.Delete(Path.GetDirectoryName(clockProbe)!, recursive: true),
+				"NameCheckProbes/SelfTestClockProbe.cs:15: Thread.Sleep reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:16: Time.realtimeSinceStartup reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:17: Time.realtimeSinceStartupAsDouble reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:17: Time.unscaledDeltaTime reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:18: Stopwatch reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:19: DateTime.UtcNow reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:20: WaitForSecondsRealtime reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:21: EditorApplication.timeSinceStartup reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:22: Thread.Sleep reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:23: Task.Delay reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:24: Stopwatch reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:25: Time.unscaledTime reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:25: Time.unscaledTimeAsDouble reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:25: Time.fixedUnscaledTime reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:25: Time.fixedUnscaledTimeAsDouble reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:25: Time.fixedUnscaledDeltaTime reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:26: DateTime.Now reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:26: DateTime.Today reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:27: DateTimeOffset.Now reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:27: DateTimeOffset.UtcNow reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:28: Environment.TickCount reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:28: Environment.TickCount64 reads the wall clock in test code");
+			CheckClean(
+				fixture,
+				failures,
+				"mention clocks in a test only in comments, strings, nameof, typeof and using directives, use game time and own types called Stopwatch and Sleep, and read the wall clock in game code",
+				() =>
+				{
+					Directory.CreateDirectory(Path.GetDirectoryName(clockProbe)!);
+					File.WriteAllText(clockProbe, """
+						using System;
+						using UnityEngine;
+						using Unused = System.Diagnostics.Stopwatch;
+						namespace SelfTest.Clock
+						{
+							public class Stopwatch
+							{
+								public static Stopwatch StartNew() => new Stopwatch();
+							}
+
+							public class SelfTestClockProbe
+							{
+								// Thread.Sleep(10) and Time.realtimeSinceStartup in a comment are not code.
+								private string m_text = "DateTime.UtcNow";
+								private string m_name = nameof(System.Diagnostics.Stopwatch) + nameof(Time.realtimeSinceStartup);
+								private Type m_type = typeof(System.Diagnostics.Stopwatch);
+
+								private void Sleep(int milliseconds)
+								{
+								}
+
+								private float Probe()
+								{
+									Sleep(10);
+									var watch = Stopwatch.StartNew();
+									DateTime parsed = DateTime.Parse("2026-12-08");
+									return Time.deltaTime + Time.time + parsed.Second;
+								}
+							}
+						}
+
+						""".Replace("\r\n", "\n"), new UTF8Encoding(false));
+					File.WriteAllText(audioProbe, "using UnityEngine;\npublic class SelfTestAudioProbe\n{\n\tprivate float Probe()\n\t{\n\t\treturn Time.realtimeSinceStartup;\n\t}\n}\n", new UTF8Encoding(false));
+				},
+				() =>
+				{
+					Directory.Delete(Path.GetDirectoryName(clockProbe)!, recursive: true);
+					File.Delete(audioProbe);
+				});
+			var supportProbe = Path.Combine(fixture, ProbeFolder, "TestSupport", "SelfTestSupportProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"read the wall clock in an Editor-only branch of a TestSupport file",
+				() =>
+				{
+					Directory.CreateDirectory(Path.GetDirectoryName(supportProbe)!);
+					File.WriteAllText(supportProbe, "#if UNITY_EDITOR\nusing UnityEngine;\npublic class SelfTestSupportProbe\n{\n\tprivate double Probe()\n\t{\n\t\treturn Time.realtimeSinceStartupAsDouble;\n\t}\n}\n#endif\n", new UTF8Encoding(false));
+				},
+				() => Directory.Delete(Path.GetDirectoryName(supportProbe)!, recursive: true),
+				"NameCheckProbes/TestSupport/SelfTestSupportProbe.cs:7: Time.realtimeSinceStartupAsDouble reads the wall clock in test code");
+			// The exemption is the class TestTimeout in its own file: not a
+			// second type in that file, and not a class of the same full name
+			// in another file.
+			var testTimeout = Script(fixture, "TestTimeout.cs");
+			Check(
+				fixture,
+				failures,
+				"read the wall clock from a second type in TestTimeout.cs",
+				() => Replace(testTimeout, "#endif", "\tpublic static class SelfTestSecondTimeout\n\t{\n\t\tpublic static float Now() => Time.realtimeSinceStartup;\n\t}\n#endif"),
+				Restorer(testTimeout),
+				"TestTimeout.cs:", "Time.realtimeSinceStartup reads the wall clock in test code");
+			Check(
+				fixture,
+				failures,
+				"declare another RiseAndSwine.TestSupport.TestTimeout in a TestSupport file and read the wall clock in it",
+				() =>
+				{
+					Directory.CreateDirectory(Path.GetDirectoryName(supportProbe)!);
+					File.WriteAllText(supportProbe, "using UnityEngine;\nnamespace RiseAndSwine.TestSupport\n{\n\tpublic static partial class TestTimeout\n\t{\n\t\tpublic static double Now() => Time.realtimeSinceStartupAsDouble;\n\t}\n}\n", new UTF8Encoding(false));
+				},
+				() => Directory.Delete(Path.GetDirectoryName(supportProbe)!, recursive: true),
+				"NameCheckProbes/TestSupport/SelfTestSupportProbe.cs:6: Time.realtimeSinceStartupAsDouble reads the wall clock in test code");
+			// An allowed method is allowed its counted reads of its one API: two
+			// more reads on one line count as two, another clock is not allowed,
+			// and an entry that matches nothing is stale.
+			var cutover = Script(fixture, "CutoverScreenSmokeTestSupport.cs");
+			Check(
+				fixture,
+				failures,
+				"read the allowed clock twice more on one line of a method the wall clock check allows",
+				() => Replace(cutover, "private static void SeedNetworkOffline()\n\t\t{\n", "private static void SeedNetworkOffline()\n\t\t{\n\t\t\t_ = Time.realtimeSinceStartupAsDouble + Time.realtimeSinceStartupAsDouble;\n"),
+				Restorer(cutover),
+				"CutoverScreenSmokeTestSupport.SeedNetworkOffline may read it 1 time(s)",
+				"and reads it 3 time(s)");
+			var replayTests = Path.Combine(fixture, "Assets/Tests/PhysicsReplay/PhysicsReplayTests.cs");
+			Check(
+				fixture,
+				failures,
+				"swap the clock a method the wall clock check allows reads for Thread.Sleep",
+				() => Replace(replayTests, "double wall = Time.realtimeSinceStartupAsDouble;", "System.Threading.Thread.Sleep(1);\n\t\tdouble wall = 0d;"),
+				Restorer(replayTests),
+				"PhysicsReplayTests.cs:", "Thread.Sleep reads the wall clock in test code, which runs on",
+				"the wall clock check allows PhysicsReplayTests.ReplayHooksAreInert 1 read(s) of Time.realtimeSinceStartupAsDouble, and it has none");
+
 			// Vendored code (the .editorconfig's generated_code sections) is out
 			// of the audio check but inside the physics check, as before. The
 			// probe is a new file of a third-party assembly, so the third-party
@@ -5732,6 +5904,12 @@ internal static class SelfTest
 	private static void BuildFixture(string root, string fixture)
 	{
 		CopyDirectory(Path.Combine(root, "Assets/Scripts"), Path.Combine(fixture, "Assets/Scripts"));
+		// The test files with reads the wall clock check allows; the rest of
+		// Assets/Tests stays out of the fixture.
+		foreach (var path in WallClockTestChecks.Allowed.Select(a => a.Path).Where(p => !p.StartsWith("Assets/Scripts/", StringComparison.Ordinal)).Distinct())
+		{
+			CopyFile(Path.Combine(root, path), Path.Combine(fixture, path));
+		}
 		Directory.CreateDirectory(Path.Combine(fixture, ProbeFolder));
 		// GameCode reads the vendored-code sections.
 		CopyFile(Path.Combine(root, ".editorconfig"), Path.Combine(fixture, ".editorconfig"));
