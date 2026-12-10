@@ -3144,6 +3144,9 @@ internal static class SelfTest
 						Store.GetInt(LootCrateSlotValues.Restored(sceneName, sceneName));
 						string slot = LootCrateSlotValues.Restored("Inactive", sceneName);
 						string pair = LootCrateSlotValues.Pair(sceneName, Missing.Value);
+						new SettingsData().SetInt(RiseAndSwine.TestSupport.SaveFixtureKeys.Volume, 1);
+						RiseAndSwine.TestSupport.FixtureProbe.Out(out string leaked);
+						new SettingsData().SetInt(leaked, 2);
 					}
 				}
 				public static class KeyExtensions
@@ -3159,6 +3162,10 @@ internal static class SelfTest
 				{
 					public void SetInt([SaveKey] string key, int value) { }
 					public void LoadXml(string key) { SetInt(key, 1); }
+				}
+				public static partial class FixtureHalves
+				{
+					public static void Use() => new SettingsData().SetInt(s_fixture, 1);
 				}
 			}
 			""";
@@ -3176,9 +3183,50 @@ internal static class SelfTest
 			failures.Add("style save-key-source: the probe lost its // HOPS marker, so the call diamond is not tested");
 		}
 		source = source.Replace("\t\t// HOPS\n", hops.ToString(), StringComparison.Ordinal);
+		// The save tests' fixture catalogue: trusted in TestSupport only, and
+		// held to the constant rules with no game key's text.
+		const string fixtures = """
+			#if UNITY_EDITOR
+			namespace RiseAndSwine.TestSupport
+			{
+				public static class SaveFixtureKeys
+				{
+					public const string Volume = "volume";
+					public const string Copied = "Scrap";
+					public const string Joined = "vol" + "ume";
+					public static string Family(string name) => name;
+				}
+				public static class FixtureProbe
+				{
+					public static void Seed(RiseAndSwine.Saves.SettingsData data)
+					{
+						data.SetInt(SaveFixtureKeys.Volume, 1);
+						string local = SaveFixtureKeys.Volume;
+						data.SetInt(local, 2);
+					}
+					// Written here, but used as a key outside TestSupport.
+					public static void Out(out string key)
+					{
+						key = SaveFixtureKeys.Volume;
+					}
+				}
+			}
+			namespace RiseAndSwine.Saves
+			{
+				public static partial class FixtureHalves
+				{
+					private static readonly string s_fixture = RiseAndSwine.TestSupport.SaveFixtureKeys.Volume;
+				}
+			}
+			#endif
+			""";
+		// TestSupport code can ship in a player, so the fixture catalogue is
+		// parsed as the Editor sees it, inside `#if UNITY_EDITOR`.
+		var editor = CSharpParseOptions.Default.WithPreprocessorSymbols("UNITY_EDITOR");
 		var tree = CSharpSyntaxTree.ParseText(source, path: Path.Combine(root, "Assets/SaveKeyProbe.cs"));
+		var fixtureTree = CSharpSyntaxTree.ParseText(fixtures, editor, Path.Combine(root, "Assets/Scripts/Game/TestSupport/FixtureProbe.cs"));
 		var timer = System.Diagnostics.Stopwatch.StartNew();
-		var found = StyleChecks.Scan(root, [tree], [tree.FilePath]);
+		var found = StyleChecks.Scan(root, [tree, fixtureTree], [tree.FilePath, fixtureTree.FilePath]);
 		s_breakages++;
 		if (timer.Elapsed > TimeSpan.FromSeconds(10))
 		{
@@ -3218,6 +3266,9 @@ internal static class SelfTest
 				// A value of the value catalogue is not a key, and its arguments
 				// are checked like a key family's.
 				"save key `LootCrateSlotValues.Restored(sceneName, sceneName)`", "key family argument `\"Inactive\"` of LootCrateSlotValues.Restored",
+				"save fixture key `RiseAndSwine.TestSupport.SaveFixtureKeys.Volume` outside a TestSupport folder",
+				// A fixture key set in TestSupport and used as a key elsewhere.
+				"save key `leaked`", "save key `s_fixture`",
 			],
 			[SaveKeySources.CatalogueRule] =
 			[
@@ -3228,6 +3279,11 @@ internal static class SelfTest
 				"ProgressKeys.Defaulted: parameter levelName must not have a default value",
 				// A family may use its own catalogue's constants only.
 				"LootCrateSlotValues.Foreign: `ProgressKeys.Scrap` is not a literal, a parameter, `+`, string.Format or string.Concat",
+				"SaveFixtureKeys.Copied is the game key ProgressKeys.Scrap; use it instead",
+				"SaveFixtureKeys.Joined must be a public const string set to one string literal",
+				"SaveFixtureKeys may only hold key constants",
+				// The probe outside TestSupport is a player's view.
+				"`RiseAndSwine.TestSupport.SaveFixtureKeys.Volume` names SaveFixtureKeys outside `#if UNITY_EDITOR`",
 			],
 			[SaveKeySources.BindingRule] = ["cannot bind `Store.Put(ProgressKeys.Scrap, Missing.Value)`", "cannot bind `LootCrateSlotValues.Pair(sceneName, Missing.Value)`"],
 		};
@@ -3251,6 +3307,34 @@ internal static class SelfTest
 			{
 				failures.Add($"style {rule}: unexpected hits: {string.Join(" | ", actual)}");
 			}
+		}
+		// The fixture catalogue outside a TestSupport folder.
+		s_breakages++;
+		var misplaced = CSharpSyntaxTree.ParseText(fixtures, editor, Path.Combine(root, "Assets/FixtureProbe.cs"));
+		if (!StyleChecks.Scan(root, [tree, misplaced], [misplaced.FilePath]).Any(hit => hit.Key.Rule == SaveKeySources.CatalogueRule &&
+				hit.Item.StartsWith("SaveFixtureKeys must be in a TestSupport folder", StringComparison.Ordinal)))
+		{
+			failures.Add("style save-key-catalogue: a fixture catalogue outside TestSupport should be reported");
+		}
+		// The fixture catalogue and its uses outside `#if UNITY_EDITOR`, and
+		// the same in an Editor folder, which players leave out.
+		s_breakages++;
+		var unguardedText = fixtures.Replace("#if UNITY_EDITOR\n", "", StringComparison.Ordinal).Replace("#endif\n", "", StringComparison.Ordinal);
+		var unguarded = CSharpSyntaxTree.ParseText(unguardedText, editor, fixtureTree.FilePath);
+		var unguardedHits = StyleChecks.Scan(root, [tree, unguarded], [unguarded.FilePath])
+			.Where(hit => hit.Key.Rule == SaveKeySources.CatalogueRule).Select(hit => hit.Item).ToList();
+		if (unguardedText == fixtures ||
+			!unguardedHits.Any(item => item.StartsWith("SaveFixtureKeys must be inside `#if UNITY_EDITOR`", StringComparison.Ordinal)) ||
+			!unguardedHits.Any(item => item.StartsWith("`SaveFixtureKeys.Volume` names SaveFixtureKeys outside `#if UNITY_EDITOR`", StringComparison.Ordinal)))
+		{
+			failures.Add($"style save-key-catalogue: a fixture catalogue and its uses outside #if UNITY_EDITOR should be reported; got {string.Join(" | ", unguardedHits)}");
+		}
+		s_cleanChanges++;
+		var editorFolder = CSharpSyntaxTree.ParseText(unguardedText, editor, Path.Combine(root, "Assets/Scripts/Game/TestSupport/Editor/FixtureProbe.cs"));
+		if (StyleChecks.Scan(root, [tree, editorFolder], [editorFolder.FilePath]).Any(hit => hit.Key.Rule == SaveKeySources.CatalogueRule &&
+				hit.Item.Contains("UNITY_EDITOR", StringComparison.Ordinal)))
+		{
+			failures.Add("style save-key-catalogue: a fixture catalogue in an Editor folder is Editor-only");
 		}
 		// Without one of the catalogues the rule cannot tell a key from text.
 		s_breakages++;
