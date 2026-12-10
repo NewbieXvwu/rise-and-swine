@@ -8,6 +8,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
+/// <summary>Checks that animation components and their clips agree.</summary>
 // A legacy Animation must never point at a nonlegacy clip (Unity refuses the
 // pair at runtime), and a converted playback must keep its default clip in
 // m_Clips with the state name the code still uses. Scenes are read as YAML;

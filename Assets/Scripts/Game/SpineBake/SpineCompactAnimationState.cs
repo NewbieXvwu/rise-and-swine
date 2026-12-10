@@ -4,6 +4,7 @@ using System.Text;
 
 namespace RiseAndSwine.SpineBake
 {
+	/// <summary>Plays baked Spine clips on tracks, with the Spine runtime's timing and callbacks.</summary>
 	// A line-by-line port of Spine 3.4's AnimationState
 	// (Assets/Scripts/Assembly-CSharp/Spine/AnimationState.cs) for baked clips.
 	// Keep it that way: the order of time updates, callbacks and track changes
@@ -21,10 +22,13 @@ namespace RiseAndSwine.SpineBake
 	// Only Animation.Apply/Mix is replaced, by SpineCompactSkeleton.Apply.
 	public sealed class SpineCompactAnimationState
 	{
+		/// <summary>Called when an animation starts or ends on a track.</summary>
 		public delegate void StartEndDelegate(SpineCompactAnimationState state, int trackIndex);
 
+		/// <summary>Called for each event key an animation passes.</summary>
 		public delegate void EventDelegate(SpineCompactAnimationState state, int trackIndex, SpineCompactEvent e);
 
+		/// <summary>Called when an animation completes a loop, with how many loops it has completed.</summary>
 		public delegate void CompleteDelegate(SpineCompactAnimationState state, int trackIndex, int loopCount);
 
 		private readonly SpineCompactAnimationStateData data;

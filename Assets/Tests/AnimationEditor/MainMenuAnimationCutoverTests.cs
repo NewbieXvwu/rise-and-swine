@@ -9,6 +9,7 @@ using RiseAndSwine.Modding;
 using UnityEditor;
 using UnityEngine;
 
+/// <summary>Checks the main menu's cutover: three clips on playbacks, no legacy copies, fields rebound.</summary>
 public sealed class MainMenuAnimationCutoverTests
 {
 	private static readonly string[] Prefabs =

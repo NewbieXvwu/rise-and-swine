@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Messages
 {
+	/// <summary>Sends a typed message to the components of a GameObject, as SendMessage did.</summary>
 	// Typed replacement for GameObject.SendMessage / SendMessageUpwards with
 	// SendMessageOptions.DontRequireReceiver.
 	//

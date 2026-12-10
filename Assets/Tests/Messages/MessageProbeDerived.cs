@@ -1,5 +1,5 @@
 #if UNITY_EDITOR
-// Declares a private method with the same name as one in MessageProbe.
+/// <summary>Declares a private method with the same name as one in MessageProbe.</summary>
 public class MessageProbeDerived : MessageProbe
 {
 	private void Shadowed()

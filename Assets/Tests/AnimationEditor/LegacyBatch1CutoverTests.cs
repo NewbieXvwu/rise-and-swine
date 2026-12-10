@@ -7,6 +7,7 @@ using RiseAndSwine.Modding;
 using UnityEditor;
 using UnityEngine;
 
+/// <summary>Checks the batch 1 cutover: owners use playbacks, and the clips are not legacy and have no copies.</summary>
 public sealed class LegacyBatch1CutoverTests
 {
 	private static readonly Dictionary<string, string[]> Owners = new Dictionary<string, string[]>(StringComparer.Ordinal)

@@ -19,6 +19,7 @@ namespace RiseAndSwine.SpineBake
 	[RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 	public sealed class SpineCompactPlayback : MonoBehaviour
 	{
+		/// <summary>Which clock advances the playback: game time, or GameTime.RealTimeDelta.</summary>
 		public enum TimeSource
 		{
 			Scaled,

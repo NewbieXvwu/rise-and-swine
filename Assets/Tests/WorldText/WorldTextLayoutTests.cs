@@ -12,6 +12,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
+/// <summary>Checks that converted world text draws where TextMesh drew it.</summary>
 // World text converted from TextMesh to TextMeshPro must not move, change
 // colour or change what it is drawn over (docs/plans/animation-and-text.md, T1).
 // The measuring code is WorldTextParity and the converter WorldTextConverter

@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Presentation
 {
@@ -6,24 +7,26 @@ namespace RiseAndSwine.Presentation
 	{
 		private void Awake()
 		{
-			rotationVelocity = UnityEngine.Random.Range(minRotation, maxRotation);
-			currentRotation = transform.rotation.eulerAngles;
+			m_rotationVelocity = UnityEngine.Random.Range(m_minRotation, m_maxRotation);
+			m_currentRotation = transform.rotation.eulerAngles;
 		}
 
 		private void Update()
 		{
-			currentRotation.z = currentRotation.z + rotationVelocity * Time.unscaledDeltaTime;
-			transform.rotation = Quaternion.Euler(currentRotation);
+			m_currentRotation.z = m_currentRotation.z + m_rotationVelocity * Time.unscaledDeltaTime;
+			transform.rotation = Quaternion.Euler(m_currentRotation);
 		}
 
+		[FormerlySerializedAs("maxRotation")]
 		[SerializeField]
-		private float maxRotation;
+		private float m_maxRotation;
 
+		[FormerlySerializedAs("minRotation")]
 		[SerializeField]
-		private float minRotation;
+		private float m_minRotation;
 
-		private float rotationVelocity;
+		private float m_rotationVelocity;
 
-		private Vector3 currentRotation;
+		private Vector3 m_currentRotation;
 	}
 }

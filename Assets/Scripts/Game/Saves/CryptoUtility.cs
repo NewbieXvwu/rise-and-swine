@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 
 namespace RiseAndSwine.Saves
 {
+	/// <summary>Encrypts and decrypts the save files with AES, from a key and salt derived the way the original game did, so the original saves still open.</summary>
 	public class CryptoUtility
 	{
 		public CryptoUtility(string key)
