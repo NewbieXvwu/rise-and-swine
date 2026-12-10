@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.IO;
 using System.Reflection;
@@ -17,6 +17,7 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 	/// and the parts Contraption.ActivateOnePartOfType selects. The output of
 	/// each run is written to Library/Samples/BalloonSandbagStart.txt.
 	/// </summary>
+	[PrebuildSetup(typeof(GameStateRunStart))]
 	public sealed class BalloonSandbagSampleTests
 	{
 		private const string SampleName = "BalloonSandbagStart.txt";

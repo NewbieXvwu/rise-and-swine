@@ -18,6 +18,7 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 	/// gadget buttons and the saved part keys (BuildUiSampleTestSupport). The
 	/// output of each run is written to Library/Samples/BuildUi.txt.
 	/// </summary>
+	[PrebuildSetup(typeof(GameStateRunStart))]
 	public sealed class BuildUiSampleTests
 	{
 		private const string SampleName = "BuildUi.txt";

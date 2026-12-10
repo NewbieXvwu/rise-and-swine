@@ -20,7 +20,11 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 	// Each test writes what it saw to Library/Samples/GameStates/<test>.txt
 	// and the union of those files to Library/Samples/GameStateTransitions.txt,
 	// with the list's header, so after a full run that file is the list to
-	// check in. Nothing here refuses or logs anything at run time.
+	// check in. GameStateRunStart empties the folder when a run starts, so the
+	// union is what this run saw. The test arms the recorder; the driver opens
+	// and closes its window (GameStateRecorder.Open and Close), so a test sees
+	// neither the previous test's teardown nor the frames after its script.
+	// Nothing here refuses or logs anything at run time.
 	public static class GameStateTransitionLog
 	{
 		public const string TransitionsName = "GameStateTransitions.txt";
@@ -36,8 +40,9 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 
 		private const string SequenceHeader =
 			"# Every LevelManager.SetGameState request PlayModeSmokeTests.MainMenuToLevelCompleteAndSave\n"
-			+ "# makes, in order: mode, source state, requested state, stored state\n"
-			+ "# (GameStateTransitionLog). \"tool\" marks a request from tooling.\n";
+			+ "# makes from the main menu to the press of the results screen's continue button, in order:\n"
+			+ "# mode, source state, requested state, stored state (GameStateTransitionLog).\n"
+			+ "# \"tool\" marks a request from tooling.\n";
 
 		private const BindingFlags PublicStatic = BindingFlags.Public | BindingFlags.Static;
 
@@ -46,13 +51,26 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 		private static readonly MethodInfo s_end = s_recorder.GetMethod("End", PublicStatic);
 		private static readonly PropertyInfo s_rows = s_recorder.GetProperty("Rows", PublicStatic);
 		private static readonly PropertyInfo s_failure = s_recorder.GetProperty("Failure", PublicStatic);
+		private static readonly PropertyInfo s_opened = s_recorder.GetProperty("Opened", PublicStatic);
+		private static readonly PropertyInfo s_closed = s_recorder.GetProperty("Closed", PublicStatic);
 		private static readonly FieldInfo s_toolPrefix = s_recorder.GetField("ToolPrefix", PublicStatic);
 
 		private static string Library => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Library", "Samples"));
 
+		private static string Seen => Path.Combine(Library, "GameStates");
+
 		private static string Expected => Path.Combine(Application.dataPath, "Tests", "Samples", "Expected");
 
-		/// <summary>Starts recording, from nothing.</summary>
+		/// <summary>Forgets what earlier runs saw; GameStateRunStart calls it once per run.</summary>
+		public static void StartRun()
+		{
+			if (Directory.Exists(Seen))
+			{
+				Directory.Delete(Seen, true);
+			}
+		}
+
+		/// <summary>Arms the recorder, from nothing; the driver opens its window.</summary>
 		public static void Begin()
 		{
 			Require();
@@ -79,10 +97,15 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 			{
 				return failure;
 			}
+			if (!(bool)s_opened.GetValue(null) || !(bool)s_closed.GetValue(null))
+			{
+				return test + ": the driver did not " + ((bool)s_opened.GetValue(null) ? "close" : "open")
+					+ " the game state recording window (GameStateRecorder.Open after its first scene, Close at the end of its script)";
+			}
 			string[] rows = (string[])s_rows.GetValue(null);
 			string toolPrefix = (string)s_toolPrefix.GetValue(null);
 
-			string seen = Path.Combine(Library, "GameStates");
+			string seen = Seen;
 			Directory.CreateDirectory(seen);
 			File.WriteAllText(Path.Combine(seen, test + ".txt"), string.Concat(rows.Select(row => row + "\n")));
 			List<string> union = Directory.GetFiles(seen, "*.txt")
@@ -99,7 +122,11 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 
 			var problems = new List<string>();
 			List<string> listed = Lines(Path.Combine(Expected, TransitionsName));
-			if (listed.Count == 0)
+			if (listed == null)
+			{
+				problems.Add(Missing(TransitionsName));
+			}
+			else if (listed.Count == 0)
 			{
 				problems.Add(Unseeded(TransitionsName, recordedList));
 			}
@@ -117,7 +144,11 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 			if (pinSequence)
 			{
 				List<string> sequence = Lines(Path.Combine(Expected, SequenceName));
-				if (sequence.Count == 0)
+				if (sequence == null)
+				{
+					problems.Add(Missing(SequenceName));
+				}
+				else if (sequence.Count == 0)
 				{
 					problems.Add(Unseeded(SequenceName, recordedSequence));
 				}
@@ -138,19 +169,24 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 
 		private static void Require()
 		{
-			if (s_begin == null || s_end == null || s_rows == null || s_failure == null || s_toolPrefix == null)
+			if (s_begin == null || s_end == null || s_rows == null || s_failure == null || s_opened == null || s_closed == null || s_toolPrefix == null)
 			{
-				throw new InvalidOperationException("GameStateRecorder.Begin, End, Rows, Failure or ToolPrefix was not found");
+				throw new InvalidOperationException("GameStateRecorder.Begin, End, Rows, Failure, Opened, Closed or ToolPrefix was not found");
 			}
 		}
 
 		// The rows of a checked-in file, without its comments and blank lines;
-		// none when it is missing.
+		// null when it is missing.
 		private static List<string> Lines(string path)
 		{
 			return File.Exists(path)
 				? File.ReadAllLines(path).Where(line => line.Length > 0 && !line.StartsWith("#", StringComparison.Ordinal)).ToList()
-				: new List<string>();
+				: null;
+		}
+
+		private static string Missing(string name)
+		{
+			return "Assets/Tests/Samples/Expected/" + name + " is missing; it is checked in, with its header even before it is seeded.";
 		}
 
 		private static string Unseeded(string name, string recorded)

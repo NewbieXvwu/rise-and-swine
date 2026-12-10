@@ -19,6 +19,7 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 	/// changes (ContraptionSampleTestSupport). The output of each run is
 	/// written to Library/Samples/ContraptionQueries.txt.
 	/// </summary>
+	[PrebuildSetup(typeof(GameStateRunStart))]
 	public sealed class ContraptionSampleTests
 	{
 		private const string SampleName = "ContraptionQueries.txt";

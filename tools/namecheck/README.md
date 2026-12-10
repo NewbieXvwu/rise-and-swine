@@ -940,7 +940,12 @@ assignments to its requested-state parameter (`Continue`). From these come
 the (source, stored) pairs of game code, the `GameStateChanged` receivers
 with the states they name, and every other member that reads the state or
 names one. Requests in Editor test drivers, the replay harness and the
-screenshot tool (`s_tooling`) are listed apart.
+screenshot tool are listed apart. Which files those are is read from the
+PlayMode recorder's own list, `s_toolingFiles` in
+`Assets/Scripts/Game/TestSupport/GameStateRecorder.cs` (parsed with
+`UNITY_EDITOR` defined; a folder ends with `/`), so the recorder and check 28
+use one list; a missing recorder or a list that is not string literal paths
+under `Assets/` fails.
 
 The page is a static upper bound, not a record of play; it has no line
 numbers. A stale page fails with the states whose sections changed;
@@ -966,10 +971,15 @@ of both files against the static table of 27: a game code request must be
 able to run in that mode from the source state and ask for the requested state
 (a request whose state is not a constant asks for any), and the mode must
 store that state for it. A row outside the bound means the generator missed a
-path. Rows marked `tool` (requests from the files of `s_tooling`), comments
-and blank lines are skipped; a missing file, an unknown mode or state and a
-row without four fields fail. It runs with 27, outside `CheckAll`;
-`GameStateTableCases` covers it.
+path. A row marked `tool` (a request whose caller is in one of the
+recorder's `s_toolingFiles`) must be well formed but is not checked against
+the bound; comments and blank lines are skipped. A missing file, an unknown
+mode or state and a row without exactly four fields (after `tool `) fail. It
+runs with 27, outside `CheckAll`; `GameStateTableCases` covers rows within
+the bound, a state the mode does not store, a request nothing makes, a request
+only another mode's code makes, a row only a dynamic request covers, malformed
+game and tool rows, empty lists, a missing file, and the recorder's list
+(tooling and not, not literals, outside `Assets/`, empty, missing).
 
 ## Files to update deliberately
 

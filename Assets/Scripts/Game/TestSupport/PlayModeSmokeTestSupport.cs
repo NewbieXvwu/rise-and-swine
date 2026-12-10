@@ -309,6 +309,9 @@ namespace RiseAndSwine.TestSupport
 					}
 					yield return current;
 				}
+				// The end of the script ends the transitions this test is
+				// compared on, whatever the frames until the test reads them do.
+				GameStateRecorder.Close();
 				Finished = true;
 			}
 
@@ -324,6 +327,9 @@ namespace RiseAndSwine.TestSupport
 					() => menuLoaded && UnityEngine.Object.FindAnyObjectByType<MainMenu>() != null,
 					"the main menu", 60f);
 				SceneManager.sceneLoaded -= onLoaded;
+				// The previous test's scene, and its LevelManager's OnDestroy
+				// request, are gone: from here the transitions are this test's.
+				GameStateRecorder.Open();
 
 				string saveDirectory = WPFPrefs.PersistentDataPath;
 				NoLoaderPathsAtMainMenu = !Directory.Exists(ModProfileStore.GetModsDirectory(saveDirectory))
@@ -485,6 +491,10 @@ namespace RiseAndSwine.TestSupport
 				Require(levelCompleteButtons > 0, "LevelCompleteButtonActionCheck found no button on the results screen.");
 				Debug.Log("LevelCompleteButtonActionCheck: " + levelCompleteButtons + " results screen button(s), " + changedButtons + " of them changed by LevelComplete, match their old MethodCallers.");
 				resultsContinueButton.Activate();
+				// The transitions this test is compared on end with the press: the
+				// next level's loading, and level 1-1's teardown, take as many
+				// frames as the loader needs.
+				GameStateRecorder.Close();
 				yield return WaitFor(
 					() => Singleton<GameManager>.Instance.CurrentLevel == 1,
 					"the game to continue to the next level", 30f);
