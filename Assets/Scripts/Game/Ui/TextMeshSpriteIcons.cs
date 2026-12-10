@@ -65,7 +65,7 @@ namespace RiseAndSwine.Ui
 					if (spriteData != null && spriteIcon.AtlasReference != null)
 					{
 						replaced = TextMeshSpriteIcons.ReplaceOutsideSprites(replaced, spriteIcon.Tag, TextMeshSpriteIcons.SpriteTag(spriteIcon.Tag));
-						quadUvs[spriteIcon.Tag] = TextMeshSpriteIcons.QuadUv(spriteData.uv);
+						quadUvs[spriteIcon.Tag] = TextMeshSpriteIcons.QuadUv(spriteData.UV);
 					}
 				}
 			}

@@ -164,6 +164,16 @@ public static class LevelBaker
 	{
 		"episode_1",
 		"episode_1_cave",
+		"episode_2",
+		"episode_2_cave",
+		"episode_3",
+		"episode_3_cave",
+		"episode_4",
+		"episode_4_cave",
+		"episode_5",
+		"episode_5_cave",
+		"episode_race",
+		"episode_6",
 	};
 
 	// Sets every loader's m_dataSource to what BakedFolders says, through
@@ -397,13 +407,19 @@ public static class LevelBaker
 	// machine whose bake cannot be looked at afterwards (a CI runner; the
 	// check puts the files back) still says what changed. Lines are paired by
 	// number, which shows a changed value; after a line was added or removed
-	// only the first difference means much.
+	// only the first difference means much. Binary files (the terrain data)
+	// are compared by byte: decoded as text, two different invalid bytes both
+	// become the replacement character and the difference would vanish.
 	private static string Differences(Dictionary<string, byte[]> a, Dictionary<string, byte[]> b, string path)
 	{
 		const int shown = 6;
 		if (!a.TryGetValue(path, out byte[] x) || !b.TryGetValue(path, out byte[] y))
 		{
 			return a.ContainsKey(path) ? "  (the bake no longer writes it)" : "  (a file the bake did not write before)";
+		}
+		if (!IsText(path, x) || !IsText(path, y))
+		{
+			return ByteDifferences(x, y, shown);
 		}
 		string[] before = Encoding.UTF8.GetString(x).Split('\n');
 		string[] after = Encoding.UTF8.GetString(y).Split('\n');
@@ -419,6 +435,43 @@ public static class LevelBaker
 			}
 		}
 		text.Append($"  {differing} lines differ ({before.Length} lines before, {after.Length} now).");
+		return text.ToString();
+	}
+
+	private static readonly UTF8Encoding s_strictUtf8 = new UTF8Encoding(false, true);
+
+	// Text a line diff can show: not a .bytes file, valid UTF-8, no NUL.
+	private static bool IsText(string path, byte[] contents)
+	{
+		if (path.EndsWith(".bytes", StringComparison.OrdinalIgnoreCase) || Array.IndexOf(contents, (byte)0) >= 0)
+		{
+			return false;
+		}
+		try
+		{
+			s_strictUtf8.GetString(contents);
+			return true;
+		}
+		catch (DecoderFallbackException)
+		{
+			return false;
+		}
+	}
+
+	// The first offsets where two binary files differ, with the bytes there.
+	private static string ByteDifferences(byte[] before, byte[] after, int shown)
+	{
+		var text = new StringBuilder();
+		int differing = 0;
+		int common = Math.Min(before.Length, after.Length);
+		for (int offset = 0; offset < common; offset++)
+		{
+			if (before[offset] != after[offset] && differing++ < shown)
+			{
+				text.Append($"  byte {offset}: {before[offset]:x2} → {after[offset]:x2}\n");
+			}
+		}
+		text.Append($"  {differing} of the first {common} bytes differ ({before.Length} bytes before, {after.Length} now).");
 		return text.ToString();
 	}
 

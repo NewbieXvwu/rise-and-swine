@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Levels
 {
+	/// <summary>The scene object that loads the current level: it takes the episode's level loader for the current level index and starts it.</summary>
 	public class LevelStub : MonoBehaviour
 	{
 		private void Awake()

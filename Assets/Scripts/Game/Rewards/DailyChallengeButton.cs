@@ -13,6 +13,15 @@ namespace RiseAndSwine.Rewards
 {
 	public class DailyChallengeButton : WPFMonoBehaviour
 	{
+		// How far in front of the HUD camera the dialog is placed.
+		private const float DialogDistanceFromCamera = 10f;
+
+		// Brings a crate just in front of its silhouette.
+		private const float CrateInFrontOfSilhouette = 0.1f;
+
+		// Seconds between two steps of the loading dots.
+		private const float LoadingDotSeconds = 0.6f;
+
 		private bool DailyChallengeShown
 		{
 			get
@@ -60,7 +69,7 @@ namespace RiseAndSwine.Rewards
 		private void Start()
 		{
 			m_dialog = DailyChallengeDialog.Create();
-			m_dialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + new Vector3(0f, 0f, 10f);
+			m_dialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + new Vector3(0f, 0f, DialogDistanceFromCamera);
 			m_dialog.Close();
 			if (ShowingCutscene)
 			{
@@ -221,7 +230,7 @@ namespace RiseAndSwine.Rewards
 				if (crate != null)
 				{
 					crate.transform.parent = m_lootCrates.transform;
-					crate.transform.localPosition = silhouette.transform.localPosition + new Vector3(0f, 0f, -0.1f);
+					crate.transform.localPosition = silhouette.transform.localPosition + new Vector3(0f, 0f, -CrateInFrontOfSilhouette);
 					crate.transform.localScale = Vector3.one;
 					crate.transform.localRotation = Quaternion.identity;
 					crate.layer = base.gameObject.layer;
@@ -279,7 +288,7 @@ namespace RiseAndSwine.Rewards
 		{
 			TextMeshPro[] texts = m_loadingIndicator.GetComponentsInChildren<TextMeshPro>();
 			m_loadingIndicator.gameObject.SetActive(true);
-			float wait = 0.6f;
+			float wait = LoadingDotSeconds;
 			for (int i = 0; i < texts.Length; i++)
 			{
 				texts[i].text = string.Empty;

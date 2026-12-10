@@ -6,6 +6,7 @@ using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Construction
 {
+	/// <summary>The thumb of the part list's scroll bar: dragging it scrolls the list.</summary>
 	public class PartListingScrollbutton : Widget
 	{
 		private void Update()

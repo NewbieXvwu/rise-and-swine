@@ -1,0 +1,6 @@
+[
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Audio.AudioFX.type", "new": "m_type", "formerlySerializedAs": true},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Audio.MusicManager.MusicChange.time", "new": "Time"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Audio.MusicManager.MusicChange.music", "new": "Music"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Audio.MusicManager.m_isNativeMusicPlaying", "new": "s_isNativeMusicPlaying"}
+]

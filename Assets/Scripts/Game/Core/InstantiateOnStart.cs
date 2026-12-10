@@ -2,6 +2,7 @@
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Instantiates a prefab at this object's place when it starts, optionally as its child, and can hide this object's own renderer.</summary>
 	public class InstantiateOnStart : MonoBehaviour
 	{
 		private void Start()

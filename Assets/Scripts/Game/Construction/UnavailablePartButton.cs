@@ -7,6 +7,7 @@ using Sprite = RiseAndSwine.Ui.Sprite;
 
 namespace RiseAndSwine.Construction
 {
+	/// <summary>The button of a part the player cannot use yet: pressing it plays its lock and star animations.</summary>
 	[RequireComponent(typeof(Sprite))]
 	[RequireComponent(typeof(BoxCollider))]
 	public class UnavailablePartButton : Widget

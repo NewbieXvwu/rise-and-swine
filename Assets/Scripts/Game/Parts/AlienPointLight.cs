@@ -2,6 +2,7 @@
 
 namespace RiseAndSwine.Parts
 {
+	/// <summary>The alien light: touching it switches night vision instead of a plain light.</summary>
 	public class AlienPointLight : PointLight
 	{
 		private void OnDestroy()
