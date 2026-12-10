@@ -670,6 +670,7 @@ GameObject:
   - component: {fileID: 114336772253499325}
   - component: {fileID: 114440085671213558}
   - component: {fileID: 1465864156917954183}
+  - component: {fileID: 9073732940145884810}
   m_Layer: 10
   m_Name: OKButton
   m_TagString: Untagged
@@ -802,10 +803,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1046474060900054}
-    m_targetComponent: TextDialog
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 9073732940145884810}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -859,6 +861,19 @@ MonoBehaviour:
   m_AnimatePhysics: 0
   m_MaterialCurves: []
   m_PlaybackCurves: []
+--- !u!114 &9073732940145884810
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1152845505617681}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cbd0720536504c61975e14d76120fc36, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.CakeRace.CakeRaceLockedDialogAction
+  m_target: {fileID: 114845976255610598}
 --- !u!1 &1179624389817060
 GameObject:
   m_ObjectHideFlags: 0
@@ -3006,6 +3021,7 @@ GameObject:
   - component: {fileID: 65784717966768598}
   - component: {fileID: 114790354751039686}
   - component: {fileID: 114857690025723836}
+  - component: {fileID: -3152224849029008978}
   m_Layer: 10
   m_Name: BackgroundBox
   m_TagString: Untagged
@@ -3062,10 +3078,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1046474060900054}
-    m_targetComponent: TextDialog
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -3152224849029008978}
   messageTargetObject: {fileID: 0}
   targetComponent: MainMenu
   methodToInvoke: OpenConfirmationPopup
@@ -3093,6 +3110,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   sortingLayerName: Popup
+--- !u!114 &-3152224849029008978
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1679120327606321}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cbd0720536504c61975e14d76120fc36, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.CakeRace.CakeRaceLockedDialogAction
+  m_target: {fileID: 114845976255610598}
 --- !u!1 &1696720069681136
 GameObject:
   m_ObjectHideFlags: 0
@@ -3107,6 +3137,7 @@ GameObject:
   - component: {fileID: 114975234700103149}
   - component: {fileID: 65922794179695963}
   - component: {fileID: 114891592076796282}
+  - component: {fileID: 8380445339569972969}
   m_Layer: 10
   m_Name: CloseButton
   m_TagString: Untagged
@@ -3238,10 +3269,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1046474060900054}
-    m_targetComponent: TextDialog
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 8380445339569972969}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -3256,6 +3288,19 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
+--- !u!114 &8380445339569972969
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1696720069681136}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cbd0720536504c61975e14d76120fc36, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.CakeRace.CakeRaceLockedDialogAction
+  m_target: {fileID: 114845976255610598}
 --- !u!1 &1716346183866889
 GameObject:
   m_ObjectHideFlags: 0

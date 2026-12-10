@@ -1,0 +1,15 @@
+[
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Rewards.DoubleRewardButton.texts", "new": "m_texts"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Rewards.DoubleRewardIcon.renderers", "new": "m_renderers", "formerlySerializedAs": true},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Rewards.DoubleRewardIcon.instance", "new": "s_instance"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Rewards.FreeCrateAdReward.renderers", "new": "m_renderers"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Rewards.FreeCrateAdReward.reward", "new": "m_reward"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Rewards.LootCrateButton.collider", "new": "m_collider"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Rewards.LootCrateSlot.index", "new": "m_index"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Rewards.LootCrateSlot.identifier", "new": "m_identifier"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Rewards.LootRewardElement.tier", "new": "m_tier", "formerlySerializedAs": true},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Store.NotEnoughCoinsPopup.instance", "new": "s_instance"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Store.NotEnoughCoinsPopup.popup", "new": "m_popup"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Store.OnPurchaseSucceeded.items", "new": "m_items", "formerlySerializedAs": true},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Rewards.SnoutCoinSingle.snoutCoinSinglePrefab", "new": "s_snoutCoinSinglePrefab"}
+]

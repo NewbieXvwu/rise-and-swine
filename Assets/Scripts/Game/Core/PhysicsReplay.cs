@@ -444,6 +444,10 @@ namespace RiseAndSwine.Core
 					table.AppendLine("- " + error);
 				}
 			}
+			// Where the time went, for the local check's timing line.
+			table.AppendLine().AppendLine(string.Format(CultureInfo.InvariantCulture,
+				"Time in the batches: {0:0} s, of which {1:0} s writing the loaded scenes, {2:0} s writing the physics traces, {3:0} s comparing the two runs' files.",
+				session.totalSeconds, session.SnapshotSeconds, session.TraceSeconds, session.CompareSeconds));
 			Debug.Log("Physics replay level source check:\n" + table);
 			string reportFolder = Path.GetDirectoryName(Path.GetFullPath(session.outputPath));
 			Directory.CreateDirectory(reportFolder);
@@ -706,6 +710,29 @@ namespace RiseAndSwine.Core
 		}
 #endif
 
+		// Every attempt starts from the same fresh save, as a player starts a
+		// level with the save it has: in-level collection and statue writes
+		// must not carry into the next attempt. WPFPrefs prefers
+		// PhysicsReplay.ProfilePath over ReplayFixture.ProfilePath, so the
+		// attempt folder is set on both.
+		private static void PrepareAttempt(string profileRoot)
+		{
+			string attemptProfile = Path.Combine(profileRoot, "attempt");
+			if (Directory.Exists(attemptProfile))
+			{
+				Directory.Delete(attemptProfile, true);
+			}
+			Directory.CreateDirectory(attemptProfile);
+			ProfilePath = attemptProfile;
+			ReplayFixture.ProfilePath = attemptProfile;
+			GameProgress.ReloadForReplay();
+			PlayerProgress playerProgress = Singleton<PlayerProgress>.Instance;
+			if (playerProgress)
+			{
+				playerProgress.ReloadForReplay();
+			}
+		}
+
 		// Removes temporary session state and scratch profile folders after completion or failure.
 		public static void CleanupSession(string sessionPath)
 		{
@@ -731,6 +758,13 @@ namespace RiseAndSwine.Core
 				Directory.Delete(profileRoot, true);
 			}
 			ReplayFixture.ProfilePath = null;
+			// Otherwise it outlives the session, pointing at the deleted folder.
+			ProfilePath = null;
+			// The launch hook and seed live across a frame of the batch coroutine;
+			// leaving Play mode there skips its finally, and without a domain
+			// reload they would reach the next session or test.
+			ReplayFixture.HudInput = null;
+			AttemptSeed = null;
 		}
 
 		// Starts one batch of a prepared replay in the current Play session.
@@ -858,6 +892,8 @@ namespace RiseAndSwine.Core
 			int oldRenderInterval = OnDemandRendering.renderFrameInterval;
 			int oldFrameRate = Application.targetFrameRate;
 			bool oldBackground = Application.runInBackground;
+			// Set once PrepareAttempt has (re)made the attempt save folder.
+			bool attemptProfileMade = false;
 			bool oldDeterministicAudioClock = AudioManager.ReplayDeterministicAudioClock;
 			bool oldSkipNetwork = NetworkManager.SkipNetworkChecksForTests;
 			bool oldSkipOnlineLogin = HatchManager.SkipOnlineLoginForTests;
@@ -871,6 +907,10 @@ namespace RiseAndSwine.Core
 			string keyPrefix = secondRun ? BakedKeyPrefix : string.Empty;
 			string stepHashPath = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_STEP_HASHES");
 			var stopwatch = Stopwatch.StartNew();
+			// What the level source check spends its time on, for its report.
+			var snapshotTime = new Stopwatch();
+			var compareTime = new Stopwatch();
+			TimeSpan traceTime = TimeSpan.Zero;
 			Scene replayScene = default;
 			var batchResults = new List<Result>();
 			var batchComparisons = new List<LevelSourceComparison>();
@@ -905,6 +945,7 @@ namespace RiseAndSwine.Core
 				ProfilePath = Path.GetFullPath(Path.Combine(session.profileRoot, batchIndex.ToString(CultureInfo.InvariantCulture)));
 				Directory.CreateDirectory(ProfilePath);
 				ReplayFixture.ProfilePath = ProfilePath;
+				string batchProfile = ProfilePath;
 				stagingScene = SceneManager.CreateScene("SplashScreen");
 				SceneManager.SetActiveScene(stagingScene);
 				GameObject spawner;
@@ -974,6 +1015,8 @@ namespace RiseAndSwine.Core
 							}
 							long startTicks = Time.timeAsRational.Count;
 							Require(startTicks == targetTicks, $"Expected startTicks {targetTicks}, got {startTicks} in {level}.");
+							attemptProfileMade = true;
+							PrepareAttempt(session.profileRoot);
 							int seed = statistical ? StrictSeed + sample : StrictSeed;
 							Random.InitState(seed);
 							GameTime.Pause(false);
@@ -1001,6 +1044,7 @@ namespace RiseAndSwine.Core
 								// joints, apart from the first step's snapshot: the
 								// only physics a level without a blueprint shows.
 								string snapshot = SnapshotPath(keyPrefix + level, session.traceFolder);
+								snapshotTime.Start();
 								using (var writer = new StreamWriter(snapshot, false))
 								{
 #if UNITY_EDITOR
@@ -1008,9 +1052,12 @@ namespace RiseAndSwine.Core
 #endif
 									PhysicsTrace.WriteSnapshot(replayScene, writer, "physics once loaded");
 								}
+								snapshotTime.Stop();
 								if (secondRun)
 								{
+									compareTime.Start();
 									batchComparisons.Add(CompareWithBytes(level + SceneSuffix, SnapshotPath(level, session.traceFolder), snapshot));
+									compareTime.Stop();
 								}
 							}
 							// Every shipped template comes from the loader, and the clones
@@ -1109,16 +1156,38 @@ namespace RiseAndSwine.Core
 								}
 								yield return null;
 
+								// Play goes out in the input phase of the launch frame,
+								// as a player's Play does: GuiManager.Update sends it
+								// before IngameCamera.Update, so scene fans, dynamic
+								// collectables and RigidbodyFreezer see it and the
+								// camera follows from that same frame. SimAttempt
+								// launches the SimHost's and the players' attempts the
+								// same way.
 								AttemptSeed = seed;
+								bool launched = false;
+								ReplayFixture.HudInput = () =>
+								{
+									if (launched)
+									{
+										return;
+									}
+									launched = true;
+									EventManager.Send(new UIEvent(UIEvent.Type.Play));
+								};
 								try
 								{
-									manager.SetGameState(LevelManager.GameState.Running);
+									yield return null;
 								}
 								finally
 								{
+									ReplayFixture.HudInput = null;
 									AttemptSeed = null;
 								}
-								Require(manager.ContraptionRunning, $"Game did not start {result.key}.");
+								Require(launched, $"GuiManager.Update did not run the launch of {result.key}.");
+								// No fallback to setting Running: a Play the game refuses
+								// (GameMode ignores it while ConstructionUI reports a drag)
+								// is a failure to look at, not something to start anyway.
+								Require(manager.ContraptionRunning, $"Play did not start {result.key}.");
 								if (flushDeferredLightInit && manager.LightManager != null)
 								{
 									FlushPendingLightUpdates(manager.LightManager);
@@ -1178,11 +1247,15 @@ namespace RiseAndSwine.Core
 									File.AppendAllText(stepHashPath, result.key + "\t" + string.Join(",",
 										attempt.StepHashes.Select(hash => hash.ToString("x16", CultureInfo.InvariantCulture))) + "\n");
 								}
+								attempt.Close();
+								traceTime += attempt.TraceTime;
 								attempt = null;
 								if (secondRun)
 								{
 									string key = result.key.Substring(BakedKeyPrefix.Length);
+									compareTime.Start();
 									batchComparisons.Add(CompareWithBytes(key, TracePath(key, session.traceFolder), TracePath(result.key, session.traceFolder)));
+									compareTime.Stop();
 								}
 							}
 							else
@@ -1199,6 +1272,8 @@ namespace RiseAndSwine.Core
 							}
 							yield return SceneManager.UnloadSceneAsync(replayScene);
 							replayScene = default;
+							ProfilePath = batchProfile;
+							ReplayFixture.ProfilePath = batchProfile;
 							if (result.missing)
 							{
 								break;
@@ -1210,6 +1285,17 @@ namespace RiseAndSwine.Core
 			}
 			finally
 			{
+				// Only a failed batch still has a trace open here. Closing flushes it and
+				// can throw (full disk); that must not skip the restores below or hide
+				// the failure that got us here.
+				try
+				{
+					attempt?.Close();
+				}
+				catch (Exception error)
+				{
+					Debug.LogException(error);
+				}
 				attempt = null;
 				stepFailure = null;
 				ReplayFixture.Scene = null;
@@ -1240,9 +1326,32 @@ namespace RiseAndSwine.Core
 				{
 					Object.Destroy(borrowed);
 				}
+				// The attempt's save folder, last and only if this batch made it
+				// (not some older folder of that name). A player whose batch fails
+				// quits without CompleteSession, which deletes the rest of the
+				// session's profile root; a failed delete must not hide the batch's
+				// own failure.
+				string attemptProfile = Path.Combine(session.profileRoot, "attempt");
+				if (attemptProfileMade)
+				{
+					try
+					{
+						if (Directory.Exists(attemptProfile))
+						{
+							Directory.Delete(attemptProfile, true);
+						}
+					}
+					catch (Exception error)
+					{
+						Debug.LogException(error);
+					}
+				}
 			}
 
 			session.totalSeconds += stopwatch.Elapsed.TotalSeconds;
+			session.SnapshotSeconds += snapshotTime.Elapsed.TotalSeconds;
+			session.TraceSeconds += traceTime.TotalSeconds;
+			session.CompareSeconds += compareTime.Elapsed.TotalSeconds;
 			session.results.AddRange(batchResults);
 			session.SourceComparisons.AddRange(batchComparisons);
 			session.LevelLoads.AddRange(batchLoads);
@@ -1775,16 +1884,30 @@ namespace RiseAndSwine.Core
 			// before the first step and its bodies after each step, or null.
 			public string TracePath { get; set; }
 
-			private void Trace(Action<TextWriter> write, bool append)
+			// The time spent writing the trace (the level source check's timing).
+			public TimeSpan TraceTime => m_traceTime.Elapsed;
+
+			// Open from the first step until Close, not reopened for each step.
+			private StreamWriter m_traceWriter;
+			private readonly Stopwatch m_traceTime = new();
+
+			private void Trace(Action<TextWriter> write)
 			{
 				if (TracePath == null)
 				{
 					return;
 				}
-				using (var writer = new StreamWriter(TracePath, append))
-				{
-					write(writer);
-				}
+				m_traceTime.Start();
+				m_traceWriter ??= new StreamWriter(TracePath, false);
+				write(m_traceWriter);
+				m_traceTime.Stop();
+			}
+
+			// Writes out the rest of the trace; call it before the file is read.
+			public void Close()
+			{
+				m_traceWriter?.Dispose();
+				m_traceWriter = null;
 			}
 
 			public Attempt(Scene scene, bool statistical, float timestep)
@@ -1800,11 +1923,11 @@ namespace RiseAndSwine.Core
 				if (Steps == 0)
 				{
 					RequireDarkLevelLightCollidersInitialized();
-					Trace(writer => PhysicsTrace.WriteSnapshot(scene, writer), false);
+					Trace(writer => PhysicsTrace.WriteSnapshot(scene, writer));
 				}
 				scene.GetPhysicsScene().Simulate(timestep);
 				Steps++;
-				Trace(writer => PhysicsTrace.WriteBodies(scene, Steps, writer), true);
+				Trace(writer => PhysicsTrace.WriteBodies(scene, Steps, writer));
 				if (statistical)
 				{
 					return;
@@ -1995,6 +2118,11 @@ namespace RiseAndSwine.Core
 			public string selection;
 			public float timestep;
 			public double totalSeconds;
+			// Of totalSeconds, the level source check's time writing the loaded
+			// scenes, writing the physics traces and comparing the two runs' files.
+			public double SnapshotSeconds;
+			public double TraceSeconds;
+			public double CompareSeconds;
 			public string traceFolder = string.Empty;
 			public List<BatchPlan> batches = new();
 			public List<Result> results = new();

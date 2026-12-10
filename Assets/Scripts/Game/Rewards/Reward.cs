@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Rewards
 {
@@ -10,7 +11,7 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return rewardIcon;
+				return m_rewardIcon;
 			}
 		}
 
@@ -18,31 +19,31 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return countTxt;
+				return m_countText;
 			}
 		}
 
 		private void Awake()
 		{
-			countTxt = rewardCount.GetComponent<TextMeshPro>();
+			m_countText = m_rewardCount.GetComponent<TextMeshPro>();
 			UpdateBackground(false);
 		}
 
 		private void UpdateBackground(bool lit = false)
 		{
-			rewardBG.SetActive(!lit);
-			rewardBGLit.SetActive(lit);
+			m_rewardBackground.SetActive(!lit);
+			m_rewardBackgroundLit.SetActive(lit);
 		}
 
 		public void SetRewards(List<DailyReward> rewards)
 		{
-			if (rewardIcon != null)
+			if (m_rewardIcon != null)
 			{
-				Destroy(rewardIcon.gameObject);
+				Destroy(m_rewardIcon.gameObject);
 			}
 			if (rewards.Count > 1)
 			{
-				rewardIcon = ((GameObject)Instantiate(Resources.Load("UI/Amazon/RewardBundle"))).GetComponent<RewardIcon>();
+				m_rewardIcon = ((GameObject)Instantiate(Resources.Load("UI/Amazon/RewardBundle"))).GetComponent<RewardIcon>();
 				SetRewardCount(0, "x");
 			}
 			else
@@ -51,23 +52,23 @@ namespace RiseAndSwine.Rewards
 				{
 					return;
 				}
-				rewardIcon = Instantiate<GameObject>(GetRewardPrefab(rewards[0].Prize)).GetComponent<RewardIcon>();
+				m_rewardIcon = Instantiate<GameObject>(GetRewardPrefab(rewards[0].Prize)).GetComponent<RewardIcon>();
 				SetRewardCount(rewards[0].PrizeCount, "x");
 			}
-			rewardIcon.transform.parent = transform;
-			rewardIcon.transform.localPosition = rewardPosition.localPosition;
-			rewardIcon.SetButtonState(RewardIcon.State.NotAvailable);
+			m_rewardIcon.transform.parent = transform;
+			m_rewardIcon.transform.localPosition = m_rewardPosition.localPosition;
+			m_rewardIcon.SetButtonState(RewardIcon.State.NotAvailable);
 		}
 
 		public GameObject GetRewardPrefab(PrizeType prizeType)
 		{
-			if (rewardPrefabs == null)
+			if (m_rewardPrefabs == null)
 			{
-				rewardPrefabs = new Dictionary<PrizeType, GameObject>();
+				m_rewardPrefabs = new Dictionary<PrizeType, GameObject>();
 			}
-			if (rewardPrefabs.ContainsKey(prizeType))
+			if (m_rewardPrefabs.ContainsKey(prizeType))
 			{
-				return rewardPrefabs[prizeType];
+				return m_rewardPrefabs[prizeType];
 			}
 			GameObject gameObject = null;
 			switch (prizeType)
@@ -88,19 +89,19 @@ namespace RiseAndSwine.Rewards
 					gameObject = (Resources.Load("UI/Amazon/RewardNightVision") as GameObject);
 					break;
 			}
-			rewardPrefabs.Add(prizeType, gameObject);
+			m_rewardPrefabs.Add(prizeType, gameObject);
 			return gameObject;
 		}
 
 		public void SetState(RewardIcon.State newState)
 		{
-			if (rewardIcon == null)
+			if (m_rewardIcon == null)
 			{
 				return;
 			}
-			rewardIcon.SetButtonState(newState);
-			claimedIcon.SetActive(newState == RewardIcon.State.Claimed);
-			countTxt.gameObject.SetActive(newState != RewardIcon.State.Claimed);
+			m_rewardIcon.SetButtonState(newState);
+			m_claimedIcon.SetActive(newState == RewardIcon.State.Claimed);
+			m_countText.gameObject.SetActive(newState != RewardIcon.State.Claimed);
 			UpdateBackground(newState == RewardIcon.State.ClaimNow);
 		}
 
@@ -110,41 +111,46 @@ namespace RiseAndSwine.Rewards
 
 		public void SetRewardCount(int count, string prefix = "x")
 		{
-			if (countTxt == null)
+			if (m_countText == null)
 			{
 				return;
 			}
 			if (count > 0)
 			{
-				countTxt.GetComponent<Renderer>().enabled = true;
-				countTxt.text = string.Format("{0}{1}", prefix, count);
+				m_countText.GetComponent<Renderer>().enabled = true;
+				m_countText.text = string.Format("{0}{1}", prefix, count);
 			}
 			else
 			{
-				countTxt.text = string.Empty;
-				countTxt.GetComponent<Renderer>().enabled = false;
+				m_countText.text = string.Empty;
+				m_countText.GetComponent<Renderer>().enabled = false;
 			}
 		}
 
+		[FormerlySerializedAs("rewardPosition")]
 		[SerializeField]
-		private Transform rewardPosition;
+		private Transform m_rewardPosition;
 
+		[FormerlySerializedAs("rewardCount")]
 		[SerializeField]
-		private GameObject rewardCount;
+		private GameObject m_rewardCount;
 
+		[FormerlySerializedAs("claimedIcon")]
 		[SerializeField]
-		private GameObject claimedIcon;
+		private GameObject m_claimedIcon;
 
+		[FormerlySerializedAs("rewardBG")]
 		[SerializeField]
-		private GameObject rewardBG;
+		private GameObject m_rewardBackground;
 
+		[FormerlySerializedAs("rewardBGLit")]
 		[SerializeField]
-		private GameObject rewardBGLit;
+		private GameObject m_rewardBackgroundLit;
 
-		private TextMeshPro countTxt;
+		private TextMeshPro m_countText;
 
-		private RewardIcon rewardIcon;
+		private RewardIcon m_rewardIcon;
 
-		private Dictionary<PrizeType, GameObject> rewardPrefabs;
+		private Dictionary<PrizeType, GameObject> m_rewardPrefabs;
 	}
 }
