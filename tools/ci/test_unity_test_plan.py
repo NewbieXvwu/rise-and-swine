@@ -145,6 +145,18 @@ class VerifyTests(unittest.TestCase):
         inconclusive = [dict(s, results=[dict(r, status="Inconclusive") for r in s["results"]]) for s in RAN_WITH_PARITY]
         self.assertIn("did not pass:", test_plan.verify(TESTS, inconclusive, parity=True))
 
+    def test_two_planned_tests_of_one_name_need_two_results(self):
+        # DeepSeek's review of #506: a result names no assembly, and the
+        # check counted names as a set, so one passing result covered both.
+        tests = [test("Dup.T", assembly="A"), test("Dup.T", assembly="B"), test("Other")]
+        one = [status("Dup.T", "Other")]
+        self.assertIn("planned but not run: Dup.T (1 of 2 ran)", test_plan.verify(tests, one, parity=False))
+        self.assertIsNone(test_plan.verify(tests, [status("Dup.T", "Other"), status("Dup.T")], parity=False))
+        three = [status("Dup.T", "Other"), status("Dup.T", "Dup.T")]
+        self.assertIn("ran more than once: Dup.T (3 times, 2 planned)", test_plan.verify(tests, three, parity=False))
+        skipped = [status("Dup.T", "Other"), {"status": "completed", "results": [{"fullName": "Dup.T", "status": "Skipped"}]}]
+        self.assertIn("did not pass: Dup.T (Skipped)", test_plan.verify(tests, skipped, parity=False))
+
     def test_a_test_allowed_not_to_pass_may_skip_but_not_fail(self):
         audio = "AudioOutputTests.PlayOnAwakeStopsNativePlaybackAndKeepsItsTime"
         self.assertIn(audio, test_plan.ALLOWED_NOT_PASSED)

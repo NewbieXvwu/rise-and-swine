@@ -821,6 +821,14 @@ else
     summary="$summary, $editor_passed editor tests passed"
 fi
 summary="$summary, $playmode_passed playmode tests passed"
+# The planned tests that did not pass and were allowed not to (verified
+# above: ALLOWED_NOT_PASSED in unity_test_plan.py, the save trace without the
+# maintainer's save), named so a pass does not read as every test passing.
+not_passed="$(jq -rs '[.[].results[]? | select(.status != "Passed") | "\(.fullName) (\(.status))"] | unique | "\(length)\t\(join(", "))"' \
+    "$results/editor.json" "$results/playmode.json" 2>/dev/null || true)"
+if [[ -n "$not_passed" && "${not_passed%%$'\t'*}" != 0 ]]; then
+    summary="$summary, ${not_passed%%$'\t'*} allowed not to pass: ${not_passed#*$'\t'}"
+fi
 [[ "$bake" == no ]] || summary="$summary, every level rebaked to the same bytes"
 [[ -z "$bake_reused" ]] || summary="$summary, the same Unity inputs rebaked as in $bake_reused"
 [[ "$parity" == no ]] || summary="$summary, every baked level loads as its binary data"

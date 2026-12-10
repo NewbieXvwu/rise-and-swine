@@ -73,6 +73,7 @@ line that is no kind of answer line continues the warning before it.
 import json
 import re
 import sys
+from collections import Counter
 
 UNCATEGORIZED = "Uncategorized"
 # The Play mode physics replays every check runs (PhysicsReplayTests.cs).
@@ -266,17 +267,23 @@ def verify(tests, statuses, parity, allowed=()):
     them Passed (but those in ALLOWED_NOT_PASSED or allowed, which may also
     end Skipped or Inconclusive), or why not."""
     _, skipped, _ = plan(tests, parity)
-    expected = {t["FullName"] for t in tests if not t.get("Explicit")} - set(skipped)
-    names = ran_names(statuses)
-    ran = set(names)
+    # Counted, not a set: two assemblies (or both test modes) can each have a
+    # test of the same full name, and a result names no assembly, so each
+    # planned copy needs a result of its own (DeepSeek's review of #506).
+    expected = Counter(t["FullName"] for t in tests if not t.get("Explicit") and t["FullName"] not in set(skipped))
+    ran = Counter(ran_names(statuses))
     problems = []
-    twice = sorted({n for n in names if names.count(n) > 1})
+    twice = sorted(n for n in ran if n in expected and ran[n] > expected[n])
     if twice:
-        problems.append(f"ran more than once: {', '.join(twice)}")
-    if expected - ran:
-        problems.append(f"planned but not run: {', '.join(sorted(expected - ran))}")
-    if ran - expected:
-        problems.append(f"run but not planned: {', '.join(sorted(n or '(no name)' for n in ran - expected))}")
+        problems.append("ran more than once: " + ", ".join(
+            n if expected[n] == 1 else f"{n} ({ran[n]} times, {expected[n]} planned)" for n in twice))
+    missing = sorted(n for n in expected if ran[n] < expected[n])
+    if missing:
+        problems.append("planned but not run: " + ", ".join(
+            n if expected[n] == 1 else f"{n} ({ran[n]} of {expected[n]} ran)" for n in missing))
+    unplanned = sorted(n or "(no name)" for n in ran if n not in expected)
+    if unplanned:
+        problems.append(f"run but not planned: {', '.join(unplanned)}")
     may_skip = set(ALLOWED_NOT_PASSED) | set(allowed)
     not_passed = []
     for status in statuses:
