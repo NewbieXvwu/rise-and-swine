@@ -3824,6 +3824,31 @@ internal static class SelfTest
 			File.WriteAllText(Path.Combine(baseline, "Widget.cs.txt"), "field-name|1\nmagic-number|1\n");
 			File.WriteAllText(Path.Combine(baseline, "Other.cs.txt"), "magic-number|1\n");
 		});
+		var plan = Path.Combine(root, MovePlans.Folder, "fixture.json");
+		Expect("a move plan whose helper file is missing", "the helper file Assets/Missing.cs does not exist", write: false, () =>
+		{
+			Directory.CreateDirectory(Path.GetDirectoryName(plan)!);
+			File.WriteAllText(plan, "{ \"owner\": \"Fixture.Widget\", \"helpers\": [ { \"file\": \"Assets/Missing.cs\" } ] }");
+		});
+
+		// Members moved into a helper object (H5 3c): a move plan that names
+		// Other's file as a helper of Widget lets the debt go along.
+		File.WriteAllText(widget, "namespace Fixture { internal class Widget { private int bad; private int Next() => 32; } }");
+		File.WriteAllText(other, "namespace Fixture { internal class Other { private int Value() => 31; } }");
+		Directory.CreateDirectory(Path.GetDirectoryName(plan)!);
+		File.WriteAllText(plan, "{ \"owner\": \"Fixture.Widget\", \"helpers\": [ { \"file\": \"Assets/Other.cs\" } ] }");
+		problems.Clear();
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", problems, []);
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		rows = StyleRows(root);
+		if (problems.Count > 0 || !rows.Contains("Assets/Other.cs|magic-number|1\n", StringComparison.Ordinal)
+			|| !rows.Contains("Assets/Widget.cs|magic-number|1\n", StringComparison.Ordinal))
+		{
+			failures.Add($"style member move: the writer should move the debt to the helper's file and the check accept it: {rows} {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Git(root, "reset", "-q", "--hard");
+		StyleChecks.Git(root, "clean", "-qfd");
 	}
 
 	// known-serialized-paths.txt may only shrink against the merge base: a new

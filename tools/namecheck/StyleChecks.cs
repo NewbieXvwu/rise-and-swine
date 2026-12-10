@@ -96,7 +96,7 @@ internal static class StyleChecks
 		var firstParty = sources.Where(file => GameCode.ExclusionReason(root, file.Relative, vendored) == null)
 			.Select(file => file.Path).ToHashSet(StringComparer.Ordinal);
 		var trees = sources.Select(file => CSharpSyntaxTree.ParseText(Sources.Read(file.Path), options, file.Path)).ToArray();
-		var groups = PartialGroups.Of(sources.Zip(trees, (file, tree) => (file.Relative, tree)));
+		var groups = PartialGroups.Of(sources.Zip(trees, (file, tree) => (file.Relative, tree)), MovePlans.Helpers(root, problems));
 		var hits = Scan(root, trees, firstParty).ToLookup(hit => Bucket(hit.Key.Rule));
 		problems.AddRange(hits["error"].Select(Diagnostic));
 		notices.Add($"H3 transition attributes: [FormerlySerializedAs] {hits["alias"].Count(hit => hit.Key.Rule == "formerly-serialized-as")}; [LevelDataName] {hits["alias"].Count(hit => hit.Key.Rule == "level-data-name")}.");

@@ -124,7 +124,7 @@ internal static class PartTypeUses
 			.OrderBy(path => path, StringComparer.Ordinal)
 			.Select(path => Sources.Parse(Sources.Read(path), options, path));
 		var trees = model.SyntaxTrees.Concat(others).ToArray();
-		groups = PartialGroups.Of(trees.Select(tree => (CodeModel.Relative(root, tree.FilePath), tree)));
+		groups = PartialGroups.Of(trees.Select(tree => (CodeModel.Relative(root, tree.FilePath), tree)), MovePlans.Helpers(root, null));
 		var compilation = CSharpCompilation.Create("PartTypeUses", trees,
 			new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
 			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
