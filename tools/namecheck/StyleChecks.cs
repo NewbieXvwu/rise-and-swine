@@ -701,7 +701,7 @@ internal static class StyleChecks
 			}
 		}
 
-		SaveKeySources.Collect(semantic, Add);
+		SaveKeySources.Collect(root, semantic, Add);
 
 		void Add(SyntaxNode node, string rule, string item) => hits.TryAdd((file, rule, node.SpanStart),
 			new Hit(new Key(file, rule), node.SpanStart, node.GetLocation().GetLineSpan().StartLinePosition.Line + 1, item));

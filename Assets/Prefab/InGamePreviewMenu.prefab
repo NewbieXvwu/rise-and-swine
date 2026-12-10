@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 65634427074473471}
   - component: {fileID: 114106621441519382}
   - component: {fileID: 114659076168879930}
+  - component: {fileID: 7603307373806241592}
   m_Layer: 10
   m_Name: ObjectiveSlot1
   m_TagString: Untagged
@@ -143,15 +144,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1461753599920698}
-    m_targetComponent: PreviewMenu
-    m_methodToInvoke: OpenObjectiveTutorial
-    m_parameters:
-    - typeName: System.String
-      name: slot
-      stringValue: 1
-      intValue: 0
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
+  m_action: {fileID: 7603307373806241592}
   messageTargetObject: {fileID: 1461753599920698}
   targetComponent: PreviewMenu
   methodToInvoke: OpenObjectiveTutorial
@@ -184,6 +181,20 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &7603307373806241592
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1038510714322003}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60caa7882bc24b878022cacbc5823eb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.PreviewMenuAction
+  m_target: {fileID: 114357527668483638}
+  m_slot: 1
 --- !u!1 &1093631336689877
 GameObject:
   m_ObjectHideFlags: 0
@@ -1453,6 +1464,7 @@ MonoBehaviour:
     m_targetComponent: 
     m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 0}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: GoToMainMenu
@@ -3834,6 +3846,7 @@ GameObject:
   - component: {fileID: 65081870855252103}
   - component: {fileID: 114830498053751466}
   - component: {fileID: 114114080142610174}
+  - component: {fileID: 9080575178291559022}
   m_Layer: 10
   m_Name: ObjectiveSlot2
   m_TagString: Untagged
@@ -3962,15 +3975,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1461753599920698}
-    m_targetComponent: PreviewMenu
-    m_methodToInvoke: OpenObjectiveTutorial
-    m_parameters:
-    - typeName: System.String
-      name: slot
-      stringValue: 2
-      intValue: 0
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
+  m_action: {fileID: 9080575178291559022}
   messageTargetObject: {fileID: 1461753599920698}
   targetComponent: PreviewMenu
   methodToInvoke: OpenObjectiveTutorial
@@ -4003,6 +4012,20 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &9080575178291559022
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1675205716031894}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60caa7882bc24b878022cacbc5823eb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.PreviewMenuAction
+  m_target: {fileID: 114357527668483638}
+  m_slot: 2
 --- !u!1 &1699401446737916
 GameObject:
   m_ObjectHideFlags: 0
@@ -5066,6 +5089,7 @@ GameObject:
   - component: {fileID: 114897147740367104}
   - component: {fileID: 114687217660210101}
   - component: {fileID: 114317310468846509}
+  - component: {fileID: -187812280236323776}
   m_Layer: 10
   m_Name: RewardVideoButton
   m_TagString: Untagged
@@ -5180,10 +5204,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1913054616619837}
-    m_targetComponent: RewardVideoButton
-    m_methodToInvoke: StartRewardVideo
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -187812280236323776}
   messageTargetObject: {fileID: 0}
   targetComponent: InGameFlightMenu
   methodToInvoke: CompleteLevelWithThreeStars
@@ -5257,6 +5282,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_anchor: 1
   relativePosition: -80.73592
+--- !u!114 &-187812280236323776
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1913054616619837}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cdbd134f944c433bb15b25a8a72d98cd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.RewardVideoButtonAction
+  m_target: {fileID: 114897147740367104}
+  m_kind: 1
 --- !u!1 &1922399070075428
 GameObject:
   m_ObjectHideFlags: 0
@@ -5832,6 +5871,7 @@ GameObject:
   - component: {fileID: 65547888897772614}
   - component: {fileID: 114196224088368592}
   - component: {fileID: 114533358587786610}
+  - component: {fileID: -602776630345634165}
   m_Layer: 10
   m_Name: ObjectiveSlot3
   m_TagString: Untagged
@@ -5960,15 +6000,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1461753599920698}
-    m_targetComponent: PreviewMenu
-    m_methodToInvoke: OpenObjectiveTutorial
-    m_parameters:
-    - typeName: System.String
-      name: slot
-      stringValue: 3
-      intValue: 0
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
+  m_action: {fileID: -602776630345634165}
   messageTargetObject: {fileID: 1461753599920698}
   targetComponent: PreviewMenu
   methodToInvoke: OpenObjectiveTutorial
@@ -6001,3 +6037,17 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &-602776630345634165
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1990577703229256}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60caa7882bc24b878022cacbc5823eb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.PreviewMenuAction
+  m_target: {fileID: 114357527668483638}
+  m_slot: 3

@@ -11,6 +11,7 @@ using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
+/// <summary>What one bake did, checked.</summary>
 // What one bake did, checked: every record of the level data, every name its
 // prefab overrides set (where the value went, or that the game drops it as
 // it always has), the terrain data, and the round trip through the saved
