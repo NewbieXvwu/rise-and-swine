@@ -277,21 +277,21 @@ MonoBehaviour:
   disabledConfirmButton: {fileID: 0}
   positionSoftCurrencyButton: 0
   softCurrencyPosition: 0
-  skinNames: []
-  priceLabel: {fileID: 6842701564389889965}
-  timerLabel: {fileID: 2530427254518210962}
-  crateHolder: {fileID: 4380194145491733}
-  timerInfos:
+  m_skinNames: []
+  m_priceLabel: {fileID: 6842701564389889965}
+  m_timerLabel: {fileID: 2530427254518210962}
+  m_crateHolder: {fileID: 4380194145491733}
+  m_timerInfos:
   - {fileID: 1401218294260944}
   - {fileID: 1093548477846523}
-  gridLayout: {fileID: 114821756350667461}
-  epicItemPrefab: {fileID: 1276641304054959, guid: 193829e5f8def48d479f63193c55b5d4, type: 3}
-  rareItemPrefab: {fileID: 1461025829848294, guid: 61643b37069f0d9c45fef3a72e64de69, type: 3}
-  commonItemPrefab: {fileID: 1728702126058330, guid: 7c6e7b9a964699ab4a772aff73164832, type: 3}
-  randomItemPrefab: {fileID: 1998051854041346, guid: 8fe38c4ebb57b8aa4df2c2b2f2e8de59, type: 3}
-  skeletonAnimation: {fileID: 4460680764531047280}
-  openNowControls: {fileID: 1607047941102447}
-  unlockNowControls: {fileID: 1455239706549879}
+  m_gridLayout: {fileID: 114821756350667461}
+  m_epicItemPrefab: {fileID: 1276641304054959, guid: 193829e5f8def48d479f63193c55b5d4, type: 3}
+  m_rareItemPrefab: {fileID: 1461025829848294, guid: 61643b37069f0d9c45fef3a72e64de69, type: 3}
+  m_commonItemPrefab: {fileID: 1728702126058330, guid: 7c6e7b9a964699ab4a772aff73164832, type: 3}
+  m_randomItemPrefab: {fileID: 1998051854041346, guid: 8fe38c4ebb57b8aa4df2c2b2f2e8de59, type: 3}
+  m_skeletonAnimation: {fileID: 4460680764531047280}
+  m_openNowControls: {fileID: 1607047941102447}
+  m_unlockNowControls: {fileID: 1455239706549879}
 --- !u!33 &33617271777541215
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -2001,6 +2001,7 @@ GameObject:
   - component: {fileID: 65285821177441721}
   - component: {fileID: 114698969983061635}
   - component: {fileID: 114962959666377793}
+  - component: {fileID: -5417945634994600736}
   m_Layer: 10
   m_Name: BackgroundBox
   m_TagString: Untagged
@@ -2057,10 +2058,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1013852115046727}
-    m_targetComponent: UnlockLootCrateSlotDialog
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -5417945634994600736}
   messageTargetObject: {fileID: 0}
   targetComponent: MainMenu
   methodToInvoke: OpenConfirmationPopup
@@ -2088,6 +2090,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   sortingLayerName: Popup
+--- !u!114 &-5417945634994600736
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1326231554929444}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 05975a8a0506498d9801917fa2245737, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.UnlockLootCrateSlotDialogAction
+  m_target: {fileID: 114874289947485025}
+  m_kind: 3
 --- !u!1 &1336105403682070
 GameObject:
   m_ObjectHideFlags: 0
@@ -2102,6 +2118,7 @@ GameObject:
   - component: {fileID: 114276951668171041}
   - component: {fileID: 65116900538213669}
   - component: {fileID: 114402283744513368}
+  - component: {fileID: -5281888023210058862}
   m_Layer: 10
   m_Name: CloseButton
   m_TagString: Untagged
@@ -2233,10 +2250,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1013852115046727}
-    m_targetComponent: UnlockLootCrateSlotDialog
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -5281888023210058862}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -2251,6 +2269,20 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
+--- !u!114 &-5281888023210058862
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1336105403682070}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 05975a8a0506498d9801917fa2245737, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.UnlockLootCrateSlotDialogAction
+  m_target: {fileID: 114874289947485025}
+  m_kind: 3
 --- !u!1 &1339455477249531
 GameObject:
   m_ObjectHideFlags: 0
@@ -5265,6 +5297,7 @@ GameObject:
   - component: {fileID: 114790171914417333}
   - component: {fileID: 114473490394294641}
   - component: {fileID: 3294774670678319538}
+  - component: {fileID: 6607718824740440065}
   m_Layer: 10
   m_Name: BuyButton
   m_TagString: Untagged
@@ -5397,10 +5430,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1013852115046727}
-    m_targetComponent: UnlockLootCrateSlotDialog
-    m_methodToInvoke: TryToUnlock
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 6607718824740440065}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -5454,6 +5488,20 @@ MonoBehaviour:
   m_AnimatePhysics: 0
   m_MaterialCurves: []
   m_PlaybackCurves: []
+--- !u!114 &6607718824740440065
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1556620251463808}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 05975a8a0506498d9801917fa2245737, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.UnlockLootCrateSlotDialogAction
+  m_target: {fileID: 114874289947485025}
+  m_kind: 1
 --- !u!1 &1601524499420737
 GameObject:
   m_ObjectHideFlags: 0
@@ -5920,6 +5968,7 @@ GameObject:
   - component: {fileID: 114059695947612724}
   - component: {fileID: 114156557151459925}
   - component: {fileID: 5053118160070541179}
+  - component: {fileID: -5302044968378567591}
   m_Layer: 10
   m_Name: StartUnlockButton
   m_TagString: Untagged
@@ -6053,10 +6102,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1013852115046727}
-    m_targetComponent: UnlockLootCrateSlotDialog
-    m_methodToInvoke: StartUnlockingNow
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -5302044968378567591}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -6110,6 +6160,20 @@ MonoBehaviour:
   m_AnimatePhysics: 0
   m_MaterialCurves: []
   m_PlaybackCurves: []
+--- !u!114 &-5302044968378567591
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1674534943465354}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 05975a8a0506498d9801917fa2245737, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.UnlockLootCrateSlotDialogAction
+  m_target: {fileID: 114874289947485025}
+  m_kind: 4
 --- !u!1 &1675639992422955
 GameObject:
   m_ObjectHideFlags: 0

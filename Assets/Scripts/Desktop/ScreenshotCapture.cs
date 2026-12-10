@@ -711,7 +711,7 @@ namespace RiseAndSwine.Desktop
 		// player's page, with the coins won.
 		private IEnumerator LeaderboardTexts(string id, bool playerPage)
 		{
-			GameProgress.SetInt("cake_race_coins_won", 2500, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.CakeRaceCoinsWon, 2500, GameProgress.Location.Local);
 			Stage(id, "load");
 			yield return LoadCakeRaceMenu();
 			Stage(id, "open");
@@ -944,24 +944,22 @@ namespace RiseAndSwine.Desktop
 				Fail(id, "load", "episode 1 has no row of four levels");
 				yield break;
 			}
-			var scenes = new string[4];
 			var stars = new int[4];
 			for (int i = 0; i < 4; i++)
 			{
-				scenes[i] = episode.LevelInfos[i].sceneName;
-				stars[i] = GameProgress.GetInt(scenes[i] + "_stars", 0, GameProgress.Location.Local, null);
+				stars[i] = GameProgress.GetInt(ProgressKeys.LevelStars(episode.LevelInfos[i].sceneName), 0, GameProgress.Location.Local, null);
 				if (i < 3)
 				{
 					// The completion writes the current level's own star count, so
 					// only the row's earlier levels can be seeded.
-					GameProgress.SetInt(scenes[i] + "_stars", 3, GameProgress.Location.Local);
+					GameProgress.SetInt(ProgressKeys.LevelStars(episode.LevelInfos[i].sceneName), 3, GameProgress.Location.Local);
 				}
 			}
 			string episodeName = episode.Name;
 			yield return LevelCompleted(id, () => Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel(episodeName, 3), 3, ScreenFrames * 4);
 			for (int i = 0; i < 4; i++)
 			{
-				GameProgress.SetInt(scenes[i] + "_stars", stars[i], GameProgress.Location.Local);
+				GameProgress.SetInt(ProgressKeys.LevelStars(episode.LevelInfos[i].sceneName), stars[i], GameProgress.Location.Local);
 			}
 		}
 
@@ -1337,7 +1335,7 @@ namespace RiseAndSwine.Desktop
 				{
 					foreach (BasePart part in CustomizationManager.GetAllTierParts(tier, CustomizationManager.PartFlags.Craftable))
 					{
-						GameProgress.SetBool(part.name, true, GameProgress.Location.Local);
+						GameProgress.SetBool(ProgressKeys.CustomPartUnlocked(part.name), true, GameProgress.Location.Local);
 					}
 				}
 				CustomizationsFullCheck check = FindAnyObjectByType<CustomizationsFullCheck>();
@@ -1538,7 +1536,7 @@ namespace RiseAndSwine.Desktop
 			Button found = null;
 			foreach (Button button in FindObjectsByType<Button>())
 			{
-				if (button.MethodToCall != null && pick(button) && (found == null || string.CompareOrdinal(ScreenshotCapture.PathOf(button.transform), ScreenshotCapture.PathOf(found.transform)) < 0))
+				if (pick(button) && (found == null || string.CompareOrdinal(ScreenshotCapture.PathOf(button.transform), ScreenshotCapture.PathOf(found.transform)) < 0))
 				{
 					found = button;
 				}
@@ -1792,7 +1790,7 @@ namespace RiseAndSwine.Desktop
 		{
 			// The weekly panel's win count is a local save key; a fixed value keeps
 			// the progress text the same between the before and after runs.
-			GameProgress.SetInt("cake_race_total_wins", 7, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.CakeRaceTotalWins, 7, GameProgress.Location.Local);
 			CakeRaceMenu.WinCount = 7;
 			yield return LoadCakeRaceMenu();
 			UnityEngine.Random.InitState(Seed);
@@ -1803,7 +1801,7 @@ namespace RiseAndSwine.Desktop
 
 		private IEnumerator CakeRaceLeaderboard(string id, bool cups)
 		{
-			GameProgress.SetInt("cake_race_total_wins", 7, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.CakeRaceTotalWins, 7, GameProgress.Location.Local);
 			CakeRaceMenu.WinCount = 7;
 			yield return LoadCakeRaceMenu();
 			CakeRaceMenu menu = FindAnyObjectByType<CakeRaceMenu>(FindObjectsInactive.Include);

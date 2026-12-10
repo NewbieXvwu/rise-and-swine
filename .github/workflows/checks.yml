@@ -76,7 +76,7 @@ jobs:
         run: dotnet run --project tools/format/DelegateRewrite/DelegateRewrite.csproj -c Release -- --self-test
 
       - name: Syntax modernization self-test
-        if: steps.affected.outputs.format-selftests == 'yes'
+        if: needs.plan.outputs.format-selftests == 'yes'
         run: dotnet run --project tools/format/ModernizeSyntax/ModernizeSyntax.csproj -c Release -- --self-test
 
       - name: Local rename self-test
@@ -94,6 +94,14 @@ jobs:
       - name: Namespace pass command self-test
         if: needs.plan.outputs.format-selftests == 'yes'
         run: python3 -I tools/format/namespace_pass.py --self-test
+
+      - name: Assembly split command self-test
+        if: needs.plan.outputs.format-selftests == 'yes'
+        run: python3 -I tools/format/assembly_split.py --self-test
+
+      - name: Assembly split scan self-test
+        if: needs.plan.outputs.format-selftests == 'yes'
+        run: dotnet run --project tools/analysis/AssemblySplit/AssemblySplit.csproj -c Release -- self-test
 
       - name: Check the workflows with actionlint
         if: needs.plan.outputs.actionlint == 'yes'

@@ -7,6 +7,7 @@ using UnityEditor.Rendering;
 using UnityEngine;
 using UnityEngine.Rendering;
 
+/// <summary>Checks that every shader is one URP draws and Unity 7.0 keeps.</summary>
 // The project's shaders must be ones URP draws, and must survive Unity 7.0,
 // which drops the Built-in Render Pipeline together with fixed-function
 // ShaderLab. Unity's own parse of each shader is the authority for passes and

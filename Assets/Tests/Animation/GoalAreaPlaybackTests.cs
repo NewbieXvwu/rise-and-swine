@@ -8,6 +8,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Checks that reaching the goal box finishes the level and plays both goal clips.</summary>
 [PrebuildSetup(typeof(RiseAndSwine.AnimationTests.GoalAreaAutomationSetup))]
 [PostBuildCleanup(typeof(RiseAndSwine.AnimationTests.GoalAreaAutomationSetup))]
 public sealed class GoalAreaPlaybackTests

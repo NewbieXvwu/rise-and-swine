@@ -84,36 +84,31 @@ namespace RiseAndSwine.TestSupport
 		}
 
 		/// <summary>
-		/// Null when action calls the method that a MethodCaller set up by
-		/// SetMethod would call, on the same component, with the same
-		/// arguments; otherwise what differs. A MethodCaller that SetMethod
-		/// never set expects no action.
+		/// Null when action calls the method that the replayed SetMethod
+		/// calls would have set up, on the same component, with the same
+		/// arguments; otherwise what differs. A replay that never set a method
+		/// expects no action.
 		/// </summary>
-		public static string Compare(PressAction action, MethodCaller expected)
+		public static string Compare(PressAction action, ReplayedCall expected)
 		{
-			if (string.IsNullOrEmpty(expected.MethodToInvoke))
+			if (string.IsNullOrEmpty(expected.MethodName))
 			{
 				return action == null ? null : "SetMethod would have set nothing, but the button has a " + action.GetType().Name;
 			}
+			Component component = expected.Target;
 			if (action == null)
 			{
-				return "SetMethod would call " + expected.TargetComponent + "." + expected.MethodToInvoke + ", but the button has no action";
+				return "SetMethod would call " + component.GetType().Name + "." + expected.MethodName + ", but the button has no action";
 			}
 			Call call = Resolve(action, out string error);
 			if (call == null)
 			{
 				return action.GetType().Name + ": " + error;
 			}
-			// What MethodCaller.PrepareCall resolves the stored names to.
-			Component component = expected.TargetObject.GetComponent(expected.TargetComponent);
-			if (component == null)
-			{
-				return "GetComponent(\"" + expected.TargetComponent + "\") finds nothing on " + expected.TargetObject.name;
-			}
-			MethodInfo wouldCall = component.GetType().GetMethod(expected.MethodToInvoke);
+			MethodInfo wouldCall = expected.Method;
 			if (wouldCall == null)
 			{
-				return component.GetType().Name + " has no public method " + expected.MethodToInvoke;
+				return component.GetType().Name + " has no public method " + expected.MethodName;
 			}
 			if (!ReferenceEquals(call.Target, component))
 			{
@@ -124,9 +119,40 @@ namespace RiseAndSwine.TestSupport
 			{
 				return action.GetType().Name + " calls " + reached.DeclaringType.Name + "." + reached.Name + ", SetMethod would call " + wouldCall.DeclaringType.Name + "." + wouldCall.Name;
 			}
+			object[] wouldPassArguments = expected.Arguments();
+			if (SameArguments(call.Arguments, wouldPassArguments))
+			{
+				return null;
+			}
 			string passed = string.Join(", ", call.Arguments.Select(Text));
-			string wouldPass = string.Join(", ", expected.CreateParameterObjects().Select(Text));
-			return passed == wouldPass ? null : action.GetType().Name + " passes (" + passed + "), SetMethod would pass (" + wouldPass + ")";
+			string wouldPass = string.Join(", ", wouldPassArguments.Select(Text));
+			return action.GetType().Name + " passes (" + passed + "), SetMethod would pass (" + wouldPass + ")";
+		}
+
+		// Element by element, each of the same type and equal: text would let
+		// a string "1" stand for an int 1, or a separator inside a string
+		// shift the arguments after it.
+		public static bool SameArguments(object[] passed, object[] wouldPass)
+		{
+			if (passed.Length != wouldPass.Length)
+			{
+				return false;
+			}
+			for (int i = 0; i < passed.Length; i++)
+			{
+				if (passed[i] == null || wouldPass[i] == null)
+				{
+					if (passed[i] != null || wouldPass[i] != null)
+					{
+						return false;
+					}
+				}
+				else if (passed[i].GetType() != wouldPass[i].GetType() || !passed[i].Equals(wouldPass[i]))
+				{
+					return false;
+				}
+			}
+			return true;
 		}
 
 		/// <summary>

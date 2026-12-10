@@ -207,7 +207,7 @@ namespace RiseAndSwine.TestSupport
 				yield return WaitFor(() => menuLoaded && UnityEngine.Object.FindAnyObjectByType<MainMenu>() != null && LootCrateRewards.Initialized, "the main menu", SceneLoadTimeout);
 				SceneManager.sceneLoaded -= onLoaded;
 				Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel("Episode1LevelSelection", 0);
-				yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, "the build screen", SceneLoadTimeout);
+				yield return WaitFor(() => { LevelPreviewWait.End(); return WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building; }, "the build screen", SceneLoadTimeout);
 				LevelManager manager = WPFMonoBehaviour.levelManager;
 				TextAsset blueprint = manager.OneStarContraption;
 				Require(blueprint != null, "Level 1-1 has no shipped contraption.");

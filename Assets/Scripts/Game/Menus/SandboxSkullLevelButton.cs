@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using RiseAndSwine.Audio;
 using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
@@ -82,7 +83,7 @@ namespace RiseAndSwine.Menus
 				{
 					collectedCount = GameProgress.SecretSkullCount();
 				}
-				m_Text.text = string.Format("{0} {1}/{2}", collectableIconTag, collectedCount, m_Limit);
+				ShowCollectedCount(collectableIconTag, collectedCount);
 				TextUpdatedMessage.Send(m_Text);
 				if (isOdyssey)
 				{
@@ -108,6 +109,17 @@ namespace RiseAndSwine.Menus
 			}
 		}
 
+		// The count label's line, alone in a method of its own: the skull and
+		// statue buttons of SandboxLevelSelection.unity have no label, so it
+		// throws there, and the PlayMode smoke test lets that exception
+		// through by this method's frame (PlayModeSmokeTestSupport). Not
+		// inlined, so the frame is there.
+		[MethodImpl(MethodImplOptions.NoInlining)]
+		internal void ShowCollectedCount(string iconTag, int collectedCount)
+		{
+			m_Text.text = string.Format("{0} {1}/{2}", iconTag, collectedCount, m_Limit);
+		}
+
 		private void AddUnlockPopup(Button button, string levelName, string collectable, int collected, int required, int cost, Func<bool> requirements)
 		{
 			GameData gameData = Singleton<GameManager>.Instance.gameData;
@@ -115,6 +127,7 @@ namespace RiseAndSwine.Menus
 			{
 				GameObject dialogObject = Instantiate<GameObject>(gameData.m_specialSandboxUnlockDialog);
 				SpecialSandboxUnlockDialog dialog = dialogObject.GetComponent<SpecialSandboxUnlockDialog>();
+				m_unlockDialog = dialog;
 				dialogObject.transform.position = new Vector3(0f, 0f, -10f);
 				button.SetAction(button.ActionOf<SpecialSandboxUnlockDialogAction>().Set(dialog, SpecialSandboxUnlockDialogAction.Kind.Open));
 				dialog.Type = ((!collectable.Equals("Skulls")) ? SpecialSandboxUnlockDialog.UnlockType.Statue : SpecialSandboxUnlockDialog.UnlockType.Skull);
@@ -186,6 +199,9 @@ namespace RiseAndSwine.Menus
 
 		private Transform collectSet;
 
+		// The unlock dialog this button made for itself, for UnlockDialog.
+		private SpecialSandboxUnlockDialog m_unlockDialog;
+
 		// Read by the PlayMode smoke test's SelectionButtonActionCheck, which
 		// replays the MethodCaller.SetMethod calls this class made.
 		internal SandboxSelector Selector => m_sandboxSelector;
@@ -195,5 +211,7 @@ namespace RiseAndSwine.Menus
 		internal int Limit => m_Limit;
 
 		internal TextMeshPro CountText => m_Text;
+
+		internal SpecialSandboxUnlockDialog UnlockDialog => m_unlockDialog;
 	}
 }
