@@ -34,11 +34,25 @@
 # PR's branch, holding the queue's lock as run-check.sh does, run
 #   tools/ci/local-unity-check.sh <pr> <integration-worktree>
 # and record the result on the PR.
+#
+# The merge queue's speculative merge train (~/rs-logs/queue.sh) checks
+# several batches at once, each in an integration worktree of its own
+# (rise-and-swine-int, rise-and-swine-int2, ...), the later ones on top of
+# what the earlier ones will merge. Two variables serve it:
+#   LOCAL_UNITY_CHECK_BASE=<commit>: merge the PRs onto this commit instead
+#     of origin/main (a pinned origin/main, or the train's planned merge of
+#     the batches ahead). Conflicts and same-files shortcuts are judged
+#     against it. The worktree is still handed back on origin/main.
+#   LOCAL_UNITY_CHECK_DEFER=<file>: post no status; append each one to the
+#     file instead, as "<sha> TAB <state> TAB <description>". The train
+#     posts them once the batches ahead have merged as planned, and drops
+#     them otherwise.
+#   LOCAL_UNITY_CHECK_LEDGER=<folder>: where the trees and level inputs that
+#     passed are recorded and looked up (default: Logs/local-unity-check in
+#     the worktree), so the train's worktrees share one record. The checks
+#     key names the Editor binary, so a record from another worktree's
+#     Editor counts only when it is the same Editor.
 set -euo pipefail
-
-if ! python3 -I "$(dirname "$0")/editor_lock.py" --check 2>/dev/null; then
-    exec python3 -I "$(dirname "$0")/editor_lock.py" -- "$0" "$@"
-fi
 
 usage() {
     echo "usage: $0 <pr-number> [<pr-number> ...] [integration-worktree]" >&2
@@ -58,12 +72,6 @@ for arg in "$@"; do
 done
 [[ ${#prs[@]} -gt 0 ]] || usage
 
-if [[ ${#prs[@]} -eq 1 ]]; then
-    batch=false
-else
-    batch=true
-fi
-
 # Default: the git worktree named rise-and-swine-int, found the way
 # compile-check.py finds it, so the script also works from an agent's own
 # worktree, whose sibling folder is not the integration one.
@@ -76,6 +84,18 @@ fi
 # and starts the Editor on: every unity CLI call names the path the Editor
 # has open.
 project="$(cd "$project" && pwd -P)"
+
+# The lock of this worktree's Editor (each integration worktree has its own).
+if ! python3 -I "$(dirname "$0")/editor_lock.py" --worktree "$project" --check 2>/dev/null; then
+    exec python3 -I "$(dirname "$0")/editor_lock.py" --worktree "$project" -- "$0" "$@"
+fi
+
+if [[ ${#prs[@]} -eq 1 ]]; then
+    batch=false
+else
+    batch=true
+fi
+
 results="$project/Logs/local-unity-check"
 mkdir -p "$results"
 
@@ -83,8 +103,9 @@ mkdir -p "$results"
 # the trees that passed (head_passed, record_passed_tree).
 # shellcheck source=tools/ci/local-unity-check-worktree.sh
 source "$(dirname "$0")/local-unity-check-worktree.sh"
-passed_trees="$results/passed-trees.txt"
-passed_level_inputs="$results/passed-level-inputs.txt"
+ledger="${LOCAL_UNITY_CHECK_LEDGER:-$results}"
+passed_trees="$ledger/passed-trees.txt"
+passed_level_inputs="$ledger/passed-level-inputs.txt"
 
 # Test requests (run_tests, run_named_test, named_test_passed) and
 # stop_editor_work.
@@ -127,6 +148,15 @@ trap 'end_descendants KILL; end_unity_reads' EXIT
 read_output gh repo view --json nameWithOwner --jq .nameWithOwner
 repo="$command_output"
 
+# What the PRs are merged onto: origin/main, or the train's commit.
+check_base="${LOCAL_UNITY_CHECK_BASE:-origin/main}"
+defer="${LOCAL_UNITY_CHECK_DEFER:-}"
+
+if ! git -C "$project" rev-parse -q --verify "$check_base^{commit}" >/dev/null; then
+    echo "LOCAL_UNITY_CHECK_BASE: no commit $check_base in $project" >&2
+    exit 2
+fi
+
 heads=()
 changes=()
 for pr in "${prs[@]}"; do
@@ -137,7 +167,7 @@ for pr in "${prs[@]}"; do
     # changes more than 300. An empty list means "run everything" in
     # affected.py, which is the safe answer when the diff cannot be read.
     if ! interruptibly git -C "$project" fetch -q origin main "refs/pull/$pr/head" ||
-        ! changed="$(git -C "$project" diff --name-only "origin/main...$head")"; then
+        ! changed="$(git -C "$project" diff --name-only "$check_base...$head")"; then
         changed=""
     fi
     changes+=("$changed")
@@ -149,6 +179,10 @@ status() {
     local description="$3"
     if [[ ${#description} -gt 140 ]]; then
         description="${description:0:137}..."
+    fi
+    if [[ -n "$defer" ]]; then
+        printf '%s\t%s\t%s\n' "$1" "$2" "$description" >>"$defer"
+        return
     fi
     interruptibly gh api -X POST "repos/$repo/statuses/$1" -f state="$2" -f context=local-unity-tests \
         -f description="$description" >/dev/null
@@ -208,7 +242,7 @@ for i in "${!prs[@]}"; do
     # still merged, so the later members are tested on top of it as the
     # merge queue will merge them; only its own status comes from the
     # record, so a failure of the batch does not send it back to be run.
-    if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 ]] && passed="$(head_passed "${heads[$i]}" "$(checks_key "$(dirname "$0")")")"; then
+    if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 ]] && passed="$(head_passed "${heads[$i]}" "$(checks_key "$(dirname "$0")")" "$check_base")"; then
         status "${heads[$i]}" success "Same files as a check that passed: $passed"
         if [[ "$batch" == false ]]; then
             echo "Skipped: same files as a check that passed: $passed"
@@ -329,7 +363,7 @@ if [[ "$batch" == false ]]; then
     # green on its own can still break main together with what merged since
     # it branched (two PRs that each pass and fail together).
     interruptibly git -C "$project" fetch --quiet origin main "$head" || fail "could not fetch #${check_prs[0]} or origin/main"
-    worktree_reset || fail "could not reset the integration worktree to origin/main"
+    worktree_reset "$check_base" || fail "could not reset the integration worktree to $check_base"
     merged=0
     merge_head "$head" || merged=$?
     case "$merged" in
@@ -352,7 +386,7 @@ else
 
     # From the reset to worktree_silence only local git commands run, so the
     # Editor has no reason to read the checkout while its audio is on.
-    worktree_reset || fail "could not reset the integration worktree to origin/main"
+    worktree_reset "$check_base" || fail "could not reset the integration worktree to $check_base"
 
     merged_prs=()
     merged_heads=()
@@ -373,7 +407,7 @@ else
         elif [[ "$merged" == 1 ]]; then
             batch_conflicts="$merge_conflicts"
             alone=0
-            merge_conflicts_with origin/main "$sha" || alone=$?
+            merge_conflicts_with "$check_base" "$sha" || alone=$?
             if [[ "$alone" == 1 ]]; then
                 # Reported once the worktree is silenced, below.
                 main_conflict_prs+=("$pr")
@@ -426,7 +460,7 @@ else
     for pr in "${merged_prs[@]}"; do
         merged_label+="#$pr "
     done
-    echo "Running Unity checks on a merge of origin/main and ${merged_label% }"
+    echo "Running Unity checks on a merge of $check_base and ${merged_label% }"
 fi
 
 target=(--project-path "$project" --no-banner)

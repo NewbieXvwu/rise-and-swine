@@ -396,6 +396,55 @@ class EditorExitTests(unittest.TestCase):
         self.assertIn("1 editor tests passed, 1 playmode tests passed", description)
         self.assert_worktree_back_on_main()
 
+    def test_a_train_check_merges_onto_its_base_and_keeps_its_statuses_back(self):
+        # The merge train's second slot: its own worktree, Editor and lock;
+        # the PR merged onto the train's planned commit, not origin/main; the
+        # statuses kept in a file for the train to post; the trees that
+        # passed recorded in the shared folder.
+        project = os.path.join(self.root, "rise-and-swine-int2")
+        self.git(None, "clone", "-q", os.path.join(self.root, "origin.git"), project)
+        self.git(project, "checkout", "-q", "--detach", "origin/main")
+        self.write(project, "Assets/Ahead.cs", "ahead\n")
+        self.git(project, "add", "-A")
+        self.git(project, "commit", "-q", "-m", "the groups ahead, as planned")
+        planned = self.git(project, "rev-parse", "HEAD")
+        self.git(project, "checkout", "-q", "--detach", "origin/main")
+        # Started with its own user folder and SimHost port, as
+        # editor_reset.py starts the Editor of a further integration worktree
+        # (it replaces one without).
+        home = os.path.join(project, "Logs", "home")
+        os.makedirs(home)
+        subprocess.run(["bash", "-c", '"$1" -c "import time; time.sleep(300)" -batchmode -projectPath "$2" '
+                        '>/dev/null 2>&1 & echo $! >"$3"',
+                        "bash", sys.executable, project, os.path.join(self.root, "editor2.pid")], check=True,
+                       env=dict(self.env, CFFIXED_USER_HOME=home, RS_SIM_PORT="47612"))
+        def stop():
+            with open(os.path.join(self.root, "editor2.pid"), encoding="utf-8") as f:
+                try:
+                    os.kill(int(f.read()), signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+        self.addCleanup(stop)
+        deferred = os.path.join(self.root, "deferred.txt")
+        ledger = os.path.join(self.root, "ledger")
+        os.makedirs(ledger)
+        env = dict(self.env, FAKE_INT=project, LOCAL_UNITY_CHECK_BASE=planned, LOCAL_UNITY_CHECK_DEFER=deferred,
+                   LOCAL_UNITY_CHECK_LEDGER=ledger)
+        result = subprocess.run(["bash", CHECK, "7", project], env=env, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, text=True, timeout=120)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(self.statuses(), [], "a train check posts nothing itself")
+        with open(deferred, encoding="utf-8") as f:
+            kept = [line.split("\t") for line in f.read().splitlines()]
+        self.assertEqual([(sha, state) for sha, state, _ in kept],
+                         [(self.env["FAKE_HEAD"], "pending"), (self.env["FAKE_HEAD"], "success")])
+        merged = subprocess.run(["git", "-C", project, "merge-tree", "--write-tree", planned, self.env["FAKE_HEAD"]],
+                                env=self.env, capture_output=True, text=True, check=True).stdout.split()[0]
+        with open(os.path.join(ledger, "passed-trees.txt"), encoding="utf-8") as f:
+            self.assertEqual(f.read().split()[0], merged)
+        self.assertTrue(os.path.exists(os.path.join(self.root, "rs-local-check-int2.flock")))
+        self.assertEqual(self.git(project, "rev-parse", "HEAD"), self.base)
+
     def test_a_play_mode_request_that_runs_no_test_fails_the_check(self):
         # GPT's review of #352: Pipeline completes a request whose filter
         # selects nothing, with no failure; the check posted success with

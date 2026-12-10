@@ -277,6 +277,17 @@ class WorktreeTests(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assert_clean_at(self.base)
 
+    def test_reset_to_the_trains_base(self):
+        # The merge train checks a group on a commit of its own (the planned
+        # merge of the groups ahead, LOCAL_UNITY_CHECK_BASE), detached.
+        planned = self.branch("planned", {"Assets/B.cs": "b\n"})
+        self.write("Assets/left.txt", "left\n")
+        code, _, err = self.bash(f"worktree_reset {planned}")
+        self.assertEqual(code, 0, err)
+        self.assert_clean_at(planned)
+        self.assertEqual(self.bash("worktree_reset")[0], 0)
+        self.assert_clean_at(self.base)
+
     def test_clean_merge(self):
         head = self.branch("pr", {"Assets/B.cs": "b\n"})
         self.assertEqual(self.merge(head), (0, "", ""))
@@ -397,6 +408,19 @@ class WorktreeTests(unittest.TestCase):
         self.assertEqual(self.passed_trees(f"head_passed {conflicting} key1")[0], 1)
         # A commit that is not there.
         self.assertEqual(self.passed_trees(f"head_passed {'0' * 40} key1")[0], 1)
+
+    def test_a_head_is_looked_up_on_the_trains_base(self):
+        # On the train's base the head would be tested on its merge with
+        # that commit, not with origin/main.
+        planned = self.branch("planned", {"Assets/P.cs": "p\n"})
+        head = self.branch("pr", {"Assets/B.cs": "b\n"})
+        on_main = self.bash(f"clean_merge_tree origin/main {head}")[1]
+        on_base = self.bash(f"clean_merge_tree {planned} {head}")[1]
+        self.passed_trees(f'record_passed_tree {on_base} key1 "batch #2 on 12-10 12:00"')
+        self.assertEqual(self.passed_trees(f"head_passed {head} key1 {planned}")[:2], (0, "batch #2 on 12-10 12:00"))
+        self.assertEqual(self.passed_trees(f"head_passed {head} key1")[0], 1)
+        self.passed_trees(f'record_passed_tree {on_main} key1 "#2 alone"')
+        self.assertEqual(self.passed_trees(f"head_passed {head} key1")[:2], (0, "#2 alone"))
 
     def fake_editor(self, version, binary="/bin/bash"):
         """An Editor with the test's worktree open: a copy of a shell in an app

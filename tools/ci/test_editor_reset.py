@@ -458,6 +458,65 @@ class EditorResetTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertFalse(self.requests())
 
+    def test_it_runs_only_under_the_lock_of_its_own_worktree(self):
+        # A further integration worktree of the merge train has its own lock:
+        # the first one's does not let a reset touch it, and its own does.
+        project = os.path.join(self.root, "rise-and-swine-int2")
+        os.rename(self.project, project)
+        self.project = self.env["FAKE_PROJECT"] = project
+        self.start_editor(project)
+        code, err = self.reset(project)
+        self.assertEqual(code, 2, err)
+        self.assertIn("rs-local-check-int2.flock", err)
+        self.assertFalse(self.requests())
+        result = subprocess.run([sys.executable, "-I", LOCK, "--worktree", project, "--", sys.executable, "-I", RESET, project],
+                                env=self.env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_a_further_worktrees_editor_starts_with_its_own_user_folder_and_port(self):
+        # Two Editors share ~/Library/Application Support/<company>/<product>
+        # otherwise (12-10: SimHostInvariance failed on the other Editor's
+        # TestResults.xml). The first worktree's Editor keeps the user's.
+        with mock.patch.dict(os.environ, {"CFFIXED_USER_HOME": "/elsewhere", "RS_SIM_PORT": "1"}):
+            first = editor_reset.editor_environment(os.path.join(self.root, "rise-and-swine-int"))
+            self.assertNotIn("CFFIXED_USER_HOME", first)
+            self.assertNotIn("RS_SIM_PORT", first)
+            project = os.path.join(self.root, "rise-and-swine-int3")
+            env = editor_reset.editor_environment(project)
+        self.assertEqual(env["CFFIXED_USER_HOME"], os.path.join(project, "Logs", "home"))
+        self.assertEqual(env["RS_SIM_PORT"], "47613")
+        self.assertTrue(os.path.isdir(env["CFFIXED_USER_HOME"]))
+
+    def test_a_further_worktrees_editor_without_its_user_folder_is_replaced(self):
+        project = os.path.join(self.root, "rise-and-swine-int2")
+        os.rename(self.project, project)
+        self.project = self.env["FAKE_PROJECT"] = project
+        editor = self.start_editor(project)
+        result = subprocess.run([sys.executable, "-I", LOCK, "--worktree", project, "--", sys.executable, "-I", RESET, project],
+                                env=self.env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("runs without CFFIXED_USER_HOME=", result.stderr)
+        self.assertIsNotNone(editor.poll(), "the Editor without its own user folder still runs")
+        fresh = editor_reset.editor_processes(project, editor_only=True)
+        self.assertEqual(len(fresh), 1)
+        out = subprocess.run(["ps", "-E", "-ww", "-o", "command=", "-p", str(fresh[0])], capture_output=True, text=True).stdout
+        self.assertIn("CFFIXED_USER_HOME=%s " % os.path.join(project, "Logs", "home"), out)
+        self.assertIn("RS_SIM_PORT=47612 ", out)
+        # The fresh one is kept the next time.
+        result = subprocess.run([sys.executable, "-I", LOCK, "--worktree", project, "--", sys.executable, "-I", RESET, project],
+                                env=self.env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(editor_reset.editor_processes(project, editor_only=True), fresh)
+
+    def test_each_integration_worktree_has_its_own_editor_log(self):
+        with mock.patch.dict(os.environ, {"HOME": self.root}):
+            os.environ.pop("RS_EDITOR_LOG", None)
+            self.assertEqual(editor_reset.editor_log("/x/rise-and-swine-int"), os.path.join(self.root, "rs-logs", "int-editor.log"))
+            self.assertEqual(editor_reset.editor_log("/x/rise-and-swine-int2"), os.path.join(self.root, "rs-logs", "int2-editor.log"))
+            self.assertEqual(editor_reset.editor_log("/x/project"), os.path.join(self.root, "rs-logs", "int-editor.log"))
+            os.environ["RS_EDITOR_LOG"] = "/logs/editor.log"
+            self.assertEqual(editor_reset.editor_log("/x/rise-and-swine-int2"), "/logs/editor.log")
+
     def test_the_next_holder_resets_the_editor_before_its_own_request(self):
         # A holder was killed mid-test and could not clean up. The next one
         # resets the Editor, then makes its request.

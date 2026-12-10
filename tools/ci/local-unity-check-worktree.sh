@@ -19,9 +19,10 @@ worktree_keep=(Library Temp Logs UserSettings AgentScripts)
 # left exactly as origin/main has it, Disable Unity Audio included: callers
 # turn that on again with worktree_silence once the merges are done. Returns
 # 1, with git's message on stderr, when the worktree is not left on
-# origin/main.
+# origin/main. With $1, the worktree is left on that commit instead (the
+# merge train's base, LOCAL_UNITY_CHECK_BASE in local-unity-check.sh).
 worktree_reset() {
-    local keep=() path
+    local keep=() path target="${1:-origin/main}"
     for path in "${worktree_keep[@]}"; do
         keep+=(-e "/$path/")
     done
@@ -33,14 +34,14 @@ worktree_reset() {
             git -C "$project" reset --quiet --hard || return 1
     fi
     worktree_unhide || return 1
-    git -C "$project" checkout --quiet --force --detach origin/main || return 1
+    git -C "$project" checkout --quiet --force --detach "$target" || return 1
     git -C "$project" clean -q -f -d "${keep[@]}" || return 1
     if worktree_merging; then
         echo "worktree_reset: a merge is still in progress in $project" >&2
         return 1
     fi
-    if [[ "$(git -C "$project" rev-parse HEAD)" != "$(git -C "$project" rev-parse origin/main)" ]]; then
-        echo "worktree_reset: $project is not on origin/main" >&2
+    if [[ "$(git -C "$project" rev-parse HEAD)" != "$(git -C "$project" rev-parse "$target^{commit}")" ]]; then
+        echo "worktree_reset: $project is not on $target" >&2
         return 1
     fi
 }
@@ -267,8 +268,9 @@ record_passed_level_inputs() {
 }
 
 # Prints what passed on the tree head $1 would be tested on, its merge with
-# origin/main; returns 1 when that tree did not pass under key $2.
+# origin/main (or with commit $3); returns 1 when that tree did not pass
+# under key $2.
 head_passed() {
     local tree
-    tree="$(clean_merge_tree origin/main "$1")" && passed_tree "$tree" "$2"
+    tree="$(clean_merge_tree "${3:-origin/main}" "$1")" && passed_tree "$tree" "$2"
 }
