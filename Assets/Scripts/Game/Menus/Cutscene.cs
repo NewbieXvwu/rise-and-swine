@@ -70,9 +70,9 @@ namespace RiseAndSwine.Menus
 		public void Continue()
 		{
 			Type cutsceneType = m_cutsceneType;
-			if (cutsceneType != Cutscene.Type.EpisodeStart)
+			if (cutsceneType != Type.EpisodeStart)
 			{
-				if (cutsceneType == Cutscene.Type.EpisodeEnd)
+				if (cutsceneType == Type.EpisodeEnd)
 				{
 					Singleton<GameManager>.Instance.LoadEpisodeSelection(false);
 				}

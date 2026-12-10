@@ -23,7 +23,7 @@ namespace RiseAndSwine.Parts
 		{
 			get
 			{
-				return Bellows.m_alienBellowCount > 0;
+				return m_alienBellowCount > 0;
 			}
 		}
 
@@ -58,7 +58,7 @@ namespace RiseAndSwine.Parts
 			m_timeBoostStarted = unstartedBoostTime;
 			if (m_alienBellow)
 			{
-				Bellows.m_alienBellowCount++;
+				m_alienBellowCount++;
 			}
 		}
 
@@ -66,7 +66,7 @@ namespace RiseAndSwine.Parts
 		{
 			if (m_alienBellow)
 			{
-				Bellows.m_alienBellowCount--;
+				m_alienBellowCount--;
 			}
 		}
 
@@ -92,7 +92,7 @@ namespace RiseAndSwine.Parts
 				CachedRigidbody.AddForceAtPosition(force * forceDirection, forcePosition, ForceMode.Force);
 			}
 			Vector3 scale = Vector3.one;
-			scale.y *= Bellows.CompressionScale(elapsed);
+			scale.y *= CompressionScale(elapsed);
 			if (scaleTarget != null)
 			{
 				scaleTarget.localScale = scale;
@@ -143,9 +143,9 @@ namespace RiseAndSwine.Parts
 			{
 				compression = 1f;
 			}
-			else if (time < timeUntilReinflation + ((!Bellows.HasAlienBellows) ? INFLATE_DURATION : ALIEN_INFLATE_DURATION))
+			else if (time < timeUntilReinflation + ((!HasAlienBellows) ? INFLATE_DURATION : ALIEN_INFLATE_DURATION))
 			{
-				compression = 1f - (time - BOOST_DURATION - WAIT_DURATION) / ((!Bellows.HasAlienBellows) ? INFLATE_DURATION : ALIEN_INFLATE_DURATION);
+				compression = 1f - (time - BOOST_DURATION - WAIT_DURATION) / ((!HasAlienBellows) ? INFLATE_DURATION : ALIEN_INFLATE_DURATION);
 			}
 			return Mathf.Lerp(1f, COMPRESSED_SCALE, compression);
 		}
@@ -183,7 +183,7 @@ namespace RiseAndSwine.Parts
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			Bellows.m_alienBellowCount = 0;
+			m_alienBellowCount = 0;
 		}
 
 		private static int m_alienBellowCount;

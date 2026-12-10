@@ -1162,7 +1162,7 @@ public static class LevelBaker
 				Position = position,
 				Euler = euler,
 				Scale = localScale,
-				TerrainFingerprint = dataType == LevelLoader.DataType.Terrain ? LevelBaker.TerrainFingerprint(obj) : null,
+				TerrainFingerprint = dataType == LevelLoader.DataType.Terrain ? TerrainFingerprint(obj) : null,
 				Unread = unread,
 			};
 			foreach (var set in m_pendingEngine)

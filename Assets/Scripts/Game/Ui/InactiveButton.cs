@@ -10,7 +10,7 @@ namespace RiseAndSwine.Ui
 			cachedButton = GetComponent<Button>();
 			if (cachedButton != null)
 			{
-				InactiveButton.SetAnimate(cachedButton, false);
+				SetAnimate(cachedButton, false);
 				cachedButton.SetInputDelegate(new Button.InputDelegate(InputHandler));
 			}
 		}
@@ -19,7 +19,7 @@ namespace RiseAndSwine.Ui
 		{
 			if (cachedButton != null)
 			{
-				InactiveButton.SetAnimate(cachedButton, true);
+				SetAnimate(cachedButton, true);
 				cachedButton.RemoveInputDelegate(new Button.InputDelegate(InputHandler));
 			}
 		}
