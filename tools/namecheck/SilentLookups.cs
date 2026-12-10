@@ -24,6 +24,10 @@ namespace NameCheck;
 /// - the result is used through `?.`, or `??` that does not throw;
 /// - a `TryGetValue`'s result is dropped.
 ///
+/// A miss inside a Try-pattern method (named `Try…`, returning `bool`) whose
+/// miss path returns `false` is not swallowed either: the method's contract
+/// hands the miss to its caller, who decides what it means.
+///
 /// A result that is not tested is not swallowed: using it throws. A test
 /// the rule cannot read (the result passed on, returned, a `switch`) is
 /// left to review. Comments are read from the syntax tree's trivia, so a
@@ -255,14 +259,47 @@ internal static class SilentLookups
 			var end = after.FindIndex(s => Exits(s));
 			var rest = end < 0 ? after : after.Take(end + 1).ToList();
 			return rest.Any(Loud) || LeadingComment(test) || rest.Any(s => LeadingComment(s)) || isTry && rest.Any(s => Fills(s, condition))
+				|| rest.Any(ReturnsFalse) && InTryPattern(test)
 				? null : "silent after the if";
 		}
 		if (miss == null)
 		{
 			return LeadingComment(statement!) ? null : "no else for a miss";
 		}
-		return Loud(miss) || HasComment(miss) || LeadingComment(statement!) ? null : "silent miss branch";
+		return Loud(miss) || HasComment(miss) || LeadingComment(statement!) || ReturnsFalse(miss) && InTryPattern(statement!)
+			? null : "silent miss branch";
 	}
+
+	// In a Try-pattern method or local function: named Try followed by an
+	// upper-case letter, returning bool. A lambda in between has its own
+	// contract, so it stops the search.
+	private static bool InTryPattern(SyntaxNode node)
+	{
+		foreach (var ancestor in node.Ancestors())
+		{
+			switch (ancestor)
+			{
+				case AnonymousFunctionExpressionSyntax:
+					return false;
+				case LocalFunctionStatementSyntax local:
+					return IsTryPattern(local.Identifier.ValueText, local.ReturnType);
+				case MethodDeclarationSyntax method:
+					return IsTryPattern(method.Identifier.ValueText, method.ReturnType);
+				case MemberDeclarationSyntax:
+					return false;
+			}
+		}
+		return false;
+	}
+
+	private static bool IsTryPattern(string name, TypeSyntax returnType) =>
+		name.Length > 3 && name.StartsWith("Try", StringComparison.Ordinal) && char.IsUpper(name[3])
+		&& returnType is PredefinedTypeSyntax predefined && predefined.Keyword.IsKind(SyntaxKind.BoolKeyword);
+
+	// Returns false here, not in a lambda or local function inside it.
+	private static bool ReturnsFalse(SyntaxNode node) =>
+		node.DescendantNodesAndSelf(child => child is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
+			.OfType<ReturnStatementSyntax>().Any(statement => statement.Expression is { } value && Strip(value).IsKind(SyntaxKind.FalseLiteralExpression));
 
 	// +1 when the condition being true means the lookup found something, -1
 	// when it means a miss, 0 when the condition does not test it.

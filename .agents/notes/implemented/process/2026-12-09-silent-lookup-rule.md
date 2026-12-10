@@ -13,6 +13,7 @@ namecheck 的 H3 风格棘轮加一个债务类别 `silent-lookup`（`tools/name
 - **查找**：`Resources.Load`、`AssetBundle.LoadAsset`、`GameObject.Find`、`Transform.Find`、`Shader.Find`（按名字），`TryGetValue`、注册表的 `TryGet`（按键）。只看游戏自己的脚本（`Assets/Scripts`，不含 `TestSupport`）；Editor 工具和测试在找不到时停下，调用方看得到。
 - **算静默**：结果经 `?.` 或不抛异常的 `??` 使用；`TryGetValue` 的返回值被丢掉；第一个检验它的 `if`/`?:`（直接检验，或检验存放它的局部变量）让"找不到"走进一个既不记日志（`Debug.Log*`、`Debug.Assert`）、也不抛异常、也没有注释说明为什么正常的分支，缺 `else` 也算；`if (找到) { ...; return; }` 之后直到下一个离开代码块的语句，算"找不到"走的路。
 - **不算**：结果没检验就用（找不到会抛异常）；读不懂的检验（返回、传走、`switch`）；找到时记错误的重复检查；"找不到"分支往同一个字典里写的缓存或计数。`GetComponent` 不算：预制体是否必须有某个组件不在代码里，判空多半是可选组件。
+- **Try 模式（12-10）**：名字是 `Try` 加大写字母、返回 `bool` 的方法或局部函数里，"找不到"那条路返回 `false` 的不算：方法的约定就是把找不到交给调用方决定（`LegacyLevelIds.TryFromSceneName`、`ModSessionCoordinator.TryFindFirstEnabledModFailure`）。中间隔着 lambda 的不算进来；返回 `true` 或不叫 `Try…` 的照旧计数。没有选择把这类点记进基线：它们不是债，以后新写的 Try 方法也不该每个都进基线。
 - **承认"正常"**：在 `if` 上、"找不到"分支里，或在带 `?.` 的语句、表达式体成员上写一句注释。规则只看有没有注释，写什么由审阅把关。
 - **基线**：现有 161 处按文件记在 `style-debt/`，只减不增。本 PR 按"找不到是否是缺陷"逐个看了不在其他开放 PR 里的文件中、除 `Transform.Find` 以外的 37 处（排除缓存和重复检查之后）：4 处是缺陷，补了 `Debug.LogError`（返回值、异常、`Random` 次序都不变）；29 处加了说明为什么正常的注释；4 处要核对宝箱和商品配置或 Spine 烘焙数据才能判断，留在基线里。`Transform.Find` 的 53 处放在下一个 PR。
 

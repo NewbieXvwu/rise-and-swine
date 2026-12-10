@@ -2876,6 +2876,42 @@ internal static class SelfTest
 					}
 					return m_map.TryGetValue(k + "y", out int y) ? y : -1;
 				}
+				// Try-pattern methods hand a miss to the caller by returning false.
+				public bool TryFind(string k, out int value)
+				{
+					if (m_map.TryGetValue(k + "t", out int t))
+					{
+						value = t;
+						return true;
+					}
+					value = 0;
+					return false;
+				}
+				public bool TryMiss(string k, out int value)
+				{
+					if (!m_map.TryGetValue(k + "m", out value))
+					{
+						return false;
+					}
+					return true;
+				}
+				// Not the pattern: true on a miss, or not named Try.
+				public bool TryQuiet(string k)
+				{
+					if (m_map.TryGetValue(k + "q", out int q))
+					{
+						return true;
+					}
+					return true;
+				}
+				public bool Has(string k)
+				{
+					if (m_map.TryGetValue(k + "h", out int h))
+					{
+						return true;
+					}
+					return false;
+				}
 			}
 			""";
 		var game = CSharpSyntaxTree.ParseText(source, path: Path.Combine(root, "Assets/Scripts/LookupProbe.cs"));
@@ -2892,6 +2928,8 @@ internal static class SelfTest
 			"TryGetValue, result dropped: m_map.TryGetValue(k, out int w)",
 			"TryGetValue, silent after the if: m_map.TryGetValue(k + \"x\", out int x)",
 			"TryGetValue, silent miss branch: m_map.TryGetValue(k + \"y\", out int y)",
+			"TryGetValue, silent after the if: m_map.TryGetValue(k + \"q\", out int q)",
+			"TryGetValue, silent after the if: m_map.TryGetValue(k + \"h\", out int h)",
 		};
 		s_breakages++;
 		var actual = found.Select(hit => hit.Item).OrderBy(item => item, StringComparer.Ordinal).ToList();
