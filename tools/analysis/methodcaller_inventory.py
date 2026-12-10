@@ -816,7 +816,8 @@ def inventory(root: str) -> Inventory:
                     receivers=", ".join(receivers),
                     state="active" if call_id and method else ("runtime" if method else "empty"),
                     trigger="PullButton.Activate (tap after ActivateSequence or drag)",
-                    resolution="ok" if len(receivers) == 1 else ("multiple" if receivers else "missing"),
+                    # A migrated pull button sends nothing: no receiver to find.
+                    resolution="ok" if len(receivers) == 1 else ("multiple" if receivers else ("missing" if method else "")),
                 )
                 if len(receivers) > 1:
                     result.warnings.append(f"{asset}:{site.line}: PullButton methodToCall \"{method}\" has {len(receivers)} receivers")
@@ -1269,7 +1270,46 @@ def _site_count(documents: List[unity_yaml.Document]) -> int:
         if node.child_value("m_targetComponent").strip()
         or node.child_value("m_methodToInvoke").strip()
         or unity_yaml.file_id(node.child_value("m_targetObject"))
-    )
+    ) + sum(1 for document in documents if _pull_call(document) is not None)
+
+
+def _pull_call(document: unity_yaml.Document) -> Optional[Tuple[int, str]]:
+    """A PullButton's (callObject, methodToCall) when either is set, else None.
+
+    A PullButton stores methodToCall as a scalar, where a Button's
+    methodToCall is a MethodCaller mapping; that tells the two apart without
+    the script.
+    """
+    method = document.child("methodToCall")
+    if method is None or method.children:
+        return None
+    call_object = unity_yaml.file_id(document.child_value("callObject"))
+    name = method.value.strip()
+    return (call_object, name) if call_object or name else None
+
+
+def _pull_receivers(
+    by_id: Dict[int, unity_yaml.Document],
+    gameobject_id: int,
+    method: str,
+    guid_to_path: Dict[str, str],
+    code: csharp_index.CodeIndex,
+) -> List[Tuple[int, csharp_index.TypeDeclaration]]:
+    """The components SendMessage(method) reached on a GameObject.
+
+    Every script component whose class, or a base class, declares a method
+    of that name, of any access: SendMessage calls each of them.
+    """
+    gameobject = by_id.get(gameobject_id)
+    items = gameobject.child("m_Component") if gameobject is not None else None
+    found: List[Tuple[int, csharp_index.TypeDeclaration]] = []
+    for item in items.items if items is not None else []:
+        component = by_id.get(unity_yaml.file_id((item.child("component") or item).value))
+        guid = script_guid(component) if component is not None else None
+        declaration = code.primary_type(guid_to_path[guid]) if guid in guid_to_path else None
+        if declaration is not None and code.find_methods(declaration, method, public_only=False):
+            found.append((component.file_id, declaration))
+    return found
 
 
 def _scalar(canonical: str, value: str) -> Optional[str]:
@@ -1329,9 +1369,10 @@ def _argument_problems(
     equal, so each position is also matched by identity: the field Invoke
     passes at a position must declare the parameter's type and be the field
     the migration wrote that position to (the manifest's ArgumentFields, from
-    MethodCallerMigration's mapping), and a stored entry's parameter name,
-    which GetParameters wrote from the method when the data was saved, must
-    be the name of the parameter at its position now.
+    MethodCallerMigration's mapping), and where another parameter has the
+    same type, a stored entry's parameter name, which GetParameters wrote
+    from the method when the data was saved, must be the name of the
+    parameter at its position now.
     """
     declarations = code.by_simple.get(component, [])
     methods = code.find_methods(declarations[0], method) if len(declarations) == 1 else []
@@ -1358,7 +1399,14 @@ def _argument_problems(
             if not same_type(stored[index].type_name, parameter, code, declarations[0]):
                 problems.append(f"stored parameter {index} is a {stored[index].type_name}, {method} takes a {parameter.canonical}")
                 continue
-            if stored[index].name and parameter.name and stored[index].name != parameter.name:
+            # GetParameters takes a stored entry by position and only
+            # rewrites its name, so the saved name tells positions apart
+            # only where another parameter has the same type (two fields
+            # swapped). A lone parameter of its type can keep a stale name:
+            # the workshop's CollectReward button stores its bool as
+            # "playAnimation", ResetScrap's parameter, since Rovio's data.
+            same_type_parameters = sum(1 for other in parameters if other.canonical == parameter.canonical)
+            if same_type_parameters > 1 and stored[index].name and parameter.name and stored[index].name != parameter.name:
                 problems.append(f"stored parameter {index} was saved for {stored[index].name!r}; {method}'s parameter {index} is {parameter.name!r}")
             raw = {"System.Int32": stored[index].int_value, "System.Boolean": stored[index].bool_value}.get(parameter.canonical, stored[index].string_value)
         else:
@@ -1483,7 +1531,7 @@ def verify_manifest(root: str, manifest_path: str, base: str = "HEAD") -> List[s
             if node.child_value("m_targetComponent").strip()
             or node.child_value("m_methodToInvoke").strip()
             or unity_yaml.file_id(node.child_value("m_targetObject"))
-        }
+        } | {document.file_id for document in before if _pull_call(document) is not None}
         listed = {entry["OwnerFileId"] for entry in entries}
         for missing in sorted(old_sites - listed):
             problems.append(f"{asset}: the MethodCaller of {missing} at {base} is not in the manifest")
@@ -1496,6 +1544,12 @@ def verify_manifest(root: str, manifest_path: str, base: str = "HEAD") -> List[s
                 continue
             if context.path_of_document(owner) != "/" + entry["Owner"]:
                 problems.append(f"{where}: button {entry['OwnerFileId']} is at {context.path_of_document(owner)}")
+            if entry.get("Caller") == "PullButton":
+                problems.extend(
+                    f"{where}: {problem}"
+                    for problem in _pull_problems(code, actions, guid_to_path, context, old_by_id, owner, old_owner, entry, base)
+                )
+                continue
             old_caller = old_owner.child("methodToCall")
             caller = owner.child("methodToCall")
             if old_caller is None or caller is None:
@@ -1568,6 +1622,83 @@ def verify_manifest(root: str, manifest_path: str, base: str = "HEAD") -> List[s
             for _, node in find_methodcaller_mappings(document):
                 if node.child_value("m_targetComponent").strip() or node.child_value("m_methodToInvoke").strip():
                     problems.append(f"{asset}:{node.line}: a MethodCaller name is left after the migration")
+            if _pull_call(document) is not None:
+                problems.append(f"{asset}:{document.line}: a PullButton methodToCall or callObject is left after the migration")
+    return problems
+
+
+def _pull_problems(
+    code: csharp_index.CodeIndex,
+    actions: List[PressActionInfo],
+    guid_to_path: Dict[str, str],
+    context: "AssetContext",
+    old_by_id: Dict[int, unity_yaml.Document],
+    owner: unity_yaml.Document,
+    old_owner: unity_yaml.Document,
+    entry: dict,
+    base: str,
+) -> List[str]:
+    """A migrated PullButton against what Activate's SendMessage reached at base.
+
+    At base, methodToCall went to every component of callObject with a method
+    of that name; the migration takes one receiver with one public method
+    without parameters. Now methodToCall and callObject are empty and m_action
+    is the action that receiver's class and the method map to, on the pull
+    button's GameObject, with that receiver as m_target.
+    """
+    problems: List[str] = []
+    old_call = _pull_call(old_owner)
+    if old_call is None:
+        return [f"the pull button sent nothing at {base}"]
+    old_target, old_method = old_call
+    if _pull_call(owner) is not None:
+        problems.append("the pull button still has a methodToCall or a callObject")
+    if old_method != entry["Method"]:
+        problems.append(f"the manifest says {entry['Method']}, {base} has {old_method}")
+    action_id = unity_yaml.file_id(owner.child_value("m_action"))
+    if entry["State"] == "cleared":
+        if old_target:
+            problems.append(f"cleared, but it had a callObject at {base}")
+        if action_id:
+            problems.append("cleared, but it has an action")
+        return problems
+    receivers = _pull_receivers(old_by_id, old_target, old_method, guid_to_path, code)
+    if len(receivers) != 1:
+        return problems + [f"{old_method} had {len(receivers)} receivers at {base}; the migration takes one"]
+    receiver_id, receiver_type = receivers[0]
+    if receiver_type.simple != entry["Component"]:
+        problems.append(f"the manifest says {entry['Component']}, the receiver at {base} is a {receiver_type.simple}")
+    public = code.find_methods(receiver_type, old_method)
+    if len(public) != 1 or public[0].parameters or len(code.find_methods(receiver_type, old_method, public_only=False)) != 1:
+        problems.append(f"{receiver_type.simple}.{old_method} is not one public method without parameters")
+    expected, expected_kind, reason = expected_action(code, actions, receiver_type.simple, old_method)
+    if expected is None:
+        return problems + [f"{receiver_type.simple}.{old_method} maps to no action: {reason}"]
+    action = context.document(action_id)
+    if action_id != entry["ActionFileId"] or action is None:
+        return problems + [f"m_action is {action_id}, the manifest says {entry['ActionFileId']}"]
+    stem = _stem(guid_to_path, script_guid(action))
+    if script_guid(action) != entry["ActionScriptGuid"] or stem != entry["ActionType"].rsplit(".", 1)[-1]:
+        problems.append(f"the action's script is not {entry['ActionType']}")
+    if stem != expected.declaration.simple:
+        problems.append(f"the action is a {stem or '?'}; {receiver_type.simple}.{old_method} maps to {expected.declaration.simple}")
+    if unity_yaml.file_id(action.child_value("m_GameObject")) != unity_yaml.file_id(owner.child_value("m_GameObject")):
+        problems.append("the action is not on the pull button's GameObject")
+    target_id = unity_yaml.file_id(action.child_value("m_target"))
+    if target_id != entry["TargetFileId"]:
+        problems.append(f"m_target is {target_id}, the manifest says {entry['TargetFileId']}")
+    elif target_id != receiver_id:
+        problems.append(f"m_target is {target_id}; {old_method} was received by {receiver_id}, a {receiver_type.simple}")
+    kind = action.child("m_kind")
+    stored_kind = kind.value.strip() if kind is not None else None
+    if entry["Kind"] != expected_kind:
+        problems.append(f"the manifest says kind {entry['Kind']}; {receiver_type.simple}.{old_method} maps to {expected_kind}")
+    if expected_kind >= 0 and stored_kind != str(expected_kind):
+        problems.append(f"m_kind is {stored_kind or 'missing'}; {receiver_type.simple}.{old_method} maps to {expected_kind}")
+    if expected_kind < 0 and kind is not None:
+        problems.append(f"the action has an m_kind, but {expected.declaration.simple} has no Kind")
+    if expected.arguments.get(old_method) or entry.get("Arguments"):
+        problems.append(f"{old_method} takes no arguments, but the action or the manifest passes some")
     return problems
 
 

@@ -45,6 +45,10 @@ namespace RiseAndSwine.Tests.NameGuards
 		// and the cutscenes, whose scenes are left out here.
 		private const int RewardsBatch = 8;
 
+		// The workshop and the rest of the dialogs; the workshop and King
+		// Pig's feeding scenes are left out here.
+		private const int WorkshopBatch = 9;
+
 		private static readonly Type s_checks = Type.GetType("RiseAndSwine.EditorTools.PressActionAssetChecks, Assembly-CSharp-Editor", true);
 
 		private static readonly Type s_migration = Type.GetType("RiseAndSwine.EditorTools.MethodCallerMigration, Assembly-CSharp-Editor", true);
@@ -98,6 +102,12 @@ namespace RiseAndSwine.Tests.NameGuards
 		}
 
 		[Test]
+		public void WorkshopBatchCanBeMigrated()
+		{
+			AssertPasses(s_migration.GetMethod("CheckPrefabs"), WorkshopBatch);
+		}
+
+		[Test]
 		public void MigratingCopiesOfThePilotLeavesBoundActions()
 		{
 			AssertMigratesInMemory(PilotBatch);
@@ -137,6 +147,12 @@ namespace RiseAndSwine.Tests.NameGuards
 		public void MigratingCopiesOfTheRewardsBatchLeavesBoundActions()
 		{
 			AssertMigratesInMemory(RewardsBatch);
+		}
+
+		[Test]
+		public void MigratingCopiesOfTheWorkshopBatchLeavesBoundActions()
+		{
+			AssertMigratesInMemory(WorkshopBatch);
 		}
 
 		// The migration only edits scenes it opened itself, so that closing

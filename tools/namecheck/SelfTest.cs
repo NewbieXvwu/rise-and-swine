@@ -1289,16 +1289,17 @@ internal static class SelfTest
 			Check(
 				fixture,
 				failures,
-				"rename a MethodCaller method",
-				// A method only unmigrated buttons call (Workshop.unity is
-				// batch 9): a PressAction's call of a renamed method is another
-				// problem.
+				"name a missing method in a MethodCaller",
+				// Batch 9 migrated the last buttons of the fixture's assets,
+				// so the case fills the empty slot of a button that is in no
+				// batch (GenericButton.prefab); a PressAction's call of a
+				// renamed method is another problem.
 				() => Replace(
-					Script(fixture, "WorkshopMenu.cs"),
-					"public void GoBack(",
-					"public void GoBackRenamed("),
-				Restorer(Script(fixture, "WorkshopMenu.cs")),
-				"MethodCaller calls WorkshopMenu.GoBack, which does not exist");
+					Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab"),
+					"    m_targetObject: {fileID: 0}\n    m_targetComponent: \n    m_methodToInvoke: \n",
+					"    m_targetObject: {fileID: 1967091340660273}\n    m_targetComponent: Button\n    m_methodToInvoke: NoSuchMethod\n"),
+				Restorer(Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab")),
+				"MethodCaller calls Button.NoSuchMethod, which does not exist");
 
 			var uiEvent = Script(fixture, "UIEvent.cs");
 			var eventProperty = Script(fixture, "EventProperty.cs");
@@ -1378,16 +1379,26 @@ internal static class SelfTest
 				Restorer(Script(fixture, "Button.cs")),
 				"Button.methodToCall is not a serialized field");
 
+			// Batch 9 gave the workshop's pull chains press actions, so these
+			// cases put a method name back on the scrap chain.
+			var workshopScene = Path.Combine(fixture, "Assets/Scene/Scenes/UI/Workshop.unity");
+			const string MigratedScrapChain = "  callObject: {fileID: 0}\n  methodToCall: \n  m_action: {fileID: 360}\n";
 			Check(
 				fixture,
 				failures,
-				"rename a PullButton receiver",
-				() => Replace(
-					Script(fixture, "WorkshopMenu.cs"),
-					"public void ChainPulled()",
-					"public void ChainPulledRenamed()"),
-				Restorer(Script(fixture, "WorkshopMenu.cs")),
-				"PullButton.methodToCall \"ChainPulled\" has no receiver");
+				"name a missing PullButton receiver",
+				() => Replace(workshopScene, MigratedScrapChain, "  callObject: {fileID: 77}\n  methodToCall: ChainPulledRenamed\n  m_action: {fileID: 360}\n"),
+				Restorer(workshopScene),
+				"PullButton.methodToCall \"ChainPulledRenamed\" has no receiver",
+				"a PullButton's methodToCall or callObject is set in an asset");
+
+			Check(
+				fixture,
+				failures,
+				"set a PullButton's method name in a migrated asset",
+				() => Replace(workshopScene, MigratedScrapChain, "  callObject: {fileID: 77}\n  methodToCall: ChainPulled\n  m_action: {fileID: 360}\n"),
+				Restorer(workshopScene),
+				"Assets/Scene/Scenes/UI/Workshop.unity: a PullButton's methodToCall or callObject is set in an asset tools/namecheck/migrated-press-actions.txt lists as migrated");
 
 			CheckPressActions(fixture, failures);
 			CheckKeySiteListing(fixture, failures);
@@ -5365,6 +5376,9 @@ internal static class SelfTest
 		CopyFile(
 			Path.Combine(root, "Assets/Prefab/PartButton.prefab"),
 			Path.Combine(fixture, "Assets/Prefab/PartButton.prefab"));
+		CopyFile(
+			Path.Combine(root, "Assets/Prefab/GenericButton.prefab"),
+			Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab"));
 		CopyFile(
 			Path.Combine(root, "Assets/Prefab/EpisodeSandboxLevels.prefab"),
 			Path.Combine(fixture, "Assets/Prefab/EpisodeSandboxLevels.prefab"));
