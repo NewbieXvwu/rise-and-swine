@@ -557,13 +557,15 @@ internal static class SelfTest
 			// HiddenMessages (25): a Unity message method that hides a base
 			// class's method of its name, which Unity then never calls.
 			var hiddenProbe = Path.Combine(fixture, ProbeFolder, "SelfTestHiddenProbe.cs");
+			var hiddenModdingProbe = Path.Combine(fixture, "Assets/Scripts/Modding/SelfTestHiddenModdingProbe.cs");
 			var hiddenKnown = Path.Combine(fixture, HiddenMessages.KnownPath);
 			var scrapButton = Script(fixture, "ScrapButton.cs");
 			var restoreScrapButton = Restorer(scrapButton);
 			Check(
 				fixture,
 				failures,
-				"hide base message methods: private, virtual, through a plain base, on a ScriptableObject, in an Editor branch, and ScrapButton's again",
+				"hide base message methods: private, virtual, through a plain base, on a ScriptableObject, in an Editor branch, through stubbed Unity bases, "
+					+ "with a base call only in an Editor branch, in a namespace, in the modding API, on an unknown base, and ScrapButton's again",
 				() =>
 				{
 					File.WriteAllText(hiddenProbe, "using UnityEngine;\n"
@@ -572,7 +574,24 @@ internal static class SelfTest
 						+ "public class SelfTestHiddenLeaf : SelfTestHiddenMiddle\n{\n\tprivate void OnDestroy() { }\n\tprotected new void Update() { }\n"
 						+ "#if UNITY_EDITOR\n\tprivate void OnValidate() { }\n#endif\n}\n"
 						+ "public class SelfTestHiddenAsset : ScriptableObject\n{\n\tpublic void OnEnable() { }\n}\n"
-						+ "public class SelfTestHiddenAssetLeaf : SelfTestHiddenAsset\n{\n\tprivate void OnEnable() { }\n}\n",
+						+ "public class SelfTestHiddenAssetLeaf : SelfTestHiddenAsset\n{\n\tprivate void OnEnable() { }\n}\n"
+						// Lines 27-41: through Selectable and UIBehaviour, a message
+						// the list once missed, and a base call the player does not see.
+						+ "public class SelfTestHiddenButton : UnityEngine.UI.Selectable\n{\n\tprotected void OnCanvasHierarchyChanged() { }\n\tprotected void OnDisable() { }\n}\n"
+						+ "public class SelfTestHiddenButtonLeaf : SelfTestHiddenButton\n{\n\tprivate void OnCanvasHierarchyChanged() { }\n\tprivate void OnDisable()\n\t{\n"
+						+ "#if UNITY_EDITOR\n\t\tbase.OnDisable();\n#endif\n\t}\n}\n"
+						// Lines 42-57: through ScriptableRendererFeature, and on a base
+						// that neither the scripts nor the stubs declare.
+						+ "public class SelfTestHiddenFeature : UnityEngine.Rendering.Universal.ScriptableRendererFeature\n{\n\tpublic void OnValidate() { }\n}\n"
+						+ "public class SelfTestHiddenFeatureLeaf : SelfTestHiddenFeature\n{\n\tpublic new void OnValidate() { }\n}\n"
+						+ "public class SelfTestHiddenUnknown : SelfTestNoSuchUnityType\n{\n\tpublic void Awake() { }\n}\n"
+						+ "public class SelfTestHiddenUnknownLeaf : SelfTestHiddenUnknown\n{\n\tprivate void Awake() { }\n}\n"
+						// Lines 58-64: in a namespace.
+						+ "namespace SelfTestHiddenSpace\n{\n\tpublic class SelfTestHiddenSpaced : SelfTestHiddenBase\n\t{\n\t\tprivate void OnDestroy() { }\n\t}\n}\n",
+						new UTF8Encoding(false));
+					File.WriteAllText(hiddenModdingProbe, "namespace RiseAndSwine.Modding\n{\n"
+						+ "\tinternal class SelfTestHiddenModdingBase : UnityEngine.ScriptableObject\n\t{\n\t\tprivate void OnEnable() { }\n\t}\n"
+						+ "\tinternal class SelfTestHiddenModdingLeaf : SelfTestHiddenModdingBase\n\t{\n\t\tprivate void OnEnable() { }\n\t}\n}\n",
 						new UTF8Encoding(false));
 					Replace(scrapButton, "protected override void OnDestroy()", "private void OnDestroy()");
 					Replace(scrapButton, "base.OnDestroy();", "");
@@ -580,23 +599,32 @@ internal static class SelfTest
 				() =>
 				{
 					File.Delete(hiddenProbe);
+					File.Delete(hiddenModdingProbe);
 					restoreScrapButton();
 				},
 				"NameCheckProbes/SelfTestHiddenProbe.cs:13: SelfTestHiddenLeaf.OnDestroy hides SelfTestHiddenBase.OnDestroy",
 				"NameCheckProbes/SelfTestHiddenProbe.cs:14: SelfTestHiddenLeaf.Update hides SelfTestHiddenBase.Update",
 				"NameCheckProbes/SelfTestHiddenProbe.cs:16: SelfTestHiddenLeaf.OnValidate hides SelfTestHiddenBase.OnValidate",
 				"NameCheckProbes/SelfTestHiddenProbe.cs:25: SelfTestHiddenAssetLeaf.OnEnable hides SelfTestHiddenAsset.OnEnable",
-				"ScrapButton.OnDestroy hides SoftCurrencyButton.OnDestroy");
+				"NameCheckProbes/SelfTestHiddenProbe.cs:34: SelfTestHiddenButtonLeaf.OnCanvasHierarchyChanged hides SelfTestHiddenButton.OnCanvasHierarchyChanged",
+				"NameCheckProbes/SelfTestHiddenProbe.cs:35: SelfTestHiddenButtonLeaf.OnDisable hides SelfTestHiddenButton.OnDisable",
+				"NameCheckProbes/SelfTestHiddenProbe.cs:48: SelfTestHiddenFeatureLeaf.OnValidate hides SelfTestHiddenFeature.OnValidate",
+				"NameCheckProbes/SelfTestHiddenProbe.cs:56: SelfTestHiddenUnknownLeaf.Awake hides SelfTestHiddenUnknown.Awake, but whether Unity sends it messages is "
+					+ "unknown: its base SelfTestNoSuchUnityType",
+				"NameCheckProbes/SelfTestHiddenProbe.cs:62: SelfTestHiddenSpace.SelfTestHiddenSpaced.OnDestroy hides SelfTestHiddenBase.OnDestroy",
+				"Modding/SelfTestHiddenModdingProbe.cs:9: RiseAndSwine.Modding.SelfTestHiddenModdingLeaf.OnEnable hides RiseAndSwine.Modding.SelfTestHiddenModdingBase.OnEnable",
+				"RiseAndSwine.Store.ScrapButton.OnDestroy hides RiseAndSwine.Store.SoftCurrencyButton.OnDestroy");
 			CheckClean(
 				fixture,
 				failures,
-				"override message methods, hide one that calls its base, and use message names that Unity does not send to the class",
+				"override message methods, hide one that calls its base, and use message names that Unity does not send to the class or that only Unity's base declares",
 				() => File.WriteAllText(hiddenProbe, "using UnityEngine;\n"
 					+ "public class SelfTestHiddenBase : MonoBehaviour\n{\n\tprotected virtual void OnDestroy() { }\n\tprotected virtual void Update() { }\n\tprotected void LateUpdate() { }\n\tpublic static void Start() { }\n}\n"
 					+ "public class SelfTestHiddenLeaf : SelfTestHiddenBase\n{\n\tprotected override void OnDestroy() { base.OnDestroy(); }\n\tprotected override void Update() { }\n"
 					+ "\tprotected new void LateUpdate() { base.LateUpdate(); }\n\tprivate void Start() { }\n\tprivate void Awake() { }\n}\n"
 					+ "public class SelfTestHiddenPlain\n{\n\tpublic void OnDestroy() { }\n}\n"
-					+ "public class SelfTestHiddenPlainLeaf : SelfTestHiddenPlain\n{\n\tpublic new void OnDestroy() { }\n}\n",
+					+ "public class SelfTestHiddenPlainLeaf : SelfTestHiddenPlain\n{\n\tpublic new void OnDestroy() { }\n}\n"
+					+ "public class SelfTestHiddenGraphic : UnityEngine.UI.Graphic\n{\n\tprivate void OnEnable() { }\n}\n",
 					new UTF8Encoding(false)),
 				() => File.Delete(hiddenProbe));
 			var restoreHiddenKnown = Restorer(hiddenKnown);
@@ -607,6 +635,40 @@ internal static class SelfTest
 				() => File.AppendAllText(hiddenKnown, "SelfTestGone.Awake\tno longer exists\n"),
 				restoreHiddenKnown,
 				$"{HiddenMessages.KnownPath}: SelfTestGone.Awake no longer hides a base class's message method");
+			Check(
+				fixture,
+				failures,
+				"list a hidden message method by its type without the namespace",
+				() =>
+				{
+					File.WriteAllText(hiddenProbe, "using UnityEngine;\n"
+						+ "public class SelfTestHiddenBase : MonoBehaviour\n{\n\tprivate void OnDestroy() { }\n}\n"
+						+ "namespace SelfTestHiddenSpace\n{\n\tpublic class SelfTestHiddenSpaced : SelfTestHiddenBase\n\t{\n\t\tprivate void OnDestroy() { }\n\t}\n}\n",
+						new UTF8Encoding(false));
+					File.AppendAllText(hiddenKnown, "SelfTestHiddenSpaced.OnDestroy\tkept, but listed without the namespace\n");
+				},
+				() =>
+				{
+					File.Delete(hiddenProbe);
+					restoreHiddenKnown();
+				},
+				"NameCheckProbes/SelfTestHiddenProbe.cs:10: SelfTestHiddenSpace.SelfTestHiddenSpaced.OnDestroy hides SelfTestHiddenBase.OnDestroy",
+				$"{HiddenMessages.KnownPath}: SelfTestHiddenSpaced.OnDestroy no longer hides a base class's message method");
+			{
+				var listed = File.ReadLines(hiddenKnown).ToList();
+				var first = listed.First(line => line.Length > 0 && !line.StartsWith('#'));
+				var next = listed.Count + 1;
+				string Bad(int offset) => $"{HiddenMessages.KnownPath}:{next + offset}: expected `Namespace.Type.Method<TAB>reason`";
+				Check(
+					fixture,
+					failures,
+					"list hidden message methods without a tab, without a reason, with two tabs, by a name Unity does not send or without a type, and twice",
+					() => File.AppendAllText(hiddenKnown, "SelfTestHidden.Awake kept\nSelfTestHidden.Start\t\nSelfTestHidden.Update\t  \n"
+						+ "SelfTestHidden.OnDestroy\tkept\tagain\nSelfTestHidden.Helper\tkept\nAwake\tkept\n" + first + "\n"),
+					restoreHiddenKnown,
+					Bad(0), Bad(1), Bad(2), Bad(3), Bad(4), Bad(5),
+					$"{HiddenMessages.KnownPath}:{next + 6}: {first.Split('\t')[0]} is listed twice");
+			}
 
 			// SerializedPropertyPaths (23): the paths given to FindProperty and
 			// FindPropertyRelative, and compared with propertyPath.
