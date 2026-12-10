@@ -18,7 +18,7 @@ Status: implemented
 
 - 数据：277 个 `*_data.bytes` 及 `.meta`，竞速和沙盒三个只剩空文件夹的包文件夹，277 份 `.bake.md`。
 - 代码：`ObjectDeserializer`、`LevelDataNameAttribute`（和 15 处 `[LevelDataName]`）、只给它用的 `ComponentHelper`、`LevelLoader` 的 `ReadLevel`/`ReadObject`/`ReadPrefabInstance`/`ReadParentObject`/`ReadPrefabOverrides`、`IBakeSession`、`ReadForBake`、`DataSource`、`EditorDataSourceOverride`、`LoadedDataSource`（换成 `Loaded`）、`m_prefabs`/`m_references`/`m_data`/`m_dataSource` 字段；`BakedLevelLoader` 只给烘焙器用的 `TryGetMember`/`Read`/`Encode`；`AudioOutput.TookOverPlayOnAwake`（只给 `LevelSceneSnapshot` 用）。
-- 烘焙器与检查：`LevelBaker`、`LevelBakeReport`、`StableFileIds`、`LevelBakeTests` 的重烘与开关用例、`BakedLevelReferenceTests.BakedLevelsReferOnlyToWhatTheirLoadersKeep`（loader 不再引用模板）、`LevelDataNameTests`、`ComponentLookupTests`、`LevelSceneSnapshot`、`PhysicsReplay` 的整套关卡来源检查（计划、借用蓝图、比较、`CompleteLevelSourceCheck`）、`MacReplayBuild.ExportLevelSourcePlan`、`compare_macos_players.py level-source`、两个工作流的手动入口、`ScreenshotCapture -rs-capture-level-source`。
+- 烘焙器与检查：`LevelBaker`、`LevelBakeReport`、`StableFileIds`、`LevelBakeTests` 的重烘与开关用例、`BakedLevelReferenceTests.BakedLevelsReferOnlyToWhatTheirLoadersKeep`（loader 不再引用模板，换成下面的 `BakedLevelsReferToNothingABundleCarries`）、`LevelDataNameTests`、`ComponentLookupTests`、`LevelSceneSnapshot`、`PhysicsReplay` 的整套关卡来源检查（计划、借用蓝图、比较、`CompleteLevelSourceCheck`）、`MacReplayBuild.ExportLevelSourcePlan`、`compare_macos_players.py level-source`、两个工作流的手动入口、`ScreenshotCapture -rs-capture-level-source`。
 - CI：`affected.py` 的 `level-bake`、`level-parity`、`unity-inputs-key`，`level-bake-inputs.txt`，`local-unity-check.sh` 的重烘与 parity 阶段和 `passed-level-inputs.txt` 账本，`unity_test_plan.py --parity` 和 `PhysicsReplayCoveredByParity` 类别（`Strict` 回到 `PhysicsReplay` 类别，每次照跑）。旧版检查脚本问合并树要 `level-bake` 时得到错误，按"不需要"处理（`test_affected.py` 钉住）。
 - namecheck：`ObjectData.cs`、`LevelDataNames.cs`、`unity-members.txt`、`CodeModel` 里为 `[LevelDataName]` 和反射可见性建的模型、`known-unresolved.txt` 里只属于 `ObjectDeserializer` 的五行、`baked-level-enums` 快照里 `data-source` 两行。`DataSource` 删除后没有任何资产再存它的数字，快照规则管的是"存了数字就不许改号"，整类删掉不违反它。
 
@@ -27,6 +27,7 @@ Status: implemented
 - loader prefab 留在 Resources，只剩 `m_sceneName`、`m_singletonSpawner`、`m_bakedLevel`：烘焙关卡不在 Resources 也不在包里，只靠 loader 的直接引用进 player（[烘焙关卡进 player](../../proposed/architecture/2026-12-05-baked-levels-in-bundles.md) 第一节）。277 个 loader 的旧键（`m_prefabs`、`m_references`、`m_data`、`m_dataSource`）用脚本删掉，是单独的机械提交。
 - `LevelLoader` 里烘焙关卡逐条重放要用的部分：`LoadPrefabInstance`（复制、放置、地形段读取）、`MarkTemplate`、`SendDataLoaded`、地形读取器与 `ScanTerrain`、加载标志。`LevelLoader.DataType` 留着：烘焙关卡的记录表存它的数字。
 - 烘焙关卡校验失败时不再回退二进制：在建任何对象之前失败就记错误、什么都不加载；建到一半失败照旧销毁已建对象并停下。回放和 SimHost 要求 `LevelLoader.Loaded`。
+- 改名工具：`RenameMembers` 不再生成 `[LevelDataName]`（`list` 不填 `levelDataName`，`apply` 拒绝要它的映射，插入和 using 的代码删掉）；`SourceProof` 仍认这个标志和特性，因为 `tools/format/renames/` 里的映射文件（`h3-cameras*.json`、`h3-level-data-names.json` 等）是各次改名提交的证明输入，要能在那些提交上重跑。同理 `h2-gameplay-core.json` 里 `ObjectDeserializer` 的条目和 `tools/format/namespaces/layout.json` 里已删文件的条目（按迁移前的路径写，此前已有九个已删文件留在里面）都不动。
 - `Assets/link.xml` 的三个 `preserve="all"` 全部保留：`Assembly-CSharp` 的理由（包里的组件、按名反射，`reflection-sites.txt`）仍在；`E2d`、`MentalTools` 的原理由（二进制数据按类名加组件、按名设字段）没了，但烘焙关卡把它们当序列化组件带着，去掉后 IL2CPP 裁剪是否仍保住所需成员没有验证，所以不动，只改注释。
 
 ### 包
@@ -39,7 +40,8 @@ Status: implemented
 
 - **初始化读取（`LevelInitReads`）**：烘焙关卡的组件醒来时已有关卡值，原版二进制加载器的副本醒来时还是模板值，这个差别仍在，审计仍防回归。模板改从烘焙关卡的 `m_records` 读；"数据设了哪些成员"冻结成 `tools/namecheck/level-set-members.txt`：删除前用旧检查从 `.bytes` 导出（86 个字段、24 个组件类型，没有属性，所以去掉了"设属性跑 setter"那一段）。清单里的类型或字段在代码里找不到、清单为空，都报错，所以改名要连清单一起改。改向后 `--level-init-report` 的表与改向前逐行相同，快照不变。
 - **烘焙关卡的覆盖值（新增 `BakedLevelOverrides`）**：删掉之前，关卡字段改名由 `.bytes` 名字检查和全量重烘挡住；YAML 检查（第 6 项）只看 MonoBehaviour 文档的键，不看嵌套实例的 `m_Modifications`，删掉之后改名会让烘焙关卡的值静默丢失。现在 namecheck 用 `FormerNames` 把 `Assets/LevelBaked` 里每条覆盖解析到它覆盖的对象，按字段名或 `[FormerlySerializedAs]` 旧名走完路径，解析不了就报错（现有约 41,000 条全部解析）。
-- **烘焙关卡自身**：`LevelBakeTests.BrokenTablesAreRejected` 保留，新增 `EveryBakedLevelValidates`：277 个 loader 的烘焙关卡都要过 `BakedLevelLoader.Validate`，手改坏了表格在测试里失败而不是在关卡里。
+- **烘焙关卡自身**：`LevelBakeTests.BrokenTablesAreRejected` 保留，新增 `EveryBakedLevelValidates`：277 个 loader 的烘焙关卡都要过 `BakedLevelLoader.Validate`，手改坏了表格在测试里失败而不是在关卡里。新增 `RejectedLevelLoadsNothing`：唤醒一个指向别关烘焙关卡的 loader 副本和一个不指向任何烘焙关卡的副本，各记一条错误，`Loaded` 为假、没有建出任何对象、加载标志已清。
+- **烘焙关卡不带 bundle 里的东西（新增 `BakedLevelReferenceTests.BakedLevelsReferToNothingABundleCarries`）**：原来的 `BakedLevelsReferOnlyToWhatTheirLoadersKeep` 比的是 loader 的 `m_prefabs`/`m_references`，删掉后烘焙关卡就是 player 里关卡资产的唯一来源。它要防的真问题是同一份资产在 player 和 bundle 里各一份：新检查要求烘焙关卡的传递依赖里没有别关的烘焙文件，也没有任何 bundle 携带的资产（bundle 的资产及其传递依赖）。提交前用 GUID 离线走依赖核过：277 关与 bundle 内容零交集。
 
 ### I2-7b 与删除的先后翻转
 
@@ -73,6 +75,6 @@ Status: implemented
 ## Verification
 
 - `python3 -I tools/ci/compile-check.py`：Editor、player、`RS_PLAYER_REPLAY`、`RS_CAPTURE` 四种配置的全部程序集无错误。
-- `python3 -I tools/check.py`、namecheck `--self-test`（含 `level-set-members.txt`、`BakedLevelOverrides` 的新用例）、`tools/ci` 和 `tools/physics-replay` 的单测。
+- `python3 -I tools/check.py`、namecheck `--self-test`（含 `level-set-members.txt`、`BakedLevelOverrides` 的新用例）、`RenameMembers --self-test`（新用例：要 `[LevelDataName]` 的映射被拒）、`tools/ci` 和 `tools/physics-replay` 的单测。
 - 改向的 `LevelInitReads` 报告：删除前后 `--level-init-report` 的表逐行相同。
-- `Assets/LevelBaked` 里烘焙 prefab 和地形段一个字节都没改（只删了 `.bake.md`），所以不需要也无法再跑全量重烘；Unity 侧由合并队列的本机检查跑 EditMode（`EveryBakedLevelValidates`、`BakedLevelReferenceTests`、`LevelRegistryTests`）、PlayMode 冒烟和严格回放。
+- `Assets/LevelBaked` 里烘焙 prefab 和地形段一个字节都没改（只删了 `.bake.md`），所以不需要也无法再跑全量重烘；Unity 侧由合并队列的本机检查跑 EditMode（`EveryBakedLevelValidates`、`RejectedLevelLoadsNothing`、`BakedLevelReferenceTests`、`LevelRegistryTests`）、PlayMode 冒烟和严格回放。

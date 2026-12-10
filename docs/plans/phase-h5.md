@@ -36,7 +36,7 @@ Base implementation PRs on current `main`. The counts below were measured on `or
 | 1a | Remove redundant same-type qualifiers | Tool now; pass when the queue is short | IL identical |
 | 1b | Event topology document generated from code | Now | Generator self-test, staleness check |
 | 1c | Owner-scoped `EventManager` subscriptions: design | Now (this PR's note) | Review |
-| 2a | H4d assembly split; move test, replay and baking infrastructure out of Game | Queue drained | `AssemblySplit`, full rebake, strict replay, player builds |
+| 2a | H4d assembly split; move test, replay and baking infrastructure out of Game | Queue drained | `AssemblySplit`, baked level checks, strict replay, player builds |
 | 2b | I3: scene-level `GameObject.Find` chains become level data | After I3 D2 (#498) | Equality test over all 277 levels |
 | 3 | Per subsystem: `transform.Find` → serialized references; owner-scoped subscriptions; `Contraption` composition; "why" comments | After 2a | NameGuards per batch; strict and statistical replay plus samples for `Contraption` |
 | 4 | Public API shaping and a Game API snapshot | After #441 and 2a | IL proof, snapshot |
@@ -75,9 +75,9 @@ Design: [owner-scoped event subscriptions](../../.agents/notes/proposed/architec
    - **TestSupport** (30 files, about 11,000 lines, Editor-only) moves to its own assembly. Today only `PhysicsReplay.cs` uses it from outside, so it moves with or after Replay.
    - **SpineBake** (13 files, about 4,350 lines) becomes a runtime assembly that Game references; about 20 game files use it. It uses Game once (`SpineCompactPlayback.cs` → `RiseAndSwine.Core`), and that edge is cut first.
    - What must stay in Game becomes a thin `internal` hook with `InternalsVisibleTo`, in the pattern H4d already uses for `GameTime.CapturePinRealtime` (`Core/GameTime.cs:16–21`): the game exposes a switch, and the tool sets it.
-3. **Script identity changes are data changes.** Moving a type to another assembly changes its `m_EditorClassIdentifier` in every asset (`SpineBakedRenderer` alone has 1,664) and its MonoScript identity in bundles. Each move PR rewrites the identifiers with `namespace_pass.py`'s structured rewrite, restages bundles, and **rebakes all 277 levels** (`LevelBaker.BakeAll()`). The rebake diff may contain only identifier strings.
+3. **Script identity changes are data changes.** Moving a type to another assembly changes its `m_EditorClassIdentifier` in every asset (`SpineBakedRenderer` alone has 1,664) and its MonoScript identity in bundles. Each move PR rewrites the identifiers with `namespace_pass.py`'s structured rewrite, in the baked levels (`Assets/LevelBaked/`) as in every other asset, and restages bundles. Since I3 step (d) deleted the binary level data and `LevelBaker`, the baked levels are the level data and nothing rebakes them: their diff may contain only identifier strings, and `LevelBakeTests.EveryBakedLevelValidates` and namecheck's `BakedLevelOverrides` must pass on it ([note](../../.agents/notes/implemented/architecture/2026-12-10-delete-binary-level-path.md)).
 
-**Acceptance.** `AssemblySplit graph` shows no edge from Game to the moved assemblies. `compile-check.py` passes for every configuration, including `DEVELOPMENT_BUILD` and `RS_PLAYER_REPLAY`. The release player's Game IL changes only by the removed types and the hooks. Strict replay is identical. The level-parity check passes on the rebake. The macOS replay player builds and matches. `StaticStateResetTests` lists the new assemblies.
+**Acceptance.** `AssemblySplit graph` shows no edge from Game to the moved assemblies. `compile-check.py` passes for every configuration, including `DEVELOPMENT_BUILD` and `RS_PLAYER_REPLAY`. The release player's Game IL changes only by the removed types and the hooks. Strict replay is identical. The baked levels still validate. The macOS replay player builds and matches. `StaticStateResetTests` lists the new assemblies.
 
 ### 2b. I3: scene `Find` chains become level data
 
@@ -108,7 +108,7 @@ Per batch (one subsystem, inside or next to its refactor PR):
 - A NameGuards EditMode test (as H3d does for press actions) asserts that every migrated field is set on every user asset and points at the object the old path finds; the scene-instance YAML check from the migration-tool work (`check-migrations`, parked in #526) covers what the Editor test cannot see.
 - PlayMode smoke runs, plus screenshots for UI batches.
 - Strict replay runs for Parts batches (`GrapplingHook` 10 sites, `ExplodingGrapplingHook` 8, `SpotLight` 8, `Rocket` 6).
-- A full rebake runs when a level-placed prefab changes.
+- When a level-placed prefab changes, the baked levels that place it must still pass `LevelBakeTests.EveryBakedLevelValidates` and namecheck's `BakedLevelOverrides`, and strict replay runs (nothing rebakes them since I3 step (d)).
 
 ### 3b. Owner-scoped subscription batches
 
