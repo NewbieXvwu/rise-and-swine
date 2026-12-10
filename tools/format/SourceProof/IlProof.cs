@@ -268,7 +268,6 @@ internal static class IlProof
 	private static string FieldName(TypeReference declaringType, string name) =>
 		s_generatedMap != null && s_generatedMap.Fields.TryGetValue(declaringType.GetElementType().FullName + "::" + name, out var cache) ? cache :
 		s_typeMap != null ? IlNamespaces.MapDisplayNames(name, s_typeMap, member: true) :
-		s_generatedMap != null && s_generatedMap.Fields.TryGetValue(declaringType.GetElementType().FullName + "::" + name, out var cache) ? cache :
 		s_localFields != null && s_localFields.TryGetValue((declaringType.GetElementType().FullName, name), out var normalized) ? normalized : name;
 
 	private static List<string> DumpModule(AssemblyDefinition assembly)
