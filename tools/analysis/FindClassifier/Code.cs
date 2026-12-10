@@ -56,6 +56,37 @@ internal sealed class Site
 	public Anchor RootAnchor => Anchor == Anchor.Chain && Inner != null ? Inner.RootAnchor : Anchor;
 }
 
+internal enum Change { Reparent, DetachChildren, Rename, Destroy, Reorder, Deactivate }
+
+// A change to the hierarchy: the type whose code makes it, what it does,
+// and the game component the changed object carries (null when it can be
+// any object), or, with Child, the component its parent carries. Own: the
+// object is the one the script itself is on. NewName: a rename's constant
+// value, null when it is not constant.
+internal sealed record Mutation(INamedTypeSymbol? Type, string TypeName, Change Change, INamedTypeSymbol? Carrier, bool Child, Origin Origin, bool Own, string? NewName, string Where)
+{
+	public bool Equals(Mutation? other) => other != null && Where == other.Where && Change == other.Change;
+	public override int GetHashCode() => HashCode.Combine(Where, Change);
+
+	public string Describe()
+	{
+		var what = Own ? "its own object"
+			: Carrier != null ? (Child ? $"a child of an object with {Carrier.Name}" : $"an object with {Carrier.Name}")
+			: Origin.Reach == Reach.Outside ? "an object of any type from anywhere"
+			: $"an object of any type in a prefab or scene with {string.Join(" or ", Origin.Anchors.Select(a => a[(a.LastIndexOf('.') + 1)..]).OrderBy(a => a, StringComparer.Ordinal))}";
+		var verb = Change switch
+		{
+			Change.Reparent => "re-parents",
+			Change.DetachChildren => "detaches the children of",
+			Change.Rename => NewName != null ? $"renames (to `{NewName}`)" : "renames",
+			Change.Destroy => "destroys",
+			Change.Reorder => "reorders",
+			_ => "deactivates",
+		};
+		return $"{TypeName} {verb} {what}";
+	}
+}
+
 /// <summary>
 /// The source side: every Transform.Find and GameObject.Find call in game
 /// code, bound with Roslyn against the name checker's Unity stub, and the
@@ -73,14 +104,21 @@ internal sealed class Code
 	public HashSet<string> CreatedPrefixes { get; } = new(StringComparer.Ordinal);
 	// Component types code adds with AddComponent.
 	public HashSet<INamedTypeSymbol> AddedAtRunTime { get; } = new(SymbolEqualityComparer.Default);
+	// AddComponent calls whose type is only known at run time (ObjectDeserializer).
+	public SortedSet<string> AddedByRunTimeType { get; } = new(StringComparer.Ordinal);
+	// Every change run-time code makes to the hierarchy (CollectMutations).
+	public List<Mutation> Mutations { get; } = new();
 	// The script file GUID of each MonoBehaviour class Unity can bind (the
 	// class named like its file).
 	public Dictionary<INamedTypeSymbol, string> ScriptGuids { get; } = new(SymbolEqualityComparer.Default);
 
 	private readonly CSharpCompilation _player;
+	private readonly CSharpCompilation _editor;
+	// The source types of both compilations (a type only the Editor compiles,
+	// such as test support, still runs in Play mode).
 	private readonly List<INamedTypeSymbol> _sourceTypes = new();
 
-	private Code(CSharpCompilation player) => _player = player;
+	private Code(CSharpCompilation player, CSharpCompilation editor) => (_player, _editor) = (player, editor);
 
 	public static Code Load(string root)
 	{
@@ -93,8 +131,9 @@ internal sealed class Code
 		var texts = files.ToDictionary(f => f, f => File.ReadAllText(Path.Combine(root, f)), StringComparer.Ordinal);
 		var player = Compile(texts, Array.Empty<string>());
 		var editor = Compile(texts, new[] { "UNITY_EDITOR" });
-		var code = new Code(player);
-		code.CollectTypes(root);
+		var code = new Code(player, editor);
+		code.CollectTypes(root, player);
+		code.CollectTypes(root, editor);
 		var sites = new Dictionary<(string, int), Site>();
 		foreach (var tree in player.SyntaxTrees.Where(t => t.FilePath.StartsWith(GameFolder, StringComparison.Ordinal)))
 		{
@@ -124,6 +163,9 @@ internal sealed class Code
 		// Code that only the Editor compiles still runs in Play mode.
 		code.CollectRunTimeFacts(player);
 		code.CollectRunTimeFacts(editor);
+		var origins = new Origins(new[] { player, editor });
+		code.CollectMutations(player, origins);
+		code.CollectMutations(editor, origins);
 		return code;
 	}
 
@@ -132,6 +174,10 @@ internal sealed class Code
 		var options = new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: defines);
 		var trees = texts.Select(kv => CSharpSyntaxTree.ParseText(kv.Value, options, kv.Key)).ToList();
 		trees.Add(CSharpSyntaxTree.ParseText(NameCheck.StyleUnityApi.Source, options, "<UnityStub>"));
+		// UI Toolkit elements have a `name` too; it is not an object's name.
+		trees.Add(CSharpSyntaxTree.ParseText(
+			"namespace UnityEngine.UIElements { public class VisualElement { public string name { get; set; } } public class TextElement : VisualElement { } public class Label : TextElement { } }",
+			options, "<UiToolkitStub>"));
 		return CSharpCompilation.Create(
 			"FindClassifier",
 			trees,
@@ -139,7 +185,7 @@ internal sealed class Code
 			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 	}
 
-	private static string MetadataName(INamedTypeSymbol type)
+	internal static string MetadataName(INamedTypeSymbol type)
 	{
 		var name = type.MetadataName;
 		for (var outer = type.ContainingType; outer != null; outer = outer.ContainingType)
@@ -150,13 +196,13 @@ internal sealed class Code
 
 	public static string Relative(string root, string path) => Path.GetRelativePath(root, path).Replace('\\', '/');
 
-	private void CollectTypes(string root)
+	private void CollectTypes(string root, CSharpCompilation compilation)
 	{
-		foreach (var tree in _player.SyntaxTrees)
+		foreach (var tree in compilation.SyntaxTrees)
 		{
 			if (tree.FilePath.StartsWith('<'))
 				continue;
-			var model = _player.GetSemanticModel(tree);
+			var model = compilation.GetSemanticModel(tree);
 			var stem = Path.GetFileNameWithoutExtension(tree.FilePath);
 			string? guid = null;
 			foreach (var declaration in tree.GetRoot().DescendantNodes().OfType<BaseTypeDeclarationSyntax>())
@@ -305,7 +351,7 @@ internal sealed class Code
 		return ("", method, isStatic);
 	}
 
-	private static INamedTypeSymbol? ContainingType(SemanticModel model, SyntaxNode node)
+	internal static INamedTypeSymbol? ContainingType(SemanticModel model, SyntaxNode node)
 	{
 		var declaration = node.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault();
 		return declaration == null ? null : model.GetDeclaredSymbol(declaration);
@@ -405,7 +451,7 @@ internal sealed class Code
 		return receiver as InvocationExpressionSyntax;
 	}
 
-	private static ExpressionSyntax Strip(ExpressionSyntax expression)
+	internal static ExpressionSyntax Strip(ExpressionSyntax expression)
 	{
 		while (expression is ParenthesizedExpressionSyntax p)
 			expression = p.Expression;
@@ -415,7 +461,19 @@ internal sealed class Code
 	public IEnumerable<INamedTypeSymbol> SelfAndSubtypes(INamedTypeSymbol type) =>
 		_sourceTypes.Where(t => Derives(t, type));
 
-	private static bool Derives(INamedTypeSymbol type, INamedTypeSymbol baseType)
+	// The type as the player and as the Editor compile it.
+	public IEnumerable<INamedTypeSymbol> Equivalents(INamedTypeSymbol type) => Equivalents(MetadataName(type));
+
+	public IEnumerable<INamedTypeSymbol> Equivalents(string name)
+	{
+		foreach (var compilation in new[] { _player, _editor })
+		{
+			if (compilation.GetTypeByMetadataName(name) is { } found)
+				yield return found;
+		}
+	}
+
+	public static bool Derives(INamedTypeSymbol type, INamedTypeSymbol baseType)
 	{
 		for (var current = type; current != null; current = current.BaseType)
 		{
@@ -442,9 +500,25 @@ internal sealed class Code
 					case AssignmentExpressionSyntax assignment when assignment.IsKind(SyntaxKind.SimpleAssignmentExpression) && AssignsName(model, assignment.Left):
 						AddName(model, assignment.Right);
 						break;
-					case InvocationExpressionSyntax invocation when AddedComponent(model, invocation) is { } added:
-						if (_player.GetTypeByMetadataName(MetadataName(added)) is { } type)
-							AddedAtRunTime.Add(type);
+					case InvocationExpressionSyntax invocation when IsAddComponent(invocation):
+						switch (AddedComponent(model, invocation))
+						{
+							case INamedTypeSymbol { TypeKind: not TypeKind.Error } added:
+								AddedAtRunTime.UnionWith(Equivalents(added));
+								break;
+							// A type the stub does not know is an engine or package type, not a game script.
+							case INamedTypeSymbol { TypeKind: TypeKind.Error }:
+								break;
+							// `AddComponent<T>()` in a generic method: any game type T's constraints allow.
+							case ITypeParameterSymbol parameter when parameter.ConstraintTypes.OfType<INamedTypeSymbol>().ToList() is { Count: > 0 } bounds &&
+								bounds.Any(b => b.TypeKind != TypeKind.Error && b.ToDisplayString() is not ("UnityEngine.Component" or "UnityEngine.Behaviour" or "UnityEngine.MonoBehaviour" or "UnityEngine.Object")):
+								AddedAtRunTime.UnionWith(_sourceTypes.Where(t => bounds.All(b => Derives(t, b))));
+								break;
+							default:
+								var start = invocation.GetLocation().GetLineSpan().StartLinePosition;
+								AddedByRunTimeType.Add($"{tree.FilePath}:{start.Line + 1}:{start.Character + 1}");
+								break;
+						}
 						break;
 				}
 			}
@@ -504,7 +578,15 @@ internal sealed class Code
 		return null;
 	}
 
-	private static INamedTypeSymbol? AddedComponent(SemanticModel model, InvocationExpressionSyntax invocation)
+	private static bool IsAddComponent(InvocationExpressionSyntax invocation) =>
+		invocation.Expression switch
+		{
+			MemberAccessExpressionSyntax m => m.Name,
+			SimpleNameSyntax s => s,
+			_ => null,
+		} is { Identifier.ValueText: "AddComponent" };
+
+	private static ITypeSymbol? AddedComponent(SemanticModel model, InvocationExpressionSyntax invocation)
 	{
 		var name = invocation.Expression switch
 		{
@@ -515,61 +597,216 @@ internal sealed class Code
 		if (name?.Identifier.ValueText != "AddComponent")
 			return null;
 		if (name is GenericNameSyntax generic && generic.TypeArgumentList.Arguments.Count == 1)
-			return model.GetTypeInfo(generic.TypeArgumentList.Arguments[0]).Type as INamedTypeSymbol;
+			return model.GetTypeInfo(generic.TypeArgumentList.Arguments[0]).Type;
 		if (invocation.ArgumentList.Arguments.FirstOrDefault()?.Expression is TypeOfExpressionSyntax typeOf)
-			return model.GetTypeInfo(typeOf.Type).Type as INamedTypeSymbol;
+			return model.GetTypeInfo(typeOf.Type).Type;
 		return null;
 	}
 
-	// What the containing type (all its parts and its base classes in game
-	// code) does at run time that could move a lookup's target: re-parent,
-	// rename or destroy an object that is neither its own nor one it has just
-	// created, or change sibling order. Objects it creates are appended to
-	// their parent, after the edit-time children, so Transform.Find still
-	// returns the edit-time object; renaming or parenting them is harmless.
-	public List<string> Mutations(INamedTypeSymbol type)
+	// Every change to the hierarchy in run-time code, in every type (not just
+	// the type of a Find site: a script elsewhere in the prefab, a level
+	// loader or a menu can move a lookup's target too). Each change is
+	// bounded by what it can reach: an object that carries a component of a
+	// game type (the script's own object, a typed field, a GetComponent<T>
+	// result) can only be an object that has that script in some prefab or
+	// scene; anything else (a Transform, a GameObject, a parameter, a loop
+	// over children) is unbounded. Objects the code has just created are
+	// appended to their parent after the edit-time children, so changing
+	// them never changes what Transform.Find returns for an edit-time
+	// target; they are skipped.
+	private void CollectMutations(CSharpCompilation compilation, Origins origins)
 	{
-		var found = new SortedSet<string>(StringComparer.Ordinal);
-		for (var current = type; current != null && current.DeclaringSyntaxReferences.Any(r => !r.SyntaxTree.FilePath.StartsWith('<')); current = current.BaseType)
+		foreach (var tree in compilation.SyntaxTrees.Where(t => !t.FilePath.StartsWith('<')))
 		{
-			foreach (var reference in current.DeclaringSyntaxReferences)
+			var model = compilation.GetSemanticModel(tree);
+			foreach (var node in tree.GetRoot().DescendantNodes())
 			{
-				var syntax = reference.GetSyntax();
-				var model = _player.GetSemanticModel(syntax.SyntaxTree);
-				foreach (var node in syntax.DescendantNodes())
+				ExpressionSyntax? subject = null;
+				Change change;
+				string? newName = null;
+				switch (node)
 				{
-					switch (node)
-					{
-						case InvocationExpressionSyntax invocation:
-							var (receiver, name) = invocation.Expression switch
-							{
-								MemberAccessExpressionSyntax m => (m.Expression, m.Name.Identifier.ValueText),
-								IdentifierNameSyntax id => ((ExpressionSyntax?)null, id.Identifier.ValueText),
-								_ => (null, ""),
-							};
-							var argument = invocation.ArgumentList.Arguments.FirstOrDefault()?.Expression;
-							if (name == "SetParent" && receiver != null && !Harmless(model, receiver))
-								found.Add($"{current.Name} re-parents an object it did not create");
-							else if (name is "SetSiblingIndex" or "SetAsFirstSibling" && receiver != null && !IsFresh(model, receiver))
-								found.Add($"{current.Name} reorders siblings");
-							else if (name is "Destroy" or "DestroyImmediate" && argument != null && !Harmless(model, argument) && !IsComponentValue(model, argument))
-								found.Add($"{current.Name} destroys an object it did not create");
-							break;
-						case AssignmentExpressionSyntax { Left: MemberAccessExpressionSyntax left } assignment when assignment.IsKind(SyntaxKind.SimpleAssignmentExpression):
-							var target = left.Name.Identifier.ValueText;
-							if (target == "parent" && !Harmless(model, left.Expression))
-								found.Add($"{current.Name} re-parents an object it did not create");
-							else if (AssignsName(model, left) && !Harmless(model, left.Expression) && !model.GetConstantValue(assignment.Right).HasValue)
-								found.Add($"{current.Name} renames an object it did not create");
-							break;
-					}
+					case InvocationExpressionSyntax invocation:
+						var (receiver, name) = invocation.Expression switch
+						{
+							MemberAccessExpressionSyntax m => (m.Expression, m.Name.Identifier.ValueText),
+							IdentifierNameSyntax id => ((ExpressionSyntax?)null, id.Identifier.ValueText),
+							_ => (null, ""),
+						};
+						var argument = invocation.ArgumentList.Arguments.FirstOrDefault()?.Expression;
+						switch (name)
+						{
+							case "SetParent" when receiver != null && IsUnityMember(model, invocation, "UnityEngine.Transform"):
+								(subject, change) = (receiver, Change.Reparent);
+								break;
+							case "DetachChildren" when receiver != null && IsUnityMember(model, invocation, "UnityEngine.Transform"):
+								(subject, change) = (receiver, Change.DetachChildren);
+								break;
+							case "SetSiblingIndex" or "SetAsFirstSibling" when receiver != null && IsUnityMember(model, invocation, "UnityEngine.Transform"):
+								(subject, change) = (receiver, Change.Reorder);
+								break;
+							case "SetActive" when receiver != null && IsUnityMember(model, invocation, "UnityEngine.GameObject") &&
+								!(argument != null && model.GetConstantValue(argument) is { HasValue: true, Value: true }):
+								(subject, change) = (receiver, Change.Deactivate);
+								break;
+							case "Destroy" or "DestroyImmediate" or "DestroyObject" when argument != null && IsUnityMember(model, invocation, "UnityEngine.Object") &&
+								!IsComponentValue(model, argument):
+								(subject, change) = (argument, Change.Destroy);
+								break;
+							default:
+								continue;
+						}
+						break;
+					// `new X { name = ... }` names the object it creates.
+					case AssignmentExpressionSyntax assignment when assignment.IsKind(SyntaxKind.SimpleAssignmentExpression) && assignment.Parent is not InitializerExpressionSyntax:
+						if (assignment.Left is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "parent" } parent &&
+							IsUnityMember(model, parent, "UnityEngine.Transform"))
+						{
+							(subject, change) = (parent.Expression, Change.Reparent);
+						}
+						else if (AssignsName(model, assignment.Left))
+						{
+							// `name = ...` inside a component renames its own object.
+							subject = assignment.Left is MemberAccessExpressionSyntax member ? member.Expression : SyntaxFactory.ThisExpression();
+							change = Change.Rename;
+							var value = model.GetConstantValue(assignment.Right);
+							newName = value.HasValue ? value.Value as string ?? "" : null;
+						}
+						else
+							continue;
+						break;
+					default:
+						continue;
 				}
+				var container = ContainingType(model, node) is { } declared ? _player.GetTypeByMetadataName(MetadataName(declared)) ?? declared : null;
+				var own = subject is ThisExpressionSyntax || IsOwn(model, subject);
+				var origin = own
+					? (container != null && IsComponent(container, out _) ? Origin.In(MetadataName(container)) : Origin.Outside)
+					: origins.Of(model, subject);
+				if (origin.Reach == Reach.Fresh)
+					continue;
+				var (hierarchy, carrier, child) = own
+					? (true, container != null && IsComponent(container, out _) ? container : null, false)
+					: Carrier(model, subject, container);
+				if (!hierarchy)
+					continue;
+				var start = node.GetLocation().GetLineSpan().StartLinePosition;
+				var mutation = new Mutation(container, container?.Name ?? Path.GetFileNameWithoutExtension(tree.FilePath), change, carrier, child, origin, own, newName, $"{tree.FilePath}:{start.Line + 1}:{start.Character + 1}");
+				if (!Mutations.Contains(mutation))
+					Mutations.Add(mutation);
 			}
 		}
-		return found.ToList();
 	}
 
-	private static bool Harmless(SemanticModel model, ExpressionSyntax expression) => IsOwn(model, expression) || IsFresh(model, expression);
+	// A Unity member, or a member the stub does not know (most likely Unity's);
+	// not a game method of the same name.
+	private static bool IsUnityMember(SemanticModel model, SyntaxNode node, string owner)
+	{
+		var symbol = model.GetSymbolInfo(node).Symbol;
+		if (symbol == null)
+			return model.GetSymbolInfo(node).CandidateSymbols.All(c => c.ContainingType?.ContainingNamespace?.ToDisplayString() == "UnityEngine");
+		for (var type = symbol.ContainingType; type != null; type = type.BaseType)
+		{
+			if (type.ToDisplayString() == owner)
+				return true;
+		}
+		return symbol.ContainingType?.ContainingNamespace?.ToDisplayString() == "UnityEngine" && owner == "UnityEngine.Object";
+	}
+
+	// What the changed object can be: whether it is in the hierarchy at all
+	// (not a mesh, a texture or a material), and the game component it
+	// carries, or with Child the one its parent carries: its static type,
+	// seen through `.transform` and `.gameObject`, a child of the script's
+	// own object (`transform.GetChild(i)`, a foreach over `transform`). The
+	// carrier is null when the object can be any object (a Transform, a
+	// GameObject, a parameter).
+	private (bool Hierarchy, INamedTypeSymbol? Carrier, bool Child) Carrier(SemanticModel model, ExpressionSyntax expression, INamedTypeSymbol? container, int depth = 0)
+	{
+		(bool, INamedTypeSymbol?, bool) any = (true, null, false);
+		if (depth > 8)
+			return any;
+		expression = Strip(expression);
+		while (expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "transform" or "gameObject" } member)
+			expression = Strip(member.Expression);
+		if (IsOwn(model, expression))
+			return container != null && IsComponent(container, out _) ? (true, container, false) : any;
+		// A child of an object with a known component.
+		if (expression is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "GetChild" } getChild })
+			return Carrier(model, getChild.Expression, container, depth + 1) is (true, { } parent, false) ? (true, parent, true) : any;
+		if (expression is IdentifierNameSyntax id && model.GetSymbolInfo(id).Symbol is ILocalSymbol local)
+		{
+			var declaration = local.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax();
+			// `foreach (Transform child in x.transform)`: a child of x.
+			if (declaration is ForEachStatementSyntax loop)
+			{
+				return model.GetTypeInfo(loop.Expression).Type?.ToDisplayString() is "UnityEngine.Transform" or null &&
+					Carrier(model, loop.Expression, container, depth + 1) is (true, { } parent, false) ? (true, parent, true) : any;
+			}
+			// A local whose every value has the same bound.
+			if (LocalValues(model, id, local) is { Count: > 0 } values)
+			{
+				var bounds = values.Select(v => Carrier(model, v, container, depth + 1)).Distinct().ToList();
+				if (bounds.Count == 1 && bounds[0].Carrier != null)
+					return bounds[0];
+			}
+		}
+		var type = model.GetTypeInfo(expression).Type as INamedTypeSymbol;
+		if (type == null || type.TypeKind == TypeKind.Error)
+			return any;
+		if (!IsHierarchyType(type))
+			return (false, null, false);
+		if (type.TypeKind != TypeKind.Class || type.DeclaringSyntaxReferences.All(r => r.SyntaxTree.FilePath.StartsWith('<')) || !IsComponent(type, out _))
+			return any;
+		return (true, type, false);
+	}
+
+	// Every value a local is given in its method; null when it is passed by reference.
+	internal static List<ExpressionSyntax>? LocalValues(SemanticModel model, SyntaxNode use, ISymbol local)
+	{
+		// `out var x`, `is T x`, foreach and catch variables get values no assignment shows.
+		if (local.DeclaringSyntaxReferences.Any(r => r.GetSyntax() is not VariableDeclaratorSyntax and not ParameterSyntax))
+			return null;
+		var method = use.Ancestors().FirstOrDefault(a => a is BaseMethodDeclarationSyntax or AccessorDeclarationSyntax or LocalFunctionStatementSyntax);
+		if (method == null)
+			return null;
+		var values = new List<ExpressionSyntax>();
+		foreach (var node in method.DescendantNodes())
+		{
+			if (node is VariableDeclaratorSyntax declarator && SymbolEqualityComparer.Default.Equals(model.GetDeclaredSymbol(declarator), local))
+			{
+				if (declarator.Initializer != null)
+					values.Add(declarator.Initializer.Value);
+			}
+			else if (node is AssignmentExpressionSyntax assignment && SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(assignment.Left).Symbol, local))
+			{
+				if (!assignment.IsKind(SyntaxKind.SimpleAssignmentExpression))
+					return null;
+				values.Add(assignment.Right);
+			}
+			else if (node is ArgumentSyntax { RefKindKeyword.RawKind: not 0 } byRef && SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(byRef.Expression).Symbol, local))
+				return null;
+		}
+		return values;
+	}
+
+	// A GameObject, a component, or a type that may be one (UnityEngine.Object,
+	// an interface, object); not an asset such as a Mesh or a Texture.
+	private static bool IsHierarchyType(INamedTypeSymbol type)
+	{
+		if (type.TypeKind == TypeKind.Interface || type.SpecialType == SpecialType.System_Object)
+			return true;
+		var isUnityObject = false;
+		for (var current = type; current != null; current = current.BaseType)
+		{
+			var name = current.ToDisplayString();
+			if (current.TypeKind == TypeKind.Error || name is "UnityEngine.GameObject" or "UnityEngine.Component")
+				return true;
+			if (name == "UnityEngine.Object")
+				isUnityObject = true;
+		}
+		// UnityEngine.Object itself can be anything; its other subclasses are assets.
+		return type.ToDisplayString() == "UnityEngine.Object" || !isUnityObject && type.TypeKind != TypeKind.Struct;
+	}
 
 	// A component other than a Transform: destroying it leaves the hierarchy alone.
 	private static bool IsComponentValue(SemanticModel model, ExpressionSyntax expression)
@@ -592,7 +829,7 @@ internal sealed class Code
 	// An object the code has just created: an Instantiate or `new GameObject`
 	// call, or a local only ever assigned one, seen through `.transform`,
 	// `.gameObject` and GetComponent.
-	private static bool IsFresh(SemanticModel model, ExpressionSyntax expression, int depth = 0)
+	internal static bool IsFresh(SemanticModel model, ExpressionSyntax expression, int depth = 0)
 	{
 		if (depth > 8)
 			return false;
@@ -618,28 +855,74 @@ internal sealed class Code
 				};
 				if (name == "Instantiate")
 					return true;
-				return name == "GetComponent" && invocation.Expression is MemberAccessExpressionSyntax owner && IsFresh(model, owner.Expression, depth + 1);
-			case IdentifierNameSyntax id when model.GetSymbolInfo(id).Symbol is ILocalSymbol local:
-				var method = id.Ancestors().FirstOrDefault(a => a is BaseMethodDeclarationSyntax or AccessorDeclarationSyntax or LocalFunctionStatementSyntax);
-				if (method == null)
-					return false;
-				var values = new List<ExpressionSyntax>();
-				foreach (var node in method.DescendantNodes())
-				{
-					if (node is VariableDeclaratorSyntax declarator && SymbolEqualityComparer.Default.Equals(model.GetDeclaredSymbol(declarator), local))
-					{
-						if (declarator.Initializer == null)
-							continue;
-						values.Add(declarator.Initializer.Value);
-					}
-					else if (node is AssignmentExpressionSyntax assignment && SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(assignment.Left).Symbol, local))
-						values.Add(assignment.Right);
-					else if (node is ArgumentSyntax { RefKindKeyword.RawKind: not 0 } byRef && SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(byRef.Expression).Symbol, local))
-						return false;
-				}
-				return values.Count > 0 && values.All(v => IsFresh(model, v, depth + 1));
+				if (name == "GetComponent")
+					return invocation.Expression is MemberAccessExpressionSyntax owner && IsFresh(model, owner.Expression, depth + 1);
+				// A game method that only ever returns fresh objects.
+				return model.GetSymbolInfo(invocation).Symbol is IMethodSymbol method && ReturnsFresh(model.Compilation, method, depth);
+			case IdentifierNameSyntax id when model.GetSymbolInfo(id).Symbol is ILocalSymbol or IParameterSymbol { RefKind: RefKind.Out }:
+				var values = LocalValues(model, id, model.GetSymbolInfo(id).Symbol!);
+				return values is { Count: > 0 } && values.All(v => v.IsKind(SyntaxKind.NullLiteralExpression) || IsFresh(model, v, depth + 1));
+			case IdentifierNameSyntax id when model.GetSymbolInfo(id).Symbol is IFieldSymbol field:
+				return IsFreshField(model.Compilation, field, depth);
+			case MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } member when model.GetSymbolInfo(member).Symbol is IFieldSymbol field:
+				return IsFreshField(model.Compilation, field, depth);
 			default:
 				return false;
 		}
+	}
+
+	private static bool ReturnsFresh(Compilation compilation, IMethodSymbol method, int depth)
+	{
+		var values = new List<(SemanticModel Model, ExpressionSyntax Value)>();
+		foreach (var reference in method.OriginalDefinition.DeclaringSyntaxReferences)
+		{
+			if (reference.SyntaxTree.FilePath.StartsWith('<') || reference.GetSyntax() is not BaseMethodDeclarationSyntax declaration)
+				return false;
+			var model = compilation.GetSemanticModel(reference.SyntaxTree);
+			if (declaration.ExpressionBody != null)
+				values.Add((model, declaration.ExpressionBody.Expression));
+			foreach (var statement in declaration.Body?.DescendantNodes().OfType<ReturnStatementSyntax>() ?? Enumerable.Empty<ReturnStatementSyntax>())
+			{
+				// Returns of nested lambdas and local functions are theirs.
+				if (statement.Ancestors().First(a => a is BaseMethodDeclarationSyntax or AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax) != declaration)
+					continue;
+				if (statement.Expression == null)
+					return false;
+				values.Add((model, statement.Expression));
+			}
+		}
+		return values.Count > 0 && values.All(v => v.Value.IsKind(SyntaxKind.NullLiteralExpression) || IsFresh(v.Model, v.Value, depth + 1));
+	}
+
+	// A private field Unity does not serialize (so no prefab or scene sets
+	// it) whose every assignment, in its type's code, is a fresh object.
+	private static bool IsFreshField(Compilation compilation, IFieldSymbol field, int depth)
+	{
+		if (field.DeclaredAccessibility != Accessibility.Private || field.IsConst ||
+			!field.IsStatic && field.GetAttributes().Any(a => a.AttributeClass?.Name is "SerializeField" or "SerializeFieldAttribute" or "SerializeReference" or "SerializeReferenceAttribute"))
+			return false;
+		var values = new List<(SemanticModel Model, ExpressionSyntax Value)>();
+		foreach (var reference in field.ContainingType.DeclaringSyntaxReferences)
+		{
+			var model = compilation.GetSemanticModel(reference.SyntaxTree);
+			foreach (var node in reference.GetSyntax().DescendantNodes())
+			{
+				switch (node)
+				{
+					case VariableDeclaratorSyntax declarator when declarator.Initializer != null &&
+						SymbolEqualityComparer.Default.Equals(model.GetDeclaredSymbol(declarator), field):
+						values.Add((model, declarator.Initializer.Value));
+						break;
+					case AssignmentExpressionSyntax assignment when SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(assignment.Left).Symbol, field):
+						if (!assignment.IsKind(SyntaxKind.SimpleAssignmentExpression))
+							return false;
+						values.Add((model, assignment.Right));
+						break;
+					case ArgumentSyntax { RefKindKeyword.RawKind: not 0 } byRef when SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(byRef.Expression).Symbol, field):
+						return false;
+				}
+			}
+		}
+		return values.Count > 0 && values.All(v => v.Value.IsKind(SyntaxKind.NullLiteralExpression) || IsFresh(v.Model, v.Value, depth + 1));
 	}
 }
