@@ -70,11 +70,13 @@ namespace RiseAndSwine.TestSupport
 		private static readonly FieldInfo s_jointMap = typeof(ContraptionJoints).GetField("m_jointMap", AnyInstance);
 		private static readonly FieldInfo s_connectedComponents = typeof(ContraptionJoints).GetField("m_connectedComponents", AnyInstance);
 		private static readonly FieldInfo s_componentsConnectedByRope = typeof(ContraptionJoints).GetField("m_componentsConnectedByRope", AnyInstance);
+		// The count tables live in the ContraptionPower that Contraption.m_power holds.
+		private static readonly FieldInfo s_power = typeof(Contraption).GetField("m_power", AnyInstance);
 		private static readonly (string Name, FieldInfo Field)[] s_countFields =
 		{
-			("m_oneShotPartAmount", typeof(Contraption).GetField("m_oneShotPartAmount", AnyInstance)),
-			("m_poweredPartAmount", typeof(Contraption).GetField("m_poweredPartAmount", AnyInstance)),
-			("m_pushablePartAmount", typeof(Contraption).GetField("m_pushablePartAmount", AnyInstance)),
+			("m_oneShotPartAmount", typeof(ContraptionPower).GetField("m_oneShotPartAmount", AnyInstance)),
+			("m_poweredPartAmount", typeof(ContraptionPower).GetField("m_poweredPartAmount", AnyInstance)),
+			("m_pushablePartAmount", typeof(ContraptionPower).GetField("m_pushablePartAmount", AnyInstance)),
 		};
 
 		// The part enum while it exists. Before I2-5b Contraption takes it, and
@@ -186,13 +188,13 @@ namespace RiseAndSwine.TestSupport
 				"GameProgress.EnableAutoSave, m_data, m_currentPlayer or WPFPrefs.SaveNamespaces was not found");
 			Require(new[] { s_hasPart, s_hasPartOfTier, s_getPartCount, s_findPart, s_findPartOfType, s_isPartTypeAt, s_hasActiveParts, s_hasOneShotParts, s_hasPoweredParts, s_hasPushableParts, s_anyPartsEnabled, s_anyPartsOfTierEnabled, s_activatePartType }.All(method => method != null),
 				"A Contraption method the sample calls was not found with the part enum or a ResourceId; update ContraptionSampleTestSupport");
-			Require(s_pig != null && s_cameraTarget != null && s_joints != null,
-				"Contraption.m_pig, m_cameraTarget or m_joints was not found; update ContraptionSampleTestSupport");
+			Require(s_pig != null && s_cameraTarget != null && s_joints != null && s_power != null,
+				"Contraption.m_pig, m_cameraTarget, m_joints or m_power was not found; update ContraptionSampleTestSupport");
 			Require(s_jointMap != null && s_connectedComponents != null && s_componentsConnectedByRope != null,
 				"ContraptionJoints.m_jointMap, m_connectedComponents or m_componentsConnectedByRope was not found; update ContraptionSampleTestSupport");
 			foreach ((string name, FieldInfo field) in s_countFields)
 			{
-				Require(field != null, "Contraption." + name + " was not found; update ContraptionSampleTestSupport");
+				Require(field != null, "ContraptionPower." + name + " was not found; update ContraptionSampleTestSupport");
 			}
 			End();
 			Finished = false;
@@ -598,10 +600,11 @@ namespace RiseAndSwine.TestSupport
 				Rect box = running.BoundingBox();
 				sample.Append("# bounding box: ").Append(Number(box.xMin)).Append(',').Append(Number(box.yMin)).Append(',').Append(Number(box.xMax)).Append(',').Append(Number(box.yMax)).Append('\n');
 
+				object power = s_power.GetValue(running);
 				foreach ((string name, FieldInfo field) in s_countFields)
 				{
 					sample.Append("# ").Append(name).Append(" in enumeration order: ID counts by direction\n");
-					var counts = (IDictionary)field.GetValue(running);
+					var counts = (IDictionary)field.GetValue(power);
 					foreach (DictionaryEntry entry in counts)
 					{
 						sample.Append(Name(ToId(entry.Key))).Append(' ')
@@ -704,9 +707,10 @@ namespace RiseAndSwine.TestSupport
 			private static Dictionary<string, string> Counts(Contraption running)
 			{
 				var counts = new Dictionary<string, string>();
+				object power = s_power.GetValue(running);
 				foreach ((string name, FieldInfo field) in s_countFields)
 				{
-					foreach (DictionaryEntry entry in (IDictionary)field.GetValue(running))
+					foreach (DictionaryEntry entry in (IDictionary)field.GetValue(power))
 					{
 						counts.Add(name + " " + Name(ToId(entry.Key)), string.Join(",", ((int[])entry.Value).Select(count => count.ToString(CultureInfo.InvariantCulture))));
 					}

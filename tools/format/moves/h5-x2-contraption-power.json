@@ -1,0 +1,186 @@
+{
+  "assembly": "Assembly-CSharp",
+  "owner": "RiseAndSwine.Construction.Contraption",
+  "helpers": [
+    {
+      "type": "RiseAndSwine.Construction.ContraptionPower",
+      "field": "m_power",
+      "file": "Assets/Scripts/Game/Construction/ContraptionPower.cs",
+      "fields": [
+        {
+          "name": "m_oneShotPartAmount",
+          "readonly": true,
+          "property": "OneShotPartAmount"
+        },
+        {
+          "name": "m_poweredPartAmount",
+          "readonly": true
+        },
+        {
+          "name": "m_pushablePartAmount",
+          "readonly": true
+        }
+      ],
+      "methods": [
+        {
+          "member": "ChangeOneShotPartAmount(RiseAndSwine.Modding.ResourceId,RiseAndSwine.Parts.BasePart/Direction,System.Int32)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "ChangePoweredPartAmount(RiseAndSwine.Modding.ResourceId,RiseAndSwine.Parts.BasePart/Direction,System.Int32)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "ChangePushablePartAmount(RiseAndSwine.Modding.ResourceId,RiseAndSwine.Parts.BasePart/Direction,System.Int32)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "HasActiveParts(RiseAndSwine.Modding.ResourceId,RiseAndSwine.Parts.BasePart/Direction)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "HasOneShotParts(RiseAndSwine.Modding.ResourceId,RiseAndSwine.Parts.BasePart/Direction)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "HasPoweredParts(RiseAndSwine.Modding.ResourceId,RiseAndSwine.Parts.BasePart/Direction)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "HasPushableParts(RiseAndSwine.Modding.ResourceId,RiseAndSwine.Parts.BasePart/Direction)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "EnginePoweredPartTypeCount()",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "CountActiveParts()",
+          "forwarder": true,
+          "append": [
+            "m_parts"
+          ],
+          "access": "internal"
+        },
+        {
+          "member": "SomePoweredPartsEnabled()",
+          "forwarder": true,
+          "append": [
+            "m_parts"
+          ],
+          "access": "internal"
+        },
+        {
+          "member": "AllPoweredPartsEnabled()",
+          "forwarder": true,
+          "append": [
+            "m_parts"
+          ],
+          "access": "internal"
+        },
+        {
+          "member": "AnyPartsEnabled(RiseAndSwine.Modding.ResourceId,RiseAndSwine.Parts.BasePart/Direction)",
+          "forwarder": true,
+          "append": [
+            "m_parts"
+          ],
+          "access": "internal"
+        },
+        {
+          "member": "AnyPartsEnabled(RiseAndSwine.Modding.ResourceId,RiseAndSwine.Parts.BasePart/PartTier,RiseAndSwine.Parts.BasePart/Direction)",
+          "forwarder": true,
+          "append": [
+            "m_parts"
+          ],
+          "access": "internal"
+        },
+        {
+          "member": "ActivatePartType(RiseAndSwine.Modding.ResourceId,RiseAndSwine.Parts.BasePart/Direction)",
+          "forwarder": true,
+          "append": [
+            "m_parts",
+            "m_pig"
+          ],
+          "access": "internal"
+        },
+        {
+          "member": "ActivateParts(System.Func`2<RiseAndSwine.Parts.BasePart,System.Boolean>)",
+          "forwarder": true,
+          "append": [
+            "m_parts"
+          ],
+          "access": "internal"
+        },
+        {
+          "member": "ActivateOnePartOfType(RiseAndSwine.Modding.ResourceId)",
+          "append": [
+            "m_parts",
+            "m_pig"
+          ],
+          "access": "internal"
+        },
+        {
+          "member": "ActivateAllPoweredParts()",
+          "forwarder": true,
+          "append": [
+            "m_parts"
+          ],
+          "access": "internal"
+        },
+        {
+          "member": "TurnOffAllPoweredParts()",
+          "forwarder": true,
+          "append": [
+            "m_parts"
+          ],
+          "access": "internal"
+        },
+        {
+          "member": "ActivateAllPoweredParts(System.Int32)",
+          "forwarder": true,
+          "append": [
+            "m_parts"
+          ],
+          "access": "internal"
+        },
+        {
+          "member": "UpdateEngineStates(System.Int32)",
+          "forwarder": true,
+          "append": [
+            "m_parts"
+          ],
+          "access": "internal"
+        },
+        {
+          "member": "EnableComponentEngines(System.Int32,System.Boolean)",
+          "append": [
+            "m_parts"
+          ]
+        },
+        {
+          "member": "InitializeEngines()",
+          "append": [
+            "m_parts"
+          ],
+          "access": "internal"
+        },
+        {
+          "member": "HasPoweredPartsRunning(System.Int32)",
+          "forwarder": true,
+          "append": [
+            "m_parts"
+          ],
+          "access": "internal"
+        }
+      ]
+    }
+  ]
+}

@@ -231,8 +231,8 @@ namespace RiseAndSwine.Construction
 			m_joints.FindConnectedComponents(m_parts, m_enginePowerFactor);
 			m_joints.FindComponentsConnectedByRope(m_pig);
 			CalculatePartPlacement();
-			InitializeEngines();
-			CountActiveParts();
+			m_power.InitializeEngines(m_parts);
+			m_power.CountActiveParts(m_parts);
 			if (m_currentGlue != Glue.Type.None)
 			{
 				m_joints.MakeUnbreakable();
@@ -243,7 +243,7 @@ namespace RiseAndSwine.Construction
 				part.PostInitialize();
 			}
 			int[] balloonCountsByDirection;
-			if (m_oneShotPartAmount.TryGetValue(PartIds.Balloon, out balloonCountsByDirection))
+			if (m_power.OneShotPartAmount.TryGetValue(PartIds.Balloon, out balloonCountsByDirection))
 			{
 				int balloonCount = balloonCountsByDirection[0];
 				if (balloonCount > 0)
@@ -315,8 +315,8 @@ namespace RiseAndSwine.Construction
 				// before the rope search, so they read the rope components of the
 				// previous search. Keep the two sequences apart.
 				m_joints.FindConnectedComponents(m_parts, m_enginePowerFactor);
-				InitializeEngines();
-				CountActiveParts();
+				m_power.InitializeEngines(m_parts);
+				m_power.CountActiveParts(m_parts);
 				m_joints.FindComponentsConnectedByRope(m_pig);
 			}
 			m_jointDetached >>= 1;
@@ -432,11 +432,7 @@ namespace RiseAndSwine.Construction
 
 		private float m_stopTimer;
 
-		private Dictionary<ResourceId, int[]> m_oneShotPartAmount = new Dictionary<ResourceId, int[]>();
-
-		private Dictionary<ResourceId, int[]> m_poweredPartAmount = new Dictionary<ResourceId, int[]>();
-
-		private Dictionary<ResourceId, int[]> m_pushablePartAmount = new Dictionary<ResourceId, int[]>();
+		private readonly ContraptionPower m_power = new ContraptionPower();
 
 		private int m_droppedSandbagLayer;
 
