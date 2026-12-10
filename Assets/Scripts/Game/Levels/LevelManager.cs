@@ -1918,7 +1918,8 @@ namespace RiseAndSwine.Levels
 		// The original numbers, without the four states nothing requested or read
 		// (IngamePurchase 11, Purchasing 15, Snapshot 16, MechanicInfoScreen 17).
 		// A stale button event in InGameFlightMenu still stores two states by
-		// number, so never renumber.
+		// number, so never renumber: tools/namecheck freezes these numbers in
+		// expected/frozen-enums.txt.
 		public enum GameState
 		{
 			Undefined = 0,
