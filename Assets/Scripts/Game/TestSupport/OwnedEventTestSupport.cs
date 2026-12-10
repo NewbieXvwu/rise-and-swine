@@ -74,7 +74,7 @@ namespace RiseAndSwine.TestSupport
 		public static IEnumerator CheckSubscriptions(List<string> errors)
 		{
 			List<string> calls = new List<string>();
-			int before = Entries();
+			int before = Entries<ProbeEvent>();
 			if (before != 0)
 			{
 				errors.Add($"{before} handlers of the probe event were connected before the checks");
@@ -190,9 +190,9 @@ namespace RiseAndSwine.TestSupport
 			Object.Destroy(deferred.gameObject);
 			Expect(errors, calls, "owner destroyed with Destroy, same frame", "1");
 			yield return null;
-			if (Entries() != 1)
+			if (Entries<ProbeEvent>() != 1)
 			{
-				errors.Add($"owner destroyed with Destroy: {Entries()} entries before the next send, expected the dead one");
+				errors.Add($"owner destroyed with Destroy: {Entries<ProbeEvent>()} entries before the next send, expected the dead one");
 			}
 			Expect(errors, calls, "owner destroyed with Destroy, next frame");
 			Empty(errors, "owner destroyed with Destroy");
@@ -267,9 +267,9 @@ namespace RiseAndSwine.TestSupport
 			EventManager.Connect(nestedVictim, nestedHandler);
 			EventManager.Connect(owner, three);
 			Expect(errors, calls, "nested send over a dead owned entry", "outer", "inner", "3", "3");
-			if (Entries() != 2 || OwnedEntries() != 1)
+			if (Entries<ProbeEvent>() != 2 || OwnedEntries<ProbeEvent>() != 1)
 			{
-				errors.Add($"nested send over a dead owned entry: {Entries()} entries and {OwnedEntries()} owned left, expected 2 and 1");
+				errors.Add($"nested send over a dead owned entry: {Entries<ProbeEvent>()} entries and {OwnedEntries<ProbeEvent>()} owned left, expected 2 and 1");
 			}
 			EventManager.Disconnect(nester);
 			EventManager.Disconnect(three);
@@ -310,10 +310,10 @@ namespace RiseAndSwine.TestSupport
 				owner = NewOwner("destroyed");
 				Object.DestroyImmediate(owner.gameObject);
 			}
-			int before = Entries();
+			int before = Entries<ProbeEvent>();
 			EventManager.OnEvent<ProbeEvent> handler = data => { };
 			EventManager.Connect(owner, handler);
-			int gained = Entries() - before;
+			int gained = Entries<ProbeEvent>() - before;
 			EventManager.Disconnect(handler);
 			return gained;
 		}
@@ -434,36 +434,36 @@ namespace RiseAndSwine.TestSupport
 
 		private static void Empty(List<string> errors, string check)
 		{
-			int entries = Entries();
+			int entries = Entries<ProbeEvent>();
 			if (entries != 0)
 			{
 				errors.Add($"{check}: {entries} entries left on the bus");
 			}
-			int owned = OwnedEntries();
+			int owned = OwnedEntries<ProbeEvent>();
 			if (owned != 0)
 			{
 				errors.Add($"{check}: EventManager counts {owned} owned entries on an empty bus");
 			}
 		}
 
-		// The entries of the probe event's multicast delegate, read through
+		// The entries of an event's multicast delegate, read through
 		// reflection because the bus keeps it private.
-		private static int Entries()
+		internal static int Entries<T>() where T : EventManager.Event
 		{
 			Type manager = typeof(EventManager).GetNestedType("EventTypeManager`1", BindingFlags.NonPublic)
 				?? throw new InvalidOperationException("EventManager.EventTypeManager<T> not found");
-			FieldInfo field = manager.MakeGenericType(typeof(ProbeEvent)).GetField("handler", BindingFlags.Public | BindingFlags.Static)
+			FieldInfo field = manager.MakeGenericType(typeof(T)).GetField("handler", BindingFlags.Public | BindingFlags.Static)
 				?? throw new InvalidOperationException("EventManager.EventTypeManager<T>.handler not found");
 			Delegate handler = (Delegate)field.GetValue(null);
 			return handler == null ? 0 : handler.GetInvocationList().Length;
 		}
 
-		// EventManager's count of the probe event's owned entries.
-		private static int OwnedEntries()
+		// EventManager's count of an event's owned entries.
+		internal static int OwnedEntries<T>() where T : EventManager.Event
 		{
 			Type manager = typeof(EventManager).GetNestedType("EventTypeManager`1", BindingFlags.NonPublic)
 				?? throw new InvalidOperationException("EventManager.EventTypeManager<T> not found");
-			FieldInfo field = manager.MakeGenericType(typeof(ProbeEvent)).GetField("OwnedCount", BindingFlags.Public | BindingFlags.Static)
+			FieldInfo field = manager.MakeGenericType(typeof(T)).GetField("OwnedCount", BindingFlags.Public | BindingFlags.Static)
 				?? throw new InvalidOperationException("EventManager.EventTypeManager<T>.OwnedCount not found");
 			return (int)field.GetValue(null);
 		}
