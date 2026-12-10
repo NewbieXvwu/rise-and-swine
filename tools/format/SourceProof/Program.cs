@@ -5,6 +5,7 @@ namespace SourceProof;
 //   SourceProof tokens --base DIR --head DIR [--inputs SNAPSHOT | --rsp FILE ...] [--define SYMBOLS] [--allow-prefix P ...] [--allow-delegate-assignment] [--allow-local-renames JSON] [--allow-member-renames JSON] FILE...
 //   SourceProof keep-only --base DIR --head DIR [--rsp FILE ...] --allow-prefix P ... [--keep FILE:LINE ...] FILE...
 //   SourceProof il --base DLL --head DLL [--search DIR ...] [--dump DIR] [--local-names] [--generated-names] [--member-renames JSON] [--namespace-map JSON] [--skip-body TYPE::NAME ...] [--drop-attribute TYPE ...]
+//   SourceProof il --member-moves JSON --base DLL --head DLL [--search DIR ...] [--dump DIR]
 //   SourceProof il --split-names FROM,TO,... --base DLL --head DLL [--head DLL ...] [--strings JSON [--strings-at-most]] [--keep-old-names] [--search DIR ...] [--dump DIR]
 //   SourceProof paths --base DLL --head DLL --method TYPE::NAME [--head-method TYPE::NAME] [--search DIR ...] [--print]
 //   SourceProof generated --root DIR FILE...
@@ -35,6 +36,9 @@ namespace SourceProof;
 // NamespacePass map, with the MonoScript tables decoded (see IlNamespaces);
 // --drop-attribute leaves the custom attributes of a type (full name) out of
 // both builds, for a change that deletes them (H3c).
+// --member-moves compares a slice that moves members of one type into helper
+// types it holds (H5 3c): the base is changed in memory as the plan says,
+// with generated names paired (see IlMoves).
 // --split-names compares a build of the H4d assembly split: the split
 // assembly with its parts (several --head), or any other assembly with the
 // split assemblies' scopes merged, and --strings lists the string changes it
@@ -63,7 +67,7 @@ internal static class Program
 		if (args.Length == 0)
 			return Usage();
 		if (args[0] == "self-test")
-			return SelfTest.Run();
+			return args.Length > 1 && args[1] == "member-moves" ? (MoveSelfTest.Run() == 0 ? 0 : 1) : SelfTest.Run();
 		string? baseArg = null, headArg = null, dump = null, defines = null;
 		var files = new List<string>();
 		var search = new List<string>();
@@ -77,6 +81,7 @@ internal static class Program
 		var localNames = false;
 		var generatedNames = false;
 		IlNamespaces.Map? namespaceMap = null;
+		IlMoves.Plan? memberMoves = null;
 		string? method = null, headMethod = null;
 		var print = false;
 		var skipBodies = new List<string>();
@@ -113,6 +118,7 @@ internal static class Program
 				case "--local-names": localNames = true; break;
 				case "--generated-names": generatedNames = true; break;
 				case "--namespace-map": namespaceMap = IlNamespaces.Load(Next()); break;
+				case "--member-moves": memberMoves = IlMoves.Load(Next()); break;
 				case "--method": method = Next(); break;
 				case "--head-method": headMethod = Next(); break;
 				case "--print": print = true; break;
@@ -140,6 +146,11 @@ internal static class Program
 				return TokenProof.Run(baseArg, headArg, files, symbols, rsps, prefixes, allowDelegates, renames, allowedMemberRenames);
 			case "keep-only":
 				return prefixes.Count == 0 ? Usage() : KeepOnly.Run(baseArg, headArg, files, (defines ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries), rsps, prefixes, keep);
+			case "il" when memberMoves != null:
+				if (localNames || generatedNames || memberRenames != null || namespaceMap != null || skipBodies.Count > 0 || dropAttributes.Count > 0
+					|| splitNames != null || heads.Count > 1 || strings != null || keepOldNames)
+					throw new ArgumentException("--member-moves is a proof of its own (it pairs generated names itself); run it without the other mappings");
+				return IlMoves.Run(baseArg, headArg, dump, search, memberMoves);
 			case "il" when splitNames != null:
 				if (localNames || generatedNames || memberRenames != null || namespaceMap != null || skipBodies.Count > 0 || dropAttributes.Count > 0)
 					throw new ArgumentException("--split-names is a proof of its own; run it without the other mappings");
@@ -160,6 +171,7 @@ internal static class Program
 		Console.Error.WriteLine("usage: SourceProof tokens --base DIR --head DIR [--inputs SNAPSHOT | --rsp FILE ...] [--define A;B] [--allow-prefix P ...] [--allow-delegate-assignment] [--allow-local-renames JSON] [--allow-member-renames JSON] [--files-from LIST] FILE...");
 		Console.Error.WriteLine("       SourceProof keep-only --base DIR --head DIR [--rsp FILE ...] --allow-prefix P ... [--keep FILE:LINE ...] FILE...");
 		Console.Error.WriteLine("       SourceProof il --base DLL --head DLL [--search DIR ...] [--dump DIR] [--local-names] [--generated-names] [--member-renames JSON] [--namespace-map JSON] [--skip-body TYPE::NAME ...] [--drop-attribute TYPE ...]");
+		Console.Error.WriteLine("       SourceProof il --member-moves JSON --base DLL --head DLL [--search DIR ...] [--dump DIR]");
 		Console.Error.WriteLine("       SourceProof il --split-names FROM,TO,... --base DLL --head DLL [--head DLL ...] [--strings JSON [--strings-at-most]] [--keep-old-names] [--search DIR ...] [--dump DIR]");
 		Console.Error.WriteLine("       SourceProof paths --base DLL --head DLL --method TYPE::NAME [--head-method TYPE::NAME] [--search DIR ...] [--print]");
 		Console.Error.WriteLine("       SourceProof generated --root DIR [--files-from LIST] FILE...");

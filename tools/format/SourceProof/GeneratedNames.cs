@@ -49,7 +49,12 @@ internal static class GeneratedNames
 			resolver.AddSearchDirectory(directory);
 		var parameters = new ReaderParameters { ReadSymbols = false, ReadingMode = ReadingMode.Immediate, AssemblyResolver = resolver };
 		using var assembly = AssemblyDefinition.ReadAssembly(path, parameters);
-		var module = assembly.MainModule;
+		return Build(assembly.MainModule);
+	}
+
+	// The same for a module already read, as IlMoves changes it in memory.
+	public static (List<Entry> Types, List<MethodEntry> Methods) Build(ModuleDefinition module)
+	{
 		var entries = new List<Entry>();
 		var methods = new List<MethodEntry>();
 		foreach (var type in module.GetTypes())

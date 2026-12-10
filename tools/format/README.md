@@ -9,7 +9,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 |---|---|
 | `first_party_files.py` | Lists the tracked C# the passes may touch. `--excluded` lists the rest with the reason: vendored code, as marked in `/.editorconfig`, and generated files. |
 | `run_format.py` | Builds a temporary SDK project per Unity assembly from the Bee compiler response files and runs `dotnet format` on it with `--include` set to the first-party files. |
-| `SourceProof/` | `tokens`: compares two checkouts token by token. `il`: compares two builds of an assembly (`--split-names`: a build of the H4d assembly split, one assembly against its parts, see `IlSplit.cs`). `generated`, `symbols`: helpers for the scripts. `self-test`: runs both proofs on cases they must accept or reject (CI runs it). |
+| `SourceProof/` | `tokens`: compares two checkouts token by token. `il`: compares two builds of an assembly (`--split-names`: a build of the H4d assembly split, one assembly against its parts, see `IlSplit.cs`; `--member-moves`: a slice that moves members into helper types, see "Moving members into helpers"). `generated`, `symbols`: helpers for the scripts. `self-test`: runs both proofs on cases they must accept or reject (CI runs it). |
 | `DelegateRewrite/` | The H1.4 rewrite: `x = (T)Delegate.Combine(x, h);` → `x += h;` (Remove: `-=`) where the semantic model shows the IL is the same; lists every site it leaves and why. `--self-test` (CI runs it). |
 | `ModernizeSyntax/` | H3's IL-neutral syntax step: rewrites the old forms `tools/namecheck` counts in `style-syntax/` (block getters, anonymous methods, `string.Format` with a literal format) to their modern spelling, only where the IL stays the same; lists every site it leaves and why. `--self-test` (CI runs it). See "Modernizing syntax". |
 | `SameTypeQualifiers/` | H5 step 1a: drops a type's own name in front of its members and nested types (`BasePart.Direction` inside `BasePart`) where the shortened name binds to the same symbol in every configuration; lists every site it leaves and why, and the open PRs the pass would conflict with. `--self-test` (CI runs it). See "Same-type qualifiers (H5)". |
@@ -22,7 +22,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `namespace_pass.py` | The real namespace pass as one command: the moves, the rewrite with everything that depends on the old paths and names, the blame entry, and every check. See "Folders and namespaces". |
 | `assembly_split.py` | H4d step S, the assembly split, as one command: the two asmdefs, `link.xml`, every C# literal and Editor eval string that names `Assembly-CSharp`, every asset's `m_EditorClassIdentifier`, the hand-decided follow-ups, the blame entry, the IL proof's allowlist and every check that runs before Unity has compiled the split. See "The assembly split (H4d)". |
 | `snapshot_inputs.py` | Makes, finds and prunes compile-input snapshots, so the tools never need the integration worktree. See "Inputs". |
-| `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass; `--added PATH=ASSEMBLY` for a C# file the head adds, which the DAG cannot compile yet; `--split FROM=TO,...` with `--base-inputs`, `--head-inputs` and `--strings` for the H4d assembly split, `--synthesize-split PLAN` for its dry run; `--drop-attribute TYPE` leaves one attribute type out of both builds, for H3c; `--player-define-sets` also builds the macOS player with each define set a build script adds, such as the replay player's `RS_PLAYER_REPLAY`). |
+| `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass; `--added PATH=ASSEMBLY` for a C# file the head adds, which the DAG cannot compile yet; `--split FROM=TO,...` with `--base-inputs`, `--head-inputs` and `--strings` for the H4d assembly split, `--synthesize-split PLAN` for its dry run; `--drop-attribute TYPE` leaves one attribute type out of both builds, for H3c; `--member-moves PLAN` for a slice that moves members of one type into helper types it holds, H5 3c; `--player-define-sets` also builds the macOS player with each define set a build script adds, such as the replay player's `RS_PLAYER_REPLAY`). |
 
 The formatter settings live in `/.editorconfig`. Its sections with
 `generated_code = true` are the list of vendored C#: Roslyn analyzers, code
@@ -942,3 +942,116 @@ cannot compile `Assembly-CSharp-Editor` against assemblies Unity has not
 compiled yet, which the dry run does. The real proof needs the head's own
 compile inputs, which the split's own local check keeps
 (`RS_CAPTURE_INPUTS=1`, added by the follow-ups).
+
+## Moving members into helpers (H5)
+
+H5 step 3c splits `Contraption` into objects it holds
+(`.agents/notes/proposed/architecture/2026-12-11-contraption-composition.md`):
+each slice moves fields, whole methods and nested types into a new plain
+class and leaves one-line forwarders, and must not change what any code
+does. `compare_il.py --member-moves PLAN` proves a slice:
+
+```sh
+python3 -I tools/format/compare_il.py --player-dag 200000P --player-define-sets \
+    --member-moves <plan>.json --base <parent> --head <slice> --work /tmp/member-moves-il
+```
+
+The plan says what moved; it is the only hand-written input:
+
+```json
+{
+  "assembly": "Assembly-CSharp",
+  "owner": "RiseAndSwine.Construction.Contraption",
+  "helpers": [
+    {
+      "type": "RiseAndSwine.Construction.ContraptionPower",
+      "field": "m_power",
+      "file": "Assets/Scripts/Game/Construction/ContraptionPower.cs",
+      "fields": [
+        { "name": "m_oneShotPartAmount", "readonly": true, "property": "OneShotPartAmount" },
+        { "name": "m_poweredPartAmount", "access": "internal" }
+      ],
+      "methods": [
+        { "member": "HasPoweredParts(RiseAndSwine.Modding.ResourceId,RiseAndSwine.Parts.BasePart/Direction)", "forwarder": true },
+        { "member": "CountActiveParts()", "forwarder": true, "append": [ "m_parts" ] },
+        { "member": "ActivateOnePartOfType(RiseAndSwine.Modding.ResourceId)", "append": [ "m_parts", "m_pig", "this" ], "access": "internal" }
+      ],
+      "nestedTypes": [ { "name": "PartOrder", "access": "internal" } ]
+    }
+  ]
+}
+```
+
+- `owner` is the type members leave, `type` a helper the head adds in the
+  file `file` (compare_il.py adds it to the head build of `assembly`, as
+  `--added` does), and `field` the owner's field that holds it. The head
+  creates every helper in that field's initializer.
+- `fields`: the owner's fields that move, with the helper's `access`
+  (`private`, `internal`, `protected`, `public`, `protected internal`,
+  `private protected`; default: unchanged) and `readonly`. With `property`,
+  code outside the helper uses the field through that property (`internal`,
+  or `propertyAccess`; `setter: true` for a setter), whose getter is
+  `ldarg.0; ldfld F; ret`.
+- `methods`: the moved methods, by name and Cecil's full names of the
+  parameter types (`Outer/Nested` for a nested type, ``List`1<System.Int32>``
+  for a generic one). `forwarder: true` keeps the method on the owner as
+  `=> m_helper.M(arguments, appended)`. `append` lists the owner state the
+  moved method now takes, after its own parameters and in that order:
+  `"this"` for the owner, or the name of an owner field that stays.
+- `nestedTypes`: nested types of the owner that move, with an optional
+  `access`.
+
+The base is changed in memory into what the head must be (`IlMoves.cs`),
+then both are dumped and compared as `il` does, so anything the plan does
+not explain is a difference:
+
+- the moved members become the helper's; the helper's constructor is the
+  moved fields' initializers in the head's field order, then the object
+  constructor, and the owner's constructor creates the helper where the
+  head declares its field, instead of running those initializers. An
+  initializer may only allocate (constants, `new` of a corlib type or of a
+  type whose constructor only allocates): running it earlier or later can
+  then change nothing;
+- a moved method's body stays as it was, except: `this` is the helper where
+  it is the receiver of a moved member; an appended field's read
+  `ldarg.0; ldfld F` is that parameter; any other use of `this` is the
+  appended owner (a `call` on it becomes `callvirt`);
+- in the owner and the helpers, a moved member used through an owner `x`
+  is used through `x.helper`: `ldfld helper` right after the instruction
+  that loads `x`, and `this.F op= v` in the compiler's `dup` form; a call
+  then passes the appended state after its arguments, and calls the helper
+  even where a forwarder exists. Code elsewhere keeps calling the forwarder;
+  where there is none, it is rewritten the same way;
+- a forwarder is exactly `ldarg.0; ldfld helper; ldarg.1..n; appended;
+  callvirt M; ret` with the moved method's old declaration and attributes;
+- closures, iterators, lambdas and lambda caches that only moved methods use
+  move with them, `<>4__this` typed as the helper. Generated names are
+  compared without the compiler's method ordinals, as with
+  `--generated-names`;
+- in the Editor build, Unity's MonoScript table loses the moved nested types
+  from the owner's file and gains a row for each helper file, and its file
+  and type counts change with them.
+
+Bodies of the owner, the helpers and any other method the rewrite changed
+are compared without offsets, code size, max stack or short instruction
+forms, since inserted instructions move them; the instructions, their
+operands and their order, branch targets, locals and exception handlers are
+compared as always. Every other assembly is compared the same way through
+its references to the owner.
+
+The proof refuses, with the reason, what it cannot explain: a virtual,
+abstract, overriding, generic or compiler-generated method, an accessor or
+constructor, a Unity message without a forwarder, a static field, a field
+Unity serializes on the owner, an initializer that does more than allocate, a
+moved method that uses the owner without appending `"this"`, writes or takes
+the address of appended state, or reaches state that stays through a closure
+or lambda (in the head that closure would capture the state instead), a
+generated member both moved and staying code use, a delegate to a moved
+method outside the helper, and a receiver that comes from more than one
+place or cannot be loaded again for an appended argument.
+
+A moved method that took an appended field now reads it where it is called,
+not where it used it. Nothing in the IL proves that nothing in between
+writes that field, so the summary lists every such read; the reviewer
+checks each one. `SourceProof self-test member-moves` runs only these cases
+(`self-test` runs them with the rest).

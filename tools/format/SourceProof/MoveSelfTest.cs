@@ -1,0 +1,360 @@
+using Microsoft.CodeAnalysis;
+
+namespace SourceProof;
+
+// The cases of `il --member-moves` (IlMoves): a slice that moves fields,
+// methods, a nested type, a static, closures, a lambda and an iterator from
+// an owner into a helper, with forwarders, appended owner state and uses
+// from another type and another assembly, must be accepted; any other change
+// to a moved body, a forwarder or code that does not move must be reported,
+// and moves the proof cannot explain must be refused.
+internal static class MoveSelfTest
+{
+	private const string Base = """
+		using System.Collections.Generic;
+		using System.Linq;
+		namespace N
+		{
+			public class Part { public int Weight; }
+			public class Owner
+			{
+				public Part m_pig;
+				private List<int> m_items = new List<int>();
+				private int m_count;
+				private float m_factor = 1f;
+				internal int m_shared;
+				private Dictionary<int, int> m_map = new Dictionary<int, int>();
+				private List<Link> m_links = new List<Link>();
+				internal int m_stay = 5;
+				public void Add(int x) { m_items.Add(x); m_count++; m_count += x; }
+				public int Total() { int sum = 0; foreach (var i in m_items) sum += i; return sum + m_count; }
+				public float Scaled(float v) { float a = v * m_factor * 0.5f; m_count++; return a + Total(); }
+				public int Weighted() { return m_count * m_pig.Weight + m_stay; }
+				public bool IsMine(Owner other) { return other == this && Check(this); }
+				internal static bool Check(Owner o) => o != null;
+				public static int Twice(int x) => x * 2;
+				public int CountAbove(int t) => m_items.Count(x => x > t + m_count);
+				public int Positive() => m_items.Count(x => x > 0);
+				public int Lookup(int k) => m_map.TryGetValue(k, out var v) ? v : -1;
+				public IEnumerable<int> Evens() { foreach (var i in m_items) { if (i % 2 == 0) yield return i + m_count; } }
+				public int Use() => Total() + Twice(3) + Weighted();
+				private void AddLink(int a, int b) { m_links.Add(new Link { A = a, B = b }); }
+				public void Join() => AddLink(1, 2);
+				public int Stay() => m_count + m_stay;
+				//EXTRA
+				private struct Link { public int A; public int B; }
+			}
+			public class Other
+			{
+				public int Use(Owner o) => o.Total() + Owner.Twice(2);
+				public int Peek(Owner o) => o.m_shared;
+			}
+		}
+		""";
+
+	private const string Head = """
+		using System.Collections.Generic;
+		using System.Linq;
+		namespace N
+		{
+			public class Part { public int Weight; }
+			public class Owner
+			{
+				public Part m_pig;
+				internal readonly OwnerParts m_parts = new OwnerParts();
+				internal int m_stay = 5;
+				public void Add(int x) { m_parts.m_items.Add(x); m_parts.m_count++; m_parts.m_count += x; }
+				public int Total() => m_parts.Total();
+				public float Scaled(float v) => m_parts.Scaled(v);
+				public int Weighted() => m_parts.Weighted(m_pig, this);
+				public bool IsMine(Owner other) => m_parts.IsMine(other, this);
+				internal static bool Check(Owner o) => o != null;
+				public static int Twice(int x) => OwnerParts.Twice(x);
+				public int CountAbove(int t) => m_parts.CountAbove(t);
+				public int Positive() => m_parts.Positive();
+				public int Lookup(int k) => m_parts.Lookup(k);
+				public IEnumerable<int> Evens() => m_parts.Evens();
+				public int Use() => m_parts.Total() + OwnerParts.Twice(3) + m_parts.Weighted(m_pig, this);
+				public void Join() => m_parts.AddLink(1, 2);
+				public int Stay() => m_parts.m_count + m_stay;
+				//EXTRA
+			}
+			internal sealed class OwnerParts
+			{
+				internal List<int> m_items = new List<int>();
+				internal int m_count;
+				private float m_factor = 1f;
+				private int m_shared;
+				private readonly Dictionary<int, int> m_map = new Dictionary<int, int>();
+				private List<Link> m_links = new List<Link>();
+				internal int Shared => m_shared;
+				public int Total() { int sum = 0; foreach (var i in m_items) sum += i; return sum + m_count; }
+				public float Scaled(float v) { float a = v * m_factor * 0.5f; m_count++; return a + Total(); }
+				public int Weighted(Part pig, Owner owner) { return m_count * pig.Weight + owner.m_stay; }
+				public bool IsMine(Owner other, Owner owner) { return other == owner && Owner.Check(owner); }
+				public static int Twice(int x) => x * 2;
+				public int CountAbove(int t) => m_items.Count(x => x > t + m_count);
+				public int Positive() => m_items.Count(x => x > 0);
+				public int Lookup(int k) => m_map.TryGetValue(k, out var v) ? v : -1;
+				public IEnumerable<int> Evens() { foreach (var i in m_items) { if (i % 2 == 0) yield return i + m_count; } }
+				internal void AddLink(int a, int b) { m_links.Add(new Link { A = a, B = b }); }
+				//HELPER
+				private struct Link { public int A; public int B; }
+			}
+			public class Other
+			{
+				public int Use(Owner o) => o.Total() + Owner.Twice(2);
+				public int Peek(Owner o) => o.m_parts.Shared;
+			}
+		}
+		""";
+
+	private const string Plan = """
+		{
+		  "assembly": "Client",
+		  "owner": "N.Owner",
+		  "helpers": [
+		    {
+		      "type": "N.OwnerParts",
+		      "field": "m_parts",
+		      "file": "Assets/OwnerParts.cs",
+		      "fields": [
+		        { "name": "m_items", "access": "internal" },
+		        { "name": "m_count", "access": "internal" },
+		        { "name": "m_factor" },
+		        { "name": "m_shared", "access": "private", "property": "Shared" },
+		        { "name": "m_map", "readonly": true },
+		        { "name": "m_links" }
+		      ],
+		      "methods": [
+		        { "member": "Total()", "forwarder": true },
+		        { "member": "Scaled(System.Single)", "forwarder": true },
+		        { "member": "Weighted()", "forwarder": true, "append": [ "m_pig", "this" ] },
+		        { "member": "IsMine(N.Owner)", "forwarder": true, "append": [ "this" ] },
+		        { "member": "Twice(System.Int32)", "forwarder": true },
+		        { "member": "CountAbove(System.Int32)", "forwarder": true },
+		        { "member": "Positive()", "forwarder": true },
+		        { "member": "Lookup(System.Int32)", "forwarder": true },
+		        { "member": "Evens()", "forwarder": true },
+		        { "member": "AddLink(System.Int32,System.Int32)", "access": "internal" }
+		        //METHODS
+		      ],
+		      "nestedTypes": [ { "name": "Link" } ]
+		    }
+		  ]
+		}
+		""";
+
+	// The same move across assemblies: the client calls a forwarder, a
+	// moved method with no forwarder and reads a moved field.
+	private const string LibraryBase = """
+		namespace L
+		{
+			public class Box
+			{
+				public int m_value;
+				public int m_size = 3;
+				public int Get() => m_value;
+				public int Twice() => m_value * 2 + m_size;
+				public struct Size { public int W; }
+			}
+		}
+		""";
+
+	private const string LibraryHead = """
+		namespace L
+		{
+			public class Box
+			{
+				public readonly BoxParts m_box = new BoxParts();
+				public int m_size = 3;
+				public int Get() => m_box.Get();
+			}
+			public sealed class BoxParts
+			{
+				public int m_value;
+				public int Get() => m_value;
+				public int Twice(Box owner) => m_value * 2 + owner.m_size;
+				public struct Size { public int W; }
+			}
+		}
+		""";
+
+	private const string LibraryPlan = """
+		{
+		  "assembly": "Lib",
+		  "owner": "L.Box",
+		  "helpers": [
+		    {
+		      "type": "L.BoxParts",
+		      "field": "m_box",
+		      "file": "Assets/BoxParts.cs",
+		      "fields": [ { "name": "m_value" } ],
+		      "methods": [
+		        { "member": "Get()", "forwarder": true },
+		        { "member": "Twice()", "append": [ "this" ] }
+		      ],
+		      "nestedTypes": [ { "name": "Size" } ]
+		    }
+		  ]
+		}
+		""";
+
+	private const string ClientBase = "public class C { public int Use(L.Box b) => b.Get() + b.Twice() + b.m_value; "
+		+ "public int Wide(L.Box b, L.Box.Size s) => b.Twice() + s.W; }";
+
+	private const string ClientHead = "public class C { public int Use(L.Box b) => b.Get() + b.m_box.Twice(b) + b.m_box.m_value; "
+		+ "public int Wide(L.Box b, L.BoxParts.Size s) => b.m_box.Twice(b) + s.W; }";
+
+	// The reason of a change the mapping does not explain: the dumps differ.
+	private const string Different = "<different>";
+
+	public static int Run()
+	{
+		var directory = Path.Combine(Path.GetTempPath(), "sourceproof-selftest-" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(directory);
+		try
+		{
+			var runtime = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+				.Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
+			var failures = 0;
+			var count = 0;
+			IlMoves.Outcome Compare(string before, string after, string plan)
+			{
+				var folder = Path.Combine(directory, (count++).ToString());
+				Directory.CreateDirectory(Path.Combine(folder, "base"));
+				Directory.CreateDirectory(Path.Combine(folder, "head"));
+				SelfTest.Compile(Path.Combine(folder, "base"), "Client", before, runtime, optimize: true);
+				SelfTest.Compile(Path.Combine(folder, "head"), "Client", after, runtime, optimize: true);
+				File.WriteAllText(Path.Combine(folder, "plan.json"), plan.Replace("//METHODS", "", StringComparison.Ordinal));
+				var search = new List<string> { Path.Combine(folder, "base"), Path.GetDirectoryName(typeof(object).Assembly.Location)! };
+				try
+				{
+					return IlMoves.Compare(Path.Combine(folder, "base", "Client.dll"), Path.Combine(folder, "head", "Client.dll"), search,
+						IlMoves.Load(Path.Combine(folder, "plan.json")), Path.Combine(folder, "dump"));
+				}
+				catch (ArgumentException e)
+				{
+					return new IlMoves.Outcome(false, "plan: " + e.Message);
+				}
+			}
+			void Check(string name, IlMoves.Outcome outcome, bool accepted, string? reason = null)
+			{
+				var ok = outcome.Identical == accepted && (reason == null || (reason == Different
+					? outcome.Message.StartsWith("first difference", StringComparison.Ordinal) || outcome.Message.StartsWith("dump length", StringComparison.Ordinal)
+					: outcome.Message.Contains(reason, StringComparison.Ordinal)));
+				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il --member-moves: {name}: "
+					+ (ok ? outcome.Message.Replace("\n", " ") : "\n      " + outcome.Message.Replace("\n", "\n      ")));
+				failures += ok ? 0 : 1;
+			}
+			string Edit(string text, string old, string replacement)
+			{
+				if (!text.Contains(old, StringComparison.Ordinal))
+					throw new InvalidOperationException($"self-test fixture has no {old}");
+				return text.Replace(old, replacement, StringComparison.Ordinal);
+			}
+
+			Check("fields, methods, forwarders, a static, a property, closures, a lambda, an iterator, a nested type and another type's uses move",
+				Compare(Base, Head, Plan), accepted: true);
+
+			// Only a field moves: the owner reads and writes it through the
+			// helper, and creates the helper where the head declares it.
+			const string fieldPlan = """
+				{ "assembly": "Client", "owner": "F.Counter", "helpers": [
+				  { "type": "F.CounterState", "field": "m_state", "file": "Assets/CounterState.cs", "fields": [ { "name": "m_hits", "access": "internal" } ] } ] }
+				""";
+			Check("a field alone moves",
+				Compare("namespace F { public class Counter { private int m_first = 1; private int m_hits; private string m_name = \"c\"; "
+					+ "public void Hit() { m_hits++; } public int Hits => m_hits + m_first; public void Clear() => m_hits = 0; } }",
+					"namespace F { public class Counter { private int m_first = 1; private readonly CounterState m_state = new CounterState(); private string m_name = \"c\"; "
+					+ "public void Hit() { m_state.m_hits++; } public int Hits => m_state.m_hits + m_first; public void Clear() => m_state.m_hits = 0; } "
+					+ "internal sealed class CounterState { internal int m_hits; } }", fieldPlan), accepted: true);
+			Check("a field alone moves, but the helper is created in the constructor's body, after the base constructor ran",
+				Compare("namespace F { public class Counter { private int m_first = 1; private int m_hits; public void Hit() { m_hits++; } } }",
+					"namespace F { public class Counter { private int m_first = 1; private CounterState m_state; public Counter() { m_state = new CounterState(); } "
+					+ "public void Hit() { m_state.m_hits++; } } internal sealed class CounterState { internal int m_hits; } }", fieldPlan), accepted: false, reason: Different);
+
+			// Changes the mapping does not explain.
+			Check("a moved method with two statements swapped is reported",
+				Compare(Base, Edit(Head, "float a = v * m_factor * 0.5f; m_count++;", "m_count++; float a = v * m_factor * 0.5f;"), Plan), accepted: false, reason: Different);
+			Check("a moved float product associated the other way is reported",
+				Compare(Base, Edit(Head, "float a = v * m_factor * 0.5f;", "float a = v * (m_factor * 0.5f);"), Plan), accepted: false, reason: Different);
+			Check("a changed constant in a moved static is reported",
+				Compare(Base, Edit(Head, "public static int Twice(int x) => x * 2;", "public static int Twice(int x) => x * 3;"), Plan), accepted: false, reason: Different);
+			Check("an extra call in a moved method is reported",
+				Compare(Base, Edit(Head, "return sum + m_count; }", "Owner.Check(null); return sum + m_count; }"), Plan), accepted: false, reason: Different);
+			Check("a forwarder that does more than forward is reported",
+				Compare(Base, Edit(Head, "public int Total() => m_parts.Total();", "public int Total() => m_parts.Total() + 1;"), Plan), accepted: false, reason: Different);
+			Check("a forwarder that reads the owner's field once more is reported",
+				Compare(Base, Edit(Head, "public int Weighted() => m_parts.Weighted(m_pig, this);",
+					"public int Weighted() => m_pig == null ? 0 : m_parts.Weighted(m_pig, this);"), Plan), accepted: false, reason: Different);
+			Check("appended parameters in another order than the plan's are reported",
+				Compare(Base, Edit(Edit(Edit(Head, "public int Weighted(Part pig, Owner owner)", "public int Weighted(Owner owner, Part pig)"),
+					"public int Weighted() => m_parts.Weighted(m_pig, this);", "public int Weighted() => m_parts.Weighted(this, m_pig);"),
+					"m_parts.Weighted(m_pig, this);", "m_parts.Weighted(this, m_pig);"), Plan), accepted: false, reason: Different);
+			Check("a changed comparison in a moved closure is reported",
+				Compare(Base, Edit(Head, "x => x > t + m_count", "x => x >= t + m_count"), Plan), accepted: false, reason: Different);
+			Check("a change in a type that does not move is reported",
+				Compare(Base, Edit(Head, "public int Use(Owner o) => o.Total() + Owner.Twice(2);", "public int Use(Owner o) => o.Total() + Owner.Twice(1);"), Plan),
+				accepted: false, reason: Different);
+			Check("another type calling the moved method instead of its forwarder is reported",
+				Compare(Base, Edit(Head, "public int Use(Owner o) => o.Total() + Owner.Twice(2);", "public int Use(Owner o) => o.m_parts.Total() + Owner.Twice(2);"), Plan),
+				accepted: false, reason: Different);
+			Check("the owner calling a forwarder instead of the moved method is reported",
+				Compare(Base, Edit(Head, "public int Use() => m_parts.Total() +", "public int Use() => Total() +"), Plan), accepted: false, reason: Different);
+			Check("a moved field the owner reads directly though the plan gives a property is reported",
+				Compare(Base, Edit(Edit(Head, "o.m_parts.Shared", "o.m_parts.m_shared"), "private int m_shared;", "internal int m_shared;"),
+					Edit(Plan, "\"access\": \"private\", ", "")), accepted: false, reason: Different);
+
+			// Moves the proof refuses.
+			Check("a virtual method is refused",
+				Compare(Edit(Base, "//EXTRA", "public virtual int Virt() => m_count;"), Edit(Head, "//HELPER", "public int Virt() => m_count;"),
+					Edit(Plan, "//METHODS", ", { \"member\": \"Virt()\" }")), accepted: false, reason: "virtual");
+			Check("a moved method that uses the owner without appending it is refused",
+				Compare(Base, Head, Edit(Plan, "\"forwarder\": true, \"append\": [ \"this\" ] }", "\"forwarder\": true }")), accepted: false,
+				reason: "does not append \"this\"");
+			Check("a moved closure that reads owner state that stays is refused",
+				Compare(Edit(Base, "//EXTRA", "public int Heavier() => m_items.Count(x => x > m_pig.Weight);"),
+					Edit(Head, "//HELPER", "public int Heavier(Part pig) => m_items.Count(x => x > pig.Weight);"),
+					Edit(Plan, "//METHODS", ", { \"member\": \"Heavier()\", \"append\": [ \"m_pig\" ] }")), accepted: false, reason: "closure");
+			Check("a moved method that writes appended state is refused",
+				Compare(Edit(Base, "//EXTRA", "public void Drop() { m_pig = null; m_count = 0; }"),
+					Edit(Head, "//HELPER", "public void Drop(Owner owner) { owner.m_pig = null; m_count = 0; }"),
+					Edit(Plan, "//METHODS", ", { \"member\": \"Drop()\", \"append\": [ \"this\" ] }")), accepted: false, reason: "writes m_pig");
+			Check("a moved field whose initializer does more than allocate is refused",
+				Compare(Edit(Base, "//EXTRA", "private int m_seed = System.Environment.TickCount; public int Seed() => m_seed;"),
+					Edit(Head, "//HELPER", "private int m_seed = System.Environment.TickCount; public int Seed() => m_seed;"),
+					Edit(Edit(Plan, "{ \"name\": \"m_links\" }", "{ \"name\": \"m_links\" }, { \"name\": \"m_seed\" }"), "//METHODS", ", { \"member\": \"Seed()\" }")),
+				accepted: false, reason: "does more than allocate");
+			Check("a static field is refused",
+				Compare(Edit(Base, "//EXTRA", "private static int s_total;"), Edit(Head, "//HELPER", "private static int s_total;"),
+					Edit(Plan, "{ \"name\": \"m_links\" }", "{ \"name\": \"m_links\" }, { \"name\": \"s_total\" }")), accepted: false, reason: "static");
+			Check("a plan key the tool does not know is refused",
+				Compare(Base, Head, Edit(Plan, "\"forwarder\": true, \"append\": [ \"this\" ] }", "\"forwarder\": true, \"appends\": [ \"this\" ] }")),
+				accepted: false, reason: "unknown key");
+
+			// Another assembly's uses of the moved members.
+			{
+				var folder = Path.Combine(directory, "library");
+				foreach (var side in new[] { "base", "head" })
+				{
+					Directory.CreateDirectory(Path.Combine(folder, side));
+					var library = SelfTest.Compile(Path.Combine(folder, side), "Lib", side == "base" ? LibraryBase : LibraryHead, runtime, optimize: true);
+					SelfTest.Compile(Path.Combine(folder, side), "Client", side == "base" ? ClientBase : ClientHead, runtime.Append(library).ToList(), optimize: true);
+				}
+				File.WriteAllText(Path.Combine(folder, "plan.json"), LibraryPlan);
+				var plan = IlMoves.Load(Path.Combine(folder, "plan.json"));
+				var search = new List<string> { Path.Combine(folder, "base"), Path.GetDirectoryName(typeof(object).Assembly.Location)! };
+				Check("the owner's assembly of a cross-assembly move",
+					IlMoves.Compare(Path.Combine(folder, "base", "Lib.dll"), Path.Combine(folder, "head", "Lib.dll"), search, plan), accepted: true);
+				Check("another assembly's call to a forwarder, call without a forwarder, read of a moved field and use of a moved nested type",
+					IlMoves.Compare(Path.Combine(folder, "base", "Client.dll"), Path.Combine(folder, "head", "Client.dll"), search, plan), accepted: true);
+			}
+			return failures;
+		}
+		finally
+		{
+			Directory.Delete(directory, recursive: true);
+		}
+	}
+}

@@ -199,6 +199,7 @@ internal static class SelfTest
 		failures += UnnestCases();
 		failures += DropAttributeCases();
 		failures += SplitCases();
+		failures += MoveSelfTest.Run();
 		Console.WriteLine(failures == 0 ? "Self-test passed." : $"Self-test: {failures} cases failed.");
 		return failures == 0 ? 0 : 1;
 	}
@@ -1120,7 +1121,7 @@ internal static class SelfTest
 		}
 	}
 
-	private static MetadataReference Compile(string directory, string name, string source, List<MetadataReference> references, bool unsafeCode = false,
+	internal static MetadataReference Compile(string directory, string name, string source, List<MetadataReference> references, bool unsafeCode = false,
 		bool optimize = false)
 	{
 		var compilation = CSharpCompilation.Create(name,

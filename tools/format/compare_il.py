@@ -4,7 +4,7 @@
 Usage:
   python3 -I tools/format/compare_il.py [--inputs SNAPSHOT | --unity-project DIR] [--dag 200b0aE] \
       [--player-dag 200000P [--player-define-sets]] [--local-names] [--generated-names] [--member-renames JSON] [--namespace-map JSON] \
-      [--paths TYPE::METHOD ...] --base REV --head REV --work DIR
+      [--member-moves PLAN] [--paths TYPE::METHOD ...] --base REV --head REV --work DIR
 
 For each first-party assembly in a Bee DAG (`200b0aE` is the Editor), the
 script runs the exact `csc` command Bee ran (from `Library/Bee/<dag>.dag.json`
@@ -63,6 +63,13 @@ Unity derives an asmdef's command line from Assembly-CSharp's. Without
 the proof lets them pass; with --strings the head is the split's own
 rewrite (tools/format/assembly_split.py), and they are checked as in the
 real proof, before any Editor has compiled it.
+
+With --member-moves PLAN, the head moves members of one type into new helper
+types it holds (H5 3c, .agents/notes/proposed/architecture/2026-12-11-
+contraption-composition.md), and SourceProof il --member-moves compares the
+base changed as PLAN says (IlMoves; the plan format is in
+tools/format/README.md, "Moving members into helpers"). Each helper's file is
+added to the head build of PLAN's assembly as --added would.
 
 With --added PATH=ASSEMBLY (repeatable), the head adds the C# file PATH, which
 the DAG cannot compile yet: the head build of ASSEMBLY compiles it too, in
@@ -267,6 +274,23 @@ def load_added(values, base, head):
                 sys.exit(f"compare_il.py: --added {path}: {rev} {'does not have' if wanted else 'already has'} it")
         added.setdefault(assembly, []).append(path)
     return added
+
+
+def member_move_files(plan_path, base, added):
+    """--added values for the helper files of a --member-moves plan that the base does not have."""
+    with open(plan_path, encoding="utf-8") as f:
+        plan = json.load(f)
+    listed = {value.partition("=")[0] for value in added}
+    values = []
+    for helper in plan.get("helpers", []):
+        path = helper.get("file", "")
+        if not path or path in listed:
+            continue
+        present = subprocess.run(["git", "cat-file", "-e", f"{base}:{path}"], cwd=ROOT, capture_output=True).returncode == 0
+        if present:
+            sys.exit(f"compare_il.py: --member-moves: {base} already has {path}; a helper's file must be new")
+        values.append(f"{path}={plan['assembly']}")
+    return values
 
 
 def check_snapshot(snapshot, revs, moves=None, added=()):
@@ -553,6 +577,9 @@ def main():
     parser.add_argument("--strings", help="with --split, the string changes the split makes on purpose (SourceProof il --strings)")
     parser.add_argument("--synthesize-split", metavar="PLAN",
                         help="with --split, a dry run: the head is built from the base's inputs, divided as PLAN's asmdefs say")
+    parser.add_argument("--member-moves", metavar="PLAN",
+                        help="a slice that moves members of one type into helper types it holds (H5 3c): SourceProof il --member-moves "
+                             "with PLAN in every assembly; each helper file the base lacks is added as --added")
     parser.add_argument("--added", action="append", default=[], metavar="PATH=ASSEMBLY",
                         help="a C# file the head adds, compiled into the head build of ASSEMBLY (repeatable)")
     parser.add_argument("--base", required=True)
@@ -572,6 +599,11 @@ def main():
     if split and (args.namespace_map or args.member_renames or args.generated_names or args.local_names or args.paths
                   or args.added):
         sys.exit("compare_il.py: --split is a proof of its own")
+    if args.member_moves and (args.namespace_map or args.member_renames or args.generated_names or args.local_names
+                              or args.paths or args.drop_attribute or split):
+        sys.exit("compare_il.py: --member-moves is a proof of its own (it pairs generated names itself)")
+    if args.member_moves:
+        args.added = args.added + member_move_files(args.member_moves, args.base, args.added)
     if args.synthesize_split and args.head_inputs:
         sys.exit("compare_il.py: --synthesize-split builds the head from the base's inputs; drop --head-inputs")
     moves = load_moves(args.namespace_map)
@@ -649,6 +681,7 @@ def main():
              *(["--generated-names"] if args.generated_names else []),
              *(["--member-renames", os.path.abspath(args.member_renames)] if args.member_renames else []),
              *(["--namespace-map", os.path.abspath(args.namespace_map)] if args.namespace_map else []),
+             *(["--member-moves", os.path.abspath(args.member_moves)] if args.member_moves else []),
              *[a for attribute in args.drop_attribute for a in ("--drop-attribute", attribute)],
              # Only the game's assembly, where the paths are compared below;
              # every other assembly must stay identical.
