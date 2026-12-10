@@ -139,6 +139,7 @@ Status: proposed
 - **I4**：公开 API 直接暴露 `ResourceId`、`Registry<T>`、`PartDefinition` 和带 ID 的零件事件（I2-5e）。I2 完成之前不冻结 API 版本。
 - **I5**：装置 XML 的 `part` 属性、模组档案里的零件存档键、`Registry.Override` 都在 I5，具体规则见 [I5 模组加载器](2026-12-05-mod-loader.md)的“模组档案”与 L5、L6。
 - **H3e 存档键目录**（[存档键目录与 DTO](2026-12-05-save-dtos.md)）：I2-5d 之前先合并 H3e-2，零件键直接写成 `ProgressKeys`/`SettingsKeys` 的键族，实参是 `LegacyPartIds.SaveName(id)`；I2-1b 的"存档操作对照"与 H3e-0 的操作对照是同一个测试，基线都是旧代码对同一输入的输出。
+- **I5 的 L5（模组零件）只等 I2-7 的一部分**：`BasePart` 的序列化身份换成 `ResourceId`（[I5 模组加载器](2026-12-05-mod-loader.md)的 L5 依赖），这样模组零件的 prefab 自带 ID。`BasePart.m_partType` 不在关卡数据里（关卡只按模板 GUID 引用零件 prefab），I2-5 各批合并之后只剩 `BasePart`、`PartRegistry`、`GameData`、`PartSelector`、`PartListing`、`PhysicsReplay` 几处还读它，所以 I2-7 可以先单独做 `BasePart` 这一项（I2-7a：prefab 与两个场景 `CakeRaceMenu`、`KingPigFeed` 的迁移，不碰 `ObjectDeserializer` 和烘焙），再做关卡数据里的字段（I2-7b）；I2-7a 不依赖 I2-6 的改名。两步都要先有旧代码样本：EditMode 样本 `PartFieldsMatch`（`TestSupport/PartFieldSampleTestSupport`，期望文件 `Samples/Expected/PartFields.txt`）按 Unity 的序列化规则遍历 `Assets` 下（`Assets/Tests` 除外）每个 prefab 和 ScriptableObject 资产里第一方组件与资产的每个零件值，烘焙关卡也在内，按旧整数写出，资产路径、对象路径、组件类型和序号、字段路径作标签；字段按（旧）名字排序，I2-7 改名的字段在 `s_formerNames` 里登记旧名，`ResourceId` 经 `LegacyPartIds.ToInteger` 写出，所以迁移前后文件必须逐字节相同。场景不在测试里打开，这两个场景由 I2-7 自己核对。
 
 ### PR 计划
 
