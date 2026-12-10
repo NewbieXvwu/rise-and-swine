@@ -34,7 +34,7 @@ namespace RiseAndSwine.Core
 
 		public void DelayAction(Action action, float seconds, bool realTime = true)
 		{
-			StartCoroutine(CoroutineRunner.DelayActionSequence(action, seconds, realTime));
+			StartCoroutine(DelayActionSequence(action, seconds, realTime));
 		}
 
 		public static IEnumerator DelayActionSequence(Action action, float seconds, bool realTime)

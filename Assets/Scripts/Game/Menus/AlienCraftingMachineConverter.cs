@@ -52,9 +52,9 @@ namespace RiseAndSwine.Menus
 		{
 			if (IsAlienMachine && !RoutineShown)
 			{
-				EventManager.Connect(new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(OnCraftingMachineEvent));
+				EventManager.Connect(this, new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(OnCraftingMachineEvent));
 			}
-			EventManager.Connect(new EventManager.OnEvent<UIEvent>(OnUIEvenet));
+			EventManager.Connect(this, new EventManager.OnEvent<UIEvent>(OnUIEvenet));
 		}
 
 		private void OnDestroy()

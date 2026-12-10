@@ -1,1 +1,2 @@
 magic-number|4
+silent-lookup|2

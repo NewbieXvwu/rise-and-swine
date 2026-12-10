@@ -7,7 +7,7 @@ namespace RiseAndSwine.Audio
 	{
 		public virtual void Awake()
 		{
-			if (m_type == AudioFX.FXType.Preprocess)
+			if (m_type == FXType.Preprocess)
 			{
 				ProcessAudio();
 			}
@@ -15,7 +15,7 @@ namespace RiseAndSwine.Audio
 
 		public virtual void Update()
 		{
-			if (m_type == AudioFX.FXType.Continuous)
+			if (m_type == FXType.Continuous)
 			{
 				ProcessAudio();
 			}
