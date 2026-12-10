@@ -25,9 +25,11 @@ namespace RiseAndSwine.Presentation
 			m_timer += Time.deltaTime;
 		}
 
-		public Vector3 m_direction;
+		[SerializeField]
+		private Vector3 m_direction;
 
-		public float m_power;
+		[SerializeField]
+		private float m_power;
 
 		private Vector3 m_startingPosition;
 

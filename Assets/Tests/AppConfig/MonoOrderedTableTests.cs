@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using NUnit.Framework;
 
+/// <summary>Checks MonoOrderedTable's model of Mono's Hashtable order against the real Hashtable.</summary>
 // Unity 6.7's Mono Hashtable enumerates string keys in a bucket order that the
 // app config and Cake Race replay readers must reproduce on every runtime.
 // MonoOrderedTable models that order; this test proves the model against the

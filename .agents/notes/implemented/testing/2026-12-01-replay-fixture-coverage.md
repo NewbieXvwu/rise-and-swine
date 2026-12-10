@@ -36,8 +36,28 @@ GPT 的确定性审计（`replay-determinism-audit.md`）发现现有严格/统�
 
 `PhysicsReplayTests.Strict` 用新基线通过；`PhysicsReplayTests.Statistical` 以 50 种子重录并通过（4 小时 39 分）；全量 EditMode/PlayMode 套件；`python3 -I tools/check.py`。
 
-## 现状（2026-12-09）
+## 补回批量夹具（2026-12-09）
 
-上面的决定是在 #177 自己的（批处理之前的）夹具上落地的。#179 的批量夹具（`PhysicsReplay` 的 `PrepareSession`、`BeginBatch`、`CompleteSession`）合并时丢了其中两项：Editor 的严格层和统计层现在仍直接设 `Running`，不发 `UIEvent.Play`；同一批的尝试共用一个存档目录，不在每次尝试前重载 `GameProgress`。计时和音频两项还在，只是换成批量夹具自己的做法：`AudioManager.ReplayDeterministicAudioClock` 读捕获的 `Time.time`，`ResetForReplay` 清音频。SimHost 和回放播放器（`SimAttempt`）四项都有。
+上面的决定是在 #177 自己的（批处理之前的）夹具上落地的。#179 的批量夹具（`PhysicsReplay` 的 `PrepareSession`、`BeginBatch`、`CompleteSession`）合并时丢了其中两项：Editor 和回放播放器里的严格层、统计层直接设 `Running`，不发 `UIEvent.Play`；同一批的尝试共用一个存档目录。计时和音频两项还在，换成了批量夹具自己的做法（`AudioManager.ReplayDeterministicAudioClock`、`ResetForReplay`）。SimHost（`SimAttempt`）四项都有。
 
-补回这两项的提交是已关闭的 #266 的 `a57e12a63`。它有意改变全部严格哈希和统计通过率，所以必须和 Editor 严格、统计基线的全量重录一起合并；#266 原计划等 Unity 7.0 主线决定时一起重录，而那个决定是暂不迁移（[Unity 7.0 主线](../../proposed/architecture/2026-12-05-unity7-mainline.md)），所以它没有落地。重新做时从那个提交移植到当前的 `PhysicsReplay.cs`（文件已从 `Assembly-CSharp/` 移到 `Game/Core/`），再按 `tools/physics-replay/README.md` 重录基线。上面"Consequences"里的数字属于 #177 的树，不是现在的基线。
+#266 的 `a57e12a63` 补回这两项，原计划等 Unity 7.0 主线决定时一起重录，那个决定是暂不迁移，所以当时没有落地。现在移植到当前的 `PhysicsReplay.cs`：
+
+- 搭好装置后，由 `ReplayFixture.HudInput` 在 `GuiManager.Update`（玩家按 Play 到达游戏的输入阶段）发 `UIEvent.Play`。钩子在同一帧只执行一次，并且要求它确实执行过；Play 没有启动装置就判这次尝试失败，不再像 `SimAttempt` 那样补设 `Running`（GPT 评审：游戏在 `ConstructionUI` 报告拖动时会拒绝 Play，补设会把这种回归藏起来，有 `RigidbodyFreezer` 的关卡还会在补设之前就读到空的装置）。严格层全量没有一行因此失败，说明录基线时这条补设从未执行；拖动状态与种子无关，统计层用的是同一批蓝图。
+- 每次尝试前删掉并重建 `<fixture>/attempt`，`PhysicsReplay.ProfilePath` 和 `ReplayFixture.ProfilePath` 都指向它，重载 `GameProgress` 和 `PlayerProgress`；尝试的场景卸载后换回这一批的目录。`CleanupSession` 也清 `PhysicsReplay.ProfilePath`，原来它会活过会话，指向已删除的目录。
+- 只改测试夹具，不改游戏代码；`UnityEngine.Random` 的调用顺序和次数不变（`PrepareAttempt` 在 `Random.InitState` 之前）。
+
+**哈希为什么变，以及变化全部来自夹具。** 发 `UIEvent.Play` 让场景里的风扇、动态收集箱、`RigidbodyFreezer` 和摄像机按真实路径在启动那一帧收到事件，这些对象的状态进入每步的刚体哈希，所以严格哈希会变。每次尝试换新存档的影响不止关内收集和雕像写入：旧夹具同一批共用一个存档，上一次尝试保存了装置，下一次加载同一关时 `BaseGameMode`（`BaseGameMode.cs:71` 附近）先按存档重建这个装置，重建出的猪在 `Pig.Awake`（`Pig.cs:79-80`）里抽两次 `UnityEngine.Random`，而这发生在夹具播种之后，后面整次尝试用的随机序列因此偏移。新存档里没有上次的装置，这次重建和这两次抽取都没有了。发行代码没有改动，变的只是回放里的随机序列。证明都在同一个 main 提交 `8588b540c` 上做，新旧两侧只差夹具这一处改动：
+
+| 对照 | 结果 |
+| --- | --- |
+| 旧夹具，本机集成 Editor，严格层全量 | 与仓库里的 `osxeditor-arm64` 严格基线 698 行逐位相同 |
+| 旧夹具，macOS CI 的 Editor，严格层全量（run 48146863949） | 与本机旧夹具 698 行逐位相同，所以 CI 与本机 Editor 一致 |
+| 新夹具，本机 Editor，严格层全量 | 142 / 698 行哈希改变，步数和通关结果 0 行改变，通关数仍为 2 |
+| 新夹具，Linux CI，Intel Xeon 6975P-C（runs 48149646603、48149679809，两次相同）、6973P（48129584206）、AMD EPYC 7763（48149662848） | 每个 CPU 都与各自的旧基线恰好在同样的 142 行不同，步数和结果不变 |
+| 统计层，IL2CPP 回放播放器全量（旧夹具 run 48219136331，新夹具 run 48219141986，50 种子、30,350 次尝试） | 607 个蓝图全部在容差内；通关 7,810 → 7,820；13 个蓝图的通过数有变化，最大的是 `episode_6/episode_6_level_36/three-star` 31 → 36、`episode_4/level_54/one-star` 32 → 36；完成时间中位变化 0 步 |
+
+统计层按播放器对播放器判断，这是[无头播放器回放](../../proposed/testing/2026-11-30-headless-player-replay.md)定下的手感门槛：玩家拿到的是 IL2CPP，Editor 的 Mono 运行时没有发行版在用。严格基线（`osxeditor-arm64`、`linuxeditor-x64.intel-xeon-6975p-c`、AMD）由各平台的工具记录后原样提交；AMD 基线保留原来的文件名 `amd-epyc-9v74-80-core-processor`，内容是 EPYC 7763 的报告（AMD 各型号此前逐行一致）。文件名不能改：`TryPrepareFilteredStrictCheck` 按本机 CPU 找基线，改名后 9V74 runner 上的过滤严格检查会找不到它而跳过比较（GPT 评审）。
+
+**Editor 统计基线。** 仓库里的 `osxeditor-arm64.statistical.json` 698 行里有 581 行还是批处理之前的时钟（`staleClock`），对比工具拒绝比较这些行，所以它早已不是可用的门槛。本次在本机集成 Editor 上分 47 段（每段 6 关，每段持锁 4 到 12 分钟）用新夹具重录，再用 `compare_statistical.py --merged` 合并成全量报告（698 行，按规范顺序，没有过期时钟的行；合并后 `selection` 记为 `.*`，这是唯一的手工改动）。新报告和旧基线比，有 27 个蓝图超出容差，但旧基线的这些行是旧时钟录的：在同一个 main 提交上用旧夹具重放这 23 关，和旧基线比有 26 个蓝图超差，和新夹具比 0 个超差、73 行里 70 行通过数完全相同（差别最大的 `episode_4/level_54/one-star` 26 → 31，在容差内）。所以这些变化来自时钟，不是夹具。较早在旧 main 提交上录的前 31 关（81 行）与新报告逐行相同。没有放到 CI：macOS runner 的 Editor 带图形时比本机慢约 6 倍（run 48146863949 的 97 关在 220 分钟内没跑完）；`-nographics` 速度与本机相当，统计行也一致，但第 6 章的 10 行暗关严格哈希与本机不同（run 48219131073），所以不能用来记录基线。
+
+重新做时的顺序：先在同一个 main 提交上用旧夹具重放严格层，确认与仓库基线逐位相同；再用新夹具记录。

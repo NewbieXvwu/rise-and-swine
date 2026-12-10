@@ -16,6 +16,7 @@ namespace RiseAndSwine.Presentation
 			transform.rotation = Quaternion.LookRotation(normalized, normalized2);
 		}
 
-		public Transform m_upFrom;
+		[SerializeField]
+		private Transform m_upFrom;
 	}
 }
