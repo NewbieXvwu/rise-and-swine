@@ -36,8 +36,12 @@ internal static class EventTopology
 	internal sealed record Handler(string Text, Place? Definition, string Identity);
 
 	/// <summary>A call that sends, connects or disconnects one event type.
-	/// Owner is the type and member the call is in; Member that member's name.</summary>
-	internal sealed record Site(Kind Kind, string Event, string Owner, string Member, Place Place, int Column, string? Via, Handler? Handler)
+	/// Owner is the type and member the call is in; Member that member's name.
+	/// Ordinal numbers the calls of one kind and event type in one member of
+	/// one file, in source order, from 1; it is 0 when there is only one. The
+	/// page names a call by file, owner and ordinal, never by line, so it only
+	/// changes when the topology does.</summary>
+	internal sealed record Site(Kind Kind, string Event, string Owner, string Member, Place Place, int Column, string? Via, Handler? Handler, int Ordinal = 0)
 	{
 		/// <summary>In a TestSupport folder: Editor test helpers, which the
 		/// game never runs.</summary>
@@ -72,10 +76,55 @@ internal static class EventTopology
 		{
 			problems.Add($"{DocPath}: missing; generate it with {Regenerate}");
 		}
-		else if (File.ReadAllText(path) != text)
+		else if (File.ReadAllText(path) is var committed && committed != text)
 		{
-			problems.Add($"{DocPath}: stale, the event senders or receivers changed; regenerate it with {Regenerate}");
+			problems.Add($"{DocPath}: stale ({Changes(committed, text)}); regenerate it with {Regenerate}");
 		}
+	}
+
+	/// <summary>Which event sections differ between two versions of the page,
+	/// or "the summary" when only the rest does.</summary>
+	internal static string Changes(string before, string after)
+	{
+		var old = Sections(before);
+		var now = Sections(after);
+		var changes = new List<string>();
+		var changed = now.Keys.Where(key => key.Length > 0 && old.TryGetValue(key, out var body) && body != now[key]).ToList();
+		var added = now.Keys.Where(key => key.Length > 0 && !old.ContainsKey(key)).ToList();
+		var removed = old.Keys.Where(key => key.Length > 0 && !now.ContainsKey(key)).ToList();
+		if (changed.Count > 0)
+		{
+			changes.Add("changed: " + string.Join(", ", changed));
+		}
+		if (added.Count > 0)
+		{
+			changes.Add("new: " + string.Join(", ", added));
+		}
+		if (removed.Count > 0)
+		{
+			changes.Add("gone: " + string.Join(", ", removed));
+		}
+		return changes.Count > 0 ? "events " + string.Join("; ", changes) : "the summary";
+	}
+
+	/// <summary>The page's event sections by event name; "" holds the rest.</summary>
+	private static Dictionary<string, string> Sections(string page)
+	{
+		var sections = new Dictionary<string, string>(StringComparer.Ordinal) { [""] = "" };
+		var current = "";
+		foreach (var line in page.Split('\n'))
+		{
+			if (line.StartsWith("### `", StringComparison.Ordinal))
+			{
+				current = line["### ".Length..].Trim('`');
+			}
+			else if (line.StartsWith("## ", StringComparison.Ordinal) || line.StartsWith("### ", StringComparison.Ordinal))
+			{
+				current = "";
+			}
+			sections[current] = sections.GetValueOrDefault(current, "") + line + "\n";
+		}
+		return sections;
 	}
 
 	/// <summary>Writes docs/events.md; false with the problems when the code cannot be read.</summary>
@@ -289,7 +338,15 @@ internal static class EventTopology
 			var type = compilation.GetTypeByMetadataName(site.Event.Replace("global::", "", StringComparison.Ordinal));
 			events[site.Event] = new EventType(site.Event, type != null ? TypeName(type) : site.Event, type != null ? Namespace(type) : "", null);
 		}
-		return new Topology(events.Values.ToList(), sites.Values.ToList(),
+		var numbered = sites.Values
+			.GroupBy(site => (site.Kind, site.Event, site.Owner, site.Place.File))
+			.SelectMany(group =>
+			{
+				var ordered = group.OrderBy(site => site.Place.Line).ThenBy(site => site.Column).ThenBy(site => site.Handler?.Text, StringComparer.Ordinal).ToList();
+				return ordered.Count == 1 ? ordered : ordered.Select((site, index) => site with { Ordinal = index + 1 });
+			})
+			.ToList();
+		return new Topology(events.Values.ToList(), numbered,
 			wrappers.Select(wrapper => (wrapper.Value, calledWrappers.Contains(wrapper.Key))).OrderBy(wrapper => wrapper.Value, StringComparer.Ordinal).ToList());
 	}
 
@@ -402,8 +459,12 @@ internal static class EventTopology
 
 	// Markdown.
 
-	private static string Link(Place place) =>
-		$"[{Path.GetFileName(place.File)}:{place.Line}](../{place.File}#L{place.Line})";
+	private static string Link(Place place) => $"[{Path.GetFileName(place.File)}](../{place.File})";
+
+	/// <summary>The owner of a call, with its ordinal when its member has several.</summary>
+	private static string Caller(Site site) => Code(site.Owner) + (site.Ordinal == 0 ? "" : $" ({Nth(site.Ordinal)})");
+
+	private static string Nth(int n) => n + (n % 100 is 11 or 12 or 13 ? "th" : (n % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" });
 
 	private static string Code(string text) => $"`{text}`";
 
@@ -431,9 +492,10 @@ internal static class EventTopology
 		var byEvent = topology.Sites.ToLookup(site => site.Event);
 		static IEnumerable<Site> Ordered(IEnumerable<Site> sites) => sites
 			.OrderBy(site => site.Place.File, StringComparer.Ordinal)
-			.ThenBy(site => site.Place.Line)
-			.ThenBy(site => site.Column)
-			.ThenBy(site => site.Handler?.Identity, StringComparer.Ordinal);
+			.ThenBy(site => site.Owner, StringComparer.Ordinal)
+			.ThenBy(site => site.Ordinal)
+			.ThenBy(site => site.Via, StringComparer.Ordinal)
+			.ThenBy(site => site.Handler?.Text, StringComparer.Ordinal);
 		List<Site> Disconnects(Site connect) => byEvent[connect.Event]
 			.Where(site => site.Kind == Kind.Disconnect && site.Handler!.Identity == connect.Handler!.Identity)
 			.ToList();
@@ -464,7 +526,9 @@ internal static class EventTopology
 		Line("A call through a generic helper that hands its type argument on to the bus is listed where the helper is called, "
 			+ "with the helper's name. A receiver's matching `Disconnect` is one for the same event type that names the same method "
 			+ "(directly or through a variable that holds it), or the same variable when that holds a lambda. "
-			+ "\"Connected in\" is `Awake`, `OnEnable` or `Start` when the `Connect` call is in one of those methods, else `elsewhere`.");
+			+ "\"Connected in\" is `Awake`, `OnEnable` or `Start` when the `Connect` call is in one of those methods, else `elsewhere`. "
+			+ "A call is named by its file and the member it is in, with \"(2nd)\" and so on when that member makes several such calls "
+			+ "for the same event type, and never by line, so the page only changes when the topology does.");
 		Line();
 		Line("## Summary");
 		Line();
@@ -493,7 +557,7 @@ internal static class EventTopology
 			Line("|---|---|---|");
 			foreach (var (e, site) in leaks)
 			{
-				Line($"| {EventLink(e)} | {HandlerCell(site.Handler!)} | {Code(site.Owner)} ({Link(site.Place)}) |");
+				Line($"| {EventLink(e)} | {HandlerCell(site.Handler!)} | {Caller(site)} ({Link(site.Place)}) |");
 			}
 		}
 		if (orphans.Count > 0)
@@ -505,7 +569,7 @@ internal static class EventTopology
 			Line("|---|---|---|");
 			foreach (var (e, site) in orphans)
 			{
-				Line($"| {EventLink(e)} | {HandlerCell(site.Handler!)} | {Code(site.Owner)} ({Link(site.Place)}) |");
+				Line($"| {EventLink(e)} | {HandlerCell(site.Handler!)} | {Caller(site)} ({Link(site.Place)}) |");
 			}
 		}
 
@@ -531,11 +595,11 @@ internal static class EventTopology
 				{
 					Line("Sent by:");
 					Line();
-					Line("| Sender | Site |");
+					Line("| Sender | File |");
 					Line("|---|---|");
 					foreach (var site in senders)
 					{
-						Line($"| {Code(site.Owner)}{(site.Via != null ? $" via {Code(site.Via)}" : "")} | {Link(site.Place)} |");
+						Line($"| {Caller(site)}{(site.Via != null ? $" via {Code(site.Via)}" : "")} | {Link(site.Place)} |");
 					}
 				}
 				Line();
@@ -547,12 +611,12 @@ internal static class EventTopology
 				}
 				Line("Received by:");
 				Line();
-				Line("| Handler | Connected by | Connected in | Disconnected at |");
+				Line("| Handler | Connected by | Connected in | Disconnected by |");
 				Line("|---|---|---|---|");
 				foreach (var site in receivers)
 				{
-					var matched = Ordered(Disconnects(site)).Select(d => Link(d.Place)).Distinct().ToList();
-					Line($"| {HandlerCell(site.Handler!)} | {Code(site.Owner)}{(site.Via != null ? $" via {Code(site.Via)}" : "")} ({Link(site.Place)}) "
+					var matched = Ordered(Disconnects(site)).Select(d => $"{Caller(d)} ({Link(d.Place)})").Distinct().ToList();
+					Line($"| {HandlerCell(site.Handler!)} | {Caller(site)}{(site.Via != null ? $" via {Code(site.Via)}" : "")} ({Link(site.Place)}) "
 						+ $"| {ConnectedIn(site.Member)} | {(matched.Count == 0 ? "**no Disconnect**" : string.Join(", ", matched))} |");
 				}
 			}

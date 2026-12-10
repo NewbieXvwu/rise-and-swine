@@ -880,7 +880,7 @@ name, `propertyPath` compared in other ways (`Equals`, `StartsWith`), and
 ### 24. Event topology (`docs/events.md`)
 
 `EventTopology.cs` generates `docs/events.md`: for every event type of
-`EventManager`, its senders and its receivers, with links to the lines, the
+`EventManager`, its senders and its receivers, with links to their files, the
 method that connects each receiver (and whether that is `Awake`, `OnEnable`,
 `Start` or elsewhere) and the matching `Disconnect` calls. Its summary lists
 receivers with no matching `Disconnect` and event types nothing outside
@@ -893,16 +893,19 @@ parameter on to `Send`, `Connect` or `Disconnect` is a wrapper
 the type argument they give it. A call the checker cannot bind, or whose event
 type it cannot tell, is a problem.
 
-The page lists line numbers, so it changes with almost any edit to a file that
-sends or connects an event. A stale page fails; regenerate it with:
+A call is named by its file and the type and member it is in, with an
+ordinal ("(2nd)") when that member makes several calls of one kind for one
+event type; the page has no line numbers, so it changes only when the
+topology does, and moving code does not make it stale. A stale page fails
+with the events whose sections changed; regenerate it with:
 
 ```sh
 python3 -I tools/check.py --write-events-doc
 ```
 
 The check runs outside `CheckAll`, so the self-test's fixture cases, which
-move lines, do not trip it; `EventTopologyCases` in the self-test covers it on
-a small tree of its own.
+add sends and probes, do not trip it; `EventTopologyCases` in the self-test
+covers it on a small tree of its own.
 
 ## Files to update deliberately
 

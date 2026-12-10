@@ -4679,9 +4679,6 @@ internal static class SelfTest
 			Directory.CreateDirectory(Path.Combine(root, "Assets/Scripts/Game/Core"));
 			File.WriteAllText(Path.Combine(root, "Assets/Scripts/Game/Core/EventManager.cs"), bus);
 			File.WriteAllText(probePath, probe);
-			var lines = probe.Split('\n');
-			int Line(string marker) => Array.FindIndex(lines, line => line.Contains("// " + marker, StringComparison.Ordinal)) + 1;
-
 			var problems = new List<string>();
 			var topology = EventTopology.Read(root, problems);
 			if (topology == null || problems.Count > 0)
@@ -4691,19 +4688,19 @@ internal static class SelfTest
 			}
 			var names = topology.Events.ToDictionary(e => e.Key, e => e.Name);
 			var sites = topology.Sites
-				.Select(site => $"{site.Kind} {names[site.Event]} by {site.Owner} at {site.Place.File}:{site.Place.Line} via {site.Via ?? "-"} handler {site.Handler?.Text ?? "-"}")
+				.Select(site => $"{site.Kind} {names[site.Event]} by {site.Owner} #{site.Ordinal} in {site.Place.File} via {site.Via ?? "-"} handler {site.Handler?.Text ?? "-"}")
 				.OrderBy(site => site, StringComparer.Ordinal)
 				.ToList();
 			const string file = "Assets/Scripts/Game/Probes/Probe.cs";
 			var expected = new[]
 			{
-				$"Connect Holder.Pong by Probe.OnEnable at {file}:{Line("connect lambda")} via - handler lambda",
-				$"Connect Ping by Probe.Awake at {file}:{Line("connect field")} via - handler s_handler = Probe.OnStatic",
-				$"Connect Ping by Probe.Awake at {file}:{Line("connect method group")} via - handler Probe.OnPing",
-				$"Disconnect Ping by Probe.OnDestroy at {file}:{Line("disconnect")} via - handler Probe.OnPing",
-				$"Send Holder.Pong by Probe.Fire at {file}:{Line("send next update")} via EventManager.SendOnNextUpdate handler -",
-				$"Send Ping by Probe.Fire at {file}:{Line("send directly")} via - handler -",
-				$"Send Ping by Probe.Start at {file}:{Line("send through Relay")} via Probe.Relay handler -",
+				$"Connect Holder.Pong by Probe.OnEnable #0 in {file} via - handler lambda",
+				$"Connect Ping by Probe.Awake #1 in {file} via - handler Probe.OnPing",
+				$"Connect Ping by Probe.Awake #2 in {file} via - handler s_handler = Probe.OnStatic",
+				$"Disconnect Ping by Probe.OnDestroy #0 in {file} via - handler Probe.OnPing",
+				$"Send Holder.Pong by Probe.Fire #0 in {file} via EventManager.SendOnNextUpdate handler -",
+				$"Send Ping by Probe.Fire #0 in {file} via - handler -",
+				$"Send Ping by Probe.Start #0 in {file} via Probe.Relay handler -",
 			}.OrderBy(site => site, StringComparer.Ordinal).ToList();
 			if (!sites.SequenceEqual(expected))
 			{
@@ -4721,9 +4718,8 @@ internal static class SelfTest
 						 "- Event types nothing outside `TestSupport` sends (1): [`Silent`](#silent).",
 						 "- Event types nothing outside `TestSupport` receives (1): [`Silent`](#silent).",
 						 "### Receivers with no matching Disconnect (2)",
-						 "| `Probe.OnPing` ([Probe.cs:",
-						 $"| Awake | [Probe.cs:{Line("disconnect")}](../{file}#L{Line("disconnect")}) |",
-						 "| `s_handler = Probe.OnStatic` (",
+						 $"| `Probe.OnPing` ([Probe.cs](../{file})) | `Probe.Awake` (1st) ([Probe.cs](../{file})) | Awake | `Probe.OnDestroy` ([Probe.cs](../{file})) |",
+						 $"| `s_handler = Probe.OnStatic` ([Probe.cs](../{file})) | `Probe.Awake` (2nd) ([Probe.cs](../{file})) | Awake | **no Disconnect** |",
 						 "| OnEnable | **no Disconnect** |",
 					 })
 			{
@@ -4733,7 +4729,8 @@ internal static class SelfTest
 				}
 			}
 
-			// The check: a current page passes, a changed line or a missing page fails.
+			// The check: a current page passes, also after lines move; a new
+			// sender, a new event type or a missing page fails, naming what changed.
 			if (!EventTopology.Write(root, problems))
 			{
 				failures.Add($"event topology: cannot write the page: [{string.Join(", ", problems)}]");
@@ -4753,7 +4750,11 @@ internal static class SelfTest
 			}
 			Expect("a current page", null);
 			File.WriteAllText(probePath, "// A line that moves every site.\n" + probe);
-			Expect("a site moved", "docs/events.md: stale");
+			Expect("every site moved", null);
+			File.WriteAllText(probePath, probe.Replace("// send directly", "EventManager.Send(new Ping()); // send again", StringComparison.Ordinal));
+			Expect("a second send in one member", "docs/events.md: stale (events changed: Ping)");
+			File.WriteAllText(probePath, probe.Replace("public struct Silent", "public struct Quiet : EventManager.Event { }\n\tpublic struct Silent", StringComparison.Ordinal));
+			Expect("a new event type", "docs/events.md: stale (events new: Quiet)");
 			File.Delete(Path.Combine(root, EventTopology.DocPath));
 			Expect("no page", "docs/events.md: missing");
 		}
