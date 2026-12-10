@@ -203,6 +203,7 @@ print(info.get("CFBundleVersion", ""), info.get("UnityBuildNumber", ""))' "$app/
 # (editor_identity; started from the worktree's ProjectVersion.txt when it
 # started, not from the tree under test; when none runs, a key that matches
 # no other, so nothing is reused), the macOS version (the strict replay hashes are platform-sensitive), and the
+# Editor's build target (written by the last full check), the
 # maintainer's save baseline outside the repository (RS_SAVE_BASELINE, default
 # ~/rs-save-baseline), which a test reads when it is there. A tree that
 # passed under another key has not passed this one.
@@ -213,6 +214,10 @@ checks_key() {
             unity_test_plan.py explicit-tests.eval staged_bundles.py affected.py editor_reset.py unity_audio.py)
         echo "macOS $(sw_vers -productVersion 2>/dev/null || true)"
         echo "Editor $(editor_identity || echo "unknown $(date +%s) $$ $RANDOM")"
+        # Its build target, as the last full check in this worktree read it
+        # (local-unity-check.sh writes it after the recompile): the merge
+        # train's worktrees share their records.
+        echo "target $(cat "$project/Logs/local-unity-check/build-target" 2>/dev/null || echo unknown)"
         if [[ -d "$save" ]]; then
             echo "save baseline"
             (cd "$save" && find . -type f -print0 | LC_ALL=C sort -z |
@@ -233,10 +238,28 @@ passed_tree() {
 
 # Records that tree $1 passed under checks key $2; $3 says what passed.
 record_passed_tree() {
-    printf '%s %s %s %s\n' "$1" "$2" "$(date +%s)" "$3" >>"$passed_trees" || return 1
-    if [[ "$(wc -l <"$passed_trees")" -gt "$PASSED_TREES_KEEP" ]]; then
-        tail -n "$PASSED_TREES_KEEP" "$passed_trees" >"$passed_trees.new" && mv "$passed_trees.new" "$passed_trees"
-    fi
+    append_record "$passed_trees" "$1 $2 $(date +%s) $3"
+}
+
+# Appends line $2 to record $1 and keeps its newest PASSED_TREES_KEEP lines,
+# under a flock on the file: the merge train's worktrees share the records,
+# and a trim that replaced the file could drop a line another check had
+# just appended. The trim rewrites the file in place.
+append_record() {
+    python3 -I -c '
+import fcntl, sys
+path, line, keep = sys.argv[1], sys.argv[2], int(sys.argv[3])
+with open(path, "a+", encoding="utf-8") as f:
+    fcntl.flock(f, fcntl.LOCK_EX)
+    f.write(line + "\n")
+    f.flush()
+    f.seek(0)
+    lines = f.read().splitlines(True)
+    if len(lines) > keep:
+        f.seek(0)
+        f.truncate()
+        f.writelines(lines[-keep:])
+' "$1" "$2" "$PASSED_TREES_KEEP"
 }
 
 # The Unity inputs that passed the slow level checks, in $passed_level_inputs,
@@ -266,10 +289,7 @@ passed_level_inputs() {
 # $2; $4 says what passed.
 record_passed_level_inputs() {
     [[ -n "$1" && -n "$3" ]] || return 0
-    printf '%s %s %s %s %s\n' "$1" "$2" "$(date +%s)" "$3" "$4" >>"$passed_level_inputs" || return 1
-    if [[ "$(wc -l <"$passed_level_inputs")" -gt "$PASSED_TREES_KEEP" ]]; then
-        tail -n "$PASSED_TREES_KEEP" "$passed_level_inputs" >"$passed_level_inputs.new" && mv "$passed_level_inputs.new" "$passed_level_inputs"
-    fi
+    append_record "$passed_level_inputs" "$1 $2 $(date +%s) $3 $4"
 }
 
 # Prints what passed on the tree head $1 would be tested on, its merge with

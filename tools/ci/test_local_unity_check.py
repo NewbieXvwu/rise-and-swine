@@ -427,6 +427,26 @@ class WorktreeTests(unittest.TestCase):
         # A commit that is not there.
         self.assertEqual(self.passed_trees(f"head_passed {'0' * 40} key1")[0], 1)
 
+    def test_shared_records_keep_every_line_appended_at_once(self):
+        # The merge train's worktrees append to one record; a trim that
+        # replaced the file used to drop a line another check had just added.
+        ledger = os.path.join(self.root, "Logs", "passed-trees.txt")
+        os.makedirs(os.path.dirname(ledger), exist_ok=True)
+        script = (f'passed_trees="{ledger}"; PASSED_TREES_KEEP=1000; '
+                  'for i in $(seq 1 40); do record_passed_tree "t$1-$i" key "x" & done; wait')
+        writers = [subprocess.Popen(["bash", "-c", f'set -euo pipefail; project="$1"; source "$2"; {script}', "bash",
+                                     self.root, HELPER, str(n)], env=self.env) for n in range(3)]
+        for writer in writers:
+            self.assertEqual(writer.wait(timeout=120), 0)
+        with open(ledger, encoding="utf-8") as f:
+            self.assertEqual(len(f.read().splitlines()), 120)
+        code, _, err = self.bash(f'passed_trees="{ledger}"; PASSED_TREES_KEEP=5; record_passed_tree last key "x"')
+        self.assertEqual(code, 0, err)
+        with open(ledger, encoding="utf-8") as f:
+            lines = f.read().splitlines()
+        self.assertEqual(len(lines), 5)
+        self.assertTrue(lines[-1].startswith("last key "))
+
     def test_a_head_is_looked_up_on_the_trains_base(self):
         # On the train's base the head would be tested on its merge with
         # that commit, not with origin/main.
@@ -527,6 +547,17 @@ class WorktreeTests(unittest.TestCase):
             f.write("changed")
         changed = key()
         self.assertNotEqual(changed, saved)
+        # The build target the last full check read: the merge train's
+        # worktrees share their records, and another target compiles other code.
+        target = os.path.join(self.root, "Logs", "local-unity-check", "build-target")
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, "w", encoding="utf-8") as f:
+            f.write("StandaloneOSX\n")
+        mac = key()
+        self.assertNotEqual(mac, changed)
+        with open(target, "w", encoding="utf-8") as f:
+            f.write("iOS\n")
+        self.assertNotEqual(key(), mac)
 
     def test_no_record_means_no_pass(self):
         head = self.branch("pr", {"Assets/B.cs": "b\n"})

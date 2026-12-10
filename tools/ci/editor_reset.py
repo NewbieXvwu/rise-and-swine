@@ -440,12 +440,26 @@ def own_environment_missing(project):
     if not own:
         return None
     for pid in editor_processes(project, editor_only=True):
-        out = subprocess.run(["ps", "-E", "-ww", "-o", "command=", "-p", str(pid)], capture_output=True,
-                             text=True, check=False).stdout + " "
-        missing = [f"{name}={value}" for name, value in sorted(own.items()) if f" {name}={value} " not in out]
+        env = process_environment(pid)
+        missing = [f"{name}={value}" for name, value in sorted(own.items()) if f"{name}={value}" not in env]
         if missing:
             return "runs without " + " ".join(missing)
     return None
+
+
+def process_environment(pid):
+    """The "NAME=value" entries of the process's environment: /proc on Linux
+    (the tests on GitHub's runners), `ps -E` on macOS, which prints them after
+    the command line, separated by spaces (none of the values checked here
+    has one)."""
+    try:
+        with open(f"/proc/{pid}/environ", "rb") as f:
+            return set(f.read().decode("utf-8", "replace").split("\0"))
+    except OSError:
+        pass
+    out = subprocess.run(["ps", "-E", "-ww", "-o", "command=", "-p", str(pid)], capture_output=True,
+                         text=True, check=False).stdout
+    return set(out.split())
 
 
 def reset(project, fresh_after_reloads=None):

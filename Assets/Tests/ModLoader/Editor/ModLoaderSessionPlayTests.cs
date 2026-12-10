@@ -181,7 +181,18 @@ namespace RiseAndSwine.ModLoader.EditorTests
 			Assert.That(ephemeralId, Is.Not.Null.And.Not.Empty);
 
 			string afterInstallId = (string)support.GetMethod("GetExistingVanillaInstallId").Invoke(null, null) ?? string.Empty;
-			Assert.That(afterInstallId, Is.EqualTo(SessionState.GetString(PrevVanillaInstallIdKey, string.Empty)));
+			string previousInstallId = SessionState.GetString(PrevVanillaInstallIdKey, string.Empty);
+			if (previousInstallId.Length > 0)
+			{
+				Assert.That(afterInstallId, Is.EqualTo(previousInstallId));
+			}
+			else
+			{
+				// PlayerPrefs are the user's, shared by every Editor of the project:
+				// another one (the merge queue checks in two at once) may create the
+				// vanilla ID meanwhile. This session must not have written its own.
+				Assert.That(afterInstallId, Is.Not.EqualTo(ephemeralId));
+			}
 
 			yield return new ExitPlayMode();
 		}

@@ -444,10 +444,12 @@ class EditorExitTests(unittest.TestCase):
         self.assertEqual(self.statuses(), [], "a train check posts nothing itself")
         with open(deferred, encoding="utf-8") as f:
             kept = [line.split("\t") for line in f.read().splitlines()]
-        self.assertEqual([(sha, state) for sha, state, _ in kept],
-                         [(self.env["FAKE_HEAD"], "pending"), (self.env["FAKE_HEAD"], "success")])
         merged = subprocess.run(["git", "-C", project, "merge-tree", "--write-tree", planned, self.env["FAKE_HEAD"]],
                                 env=self.env, capture_output=True, text=True, check=True).stdout.split()[0]
+        # The statuses, then the tree it tested, for the train to compare
+        # with its plan.
+        self.assertEqual([line[:2] for line in kept],
+                         [[self.env["FAKE_HEAD"], "pending"], ["tree", merged], [self.env["FAKE_HEAD"], "success"]])
         with open(os.path.join(ledger, "passed-trees.txt"), encoding="utf-8") as f:
             self.assertEqual(f.read().split()[0], merged)
         self.assertTrue(os.path.exists(os.path.join(self.root, "rs-local-check-int2.flock")))
@@ -782,8 +784,49 @@ class EditorExitTests(unittest.TestCase):
         self.assertTrue(lines[-1].startswith("Skipped: same files as a check that passed: batch #7 on the plan"), lines)
         self.assertEqual(self.posted(), [])
         with open(deferred, encoding="utf-8") as f:
-            self.assertEqual([line.split("\t")[:2] for line in f.read().splitlines()], [[head, "success"]])
+            self.assertEqual([line.split("\t")[:2] for line in f.read().splitlines()],
+                             [[head, "success"], ["tree", merged(planned)]])
         self.assert_untouched()
+
+    def test_a_pr_whose_merge_changes_a_file_unity_reads_is_not_skipped(self):
+        # Astra's review of #504: the base moves docs/sample.txt into Assets/,
+        # the PR (cut before that) edits docs/sample.txt. The PR's own diff
+        # shows docs/ only, but its merge with the base changes Assets/.
+        self.git(self.source, "checkout", "-q", "-b", "withdoc", self.base)
+        self.write(self.source, "docs/sample.txt", "one\ntwo\nthree\nfour\nfive\n")
+        self.git(self.source, "add", "-A")
+        self.git(self.source, "commit", "-q", "-m", "a doc")
+        doc = self.git(self.source, "rev-parse", "HEAD")
+        self.git(self.source, "checkout", "-q", "-b", "pr12", doc)
+        self.write(self.source, "docs/sample.txt", "one\ntwo\nthree\nfour\nfive, edited\n")
+        self.git(self.source, "add", "-A")
+        self.git(self.source, "commit", "-q", "-m", "edit the doc")
+        edit = self.git(self.source, "rev-parse", "HEAD")
+        self.git(self.source, "checkout", "-q", "-b", "moved", doc)
+        self.git(self.source, "mv", "docs/sample.txt", "Assets/sample.txt")
+        self.git(self.source, "commit", "-q", "-m", "move the doc into Assets/")
+        moved = self.git(self.source, "rev-parse", "HEAD")
+        self.git(self.origin, "fetch", "-q", self.source, "pr12:refs/pull/12/head", "moved:refs/heads/moved")
+        self.git(self.project, "fetch", "-q", "origin", "moved")
+        self.env["FAKE_HEAD_12"] = edit
+        self.hold_lock()
+        # On origin/main (no doc there yet) the PR only adds a doc: skipped.
+        code, lines = self.shortcut("12")
+        self.assertEqual((code, lines[-1]), (0, "Skipped: the PR changes no file Unity reads"), lines)
+        # On the base that moved it, its merge edits Assets/sample.txt.
+        self.env["LOCAL_UNITY_CHECK_BASE"] = moved
+        code, lines = self.shortcut("12")
+        self.assertEqual((code, lines[-1]), (10, "needs Unity: 12"), lines)
+
+    def test_the_planned_heads_are_checked_not_the_current_ones(self):
+        # The merge train merges the head it planned (--match-head-commit),
+        # so the check must test that one, whatever the PR's head is now.
+        docs = self.pull_request(8, {"docs/a.md": "a\n"})
+        self.hold_lock()
+        self.env["LOCAL_UNITY_CHECK_HEADS"] = f"7:{docs}"
+        code, lines = self.shortcut("7")
+        self.assertEqual((code, lines[-1]), (0, "Skipped: the PR changes no file Unity reads"), lines)
+        self.assertEqual(self.posted(), [(docs, "success", "Skipped: the PR changes no file Unity reads")])
 
 
 if __name__ == "__main__":

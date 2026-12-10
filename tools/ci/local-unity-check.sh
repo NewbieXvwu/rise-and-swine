@@ -57,6 +57,13 @@
 #     file instead, as "<sha> TAB <state> TAB <description>". The train
 #     posts them once the batches ahead have merged as planned, and drops
 #     them otherwise.
+#   LOCAL_UNITY_CHECK_HEADS="<pr>:<sha> ...": check these heads, not the
+#     PRs' current ones: the heads the train planned, which it then merges
+#     (gh pr merge --match-head-commit).
+#   With LOCAL_UNITY_CHECK_DEFER, every run that passes (the shortcuts
+#     included) also appends "tree TAB <tree>": the tree it tested, or the
+#     base's tree when no PR needed Unity. The train merges a group only
+#     when its planned tree differs from that tree in no file Unity reads.
 #   LOCAL_UNITY_CHECK_LEDGER=<folder>: where the trees and level inputs that
 #     passed are recorded and looked up (default: Logs/local-unity-check in
 #     the worktree), so the train's worktrees share one record. The checks
@@ -181,21 +188,45 @@ changes=()
 # "its merge with main already passed" asked, never of a stale origin/main.
 fetched=()
 for pr in "${prs[@]}"; do
-    read_output gh pr view "$pr" --json headRefOid --jq .headRefOid
-    head="$command_output"
+    head=""
+    for planned in ${LOCAL_UNITY_CHECK_HEADS:-}; do
+        [[ "${planned%%:*}" != "$pr" ]] || head="${planned#*:}"
+    done
+    if [[ -z "$head" ]]; then
+        read_output gh pr view "$pr" --json headRefOid --jq .headRefOid
+        head="$command_output"
+    fi
     heads+=("$head")
     # Diff locally: GitHub refuses to list the files of a pull request that
     # changes more than 300. An empty list means "run everything" in
     # affected.py, which is the safe answer when the diff cannot be read.
-    if ! interruptibly git -C "$project" fetch -q origin main "refs/pull/$pr/head"; then
+    # A planned head the PR has moved on from is no longer its pull ref:
+    # fetched by its hash (the train has normally fetched it already).
+    if ! interruptibly git -C "$project" fetch -q origin main "refs/pull/$pr/head" ||
+        { ! git -C "$project" cat-file -e "$head^{commit}" 2>/dev/null &&
+            ! interruptibly git -C "$project" fetch -q origin "$head"; }; then
         changed=""
         fetched+=(0)
     else
         fetched+=(1)
-        changed="$(git -C "$project" diff --name-only "$check_base...$head")" || changed=""
+        # What merging the PR changes on the base: the base against the
+        # merged tree, renames as both their ends (a file moved into
+        # Assets/ on the base and edited by the PR changes Assets/, though
+        # the PR's own diff shows only the old path). A PR that does not
+        # merge cleanly shows its own diff; it fails as a conflict anyway.
+        if merged_tree="$(clean_merge_tree "$check_base" "$head")"; then
+            changed="$(git -C "$project" diff --name-only --no-renames "$check_base" "$merged_tree")" || changed=""
+        else
+            changed="$(git -C "$project" diff --name-only --no-renames "$check_base...$head")" || changed=""
+        fi
     fi
     changes+=("$changed")
 done
+
+# Records the tree a passing run tested, for the train (see the variables).
+defer_tree() {
+    [[ -z "$defer" ]] || printf 'tree\t%s\n' "$1" >>"$defer"
+}
 
 status() {
     # Without the lock, only the shortcuts post, and they do not depend on
@@ -250,6 +281,8 @@ fail() {
 # Set LOCAL_UNITY_CHECK_FORCE=1 to run anyway.
 batch_prs=()
 batch_heads=()
+# The tree a lone PR's same-files shortcut stands for.
+shortcut_tree=""
 batch_changes=()
 # The members whose files did not pass already, and those whose merge with
 # main did (batch_prs holds both).
@@ -276,6 +309,7 @@ for i in "${!prs[@]}"; do
         status "${heads[$i]}" success "Same files as a check that passed: $passed"
         if [[ "$batch" == false ]]; then
             echo "Skipped: same files as a check that passed: $passed"
+            shortcut_tree="$(clean_merge_tree "$check_base" "${heads[$i]}")"
             continue
         fi
         echo "#$pr: same files as a check that passed ($passed); merged into the batch all the same"
@@ -294,10 +328,14 @@ retry="${retry% }"
 # that merge is the whole test, and it passed. Two such members were never
 # tested together, so they still run.
 if [[ ${#unity_prs[@]} -eq 0 && ${#passed_prs[@]} -eq 1 ]]; then
+    for i in "${!batch_prs[@]}"; do
+        [[ "${batch_prs[$i]}" != "${passed_prs[0]}" ]] || defer_tree "$(clean_merge_tree "$check_base" "${batch_heads[$i]}")"
+    done
     echo "PASSED batch: #${passed_prs[0]}"
     exit 0
 fi
 if [[ ${#batch_prs[@]} -eq 0 ]]; then
+    defer_tree "${shortcut_tree:-$(git -C "$project" rev-parse "$check_base^{tree}")}"
     exit 0
 fi
 if [[ "$shortcut_only" == true ]]; then
@@ -582,6 +620,11 @@ if [[ "$(jq -r '.failed' <<<"$compile")" == true ]]; then
     jq '.errors' <<<"$compile" >&2
     fail "Compile errors: $(jq -r '.errors[0] | if type == "object" then .message else . end // "see log"' <<<"$compile" | cut -c1-100)"
 fi
+# The Editor's build target is part of the checks key (checks_key reads it
+# from here, also before the lock): another target compiles other code.
+editor_read 'return UnityEditor.EditorUserBuildSettings.activeBuildTarget.ToString();' 120 ||
+    fail "Could not read the Editor's build target"
+tail -n 1 <<<"$unity_output" >"$results/build-target"
 
 # Older commits predate AudioOutput; do not fail on them.
 if editor_read 'return System.Type.GetType("RiseAndSwine.Audio.AudioOutput, Assembly-CSharp") != null;' && grep -q True <<<"$unity_output"; then
@@ -925,6 +968,7 @@ else
 fi
 record_passed_tree "$tested_tree" "$(checks_key "$(dirname "$0")")" "$tested" ||
     echo "Could not record the tree that passed in $passed_trees" >&2
+defer_tree "$tested_tree"
 level_checks=""
 [[ "$bake" == no ]] || level_checks="bake"
 [[ "$parity" == no ]] || level_checks="${level_checks:+$level_checks,}parity"

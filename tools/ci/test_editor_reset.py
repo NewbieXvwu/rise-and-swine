@@ -499,9 +499,9 @@ class EditorResetTests(unittest.TestCase):
         self.assertIsNotNone(editor.poll(), "the Editor without its own user folder still runs")
         fresh = editor_reset.editor_processes(project, editor_only=True)
         self.assertEqual(len(fresh), 1)
-        out = subprocess.run(["ps", "-E", "-ww", "-o", "command=", "-p", str(fresh[0])], capture_output=True, text=True).stdout
-        self.assertIn("CFFIXED_USER_HOME=%s " % os.path.join(project, "Logs", "home"), out)
-        self.assertIn("RS_SIM_PORT=47612 ", out)
+        env = editor_reset.process_environment(fresh[0])
+        self.assertIn("CFFIXED_USER_HOME=%s" % os.path.join(project, "Logs", "home"), env)
+        self.assertIn("RS_SIM_PORT=47612", env)
         # The fresh one is kept the next time.
         result = subprocess.run([sys.executable, "-I", LOCK, "--worktree", project, "--", sys.executable, "-I", RESET, project],
                                 env=self.env, capture_output=True, text=True, timeout=60)
