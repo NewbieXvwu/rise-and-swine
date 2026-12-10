@@ -14,7 +14,7 @@ namespace RiseAndSwine.Menus
 	{
 		private void Start()
 		{
-			if (GameProgress.GetBool(Singleton<GameManager>.Instance.CurrentSceneName + "_Rotation_Tutorial_Completed", false, GameProgress.Location.Local, null))
+			if (GameProgress.GetBool(ProgressKeys.RotationTutorialCompleted(Singleton<GameManager>.Instance.CurrentSceneName), false, GameProgress.Location.Local, null))
 			{
 				m_state = RotationTutorial.State.Stopped;
 				return;
@@ -98,7 +98,7 @@ namespace RiseAndSwine.Menus
 						m_pointer.Show(false);
 						m_startTimer = 1f;
 						m_state = RotationTutorial.State.Stopped;
-						GameProgress.SetBool(Singleton<GameManager>.Instance.CurrentSceneName + "_Rotation_Tutorial_Completed", true, GameProgress.Location.Local);
+						GameProgress.SetBool(ProgressKeys.RotationTutorialCompleted(Singleton<GameManager>.Instance.CurrentSceneName), true, GameProgress.Location.Local);
 					}
 				}
 				else

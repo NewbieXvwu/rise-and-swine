@@ -26,7 +26,7 @@ namespace RiseAndSwine.Menus
 				m_comicStrips[stripIndex].m_strip.GetComponent<Renderer>().material.SetColor("_Color", new Color(1f, 1f, 1f, initialAlpha));
 				FadeChildren(initialAlpha, m_comicStrips[stripIndex], false);
 			}
-			m_continueButton.SetActive(GameProgress.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_played", 0, GameProgress.Location.Local, null) == 1);
+			m_continueButton.SetActive(GameProgress.GetInt(ProgressKeys.CutscenePlayed(Singleton<GameManager>.Instance.CurrentSceneName), 0, GameProgress.Location.Local, null) == 1);
 			if (ScreenPlacement.IsAspectRatioNarrowerThan(4f, 3f))
 			{
 				m_continueButton.transform.Translate(-2.5f, 0f, 0f);
@@ -214,7 +214,7 @@ namespace RiseAndSwine.Menus
 			switch (m_cutsceneType)
 			{
 				case ComicPlayer.Type.EpisodeStart:
-					if (GameProgress.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_played", 0, GameProgress.Location.Local, null) == 1)
+					if (GameProgress.GetInt(ProgressKeys.CutscenePlayed(Singleton<GameManager>.Instance.CurrentSceneName), 0, GameProgress.Location.Local, null) == 1)
 					{
 						Singleton<GameManager>.Instance.LoadLevelSelection(Singleton<GameManager>.Instance.CurrentEpisode, false);
 					}
@@ -230,7 +230,7 @@ namespace RiseAndSwine.Menus
 					Singleton<GameManager>.Instance.LoadLevel(Singleton<GameManager>.Instance.CurrentLevel);
 					break;
 				case ComicPlayer.Type.EpisodeContinue:
-					if (Singleton<GameManager>.Instance.IsCutsceneStartedFromLevelSelection || (Singleton<BuildCustomizationLoader>.Instance.IsChina && GameProgress.GetInt("scenario_31_stars", 0, GameProgress.Location.Local, null) != 3))
+					if (Singleton<GameManager>.Instance.IsCutsceneStartedFromLevelSelection || (Singleton<BuildCustomizationLoader>.Instance.IsChina && GameProgress.GetInt(ProgressKeys.Scenario31Stars, 0, GameProgress.Location.Local, null) != 3))
 					{
 						Singleton<GameManager>.Instance.LoadLevelSelection(Singleton<GameManager>.Instance.CurrentEpisode, false);
 					}
@@ -250,7 +250,7 @@ namespace RiseAndSwine.Menus
 					Singleton<GameManager>.Instance.LoadCakeRaceMenu(false);
 					break;
 			}
-			GameProgress.SetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_played", 1, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.CutscenePlayed(Singleton<GameManager>.Instance.CurrentSceneName), 1, GameProgress.Location.Local);
 		}
 
 		public void CrossPromoLink()

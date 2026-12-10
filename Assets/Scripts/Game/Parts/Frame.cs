@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Parts
 {
+	/// <summary>A wooden or metal frame: the chassis that other parts are attached to or put inside.</summary>
 	public class Frame : BasePart
 	{
 		public override bool CanEncloseParts()
@@ -49,6 +50,7 @@ namespace RiseAndSwine.Parts
 
 		public Texture2D[] m_brokenTextures;
 
+		/// <summary>What a frame is made of. Prefabs store the number: do not reorder.</summary>
 		public enum FrameMaterial
 		{
 			Wood,

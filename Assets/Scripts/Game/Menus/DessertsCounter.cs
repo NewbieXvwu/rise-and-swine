@@ -18,7 +18,7 @@ namespace RiseAndSwine.Menus
 
 		private void OnEnable()
 		{
-			gameObject.SetActive(WPFMonoBehaviour.levelManager.IsSandbox && GameProgress.GetBool("ChiefPigExploded", false, GameProgress.Location.Local, null));
+			gameObject.SetActive(WPFMonoBehaviour.levelManager.IsSandbox && GameProgress.GetBool(ProgressKeys.ChiefPigExploded, false, GameProgress.Location.Local, null));
 		}
 
 		private void OnDestroy()
