@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.CakeRace
 {
+	/// <summary>A cake in a cake race track. The player or the replayed opponent can collect it; CollectedByOtherPlayer says the opponent got it first.</summary>
 	public class Cake : OneTimeCollectable
 	{
 		public event OnCakeCollectedHandler OnCakeCollected;

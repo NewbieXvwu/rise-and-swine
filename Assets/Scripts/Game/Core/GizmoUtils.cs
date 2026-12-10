@@ -2,6 +2,7 @@
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Editor gizmo helpers for level objects.</summary>
 	public class GizmoUtils : MonoBehaviour
 	{
 		public static void DrawArrow(Vector3 pos, Vector3 direction)

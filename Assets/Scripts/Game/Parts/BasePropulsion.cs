@@ -3,6 +3,7 @@ using RiseAndSwine.Core;
 
 namespace RiseAndSwine.Parts
 {
+	/// <summary>The base of the parts that push the contraption, such as fans, bellows and jet engines.</summary>
 	public abstract class BasePropulsion : BasePart
 	{
 		public override bool ValidatePart()
