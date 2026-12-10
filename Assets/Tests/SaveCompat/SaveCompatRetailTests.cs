@@ -20,6 +20,26 @@ public sealed class SaveCompatRetailTests
 	private const string SettingsBackup = "RetailSettings.xml.bak.bytes";
 	private const string ContraptionFile = "RetailContraption.contraption.bytes";
 	private const string ContraptionXml = "RetailContraption.xml.bytes";
+	// Progress.dat starts with the SHA1 of the encrypted rest.
+	private const int Sha1Length = 20;
+	// A manifest line has at most this many '|'-separated fields.
+	private const int ManifestFields = 5;
+	private const float ValueTolerance = 0.0001f;
+	// What the retail save holds (see RetailSaveManifest.txt).
+	private const int RetailDataFormatVersion = 6;
+	private const int Level21Stars = 3;
+	private const float Level21BestTime = 12.34f;
+	private const float Level01BestTime = 45.67f;
+	private const int Episode6Level1Stars = 3;
+	private const int RetailSnoutCoins = 1284;
+	private const int RetailScrap = 592;
+	private const int RetailBlueprints = 4;
+	private const int RetailSuperMagnets = 4;
+	private const int SandboxCartWheels = 4;
+	private const int SandboxBalloons = 3;
+	private const int RaceUnlockedStars = 12;
+	private const float Race1BestTime = 88.8f;
+	private const float RetailMusicVolume = 0.25f;
 
 	private string m_tempDirectory;
 
@@ -39,10 +59,10 @@ public sealed class SaveCompatRetailTests
 	public void RetailProgressDecryptsToGoldenPlaintext()
 	{
 		byte[] fileBytes = SaveCompatFixture.ReadFixture(ProgressFile);
-		Assert.That(fileBytes.Length, Is.GreaterThan(20));
+		Assert.That(fileBytes.Length, Is.GreaterThan(Sha1Length));
 		SaveCompatFixture.AssertSha1Prefix(fileBytes);
 		Assert.That(
-			SaveCompatFixture.Decrypt(SaveCompatFixture.ProgressKey, fileBytes, 20),
+			SaveCompatFixture.Decrypt(SaveCompatFixture.ProgressKey, fileBytes, Sha1Length),
 			Is.EqualTo(SaveCompatFixture.ReadFixture(ProgressXml)),
 			"Retail Progress.dat did not decrypt to the checked-in plaintext.");
 	}
@@ -103,7 +123,7 @@ public sealed class SaveCompatRetailTests
 		{
 			Assert.That(SaveCompatFixture.ProgressBool("GameProgress_initialized", false), Is.True);
 			Assert.That(SaveCompatFixture.ProgressString("InstallVersion", string.Empty), Is.EqualTo("2.3.6"));
-			Assert.That(SaveCompatFixture.ProgressInt("DataFormatVersion", -1), Is.EqualTo(6));
+			Assert.That(SaveCompatFixture.ProgressInt("DataFormatVersion", -1), Is.EqualTo(RetailDataFormatVersion));
 			Assert.That(SaveCompatFixture.ProgressInt("player_level", -1), Is.EqualTo(1));
 			Assert.That(SaveCompatFixture.ProgressRaceLevelUnlocked("R-1"), Is.True);
 			Assert.That(SaveCompatFixture.ProgressLevelCompleted("Level_21"), Is.False);
@@ -234,8 +254,8 @@ public sealed class SaveCompatRetailTests
 	private void AssertProgressValues()
 	{
 		Assert.That(SaveCompatFixture.ProgressLevelCompleted("Level_21"), Is.True);
-		Assert.That(SaveCompatFixture.ProgressInt("Level_21_stars", 0), Is.EqualTo(3));
-		Assert.That(SaveCompatFixture.ProgressBestTime("Level_21"), Is.EqualTo(12.34f).Within(0.0001f));
+		Assert.That(SaveCompatFixture.ProgressInt("Level_21_stars", 0), Is.EqualTo(Level21Stars));
+		Assert.That(SaveCompatFixture.ProgressBestTime("Level_21"), Is.EqualTo(Level21BestTime).Within(ValueTolerance));
 		Assert.That(SaveCompatFixture.ProgressChallengeCompleted("Level_21", 0), Is.True);
 		Assert.That(SaveCompatFixture.ProgressCollectedSnoutCoins("Level_21", 0), Is.False);
 		Assert.That(SaveCompatFixture.ProgressChallengeCompleted("Level_21", 1), Is.True);
@@ -243,16 +263,16 @@ public sealed class SaveCompatRetailTests
 
 		Assert.That(SaveCompatFixture.ProgressLevelCompleted("Level_01"), Is.True);
 		Assert.That(SaveCompatFixture.ProgressInt("Level_01_stars", 0), Is.EqualTo(2));
-		Assert.That(SaveCompatFixture.ProgressBestTime("Level_01"), Is.EqualTo(45.67f).Within(0.0001f));
+		Assert.That(SaveCompatFixture.ProgressBestTime("Level_01"), Is.EqualTo(Level01BestTime).Within(ValueTolerance));
 		Assert.That(SaveCompatFixture.ProgressInt("scenario_69_stars", 0), Is.EqualTo(1));
-		Assert.That(SaveCompatFixture.ProgressInt("episode_6_level_1_stars", 0), Is.EqualTo(3));
+		Assert.That(SaveCompatFixture.ProgressInt("episode_6_level_1_stars", 0), Is.EqualTo(Episode6Level1Stars));
 		Assert.That(SaveCompatFixture.ProgressEpisodeThreeStarred("Episode1LevelSelection"), Is.True);
 
-		Assert.That(SaveCompatFixture.ProgressSnoutCoins(), Is.EqualTo(1284));
-		Assert.That(SaveCompatFixture.ProgressScrap(), Is.EqualTo(592));
-		Assert.That(SaveCompatFixture.ProgressBlueprints(), Is.EqualTo(4));
+		Assert.That(SaveCompatFixture.ProgressSnoutCoins(), Is.EqualTo(RetailSnoutCoins));
+		Assert.That(SaveCompatFixture.ProgressScrap(), Is.EqualTo(RetailScrap));
+		Assert.That(SaveCompatFixture.ProgressBlueprints(), Is.EqualTo(RetailBlueprints));
 		Assert.That(SaveCompatFixture.ProgressSuperGlue(), Is.EqualTo(2));
-		Assert.That(SaveCompatFixture.ProgressSuperMagnet(), Is.EqualTo(4));
+		Assert.That(SaveCompatFixture.ProgressSuperMagnet(), Is.EqualTo(RetailSuperMagnets));
 		Assert.That(SaveCompatFixture.ProgressTurboCharge(), Is.EqualTo(1));
 		Assert.That(SaveCompatFixture.ProgressNightVision(), Is.EqualTo(2));
 		Assert.That(SaveCompatFixture.ProgressSkulls(), Is.EqualTo(2));
@@ -264,19 +284,19 @@ public sealed class SaveCompatRetailTests
 		Assert.That(SaveCompatFixture.ProgressSandboxStarCollectCount("S-1", "star_2"), Is.EqualTo(1));
 		Assert.That(SaveCompatFixture.ProgressHasPartBox("S-1", "box_1"), Is.True);
 		Assert.That(SaveCompatFixture.ProgressSandboxPartCount("Engine"), Is.EqualTo(2));
-		Assert.That(SaveCompatFixture.ProgressSandboxPartCount("CartWheel"), Is.EqualTo(4));
-		Assert.That(SaveCompatFixture.ProgressSandboxPartCount("Balloon"), Is.EqualTo(3));
+		Assert.That(SaveCompatFixture.ProgressSandboxPartCount("CartWheel"), Is.EqualTo(SandboxCartWheels));
+		Assert.That(SaveCompatFixture.ProgressSandboxPartCount("Balloon"), Is.EqualTo(SandboxBalloons));
 
 		Assert.That(SaveCompatFixture.ProgressRaceLevelUnlocked("R-1"), Is.True);
-		Assert.That(SaveCompatFixture.ProgressRaceLevelUnlockedStars(), Is.EqualTo(12));
-		Assert.That(SaveCompatFixture.ProgressBestTime("R-1"), Is.EqualTo(88.8f).Within(0.0001f));
+		Assert.That(SaveCompatFixture.ProgressRaceLevelUnlockedStars(), Is.EqualTo(RaceUnlockedStars));
+		Assert.That(SaveCompatFixture.ProgressBestTime("R-1"), Is.EqualTo(Race1BestTime).Within(ValueTolerance));
 		Assert.That(SaveCompatFixture.ProgressLootcrateAmount("Wood"), Is.EqualTo(1));
 	}
 
 	private static void AssertSettingsValues(string path)
 	{
 		Assert.That(SaveCompatFixture.SettingsBool(path, "AudioMuted", false), Is.True);
-		Assert.That(SaveCompatFixture.SettingsFloat(path, "MusicVolume", -1f), Is.EqualTo(0.25f).Within(0.0001f));
+		Assert.That(SaveCompatFixture.SettingsFloat(path, "MusicVolume", -1f), Is.EqualTo(RetailMusicVolume).Within(ValueTolerance));
 		Assert.That(SaveCompatFixture.SettingsString(path, "locale", string.Empty), Is.EqualTo("de-DE"));
 	}
 
@@ -304,7 +324,7 @@ public sealed class SaveCompatRetailTests
 				{
 					continue;
 				}
-				string[] parts = line.Split(new[] { '|' }, 5);
+				string[] parts = line.Split(new[] { '|' }, ManifestFields);
 				switch (parts[0])
 				{
 					case "contraption":

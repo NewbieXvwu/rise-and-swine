@@ -62,6 +62,53 @@ public static class WorldTextFontBuilder
 
 	private const string LocalizationPath = "Assets/Resources/localization/localization_data.bytes";
 
+	// Every font gets printable ASCII and Latin-1 whatever the texts use, and
+	// the glyph scan tries every code point from the space to the end of plane 2.
+	private const int FirstPrintable = 0x20;
+
+	private const int LastAscii = 0x7E;
+
+	private const int Latin1Start = 0xA0;
+
+	private const int Latin1End = 0xFF;
+
+	private const int LastScannedCodePoint = 0x2FFFF;
+
+	// The OpenType layout KernTablePairs reads, all big-endian: numTables at 4,
+	// table records of 16 bytes from 12 (a 4-byte tag, then the table's offset
+	// at 8); a 'kern' table has a 4-byte header, then subtables whose coverage
+	// is at 4 (format in its high byte) and pair count at 6, with 6-byte pairs
+	// from 14.
+	private const int BitsPerByte = 8;
+
+	private const int NumTablesOffset = 4;
+
+	private const int TableRecordsStart = 12;
+
+	private const int TableRecordSize = 16;
+
+	private const int TagLength = 4;
+
+	private const int TableOffsetField = 8;
+
+	// The last of the offset's four bytes, and the shift of its first.
+	private const int TableOffsetLowByte = TableOffsetField + 3;
+
+	private const int HighByteShift = 3 * BitsPerByte;
+
+	private const int KernHeaderSize = 4;
+
+	private const int CoverageField = 4;
+
+	private const int PairCountField = 6;
+
+	private const int PairsStart = 14;
+
+	private const int KernPairSize = 6;
+
+	// A TextMesh with character size 1 draws one font pixel per tenth of a unit.
+	private const float FontPixelsPerUnit = 10f;
+
 	private static readonly string[] Locales = { "en-EN", "fr-FR", "it-IT", "de-DE", "es-ES", "zh-CN", "zh-TW", "ja-JP" };
 
 	[MenuItem("Tools/Rise and Swine/World Text/Build Font Assets")]
@@ -92,11 +139,11 @@ public static class WorldTextFontBuilder
 					plan.Characters.UnionWith(VisibleCharacters(localization, pair.Key));
 				}
 			}
-			for (int c = 0x20; c <= 0x7E; c++)
+			for (int c = FirstPrintable; c <= LastAscii; c++)
 			{
 				plan.Characters.Add(c);
 			}
-			for (int c = 0xA0; c <= 0xFF; c++)
+			for (int c = Latin1Start; c <= Latin1End; c++)
 			{
 				plan.Characters.Add(c);
 			}
@@ -202,7 +249,7 @@ public static class WorldTextFontBuilder
 				{
 					i++;
 				}
-				if (c >= 0x20)
+				if (c >= FirstPrintable)
 				{
 					yield return c;
 				}
@@ -228,7 +275,7 @@ public static class WorldTextFontBuilder
 		{
 			glyphs = new HashSet<int>();
 			FontEngine.LoadFontFace(font, SamplingPointSize);
-			for (int candidate = 0x20; candidate <= 0x2FFFF; candidate++)
+			for (int candidate = FirstPrintable; candidate <= LastScannedCodePoint; candidate++)
 			{
 				if (FontEngine.TryGetGlyphIndex((uint)candidate, out uint index) && index != 0)
 				{
@@ -370,28 +417,28 @@ public static class WorldTextFontBuilder
 	{
 		var pairs = new HashSet<(uint, uint)>();
 		byte[] data = File.ReadAllBytes(fontPath);
-		int U16(int offset) => (data[offset] << 8) | data[offset + 1];
-		int tables = U16(4);
+		int U16(int offset) => (data[offset] << BitsPerByte) | data[offset + 1];
+		int tables = U16(NumTablesOffset);
 		for (int i = 0; i < tables; i++)
 		{
-			int record = 12 + 16 * i;
-			if (Encoding.ASCII.GetString(data, record, 4) != "kern")
+			int record = TableRecordsStart + TableRecordSize * i;
+			if (Encoding.ASCII.GetString(data, record, TagLength) != "kern")
 			{
 				continue;
 			}
-			int table = (data[record + 8] << 24) | (data[record + 9] << 16) | (data[record + 10] << 8) | data[record + 11];
+			int table = (data[record + TableOffsetField] << HighByteShift) | (data[record + (TableOffsetField + 1)] << 2 * BitsPerByte) | (data[record + (TableOffsetField + 2)] << BitsPerByte) | data[record + TableOffsetLowByte];
 			int subtables = U16(table + 2);
-			int subtable = table + 4;
+			int subtable = table + KernHeaderSize;
 			for (int j = 0; j < subtables; j++)
 			{
 				int length = U16(subtable + 2);
-				int coverage = U16(subtable + 4);
-				if ((coverage >> 8) == 0 && (coverage & 1) == 1)
+				int coverage = U16(subtable + CoverageField);
+				if ((coverage >> BitsPerByte) == 0 && (coverage & 1) == 1)
 				{
-					int count = U16(subtable + 6);
+					int count = U16(subtable + PairCountField);
 					for (int k = 0; k < count; k++)
 					{
-						int pair = subtable + 14 + 6 * k;
+						int pair = subtable + PairsStart + KernPairSize * k;
 						pairs.Add(((uint)U16(pair), (uint)U16(pair + 2)));
 					}
 				}
@@ -422,7 +469,7 @@ public static class WorldTextFontBuilder
 			textMesh.text = string.Concat(first, second);
 			font.GetCharacterInfo(first, out CharacterInfo a, 0, FontStyle.Normal);
 			font.GetCharacterInfo(second, out CharacterInfo b, 0, FontStyle.Normal);
-			return Mathf.RoundToInt(renderer.bounds.size.x * 10f - a.advance - b.advance);
+			return Mathf.RoundToInt(renderer.bounds.size.x * FontPixelsPerUnit - a.advance - b.advance);
 		}
 		finally
 		{

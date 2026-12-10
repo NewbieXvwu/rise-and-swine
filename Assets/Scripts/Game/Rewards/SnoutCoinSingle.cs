@@ -2,6 +2,7 @@
 using RiseAndSwine.Audio;
 using RiseAndSwine.Core;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Rewards
 {
@@ -9,11 +10,11 @@ namespace RiseAndSwine.Rewards
 	{
 		public static void Spawn(Vector3 position, float delay = 0f)
 		{
-			if (SnoutCoinSingle.snoutCoinSinglePrefab == null)
+			if (SnoutCoinSingle.s_snoutCoinSinglePrefab == null)
 			{
-				SnoutCoinSingle.snoutCoinSinglePrefab = Resources.Load<GameObject>("UI/SnoutCoinSingle");
+				SnoutCoinSingle.s_snoutCoinSinglePrefab = Resources.Load<GameObject>("UI/SnoutCoinSingle");
 			}
-			if (SnoutCoinSingle.snoutCoinSinglePrefab == null)
+			if (SnoutCoinSingle.s_snoutCoinSinglePrefab == null)
 			{
 				return;
 			}
@@ -22,7 +23,7 @@ namespace RiseAndSwine.Rewards
 				CoroutineRunner.Instance.StartCoroutine(SnoutCoinSingle.SpawnDelay(position, delay));
 				return;
 			}
-			Instantiate<GameObject>(SnoutCoinSingle.snoutCoinSinglePrefab, position, Quaternion.identity);
+			Instantiate<GameObject>(SnoutCoinSingle.s_snoutCoinSinglePrefab, position, Quaternion.identity);
 		}
 
 		private static IEnumerator SpawnDelay(Vector3 position, float delay)
@@ -39,21 +40,23 @@ namespace RiseAndSwine.Rewards
 
 		private void Update()
 		{
-			lifeTime -= Time.deltaTime;
-			transform.position += Vector3.up * speed * Time.deltaTime;
-			transform.localScale = Vector3.Lerp(Vector3.one * 0.01f, Vector3.one, Mathf.Clamp01(lifeTime * 2f));
-			if (lifeTime <= 0f)
+			m_lifeTime -= Time.deltaTime;
+			transform.position += Vector3.up * m_speed * Time.deltaTime;
+			transform.localScale = Vector3.Lerp(Vector3.one * 0.01f, Vector3.one, Mathf.Clamp01(m_lifeTime * 2f));
+			if (m_lifeTime <= 0f)
 			{
 				Destroy(gameObject);
 			}
 		}
 
-		private static GameObject snoutCoinSinglePrefab;
+		private static GameObject s_snoutCoinSinglePrefab;
 
+		[FormerlySerializedAs("lifeTime")]
 		[SerializeField]
-		private float lifeTime = 2f;
+		private float m_lifeTime = 2f;
 
+		[FormerlySerializedAs("speed")]
 		[SerializeField]
-		private float speed = 2f;
+		private float m_speed = 2f;
 	}
 }

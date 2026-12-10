@@ -184,12 +184,13 @@ internal static class IlProof
 		s_generatedMap = generatedMap;
 		if (namespaceMap != null)
 		{
+			var unnested = mapBase ? IlNamespaces.Unnest(assembly.MainModule, namespaceMap, problems ?? new List<string>()) : 0;
 			s_monoScript = IlNamespaces.MonoScript(assembly.MainModule, mapBase ? namespaceMap : null, problems ?? new List<string>());
 			s_thisAssembly = assembly.Name.Name;
 			if (mapBase)
 			{
 				s_typeMap = namespaceMap.Types;
-				moved?.Invoke(assembly.MainModule.Types.Count(t => s_typeMap.ContainsKey((s_thisAssembly, t.FullName))));
+				moved?.Invoke(unnested + assembly.MainModule.Types.Count(t => s_typeMap.ContainsKey((s_thisAssembly, t.FullName))));
 			}
 			order?.AddRange(assembly.MainModule.Types.Select(t => Name(t)));
 			s_monoScript.AddRange(IlNamespaces.FactoryRegistrations(assembly.MainModule, mapBase ? namespaceMap : null, Name,
@@ -241,6 +242,7 @@ internal static class IlProof
 	}
 
 	private static string FieldName(TypeReference declaringType, string name) =>
+		s_generatedMap != null && s_generatedMap.Fields.TryGetValue(declaringType.GetElementType().FullName + "::" + name, out var cache) ? cache :
 		s_typeMap != null ? IlNamespaces.MapDisplayNames(name, s_typeMap, member: true) :
 		s_localFields != null && s_localFields.TryGetValue((declaringType.GetElementType().FullName, name), out var normalized) ? normalized : name;
 
@@ -274,7 +276,7 @@ internal static class IlProof
 		}
 		if (s_monoScript == null)
 		{
-			foreach (var type in module.GetTypes())
+			foreach (var type in s_generatedMap == null ? module.GetTypes() : module.Types.SelectMany(InGeneratedOrder))
 				AddType(lines, type);
 			return lines;
 		}
@@ -286,6 +288,26 @@ internal static class IlProof
 		lines.AddRange(s_monoScript);
 		return lines;
 	}
+
+	// With --generated-names, the compiler's ordinals must not order anything
+	// either: Roslyn lists a type's generated nested types by name, so an
+	// ordinal that goes from `<>c__DisplayClass9_0` to `10_0` moves the closure
+	// behind the others. A type is followed by its other nested types in
+	// metadata order, then by its paired generated types in their canonical
+	// order, each with its own nested types the same way.
+	private static IEnumerable<TypeDefinition> InGeneratedOrder(TypeDefinition type)
+	{
+		yield return type;
+		var nested = type.NestedTypes
+			.Select((t, i) => (Type: t, Index: s_generatedMap!.Types.TryGetValue(t.FullName, out var canonical) ? int.MaxValue / 2 + CanonicalIndex(canonical) : i))
+			.OrderBy(n => n.Index);
+		foreach (var (inner, _) in nested)
+			foreach (var nestedType in InGeneratedOrder(inner))
+				yield return nestedType;
+	}
+
+	private static int CanonicalIndex(string canonical) =>
+		int.Parse(canonical[(canonical.LastIndexOf('#') + 1)..], CultureInfo.InvariantCulture);
 
 	// A type and its nested types, in the order Cecil's GetTypes lists them.
 	internal static IEnumerable<TypeDefinition> WithNested(TypeDefinition type)

@@ -85,7 +85,7 @@ public static class WorldTextIconBuilder
 				{
 					throw new InvalidOperationException("The icon " + icon.Tag + " names the sprite " + icon.SpriteId + ", which the sprite database does not have");
 				}
-				Rect uv = sprite.uv;
+				Rect uv = sprite.UV;
 				var rect = new GlyphRect(Pixel(uv.x * texture.width, icon.Tag), Pixel(uv.y * texture.height, icon.Tag), Pixel(uv.width * texture.width, icon.Tag), Pixel(uv.height * texture.height, icon.Tag));
 				float height = Mathf.FloorToInt(icon.IconScale * LegacyFontSize);
 				// The quad's tag carried the region with three decimals.

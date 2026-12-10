@@ -1,5 +1,6 @@
 ﻿using RiseAndSwine.Core;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Audio
 {
@@ -7,7 +8,7 @@ namespace RiseAndSwine.Audio
 	{
 		private void Start()
 		{
-			if (playOnStart)
+			if (m_playOnStart)
 			{
 				Play2dEffect();
 			}
@@ -15,17 +16,19 @@ namespace RiseAndSwine.Audio
 
 		public void Play2dEffect()
 		{
-			AudioSource loadedAudioSource = WPFMonoBehaviour.gameData.commonAudioCollection.GetLoadedAudioSource(bundleAudio);
+			AudioSource loadedAudioSource = WPFMonoBehaviour.gameData.commonAudioCollection.GetLoadedAudioSource(m_bundleAudio);
 			if (loadedAudioSource != null)
 			{
 				Singleton<AudioManager>.Instance.Play2dEffect(loadedAudioSource);
 			}
 		}
 
+		[FormerlySerializedAs("bundleAudio")]
 		[SerializeField]
-		private BundleDataObject bundleAudio;
+		private BundleDataObject m_bundleAudio;
 
+		[FormerlySerializedAs("playOnStart")]
 		[SerializeField]
-		private bool playOnStart;
+		private bool m_playOnStart;
 	}
 }

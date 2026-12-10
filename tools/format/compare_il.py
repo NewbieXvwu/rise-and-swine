@@ -62,6 +62,11 @@ the DAG cannot compile yet: the head build of ASSEMBLY compiles it too, in
 every configuration that has ASSEMBLY, in Unity's source order. The base must
 not have the file and the head must, and nothing else about the DAG's file
 list may differ.
+
+under the new type names (IlNamespaces). A map entry whose old name has a
+'/' (`Ns.Outer/Inner`) moves that nested type to the top level under its new
+name; the base is compared with the type moved (see tools/format/README.md, "A
+nested type moved to the top level").
 """
 import argparse
 import json
@@ -491,7 +496,8 @@ def main():
     parser.add_argument("--local-names", action="store_true",
                         help="ignore the names of compiler-generated fields made for hoisted and captured locals (H2)")
     parser.add_argument("--generated-names", action="store_true",
-                        help="ignore the compiler's ordinal in compiler-generated type names, for a deleted method that renumbers them")
+                        help="ignore the compiler's ordinal in compiler-generated type, method and lambda cache names and the order it "
+                             "puts in generated types, for a deleted method or an added field that renumbers them")
     parser.add_argument("--member-renames",
                         help="member rename mapping (RenameMembers, H3/H4): the base is compared under the new names, the head may add the attributes it asks for")
     parser.add_argument("--namespace-map",

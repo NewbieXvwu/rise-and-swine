@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Audio
 {
@@ -8,18 +9,19 @@ namespace RiseAndSwine.Audio
 		{
 			get
 			{
-				return noiseLevel * GetComponent<AudioSource>().volume / baseVolume;
+				return m_noiseLevel * GetComponent<AudioSource>().volume / m_baseVolume;
 			}
 		}
 
 		private void Awake()
 		{
-			baseVolume = GetComponent<AudioSource>().volume;
+			m_baseVolume = GetComponent<AudioSource>().volume;
 		}
 
+		[FormerlySerializedAs("noiseLevel")]
 		[SerializeField]
-		private float noiseLevel;
+		private float m_noiseLevel;
 
-		private float baseVolume;
+		private float m_baseVolume;
 	}
 }

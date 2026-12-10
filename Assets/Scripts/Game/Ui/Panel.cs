@@ -92,17 +92,17 @@ namespace RiseAndSwine.Ui
 
 		private void Rebuild(SpriteData spriteData)
 		{
-			float scaleX = GetComponent<SpriteReference>().m_scaleX;
-			float scaleY = GetComponent<SpriteReference>().m_scaleY;
-			int tileWidth = (int)(scaleX * (float)spriteData.width / SpriteTilesPerAxis);
-			int tileHeight = (int)(scaleY * (float)spriteData.height / SpriteTilesPerAxis);
+			float scaleX = GetComponent<SpriteReference>().ScaleX;
+			float scaleY = GetComponent<SpriteReference>().ScaleY;
+			int tileWidth = (int)(scaleX * (float)spriteData.Width / SpriteTilesPerAxis);
+			int tileHeight = (int)(scaleY * (float)spriteData.Height / SpriteTilesPerAxis);
 			int meshWidth = tileWidth * m_width;
 			int meshHeight = tileHeight * m_height;
-			if (meshWidth != m_spriteWidth || meshHeight != m_spriteHeight || m_spriteUVRect != spriteData.uv)
+			if (meshWidth != m_spriteWidth || meshHeight != m_spriteHeight || m_spriteUVRect != spriteData.UV)
 			{
 				m_spriteWidth = meshWidth;
 				m_spriteHeight = meshHeight;
-				m_spriteUVRect = spriteData.uv;
+				m_spriteUVRect = spriteData.UV;
 				CreateMesh(GetComponent<MeshFilter>(), tileWidth, tileHeight, spriteData, 0, 0);
 			}
 		}
@@ -167,7 +167,7 @@ namespace RiseAndSwine.Ui
 
 		private Rect GetUvs(int x, int y, SpriteData data)
 		{
-			Rect uvRect = new Rect(data.uv.x, data.uv.y, data.uv.width / SpriteTilesPerAxis, data.uv.height / SpriteTilesPerAxis);
+			Rect uvRect = new Rect(data.UV.x, data.UV.y, data.UV.width / SpriteTilesPerAxis, data.UV.height / SpriteTilesPerAxis);
 			if (x == m_width - 1)
 			{
 				uvRect.x += 2f * uvRect.width;
