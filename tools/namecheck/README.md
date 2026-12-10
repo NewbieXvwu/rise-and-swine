@@ -915,7 +915,7 @@ The check runs outside `CheckAll`, so the self-test's fixture cases, which
 add sends and probes, do not trip it; `EventTopologyCases` in the self-test
 covers it on a small tree of its own.
 
-### 25. Level game states (`docs/architecture/game-states.md`)
+### 27. Level game states (`docs/architecture/game-states.md`)
 
 `GameStateTable.cs` generates `docs/architecture/game-states.md`, the state
 machine of `LevelManager.GameState` as the code implements it (H5 step 5,
