@@ -1,5 +1,8 @@
 using System;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>
 /// The baked level checks live in the predefined Editor assembly, which an
@@ -9,13 +12,26 @@ using NUnit.Framework;
 public sealed class LevelBakeTests
 {
 	// A baked level whose table no longer fits its level is rejected before
-	// anything is made (BakedLevelLoader.Validate), and the level loads
-	// nothing.
+	// anything is made (BakedLevelLoader.Validate); RejectedLevelLoadsNothing
+	// checks that the level then loads nothing.
 	[Test]
 	public void BrokenTablesAreRejected()
 	{
 		Type checks = Type.GetType("BakedLevelChecks, Assembly-CSharp-Editor", true);
 		string error = (string)checks.GetMethod("CheckBrokenTablesAreRejected").Invoke(null, null);
+		Assert.IsNull(error, error);
+	}
+
+	// A loader whose baked level is rejected, or that refers to none, makes no
+	// object and does not count as loaded: there is no binary data left to
+	// fall back to.
+	[Test]
+	public void RejectedLevelLoadsNothing()
+	{
+		Type checks = Type.GetType("BakedLevelChecks, Assembly-CSharp-Editor", true);
+		LogAssert.Expect(LogType.Error, new Regex("did not load its baked level \\(.*is the baked level of.*\\) and loads nothing\\."));
+		LogAssert.Expect(LogType.Error, new Regex("did not load its baked level \\(the loader refers to no baked level\\) and loads nothing\\."));
+		string error = (string)checks.GetMethod("CheckRejectedLevelLoadsNothing").Invoke(null, null);
 		Assert.IsNull(error, error);
 	}
 

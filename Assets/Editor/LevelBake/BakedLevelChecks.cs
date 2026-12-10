@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using RiseAndSwine.Levels;
 using UnityEditor;
 using UnityEngine;
@@ -183,6 +184,62 @@ public static class BakedLevelChecks
 				yield return (i, LevelLoader.ScanTerrain(new BinaryReader(stream)));
 			}
 		}
+	}
+
+	// A loader whose baked level is rejected before anything is made loads
+	// nothing: since the binary level data is deleted there is no other source
+	// to fall back to (LevelLoader.LoadBakedLevel). It wakes a copy of a
+	// loader that refers to another level's baked level, then one that refers
+	// to none, and checks that neither made an object or set Loaded. Each
+	// logs one error, which LevelBakeTests expects.
+	public static string CheckRejectedLevelLoadsNothing()
+	{
+		GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Loader);
+		BakedLevel other = PrefabComponent<BakedLevel>(OtherLevel);
+		// Edit mode does not call Awake, so the check calls it as Unity would.
+		MethodInfo awake = typeof(LevelLoader).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic, null, Type.EmptyTypes, null);
+		if (prefab == null || other == null || awake == null)
+		{
+			return Loader + " or " + OtherLevel + " is missing, or LevelLoader has no Awake (update this check if it was renamed).";
+		}
+		var problems = new List<string>();
+		// Awake sets the ambient light of the open scene.
+		Color ambient = RenderSettings.ambientLight;
+		var holder = new GameObject("BakedLevelChecksInactiveRoot");
+		holder.SetActive(false);
+		try
+		{
+			foreach ((string name, BakedLevel level) in new[] { ("another level's baked level", other), ("no baked level", (BakedLevel)null) })
+			{
+				LevelLoader loader = UnityEngine.Object.Instantiate(prefab, holder.transform).GetComponent<LevelLoader>();
+				var serialized = new SerializedObject(loader);
+				serialized.FindProperty("m_bakedLevel").objectReferenceValue = level;
+				// The loader's own singletons are not part of the level.
+				serialized.FindProperty("m_singletonSpawner").objectReferenceValue = null;
+				serialized.ApplyModifiedPropertiesWithoutUndo();
+				int before = UnityEngine.Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include).Length;
+				awake.Invoke(loader, null);
+				int after = UnityEngine.Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include).Length;
+				if (loader.Loaded)
+				{
+					problems.Add("A loader that refers to " + name + " says it loaded its level.");
+				}
+				if (after != before)
+				{
+					problems.Add("A loader that refers to " + name + " made " + (after - before) + " objects.");
+				}
+				if (LevelLoader.IsLoadingLevel())
+				{
+					problems.Add("A loader that refers to " + name + " left the loading flag set.");
+				}
+			}
+		}
+		finally
+		{
+			UnityEngine.Object.DestroyImmediate(holder);
+			RenderSettings.ambientLight = ambient;
+		}
+		return problems.Count == 0 ? null : string.Join("\n", problems);
 	}
 
 	// Every level loader's baked level passes BakedLevelLoader.Validate for

@@ -12,10 +12,10 @@ namespace RiseAndSwine.Tests.NameGuards
 	/// Every level loader refers to the baked prefab of its own level
 	/// (LevelLoader.m_bakedLevel), so the baked level reaches a player through
 	/// Resources with the loader, and the Editor and players load it the same
-	/// way. The baked levels must not be in an asset bundle: the bundle build
-	/// would copy the templates and assets they refer to into it, a second copy
-	/// of what the baked levels already bring into the player through the
-	/// loaders. See
+	/// way. The baked levels must not be in an asset bundle, nor refer to
+	/// anything a bundle carries: the bundle build would copy what they refer
+	/// to into it, a second copy of what the baked levels already bring into
+	/// the player through the loaders. See
 	/// .agents/notes/proposed/architecture/2026-12-05-baked-levels-in-bundles.md.
 	/// Read through SerializedObject: the tests cannot reference Assembly-CSharp,
 	/// and reading an asset runs no game code.
@@ -85,6 +85,60 @@ namespace RiseAndSwine.Tests.NameGuards
 				}
 			}
 			Assert.IsEmpty(problems, string.Join("\n", problems.Distinct()));
+		}
+
+		// A baked level reaches the player through its loader in Resources, so
+		// everything it refers to is built into the player. An asset that an
+		// asset bundle also carries (as one of its assets or one they refer to)
+		// would then be two different objects at run time and two copies on
+		// disk, and another level's baked files would load with this level.
+		// Before I3 step (d) the loaders' own template lists bounded this
+		// (BakedLevelsReferOnlyToWhatTheirLoadersKeep); the loaders now keep
+		// only their baked level, so the bundles are what it is checked against.
+		[Test]
+		public void BakedLevelsReferToNothingABundleCarries()
+		{
+			var bundled = new Dictionary<string, string>(StringComparer.Ordinal);
+			foreach (string bundle in AssetDatabase.GetAllAssetBundleNames())
+			{
+				foreach (string path in AssetDatabase.GetDependencies(AssetDatabase.GetAssetPathsFromAssetBundle(bundle), true))
+				{
+					bundled.TryAdd(path, bundle);
+				}
+			}
+			List<string> problems = new List<string>();
+			foreach ((string path, SerializedObject loader) in Loaders())
+			{
+				Object baked = loader.FindProperty("m_bakedLevel").objectReferenceValue;
+				if (baked == null)
+				{
+					// EveryLoaderRefersToItsBakedLevel reports it.
+					continue;
+				}
+				string bakedPath = AssetDatabase.GetAssetPath(baked);
+				Object terrain = new SerializedObject(baked).FindProperty("m_terrain").objectReferenceValue;
+				var own = new HashSet<string>(StringComparer.Ordinal) { bakedPath };
+				if (terrain != null)
+				{
+					own.Add(AssetDatabase.GetAssetPath(terrain));
+				}
+				foreach (string dependency in AssetDatabase.GetDependencies(bakedPath, true))
+				{
+					if (own.Contains(dependency) || dependency.EndsWith(".cs", StringComparison.Ordinal))
+					{
+						continue;
+					}
+					if (IsBaked(dependency))
+					{
+						problems.Add(path + ": its baked level refers to " + dependency + ", which is not one of its own baked files.");
+					}
+					else if (bundled.TryGetValue(dependency, out string bundle))
+					{
+						problems.Add(path + ": its baked level refers to " + dependency + ", which the asset bundle " + bundle + " carries too.");
+					}
+				}
+			}
+			Assert.IsEmpty(problems, string.Join("\n", problems));
 		}
 
 		// Why a loader does not refer to its own level's baked level, or null.
