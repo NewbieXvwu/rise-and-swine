@@ -132,6 +132,7 @@ IL2CPP 把方法搬到别的类型、加一层转发后，生成的 C++ 和内�
    - 编译器生成的闭包类、缓存委托随方法换宿主（规则同 `--generated-names`）。
    - 其余一切逐字节相同；`Contraption` 和新类型以外的程序集内容逐字节相同。
    - 自测要有拒绝用例：换了实参顺序、浮点表达式换了结合、多读一次主人字段、转发里多一条指令、映射外的差异。
+   - **工具状态（2026-12-11）**：上面的规则已在 `ci/compare-il-member-moves` 实现（`tools/format/SourceProof/IlMoves.cs`；计划格式、规则和拒绝清单见 `tools/format/README.md` 的 "Moving members into helpers"）。落地时定下的细节：被搬字段在辅助对象以外是直接访问还是经内部属性，由计划逐字段写明（`property`）；辅助对象只能在主人的字段初始化器里创建，被搬字段的初始化器只许分配（常量、corlib 类型或只分配的类型的 `new`），按 head 的字段顺序进辅助对象的构造函数；有转发的被搬方法，`Contraption` 和辅助对象内部的调用必须直接调辅助对象，其他类型照旧调转发；`this.F op= v` 改写后按编译器的 `dup` 形态比较。被搬方法读追加字段的时刻从"用到时"变成"被调用时"，IL 证明不了中间没人改它，工具在摘要里逐处列出，由审查核对；被搬方法写追加字段或取它的地址一律拒绝。自测 24 个用例，覆盖上面的拒绝用例和只搬字段、静态方法、虚方法（拒绝）、闭包和 lambda、迭代器、嵌套类型、别的类型和别的程序集的引用。真实代码试跑：把三张动力计数表、9 个方法（含追加 `m_parts` 的 `CountActiveParts`）和嵌套类型 `PartOrder` 搬进临时的 `ContraptionPower`，Editor、macOS 和 iOS IL2CPP、回放播放器、截图播放器 5 种配置共 44 个程序集全部相同（Editor 里 MonoScript 表的新行和计数也对上）；把其中一个被搬方法的 `> 0` 改成 `>= 0`，证明报出差异。
 2. **`python3 -I tools/ci/compile-check.py`** 打印 `no errors`；**`python3 -I tools/check.py`** 打印 `All checks passed.`。
 3. **本机 Unity 检查（`tools/ci/local-unity-check.sh`）**：严格回放在 Editor 逐位相同；PlayMode 冒烟；NameGuards（新文件只增加 MonoScript 表的行，嵌套类型搬走会改 `Contraption.cs` 那一行，确认 prefab 脚本引用和 bundle 暂存不受影响）；`ContraptionSampleTests`、`BuildUiSampleTests`、`AutoBuildSampleTests`、`BalloonSandbagSampleTests`、`PartSampleTests` 的输出逐字节相同。样本反射的字段路径在同一个 PR 里改（T 之后只改路径字符串）。
 4. **macOS 回放播放器**：`gh workflow run macos-release.yml --ref <分支> -f strict_replay=true -f strict_replay_base=<合并基点的运行>`，每个后端（IL2CPP、Mono、CoreCLR）逐行与合并基点相同。
@@ -145,7 +146,7 @@ IL2CPP 把方法搬到别的类型、加一层转发后，生成的 C++ 和内�
 | PR | 内容 | 证明 | 需要的 Unity 检查 |
 |---|---|---|---|
 | D `refactor/h5-contraption-dead-members` | 删问题第 9 条的死成员和它们独占的 4 个字段；`GrapplingHook` 里对 `SetHangingFromHook`、`SetSwings` 的调用随之删除；`StartContraption` 里 `IsIntegralPart()` 和 `m_integralParts.Add` 删除（重写全是无副作用的返回） | IL 差异只有删掉的成员和这几处调用；审查逐条核对 | 本机检查（严格回放、冒烟、样本） |
-| T `ci/h5-member-moves-proof` | `SourceProof il --member-moves` 和 `compare_il.py` 的入口（上节规则和自测）；两个样本支撑改成按字段路径（如 `m_joints.m_jointMap`）逐级反射，路径表集中在一处；长严格回放的录制和比较脚本，含噪声测量 | 工具自测；样本支撑改动后输出逐字节相同 | 本机检查（样本支撑是 C#） |
+| T `ci/h5-member-moves-proof` | `SourceProof il --member-moves` 和 `compare_il.py` 的入口（上节规则和自测；已在 `ci/compare-il-member-moves` 单独完成）；两个样本支撑改成按字段路径（如 `m_joints.m_jointMap`）逐级反射，路径表集中在一处；长严格回放的录制和比较脚本，含噪声测量 | 工具自测；样本支撑改动后输出逐字节相同 | 本机检查（样本支撑是 C#） |
 | S `test/h5-grid-samples` | 计划 3c 已定：在旧代码上录清空、蓝图存取、翻转的样本（现有样本没覆盖的部分）。可与 T 并行，不碰 `Contraption*.cs` | 样本在旧代码上稳定（连跑两次相同） | 本机检查 |
 | X1 `refactor/h5-contraption-joints` | `ContraptionJoints` | 上节 1-5 | 全部 |
 | X2 `refactor/h5-contraption-power` | `ContraptionPower` | 上节 1-5 | 全部 |
