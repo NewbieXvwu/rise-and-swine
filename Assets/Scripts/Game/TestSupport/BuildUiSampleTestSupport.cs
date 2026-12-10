@@ -563,7 +563,7 @@ namespace RiseAndSwine.TestSupport
 				yield return RecordRotationTutorial(sample);
 
 				GameProgress.SetBool(ProgressKeys.SecretPumpkin, true, GameProgress.Location.Local);
-				string sandboxScene = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(SandboxLevel).SceneName;
+				string sandboxScene = LevelRegistry.FindByIdentifier(LevelRegistry.Sandbox, SandboxLevel).SceneName();
 				s_addSandboxParts.Invoke(null, new[] { PartArgument(s_addSandboxParts.GetParameters()[0].ParameterType, PartIds.Rocket), (object)SandboxRockets, true });
 				s_addSandboxParts.Invoke(null, new[] { PartArgument(s_addSandboxParts.GetParameters()[0].ParameterType, PartIds.Pumpkin), (object)SandboxPumpkins, true });
 				s_addLevelSandboxParts.Invoke(null, new[] { sandboxScene, PartArgument(s_addLevelSandboxParts.GetParameters()[1].ParameterType, PartIds.Spring), (object)LevelSprings, true });

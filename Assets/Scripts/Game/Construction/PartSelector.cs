@@ -234,18 +234,18 @@ namespace RiseAndSwine.Construction
 				if (WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.IsRaceLevel && WPFMonoBehaviour.levelManager.CurrentGameMode is BaseGameMode)
 				{
 					string currentLevelIdentifier = Singleton<GameManager>.Instance.CurrentLevelIdentifier;
-					RaceLevels.LevelUnlockablePartsData levelUnlockableData = WPFMonoBehaviour.gameData.m_raceLevels.GetLevelUnlockableData(currentLevelIdentifier);
-					if (levelUnlockableData != null)
+					LevelDefinition raceLevel = LevelRegistry.FindByIdentifier(LevelRegistry.Race, currentLevelIdentifier);
+					if (raceLevel != null)
 					{
-						foreach (RaceLevels.UnlockableTier unlockableTier in levelUnlockableData.m_tiers)
+						foreach (PartUnlock unlockableTier in raceLevel.UnlockableParts)
 						{
-							if (unlockableTier.PartId == part.Id)
+							if (unlockableTier.Part == part.Id)
 							{
-								if (num3 < unlockableTier.m_starLimit)
+								if (num3 < unlockableTier.Stars)
 								{
 									flag = false;
-									num = Mathf.Max(unlockableTier.m_starLimit - num3, 0);
-									num2 = unlockableTier.m_starLimit;
+									num = Mathf.Max(unlockableTier.Stars - num3, 0);
+									num2 = unlockableTier.Stars;
 									if (m_unlockPartTierDialog == null)
 									{
 										m_unlockPartTierDialog = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_unlockPartTierDialog).GetComponent<UnlockRoadHogsParts>();
@@ -471,14 +471,14 @@ namespace RiseAndSwine.Construction
 			private int GetPartStarLimit(ResourceId partId)
 			{
 				string currentLevelIdentifier = Singleton<GameManager>.Instance.CurrentLevelIdentifier;
-				RaceLevels.LevelUnlockablePartsData levelUnlockableData = gameData.m_raceLevels.GetLevelUnlockableData(currentLevelIdentifier);
-				if (levelUnlockableData != null)
+				LevelDefinition raceLevel = LevelRegistry.FindByIdentifier(LevelRegistry.Race, currentLevelIdentifier);
+				if (raceLevel != null)
 				{
-					foreach (RaceLevels.UnlockableTier unlockableTier in levelUnlockableData.m_tiers)
+					foreach (PartUnlock unlockableTier in raceLevel.UnlockableParts)
 					{
-						if (unlockableTier.PartId == partId)
+						if (unlockableTier.Part == partId)
 						{
-							return unlockableTier.m_starLimit;
+							return unlockableTier.Stars;
 						}
 					}
 					return -1;

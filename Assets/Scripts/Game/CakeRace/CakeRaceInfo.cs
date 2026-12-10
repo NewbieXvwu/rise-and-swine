@@ -35,7 +35,7 @@ namespace RiseAndSwine.CakeRace
 			m_props = new ObjectLocation[0];
 			m_tutorialBookPrefab = null;
 			m_gridCellPrefab = null;
-			m_tag = CakeRaceInfo.Tag.Undefined;
+			m_tag = Tag.Undefined;
 			m_cakeZoomLevels = new float[0];
 		}
 
@@ -54,7 +54,7 @@ namespace RiseAndSwine.CakeRace
 			m_props = new ObjectLocation[0];
 			m_tutorialBookPrefab = null;
 			m_gridCellPrefab = null;
-			m_tag = CakeRaceInfo.Tag.Undefined;
+			m_tag = Tag.Undefined;
 			m_cakeZoomLevels = new float[0];
 		}
 

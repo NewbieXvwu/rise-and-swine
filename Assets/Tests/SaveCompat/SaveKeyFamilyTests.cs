@@ -128,7 +128,6 @@ namespace RiseAndSwine.SaveCompatTests
 			CompareNames("ProgressKeys", "SecretStatueDiscovered", sceneName => "SECRET_DISCOVERED_" + sceneName + "_statue");
 			CompareNames("ProgressKeys", "RotationTutorialCompleted", sceneName => sceneName + "_Rotation_Tutorial_Completed");
 			CompareNames("ProgressKeys", "CutscenePlayed", sceneName => sceneName + "_played");
-			CompareNames("ProgressKeys", "EpisodeNewContent", episodeBundleName => episodeBundleName + "_new_content");
 			CompareNames("ProgressKeys", "UnlockShown", name => string.Format("UnlockShown_{0}", name));
 			CompareNames("ProgressKeys", "PartSecretFound", key => key);
 			CompareNames("ProgressKeys", "OneTimeCutsceneShown", saveId => saveId);

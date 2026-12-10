@@ -10,10 +10,11 @@ namespace RiseAndSwine.Tests.Parts
 {
 	/// <summary>
 	/// The frozen level and episode tables (LegacyLevelIds, LegacyEpisodeIds)
-	/// describe GameData exactly, and the level registry (LevelRegistry, the
-	/// level and episode definitions note I3 D1) lists the episodes and their
-	/// levels in GameData's order, with each level's content where the game
-	/// loads it from. Save keys and saved values are built from the tables'
+	/// describe GameData's definitions exactly, and the level registry
+	/// (LevelRegistry, the level and episode definitions note I3) lists the
+	/// episodes and their levels in GameData's order, with each level's
+	/// content where the game loads it from and its bundle the one its loader
+	/// names. Save keys and saved values are built from the tables'
 	/// names and indices, so a table that drifts from the data changes the
 	/// player's progress. The game code is in the predefined Assembly-CSharp,
 	/// so the checks are called through reflection (LevelRegistryTestSupport);
@@ -28,7 +29,7 @@ namespace RiseAndSwine.Tests.Parts
 		[Test]
 		public void TablesMatchGameData()
 		{
-			LevelRegistryTests.Check(s_support.GetMethod("CheckTablesMatchGameData"), LevelRegistryTests.GameData());
+			Check(s_support.GetMethod("CheckTablesMatchGameData"), GameData());
 		}
 
 		// The check registers one more level to see that the registry is
@@ -37,7 +38,14 @@ namespace RiseAndSwine.Tests.Parts
 		public void RegistriesFollowGameDataAndFindTheLoaders()
 		{
 			LogAssert.Expect(LogType.Error, "Registry<LevelDefinition> is frozen and cannot register 'rs:level_registry_test/late'.");
-			LevelRegistryTests.Check(s_support.GetMethod("CheckRegistries"), LevelRegistryTests.GameData());
+			Check(s_support.GetMethod("CheckRegistries"), GameData());
+		}
+
+		// An episode button is unavailable while its bundle is missing.
+		[Test]
+		public void EpisodeButtonsWaitForTheBundlesTheyDid()
+		{
+			Check(s_support.GetMethod("CheckEpisodeButtons"), GameData());
 		}
 
 		// A scene or episode name without a row logs an error once each.
@@ -46,7 +54,7 @@ namespace RiseAndSwine.Tests.Parts
 		{
 			LogAssert.Expect(LogType.Error, "LegacyLevelIds: 'NotALevel' is not one of the game's own levels.");
 			LogAssert.Expect(LogType.Error, "LegacyEpisodeIds: 'NotAnEpisode' is not one of the game's own episodes.");
-			LevelRegistryTests.Check(s_support.GetMethod("CheckLookups"));
+			Check(s_support.GetMethod("CheckLookups"));
 		}
 
 		private static void Check(MethodInfo check, params object[] arguments)

@@ -9,7 +9,6 @@ Assets/Scripts/Game/Levels/DontUsePartChallenge.cs|1
 Assets/Scripts/Game/Levels/Goal.cs|1
 Assets/Scripts/Game/Levels/LevelManager.cs|3
 Assets/Scripts/Game/Levels/PartBox.cs|1
-Assets/Scripts/Game/Levels/RaceLevels.cs|1
 Assets/Scripts/Game/Levels/TransportChallenge.cs|1
 Assets/Scripts/Game/Menus/GadgetButton.cs|1
 Assets/Scripts/Game/Menus/InGameFlightMenu.cs|3

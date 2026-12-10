@@ -538,7 +538,7 @@ namespace RiseAndSwine.TestSupport
 				AppendPartCounts(sample);
 				yield return RecordGoals(sample);
 
-				string sandboxScene = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(SandboxLevel).SceneName;
+				string sandboxScene = LevelRegistry.FindByIdentifier(LevelRegistry.Sandbox, SandboxLevel).SceneName();
 				CallPart(null, s_addSandboxParts, PartIds.Rocket, SandboxRockets, false);
 				CallPart(null, s_addLevelSandboxParts, 1, PartIds.Spring, sandboxScene, LevelSprings, false);
 				yield return LoadLevel(() => Singleton<GameManager>.Instance.LoadSandboxLevel(SandboxLevel, 0), "sandbox " + SandboxLevel);

@@ -135,6 +135,8 @@ b1626539bb4257f4cf0327f2812b748d2504d26d
 21f8853ff29b657853a575f63c673599afeebe65
 # Write each BasePart's resource ID in place of its part type in prefabs and scenes (I2-7a)
 242c03d89a925005405f77e894e7440480cdcd85
+# Rename the last free decompiler locals with RenameLocals
+5dcea88805510c3a9a11903e160e3660d0c559bd
 # Modernize the getters, anonymous methods and string.Format calls of 18 files
 90e4d33a38d759b7adc8b3eb367d06f494247892
 # Rename the presentation helper members (H3)
@@ -156,3 +158,5 @@ ffaa34e681f26fcdce544c9c8627a19398bea085
 24bc13c1998cf0a7b51d26d823f069929d0d85ef
 # Modernize the getters and string.Format calls of 6 more files
 f58afcac56da2d01bdc8809dda87a605bd748b47
+# Drop the same-type qualifiers in the files no open pull request changes (H5 1a, first pass)
+d6ec63e69c1ed415186c8106f7b088674fd693c6

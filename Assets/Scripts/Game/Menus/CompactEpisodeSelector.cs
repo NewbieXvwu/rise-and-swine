@@ -41,7 +41,7 @@ namespace RiseAndSwine.Menus
 		{
 			get
 			{
-				return CompactEpisodeSelector.instance;
+				return instance;
 			}
 		}
 
@@ -84,9 +84,9 @@ namespace RiseAndSwine.Menus
 					sideInset = EdgeMargin + m_episodeSize.x / 2f + m_scrollButtonMargin;
 					usableWidth = screenWidth - 2f * sideInset;
 					m_episodesPerPage = (int)(usableWidth / MinGap) + 1;
-					if (m_episodesPerPage < EpisodeCount && gameData != null && m_episodesPerPage > gameData.m_episodeLevels.Count)
+					if (m_episodesPerPage < EpisodeCount && gameData != null && m_episodesPerPage > LevelRegistry.MainEpisodes.Count)
 					{
-						m_episodesPerPage = gameData.m_episodeLevels.Count;
+						m_episodesPerPage = LevelRegistry.MainEpisodes.Count;
 					}
 					gap = MinGap;
 				}
@@ -110,7 +110,7 @@ namespace RiseAndSwine.Menus
 		{
 			m_leftLimit = 0f;
 			m_rightLimit = 0f;
-			CompactEpisodeSelector.instance = this;
+			instance = this;
 			Singleton<GameManager>.Instance.CreateMenuBackground();
 			m_hudCamera = GameObject.FindGameObjectWithTag("HUDCamera").GetComponent<Camera>();
 			m_scrollPivot = transform.Find("ScrollPivot").gameObject;
@@ -838,7 +838,7 @@ namespace RiseAndSwine.Menus
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			CompactEpisodeSelector.instance = null;
+			instance = null;
 		}
 
 		private static CompactEpisodeSelector instance;
