@@ -68,7 +68,11 @@ game code (`Assets/Scripts/Game`) and sorts it into the classes of
 become a serialized reference with nothing changing, or Manual, with every
 reason it cannot be proven. The call sites, their receivers and what the code
 does at run time come from Roslyn, bound against the name checker's Unity
-stub (`tools/namecheck/StyleUnityApi.cs`). Prefabs and scenes are read with
+stub (`tools/namecheck/StyleUnityApi.cs`). Every change to the hierarchy in
+run-time code (re-parent, rename, destroy, reorder, deactivate) is checked
+against every site, bounded by the component the changed object carries and
+by the prefabs and scenes it can come from (`Origins.cs`); a change it cannot
+bound counts for every site. Prefabs and scenes are read with
 the name checker's YAML reader (`tools/namecheck/UnityYaml.cs`) and resolved
 into GameObject hierarchies, nested prefab instances of the baked levels
 included. Neither needs Unity. The decision note is
@@ -82,6 +86,7 @@ dotnet run --project tools/analysis/FindClassifier/FindClassifier.csproj -c Rele
 
 The report ([docs/reports/find-classification.md](../../docs/reports/find-classification.md))
 is a snapshot; regenerate it before planning or reviewing a migration batch.
+`classify` exits with 1 when a prefab or scene could not be read.
 The self-test classifies a fixture repository whose Find calls carry the
 expected class or first reason in an `// expect:` comment.
 

@@ -5,6 +5,7 @@ using System.Linq;
 using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
 using RiseAndSwine.Menus;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Saves;
 using RiseAndSwine.Ui;
 using UnityEngine;
@@ -230,15 +231,15 @@ namespace RiseAndSwine.TestSupport
 			bool previousLevelUnlocked = false;
 			bool unlockedNow = GameProgress.GetRaceLevelUnlocked(identifier) || GameProgress.AllLevelsUnlocked();
 			bool contentLimitedAtStart = LevelInfo.IsContentLimited(-1, race.m_levelNumber);
-			int levelIndex = selector.m_raceLevels.GetLevelIndex(identifier);
+			int levelIndex = LevelRegistry.IndexOfIdentifier(LevelRegistry.Race, identifier);
 			if (levelIndex > 0)
 			{
-				RaceLevels.LevelData previous = selector.m_raceLevels.Levels[levelIndex - 1];
-				if (GameProgress.GetRaceLevelUnlocked(previous.m_identifier) && GameProgress.GetInt(ProgressKeys.LevelStars(previous.SceneName), 0, GameProgress.Location.Local, null) > 0)
+				LevelDefinition previous = LevelRegistry.LevelsOf(LevelRegistry.Race)[levelIndex - 1];
+				if (GameProgress.GetRaceLevelUnlocked(previous.Identifier()) && GameProgress.GetInt(ProgressKeys.LevelStars(previous.SceneName()), 0, GameProgress.Location.Local, null) > 0)
 				{
 					previousLevelCleared = true;
 				}
-				if (GameProgress.GetRaceLevelUnlocked(previous.m_identifier) || GameProgress.AllLevelsUnlocked())
+				if (GameProgress.GetRaceLevelUnlocked(previous.Identifier()) || GameProgress.AllLevelsUnlocked())
 				{
 					previousLevelUnlocked = true;
 				}

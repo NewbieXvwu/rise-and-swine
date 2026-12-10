@@ -49,9 +49,11 @@ Status: proposed
 
 `Assets/Tests/NameGuards/FindMigrationTests.cs` 按 `PressActionTests` 的做法，通过反射调用 `FindMigration.CheckPrefabs()`。它检查每个用户预制体里的每个组件（这里包括嵌套实例和变体，因为"每个用户"正是在这些地方可能和源预制体不一样），字段都已赋值，并且等于从该组件出发 `Transform.Find(path)` 得到的唯一目标。它只通过 AssetDatabase 读资产，不打开场景，不运行游戏代码。
 
-### 第一批：`Online`
+### 第一批：`Online`（已撤回）
 
-这一批是 15 个 Auto 调用点：`CrossPromotionOverlay` 8 个，`LeaderboardEntry` 7 个。共 10 个字段，3 个预制体（`CrossPromotionOverlay.prefab`、`LeaderboardEntry.prefab`、`SingleLeaderboardEntry.prefab`），没有场景用户，也没有放在关卡里的预制体，所以不需要重新烘焙。两个脚本都是纯界面：不涉及物理，不调用 `UnityEngine.Random`，`Find` 的结果只用于显隐、位置和文字。其他候选的情况：`Ui` 只有 8 个点，不够一批（10 到 25 个）；`Menus` 有 45 个，里面还夹着 `LevelComplete` 和 `GameObject.Find`；`Parts`、`Levels` 碰物理，计划规定要跑严格回放。
+这一批原本是 15 个 Auto 调用点：`CrossPromotionOverlay` 8 个，`LeaderboardEntry` 7 个，共 10 个字段、3 个预制体（`CrossPromotionOverlay.prefab`、`LeaderboardEntry.prefab`、`SingleLeaderboardEntry.prefab`），没有场景用户，也没有放在关卡里的预制体。两个脚本都是纯界面：不涉及物理，不调用 `UnityEngine.Random`，`Find` 的结果只用于显隐、位置和文字。其他候选的情况：`Ui` 只有 8 个点，不够一批（10 到 25 个）；`Menus` 有 45 个，里面还夹着 `LevelComplete` 和 `GameObject.Find`；`Parts`、`Levels` 碰物理，计划规定要跑严格回放。
+
+分类器按审查意见改为检查全部代码的运行时层级改动之后（见[分类器笔记](2026-12-10-transform-find-classifier.md)），这 15 个点都只因为"界定不了的改动"变成了 Manual，`rewrite` 也随之拒绝它们，所以本 PR 撤回了这两个脚本的改写，只保留工具。等报告里那些改动被界定下来、`Online` 重新出现 Auto 点之后，再用 `rewrite Online/` 重做这一批，上面的选批理由仍然适用。
 
 ### 顺序
 
@@ -75,13 +77,13 @@ Status: proposed
 
 - `dotnet run --project tools/analysis/FindClassifier/FindClassifier.csproj -c Release -- self-test` 通过，并且包含改写用例。
 - `python3 -I tools/ci/compile-check.py` 输出 `no errors`；`python3 -I tools/check.py` 输出 `All checks passed.`。
-- 在集成 Editor 上运行 `FindMigration.Apply` 后：只有 3 个预制体发生变化，每个只多出这几个字段；再运行一次没有任何改动；`FindMigrationTests` 通过；Play 模式冒烟测试通过，并附上 CrossPromotionOverlay 和排行榜条目的截图。
-- `docs/reports/find-classification.md` 已经按改写后的代码重新生成：`Online` 剩下 0 个 Auto 点，其余不变。
+- `rewrite` 拒绝任何不是 Auto 的点（自测里的拒绝用例，以及对当前仓库 `rewrite --dry-run Online/` 被拒绝）。
+- 第一批真正迁移时：在集成 Editor 上运行 `FindMigration.Apply` 后，只有这一批的预制体发生变化，每个只多出这几个字段；再运行一次没有任何改动；`FindMigrationTests` 通过；Play 模式冒烟测试通过，并附截图。
+- `docs/reports/find-classification.md` 与本 PR 的代码和资源一致。
 
 ## Risks
 
-- 排行榜依赖的 PlayFab 已经删除，`LeaderboardEntry` 在冒烟测试里可能根本走不到。这时证明全靠守护测试：它逐个组件比对 `Transform.Find` 的结果，这比冒烟测试更直接。
-- `LeaderboardEntry.Awake` 里原有的 `if (transform != null)` 迁移后恒为真。Auto 本来就保证目标在每个用户里都存在，所以行为不变。
-- 分类器的残余风险（别的类型在运行时用非常量名字改名、移走或销毁目标）原样带到这里，要靠审查和冒烟测试兜底。
+- 重做 `Online` 批时：排行榜依赖的 PlayFab 已经删除，`LeaderboardEntry` 在冒烟测试里可能根本走不到，证明要靠守护测试（它逐个组件比对 `Transform.Find` 的结果）；`LeaderboardEntry.Awake` 里原有的 `if (transform != null)` 迁移后恒为真，Auto 保证目标在每个用户里都存在，所以行为不变。
+- 分类器没有证明的几处（类型只在运行时才知道的 `AddComponent`、`Assets/Scripts` 以外的代码）原样带到这里，要靠审查和冒烟测试兜底。
 - 守护测试看不到场景。迁移之后如果有人把这些预制体作为实例放进场景，并在实例里改了子物体，守护测试发现不了；实例默认继承源预制体的引用，这种情况只能靠审查发现。
 - 直接改预制体资产这种写法，如果 Unity 没有把改动落盘，守护测试会失败，问题会在合入前暴露，不会悄悄漏过去。

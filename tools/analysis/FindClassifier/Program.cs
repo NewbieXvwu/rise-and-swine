@@ -39,18 +39,19 @@ internal static class Program
 		}
 		if (root == null)
 			return Usage();
-		var (results, assets) = Run(root);
+		var (results, code, assets) = Run(root);
 		var auto = results.Count(r => r.Auto);
 		Console.WriteLine($"{results.Count} sites: {auto} Auto, {results.Count - auto} Manual.");
 		foreach (var problem in assets.Problems.Distinct())
 			Console.Error.WriteLine($"findclassifier: {problem}");
 		if (output != null)
 		{
-			File.WriteAllText(output, Classifier.Report(results, assets,
+			File.WriteAllText(output, Classifier.Report(results, code, assets,
 				"dotnet run --project tools/analysis/FindClassifier/FindClassifier.csproj -c Release -- classify --root . --out docs/reports/find-classification.md"));
 			Console.WriteLine($"Wrote {output}.");
 		}
-		return 0;
+		// An asset the classifier could not read may hide a user or a target.
+		return assets.Problems.Count == 0 ? 0 : 1;
 	}
 
 	private static int RewriteCommand(string[] args)
@@ -76,11 +77,11 @@ internal static class Program
 		return Rewrite.Run(root, selectors, dryRun);
 	}
 
-	public static (List<Result> Results, Assets Assets) Run(string root)
+	public static (List<Result> Results, Code Code, Assets Assets) Run(string root)
 	{
 		var code = Code.Load(root);
 		var assets = Assets.Load(root);
-		return (Classifier.Classify(code, assets), assets);
+		return (Classifier.Classify(code, assets), code, assets);
 	}
 
 	private static int Usage()

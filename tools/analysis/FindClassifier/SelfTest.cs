@@ -21,6 +21,18 @@ internal static class SelfTest
 	private const string HelperGuid = "a0000000000000000000000000000008";
 	// Probe has a user, so its only reason is that it is test support.
 	private const string ProbeGuid = "a0000000000000000000000000000009";
+	private const string RoamerGuid = "a000000000000000000000000000000a";
+	private const string TaggedGuid = "a000000000000000000000000000000b";
+	private const string NamedGuid = "a000000000000000000000000000000c";
+	private const string GrabberGuid = "a000000000000000000000000000000d";
+	private const string TogglerGuid = "a000000000000000000000000000000e";
+	private const string QuietGuid = "a000000000000000000000000000000f";
+	private const string SweptGuid = "a0000000000000000000000000000010";
+	private const string SweeperGuid = "a0000000000000000000000000000011";
+	private const string DroppedGuid = "a0000000000000000000000000000012";
+	private const string LevelOnlyGuid = "a0000000000000000000000000000013";
+	private const string WildGuid = "a0000000000000000000000000000014";
+	private const string ClearerGuid = "a0000000000000000000000000000015";
 	private const string PanelPrefabGuid = "b0000000000000000000000000000001";
 	private const string NestedPrefabGuid = "b0000000000000000000000000000002";
 
@@ -52,6 +64,9 @@ internal static class SelfTest
 						transform.Find("Body//Label"); // expect: unusual path
 						transform.Find("Made"); // expect: name given at run time
 						transform.Find("Slot3"); // expect: name given at run time
+						transform.Find("Roamer"); // expect: another type can change the target
+						transform.Find("TagNode"); // expect: another type can change the target
+						transform.Find("NamedNode"); // expect: another type can change the target
 						m_other.Find("Body"); // expect: receiver is not the script's own transform
 						new List<int>().Find(x => x > 0);
 						GameObject.Find("UniqueThing"); // expect: script on a prefab: the searched scene is not known
@@ -117,6 +132,7 @@ internal static class SelfTest
 						Destroy(m_joint);
 						Destroy(gameObject);
 						transform.parent = null;
+						Mesh mesh = new Mesh { name = "Generated" };
 					}
 				}
 			}
@@ -164,6 +180,12 @@ internal static class SelfTest
 						GameObject.Find("UniqueThing/Child"); // expect: GameObject.Find with a path
 						GameObject.Find("Nowhere"); // expect: no object of that name in any scene or prefab
 						GameObject.Find("Elsewhere"); // expect: target not in the script's scene
+						GameObject.Find("Toggled"); // expect: another type can change the target
+					}
+
+					private static void Lookup()
+					{
+						GameObject.Find("UniqueThing"); // expect: static context
 					}
 				}
 			}
@@ -185,6 +207,150 @@ internal static class SelfTest
 				}
 			}
 			""",
+		// Re-parents its own object: only lookups through an object with a Roamer change.
+		["Ui/Roamer.cs"] = """
+			using UnityEngine;
+
+			namespace Fixture.Ui
+			{
+				public class Roamer : MonoBehaviour
+				{
+					private void Start()
+					{
+						transform.parent = null;
+					}
+				}
+			}
+			""",
+		["Ui/Tagged.cs"] = """
+			using UnityEngine;
+
+			namespace Fixture.Ui
+			{
+				public class Tagged : MonoBehaviour
+				{
+				}
+			}
+			""",
+		["Ui/Named.cs"] = """
+			using UnityEngine;
+
+			namespace Fixture.Ui
+			{
+				public class Named : MonoBehaviour
+				{
+				}
+			}
+			""",
+		// Changes objects found anywhere, but typed: only objects with Tagged or
+		// Named. Renaming to a constant is a change too (the old name is gone).
+		["Ui/Grabber.cs"] = """
+			using UnityEngine;
+
+			namespace Fixture.Ui
+			{
+				public class Grabber : MonoBehaviour
+				{
+					private void Start()
+					{
+						Destroy(FindAnyObjectByType<Tagged>().gameObject);
+						FindAnyObjectByType<Named>().name = "Fixed";
+					}
+				}
+			}
+			""",
+		["Ui/Toggler.cs"] = """
+			using UnityEngine;
+
+			namespace Fixture.Ui
+			{
+				public class Toggler : MonoBehaviour
+				{
+					private void Start()
+					{
+						gameObject.SetActive(false);
+					}
+				}
+			}
+			""",
+		["Ui/Quiet.cs"] = """
+			using UnityEngine;
+
+			namespace Fixture.Ui
+			{
+				public class Quiet : MonoBehaviour
+				{
+					private void Start()
+					{
+						transform.Find("Body"); // expect: Auto
+					}
+				}
+			}
+			""",
+		["Ui/Swept.cs"] = """
+			using UnityEngine;
+
+			namespace Fixture.Ui
+			{
+				public class Swept : MonoBehaviour
+				{
+					private void Start()
+					{
+						transform.Find("Body"); // expect: another type can change the target
+					}
+				}
+			}
+			""",
+		// Destroys an untyped object, but one its serialized field names: only
+		// in the prefabs that have a Sweeper (Swept, not Quiet).
+		["Ui/Sweeper.cs"] = """
+			using UnityEngine;
+
+			namespace Fixture.Ui
+			{
+				public class Sweeper : MonoBehaviour
+				{
+					[SerializeField] private GameObject m_victim;
+
+					private void Start()
+					{
+						Destroy(m_victim);
+					}
+				}
+			}
+			""",
+		// On PanelA's root; the baked level's instance removes it, and removes Gone.
+		["Ui/Dropped.cs"] = """
+			using UnityEngine;
+
+			namespace Fixture.Ui
+			{
+				public class Dropped : MonoBehaviour
+				{
+					private void Start()
+					{
+						transform.Find("Gone"); // expect: Auto
+					}
+				}
+			}
+			""",
+		// Only the baked level's instance has it (an added component), and the
+		// instance adds Body/Added.
+		["Ui/LevelOnly.cs"] = """
+			using UnityEngine;
+
+			namespace Fixture.Ui
+			{
+				public class LevelOnly : MonoBehaviour
+				{
+					private void Start()
+					{
+						transform.Find("Body/Added"); // expect: Auto
+						transform.Find("Gone"); // expect: target missing in every user
+					}
+				}
+			}
+			""",
 		["TestSupport/Probe.cs"] = """
 			using UnityEngine;
 
@@ -201,25 +367,72 @@ internal static class SelfTest
 			""",
 	};
 
+	// One change nothing bounds (a Unity message's parameter): it reaches
+	// every site, so it has a fixture of its own.
+	private static readonly Dictionary<string, string> UnboundedScripts = new()
+	{
+		["Ui/Wild.cs"] = """
+			using UnityEngine;
+
+			namespace Fixture.Ui
+			{
+				public class Wild : MonoBehaviour
+				{
+					private void Start()
+					{
+						transform.Find("Body"); // expect: an object of any type is changed at run time
+					}
+				}
+			}
+			""",
+		["Ui/Clearer.cs"] = """
+			using UnityEngine;
+
+			namespace Fixture.Ui
+			{
+				public class Clearer : MonoBehaviour
+				{
+					private void OnTriggerEnter(Collider other)
+					{
+						other.transform.parent = null;
+					}
+				}
+			}
+			""",
+	};
+
 	public static int Run()
+	{
+		var failures = RunFixture(Scripts, WriteMainAssets, report =>
+		{
+			var problems = new List<string>();
+			if (!report.Contains("| **All** |", StringComparison.Ordinal))
+				problems.Add("the report has no totals");
+			if (!report.Contains("chained Find, replaces `Ui/Panel.cs:16:", StringComparison.Ordinal) || !report.Contains(", inner link of `Ui/Panel.cs:16:", StringComparison.Ordinal))
+				problems.Add("the report does not tie the links of a chained Find together");
+			return problems;
+		});
+		failures.AddRange(RunFixture(UnboundedScripts, WriteUnboundedAssets, report =>
+			report.Contains("| `Ui/Clearer.cs:", StringComparison.Ordinal) ? new List<string>() : new List<string> { "the report does not list the unbounded change" }));
+		failures.AddRange(RewriteTest());
+		foreach (var failure in failures)
+			Console.Error.WriteLine($"self-test: {failure}");
+		Console.WriteLine(failures.Count == 0 ? "FindClassifier self-test passed." : $"FindClassifier self-test failed ({failures.Count}).");
+		return failures.Count == 0 ? 0 : 1;
+	}
+
+	private static List<string> RunFixture(Dictionary<string, string> scripts, Action<string> writeAssets, Func<string, List<string>> checkReport)
 	{
 		var root = Path.Combine(Path.GetTempPath(), "rs-findclassifier-selftest-" + Guid.NewGuid().ToString("N"));
 		try
 		{
-			WriteFixture(root);
-			var (results, assets) = Program.Run(root);
-			var failures = Check(root, results);
+			WriteScripts(root, scripts);
+			writeAssets(root);
+			var (results, code, assets) = Program.Run(root);
+			var failures = Check(root, scripts, results);
 			failures.AddRange(assets.Problems.Select(p => $"unexpected asset problem: {p}"));
-			var report = Classifier.Report(results, assets, "self-test");
-			if (!report.Contains("| **All** |", StringComparison.Ordinal))
-				failures.Add("the report has no totals");
-			failures.AddRange(RewriteTest());
-			foreach (var failure in failures)
-				Console.Error.WriteLine($"self-test: {failure}");
-			Console.WriteLine(failures.Count == 0
-				? $"FindClassifier self-test passed ({results.Count} sites)."
-				: $"FindClassifier self-test failed ({failures.Count}).");
-			return failures.Count == 0 ? 0 : 1;
+			failures.AddRange(checkReport(Classifier.Report(results, code, assets, "self-test")));
+			return failures;
 		}
 		finally
 		{
@@ -401,11 +614,11 @@ internal static class SelfTest
 		return failures;
 	}
 
-	private static List<string> Check(string root, List<Result> results)
+	private static List<string> Check(string root, Dictionary<string, string> scripts, List<Result> results)
 	{
 		var failures = new List<string>();
 		var expected = new Dictionary<(string File, int Line), List<string>>();
-		foreach (var (file, _) in Scripts)
+		foreach (var (file, _) in scripts)
 		{
 			var path = Code.GameFolder + file;
 			var lines = File.ReadAllLines(Path.Combine(root, path));
@@ -435,52 +648,83 @@ internal static class SelfTest
 		return failures;
 	}
 
-	private static void WriteFixture(string root)
+	private static readonly Dictionary<string, string> ScriptGuids = new()
 	{
-		var guids = new Dictionary<string, string>
-		{
-			["Ui/Panel.cs"] = PanelGuid,
-			["Ui/SubPanel.cs"] = SubPanelGuid,
-			["Ui/Mover.cs"] = MoverGuid,
-			["Ui/Fresh.cs"] = FreshGuid,
-			["Ui/Spawned.cs"] = SpawnedGuid,
-			["Ui/Unused.cs"] = UnusedGuid,
-			["Ui/Scener.cs"] = ScenerGuid,
-			["Ui/Helper.cs"] = HelperGuid,
-			["TestSupport/Probe.cs"] = ProbeGuid,
-		};
-		foreach (var (file, text) in Scripts)
+		["Ui/Panel.cs"] = PanelGuid,
+		["Ui/SubPanel.cs"] = SubPanelGuid,
+		["Ui/Mover.cs"] = MoverGuid,
+		["Ui/Fresh.cs"] = FreshGuid,
+		["Ui/Spawned.cs"] = SpawnedGuid,
+		["Ui/Unused.cs"] = UnusedGuid,
+		["Ui/Scener.cs"] = ScenerGuid,
+		["Ui/Helper.cs"] = HelperGuid,
+		["TestSupport/Probe.cs"] = ProbeGuid,
+		["Ui/Roamer.cs"] = RoamerGuid,
+		["Ui/Tagged.cs"] = TaggedGuid,
+		["Ui/Named.cs"] = NamedGuid,
+		["Ui/Grabber.cs"] = GrabberGuid,
+		["Ui/Toggler.cs"] = TogglerGuid,
+		["Ui/Quiet.cs"] = QuietGuid,
+		["Ui/Swept.cs"] = SweptGuid,
+		["Ui/Sweeper.cs"] = SweeperGuid,
+		["Ui/Dropped.cs"] = DroppedGuid,
+		["Ui/LevelOnly.cs"] = LevelOnlyGuid,
+		["Ui/Wild.cs"] = WildGuid,
+		["Ui/Clearer.cs"] = ClearerGuid,
+	};
+
+	private static void WriteScripts(string root, Dictionary<string, string> scripts)
+	{
+		foreach (var (file, text) in scripts)
 		{
 			var path = Path.Combine(root, Code.GameFolder + file);
 			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 			File.WriteAllText(path, text.Replace("\n", Environment.NewLine));
-			File.WriteAllText(path + ".meta", $"fileFormatVersion: 2\nguid: {guids[file]}\n");
+			File.WriteAllText(path + ".meta", $"fileFormatVersion: 2\nguid: {ScriptGuids[file]}\n");
 		}
+	}
 
+	private static void WriteMainAssets(string root)
+	{
 		// PanelA: a Panel with every child the cases look for, Dup twice.
-		var panelA = new Go("PanelA", new[] { PanelGuid, MoverGuid, FreshGuid, SpawnedGuid, ProbeGuid },
+		var panelA = new Go("PanelA", new[] { PanelGuid, FreshGuid, SpawnedGuid, ProbeGuid, DroppedGuid },
 			new Go("Body", null, new Go("Label")),
 			new Go("Dup"), new Go("Dup"),
 			new Go("OnlyA"), new Go("Extra"),
 			new Go("'Quoted Name'"), new Go("\"K\\xE4rry\""),
-			new Go("Made"), new Go("Slot3"));
+			new Go("Made"), new Go("Slot3"),
+			new Go("Roamer", new[] { RoamerGuid }), new Go("TagNode", new[] { TaggedGuid }), new Go("NamedNode", new[] { NamedGuid }),
+			new Go("Gone"));
 		// PanelB: a SubPanel without OnlyA, so that case is missing in one user of two.
 		var panelB = new Go("PanelB", new[] { SubPanelGuid },
 			new Go("Body", null, new Go("Label")),
 			new Go("Dup"), new Go("Dup"), new Go("Extra"),
 			new Go("'Quoted Name'"), new Go("\"K\\xE4rry\""),
-			new Go("Made"), new Go("Slot3"), new Go("Body2"));
+			new Go("Made"), new Go("Slot3"), new Go("Body2"),
+			new Go("Roamer"), new Go("TagNode", new[] { TaggedGuid }), new Go("NamedNode"));
 		Write(root, "Assets/Prefabs/PanelA.prefab", PanelPrefabGuid, Yaml(panelA));
 		Write(root, "Assets/Prefabs/PanelB.prefab", "b0000000000000000000000000000003", Yaml(panelB));
-		// A baked level that nests PanelA and renames its Extra child: Extra
-		// is missing in that user, and OnlyA is present (a third user).
+		Write(root, "Assets/Prefabs/Moved.prefab", "b0000000000000000000000000000006", Yaml(new Go("Moved", new[] { MoverGuid }, new Go("Body"))));
+		Write(root, "Assets/Prefabs/Quiet.prefab", "b0000000000000000000000000000007", Yaml(new Go("Quiet", new[] { QuietGuid }, new Go("Body"))));
+		Write(root, "Assets/Prefabs/Swept.prefab", "b0000000000000000000000000000008", Yaml(new Go("Swept", new[] { SweptGuid, SweeperGuid }, new Go("Body"))));
+		// A baked level that nests PanelA: it renames Extra (missing in that
+		// user), removes Gone and the Dropped component, adds Body/Added and
+		// a LevelOnly component on the instance's root.
 		var level = Yaml(new Go("Level")).Replace("  m_Children: []\n", "  m_Children:\n  - {fileID: 9001}\n");
 		Write(root, "Assets/LevelBaked/level.prefab", NestedPrefabGuid, level + Nested(panelA));
 		// The scene: Scener, a unique active UniqueThing, an inactive Sleeper,
-		// a Dup that clashes with the prefabs'.
-		var scene = Yaml(new Go("Scener", new[] { ScenerGuid }), new Go("UniqueThing"), new Go("Off", null, new Go("Sleeper")) { Active = false }, new Go("Dup"));
+		// a Dup that clashes with the prefabs', a Toggled that turns itself
+		// off, and the Grabber.
+		var scene = Yaml(new Go("Scener", new[] { ScenerGuid }), new Go("UniqueThing"), new Go("Off", null, new Go("Sleeper")) { Active = false }, new Go("Dup"),
+			new Go("Toggled", new[] { TogglerGuid }), new Go("Grabbing", new[] { GrabberGuid }));
 		Write(root, "Assets/Scenes/Main.unity", "b0000000000000000000000000000004", scene);
 		Write(root, "Assets/Scenes/Other.unity", "b0000000000000000000000000000005", Yaml(new Go("Elsewhere")));
+	}
+
+	private static void WriteUnboundedAssets(string root)
+	{
+		Write(root, "Assets/Prefabs/Wild.prefab", "b0000000000000000000000000000009", Yaml(new Go("Wild", new[] { WildGuid }, new Go("Body"))));
+		Write(root, "Assets/Prefabs/Clearer.prefab", "b000000000000000000000000000000a", Yaml(new Go("Clearer", new[] { ClearerGuid })));
 	}
 
 	private static void Write(string root, string path, string guid, string text)
@@ -541,19 +785,36 @@ internal static class SelfTest
 		return text.ToString();
 	}
 
-	// A PrefabInstance of PanelA under the level's root (Transform 101), with
-	// Extra renamed, and the stripped root Transform the level lists as its child.
+	// A PrefabInstance of PanelA under the level's root (Transform 101) with
+	// Extra renamed, Gone and the Dropped component removed, Added under Body
+	// and a LevelOnly component on the root; the stripped objects the level
+	// refers to; and the added object and component.
 	private static string Nested(Go panelA)
 	{
 		var extra = panelA.Children.Single(c => c.Name == "Extra");
+		var gone = panelA.Children.Single(c => c.Name == "Gone");
+		var body = panelA.Children.Single(c => c.Name == "Body");
+		var dropped = panelA.Id + 2 + Array.IndexOf(panelA.ScriptGuids, DroppedGuid);
+		string Source(long id) => $"{{fileID: {id}, guid: {PanelPrefabGuid}, type: 3}}";
 		var text = new StringBuilder();
 		text.Append("--- !u!1001 &9000\nPrefabInstance:\n  m_ObjectHideFlags: 0\n  serializedVersion: 2\n  m_Modification:\n    serializedVersion: 3\n");
 		text.Append("    m_TransformParent: {fileID: 101}\n    m_Modifications:\n");
-		text.Append($"    - target: {{fileID: {panelA.Id}, guid: {PanelPrefabGuid}, type: 3}}\n      propertyPath: m_Name\n      value: PanelInLevel\n      objectReference: {{fileID: 0}}\n");
-		text.Append($"    - target: {{fileID: {extra.Id}, guid: {PanelPrefabGuid}, type: 3}}\n      propertyPath: m_Name\n      value: 'Extra (renamed)'\n      objectReference: {{fileID: 0}}\n");
-		text.Append("    m_RemovedComponents: []\n    m_RemovedGameObjects: []\n    m_AddedGameObjects: []\n    m_AddedComponents: []\n");
+		text.Append($"    - target: {Source(panelA.Id)}\n      propertyPath: m_Name\n      value: PanelInLevel\n      objectReference: {{fileID: 0}}\n");
+		text.Append($"    - target: {Source(extra.Id)}\n      propertyPath: m_Name\n      value: 'Extra (renamed)'\n      objectReference: {{fileID: 0}}\n");
+		text.Append($"    m_RemovedComponents:\n    - {Source(dropped)}\n");
+		text.Append($"    m_RemovedGameObjects:\n    - {Source(gone.Id)}\n");
+		text.Append($"    m_AddedGameObjects:\n    - targetCorrespondingSourceObject: {Source(body.Id + 1)}\n      insertIndex: -1\n      addedObject: {{fileID: 9101}}\n");
+		text.Append($"    m_AddedComponents:\n    - targetCorrespondingSourceObject: {Source(panelA.Id)}\n      insertIndex: -1\n      addedObject: {{fileID: 9200}}\n");
 		text.Append($"  m_SourcePrefab: {{fileID: 100100000, guid: {PanelPrefabGuid}, type: 3}}\n");
-		text.Append($"--- !u!4 &9001 stripped\nTransform:\n  m_CorrespondingSourceObject: {{fileID: {panelA.Id + 1}, guid: {PanelPrefabGuid}, type: 3}}\n  m_PrefabInstance: {{fileID: 9000}}\n  m_PrefabAsset: {{fileID: 0}}\n");
+		text.Append($"--- !u!4 &9001 stripped\nTransform:\n  m_CorrespondingSourceObject: {Source(panelA.Id + 1)}\n  m_PrefabInstance: {{fileID: 9000}}\n  m_PrefabAsset: {{fileID: 0}}\n");
+		text.Append($"--- !u!1 &9002 stripped\nGameObject:\n  m_CorrespondingSourceObject: {Source(panelA.Id)}\n  m_PrefabInstance: {{fileID: 9000}}\n  m_PrefabAsset: {{fileID: 0}}\n");
+		text.Append($"--- !u!4 &9003 stripped\nTransform:\n  m_CorrespondingSourceObject: {Source(body.Id + 1)}\n  m_PrefabInstance: {{fileID: 9000}}\n  m_PrefabAsset: {{fileID: 0}}\n");
+		text.Append("--- !u!1 &9100\nGameObject:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n");
+		text.Append("  serializedVersion: 6\n  m_Component:\n  - component: {fileID: 9101}\n  m_Layer: 0\n  m_Name: Added\n  m_TagString: Untagged\n  m_IsActive: 1\n");
+		text.Append("--- !u!4 &9101\nTransform:\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n  m_GameObject: {fileID: 9100}\n  m_Children: []\n  m_Father: {fileID: 9003}\n");
+		text.Append("--- !u!114 &9200\nMonoBehaviour:\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_PrefabInstance: {fileID: 0}\n");
+		text.Append($"  m_GameObject: {{fileID: 9002}}\n  m_Enabled: 1\n  m_Script: {{fileID: 11500000, guid: {LevelOnlyGuid}, type: 3}}\n  m_Name: \n");
 		return text.ToString();
 	}
+
 }

@@ -1859,7 +1859,27 @@ internal static class SelfTest
 				"write GameManager's current level outside its writers",
 				() => Replace(gameManager, "\t\t\tSetCurrentLevelIndex(index);\n", "\t\t\tm_currentLevel = index;\n"),
 				Restorer(gameManager),
-				"GameManager.m_currentLevel is written here; only GameManager.SetCurrentLevelIndex writes it");
+				"GameManager.m_currentLevel is written here; only GameManager.SetCurrentLevelIndex writes it",
+				// The entry point no longer calls the index's writer.
+				"current-level-writers.txt: GameManager.LoadLevel(int)\tSetCurrentLevelName is not listed",
+				"\"LoadLevel(int)\tSetCurrentLevelIndex, SetCurrentLevelName\" is listed but GameManager no longer calls those writers so");
+			Check(
+				fixture,
+				failures,
+				"make a sandbox entry point write the current level's index",
+				() => Replace(gameManager, "\t\t\tSetCurrentSandboxIdentifier(sandboxIdentifier);\n", "\t\t\tSetCurrentSandboxIdentifier(sandboxIdentifier);\n\t\t\tSetCurrentLevelIndex(0);\n"),
+				Restorer(gameManager),
+				"current-level-writers.txt: GameManager.LoadSandboxLevel(string, int)",
+				"is listed but GameManager no longer calls those writers so");
+			var starLevel = Path.Combine(fixture, LevelDefinitionData.Folder, "episode_1/level_33.asset");
+			Check(
+				fixture,
+				failures,
+				"change the stars a star level needs in its definition asset",
+				() => Replace(starLevel, "m_starsToUnlock: 12", "m_starsToUnlock: 11"),
+				Restorer(starLevel),
+				"level-definitions.txt: \"level rs:episode_1/level_33\tcontent=Assets/Resources/levels/episode_1_cave/level_33_loader.prefab\tbundle=\tstarsToUnlock=11",
+				"is listed but no definition asset says so");
 			// A save key built from a field that a private setter writes takes
 			// the setter's arguments (SaveKeys.SetterArguments).
 			var sandboxSelector = Script(fixture, "SandboxSelector.cs");
@@ -5600,11 +5620,13 @@ internal static class SelfTest
 			Path.Combine(root, "Assets/Prefab/GenericButton.prefab.meta"),
 			Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab.meta"));
 		CopyFile(
-			Path.Combine(root, "Assets/Prefab/EpisodeSandboxLevels.prefab"),
-			Path.Combine(fixture, "Assets/Prefab/EpisodeSandboxLevels.prefab"));
-		CopyFile(
 			Path.Combine(root, "Assets/Scene/Scenes/UI/Workshop.unity"),
 			Path.Combine(fixture, "Assets/Scene/Scenes/UI/Workshop.unity"));
+		// The level and episode definitions LevelDefinitionData pins.
+		foreach (var definition in Directory.EnumerateFiles(Path.Combine(root, LevelDefinitionData.Folder), "*.asset", SearchOption.AllDirectories))
+		{
+			CopyFile(definition, Path.Combine(fixture, Path.GetRelativePath(root, definition)));
+		}
 		// Animation clips with an event (played in a scene) and a script curve
 		// (played by a prefab), with the objects that play them.
 		foreach (var path in new[]

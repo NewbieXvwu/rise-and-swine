@@ -16,38 +16,38 @@ namespace RiseAndSwine.Online
 
 		private void Awake()
 		{
-			Transform transform = m_playerLabel;
+			Transform transform = base.transform.Find("PlayerLabel");
 			if (transform != null)
 			{
 				m_nameLabel = transform.GetComponentsInChildren<TMP_Text>();
 				WorldText.DisableRichText(m_nameLabel);
 			}
-			transform = m_scoreLabelTransform;
+			transform = base.transform.Find("ScoreLabel");
 			if (transform != null)
 			{
 				m_scoreLabel = transform.GetComponentsInChildren<TMP_Text>();
 			}
-			transform = m_rankLabelTransform;
+			transform = base.transform.Find("RankLabel");
 			if (transform != null)
 			{
 				m_rankLabel = transform.GetComponentsInChildren<TextMeshPro>();
 			}
-			transform = m_background;
+			transform = base.transform.Find("Background");
 			if (transform != null)
 			{
 				m_otherPlayerBackground = transform.GetComponent<MeshRenderer>();
 			}
-			transform = m_backgroundYou;
+			transform = base.transform.Find("BackgroundYou");
 			if (transform != null)
 			{
 				m_currentPlayerBackground = transform.GetComponent<MeshRenderer>();
 			}
-			transform = m_infoButton;
+			transform = base.transform.Find("BackgroundYou/InfoButton");
 			if (transform != null)
 			{
 				m_currentPlayerInfoButton = transform.GetComponent<MeshRenderer>();
 			}
-			m_coinPrizeContainer = m_coinPrize;
+			m_coinPrizeContainer = base.transform.Find("CoinPrize");
 			transform = m_coinPrizeContainer.Find("Amount");
 			if (transform != null)
 			{
@@ -225,33 +225,5 @@ namespace RiseAndSwine.Online
 		private LeaderboardDialog m_dialog;
 
 		private bool m_heightAdded;
-
-		[FormerFindPath("PlayerLabel")]
-		[SerializeField]
-		private Transform m_playerLabel;
-
-		[FormerFindPath("ScoreLabel")]
-		[SerializeField]
-		private Transform m_scoreLabelTransform;
-
-		[FormerFindPath("RankLabel")]
-		[SerializeField]
-		private Transform m_rankLabelTransform;
-
-		[FormerFindPath("Background")]
-		[SerializeField]
-		private Transform m_background;
-
-		[FormerFindPath("BackgroundYou")]
-		[SerializeField]
-		private Transform m_backgroundYou;
-
-		[FormerFindPath("BackgroundYou/InfoButton")]
-		[SerializeField]
-		private Transform m_infoButton;
-
-		[FormerFindPath("CoinPrize")]
-		[SerializeField]
-		private Transform m_coinPrize;
 	}
 }
