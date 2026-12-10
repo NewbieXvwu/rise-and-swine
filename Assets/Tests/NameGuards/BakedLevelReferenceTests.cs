@@ -14,8 +14,8 @@ namespace RiseAndSwine.Tests.NameGuards
 	/// Resources with the loader, and the Editor and players load it the same
 	/// way. The baked levels must not be in an asset bundle: the bundle build
 	/// would copy the templates and assets they refer to into it, a second copy
-	/// of what the loaders already keep in the player. Nor may a baked level
-	/// refer to anything its loader does not already keep there. See
+	/// of what the baked levels already bring into the player through the
+	/// loaders. See
 	/// .agents/notes/proposed/architecture/2026-12-05-baked-levels-in-bundles.md.
 	/// Read through SerializedObject: the tests cannot reference Assembly-CSharp,
 	/// and reading an asset runs no game code.
@@ -45,7 +45,7 @@ namespace RiseAndSwine.Tests.NameGuards
 				}
 			}
 			Assert.GreaterOrEqual(loaders.Count, LoaderCount, "Expected every level loader under " + LoaderFolder + ".");
-			Assert.IsEmpty(problems, "Rebake with LevelBaker.BakeAll():\n" + string.Join("\n", problems));
+			Assert.IsEmpty(problems, string.Join("\n", problems));
 		}
 
 		// The check fails on a loader that refers to another level's baked
@@ -87,61 +87,6 @@ namespace RiseAndSwine.Tests.NameGuards
 			Assert.IsEmpty(problems, string.Join("\n", problems.Distinct()));
 		}
 
-		// What a baked level refers to is its own baked files (the prefab and
-		// its terrain sections) and what its loader's templates (m_prefabs) and
-		// the assets its data refers to (m_references) already bring into the
-		// player, so the reference adds only the level's own baked files: never
-		// another level's bake, nor a template or asset of its own.
-		[Test]
-		public void BakedLevelsReferOnlyToWhatTheirLoadersKeep()
-		{
-			List<string> problems = new List<string>();
-			// GetDependencies of several assets is the union of each one's, and
-			// the 277 loaders share most of their templates, so each template's
-			// recursive dependencies are read once.
-			Dictionary<string, string[]> dependencies = new Dictionary<string, string[]>(StringComparer.Ordinal);
-			foreach ((string path, SerializedObject loader) in BakedLevelReferenceTests.Loaders())
-			{
-				Object baked = loader.FindProperty("m_bakedLevel").objectReferenceValue;
-				if (baked == null)
-				{
-					continue;
-				}
-				string bakedPath = AssetDatabase.GetAssetPath(baked);
-				Object terrain = new SerializedObject(baked).FindProperty("m_terrain").objectReferenceValue;
-				var own = new HashSet<string>(StringComparer.Ordinal) { bakedPath };
-				if (terrain != null)
-				{
-					own.Add(AssetDatabase.GetAssetPath(terrain));
-				}
-				var kept = new HashSet<string>(StringComparer.Ordinal);
-				foreach (string template in BakedLevelReferenceTests.Paths(loader.FindProperty("m_prefabs")).Concat(BakedLevelReferenceTests.Paths(loader.FindProperty("m_references"))))
-				{
-					if (!dependencies.TryGetValue(template, out string[] found))
-					{
-						dependencies[template] = found = AssetDatabase.GetDependencies(template, true);
-					}
-					kept.UnionWith(found);
-				}
-				foreach (string dependency in AssetDatabase.GetDependencies(bakedPath, true))
-				{
-					if (own.Contains(dependency) || dependency.EndsWith(".cs", StringComparison.Ordinal))
-					{
-						continue;
-					}
-					if (BakedLevelReferenceTests.IsBaked(dependency))
-					{
-						problems.Add(path + ": its baked level refers to " + dependency + ", which is not one of its own baked files.");
-					}
-					else if (!kept.Contains(dependency))
-					{
-						problems.Add(path + ": its baked level refers to " + dependency + ", which the loader does not.");
-					}
-				}
-			}
-			Assert.IsEmpty(problems, string.Join("\n", problems));
-		}
-
 		// Why a loader does not refer to its own level's baked level, or null.
 		private static string ReferenceProblem(SerializedObject loader)
 		{
@@ -180,18 +125,6 @@ namespace RiseAndSwine.Tests.NameGuards
 				}
 			});
 			return loaders;
-		}
-
-		private static IEnumerable<string> Paths(SerializedProperty property)
-		{
-			for (int i = 0; i < property.arraySize; i++)
-			{
-				Object item = property.GetArrayElementAtIndex(i).objectReferenceValue;
-				if (item != null)
-				{
-					yield return AssetDatabase.GetAssetPath(item);
-				}
-			}
 		}
 
 		private static bool IsBaked(string path) => path.StartsWith(BakedFolder, StringComparison.Ordinal);

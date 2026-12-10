@@ -1,5 +1,5 @@
 """Tests of tools/ci/unity_test_plan.py: which Edit Mode test requests a local
-Unity check makes, and which replays it leaves to the parity check."""
+Unity check makes, and whether they ran the planned tests."""
 
 import json
 import os
@@ -30,9 +30,7 @@ TESTS = [
     test("PhysicsReplayTests.ReplayHooksAreInert"),
     test("PhysicsReplayTests.FilteredStrictMatchesBaseline", "PhysicsReplay"),
     test("PhysicsReplayTests.SimHostInvariance", "PhysicsReplay"),
-    test("PhysicsReplayTests.Strict", "PhysicsReplayCoveredByParity"),
-    test("PhysicsReplayTests.BakedPilotLevelsMatchBytes", "PhysicsReplayCoveredByParity"),
-    test("PhysicsReplayTests.BakedLevelsMatchBytes", explicit=True),
+    test("PhysicsReplayTests.Strict", "PhysicsReplay"),
     test("PhysicsReplayTests.Statistical", explicit=True),
 ]
 
@@ -45,67 +43,48 @@ def selected(tests, request):
 
 
 class PlanTests(unittest.TestCase):
-    def run_plan(self, tests, parity):
-        requests, skipped, why = test_plan.plan(tests, parity)
+    def run_plan(self, tests):
+        requests, why = test_plan.plan(tests)
         runs = [selected(tests, r) for r in requests]
         everything = {t["FullName"] for t in tests if not t["Explicit"]}
-        # No test runs twice, and nothing is lost but what was skipped.
+        # No test runs twice, and nothing is lost.
         self.assertEqual(sum(len(r) for r in runs), len(set().union(*runs)))
-        self.assertEqual(set().union(*runs) | set(skipped), everything)
-        self.assertFalse(set().union(*runs) & set(skipped))
-        return requests, skipped, why
+        self.assertEqual(set().union(*runs), everything)
+        return requests, why
 
     def test_quick_tests_first_and_replays_last(self):
-        requests, skipped, why = self.run_plan(TESTS, parity=False)
+        requests, why = self.run_plan(TESTS)
         self.assertIsNone(why)
         self.assertEqual(requests, [("first", "Category", "Uncategorized"),
-                                    ("last", "Category", "PhysicsReplay"),
-                                    ("last", "Category", "PhysicsReplayCoveredByParity")])
-        self.assertEqual(skipped, [])
-
-    def test_the_parity_check_covers_strict_and_the_pilot(self):
-        requests, skipped, _ = self.run_plan(TESTS, parity=True)
-        self.assertNotIn(("last", "Category", "PhysicsReplayCoveredByParity"), requests)
-        self.assertEqual(skipped, ["PhysicsReplayTests.BakedPilotLevelsMatchBytes", "PhysicsReplayTests.Strict"])
-
-    def test_another_test_in_the_covered_category_is_not_skipped(self):
-        tests = TESTS + [test("PhysicsReplayTests.SomethingNew", "PhysicsReplayCoveredByParity")]
-        requests, skipped, _ = self.run_plan(tests, parity=True)
-        self.assertIn(("last", "Category", "PhysicsReplayCoveredByParity"), requests)
-        self.assertEqual(skipped, [])
+                                    ("last", "Category", "PhysicsReplay")])
 
     def test_a_tree_without_categories_runs_as_before(self):
-        # Every tree before the categories: one request, everything in it,
-        # Strict included even when the parity check runs.
+        # Every tree before the categories: one request, everything in it.
         tests = [test("AudioTests.A"), test("PhysicsReplayTests.Strict"), test("X.Explicit", explicit=True)]
-        requests, skipped, why = self.run_plan(tests, parity=True)
+        requests, why = self.run_plan(tests)
         self.assertEqual(requests, [("first", "Category", "Uncategorized")])
-        self.assertEqual(skipped, [])
         self.assertIsNone(why)
 
     def test_an_unknown_category_runs_between_the_quick_tests_and_the_replays(self):
         tests = TESTS + [test("RenderingTests.Slow", "Rendering")]
-        requests, _, _ = self.run_plan(tests, parity=False)
-        self.assertEqual([r[2] for r in requests],
-                         ["Uncategorized", "Rendering", "PhysicsReplay", "PhysicsReplayCoveredByParity"])
+        requests, _ = self.run_plan(tests)
+        self.assertEqual([r[2] for r in requests], ["Uncategorized", "Rendering", "PhysicsReplay"])
 
     def test_a_test_in_two_categories_falls_back_to_one_request(self):
         tests = TESTS + [test("Twice", "PhysicsReplay", "Rendering")]
-        requests, skipped, why = self.run_plan(tests, parity=True)
+        requests, why = self.run_plan(tests)
         self.assertEqual(requests, [("first", "-", "-")])
-        self.assertEqual(skipped, [])
         self.assertIn("Twice", why)
 
     def test_categories_match_without_case(self):
         tests = [test("A"), test("B", "physicsreplay"), test("C", "PhysicsReplay")]
-        requests, _, why = self.run_plan(tests, parity=False)
+        requests, why = self.run_plan(tests)
         self.assertIsNone(why)
         self.assertEqual(len(requests), 2)
 
     def test_no_tests_is_one_request(self):
-        requests, skipped, why = test_plan.plan([test("X", explicit=True)], parity=True)
+        requests, why = test_plan.plan([test("X", explicit=True)])
         self.assertEqual(requests, [("first", "-", "-")])
-        self.assertEqual(skipped, [])
         self.assertTrue(why)
 
 
@@ -113,25 +92,22 @@ def status(*names):
     return {"status": "completed", "results": [{"fullName": n, "status": "Passed", "duration": 1.0} for n in names]}
 
 
-RAN_WITH_PARITY = [
+RAN = [
     status("AudioTests.A", "SaveCompatTests.B", "PhysicsReplayTests.ReplayHooksAreInert"),
-    status("PhysicsReplayTests.FilteredStrictMatchesBaseline", "PhysicsReplayTests.SimHostInvariance"),
+    status("PhysicsReplayTests.FilteredStrictMatchesBaseline", "PhysicsReplayTests.SimHostInvariance", "PhysicsReplayTests.Strict"),
 ]
 
 
 class VerifyTests(unittest.TestCase):
     def test_the_planned_tests_ran(self):
-        self.assertIsNone(test_plan.verify(TESTS, RAN_WITH_PARITY, parity=True))
-        everything = RAN_WITH_PARITY + [status("PhysicsReplayTests.Strict", "PhysicsReplayTests.BakedPilotLevelsMatchBytes")]
-        self.assertIsNone(test_plan.verify(TESTS, everything, parity=False))
+        self.assertIsNone(test_plan.verify(TESTS, RAN))
 
     def test_a_test_that_did_not_run_fails(self):
-        # Without parity Strict and the pilot are planned.
-        why = test_plan.verify(TESTS, RAN_WITH_PARITY, parity=False)
-        self.assertIn("planned but not run: PhysicsReplayTests.BakedPilotLevelsMatchBytes, PhysicsReplayTests.Strict", why)
+        why = test_plan.verify(TESTS, RAN[:1] + [status("PhysicsReplayTests.FilteredStrictMatchesBaseline", "PhysicsReplayTests.SimHostInvariance")])
+        self.assertIn("planned but not run: PhysicsReplayTests.Strict", why)
 
     def test_a_test_that_ran_twice_or_was_not_planned_fails(self):
-        why = test_plan.verify(TESTS, RAN_WITH_PARITY + [status("AudioTests.A", "Other.C")], parity=True)
+        why = test_plan.verify(TESTS, RAN + [status("AudioTests.A", "Other.C")])
         self.assertIn("ran more than once: AudioTests.A", why)
         self.assertIn("run but not planned: Other.C", why)
 
@@ -139,23 +115,23 @@ class VerifyTests(unittest.TestCase):
         # GPT-6.2-Astra's review of #502: a group whose tests all came back
         # Skipped passed the check.
         ran = [dict(s, results=[dict(r, status="Skipped", message="Ignored") if r["fullName"] == "AudioTests.A" else r
-                                for r in s["results"]]) for s in RAN_WITH_PARITY]
-        why = test_plan.verify(TESTS, ran, parity=True)
+                                for r in s["results"]]) for s in RAN]
+        why = test_plan.verify(TESTS, ran)
         self.assertIn("did not pass: AudioTests.A (Skipped: Ignored)", why)
-        inconclusive = [dict(s, results=[dict(r, status="Inconclusive") for r in s["results"]]) for s in RAN_WITH_PARITY]
-        self.assertIn("did not pass:", test_plan.verify(TESTS, inconclusive, parity=True))
+        inconclusive = [dict(s, results=[dict(r, status="Inconclusive") for r in s["results"]]) for s in RAN]
+        self.assertIn("did not pass:", test_plan.verify(TESTS, inconclusive))
 
     def test_two_planned_tests_of_one_name_need_two_results(self):
         # DeepSeek's review of #506: a result names no assembly, and the
         # check counted names as a set, so one passing result covered both.
         tests = [test("Dup.T", assembly="A"), test("Dup.T", assembly="B"), test("Other")]
         one = [status("Dup.T", "Other")]
-        self.assertIn("planned but not run: Dup.T (1 of 2 ran)", test_plan.verify(tests, one, parity=False))
-        self.assertIsNone(test_plan.verify(tests, [status("Dup.T", "Other"), status("Dup.T")], parity=False))
+        self.assertIn("planned but not run: Dup.T (1 of 2 ran)", test_plan.verify(tests, one))
+        self.assertIsNone(test_plan.verify(tests, [status("Dup.T", "Other"), status("Dup.T")]))
         three = [status("Dup.T", "Other"), status("Dup.T", "Dup.T")]
-        self.assertIn("ran more than once: Dup.T (3 times, 2 planned)", test_plan.verify(tests, three, parity=False))
+        self.assertIn("ran more than once: Dup.T (3 times, 2 planned)", test_plan.verify(tests, three))
         skipped = [status("Dup.T", "Other"), {"status": "completed", "results": [{"fullName": "Dup.T", "status": "Skipped"}]}]
-        self.assertIn("did not pass: Dup.T (Skipped)", test_plan.verify(tests, skipped, parity=False))
+        self.assertIn("did not pass: Dup.T (Skipped)", test_plan.verify(tests, skipped))
 
     def test_a_test_allowed_not_to_pass_may_skip_but_not_fail(self):
         audio = "AudioOutputTests.PlayOnAwakeStopsNativePlaybackAndKeepsItsTime"
@@ -166,14 +142,14 @@ class VerifyTests(unittest.TestCase):
             return [{"status": "completed", "results": [{"fullName": "A", "status": "Passed"},
                                                         {"fullName": audio, "status": audio_state},
                                                         {"fullName": "Save", "status": save_state}]}]
-        self.assertIsNone(test_plan.verify(tests, ran("Inconclusive", "Passed"), parity=False))
-        self.assertIn("did not pass", test_plan.verify(tests, ran("Failed", "Passed"), parity=False))
+        self.assertIsNone(test_plan.verify(tests, ran("Inconclusive", "Passed")))
+        self.assertIn("did not pass", test_plan.verify(tests, ran("Failed", "Passed")))
         # Only for this check: the maintainer's save is not on the machine.
-        self.assertIn("did not pass: Save", test_plan.verify(tests, ran("Passed", "Skipped"), parity=False))
-        self.assertIsNone(test_plan.verify(tests, ran("Passed", "Skipped"), parity=False, allowed=["Save"]))
+        self.assertIn("did not pass: Save", test_plan.verify(tests, ran("Passed", "Skipped")))
+        self.assertIsNone(test_plan.verify(tests, ran("Passed", "Skipped"), allowed=["Save"]))
 
     def test_explicit_tests_are_not_expected(self):
-        self.assertIsNone(test_plan.verify([test("A"), test("B", explicit=True)], [status("A")], parity=False))
+        self.assertIsNone(test_plan.verify([test("A"), test("B", explicit=True)], [status("A")]))
 
 
 class CommandTests(unittest.TestCase):
@@ -191,30 +167,31 @@ class CommandTests(unittest.TestCase):
 
     def test_reads_the_stream_test_list_writes(self):
         # `test list --format json` writes one object per test.
-        lines, _ = self.plan("\n".join(json.dumps(t) for t in TESTS) + "\n", "--parity")
+        lines, _ = self.plan("\n".join(json.dumps(t) for t in TESTS) + "\n")
         self.assertEqual(lines, [["run", "first", "Category", "Uncategorized"],
-                                 ["run", "last", "Category", "PhysicsReplay"],
-                                 ["skip", "PhysicsReplayTests.BakedPilotLevelsMatchBytes"],
-                                 ["skip", "PhysicsReplayTests.Strict"]])
+                                 ["run", "last", "Category", "PhysicsReplay"]])
 
     def test_reads_an_array(self):
         lines, _ = self.plan(json.dumps(TESTS))
-        self.assertEqual(len([line for line in lines if line[0] == "run"]), 3)
+        self.assertEqual(len([line for line in lines if line[0] == "run"]), 2)
 
     def test_verify(self):
         statuses = os.path.join(self.root, "editor.json")
         with open(statuses, "w", encoding="utf-8") as f:
-            f.write("\n".join(json.dumps(x) for x in RAN_WITH_PARITY) + "\n")
+            f.write("\n".join(json.dumps(x) for x in RAN) + "\n")
         listing = os.path.join(self.root, "list.json")
         with open(listing, "w", encoding="utf-8") as f:
             f.write("\n".join(json.dumps(t) for t in TESTS))
-        ok = subprocess.run([sys.executable, "-I", PLAN, "--verify", listing, "--parity", statuses],
+        ok = subprocess.run([sys.executable, "-I", PLAN, "--verify", listing, statuses],
                             capture_output=True, text=True, timeout=30)
         self.assertEqual((ok.returncode, ok.stdout), (0, ""), ok.stderr)
-        allowed = subprocess.run([sys.executable, "-I", PLAN, "--verify", listing, "--parity", statuses,
+        allowed = subprocess.run([sys.executable, "-I", PLAN, "--verify", listing, statuses,
                                   "--allow-not-passed", "Other.Name"], capture_output=True, text=True, timeout=30)
         self.assertEqual((allowed.returncode, allowed.stdout), (0, ""), allowed.stderr)
-        bad = subprocess.run([sys.executable, "-I", PLAN, "--verify", listing, statuses],
+        partial = os.path.join(self.root, "partial.json")
+        with open(partial, "w", encoding="utf-8") as f:
+            f.write(json.dumps(RAN[0]) + "\n")
+        bad = subprocess.run([sys.executable, "-I", PLAN, "--verify", listing, partial],
                              capture_output=True, text=True, timeout=30)
         self.assertEqual(bad.returncode, 1)
         self.assertIn("planned but not run", bad.stdout)
@@ -354,7 +331,7 @@ class CommandTests(unittest.TestCase):
 
     def test_an_unreadable_list_runs_everything(self):
         # Never fewer tests than one unfiltered request runs.
-        lines, stderr = self.plan("not json", "--parity")
+        lines, stderr = self.plan("not json")
         self.assertEqual(lines, [["run", "first", "-", "-"]])
         self.assertIn("cannot read", stderr)
 

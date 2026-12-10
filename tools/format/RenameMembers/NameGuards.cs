@@ -380,7 +380,7 @@ public sealed class NameGuards
 			return $"namecheck finds `{rename.Old}` on {type.Name} or a related type in {check}{keep}";
 		}
 		if (rename.LevelDataName && !checks.Contains(LevelData))
-			return "no level data names it, so [LevelDataName] would keep nothing";
+			return "no level data names it, so [LevelDataName] would keep nothing (Rovio's binary level data and the attribute are gone since I3 step (d))";
 		if (probe)
 			return null;
 		var taken = Lookups.FirstOrDefault(l => l.Name == rename.New && (family.Contains(l.Type) || l.Type.Length == 0));

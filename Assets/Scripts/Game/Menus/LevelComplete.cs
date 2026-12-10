@@ -1109,28 +1109,9 @@ namespace RiseAndSwine.Menus
 		public void LoadRaceLevel(string identifier)
 		{
 			SendSpecialLevelEnteredFlurryEvent(Singleton<GameManager>.Instance.CurrentLevelIdentifier, identifier);
-			if (Bundle.IsBundleLoaded("Episode_Race_Levels"))
-			{
-				Singleton<GameManager>.Instance.LoadRaceLevelFromLevelCompleteMenu(identifier);
-			}
-			else
-			{
-				StartCoroutine(LoadRaceLevelDelayed(identifier));
-			}
-		}
-
-		private IEnumerator LoadRaceLevelDelayed(string identifier)
-		{
-			if (!Bundle.IsBundleLoaded("Episode_Race_Levels"))
-			{
-				Bundle.LoadBundleAsync("Episode_Race_Levels", null);
-			}
-			while (!Bundle.IsBundleLoaded("Episode_Race_Levels"))
-			{
-				yield return null;
-			}
+			// The race levels' bundle held only their binary level data and is
+			// gone, so there is nothing to wait for (it used to load it first).
 			Singleton<GameManager>.Instance.LoadRaceLevelFromLevelCompleteMenu(identifier);
-			yield break;
 		}
 
 		public void LoadEndingCutscene()
@@ -1162,8 +1143,6 @@ namespace RiseAndSwine.Menus
 		private static void SendLevelFirstCompleted()
 		{
 		}
-
-		private const string RACELEVEL_BUNDLE = "Episode_Race_Levels";
 
 		[SerializeField]
 		private GameObject m_starOne;

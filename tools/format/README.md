@@ -390,10 +390,11 @@ mapping format, with `"new"` empty. Copy the ones worth renaming into
   `[Serializable]` type), and refused for any other: the tool puts
   `[FormerlySerializedAs("old")]` on its own line above the declaration and
   adds `using UnityEngine.Serialization;` if the file lacks it.
-  `"levelDataName": true` is required when level data names the member (see
-  the `[LevelDataName]` note), and refused when none does: the tool adds
-  `[LevelDataName("old")]` the same way. `list` sets both where they are
-  needed; leave them as `list` prints them.
+  `"levelDataName": true` asked for `[LevelDataName("old")]` while Rovio's
+  binary level data named members; the data and the attribute are gone since
+  I3 step (d), so it is now always refused (the flag stays readable for older
+  mappings). `list` sets `formerlySerializedAs` where it is needed; leave it
+  as `list` prints it.
 - An entry with a `"note"` is one the tool will refuse whatever the new name
   (a Unity message such as `Update`, a member data looks up, a member another
   string names ...); drop it. The note is ignored when the mapping is read.
@@ -441,7 +442,7 @@ and refuses, with the reason:
   `For<Report>()`), their base classes and their members' types) or with a
   serializer's attribute;
 - a name namecheck finds the data looking up on the member's type, a base type
-  or a derived type: level data (unless `levelDataName`), prefab, scene and
+  or a derived type: prefab, scene and
   asset YAML (unless `formerlySerializedAs` on a field: `MethodCaller` and
   `PullButton` targets and animation event receivers are methods and have no
   such attribute), animation curves and events (they bind by the current
@@ -462,9 +463,9 @@ and refuses, with the reason:
   rename, unless that call is listed in `RenameMembers/reflection-sites.txt`
   with where its names come from (data namecheck checks, or constants at the
   callers). A line lists one call: the member that makes it, as declared
-  (`ObjectDeserializer.SetProperty(object,string,object)`), the call with
-  its receiver and its first argument
-  (`component.GetType().GetField(propertyData.name)`), the reason; a new
+  (`UrpMigration.Set(SerializedObject,string,int)`), the call with its
+  receiver and its first argument (`serialized.FindProperty(name)`), the
+  reason; a new
   call in a listed member is not covered. `tools/check.py` (namecheck) fails
   when a call in `Assets` is not listed or a line no longer matches one, so
   the PR that adds such a call has to list it or use a literal or `nameof`.
@@ -728,11 +729,9 @@ It finds or makes the compile-input snapshot, builds the tools, runs
 `apply --write --commit-moves` with the IL2CPP configurations, and commits
 the rewrite together with the regenerated style baseline, the moved paths in
 the repository's tool inputs (every tracked text file except `docs/`,
-`.agents/`, `*.md` and `tools/format/`; `level-bake-inputs.txt` re-sorted as
-`LevelBaker` writes it), the C# that `local-unity-check.sh` sends to the
+`.agents/`, `*.md` and `tools/format/`), the C# that `local-unity-check.sh` sends to the
 Editor (`EVAL_SITES`), and the type names Unity keeps in assets: each moved
-MonoBehaviour's `m_EditorClassIdentifier` (which a re-save, such as a level
-rebake, rewrites) and the `typeName` of MethodCaller and EventSender
+MonoBehaviour's `m_EditorClassIdentifier` (which a re-save rewrites) and the `typeName` of MethodCaller and EventSender
 parameters, found with `tools/analysis/unity_yaml.py`; then it adds the
 rewrite to `.git-blame-ignore-revs`.
 It then checks, with the map's file moves applied to the old baseline, that

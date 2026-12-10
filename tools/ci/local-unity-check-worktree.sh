@@ -237,39 +237,6 @@ record_passed_tree() {
     fi
 }
 
-# The Unity inputs that passed the slow level checks, in $passed_level_inputs,
-# one per line:
-#   <Unity inputs key> <checks key> <unix time> <checks> <what passed>
-# where <checks> is "bake", "parity" or "bake,parity", the ones that ran. A
-# tree whose Unity inputs (affected.py unity-inputs-key: the paths and
-# contents of every file Unity reads) are those of a tree on which a check
-# ran them and passed, under the same checks key (the same scripts, Editor,
-# macOS and save baseline), gets the same result from them: a PR that passed
-# and then merged a main that moved only outside what Unity reads (notes,
-# docs, most of tools/). The key covers all of Unity's side, not only the
-# files that choose the phases (affected.py level-bake and level-parity):
-# the phases also read the replay test assemblies, the project settings and
-# everything a level loads (GPT's review of #442). Only checks that passed
-# end to end are recorded, with the checks that ran in them.
-
-# Prints what passed check $3 on Unity inputs key $1 under checks key $2.
-passed_level_inputs() {
-    [[ -f "$passed_level_inputs" && -n "$1" ]] || return 1
-    awk -v level="$1" -v key="$2" -v check="$3" '
-        $1 == level && $2 == key && ("," $4 ",") ~ ("," check ",") { found = $0 }
-        END { if (found == "") exit 1; sub(/^[^ ]+ [^ ]+ [^ ]+ [^ ]+ /, "", found); print found }' "$passed_level_inputs"
-}
-
-# Records that the checks $3 passed on Unity inputs key $1 under checks key
-# $2; $4 says what passed.
-record_passed_level_inputs() {
-    [[ -n "$1" && -n "$3" ]] || return 0
-    printf '%s %s %s %s %s\n' "$1" "$2" "$(date +%s)" "$3" "$4" >>"$passed_level_inputs" || return 1
-    if [[ "$(wc -l <"$passed_level_inputs")" -gt "$PASSED_TREES_KEEP" ]]; then
-        tail -n "$PASSED_TREES_KEEP" "$passed_level_inputs" >"$passed_level_inputs.new" && mv "$passed_level_inputs.new" "$passed_level_inputs"
-    fi
-}
-
 # Prints what passed on the tree head $1 would be tested on, its merge with
 # origin/main; returns 1 when that tree did not pass under key $2.
 head_passed() {

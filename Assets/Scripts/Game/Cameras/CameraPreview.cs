@@ -160,15 +160,12 @@ namespace RiseAndSwine.Cameras
 			}
 
 			[FormerlySerializedAs("position")]
-			[LevelDataName("position")]
 			public Vector2 Position;
 
 			[FormerlySerializedAs("zoom")]
-			[LevelDataName("zoom")]
 			public float Zoom = 2f;
 
 			[FormerlySerializedAs("easing")]
-			[LevelDataName("easing")]
 			public EasingAnimation Easing;
 		}
 	}

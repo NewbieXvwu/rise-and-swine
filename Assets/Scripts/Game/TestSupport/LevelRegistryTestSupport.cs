@@ -26,16 +26,14 @@ namespace RiseAndSwine.TestSupport
 		// Episode 2 is fourth of the main episodes (episodes 1, 3, 4, 2, 5, 6).
 		private const int Episode2Index = 3;
 
-		// The bundle each episode button fell back to before the definitions:
-		// the table Bundle.GetAssetBundleID had for a main episode's index, and
-		// the two names EpisodeButton wrote for the race levels and the
-		// sandboxes.
+		// The bundle of each main episode by its index: the table
+		// Bundle.GetAssetBundleID had before the definitions. The race levels
+		// and the sandboxes need none since their bundles, which held only
+		// their binary level data, were deleted (I3 step (d)).
 		private static readonly string[] s_mainEpisodeBundles =
 		{
 			"Episode_1_Levels", "Episode_3_Levels", "Episode_4_Levels", "Episode_2_Levels", "Episode_5_Levels", "Episode_6_Levels",
 		};
-		private const string RaceBundle = "Episode_Race_Levels";
-		private const string SandboxBundle = "Episode_Sandbox_Levels";
 		private const int EpisodeButtonCount = 16;
 
 		/// <summary>
@@ -88,14 +86,16 @@ namespace RiseAndSwine.TestSupport
 		/// The registries hold GameData's definitions in its order and are
 		/// frozen. Every level's content is the path of one asset, as it is on
 		/// disk, a loader of the level's scene that loading it as the game does
-		/// finds; and its bundle, its own or its episode's default, is the one
-		/// that loader names.
+		/// finds, with a baked level; and its bundle is its main episode's
+		/// (no level names its own), a bundle Bundle.prefab lists, or none
+		/// for the race levels and the sandboxes.
 		/// </summary>
 		public static string CheckRegistries(Object asset)
 		{
 			GameData gameData = (GameData)asset;
 			List<string> errors = new List<string>();
 			(Registry<EpisodeDefinition> episodes, Registry<LevelDefinition> levels) = LevelRegistry.Build(gameData);
+			HashSet<string> listed = new HashSet<string>(ListedBundles(), StringComparer.Ordinal);
 			try
 			{
 				if (!episodes.All.SequenceEqual(gameData.Episodes) || !levels.All.SequenceEqual(gameData.Levels))
@@ -119,10 +119,20 @@ namespace RiseAndSwine.TestSupport
 							errors.Add($"'{id}': {level.Content} is not a loader of {level.SceneName()}");
 							continue;
 						}
-						string bundle = level.Bundle.Length > 0 ? level.Bundle : episode.DefaultBundle;
-						if (bundle != levelLoader.AssetBundleName)
+						if (levelLoader.BakedLevel == null)
 						{
-							errors.Add($"'{id}' loads the bundle {bundle}, its loader names {levelLoader.AssetBundleName}");
+							errors.Add($"'{id}': {level.Content} refers to no baked level");
+						}
+						string expected = LegacyEpisodeIds.TryGetRow(episode.Id, out LegacyEpisodeIds.Row row) && row.Index != LegacyEpisodeIds.NoIndex
+							? s_mainEpisodeBundles[row.Index] : string.Empty;
+						string bundle = LevelRegistry.BundleOf(level);
+						if (level.Bundle.Length > 0 || bundle != expected)
+						{
+							errors.Add($"'{id}' loads the bundle '{bundle}' (its own '{level.Bundle}'), not '{expected}'");
+						}
+						else if (bundle.Length > 0 && !listed.Contains(bundle))
+						{
+							errors.Add($"'{id}' loads the bundle {bundle}, which Bundle.prefab does not list");
 						}
 					}
 				}
@@ -151,9 +161,8 @@ namespace RiseAndSwine.TestSupport
 
 		/// <summary>
 		/// Each of the 16 episode button prefabs makes itself unavailable on
-		/// the bundle it did before the definitions: its own when it names one
-		/// (the four sandboxes in Episode_Sandbox_Levels_2), otherwise its main
-		/// episode's, the race levels' or the sandboxes'.
+		/// its main episode's bundle, as it did before the definitions; a race
+		/// or sandbox button names no bundle, and is available without one.
 		/// </summary>
 		public static string CheckEpisodeButtons(Object asset)
 		{
@@ -171,15 +180,15 @@ namespace RiseAndSwine.TestSupport
 					continue;
 				}
 				buttons++;
-				string expected = !string.IsNullOrEmpty(button.OwnBundleName) ? button.OwnBundleName
-					: button.Type == GameManager.EpisodeType.Normal ? s_mainEpisodeBundles[button.Index]
-					: button.Type == GameManager.EpisodeType.Race ? RaceBundle
-					: button.Type == GameManager.EpisodeType.Sandbox ? SandboxBundle
-					: button.OwnBundleName;
+				string expected = button.Type == GameManager.EpisodeType.Normal ? s_mainEpisodeBundles[button.Index] : string.Empty;
 				string actual = EpisodeButton.BundleName(button.Type, button.Index, button.OwnBundleName, mainEpisodes, episodes);
-				if (actual != expected)
+				if (!string.IsNullOrEmpty(button.OwnBundleName) || actual != expected)
 				{
-					errors.Add($"{prefab.name} waits for {actual}, before the definitions {expected}");
+					errors.Add($"{prefab.name} waits for '{actual}' (its own '{button.OwnBundleName}'), not '{expected}'");
+				}
+				if (button.Type != GameManager.EpisodeType.Normal && !EpisodeButton.IsAvailable(actual))
+				{
+					errors.Add($"{prefab.name} is unavailable without a bundle");
 				}
 			}
 			if (buttons != EpisodeButtonCount)
@@ -187,6 +196,14 @@ namespace RiseAndSwine.TestSupport
 				errors.Add($"{buttons} prefabs have an EpisodeButton, not {EpisodeButtonCount}");
 			}
 			return errors.Count == 0 ? null : string.Join("\n", errors);
+		}
+
+		// The bundles Bundle.prefab registers (Bundle.assetBundles), which the
+		// game can load.
+		private static IEnumerable<string> ListedBundles()
+		{
+			Bundle bundle = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/Bundle.prefab").GetComponent<Bundle>();
+			return bundle.assetBundles.Select(entry => entry.assetBundleId);
 		}
 
 		/// <summary>

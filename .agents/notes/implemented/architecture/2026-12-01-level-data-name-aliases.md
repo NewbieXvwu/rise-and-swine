@@ -8,6 +8,8 @@ Status: implemented
 
 ## Decision
 
+2026-12-10 起，`[LevelDataName]` 随二进制关卡数据和 `ObjectDeserializer` 一起删除（[删掉二进制关卡路径](2026-12-10-delete-binary-level-path.md)）；烘焙关卡里的关卡值按序列化字段名存，改名只用 `[FormerlySerializedAs]`。下文按删除前的样子记录。
+
 - 游戏程序集新增密封的 `LevelDataNameAttribute(string name)`（`AttributeTargets.Field | AttributeTargets.Property`，`AllowMultiple = true`，`Inherited = false`，只读 `Name`）。特性里的字面量是旧名的唯一来源，按序数、区分大小写匹配。
 - `ObjectDeserializer` 先按原有 CLR 规则直接解析，失败后才查别名：
   - 标量（Integer、Float、String、Boolean、Enum、Bounds、ObjectReference）：直接字段 → 直接属性 → 别名字段 → 别名属性（须有 setter），然后才是原有的引擎分支（`Behaviour.m_Enabled`、`Camera` 的 `orthographic size`、`Keyframe` 的 `inSlope`/`outSlope`）、忽略名单和 `ReportMissing`。`Keyframe` 的 `time` 与 `Rigidbody` 的 `m_IsKinematic` 改写照旧发生在原来的位置。

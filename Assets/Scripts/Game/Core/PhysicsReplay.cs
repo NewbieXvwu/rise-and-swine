@@ -241,288 +241,14 @@ namespace RiseAndSwine.Core
 		private static string PrepareSession(bool statistical, string filterOverride, bool forceCompare, out int batchCount) =>
 			PrepareSessionCore(statistical, filterOverride, forceCompare, out batchCount, null, true, null, true);
 
-		// Test-only: plans the level baker's check. Every selected level runs
-		// twice, in separate Play sessions with the same canonical start times:
-		// first loaded from its binary data, then from its baked prefab
-		// (LevelLoader.DataSource). Each batch of baked runs follows the binary
-		// runs of the same levels and compares itself with them as it goes: the
-		// loaded scene (LevelSceneSnapshot) and every blueprint's full physics
-		// trace, so only the files of a pair that differs stay on disk.
-		// CompleteLevelSourceCheck checks those comparisons, the hashes, and the
-		// binary runs against the strict baseline when this machine has one.
-		// filterPattern null selects every level. borrowedBlueprint: a
-		// contraption (TextAsset path) to replay a level that has no blueprint of
-		// its own (a sandbox) with, as "<level>/borrowed"; the baseline has no
-		// such entry, so only the two loaders are compared. secondSource Bytes
-		// compares the binary loader with itself in another Play session: what
-		// differs then is not the baked level's doing.
-		internal static string PrepareLevelSourceCheck(string filterPattern, out int batchCount, string borrowedBlueprint = null,
-			LevelLoader.DataSource secondSource = LevelLoader.DataSource.Baked) =>
-			PrepareLevelSourceCheckCore(filterPattern, out batchCount, borrowedBlueprint, secondSource, false);
-
-		// The blueprint the level source checks replay a sandbox with.
-		private const string SandboxBorrowedBlueprint = "Assets/TextAsset/episode_6_level_17_contraption.bytes";
-
-		// Writes the level source check of the selected levels (filterPattern
-		// null selects every level) to PHYSICS_REPLAY_EXPORT_PLAN for the macOS
-		// replay player (compare_macos_players.py level-source), without
-		// replaying it: the player runs each batch in its own process, binary
-		// then baked, and its last batch completes the check
-		// (CompleteLevelSourceCheck). The player's runs are compared with each
-		// other, never with this machine's Editor baseline, so the plan records.
-		public static string ExportLevelSourcePlan(string filterPattern, out int batchCount)
-		{
-			Require(Environment.GetEnvironmentVariable(ExportPlanVariable) != null,
-				$"{ExportPlanVariable} must name the plan file to write.");
-			return PrepareLevelSourceCheckCore(filterPattern, out batchCount, SandboxBorrowedBlueprint, LevelLoader.DataSource.Baked, true);
-		}
-
-		private static string PrepareLevelSourceCheckCore(string filterPattern, out int batchCount, string borrowedBlueprint,
-			LevelLoader.DataSource secondSource, bool forPlayers)
-		{
-			string platform = $"{Application.platform}-{RuntimeInformation.ProcessArchitecture}".ToLowerInvariant();
-			string machine = Application.platform == RuntimePlatform.LinuxEditor ?
-				$"{platform}.{CpuSlug(SystemInfo.processorType)}" : platform;
-			bool hasBaseline = File.Exists(Path.Combine("tools", "physics-replay", "baselines", $"{machine}.strict.json"));
-			string sessionPath = PrepareSessionCore(false, filterPattern, true, out _, null, false, forPlayers || !hasBaseline, true);
-			SessionStateData session = JsonUtility.FromJson<SessionStateData>(File.ReadAllText(sessionPath));
-			// The blueprint goes into the plan, so a player, which has no Asset
-			// Database, replays the same bytes as the Editor.
-			string borrowedData = string.Empty;
-			if (!string.IsNullOrEmpty(borrowedBlueprint))
-			{
-				Require(File.Exists(borrowedBlueprint), $"The borrowed blueprint {borrowedBlueprint} does not exist.");
-				borrowedData = Convert.ToBase64String(File.ReadAllBytes(borrowedBlueprint));
-			}
-			var batches = new List<BatchPlan>();
-			foreach (BatchPlan batch in session.batches)
-			{
-				foreach (bool second in new[] { false, true })
-				{
-					batches.Add(new BatchPlan
-					{
-						startLevelIndex = batch.startLevelIndex,
-						levelIndices = new List<int>(batch.levelIndices),
-						loaderPaths = new List<string>(batch.loaderPaths),
-						levelSource = (second ? secondSource : LevelLoader.DataSource.Bytes).ToString(),
-						borrowedBlueprint = borrowedBlueprint ?? string.Empty,
-						BorrowedBlueprintData = borrowedData,
-						ComparesWithFirst = second,
-					});
-				}
-			}
-			session.batches = batches;
-			session.SecondSource = secondSource.ToString();
-			// Both loaders write the loaded scene and their full physics traces,
-			// and the comparison requires them to be the same byte for byte: the
-			// hash covers only bodies, the trace also colliders, joints, mass,
-			// centre of mass, inertia and cooking options before the first step,
-			// and the scene every object, component and serialized value.
-			session.traceFolder = Path.Combine(ReportDirectory, "level-source-traces");
-			if (Directory.Exists(session.traceFolder))
-			{
-				Directory.Delete(session.traceFolder, true);
-			}
-			batchCount = batches.Count;
-			File.WriteAllText(sessionPath, JsonUtility.ToJson(session, true));
-			if (forPlayers)
-			{
-				// Replaces the copy PrepareSessionCore exported before the batches
-				// were split by source.
-				File.Copy(sessionPath, Environment.GetEnvironmentVariable(ExportPlanVariable), true);
-			}
-			return sessionPath;
-		}
 #endif
-
-		// Compares the two loaders of a PrepareLevelSourceCheck session entry by
-		// entry (hash, simulated steps, result, and the full physics trace byte
-		// for byte), and the binary loader's entries with the strict baseline
-		// unless the session records. Every planned level must have loaded from
-		// each source and written its loaded scene from both. Returns the
-		// comparison as a Markdown table, also written next to the session's
-		// report. The Editor test calls it after the last batch, a replay player
-		// at the end of its last batch.
-		public static string CompleteLevelSourceCheck(string sessionPath)
-		{
-			SessionStateData session;
-			try
-			{
-				session = JsonUtility.FromJson<SessionStateData>(File.ReadAllText(sessionPath));
-			}
-			finally
-			{
-				CleanupSession(sessionPath);
-			}
-			var bytes = session.results.Where(row => !row.key.StartsWith(BakedKeyPrefix, StringComparison.Ordinal))
-				.ToDictionary(row => row.key, StringComparer.Ordinal);
-			var baked = session.results.Where(row => row.key.StartsWith(BakedKeyPrefix, StringComparison.Ordinal))
-				.ToDictionary(row => row.key.Substring(BakedKeyPrefix.Length), StringComparer.Ordinal);
-			Dictionary<string, Result> expected = null;
-			if (!session.record)
-			{
-				Report baseline = JsonUtility.FromJson<Report>(File.ReadAllText(session.baselinePath));
-				var filter = new Regex(session.selection, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-				expected = baseline.results.Where(row => filter.IsMatch(LoaderPath(row.key))).ToDictionary(row => row.key, StringComparer.Ordinal);
-			}
-			var compared = new Dictionary<string, string>(StringComparer.Ordinal);
-			foreach (LevelSourceComparison comparison in session.SourceComparisons)
-			{
-				compared[comparison.Key] = comparison.Difference;
-			}
-			var loads = session.LevelLoads.ToLookup(load => load.Level, load => load.Source, StringComparer.Ordinal);
-			LevelLoader.DataSource secondSource = (LevelLoader.DataSource)Enum.Parse(typeof(LevelLoader.DataSource), session.SecondSource);
-			var errors = new List<string>();
-			var table = new System.Text.StringBuilder();
-			string second = secondSource == LevelLoader.DataSource.Baked ? "Baked prefab" : "Binary data again";
-			table.AppendLine($"| Level / blueprint | Binary data: hash, steps, result | {second}: hash, steps, result | Baseline | Equal |");
-			table.AppendLine("|---|---|---|---|---|");
-			// The loaded scenes first, one row per planned level: a level that
-			// wrote no scene from either run, a sandbox too, is missing it.
-			foreach (string level in session.batches.Where(batch => !batch.ComparesWithFirst).SelectMany(batch => batch.loaderPaths)
-				.Select(LevelName).Distinct().OrderBy(level => level, StringComparer.Ordinal))
-			{
-				string key = level + SceneSuffix;
-				string difference = Compared(compared, key);
-				if (difference.Length != 0)
-				{
-					errors.Add($"{key}: the loaded scenes differ: {difference}");
-				}
-				// Every attempt required its level to load from the planned
-				// source; this is the record that each level did, once per run.
-				string first = string.Join(", ", loads[level]);
-				string other = string.Join(", ", loads[BakedKeyPrefix + level]);
-				bool loadedAsPlanned = first == nameof(LevelLoader.DataSource.Bytes) && other == secondSource.ToString();
-				if (!loadedAsPlanned)
-				{
-					errors.Add($"{key}: loaded from \"{first}\" and \"{other}\", not {LevelLoader.DataSource.Bytes} and {secondSource}");
-				}
-				table.AppendLine($"| {key} | loaded from {first} | loaded from {other} | | {(difference.Length == 0 && loadedAsPlanned ? "yes" : "NO")} |");
-			}
-			foreach (string key in bytes.Keys.Union(baked.Keys).OrderBy(key => key, StringComparer.Ordinal))
-			{
-				bytes.TryGetValue(key, out Result a);
-				baked.TryGetValue(key, out Result b);
-				Result c = null;
-				expected?.TryGetValue(key, out c);
-				bool same = a != null && b != null && a.missing == b.missing && a.hash == b.hash &&
-					a.simulatedSteps == b.simulatedSteps && a.passes == b.passes && a.runs == b.runs && a.startTicks == b.startTicks;
-				if (!same)
-				{
-					errors.Add($"{key}: binary {Show(a)}, baked {Show(b)}");
-				}
-				else if (!a.missing)
-				{
-					string traceDifference = Compared(compared, key);
-					if (traceDifference.Length != 0)
-					{
-						same = false;
-						errors.Add($"{key}: the physics traces differ: {traceDifference}");
-					}
-				}
-				if (expected != null && !key.EndsWith(BorrowedSuffix, StringComparison.Ordinal) && (a == null || c == null || a.missing != c.missing ||
-					(!a.missing && (a.hash != c.hash || a.simulatedSteps != c.simulatedSteps || a.passes != c.passes))))
-				{
-					errors.Add($"{key}: binary {Show(a)} differs from the baseline {Show(c)}");
-				}
-				table.AppendLine($"| {key} | {Show(a)} | {Show(b)} | {(expected == null ? "not compared" : Show(c))} | {(same ? "yes" : "NO")} |");
-			}
-			if (expected != null)
-			{
-				foreach (string key in expected.Keys.Except(bytes.Keys))
-				{
-					errors.Add($"{key}: in the baseline but not run");
-				}
-			}
-			Require(bytes.Count > 0 && bytes.Values.Any(row => !row.missing), "The level source check ran no blueprint.");
-			if (errors.Count != 0)
-			{
-				// The table is the check's report, in a player's evidence too.
-				table.AppendLine().AppendLine("Differences:").AppendLine();
-				foreach (string error in errors)
-				{
-					table.AppendLine("- " + error);
-				}
-			}
-			// Where the time went, for the local check's timing line.
-			table.AppendLine().AppendLine(string.Format(CultureInfo.InvariantCulture,
-				"Time in the batches: {0:0} s, of which {1:0} s writing the loaded scenes, {2:0} s writing the physics traces, {3:0} s comparing the two runs' files.",
-				session.totalSeconds, session.SnapshotSeconds, session.TraceSeconds, session.CompareSeconds));
-			Debug.Log("Physics replay level source check:\n" + table);
-			string reportFolder = Path.GetDirectoryName(Path.GetFullPath(session.outputPath));
-			Directory.CreateDirectory(reportFolder);
-			File.WriteAllText(Path.Combine(reportFolder, "level-source-check.md"), table.ToString());
-			Require(errors.Count == 0, string.Join("\n", errors));
-			// Pairs that differ are kept for the diff, and PHYSICS_REPLAY_TRACE
-			// keeps them all.
-			if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PHYSICS_REPLAY_TRACE")) && Directory.Exists(session.traceFolder))
-			{
-				Directory.Delete(session.traceFolder, true);
-			}
-			return table.ToString();
-		}
-
-		// What the baked batch recorded for a pair: empty when it was the same,
-		// where it first differs otherwise.
-		private static string Compared(Dictionary<string, string> compared, string key) =>
-			compared.TryGetValue(key, out string difference) ? difference : "the baked run did not compare it";
-
-		// Compares a baked run's file with the binary run's and deletes both when
-		// they are the same, unless PHYSICS_REPLAY_TRACE asks to keep them.
-		private static LevelSourceComparison CompareWithBytes(string key, string bytesPath, string bakedPath)
-		{
-			string difference = TraceDifference(bytesPath, bakedPath);
-			if (difference == null && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PHYSICS_REPLAY_TRACE")))
-			{
-				File.Delete(bytesPath);
-				File.Delete(bakedPath);
-			}
-			return new LevelSourceComparison { Key = key, Difference = difference ?? string.Empty };
-		}
-
-		private static string SnapshotPath(string level, string sessionFolder)
-		{
-			string trace = TracePath(level, sessionFolder);
-			return trace == null ? null : Path.ChangeExtension(trace, ".scene.txt");
-		}
-
-		// Where two trace files first differ, or null when they are the same
-		// byte for byte.
-		private static string TraceDifference(string bytesPath, string bakedPath)
-		{
-			if (bytesPath == null || !File.Exists(bytesPath) || bakedPath == null || !File.Exists(bakedPath))
-			{
-				return $"a trace is missing ({bytesPath}, {bakedPath})";
-			}
-			if (File.ReadAllBytes(bytesPath).AsSpan().SequenceEqual(File.ReadAllBytes(bakedPath)))
-			{
-				return null;
-			}
-			string[] a = File.ReadAllLines(bytesPath);
-			string[] b = File.ReadAllLines(bakedPath);
-			for (int i = 0; i < Math.Max(a.Length, b.Length); i++)
-			{
-				string lineA = i < a.Length ? a[i] : "(end)";
-				string lineB = i < b.Length ? b[i] : "(end)";
-				if (lineA != lineB)
-				{
-					return $"line {i + 1} of {bytesPath} is \"{lineA}\", baked \"{lineB}\" (both kept)";
-				}
-			}
-			return $"{bytesPath} and {bakedPath} differ in their line endings (both kept)";
-		}
 
 		// With PHYSICS_REPLAY_TRACE set to a folder, every attempt writes its
 		// physics state there (PhysicsTrace): diff two runs to find the first body
-		// that differs. A level source check writes them to its own folder
-		// otherwise.
-		private static string TracePath(string key, string sessionFolder)
+		// that differs.
+		private static string TracePath(string key)
 		{
 			string folder = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_TRACE");
-			if (string.IsNullOrEmpty(folder))
-			{
-				folder = sessionFolder;
-			}
 			if (string.IsNullOrEmpty(folder))
 			{
 				return null;
@@ -530,14 +256,6 @@ namespace RiseAndSwine.Core
 			Directory.CreateDirectory(folder);
 			return Path.Combine(folder, key.Replace('/', '_').Replace(':', '_') + ".txt");
 		}
-
-		private static string Show(Result row) =>
-			row == null ? "not run" : row.missing ? "no blueprint" : $"{row.hash}, {row.simulatedSteps}, {(row.passes > 0 ? "pass" : "fail")}";
-
-
-		private const string BakedKeyPrefix = "baked:";
-		private const string BorrowedSuffix = "/borrowed";
-		private const string SceneSuffix = "/scene";
 
 #if UNITY_EDITOR
 		private static string PrepareSessionCore(bool statistical, string filterOverride, bool forceCompare, out int batchCount,
@@ -899,27 +617,10 @@ namespace RiseAndSwine.Core
 			bool oldSkipOnlineLogin = HatchManager.SkipOnlineLoginForTests;
 			float timestep = session.timestep;
 			bool flushDeferredLightInit = session.flushDeferredLightInit;
-			LevelLoader.DataSource? levelSource = string.IsNullOrEmpty(batch.levelSource) ? (LevelLoader.DataSource?)null :
-				(LevelLoader.DataSource)Enum.Parse(typeof(LevelLoader.DataSource), batch.levelSource);
-			// The second run of a level source check, whose keys and files carry
-			// the baked prefix, also when it loads the binary data again.
-			bool secondRun = batch.ComparesWithFirst;
-			string keyPrefix = secondRun ? BakedKeyPrefix : string.Empty;
 			string stepHashPath = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_STEP_HASHES");
 			var stopwatch = Stopwatch.StartNew();
-			// What the level source check spends its time on, for its report.
-			var snapshotTime = new Stopwatch();
-			var compareTime = new Stopwatch();
-			TimeSpan traceTime = TimeSpan.Zero;
 			Scene replayScene = default;
 			var batchResults = new List<Result>();
-			var batchComparisons = new List<LevelSourceComparison>();
-			var batchLoads = new List<LevelLoad>();
-			// The blueprint a sandbox replays, from the plan's bytes, made when a
-			// level first needs it (as the Editor once loaded the asset).
-			TextAsset borrowed = null;
-			Require(string.IsNullOrEmpty(batch.borrowedBlueprint) || !string.IsNullOrEmpty(batch.BorrowedBlueprintData),
-				$"The plan has no data for the borrowed blueprint {batch.borrowedBlueprint}.");
 
 			try
 			{
@@ -984,7 +685,7 @@ namespace RiseAndSwine.Core
 					string path = batch.loaderPaths[i];
 					int localLevel = batch.levelIndices[i] - batch.startLevelIndex;
 					var loader = LoadReplayLoader(path);
-					string episodeBundle = loader.AssetBundleName;
+					string episodeBundle = BundleOfLoader(path);
 					if (UseStagedEpisodeBundles && !string.IsNullOrEmpty(episodeBundle) && !Bundle.IsBundleLoaded(episodeBundle))
 					{
 						Bundle.LoadBundleAsync(episodeBundle);
@@ -995,8 +696,6 @@ namespace RiseAndSwine.Core
 						}
 						Require(Bundle.IsBundleLoaded(episodeBundle), $"Failed to load {episodeBundle} for {path}.");
 					}
-					Require(levelSource != LevelLoader.DataSource.Baked || loader.BakedLevel != null,
-						$"{path} has no baked level to load.");
 					string level = LevelName(path);
 					// Each attempt begins with freshly instantiated level objects and joints.
 					var entries = new List<Result>();
@@ -1029,37 +728,11 @@ namespace RiseAndSwine.Core
 							replayScene = SceneManager.CreateScene(loader.SceneName, new CreateSceneParameters(LocalPhysicsMode.Physics3D));
 							SceneManager.SetActiveScene(replayScene);
 							ReplayFixture.Scene = replayScene.GetPhysicsScene();
-							LevelLoader.DataSource loadedFrom = InstantiateLoader(loader, levelSource, level);
+							InstantiateLoader(loader, level);
 							yield return null;
 
 							var manager = Object.FindAnyObjectByType<LevelManager>();
 							Require(manager && manager.gameObject.scene == replayScene, $"Level manager failed to load for {level}.");
-							if (levelSource.HasValue && solution == 0 && sample == 0)
-							{
-								batchLoads.Add(new LevelLoad { Level = keyPrefix + level, Source = loadedFrom.ToString() });
-								// The level as the game sees it once it has loaded and
-								// started, before any blueprint is built (the Editor
-								// only: LevelSceneSnapshot reads SerializedObject), and
-								// what PhysX has made of its bodies, colliders and
-								// joints, apart from the first step's snapshot: the
-								// only physics a level without a blueprint shows.
-								string snapshot = SnapshotPath(keyPrefix + level, session.traceFolder);
-								snapshotTime.Start();
-								using (var writer = new StreamWriter(snapshot, false))
-								{
-#if UNITY_EDITOR
-									LevelSceneSnapshot.Write(replayScene, writer);
-#endif
-									PhysicsTrace.WriteSnapshot(replayScene, writer, "physics once loaded");
-								}
-								snapshotTime.Stop();
-								if (secondRun)
-								{
-									compareTime.Start();
-									batchComparisons.Add(CompareWithBytes(level + SceneSuffix, SnapshotPath(level, session.traceFolder), snapshot));
-									compareTime.Stop();
-								}
-							}
 							// Every shipped template comes from the loader, and the clones
 							// enter PhysX in reverse loader order, as in the original game.
 							int[] records = manager.DynamicObjectTemplates
@@ -1091,7 +764,7 @@ namespace RiseAndSwine.Core
 										new CreateSceneParameters(LocalPhysicsMode.Physics3D));
 									SceneManager.SetActiveScene(replayScene);
 									ReplayFixture.Scene = replayScene.GetPhysicsScene();
-									InstantiateLoader(loader, null, level);
+									InstantiateLoader(loader, level);
 									yield return null;
 
 									var reloadedManager = Object.FindAnyObjectByType<LevelManager>();
@@ -1107,29 +780,19 @@ namespace RiseAndSwine.Core
 							}
 							var blueprints = manager.ThreeStarContraptions
 								.Where(asset => asset && asset != manager.OneStarContraption).ToArray();
-							bool borrows = !manager.OneStarContraption && blueprints.Length == 0 && !string.IsNullOrEmpty(batch.borrowedBlueprint);
-							if (borrows && !borrowed)
-							{
-								borrowed = new TextAsset(Convert.FromBase64String(batch.BorrowedBlueprintData));
-								borrowed.name = Path.GetFileNameWithoutExtension(batch.borrowedBlueprint);
-							}
 							Require(1 + blueprints.Length <= MaxSolutionsPerLevel,
 								$"Level {level} has {1 + blueprints.Length} blueprints (max {MaxSolutionsPerLevel}).");
 							if (solution == 0 && sample == 0)
 							{
-								entries.Add(new Result { key = $"{keyPrefix}{level}/one-star" });
+								entries.Add(new Result { key = $"{level}/one-star" });
 								if (blueprints.Length == 0)
 								{
-									entries.Add(new Result { key = $"{keyPrefix}{level}/three-star", missing = true });
+									entries.Add(new Result { key = $"{level}/three-star", missing = true });
 								}
 								for (int blueprintIndex = 0; blueprintIndex < blueprints.Length; blueprintIndex++)
 								{
 									string label = blueprintIndex == 0 ? "three-star" : $"three-star-{blueprintIndex + 1}";
-									entries.Add(new Result { key = $"{keyPrefix}{level}/{label}" });
-								}
-								if (borrows)
-								{
-									entries.Add(new Result { key = $"{keyPrefix}{level}{BorrowedSuffix}" });
+									entries.Add(new Result { key = $"{level}/{label}" });
 								}
 							}
 							var result = entries[solution];
@@ -1138,8 +801,7 @@ namespace RiseAndSwine.Core
 								result.startTicks = startTicks;
 							}
 							var blueprint = solution == 0 ? manager.OneStarContraption :
-								solution - 1 < blueprints.Length ? blueprints[solution - 1] :
-								result.key.EndsWith(BorrowedSuffix, StringComparison.Ordinal) && borrows ? borrowed : null;
+								solution - 1 < blueprints.Length ? blueprints[solution - 1] : null;
 							if (blueprint)
 							{
 								// Observe the goal transition without running the results/rewards screen.
@@ -1195,7 +857,7 @@ namespace RiseAndSwine.Core
 								stepFailure = null;
 								attempt = new Attempt(replayScene, statistical, timestep);
 								attempt.Key = result.key;
-								attempt.TracePath = TracePath(result.key, session.traceFolder);
+								attempt.TracePath = TracePath(result.key);
 								attempt.StepHashes = stepHashPath == null ? null : new List<ulong>();
 								for (int tick = 1; tick <= steps; tick++)
 								{
@@ -1248,15 +910,7 @@ namespace RiseAndSwine.Core
 										attempt.StepHashes.Select(hash => hash.ToString("x16", CultureInfo.InvariantCulture))) + "\n");
 								}
 								attempt.Close();
-								traceTime += attempt.TraceTime;
 								attempt = null;
-								if (secondRun)
-								{
-									string key = result.key.Substring(BakedKeyPrefix.Length);
-									compareTime.Start();
-									batchComparisons.Add(CompareWithBytes(key, TracePath(key, session.traceFolder), TracePath(result.key, session.traceFolder)));
-									compareTime.Stop();
-								}
 							}
 							else
 							{
@@ -1322,10 +976,6 @@ namespace RiseAndSwine.Core
 				Application.runInBackground = oldBackground;
 				NetworkManager.SkipNetworkChecksForTests = oldSkipNetwork;
 				HatchManager.SkipOnlineLoginForTests = oldSkipOnlineLogin;
-				if (borrowed)
-				{
-					Object.Destroy(borrowed);
-				}
 				// The attempt's save folder, last and only if this batch made it
 				// (not some older folder of that name). A player whose batch fails
 				// quits without CompleteSession, which deletes the rest of the
@@ -1349,24 +999,12 @@ namespace RiseAndSwine.Core
 			}
 
 			session.totalSeconds += stopwatch.Elapsed.TotalSeconds;
-			session.SnapshotSeconds += snapshotTime.Elapsed.TotalSeconds;
-			session.TraceSeconds += traceTime.TotalSeconds;
-			session.CompareSeconds += compareTime.Elapsed.TotalSeconds;
 			session.results.AddRange(batchResults);
-			session.SourceComparisons.AddRange(batchComparisons);
-			session.LevelLoads.AddRange(batchLoads);
 			File.WriteAllText(sessionPath, JsonUtility.ToJson(session, true));
 #if !UNITY_EDITOR
 			if (batchIndex == session.batches.Count - 1)
 			{
-				if (string.IsNullOrEmpty(session.SecondSource))
-				{
-					CompleteSession(sessionPath);
-				}
-				else
-				{
-					CompleteLevelSourceCheck(sessionPath);
-				}
+				CompleteSession(sessionPath);
 			}
 #endif
 		}
@@ -1385,34 +1023,22 @@ namespace RiseAndSwine.Core
 			return prefab.GetComponent<LevelLoader>();
 		}
 
-		// Instantiates the level's loader, which loads the level as it wakes,
-		// and returns where the level came from. With a source, a copy of the
-		// loader is switched to it first; without one, the loader's own setting
-		// applies. Either way the level must have loaded from that source: a
-		// baked level that fails its checks falls back to its binary data,
-		// which would be measured, or compared with itself, in its place, and
-		// one that fails later loads nothing.
-		private static LevelLoader.DataSource InstantiateLoader(LevelLoader loader, LevelLoader.DataSource? source, string level)
+		// The bundle the game loads before the level whose loader this is: its
+		// definition's own, or its episode's default (LevelRegistry.BundleOf).
+		private static string BundleOfLoader(string path)
 		{
-			LevelLoader instance = source.HasValue ? InstantiateWithDataSource(loader, source.Value) : Object.Instantiate(loader);
-			LevelLoader.DataSource expected = source ?? instance.ActiveDataSource;
-			Require(instance.LoadedDataSource == expected,
-				$"{level} loaded from {instance.LoadedDataSource?.ToString() ?? "nothing"}, not {expected}.");
-			return expected;
+			LevelDefinition level = LevelRegistry.Levels.All.FirstOrDefault(definition => definition.Content == path);
+			Require(level != null, $"No level definition has the content {path}.");
+			return LevelRegistry.BundleOf(level);
 		}
 
-		// Loads the level through the copy's own serialized m_dataSource, as a
-		// player would, not LevelLoader.EditorDataSourceOverride: the copy is
-		// made under an inactive parent, switched, and woken at the scene root.
-		private static LevelLoader InstantiateWithDataSource(LevelLoader loader, LevelLoader.DataSource source)
+		// Instantiates the level's loader, which loads the level as it wakes.
+		// A baked level that fails its checks loads nothing, which must not be
+		// measured as the level.
+		private static void InstantiateLoader(LevelLoader loader, string level)
 		{
-			var holder = new GameObject("PhysicsReplayInactiveLoaderHolder");
-			holder.SetActive(false);
-			LevelLoader copy = Object.Instantiate(loader, holder.transform);
-			copy.SetDataSource(source);
-			copy.transform.SetParent(null, false);
-			Object.DestroyImmediate(holder);
-			return copy;
+			LevelLoader instance = Object.Instantiate(loader);
+			Require(instance.Loaded, $"{level} did not load its baked level.");
 		}
 
 		private static void FlushPendingLightUpdates(LightManager lightManager)
@@ -1789,10 +1415,7 @@ namespace RiseAndSwine.Core
 			{
 				return;
 			}
-			string canonical = key.StartsWith(BakedKeyPrefix, StringComparison.Ordinal)
-				? key.Substring(BakedKeyPrefix.Length)
-				: key;
-			if (s_retailRunningLightPools.TryGetValue(canonical, out string retail))
+			if (s_retailRunningLightPools.TryGetValue(key, out string retail))
 			{
 				RequireLightPool(key + " Running", scene, retail);
 			}
@@ -1884,12 +1507,8 @@ namespace RiseAndSwine.Core
 			// before the first step and its bodies after each step, or null.
 			public string TracePath { get; set; }
 
-			// The time spent writing the trace (the level source check's timing).
-			public TimeSpan TraceTime => m_traceTime.Elapsed;
-
 			// Open from the first step until Close, not reopened for each step.
 			private StreamWriter m_traceWriter;
-			private readonly Stopwatch m_traceTime = new();
 
 			private void Trace(Action<TextWriter> write)
 			{
@@ -1897,10 +1516,8 @@ namespace RiseAndSwine.Core
 				{
 					return;
 				}
-				m_traceTime.Start();
 				m_traceWriter ??= new StreamWriter(TracePath, false);
 				write(m_traceWriter);
-				m_traceTime.Stop();
 			}
 
 			// Writes out the rest of the trace; call it before the file is read.
@@ -2083,17 +1700,6 @@ namespace RiseAndSwine.Core
 			public int startLevelIndex;
 			public List<int> levelIndices = new();
 			public List<string> loaderPaths = new();
-			// A LevelLoader.DataSource name for every level of the batch, or empty
-			// for each loader's own setting.
-			public string levelSource = string.Empty;
-			// The blueprint a level without one of its own replays as
-			// "<level>/borrowed" (PrepareLevelSourceCheck), or empty: its
-			// path, and its bytes in Base64, which a player can read.
-			public string borrowedBlueprint = string.Empty;
-			public string BorrowedBlueprintData = string.Empty;
-			// The second run of a level source check: its results carry the
-			// baked prefix, and it compares its files with the first run's.
-			public bool ComparesWithFirst;
 		}
 
 		[Serializable]
@@ -2103,8 +1709,8 @@ namespace RiseAndSwine.Core
 			public bool record;
 			public bool writeReport;
 			public bool flushDeferredLightInit = true;
-			// New DTO fields use PascalCase per H3 style checks (like SourceComparisons
-			// and SecondSource below); camelCase triggers field-name debt.
+			// New DTO fields use PascalCase per H3 style checks (like SampleSlots
+			// below); camelCase triggers field-name debt.
 			public bool RetailLightPoolCheck;
 			public int steps;
 			public int samples;
@@ -2118,46 +1724,11 @@ namespace RiseAndSwine.Core
 			public string selection;
 			public float timestep;
 			public double totalSeconds;
-			// Of totalSeconds, the level source check's time writing the loaded
-			// scenes, writing the physics traces and comparing the two runs' files.
-			public double SnapshotSeconds;
-			public double TraceSeconds;
-			public double CompareSeconds;
-			public string traceFolder = string.Empty;
 			public List<BatchPlan> batches = new();
 			public List<Result> results = new();
-			// The level source check's comparisons of a baked run with the binary
-			// run (PrepareLevelSourceCheck), and where each run loaded each level
-			// from.
-			public List<LevelSourceComparison> SourceComparisons = new();
-			public List<LevelLoad> LevelLoads = new();
-			// The level source check's second data source.
-			public string SecondSource = string.Empty;
 			public ModSessionReport ModSession;
 		}
 
-
-		// What a baked run of the level source check found when it compared one
-		// of its files (a scene snapshot or a blueprint's physics trace) with the
-		// binary run's.
-		[Serializable]
-		private sealed class LevelSourceComparison
-		{
-			// "<level>/scene" or a blueprint's key without the baked prefix.
-			public string Key;
-			// Empty when the two files were the same byte for byte, otherwise
-			// where they first differ.
-			public string Difference;
-		}
-
-		// A level of a level source check and the LevelLoader.DataSource it
-		// loaded from; the second run's level carries the baked prefix.
-		[Serializable]
-		private sealed class LevelLoad
-		{
-			public string Level;
-			public string Source;
-		}
 
 		[Serializable]
 		private sealed class Report

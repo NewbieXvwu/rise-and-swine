@@ -98,13 +98,13 @@ internal static class StyleChecks
 		var trees = sources.Select(file => CSharpSyntaxTree.ParseText(Sources.Read(file.Path), options, file.Path)).ToArray();
 		var hits = Scan(root, trees, firstParty).ToLookup(hit => hit.Key.Rule switch
 		{
-			"formerly-serialized-as" or "level-data-name" => "alias",
+			"formerly-serialized-as" => "alias",
 			"unresolved-unity-type" or SaveKeySources.BindingRule or SaveKeySources.CatalogueRule => "error",
 			var rule when s_syntaxCategories.Contains(rule) => "syntax",
 			_ => "debt",
 		});
 		problems.AddRange(hits["error"].Select(Diagnostic));
-		notices.Add($"H3 transition attributes: [FormerlySerializedAs] {hits["alias"].Count(hit => hit.Key.Rule == "formerly-serialized-as")}; [LevelDataName] {hits["alias"].Count(hit => hit.Key.Rule == "level-data-name")}.");
+		notices.Add($"H3 transition attributes: [FormerlySerializedAs] {hits["alias"].Count(hit => hit.Key.Rule == "formerly-serialized-as")}.");
 		// The writer writes both directories or, after any problem, neither.
 		var writes = new[] { RunLedger(root, Debt, hits["debt"], write, baseRef, problems),
 			RunLedger(root, Syntax, hits["syntax"], write, baseRef, problems) };
@@ -627,11 +627,7 @@ internal static class StyleChecks
 					CheckLocal(continuation.Identifier);
 					break;
 				case AttributeSyntax attribute when semantic.GetSymbolInfo(attribute).Symbol is IMethodSymbol constructor:
-					if (constructor.ContainingType.Name == "LevelDataNameAttribute")
-					{
-						Add(attribute, "level-data-name", attribute.ToString());
-					}
-					else if (constructor.ContainingType.ToDisplayString() == "UnityEngine.Serialization.FormerlySerializedAsAttribute")
+					if (constructor.ContainingType.ToDisplayString() == "UnityEngine.Serialization.FormerlySerializedAsAttribute")
 					{
 						Add(attribute, "formerly-serialized-as", attribute.ToString());
 					}

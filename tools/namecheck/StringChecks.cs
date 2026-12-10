@@ -132,9 +132,9 @@ internal static class StringChecks
 			problems.Add($"Assets/Scripts: enum {PartTypeName} not found; contraption XML stores its numbers (update {nameof(StringChecks)}.{nameof(PartTypeName)} if it moved)");
 		}
 
-		// Level data stores a record's data type as a byte, a baked level
-		// (BakedLevel, Assets/LevelBaked) the engine values a record sets, and
-		// a level loader prefab its data source, as numbers.
+		// A baked level (BakedLevel, Assets/LevelBaked) stores a record's data
+		// type (the byte Rovio's binary level data had) and the engine values
+		// a record sets as numbers.
 		foreach (var (label, typeName) in BakedLevelEnums)
 		{
 			if (model.ByNameWithoutNamespace(typeName) is { IsEnum: true } bakedEnum)
@@ -551,7 +551,6 @@ internal static class StringChecks
 	private static readonly (string Label, string TypeName)[] BakedLevelEnums =
 	{
 		("engine-member", "BakedLevel.EngineMember"),
-		("data-source", "LevelLoader.DataSource"),
 		("data-type", "LevelLoader.DataType"),
 	};
 

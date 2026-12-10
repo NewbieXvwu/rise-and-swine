@@ -120,7 +120,7 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 | 11 | `feat/baked-episode-6` | E6，含 15 个暗关（已实现，见第四节） | 1、5 |
 | 12 | `feat/baked-sandboxes` | 14 个沙盒（已实现，见第四节） | 5 |
 
-之后才是 I3 的第 (d) 步：全部切到 `Baked`、I2-7 合并之后删除 `ObjectDeserializer`、`IBakeSession`、读覆盖文本的代码、`[LevelDataName]`、`*_data.bytes` 和 loader 的 `m_data`/`m_dataSource`，空掉的竞速与沙盒包随之处理（`EpisodeButton` 用 `Bundle.HasBundle` 判断"内容不可用"，删包之前要改这个判断）。
+之后是 I3 的第 (d) 步（已完成，[删掉二进制关卡路径](../../implemented/architecture/2026-12-10-delete-binary-level-path.md)）：全部切到 `Baked` 之后删除 `ObjectDeserializer`、`IBakeSession`、读覆盖文本的代码、`[LevelDataName]`、`*_data.bytes`、烘焙器和 loader 的 `m_data`/`m_dataSource`，空掉的竞速与沙盒包随之删掉（`EpisodeButton` 不需要包时算可用）。原定还等 I2-7 合并，实际先于 I2-7b，理由见那篇。
 
 ### 七、终态：关卡与模板进 bundle（留给 `LevelDefinition`/`EpisodeDefinition`）
 
@@ -130,7 +130,7 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 - 依赖从哪来：`StageAssetBundles` 把 `BuildAssetBundles` 生成的 manifest 包也复制进 `StreamingAssets/AssetBundles/`，`Bundle` 启动时加载它，用 `AssetBundleManifest.GetAllDependencies` 得到每个包的完整依赖（构建名是小写的 `episode_1_levels.unity3d`，运行时 ID 是 `Episode_1_Levels`，映射沿用 `CreateAssetBundles.GetFileName`）。一个 EditMode 测试核对每个依赖都在 `Bundle.prefab` 的列表里。
 - 加载顺序：`Bundle.LoadBundleAsync(episode)` 先加载全部依赖，再加载 episode 包；`IsBundleLoaded(episode)` 在依赖都就位后才为真，`Loader.LoadLevelAsync` 的等待不变。Web 上依赖同样经 `UnityWebRequestAssetBundle`。
 - 卸载与内存：episode 包照旧在回到菜单时 `Unload(true)`；共享包按引用计数，最后一个依赖它的 episode 包卸掉、关卡场景已经卸载之后才 `Unload(true)`，不能早于场景（否则关卡对象的模板与材质被抽走）。LZ4 包打开时只常驻索引与读过的块，模板按需加载，与今天 Resources 里按需加载相同；实测用 `docs/research/runtime-memory.md` 的方法。
-- 先有"谁来决定加载哪个包"：今天包名是从 Resources 里的 loader 读出来的，loader 进包以后就要由 `EpisodeDefinition` 或一张放在 player 里的表给出，这也是那一步的工作。[关卡与章节定义](2026-12-09-level-and-episode-definitions.md)定为章节定义的默认包 `DefaultBundle`，关卡定义可以用 `Bundle` 另指（四个沙盒今天就在另一个包里），章节与关卡的元数据留在 player 里，关卡内容由定义延迟引用。
+- 先有"谁来决定加载哪个包"：今天包名是从 Resources 里的 loader 读出来的，loader 进包以后就要由 `EpisodeDefinition` 或一张放在 player 里的表给出，这也是那一步的工作。[关卡与章节定义](../../implemented/architecture/2026-12-09-level-and-episode-definitions.md)定为章节定义的默认包 `DefaultBundle`，关卡定义可以用 `Bundle` 另指（四个沙盒今天就在另一个包里），章节与关卡的元数据留在 player 里，关卡内容由定义延迟引用。
 
 ## Alternatives considered
 
@@ -153,11 +153,11 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 - 体积：macOS、Linux、Windows、Android、Web 的产物大小相对 `main` 的变化写回本篇，过渡期增量与"体积"一节的估算同一量级（`.app` 约 +32 MB）。
 - 每个切换 PR 满足第四节全部证据，`osxeditor-arm64.strict.json` 与 Linux 各 CPU 基线一字不改。
 - 灯池：A0 的采样写进 `docs/research/retail-light-order.md`，A1 的规则逐条对得上采样（加载时、首次 `Running`、重试）；A1 之后，`BytesLevelsMatchBytes` 在按顺序写灯池的快照下没有任何差别；`Strict` 基线不变；15 个暗关加暗沙盒的统计层与基线比较全部在容差内；暗关的二进制对二进制截图噪声比 A1 之前少（剩下的是按真实时钟闪烁的遮罩和灯笼）。
-- 全部单位切换后，`LevelLoader.DataSource` 的默认值仍是 `Bytes`，但没有任何发货 loader 用它；第 (d) 步再删。
+- 全部单位切换后，`LevelLoader.DataSource` 的默认值仍是 `Bytes`，但没有任何发货 loader 用它；第 (d) 步已把它删掉。
 
 ## Risks
 
-- **过渡期体积。** player 同时带 `.bytes` 和烘焙数据，直到第 (d) 步；`.bytes` 版本的关卡也随 loader 加载自己的烘焙 prefab（每关最多约 1 MB 内存，离开关卡即释放）。
+- **过渡期体积。** player 同时带 `.bytes` 和烘焙数据，直到第 (d) 步（已删 `.bytes`）；`.bytes` 版本的关卡也随 loader 加载自己的烘焙 prefab（每关最多约 1 MB 内存，离开关卡即释放）。
 - **改 loader 的序列化字段。** 属于名字是数据的第 6 类：一个 loader 没被重写，它的烘焙关卡就是空引用，`LoadBakedLevel` 记错误后回退 `.bytes`。名字守护与全量重烘比对都会拦住；仍按规则由主代理批准、另一家模型评审。
 - **player 证据只有 macOS IL2CPP。** iOS、Android、Web、Windows、Linux player 的两源一致没有直接测；它们与 macOS 走同一份 C# 和同一个序列化引用，差别只可能来自各平台的资源加载，Linux 每日构建的 Play 模式与回放能看到一部分。
 - **沙盒证据最弱。** 沙盒没有自己的蓝图，切换靠加载后的场景与 PhysX 快照（player 里只有后者），加上一份借用蓝图的回放：计划里每个没有自己蓝图的关卡都回放它，所以选中的沙盒在 player 里都会跑借用蓝图；它们排在最后。#278 里借用蓝图的回放在两次二进制加载之间会分开，切换前要确认 #280（回放不用 job worker）之后不再分开；仍会分开，借用回放就只用来证明"跑进了 `Running`"，不比哈希。

@@ -17,6 +17,10 @@ public static class BakedLevelChecks
 	private const string Level = "Assets/LevelBaked/episode_6/episode_6_level_24.prefab";
 	private const string Loader = "Assets/Resources/levels/episode_6/episode_6_level_24_loader.prefab";
 
+	// Every level loader, and how many the game has.
+	private const string LoaderFolder = "Assets/Resources/levels";
+	private const int LoaderCount = 277;
+
 	// Another level's baked prefab, valid for its own loader.
 	private const string OtherLevel = "Assets/LevelBaked/episode_6/episode_6_level_23.prefab";
 
@@ -181,55 +185,44 @@ public static class BakedLevelChecks
 		}
 	}
 
-	// A loader prefab saved with m_dataSource: 1 selects its baked level: the
-	// value goes through Unity's own serialization (a copy of a pilot loader
-	// is written with 0, then with 1, and imported again from disk), with no
-	// Editor override, and its reference is a baked level that validates. The
-	// copy starts from Bytes itself, so the check does not depend on what the
-	// committed loader selects (an episode switch changes that).
-	public static string CheckSerializedSwitchSelectsBaked()
+	// Every level loader's baked level passes BakedLevelLoader.Validate for
+	// the loader's scene, as the game checks it before it makes the level.
+	// The baked prefabs are edited by hand now that no baker writes them, so
+	// an edit that breaks a table fails here rather than in a level.
+	public static string CheckEveryBakedLevelValidates()
 	{
-		const string Copy = "Assets/Editor/LevelBake/SerializedSwitchCheck_loader.prefab";
-		LevelLoader.DataSource? overridden = LevelLoader.EditorDataSourceOverride;
-		LevelLoader.EditorDataSourceOverride = null;
+		var problems = new List<string>();
+		int loaders = 0;
 		try
 		{
-			if (!AssetDatabase.CopyAsset(Loader, Copy))
+			foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { LoaderFolder }))
 			{
-				return "Could not copy " + Loader + ".";
-			}
-			foreach (LevelLoader.DataSource value in new[] { LevelLoader.DataSource.Bytes, LevelLoader.DataSource.Baked })
-			{
-				var serialized = new SerializedObject(AssetDatabase.LoadAssetAtPath<GameObject>(Copy).GetComponent<LevelLoader>());
-				SerializedProperty source = serialized.FindProperty("m_dataSource");
-				if (source == null)
+				string path = AssetDatabase.GUIDToAssetPath(guid);
+				LevelLoader loader = PrefabComponent<LevelLoader>(path);
+				if (loader == null)
 				{
-					return Loader + " has no serialized m_dataSource.";
+					continue;
 				}
-				source.intValue = (int)value;
-				serialized.ApplyModifiedPropertiesWithoutUndo();
-				// Only the copy: SaveAssets would also save any other asset the
-				// Editor has unsaved changes to.
-				AssetDatabase.SaveAssetIfDirty(serialized.targetObject);
-				AssetDatabase.ImportAsset(Copy, ImportAssetOptions.ForceUpdate);
-				LevelLoader saved = AssetDatabase.LoadAssetAtPath<GameObject>(Copy).GetComponent<LevelLoader>();
-				if (saved.ActiveDataSource != value)
+				loaders++;
+				string problem = loader.BakedLevel == null
+					? "refers to no baked level"
+					: BakedLevelLoader.Validate(BakedLevelLoader.Table.Of(loader.BakedLevel), loader.SceneName);
+				if (problem != null)
 				{
-					return "A loader saved with m_dataSource: " + (int)value + " loads from " + saved.ActiveDataSource + ".";
+					problems.Add(path + ": " + problem);
 				}
 			}
-			LevelLoader loader = AssetDatabase.LoadAssetAtPath<GameObject>(Copy).GetComponent<LevelLoader>();
-			if (loader.BakedLevel == null)
-			{
-				return "A switched copy of " + Loader + " refers to no baked level.";
-			}
-			return BakedLevelLoader.Validate(BakedLevelLoader.Table.Of(loader.BakedLevel), loader.SceneName);
 		}
 		finally
 		{
-			AssetDatabase.DeleteAsset(Copy);
-			LevelLoader.EditorDataSourceOverride = overridden;
+			// The 277 baked levels and their templates were loaded only for this.
+			EditorUtility.UnloadUnusedAssetsImmediate();
 		}
+		if (loaders != LoaderCount)
+		{
+			problems.Add(loaders + " level loaders under " + LoaderFolder + ", not " + LoaderCount + ".");
+		}
+		return problems.Count == 0 ? null : string.Join("\n", problems);
 	}
 
 	private static int IndexOf<T>(IReadOnlyList<T> list, Func<T, bool> match)

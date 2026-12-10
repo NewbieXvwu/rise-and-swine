@@ -27,8 +27,7 @@ namespace RiseAndSwine.Levels
 			return TargetTime;
 		}
 
-		// Level data and TimeChallenge.prefab store the old name.
-		[LevelDataName("m_targetTime")]
+		// TimeChallenge.prefab stores the old name.
 		[FormerlySerializedAs("m_targetTime")]
 		public float TargetTime;
 	}
