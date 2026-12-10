@@ -1,4 +1,3 @@
 field-name|11
-magic-number|1
 public-unity-field|1
 silent-lookup|1

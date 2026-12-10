@@ -548,6 +548,7 @@ GameObject:
   - component: {fileID: 114975669978963929}
   - component: {fileID: 65778296993891495}
   - component: {fileID: 114391862289052067}
+  - component: {fileID: -2841871764868832476}
   m_Layer: 10
   m_Name: OKButton
   m_TagString: Untagged
@@ -680,10 +681,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1257328038602997}
-    m_targetComponent: SpecialSandboxUnlockDialog
-    m_methodToInvoke: Confirm
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -2841871764868832476}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -698,6 +700,20 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
+--- !u!114 &-2841871764868832476
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1271645514496938}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ed11a42572644b1af12191e608efe1c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.SpecialSandboxUnlockDialogAction
+  m_target: {fileID: 114171352192052099}
+  m_kind: 2
 --- !u!1 &1272605194645349
 GameObject:
   m_ObjectHideFlags: 0
@@ -911,6 +927,7 @@ GameObject:
   - component: {fileID: 114730121991824024}
   - component: {fileID: 65353169011202435}
   - component: {fileID: 114910979097891107}
+  - component: {fileID: -1220586905998883102}
   m_Layer: 10
   m_Name: CloseButton
   m_TagString: Untagged
@@ -1042,10 +1059,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1257328038602997}
-    m_targetComponent: SpecialSandboxUnlockDialog
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -1220586905998883102}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -1060,6 +1078,20 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
+--- !u!114 &-1220586905998883102
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1304409427548232}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ed11a42572644b1af12191e608efe1c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.SpecialSandboxUnlockDialogAction
+  m_target: {fileID: 114171352192052099}
+  m_kind: 1
 --- !u!1 &1462887302795291
 GameObject:
   m_ObjectHideFlags: 0
@@ -1213,6 +1245,7 @@ MonoBehaviour:
     m_targetComponent: 
     m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 0}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -1322,6 +1355,7 @@ GameObject:
   - component: {fileID: 65534754149807273}
   - component: {fileID: 114665991125741722}
   - component: {fileID: 114975910524117669}
+  - component: {fileID: 6209438242274985571}
   m_Layer: 10
   m_Name: BackgroundBox
   m_TagString: Untagged
@@ -1378,10 +1412,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1257328038602997}
-    m_targetComponent: SpecialSandboxUnlockDialog
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 6209438242274985571}
   messageTargetObject: {fileID: 0}
   targetComponent: MainMenu
   methodToInvoke: OpenConfirmationPopup
@@ -1409,6 +1444,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   sortingLayerName: Popup
+--- !u!114 &6209438242274985571
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1522753118326527}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ed11a42572644b1af12191e608efe1c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.SpecialSandboxUnlockDialogAction
+  m_target: {fileID: 114171352192052099}
+  m_kind: 1
 --- !u!1 &1615580080538044
 GameObject:
   m_ObjectHideFlags: 0

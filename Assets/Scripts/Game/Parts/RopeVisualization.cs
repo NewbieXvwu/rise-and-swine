@@ -5,6 +5,8 @@ namespace RiseAndSwine.Parts
 	/// <summary>Draws a rope between two anchors with a LineRenderer.</summary>
 	public class RopeVisualization : MonoBehaviour
 	{
+		private const float LineWidth = 0.05f;
+
 		private void Awake()
 		{
 			lr = gameObject.AddComponent<LineRenderer>();
@@ -14,8 +16,8 @@ namespace RiseAndSwine.Parts
 		{
 			lr.material = m_stringMaterial;
 			lr.positionCount = 2;
-			lr.startWidth = 0.05f;
-			lr.endWidth = 0.05f;
+			lr.startWidth = LineWidth;
+			lr.endWidth = LineWidth;
 			lr.startColor = Color.black;
 			lr.endColor = Color.black;
 		}

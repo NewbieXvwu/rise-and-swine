@@ -11,10 +11,7 @@ namespace RiseAndSwine.Store
 	{
 		public string ItemSpriteID
 		{
-			get
-			{
-				return itemSpriteID;
-			}
+			get => itemSpriteID;
 			set
 			{
 				itemSpriteID = value;
@@ -23,10 +20,7 @@ namespace RiseAndSwine.Store
 
 		public string EffectSpriteID
 		{
-			get
-			{
-				return effectSpriteID;
-			}
+			get => effectSpriteID;
 			set
 			{
 				effectSpriteID = value;
@@ -35,10 +29,7 @@ namespace RiseAndSwine.Store
 
 		public string ItemLocalizationKey
 		{
-			get
-			{
-				return itemLocalizationKey;
-			}
+			get => itemLocalizationKey;
 			set
 			{
 				itemLocalizationKey = value;
@@ -47,10 +38,7 @@ namespace RiseAndSwine.Store
 
 		public string ItemDescriptionKey
 		{
-			get
-			{
-				return itemDescriptionKey;
-			}
+			get => itemDescriptionKey;
 			set
 			{
 				itemDescriptionKey = value;
@@ -59,10 +47,7 @@ namespace RiseAndSwine.Store
 
 		public int ItemCount
 		{
-			get
-			{
-				return itemCount;
-			}
+			get => itemCount;
 			set
 			{
 				itemCount = value;
@@ -71,10 +56,7 @@ namespace RiseAndSwine.Store
 
 		public int Cost
 		{
-			get
-			{
-				return cost;
-			}
+			get => cost;
 			set
 			{
 				cost = value;
@@ -152,10 +134,10 @@ namespace RiseAndSwine.Store
 		{
 			if (itemCountTf != null && countText != null)
 			{
-				string text = (itemCount <= 0) ? string.Empty : string.Format("x{0}", itemCount);
+				string text = (itemCount <= 0) ? string.Empty : $"x{itemCount}";
 				countText.Text = text;
 			}
-			RefreshTexts(costText, string.Format("[snout] {0}", cost), false, true);
+			RefreshTexts(costText, $"[snout] {cost}", false, true);
 			RefreshTexts(productName, itemLocalizationKey, true, false);
 			RefreshTexts(description, itemDescriptionKey, true, false);
 			EnableConfirmButton(cost > 0);

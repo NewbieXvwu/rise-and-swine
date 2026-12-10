@@ -1032,15 +1032,15 @@ namespace RiseAndSwine.Modding
 		private bool m_AnimatePhysics;
 
 		// Legacy clips can animate material properties through curve bindings
-		// that a Playables graph does not evaluate. The converter copies those
-		// curves here so the adapter can apply them with the same clock and
-		// weights as the transform curves.
+		// that a Playables graph does not evaluate. The A2 conversion copied
+		// those curves here so the adapter can apply them with the same clock
+		// and weights as the transform curves.
 		[SerializeField]
 		private MaterialCurveBinding[] m_MaterialCurves = Array.Empty<MaterialCurveBinding>();
 
 		// A legacy clip can animate the Animation component's own m_Enabled.
-		// The converter keeps those curves typed here and applies them to this
-		// adapter after sampling.
+		// The A2 conversion kept those curves typed here; the adapter applies
+		// them to itself after sampling.
 		[SerializeField]
 		private PlaybackCurveBinding[] m_PlaybackCurves = Array.Empty<PlaybackCurveBinding>();
 

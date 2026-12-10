@@ -7,6 +7,9 @@ namespace RiseAndSwine.Ui
 {
 	public class ButtonAnimation : MonoBehaviour
 	{
+		// Waits a little longer than the delay so the whole animation has played.
+		private const float WholeAnimationMargin = 1.05f;
+
 		public bool PlayWholeAnimation
 		{
 			get
@@ -124,7 +127,7 @@ namespace RiseAndSwine.Ui
 		{
 			if (playWholeAnimation)
 			{
-				yield return new WaitForSeconds(delay * 1.05f);
+				yield return new WaitForSeconds(delay * WholeAnimationMargin);
 			}
 			while (mouseOver)
 			{

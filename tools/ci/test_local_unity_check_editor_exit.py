@@ -118,10 +118,16 @@ case "$1 $2 $3" in
         if [[ "$(mode "$@")" == playmode && -n "$FAKE_PLAYMODE_ZERO" ]]; then
             # What Pipeline answers when its filter selects nothing.
             echo '{"status":"completed","summary":{"total":0,"passed":0,"failed":0,"skipped":0,"inconclusive":0},"results":[]}' >"$status_file"
+        elif [[ "$(mode "$@")" == playmode && -n "$FAKE_PLAYMODE_SKIPPED" ]]; then
+            # Its one test ends Skipped (an Assert.Ignore): no failure, and a
+            # non-empty result.
+            echo '{"status":"completed","summary":{"total":1,"passed":0,"failed":0,"skipped":1,"inconclusive":0},"results":[{"fullName":"B.PlayTest","status":"Skipped","message":"Ignored","duration":0.1}]}' >"$status_file"
         elif [[ "$(mode "$@")" == playmode ]]; then
             passed B.PlayTest >"$status_file"
         else
-            passed A.EditTest >"$status_file"
+            # FAKE_EDIT_TEST renames the one Edit Mode test, and
+            # FAKE_EDIT_STATUS gives it another final status.
+            passed "${FAKE_EDIT_TEST:-A.EditTest}" | sed "s/\"status\":\"Passed\"/\"status\":\"${FAKE_EDIT_STATUS:-Passed}\"/" >"$status_file"
         fi
         echo '{"result":"running"}' ;;
     "command test status")
@@ -169,7 +175,7 @@ print("rs-explicit:" + "\n".join(lines).encode().hex().upper() + ":rs-explicit-e
             [[ -z "$FAKE_PLAYMODE_LISTS_MORE" ]] ||
                 echo '{"FullName":"B.NeverRuns","Mode":"PlayMode","Assembly":"B","Categories":["Uncategorized"],"Explicit":false}'
         else
-            echo '{"FullName":"A.EditTest","Mode":"EditMode","Assembly":"A","Categories":["Uncategorized"],"Explicit":false}'
+            echo '{"FullName":"'"${FAKE_EDIT_TEST:-A.EditTest}"'","Mode":"EditMode","Assembly":"A","Categories":["Uncategorized"],"Explicit":false}'
         fi ;;
     *) exit 0 ;;
 esac
@@ -414,12 +420,33 @@ class EditorExitTests(unittest.TestCase):
         self.assertEqual(state, "failure")
         self.assertIn("playmode tests (B) did not run: it ran no test", description)
 
+    def test_a_play_mode_group_whose_only_test_is_skipped_fails_the_check(self):
+        # GPT-6.2-Astra's review of #502: the group ran one test, which came
+        # back Skipped, and the check posted success.
+        code, lines = self.check(FAKE_PLAYMODE_SKIPPED="1")
+        self.assertEqual(code, 1, "\n".join(lines))
+        state, description = self.statuses()[-1]
+        self.assertEqual(state, "failure")
+        self.assertIn("did not pass: B.PlayTest (Skipped: Ignored)", description)
+
+    def test_a_test_allowed_not_to_pass_is_named_in_the_summary(self):
+        # DeepSeek's review of #506: a pass read as every test passing. The
+        # stand-ins have no maintainer's save, so its trace test may skip.
+        save = "RiseAndSwine.Tests.Samples.PartSampleTests.MaintainerSaveOperationTraceMatches"
+        code, lines = self.check(FAKE_EDIT_TEST=save, FAKE_EDIT_STATUS="Skipped")
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertIn(f"1 allowed not to pass: {save} (Skipped)", lines[-1])
+        # Another test may not (forced: the tree passed just above).
+        code, lines = self.check(FAKE_EDIT_STATUS="Skipped", LOCAL_UNITY_CHECK_FORCE="1")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("did not pass: A.EditTest (Skipped)", self.statuses()[-1][1])
+
     def test_play_mode_requests_that_run_fewer_tests_than_listed_fail_the_check(self):
         code, lines = self.check(FAKE_PLAYMODE_LISTS_MORE="1")
         self.assertEqual(code, 1, "\n".join(lines))
         state, description = self.statuses()[-1]
         self.assertEqual(state, "failure")
-        self.assertIn("The Play Mode requests did not run the listed tests: planned but not run: B.NeverRuns", description)
+        self.assertIn("The Play Mode requests did not run and pass the listed tests: planned but not run: B.NeverRuns", description)
 
     def requested_timeout(self, request):
         """The --timeout of the one request that starts with request."""
