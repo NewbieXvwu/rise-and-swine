@@ -34,7 +34,7 @@ namespace RiseAndSwine.CakeRace
 			{
 				m_cakeBarRenderer = m_cakeBarAnimation.GetComponent<MeshRenderer>();
 			}
-			EventManager.Connect(new EventManager.OnEvent<UIEvent>(OnUIEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<UIEvent>(OnUIEvent));
 		}
 
 		private void OnEnable()
