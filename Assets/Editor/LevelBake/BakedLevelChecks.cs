@@ -6,6 +6,7 @@ using RiseAndSwine.Levels;
 using UnityEditor;
 using UnityEngine;
 
+/// <summary>Checks of baked levels for LevelBakeTests.</summary>
 // Checks of baked levels that LevelBakeTests runs (an asmdef test cannot
 // reference the predefined assemblies, so it calls these by reflection). Each
 // returns what went wrong, or null.

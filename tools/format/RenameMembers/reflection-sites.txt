@@ -74,5 +74,6 @@ StaticStateResetTests.Slots(HashSet<string>)	type.GetFields()	test: lists every 
 StaticStateResetTests.Adder(Type)	type.GetMethods()	test: lists a collection type's Add, Push or Enqueue methods (base class library types)
 StaticStateResetTests.TryOther(Type,object,out object)	type.GetFields()	test: lists a struct's fields to write a different value into one; looks none up by name
 StaticStateResetTests.Slot.Undo()	Fresh.GetType().GetMethods()	test: lists a collection type's Remove methods (base class library types) to take out the item the test added
+PartFieldSampleTestSupport.Walk(StringBuilder,string,object,Type,string,int)	declaring.GetFields()	test support: lists the serialized fields of the game types it samples to read their values; it renames nothing and finds no member by name
 PressActionDispatch.Call.Reached()	type.GetMethods()	test support: lists a class's methods to find the override of the method a PressAction's Invoke calls, matched by metadata token, not by name
 PressActionDispatch.Compare(PressAction,MethodCaller)	component.GetType().GetMethod(expected.MethodToInvoke)	test support: the method names of MethodCaller.SetMethod calls replayed in TestSupport, which take nameof, resolved as MethodCaller.PrepareCall resolves them

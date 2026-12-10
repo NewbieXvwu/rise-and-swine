@@ -6,6 +6,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+/// <summary>Checks that clips with authored events keep them after the conversion.</summary>
 public sealed class AuthoredAnimationAssetTests
 {
 	private static bool HasReceiver(GameObject go, string typeName)

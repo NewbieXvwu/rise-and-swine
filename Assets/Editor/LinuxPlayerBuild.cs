@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEditor.Build;
 using UnityEngine.Rendering;
 
+/// <summary>Builds the Linux player for CI.</summary>
 // Command-line Linux x64 player for the Linux CI (.github/scripts/unity-linux.sh).
 // IL2CPP with the same settings as the macOS release.
 public static class LinuxPlayerBuild

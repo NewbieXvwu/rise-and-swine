@@ -17,7 +17,7 @@ Assets/Scripts/Game/Levels/RaceLevels.cs|1
 Assets/Scripts/Game/Levels/TransportChallenge.cs|1
 Assets/Scripts/Game/Menus/GadgetButton.cs|1
 Assets/Scripts/Game/Menus/InGameFlightMenu.cs|3
-Assets/Scripts/Game/Menus/LevelComplete.cs|12
+Assets/Scripts/Game/Menus/LevelComplete.cs|10
 Assets/Scripts/Game/Menus/MenuContraptionController.cs|6
 Assets/Scripts/Game/Parts/BasePart.cs|5
 Assets/Scripts/Game/Replay/SimAttempt.cs|2

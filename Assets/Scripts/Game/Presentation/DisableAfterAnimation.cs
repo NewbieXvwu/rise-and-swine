@@ -1,5 +1,6 @@
 ﻿﻿using RiseAndSwine.Modding;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Presentation
 {
@@ -13,10 +14,10 @@ namespace RiseAndSwine.Presentation
 				Debug.LogError("DisableAfterAnimation needs an AnimationPlayback.", this);
 				return;
 			}
-			AnimationClip clip = string.IsNullOrEmpty(animName) ? m_playback.Clip : m_playback.GetClip(animName);
+			AnimationClip clip = string.IsNullOrEmpty(m_animationName) ? m_playback.Clip : m_playback.GetClip(m_animationName);
 			if (!clip)
 			{
-				Debug.LogError($"DisableAfterAnimation could not resolve clip '{animName}'.", this);
+				Debug.LogError($"DisableAfterAnimation could not resolve clip '{m_animationName}'.", this);
 				return;
 			}
 			m_clipName = clip.name;
@@ -33,9 +34,9 @@ namespace RiseAndSwine.Presentation
 
 		private void OnStateCompleted(PlaybackState state)
 		{
-			if (target && state != null && state.Name == m_clipName)
+			if (m_targetObject && state != null && state.Name == m_clipName)
 			{
-				target.SetActive(false);
+				m_targetObject.SetActive(false);
 			}
 		}
 
@@ -43,8 +44,12 @@ namespace RiseAndSwine.Presentation
 
 		private string m_clipName;
 
-		public GameObject target;
+		[FormerlySerializedAs("target")]
+		[SerializeField]
+		private GameObject m_targetObject;
 
-		public string animName;
+		[FormerlySerializedAs("animName")]
+		[SerializeField]
+		private string m_animationName;
 	}
 }
