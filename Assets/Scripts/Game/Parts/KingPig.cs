@@ -67,7 +67,7 @@ namespace RiseAndSwine.Parts
 
 		private void OnEnable()
 		{
-			EventManager.Connect<ObjectiveAchieved>(new EventManager.OnEvent<ObjectiveAchieved>(ReceiveObjectiveAchieved));
+			EventManager.Connect<ObjectiveAchieved>(this, new EventManager.OnEvent<ObjectiveAchieved>(ReceiveObjectiveAchieved));
 		}
 
 		private void OnDisable()

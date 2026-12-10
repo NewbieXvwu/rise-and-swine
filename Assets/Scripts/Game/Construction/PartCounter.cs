@@ -14,7 +14,7 @@ namespace RiseAndSwine.Construction
 		private void Awake()
 		{
 			m_text = GetComponent<TextMeshPro>();
-			EventManager.Connect<PartCountChanged>(new EventManager.OnEvent<PartCountChanged>(ReceivePartCountChangedEvent));
+			EventManager.Connect<PartCountChanged>(this, new EventManager.OnEvent<PartCountChanged>(ReceivePartCountChangedEvent));
 		}
 
 		private void OnDestroy()
