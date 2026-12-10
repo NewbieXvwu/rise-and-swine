@@ -196,6 +196,7 @@ internal static class SelfTest
 		failures += GeneratedNameCase();
 		failures += IlRenameCases();
 		failures += NamespaceCases();
+		failures += DropAttributeCases();
 		failures += SplitCases();
 		Console.WriteLine(failures == 0 ? "Self-test passed." : $"Self-test: {failures} cases failed.");
 		return failures == 0 ? 0 : 1;
@@ -260,6 +261,63 @@ internal static class SelfTest
 				"using System; class R { Func<int> M(bool b) { Func<int> a = () => 1; Func<int> c = () => 2; return b ? a : c; } }",
 				"using System; class R { Func<int> M(bool b) { Func<int> a = () => 1; Func<int> c = () => 2; return b ? c : a; } }");
 			Check("--generated-names does not merge two lambdas in one method", retarget != null);
+
+			// A constant added at the top of a class moves the ordinal of every
+			// later member, and with it the names of the lambda caches
+			// (`<>9__5_0`), lambdas (`<A>b__5_0`), closures
+			// (`<>c__DisplayClass5_0`) and state machines (`<C>d__5`) the
+			// compiler generates for them. With the constants left out, the
+			// pairing must make the two builds the same; any change in a
+			// generated body must still show.
+			string? Shifted(string name, string before, string after)
+			{
+				var folder = Path.Combine(directory, name);
+				Directory.CreateDirectory(Path.Combine(folder, "base"));
+				Directory.CreateDirectory(Path.Combine(folder, "head"));
+				Compile(Path.Combine(folder, "base"), "Client", before, runtime, optimize: true);
+				Compile(Path.Combine(folder, "head"), "Client", after, runtime, optimize: true);
+				var baseDll = Path.Combine(folder, "base", "Client.dll");
+				var headDll = Path.Combine(folder, "head", "Client.dll");
+				var pairing = GeneratedNames.Pair(GeneratedNames.Build(baseDll, search), GeneratedNames.Build(headDll, search));
+				if (pairing.Problems.Count > 0)
+					return "problems: " + string.Join("; ", pairing.Problems);
+				static List<string> WithoutConstants(List<string> dump) =>
+					dump.Where(line => !(line.StartsWith("  field ", StringComparison.Ordinal) && line.Contains("Literal, HasDefault", StringComparison.Ordinal))).ToList();
+				return IlProof.FirstDifference(
+					WithoutConstants(IlProof.Dump(baseDll, search, generatedMap: pairing.Base)),
+					WithoutConstants(IlProof.Dump(headDll, search, generatedMap: pairing.Head)));
+			}
+			// Ten methods with a closure each, so that the shift takes one
+			// closure's ordinal from one digit to two and the compiler lists the
+			// closures in another order.
+			string Generated(string constant, string lambdaOp = "+", string closureOp = "+", string yielded = "1", string swap = "", string localOp = "+")
+			{
+				var members = new StringBuilder("using System; using System.Collections.Generic; class S { " + constant);
+				members.Append("int Get(Func<int, int> f) => f(1); ");
+				members.Append($"int A() => Get(x => x {lambdaOp} ONE); ");
+				members.Append("int Pick(bool b) { Func<int, int> p = x => x + 3; Func<int, int> q = x => x + 4; return b ? " + (swap == "" ? "Get(p) : Get(q)" : "Get(q) : Get(p)") + "; } ");
+				for (var i = 0; i < 10; i++)
+					members.Append($"int B{i}(int y) => Get(x => x {(i == 9 ? closureOp : "+")} y + {i}); ");
+				// A local function that captures a local takes its closure (a struct
+				// whose name carries the ordinal) by reference.
+				members.Append($"int L(int y) {{ int z = y; int Inner() => z {localOp} 1; return Inner(); }} ");
+				members.Append($"IEnumerable<int> C() {{ yield return {yielded}; }} }}");
+				return members.ToString().Replace("ONE", constant.Length == 0 ? "1" : "K");
+			}
+			var shiftedSame = Shifted("shifted", Generated(""), Generated("const int K = 1; "));
+			Check("--generated-names pairs lambda caches, lambdas, closures, local functions and state machines whose ordinals a constant moved", shiftedSame == null);
+			if (shiftedSame != null)
+				Console.WriteLine("      " + shiftedSame.Replace("\n", " "));
+			Check("--generated-names still sees a changed lambda body after the shift",
+				Shifted("shifted-lambda", Generated(""), Generated("const int K = 1; ", lambdaOp: "-")) != null);
+			Check("--generated-names still sees a changed closure body after the shift",
+				Shifted("shifted-closure", Generated(""), Generated("const int K = 1; ", closureOp: "-")) != null);
+			Check("--generated-names still sees a changed state machine after the shift",
+				Shifted("shifted-iterator", Generated(""), Generated("const int K = 1; ", yielded: "2")) != null);
+			Check("--generated-names still sees a changed local function body after the shift",
+				Shifted("shifted-local", Generated(""), Generated("const int K = 1; ", localOp: "-")) != null);
+			Check("--generated-names still sees two cached lambdas swapped after the shift",
+				Shifted("shifted-swap", Generated(""), Generated("const int K = 1; ", swap: "swap")) != null);
 
 			// The same source through the pairing is still identical.
 			var same = Difference("same",
@@ -776,6 +834,59 @@ internal static class SelfTest
 			Check("a MonoScript table that names another nested type", Difference("table", before, After(table: "Other")), same: false);
 			Check("a factory key for another type", Difference("key", before, After(key: "Client____Game__Ui__Other")), same: false);
 			Check("a type name string for another namespace", Difference("string", before, After(typeString: "Game.Other.Widget, Client")), same: false);
+			return failures;
+		}
+		finally
+		{
+			Directory.Delete(directory, recursive: true);
+		}
+	}
+
+	// --drop-attribute (H3c): the attributes of the named type are left out
+	// of both builds; any other difference still counts.
+	private static int DropAttributeCases()
+	{
+		var directory = Path.Combine(Path.GetTempPath(), "sourceproof-selftest-" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(directory);
+		try
+		{
+			var runtime = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+				.Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
+			var search = new List<string> { directory, Path.GetDirectoryName(typeof(object).Assembly.Location)! };
+			const string attributes = "namespace UnityEngine.Serialization { public sealed class FormerlySerializedAsAttribute : System.Attribute "
+				+ "{ public FormerlySerializedAsAttribute(string o) { } } }\n"
+				+ "public sealed class OtherAttribute : System.Attribute { public OtherAttribute(string o) { } }\n";
+			var drop = new[] { "UnityEngine.Serialization.FormerlySerializedAsAttribute" };
+			var failures = 0;
+			void Check(string name, string before, string after, bool same, string[]? dropped)
+			{
+				var folder = Path.Combine(directory, name);
+				Directory.CreateDirectory(Path.Combine(folder, "base"));
+				Directory.CreateDirectory(Path.Combine(folder, "head"));
+				Compile(Path.Combine(folder, "base"), "Client", attributes + before, runtime);
+				Compile(Path.Combine(folder, "head"), "Client", attributes + after, runtime);
+				var output = new StringWriter();
+				var previous = Console.Out;
+				Console.SetOut(output);
+				int code;
+				try
+				{
+					code = IlProof.Run(Path.Combine(folder, "base", "Client.dll"), Path.Combine(folder, "head", "Client.dll"), null, search, dropAttributes: dropped);
+				}
+				finally
+				{
+					Console.SetOut(previous);
+				}
+				var ok = same ? code == 0 : code != 0;
+				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il (drop attribute): {name}: {output.ToString().Trim().Replace("\n", " ")}");
+				failures += ok ? 0 : 1;
+			}
+			const string withAttribute = "public class C { [UnityEngine.Serialization.FormerlySerializedAs(\"a\")] public int A; public int Get() => A; }";
+			const string without = "public class C { public int A; public int Get() => A; }";
+			Check("the attributes deleted", withAttribute, without, same: true, drop);
+			Check("the attributes deleted, without --drop-attribute", withAttribute, without, same: false, null);
+			Check("another attribute deleted", "public class C { [Other(\"a\")] public int A; public int Get() => A; }", without, same: false, drop);
+			Check("a body changed as well", withAttribute, "public class C { public int A; public int Get() => -A; }", same: false, drop);
 			return failures;
 		}
 		finally

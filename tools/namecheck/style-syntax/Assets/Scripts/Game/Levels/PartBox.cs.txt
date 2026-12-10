@@ -1,2 +1,2 @@
 block-getter|1
-string-format|3
+string-format|1

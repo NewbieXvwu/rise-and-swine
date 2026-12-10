@@ -69,6 +69,14 @@ passed() { printf '{"status":"completed","summary":{"total":1,"passed":1,"failed
 if [[ "$1" == recompile && "$FAKE_CRASH_AT" == recompile ]]; then crash; fi
 if [[ "$1 $2 $3" == "command test list" && "$FAKE_CRASH_AT" == list ]]; then crash; fi
 if [[ "$1" == recompile && -n "$FAKE_SLOW_RECOMPILE" ]]; then exec sleep "66.5$FAKE_TAG"; fi
+# A recompile that dies of SIGTERM before the check has it, as when
+# editor_lock.py signals the group and the CLI gets it first; the check's own
+# SIGTERM follows FAKE_RECOMPILE_DIES_FIRST seconds later. The check started
+# the call (interruptibly), so it is the parent.
+if [[ "$1" == recompile && -n "$FAKE_RECOMPILE_DIES_FIRST" ]]; then
+    (sleep "$FAKE_RECOMPILE_DIES_FIRST"; kill -TERM "$PPID") </dev/null >/dev/null 2>&1 &
+    kill -TERM $$
+fi
 # The reset's wait for the Editor it started.
 if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_SLOW_START" ]]; then exec sleep "67.5$FAKE_TAG"; fi
 if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_LIES" ]]; then exit 0; fi
@@ -356,6 +364,29 @@ class EditorExitTests(unittest.TestCase):
         self.assertEqual([state for state, _ in self.statuses()], ["pending"])
         self.assert_worktree_back_on_main()
 
+    def test_a_signal_that_reaches_the_check_after_the_recompile_died_of_it_stops_the_check(self):
+        # 12-09: editor_lock.py signals the whole group, and the CLI can die
+        # of the TERM before the check's shell has it. bash 3.2's `wait` then
+        # returned the recompile's 143 with no trap pending, and the check
+        # went on to its next steps until the signal landed. Here the
+        # check's TERM comes 1 s after the recompile died. Before the fix the
+        # check asked for the compile result and started the Edit Mode tests
+        # in that second; now nothing more is asked of the Editor than the
+        # exit handler's requests, no failure is posted, and the worktree is
+        # put back.
+        code, lines = self.check(FAKE_RECOMPILE_DIES_FIRST="1", UNITY_SIGNAL_GRACE_SECONDS="30")
+        self.assertEqual(code, 143, "\n".join(lines))
+        with open(os.path.join(self.root, "requests.txt"), encoding="utf-8") as f:
+            requests = f.read().splitlines()
+        recompile = next(i for i, request in enumerate(requests) if request.startswith("recompile "))
+        exit_handler = ("command test status", "command test cancel", "command editor.playmode stop",
+                        "command editor status",
+                        'command script eval System.Environment.SetEnvironmentVariable("RS_SAVE_DIR", null);')
+        after = [request for request in requests[recompile + 1:] if not request.startswith(exit_handler)]
+        self.assertEqual(after, [], "the check went on after the recompile")
+        self.assertEqual([state for state, _ in self.statuses()], ["pending"])
+        self.assert_worktree_back_on_main()
+
     def test_a_check_with_everything_answered_passes(self):
         # The control for the tests below: the stand-ins can pass a check.
         code, lines = self.check()
@@ -391,7 +422,7 @@ class EditorExitTests(unittest.TestCase):
     def test_a_ready_wait_ends_at_its_deadline_whatever_the_cli_does(self):
         # The call is cut at the time left, not 30 s past it. The stand-in
         # hangs past its own --timeout, so only the check's watchdog ends it.
-        check = self.start_check_and_wait_for("sleep 69.5", FAKE_READY_HANGS="1", EDITOR_READY_SECONDS="3")
+        check = self.start_check_and_wait_for(self.sleep("69.5"), FAKE_READY_HANGS="1", EDITOR_READY_SECONDS="3")
         start = time.monotonic()
         out, _ = check.communicate(timeout=120)
         # Timed from the hang, which starts the 3 s wait: a call given the
@@ -407,7 +438,7 @@ class EditorExitTests(unittest.TestCase):
         # Each eval gets the time left of the 5 s, not 30 s and a minute. A
         # 5 s wait leaves time for the eval after the first 2 s pause; the
         # stand-in hangs past its --timeout, so only the watchdog ends it.
-        check = self.start_check_and_wait_for("sleep 70.5", FAKE_SMOKE_HANGS="1", SMOKE_WAIT_SECONDS="5",
+        check = self.start_check_and_wait_for(self.sleep("70.5"), FAKE_SMOKE_HANGS="1", SMOKE_WAIT_SECONDS="5",
                                               LOCAL_UNITY_CHECK_FORCE="1")
         start = time.monotonic()
         out, _ = check.communicate(timeout=120)

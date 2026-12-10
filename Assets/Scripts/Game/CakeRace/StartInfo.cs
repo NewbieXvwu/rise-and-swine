@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.CakeRace
 {
+	/// <summary>Where a cake race track starts and which grid cells its build area has, one bit mask per row.</summary>
 	[Serializable]
 	public struct StartInfo
 	{

@@ -24,6 +24,7 @@ namespace RiseAndSwine.Store
 			}
 		}
 
-		public ShopProduct m_purchaseItem;
+		[SerializeField]
+		private ShopProduct m_purchaseItem;
 	}
 }

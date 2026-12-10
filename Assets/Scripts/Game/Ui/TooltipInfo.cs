@@ -19,7 +19,7 @@ namespace RiseAndSwine.Ui
 			if (component != null)
 			{
 				component.enabled = true;
-				component.MethodToCall.SetMethod(this, nameof(Show));
+				component.SetAction(component.ActionOf<TooltipInfoAction>().Set(this));
 			}
 		}
 
@@ -45,5 +45,9 @@ namespace RiseAndSwine.Ui
 		private Transform tooltipTarget;
 
 		private Tooltip tooltip;
+
+		// Read by the PlayMode smoke test's SelectionButtonActionCheck, which
+		// replays the MethodCaller.SetMethod call Awake made.
+		internal bool UsesAttachedButton => useAttachedButton;
 	}
 }

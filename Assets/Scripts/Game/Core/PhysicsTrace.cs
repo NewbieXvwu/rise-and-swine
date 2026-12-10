@@ -16,6 +16,11 @@ namespace RiseAndSwine.Core
 	// bits, so a diff of two runs shows the first value that differs.
 	public static class PhysicsTrace
 	{
+		// 64-bit FNV-1a offset basis and prime, for the mesh digest.
+		private const ulong FnvOffsetBasis = 14695981039346656037UL;
+
+		private const ulong FnvPrime = 1099511628211UL;
+
 		public static void WriteSnapshot(Scene scene, TextWriter writer, string heading = "before step 1")
 		{
 			writer.WriteLine("# " + heading);
@@ -136,16 +141,16 @@ namespace RiseAndSwine.Core
 			{
 				return "none";
 			}
-			ulong hash = 14695981039346656037UL;
+			ulong hash = FnvOffsetBasis;
 			foreach (Vector3 vertex in mesh.vertices)
 			{
-				hash = (hash ^ (uint)BitConverter.SingleToInt32Bits(vertex.x)) * 1099511628211UL;
-				hash = (hash ^ (uint)BitConverter.SingleToInt32Bits(vertex.y)) * 1099511628211UL;
-				hash = (hash ^ (uint)BitConverter.SingleToInt32Bits(vertex.z)) * 1099511628211UL;
+				hash = (hash ^ (uint)BitConverter.SingleToInt32Bits(vertex.x)) * FnvPrime;
+				hash = (hash ^ (uint)BitConverter.SingleToInt32Bits(vertex.y)) * FnvPrime;
+				hash = (hash ^ (uint)BitConverter.SingleToInt32Bits(vertex.z)) * FnvPrime;
 			}
 			foreach (int index in mesh.triangles)
 			{
-				hash = (hash ^ (uint)index) * 1099511628211UL;
+				hash = (hash ^ (uint)index) * FnvPrime;
 			}
 			return $"{mesh.vertexCount}v:{hash:x16}";
 		}

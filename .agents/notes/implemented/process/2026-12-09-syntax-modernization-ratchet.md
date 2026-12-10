@@ -46,6 +46,7 @@ GOAL 和 [H3 统一命名](2026-12-03-h3-uniform-naming.md)要求每个子系统
   - 待办审计里的 1,715 是口径问题，实数 590。
 - **代价与已知上限**：
   - 有 28 + 12 处 `string-format`、11 处 `anonymous-delegate`、2 处 `block-getter`，工具永远不会改，会一直留在基线里，除非有人手工改写并接受、审查 IL 变化。
+  - 存档键目录（`ProgressKeys` 等，12-10 合入 main 后 22 处）里用 `string.Format` 拼键文本，`SaveKeySources` 的 `save-key-catalogue` 检查只认 `string.Format`、`+` 和字面量，不认插值字符串；改写后它会报错（#488 因此留下了 `LootCrateSlotValues.cs`）。`SaveKeyFamilyTests` 的 27 处故意照着存档键格式写，被测的就是格式串本身。这些都只记进基线，不为它们加豁免：等 `SaveKeySources` 认插值以后再决定改不改。
   - namecheck 按多组预处理符号扫描，工具只看编辑器的符号，两边计数略有出入（getter 590 对 584，`string.Format` 159 对 162）；只在播放器分支里出现的站点，工具看不到。
   - `ModernizeSyntax` 的检查只覆盖 C# 9 和 Unity 当前的 Roslyn。升级编译器后，要重新跑一次全量改写加 `compare_il.py`，再相信这里的结论。
 - 关联：

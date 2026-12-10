@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Construction
 {
+	/// <summary>Sent while the player drags a part, with where it is.</summary>
 	public struct DraggingPartEvent : EventManager.Event
 	{
 		public DraggingPartEvent(ResourceId partId, Vector3 position)

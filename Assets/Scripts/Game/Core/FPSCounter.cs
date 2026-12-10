@@ -6,6 +6,7 @@ using UnityEngine.UIElements;
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>The optional frame rate overlay.</summary>
 	// A small desktop overlay with the frame rate. It uses the same half-second
 	// sample window the old IMGUI label had. GraphicsOptions.ShowFps (the toggle in
 	// DesktopSettingsPanel) decides whether the overlay exists; on mobile the

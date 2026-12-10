@@ -10,6 +10,7 @@ using UnityEditor;
 
 namespace RiseAndSwine.Audio
 {
+	/// <summary>Where game code asks for sound.</summary>
 	// The one place where game code asks for sound. Real mode forwards to Unity.
 	// Silent mode keeps the same observable playback state without starting the
 	// audio device: a stand-in clock per source answers isPlaying/time/timeSamples

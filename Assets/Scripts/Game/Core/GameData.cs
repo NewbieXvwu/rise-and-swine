@@ -45,7 +45,7 @@ namespace RiseAndSwine.Core
 		{
 			foreach (CustomPartInfo customPartInfo in m_customParts)
 			{
-				if (id != PartIds.Pumpkin || GameProgress.HasKey("SecretPumpkin", GameProgress.Location.Local, null))
+				if (id != PartIds.Pumpkin || GameProgress.HasKey(ProgressKeys.SecretPumpkin, GameProgress.Location.Local, null))
 				{
 					if (customPartInfo.Id == id)
 					{
