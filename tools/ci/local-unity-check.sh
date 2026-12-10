@@ -3,7 +3,16 @@
 # in the integration worktree and reports them on each PR head commit as the
 # `local-unity-tests` status.
 #
-# Usage: tools/ci/local-unity-check.sh <pr-number> [<pr-number> ...] [integration-worktree]
+# Usage: tools/ci/local-unity-check.sh [--shortcut-only] <pr-number> [<pr-number> ...] [integration-worktree]
+#
+# --shortcut-only decides only what needs no Unity, without the integration
+# Editor's lock and without touching the worktree's files: it posts the
+# statuses of the shortcuts below (a PR that changes no file Unity reads, a
+# merge with main whose files already passed) and exits 0 when nothing is
+# left for Unity, or 10 with "needs Unity: <pr> ..." on its last line, the
+# PRs to run this script on (under the lock) in the given order. The merge
+# queue (~/rs-logs/run-check.sh) runs it first, so such PRs do not wait for
+# the lock behind checks that need the Editor.
 #
 # The PRs are merged in the given order onto origin/main in the worktree
 # (detached, never pushed) and the checks run once on the result, so what is
@@ -36,12 +45,20 @@
 # and record the result on the PR.
 set -euo pipefail
 
-if ! python3 -I "$(dirname "$0")/editor_lock.py" --check 2>/dev/null; then
+shortcut_only=false
+if [[ "${1:-}" == --shortcut-only ]]; then
+    shortcut_only=true
+    shift
+fi
+# The exit code of --shortcut-only when some PR needs Unity.
+NEEDS_UNITY=10
+
+if [[ "$shortcut_only" == false ]] && ! python3 -I "$(dirname "$0")/editor_lock.py" --check 2>/dev/null; then
     exec python3 -I "$(dirname "$0")/editor_lock.py" -- "$0" "$@"
 fi
 
 usage() {
-    echo "usage: $0 <pr-number> [<pr-number> ...] [integration-worktree]" >&2
+    echo "usage: $0 [--shortcut-only] <pr-number> [<pr-number> ...] [integration-worktree]" >&2
     exit 2
 }
 
@@ -129,6 +146,9 @@ repo="$command_output"
 
 heads=()
 changes=()
+# 1 when origin/main and the head were fetched for that PR: only then is
+# "its merge with main already passed" asked, never of a stale origin/main.
+fetched=()
 for pr in "${prs[@]}"; do
     read_output gh pr view "$pr" --json headRefOid --jq .headRefOid
     head="$command_output"
@@ -136,15 +156,20 @@ for pr in "${prs[@]}"; do
     # Diff locally: GitHub refuses to list the files of a pull request that
     # changes more than 300. An empty list means "run everything" in
     # affected.py, which is the safe answer when the diff cannot be read.
-    if ! interruptibly git -C "$project" fetch -q origin main "refs/pull/$pr/head" ||
-        ! changed="$(git -C "$project" diff --name-only "origin/main...$head")"; then
+    if ! interruptibly git -C "$project" fetch -q origin main "refs/pull/$pr/head"; then
         changed=""
+        fetched+=(0)
+    else
+        fetched+=(1)
+        changed="$(git -C "$project" diff --name-only "origin/main...$head")" || changed=""
     fi
     changes+=("$changed")
 done
 
 status() {
-    still_locked || return 0
+    # Without the lock, only the shortcuts post, and they do not depend on
+    # the Editor or the worktree.
+    [[ "$shortcut_only" == true ]] || still_locked || return 0
     # GitHub rejects a description longer than 140 characters.
     local description="$3"
     if [[ ${#description} -gt 140 ]]; then
@@ -191,6 +216,10 @@ fail() {
 batch_prs=()
 batch_heads=()
 batch_changes=()
+# The members whose files did not pass already, and those whose merge with
+# main did (batch_prs holds both).
+unity_prs=()
+passed_prs=()
 for i in "${!prs[@]}"; do
     pr="${prs[$i]}"
     if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 ]] &&
@@ -208,13 +237,16 @@ for i in "${!prs[@]}"; do
     # still merged, so the later members are tested on top of it as the
     # merge queue will merge them; only its own status comes from the
     # record, so a failure of the batch does not send it back to be run.
-    if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 ]] && passed="$(head_passed "${heads[$i]}" "$(checks_key "$(dirname "$0")")")"; then
+    if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 && "${fetched[$i]}" == 1 ]] && passed="$(head_passed "${heads[$i]}" "$(checks_key "$(dirname "$0")")")"; then
         status "${heads[$i]}" success "Same files as a check that passed: $passed"
         if [[ "$batch" == false ]]; then
             echo "Skipped: same files as a check that passed: $passed"
             continue
         fi
         echo "#$pr: same files as a check that passed ($passed); merged into the batch all the same"
+        passed_prs+=("$pr")
+    else
+        unity_prs+=("$pr")
     fi
     batch_prs+=("$pr")
     batch_heads+=("${heads[$i]}")
@@ -223,8 +255,19 @@ for i in "${!prs[@]}"; do
 done
 retry="${retry% }"
 
+# One member whose merge with main passed, and no other that Unity reads:
+# that merge is the whole test, and it passed. Two such members were never
+# tested together, so they still run.
+if [[ ${#unity_prs[@]} -eq 0 && ${#passed_prs[@]} -eq 1 ]]; then
+    echo "PASSED batch: #${passed_prs[0]}"
+    exit 0
+fi
 if [[ ${#batch_prs[@]} -eq 0 ]]; then
     exit 0
+fi
+if [[ "$shortcut_only" == true ]]; then
+    echo "needs Unity: ${batch_prs[*]}"
+    exit "$NEEDS_UNITY"
 fi
 
 # Whatever the last lock holder left in the Editor (a test it did not
