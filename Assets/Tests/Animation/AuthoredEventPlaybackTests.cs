@@ -95,6 +95,13 @@ namespace RiseAndSwine.AnimationTests
 		[UnityTest]
 		public IEnumerator StarLevelTransitionLoadLevelFiresAtTheAuthoredTime()
 		{
+			// The real LoadLevel below only stays harmless without a running game:
+			// with a GameManager it loads LevelStub, which destroys this object
+			// before the clip event fires. No test in this assembly may leave the
+			// game running; the ones that boot it live in PlayModeSmoke.
+			Type gameManagerType = Type.GetType("RiseAndSwine.Core.GameManager, Assembly-CSharp", throwOnError: false);
+			Assert.IsNotNull(gameManagerType, "GameManager type");
+			Assert.IsNull(UnityEngine.Object.FindAnyObjectByType(gameManagerType), "An earlier test left the game running; tests that boot the game belong in PlayModeSmoke");
 			Time.captureDeltaTime = 1f / 60f;
 			var go = new GameObject("star");
 			Type starType = Type.GetType("RiseAndSwine.Menus.StarLevelTransition, Assembly-CSharp", throwOnError: false);
