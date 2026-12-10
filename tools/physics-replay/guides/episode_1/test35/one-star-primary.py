@@ -1,16 +1,10 @@
-"""Start the observed engine and let the leftward fan carry the vehicle to the goal."""
+"""Start the engine once to power the vehicle's leftward fan."""
 BLUEPRINT = "one-star"
 TARGET = "goal"
 MIN_PASS = (8, 10)
 MAX_FRAMES = 3000
+OPEN_LOOP = True
 
 
 def play(sim):
-    requested = False
-    while not sim.ended:
-        state = sim.state
-        engines = [part for part in state.parts if part.get("class") == "Engine"]
-        if not requested and any(part.canBeEnabled and not part.enabled for part in engines):
-            sim.gadget("Engine")
-            requested = True
-        sim.step()
+    sim.gadget("Engine")

@@ -24,6 +24,7 @@ Status: implemented
 - Amazon 奖励预制体少 13 个旧组件；旧组件总数下降 13。
 - `VideoAdButtonShow.anim` 删除后，A2 旧剪辑从 52 降到 51；没有脚本、预制体或场景引用。
 - 新增 EditMode 测试锁定这 7 个预制体没有 `Animation`、`MainMenu` 的四个旧 fileID 不再出现，并确认剪辑不再能被 `AssetDatabase` 找到。
+- 12-10 起 `ClipLessAnimationCleanupTests` 已删除：namecheck 扫描全部 prefab 和场景、不许出现旧 `Animation` 组件，覆盖了它的前两个断言；7 个 prefab 能按路径加载改由 `AmazonRewardResourceTests` 守住（[删掉只为一次迁移写的测试](../testing/2026-12-10-prune-temporary-tests.md)）。
 
 ## Testing
 

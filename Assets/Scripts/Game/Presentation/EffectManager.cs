@@ -94,6 +94,9 @@ namespace RiseAndSwine.Presentation
 
 		private class ParticleManager
 		{
+			// At most this many particle systems of one kind play at once, unless forced.
+			private const int DefaultMaxSystems = 5;
+
 			public ParticleManager(ParticleSystem prefab, GameObject parent)
 			{
 				m_parent = parent;
@@ -133,7 +136,7 @@ namespace RiseAndSwine.Presentation
 
 			private GameObject m_parent;
 
-			private int maxSystems = 5;
+			private int maxSystems = DefaultMaxSystems;
 
 			private ParticleSystem m_prefab;
 

@@ -13,67 +13,67 @@ namespace RiseAndSwine.Menus
 		{
 			get
 			{
-				if (ResourceBar.instance == null)
+				if (instance == null)
 				{
 					Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_resourceBar);
 				}
-				return ResourceBar.instance;
+				return instance;
 			}
 		}
 
 		private void Awake()
 		{
-			if (ResourceBar.instance != null)
+			if (instance != null)
 			{
 				Destroy(gameObject);
 				return;
 			}
-			ResourceBar.instance = this;
+			instance = this;
 			DontDestroyOnLoad(gameObject);
 			leftItems = transform.Find("Left");
 			rightItems = transform.Find("Right");
 			locked = new Dictionary<Item, bool>
 			{
 				{
-					ResourceBar.Item.PlayerProgress,
+					Item.PlayerProgress,
 					false
 				},
 				{
-					ResourceBar.Item.Scrap,
+					Item.Scrap,
 					false
 				},
 				{
-					ResourceBar.Item.SnoutCoin,
+					Item.SnoutCoin,
 					false
 				},
 				{
-					ResourceBar.Item.StarCounter,
+					Item.StarCounter,
 					false
 				}
 			};
 			pending = new Dictionary<Item, Tuple<bool, bool>>
 			{
 				{
-					ResourceBar.Item.PlayerProgress,
-					new Tuple<bool, bool>(IsItemActive(ResourceBar.Item.PlayerProgress), IsItemEnabled(ResourceBar.Item.PlayerProgress))
+					Item.PlayerProgress,
+					new Tuple<bool, bool>(IsItemActive(Item.PlayerProgress), IsItemEnabled(Item.PlayerProgress))
 				},
 				{
-					ResourceBar.Item.Scrap,
-					new Tuple<bool, bool>(IsItemActive(ResourceBar.Item.Scrap), IsItemEnabled(ResourceBar.Item.Scrap))
+					Item.Scrap,
+					new Tuple<bool, bool>(IsItemActive(Item.Scrap), IsItemEnabled(Item.Scrap))
 				},
 				{
-					ResourceBar.Item.SnoutCoin,
-					new Tuple<bool, bool>(IsItemActive(ResourceBar.Item.SnoutCoin), IsItemEnabled(ResourceBar.Item.SnoutCoin))
+					Item.SnoutCoin,
+					new Tuple<bool, bool>(IsItemActive(Item.SnoutCoin), IsItemEnabled(Item.SnoutCoin))
 				},
 				{
-					ResourceBar.Item.StarCounter,
-					new Tuple<bool, bool>(IsItemActive(ResourceBar.Item.StarCounter), IsItemEnabled(ResourceBar.Item.StarCounter))
+					Item.StarCounter,
+					new Tuple<bool, bool>(IsItemActive(Item.StarCounter), IsItemEnabled(Item.StarCounter))
 				}
 			};
-			ShowItem(ResourceBar.Item.SnoutCoin, false, true);
-			ShowItem(ResourceBar.Item.Scrap, false, true);
-			ShowItem(ResourceBar.Item.PlayerProgress, false, true);
-			ShowItem(ResourceBar.Item.StarCounter, false, true);
+			ShowItem(Item.SnoutCoin, false, true);
+			ShowItem(Item.Scrap, false, true);
+			ShowItem(Item.PlayerProgress, false, true);
+			ShowItem(Item.StarCounter, false, true);
 			SceneManager.sceneLoaded += OnSceneLoaded;
 		}
 
@@ -188,7 +188,7 @@ namespace RiseAndSwine.Menus
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			ResourceBar.instance = null;
+			instance = null;
 		}
 
 		private static ResourceBar instance;

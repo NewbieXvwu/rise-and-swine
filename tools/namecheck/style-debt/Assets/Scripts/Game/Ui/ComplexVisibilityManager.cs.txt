@@ -1,3 +1,2 @@
-event-owner|4
 field-name|2
 missing-summary|2

@@ -16,8 +16,8 @@ namespace RiseAndSwine.Store
 		private void Start()
 		{
 			constructionUI = FindAnyObjectByType<ConstructionUI>();
-			EventManager.Connect(new EventManager.OnEvent<PartSelectedEvent>(OnPartSelected));
-			EventManager.Connect(new EventManager.OnEvent<LootCrateOpenDialog.LootCrateDelivered>(OnLootCrateDelivered));
+			EventManager.Connect(this, new EventManager.OnEvent<PartSelectedEvent>(OnPartSelected));
+			EventManager.Connect(this, new EventManager.OnEvent<LootCrateOpenDialog.LootCrateDelivered>(OnLootCrateDelivered));
 			CreatePartListing();
 			UpdateNewTagState();
 			if (constructionUI != null)

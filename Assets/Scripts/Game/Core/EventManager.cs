@@ -175,7 +175,24 @@ namespace RiseAndSwine.Core
 				// Only once: a second remove would count OwnedCount down for an entry that is already gone.
 				if (!m_connected)
 					return;
-				EventManager.EventTypeManager<T>.handler -= Invoke;
+				// Mono's Delegate.Remove leaves a multicast delegate with a
+				// single entry when removing a combined delegate leaves one
+				// (Disconnect(a + b) on [x, a, b]), and then throws
+				// InvalidOperationException when that entry is removed. The
+				// plain -= has always failed the same way, but an owned entry
+				// also removes itself during a send, where a throw would stop
+				// the handlers after it. When this wrapper is all that is
+				// left, the bus is empty.
+				OnEvent<T> connected = EventManager.EventTypeManager<T>.handler;
+				Delegate[] entries = connected?.GetInvocationList();
+				if (entries != null && entries.Length == 1 && ReferenceEquals(entries[0].Target, this))
+				{
+					EventManager.EventTypeManager<T>.handler = null;
+				}
+				else
+				{
+					EventManager.EventTypeManager<T>.handler -= Invoke;
+				}
 				EventManager.EventTypeManager<T>.OwnedCount--;
 				m_connected = false;
 			}

@@ -19,7 +19,7 @@ namespace RiseAndSwine.Menus
 				m_state = RotationTutorial.State.Stopped;
 				return;
 			}
-			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChanged));
+			EventManager.Connect(this, new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChanged));
 			m_pointerVisual = Instantiate<GameObject>(m_pointerPrefab);
 			m_clickIndicator = Instantiate<GameObject>(m_clickIndicatorPrefab);
 			m_rotationIcon = Instantiate<GameObject>(m_rotationIconPrefab);
