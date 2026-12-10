@@ -249,6 +249,16 @@ internal static class SelfTest
 			Check("--generated-names pairs a renumbered iterator and reports only the deleted method",
 				renumbered != null && renumbered.Contains("Dead") && !renumbered.Contains("d__"));
 
+			// Accessor entries (IlRenames, without --generated-names) pair the
+			// generated names of the types that gain a property, and no others.
+			var onlyFolder = Path.Combine(directory, "only");
+			Directory.CreateDirectory(onlyFolder);
+			Compile(onlyFolder, "Client", "using System; class C { Func<int> A() { int x = 1; return () => x; } } class E { Func<int> B() { int y = 2; return () => y; } }", runtime);
+			var built = GeneratedNames.Build(Path.Combine(onlyFolder, "Client.dll"), search);
+			var kept = GeneratedNames.Only(built, new HashSet<string> { "C" });
+			Check("accessor entries pair only the generated names of the types that gain a property",
+				kept.Types.Count > 0 && kept.Types.All(e => e.Type.DeclaringType.FullName == "C") && built.Types.Any(e => e.Type.DeclaringType?.FullName == "E"));
+
 			// A generated type's name is not text inside a string literal. The old
 			// line-wide regex turned both of these into `ldstr "<M>d__#"`; the
 			// literal must still be a difference.
@@ -647,6 +657,36 @@ internal static class SelfTest
 				("a constant", "public class K { public const int Max = 3; int M() => Max; }",
 					"public class K { private const int Max = 3; public int MaxValue => Max; int M() => MaxValue; }",
 					new[] { A("F:K.Max", "MaxValue", FormatShared.MemberRename.Property) }, false),
+				// The property may not widen the API: its getter has the field's
+				// old accessibility, its setter that or private.
+				("an internal field behind a public property", Fields("internal float speed;", "speed = speed + 1;", "return p.speed;"),
+					Fields("private float speed; public float Speed { get => speed; set => speed = value; }", "Speed = speed + 1;", "return p.Speed;"),
+					new[] { A("F:P.speed", "Speed", FormatShared.MemberRename.Property) }, false),
+				("an internal field behind an internal property with a private setter", Fields("internal float speed;", "speed = speed + 1;", "return p.speed;"),
+					Fields("private float speed; internal float Speed { get => speed; private set => speed = value; }", "speed = speed + 1;", "return p.Speed;"),
+					new[] { A("F:P.speed", "Speed", FormatShared.MemberRename.Property) }, true),
+				// A PascalCase field: the property takes its name.
+				("a property that takes the name of the field it renames",
+					Fields("public float Speed;", "Speed = Speed + 1;", "return p.Speed;"),
+					Fields("[FormerlySerializedAs(\"Speed\")] [SerializeField] private float m_speed; public float Speed => m_speed;", "m_speed = m_speed + 1;", "return p.Speed;"),
+					new[] { A("F:P.Speed", "Speed", FormatShared.MemberRename.Property, field: "m_speed", serialized: true) }, true),
+				// Unity serializes no delegate.
+				("a delegate field behind a property, without [SerializeField]", Fields("public Action done;", "done();", "p.done(); return 0;"),
+					Fields("private Action done; public Action Done => done;", "done();", "p.Done(); return 0;"),
+					new[] { A("F:P.done", "Done", FormatShared.MemberRename.Property) }, true),
+				("a delegate field given [SerializeField]", Fields("public Action done;", "done();", "p.done(); return 0;"),
+					Fields("[SerializeField] private Action done; public Action Done => done;", "done();", "p.Done(); return 0;"),
+					new[] { A("F:P.done", "Done", FormatShared.MemberRename.Property) }, false),
+				// "private" (--allow-access): only the visibility changes.
+				("fields used only in their type made private, one renamed", Fields("public float speed; internal static int count;", "speed = speed + count;", "return 0;"),
+					Fields("[FormerlySerializedAs(\"speed\")] [SerializeField] private float m_speed; private static int count;", "m_speed = m_speed + count;", "return 0;"),
+					new[] { A("F:P.speed", "m_speed", FormatShared.MemberRename.Private, serialized: true), A("F:P.count", "count", FormatShared.MemberRename.Private) }, true),
+				("a serialized field made private without [SerializeField]", Fields("public float speed;", "speed = speed + 1;", "return 0;"),
+					Fields("private float speed;", "speed = speed + 1;", "return 0;"), new[] { A("F:P.speed", "speed", FormatShared.MemberRename.Private) }, false),
+				("a field made private whose use changed", Fields("public float speed;", "speed = speed + 1;", "return 0;"),
+					Fields("[SerializeField] private float speed;", "speed = speed + 2;", "return 0;"), new[] { A("F:P.speed", "speed", FormatShared.MemberRename.Private) }, false),
+				("a field made private that was private", Fields("private float speed;", "speed = speed + 1;", "return 0;"),
+					Fields("private float speed;", "speed = speed + 1;", "return 0;"), new[] { A("F:P.speed", "speed", FormatShared.MemberRename.Private) }, false),
 			};
 			var index = 0;
 			foreach (var (name, beforeText, afterText, mapping, allowed) in cases)
@@ -744,6 +784,16 @@ internal static class SelfTest
 				"[{\"assembly\":\"G\",\"member\":\"F:T.x\",\"new\":\"X\",\"becomes\":\"property\",\"formerlySerializedAs\":true}]", false),
 			("an unknown kind", "[{\"assembly\":\"G\",\"member\":\"M:T.GetX\",\"new\":\"X\",\"becomes\":\"indexer\"}]", false),
 			("a plain rename with a field", "[{\"assembly\":\"G\",\"member\":\"F:T.x\",\"new\":\"y\",\"field\":\"z\"}]", false),
+			("a plain rename beside an accessor entry", "[{\"assembly\":\"G\",\"member\":\"M:T.GetX\",\"new\":\"X\",\"becomes\":\"getter\"},"
+				+ "{\"assembly\":\"G\",\"member\":\"F:T.y\",\"new\":\"z\"}]", false),
+			("a property named as the field it renames", "[{\"assembly\":\"G\",\"member\":\"F:T.Speed\",\"new\":\"Speed\",\"becomes\":\"property\",\"field\":\"m_speed\"}]", true),
+			("a property named as the field's new name", "[{\"assembly\":\"G\",\"member\":\"F:T.Speed\",\"new\":\"m_speed\",\"becomes\":\"property\",\"field\":\"m_speed\"}]", false),
+			("a field made private, kept and renamed", "[{\"assembly\":\"G\",\"member\":\"F:T.x\",\"new\":\"x\",\"becomes\":\"private\"},"
+				+ "{\"assembly\":\"G\",\"member\":\"F:T.y\",\"new\":\"m_y\",\"becomes\":\"private\",\"formerlySerializedAs\":true}]", true),
+			("a field made private with \"field\"", "[{\"assembly\":\"G\",\"member\":\"F:T.x\",\"new\":\"x\",\"becomes\":\"private\",\"field\":\"m_x\"}]", false),
+			("a field made private keeping its name, with [FormerlySerializedAs]",
+				"[{\"assembly\":\"G\",\"member\":\"F:T.x\",\"new\":\"x\",\"becomes\":\"private\",\"formerlySerializedAs\":true}]", false),
+			("a method made private", "[{\"assembly\":\"G\",\"member\":\"M:T.Run\",\"new\":\"Run\",\"becomes\":\"private\"}]", false),
 		};
 		var failures = 0;
 		var path = Path.Combine(directory, "accessor-mapping.json");

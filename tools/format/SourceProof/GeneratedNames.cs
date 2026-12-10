@@ -78,6 +78,20 @@ internal static class GeneratedNames
 		return (entries, methods);
 	}
 
+	// Only the generated types and methods that belong to the given types
+	// (by full name): a generated type through the types it is nested in.
+	public static (List<Entry> Types, List<MethodEntry> Methods) Only((List<Entry> Types, List<MethodEntry> Methods) build, HashSet<string> types)
+	{
+		static TypeDefinition OwnerType(TypeDefinition type)
+		{
+			while (type.Name.StartsWith('<') && type.DeclaringType != null)
+				type = type.DeclaringType;
+			return type;
+		}
+		return (build.Types.Where(e => types.Contains(OwnerType(e.Type).FullName)).ToList(),
+			build.Methods.Where(e => types.Contains(OwnerType(e.Type).FullName)).ToList());
+	}
+
 	public static (Map Base, Map Head, List<string> Problems) Pair(
 		(List<Entry> Types, List<MethodEntry> Methods) baseBuild,
 		(List<Entry> Types, List<MethodEntry> Methods) headBuild)

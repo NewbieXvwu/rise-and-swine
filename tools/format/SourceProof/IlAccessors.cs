@@ -32,7 +32,15 @@ namespace SourceProof;
 //   is read as `ldfld F; ldfld G` on both sides, which is what the property
 //   read does; any other use of F's address outside the type (a struct
 //   method call on it, `ref`) has no equivalent through a property and
-//   stays a difference.
+//   stays a difference. The getter must have the base field's accessibility,
+//   and the setter that or private: the property may not widen the API.
+//   A null receiver throws NullReferenceException at the `callvirt` exactly
+//   as at the `ldfld`, in the caller's frame; only a `call` of the accessor
+//   on null (which C# never emits for a receiver that can be null) would
+//   throw one frame deeper, inside the accessor.
+// - "private" (--allow-access): the base field becomes private, with
+//   [SerializeField] in the head where Unity serialized it, and a rename if
+//   New is not its name; no property, and every use stays as it was.
 //
 // A property adds members to its type, which renumbers the compiler's
 // generated names after it and may move the setter next to the getter;
@@ -48,6 +56,8 @@ internal sealed class IlAccessors
 	private readonly Dictionary<MemberRename, MethodDefinition> m_methods = new();
 	private readonly Dictionary<MemberRename, FieldDefinition> m_fields = new();
 	private readonly HashSet<MemberRename> m_serialized = new();
+	// A field's accessibility before it became private.
+	private readonly Dictionary<MemberRename, FieldAttributes> m_access = new();
 
 	private int m_properties;
 	private int m_calls;
@@ -70,9 +80,13 @@ internal sealed class IlAccessors
 	{
 		MemberRename.Getter => new[] { new MemberRename(e.Assembly, e.Member, "get_" + e.New) },
 		MemberRename.Setter => new[] { new MemberRename(e.Assembly, e.Member, "set_" + e.New) },
-		_ when e.Field != null => new[] { new MemberRename(e.Assembly, e.Member, e.Field, e.FormerlySerializedAs, e.LevelDataName) },
+		_ when e.FieldName != e.Old => new[] { new MemberRename(e.Assembly, e.Member, e.FieldName, e.FormerlySerializedAs, e.LevelDataName) },
 		_ => Array.Empty<MemberRename>(),
 	});
+
+	// The full names of the types that gain a property (and so members whose
+	// generated names may be renumbered after them), once Read has run.
+	public HashSet<string> GainingTypes { get; } = new(StringComparer.Ordinal);
 
 	// Before the renames: the base's mapped members and what Unity made of the fields.
 	public void Read(ModuleDefinition baseModule, ModuleDefinition headModule)
@@ -104,17 +118,25 @@ internal sealed class IlAccessors
 				if (problem != null)
 					m_problems.Add($"{entry.Member}: {problem}");
 				else
+				{
 					m_methods[entry] = method;
+					GainingTypes.Add(method.DeclaringType.FullName);
+				}
 			}
-			else if (member is FieldDefinition field && entry.Becomes == MemberRename.Property)
+			else if (member is FieldDefinition field && entry.Becomes is MemberRename.Property or MemberRename.Private)
 			{
 				if (field.HasConstant || field.IsLiteral)
 					m_problems.Add($"{entry.Member}: a constant is inlined where it is used and cannot become a property");
 				else if (field.DeclaringType.IsValueType)
 					m_problems.Add($"{entry.Member}: a struct's field is used through its address; only a class's field becomes a property's backing field");
+				else if (entry.Becomes == MemberRename.Private && field.IsPrivate)
+					m_problems.Add($"{entry.Member}: it is private already");
 				else
 				{
 					m_fields[entry] = field;
+					m_access[entry] = field.Attributes & FieldAttributes.FieldAccessMask;
+					if (entry.Becomes == MemberRename.Property)
+						GainingTypes.Add(field.DeclaringType.FullName);
 					if (UnitySerializes(field) is { } serialized)
 					{
 						if (serialized)
@@ -229,7 +251,7 @@ internal sealed class IlAccessors
 				m_problems.Add($"{entry.Member}: the head has no field {fieldId}");
 				continue;
 			}
-			var problem = TrivialProblem(property, field, baseField);
+			var problem = TrivialProblem(property, field, baseField, m_access[entry]);
 			if (problem != null)
 			{
 				m_problems.Add($"{propertyId}: {problem}");
@@ -244,7 +266,8 @@ internal sealed class IlAccessors
 	}
 
 	// Why the head's property is not a trivial wrapper of its field, or null.
-	private static string? TrivialProblem(PropertyDefinition property, FieldDefinition field, FieldDefinition baseField)
+	// access is the base field's accessibility before it became private.
+	private static string? TrivialProblem(PropertyDefinition property, FieldDefinition field, FieldDefinition baseField, FieldAttributes access)
 	{
 		if (!field.IsPrivate)
 			return $"its field {field.Name} is not private";
@@ -282,6 +305,13 @@ internal sealed class IlAccessors
 			if (accessor == property.SetMethod && (accessor.Parameters.Count != 1 || accessor.ReturnType.MetadataType != MetadataType.Void))
 				return $"{accessor.Name} is not a setter";
 		}
+		// The field and method access masks use the same values.
+		var getter = (int)(property.GetMethod.Attributes & MethodAttributes.MemberAccessMask);
+		if (getter != (int)access)
+			return $"{property.GetMethod.Name} is {(MethodAttributes)getter & MethodAttributes.MemberAccessMask}, the field was {access}";
+		if (property.SetMethod is { } setter && (int)(setter.Attributes & MethodAttributes.MemberAccessMask) is var set && set != getter
+			&& set != (int)MethodAttributes.Private)
+			return $"{setter.Name} is {(MethodAttributes)set & MethodAttributes.MemberAccessMask}; a setter has the getter's accessibility or is private";
 		return null;
 	}
 
@@ -368,12 +398,21 @@ internal sealed class IlAccessors
 			members.Add(member);
 	}
 
-	// Whether Unity serializes the field: null when a base type does not resolve.
+	// Whether Unity serializes the field: null when a base type does not
+	// resolve. Unity serializes no delegate (an event-like `Action` field).
 	private static bool? UnitySerializes(FieldDefinition field)
 	{
 		if (!field.IsPublic || field.IsStatic || field.IsInitOnly || field.IsNotSerialized
 			|| field.CustomAttributes.Any(a => a.AttributeType.FullName == IlRenames.SerializeField))
 			return false;
+		if (field.FieldType is not (GenericParameter or ArrayType or PointerType or ByReferenceType))
+		{
+			var fieldType = field.FieldType.Resolve();
+			if (fieldType == null)
+				return null;
+			if (fieldType.BaseType?.FullName == "System.MulticastDelegate")
+				return false;
+		}
 		var type = field.DeclaringType;
 		if (type.IsSerializable)
 			return true;

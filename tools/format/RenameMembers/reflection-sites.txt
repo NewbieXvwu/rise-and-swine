@@ -9,6 +9,11 @@
 # checked by namecheck, whose lookups RenameMembers reads; string constants
 # passed by callers are refused by RenameMembers' old-name rule. Adding a
 # line is a reviewed decision: prefer a string literal or nameof.
+# RenameMembers check-accessors still refuses a public field made private,
+# or a property added, where a listed call that filters by visibility
+# (BindingFlags.Public without NonPublic, no flags, or flags that are not a
+# constant) can see the difference; a reason that starts with
+# [shape-neutral] says why the call cannot, and exempts it.
 UrpMigration.Set(SerializedObject,string,int)	serialized.FindProperty(name)	URP asset property paths, string constants at the callers in UrpMigration
 UrpMigration.Set(SerializedObject,string,bool)	serialized.FindProperty(name)	URP asset property paths, string constants at the callers in UrpMigration
 PressActionAssetChecks.AnimationEventClash(GameObject,Type)	actionType.GetMethods()	lists every method of an action type to compare with the animation event names of the action's GameObject, which AnimationPlayback, Animation and Animator call by name; an Editor check, it calls nothing
@@ -57,7 +62,7 @@ PartTutorialCutoverTests.PartAndTutorialScriptsHaveNoAnimationFields()	type.GetF
 ButtonShakeCutoverTests.ConsumersHaveNoAnimationFields()	type.GetFields()	test: checks no serialized Animation fields remain on ButtonShake consumers
 SimAttempt.EventData(object)	data.GetType().GetFields()	every public field of every EventManager event, serialised by the field's own name
 SimIds.InstanceFields(Type)	current.GetFields()	every instance field of a game type, for describe and the generic get query
-SimWorld.EngineProperties(Component,Type)	type.GetProperties()	every public property of an engine physics component, for describe
+SimWorld.EngineProperties(Component,Type)	type.GetProperties()	[shape-neutral] every public property of an engine physics component, for describe; SimIds.IsEngineType ends the walk at the first game type, so no game type's properties are listed
 SimWorld.Member(object,string)	engine.GetProperty(name)	get(id, path) reads a public property of an engine type by the path segment; game-code properties are refused
 LevelBaker.Session.CopyFromTemplate(Component,params string[])	template.FindProperty(path)	Unity serialized property paths of the engine values level data sets (Transform, BoxCollider, Rigidbody, Behaviour, Camera, ParticleSystem), string constants at the callers in LevelBaker
 LevelBakeReport.DeepEqual(object,object,Transform,Transform,int)	a.GetType().GetFields()	the level baker compares two copies of a value field by field; looks no name up

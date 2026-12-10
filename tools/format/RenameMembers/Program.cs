@@ -13,8 +13,8 @@ namespace RenameMembers;
 // for what it refuses).
 //
 //   RenameMembers list  --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] FILE...
-//   RenameMembers apply --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] --mapping JSON [--write]
-//   RenameMembers check-accessors --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] --mapping JSON
+//   RenameMembers apply --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] [--allow-access] --mapping JSON [--write]
+//   RenameMembers check-accessors --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] [--allow-access] --mapping JSON
 //   RenameMembers sites --root REPO [--inputs SNAPSHOT | --unity-project DIR]
 //   RenameMembers strip-formerly-serialized-as --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--write | --skip-data-check]
 //   RenameMembers --self-test
@@ -30,8 +30,9 @@ namespace RenameMembers;
 // renamed sources and refuses anything it reports that it did not before.
 // Without --allow-public, only private and internal members are renamed.
 // `sites` prints every call that finds members by a name that is not a
-// constant (ReflectionUses), the types it searches, and whether
-// reflection-sites.txt lists it. The compiler inputs come from a
+// constant or lists them (ReflectionUses), the types it searches, what it
+// returns (the kinds of member, and the visibility its BindingFlags search),
+// and whether reflection-sites.txt lists it. The compiler inputs come from a
 // compile-input snapshot (tools/format/snapshot_inputs.py): --inputs, or by
 // default the one for the checkout in the current directory. Every Editor
 // response file becomes a project; a reference to another response file's
@@ -41,9 +42,11 @@ namespace RenameMembers;
 // [FormerlySerializedAs] (AttributeStripper), and refuses while NameCheck
 // --former-names still finds an old key in Unity's data.
 // `check-accessors` checks a mapping whose entries turn methods and fields
-// into properties (MemberRename.Becomes, H5 step 4c; AccessorChecks), on the
-// sources before the change, which is made by hand; `apply` refuses such
-// entries.
+// into properties, or make fields private (MemberRename.Becomes, H5 step 4c;
+// AccessorChecks), on the sources before the change; `apply` makes that
+// change (AccessorRewriter) when check-accessors refuses nothing, and runs
+// namecheck on the result as for renames. "private" entries need
+// --allow-access.
 internal static class Program
 {
 	private static int Main(string[] args)
@@ -68,6 +71,7 @@ internal static class Program
 		string? root = null, unityProject = null, mapping = null, inputs = null;
 		var write = false;
 		var allowPublic = false;
+		var allowAccess = false;
 		var skipDataCheck = false;
 		var files = new List<string>();
 		for (var i = 1; i < args.Length; i++)
@@ -81,6 +85,7 @@ internal static class Program
 				case "--inputs": inputs = Next(); break;
 				case "--write": write = true; break;
 				case "--allow-public": allowPublic = true; break;
+				case "--allow-access" when args[0] is "apply" or "check-accessors": allowAccess = true; break;
 				case "--skip-data-check" when args[0] == "strip-formerly-serialized-as": skipDataCheck = true; break;
 				default:
 					if (args[0] != "list" || args[i].StartsWith('-'))
@@ -103,7 +108,7 @@ internal static class Program
 		var baseline = NameCheck.Program.CheckAll(root, lookups: lookups);
 		if (baseline.Count > 0)
 			throw new InvalidDataException($"namecheck does not pass before the renames ({baseline.Count} problems, first: {baseline[0]}); fix that first");
-		var guards = new NameGuards { Lookups = lookups, AllowPublic = allowPublic, ReflectionSites = sites };
+		var guards = new NameGuards { Lookups = lookups, AllowPublic = allowPublic, AllowAccess = allowAccess, ReflectionSites = sites };
 		var projects = Projects(root, unityProject);
 		if (args[0] == "list")
 			return List(root, projects, guards, files);
@@ -111,10 +116,9 @@ internal static class Program
 		var renames = MemberRenameMapping.Load(mapping!);
 		if (args[0] == "check-accessors")
 			return CheckAccessors(projects, renames, guards, root);
-		if (renames.FirstOrDefault(r => r.Becomes != null) is { } accessor)
-			throw new InvalidDataException($"{accessor.Member} becomes a {accessor.Becomes}: apply only renames; check such entries with check-accessors "
-				+ "and make the change by hand");
-		var result = MemberRenamer.Apply(projects, renames, guards, root);
+		// A mapping holds renames or members that change shape, never both
+		// (MemberRenameMapping.Load).
+		var result = renames.Any(r => r.Becomes != null) ? AccessorRewriter.Apply(projects, renames, guards, root) : MemberRenamer.Apply(projects, renames, guards, root);
 		if (result.Problems.Count == 0)
 		{
 			// The data checks on the renamed sources, before anything is written.
@@ -166,7 +170,12 @@ internal static class Program
 			var status = entry < 0 ? "NOT LISTED" : "listed: " + left[entry].Reason;
 			if (entry >= 0)
 				left.RemoveAt(entry);
-			Console.WriteLine($"{site.Member}\t{site.Call}\t{site.Where}\t{reach}\t{status}");
+			// What it returns: kinds, lists or one, and the visibility it searches.
+			var flags = site.Flags is not { } f ? "flags not a constant"
+				: (f & ReflectionUses.PublicFlag) != 0 && (f & ReflectionUses.NonPublicFlag) != 0 ? "public and non-public"
+				: (f & ReflectionUses.PublicFlag) != 0 ? "public only" : "non-public only";
+			var returns = $"{(site.Lists ? "lists" : "finds")} {site.Kinds}, {flags}";
+			Console.WriteLine($"{site.Member}\t{site.Call}\t{site.Where}\t{reach}\t{returns}\t{status}");
 		}
 		foreach (var stale in left)
 			Console.WriteLine($"stale entry in reflection-sites.txt: {stale.Member}\t{stale.Call}");
@@ -225,8 +234,8 @@ internal static class Program
 	private static int Usage()
 	{
 		Console.Error.WriteLine("usage: RenameMembers list  --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] FILE...");
-		Console.Error.WriteLine("       RenameMembers apply --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] --mapping JSON [--write]");
-		Console.Error.WriteLine("       RenameMembers check-accessors --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] --mapping JSON");
+		Console.Error.WriteLine("       RenameMembers apply --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] [--allow-access] --mapping JSON [--write]");
+		Console.Error.WriteLine("       RenameMembers check-accessors --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] [--allow-access] --mapping JSON");
 		Console.Error.WriteLine("       RenameMembers sites --root REPO [--inputs SNAPSHOT | --unity-project DIR]");
 		Console.Error.WriteLine("       RenameMembers strip-formerly-serialized-as --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--write | --skip-data-check]");
 		Console.Error.WriteLine("       RenameMembers --self-test");

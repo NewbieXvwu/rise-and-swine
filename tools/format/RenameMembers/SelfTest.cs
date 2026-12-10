@@ -427,7 +427,170 @@ internal static class SelfTest
 			new[] { G("F:P.speed", "Speed", MemberRename.Property, field: "m_speed") }, Public, "formerlySerializedAs"),
 		("a serialized field renamed with formerlySerializedAs", Fields, FieldTools,
 			new[] { G("F:P.speed", "Speed", MemberRename.Property, field: "m_speed", serialized: true) }, Public, null),
+		// A serializer that writes public properties would write the new one.
+		("a getter on a type XmlSerializer writes", Accessors + "public class X { object M() => new System.Xml.Serialization.XmlSerializer(typeof(C)); }\n",
+			AccessorTools, AccessorMapping, Public, "a serializer writes C's members by name"),
+		("a getter, with a serializer made for a Type that is not typeof",
+			Accessors + "public class X { object M(System.Type t) => new System.Xml.Serialization.XmlSerializer(t); }\n", AccessorTools, AccessorMapping, Public,
+			"may write any type's members"),
+		("a getter, with System.Text.Json writing an object", Accessors + "public class X { string M(C c) => System.Text.Json.JsonSerializer.Serialize(c); }\n",
+			AccessorTools, AccessorMapping, Public, "a serializer writes C's members by name"),
+		("a getter named for XmlSerializer's ShouldSerialize convention", "public class C { int m; public bool ShouldSerializeM() => m > 0; }\n",
+			"class T { bool M(C c) => c.ShouldSerializeM(); }", new[] { G("M:C.ShouldSerializeM", "SerializesM", MemberRename.Getter) }, Public, "ShouldSerializeX"),
+		// Reflection that lists only public fields, even at a listed site: the
+		// replay's event dump (SimAttempt.EventData) through an object
+		// parameter, an interface and a type parameter's constraint.
+		("a public field a listed public-only GetFields reaches through an object parameter", EventDump, "class T { int M(E e) => e.count; }",
+			new[] { G("F:E.count", "Count", MemberRename.Property) }, ListedPublic(("D.Data(object)", "data.GetType().GetFields()")), "stop listing count"),
+		("the same, the dump listing public and non-public fields", EventDump.Replace("Flags.Public)", "Flags.Public | System.Reflection.BindingFlags.NonPublic)"),
+			"class T { int M(E e) => e.count; }", new[] { G("F:E.count", "Count", MemberRename.Property) }, ListedPublic(("D.Data(object)", "data.GetType().GetFields()")), null),
+		("the same, on a type no event reaches", EventDump + "public class Q { public int count; }\n", "class T { int M(Q q) => q.count; }",
+			new[] { G("F:Q.count", "Count", MemberRename.Property) }, ListedPublic(("D.Data(object)", "data.GetType().GetFields()")), null),
+		("a getter a listed public-only GetProperties reaches", "public class C { int m; public int GetCount() => m; }\n"
+			+ "public class D { object M(C c) => c.GetType().GetProperties(); }\n", "class T { int M(C c) => c.GetCount(); }",
+			new[] { G("M:C.GetCount", "Count", MemberRename.Getter) }, ListedPublic(("D.M(C)", "c.GetType().GetProperties()")), "would list Count"),
+		("the same, its listing marked [shape-neutral]", "public class C { int m; public int GetCount() => m; }\n"
+			+ "public class D { object M(C c) => c.GetType().GetProperties(); }\n", "class T { int M(C c) => c.GetCount(); }",
+			new[] { G("M:C.GetCount", "Count", MemberRename.Getter) }, ListedPublic(("D.M(C)", "c.GetType().GetProperties()"), NameGuards.ShapeNeutral + " engine types only"), null),
+		("the new getter's name in a string", Accessors, "class T { string S = \"get_Count\"; }", AccessorMapping, Public, "may name the new accessor"),
+		("a property's setter name looked up by data", Fields, FieldTools, FieldMapping, Data(("animation clips", "P", "set_Speed")), "namecheck looks up `set_Speed`"),
+		("a dynamic call by the old name", Accessors, "class T { void M(dynamic d) { d.GetCount(); } }", AccessorMapping, Public, "dynamic value"),
+		("a field given to an `in` parameter without the keyword", Fields + "public static class Ins { public static float Read(in float f) => f; }\n",
+			"class T { float M(P p) => Ins.Read(p.speed); }", FieldMapping, Public, "`in` parameter"),
+		("a setter called through ?.", Accessors, "class T { void M(C c) { c?.SetCount(1); } }", AccessorMapping, Public, "through `?.`"),
+		// --allow-access: a field made private with no property.
+		("a field used only in its type made private", Fields, "class T { }", new[] { G("F:P.speed", "speed", MemberRename.Private) }, Access, null),
+		("the same, renamed", Fields, "class T { }", new[] { G("F:P.speed", "m_speed", MemberRename.Private, serialized: true) }, Access, null),
+		("the same, without --allow-access", Fields, "class T { }", new[] { G("F:P.speed", "speed", MemberRename.Private) }, Public, "needs --allow-access"),
+		("a field made private that is used outside its type", Fields, FieldTools, new[] { G("F:P.speed", "speed", MemberRename.Private) }, Access,
+			"is used outside its type"),
+		("a field made private that a listed public-only GetFields lists", EventDump, "class T { }", new[] { G("F:E.count", "count", MemberRename.Private) },
+			ListedPublic(("D.Data(object)", "data.GetType().GetFields()"), access: true), "stop listing count"),
+		// A PascalCase field: the property takes its name, the field a new one.
+		("a property that takes the name of the field it renames", Fields.Replace("speed", "Speed"), FieldTools.Replace("speed", "Speed"),
+			new[] { G("F:P.Speed", "Speed", MemberRename.Property, field: "m_speed", serialized: true) }, Data(("prefab, scene and asset YAML", "P", "Speed")), null),
+		// Unity serializes no delegate.
+		("a delegate field needs no [SerializeField] and keeps no [FormerlySerializedAs]",
+			"public class B : UnityEngine.MonoBehaviour { public System.Action onDone; }\n", "class T { void M(B b) { b.onDone(); } }",
+			new[] { G("F:B.onDone", "OnDone", MemberRename.Property, field: "m_onDone", serialized: true) }, Public, "Unity does not serialize it"),
+		// [FormerlySerializedAs("x")] names an old key of its own field.
+		("a field whose old name is another field's [FormerlySerializedAs]",
+			Fields + "public class Q : UnityEngine.MonoBehaviour { [UnityEngine.Serialization.FormerlySerializedAs(\"speed\")] [UnityEngine.SerializeField] float m_speed; }\n",
+			FieldTools, FieldMapping, Public, null),
 	};
+
+	// The replay's event dump: every public field of every event, through an
+	// object parameter whose callers pass a type parameter constrained to the
+	// event interface.
+	private const string EventDump = "public interface IEvent { } public class E : IEvent { public int count; }\n"
+		+ "public class D { void Send<T>(T e) where T : IEvent { Data(e); } "
+		+ "object Data(object data) => data.GetType().GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public); "
+		+ "void Go() { Send(new E()); } }\n";
+
+	private static readonly NameGuards Access = new() { AllowPublic = true, AllowAccess = true };
+
+	private static NameGuards ListedPublic((string Member, string Call) site, string reason = "names from data", bool access = false) =>
+		new() { AllowPublic = true, AllowAccess = access, ReflectionSites = new[] { (site.Member, site.Call, reason) } };
+
+	// `apply` for accessor entries (AccessorRewriter): the texts it writes, or
+	// part of why it refuses.
+	private static readonly (string Name, string Game, string Tools, MemberRename[] Mapping, NameGuards Guards, (string Game, string Tools)? Expected, string? Refusal)[]
+		ApplyCaseList =
+	{
+		("a getter and its setter, an override, and their calls",
+			"public class C\n{\n\tint m;\n\n\t// The count.\n\tpublic int GetCount()\n\t{\n\t\treturn m;\n\t}\n\n\tpublic virtual bool IsBroken() => false;\n\n"
+				+ "\t// Sets the count.\n\tpublic void SetCount(int v)\n\t{\n\t\tm = v;\n\t}\n\n\tvoid Use() { SetCount(GetCount() + 1); }\n}\n\n"
+				+ "public class D : C\n{\n\tpublic override bool IsBroken()\n\t{\n\t\tvar broken = GetCount() > 1;\n\t\treturn broken;\n\t}\n}\n",
+			"class T { int M(C c) { c.SetCount(c.GetCount() + 1); System.Action a = () => c.SetCount(2); return c?.IsBroken() == true ? 1 : 0; } }",
+			AccessorMapping, Public,
+			("public class C\n{\n\tint m;\n\n\t// The count.\n\tpublic int Count\n\t{\n\t\tget => m;\n\t\t// Sets the count.\n\t\tset => m = value;\n\t}\n\n"
+				+ "\tpublic virtual bool IsBroken => false;\n\n\tvoid Use() { Count = Count + 1; }\n}\n\n"
+				+ "public class D : C\n{\n\tpublic override bool IsBroken\n\t{\n\t\tget\n\t\t{\n\t\t\tvar broken = Count > 1;\n\t\t\treturn broken;\n\t\t}\n\t}\n}\n",
+			"class T { int M(C c) { c.Count = c.Count + 1; System.Action a = () => c.Count = 2; return c?.IsBroken == true ? 1 : 0; } }"), null),
+		("an abstract getter and setter, and a setter with a block body",
+			"public abstract class A\n{\n\tpublic abstract int GetSize();\n\tpublic abstract void SetSize(int s);\n}\n\n"
+				+ "public class B : A\n{\n\tint m;\n\tpublic override int GetSize() => m;\n\tpublic override void SetSize(int s)\n\t{\n\t\tif (s > 0)\n\t\t\tm = s;\n\t}\n}\n",
+			"class T { void M(A a) { a.SetSize(a.GetSize()); } }",
+			new[] { G("M:A.GetSize", "Size", MemberRename.Getter), G("M:A.SetSize(System.Int32)", "Size", MemberRename.Setter),
+				G("M:B.GetSize", "Size", MemberRename.Getter), G("M:B.SetSize(System.Int32)", "Size", MemberRename.Setter) }, Public,
+			("public abstract class A\n{\n\tpublic abstract int Size { get; set; }\n}\n\n"
+				+ "public class B : A\n{\n\tint m;\n\tpublic override int Size\n\t{\n\t\tget => m;\n\t\tset\n\t\t{\n\t\t\tif (value > 0)\n\t\t\t\tm = value;\n\t\t}\n\t}\n}\n",
+			"class T { void M(A a) { a.Size = a.Size; } }"), null),
+		("public fields become [SerializeField] private fields behind properties, one written outside",
+			"using UnityEngine;\n\npublic class P : MonoBehaviour\n{\n\t[Header(\"x\")]\n\tpublic float speed = 1f;\n\tpublic int count;\n\n\tvoid Tick() { speed = speed + count; }\n}\n"
+				+ "namespace UnityEngine { public class HeaderAttribute : System.Attribute { public HeaderAttribute(string s) { } } }\n",
+			"class T { float M(P p) { p.count = 2; return p.speed; } }",
+			new[] { G("F:P.speed", "Speed", MemberRename.Property, field: "m_speed", serialized: true), G("F:P.count", "Count", MemberRename.Property, field: "m_count", serialized: true) },
+			Public,
+			("using UnityEngine;\nusing UnityEngine.Serialization;\n\npublic class P : MonoBehaviour\n{\n\t[Header(\"x\")]\n\t[FormerlySerializedAs(\"speed\")]\n\t[SerializeField]\n"
+				+ "\tprivate float m_speed = 1f;\n\tpublic float Speed => m_speed;\n\t[FormerlySerializedAs(\"count\")]\n\t[SerializeField]\n\tprivate int m_count;\n"
+				+ "\tpublic int Count { get => m_count; set => m_count = value; }\n\n\tvoid Tick() { m_speed = m_speed + m_count; }\n}\n"
+				+ "namespace UnityEngine { public class HeaderAttribute : System.Attribute { public HeaderAttribute(string s) { } } }\n",
+			"class T { float M(P p) { p.Count = 2; return p.Speed; } }"), null),
+		("a PascalCase field takes m_ and leaves its name to the property; a delegate field gets no [SerializeField]",
+			"public class P : UnityEngine.MonoBehaviour\n{\n\tpublic int Speed;\n\tpublic System.Action onDone;\n}\n",
+			"class T { int M(P p) { p.onDone(); return p.Speed; } }",
+			new[] { G("F:P.Speed", "Speed", MemberRename.Property, field: "m_speed", serialized: true), G("F:P.onDone", "OnDone", MemberRename.Property, field: "m_onDone") },
+			Data(("prefab, scene and asset YAML", "P", "Speed")),
+			("using UnityEngine.Serialization;\npublic class P : UnityEngine.MonoBehaviour\n{\n\t[FormerlySerializedAs(\"Speed\")]\n\t[UnityEngine.SerializeField]\n\tprivate int m_speed;\n"
+				+ "\tpublic int Speed => m_speed;\n\tprivate System.Action m_onDone;\n\tpublic System.Action OnDone => m_onDone;\n}\n",
+			"class T { int M(P p) { p.OnDone(); return p.Speed; } }"), null),
+		("a field used only in its type made [SerializeField] private and renamed",
+			"using UnityEngine;\nusing UnityEngine.Serialization;\n\npublic class P : MonoBehaviour\n{\n\tpublic float speed;\n\tinternal static int count;\n\n\tvoid Tick() { speed += count; }\n}\n",
+			"class T { }",
+			new[] { G("F:P.speed", "m_speed", MemberRename.Private, serialized: true), G("F:P.count", "s_count", MemberRename.Private) }, Access,
+			("using UnityEngine;\nusing UnityEngine.Serialization;\n\npublic class P : MonoBehaviour\n{\n\t[FormerlySerializedAs(\"speed\")]\n\t[SerializeField]\n\tprivate float m_speed;\n"
+				+ "\tprivate static int s_count;\n\n\tvoid Tick() { m_speed += s_count; }\n}\n", "class T { }"), null),
+		("an interface's getter and setter, and an abstract setter that is narrower",
+			"public interface I\n{\n\tint GetSize();\n\tvoid SetSize(int s);\n}\n\npublic abstract class A\n{\n\tpublic abstract int GetLength();\n\tprotected abstract void SetLength(int s);\n}\n",
+			"class T { void M(I i) { i.SetSize(i.GetSize()); } }",
+			new[] { G("M:I.GetSize", "Size", MemberRename.Getter), G("M:I.SetSize(System.Int32)", "Size", MemberRename.Setter),
+				G("M:A.GetLength", "Length", MemberRename.Getter), G("M:A.SetLength(System.Int32)", "Length", MemberRename.Setter) }, Public,
+			("public interface I\n{\n\tint Size { get; set; }\n}\n\npublic abstract class A\n{\n\tpublic abstract int Length { get; protected set; }\n}\n",
+				"class T { void M(I i) { i.Size = i.Size; } }"), null),
+		("a getter with attributes", "public class C\n{\n\t[System.Obsolete]\n\tpublic int GetCount() => 1;\n}\n", "class T { }",
+			new[] { G("M:C.GetCount", "Count", MemberRename.Getter) }, Public, null, "the getter has attributes"),
+		("a field declared with another", "public class C\n{\n\tpublic int a, b;\n}\n", "class T { int M(C c) => c.a + c.b; }",
+			new[] { G("F:C.a", "A", MemberRename.Property) }, Public, null, "split it first"),
+		("what check-accessors refuses", Accessors, "class T { System.Func<int> M(C c) => c.GetCount; }", AccessorMapping, Public, null, "is not a call"),
+		("a bare call where the property's name means a local", "public class C\n{\n\tpublic int GetCount() => 1;\n\tint M() { int Count = 2; return GetCount() + Count; }\n}\n",
+			"class T { }", new[] { G("M:C.GetCount", "Count", MemberRename.Getter) }, Public, null, "`Count` already means"),
+	};
+
+	private static int ApplyAccessorCases(List<MetadataReference> references, CSharpCompilationOptions options)
+	{
+		var failures = 0;
+		// As Unity compiles: /nowarn:0169 and 0649 (a serialized field is set by Unity).
+		options = options.WithSpecificDiagnosticOptions(new[] { "CS0169", "CS0649" }.Select(id => KeyValuePair.Create(id, ReportDiagnostic.Suppress)));
+		foreach (var (name, gameText, toolsText, mapping, guards, expected, refusal) in ApplyCaseList)
+		{
+			var parse = new CSharpParseOptions(LanguageVersion.CSharp9);
+			var projects = new[]
+			{
+				new Project("Game", new[] { CSharpSyntaxTree.ParseText(Unity, parse, "Unity.cs"), CSharpSyntaxTree.ParseText(gameText, parse, "Game.cs") },
+					references, Array.Empty<string>(), options),
+				new Project("Tools", new[] { CSharpSyntaxTree.ParseText(toolsText, parse, "Tools.cs") }, references, new[] { "Game" }, options),
+			};
+			var result = AccessorRewriter.Apply(projects, mapping, guards, "");
+			bool ok;
+			string verdict;
+			if (expected is { } texts)
+			{
+				var game = result.Outputs.GetValueOrDefault("Game.cs", gameText);
+				var tools = result.Outputs.GetValueOrDefault("Tools.cs", toolsText);
+				ok = result.Problems.Count == 0 && game == texts.Game && tools == texts.Tools;
+				verdict = result.Problems.Count > 0 ? "refused: " + string.Join("; ", result.Problems) : $"got:\n{game}\n{tools}";
+			}
+			else
+			{
+				ok = result.Problems.Any(p => p.Contains(refusal!, StringComparison.Ordinal));
+				verdict = result.Problems.Count == 0 ? "accepted" : string.Join("; ", result.Problems);
+			}
+			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} apply (accessors): {name}{(ok ? "" : ": " + verdict)}");
+			failures += ok ? 0 : 1;
+		}
+		return failures;
+	}
 
 	private static int AccessorCases(List<MetadataReference> references, CSharpCompilationOptions options)
 	{
@@ -444,7 +607,7 @@ internal static class SelfTest
 			var result = AccessorChecks.Check(projects, mapping, guards);
 			var ok = refusal == null ? result.Problems.Count == 0 : result.Problems.Any(p => p.Contains(refusal, StringComparison.Ordinal));
 			var verdict = result.Problems.Count == 0 ? "accepted" + (result.Notes.Count > 0 ? "; " + string.Join("; ", result.Notes) : "") : string.Join("; ", result.Problems);
-			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} check-accessors: {name}{(ok ? "" : ": " + verdict)}");
+			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} check-accessors: {name}: {verdict}");
 			failures += ok ? 0 : 1;
 		}
 		return failures;
@@ -494,6 +657,7 @@ internal static class SelfTest
 			failures += ok ? 0 : 1;
 		}
 		failures += AccessorCases(references, options);
+		failures += ApplyAccessorCases(references, options);
 		failures += Overlay();
 		failures += CurvePath();
 		failures += StripCases();

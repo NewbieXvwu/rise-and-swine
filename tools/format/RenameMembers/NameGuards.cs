@@ -26,6 +26,10 @@ public sealed class NameGuards
 	// H3 batches rename private and internal members.
 	public bool AllowPublic { get; init; }
 
+	// "private" entries (fields made private without a property) are checked
+	// only with this (--allow-access).
+	public bool AllowAccess { get; init; }
+
 	// The calls that find members by a name that is not a constant, and where
 	// those names come from (tools/format/RenameMembers/reflection-sites.txt):
 	// the member that makes the call (documentation ID), the call as
@@ -38,16 +42,35 @@ public sealed class NameGuards
 	public const string Animation = "animation clips";
 
 	// Serializers that write member names: their roots and every type their
-	// members reach are left alone.
+	// members reach are left alone. Of JsonConvert and JToken, only the
+	// methods that serialize (JsonConvert.ToString formats one value).
 	private static readonly HashSet<string> Serializers = new(StringComparer.Ordinal)
 	{
 		"UnityEngine.JsonUtility", "UnityEditor.EditorJsonUtility", "Newtonsoft.Json.JsonConvert", "Newtonsoft.Json.JsonSerializer",
-		"System.Xml.Serialization.XmlSerializer", "System.Runtime.Serialization.Formatters.Binary.BinaryFormatter",
+		"Newtonsoft.Json.Linq.JToken", "System.Xml.Serialization.XmlSerializer", "System.Runtime.Serialization.Formatters.Binary.BinaryFormatter",
 		"System.Runtime.Serialization.DataContractSerializer", "System.Runtime.Serialization.Json.DataContractJsonSerializer",
+		"System.Text.Json.JsonSerializer",
 	};
 
-	// Worked out once per set of compilations.
-	private (object For, Dictionary<INamedTypeSymbol, string> Types)? _serialized;
+	private static bool Serializes(IMethodSymbol method) => method.ContainingType.ToDisplayString() switch
+	{
+		"Newtonsoft.Json.JsonConvert" => method.Name.StartsWith("Serialize", StringComparison.Ordinal) || method.Name.StartsWith("Deserialize", StringComparison.Ordinal)
+			|| method.Name == "PopulateObject",
+		"Newtonsoft.Json.Linq.JToken" => method.Name is "FromObject" or "ToObject",
+		var type => Serializers.Contains(type),
+	};
+
+	// Serializers whose instances are made for a type (`new XmlSerializer(typeof(T))`):
+	// the object their methods are given does not choose what they write.
+	private static readonly HashSet<string> TypedSerializers = new(StringComparer.Ordinal)
+	{
+		"System.Xml.Serialization.XmlSerializer", "System.Runtime.Serialization.DataContractSerializer",
+		"System.Runtime.Serialization.Json.DataContractJsonSerializer",
+	};
+
+	// Worked out once per set of compilations. Unknown says where a
+	// serializer is given a Type or an object whose types cannot be told.
+	private (object For, Dictionary<INamedTypeSymbol, string> Types, string? Unknown)? _serialized;
 	private (object For, List<INamedTypeSymbol> Types)? _allTypes;
 	private (object For, ReflectionUses Uses)? _reflection;
 
@@ -141,7 +164,7 @@ public sealed class NameGuards
 		var type = field.ContainingType;
 		if (!DerivesFrom(type, "UnityEngine.Object") && !type.IsSerializable && !HasAttribute(type, "System.SerializableAttribute"))
 			return false;
-		if (HasAttribute(field, "System.NonSerializedAttribute"))
+		if (HasAttribute(field, "System.NonSerializedAttribute") || field.Type.TypeKind == TypeKind.Delegate)
 			return false;
 		return field.DeclaredAccessibility == Accessibility.Public
 			|| HasAttribute(field, "UnityEngine.SerializeField") || HasAttribute(field, "UnityEngine.SerializeReference");
@@ -169,10 +192,21 @@ public sealed class NameGuards
 			return $"[{attribute.AttributeClass!.Name}] gives a serializer its name";
 		if (symbol is not (IFieldSymbol or IPropertySymbol))
 			return null;
+		return SerializedType(symbol.ContainingType, compilations, root);
+	}
+
+	// Whether a serializer can write the type's members: why, or null.
+	private string? SerializedType(INamedTypeSymbol type, IReadOnlyDictionary<string, CSharpCompilation> compilations, string root)
+	{
 		if (_serialized?.For != compilations)
-			_serialized = (compilations, SerializedTypes(compilations, AllTypes(compilations), root));
-		return _serialized.Value.Types.TryGetValue(symbol.ContainingType.OriginalDefinition, out var where)
-			? $"a serializer writes {symbol.ContainingType.Name}'s members by name ({where})" : null;
+		{
+			var (types, unknown) = SerializedTypes(compilations, AllTypes(compilations), root);
+			_serialized = (compilations, types, unknown);
+		}
+		if (_serialized.Value.Unknown is { } somewhere)
+			return $"a serializer at {somewhere} is given a Type or an object whose types cannot be told, so it may write any type's members";
+		return _serialized.Value.Types.TryGetValue(type.OriginalDefinition, out var where)
+			? $"a serializer writes {type.Name}'s members by name ({where})" : null;
 	}
 
 	// The source types a serializer call in any assembly reaches: the types it
@@ -180,10 +214,13 @@ public sealed class NameGuards
 	// types derived from it, which it may be at run time, and for a type
 	// parameter every type argument given for it), their base classes (a
 	// serializer writes inherited members too), and the types of their fields
-	// and properties, recursively.
-	private static Dictionary<INamedTypeSymbol, string> SerializedTypes(IReadOnlyDictionary<string, CSharpCompilation> compilations,
+	// and properties, recursively. A Type that is not typeof(X), or a value
+	// typed object or dynamic (other than the value a typed serializer such as
+	// XmlSerializer is given), makes the types unknown: where is returned.
+	private static (Dictionary<INamedTypeSymbol, string> Types, string? Unknown) SerializedTypes(IReadOnlyDictionary<string, CSharpCompilation> compilations,
 		IReadOnlyList<INamedTypeSymbol> allTypes, string root)
 	{
+		string? unknown = null;
 		var found = new Dictionary<INamedTypeSymbol, string>(SymbolEqualityComparer.Default);
 		var queue = new Queue<(ITypeSymbol Type, string Where)>();
 		foreach (var compilation in compilations.Values)
@@ -203,17 +240,23 @@ public sealed class NameGuards
 						IObjectCreationOperation creation => (creation.Constructor, creation.Arguments),
 						_ => (null, default),
 					};
-					if (method == null || !Serializers.Contains(method.ContainingType.ToDisplayString()))
+					if (method == null || !Serializes(method))
 						continue;
 					var where = $"{Relative(root, tree.FilePath)}:{node.GetLocation().GetLineSpan().StartLinePosition.Line + 1}";
 					foreach (var argument in method.TypeArguments)
 						queue.Enqueue((argument, where));
+					var typed = TypedSerializers.Contains(method.ContainingType.ToDisplayString()) && method.MethodKind != MethodKind.Constructor;
 					foreach (var argument in arguments)
 					{
 						var value = argument.Value is IConversionOperation conversion ? conversion.Operand : argument.Value;
 						if (value is ITypeOfOperation typeOf)
 						{
 							queue.Enqueue((typeOf.TypeOperand, where));
+						}
+						else if (argument.ArgumentKind != ArgumentKind.DefaultValue && !typed
+							&& (value.Type?.ToDisplayString() == "System.Type" || value.Type is null or { SpecialType: SpecialType.System_Object } or IDynamicTypeSymbol))
+						{
+							unknown ??= where;
 						}
 						else if (value.Type is { SpecialType: SpecialType.None } type)
 						{
@@ -266,7 +309,7 @@ public sealed class NameGuards
 					continue;
 			}
 		}
-		return found;
+		return (found, unknown);
 	}
 
 	// The type arguments every generic method and type is used with, in any
@@ -362,46 +405,134 @@ public sealed class NameGuards
 
 	// A name data looks up on a type of family: data would find the member
 	// that takes it.
-	private string? NewNameLookup(string name, HashSet<string> family)
+	private string? NewNameLookup(string name, HashSet<string> family, bool skipYaml = false)
 	{
-		var taken = Lookups.FirstOrDefault(l => l.Name == name && (family.Contains(l.Type) || l.Type.Length == 0));
+		var taken = Lookups.FirstOrDefault(l => l.Name == name && (family.Contains(l.Type) || l.Type.Length == 0) && !(skipYaml && l.Check == Yaml));
 		if (taken.Name != null)
 			return $"namecheck looks up `{name}` on {(taken.Type.Length == 0 ? "any type" : taken.Type)} in {taken.Check}; data would find the member under its new name";
 		return null;
 	}
 
 	// The H5 step 4c refusals for an entry that turns a member into a
-	// property (MemberRename.Becomes; AccessorChecks has the rest). A method
-	// that becomes an accessor is refused as a rename of the method to the
-	// property's name would be: data or a string that names the method, a
-	// Unity message, reflection that can reach its type. A field that becomes
-	// a property's private backing field keeps its name unless the entry
-	// renames it (refused as that rename would be); it is refused when a
-	// serializer that only writes public members reaches its type, when a
-	// string names it (reflection with BindingFlags.Public would stop finding
-	// it) or reflection can reach its type, when data looks the property's
-	// name up, and when level data looks it up on a type derived from its own
-	// (GetField finds no private field of a base class).
+	// property or makes a field private (MemberRename.Becomes; AccessorChecks
+	// has the rest).
+	//
+	// A method that becomes an accessor is refused as a rename of the method
+	// to the property's name would be (data or a string that names the
+	// method, a Unity message, reflection that can reach its type), and also
+	// when a serializer can write its type (XmlSerializer and Newtonsoft write
+	// public properties, so the new property would be written) or the names
+	// follow a serializer's convention (ShouldSerializeX, XSpecified).
+	//
+	// A field that becomes a property's private backing field, or private
+	// with no property, keeps its name unless the entry renames it (refused
+	// as that rename would be); it is refused when a serializer that only
+	// writes public members reaches its type, when a string names it
+	// (reflection with BindingFlags.Public would stop finding it), when level
+	// data looks it up on a type derived from its own (GetField finds no
+	// private field of a base class).
+	//
+	// For both, the property's name and its accessors' names (get_X, set_X)
+	// must not be looked up by data or by a constant string, and a call that
+	// lists members filtered by visibility (ReflectionUses.Site.ByVisibility)
+	// and can reach the type is refused even when reflection-sites.txt lists
+	// it: one that lists fields, for a public field that becomes private (it
+	// would stop or start listing it); one that lists properties, for a type
+	// that gains a property it can see. A listed call whose reason starts with
+	// ShapeNeutral is exempt: its reason says why neither change reaches what
+	// it does. A listed call that finds one member by a name is left to its
+	// listing, which says where its names come from: a constant string that
+	// names the field is refused above, and level data searches public and
+	// non-public members alike.
 	public string? CheckAccessor(MemberRename entry, ISymbol symbol, IReadOnlyDictionary<string, CSharpCompilation> compilations, string root)
 	{
-		if (entry.Becomes != MemberRename.Property)
-			return Check(new MemberRename(entry.Assembly, entry.Member, entry.New), symbol, compilations, root);
-		if (entry.Field != null
-			&& Check(new MemberRename(entry.Assembly, entry.Member, entry.Field, entry.FormerlySerializedAs, entry.LevelDataName), symbol, compilations, root) is { } renamed)
-			return renamed;
 		var type = symbol.ContainingType;
 		var family = Family(type, compilations);
+		if (entry.Becomes is MemberRename.Getter or MemberRename.Setter)
+		{
+			return Check(new MemberRename(entry.Assembly, entry.Member, entry.New), symbol, compilations, root)
+				?? (SerializedType(type, compilations, root) is { } serialized ? serialized + "; it would gain the property " + entry.New : null)
+				?? (entry.Old.StartsWith("ShouldSerialize", StringComparison.Ordinal) || entry.New.StartsWith("ShouldSerialize", StringComparison.Ordinal)
+					|| entry.Old.EndsWith("Specified", StringComparison.Ordinal) || entry.New.EndsWith("Specified", StringComparison.Ordinal)
+					? "XmlSerializer and Newtonsoft call ShouldSerializeX and read XSpecified by name" : null)
+				?? AccessorNames(entry, family, compilations, root)
+				?? Visibility(entry, symbol, compilations, root);
+		}
+		var fieldName = entry.FieldName;
+		if (fieldName != entry.Old
+			&& Check(new MemberRename(entry.Assembly, entry.Member, fieldName, entry.FormerlySerializedAs, entry.LevelDataName), symbol, compilations, root) is { } renamed)
+			return renamed;
 		var derived = AllTypes(compilations).Where(t => BaseTypes(t).Skip(1).Any(b => SymbolEqualityComparer.Default.Equals(b.OriginalDefinition, type.OriginalDefinition)))
 			.Select(ModelName).ToHashSet(StringComparer.Ordinal);
-		var fieldName = entry.FieldName;
+		var property = entry.Becomes == MemberRename.Property;
 		return Scope(symbol)
 			?? Kind(symbol)
 			?? Serialization(symbol, compilations, root)
-			?? NewNameLookup(entry.New, family)
-			?? Strings(new MemberRename(entry.Assembly, entry.Member, entry.New), symbol, compilations, root, probe: false)
+			// Unity's YAML binds fields, not properties: a property that takes
+			// its renamed field's old name is not found by it.
+			?? (property ? NewNameLookup(entry.New, family, skipYaml: entry.New == entry.Old) : null)
+			?? Strings(new MemberRename(entry.Assembly, entry.Member, property ? entry.New : fieldName), symbol, compilations, root, probe: false)
+			?? (property ? AccessorNames(entry, family, compilations, root) : null)
+			?? Visibility(entry, symbol, compilations, root)
 			?? (Lookups.FirstOrDefault(l => l.Check == LevelData && (l.Name == fieldName || l.Name == symbol.Name) && derived.Contains(l.Type)) is { Name: not null } lookup
 				? $"level data looks `{lookup.Name}` up on {lookup.Type}, a type derived from {type.Name}, and GetField finds no private field of a base class"
 				: null);
+	}
+
+	// A listed reflection site whose reason starts with this does not depend on
+	// a field's visibility or on the properties a type has (an Editor check of
+	// engine types only, for example); its reason says why.
+	public const string ShapeNeutral = "[shape-neutral]";
+
+	// get_X and set_X: data or a constant string that names them would find
+	// the new accessors.
+	private string? AccessorNames(MemberRename entry, HashSet<string> family, IReadOnlyDictionary<string, CSharpCompilation> compilations, string root)
+	{
+		var uses = Reflection(compilations, root);
+		foreach (var name in new[] { "get_" + entry.New, "set_" + entry.New })
+		{
+			if (uses.Constants.TryGetValue(name, out var where))
+				return $"the string \"{name}\" at {where} may name the new accessor";
+			if (uses.CaseInsensitiveLookups.TryGetValue(name, out where))
+				return $"the reflection call at {where} may ignore case, and its name matches {name} in another case";
+			if (NewNameLookup(name, family) is { } data)
+				return data;
+		}
+		return null;
+	}
+
+	// The reflection sites, listed or not, whose result a field made private
+	// or a property added would change (see CheckAccessor).
+	private string? Visibility(MemberRename entry, ISymbol symbol, IReadOnlyDictionary<string, CSharpCompilation> compilations, string root)
+	{
+		var type = symbol.ContainingType.OriginalDefinition;
+		var isStatic = symbol.IsStatic;
+		var hidden = symbol is IFieldSymbol && symbol.DeclaredAccessibility == Accessibility.Public;
+		var gains = entry.Becomes is MemberRename.Getter or MemberRename.Setter or MemberRename.Property;
+		// The property is as accessible as the getter, or as the field was.
+		var accessibility = symbol is IMethodSymbol && entry.Becomes == MemberRename.Setter ? Accessibility.NotApplicable : symbol.DeclaredAccessibility;
+		var listed = (ReflectionSites ?? Array.Empty<(string Member, string Call, string Reason)>())
+			.Where(l => l.Reason.StartsWith(ShapeNeutral, StringComparison.Ordinal)).Select(l => (l.Member, l.Call)).ToHashSet();
+		foreach (var site in Reflection(compilations, root).Sites)
+		{
+			if (listed.Contains((site.Member, site.Call)) || (site.Reach != null && !site.Reach.Any(t => SymbolEqualityComparer.Default.Equals(t, type))))
+				continue;
+			if (hidden && site.Lists && (site.Kinds & ReflectionUses.MemberKinds.Field) != 0 && site.ByVisibility(isStatic))
+				return $"{site.Call} at {site.Where} ({site.Member}) lists {(site.Flags == null ? "members by flags that are not a constant" : "fields by visibility")} "
+					+ $"and can reach {symbol.ContainingType.Name}: it would {(site.Sees(true, isStatic) ? "stop listing" : "start listing")} {symbol.Name}";
+			if (gains && accessibility != Accessibility.NotApplicable && site.Lists && (site.Kinds & ReflectionUses.MemberKinds.Property) != 0
+				&& site.ByVisibility(isStatic) && site.Sees(accessibility == Accessibility.Public, isStatic))
+				return $"{site.Call} at {site.Where} ({site.Member}) lists {(site.Flags == null ? "members by flags that are not a constant" : "properties by visibility")} "
+					+ $"and can reach {symbol.ContainingType.Name}: it would list {entry.New}";
+		}
+		return null;
+	}
+
+	private ReflectionUses Reflection(IReadOnlyDictionary<string, CSharpCompilation> compilations, string root)
+	{
+		if (_reflection?.For != compilations)
+			_reflection = (compilations, ReflectionUses.Find(compilations, AllTypes(compilations), root));
+		return _reflection.Value.Uses;
 	}
 
 	private static IEnumerable<INamedTypeSymbol> BaseTypes(INamedTypeSymbol? type)
@@ -445,9 +576,7 @@ public sealed class NameGuards
 	// ignore case is compared ignoring case.
 	private string? Strings(MemberRename rename, ISymbol symbol, IReadOnlyDictionary<string, CSharpCompilation> compilations, string root, bool probe)
 	{
-		if (_reflection?.For != compilations)
-			_reflection = (compilations, ReflectionUses.Find(compilations, AllTypes(compilations), root));
-		var uses = _reflection.Value.Uses;
+		var uses = Reflection(compilations, root);
 		if (uses.Constants.TryGetValue(rename.Old, out var where))
 			return $"the string \"{rename.Old}\" at {where} may name it (reflection, Invoke, SendMessage or a test)";
 		if (!probe && uses.Lookups.TryGetValue(rename.New, out where))

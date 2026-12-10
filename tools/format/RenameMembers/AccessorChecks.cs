@@ -2,16 +2,17 @@ using FormatShared;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
 
 namespace RenameMembers;
 
 // `RenameMembers check-accessors` (H5 step 4c): whether each entry of a
-// mapping that turns members into properties (MemberRename.Becomes) can be
-// made without changing what the code does, checked on the sources before
-// the change. The change itself is made by hand; compare_il.py
-// --member-renames then proves the IL (SourceProof IlAccessors). A refusal
-// here is something that proof would fail on, or could not see: a name that
-// is data, or reflection.
+// mapping that turns members into properties or makes fields private
+// (MemberRename.Becomes) can be made without changing what the code does,
+// checked on the sources before the change. `apply` (AccessorRewriter) runs
+// these checks and makes the change; compare_il.py --member-renames then
+// proves the IL (SourceProof IlAccessors). A refusal here is something that
+// proof would fail on, or could not see: a name that is data, or reflection.
 //
 // A method that becomes a getter or a setter is refused when:
 // - it is not an ordinary method, is generic, extern, partial, an extension
@@ -28,41 +29,61 @@ namespace RenameMembers;
 //   to that property;
 // - it is used other than by calling it (a method group, a delegate, nameof,
 //   an expression tree ...), or a setter's call is not a statement (or the
-//   body of a lambda or `=>` member) that can become an assignment;
+//   body of a lambda or `=>` member) that can become an assignment, or is
+//   made through `?.` (C# 9 has no `?.` assignment);
 // - NameGuards.CheckAccessor refuses it (names that are data, strings,
 //   reflection, Unity messages, the batch's scope).
 //
 // A field that becomes a property's private backing field is refused when:
 // - it is a constant, volatile, a fixed-size buffer, or a struct's field;
 // - the property's or the field's new name is already used on the type, a
-//   base type or a derived type;
-// - code outside the type passes it by `ref`, `out` or `in`, takes its
-//   address or a `ref` to it, or uses a struct-typed field as anything but
-//   a field to read (a method call or a write would act on a copy), or names
-//   it in nameof;
+//   base type or a derived type (the property may take the field's own name
+//   when the entry renames the field);
+// - code outside the type passes it by `ref`, `out` or `in` (also an `in`
+//   parameter given the field without the keyword), takes its address or a
+//   `ref` to it, or uses a struct-typed field as anything but a field to
+//   read (a method call or a write would act on a copy), or names it in
+//   nameof;
 // - NameGuards.CheckAccessor refuses it.
 //
-// Every entry is refused when its old or new names appear in an inactive
-// `#if` branch, which no compiler checks. The report says where a field
-// needs [SerializeField] and where code outside the type writes it (the
-// property then needs a setter).
+// A field that only becomes private ("private", with --allow-access) is
+// refused when it is a constant, private already, used outside its type
+// (and the types nested in it), its new name is taken, or
+// NameGuards.CheckAccessor refuses it.
+//
+// Every entry is refused when its old or new names (with get_X and set_X)
+// appear in an inactive `#if` branch, which no compiler checks, or in a
+// `dynamic` member access, which binds by name at run time. The report says
+// where a field needs [SerializeField] and where code outside the type
+// writes it (the property then needs a setter).
 public static class AccessorChecks
 {
-	public sealed record Result(List<string> Problems, List<string> Notes);
+	// SerializeField: the entries whose field Unity serialized, which takes
+	// [SerializeField]; Written: the "property" entries whose field code
+	// outside its type writes, whose property needs a setter; Symbols: each
+	// entry's member, in Compilations (for `apply`).
+	public sealed record Result(List<string> Problems, List<string> Notes)
+	{
+		public HashSet<MemberRename> SerializeField { get; } = new();
+		public HashSet<MemberRename> Written { get; } = new();
+		public Dictionary<MemberRename, ISymbol> Symbols { get; init; } = new();
+		public Dictionary<string, CSharpCompilation> Compilations { get; init; } = new();
+	}
 
 	public static Result Check(IReadOnlyList<Project> projects, IReadOnlyList<MemberRename> entries, NameGuards? guards = null, string root = "")
 	{
 		var problems = new List<string>();
 		var notes = new List<string>();
 		var compilations = MemberRenamer.Compile(projects);
+		var symbols = new Dictionary<MemberRename, ISymbol>();
+		var result = new Result(problems, notes) { Symbols = symbols, Compilations = compilations };
 		foreach (var (name, compilation) in compilations)
 		{
 			foreach (var error in compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).Take(5))
 				problems.Add($"{name} does not compile: {error}");
 		}
 		if (problems.Count > 0)
-			return new Result(problems, notes);
-		var symbols = new Dictionary<MemberRename, ISymbol>();
+			return result;
 		foreach (var entry in entries)
 		{
 			if (entry.Becomes == null)
@@ -70,7 +91,9 @@ public static class AccessorChecks
 				problems.Add($"{entry.Member}: a plain rename; check and apply it with `apply`, in a mapping of its own");
 				continue;
 			}
-			var problem = MemberRenameMapping.Check(entry);
+			var problem = MemberRenameMapping.Check(entry)
+				?? (entry.Becomes == MemberRename.Private && guards is { AllowAccess: false }
+					? "it only makes a field private, which needs --allow-access" : null);
 			ISymbol? symbol = null;
 			if (problem == null && !compilations.TryGetValue(entry.Assembly, out var compilation))
 				problem = $"no project is called {entry.Assembly}";
@@ -86,22 +109,29 @@ public static class AccessorChecks
 				problems.Add($"{entry.Member}: {problem}");
 		}
 		if (problems.Count > 0)
-			return new Result(problems, notes);
+			return result;
 
 		foreach (var (entry, symbol) in symbols)
 		{
 			var problem = symbol switch
 			{
 				IMethodSymbol method => Method(compilations, entry, method, symbols),
-				IFieldSymbol field => Field(compilations, entry, field, symbols, notes),
+				IFieldSymbol field when entry.Becomes == MemberRename.Private => Private(compilations, entry, field, result),
+				IFieldSymbol field => Field(compilations, entry, field, result),
 				_ => "only a method or a field becomes part of a property",
 			} ?? guards?.CheckAccessor(entry, symbol, compilations, root);
 			if (problem != null)
 				problems.Add($"{entry.Member}: {problem}");
 		}
 		problems.AddRange(Inactive(compilations, symbols.Keys));
-		return new Result(problems, notes);
+		problems.AddRange(Dynamic(compilations, symbols.Keys));
+		return result;
 	}
+
+	// The names an entry brings in or takes away.
+	private static IEnumerable<string> Names(MemberRename entry) => entry.Becomes == MemberRename.Private
+		? new[] { entry.Old, entry.New }
+		: new[] { entry.Old, entry.New, entry.FieldName, "get_" + entry.New, "set_" + entry.New };
 
 	private static string? Method(IReadOnlyDictionary<string, CSharpCompilation> compilations, MemberRename entry, IMethodSymbol method,
 		Dictionary<MemberRename, ISymbol> symbols)
@@ -149,16 +179,14 @@ public static class AccessorChecks
 					return "is not a call (a method group or a delegate cannot become a property)";
 				if (entry.Becomes != MemberRename.Setter)
 					return null;
-				SyntaxNode call = invocation;
-				while (call.Parent is ConditionalAccessExpressionSyntax conditional && conditional.WhenNotNull == call)
-					call = conditional;
-				return call.Parent is ExpressionStatementSyntax or ArrowExpressionClauseSyntax or LambdaExpressionSyntax ? null
+				if (invocation.Parent is ConditionalAccessExpressionSyntax)
+					return "is a setter call through `?.`, which has no assignment form before C# 14";
+				return invocation.Parent is ExpressionStatementSyntax or ArrowExpressionClauseSyntax or LambdaExpressionSyntax ? null
 					: "is a setter call that is not a statement, so it cannot become an assignment";
 			});
 	}
 
-	private static string? Field(IReadOnlyDictionary<string, CSharpCompilation> compilations, MemberRename entry, IFieldSymbol field,
-		Dictionary<MemberRename, ISymbol> symbols, List<string> notes)
+	private static string? Field(IReadOnlyDictionary<string, CSharpCompilation> compilations, MemberRename entry, IFieldSymbol field, Result result)
 	{
 		if (field.IsConst || field.IsVolatile || field.IsFixedSizeBuffer || field.IsImplicitlyDeclared)
 			return "a constant, a volatile or compiler-declared field or a fixed-size buffer cannot become a property's backing field";
@@ -167,7 +195,9 @@ public static class AccessorChecks
 		var names = new List<string> { entry.New, "get_" + entry.New, "set_" + entry.New };
 		if (entry.Field != null)
 			names.Add(entry.Field);
-		var taken = NameTaken(compilations, field.ContainingType, names, _ => false);
+		// A property may take the name of the field the entry renames.
+		var taken = NameTaken(compilations, field.ContainingType, names,
+			member => entry.Field != null && SymbolEqualityComparer.Default.Equals(member.OriginalDefinition, field.OriginalDefinition));
 		if (taken != null)
 			return taken;
 		var writes = new List<string>();
@@ -182,9 +212,12 @@ public static class AccessorChecks
 			if (expression.Parent is ArgumentSyntax { RefKindKeyword.RawKind: not 0 } || expression.Parent is RefExpressionSyntax
 				|| expression.Parent is PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.AddressOfExpression })
 				return "is passed by reference or its address is taken outside its type";
+			// An `in` parameter takes the field by reference without the keyword.
+			var model = Model(compilations, use);
+			if (model.GetOperation(expression)?.Parent is IArgumentOperation { Parameter.RefKind: RefKind.In or RefKind.RefReadOnlyParameter })
+				return "is given to an `in` parameter outside its type, which takes it by reference";
 			if (field.Type.IsValueType && expression.Parent is MemberAccessExpressionSyntax receiver && receiver.Expression == expression)
 			{
-				var model = compilations.Values.First(c => c.SyntaxTrees.Contains(use.SyntaxTree)).GetSemanticModel(use.SyntaxTree);
 				if (model.GetSymbolInfo(receiver).Symbol is not IFieldSymbol || IsWritten(receiver))
 					return "is a struct used outside its type for more than reading one of its fields; through a property that would act on a copy";
 			}
@@ -195,11 +228,44 @@ public static class AccessorChecks
 		if (problem != null)
 			return problem;
 		if (NameGuards.IsUnitySerialized(field) && field.DeclaredAccessibility == Accessibility.Public)
-			notes.Add($"{entry.Member}: Unity serializes it; the private field takes [SerializeField]");
+		{
+			result.Notes.Add($"{entry.Member}: Unity serializes it; the private field takes [SerializeField]");
+			result.SerializeField.Add(entry);
+		}
 		if (writes.Count > 0)
-			notes.Add($"{entry.Member}: written outside its type, so {entry.New} needs a setter: {string.Join(", ", writes)}");
+		{
+			result.Notes.Add($"{entry.Member}: written outside its type, so {entry.New} needs a setter: {string.Join(", ", writes)}");
+			result.Written.Add(entry);
+		}
 		return null;
 	}
+
+	// A field that becomes private and keeps every use as it is: used only in
+	// its type and the types nested in it.
+	private static string? Private(IReadOnlyDictionary<string, CSharpCompilation> compilations, MemberRename entry, IFieldSymbol field, Result result)
+	{
+		if (field.IsConst || field.IsFixedSizeBuffer || field.IsImplicitlyDeclared)
+			return "a constant, compiler-declared field or fixed-size buffer is left as it is";
+		if (field.DeclaredAccessibility == Accessibility.Private)
+			return "it is private already";
+		if (field.ContainingType.TypeKind is not (TypeKind.Class or TypeKind.Struct))
+			return "only a class's or a struct's field becomes private";
+		if (entry.New != entry.Old && NameTaken(compilations, field.ContainingType, new[] { entry.New }, _ => false) is { } taken)
+			return taken;
+		var problem = Uses(compilations, field, use => Inside(use, field.ContainingType, compilations) ? null : "is used outside its type",
+			observable: entry.New != entry.Old);
+		if (problem != null)
+			return problem;
+		if (NameGuards.IsUnitySerialized(field) && field.DeclaredAccessibility == Accessibility.Public)
+		{
+			result.Notes.Add($"{entry.Member}: Unity serializes it; the private field takes [SerializeField]");
+			result.SerializeField.Add(entry);
+		}
+		return null;
+	}
+
+	private static SemanticModel Model(IReadOnlyDictionary<string, CSharpCompilation> compilations, SyntaxNode node) =>
+		compilations.Values.First(c => c.SyntaxTrees.Contains(node.SyntaxTree)).GetSemanticModel(node.SyntaxTree);
 
 	// Whether an expression is assigned to, or incremented or decremented.
 	private static bool IsWritten(SyntaxNode expression) => expression.Parent switch
@@ -279,8 +345,10 @@ public static class AccessorChecks
 
 	// Every use of the member in any project, with the problem check finds
 	// in it, if any; a use in a documentation comment is left for the
-	// author to rewrite.
-	private static string? Uses(IReadOnlyDictionary<string, CSharpCompilation> compilations, ISymbol member, Func<SimpleNameSyntax, string?> check)
+	// author to rewrite. A use whose spelling is observable (nameof ...) is
+	// refused unless observable is false (the name does not change).
+	private static string? Uses(IReadOnlyDictionary<string, CSharpCompilation> compilations, ISymbol member, Func<SimpleNameSyntax, string?> check,
+		bool observable = true)
 	{
 		foreach (var compilation in compilations.Values)
 		{
@@ -295,7 +363,7 @@ public static class AccessorChecks
 							+ (MemberRenamer.Observable(use, model) is { } named ? named + ", so its spelling is observable" : $"binds to candidates only ({info.CandidateReason})");
 					if (!SymbolEqualityComparer.Default.Equals(info.Symbol?.OriginalDefinition, member))
 						continue;
-					var problem = MemberRenamer.Observable(use, model) is { } observable ? observable + ", so its spelling is observable" : check(use);
+					var problem = observable && MemberRenamer.Observable(use, model) is { } spelled ? spelled + ", so its spelling is observable" : check(use);
 					if (problem != null)
 						return $"{MemberRenamer.Where(use.Identifier)}: `{use.Identifier.ValueText}` {problem}";
 				}
@@ -307,7 +375,7 @@ public static class AccessorChecks
 	// The names of each entry in inactive `#if` code: identifiers, and strings.
 	private static IEnumerable<string> Inactive(IReadOnlyDictionary<string, CSharpCompilation> compilations, IEnumerable<MemberRename> entries)
 	{
-		var names = entries.SelectMany(e => new[] { e.Old, e.New, e.Field }).OfType<string>().ToHashSet(StringComparer.Ordinal);
+		var names = entries.SelectMany(Names).ToHashSet(StringComparer.Ordinal);
 		foreach (var tree in compilations.Values.SelectMany(c => c.SyntaxTrees).Distinct())
 		{
 			foreach (var trivia in tree.GetRoot().DescendantTrivia(descendIntoTrivia: true).Where(t => t.IsKind(SyntaxKind.DisabledTextTrivia)))
@@ -315,6 +383,31 @@ public static class AccessorChecks
 				var line = trivia.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 				foreach (var name in SyntaxFactory.ParseTokens(trivia.ToString()).SelectMany(MemberRenamer.InactiveNames).Where(names.Contains).Distinct())
 					yield return $"{tree.FilePath}: `{name}` appears in an inactive #if branch (from line {line}); check it by hand with that branch active";
+			}
+		}
+	}
+
+	// A member access on a `dynamic` value with one of the entries' names:
+	// it binds by name at run time, so it may find the member as it was and
+	// miss it as it is (or the reverse). No compiler checks it.
+	private static IEnumerable<string> Dynamic(IReadOnlyDictionary<string, CSharpCompilation> compilations, IEnumerable<MemberRename> entries)
+	{
+		var names = entries.SelectMany(Names).ToHashSet(StringComparer.Ordinal);
+		foreach (var compilation in compilations.Values)
+		{
+			foreach (var tree in compilation.SyntaxTrees)
+			{
+				SemanticModel? model = null;
+				foreach (var name in tree.GetRoot().DescendantNodes().OfType<SimpleNameSyntax>().Where(n => names.Contains(n.Identifier.ValueText)))
+				{
+					model ??= compilation.GetSemanticModel(tree);
+					SyntaxNode access = name.Parent is MemberAccessExpressionSyntax member && member.Name == name ? member
+						: name.Parent is MemberBindingExpressionSyntax binding ? binding : name;
+					if (model.GetSymbolInfo(name).CandidateReason == CandidateReason.LateBound
+						|| model.GetOperation(access) is IDynamicMemberReferenceOperation
+						|| (access is MemberAccessExpressionSyntax { Expression: var receiver } && model.GetTypeInfo(receiver).Type?.TypeKind == TypeKind.Dynamic))
+						yield return $"{MemberRenamer.Where(name.Identifier)}: `{name.Identifier.ValueText}` is a member access on a dynamic value, which binds by name at run time";
+				}
 			}
 		}
 	}

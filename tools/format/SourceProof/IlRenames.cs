@@ -59,15 +59,25 @@ internal static class IlRenames
 		var plain = renames.Where(r => r.Becomes == null).Concat(IlAccessors.Renames(accessors)).ToList();
 		var accessorProof = new IlAccessors(accessors, problems);
 		accessorProof.Read(@base.MainModule, head.MainModule);
-		var renamed = Apply(@base.MainModule, plain, headNames, headIds, problems, accessors.Count > 0);
+		var gaining = accessorProof.GainingTypes;
+		var renamed = Apply(@base.MainModule, plain, headNames, headIds, problems, gaining);
 		accessorProof.Transform(@base.MainModule, head.MainModule);
 
 		GeneratedNames.Map? baseNames = null, headNamesMap = null;
-		if (generatedNames || accessors.Count > 0)
+		if (generatedNames || gaining.Count > 0)
 		{
 			// A property adds members before the ones after it, which renumbers
-			// their lambdas, closures and state machines.
-			var pairing = GeneratedNames.Pair(GeneratedNames.Build(@base.MainModule), GeneratedNames.Build(head.MainModule));
+			// the lambdas, closures and state machines of its type. Without
+			// --generated-names only those types' generated names are paired:
+			// everywhere else they must match as they are.
+			var baseBuild = GeneratedNames.Build(@base.MainModule);
+			var headBuild = GeneratedNames.Build(head.MainModule);
+			if (!generatedNames)
+			{
+				baseBuild = GeneratedNames.Only(baseBuild, gaining);
+				headBuild = GeneratedNames.Only(headBuild, gaining);
+			}
+			var pairing = GeneratedNames.Pair(baseBuild, headBuild);
 			problems.AddRange(pairing.Problems);
 			(baseNames, headNamesMap) = (pairing.Base, pairing.Head);
 		}
@@ -237,12 +247,13 @@ internal static class IlRenames
 	}
 
 	// Renames the base module in memory; returns the number of renamed names.
-	// With anyPrefix, a generated name whose candidate the head lacks is
-	// renamed all the same when the head has no name with the old prefix
-	// left in that type: a property renumbers the generated names after it,
-	// and GeneratedNames pairs them by everything but that number.
+	// In the types of anyPrefix (the full names of the types that gain a
+	// property), a generated name whose candidate the head lacks is renamed
+	// all the same when the head has no name with the old prefix left in that
+	// type: a property renumbers the generated names after it, and
+	// GeneratedNames pairs them by everything but that number.
 	private static int Apply(ModuleDefinition module, IReadOnlyList<MemberRename> renames, HashSet<string> headNames, HashSet<string> headIds,
-		List<string> problems, bool anyPrefix = false)
+		List<string> problems, HashSet<string>? anyPrefix = null)
 	{
 		var assembly = module.Assembly.Name.Name;
 		var byId = new Dictionary<string, IMemberDefinition>(StringComparer.Ordinal);
@@ -321,7 +332,7 @@ internal static class IlRenames
 			}
 		}
 		foreach (var (type, oldPrefix, newPrefix) in prefixes)
-			count += RenameGenerated(type, oldPrefix, newPrefix, headNames, anyPrefix);
+			count += RenameGenerated(type, oldPrefix, newPrefix, headNames, anyPrefix?.Contains(type.FullName) == true);
 		foreach (var (reference, definition) in local)
 			reference.Name = definition.Name;
 

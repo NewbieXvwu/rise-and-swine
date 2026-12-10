@@ -21,18 +21,23 @@ namespace FormatShared;
 // the type must map a getter to New too), and "property" keeps a field as the
 // private backing field of a new property New whose accessors only read and
 // write it; Field, if given, renames that field too (with
-// FormerlySerializedAs and LevelDataName as for a field rename). RenameMembers
-// check-accessors refuses what cannot become a property; the IL proof shows
-// that nothing else changed. The token proof does not accept these entries.
+// FormerlySerializedAs and LevelDataName as for a field rename), and then New
+// may be the field's old name. "private" only makes a field private (with
+// [SerializeField] where Unity serialized it), with no property: New is the
+// field's name in the head, its old one or a new one (RenameMembers
+// --allow-access). RenameMembers check-accessors refuses what cannot become a
+// property or private; the IL proof shows that nothing else changed. The
+// token proof does not accept these entries.
 public sealed record MemberRename(string Assembly, string Member, string New, bool FormerlySerializedAs = false, bool LevelDataName = false,
 	string? Becomes = null, string? Field = null)
 {
 	public const string Getter = "getter";
 	public const string Setter = "setter";
 	public const string Property = "property";
+	public const string Private = "private";
 
-	// The name of the backing field of a "property" entry in the head.
-	public string FieldName => Field ?? Old;
+	// The name of the field of a "property" or "private" entry in the head.
+	public string FieldName => Becomes == Private ? New : Field ?? Old;
 
 	// The member's name: the last segment of its ID, before any parameters or
 	// generic arity.
@@ -97,9 +102,13 @@ public static class MemberRenameMapping
 		}
 		if (renames.GroupBy(r => (r.Assembly, r.Member)).FirstOrDefault(g => g.Count() > 1) is { } twice)
 			throw new InvalidDataException($"{path}: {twice.Key.Member} is renamed twice");
+		// Renames and members that change shape are different commits with
+		// different proofs (the token proof and the IL proof).
+		if (renames.Any(r => r.Becomes == null) && renames.FirstOrDefault(r => r.Becomes != null) is { } shaped)
+			throw new InvalidDataException($"{path}: {shaped.Member} becomes a {shaped.Becomes}, and the mapping also has plain renames; put them in a mapping of their own");
 		// One property per type and name, made of at most one getter and one
 		// setter, or of one field; a setter needs a getter.
-		foreach (var property in renames.Where(r => r.Becomes != null).GroupBy(r => (r.Assembly, r.Type, r.New)))
+		foreach (var property in renames.Where(r => r.Becomes is not (null or MemberRename.Private)).GroupBy(r => (r.Assembly, r.Type, r.New)))
 		{
 			var kinds = property.Select(r => r.Becomes!).ToList();
 			if (kinds.Count != kinds.Distinct().Count() || (kinds.Contains(MemberRename.Property) && kinds.Count > 1))
@@ -161,7 +170,9 @@ public static class MemberRenameMapping
 			case MemberRename.Property:
 				if (rename.Kind != 'F')
 					return $"only a field becomes the backing field of a property: {rename}";
-				if (rename.New == rename.Old || rename.New == rename.Field)
+				// The property may take the field's old name when the field
+				// is renamed (a PascalCase field: `Speed` -> `m_speed` and `Speed`).
+				if ((rename.New == rename.Old && rename.Field == null) || rename.New == rename.Field)
 					return $"the property needs a name of its own, not its field's: {rename}";
 				if (rename.Field != null && (!SyntaxFacts.IsValidIdentifier(rename.Field) || rename.Field.StartsWith('@')
 					|| SyntaxFacts.GetKeywordKind(rename.Field) != SyntaxKind.None || SyntaxFacts.GetContextualKeywordKind(rename.Field) != SyntaxKind.None))
@@ -171,8 +182,16 @@ public static class MemberRenameMapping
 				if ((rename.FormerlySerializedAs || rename.LevelDataName) && rename.Field == null)
 					return $"\"formerlySerializedAs\" and \"levelDataName\" go with a renamed field (\"field\"): {rename}";
 				return null;
+			case MemberRename.Private:
+				if (rename.Kind != 'F')
+					return $"only a field becomes private without a property: {rename}";
+				if (rename.Field != null)
+					return $"a \"private\" entry renames its field with \"new\", not \"field\": {rename}";
+				if ((rename.FormerlySerializedAs || rename.LevelDataName) && rename.New == rename.Old)
+					return $"\"formerlySerializedAs\" and \"levelDataName\" go with a renamed field: {rename}";
+				return null;
 			default:
-				return $"\"becomes\" is \"{MemberRename.Getter}\", \"{MemberRename.Setter}\" or \"{MemberRename.Property}\": {rename}";
+				return $"\"becomes\" is \"{MemberRename.Getter}\", \"{MemberRename.Setter}\", \"{MemberRename.Property}\" or \"{MemberRename.Private}\": {rename}";
 		}
 	}
 
