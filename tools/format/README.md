@@ -12,6 +12,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `SourceProof/` | `tokens`: compares two checkouts token by token. `il`: compares two builds of an assembly (`--split-names`: a build of the H4d assembly split, one assembly against its parts, see `IlSplit.cs`). `generated`, `symbols`: helpers for the scripts. `self-test`: runs both proofs on cases they must accept or reject (CI runs it). |
 | `DelegateRewrite/` | The H1.4 rewrite: `x = (T)Delegate.Combine(x, h);` → `x += h;` (Remove: `-=`) where the semantic model shows the IL is the same; lists every site it leaves and why. `--self-test` (CI runs it). |
 | `ModernizeSyntax/` | H3's IL-neutral syntax step: rewrites the old forms `tools/namecheck` counts in `style-syntax/` (block getters, anonymous methods, `string.Format` with a literal format) to their modern spelling, only where the IL stays the same; lists every site it leaves and why. `--self-test` (CI runs it). See "Modernizing syntax". |
+| `SameTypeQualifiers/` | H5 step 1a: drops a type's own name in front of its members and nested types (`BasePart.Direction` inside `BasePart`) where the shortened name binds to the same symbol in every configuration; lists every site it leaves and why, and the open PRs the pass would conflict with. `--self-test` (CI runs it). See "Same-type qualifiers (H5)". |
 | `RenameLocals/` | H2: renames local variables from a mapping file with the semantic model, refusing anything unsafe; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming locals (H2)". |
 | `SourceProof paths` | H4: compares what one method does on every path in two builds, for control-flow rewrites whose IL differs. Evidence for the reviewer, not a proof. See "Control-flow rewrites (H4)". |
 | `RenameMembers/` | H3/H4: renames properties, fields, methods and events from a mapping file across every assembly Unity compiles, by the symbol each identifier binds to, refusing anything unsafe and any name the data stores (through `tools/namecheck`); inserts `[FormerlySerializedAs]`/`[LevelDataName]` when asked; `list` writes a mapping to start from; `strip-formerly-serialized-as` deletes every `[FormerlySerializedAs]` once `NameCheck --former-names` finds no old key and lists the same attributes, one by one by file, line and name (H3c; `--skip-data-check` is a dry run that cannot be combined with `--write`). `--self-test` (CI runs it). See "Renaming members". |
@@ -21,7 +22,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `namespace_pass.py` | The real namespace pass as one command: the moves, the rewrite with everything that depends on the old paths and names, the blame entry, and every check. See "Folders and namespaces". |
 | `assembly_split.py` | H4d step S, the assembly split, as one command: the two asmdefs, `link.xml`, every C# literal and Editor eval string that names `Assembly-CSharp`, every asset's `m_EditorClassIdentifier`, the hand-decided follow-ups, the blame entry, the IL proof's allowlist and every check that runs before Unity has compiled the split. See "The assembly split (H4d)". |
 | `snapshot_inputs.py` | Makes, finds and prunes compile-input snapshots, so the tools never need the integration worktree. See "Inputs". |
-| `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass; `--added PATH=ASSEMBLY` for a C# file the head adds, which the DAG cannot compile yet; `--split FROM=TO,...` with `--base-inputs`, `--head-inputs` and `--strings` for the H4d assembly split, `--synthesize-split PLAN` for its dry run; `--drop-attribute TYPE` leaves one attribute type out of both builds, for H3c). |
+| `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass; `--added PATH=ASSEMBLY` for a C# file the head adds, which the DAG cannot compile yet; `--split FROM=TO,...` with `--base-inputs`, `--head-inputs` and `--strings` for the H4d assembly split, `--synthesize-split PLAN` for its dry run; `--drop-attribute TYPE` leaves one attribute type out of both builds, for H3c; `--player-define-sets` also builds the macOS player with each define set a build script adds, such as the replay player's `RS_PLAYER_REPLAY`). |
 
 The formatter settings live in `/.editorconfig`. Its sections with
 `generated_code = true` are the list of vendored C#: Roslyn analyzers, code
@@ -348,6 +349,77 @@ python3 -I tools/format/compare_il.py --player-dag 200000P \
 ```
 
 Rerunning `--write` on the parent must give the output commit byte for byte.
+
+## Same-type qualifiers (H5)
+
+Decompiled code names a type's own members and nested types through the
+type: `BasePart.Direction` inside `BasePart`,
+`EventManager.EventTypeManager<T>.handler` inside `EventManager`
+(`docs/plans/phase-h5.md`, step 1a). `SameTypeQualifiers` drops such a
+qualifier when it binds to the type containing the site or to a type
+enclosing it, and only where the rewrite is checked in every configuration
+that compiles the site: the Editor, the macOS and iOS IL2CPP players, and the
+macOS player with each define set of `tools/namecheck/expected/player-defines.txt`
+(`RS_PLAYER_REPLAY`, `DEVELOPMENT_BUILD` with `RS_CAPTURE`). In each, the
+rewritten assemblies must compile, each file must parse to the same tree with
+the qualifiers gone, and each shortened name and the expression around it
+must bind to the same symbols as before. That leaves, and lists:
+
+- a name a local, parameter, member of a nested or base scope, nested type or
+  type parameter would capture (`int S = 2; return C.S + S;`);
+- a site whose binding or compilation differs in any configuration;
+- a site in an attribute or in `nameof`, a qualifier over several lines or
+  with a comment or directive in it, and third-party code
+  (`Assets/Scripts/Assembly-CSharp/`, refused).
+
+`G<int>.X` inside `G<T>` is another type and not a site; code no
+configuration compiles is not touched. Inside a longer qualifier that goes
+(`A.B.` in `A.B.X` inside `B`), the shorter one goes with it; if the longer one
+must stay, the shorter one is tried alone. IDE0002 is not used: it also drops
+other qualifiers and type arguments.
+
+The pass is one repository-wide commit, run on a fresh `origin/main` when few
+open PRs touch the files it changes (`--open-prs` lists them):
+
+```sh
+W=/private/tmp/rs-qualifiers; mkdir -p $W
+dotnet build tools/format/SameTypeQualifiers/SameTypeQualifiers.csproj -c Release
+python3 -I tools/format/first_party_files.py | grep '^Assets/' > $W/files.txt
+STQ="dotnet tools/format/SameTypeQualifiers/bin/Release/net8.0/SameTypeQualifiers.dll \
+    --root . --player-dag 200000P --files-from $W/files.txt"
+$STQ --open-prs                                                 # dry run: every site, the open PRs
+$STQ --prefixes $W/prefixes.txt --proof-rsps $W/rsps --write    # the pass
+```
+
+Commit the output alone, then prove it against its parent:
+
+```sh
+python3 -I tools/format/compare_il.py --player-dag 200000P --player-define-sets \
+    --base <parent> --head <output> --work $W/il                 # must end "0 different."
+mkdir $W/base && git archive <parent> | tar -x -C $W/base
+for c in $W/rsps/*/; do
+  dotnet tools/format/SourceProof/bin/Release/net8.0/SourceProof.dll tokens --base $W/base --head . \
+      $(for r in $c*.rsp; do echo --rsp $r; done) --files-from ${c}files.txt \
+      $(sed 's/^/--allow-prefix /' $W/prefixes.txt)
+done
+```
+
+`--proof-rsps` writes, for each configuration, a response file per assembly
+with that configuration's defines and the changed files it compiles. A site
+only a player compiles is inactive code for the Editor, where the token proof
+compares it byte for byte and reports it; so the token proof passes when each
+configuration reports nothing but changed inactive regions, and every region
+one configuration reports is active, and not reported, in another. Rerunning
+`--write` on the parent must give the output commit byte for byte. Then the
+blame-ignore commit.
+
+Dry run on `origin/main` at `dd653b58` (2026-12-10): 3,341 qualifiers dropped
+in 173 files (15 shorter ones inside longer ones go with them), 16 left, all
+in `CakeRaceMode`, where a local `cakeRaceInfo` captures the static
+`CakeRaceMode.cakeRaceInfo`; `compare_il.py` with every configuration above:
+44 assemblies compared, 0 different. The token proof reported only inactive
+regions, in 2 files for the Editor and in up to 12 for a player, each active
+and unreported in another configuration.
 
 ## Renaming members (H3, H4)
 
