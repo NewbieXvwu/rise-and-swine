@@ -152,3 +152,5 @@ ffaa34e681f26fcdce544c9c8627a19398bea085
 0837b16969614ae026198d3fa339c13c2deb509b
 # Rename SpriteData.uv (H3)
 24bc13c1998cf0a7b51d26d823f069929d0d85ef
+# Modernize the getters and string.Format calls of 6 more files
+f58afcac56da2d01bdc8809dda87a605bd748b47

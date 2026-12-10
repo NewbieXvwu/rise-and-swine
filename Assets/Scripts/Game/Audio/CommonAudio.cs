@@ -7,117 +7,33 @@ namespace RiseAndSwine.Audio
 {
 	public class CommonAudio : ScriptableObject
 	{
-		public GameObject MusicTheme
-		{
-			get
-			{
-				return m_bundleMusicTheme.LoadValue<GameObject>();
-			}
-		}
+		public GameObject MusicTheme => m_bundleMusicTheme.LoadValue<GameObject>();
 
-		public GameObject LevelSelectionMusic
-		{
-			get
-			{
-				return m_bundleLevelSelectionMusic.LoadValue<GameObject>();
-			}
-		}
+		public GameObject LevelSelectionMusic => m_bundleLevelSelectionMusic.LoadValue<GameObject>();
 
-		public GameObject InFlightMusic
-		{
-			get
-			{
-				return m_bundleInFlightMusic.LoadValue<GameObject>();
-			}
-		}
+		public GameObject InFlightMusic => m_bundleInFlightMusic.LoadValue<GameObject>();
 
-		public GameObject BuildMusic
-		{
-			get
-			{
-				return m_bundleBuildMusic.LoadValue<GameObject>();
-			}
-		}
+		public GameObject BuildMusic => m_bundleBuildMusic.LoadValue<GameObject>();
 
-		public GameObject FeedingMusic
-		{
-			get
-			{
-				return m_bundleFeedingMusic.LoadValue<GameObject>();
-			}
-		}
+		public GameObject FeedingMusic => m_bundleFeedingMusic.LoadValue<GameObject>();
 
-		public GameObject AmbientJungle
-		{
-			get
-			{
-				return m_bundleAmbientJungle.LoadValue<GameObject>();
-			}
-		}
+		public GameObject AmbientJungle => m_bundleAmbientJungle.LoadValue<GameObject>();
 
-		public GameObject AmbientPlateau
-		{
-			get
-			{
-				return m_bundleAmbientPlateau.LoadValue<GameObject>();
-			}
-		}
+		public GameObject AmbientPlateau => m_bundleAmbientPlateau.LoadValue<GameObject>();
 
-		public GameObject AmbientCave
-		{
-			get
-			{
-				return m_bundleAmbientCave.LoadValue<GameObject>();
-			}
-		}
+		public GameObject AmbientCave => m_bundleAmbientCave.LoadValue<GameObject>();
 
-		public GameObject AmbientNight
-		{
-			get
-			{
-				return m_bundleAmbientNight.LoadValue<GameObject>();
-			}
-		}
+		public GameObject AmbientNight => m_bundleAmbientNight.LoadValue<GameObject>();
 
-		public GameObject AmbientMorning
-		{
-			get
-			{
-				return m_bundleAmbientMorning.LoadValue<GameObject>();
-			}
-		}
+		public GameObject AmbientMorning => m_bundleAmbientMorning.LoadValue<GameObject>();
 
-		public GameObject AmbientHalloween
-		{
-			get
-			{
-				return m_bundleAmbientHalloween.LoadValue<GameObject>();
-			}
-		}
+		public GameObject AmbientHalloween => m_bundleAmbientHalloween.LoadValue<GameObject>();
 
-		public GameObject AmbientMaya
-		{
-			get
-			{
-				return m_bundleAmbientMaya.LoadValue<GameObject>();
-			}
-		}
+		public GameObject AmbientMaya => m_bundleAmbientMaya.LoadValue<GameObject>();
 
-		public GameObject CakeRaceTheme
-		{
-			get
-			{
-				return m_bundleCakeRaceTheme.LoadValue<GameObject>();
-			}
-		}
+		public GameObject CakeRaceTheme => m_bundleCakeRaceTheme.LoadValue<GameObject>();
 
-		public GameObject XmasThemeSong
-		{
-			get
-			{
-				return m_bundleXmasThemeSong.LoadValue<GameObject>();
-			}
-		}
+		public GameObject XmasThemeSong => m_bundleXmasThemeSong.LoadValue<GameObject>();
 
 		public void Initialize()
 		{
