@@ -6,6 +6,22 @@ namespace RiseAndSwine.Levels
 {
 	public class BirdCompassIndicator : WPFMonoBehaviour
 	{
+		// Below this height the bird has fallen out of the level, so the compass gives up on it.
+		private const float FallenOutHeight = 20f;
+
+		// The meter is an arc drawn clockwise from the top of the dial, one point every
+		// 5 degrees (in radians), at this radius around the arrow.
+		private const float Pi = 3.14159274f;
+
+		private const float MeterStepRadians = 0.08726647f;
+
+		private const float MeterStartRadians = 1.57079637f;
+
+		private const float MeterRadius = 0.9f;
+
+		// The HUD camera's orthographic size: half the view height in world units.
+		public const float DefaultCameraSize = 10f;
+
 		public bool Done
 		{
 			get
@@ -68,7 +84,7 @@ namespace RiseAndSwine.Levels
 
 		private void Update()
 		{
-			if (m_bird == null || m_bird.IsCollided() || m_bird.transform.position.y < -20f)
+			if (m_bird == null || m_bird.IsCollided() || m_bird.transform.position.y < -FallenOutHeight)
 			{
 				TurnOff();
 				return;
@@ -86,20 +102,20 @@ namespace RiseAndSwine.Levels
 
 		private void DrawMeter(float ratio)
 		{
-			int pointCount = (int)(ratio * 2f * 3.14159274f / 0.08726647f) + 1;
+			int pointCount = (int)(ratio * 2f * Pi / MeterStepRadians) + 1;
 			m_meter.positionCount = pointCount;
 			for (int pointIndex = 0; pointIndex < pointCount; pointIndex++)
 			{
-				float angleRadians = 1.57079637f - (float)pointIndex * 0.08726647f;
-				float offsetX = 0.9f * FloatMath.Cos(angleRadians);
-				float offsetY = 0.9f * FloatMath.Sin(angleRadians);
+				float angleRadians = MeterStartRadians - (float)pointIndex * MeterStepRadians;
+				float offsetX = MeterRadius * FloatMath.Cos(angleRadians);
+				float offsetY = MeterRadius * FloatMath.Sin(angleRadians);
 				m_meter.SetPosition(pointIndex, new Vector3(offsetX, offsetY));
 			}
 		}
 
 		private void UpdateViewExtents()
 		{
-			m_viewHalfWidth = 10f * (float)Screen.width / (float)Screen.height;
+			m_viewHalfWidth = DefaultCameraSize * (float)Screen.width / (float)Screen.height;
 			m_viewHalfHeight = m_viewHalfWidth * (float)Screen.height / (float)Screen.width;
 		}
 
@@ -144,8 +160,6 @@ namespace RiseAndSwine.Levels
 
 		[SerializeField]
 		private float m_offset;
-
-		public const float DefaultCameraSize = 10f;
 
 		private float m_viewHalfWidth;
 

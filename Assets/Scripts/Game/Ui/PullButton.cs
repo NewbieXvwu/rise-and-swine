@@ -8,6 +8,21 @@ namespace RiseAndSwine.Ui
 {
 	public class PullButton : Widget
 	{
+		// A full turn, in degrees: Unity reports the rotation as 0 to 360, the
+		// pull works on the same angle as a negative value.
+		private const float FullTurnDegrees = 360f;
+
+		// How fast a released handle springs back to its resting place, as a
+		// fraction of the way per second.
+		private const float ReturnSpeed = 20f;
+
+		// How fast a tapped handle is pulled back from the activated place, as
+		// a fraction of the way per second (a third of a second in all).
+		private const float TapReturnSpeed = 3f;
+
+		// A press released sooner than this, in seconds, counts as a tap.
+		private const float DefaultTapThresholdSeconds = 0.1f;
+
 		// The action a pull calls; it replaces the method name that Activate
 		// sent to callObject (.agents/notes/proposed/architecture/2026-12-04-typed-method-calls.md).
 		public PressAction Action => m_action;
@@ -34,14 +49,14 @@ namespace RiseAndSwine.Ui
 						float angle = targetTf.localEulerAngles.z;
 						if (angle > 0f)
 						{
-							angle -= 360f;
+							angle -= FullTurnDegrees;
 						}
-						targetTf.localEulerAngles = Vector3.Slerp(Vector3.forward * angle, originalPosition, Time.deltaTime * 20f);
+						targetTf.localEulerAngles = Vector3.Slerp(Vector3.forward * angle, originalPosition, Time.deltaTime * ReturnSpeed);
 					}
 				}
 				else
 				{
-					targetTf.localPosition = Vector3.Lerp(targetTf.localPosition, originalPosition, Time.deltaTime * 20f);
+					targetTf.localPosition = Vector3.Lerp(targetTf.localPosition, originalPosition, Time.deltaTime * ReturnSpeed);
 				}
 			}
 		}
@@ -101,7 +116,7 @@ namespace RiseAndSwine.Ui
 						float angle = targetTf.localEulerAngles.z;
 						if (angle > 0f)
 						{
-							angle -= 360f;
+							angle -= FullTurnDegrees;
 						}
 						float newAngle = angle + dragDelta;
 						if (newAngle < activatePosition.z)
@@ -161,7 +176,7 @@ namespace RiseAndSwine.Ui
 			float fade = 1f;
 			while (fade > 0f)
 			{
-				fade -= Time.deltaTime * 3f;
+				fade -= Time.deltaTime * TapReturnSpeed;
 				PullType pullType = this.pullType;
 				if (pullType != PullButton.PullType.Position)
 				{
@@ -225,7 +240,7 @@ namespace RiseAndSwine.Ui
 
 		[FormerlySerializedAs("tapTresholdTime")]
 		[SerializeField]
-		private float tapThresholdTime = 0.1f;
+		private float tapThresholdTime = DefaultTapThresholdSeconds;
 
 		[SerializeField]
 		private float dragScale = 1f;

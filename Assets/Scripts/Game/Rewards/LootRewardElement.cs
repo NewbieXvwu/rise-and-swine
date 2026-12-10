@@ -54,7 +54,7 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return tier;
+				return m_tier;
 			}
 		}
 
@@ -131,15 +131,15 @@ namespace RiseAndSwine.Rewards
 
 		private void PlayJumpAnimation()
 		{
-			if (tier == BasePart.PartTier.Regular || tier == BasePart.PartTier.Common)
+			if (m_tier == BasePart.PartTier.Regular || m_tier == BasePart.PartTier.Common)
 			{
 				return;
 			}
-			if (tier == BasePart.PartTier.Rare)
+			if (m_tier == BasePart.PartTier.Rare)
 			{
 				m_skeletonAnimation.State.AddAnimation(0, "Rare_Item", false, 0f);
 			}
-			if (tier == BasePart.PartTier.Epic)
+			if (m_tier == BasePart.PartTier.Epic)
 			{
 				m_skeletonAnimation.State.AddAnimation(0, "Epic_Item", false, 0f);
 			}
@@ -200,8 +200,9 @@ namespace RiseAndSwine.Rewards
 		[SerializeField]
 		private ParticleSystem m_blingEffect;
 
+		[FormerlySerializedAs("tier")]
 		[SerializeField]
-		private BasePart.PartTier tier;
+		private BasePart.PartTier m_tier;
 
 		public event Action RewardOpened;
 

@@ -246,7 +246,9 @@ a snapshot change.
 Save keys (`gameprogress`, `usersettings`) are collected as patterns. The first
 argument is followed through constants, `+`, `string.Format`, interpolated
 strings, the initializer and assignments of a local or of a non-serialized
-field of the same class, and the return values of a game method that builds the
+field of the same class (a field assigned from a parameter of a private method
+of that class, a setter such as `GameManager.SetCurrentLevelName`, takes the
+arguments the class calls that method with), and the return values of a game method that builds the
 key (`LootCrateSlot.GetSlotIdentifier(index)` is `LootCrateSlot_{}`) or of a
 game property's getter (`PartBox.TutorialShownKey` is
 `IsPartTutorialShown_{BasePart.PartType}`, `GameManager.CurrentSceneName` adds
@@ -655,12 +657,44 @@ without being in the table. Then:
   a row is never removed or changed and an ID never reused. A new part
   integer gets a new row.
 
+### 20b. The frozen level and episode tables, and the current level
+
+`LegacyLevelIds` and `LegacyEpisodeIds` (`Assets/Scripts/Game/Levels`) map
+the game's own levels and episodes to their resource IDs (the level and
+episode definitions note, I3 D1). Save keys are built from the scene names,
+identifiers and episode names in them, and saves store the indices, so they
+are checked as the part table is (`LevelIdTables.cs`): `s_rows` is
+`private static readonly`, written nowhere else, and initialized with rows of
+literals, `new Row("rs:episode_1/level_05", "Level_05", "", 1)` and
+`new Row("rs:episode_1", "Episode1LevelSelection", 0)`; no `Row` of either
+table is made anywhere else. Then:
+
+- every ID is a valid `rs:` resource ID; IDs and names do not repeat in a
+  table, nor do the sandbox and race identifiers or the main episodes'
+  indices (`-1`, no index, may);
+- every level ID is under an episode ID of `LegacyEpisodeIds`;
+- the rows are `expected/legacy-level-ids.txt` and
+  `expected/legacy-episode-ids.txt` (tab-separated, in table order), which
+  `--update-snapshots` rewrites;
+- with a base, every row of the base's snapshots is still there unchanged.
+
+That the tables describe `GameData.asset` (names, indices, identifiers, 277
+levels and 8 episodes) needs Unity: `LevelRegistryTests` checks it.
+
+The check also keeps `GameManager`'s current level in one place: only
+`SetCurrentLevelIndex`, `SetCurrentLevelName` (which also sets the level ID),
+`SetCurrentSandboxIdentifier` and `SetCurrentRaceLevelIdentifier` assign
+`m_currentLevel`, `m_currentLevelName`, `m_currentLevelId`,
+`m_currentSandboxIdentifier` and `m_currentRaceLevelIdentifier` (bound with
+Roslyn, by assignment, increment and `ref`/`out`; a field of the same name in
+another class does not count).
+
 ### 21. Static state without a domain reload
 
 From Unity 6.8, entering Play mode does not reload the scripting domain, so
 static members keep what the last Play session left in them
 (`StaticStateChecks.cs`; the decision note is
-`.agents/notes/proposed/architecture/2026-12-07-static-state-without-domain-reload.md`).
+`.agents/notes/implemented/architecture/2026-12-07-static-state-without-domain-reload.md`).
 The check reads first-party runtime code (`Assets/Scripts` outside `Editor`
 folders, vendored code excluded) parsed with the Editor's symbols, since a
 player always starts with a fresh domain, and binds it with Roslyn against
@@ -1084,7 +1118,15 @@ the end. The workers must all count the same cases, together run each
 once, and report each of those groups once. A worker that has not finished
 after `--self-test-timeout` minutes (35 by default) is stopped and the
 last case it started is reported. `--self-test-shard` only runs as a worker
-started by `--self-test`. Every check reuses the syntax tree
+started by `--self-test`. CI splits the workers over four jobs:
+`--self-test --self-test-part k/4 --self-test-workers 4 --self-test-report
+<file>` starts the workers numbered k modulo 4 of the 16 (part 0 also runs
+the cases the process runs itself) and writes their reports to the file
+once they all passed; `--self-test-combine <report>...` then checks the
+reports of all the parts as one `--self-test` checks its workers, and
+prints the same final line. The breakage and harmless-change totals depend
+on the number of workers (some are counted in the setup every worker
+runs), so compare runs with the same total. Every check reuses the syntax tree
 of a file it or another check already parsed from the same text
 (`Sources.Parse`), and the `#if` symbol sets of the same text
 (`PhysicsQueryChecks.SymbolSets`), so a case parses only the files it
