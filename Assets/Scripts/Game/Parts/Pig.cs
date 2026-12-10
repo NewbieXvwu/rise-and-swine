@@ -90,12 +90,12 @@ namespace RiseAndSwine.Parts
 
 		private void OnEnable()
 		{
-			EventManager.Connect<DraggingPartEvent>(new EventManager.OnEvent<DraggingPartEvent>(ReceiveDraggingPartEvent));
-			EventManager.Connect<DragStartedEvent>(new EventManager.OnEvent<DragStartedEvent>(ReceiveDragStartedEvent));
-			EventManager.Connect<PartPlacedEvent>(new EventManager.OnEvent<PartPlacedEvent>(ReceivePartPlacedEvent));
-			EventManager.Connect<PartRemovedEvent>(new EventManager.OnEvent<PartRemovedEvent>(ReceivePartRemovedEvent));
-			EventManager.Connect<ObjectiveAchieved>(new EventManager.OnEvent<ObjectiveAchieved>(ReceiveObjectiveAchieved));
-			EventManager.Connect<UserInputEvent>(new EventManager.OnEvent<UserInputEvent>(ReceiveUserInputEvent));
+			EventManager.Connect<DraggingPartEvent>(this, new EventManager.OnEvent<DraggingPartEvent>(ReceiveDraggingPartEvent));
+			EventManager.Connect<DragStartedEvent>(this, new EventManager.OnEvent<DragStartedEvent>(ReceiveDragStartedEvent));
+			EventManager.Connect<PartPlacedEvent>(this, new EventManager.OnEvent<PartPlacedEvent>(ReceivePartPlacedEvent));
+			EventManager.Connect<PartRemovedEvent>(this, new EventManager.OnEvent<PartRemovedEvent>(ReceivePartRemovedEvent));
+			EventManager.Connect<ObjectiveAchieved>(this, new EventManager.OnEvent<ObjectiveAchieved>(ReceiveObjectiveAchieved));
+			EventManager.Connect<UserInputEvent>(this, new EventManager.OnEvent<UserInputEvent>(ReceiveUserInputEvent));
 			m_randomBehaviorActive = false;
 		}
 
