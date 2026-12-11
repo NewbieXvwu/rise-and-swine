@@ -117,8 +117,10 @@ namespace RiseAndSwine.TestSupport
 		// part type API by reflection: tools/namecheck's known-part-type-uses.txt
 		// may only shrink, so no new file names the enum. An I2 step that changes
 		// one of these signatures changes its lookup here, and the samples stay.
-		private static readonly FieldInfo s_partTypeField = Found(typeof(BasePart).GetField(nameof(BasePart.m_partType)), "BasePart.m_partType");
-		private static readonly Type s_partType = s_partTypeField.FieldType;
+		// Since I2-7a a part stores its ID (BasePart.m_partId); a sample sets
+		// the ID of the value, as a prefab of that type stores it.
+		private static readonly Type s_partType = Found(typeof(BasePart).GetNestedType("PartType"), "BasePart.PartType");
+		private static readonly FieldInfo s_partIdField = Found(typeof(BasePart).GetField("m_partId", BindingFlags.Instance | BindingFlags.NonPublic), "BasePart.m_partId");
 		private static readonly MethodInfo s_baseType = typeof(BasePart).GetMethod(nameof(BasePart.BaseType), new[] { s_partType });
 		private static readonly MethodInfo s_gadgetOrderType = typeof(InGameFlightMenu).GetMethod(nameof(InGameFlightMenu.CombinedTypeForGadgetButtonOrdering), new[] { s_partType });
 		private static readonly FieldInfo s_partBoxType = typeof(PartBox).GetField(nameof(PartBox.partType));
@@ -987,7 +989,7 @@ namespace RiseAndSwine.TestSupport
 
 		private static string Describe(BasePart part)
 		{
-			return part == null ? "none" : part.name + " " + part.m_partType + " " + part.m_partTier;
+			return part == null ? "none" : part.name + " " + LegacyPartIds.SaveName(part.Id) + " " + part.m_partTier;
 		}
 
 		private static string RandomState()
@@ -1307,7 +1309,7 @@ namespace RiseAndSwine.TestSupport
 					Audio = host.AddComponent<AudioManager>();
 					audioField.SetValue(null, Audio);
 					T part = host.AddComponent<T>();
-					s_partTypeField.SetValue(part, Part(value));
+					s_partIdField.SetValue(part, LegacyPartIds.ToId(value));
 					part.m_partTier = tier;
 					part.tags = alien ? new List<string> { "Alien" } : new List<string>();
 					AudioSource sound;

@@ -133,6 +133,8 @@ d9de2811ea382aa4f7b2c887d8bf05b79b78b62e
 b1626539bb4257f4cf0327f2812b748d2504d26d
 # Rename the construction, parts, presentation, rewards and store locals
 21f8853ff29b657853a575f63c673599afeebe65
+# Write each BasePart's resource ID in place of its part type in prefabs and scenes (I2-7a)
+242c03d89a925005405f77e894e7440480cdcd85
 # Rename the level physics object members (H3)
 b8fe439311fb28ea2102bd882925776e54daf268
 # Rename the last free decompiler locals with RenameLocals

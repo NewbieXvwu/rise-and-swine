@@ -61,10 +61,10 @@ namespace RiseAndSwine.TestSupport
 						continue;
 					}
 					BasePart part = prefab.GetComponent<BasePart>();
-					LegacyPartIds.Row row = LegacyPartIds.InLegacyOrder.FirstOrDefault(candidate => candidate.Integer == (int)part.m_partType);
+					LegacyPartIds.Row row = LegacyPartIds.InLegacyOrder.FirstOrDefault(candidate => candidate.Integer == LegacyPartIds.ToInteger(part.Id));
 					if (!row.Id.IsValid || definition.Id != row.Id || part.Id != row.Id)
 					{
-						errors.Add($"{prefab.name} ({part.m_partType}): the definition is '{definition.Id}', the part '{part.Id}', the table '{row.Id}'");
+						errors.Add($"{prefab.name}: the definition is '{definition.Id}', the part '{part.Id}', the table '{row.Id}'");
 					}
 					if (!parts.TryGet(definition.Id, out PartDefinition found) || found != definition)
 					{
@@ -188,10 +188,11 @@ namespace RiseAndSwine.TestSupport
 
 		/// <summary>
 		/// Build on a copy of the data whose m_parts holds, in order, an empty
-		/// entry, a GameObject without a part, parts of type Unknown and MAX,
-		/// the balloon prefab, another balloon and the pig prefab: only the
-		/// balloon prefab and the pig are registered, the first balloon wins,
-		/// and Build without data throws. The test expects the errors.
+		/// entry, a GameObject without a part, a part without an ID, the balloon
+		/// prefab, another balloon, a part with a mod's ID and the pig prefab:
+		/// the balloon prefab, the mod's part and the pig are registered, the
+		/// first balloon wins, and Build without data throws. The test expects
+		/// the errors.
 		/// </summary>
 		public static string CheckBuildSkips(Object asset)
 		{
@@ -201,16 +202,17 @@ namespace RiseAndSwine.TestSupport
 			GameObject pig = ReferenceGetPart(gameData, BasePart.PartType.Pig);
 			GameData copy = Copy(gameData);
 			GameObject noPart = EditorUtility.CreateGameObjectWithHideFlags("PartRegistryNoPart", HideFlags.HideAndDontSave);
-			GameObject unknown = MakePart("PartRegistryUnknown", BasePart.PartType.Unknown);
-			GameObject max = MakePart("PartRegistryMax", BasePart.PartType.MAX);
-			GameObject duplicate = MakePart("PartRegistryDuplicate", BasePart.PartType.Balloon);
-			GameObject[] made = { noPart, unknown, max, duplicate };
+			GameObject unknown = MakePart("PartRegistryUnknown", ResourceId.None);
+			GameObject duplicate = MakePart("PartRegistryDuplicate", PartIds.Balloon);
+			// A part with an ID the table does not have, as a mod's part has.
+			GameObject mod = MakePart("PartRegistryMod", ResourceId.Parse("test:part_registry_mod"));
+			GameObject[] made = { noPart, unknown, duplicate, mod };
 			Registry<PartDefinition> parts = null;
 			try
 			{
-				copy.m_parts = new List<GameObject> { null, noPart, unknown, max, balloon, duplicate, pig };
+				copy.m_parts = new List<GameObject> { null, noPart, unknown, balloon, duplicate, mod, pig };
 				parts = PartRegistry.Build(copy);
-				Expect(Prefabs(parts).SequenceEqual(new[] { balloon, pig }), $"registered {string.Join(", ", Prefabs(parts).Select(prefab => prefab.name))}, expected {balloon.name}, {pig.name}", errors);
+				Expect(Prefabs(parts).SequenceEqual(new[] { balloon, mod, pig }), $"registered {string.Join(", ", Prefabs(parts).Select(prefab => prefab.name))}, expected {balloon.name}, {mod.name}, {pig.name}", errors);
 				Expect(parts.TryGet(PartIds.Balloon, out PartDefinition found) && found.Prefab == balloon, "'rs:balloon' does not find the first balloon", errors);
 				try
 				{
@@ -242,14 +244,16 @@ namespace RiseAndSwine.TestSupport
 			return copy;
 		}
 
-		// A hidden GameObject with a part of the given type; no part callback
-		// runs in Edit mode.
-		private static GameObject MakePart(string name, BasePart.PartType type)
+		// A hidden GameObject with a part of the given ID, set in the serialized
+		// field as a prefab stores it; no part callback runs in Edit mode.
+		private static GameObject MakePart(string name, ResourceId id)
 		{
 			GameObject gameObject = EditorUtility.CreateGameObjectWithHideFlags(name, HideFlags.HideAndDontSave, typeof(BasePart));
-			gameObject.GetComponent<BasePart>().m_partType = type;
+			s_partIdField.SetValue(gameObject.GetComponent<BasePart>(), id);
 			return gameObject;
 		}
+
+		private static readonly FieldInfo s_partIdField = typeof(BasePart).GetField("m_partId", BindingFlags.Instance | BindingFlags.NonPublic);
 
 		private static IEnumerable<GameObject> Prefabs(Registry<PartDefinition> parts)
 		{
@@ -340,7 +344,8 @@ namespace RiseAndSwine.TestSupport
 		{
 			foreach (GameObject gameObject in gameData.m_parts)
 			{
-				if (gameObject.GetComponent<BasePart>().m_partType == type)
+				// The prefabs stored the enum before I2-7a; its integer is the same.
+				if (LegacyPartIds.ToInteger(gameObject.GetComponent<BasePart>().Id) == (int)type)
 				{
 					return gameObject;
 				}
@@ -404,7 +409,7 @@ namespace RiseAndSwine.TestSupport
 		{
 			foreach (ConstructionUI.PartDesc partDesc in constructionUI.PartDescriptors)
 			{
-				if (partDesc.part.m_partType == partType)
+				if (LegacyPartIds.ToInteger(partDesc.part.Id) == (int)partType)
 				{
 					return partDesc;
 				}

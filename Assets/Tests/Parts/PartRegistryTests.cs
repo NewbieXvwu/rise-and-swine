@@ -105,17 +105,15 @@ namespace RiseAndSwine.Tests.Parts
 		}
 
 		// Build leaves out, with an error each, an empty entry, an entry
-		// without a part, a part type without an ID (Unknown, and MAX, which
-		// the table also reports) and a repeated ID, whose first prefab wins;
-		// without data it logs and throws.
+		// without a part, a part without an ID and a repeated ID, whose first
+		// prefab wins; a part with an ID the table does not have (a mod's)
+		// registers; without data it logs and throws.
 		[Test]
 		public void BuildSkipsBadEntriesAndKeepsTheFirstOfAnId()
 		{
 			LogAssert.Expect(LogType.Error, "PartRegistry: GameData.m_parts has an entry without a part.");
 			LogAssert.Expect(LogType.Error, "PartRegistry: GameData.m_parts has an entry without a part.");
-			LogAssert.Expect(LogType.Error, "PartRegistry: PartRegistryUnknown has the part type Unknown, which has no resource ID.");
-			LogAssert.Expect(LogType.Error, "LegacyPartIds: 49 is not a part integer.");
-			LogAssert.Expect(LogType.Error, "PartRegistry: PartRegistryMax has the part type MAX, which has no resource ID.");
+			LogAssert.Expect(LogType.Error, "PartRegistry: PartRegistryUnknown has no resource ID.");
 			LogAssert.Expect(LogType.Error, new Regex("^PartRegistry: PartRegistryDuplicate and .+ are both 'rs:balloon'; lookups find .+\\.$"));
 			LogAssert.Expect(LogType.Error, "PartRegistry: there is no GameData to build the parts from.");
 			PartRegistryTests.Check(s_support.GetMethod("CheckBuildSkips"), PartRegistryTests.GameData());

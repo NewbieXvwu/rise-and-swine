@@ -42,11 +42,15 @@ namespace RiseAndSwine.TestSupport
 
 		// The part enum, from the field that holds it: new code must not name
 		// the enum (tools/namecheck, known-part-type-uses.txt).
-		private static readonly Type s_partType = typeof(BasePart).GetField(nameof(BasePart.m_partType))?.FieldType;
+		private static readonly Type s_partType = typeof(BasePart).GetNestedType("PartType");
 
 		// "Type.newName" -> the name the field had when the sample was recorded.
 		// I2-7 adds a line for each field it renames.
-		private static readonly Dictionary<string, string> s_formerNames = new Dictionary<string, string>(StringComparer.Ordinal);
+		private static readonly Dictionary<string, string> s_formerNames = new Dictionary<string, string>(StringComparer.Ordinal)
+		{
+			// I2-7a: the part's identity, the enum's integer before.
+			["BasePart.m_partId"] = "m_partType",
+		};
 
 		/// <summary>
 		/// One line per part value: asset path, object path in the prefab (empty
@@ -58,7 +62,7 @@ namespace RiseAndSwine.TestSupport
 		{
 			if (s_partType == null || !s_partType.IsEnum)
 			{
-				throw new InvalidOperationException("BasePart.m_partType is not the part enum any more; update PartFieldSampleTestSupport for I2-7");
+				throw new InvalidOperationException("BasePart.PartType is not the part enum any more; update PartFieldSampleTestSupport for I2-6");
 			}
 			var text = new StringBuilder();
 			text.Append("# asset | object | component#index | field = legacy part integer\n");

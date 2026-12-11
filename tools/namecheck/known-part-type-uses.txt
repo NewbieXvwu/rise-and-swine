@@ -4,7 +4,7 @@ Assets/Scripts/Game/Construction/ConstructionUI.cs|1
 Assets/Scripts/Game/Construction/PartCounter.cs|1
 Assets/Scripts/Game/Construction/PartListing.cs|2
 Assets/Scripts/Game/Core/CheatsUtility.cs|6
-Assets/Scripts/Game/Core/GameData.cs|10
+Assets/Scripts/Game/Core/GameData.cs|4
 Assets/Scripts/Game/Levels/DontUsePartChallenge.cs|1
 Assets/Scripts/Game/Levels/Goal.cs|1
 Assets/Scripts/Game/Levels/LevelManager.cs|3
@@ -12,7 +12,7 @@ Assets/Scripts/Game/Levels/PartBox.cs|1
 Assets/Scripts/Game/Levels/TransportChallenge.cs|1
 Assets/Scripts/Game/Menus/GadgetButton.cs|1
 Assets/Scripts/Game/Menus/InGameFlightMenu.cs|3
-Assets/Scripts/Game/Parts/BasePart.cs|5
+Assets/Scripts/Game/Parts/BasePart.cs|3
 Assets/Scripts/Game/Replay/SimAttempt.cs|1
 Assets/Scripts/Game/Replay/SimIds.cs|1
 Assets/Scripts/Game/Rewards/PredefinedRewards.cs|4

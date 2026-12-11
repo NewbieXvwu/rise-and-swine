@@ -282,7 +282,8 @@ MonoBehaviour:
   audioMaterial: 1
   m_jointType: 0
   m_partTier: 1
-  m_partType: 39
+  m_partId:
+    m_value: rs:spring_boxing_glove
   m_autoAlign: 1
   m_flipped: 0
   m_gridRotation: 0

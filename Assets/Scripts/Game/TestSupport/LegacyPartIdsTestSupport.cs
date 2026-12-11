@@ -225,6 +225,26 @@ namespace RiseAndSwine.TestSupport
 			return LegacyPartIds.ToId(integer).ToString();
 		}
 
+		/// <summary>
+		/// The legacy integer and save name of a part ID as a prefab stores it
+		/// (BasePart.m_partId since I2-7a; empty is None), for tests that read
+		/// it through the AssetDatabase.
+		/// </summary>
+		public static int IntegerOfId(string id)
+		{
+			return LegacyPartIds.ToInteger(StoredId(id));
+		}
+
+		public static string SaveNameOfId(string id)
+		{
+			return LegacyPartIds.SaveName(StoredId(id)).ToString();
+		}
+
+		private static ResourceId StoredId(string id)
+		{
+			return string.IsNullOrEmpty(id) ? ResourceId.None : ResourceId.Parse(id);
+		}
+
 		private static string Report(List<string> errors)
 		{
 			return errors.Count == 0 ? null : string.Join("\n", errors);
