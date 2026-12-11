@@ -227,6 +227,7 @@ namespace RiseAndSwine.Audio
 		{
 			Transform existingLoop = soundHost.Find("LoopingSound-" + effectSource.GetComponent<AudioSource>().clip.name);
 			AudioSource loopingSource;
+			// The host has no loop of this clip yet: one is made.
 			if (existingLoop == null)
 			{
 				loopingSource = InstantiateSource(effectSource);
@@ -273,6 +274,7 @@ namespace RiseAndSwine.Audio
 		public void RemoveCombinedLoopingEffect(AudioSource prefab, GameObject loopingEffect)
 		{
 			CombinedLoopingEffect combinedLoopingEffect;
+			// A prefab whose loops were never combined has nothing to remove.
 			if (m_combinedLoops.TryGetValue(prefab, out combinedLoopingEffect))
 			{
 				combinedLoopingEffect.RemoveLoop(loopingEffect);

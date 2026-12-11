@@ -14,13 +14,13 @@ namespace RiseAndSwine.Store
 		{
 			get
 			{
-				return ScrapButton.instance;
+				return instance;
 			}
 		}
 
 		protected override void ButtonAwake()
 		{
-			ScrapButton.instance = this;
+			instance = this;
 			if (!Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)
 			{
 				if (Singleton<DoubleRewardManager>.Instance.HasDoubleReward)
@@ -127,7 +127,7 @@ namespace RiseAndSwine.Store
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			ScrapButton.instance = null;
+			instance = null;
 		}
 
 		protected static ScrapButton instance;
