@@ -63,10 +63,15 @@ internal sealed class IlAccessors
 	private int m_calls;
 	private int m_addresses;
 
-	public IlAccessors(List<MemberRename> entries, List<string> problems)
+	// In a player build (--player) an entry's member may be missing from
+	// both builds: it is compiled only for the Editor.
+	private readonly bool m_player;
+
+	public IlAccessors(List<MemberRename> entries, List<string> problems, bool player = false)
 	{
 		m_entries = entries;
 		m_problems = problems;
+		m_player = player;
 	}
 
 	// The head IDs of the fields that must carry [SerializeField].
@@ -101,6 +106,8 @@ internal sealed class IlAccessors
 				// A member compiled only for the Editor is absent from a player.
 				if (headIds.ContainsKey(PropertyId(entry)))
 					m_problems.Add($"{entry.Member}: no such member in the base assembly, but the head has {PropertyId(entry)}");
+				else if (!m_player)
+					m_problems.Add($"{entry.Member}: no such member in the base assembly, which is the Editor's build");
 				continue;
 			}
 			if (member is MethodDefinition method)
@@ -127,7 +134,7 @@ internal sealed class IlAccessors
 			{
 				if (field.HasConstant || field.IsLiteral)
 					m_problems.Add($"{entry.Member}: a constant is inlined where it is used and cannot become a property");
-				else if (field.DeclaringType.IsValueType)
+				else if (field.DeclaringType.IsValueType && entry.Becomes == MemberRename.Property)
 					m_problems.Add($"{entry.Member}: a struct's field is used through its address; only a class's field becomes a property's backing field");
 				else if (entry.Becomes == MemberRename.Private && field.IsPrivate)
 					m_problems.Add($"{entry.Member}: it is private already");

@@ -26,9 +26,11 @@ namespace SourceProof;
 // everything else about the generated members still has to match. In any
 // other assembly, references to the member and its accessors are renamed.
 //
-// A member the base does not have is skipped when the head has no member of
-// the new name either: a member compiled only for the Editor is absent from
-// a player build.
+// A member the base does not have is skipped in a player build (--player)
+// when the head has no member of the new name either: a member compiled only
+// for the Editor is absent from a player. In the Editor build every mapped
+// member of the assembly must be there: RenameMembers read the mapping from
+// the Editor's compilations, so one that is not is a mistake in the mapping.
 internal static class IlRenames
 {
 	public sealed record Result(List<string> Base, List<string> Head, List<string> Problems, int Renamed, int Attributes, string Accessors = "");
@@ -45,7 +47,7 @@ internal static class IlRenames
 	// their generated names paired before either is dumped. generatedNames
 	// pairs them for plain renames too (GeneratedNames).
 	public static Result Dump(string basePath, string headPath, List<string> search, bool localNames, IReadOnlyList<MemberRename> renames,
-		bool generatedNames = false)
+		bool generatedNames = false, bool player = false)
 	{
 		var problems = new List<string>();
 		using var headResolver = Resolver(search);
@@ -57,10 +59,10 @@ internal static class IlRenames
 		// What the accessor entries rename: a method to its accessor's name,
 		// a field to its new name.
 		var plain = renames.Where(r => r.Becomes == null).Concat(IlAccessors.Renames(accessors)).ToList();
-		var accessorProof = new IlAccessors(accessors, problems);
+		var accessorProof = new IlAccessors(accessors, problems, player);
 		accessorProof.Read(@base.MainModule, head.MainModule);
 		var gaining = accessorProof.GainingTypes;
-		var renamed = Apply(@base.MainModule, plain, headNames, headIds, problems, gaining);
+		var renamed = Apply(@base.MainModule, plain, headNames, headIds, problems, gaining, player);
 		accessorProof.Transform(@base.MainModule, head.MainModule);
 
 		GeneratedNames.Map? baseNames = null, headNamesMap = null;
@@ -253,7 +255,7 @@ internal static class IlRenames
 	// type: a property renumbers the generated names after it, and
 	// GeneratedNames pairs them by everything but that number.
 	private static int Apply(ModuleDefinition module, IReadOnlyList<MemberRename> renames, HashSet<string> headNames, HashSet<string> headIds,
-		List<string> problems, HashSet<string>? anyPrefix = null)
+		List<string> problems, HashSet<string>? anyPrefix = null, bool player = false)
 	{
 		var assembly = module.Assembly.Name.Name;
 		var byId = new Dictionary<string, IMemberDefinition>(StringComparer.Ordinal);
@@ -310,6 +312,8 @@ internal static class IlRenames
 			{
 				if (headIds.Contains(rename.NewMember))
 					problems.Add($"{rename.Member}: no such member in the base assembly, but the head has {rename.NewMember}");
+				else if (!player)
+					problems.Add($"{rename.Member}: no such member in the base assembly, which is the Editor's build");
 				continue;
 			}
 			member.Name = rename.New;

@@ -36,16 +36,23 @@ namespace RenameMembers;
 // string), a brace that does not start its line, comments where text is
 // removed (`GetX( /* none */ )`), a declaration of more than one field, a
 // bare name that would mean something else as the new name, a setter body
-// that already names `value`, and anything the result does not compile
-// without new errors or warnings. Program then runs namecheck on the result,
-// as for renames.
+// that already names `value` or spells its parameter (nameof ...), a getter
+// or setter body that leaves a caller-info argument to the compiler, a
+// changed file with a [CallerLineNumber] call (its lines move), and anything
+// the result does not compile without new errors or warnings, or where an
+// identifier with an entry's name outside the rewritten text binds to
+// something else (CompareBindings). Program then runs namecheck on the
+// result, as for renames.
 public static class AccessorRewriter
 {
-	public static MemberRenamer.Result Apply(IReadOnlyList<Project> projects, IReadOnlyList<MemberRename> entries, NameGuards? guards, string root)
+	// check is AccessorChecks.Check's result for the same entries, when the
+	// caller has it already.
+	public static MemberRenamer.Result Apply(IReadOnlyList<Project> projects, IReadOnlyList<MemberRename> entries, NameGuards? guards, string root,
+		AccessorChecks.Result? check = null)
 	{
 		var outputs = new Dictionary<string, string>();
 		var applied = new List<string>();
-		var check = AccessorChecks.Check(projects, entries, guards, root);
+		check ??= AccessorChecks.Check(projects, entries, guards, root);
 		if (check.Problems.Count > 0)
 			return new MemberRenamer.Result(outputs, check.Problems, applied);
 		var rewrite = new Rewrite(projects, check);
@@ -55,7 +62,18 @@ public static class AccessorRewriter
 		if (problems.Count > 0)
 			return new MemberRenamer.Result(outputs, problems, applied);
 
-		var changed = rewrite.Edits.ToDictionary(e => e.Key, e => e.Key.WithChangedText(e.Key.GetText().WithChanges(Merge(e.Value))));
+		var merged = rewrite.Edits.ToDictionary(e => e.Key, e => Merge(e.Value));
+		var changed = merged.ToDictionary(e => e.Key, e => e.Key.WithChangedText(e.Key.GetText().WithChanges(e.Value)));
+		// Lines move in a changed file, and with them every line number the
+		// compiler passes to a [CallerLineNumber] parameter there.
+		foreach (var tree in changed.Keys)
+		{
+			var model = check.Compilations.Values.First(c => c.SyntaxTrees.Contains(tree)).GetSemanticModel(tree);
+			if (Rewrite.CallerInfo(tree.GetRoot(), model, "CallerLineNumberAttribute") is { } call)
+				problems.Add($"{tree.FilePath}: {call} takes the caller's line number, and the change moves lines in this file; write it by hand");
+		}
+		if (problems.Count > 0)
+			return new MemberRenamer.Result(outputs, problems, applied);
 		var after = MemberRenamer.Compile(projects, tree => changed.TryGetValue(tree, out var newTree) ? newTree : tree);
 		foreach (var project in projects)
 		{
@@ -63,12 +81,22 @@ public static class AccessorRewriter
 			var compiled = after[project.Name];
 			foreach (var error in compiled.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).Take(10))
 				problems.Add($"{project.Name}: after the change: {error}");
-			// Warnings by code and file: lines move.
+			// Warnings by code and file: lines move. The messages that were not
+			// there before say which.
 			var old = Warnings(before);
 			foreach (var (key, count) in Warnings(compiled))
 			{
-				if (count > old.GetValueOrDefault(key))
-					problems.Add($"{project.Name}: a new warning {key.Id} in {key.Path} after the change");
+				if (count <= old.GetValueOrDefault(key))
+					continue;
+				var oldMessages = before.GetDiagnostics().Where(d => d.Id == key.Id && d.Location.GetLineSpan().Path == key.Path).Select(d => d.GetMessage()).ToHashSet();
+				var messages = compiled.GetDiagnostics().Where(d => d.Id == key.Id && d.Location.GetLineSpan().Path == key.Path && !oldMessages.Contains(d.GetMessage()))
+					.Select(d => d.GetMessage());
+				problems.Add($"{project.Name}: a new warning {key.Id} in {key.Path} after the change: {string.Join("; ", messages)}");
+			}
+			foreach (var tree in project.Trees)
+			{
+				var newTree = changed.GetValueOrDefault(tree) ?? tree;
+				problems.AddRange(CompareBindings(tree, before, newTree, compiled, merged.GetValueOrDefault(tree) ?? new List<TextChange>(), check, rewrite.Names));
 			}
 		}
 		if (problems.Count == 0)
@@ -77,6 +105,93 @@ public static class AccessorRewriter
 				outputs[tree.FilePath] = newTree.GetText().ToString();
 		}
 		return new MemberRenamer.Result(outputs, problems, applied);
+	}
+
+	// Every identifier outside the edits whose name one of the entries brings
+	// in or takes away binds as before, as MemberRenamer checks for renames,
+	// or, if it named a mapped member, to what that member became there (its
+	// property, or its field inside its type): a new property may otherwise
+	// capture a name that meant something else. Identifiers inside the edits
+	// are the ones the change rewrites; a setter's moved body is compared by
+	// the IL proof.
+	private static IEnumerable<string> CompareBindings(SyntaxTree oldTree, CSharpCompilation oldCompilation, SyntaxTree newTree, CSharpCompilation newCompilation,
+		List<TextChange> changes, AccessorChecks.Result check, HashSet<string> names)
+	{
+		var tokens = oldTree.GetRoot().DescendantTokens(descendIntoTrivia: true).Where(t => t.IsKind(SyntaxKind.IdentifierToken) && names.Contains(t.ValueText)).ToList();
+		if (tokens.Count == 0)
+			yield break;
+		var oldModel = oldCompilation.GetSemanticModel(oldTree);
+		var newModel = newCompilation.GetSemanticModel(newTree);
+		var entries = check.Symbols.ToDictionary(s => s.Value.OriginalDefinition, s => s.Key, SymbolEqualityComparer.Default);
+		// Where the text at [start, end) is after the changes, or null when a
+		// change replaces or splits it. An insertion at start goes before it.
+		int? Map(int start, int end)
+		{
+			var shift = 0;
+			foreach (var change in changes)
+			{
+				var span = change.Span;
+				if (span.Length > 0 ? span.Start < end && span.End > start : span.Start > start && span.Start < end)
+					return null;
+				if (span.Length > 0 ? span.End <= start : span.Start <= start)
+					shift += change.NewText!.Length - span.Length;
+			}
+			return start + shift;
+		}
+		string Key(ISymbol? symbol, SyntaxTree tree, bool old)
+		{
+			if (symbol == null)
+				return "nothing";
+			if (symbol is ILocalSymbol or IParameterSymbol or IRangeVariableSymbol or ILabelSymbol)
+			{
+				var reference = symbol.DeclaringSyntaxReferences.FirstOrDefault(r => r.SyntaxTree == tree);
+				if (reference != null)
+				{
+					var at = reference.GetSyntax().ChildTokens().FirstOrDefault(t => t.IsKind(SyntaxKind.IdentifierToken)).SpanStart;
+					return $"{symbol.Kind} {symbol.Name} declared at {(old ? Map(at, at + symbol.Name.Length)?.ToString() ?? "an edit" : at.ToString())}";
+				}
+			}
+			return $"{symbol.Kind} {symbol.ContainingAssembly?.Name} {symbol.OriginalDefinition.GetDocumentationCommentId() ?? symbol.ToDisplayString()}";
+		}
+		var newRoot = newTree.GetRoot();
+		foreach (var token in tokens)
+		{
+			if (Map(token.SpanStart, token.Span.End) is not { } position)
+				continue;
+			var where = $"{oldTree.FilePath}:{token.GetLocation().GetLineSpan().StartLinePosition.Line + 1}";
+			var moved = newRoot.FindToken(position, findInsideTrivia: true);
+			if (moved.SpanStart != position || moved.ValueText != token.ValueText)
+			{
+				yield return $"{where}: `{token.ValueText}` is not where the change should have left it";
+				continue;
+			}
+			var before = Bound(token, oldModel);
+			string expected;
+			if (before?.OriginalDefinition is { } definition && entries.TryGetValue(definition, out var entry))
+			{
+				// A getter or setter is now its property; a field's use its
+				// property outside the type, the field inside it.
+				var name = Rewrite.Target(entry, token.Parent!, definition);
+				var field = entry.Becomes == MemberRename.Private || (entry.Becomes == MemberRename.Property && name == entry.FieldName);
+				expected = $"{(field ? SymbolKind.Field : SymbolKind.Property)} {definition.ContainingAssembly.Name} {(field ? "F" : "P")}:{entry.Type}.{name}";
+			}
+			else
+				expected = Key(before, oldTree, true);
+			var actual = Key(Bound(moved, newModel), newTree, false);
+			if (expected != actual)
+				yield return $"{where}: `{token.ValueText}` bound to {expected}, now to {actual}";
+		}
+	}
+
+	private static ISymbol? Bound(SyntaxToken token, SemanticModel model)
+	{
+		var parent = token.Parent;
+		if (parent is SimpleNameSyntax)
+		{
+			var info = model.GetSymbolInfo(parent);
+			return info.Symbol ?? info.CandidateSymbols.FirstOrDefault();
+		}
+		return parent == null ? null : model.GetDeclaredSymbol(parent);
 	}
 
 	private static Dictionary<(string Id, string Path), int> Warnings(CSharpCompilation compilation) =>
@@ -115,6 +230,8 @@ public static class AccessorRewriter
 
 		public List<string> Problems { get; } = new();
 		public List<string> Applied { get; } = new();
+		// Every name an entry brings in or takes away.
+		public HashSet<string> Names { get; } = new(StringComparer.Ordinal);
 		public Dictionary<SyntaxTree, List<TextChange>> Edits { get; } = new();
 
 		public Rewrite(IReadOnlyList<Project> projects, AccessorChecks.Result check)
@@ -125,6 +242,7 @@ public static class AccessorRewriter
 			{
 				m_entries[symbol.OriginalDefinition] = entry;
 				m_names.Add(entry.Old);
+				Names.UnionWith(new[] { entry.Old, entry.New, entry.FieldName, "get_" + entry.New, "set_" + entry.New });
 				m_uses[entry] = 0;
 			}
 			foreach (var setter in check.Symbols.Keys.Where(e => e.Becomes == MemberRename.Setter))
@@ -164,6 +282,13 @@ public static class AccessorRewriter
 					}
 				}
 			}
+			// A getter's or setter's body that leaves a caller-info argument to
+			// the compiler: the member's name and its lines change.
+			foreach (var (tree, model, node, entry) in m_declarations.Where(d => d.Node is MethodDeclarationSyntax))
+			{
+				if (CallerInfo(node, model, "CallerMemberNameAttribute", "CallerFilePathAttribute", "CallerLineNumberAttribute") is { } call)
+					Refuse(((MethodDeclarationSyntax)node).Identifier, $"its body calls {call}, whose value would change");
+			}
 			if (Problems.Count > 0)
 				return;
 			// Setters first: their bodies move into their getters' properties.
@@ -193,6 +318,31 @@ public static class AccessorRewriter
 				};
 				Applied.Add($"{entry.Assembly} {entry.Member} → {what}: {count} uses");
 			}
+		}
+
+		// A call in node that leaves an argument with one of the caller-info
+		// attributes to the compiler, as text, or null.
+		internal static string? CallerInfo(SyntaxNode node, SemanticModel model, params string[] attributes)
+		{
+			foreach (var call in node.DescendantNodesAndSelf().Where(n => n is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax
+				or ElementAccessExpressionSyntax or ImplicitElementAccessSyntax or ElementBindingExpressionSyntax or ConstructorInitializerSyntax))
+			{
+				var arguments = model.GetOperation(call) switch
+				{
+					Microsoft.CodeAnalysis.Operations.IInvocationOperation invocation => invocation.Arguments,
+					Microsoft.CodeAnalysis.Operations.IObjectCreationOperation creation => creation.Arguments,
+					Microsoft.CodeAnalysis.Operations.IPropertyReferenceOperation indexer => indexer.Arguments,
+					_ => default,
+				};
+				if (arguments.IsDefault)
+					continue;
+				var argument = arguments.FirstOrDefault(a => a.ArgumentKind == Microsoft.CodeAnalysis.Operations.ArgumentKind.DefaultValue
+					&& a.Parameter?.GetAttributes().Any(x => attributes.Contains(x.AttributeClass?.Name)) == true);
+				if (argument != null)
+					return $"{argument.Parameter!.ContainingSymbol.ToDisplayString()} at line {call.GetLocation().GetLineSpan().StartLinePosition.Line + 1} "
+						+ $"(its parameter {argument.Parameter.Name} is a caller-info parameter)";
+			}
+			return null;
 		}
 
 		private MemberRename? Entry(ISymbol? symbol) => symbol == null ? null : m_entries.GetValueOrDefault(symbol.OriginalDefinition);
@@ -258,7 +408,7 @@ public static class AccessorRewriter
 
 		// The name a use takes: the property's outside a field's type (and
 		// for an accessor), the field's new name inside it.
-		private static string Target(MemberRename entry, SyntaxNode use, ISymbol symbol) => entry.Becomes switch
+		internal static string Target(MemberRename entry, SyntaxNode use, ISymbol symbol) => entry.Becomes switch
 		{
 			MemberRename.Getter or MemberRename.Setter => entry.New,
 			MemberRename.Private => entry.New,
@@ -269,11 +419,14 @@ public static class AccessorRewriter
 			use.Ancestors().OfType<BaseTypeDeclarationSyntax>().Any(t => type.DeclaringSyntaxReferences.Any(r => r.SyntaxTree == use.SyntaxTree && r.Span == t.Span));
 
 		// A bare name that would bind to something else under the new name.
-		private static string? Collision(SemanticModel model, SimpleNameSyntax name, string target, ISymbol symbol)
+		// A method mapped to the same property (a setter's getter, under the
+		// property's name) becomes that property: it is no collision.
+		private string? Collision(SemanticModel model, SimpleNameSyntax name, string target, ISymbol symbol)
 		{
 			if (name.Parent is MemberAccessExpressionSyntax access && access.Name == name || name.Parent is MemberBindingExpressionSyntax)
 				return null;
-			var found = model.LookupSymbols(name.SpanStart, name: target).Where(s => !SymbolEqualityComparer.Default.Equals(s.OriginalDefinition, symbol.OriginalDefinition)).ToList();
+			var found = model.LookupSymbols(name.SpanStart, name: target).Where(s => !SymbolEqualityComparer.Default.Equals(s.OriginalDefinition, symbol.OriginalDefinition)
+				&& !(Entry(s) is { Becomes: MemberRename.Getter or MemberRename.Setter } same && same.New == target)).ToList();
 			return found.Count == 0 ? null : $"`{target}` already means {found[0].ToDisplayString()} where {name.Identifier.ValueText} is used";
 		}
 
@@ -343,8 +496,16 @@ public static class AccessorRewriter
 				}
 				foreach (var use in body.DescendantNodes().OfType<IdentifierNameSyntax>().Where(n => n.Identifier.ValueText == parameter.Name))
 				{
-					if (SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(use).Symbol, parameter))
-						Edit(tree, use.Identifier.Span, "value");
+					if (!SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(use).Symbol, parameter))
+						continue;
+					// nameof(v), `new { v }`, `(v, 1)` and an argument
+					// [CallerArgumentExpression] captures spell the name.
+					if (MemberRenamer.Observable(use, model) is { } observable)
+					{
+						Refuse(use, $"the setter's parameter {observable}, and it would be spelled `value`");
+						return null;
+					}
+					Edit(tree, use.Identifier.Span, "value");
 				}
 			}
 			var getter = m_setters.First(s => s.Value == entry).Key;

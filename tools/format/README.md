@@ -488,7 +488,17 @@ $RM apply --root . --mapping tools/format/renames/<slice>.json --write  # edit
 
 Every Editor response file of the snapshot is a project, and a reference to
 another response file's assembly becomes a reference to that project, so
-the semantic model is Unity's for every file. `apply` renames the
+the semantic model is Unity's for every file. The checks that read the code
+(serializers, reflection, strings, the replay's field names below) also run
+on each player configuration `compare_il.py --player-dag 200000P
+--player-define-sets` proves: `tools/format/player_projects.py` names them
+(macOS and iOS IL2CPP, and the macOS player with each define set a build
+script adds), and the projects a player compiles are parsed again with its
+defines, so a serializer call under `#if !UNITY_EDITOR` counts too.
+`--player-dag` names the snapshot's macOS player DAG (default `200000P`);
+without one the tool stops, and `--editor-only` skips the players and says
+so. The names themselves in code a configuration does not compile are the
+inactive-branch rule below. `apply` renames the
 declaration and every identifier and cref bound to the member, never
 comments, strings or other symbols with the same name, inserts the requested
 attribute lines, and drops a `new` modifier that hides nothing after the
@@ -515,7 +525,23 @@ and refuses, with the reason:
   the types derived from an object's static type, every type argument given
   for a type parameter it is given (a generic factory such as
   `For<Report>()`), their base classes and their members' types) or with a
-  serializer's attribute;
+  serializer's attribute. `JToken`, `JObject` and `JArray`'s `FromObject`
+  and `ToObject` serialize; a serializer used as a method group
+  (`Func<object, string> f = JsonConvert.SerializeObject;`) writes whatever
+  its delegate is given, so a parameter of type `object` or `Type` makes the
+  types unknown and refuses every member;
+- a field that a line of `reflection-sites.txt` whose reason starts with
+  `[field-names]` can list: the replay writes every instance field of the
+  level's objects as a JSON key under its name (`SimIds.Fields`, describe and
+  the state records), finds a field by that name for `get` paths
+  (`SimWorld.Member`), and logs every public field of every event by name
+  (`SimAttempt.EventData`). Its old name would vanish from the JSON and
+  from any path that names it, and `[FormerlySerializedAs]` does not help.
+  A call whose types cannot be told lists the fields of every type of its
+  own assembly and the assemblies that assembly references, so this refuses
+  any instance field rename of Assembly-CSharp and the assemblies it uses
+  (Messages, Modding, the third-party ones), static fields and constants
+  aside;
 - a name namecheck finds the data looking up on the member's type, a base type
   or a derived type: level data (unless `levelDataName`), prefab, scene and
   asset YAML (unless `formerlySerializedAs` on a field: `MethodCaller` and
@@ -545,7 +571,12 @@ and refuses, with the reason:
   when a call in `Assets` is not listed or a line no longer matches one, so
   the PR that adds such a call has to list it or use a literal or `nameof`.
   `$RM sites --root .` prints every call the compiler shows and whether it
-  is listed. Adding a line is a reviewed decision: never add one to get a
+  is listed. Besides calls, `TypeInfo`'s `DeclaredFields`,
+  `DeclaredProperties`, `DeclaredMethods`, `DeclaredMembers`,
+  `DeclaredEvents` and `DeclaredNestedTypes` list members (a line names
+  them as `type.GetTypeInfo().DeclaredFields`), and so do
+  `TypeDescriptor.GetProperties` and `GetEvents` (public instance members of
+  the type or object they are given). Adding a line is a reviewed decision: never add one to get a
   rename through;
 - a new name a member of the type, its base types or any derived type
   already has, or that a local, parameter or member would collide with where
@@ -669,6 +700,8 @@ $RM check-accessors --root . --allow-public [--allow-access] --mapping tools/for
 $RM apply --root . --allow-public [--allow-access] --mapping tools/format/renames/<slice>.json --write
 ```
 
+Both read the player configurations too, as `apply` for renames does.
+
 On the sources before the change, `check-accessors` refuses, with the
 reason:
 
@@ -684,16 +717,22 @@ reason:
   change together);
 - a property or accessor name (`X`, `get_X`, `set_X`, and the field's new
   name) already used on the type, its base types or derived types (other
-  than by the field the entry renames);
+  than by the field the entry renames, under its own name), or by a member
+  of an interface one of them implements (the new member could become that
+  member's implicit implementation on a type that implements it again);
 - a method used other than by a call (a method group, a delegate, `nameof`,
   an expression tree), a setter call that is not a statement (or the body of
   a lambda or `=>` member), or one made through `?.` (C# 9 has no `?.`
-  assignment);
+  assignment), and a getter call whose value is thrown away (a statement,
+  or the body of a lambda or member that returns nothing: a property read
+  cannot stand alone);
 - a constant, volatile, fixed-size or struct field, or a field that code
   outside its type passes by `ref`/`out`/`in` (also to an `in` parameter
-  without the keyword), takes the address of, or, being a struct, uses for
-  more than reading one of its fields (through a property, a method call or
-  a write would act on a copy);
+  without the keyword), takes the address of, or, when its type may be a
+  struct (a struct, or a type parameter not constrained to a class), uses
+  for more than reading it or one of its fields: a method call, a write, an
+  indexer, `?.`, `foreach`, `using`, `fixed` or `await` acts on the field in
+  place and on a copy through a property;
 - for `"private"`: a field used outside its type (and the types nested in
   it), one that is private already, or an entry without `--allow-access`;
 - what NameGuards refuses: a method as a rename to the property's name would
@@ -705,8 +744,11 @@ reason:
   serializer that writes public members reaches its type, a string names it
   (reflection with `BindingFlags.Public` would stop finding it), level data
   looks it up on a type derived from its own (`GetField` finds no private
-  field of a base class), and its new name as a field rename would be; for
-  both, data or a constant string that names `X`, `get_X` or `set_X`. A
+  field of a base class), and its new name as a field rename would be (so a
+  `"field"` rename, or a `"private"` entry with a new name, of a type the
+  replay lists is refused: see `[field-names]` above; the field may keep its
+  name); for both, data or a constant string that names `X`, `get_X` or
+  `set_X`. A
   serializer given a `Type` that is not `typeof(X)`, or a value typed
   `object` (other than what an `XmlSerializer` made for a type is given),
   may write any type: it refuses every entry;
@@ -725,9 +767,12 @@ reason:
   `dynamic` value (bound by name at run time).
 
 `check-accessors` also says which fields need `[SerializeField]` (Unity
-serializes no delegate, so an `Action` field needs none) and which properties
-need a setter because code outside the type writes the field. `apply` runs
-the same checks and, when nothing is refused, writes the change; with
+serializes no delegate, so an `Action` field needs none, and a public field
+that has `[SerializeField]` already keeps the one it has) and which
+properties need a setter because code outside the type writes the field.
+When it refuses nothing, it also makes the change `apply` would make and
+runs namecheck on the result, so a mapping it passes passes `apply`. `apply`
+runs the same checks and, when nothing is refused, writes the change; with
 `--write` it writes the files, after namecheck passes on the result as for
 renames:
 
@@ -756,8 +801,18 @@ with a documentation comment above it, a getter and setter indented
 differently, a body with a brace that does not start its line or a string
 that spans lines, comments where text is removed, a declaration of more than
 one field, a bare call whose new name would mean a local or another member
-there, a setter body that already names `value`, and a result with a new
-error or warning.
+there (a method mapped to the same property is not another member), a setter body that already names `value` or spells its parameter
+(`nameof(v)`, `new { v }`, `(v, 1)`, an argument `[CallerArgumentExpression]`
+captures: the spelling would become `value`), a getter or setter whose body
+leaves a `[CallerMemberName]`, `[CallerFilePath]` or `[CallerLineNumber]`
+argument to the compiler, a changed file with any call that leaves a
+`[CallerLineNumber]` argument to it (lines move), and a result with a new
+error or warning, or in which an identifier with one of the entries' names
+(old, new, field, `get_X`, `set_X`) outside the rewritten text binds to
+something else than before, or, for a mapped member, to something else than
+what it became (a new property found before an outer type's member of the
+same name, for example). The identifiers inside the rewritten text are the
+change itself; a setter's moved body is left to the IL proof.
 
 ### 3. Prove
 
@@ -789,8 +844,9 @@ memory so that only what the entries describe may differ:
   and the property and accessors are left out of the head's dump;
   `ldflda F; ldfld G` (reading a field of a struct field) is read as
   `ldfld F; ldfld G` on both sides;
-- a field's property or `"private"`: the base field becomes private, and the
-  head must give it `[SerializeField]` exactly when Unity serialized it
+- a field's property or `"private"`: the base field becomes private (a
+  struct's field only with `"private"`), and the head must give it
+  `[SerializeField]` exactly when Unity serialized it
   (public, an instance field neither readonly nor `[NonSerialized]`, not a
   delegate, in a UnityEngine.Object or `[Serializable]` type), and the
   `[FormerlySerializedAs]`/`[LevelDataName]` a renamed field asks for;
@@ -804,13 +860,22 @@ memory so that only what the entries describe may differ:
 Everything else must be identical in every assembly and configuration. A
 constant, a struct's field or a field whose address is used outside its type
 (a struct method called on it, `ref`) cannot be proven and stays a field.
+Every mapped member must be in the Editor's build of its assembly
+(`compare_il.py` also stops on a mapping that names an assembly it does not
+build); a player's build may lack one, which is then compiled only for the
+Editor (`SourceProof il --player`, which `compare_il.py` passes for the
+player configurations).
 `SourceProof self-test` and `RenameMembers --self-test` have the accepted and
 refused cases. A trial on `eaa18f41` (`Contraption.IsBroken()`,
 `Balloon.m_popped` and `BasePart.m_powerConsumption` turned into properties
 by hand, 3 entries, `check-accessors` with no refusal) compared 36 assemblies
 in the Editor, macOS IL2CPP and iOS IL2CPP configurations with 0 different;
 without the `Balloon.m_popped` entry it fails at `SimWorld`'s
-`callvirt get_Popped()`.
+`callvirt get_Popped()`. On `da98154f`, `apply --write` of 42 entries (the
+`BasePart.IsEnabled()`/`SetEnabled` chain with its 15 overrides, 6 other
+getters, 6 `"property"` and 6 `"private"` fields keeping their names) changed
+44 files, and the comparison with `--player-define-sets` found 44 assemblies
+in 5 configurations, 0 different.
 
 ### What the reviewer checks
 
@@ -821,7 +886,9 @@ without the `Balloon.m_popped` entry it fails at `SimWorld`'s
   `apply` refused and someone wrote by hand gets the closest look.
 - Every `[SerializeField]` is one `check-accessors` asked for, every
   `[shape-neutral]` line in `reflection-sites.txt` says why its call cannot
-  see a field made private or a property added, and `game-api.txt`
+  see a field made private or a property added, every call whose field
+  names are data (written out or looked up by them) is a `[field-names]`
+  line, and `game-api.txt`
   (namecheck check 33, once it exists) shows the members that changed shape.
 
 ## Control-flow rewrites (H4)

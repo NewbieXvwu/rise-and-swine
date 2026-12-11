@@ -42,21 +42,22 @@ public sealed class NameGuards
 	public const string Animation = "animation clips";
 
 	// Serializers that write member names: their roots and every type their
-	// members reach are left alone. Of JsonConvert and JToken, only the
-	// methods that serialize (JsonConvert.ToString formats one value).
+	// members reach are left alone. Of JsonConvert and the JToken family,
+	// only the methods that serialize (JsonConvert.ToString formats one
+	// value; `new JObject { ... }` writes the keys it is given).
 	private static readonly HashSet<string> Serializers = new(StringComparer.Ordinal)
 	{
 		"UnityEngine.JsonUtility", "UnityEditor.EditorJsonUtility", "Newtonsoft.Json.JsonConvert", "Newtonsoft.Json.JsonSerializer",
-		"Newtonsoft.Json.Linq.JToken", "System.Xml.Serialization.XmlSerializer", "System.Runtime.Serialization.Formatters.Binary.BinaryFormatter",
-		"System.Runtime.Serialization.DataContractSerializer", "System.Runtime.Serialization.Json.DataContractJsonSerializer",
-		"System.Text.Json.JsonSerializer",
+		"Newtonsoft.Json.Linq.JToken", "Newtonsoft.Json.Linq.JObject", "Newtonsoft.Json.Linq.JArray", "System.Xml.Serialization.XmlSerializer",
+		"System.Runtime.Serialization.Formatters.Binary.BinaryFormatter", "System.Runtime.Serialization.DataContractSerializer",
+		"System.Runtime.Serialization.Json.DataContractJsonSerializer", "System.Text.Json.JsonSerializer",
 	};
 
 	private static bool Serializes(IMethodSymbol method) => method.ContainingType.ToDisplayString() switch
 	{
 		"Newtonsoft.Json.JsonConvert" => method.Name.StartsWith("Serialize", StringComparison.Ordinal) || method.Name.StartsWith("Deserialize", StringComparison.Ordinal)
 			|| method.Name == "PopulateObject",
-		"Newtonsoft.Json.Linq.JToken" => method.Name is "FromObject" or "ToObject",
+		"Newtonsoft.Json.Linq.JToken" or "Newtonsoft.Json.Linq.JObject" or "Newtonsoft.Json.Linq.JArray" => method.Name is "FromObject" or "ToObject",
 		var type => Serializers.Contains(type),
 	};
 
@@ -68,11 +69,20 @@ public sealed class NameGuards
 		"System.Runtime.Serialization.Json.DataContractJsonSerializer",
 	};
 
+	// The player configurations (RenameMembers' --player-dag): their name
+	// and their compilations, the projects a player includes, compiled with
+	// its defines. Code under `#if !UNITY_EDITOR` (or a define a build script
+	// adds) is inactive text in the Editor's compilations; the checks that
+	// read the code (serializers, reflection, strings) also run on each of
+	// these, on the member as that player declares it.
+	public IReadOnlyList<(string Name, IReadOnlyDictionary<string, CSharpCompilation> Compilations)> Players { get; init; }
+		= Array.Empty<(string, IReadOnlyDictionary<string, CSharpCompilation>)>();
+
 	// Worked out once per set of compilations. Unknown says where a
 	// serializer is given a Type or an object whose types cannot be told.
-	private (object For, Dictionary<INamedTypeSymbol, string> Types, string? Unknown)? _serialized;
-	private (object For, List<INamedTypeSymbol> Types)? _allTypes;
-	private (object For, ReflectionUses Uses)? _reflection;
+	private readonly Dictionary<object, (Dictionary<INamedTypeSymbol, string> Types, string? Unknown)> m_serialized = new(ReferenceEqualityComparer.Instance);
+	private readonly Dictionary<object, List<INamedTypeSymbol>> m_allTypes = new(ReferenceEqualityComparer.Instance);
+	private readonly Dictionary<object, ReflectionUses> m_reflection = new(ReferenceEqualityComparer.Instance);
 
 	// Why the member cannot be renamed as asked, or null. compilations are
 	// all the projects before the renames; root is where paths are shown from.
@@ -85,7 +95,34 @@ public sealed class NameGuards
 			?? Unity(rename, symbol, probe)
 			?? Serialization(symbol, compilations, root)
 			?? Data(rename, symbol, compilations, probe)
-			?? Strings(rename, symbol, compilations, root, probe);
+			?? Strings(rename, symbol, compilations, root, probe)
+			?? FieldNames(symbol, rename.Old, probe ? null : rename.New, compilations, root)
+			?? InPlayers(symbol, compilations, (player, compilation) => Serialization(player, compilation, root)
+				?? Strings(rename, player, compilation, root, probe)
+				?? FieldNames(player, rename.Old, probe ? null : rename.New, compilation, root));
+	}
+
+	// The first refusal of check on the member as each player declares it,
+	// or null. A member a player does not compile (an Editor-only one) has
+	// nothing there to refuse.
+	private string? InPlayers(ISymbol symbol, IReadOnlyDictionary<string, CSharpCompilation> editor,
+		Func<ISymbol, IReadOnlyDictionary<string, CSharpCompilation>, string?> check)
+	{
+		if (Players.Count == 0 || Players.Any(p => ReferenceEquals(p.Compilations, editor)))
+			return null;
+		var id = symbol.OriginalDefinition.GetDocumentationCommentId();
+		var assembly = symbol.ContainingAssembly.Name;
+		foreach (var (name, compilations) in Players)
+		{
+			if (id == null || !compilations.TryGetValue(assembly, out var compilation))
+				continue;
+			var player = DocumentationCommentId.GetFirstSymbolForDeclarationId(id, compilation);
+			if (player == null || !SymbolEqualityComparer.Default.Equals(player.ContainingAssembly, compilation.Assembly))
+				continue;
+			if (check(player, compilations) is { } problem)
+				return $"in the {name} player: {problem}";
+		}
+		return null;
 	}
 
 	// Whether level data looks the member's name up on its type family, for
@@ -198,14 +235,11 @@ public sealed class NameGuards
 	// Whether a serializer can write the type's members: why, or null.
 	private string? SerializedType(INamedTypeSymbol type, IReadOnlyDictionary<string, CSharpCompilation> compilations, string root)
 	{
-		if (_serialized?.For != compilations)
-		{
-			var (types, unknown) = SerializedTypes(compilations, AllTypes(compilations), root);
-			_serialized = (compilations, types, unknown);
-		}
-		if (_serialized.Value.Unknown is { } somewhere)
+		if (!m_serialized.TryGetValue(compilations, out var serialized))
+			m_serialized[compilations] = serialized = SerializedTypes(compilations, AllTypes(compilations), root);
+		if (serialized.Unknown is { } somewhere)
 			return $"a serializer at {somewhere} is given a Type or an object whose types cannot be told, so it may write any type's members";
-		return _serialized.Value.Types.TryGetValue(type.OriginalDefinition, out var where)
+		return serialized.Types.TryGetValue(type.OriginalDefinition, out var where)
 			? $"a serializer writes {type.Name}'s members by name ({where})" : null;
 	}
 
@@ -216,7 +250,8 @@ public sealed class NameGuards
 	// serializer writes inherited members too), and the types of their fields
 	// and properties, recursively. A Type that is not typeof(X), or a value
 	// typed object or dynamic (other than the value a typed serializer such as
-	// XmlSerializer is given), makes the types unknown: where is returned.
+	// XmlSerializer is given), or a serializer method used as a delegate,
+	// makes the types unknown: where is returned.
 	private static (Dictionary<INamedTypeSymbol, string> Types, string? Unknown) SerializedTypes(IReadOnlyDictionary<string, CSharpCompilation> compilations,
 		IReadOnlyList<INamedTypeSymbol> allTypes, string root)
 	{
@@ -231,9 +266,38 @@ public sealed class NameGuards
 				if (!Serializers.Any(s => text.Contains(s[(s.LastIndexOf('.') + 1)..], StringComparison.Ordinal)))
 					continue;
 				var model = compilation.GetSemanticModel(tree);
-				foreach (var node in tree.GetRoot().DescendantNodes().Where(n => n is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax))
+				foreach (var node in tree.GetRoot().DescendantNodes().Where(n => n is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax
+					or MemberAccessExpressionSyntax or IdentifierNameSyntax))
 				{
 					var operation = model.GetOperation(node);
+					// A serializer used as a method group (`Func<object, string> f =
+					// JsonConvert.SerializeObject;`): whoever calls the delegate
+					// chooses the values, so only its type arguments and the types
+					// of its parameters bound what it writes; a parameter of type
+					// object or Type does not (unless an XmlSerializer made for a
+					// type is the receiver).
+					if (node is MemberAccessExpressionSyntax or IdentifierNameSyntax)
+					{
+						if (operation is not IMethodReferenceOperation { Method: var target } || !Serializes(target.ReducedFrom ?? target))
+							continue;
+						var at = $"{Relative(root, tree.FilePath)}:{node.GetLocation().GetLineSpan().StartLinePosition.Line + 1}";
+						foreach (var argument in target.TypeArguments)
+							queue.Enqueue((argument, at));
+						if (TypedSerializers.Contains(target.ContainingType.ToDisplayString()))
+							continue;
+						foreach (var parameter in target.Parameters)
+						{
+							if (parameter.Type.ToDisplayString() == "System.Type" || parameter.Type is { SpecialType: SpecialType.System_Object } or IDynamicTypeSymbol)
+								unknown ??= at + " (a method group)";
+							else if (parameter.Type is { SpecialType: SpecialType.None } type)
+							{
+								queue.Enqueue((type, at));
+								foreach (var derived in allTypes.Where(t => Inherits(t, type)))
+									queue.Enqueue((derived, at));
+							}
+						}
+						continue;
+					}
 					var (method, arguments) = operation switch
 					{
 						IInvocationOperation invocation => (invocation.TargetMethod, invocation.Arguments),
@@ -364,9 +428,9 @@ public sealed class NameGuards
 
 	private IReadOnlyList<INamedTypeSymbol> AllTypes(IReadOnlyDictionary<string, CSharpCompilation> compilations)
 	{
-		if (_allTypes?.For != compilations)
-			_allTypes = (compilations, compilations.Values.SelectMany(c => AllTypes(c.Assembly.GlobalNamespace)).ToList());
-		return _allTypes.Value.Types;
+		if (!m_allTypes.TryGetValue(compilations, out var types))
+			m_allTypes[compilations] = types = compilations.Values.SelectMany(c => AllTypes(c.Assembly.GlobalNamespace)).ToList();
+		return types;
 	}
 
 	// The type in namecheck's naming: Ns.Outer+Inner.
@@ -444,6 +508,10 @@ public sealed class NameGuards
 	// listing, which says where its names come from: a constant string that
 	// names the field is refused above, and level data searches public and
 	// non-public members alike.
+	//
+	// The checks that read the code run on the Editor's compilations and on
+	// each player's (Players); a field the replay lists by name
+	// (FieldNamesOut) is not renamed.
 	public string? CheckAccessor(MemberRename entry, ISymbol symbol, IReadOnlyDictionary<string, CSharpCompilation> compilations, string root)
 	{
 		var type = symbol.ContainingType;
@@ -451,13 +519,18 @@ public sealed class NameGuards
 		if (entry.Becomes is MemberRename.Getter or MemberRename.Setter)
 		{
 			return Check(new MemberRename(entry.Assembly, entry.Member, entry.New), symbol, compilations, root)
-				?? (SerializedType(type, compilations, root) is { } serialized ? serialized + "; it would gain the property " + entry.New : null)
 				?? (entry.Old.StartsWith("ShouldSerialize", StringComparison.Ordinal) || entry.New.StartsWith("ShouldSerialize", StringComparison.Ordinal)
 					|| entry.Old.EndsWith("Specified", StringComparison.Ordinal) || entry.New.EndsWith("Specified", StringComparison.Ordinal)
 					? "XmlSerializer and Newtonsoft call ShouldSerializeX and read XSpecified by name" : null)
-				?? AccessorNames(entry, family, compilations, root)
-				?? Visibility(entry, symbol, compilations, root);
+				?? AccessorNames(entry, family)
+				?? MethodCode(symbol, compilations)
+				?? InPlayers(symbol, compilations, MethodCode);
 		}
+		string? MethodCode(ISymbol member, IReadOnlyDictionary<string, CSharpCompilation> code) =>
+			(SerializedType(member.ContainingType, code, root) is { } serialized ? serialized + "; it would gain the property " + entry.New : null)
+			?? AccessorStrings(entry, code, root)
+			?? Visibility(entry, member, code, root);
+
 		var fieldName = entry.FieldName;
 		if (fieldName != entry.Old
 			&& Check(new MemberRename(entry.Assembly, entry.Member, fieldName, entry.FormerlySerializedAs, entry.LevelDataName), symbol, compilations, root) is { } renamed)
@@ -465,18 +538,83 @@ public sealed class NameGuards
 		var derived = AllTypes(compilations).Where(t => BaseTypes(t).Skip(1).Any(b => SymbolEqualityComparer.Default.Equals(b.OriginalDefinition, type.OriginalDefinition)))
 			.Select(ModelName).ToHashSet(StringComparer.Ordinal);
 		var property = entry.Becomes == MemberRename.Property;
+		string? FieldCode(ISymbol member, IReadOnlyDictionary<string, CSharpCompilation> code) =>
+			Serialization(member, code, root)
+			?? Strings(new MemberRename(entry.Assembly, entry.Member, property ? entry.New : fieldName), member, code, root, probe: false)
+			?? (property ? AccessorStrings(entry, code, root) : null)
+			?? Visibility(entry, member, code, root);
 		return Scope(symbol)
 			?? Kind(symbol)
-			?? Serialization(symbol, compilations, root)
 			// Unity's YAML binds fields, not properties: a property that takes
 			// its renamed field's old name is not found by it.
 			?? (property ? NewNameLookup(entry.New, family, skipYaml: entry.New == entry.Old) : null)
-			?? Strings(new MemberRename(entry.Assembly, entry.Member, property ? entry.New : fieldName), symbol, compilations, root, probe: false)
-			?? (property ? AccessorNames(entry, family, compilations, root) : null)
-			?? Visibility(entry, symbol, compilations, root)
+			?? (property ? AccessorNames(entry, family) : null)
 			?? (Lookups.FirstOrDefault(l => l.Check == LevelData && (l.Name == fieldName || l.Name == symbol.Name) && derived.Contains(l.Type)) is { Name: not null } lookup
 				? $"level data looks `{lookup.Name}` up on {lookup.Type}, a type derived from {type.Name}, and GetField finds no private field of a base class"
-				: null);
+				: null)
+			?? FieldCode(symbol, compilations)
+			?? InPlayers(symbol, compilations, FieldCode);
+	}
+
+	// A listed reflection site whose reason starts with this lists fields and
+	// uses their names as data: the replay writes them as JSON keys
+	// (SimIds.Fields, SimAttempt.EventData) and SimWorld.Member finds a
+	// field by the path segment a `get` gives. Listing it says where the
+	// names go, not that they may change: renaming a field it can list is
+	// refused, even with [FormerlySerializedAs] (the JSON would change, and an
+	// old path would find nothing). A field made private keeps its name, so
+	// only a rename is refused.
+	public const string FieldNamesOut = "[field-names]";
+
+	// Why renaming the field from old (to newName; null for any other name)
+	// would change the names a [field-names] site lists, or null. A site
+	// whose types cannot be told lists the fields of any type its own
+	// assembly or the assemblies it references declare: its objects come
+	// from there (the replay walks the level's objects and their values).
+	private string? FieldNames(ISymbol symbol, string old, string? newName, IReadOnlyDictionary<string, CSharpCompilation> compilations, string root)
+	{
+		if (symbol is not IFieldSymbol field || old == newName || field.IsConst)
+			return null;
+		var listed = (ReflectionSites ?? Array.Empty<(string Member, string Call, string Reason)>())
+			.Where(l => l.Reason.StartsWith(FieldNamesOut, StringComparison.Ordinal)).Select(l => (l.Member, l.Call)).ToHashSet();
+		if (listed.Count == 0)
+			return null;
+		var type = field.ContainingType.OriginalDefinition;
+		foreach (var site in Reflection(compilations, root).Sites)
+		{
+			if (!listed.Contains((site.Member, site.Call)) || !site.Lists || (site.Kinds & ReflectionUses.MemberKinds.Field) == 0
+				|| !site.Sees(field.DeclaredAccessibility == Accessibility.Public, field.IsStatic))
+				continue;
+			var reaches = site.Reach != null
+				? site.Reach.Any(t => SymbolEqualityComparer.Default.Equals(t, type))
+				: site.Assembly == null || Visible(site.Assembly, field.ContainingAssembly);
+			if (reaches)
+				return $"{site.Call} at {site.Where} ({site.Member}) lists {(site.Reach == null ? "the fields of any type" : $"{field.ContainingType.Name}'s fields")} "
+					+ $"and uses their names as data (reflection-sites.txt, {FieldNamesOut}): renaming {field.Name} would change them";
+		}
+		return null;
+	}
+
+	// Whether code of from can see the types of assembly: it is that assembly
+	// or references it, directly or not.
+	private static bool Visible(IAssemblySymbol from, IAssemblySymbol assembly)
+	{
+		var seen = new HashSet<IAssemblySymbol>(SymbolEqualityComparer.Default);
+		var queue = new Queue<IAssemblySymbol>(new[] { from });
+		while (queue.Count > 0)
+		{
+			var current = queue.Dequeue();
+			if (!seen.Add(current))
+				continue;
+			if (current.Name == assembly.Name)
+				return true;
+			foreach (var module in current.Modules)
+			{
+				foreach (var referenced in module.ReferencedAssemblySymbols)
+					queue.Enqueue(referenced);
+			}
+		}
+		return false;
 	}
 
 	// A listed reflection site whose reason starts with this does not depend on
@@ -484,9 +622,20 @@ public sealed class NameGuards
 	// engine types only, for example); its reason says why.
 	public const string ShapeNeutral = "[shape-neutral]";
 
-	// get_X and set_X: data or a constant string that names them would find
-	// the new accessors.
-	private string? AccessorNames(MemberRename entry, HashSet<string> family, IReadOnlyDictionary<string, CSharpCompilation> compilations, string root)
+	// get_X and set_X: data that names them would find the new accessors.
+	private string? AccessorNames(MemberRename entry, HashSet<string> family)
+	{
+		foreach (var name in new[] { "get_" + entry.New, "set_" + entry.New })
+		{
+			if (NewNameLookup(name, family) is { } data)
+				return data;
+		}
+		return null;
+	}
+
+	// get_X and set_X in a constant string of the code, which may name the
+	// new accessors.
+	private string? AccessorStrings(MemberRename entry, IReadOnlyDictionary<string, CSharpCompilation> compilations, string root)
 	{
 		var uses = Reflection(compilations, root);
 		foreach (var name in new[] { "get_" + entry.New, "set_" + entry.New })
@@ -495,8 +644,6 @@ public sealed class NameGuards
 				return $"the string \"{name}\" at {where} may name the new accessor";
 			if (uses.CaseInsensitiveLookups.TryGetValue(name, out where))
 				return $"the reflection call at {where} may ignore case, and its name matches {name} in another case";
-			if (NewNameLookup(name, family) is { } data)
-				return data;
 		}
 		return null;
 	}
@@ -530,9 +677,9 @@ public sealed class NameGuards
 
 	private ReflectionUses Reflection(IReadOnlyDictionary<string, CSharpCompilation> compilations, string root)
 	{
-		if (_reflection?.For != compilations)
-			_reflection = (compilations, ReflectionUses.Find(compilations, AllTypes(compilations), root));
-		return _reflection.Value.Uses;
+		if (!m_reflection.TryGetValue(compilations, out var uses))
+			m_reflection[compilations] = uses = ReflectionUses.Find(compilations, AllTypes(compilations), root);
+		return uses;
 	}
 
 	private static IEnumerable<INamedTypeSymbol> BaseTypes(INamedTypeSymbol? type)

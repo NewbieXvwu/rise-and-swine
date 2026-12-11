@@ -1335,6 +1335,15 @@ internal static class SelfTest
 					+ "\tpublic static object Find(System.Type type, string name) => type.GetField(name);\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(reflectionProbe),
 				"type.GetField(name) in SelfTestReflectionProbe.Find(System.Type,string) finds or lists members by a name that is not a compile-time constant");
+			// TypeInfo's DeclaredFields lists members as GetFields() does.
+			Check(
+				fixture,
+				failures,
+				"list members through TypeInfo.DeclaredFields",
+				() => File.WriteAllText(reflectionProbe, "using System.Reflection;\npublic static class SelfTestReflectionProbe\n{\n"
+					+ "\tpublic static object List(System.Type type) => type.GetTypeInfo().DeclaredFields;\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(reflectionProbe),
+				"type.GetTypeInfo().DeclaredFields in SelfTestReflectionProbe.List(System.Type) finds or lists members");
 			CheckClean(
 				fixture,
 				failures,

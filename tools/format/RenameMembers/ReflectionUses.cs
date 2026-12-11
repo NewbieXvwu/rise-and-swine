@@ -32,7 +32,10 @@ namespace RenameMembers;
 //   BindingFlags it searches with; null when they are not a constant), so
 //   that a field that becomes private, or a type that gains a property, can
 //   be refused where a call filtered by visibility would see the difference
-//   (NameGuards.CheckAccessor), even at a listed site.
+//   (NameGuards.CheckAccessor), even at a listed site. Besides calls, the
+//   TypeInfo properties that list declared members (DeclaredFields ...) are
+//   such sites, and so are System.ComponentModel.TypeDescriptor's
+//   GetProperties and GetEvents, which list public members.
 public sealed class ReflectionUses
 {
 	// The kinds of member a call can return.
@@ -58,7 +61,9 @@ public sealed class ReflectionUses
 	// A call by a name that is not a constant, or one that lists members.
 	// Member and Call name it as reflection-sites.txt does
 	// (NameCheck.ReflectionSites.Key).
-	public sealed record Site(string Where, string Member, string Call, IReadOnlyList<INamedTypeSymbol>? Reach, MemberKinds Kinds, bool Lists, int? Flags)
+	// Assembly is the one whose code makes the call.
+	public sealed record Site(string Where, string Member, string Call, IReadOnlyList<INamedTypeSymbol>? Reach, MemberKinds Kinds, bool Lists, int? Flags,
+		IAssemblySymbol? Assembly = null)
 	{
 		public bool MethodsOnly => Kinds == MemberKinds.Method;
 
@@ -101,6 +106,16 @@ public sealed class ReflectionUses
 		["UnityEngine.MonoBehaviour"] = new[] { "Invoke", "InvokeRepeating", "CancelInvoke", "IsInvoking", "StartCoroutine", "StopCoroutine" },
 		["UnityEditor.SerializedObject"] = new[] { "FindProperty" },
 		["UnityEditor.SerializedProperty"] = new[] { "FindPropertyRelative" },
+		// Public properties and events, through type descriptors.
+		["System.ComponentModel.TypeDescriptor"] = new[] { "GetProperties", "GetEvents" },
+	};
+
+	// TypeInfo's properties that list the members a type declares, of every
+	// visibility, static and instance (NameCheck.ReflectionSites.ListProperties).
+	private static readonly Dictionary<string, MemberKinds> DeclaredLists = new(StringComparer.Ordinal)
+	{
+		["DeclaredFields"] = MemberKinds.Field, ["DeclaredProperties"] = MemberKinds.Property, ["DeclaredMethods"] = MemberKinds.Method,
+		["DeclaredMembers"] = MemberKinds.All, ["DeclaredEvents"] = MemberKinds.Event, ["DeclaredNestedTypes"] = MemberKinds.NestedType,
 	};
 
 	private static readonly HashSet<string> Names = ByName.Values.SelectMany(n => n).ToHashSet(StringComparer.Ordinal);
@@ -111,6 +126,7 @@ public sealed class ReflectionUses
 
 	private IReadOnlyDictionary<string, CSharpCompilation> m_compilations = new Dictionary<string, CSharpCompilation>();
 	private IReadOnlyList<INamedTypeSymbol> m_allTypes = Array.Empty<INamedTypeSymbol>();
+	private IAssemblySymbol? m_assembly;
 	private readonly Dictionary<IMethodSymbol, List<IOperation>?> m_callers = new(SymbolEqualityComparer.Default);
 
 	public static ReflectionUses Find(IReadOnlyDictionary<string, CSharpCompilation> compilations, IReadOnlyList<INamedTypeSymbol> allTypes, string root)
@@ -119,6 +135,7 @@ public sealed class ReflectionUses
 		var behaviours = allTypes.Where(t => DerivesFrom(t, "UnityEngine.MonoBehaviour")).ToList();
 		foreach (var compilation in compilations.Values)
 		{
+			uses.m_assembly = compilation.Assembly;
 			foreach (var tree in compilation.SyntaxTrees)
 			{
 				var model = compilation.GetSemanticModel(tree);
@@ -146,10 +163,32 @@ public sealed class ReflectionUses
 					}
 					if (node is InvocationExpressionSyntax call && Names.Contains(CalledName(call)))
 						uses.Call(call, model, Where(call), allTypes, behaviours);
+					else if (node is MemberAccessExpressionSyntax or MemberBindingExpressionSyntax && DeclaredLists.ContainsKey(ListedName(node)))
+						uses.Declared((ExpressionSyntax)node, model, Where(node));
 				}
 			}
 		}
 		return uses;
+	}
+
+	private static string ListedName(SyntaxNode node) => node switch
+	{
+		MemberAccessExpressionSyntax access => access.Name.Identifier.ValueText,
+		MemberBindingExpressionSyntax binding => binding.Name.Identifier.ValueText,
+		_ => "",
+	};
+
+	// typeInfo.DeclaredFields and the others: every member the type declares.
+	private void Declared(ExpressionSyntax access, SemanticModel model, string where)
+	{
+		if (model.GetOperation(access) is not IPropertyReferenceOperation { Property: var property } reference
+			|| property.ContainingType.OriginalDefinition.ToDisplayString() != "System.Reflection.TypeInfo")
+			return;
+		var reach = Searched(reference.Instance, 0);
+		if (reach != null && !reach.Any(t => t.Locations.Any(l => l.IsInSource)))
+			return;
+		var (member, text) = NameCheck.ReflectionSites.Key(access);
+		Sites.Add(new Site(where, member, text, reach, DeclaredLists[property.Name], true, EveryMember, m_assembly));
 	}
 
 	private static bool IsFormerlySerializedAs(LiteralExpressionSyntax literal, SemanticModel model) =>
@@ -166,7 +205,8 @@ public sealed class ReflectionUses
 		if (!ByName.TryGetValue(owner, out var names) || !names.Contains(method.Name))
 			return;
 		var named = invocation.Arguments.Where(a => a.Parameter?.Type.SpecialType == SpecialType.System_String).ToList();
-		var lists = method.ReturnType is IArrayTypeSymbol || method.ReturnType.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T;
+		var lists = method.ReturnType is IArrayTypeSymbol || method.ReturnType.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T
+			|| owner == "System.ComponentModel.TypeDescriptor";
 		if (named.Count == 0 && !lists)
 			return;
 		var dynamic = lists;
@@ -179,6 +219,9 @@ public sealed class ReflectionUses
 		int? searched = flags != null ? (flags.Value.ConstantValue is { HasValue: true, Value: int given } ? given : null)
 			: owner is "System.Type" or "System.Reflection.TypeInfo" && !method.Name.StartsWith("GetDeclared", StringComparison.Ordinal) ? PublicMembers
 			: owner == "System.Reflection.RuntimeReflectionExtensions" && !lists ? PublicMembers
+			// A type descriptor's properties and events are the public
+			// instance ones.
+			: owner == "System.ComponentModel.TypeDescriptor" ? InstanceFlag | PublicFlag
 			: EveryMember;
 		foreach (var argument in named)
 		{
@@ -209,6 +252,12 @@ public sealed class ReflectionUses
 				if (owner == "System.Delegate")
 					(kinds, searched) = (MemberKinds.Method, EveryMember);
 				break;
+			case "System.ComponentModel.TypeDescriptor":
+				// A Type, or the object whose run-time type it describes.
+				var described = invocation.Arguments.FirstOrDefault(a => a.Parameter?.Ordinal == 0);
+				reach = described == null ? null
+					: described.Parameter!.Type.ToDisplayString() == "System.Type" ? Searched(described.Value, 0) : RuntimeTypes(described.Value, 0);
+				break;
 			case "UnityEngine.Component" or "UnityEngine.GameObject":
 				reach = behaviours;
 				(kinds, searched) = (MemberKinds.Method, EveryMember);
@@ -230,7 +279,7 @@ public sealed class ReflectionUses
 		// Named as namecheck names it, so reflection-sites.txt has one form
 		// that both read (NameCheck.ReflectionSites).
 		var (member, text) = NameCheck.ReflectionSites.Key(call);
-		Sites.Add(new Site(where, member, text, reach, kinds, lists, searched));
+		Sites.Add(new Site(where, member, text, reach, kinds, lists, searched, m_assembly));
 	}
 
 	private static MemberKinds Kinds(string name) => name switch
@@ -259,6 +308,9 @@ public sealed class ReflectionUses
 		{
 			ITypeOfOperation { TypeOperand: INamedTypeSymbol type } => Bases(type).ToList(),
 			IInvocationOperation { TargetMethod.Name: "GetType", TargetMethod.Parameters.Length: 0, Instance: { } instance } => RuntimeTypes(instance, depth),
+			// type.GetTypeInfo() is the same type.
+			IInvocationOperation { TargetMethod.Name: "GetTypeInfo", TargetMethod.ContainingType: var owner, Arguments: [var type] }
+				when owner.ToDisplayString() == "System.Reflection.IntrospectionExtensions" => Searched(type.Value, depth),
 			IParameterReferenceOperation parameter when parameter.Type?.ToDisplayString() == "System.Type" => Flow(parameter.Parameter, depth, Searched),
 			_ => null,
 		};

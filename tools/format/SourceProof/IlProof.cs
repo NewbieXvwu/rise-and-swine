@@ -18,7 +18,7 @@ internal static class IlProof
 {
 	public static int Run(string basePath, string headPath, string? dumpDir, List<string> search, bool localNames = false,
 		List<FormatShared.MemberRename>? memberRenames = null, IReadOnlyCollection<string>? skipBodies = null,
-		bool generatedNames = false, IlNamespaces.Map? namespaceMap = null, IReadOnlyCollection<string>? dropAttributes = null)
+		bool generatedNames = false, IlNamespaces.Map? namespaceMap = null, IReadOnlyCollection<string>? dropAttributes = null, bool player = false)
 	{
 		List<string> a, b;
 		if (dropAttributes is { Count: > 0 } && (namespaceMap != null || memberRenames != null))
@@ -71,7 +71,7 @@ internal static class IlProof
 		}
 		else
 		{
-			var result = IlRenames.Dump(basePath, headPath, search, localNames, memberRenames, generatedNames);
+			var result = IlRenames.Dump(basePath, headPath, search, localNames, memberRenames, generatedNames, player);
 			if (result.Problems.Count > 0)
 			{
 				foreach (var problem in result.Problems)

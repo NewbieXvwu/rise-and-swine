@@ -26,24 +26,28 @@ namespace RenameMembers;
 //   same kind of accessor of a property of the same name;
 // - the property's name, or its accessors' names, are already used on the
 //   type, a base type or a derived type by anything but the methods mapped
-//   to that property;
+//   to that property, or by a member of an interface one of them implements;
 // - it is used other than by calling it (a method group, a delegate, nameof,
 //   an expression tree ...), or a setter's call is not a statement (or the
 //   body of a lambda or `=>` member) that can become an assignment, or is
-//   made through `?.` (C# 9 has no `?.` assignment);
+//   made through `?.` (C# 9 has no `?.` assignment), or a getter's call
+//   throws its value away (a property read cannot stand alone);
 // - NameGuards.CheckAccessor refuses it (names that are data, strings,
 //   reflection, Unity messages, the batch's scope).
 //
 // A field that becomes a property's private backing field is refused when:
 // - it is a constant, volatile, a fixed-size buffer, or a struct's field;
 // - the property's or the field's new name is already used on the type, a
-//   base type or a derived type (the property may take the field's own name
-//   when the entry renames the field);
+//   base type or a derived type, or by a member of an interface one of them
+//   implements (the property may take the field's own name when the entry
+//   renames the field);
 // - code outside the type passes it by `ref`, `out` or `in` (also an `in`
 //   parameter given the field without the keyword), takes its address or a
-//   `ref` to it, or uses a struct-typed field as anything but a field to
-//   read (a method call or a write would act on a copy), or names it in
-//   nameof;
+//   `ref` to it, or, when its type may be a struct (a struct, or a type
+//   parameter not constrained to a class), uses it as anything but a value
+//   to read or a field of it to read (a method call, a write, an indexer,
+//   `?.`, `foreach`, `using`, `fixed` or `await` would act on a copy), or
+//   names it in nameof;
 // - NameGuards.CheckAccessor refuses it.
 //
 // A field that only becomes private ("private", with --allow-access) is
@@ -54,8 +58,9 @@ namespace RenameMembers;
 // Every entry is refused when its old or new names (with get_X and set_X)
 // appear in an inactive `#if` branch, which no compiler checks, or in a
 // `dynamic` member access, which binds by name at run time. The report says
-// where a field needs [SerializeField] and where code outside the type
-// writes it (the property then needs a setter).
+// where a field needs [SerializeField] (a public field Unity serializes that
+// does not have it already) and where code outside the type writes it (the
+// property then needs a setter).
 public static class AccessorChecks
 {
 	// SerializeField: the entries whose field Unity serialized, which takes
@@ -169,7 +174,7 @@ public static class AccessorChecks
 				return $"{related.ToDisplayString()} overrides, implements or is overridden by it, and is not mapped to the {entry.Becomes} of {entry.New} too";
 		}
 		return NameTaken(compilations, method.ContainingType, new[] { entry.New, "get_" + entry.New, "set_" + entry.New },
-			member => symbols.Any(s => s.Key.New == entry.New && s.Key.Becomes is MemberRename.Getter or MemberRename.Setter
+			(member, _) => symbols.Any(s => s.Key.New == entry.New && s.Key.Becomes is MemberRename.Getter or MemberRename.Setter
 				&& SymbolEqualityComparer.Default.Equals(s.Value, member.OriginalDefinition)))
 			?? Uses(compilations, method, use =>
 			{
@@ -178,7 +183,9 @@ public static class AccessorChecks
 				if (expression.Parent is not InvocationExpressionSyntax invocation || invocation.Expression != expression)
 					return "is not a call (a method group or a delegate cannot become a property)";
 				if (entry.Becomes != MemberRename.Setter)
-					return null;
+					return DiscardsValue(invocation, Model(compilations, invocation))
+						? "is a getter call whose value is discarded (a statement, or the body of a lambda or member that returns nothing); a property read cannot stand alone"
+						: null;
 				if (invocation.Parent is ConditionalAccessExpressionSyntax)
 					return "is a setter call through `?.`, which has no assignment form before C# 14";
 				return invocation.Parent is ExpressionStatementSyntax or ArrowExpressionClauseSyntax or LambdaExpressionSyntax ? null
@@ -195,9 +202,11 @@ public static class AccessorChecks
 		var names = new List<string> { entry.New, "get_" + entry.New, "set_" + entry.New };
 		if (entry.Field != null)
 			names.Add(entry.Field);
-		// A property may take the name of the field the entry renames.
+		// A property may take the name of the field the entry renames, and
+		// only that name.
 		var taken = NameTaken(compilations, field.ContainingType, names,
-			member => entry.Field != null && SymbolEqualityComparer.Default.Equals(member.OriginalDefinition, field.OriginalDefinition));
+			(member, name) => entry.Field != null && name == entry.New && name == field.Name
+				&& SymbolEqualityComparer.Default.Equals(member.OriginalDefinition, field.OriginalDefinition));
 		if (taken != null)
 			return taken;
 		var writes = new List<string>();
@@ -216,10 +225,17 @@ public static class AccessorChecks
 			var model = Model(compilations, use);
 			if (model.GetOperation(expression)?.Parent is IArgumentOperation { Parameter.RefKind: RefKind.In or RefKind.RefReadOnlyParameter })
 				return "is given to an `in` parameter outside its type, which takes it by reference";
-			if (field.Type.IsValueType && expression.Parent is MemberAccessExpressionSyntax receiver && receiver.Expression == expression)
+			// A value that may be a struct (a type parameter not constrained to
+			// a class too) is used in place through the field, and on a copy
+			// through a property.
+			if (!field.Type.IsReferenceType)
 			{
-				if (model.GetSymbolInfo(receiver).Symbol is not IFieldSymbol || IsWritten(receiver))
+				if (expression.Parent is MemberAccessExpressionSyntax receiver && receiver.Expression == expression
+					&& (model.GetSymbolInfo(receiver).Symbol is not IFieldSymbol || IsWritten(receiver)))
 					return "is a struct used outside its type for more than reading one of its fields; through a property that would act on a copy";
+				if (InPlace(expression))
+					return "is a value that may be a struct, used outside its type by an indexer, `?.`, `foreach`, `using`, `fixed` or `await`; "
+						+ "through a property that would act on a copy";
 			}
 			if (IsWritten(expression))
 				writes.Add(MemberRenamer.Where(use.Identifier));
@@ -227,11 +243,7 @@ public static class AccessorChecks
 		});
 		if (problem != null)
 			return problem;
-		if (NameGuards.IsUnitySerialized(field) && field.DeclaredAccessibility == Accessibility.Public)
-		{
-			result.Notes.Add($"{entry.Member}: Unity serializes it; the private field takes [SerializeField]");
-			result.SerializeField.Add(entry);
-		}
+		SerializeField(entry, field, result);
 		if (writes.Count > 0)
 		{
 			result.Notes.Add($"{entry.Member}: written outside its type, so {entry.New} needs a setter: {string.Join(", ", writes)}");
@@ -250,22 +262,62 @@ public static class AccessorChecks
 			return "it is private already";
 		if (field.ContainingType.TypeKind is not (TypeKind.Class or TypeKind.Struct))
 			return "only a class's or a struct's field becomes private";
-		if (entry.New != entry.Old && NameTaken(compilations, field.ContainingType, new[] { entry.New }, _ => false) is { } taken)
+		if (entry.New != entry.Old && NameTaken(compilations, field.ContainingType, new[] { entry.New }, (_, _) => false) is { } taken)
 			return taken;
 		var problem = Uses(compilations, field, use => Inside(use, field.ContainingType, compilations) ? null : "is used outside its type",
 			observable: entry.New != entry.Old);
 		if (problem != null)
 			return problem;
-		if (NameGuards.IsUnitySerialized(field) && field.DeclaredAccessibility == Accessibility.Public)
-		{
-			result.Notes.Add($"{entry.Member}: Unity serializes it; the private field takes [SerializeField]");
-			result.SerializeField.Add(entry);
-		}
+		SerializeField(entry, field, result);
 		return null;
+	}
+
+	// A public field Unity serializes keeps being serialized as a private
+	// one with [SerializeField], unless it has the attribute already.
+	private static void SerializeField(MemberRename entry, IFieldSymbol field, Result result)
+	{
+		if (!NameGuards.IsUnitySerialized(field) || field.DeclaredAccessibility != Accessibility.Public)
+			return;
+		if (field.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == "UnityEngine.SerializeField"))
+		{
+			result.Notes.Add($"{entry.Member}: Unity serializes it, and it has [SerializeField] already");
+			return;
+		}
+		result.Notes.Add($"{entry.Member}: Unity serializes it; the private field takes [SerializeField]");
+		result.SerializeField.Add(entry);
 	}
 
 	private static SemanticModel Model(IReadOnlyDictionary<string, CSharpCompilation> compilations, SyntaxNode node) =>
 		compilations.Values.First(c => c.SyntaxTrees.Contains(node.SyntaxTree)).GetSemanticModel(node.SyntaxTree);
+
+	// Whether a call's value is thrown away: the call (through any `?.`) is a
+	// statement, or the body of a lambda, local function or method that
+	// returns nothing.
+	private static bool DiscardsValue(SyntaxNode call, SemanticModel model)
+	{
+		while (call.Parent is ConditionalAccessExpressionSyntax conditional)
+			call = conditional;
+		return call.Parent switch
+		{
+			ExpressionStatementSyntax => true,
+			LambdaExpressionSyntax lambda => model.GetSymbolInfo(lambda).Symbol is IMethodSymbol { ReturnsVoid: true },
+			ArrowExpressionClauseSyntax arrow => model.GetDeclaredSymbol(arrow.Parent!) is IMethodSymbol { ReturnsVoid: true },
+			_ => false,
+		};
+	}
+
+	// Whether a value is used where the compiler works on its storage, not a
+	// copy: an indexer or `?.` on it, `foreach` over it, `using`, `fixed` or
+	// `await` of it.
+	private static bool InPlace(SyntaxNode expression) => expression.Parent switch
+	{
+		ElementAccessExpressionSyntax element => element.Expression == expression,
+		ConditionalAccessExpressionSyntax conditional => conditional.Expression == expression,
+		CommonForEachStatementSyntax loop => loop.Expression == expression,
+		UsingStatementSyntax @using => @using.Expression == expression,
+		AwaitExpressionSyntax => true,
+		_ => expression.Ancestors().OfType<StatementSyntax>().FirstOrDefault() is FixedStatementSyntax @fixed && @fixed.Declaration.Span.Contains(expression.Span),
+	};
 
 	// Whether an expression is assigned to, or incremented or decremented.
 	private static bool IsWritten(SyntaxNode expression) => expression.Parent switch
@@ -327,18 +379,26 @@ public static class AccessorChecks
 	}
 
 	// A name already used on the type, a base type or a derived type (or the
-	// type's own name), other than by the members allowed to keep it.
+	// type's own name), other than by the members allowed to keep it, or by a
+	// member of an interface one of them implements: a new public member of
+	// that name could become the interface member's implicit implementation
+	// (on a derived type that implements the interface again), and an
+	// explicit implementation of it would sit next to the new member.
 	private static string? NameTaken(IReadOnlyDictionary<string, CSharpCompilation> compilations, INamedTypeSymbol type, IEnumerable<string> names,
-		Func<ISymbol, bool> allowed)
+		Func<ISymbol, string, bool> allowed)
 	{
 		var types = MemberRenamer.BaseChain(type).Concat(MemberRenamer.Derived(compilations, type)).ToList();
+		var interfaces = types.SelectMany(t => t.AllInterfaces).Distinct<INamedTypeSymbol>(SymbolEqualityComparer.Default).ToList();
 		foreach (var name in names)
 		{
 			if (type.Name == name)
 				return $"`{name}` is the name of {type.ToDisplayString()}";
-			var clash = types.SelectMany(t => t.GetMembers(name)).FirstOrDefault(m => !allowed(m));
+			var clash = types.SelectMany(t => t.GetMembers(name)).FirstOrDefault(m => !allowed(m, name));
 			if (clash != null)
 				return $"`{name}` is already {clash.ToDisplayString()}";
+			var member = interfaces.SelectMany(i => i.GetMembers(name)).FirstOrDefault(m => !allowed(m, name));
+			if (member != null)
+				return $"`{name}` is {member.ToDisplayString()}, a member of an interface the type, a base type or a derived type implements";
 		}
 		return null;
 	}

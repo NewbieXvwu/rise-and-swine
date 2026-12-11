@@ -89,6 +89,7 @@ internal static class Program
 		List<IlSplit.StringMigration>? strings = null;
 		var stringsAtMost = false;
 		var keepOldNames = false;
+		var player = false;
 		for (var i = 1; i < args.Length; i++)
 		{
 			string Next() => i + 1 < args.Length ? args[++i] : throw new ArgumentException($"{args[i]} needs a value");
@@ -113,6 +114,7 @@ internal static class Program
 				case "--allow-member-renames": allowedMemberRenames = FormatShared.MemberRenameMapping.Load(Next()); break;
 				case "--member-renames": memberRenames = FormatShared.MemberRenameMapping.Load(Next()); break;
 				case "--local-names": localNames = true; break;
+				case "--player": player = true; break;
 				case "--generated-names": generatedNames = true; break;
 				case "--namespace-map": namespaceMap = IlNamespaces.Load(Next()); break;
 				case "--method": method = Next(); break;
@@ -149,7 +151,7 @@ internal static class Program
 			case "il" when heads.Count > 1 || strings != null || keepOldNames:
 				return Usage();
 			case "il":
-				return IlProof.Run(baseArg, headArg, dump, search, localNames, memberRenames, skipBodies, generatedNames, namespaceMap, dropAttributes);
+				return IlProof.Run(baseArg, headArg, dump, search, localNames, memberRenames, skipBodies, generatedNames, namespaceMap, dropAttributes, player);
 			case "paths":
 				return method == null ? Usage() : PathProof.Run(baseArg, headArg, method, headMethod, search, print);
 			default:

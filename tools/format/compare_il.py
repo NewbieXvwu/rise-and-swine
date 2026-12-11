@@ -596,6 +596,14 @@ def main():
     unknown = sorted(set(added) - {job[1] for job in jobs})
     if unknown:
         sys.exit(f"compare_il.py: --added names assemblies the DAG does not compile: {', '.join(unknown)}")
+    if args.member_renames:
+        # SourceProof compares each assembly with the entries of that
+        # assembly: an entry of an assembly no job builds would go unchecked.
+        with open(args.member_renames, encoding="utf-8-sig") as f:
+            mapped = {entry.get("assembly") for entry in json.load(f)}
+        unknown = sorted(str(a) for a in mapped - {job[1] for job in jobs if job[0] == "editor"})
+        if unknown:
+            sys.exit(f"compare_il.py: --member-renames names assemblies the Editor DAG does not compile: {', '.join(unknown)}")
     if args.synthesize_split:
         head_jobs = synthesize(jobs, split[0], split[1], args.synthesize_split)
     elif head_project != base_project:
@@ -649,6 +657,9 @@ def main():
              *(["--local-names"] if args.local_names else []),
              *(["--generated-names"] if args.generated_names else []),
              *(["--member-renames", os.path.abspath(args.member_renames)] if args.member_renames else []),
+             # A mapped member compiled only for the Editor is absent from a
+             # player; the Editor's build must have every one.
+             *(["--player"] if args.member_renames and configuration != "editor" else []),
              *(["--namespace-map", os.path.abspath(args.namespace_map)] if args.namespace_map else []),
              *[a for attribute in args.drop_attribute for a in ("--drop-attribute", attribute)],
              # Only the game's assembly, where the paths are compared below;

@@ -687,6 +687,14 @@ internal static class SelfTest
 					Fields("[SerializeField] private float speed;", "speed = speed + 2;", "return 0;"), new[] { A("F:P.speed", "speed", FormatShared.MemberRename.Private) }, false),
 				("a field made private that was private", Fields("private float speed;", "speed = speed + 1;", "return 0;"),
 					Fields("private float speed;", "speed = speed + 1;", "return 0;"), new[] { A("F:P.speed", "speed", FormatShared.MemberRename.Private) }, false),
+				// A struct's field may become private; it may not get a property.
+				("a struct's field made private", "public struct S { public int x; int M() => x; }", "public struct S { private int x; int M() => x; }",
+					new[] { A("F:S.x", "x", FormatShared.MemberRename.Private) }, true),
+				("a struct's field behind a property", "public struct S { public int x; int M() => x; }",
+					"public struct S { private int x; public int X => x; int M() => x; }", new[] { A("F:S.x", "X", FormatShared.MemberRename.Property) }, false),
+				// The Editor's build has every mapped member.
+				("a mapped member neither build has", "public class K { }", "public class K { }",
+					new[] { A("F:K.gone", "Gone", FormatShared.MemberRename.Property) }, false),
 			};
 			var index = 0;
 			foreach (var (name, beforeText, afterText, mapping, allowed) in cases)
@@ -700,6 +708,18 @@ internal static class SelfTest
 				var difference = result.Problems.Count > 0 ? string.Join("; ", result.Problems) : IlProof.FirstDifference(result.Base, result.Head);
 				var ok = allowed ? difference == null : difference != null;
 				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il (accessors): {name}: {(difference?.Replace("\n", " ") ?? $"identical, {result.Accessors}")}");
+				failures += ok ? 0 : 1;
+			}
+			// A player's build may lack a member compiled only for the Editor.
+			{
+				var folder = Path.Combine(directory, "player");
+				Compile(Directory.CreateDirectory(Path.Combine(folder, "base")).FullName, "Client", "public class K { }", references, optimize: true);
+				Compile(Directory.CreateDirectory(Path.Combine(folder, "head")).FullName, "Client", "public class K { }", references, optimize: true);
+				var result = IlRenames.Dump(Path.Combine(folder, "base", "Client.dll"), Path.Combine(folder, "head", "Client.dll"), search, false,
+					new[] { A("F:K.gone", "Gone", FormatShared.MemberRename.Property), new FormatShared.MemberRename("Client", "F:K.old", "renamed") }, player: true);
+				var difference = result.Problems.Count > 0 ? string.Join("; ", result.Problems) : IlProof.FirstDifference(result.Base, result.Head);
+				var ok = difference == null;
+				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il (accessors): a mapped member a player's build lacks: {difference ?? "identical"}");
 				failures += ok ? 0 : 1;
 			}
 			return failures + AccessorAssemblyCases(directory, references, search) + AccessorMappingCases(directory);
