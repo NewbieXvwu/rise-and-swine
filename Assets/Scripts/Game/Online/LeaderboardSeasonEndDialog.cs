@@ -13,6 +13,12 @@ namespace RiseAndSwine.Online
 {
 	public class LeaderboardSeasonEndDialog : TextDialog
 	{
+		// The rank and reward labels wrap at this many characters per row, and
+		// the snout coin burst caps at this many particles and lasts this long.
+		private const int LabelWrapLength = 15;
+		private const int MaxParticles = 50;
+		private const float BurstDuration = 10f;
+
 		protected override void Awake()
 		{
 			base.Awake();
@@ -21,15 +27,27 @@ namespace RiseAndSwine.Online
 			{
 				titleLabel = transform.GetComponentsInChildren<TMP_Text>();
 			}
+			else
+			{
+				Debug.LogError("LeaderboardSeasonEndDialog: no TitleRibbon/TitleLabel under the dialog root", this);
+			}
 			transform = dialogRoot.transform.Find("RewardContainer/RankLabel");
 			if (transform != null)
 			{
 				rankLabel = transform.GetComponentsInChildren<TMP_Text>();
 			}
+			else
+			{
+				Debug.LogError("LeaderboardSeasonEndDialog: no RewardContainer/RankLabel under the dialog root", this);
+			}
 			transform = dialogRoot.transform.Find("RewardContainer/RewardLabel");
 			if (transform != null)
 			{
 				rewardLabel = transform.GetComponentsInChildren<TMP_Text>();
+			}
+			else
+			{
+				Debug.LogError("LeaderboardSeasonEndDialog: no RewardContainer/RewardLabel under the dialog root", this);
 			}
 			Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(titleLocalizationKey, null);
 			TextMeshHelper.UpdateTextMeshes(titleLabel, string.Format(localeParameters.translation, CakeRaceMenu.CurrentCakeRaceWeek() - 1), false);
@@ -55,11 +73,11 @@ namespace RiseAndSwine.Online
 			this.reward = reward;
 			Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(rankLocalizationKey, null);
 			TextMeshHelper.UpdateTextMeshes(rankLabel, string.Format(localeParameters.translation, rank), false);
-			TextMeshHelper.Wrap(rankLabel, 15);
+			TextMeshHelper.Wrap(rankLabel, LabelWrapLength);
 			Localizer.LocaleParameters localeParameters2 = Singleton<Localizer>.Instance.Resolve(snoutRewardLocalizationKey, null);
 			TextMeshHelper.UpdateTextMeshes(rewardLabel, string.Format(localeParameters2.translation, reward), false);
 			TextMeshSpriteIcons.EnsureSpriteIcon(rewardLabel);
-			TextMeshHelper.Wrap(rewardLabel, 15);
+			TextMeshHelper.Wrap(rewardLabel, LabelWrapLength);
 			lootCrate.gameObject.SetActive(crateType != LootCrateType.None);
 			barrelContainer.SetActive(crateType == LootCrateType.None);
 			if (crateType != LootCrateType.None)
@@ -94,8 +112,8 @@ namespace RiseAndSwine.Online
 		{
 			GameObject go = new GameObject("CurrencyParticleBurst");
 			go.transform.position = Vector3.zero;
-			SnoutButton.Instance.AddParticles(go, Mathf.Clamp(reward, 1, 50), 0f, (float)Mathf.Clamp(reward, 1, 50));
-			yield return new WaitForSeconds(10f);
+			SnoutButton.Instance.AddParticles(go, Mathf.Clamp(reward, 1, MaxParticles), 0f, (float)Mathf.Clamp(reward, 1, MaxParticles));
+			yield return new WaitForSeconds(BurstDuration);
 			if (go != null)
 			{
 				Destroy(go);

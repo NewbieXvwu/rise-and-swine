@@ -1620,6 +1620,18 @@ internal static class SelfTest
 					"    m_targetObject: {fileID: 1967091340660273}\n    m_targetComponent: Button\n    m_methodToInvoke: Activate\n"),
 				Restorer(Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab")),
 				"Assets/Prefab/GenericButton.prefab: Button.methodToCall was removed with the typed method calls, but this asset still sets it");
+			Check(
+				fixture,
+				failures,
+				"set a Button's removed message string",
+				// Button's message strings were never read; an emptied key may
+				// stay until the assets are reserialized, a name may not.
+				() => Replace(
+					Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab"),
+					"  eventToSend:\n",
+					"  targetComponent: \n  methodToInvoke: OpenSandboxIAP\n  eventToSend:\n"),
+				Restorer(Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab")),
+				"Assets/Prefab/GenericButton.prefab: Button.methodToInvoke was removed with the typed method calls, but this asset still sets it");
 
 			var uiEvent = Script(fixture, "UIEvent.cs");
 			var eventProperty = Script(fixture, "EventProperty.cs");
@@ -3179,8 +3191,13 @@ internal static class SelfTest
 			{
 				private Dictionary<string, int> m_map = new Dictionary<string, int>();
 				private Dictionary<string, int> m_cache = new Dictionary<string, int>();
-				private int Probe(string k, Texture2D fallback)
+				private int Probe(string k, Texture2D fallback, RectTransform panel)
 				{
+					Transform label = panel.Find("Label");
+					if (label != null)
+					{
+						label.name = "found";
+					}
 					GameObject go = GameObject.Find("A");
 					if (go != null)
 					{
@@ -3278,6 +3295,7 @@ internal static class SelfTest
 		var expected = new[]
 		{
 			"GameObject.Find, no else for a miss: GameObject.Find(\"A\")",
+			"Transform.Find, no else for a miss: panel.Find(\"Label\")",
 			"Transform.Find, silent miss branch: transform.Find(\"B\")",
 			"Resources.Load, used through ?.: Resources.Load<Texture2D>(\"C\")",
 			"Resources.Load, ?? default: Resources.Load<Texture2D>(\"D\")",
@@ -4483,15 +4501,39 @@ internal static class SelfTest
 		static string Override(string target, string path, string value, string reference = "{fileID: 0}") =>
 			$"    - target: {target}\n      propertyPath: {path}\n      value: {value}\n      objectReference: {reference}\n";
 		const string Button = "{fileID: 114743877778466776, guid: GUID, type: 3}";
+		// A ButtonPulse added to the source prefab: its class has no removed
+		// call field, so a field of it with a removed name may be overridden.
+		const string Pulse = "{fileID: 500, guid: GUID, type: 3}";
+		var source = Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab");
+		var pulseGuid = File.ReadLines(Script(fixture, "ButtonPulse.cs") + ".meta")
+			.First(line => line.StartsWith("guid: ", StringComparison.Ordinal))["guid: ".Length..].Trim();
+		var restoreSource = Restorer(source);
 		try
 		{
 			CheckClean(
 				fixture,
 				failures,
-				"override a GenericButton's emptied MethodCaller and its own targetComponent",
-				() => File.WriteAllText(prefab, OverridePrefab(fixture,
-					Override(Button, "methodToCall.m_methodToInvoke", "") + Override(Button, "targetComponent", "Shop")), new UTF8Encoding(false)),
-				() => File.Delete(prefab));
+				"override a GenericButton's emptied removed fields and a field with a removed name of another class",
+				() =>
+				{
+					File.AppendAllText(source, "--- !u!114 &500\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_GameObject: {fileID: 1967091340660273}\n"
+						+ $"  m_Enabled: 1\n  m_Script: {{fileID: 11500000, guid: {pulseGuid}, type: 3}}\n", new UTF8Encoding(false));
+					File.WriteAllText(prefab, OverridePrefab(fixture,
+						Override(Button, "methodToCall.m_methodToInvoke", "") + Override(Button, "targetComponent", "")
+						+ Override(Pulse, "targetComponent", "Shop")), new UTF8Encoding(false));
+				},
+				() =>
+				{
+					File.Delete(prefab);
+					restoreSource();
+				});
+			Check(
+				fixture,
+				failures,
+				"override a Button's removed message string in a prefab instance",
+				() => File.WriteAllText(prefab, OverridePrefab(fixture, Override(Button, "methodToInvoke", "OpenSandboxIAP")), new UTF8Encoding(false)),
+				() => File.Delete(prefab),
+				"Assets/Prefab/SelfTestOverride.prefab: a prefab instance overrides Button.methodToInvoke, which was removed with the typed method calls");
 			Check(
 				fixture,
 				failures,
@@ -4511,6 +4553,7 @@ internal static class SelfTest
 		finally
 		{
 			File.Delete(prefab);
+			restoreSource();
 		}
 	}
 

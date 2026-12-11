@@ -29,6 +29,15 @@ namespace RiseAndSwine.SpineBake
 		/// <summary>GameTime.RealTimeDelta, which GameTime sets here when Play mode starts (subsystem registration, before any Update): the game uses SpineBake, not the other way round.</summary>
 		internal static Func<float> RealTimeDelta { get; set; }
 
+		private static bool s_reportedMissingRealTime;
+
+		// Without a domain reload, report a missing clock again in the next Play session.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			s_reportedMissingRealTime = false;
+		}
+
 		[SerializeField]
 		private TextAsset m_Clip;
 
@@ -186,8 +195,22 @@ namespace RiseAndSwine.SpineBake
 		{
 			if (Application.isPlaying)
 			{
-				Update(m_TimeSource == TimeSource.RealTime ? RealTimeDelta() : UnityEngine.Time.deltaTime);
+				Update(m_TimeSource == TimeSource.RealTime ? (RealTimeDelta ?? MissingRealTimeDelta)() : UnityEngine.Time.deltaTime);
 			}
+		}
+
+		// A context that never ran GameTime's subsystem registration (a test
+		// runner, a tool, a new player) would otherwise throw on every frame of
+		// every real-time playback. Say why once and hold the pose: falling back
+		// to another clock would play at a speed the game never had.
+		private static float MissingRealTimeDelta()
+		{
+			if (!s_reportedMissingRealTime)
+			{
+				s_reportedMissingRealTime = true;
+				Debug.LogError("SpineCompactPlayback.RealTimeDelta is not set: GameTime.ProvideSpineRealTime did not run before this Update, so real-time Spine playback is frozen.");
+			}
+			return 0f;
 		}
 
 		/// <summary>SkeletonAnimation.Update(float): advance the state, then apply it.</summary>

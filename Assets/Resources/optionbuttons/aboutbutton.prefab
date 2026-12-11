@@ -134,10 +134,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: MainMenu
-  methodToInvoke: OpenRovioProductsOverlay
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0

@@ -6,7 +6,9 @@ configurations it compiles, and how it reads the first-party references of
 this checkout's asmdefs when the integration Editor's command lines are older.
 """
 
+import contextlib
 import importlib.util
+import io
 import json
 import os
 import shutil
@@ -135,6 +137,18 @@ class AsmdefReferenceTests(unittest.TestCase):
         lines = jobs["Tests"].lines
         self.assertIn(f'-r:"{scratch / "player" / "Other.ref.dll"}"', lines)
         self.assertEqual(jobs["Tests"].deps, ["Runtime", "Other"])
+
+    def test_an_unmodelled_asmdef_layout_stops_the_check(self):
+        # unity_assemblies.assign refuses an asmdef in Assets/ or a firstpass
+        # folder; the compile check must report it, not compile a guess.
+        self.write("Assets/Plugins/Custom.asmdef", '{"name": "Custom"}')
+        self.write("Assets/Plugins/P.cs", "class P {}\n")
+        error = io.StringIO()
+        with contextlib.redirect_stderr(error), self.assertRaises(SystemExit) as raised:
+            compile_check.assign_sources(self.root)
+        self.assertEqual(raised.exception.code, 2)
+        self.assertIn("Assets/Plugins/Custom.asmdef", error.getvalue())
+        self.assertIn("does not model", error.getvalue())
 
 
 class SnapshotInputTests(unittest.TestCase):

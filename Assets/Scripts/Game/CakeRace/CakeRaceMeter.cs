@@ -9,6 +9,12 @@ namespace RiseAndSwine.CakeRace
 {
 	public class CakeRaceMeter : MonoBehaviour
 	{
+		// The meter shows five cakes, starting each one this far after the
+		// previous, and clamps an opponent's level for display.
+		private const int CakeCount = 5;
+		private const float AnimationStep = 0.2f;
+		private const int MaxDisplayLevel = 999;
+
 		private void Awake()
 		{
 			WorldText.DisableRichText(nameLabel);
@@ -32,11 +38,11 @@ namespace RiseAndSwine.CakeRace
 			}
 			else
 			{
-				for (int i = 4; i >= 0; i--)
+				for (int i = CakeCount - 1; i >= 0; i--)
 				{
 					if (cakes[i] != null)
 					{
-						StartCoroutine(DelayAnimation(cakes[i], 1f + 0.2f * (float)i));
+						StartCoroutine(DelayAnimation(cakes[i], 1f + AnimationStep * (float)i));
 					}
 				}
 			}
@@ -57,13 +63,17 @@ namespace RiseAndSwine.CakeRace
 		private IEnumerator Init()
 		{
 			yield return null;
-			cakes = new SpineCompactPlayback[5];
-			for (int i = 0; i < 5; i++)
+			cakes = new SpineCompactPlayback[CakeCount];
+			for (int i = 0; i < CakeCount; i++)
 			{
 				Transform transform = base.transform.Find(string.Format("Cakes/Cake{0}", i));
 				if (transform != null)
 				{
 					cakes[i] = transform.GetComponent<SpineCompactPlayback>();
+				}
+				else
+				{
+					Debug.LogError("CakeRaceMeter: no Cakes/Cake" + i + " child", this);
 				}
 			}
 			ResetCakes();
@@ -89,7 +99,7 @@ namespace RiseAndSwine.CakeRace
 				TextMeshHelper.EnsureTextMeshLocale(nameLabel);
 			}
 			TextMeshHelper.UpdateTextMeshes(nameLabel, name, refreshTranslation);
-			TextMeshHelper.UpdateTextMeshes(levelLabel, Mathf.Clamp(level, 0, 999).ToString(), refreshTranslation);
+			TextMeshHelper.UpdateTextMeshes(levelLabel, Mathf.Clamp(level, 0, MaxDisplayLevel).ToString(), refreshTranslation);
 		}
 
 		[SerializeField]

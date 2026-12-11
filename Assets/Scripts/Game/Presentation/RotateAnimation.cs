@@ -5,6 +5,9 @@ namespace RiseAndSwine.Presentation
 {
 	public class RotateAnimation : MonoBehaviour
 	{
+		// Serialized default rotation speed, in degrees per second.
+		private const float DefaultSpeed = 90f;
+
 		private void Update()
 		{
 			float realtimeSinceStartup = Time.realtimeSinceStartup;
@@ -15,7 +18,7 @@ namespace RiseAndSwine.Presentation
 
 		[FormerlySerializedAs("speed")]
 		[SerializeField]
-		private float m_speed = 90f;
+		private float m_speed = DefaultSpeed;
 
 		private float m_lastRealtimeSinceStartup;
 	}

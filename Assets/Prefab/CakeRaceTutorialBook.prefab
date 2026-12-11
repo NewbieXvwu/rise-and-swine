@@ -133,10 +133,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -2210760508982287040}
-  messageTargetObject: {fileID: 1546437588256176}
-  targetComponent: TutorialBook
-  methodToInvoke: TurnPageRight
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -313,10 +309,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -1868543889354641964}
-  messageTargetObject: {fileID: 1546437588256176}
-  targetComponent: TutorialBook
-  methodToInvoke: TurnPageRight
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -677,10 +669,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -7250652710187596921}
-  messageTargetObject: {fileID: 1546437588256176}
-  targetComponent: TutorialBook
-  methodToInvoke: TurnPageLeft
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -1047,10 +1035,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 3949362290122288693}
-  messageTargetObject: {fileID: 1546437588256176}
-  targetComponent: TutorialBook
-  methodToInvoke: TurnPageLeft
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -1351,10 +1335,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 1
