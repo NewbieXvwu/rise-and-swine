@@ -13,6 +13,8 @@ Status: proposed
 
 维护者是唯一用户：正确性（落到 main 的都检查过）优先，可用性其次，停下来叫人是可以接受的。
 
+2026-12-11 的第二轮审查又找出 5 个 P2（相对 `$0` 的重启路径、`.git-blame-ignore-revs` 的 union 修复丢失、善后失败不进 attention、不存在的 PR 卡死队列、堆叠 PR 先检查后被停放）和 6 个 P3；这些都在草稿里修了，每个修复有一条场景。
+
 ## Proposal
 
 两条规则，替换掉上面所有状态文件。
@@ -23,9 +25,9 @@ Status: proposed
 - 队列只认这一行，不看 GitHub 上的 `local-unity-tests` 状态。批次的通过还要满足：`B` 等于这一轮开始时读到的 main（检查开始前 main 被人动过，就不用这次通过，先查 main）；每个成员的 head 都是 take 时读到的那个。不满足时成员放回队首，不算一次"没结果"。
 - 合并时 `merge.sh build` 在 `B` 上按顺序用 `git merge-tree` + `git commit-tree` 为每个成员造一个 GitHub 风格的合并提交（`Merge pull request #N from NewbieXvwu/<branch>`，正文是 PR 标题），要求最后一个提交的 tree **等于** `T`，不等就停下叫人。
 - `tools/check.py`（经过 `checkpy-cache.sh` 账本）在这个提交上跑一次。检查进行时，队列已在后台对同一个 base 和 head 造出同一个提交并跑过 check.py，所以这里通常命中账本。
-- 推送前最后一刻：再导入一次 `queue.txt`（有成员被 `drop` 就不推），再逐个读一遍成员的 head（有人推了新提交就不推，成员回队首重查新 head）。GitHub 没有"PR head 未变才推 main"的原子操作，读和推之间还剩几秒的窗口：窗口里推的新提交不会进 main，PR 保持 OPEN，`after` 报 attention。
+- 推送前最后一刻：再导入一次 `queue.txt`（有成员被 `drop` 就不推），再逐个读一遍成员的状态、base 和 head（有人关掉、改了 base 或推了新提交就不推，成员回队首重查）。GitHub 没有"PR head 未变才推 main"的原子操作，读和推之间还剩几秒的窗口：窗口里推的新提交不会进 main，PR 保持 OPEN，`after` 报 attention（`kept`）。
 - `merge.sh push`：`git push origin <C>:refs/heads/main --force-with-lease=refs/heads/main:<B>`。服务器只在 main 仍是 `B` 时接受，所以 main 要么从 `B` 一步到 `C`（tree 就是 `T`），要么不动。没有部分合并，也没有"合并期间 main 变了"。
-- GitHub 看到 PR 的 head 已在 main 上，就把 PR 标成 MERGED（命令行合并的标准做法）。`merge.sh after` 只做善后：等 MERGED、把以该分支为 base 的 PR 改到 main、带租约删分支；任何一步失败只进 `attention.md`，不影响 main。
+- GitHub 看到 PR 的 head 已在 main 上，就把 PR 标成 MERGED（命令行合并的标准做法）。`merge.sh after` 只做善后：等 MERGED、把以该分支为 base 的 PR 改到 main、带租约删分支；分支已经是人删掉的，就写"already gone"而不是假报 `kept`；删除被拒、改 base 失败，或 head 比推上去的提交多（读-推窗口里的 late commit），都只进 `attention.md`，不影响 main。
 - 推送本身限时 120 秒（`alarm`），并且持有队列锁（见下）。推送的退出码写进日志（`pushed`）。被拒而 main 仍在 `B` 上，说明不是租约（是权限、钩子之类，会一直拒），队列停下，停止信息里写着人确认后关掉这次 take 的那一行命令；不停的话会每轮重查一次、再被拒一次。
 
 `main` 的仓库设置：没有分支保护，直接推送可行（2026-12-10 查过 `branches/main` 与 rulesets）。
@@ -40,6 +42,7 @@ Status: proposed
 |---|---|
 | `add src=<inbox 文件> bytes=<N> <pr>:<mode>...` | 从 `queue.txt` 导入的行（mode：plain、solo、own、drop、main），导入到该文件的第 N 字节 |
 | `take <id> <pr>:<mode>...` | 这些行离开待查列表，开始检查 |
+| `defer <pr>:<mode> after=<base 的 PR 号或 ->` | 堆叠 PR 等它的 base；重放时把它放回 base 那一行后面（base 不在列表时放到队尾），并记下等了几轮 |
 | `result <id> pass <T> <B> <members> <key> <phases>` / `result <id> fail\|none <code>` | 检查的结论 |
 | `push <id> <C> <B>` | 即将推送 |
 | `pushed <id> <退出码>` | 推送命令的结果（到没到 main 仍由 `landed` 判断） |
@@ -49,7 +52,7 @@ Status: proposed
 | `drop <pr> <原因>` | PR 已关闭或已合并，移出列表 |
 
 - **没写 `done` 的 take**：有 `push` 没 `landed` 时，问 origin `C` 是不是 main 的祖先（fetch 失败就等，不当作"否"）；到了就 `accept`、善后、`done merged=…`；没到，或者根本没推，就把成员原样放回队首。
-- **`queue.txt` 只由 agent 追加**：队列先 `mv` 成 `inbox-<时间>-<pid>.txt`，等 1 秒，再读完整的行，写 `add src=… bytes=…`。之后追加的行落进新的 `queue.txt`。inbox 文件保留到 10 分钟没有再变长为止：一个在改名前打开、改名后才写的追加会落进 inbox 文件，下一轮按 `bytes=` 导入多出来的部分。只认完整的 `add` 行（以 ` .` 结尾），崩溃截断的那行不算导入过。想撤掉一个 PR，追加 `<pr> drop`；队列状态的只读视图写在 `queue-view.txt`。
+- **`queue.txt` 只由 agent 追加**：队列先 `mv` 成 `inbox-<时间>-<pid>-<n>.txt`（`n` 是同一秒、同一进程内的计数器，名字已存在就加一），等 1 秒，再读完整的行，写 `add src=… bytes=…`。之后追加的行落进新的 `queue.txt`。inbox 文件保留到 10 分钟没有再变长为止：一个在改名前打开、改名后才写的追加会落进 inbox 文件，下一轮按 `bytes=` 导入多出来的部分。只认完整的 `add` 行（以 ` .` 结尾），崩溃截断的那行不算导入过。想撤掉一个 PR，追加 `<pr> drop`；队列状态的只读视图写在 `queue-view.txt`。
 - **take 期间的 drop 算数**：重放时，take 打开期间 drop 掉的成员不会被这次 take 的 `front=`/`back=` 放回去，推送前看到 drop 也不推。
 - **main 的结论按 tree 记**：每轮先用明确的 refspec（`+refs/heads/main:refs/remotes/origin/main`）fetch，失败就等；origin 上没有 main 时也是失败，不会留着旧的 `origin/main`，`landed` 同理。当前 main tree 没有 `accept`，先检查 main；有 `mainfail`，停止合并，直到 main 变成另一个 tree（修复合并进来），或有人追加一行 `main` 要求重查。查 main 没结果（断网、Editor 起不来）不算失败：只重试，第二次起发 attention、放慢重试，从不写 `mainfail`。推送后 `accept` 推上去的 tree，所以队列自己推的 main 不用再查；人手合并后的 main 会先被查一次。
 - **单实例**：启动时在 fd 9 上 `flock`（perl，macOS 没有 `flock` 命令），失败就退出 75。子进程继承 fd 9；会长时间存活的（检查、sleep、check.py 预热、快照）显式关闭它，`merge.sh push` 不关。所以队列被 SIGKILL 后还活着的推送仍持有锁，它结束前新队列启动不了。
@@ -84,7 +87,7 @@ Status: proposed
 | 发现 | 处理 | 场景 |
 |---|---|---|
 | P1 `TESTED` 行按字节偏移从共享日志里读，没打印它的那次运行会拿到别人的行 | 每次 take 一个结果文件（`LOCAL_UNITY_CHECK_RESULT`），只读它；核对成员和 head | `r1_result_per_take` |
-| P1 `ready` 之后（check.py 期间）PR 被推了新提交，旧提交仍被推上 main | 推送前最后一刻逐个重读 head；剩下的几秒窗口接受（见上） | `r2_head_moves_before_push` |
+| P1 `ready` 之后（check.py 期间）PR 被推了新提交，旧提交仍被推上 main | 推送前最后一刻逐个重读状态、base 和 head；剩下的几秒窗口接受（见上） | `r2_head_moves_before_push` |
 | P2 检查读 main 之前 main 变了，结果被推到没查过的新 base 上 | base 必须等于这一轮读到的 main，否则不用 | `r3_base_moved_before_check` |
 | P1 截断的 `add` 行被当成已导入，inbox 被删 | 只认完整的行 | `r4_torn_add` |
 | P1 改名前打开、删文件后才写的追加丢失 | inbox 按字节数增量导入，10 分钟不变长才删；更晚的写接受丢失 | `r5_late_append` |
@@ -95,19 +98,37 @@ Status: proposed
 | P2 普通 fetch 在 origin 删了 main 后留着旧 `origin/main`，`landed` 说 yes | 明确 refspec，取不到就是"不知道" | `r10_main_deleted` |
 | P2 善后按短分支名改 base、删分支，不看仓库；删除被拒仍报"merged, retargeted" | 只对本仓库的 PR 做；按实际结果报告 | `r11_after_care` |
 | P3 合并提交的信息和作者；check.py 预热对不上 | 正文加 PR 标题；作者是维护者（接受，见风险）；预热改成在要推的那个提交上跑 check.py | `r11_after_care` |
-| R1：#509 被回滚后，`local-unity-check.sh` 已经没有 `main` 入口 | 写进验收条件 R1 | — |
+| R1：检查脚本没有把每次通过写成 `TESTED` 结果文件 | 写进验收条件 R1（`main` 入口已经在 main 上，不需要补） | — |
+
+### 第二轮审查（2026-12-11）
+
+结论：设计保留，草稿修 5 个 P2 和 6 个 P3；每个修复有一条场景，37 个全过。
+
+| 发现 | 处理 | 场景 |
+|---|---|---|
+| P2-1 `queue.sh` 在 `cd` 后用 `exec "$0"`；从 `~/rs-logs` 相对启动时，重启会去 checkout 找 `./queue.sh` | 启动时先算 `self=$(cd -P "$(dirname "$0")" && pwd)/$(basename "$0")`，所有重启 `exec "$self"` | `p2_1_relative_self` |
+| P2-2 `.git-blame-ignore-revs` 的 union 修复随 `merge-h2.sh` 退役而丢失 | 按安装清单把 `merge-h2.sh:31-54` 的 union 逻辑搬进 v2 的 `catch-up.sh`：只有这个文件冲突时两边都留，再照常跑 check.py、推送 | `p2_2_blame_union` |
+| P2-3 `after` 打印 `kept`/改 base 失败，但队列只对 `not MERGED` 发 attention | 每个 `kept`、改 base 失败和 head 比推上去的多都发 attention；分支已经不在时不算 `kept` | `p2_3_after_care_attention` |
+| P2-4 不存在的 PR 号（404）让队列永远等 GitHub | `info` 区分 404（终局，drop + attention）和网络失败（等）；停放列表里的 404 也一样 | `p2_4_missing_pr` |
+| P2-5 堆叠 PR 在检查后才被 `ready` 停放，白跑一次完整检查 | 检查前先看 base：base 是另一个开着的 PR 且不在本批，就 `defer` 到 base 那一行后面；等满 `QUEUE_DEFER_ROUNDS`（默认 3）轮，或 base 已关闭/没有 PR 时，发 attention | `p2_5_stacked` |
+| P3 非 OPEN 的 PR 被 drop 时没有 `queue.log` 行 | 每条 drop 都 `say` 一行 | `p3_drop_logged` |
+| P3 `ready` 发现成员已关闭时只从队列消失 | `jw drop` + `say` | `p3_ready_closed` |
+| P3 推送前只重读 head，不重读 state 和 base | 推送前逐成员重读 state、base、head；关闭、改了 base、换了 head 都不推 | `p3_reread_before_push` |
+| P3 inbox 名只有秒和 PID，`exec` 后 PID 不变，同一秒的两次导入会覆盖 | 名字加计数器 `inbox-<秒>-<pid>-<n>.txt`，存在就加一 | `p3_inbox_unique` |
+| P3 `after` 在分支已经被人删掉时假报 `kept` | `ls-remote` 明确没有这个分支时写"already gone" | `p3_after_gone` |
+| P3 `queue-view.txt` 看不到停放中的 PR | 视图在 pending 后加一行 `parked: …` | `p3_queue_view_parked` |
 
 ### 草稿与测试
 
 `~/rs-logs/queue-hardening/v2/`（没有安装）：
 
-- `queue.sh` 325 行、`merge.sh` 101 行，合计 426 行；安装版是 323 + 173 行，上一版草稿 449 + 173 行。
+- `queue.sh` 440 行、`merge.sh` 132 行、`catch-up.sh` 93 行；安装版是 323 + 173 行，上一版草稿 449 + 173 行。`catch-up.sh` 是安装版加上 `.git-blame-ignore-revs` 的 union 修复和测试用的路径覆盖，它是 v2 安装的一部分。
 - `tests/`：在 `~/rs-logs/queue-tests/` 的桩上扩展。
   - gh 桩：PR 的 head 到了 main 就是 MERGED，`pr list`/`pr edit`，查询失败的开关，分支删除后仍报 head。
   - 检查桩：像 `local-unity-check.sh` 一样合并并打印 `TESTED`。
   - 一个慢推送的 git 包装。
   - 每个场景结束都核对不变量：origin 上 main 的 reflog 里，除了人手提交，每个值的 tree 都在检查通过的列表里。
-  - `scenarios.sh` 有 26 个场景：基本流程，上面 14 条各一个，下面 GPT 审查的 11 条各一个。
+  - `scenarios.sh` 有 37 个场景：基本流程、上面 14 条各一个、GPT 审查的 11 条各一个、第二轮审查的 5 个 P2 和 6 个 P3 各一个。
 
 ## Alternatives considered
 
@@ -121,10 +142,11 @@ Status: proposed
 
 安装 v2 之前，仓库要先合入这些（单独的 PR，由另一个提供商的模型审查）：
 
-- **R1** `local-unity-check.sh` 重新支持 `main`（检查 origin/main 本身；#509 带进来的入口随 #512 的回滚一起没了），并且在每一种通过时把 `TESTED` 行写进 `LOCAL_UNITY_CHECK_RESULT` 指向的文件（临时文件加改名）：完整检查、`main`、同文件捷径（tree 和记录里的阶段）、不改 Unity 文件的跳过（`phases=none`）、`--shortcut-only` 的通过。成员只列进了被测 tree 的那些，带被测 head。将来再有第二个 Editor 的那一半，它不能写这个文件。
+- **R1** 只补 `TESTED` 结果文件：`local-unity-check.sh` 在每一种通过时把 `TESTED result=pass tree=<T> base=<B> key=… phases=… members=<pr>:<head>,…` 写进 `LOCAL_UNITY_CHECK_RESULT` 指向的文件（临时文件加改名）——完整检查、`main`、同文件捷径（tree 和记录里的阶段）、不改 Unity 文件的跳过（`phases=none`）、`--shortcut-only` 的通过。`T` 是真正合并出来的 tree，`B` 是这一轮读到的 main 提交；成员只列真正进了这个 tree 的 PR 和被测 head。`--part` 的通过不写。`main` 模式已经在 main 上（`tools/ci/local-unity-check.sh`），R1 不补入口。将来再有第二个 Editor 的那一半，它不能写这个文件。
 - **R2**（第 8 条）`passed-trees.txt` 记录阶段；先选阶段再查捷径；只有记录的阶段包含这次要的阶段才用捷径；整批的 tree 也查捷径（否则推送被拒、成员回队首后，同一批要完整重跑）。
 - **R3**（可选）准备阶段的失败（拿不到锁、重置 Editor、gh、fetch）用单独的退出码，不再只靠队列识别"没有结果行"。
-- `CLAUDE.md` 的 "Never push to main" 加一句：合并队列推送检查过的合并是唯一例外。
+- 安装时还要等旧的 `merge-h2.sh` 子进程结束（它可能还在合并，会和 v2 的推送撞上）。
+- `CLAUDE.md` 的 "Never push to main" 在安装时加一句收窄的例外：只允许 `~/rs-logs/merge.sh push`，只允许推一个批次，且这个批次的 `TESTED` tree 已有检查通过，并且推送在队列的锁下进行。
 - 安装后的第一个批次看 `journal.txt`、`queue.log` 和 GitHub 上 PR 的 MERGED 标记；`.git-blame-ignore-revs` 的冲突改由 `catch-up.sh` 解决（`merge-h2.sh` 里的那段搬过去）。
 
 ## Risks
