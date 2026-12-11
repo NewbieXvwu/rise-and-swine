@@ -65,7 +65,7 @@ namespace RiseAndSwine.Construction
 			{
 				m_joints.FindConnectedComponents(this);
 				m_power.InitializeEngines(m_parts);
-				m_power.CountActiveParts(m_parts);
+				m_power.CountActiveParts(this);
 				m_joints.FindComponentsConnectedByRope(this);
 			}
 			m_jointDetached >>= 1;

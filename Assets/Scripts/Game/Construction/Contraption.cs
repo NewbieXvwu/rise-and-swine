@@ -232,7 +232,7 @@ namespace RiseAndSwine.Construction
 			m_joints.FindComponentsConnectedByRope(this);
 			CalculatePartPlacement();
 			m_power.InitializeEngines(m_parts);
-			m_power.CountActiveParts(m_parts);
+			m_power.CountActiveParts(this);
 			if (m_currentGlue != Glue.Type.None)
 			{
 				m_joints.MakeUnbreakable();
@@ -316,7 +316,7 @@ namespace RiseAndSwine.Construction
 				// previous search. Keep the two sequences apart.
 				m_joints.FindConnectedComponents(this);
 				m_power.InitializeEngines(m_parts);
-				m_power.CountActiveParts(m_parts);
+				m_power.CountActiveParts(this);
 				m_joints.FindComponentsConnectedByRope(this);
 			}
 			m_jointDetached >>= 1;
