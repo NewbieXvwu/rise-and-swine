@@ -119,7 +119,7 @@ class StopDuringRestartTest(unittest.TestCase):
         self.write("Initialize engine\nSimHost offline: kept off NetworkManager\n")
         self.player.process = RunningProcess()
 
-    def wait_port(self, port, deadline):
+    def wait_port(self, port, deadline, process=None):
         self.listen.wait(10)
         with open(self.player.unity_log_path, "a", encoding="utf-8") as handle:
             handle.write("SimHost listening on 127.0.0.1:47611\n")
