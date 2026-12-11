@@ -1631,6 +1631,25 @@ internal static class SelfTest
 					"  targetComponent: \n  methodToInvoke: OpenSandboxIAP\n  eventToSend:\n"),
 				Restorer(Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab")),
 				"Assets/Prefab/GenericButton.prefab: Button.methodToInvoke was removed with the typed method calls, but this asset still sets it");
+			Check(
+				fixture,
+				failures,
+				"set a removed message string on a Button subclass",
+				// The removed-field rule walks the base chain: a subclass
+				// component is held to Button's removed message strings too.
+				() =>
+				{
+					var kingPigFeedButton = Script(fixture, "KingPigFeedButton.cs");
+					var guid = File.ReadLines(kingPigFeedButton + ".meta")
+						.First(line => line.StartsWith("guid: ", StringComparison.Ordinal))["guid: ".Length..].Trim();
+					File.AppendAllText(
+						Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab"),
+						"--- !u!114 &500\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_GameObject: {fileID: 1967091340660273}\n"
+						+ $"  m_Enabled: 1\n  m_Script: {{fileID: 11500000, guid: {guid}, type: 3}}\n  methodToInvoke: Activate\n",
+						new UTF8Encoding(false));
+				},
+				Restorer(Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab")),
+				"Assets/Prefab/GenericButton.prefab: KingPigFeedButton.methodToInvoke was removed with the typed method calls, but this asset still sets it");
 
 			var uiEvent = Script(fixture, "UIEvent.cs");
 			var eventProperty = Script(fixture, "EventProperty.cs");
