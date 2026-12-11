@@ -1,4 +1,4 @@
-version 0.2.3
+version 0.3.1
 class RiseAndSwine.Modding.AnimationPlayback | base | UnityEngine.MonoBehaviour
 class RiseAndSwine.Modding.AnimationPlayback | member | public AnimationPlayback()
 class RiseAndSwine.Modding.AnimationPlayback | member | public RiseAndSwine.Modding.PlaybackClock Clock { get; set; }
@@ -77,14 +77,16 @@ class RiseAndSwine.Modding.EpisodeDefinition | serialized | m_totalLevelCount: i
 class RiseAndSwine.Modding.EpisodeDefinition | type | public sealed class RiseAndSwine.Modding.EpisodeDefinition
 class RiseAndSwine.Modding.LevelDefinition | base | RiseAndSwine.Modding.ContentDefinition
 class RiseAndSwine.Modding.LevelDefinition | member | public LevelDefinition()
+class RiseAndSwine.Modding.LevelDefinition | member | public RiseAndSwine.Modding.LevelAmbient Ambient { get; }
 class RiseAndSwine.Modding.LevelDefinition | member | public System.Collections.Generic.IReadOnlyList<RiseAndSwine.Modding.PartUnlock> UnlockableParts { get; }
 class RiseAndSwine.Modding.LevelDefinition | member | public int StarBoxCount { get; }
 class RiseAndSwine.Modding.LevelDefinition | member | public int StarsToUnlock { get; }
 class RiseAndSwine.Modding.LevelDefinition | member | public static RiseAndSwine.Modding.LevelDefinition Create(RiseAndSwine.Modding.ResourceId id, string content)
-class RiseAndSwine.Modding.LevelDefinition | member | public static RiseAndSwine.Modding.LevelDefinition Create(RiseAndSwine.Modding.ResourceId id, string content, string bundle, int starsToUnlock, int starBoxCount, string leaderboardId, System.Collections.Generic.IEnumerable<RiseAndSwine.Modding.PartUnlock> unlockableParts)
+class RiseAndSwine.Modding.LevelDefinition | member | public static RiseAndSwine.Modding.LevelDefinition Create(RiseAndSwine.Modding.ResourceId id, string content, string bundle, int starsToUnlock, int starBoxCount, string leaderboardId, System.Collections.Generic.IEnumerable<RiseAndSwine.Modding.PartUnlock> unlockableParts, RiseAndSwine.Modding.LevelAmbient ambient)
 class RiseAndSwine.Modding.LevelDefinition | member | public string Bundle { get; }
 class RiseAndSwine.Modding.LevelDefinition | member | public string Content { get; }
 class RiseAndSwine.Modding.LevelDefinition | member | public string LeaderboardId { get; }
+class RiseAndSwine.Modding.LevelDefinition | serialized | m_ambient: RiseAndSwine.Modding.LevelAmbient
 class RiseAndSwine.Modding.LevelDefinition | serialized | m_bundle: string
 class RiseAndSwine.Modding.LevelDefinition | serialized | m_content: string
 class RiseAndSwine.Modding.LevelDefinition | serialized | m_leaderboardId: string
@@ -131,6 +133,16 @@ enum RiseAndSwine.Modding.EpisodeKind | member | Normal = 1
 enum RiseAndSwine.Modding.EpisodeKind | member | Race = 3
 enum RiseAndSwine.Modding.EpisodeKind | member | Sandbox = 2
 enum RiseAndSwine.Modding.EpisodeKind | type | public enum RiseAndSwine.Modding.EpisodeKind
+enum RiseAndSwine.Modding.LevelAmbient | base | int
+enum RiseAndSwine.Modding.LevelAmbient | member | Cave = 3
+enum RiseAndSwine.Modding.LevelAmbient | member | Halloween = 6
+enum RiseAndSwine.Modding.LevelAmbient | member | Jungle = 1
+enum RiseAndSwine.Modding.LevelAmbient | member | Maya = 7
+enum RiseAndSwine.Modding.LevelAmbient | member | Morning = 5
+enum RiseAndSwine.Modding.LevelAmbient | member | Night = 4
+enum RiseAndSwine.Modding.LevelAmbient | member | None = 0
+enum RiseAndSwine.Modding.LevelAmbient | member | Plateau = 2
+enum RiseAndSwine.Modding.LevelAmbient | type | public enum RiseAndSwine.Modding.LevelAmbient
 enum RiseAndSwine.Modding.PlaybackClock | base | int
 enum RiseAndSwine.Modding.PlaybackClock | member | Fixed = 1
 enum RiseAndSwine.Modding.PlaybackClock | member | Normal = 0
@@ -172,6 +184,7 @@ struct RiseAndSwine.Modding.PartUnlock | serialized | m_part: RiseAndSwine.Moddi
 struct RiseAndSwine.Modding.PartUnlock | serialized | m_stars: int
 struct RiseAndSwine.Modding.PartUnlock | type | public struct RiseAndSwine.Modding.PartUnlock
 struct RiseAndSwine.Modding.ResourceId | implements | System.IEquatable<RiseAndSwine.Modding.ResourceId>
+struct RiseAndSwine.Modding.ResourceId | implements | UnityEngine.ISerializationCallbackReceiver
 struct RiseAndSwine.Modding.ResourceId | member | public ResourceId()
 struct RiseAndSwine.Modding.ResourceId | member | public override readonly bool Equals(object obj)
 struct RiseAndSwine.Modding.ResourceId | member | public override readonly int GetHashCode()

@@ -20,3 +20,4 @@ MonoBehaviour:
   m_starBoxCount: 0
   m_leaderboardId: 
   m_unlockableParts: []
+  m_ambient: 2

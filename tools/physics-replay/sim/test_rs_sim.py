@@ -1,4 +1,7 @@
 """Tests for rs_sim.py and guide_header.py; tools/check.py runs them."""
+import ast
+import contextlib
+import io
 import json
 import os
 import socket
@@ -217,6 +220,14 @@ class DeliveryTest(unittest.TestCase):
         try:
             with tempfile.TemporaryDirectory() as directory, \
                     Environment(RS_SIM_TELEMETRY=os.path.join(directory, "telemetry.jsonl")):
+                # The sandbox accepts only after a 10/10 trial of the revision.
+                header, _ = guide_header.read_header(guide, ROOT)
+                trial = telemetry.begin("command", "trial", guide=header.path, guideSha256=header.sha256,
+                                        guideLogicSha256=header.logic_sha256, level=header.level,
+                                        blueprint=header.blueprint, target=header.target)
+                trial.attempts = rs_sim.TRIAL_SEEDS
+                trial.update(passes=rs_sim.TRIAL_SEEDS)
+                trial.finish("ok")
                 report = os.path.join(directory, "guides.json")
                 args = rs_sim.build_parser().parse_args(
                     ["guides", "--filter", "^episode_1/level_05/one-star/bellows-dash$", "--report", report])
@@ -242,6 +253,8 @@ class DeliveryTest(unittest.TestCase):
         self.assertTrue(rs_sim.deliverable(12, 12))
         self.assertFalse(rs_sim.deliverable(11, 12))
         self.assertFalse(rs_sim.deliverable(0, 0))
+        # A print call is debugging output: the run may pass, the delivery may not.
+        self.assertFalse(rs_sim.deliverable(12, 12, 1))
 
 
 class CoverageTest(unittest.TestCase):
@@ -727,6 +740,71 @@ class GuideHeaderTest(unittest.TestCase):
             _, problems = guide_header.read_header(self.write(root, text), root)
             self.assertIn("at most 20 KB", "\n".join(problems))
 
+    def test_prints_are_reported_but_not_rejected(self):
+        # Existing accepted guides print, so a header check keeps passing;
+        # `deliverable` is where a new delivery is refused.
+        body = '"""Drive right."""\nBLUEPRINT = "one-star"\nTARGET = "goal"\n\n' \
+               "def play(sim):\n    print('debug', sim.frame)\n    sim.step()\n"
+        with tempfile.TemporaryDirectory() as root:
+            header, problems = guide_header.read_header(self.write(root, body), root)
+        self.assertEqual(problems, [])
+        self.assertEqual(header.print_lines, (6,))
+
+    def test_tuned_constants_need_a_named_constant_and_a_reason(self):
+        body = '"""Drive right."""\nBLUEPRINT = "one-star"\nTARGET = "goal"\n'
+        valid = body + 'TURN = 1.5\nTUNED = {"TURN": "level 47 turns half a span past the goal"}\n\n' \
+                       "def play(sim):\n    sim.step()\n"
+        with tempfile.TemporaryDirectory() as root:
+            _, problems = guide_header.read_header(self.write(root, valid), root)
+            self.assertEqual(problems, [])
+        cases = {
+            "TUNED = [1.5]\n": "must be a dict",
+            'TUNED = {"turn": "why"}\nTURN = 1.5\n': "upper-case module constant",
+            'TUNED = {"TURN": ""}\nTURN = 1.5\n': "one-line reason",
+            'TUNED = {"TURN": "why\\nwhy"}\nTURN = 1.5\n': "one-line reason",
+            'TUNED = {"TURN": "why"}\nTURN = "1.5"\n': "not a module-level number",
+            'TUNED = {"TURN": "why"}\n': "not a module-level number",
+        }
+        for extra, message in cases.items():
+            with tempfile.TemporaryDirectory() as root:
+                header, problems = guide_header.read_header(self.write(root, body + extra + "\ndef play(sim):\n    sim.step()\n"), root)
+                self.assertIsNone(header, extra)
+                self.assertIn(message, "\n".join(problems), extra)
+
+    def test_tuned_reasons_are_notes_not_numbers(self):
+        # A reason may name a level and a factor without spending the tiny
+        # per-guide number budget.
+        body = '"""Drive right."""\nBLUEPRINT = "one-star"\nTARGET = "goal"\n' \
+               'TURN = 1.5\nTUNED = {"TURN": "level 47 at 12 34 56 78 90 11 22 33 44 55 66"}\n\n' \
+               "def play(sim):\n    sim.step()\n"
+        with tempfile.TemporaryDirectory() as root:
+            _, problems = guide_header.read_header(self.write(root, body), root)
+        self.assertEqual(problems, [])
+
+    def test_logic_sha_ignores_docstrings_comments_and_prints(self):
+        base = '"""One."""\nBLUEPRINT = "one-star"\nTARGET = "goal"\n\n' \
+               'def play(sim):\n    """Step once."""\n    x = 1\n    sim.step()\n'
+        cosmetic = '"""Two."""\n# a new comment\nBLUEPRINT = "one-star"\nTARGET = "goal"\n\n' \
+                   'def play(sim):\n    """Step a single frame."""\n    x = 1\n    print("debug", x)\n    sim.step()\n'
+        changed = base.replace("x = 1", "x = 2")
+        self.assertEqual(guide_header.logic_sha256(ast.parse(base)), guide_header.logic_sha256(ast.parse(cosmetic)))
+        self.assertNotEqual(guide_header.logic_sha256(ast.parse(base)), guide_header.logic_sha256(ast.parse(changed)))
+
+    def test_a_tuned_reason_is_documentation(self):
+        body = '"""One."""\nBLUEPRINT = "one-star"\nTARGET = "goal"\nTURN = 1.5\n' \
+               'TUNED = {"TURN": "%s"}\n\ndef play(sim):\n    sim.step()\n'
+        self.assertEqual(guide_header.logic_sha256(ast.parse(body % "level 47 needs it")),
+                         guide_header.logic_sha256(ast.parse(body % "a different reason")))
+
+    def test_a_print_that_calls_something_is_logic(self):
+        # Work hidden in a print argument is not formatting, so it stays in
+        # the digest and cannot ride on an earlier acceptance.
+        plain = '"""One."""\nBLUEPRINT = "one-star"\nTARGET = "goal"\n\n' \
+                'def play(sim):\n    print("debug")\n    sim.step()\n'
+        working = '"""One."""\nBLUEPRINT = "one-star"\nTARGET = "goal"\n\n' \
+                  'def play(sim):\n    print("debug", sim.step())\n    sim.step()\n'
+        self.assertNotEqual(guide_header.logic_sha256(ast.parse(plain)), guide_header.logic_sha256(ast.parse(working)))
+
     def test_every_checked_in_guide_is_valid(self):
         self.assertEqual(guide_header.check_all(ROOT), [])
 
@@ -926,6 +1004,250 @@ class TrialTest(unittest.TestCase):
                 rs_sim.trial_seeds(text, 3)
 
 
+class AcceptanceDisciplineTest(unittest.TestCase):
+    """The sandbox's acceptance rules, read from the telemetry lines."""
+
+    def header(self, path="tools/physics-replay/guides/episode_1/level_05/g.py", sha256="new", logic="logic"):
+        return guide_header.GuideHeader(path, "episode_1/level_05", "g", "one-star", "goal", (8, 10), 3000,
+                                        sha256=sha256, logic_sha256=logic)
+
+    def trial(self, passes=10, attempts=10, sha256="new"):
+        return {"kind": "command", "command": "trial", "guide": "tools/physics-replay/guides/episode_1/level_05/g.py",
+                "guideSha256": sha256, "level": "episode_1/level_05", "blueprint": "one-star", "target": "goal",
+                "passes": passes, "attempts": attempts, "outcome": "ok"}
+
+    def acceptance(self, target="goal", seed_source="os.urandom", logic="accepted", sha256="accepted"):
+        return {"kind": "guide", "command": "guides", "guide": "tools/physics-replay/guides/episode_1/level_05/g.py",
+                "guideSha256": sha256, "guideLogicSha256": logic, "level": "episode_1/level_05",
+                "blueprint": "one-star", "target": target, "passes": 10, "attempts": 10, "accepted": True,
+                "everySeedPassed": True, "deliverable": True, "seedSource": seed_source, "outcome": "accepted"}
+
+    def test_the_last_trial_must_pass_all_ten(self):
+        header = self.header()
+        self.assertIn("no trial", rs_sim.acceptance_error(header, []))
+        self.assertIsNone(rs_sim.acceptance_error(header, [self.trial()]))
+        records = [self.trial(passes=9)]
+        self.assertIn("9/10", rs_sim.acceptance_error(header, records))
+        # A later 10/10 trial unlocks acceptance; a later failure locks it again.
+        records = [self.trial(passes=10), self.trial(passes=9)]
+        self.assertIn("9/10", rs_sim.acceptance_error(header, records))
+        records = [self.trial(passes=9), self.trial(passes=10)]
+        self.assertIsNone(rs_sim.acceptance_error(header, records))
+        # Five seeds that all pass are not a ten-seed trial.
+        records = [self.trial(passes=5, attempts=5)]
+        self.assertIn("10-seed", rs_sim.acceptance_error(header, records))
+
+    def test_a_target_gets_two_acceptance_runs(self):
+        header = self.header()
+        records = [self.trial(), self.acceptance(), self.acceptance()]
+        self.assertIn("2 acceptance runs", rs_sim.acceptance_error(header, records))
+        # Another target, and a replay of given seeds, do not count.
+        records = [self.trial(), self.acceptance(target=[1]), self.acceptance(target=[1])]
+        self.assertIsNone(rs_sim.acceptance_error(header, records))
+        records = [self.trial(), self.acceptance(seed_source="given"), self.acceptance(seed_source="given")]
+        self.assertIsNone(rs_sim.acceptance_error(header, records))
+
+    def test_an_accepted_revision_with_the_same_logic_needs_no_acceptance(self):
+        records = [self.acceptance(logic="same", sha256="old")]
+        found = telemetry.accepted_revision(records, self.header().path, "same", "new")
+        self.assertEqual(found["guideSha256"], "old")
+        self.assertIsNone(telemetry.accepted_revision(records, self.header().path, "other", "new"))
+        # A run with given seeds repeats a run; it accepts nothing.
+        replay = self.acceptance(logic="same", sha256="replay", seed_source="given")
+        self.assertIsNone(telemetry.accepted_revision([replay], self.header().path, "same", "new"))
+
+    def test_an_unchanged_revision_is_deliverable_only_without_prints(self):
+        header = self.header()
+        accepted = self.acceptance(logic=header.logic_sha256)
+        clean = rs_sim.unchanged_entry(header, accepted)
+        self.assertTrue(clean["deliverable"])
+        printed = rs_sim.unchanged_entry(
+            guide_header.GuideHeader(header.path, header.level, header.name, header.blueprint, header.target,
+                                     header.min_pass, header.max_frames, sha256="new",
+                                     logic_sha256=header.logic_sha256, print_lines=(12, 30)), accepted)
+        self.assertFalse(printed["deliverable"])
+        self.assertIn("print calls on lines 12, 30", rs_sim.unchanged_line(printed))
+
+
+class GuidesPolicyTest(unittest.TestCase):
+    """`guides` refused or skipped a run from the session telemetry, without a player."""
+
+    LEVEL = "episode_1/level_05"
+    GUIDE = "episode_1/level_05/policy.py"
+    BASE = '"""Drive right."""\nBLUEPRINT = "one-star"\nTARGET = "goal"\n\n' \
+           "def play(sim):\n    sim.step()\n"
+
+    class FakeConnection:
+        started = 0
+
+        def __init__(self, host):
+            type(self).started += 1
+
+        def request(self, op, **fields):
+            return {"blueprints": [{"blueprint": "one-star", "missing": False}]}
+
+        def close(self):
+            pass
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.root = self.directory.name
+        index = {"version": 1, "levels": [{"level": self.LEVEL, "loader": "level_05_loader",
+                                           "assetBundle": "levels", "assetName": "level_05",
+                                           "blueprints": ["one-star"], "challenges": []}]}
+        os.makedirs(os.path.join(self.root, "tools", "physics-replay"))
+        with open(os.path.join(self.root, "tools", "physics-replay", "level_index.json"), "w",
+                  encoding="utf-8") as handle:
+            json.dump(index, handle)
+        self.path = os.path.join(self.root, "tools", "physics-replay", "guides", *self.GUIDE.split("/"))
+        os.makedirs(os.path.dirname(self.path))
+        self.environment = Environment(RS_SIM_TELEMETRY=os.path.join(self.root, "telemetry.jsonl"))
+        self.environment.__enter__()
+        self.originals = rs_sim.ROOT, rs_sim.Connection, rs_sim.grade_with_retry
+        rs_sim.ROOT = self.root
+        self.FakeConnection.started = 0
+        rs_sim.Connection = self.FakeConnection
+
+        def grade(header, source, seed, connection):
+            return {"reached": True, "ended": "goal", "frame": 10, "error": None, "seconds": 0.01,
+                    "completionTime": 1.0, "hash": str(seed), "observations": 10, "actionsIssued": 1}, ""
+
+        rs_sim.grade_with_retry = grade
+
+    def tearDown(self):
+        rs_sim.ROOT, rs_sim.Connection, rs_sim.grade_with_retry = self.originals
+        self.environment.__exit__()
+        self.directory.cleanup()
+
+    def write(self, text):
+        with open(self.path, "w", encoding="utf-8") as handle:
+            handle.write(text)
+
+    def header(self):
+        header, problems = guide_header.read_header(self.path, self.root)
+        self.assertEqual(problems, [])
+        return header
+
+    def trial(self, passes=10, attempts=None):
+        header = self.header()
+        telemetry.append({"kind": "command", "command": "trial", "guide": header.path,
+                          "guideSha256": header.sha256, "guideLogicSha256": header.logic_sha256,
+                          "level": header.level, "blueprint": header.blueprint, "target": header.target,
+                          "passes": passes, "attempts": rs_sim.TRIAL_SEEDS if attempts is None else attempts,
+                          "outcome": "ok"})
+
+    def accepted(self):
+        header = self.header()
+        telemetry.append({"kind": "guide", "command": "guides", "guide": header.path,
+                          "guideSha256": header.sha256, "guideLogicSha256": header.logic_sha256,
+                          "level": header.level, "blueprint": header.blueprint, "target": header.target,
+                          "passes": 10, "attempts": 10, "accepted": True, "everySeedPassed": True,
+                          "deliverable": True, "seedSource": "os.urandom", "outcome": "accepted"})
+
+    def no_connection(self):
+        class NoConnection:
+            def __init__(self, host):
+                raise AssertionError("guides connected to a player without a trial")
+
+        rs_sim.Connection = NoConnection
+
+    def run_guides(self, report, *words):
+        args = rs_sim.build_parser().parse_args(
+            ["guides", "--filter", r"^episode_1/level_05/one-star/policy$", "--report", report, *words])
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            code = rs_sim.command_guides(args)
+        return code, output.getvalue()
+
+    def report(self, name="guides.json"):
+        path = os.path.join(self.root, name)
+        with open(path, encoding="utf-8") as handle:
+            return json.load(handle)
+
+    def test_a_revision_without_a_trial_is_refused(self):
+        self.write(self.BASE)
+        self.no_connection()
+        code, output = self.run_guides(os.path.join(self.root, "guides.json"))
+        self.assertEqual(code, 2)
+        self.assertIn("no trial of this revision", output)
+        self.assertIn("--count 10", output)
+
+    def test_a_trial_below_ten_is_refused(self):
+        self.write(self.BASE)
+        self.trial(passes=9)
+        self.no_connection()
+        code, output = self.run_guides(os.path.join(self.root, "guides.json"))
+        self.assertEqual(code, 2)
+        self.assertIn("9/10", output)
+
+    def test_an_unchanged_revision_is_not_accepted_again(self):
+        self.write(self.BASE)
+        self.trial()
+        self.accepted()
+        # A docstring and comment change with one debugging print: same logic.
+        self.write('"""Drive right, revised."""\n# the same controller\nBLUEPRINT = "one-star"\n'
+                   'TARGET = "goal"\n\ndef play(sim):\n    print("debug", sim.frame)\n    sim.step()\n')
+        self.no_connection()
+        code, output = self.run_guides(os.path.join(self.root, "guides.json"))
+        self.assertEqual(code, 0, output)
+        self.assertIn("no new acceptance needed", output)
+        report = self.report()
+        self.assertEqual(report["guides"], [])
+        self.assertEqual(len(report["unchanged"]), 1)
+        self.assertFalse(report["unchanged"][0]["deliverable"])
+        self.assertEqual(self.FakeConnection.started, 0)
+
+    def test_removing_the_prints_needs_no_new_acceptance(self):
+        self.write(self.BASE)
+        self.trial()
+        self.accepted()
+        self.write(self.BASE.replace('"""Drive right."""', '"""Drive right, documented."""'))
+        self.no_connection()
+        code, output = self.run_guides(os.path.join(self.root, "guides.json"))
+        self.assertEqual(code, 0, output)
+        self.assertIn("no new acceptance needed", output)
+        self.assertTrue(self.report()["unchanged"][0]["deliverable"])
+
+    def test_a_printed_guide_passes_but_is_not_deliverable(self):
+        self.write(self.BASE.replace("sim.step()", 'print("debug", sim.frame)\n    sim.step()'))
+        self.trial()
+        code, output = self.run_guides(os.path.join(self.root, "guides.json"))
+        self.assertEqual(code, 0, output)
+        self.assertIn("PRNT", output)
+        entry = self.report()["guides"][0]
+        self.assertTrue(entry["accepted"])
+        self.assertTrue(entry["everySeedPassed"])
+        self.assertFalse(entry["deliverable"])
+        self.assertEqual(entry["printLines"], [6])
+
+    def test_package_acceptance_skips_the_sandbox_trial(self):
+        # The CI smoke's package check has no trials; it must still run every
+        # guide, and its lines must not spend a sandbox target's two runs.
+        self.write(self.BASE)
+        code, output = self.run_guides(os.path.join(self.root, "guides.json"), "--package-acceptance")
+        self.assertEqual(code, 0, output)
+        report = self.report()
+        self.assertTrue(report["packageAcceptance"])
+        self.assertTrue(report["guides"][0]["accepted"])
+        records, problems = telemetry.read(os.environ["RS_SIM_TELEMETRY"])
+        self.assertEqual(problems, [])
+        header = self.header()
+        self.assertEqual(telemetry.acceptance_runs(records, header.level, header.blueprint, header.target), 0)
+
+    def test_a_target_with_two_acceptances_is_refused(self):
+        self.write(self.BASE)
+        self.trial()
+        self.accepted()
+        self.accepted()
+        # A changed revision has a new logic, so it is not skipped as unchanged.
+        self.write(self.BASE.replace("sim.step()", "sim.step()\n    sim.step()"))
+        self.trial()
+        self.no_connection()
+        code, output = self.run_guides(os.path.join(self.root, "guides.json"))
+        self.assertEqual(code, 2)
+        self.assertIn("2 acceptance runs", output)
+
+
 class JobsTest(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
@@ -953,7 +1275,8 @@ class JobsTest(unittest.TestCase):
         for words in (["selftest"], ["session", "start", "a", "b"], ["guides", "--shutdown"], ["guides", "--shut"],
                       ["--host", "x", "guides"], ["describe", "l", "b", "o.jsonl", "--screenshot", "s.png"],
                       ["describe", "l", "b", "o.jsonl", "--screen", "s.png"], ["guides", "--no-such-option"], [],
-                      ["guides", "--seed-list", "1,2,3,4,5,6,7,8,9,10"], ["guides", "--seed-l", "5"]):
+                      ["guides", "--seed-list", "1,2,3,4,5,6,7,8,9,10"], ["guides", "--seed-l", "5"],
+                      ["guides", "--package-acceptance"]):
             with self.assertRaises(rs_sim.SimError, msg=words):
                 jobs.validate(words, rs_sim.build_parser)
         # Authoring trials name their seeds.

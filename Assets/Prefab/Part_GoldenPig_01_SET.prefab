@@ -173,7 +173,8 @@ MonoBehaviour:
   audioMaterial: 0
   m_jointType: 0
   m_partTier: 0
-  m_partType: 45
+  m_partId:
+    m_value: rs:golden_pig
   m_autoAlign: 0
   m_flipped: 0
   m_gridRotation: 0

@@ -17,6 +17,7 @@ namespace RenameMembers;
 //   RenameMembers check-accessors --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--player-dag DAG | --editor-only] [--allow-public] [--allow-access] --mapping JSON
 //   RenameMembers sites --root REPO [--inputs SNAPSHOT | --unity-project DIR]
 //   RenameMembers strip-formerly-serialized-as --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--write | --skip-data-check]
+//   RenameMembers move-nested-type --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--unlisted PATH=ASSEMBLY ...] --type NS.OUTER+INNER --new NAME [--write]
 //   RenameMembers --self-test
 //
 // `list` prints the members declared in the given files that a batch may
@@ -59,6 +60,10 @@ namespace RenameMembers;
 // `#if !UNITY_EDITOR` is seen too. --player-dag names the snapshot's macOS
 // player DAG (default 200000P); --editor-only skips the players and says
 // so.
+// `move-nested-type` moves a nested type to the top level of its namespace
+// under a new name and rewrites every use (NestedTypeMover). --unlisted adds a
+// C# file the snapshot's response file of ASSEMBLY does not compile yet, such
+// as one a branch stacked on unmerged work adds.
 internal static class Program
 {
 	private static int Main(string[] args)
@@ -78,10 +83,11 @@ internal static class Program
 	{
 		if (args.Length == 1 && args[0] == "--self-test")
 			return SelfTest.Run();
-		if (args.Length == 0 || args[0] is not ("apply" or "check-accessors" or "list" or "sites" or "strip-formerly-serialized-as"))
+		if (args.Length == 0 || args[0] is not ("apply" or "check-accessors" or "list" or "sites" or "strip-formerly-serialized-as" or "move-nested-type"))
 			return Usage();
-		string? root = null, unityProject = null, mapping = null, inputs = null, playerDag = "200000P";
+		string? root = null, unityProject = null, mapping = null, inputs = null, playerDag = "200000P", type = null, newName = null;
 		var editorOnly = false;
+		var unlisted = new List<(string Path, string Assembly)>();
 		var write = false;
 		var allowPublic = false;
 		var allowAccess = false;
@@ -102,6 +108,15 @@ internal static class Program
 				case "--editor-only" when args[0] is "apply" or "check-accessors" or "list": editorOnly = true; break;
 				case "--allow-access" when args[0] is "apply" or "check-accessors": allowAccess = true; break;
 				case "--skip-data-check" when args[0] == "strip-formerly-serialized-as": skipDataCheck = true; break;
+				case "--type" when args[0] == "move-nested-type": type = Next(); break;
+				case "--new" when args[0] == "move-nested-type": newName = Next(); break;
+				case "--unlisted" when args[0] == "move-nested-type":
+					var value = Next();
+					var equals = value.IndexOf('=');
+					if (equals <= 0 || !value[..equals].EndsWith(".cs", StringComparison.Ordinal) || equals == value.Length - 1)
+						throw new InvalidDataException($"--unlisted {value}: expected PATH.cs=ASSEMBLY");
+					unlisted.Add((value[..equals].Replace('\\', '/'), value[(equals + 1)..]));
+					break;
 				default:
 					if (args[0] != "list" || args[i].StartsWith('-'))
 						return Usage();
@@ -111,6 +126,8 @@ internal static class Program
 		}
 		unityProject ??= CompileInputs.Resolve(inputs)
 			?? throw new InvalidDataException("no compile-input snapshot for this checkout: create one (tools/format/snapshot_inputs.py) or pass --unity-project");
+		if (args[0] == "move-nested-type")
+			return root == null || type == null || newName == null || mapping != null ? Usage() : MoveNestedType(root, Projects(root, unityProject, unlisted), type, newName, write);
 		if (root == null || (mapping == null) == (args[0] is "apply" or "check-accessors") || (write && args[0] == "check-accessors"))
 			return Usage();
 		if (args[0] == "strip-formerly-serialized-as")
@@ -321,6 +338,29 @@ internal static class Program
 		return 0;
 	}
 
+	private static int MoveNestedType(string root, List<Project> projects, string type, string newName, bool write)
+	{
+		var result = NestedTypeMover.Apply(projects, type, newName);
+		foreach (var line in result.Applied)
+			Console.WriteLine(line);
+		foreach (var problem in result.Problems)
+			Console.WriteLine("refused: " + problem);
+		foreach (var path in result.Outputs.Keys.Order(StringComparer.Ordinal))
+			Console.WriteLine("changes " + Path.GetRelativePath(root, path).Replace('\\', '/'));
+		Console.WriteLine($"{result.Outputs.Count} files changed; {result.Problems.Count} problems.");
+		if (result.Problems.Count > 0)
+		{
+			Console.WriteLine("Nothing was written.");
+			return 1;
+		}
+		if (write)
+		{
+			Write(result.Outputs);
+			Console.WriteLine($"Wrote {result.Outputs.Count} files.");
+		}
+		return 0;
+	}
+
 	private static void Write(Dictionary<string, string> outputs)
 	{
 		foreach (var (path, text) in outputs)
@@ -341,6 +381,7 @@ internal static class Program
 			+ "[--allow-access] --mapping JSON");
 		Console.Error.WriteLine("       RenameMembers sites --root REPO [--inputs SNAPSHOT | --unity-project DIR]");
 		Console.Error.WriteLine("       RenameMembers strip-formerly-serialized-as --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--write | --skip-data-check]");
+		Console.Error.WriteLine("       RenameMembers move-nested-type --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--unlisted PATH=ASSEMBLY ...] --type NS.OUTER+INNER --new NAME [--write]");
 		Console.Error.WriteLine("       RenameMembers --self-test");
 		return 2;
 	}
@@ -391,9 +432,10 @@ internal static class Program
 	private sealed record ListedMember(string Assembly, string Member, string New, bool FormerlySerializedAs, bool LevelDataName, string? Note);
 
 	// One project per Editor response file, with the sources read from the
-	// repository.
-	private static List<Project> Projects(string root, string unityProject)
+	// repository, and the unlisted files added to their assemblies'.
+	private static List<Project> Projects(string root, string unityProject, IReadOnlyList<(string Path, string Assembly)>? unlisted = null)
 	{
+		unlisted ??= Array.Empty<(string, string)>();
 		var rsps = CompileInputs.Rsps(unityProject);
 		var names = rsps.Select(r => Path.GetFileNameWithoutExtension(r)).ToHashSet(StringComparer.Ordinal);
 		var projects = new List<Project>();
@@ -433,6 +475,13 @@ internal static class Program
 				else if (!line.StartsWith('-') && !line.StartsWith('/') && line.Trim('"').EndsWith(".cs", StringComparison.Ordinal))
 					sources.Add(line.Trim('"'));
 			}
+			var assemblyName = Path.GetFileNameWithoutExtension(rsp);
+			foreach (var (path, _) in unlisted.Where(u => u.Assembly == assemblyName))
+			{
+				if (sources.Contains(path))
+					throw new InvalidDataException($"--unlisted {path}: {assemblyName}.rsp already compiles it");
+				sources.Add(path);
+			}
 			var missing = sources.Where(s => !File.Exists(Path.Combine(root, s))).ToList();
 			if (missing.Count > 0)
 				throw new InvalidDataException($"{Path.GetFileName(rsp)} lists files this checkout does not have ({missing[0]}); use the snapshot of this revision");
@@ -445,6 +494,8 @@ internal static class Program
 				.WithSpecificDiagnosticOptions(nowarn.Select(id => KeyValuePair.Create(id, ReportDiagnostic.Suppress)));
 			projects.Add(new Project(Path.GetFileNameWithoutExtension(rsp), trees, references, projectReferences, compilationOptions));
 		}
+		foreach (var (path, assembly) in unlisted.Where(u => !names.Contains(u.Assembly)))
+			throw new InvalidDataException($"--unlisted {path}: no response file builds {assembly}");
 		var tracked = projects.SelectMany(p => p.Trees).Select(t => Path.GetRelativePath(root, t.FilePath).Replace('\\', '/')).ToHashSet(StringComparer.Ordinal);
 		foreach (var file in TrackedSources(root).Where(f => !tracked.Contains(f)))
 			throw new InvalidDataException($"no response file compiles {file}; use the snapshot of this revision");

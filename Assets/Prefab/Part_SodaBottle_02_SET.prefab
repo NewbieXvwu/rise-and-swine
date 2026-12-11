@@ -5217,7 +5217,8 @@ MonoBehaviour:
   audioMaterial: 1
   m_jointType: 0
   m_partTier: 1
-  m_partType: 34
+  m_partId:
+    m_value: rs:soda_bottle
   m_autoAlign: 1
   m_flipped: 0
   m_gridRotation: 0

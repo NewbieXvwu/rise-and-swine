@@ -8,6 +8,11 @@ namespace RiseAndSwine.Menus
 {
 	public class ObjectiveSlot : MonoBehaviour
 	{
+		// The success animation runs this long, and a slot shows at most five
+		// snout rewards.
+		private const float AnimationDuration = 0.2f;
+		private const int MaxSnouts = 5;
+
 		private void Awake()
 		{
 			m_succeededImage = transform.Find("Succeeded").gameObject;
@@ -19,7 +24,7 @@ namespace RiseAndSwine.Menus
 		public void SetSucceeded()
 		{
 			bGrowing = true;
-			animTimer = 0.2f;
+			animTimer = AnimationDuration;
 		}
 
 		public void SetSucceededImmediate()
@@ -70,7 +75,7 @@ namespace RiseAndSwine.Menus
 				snoutReward.gameObject.SetActive(show);
 				if (show)
 				{
-					for (int snoutIndex = 0; snoutIndex < 5; snoutIndex++)
+					for (int snoutIndex = 0; snoutIndex < MaxSnouts; snoutIndex++)
 					{
 						Transform snout = snoutReward.Find(string.Format("SnoutReward{0:00}", snoutIndex + 1));
 						// The preview menu's slots have fewer than five snouts.
@@ -104,7 +109,7 @@ namespace RiseAndSwine.Menus
 				{
 					bGrowing = false;
 					bShrinking = true;
-					animTimer = 0.2f;
+					animTimer = AnimationDuration;
 					GetComponent<Renderer>().enabled = false;
 					m_succeededImage.GetComponent<Renderer>().enabled = true;
 				}

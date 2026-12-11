@@ -11,7 +11,7 @@ namespace RiseAndSwine.Online
 			Singleton<URLManager>.instance = this;
 		}
 
-		public void OpenURL(LinkType type)
+		public void OpenUrl(LinkType type)
 		{
 			switch (type)
 			{

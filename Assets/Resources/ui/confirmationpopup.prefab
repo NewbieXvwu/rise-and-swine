@@ -413,10 +413,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -5005061940367694919}
-  messageTargetObject: {fileID: 1427083684978771}
-  targetComponent: ConfirmationPopup
-  methodToInvoke: ExitGame
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -592,10 +588,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -4390125184018531093}
-  messageTargetObject: {fileID: 1427083684978771}
-  targetComponent: ConfirmationPopup
-  methodToInvoke: DismissDialog
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0

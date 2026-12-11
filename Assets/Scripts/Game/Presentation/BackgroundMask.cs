@@ -53,6 +53,15 @@ namespace RiseAndSwine.Presentation
 			}
 		}
 
+#if UNITY_EDITOR
+		// Whether owner holds a layer, for the test that destroys a popup's owner
+		// with its layer up.
+		internal static bool HeldByForTests(object owner)
+		{
+			return BackgroundMask.depthPositions != null && BackgroundMask.depthPositions.list.Exists(data => data.owner == owner);
+		}
+#endif
+
 		public static void Show(bool show, object owner, string sortingLayerName = "", Transform target = null, Vector3 offset = default(Vector3), bool smoothFade = false)
 		{
 			if (owner == null)

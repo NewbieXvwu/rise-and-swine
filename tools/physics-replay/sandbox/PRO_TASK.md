@@ -11,17 +11,31 @@ Keep exactly one manifest, `progress.json`, in that folder.
 Read it before doing anything else. It maps every guide file by its **SHA-256**
 to its report by **SHA-256** and to a status:
 
-- `accepted`: every acceptance seed of the report passed, 10 of 10 (its
-  entry says `"deliverable": true`);
+- `accepted`: every acceptance seed of the report passed, 10 of 10, and the
+  guide does not print (its entry says `"deliverable": true`). A revision
+  that `rs_sim.py guides` reports as `unchanged` from a revision already
+  accepted at 10 of 10 is accepted too: record `"unchangedFrom"` with the
+  accepted revision's SHA-256; that revision's report, or the `unchanged`
+  report naming it, is its evidence. It needs no trial and no acceptance of
+  its own;
 - `marginal`: the report passes `MIN_PASS` but not every seed
-  (`"accepted": true, "deliverable": false`, 8 or 9 of 10 by default);
-  the target stays on the work list;
+  (`"accepted": true, "everySeedPassed": false, "deliverable": false`, 8 or 9
+  of 10 by default); the target stays on the work list;
 - `failed`: the report exists and lists the attempts;
-- `in_progress`: an attempt is running, or the guide exists without a report.
+- `in_progress`: an attempt is running, the guide exists without a report, or
+  a 10/10 guide still prints (`PRNT`: `"everySeedPassed": true,
+  "deliverable": false`); remove the prints, which needs no new acceptance.
 
 A guide whose current hash has no matching report is not done, even if an older
-report for a previous revision was accepted. A report whose guide hash is no
-longer the guide on Drive is stale and must not be counted.
+report for a previous revision was accepted, unless `guides` reports its guide
+logic unchanged from an accepted revision (`unchanged`, above). A report whose
+guide hash is no longer the guide on Drive is stale and must not be counted.
+
+Write and upload `progress.json` at least every 15 minutes, and at the start
+of every upload batch before the batch's first new file, so the manifest on
+Drive always covers everything already uploaded; upload it once more last, in
+the order above. A session that ends abruptly must leave nothing unrecorded:
+the 2026-12-11 session uploaded 30 files after its last manifest.
 
 Upload order for every result is always:
 
@@ -147,8 +161,12 @@ Record the set as complete in `progress.json` only after that check passes.
 
   A batch is closed when every target in it is delivered (accepted by
   `rs_sim.py guides` at 10 of 10), has a coverage `infeasible`
-  verdict, or is `unsolved` with its budget spent (a `marginal` guide whose
-  budget is spent makes the target `unsolved`, with that guide as evidence); then take the next batch. Start non-primary targets only
+  verdict, is `unsolved` with its budget spent (a `marginal` guide whose
+  budget is spent makes the target `unsolved`, with that guide as evidence),
+  or is `open` with the reason `passive` (a no-input trial that completed and
+  no available action changed; see below, and do not spend touches on it).
+  Such a passive target does not block closing its batch; then take the next
+  batch. Start non-primary targets only
   after every primary target is closed. After the last batch, spend the
   remaining time on a second pass over the `unsolved` targets, easiest first,
   each with a new budget of the same size. An `unsolved` target is never a
@@ -196,8 +214,8 @@ Record the set as complete in `progress.json` only after that check passes.
   new seeds and the maintainer's own grader. Only that run counts: a guide
   that passes only in your sandbox is rejected.
 - A guide is a Python program under `tools/physics-replay/guides/`; its header
-  (`BLUEPRINT`, `TARGET`, `MIN_PASS`, `MAX_FRAMES`, `OPEN_LOOP`) is described in
-  `tools/physics-replay/README.md`.
+  (`BLUEPRINT`, `TARGET`, `MIN_PASS`, `MAX_FRAMES`, `OPEN_LOOP`, `TUNED`) is
+  described in `tools/physics-replay/README.md`.
 - **Acceptance** (`rs_sim.py guides`) draws new seeds from the OS for every run
   and records them in the report (`--seed-list` repeats a run afterwards);
   nobody knows them in advance. Each seed is another try of a player: the
@@ -215,6 +233,31 @@ Record the set as complete in `progress.json` only after that check passes.
   Any file, import other than `math`, network or process access ends the
   attempt as `rejected`. A guide is accepted when it reaches `MIN_PASS` (8 of
   10; the header may ask for more, not less).
+- **Trial before acceptance, twice at most.** `guides` refuses an acceptance
+  run in the sandbox when this session's telemetry has no trial of the exact
+  revision (guide path and SHA-256) that passed 10 of 10 authoring seeds
+  (`trial <guide> --count 10`), when the revision's last trial is below 10/10
+  or used fewer seeds, or when the target already had two acceptance runs. It
+  prints why and exits 2 before it loads a player, so a refusal costs no slot
+  time. The check reads the session telemetry; CI's smoke passes
+  `--package-acceptance`, so the package check still accepts the package's
+  guides on its own seeds. A target gets two complete acceptance gradings in
+  its budget: the first, and one after a revised guide whose trial passed
+  10/10. If neither reaches 10/10, record the target `unsolved` with both
+  reports and `stats --blueprint`, not a third acceptance. In the 2026-12-11
+  session 20 of 60 acceptances were below 10/10, and `episode_3/test17` spent
+  five acceptances on four revisions.
+- **No re-acceptance for cosmetic revisions.** `guides` compares the guide
+  logic: the AST without docstrings, comments and formatting-only `print`
+  calls (`guide_header.logic_sha256`, recorded on every trial and acceptance
+  line). If it equals a revision already accepted at 10/10, the tool prints
+  `same ...` and puts the revision under `unchanged` in the report instead of
+  running it. That revision needs no trial and no acceptance: record it as
+  accepted with `unchangedFrom` (the accepted revision's SHA-256) and the
+  accepted revision's report as its evidence. Removing `print` calls is such
+  a revision, so remove them before the final upload without spending a new
+  acceptance. In the 2026-12-11 session `episode_3/test27` r06 was accepted
+  again although it changed only a docstring.
 - **Closed loop is preferred; open loop must be declared.** The grader counts
   every `sim.state` and `sim.query` your guide actually makes and reports it
   per attempt (`observations`). An open-loop guide, one that never observes,
@@ -222,35 +265,68 @@ Record the set as complete in `progress.json` only after that check passes.
   other, and only with `OPEN_LOOP = True` in its header: an attempt with no
   observation fails if the header does not say so. Declare it honestly; do not
   add a `sim.state` call that decides nothing.
+- **Waypoints come from landmarks; tuned factors are declared.** A guide may
+  compute waypoints from landmarks it observes at run time (`goal`, `start`, a
+  span it measures). A number that is a property of one level, such as a
+  distance or a turning offset (`1.5 * (goal.x - start.x)`, `3 * span`), is a
+  named module constant declared in `TUNED` with a one-line reason:
+
+  ```python
+  TURN = 1.5
+  TUNED = {"TURN": "the turn column sits half a span past the goal"}
+  ```
+
+  `guide_header.py` checks the shape: an upper-case module-level number with a
+  one-line reason. It cannot tell a waypoint factor from another expression
+  structurally, so an inline level-specific multiplier is caught at review,
+  not by the tool; an undeclared one is rejected. A controller gain that works
+  on every level is not a tuned constant. The 2026-12-11 session's level_47
+  guide used `goal.x + 1.5 * (goal.x - start.x) + span / 2` without a
+  declaration.
 - **Do not submit a guide that never acts.** The report counts the gadget
   presses and touches of every attempt (`actionsIssued`). A guide that only
   watches replays the level as it is: one trajectory, whatever the seed, and
   no evidence of play. When the blueprint reaches the target with no input
   and no available action changes its run, record the target as `open` with
   the reason `passive`. Add the no-input session as evidence. Do not spend
-  approaches on touches that change nothing. Coverage's structural rules can
-  still make such a target `infeasible`.
+  approaches on touches that change nothing. A target verified `passive` does
+  not block closing its batch. Coverage's structural rules can still make such
+  a target `infeasible`.
+- **No `print` in delivered guides.** A `print` call is debugging output, not
+  part of the controller; the trial and acceptance reports already record the
+  guide's own output (`guideOutput`). `guides` marks a 10/10 guide that prints
+  `PRNT`, with `"everySeedPassed": true, "deliverable": false` and the printed
+  lines in the report, so it is not `accepted` in `progress.json` yet: remove
+  the prints and upload the same revision, which needs no new acceptance
+  (above). The 2026-12-11 session delivered 39 guides with 123 prints. The
+  package's older accepted guides keep their prints; this rule is for what you
+  deliver, so do not edit them.
 - **Deliver at 10 of 10.** Physics differs across CPUs and the maintainer's
   CI draws its own seeds and start lags on every run: guides that passed here
   at 8 or 9 of 10 fell to 5–7 of 10 in CI, and guides CI accepted at 8 or 9 of
   10 flapped from run to run (one fell to 7 of 10 and turned CI red). A guide
   counts as delivered (`accepted` in `progress.json`) only when every seed of
   your own `rs_sim.py guides` run passes, 10 of 10; the report marks it
-  `"deliverable": true` and the log line starts `ok`. A guide that passes
-  `MIN_PASS` but misses a seed (`MARG` in the log) is `marginal`: revise it
-  for margin within the target's budget. CI still accepts at 8 of 10; the
-  margin is what keeps a delivered guide above that bar. Never change
-  `MIN_PASS` for this; the margin is a delivery rule, not a header. Write closed-loop controllers that watch `sim.state`
-  every frame and react; while authoring, use small seeds (1, 2, 3, …) with
-  `rs_sim.py trial` (as a job) or `session start --perturb` to try them under
-  the same jitter. A target whose guide cannot reach the bar is `unsolved`,
-  never accepted with a lower `MIN_PASS`.
+  `"everySeedPassed": true`, it prints nothing (above), the entry says
+  `"deliverable": true`, and the log line starts `ok`. A revision whose logic
+  is unchanged from an accepted revision is delivered on that acceptance
+  (`unchanged`). A guide that passes `MIN_PASS` but misses a seed (`MARG` in
+  the log) is `marginal`, and a 10/10 guide that prints (`PRNT`) is not
+  deliverable: fix it and spend your remaining acceptance run within the
+  target's budget. CI still accepts at 8 of 10; the margin is what keeps a
+  delivered guide above that bar. Never change `MIN_PASS` for this; the
+  margin is a delivery rule, not a header. Write closed-loop controllers that
+  watch `sim.state` every frame and react; while authoring, use small seeds
+  (1, 2, 3, …) with `rs_sim.py trial` (as a job) or `session start --perturb`
+  to try them under the same jitter. A target whose guide cannot reach the bar
+  is `unsolved`, never accepted with a lower `MIN_PASS`.
 - Physics depends on the CPU model: the same guide and seed can end
   differently on another machine. A guide must hold across the perturbed
   seeds, not depend on one trajectory.
 - Retry a failed guide with a revised guide within the target's budget
-  (above). Reports are append-only on Drive; every revision gets a new report and a new manifest
-  entry.
+  (above); after the target's two acceptance runs, record it `unsolved` with
+  the evidence. Reports are append-only on Drive; every revision gets a new
+  report and a new manifest entry.
 
 ## Forbidden shortcuts
 
@@ -276,6 +352,9 @@ These invalidate the work. Do not:
   frames or alter the simulation;
 - guess, reuse or hardcode an acceptance seed, or a seed-specific outcome;
 - edit `MIN_PASS`, `TARGET` or a header to turn a failure into a pass;
+- pass `--package-acceptance` to `guides`: it is the CI smoke's package check
+  (`sandbox/smoke.py`) and switches the trial, two-run and `unchanged` rules
+  off; your telemetry line records it, and a job refuses it;
 - copy, rename or reuse another guide's report;
 - run a player outside the slot supervisor, kill only a supervisor and leave a
   player behind, or start a fifth player;
