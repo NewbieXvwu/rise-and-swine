@@ -226,7 +226,7 @@ internal static class IlMoves
 		{
 			baseTrailer = IlNamespaces.MonoScript(baseAssembly.MainModule, null, problems);
 			headTrailer = IlNamespaces.MonoScript(headAssembly.MainModule, null, problems);
-			mover.MapMonoScript(baseTrailer);
+			mover.MapMonoScript(baseTrailer, headTrailer);
 		}
 		if (problems.Count > 0)
 			return new Outcome(false, "refused:\n  " + string.Join("\n  ", problems.Distinct()));
@@ -1419,17 +1419,16 @@ internal static class IlMoves
 			}
 		}
 
-		public void MapMonoScript(List<string> table)
+		public void MapMonoScript(List<string> baseTable, List<string> headTable)
 		{
-			if (table.Count == 0)
+			if (baseTable.Count == 0)
 				return;
 			var owner = m_owner!;
 			var ownerEntry = $"{owner.Namespace}|{owner.Name}";
 			var flags = new Dictionary<string, string>(StringComparer.Ordinal);
-			var types = 0;
-			for (var i = 0; i < table.Count; i++)
+			for (var i = 0; i < baseTable.Count; i++)
 			{
-				var (path, entries) = ParseRow(table[i]);
+				var (path, entries) = ParseRow(baseTable[i]);
 				var kept = new List<string>();
 				foreach (var entry in entries)
 				{
@@ -1444,43 +1443,42 @@ internal static class IlMoves
 					else
 						kept.Add(entry);
 				}
-				table[i] = $"monoscript {path} [{string.Join("; ", kept)}]";
+				baseTable[i] = $"monoscript {path} [{string.Join("; ", kept)}]";
 			}
-			if (!table.Any(row => ParseRow(row).Entries.Any(e => e.EndsWith(" " + ownerEntry, StringComparison.Ordinal))))
+			if (!baseTable.Any(row => ParseRow(row).Entries.Any(e => e.EndsWith(" " + ownerEntry, StringComparison.Ordinal))))
 				Problem($"the base's MonoScript table has no row for {ownerEntry}");
-			foreach (var helper in m_helpers.Where(h => table.Any(row => ParseRow(row).Path == h.Plan.File)))
+			foreach (var helper in m_helpers.Where(h => baseTable.Any(row => ParseRow(row).Path == h.Plan.File)))
 				Problem($"the base's MonoScript table already has a row for {helper.Plan.File}");
 			foreach (var helper in m_helpers)
 			{
 				var entries = new List<string> { $"00000000 {helper.Namespace}|{helper.Name}" };
 				foreach (var nested in helper.Head!.NestedTypes.Where(t => m_nestedNames.Contains(t.Name) && helper.Plan.NestedTypes.Any(n => n.Name == t.Name)))
 					entries.Add($"{(flags.TryGetValue(nested.Name, out var f) ? f : "00000000")} {helper.Plan.Type}|{nested.Name}");
-				table.Add($"monoscript {helper.Plan.File} [{string.Join("; ", entries)}]");
-				types += entries.Count;
+				baseTable.Add($"monoscript {helper.Plan.File} [{string.Join("; ", entries)}]");
 			}
-			table.Sort(StringComparer.Ordinal);
-			// The table's counts: a file for each helper, and the types listed.
-			Count("TotalFiles", m_helpers.Count);
-			Count("TotalTypes", types - flags.Count);
+			baseTable.Sort(StringComparer.Ordinal);
+			// The generator writes the table's file and type counts as
+			// constants beside the arrays. They are redundant, and a compile
+			// without the AssetDatabase can leave them zero, so write each
+			// side's own decoded table counts; the arrays themselves are
+			// compared in the trailer.
+			Count(m_module, "TotalFiles", baseTable.Count);
+			Count(m_module, "TotalTypes", baseTable.Sum(row => ParseRow(row).Entries.Count));
+			Count(m_head, "TotalFiles", headTable.Count);
+			Count(m_head, "TotalTypes", headTable.Sum(row => ParseRow(row).Entries.Count));
 		}
 
-		private void Count(string field, int change)
+		private void Count(ModuleDefinition module, string field, int value)
 		{
-			var get = m_module.Types.FirstOrDefault(t => t.Name == "UnitySourceGeneratedAssemblyMonoScriptTypes_v1" && t.Namespace.Length == 0)
+			var get = module.Types.FirstOrDefault(t => t.Name == "UnitySourceGeneratedAssemblyMonoScriptTypes_v1" && t.Namespace.Length == 0)
 				?.Methods.FirstOrDefault(m => m.Name == "Get" && m.HasBody);
 			var store = get?.Body.Instructions.FirstOrDefault(i => i.OpCode == OpCodes.Stfld && i.Operand is FieldReference { Name: var name } && name == field);
 			var load = store?.Previous;
 			if (load == null || load.OpCode.Code is not (Code.Ldc_I4 or Code.Ldc_I4_S or >= Code.Ldc_I4_M1 and <= Code.Ldc_I4_8))
 			{
-				Problem($"the base's MonoScript table sets no {field} from a constant");
+				Problem($"{module.Assembly.Name.Name}'s MonoScript table sets no {field} from a constant");
 				return;
 			}
-			var value = load.OpCode.Code switch
-			{
-				Code.Ldc_I4 => (int)load.Operand,
-				Code.Ldc_I4_S => (sbyte)load.Operand,
-				_ => load.OpCode.Code - Code.Ldc_I4_0,
-			} + change;
 			// The form the compiler picks for the new value.
 			var constant = value switch
 			{
