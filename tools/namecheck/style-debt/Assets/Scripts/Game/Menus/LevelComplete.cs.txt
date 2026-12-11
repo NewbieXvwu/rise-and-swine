@@ -1,5 +1,5 @@
-decompiler-local|12
+decompiler-local|7
 field-name|16
-magic-number|54
-missing-summary|2
+magic-number|24
+missing-summary|1
 public-unity-field|4
