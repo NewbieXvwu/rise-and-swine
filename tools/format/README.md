@@ -268,6 +268,10 @@ refuses, with the reason:
 
 Fix the mapping (another name, or drop the entry) and run it again.
 
+A field the replay lists by name (a `[field-names]` line of
+`reflection-sites.txt`) is renamed, and `apply` lists the replay keys that
+change; see "Methods and fields that become properties (H5)" below.
+
 ### 3. Commit, prove, record
 
 Three commits, as in H1: the mapping file (and nothing else), the tool output
@@ -530,18 +534,6 @@ and refuses, with the reason:
   (`Func<object, string> f = JsonConvert.SerializeObject;`) writes whatever
   its delegate is given, so a parameter of type `object` or `Type` makes the
   types unknown and refuses every member;
-- a field that a line of `reflection-sites.txt` whose reason starts with
-  `[field-names]` can list: the replay writes every instance field of the
-  level's objects as a JSON key under its name (`SimIds.Fields`, describe and
-  the state records), finds a field by that name for `get` paths
-  (`SimWorld.Member`), and logs every public field of every event by name
-  (`SimAttempt.EventData`). Its old name would vanish from the JSON and
-  from any path that names it, and `[FormerlySerializedAs]` does not help.
-  A call whose types cannot be told lists the fields of every type of its
-  own assembly and the assemblies that assembly references, so this refuses
-  any instance field rename of Assembly-CSharp and the assemblies it uses
-  (Messages, Modding, the third-party ones), static fields and constants
-  aside;
 - a name namecheck finds the data looking up on the member's type, a base type
   or a derived type: level data (unless `levelDataName`), prefab, scene and
   asset YAML (unless `formerlySerializedAs` on a field: `MethodCaller` and
@@ -597,6 +589,10 @@ and refuses, with the reason:
   symbol than before other than the renamed member under its new name.
 
 Fix the mapping (another name, or drop the entry) and run it again.
+
+A field the replay lists by name (a `[field-names]` line of
+`reflection-sites.txt`) is renamed, and `apply` lists the replay keys that
+change; see "Methods and fields that become properties (H5)" below.
 
 ### 3. Commit, prove, record
 
@@ -744,10 +740,8 @@ reason:
   serializer that writes public members reaches its type, a string names it
   (reflection with `BindingFlags.Public` would stop finding it), level data
   looks it up on a type derived from its own (`GetField` finds no private
-  field of a base class), and its new name as a field rename would be (so a
-  `"field"` rename, or a `"private"` entry with a new name, of a type the
-  replay lists is refused: see `[field-names]` above; the field may keep its
-  name); for both, data or a constant string that names `X`, `get_X` or
+  field of a base class), and its new name as a field rename would be; for
+  both, data or a constant string that names `X`, `get_X` or
   `set_X`. A
   serializer given a `Type` that is not `typeof(X)`, or a value typed
   `object` (other than what an `XmlSerializer` made for a type is given),
@@ -765,6 +759,28 @@ reason:
   exempt (`SimWorld.EngineProperties` stops at the first game type);
 - any of the names in an inactive `#if` branch, or in a member access on a
   `dynamic` value (bound by name at run time).
+
+A field the replay lists by name is renamed, not refused. A line of
+`reflection-sites.txt` whose reason starts with `[field-names]` writes the
+names of the fields it lists: the replay's `describe` and `get` output
+(`SimIds.Fields`, for every instance field of the level's objects), the path
+segments `get` finds a field by (`SimWorld.Member`), and the event log, keyed
+by every public field of every event (`SimAttempt.EventData`). Those names are
+diagnostic output that follows the current field names, like a debugger's.
+They are not stored data: replay baselines hold hashes, and an accepted guide
+sees neither `get`, `describe` nor an EventManager event's data
+(`guide_api.py`). A script that asks `get` for an old name gets the replay's
+error naming the type and the field (`rs_sim.py selftest` exits 1). So that
+the change says so, `check-accessors` and `apply` (for renames too) end with
+"replay keys that change": one line for every accepted entry that renames a
+field such a line can list, with the site, in the Editor's compilations or a
+player's. A call whose types cannot be told lists the fields of every type of
+its own assembly and the assemblies that assembly references, so this covers
+every instance field of Assembly-CSharp and the assemblies it uses (Messages,
+Modding, the third-party ones); static fields and constants are not listed.
+Put the list in the PR body. The decision and the alternatives it replaced
+(the oldest `[FormerlySerializedAs]` name as a stable key, and refusing the
+rename) are in the game API note (`2026-12-11-game-api-shaping.md`, "回放字段名的取舍").
 
 `check-accessors` also says which fields need `[SerializeField]` (Unity
 serializes no delegate, so an `Action` field needs none, and a public field
@@ -887,8 +903,9 @@ in 5 configurations, 0 different.
 - Every `[SerializeField]` is one `check-accessors` asked for, every
   `[shape-neutral]` line in `reflection-sites.txt` says why its call cannot
   see a field made private or a property added, every call whose field
-  names are data (written out or looked up by them) is a `[field-names]`
-  line, and `game-api.txt`
+  names are written out (or looked up by them) is a `[field-names]` line,
+  the "replay keys that change" of `check-accessors` and `apply` are in the
+  PR body, and `game-api.txt`
   (namecheck check 33, once it exists) shows the members that changed shape.
 
 ## Control-flow rewrites (H4)

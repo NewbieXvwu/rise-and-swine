@@ -207,7 +207,10 @@ Record the set as complete in `progress.json` only after that check passes.
   only observe state, act (gadget, touch; a rope is cut by touching it) and
   step: it sees frames counted from when it takes over, never the seed, the
   start lag, the delays, the game clock, the level timer (`timeElapsed`),
-  `get` or `describe`. So a sequence timed in frames ("engine at frame 7")
+  `get`, `describe` or the data of a game (`EventManager`) event, whose keys
+  are field names that change with the code; events still arrive with their
+  type and frame, and the replay's own events (`Collected`, `PartEnabled`,
+  `PartDetached`, `JointBroken`, `PartInGoal`, `End`) keep their data. So a sequence timed in frames ("engine at frame 7")
   meets a different run on every seed; wait for the state you need instead.
   Any file, import other than `math`, network or process access ends the
   attempt as `rejected`. A guide is accepted when it reaches `MIN_PASS` (8 of
