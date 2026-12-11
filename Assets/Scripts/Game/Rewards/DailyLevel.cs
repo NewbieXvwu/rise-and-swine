@@ -16,10 +16,7 @@ namespace RiseAndSwine.Rewards
 
 		public int Count => (m_collectablePositions != null) ? m_collectablePositions.Count : 0;
 
-		public string GetKey()
-		{
-			return m_episodeIndex.ToString() + "-" + m_levelIndex.ToString();
-		}
+		public string Key => m_episodeIndex.ToString() + "-" + m_levelIndex.ToString();
 
 		public void AddPosition(Vector3 position)
 		{

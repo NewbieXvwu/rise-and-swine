@@ -20,7 +20,7 @@ namespace RiseAndSwine.Rewards
 
 		public void AddDaily(DailyLevel daily)
 		{
-			if (GetDaily(daily.GetKey()) == null)
+			if (GetDaily(daily.Key) == null)
 			{
 				m_dailyLevels.Add(daily);
 			}
@@ -30,7 +30,7 @@ namespace RiseAndSwine.Rewards
 		{
 			for (int i = 0; i < m_dailyLevels.Count; i++)
 			{
-				if (m_dailyLevels[i].GetKey().Equals(key))
+				if (m_dailyLevels[i].Key.Equals(key))
 				{
 					return m_dailyLevels[i];
 				}

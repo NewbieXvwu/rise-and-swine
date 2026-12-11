@@ -20,20 +20,23 @@ namespace RiseAndSwine.Online
 		private void Awake()
 		{
 			SetAsPersistant();
-			Rest = new PlayFabRest(GetPlayFabTitleID());
+			Rest = new PlayFabRest(PlayFabTitleID);
 			Leaderboard = gameObject.AddComponent<PlayFabLeaderboard>();
 			MatchMaking = gameObject.AddComponent<PlayFabMatchMaking>();
 			Users = gameObject.AddComponent<PlayFabUserHandling>();
 			HatchManager.onLogout += new Action(Logout);
 		}
 
-		public string GetPlayFabTitleID()
+		public string PlayFabTitleID
 		{
-			if (HatchManager.IsProductionBuild())
+			get
 			{
-				return productionTitleID;
+				if (HatchManager.IsProductionBuild)
+				{
+					return productionTitleID;
+				}
+				return devTitleID;
 			}
-			return devTitleID;
 		}
 
 		public void Login(HatchManager.HatchPlayer player)
