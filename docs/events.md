@@ -10,7 +10,7 @@ A call through a generic helper that hands its type argument on to the bus is li
 
 ## Summary
 
-- 37 event types, 158 send sites, 151 connect sites (116 with an owner), 149 disconnect sites.
+- 37 event types, 160 send sites, 153 connect sites (117 with an owner), 151 disconnect sites.
 - Helpers that pass their type argument on to the bus: `EventManager.SendCoroutine`, `EventManager.SendOnNextUpdate`, `PartEventTestSupport.RoundTrip`, `SimAttempt.SubscribeTo`.
 - Helpers no code calls, so their events are not listed below (they may be called through reflection): `SimAttempt.SubscribeTo`.
 - Event types nothing outside `TestSupport` sends (1): [`OwnedEventTestSupport.ProbeEvent`](#ownedeventtestsupportprobeevent).
@@ -493,6 +493,7 @@ Sent by:
 | Sender | File |
 |---|---|
 | `Localizer.RefreshLocalization` | [Localizer.cs](../Assets/Scripts/Game/Localization/Localizer.cs) |
+| `TextMeshLocaleTestSupport.CheckTextNeverActive` | [TextMeshLocaleTestSupport.cs](../Assets/Scripts/Game/TestSupport/TextMeshLocaleTestSupport.cs) |
 
 Received by:
 
@@ -501,6 +502,7 @@ Received by:
 | `RefreshLocalizer.ReloadLocalization` ([RefreshLocalizer.cs](../Assets/Scripts/Game/Localization/RefreshLocalizer.cs)) | `RefreshLocalizer constructor` ([RefreshLocalizer.cs](../Assets/Scripts/Game/Localization/RefreshLocalizer.cs)) | `TMP_Text` | elsewhere | `RefreshLocalizer.Dispose` ([RefreshLocalizer.cs](../Assets/Scripts/Game/Localization/RefreshLocalizer.cs)) |
 | `SpriteLocalizer.RefreshSpriteLocale` ([SpriteLocalizer.cs](../Assets/Scripts/Game/Localization/SpriteLocalizer.cs)) | `SpriteLocalizer.OnEnable` ([SpriteLocalizer.cs](../Assets/Scripts/Game/Localization/SpriteLocalizer.cs)) | `SpriteLocalizer` | OnEnable | `SpriteLocalizer.OnDisable` ([SpriteLocalizer.cs](../Assets/Scripts/Game/Localization/SpriteLocalizer.cs)) |
 | `TextMeshLocale.ReceiveLocalizationReloaded` ([TextMeshLocale.cs](../Assets/Scripts/Game/Localization/TextMeshLocale.cs)) | `TextMeshLocale.Init` ([TextMeshLocale.cs](../Assets/Scripts/Game/Localization/TextMeshLocale.cs)) | `TextMeshLocale` | elsewhere | `TextMeshLocale.OnDestroy` ([TextMeshLocale.cs](../Assets/Scripts/Game/Localization/TextMeshLocale.cs)) |
+| `later = lambda` ([TextMeshLocaleTestSupport.cs](../Assets/Scripts/Game/TestSupport/TextMeshLocaleTestSupport.cs)) | `TextMeshLocaleTestSupport.CheckTextNeverActive` ([TextMeshLocaleTestSupport.cs](../Assets/Scripts/Game/TestSupport/TextMeshLocaleTestSupport.cs)) | none | elsewhere | `TextMeshLocaleTestSupport.CheckTextNeverActive` ([TextMeshLocaleTestSupport.cs](../Assets/Scripts/Game/TestSupport/TextMeshLocaleTestSupport.cs)) |
 | `WorldTextFontFallbacks.OnLocalizationReloaded` ([WorldTextFontFallbacks.cs](../Assets/Scripts/Game/Ui/WorldTextFontFallbacks.cs)) | `WorldTextFontFallbacks.Install` ([WorldTextFontFallbacks.cs](../Assets/Scripts/Game/Ui/WorldTextFontFallbacks.cs)) | none | elsewhere | `WorldTextFontFallbacks.RestoreEditorFallbacks` ([WorldTextFontFallbacks.cs](../Assets/Scripts/Game/Ui/WorldTextFontFallbacks.cs)) |
 
 ## Menus
@@ -711,6 +713,7 @@ Sent by:
 | Sender | File |
 |---|---|
 | `PlayerProgress.CheckLevelUp` | [PlayerProgress.cs](../Assets/Scripts/Game/Saves/PlayerProgress.cs) |
+| `PlayModeSmokeTestSupport.Runner.DriveWorkshopReward` | [PlayModeSmokeTestSupport.cs](../Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs) |
 
 Received by:
 
@@ -718,6 +721,7 @@ Received by:
 |---|---|---|---|---|
 | `WorkshopMenu.OnPlayerLevelUp` ([WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs)) | `WorkshopMenu.WaitForReward` ([WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs)) | `WorkshopMenu` | elsewhere | `WorkshopMenu.CollectReward` ([WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs)) |
 | `LootWheelPopup.OnLevelUpEvent` ([LootWheelPopup.cs](../Assets/Scripts/Game/Rewards/LootWheelPopup.cs)) | `LootWheelPopup.Awake` ([LootWheelPopup.cs](../Assets/Scripts/Game/Rewards/LootWheelPopup.cs)) | `LootWheelPopup` | Awake | `LootWheelPopup.OnDestroy` ([LootWheelPopup.cs](../Assets/Scripts/Game/Rewards/LootWheelPopup.cs)) |
+| `later = lambda` ([PlayModeSmokeTestSupport.cs](../Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs)) | `PlayModeSmokeTestSupport.Runner.DriveWorkshopReward` ([PlayModeSmokeTestSupport.cs](../Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs)) | `PlayModeSmokeTestSupport.Runner` | elsewhere | `PlayModeSmokeTestSupport.Runner.DriveWorkshopReward` ([PlayModeSmokeTestSupport.cs](../Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs)) |
 
 ### `PlayerChangedEvent`
 
