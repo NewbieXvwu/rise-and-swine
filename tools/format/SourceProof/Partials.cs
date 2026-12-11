@@ -6,9 +6,9 @@ namespace SourceProof;
 
 // The type declarations of the given files, one per line:
 // FILE<TAB>FULL.NAME<TAB>partial|plain<TAB>top|nested. compare_il.py reads them to tell a
-// part file of a split type from an unrelated file. Each file is parsed
-// without symbols and with every symbol its #if directives test, so a type
-// either branch of a plain `#if X` declares is listed.
+// part file of a split type from an unrelated file. Each file is parsed with
+// define sets that make every #if, #elif and #else branch active at least
+// once (Symbols.Sets), so a type any branch declares is listed.
 internal static class Partials
 {
 	public static int Run(string root, List<string> files)
@@ -17,8 +17,7 @@ internal static class Partials
 		{
 			var text = File.ReadAllText(Path.Combine(root, file));
 			var found = new SortedSet<(string Name, bool Partial, bool Nested)>();
-			var symbols = Symbols.Tested(CSharpSyntaxTree.ParseText(text, new CSharpParseOptions(LanguageVersion.Preview)));
-			foreach (var defines in new[] { Array.Empty<string>(), symbols.ToArray() })
+			foreach (var defines in Symbols.Sets(CSharpSyntaxTree.ParseText(text, new CSharpParseOptions(LanguageVersion.Preview))))
 			{
 				var tree = CSharpSyntaxTree.ParseText(text, new CSharpParseOptions(LanguageVersion.Preview).WithPreprocessorSymbols(defines));
 				foreach (var member in tree.GetRoot().DescendantNodes().OfType<MemberDeclarationSyntax>()

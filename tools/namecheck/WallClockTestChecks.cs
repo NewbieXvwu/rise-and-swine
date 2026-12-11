@@ -16,11 +16,11 @@ namespace NameCheck;
 ///
 /// Test code is every first-party file under Assets/Tests and in a
 /// TestSupport folder, read in every #if branch (through Sources, so
-/// RenameMembers checks the text a rename would write). Code inside the class
-/// TestTimeout in its own file is exempt, and so are the reads in Allowed: by
-/// file, member and API, each occurrence counted, so another read or another
-/// clock in an allowed method is reported and an entry nothing matches any
-/// more is stale. A read through an alias is reported where the alias is
+/// RenameMembers checks the text a rename would write). TestTimeout itself is
+/// game code (Game/Core, H5 step 2a) and outside the check. The reads in
+/// Allowed are exempt: by file, member and API, each occurrence counted, so
+/// another read or another clock in an allowed method is reported and an
+/// entry nothing matches any more is stale. A read through an alias is reported where the alias is
 /// used. The project does not compile outside Unity: a stub of the Unity
 /// clocks binds the Unity members, the runtime binds the rest.
 /// </summary>
@@ -77,11 +77,6 @@ namespace UnityEditor
 		"System.Diagnostics.Stopwatch", "UnityEngine.WaitForSecondsRealtime",
 	};
 
-	// The class that counts a test's waits, in its own file; its own reads
-	// are the point. A class of the same name elsewhere is not exempt.
-	private const string Implementation = "TestTimeout";
-	internal const string ImplementationPath = "Assets/Scripts/Game/TestSupport/TestTimeout.cs";
-
 	private const string RealTime = "Time.realtimeSinceStartupAsDouble";
 
 	/// <summary>The reads that stay, by file, Type.Member and API, each with how many there are and why.</summary>
@@ -123,16 +118,6 @@ namespace UnityEditor
 				.Select(symbols => Sources.Parse(text, options.WithPreprocessorSymbols(symbols), path))
 				.ToList());
 		}).ToList();
-		var implementation = variants.FirstOrDefault(v => v.Relative == ImplementationPath);
-		string? exemptNamespace = null;
-		if (implementation.Trees == null)
-		{
-			problems.Add($"{ImplementationPath}: the wall clock check exempts the class {Implementation} in this file, which does not exist");
-		}
-		else
-		{
-			exemptNamespace = GameCode.OnlyClass(Implementation, implementation.Trees.Select(t => t.GetRoot()), problems, "the wall clock check");
-		}
 		var baseTrees = variants.Select(v => v.Trees[0]).ToList();
 		var compilation = CSharpCompilation.Create(
 			"WallClockTestChecks",
@@ -153,8 +138,7 @@ namespace UnityEditor
 			foreach (var tree in trees)
 			{
 				var variant = tree == trees[0] ? compilation : compilation.ReplaceSyntaxTree(trees[0], tree);
-				Collect(tree, variant.GetSemanticModel(tree), found,
-					node => relative == ImplementationPath && GameCode.InsideClass(node, Implementation, exemptNamespace));
+				Collect(tree, variant.GetSemanticModel(tree), found);
 			}
 			foreach (var group in found.Values.GroupBy(f => (f.Member, f.Api)))
 			{
@@ -188,7 +172,7 @@ namespace UnityEditor
 	internal static bool IsTestCode(string relative) =>
 		relative.StartsWith("Assets/Tests/", StringComparison.Ordinal) || GameCode.IsTestSupport(relative);
 
-	private static void Collect(SyntaxTree tree, SemanticModel model, SortedDictionary<int, (int, string, string)> found, Func<SyntaxNode, bool> exempt)
+	private static void Collect(SyntaxTree tree, SemanticModel model, SortedDictionary<int, (int, string, string)> found)
 	{
 		var root = tree.GetRoot();
 		// Names this file's using directives give a type: `Sw` in
@@ -209,7 +193,7 @@ namespace UnityEditor
 			}
 			// A using directive reads nothing; its alias is reported where it
 			// is used.
-			if (exempt(name) || InNameOrTypeOf(name) || name.Ancestors().Any(a => a is UsingDirectiveSyntax))
+			if (InNameOrTypeOf(name) || name.Ancestors().Any(a => a is UsingDirectiveSyntax))
 			{
 				continue;
 			}
