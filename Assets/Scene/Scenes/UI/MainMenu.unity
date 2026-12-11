@@ -36188,10 +36188,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 133914331}
-  messageTargetObject: {fileID: 0}
-  targetComponent: MainMenu
-  methodToInvoke: OpenConfirmationPopup
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -36250,10 +36246,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1730}
-  messageTargetObject: {fileID: 474}
-  targetComponent: ConfirmationPopup
-  methodToInvoke: DismissDialog
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -36990,10 +36982,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1855463147}
-  messageTargetObject: {fileID: 261}
-  targetComponent: AudioButton
-  methodToInvoke: ToggleAudio
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -37130,10 +37118,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1761401755}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -37795,10 +37779,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1776}
-  messageTargetObject: {fileID: 0}
-  targetComponent: MainMenu
-  methodToInvoke: LaunchTwitter
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -38025,10 +38005,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1789}
-  messageTargetObject: {fileID: 379}
-  targetComponent: MainMenu
-  methodToInvoke: OpenShop
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -38057,10 +38033,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1788}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -38654,10 +38626,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1714872863}
-  messageTargetObject: {fileID: 379}
-  targetComponent: MainMenu
-  methodToInvoke: InfoButtonPressed
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -38698,10 +38666,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1826}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -38924,10 +38888,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1837}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -39476,10 +39436,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1452902547}
-  messageTargetObject: {fileID: 379}
-  targetComponent: MainMenu
-  methodToInvoke: OpenLevelMenu
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -39744,10 +39700,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1815672441}
-  messageTargetObject: {fileID: 217}
-  targetComponent: Dialog
-  methodToInvoke: Close
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -39966,10 +39918,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1885}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -40374,10 +40322,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1162392657}
-  messageTargetObject: {fileID: 379}
-  targetComponent: MainMenu
-  methodToInvoke: OpenShop
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -40557,10 +40501,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1426257271}
-  messageTargetObject: {fileID: 0}
-  targetComponent: MainMenu
-  methodToInvoke: LaunchFacebook
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -41331,10 +41271,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1654049203}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -41395,10 +41331,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 754181890}
-  messageTargetObject: {fileID: 261}
-  targetComponent: AudioButton
-  methodToInvoke: ToggleAudio
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -41457,10 +41389,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 222563246}
-  messageTargetObject: {fileID: 156}
-  targetComponent: AudioButton
-  methodToInvoke: ToggleAudio
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -41605,10 +41533,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 379}
-  targetComponent: MainMenu
-  methodToInvoke: SocialButtonpressed
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -41810,10 +41734,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 474566638}
-  messageTargetObject: {fileID: 0}
-  targetComponent: MainMenu
-  methodToInvoke: OpenConfirmationPopup
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -41917,10 +41837,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1975}
-  messageTargetObject: {fileID: 0}
-  targetComponent: MainMenu
-  methodToInvoke: OpenCredits
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -42137,10 +42053,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1535441950}
-  messageTargetObject: {fileID: 379}
-  targetComponent: MainMenu
-  methodToInvoke: OpenConfirmationPopup
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -42201,10 +42113,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1975896843}
-  messageTargetObject: {fileID: 156}
-  targetComponent: AudioButton
-  methodToInvoke: ToggleAudio
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -42780,10 +42688,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 2018}
-  messageTargetObject: {fileID: 379}
-  targetComponent: MainMenu
-  methodToInvoke: SetFullscreen
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -42902,10 +42806,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 379}
-  targetComponent: MainMenu
-  methodToInvoke: OpenSandboxIAP
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -43221,10 +43121,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 2034}
-  messageTargetObject: {fileID: 0}
-  targetComponent: MainMenu
-  methodToInvoke: OpenConfirmationPopup
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -43428,10 +43324,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 2043}
-  messageTargetObject: {fileID: 0}
-  targetComponent: MainMenu
-  methodToInvoke: LaunchYoutubeFilm
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -43523,10 +43415,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 504275552}
-  messageTargetObject: {fileID: 474}
-  targetComponent: ConfirmationPopup
-  methodToInvoke: ExitGame
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -43606,10 +43494,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1705547725}
-  messageTargetObject: {fileID: 0}
-  targetComponent: MainMenu
-  methodToInvoke: OpenGameCenter
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -44207,10 +44091,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 955777061}
-  messageTargetObject: {fileID: 0}
-  targetComponent: MainMenu
-  methodToInvoke: OpenCredits
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -45064,10 +44944,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 2121}
-  messageTargetObject: {fileID: 379}
-  targetComponent: MainMenu
-  methodToInvoke: OpenLevelMenu
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
