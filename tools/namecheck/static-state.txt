@@ -115,6 +115,9 @@ RcasRendererFeature.Con	cleared	Read only while Enabled is on, and DesktopGraphi
 RcasRendererFeature.Available	domain	Set by Create and Dispose of the renderer feature asset, which outlives Play mode and is not created again without a domain reload; a reset would turn RCAS off.
 RcasRendererFeature.s_lastBaseCamera	cleared	FindLastBaseCamera rewrites it from beginContextRendering at the start of every frame, before AddRenderPasses compares cameras with it.
 
+[Assets/Scripts/Game/Replay/ReplayFixture.cs]
+ReplayFixture.EpisodeAsset	cache	PhysicsReplay.ProvideEpisodeAssets sets it to PhysicsReplay.EpisodeAsset when the Editor loads the domain ([InitializeOnLoadMethod]); that method is the same in every Play session.
+
 [Assets/Scripts/Game/Replay/SimHost.cs]
 SimHost.s_strict	const	The JSON load settings are built once and only passed to JToken.Parse, never changed.
 
@@ -146,6 +149,9 @@ WPFPrefs.m_crypto	const	The cipher derived from the fixed key; never written.
 
 [Assets/Scripts/Game/SpineBake/SpineCompactMath.cs]
 SpineCompactMath.s_sine	const	The sine table the static constructor fills; nothing writes it afterwards.
+
+[Assets/Scripts/Game/SpineBake/SpineCompactPlayback.cs]
+SpineCompactPlayback.RealTimeDelta	cleared	GameTime.ProvideSpineRealTime sets it at subsystem registration of every Play session, before any Update reads it; SpineBake cannot reference GameTime to reset it itself.
 
 [Assets/Scripts/Game/Store/AlienCustomizationManager.cs]
 AlienCustomizationManager.s_initialized	cache	Set when Initialize has built s_unlockOrder from the alien_part_craft_order config and the part prefabs, which do not change between Play sessions; the static constructor that calls it does not run again, so a reset would never rebuild it.

@@ -8,6 +8,7 @@ namespace RiseAndSwine.Core
 		public static Transform FindChildRecursively(this Transform root, string name)
 		{
 			Transform transform = root.Find(name);
+			// Not a direct child: the search goes on through the children.
 			if (transform)
 			{
 				return transform;
@@ -27,6 +28,7 @@ namespace RiseAndSwine.Core
 		public static Transform FindChildOrInstantiate(this Transform root, string name, UnityEngine.Object original, Vector3 position, Quaternion rotation)
 		{
 			Transform transform = root.Find(name);
+			// Find or make: a missing child is created.
 			if (!transform)
 			{
 				transform = ((GameObject)UnityEngine.Object.Instantiate(original, position, rotation)).transform;

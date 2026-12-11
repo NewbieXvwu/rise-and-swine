@@ -18,7 +18,8 @@ internal static class IlProof
 {
 	public static int Run(string basePath, string headPath, string? dumpDir, List<string> search, bool localNames = false,
 		List<FormatShared.MemberRename>? memberRenames = null, IReadOnlyCollection<string>? skipBodies = null,
-		bool generatedNames = false, IlNamespaces.Map? namespaceMap = null, IReadOnlyCollection<string>? dropAttributes = null)
+		bool generatedNames = false, IlNamespaces.Map? namespaceMap = null, bool partialSplit = false, List<IlMoves.Move>? memberMoves = null,
+		IReadOnlyCollection<string>? dropAttributes = null)
 	{
 		List<string> a, b;
 		if (dropAttributes is { Count: > 0 } && (namespaceMap != null || memberRenames != null))
@@ -29,6 +30,12 @@ internal static class IlProof
 			? (_, attribute) => dropAttributes.Contains(attribute.AttributeType.FullName)
 			: null;
 		var renamed = "";
+		if (partialSplit || memberMoves != null)
+		{
+			if (namespaceMap != null || memberRenames != null || generatedNames || skipBodies is { Count: > 0 } || drop != null)
+				throw new ArgumentException("--partial-split and --member-moves are proofs of their own; run them without the other mappings");
+			return IlLayout.Run(basePath, headPath, dumpDir, search, localNames, memberMoves);
+		}
 		if (namespaceMap != null && (memberRenames != null || generatedNames || skipBodies is { Count: > 0 }))
 			throw new ArgumentException("--namespace-map is a proof of its own; run it without the other mappings");
 		if (memberRenames != null && skipBodies is { Count: > 0 })
@@ -159,6 +166,12 @@ internal static class IlProof
 	[ThreadStatic]
 	private static List<string>? s_monoScript;
 
+	// Set while either side of a partial split or member move is dumped
+	// (IlLayout): methods, properties and events compared as sets, fields in
+	// order, nested types by name.
+	[ThreadStatic]
+	private static IlLayout.State? s_layout;
+
 	// With localNames, the fields the compiler names after locals are compared
 	// without those names: locals hoisted into an iterator or async state
 	// machine (`<name>5__2`) and locals captured by a lambda (a display-class
@@ -170,7 +183,7 @@ internal static class IlProof
 	public static List<string> Dump(string path, List<string> search, bool localNames = false, Action<ModuleDefinition>? transform = null,
 		Func<ICustomAttributeProvider, CustomAttribute, bool>? skipAttribute = null, IReadOnlyCollection<string>? skipBodies = null,
 		GeneratedNames.Map? generatedMap = null, IlNamespaces.Map? namespaceMap = null, bool mapBase = true, List<string>? problems = null,
-		Action<int>? moved = null, List<string>? order = null)
+		Action<int>? moved = null, List<string>? order = null, IlLayout.State? layout = null)
 	{
 		using var resolver = namespaceMap != null ? new IlNamespaces.ReferenceResolver(search) : new DefaultAssemblyResolver();
 		foreach (var directory in search)
@@ -182,6 +195,16 @@ internal static class IlProof
 		s_skipAttribute = skipAttribute;
 		s_skipBodies = skipBodies == null ? null : new HashSet<string>(skipBodies, StringComparer.Ordinal);
 		s_generatedMap = generatedMap;
+		s_layout = layout;
+		if (layout != null)
+		{
+			problems ??= new List<string>();
+			layout.MonoScript = IlNamespaces.DecodeMonoScript(assembly.MainModule, problems);
+			layout.UnityObjects = IlLayout.UnityObjectEntries(assembly.MainModule);
+			layout.Tail = IlNamespaces.FactoryRegistrations(assembly.MainModule, null, Name, problems);
+			layout.Tail.Add(IlNamespaces.CallerInfo(assembly.MainModule, unityOnly: true));
+			order?.AddRange(assembly.MainModule.Types.Where(t => !layout.NewTypes.Contains(t.FullName)).Select(t => Name(t)));
+		}
 		if (namespaceMap != null)
 		{
 			var unnested = mapBase ? IlNamespaces.Unnest(assembly.MainModule, namespaceMap, problems ?? new List<string>()) : 0;
@@ -215,6 +238,7 @@ internal static class IlProof
 			s_typeMap = null;
 			s_thisAssembly = null;
 			s_monoScript = null;
+			s_layout = null;
 		}
 	}
 
@@ -257,22 +281,25 @@ internal static class IlProof
 		AddAttributes(lines, "", module);
 		// The compiler lists references in the order the code first uses them,
 		// which moved sources change: a namespace pass compares them as a set.
+		var sorted = s_monoScript != null || s_layout != null;
 		var references = module.AssemblyReferences.Select(r => $"assemblyref {r.FullName} {r.Attributes}");
-		lines.AddRange(s_monoScript == null ? references : references.OrderBy(r => r, StringComparer.Ordinal));
+		lines.AddRange(sorted ? references.OrderBy(r => r, StringComparer.Ordinal) : references);
 		var modules = module.ModuleReferences.Select(r => $"moduleref {r.Name}");
-		lines.AddRange(s_monoScript == null ? modules : modules.OrderBy(r => r, StringComparer.Ordinal));
+		lines.AddRange(sorted ? modules.OrderBy(r => r, StringComparer.Ordinal) : modules);
 		foreach (var exported in module.ExportedTypes)
 			lines.Add($"exported {exported.FullName} {exported.Attributes} from {Scope(exported.Scope)}");
 		foreach (var resource in module.Resources)
+			lines.Add(ResourceLine(resource));
+		if (s_layout != null)
 		{
-			var detail = resource switch
-			{
-				EmbeddedResource embedded => Convert.ToHexString(SHA256.HashData(embedded.GetResourceData())),
-				LinkedResource linked => "file " + linked.File,
-				AssemblyLinkedResource linked => "assembly " + linked.Assembly.FullName,
-				_ => "",
-			};
-			lines.Add($"resource {resource.Name} {resource.ResourceType} {resource.Attributes} {detail}");
+			// Top-level types in definition order, a type the head adds (a
+			// member move's new type) after them by name.
+			foreach (var type in module.Types.Where(t => !s_layout.NewTypes.Contains(t.FullName)))
+				AddTypeTree(lines, type);
+			foreach (var type in module.Types.Where(t => s_layout.NewTypes.Contains(t.FullName)).OrderBy(t => Name(t), StringComparer.Ordinal))
+				AddTypeTree(lines, type);
+			lines.AddRange(s_layout.Tail);
+			return lines;
 		}
 		if (s_monoScript == null)
 		{
@@ -317,42 +344,95 @@ internal static class IlProof
 			yield return nested;
 	}
 
+	// A type and its nested types, which a partial split may declare in
+	// another order (a part's types come with the file), by name.
+	private static void AddTypeTree(List<string> lines, TypeDefinition type)
+	{
+		AddType(lines, type);
+		foreach (var nested in type.NestedTypes.OrderBy(t => Name(t), StringComparer.Ordinal))
+			AddTypeTree(lines, nested);
+	}
+
+	private static bool IsCompilerGenerated(TypeDefinition type) =>
+		type.Name.StartsWith('<') && type.CustomAttributes.Any(a => a.AttributeType.FullName == "System.Runtime.CompilerServices.CompilerGeneratedAttribute");
+
+	// A resource with its contents (an embedded one's SHA-256), so a changed
+	// resource is a difference even where its name and type are the same.
+	internal static string ResourceLine(Resource resource)
+	{
+		var detail = resource switch
+		{
+			EmbeddedResource embedded => Convert.ToHexString(SHA256.HashData(embedded.GetResourceData())),
+			LinkedResource linked => "file " + linked.File,
+			AssemblyLinkedResource linked => "assembly " + linked.Assembly.FullName,
+			_ => "",
+		};
+		return $"resource {resource.Name} {resource.ResourceType} {resource.Attributes} {detail}";
+	}
+
 	internal static void AddType(List<string> lines, TypeDefinition type)
 	{
-		lines.Add($"type {Name(type)} {type.Attributes} base={(type.BaseType == null ? "-" : Name(type.BaseType))} pack={type.PackingSize} size={type.ClassSize}");
-		AddGenericParameters(lines, "  ", type);
-		foreach (var implementation in type.Interfaces)
+		if (s_layout != null && s_layout.NewTypes.Contains(type.FullName))
+			lines.Add($"type {Name(type)} (new in the head: its declaration is not compared)");
+		else
 		{
-			lines.Add($"  implements {Name(implementation.InterfaceType)}");
-			AddAttributes(lines, "    ", implementation);
+			lines.Add($"type {Name(type)} {type.Attributes} base={(type.BaseType == null ? "-" : Name(type.BaseType))} pack={type.PackingSize} size={type.ClassSize}");
+			AddGenericParameters(lines, "  ", type);
+			foreach (var implementation in type.Interfaces)
+			{
+				lines.Add($"  implements {Name(implementation.InterfaceType)}");
+				AddAttributes(lines, "    ", implementation);
+			}
+			AddAttributes(lines, "  ", type);
+			AddSecurity(lines, "  ", type);
 		}
-		AddAttributes(lines, "  ", type);
-		AddSecurity(lines, "  ", type);
-		foreach (var field in type.Fields)
+		// With a layout, fields stay in order (their order is the type's
+		// layout and what Unity serializes), except in a compiler-generated
+		// type, where it is the order the compiler met the code that needed
+		// them (the lambda caches of `<>c`, <PrivateImplementationDetails>).
+		var fields = type.Fields.Select(field => Block(block =>
 		{
 			var constant = field.HasConstant ? " = " + Value(field.Constant) : "";
 			var data = field.InitialValue is { Length: > 0 } initial ? " data=" + Convert.ToHexString(initial) : "";
 			var offset = field.HasLayoutInfo ? $" offset={field.Offset}" : "";
 			var rva = field.RVA != 0 ? " rva" : "";
-			lines.Add($"  field {field.Attributes} {Name(field.FieldType)} {FieldName(type, field.Name)}{constant}{data}{offset}{rva}{Marshal(field)}");
-			AddAttributes(lines, "    ", field);
-		}
-		foreach (var property in type.Properties)
+			block.Add($"  field {field.Attributes} {Name(field.FieldType)} {FieldName(type, field.Name)}{constant}{data}{offset}{rva}{Marshal(field)}");
+			AddAttributes(block, "    ", field);
+		}));
+		AddBlocks(lines, fields, s_layout != null && IsCompilerGenerated(type));
+		AddBlocks(lines, type.Properties.Select(property => Block(block =>
 		{
 			var parameters = string.Join(", ", property.Parameters.Select(p => Name(p.ParameterType)));
-			lines.Add($"  property {property.Attributes} {(property.HasThis ? "instance " : "")}{Name(property.PropertyType)} {Member(property.Name)}[{parameters}] "
+			block.Add($"  property {property.Attributes} {(property.HasThis ? "instance " : "")}{Name(property.PropertyType)} {Member(property.Name)}[{parameters}] "
 				+ $"get={Short(property.GetMethod)} set={Short(property.SetMethod)} other=[{string.Join(", ", property.OtherMethods.Select(Short))}]"
 				+ (property.HasConstant ? " = " + Value(property.Constant) : ""));
-			AddAttributes(lines, "    ", property);
-		}
-		foreach (var e in type.Events)
+			AddAttributes(block, "    ", property);
+		})), s_layout != null);
+		AddBlocks(lines, type.Events.Select(e => Block(block =>
 		{
-			lines.Add($"  event {e.Attributes} {Name(e.EventType)} {Member(e.Name)} add={Short(e.AddMethod)} remove={Short(e.RemoveMethod)} "
+			block.Add($"  event {e.Attributes} {Name(e.EventType)} {Member(e.Name)} add={Short(e.AddMethod)} remove={Short(e.RemoveMethod)} "
 				+ $"raise={Short(e.InvokeMethod)} other=[{string.Join(", ", e.OtherMethods.Select(Short))}]");
-			AddAttributes(lines, "    ", e);
-		}
-		foreach (var method in type.Methods)
-			AddMethod(lines, method);
+			AddAttributes(block, "    ", e);
+		})), s_layout != null);
+		AddBlocks(lines, type.Methods.Select(method => Block(block => AddMethod(block, method))), s_layout != null);
+	}
+
+	private static List<string> Block(Action<List<string>> add)
+	{
+		var block = new List<string>();
+		add(block);
+		return block;
+	}
+
+	// The members' lines, in metadata order or sorted by their whole text
+	// (a member's first line names it with its signature).
+	private static void AddBlocks(List<string> lines, IEnumerable<List<string>> blocks, bool sorted)
+	{
+		var list = blocks.ToList();
+		if (sorted)
+			list.Sort((x, y) => string.CompareOrdinal(string.Join("\n", x), string.Join("\n", y)));
+		foreach (var block in list)
+			lines.AddRange(block);
 	}
 
 	private static string Short(MethodReference? method) => method == null ? "-" : Name(method);
@@ -389,7 +469,11 @@ internal static class IlProof
 			return;
 		}
 		var body = method.Body;
-		lines.Add($"    body maxstack={body.MaxStackSize} initlocals={body.InitLocals} size={body.CodeSize}");
+		// The namespace and layout proofs rewrite a few generated bodies (the
+		// MonoScript table's, the factory registrations'), so the size is
+		// that of the code dumped; for any other body it is the same number.
+		var size = s_monoScript != null || s_layout != null ? body.Instructions.Sum(i => i.GetSize()) : body.CodeSize;
+		lines.Add($"    body maxstack={body.MaxStackSize} initlocals={body.InitLocals} size={size}");
 		foreach (var local in body.Variables)
 			lines.Add($"      local {local.Index} {Name(local.VariableType)}");
 		foreach (var instruction in body.Instructions)

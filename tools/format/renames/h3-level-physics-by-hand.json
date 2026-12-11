@@ -1,0 +1,6 @@
+[
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.LevelBalloon.collected", "new": "m_collected" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.LevelRigidbody.HingeJointValues.connectedBody", "new": "ConnectedBody" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.LevelRigidbody.HingeJointValues.anchor", "new": "Anchor" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.LevelRigidbody.HingeJointValues.limits", "new": "Limits" }
+]

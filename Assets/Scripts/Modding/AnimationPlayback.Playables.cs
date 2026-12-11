@@ -490,6 +490,7 @@ namespace RiseAndSwine.Modding
 				}
 				Transform targetTransform = transform.Find(binding.path);
 				IPlaybackColorTarget colorTarget = null;
+				// As Unity's animation does, a curve for a path the object lacks does nothing.
 				if (targetTransform)
 				{
 					foreach (MonoBehaviour behaviour in targetTransform.GetComponents<MonoBehaviour>())
