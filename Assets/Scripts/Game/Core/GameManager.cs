@@ -628,11 +628,6 @@ namespace RiseAndSwine.Core
 			Singleton<Loader>.Instance.LoadLevel("RaceLevelSelection", GameManager.GameState.RaceLevelSelection, true, true);
 		}
 
-		public void LoadSandboxLevelSelectionAndOpenIapMenu()
-		{
-			LoadSandboxLevelSelection();
-		}
-
 		public void ReloadCurrentLevel(bool showLoadingScreen)
 		{
 			GameProgress.SetString(ProgressKeys.ReplayLevel, SceneManager.GetActiveScene().name, GameProgress.Location.Local);

@@ -116,7 +116,7 @@ namespace RiseAndSwine.Parts
 		public void OnEnable()
 		{
 			attachType = AttachType.None;
-			allowSticking(true);
+			AllowSticking(true);
 			if (transform.parent != null)
 			{
 				transform.position = transform.parent.position;
@@ -140,11 +140,11 @@ namespace RiseAndSwine.Parts
 			{
 				Destroy(m_dynamicJoint);
 			}
-			allowSticking(false);
+			AllowSticking(false);
 			attachType = AttachType.None;
 		}
 
-		public void allowSticking(bool allow)
+		public void AllowSticking(bool allow)
 		{
 			m_stickingAllowed = allow;
 			GetComponent<Collider>().isTrigger = !allow;

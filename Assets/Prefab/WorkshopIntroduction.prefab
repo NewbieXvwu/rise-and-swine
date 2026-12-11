@@ -959,10 +959,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -3112349369455554102}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0

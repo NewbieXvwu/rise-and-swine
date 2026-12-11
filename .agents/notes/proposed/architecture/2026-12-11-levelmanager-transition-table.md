@@ -80,17 +80,43 @@ public void SetGameState(GameState newState)
 4. **重开这一趟（`ReplayFlight`）不复位关卡。** `Running → Running` 重跑 `Running` 分支（新克隆、`StartContraption` 的一次 `Random`、保存装置），但 `LevelRigidbody`、`PressureButton`、`Bridge` 只认 `Building → Running`，不复位；也不调 `SetupDynamicObjects`。`AncestorPig` 仍会 `Recreate`（又一次 `Random`）。
 5. **从 `Completed` 回 `Building` 不停运行装置。** `Building` 分支只在源是 `Running`/`PausedWhileRunning` 时 `StopRunningContraption`，物理接收方也只在这两种源上收尾。静态可达（UI 的 `Building`、`ContinueFromPause` 等从任何状态都会请求 `Building`）；游戏界面是否给得出这条路没有核实。
 6. **暂停和预览只看是不是 `Running`。** 从 `Preview`、`PreviewWhileRunning`、`Completed` 等发 `Pause` 都会进 `PausedWhileBuilding`；从 `PausedWhileRunning` 发 `Preview` 会进 `PreviewWhileBuilding`（时间仍暂停）。`ContinueFromPause` 从 `PausedWhileRunning` 以外的状态都直接请求 `Building`，跑完整的 `Building` 分支。
-7. **两个模式的分支不完全相同。** 蛋糕赛的 `Preview` 先恢复时间；`Running` 有涡轮退还和 `StartRace`；`Building` 的机械师推广写存档、可能送蓝图，并设 `openMechanicInfo`，而这个字段没有任何代码读。
+7. **两个模式的分支不完全相同。** 蛋糕赛的 `Preview` 先恢复时间；`Running` 有涡轮退还和 `StartRace`；`Building` 的机械师推广写存档、可能送蓝图，原来还设一个没有任何代码读的 `openMechanicInfo`（T2 已删）。
 8. **`ShowingUnlockedParts` 无条件 `GameTime.Pause(false)`**，没暂停时也会改 `Time.timeScale` 并发 `GameTimePaused`。
 9. **关卡数据还没加载就销毁时，`OnDestroy` 里的 `SetGameState` 因 `m_gameMode` 为空抛 `NullReferenceException`**，不发事件；`finally` 里的 `CleanUp` 有空检查，照常跳过。
 10. **`EndingSequence` 的第二个请求来自协程。** 等待用缩放时间，期间状态可能被别的请求改掉，`CakeRaceCompleted` 照样会请求。
 
 ## 死状态与死分支
 
-- `IngamePurchase`、`Purchasing`、`Snapshot`、`MechanicInfoScreen`：除了枚举本身，没有代码请求、处理、比较或读取。`GameState` 没有序列化字段，也不进关卡数据和存档（不在 CLAUDE.md "Names are data" 的七张表里）；回放的事件记录（`SimAttempt.EventData`）按字段写值，删掉不用的成员、其余成员显式写出现值即可保持记录不变。
-- `Continue` 不会出现在 `GameStateChanged` 里（见上）。
-- 蛋糕赛模式的 `ShowingUnlockedParts`、`AutoBuilding`、`SuperAutoBuilding` 分支在游戏代码里走不到：`CakeRaceMode.OnDataLoadedDone` 把 `IsSandbox` 设为 `false`，而两个请求 `ShowingUnlockedParts` 的地方都要求沙盒；自动搭建只由 `BaseGameMode.HandleUIEvent` 请求。截图工具（`ScreenshotCapture.RaceCompleted`）会在蛋糕赛里请求 `AutoBuilding`。
-- `CakeRaceMode.openMechanicInfo` 只写不读。
+T0 找到的死代码，T2 已删（见下面"T2 的核查"）：
+
+- `IngamePurchase`（11）、`Purchasing`（15）、`Snapshot`（16）、`MechanicInfoScreen`（17）：除了枚举本身，没有代码请求、处理、比较或读取。
+- 蛋糕赛模式的 `ShowingUnlockedParts`、`SuperAutoBuilding` 分支：`CakeRaceMode.OnDataLoadedDone` 把 `IsSandbox` 设为 `false`，而两个请求 `ShowingUnlockedParts` 的地方（`GameMode.ReceiveUIEvent` 的 `UIEvent.Building`、`LevelManager.CameraPreviewDone`）都要求沙盒；`SuperAutoBuilding` 只由 `BaseGameMode.HandleUIEvent` 向它自己的 `LevelManager` 请求，而那个 `LevelManager` 的模式就是这个 `BaseGameMode`。
+- `CakeRaceMode.openMechanicInfo`：只写不读。
+
+留下的：
+
+- `Continue` 不会出现在 `GameStateChanged` 里（见上），但它是请求，不是死状态。
+- 蛋糕赛模式的 `AutoBuilding` 分支：游戏代码走不到（自动搭建按钮只由 `BaseGameMode.HandleUIEvent` 处理），但截图工具（`ScreenshotCapture.RaceCompleted`）在蛋糕赛里直接请求它，删掉截图就搭不出装置。保留，并在分支上写明原因。
+
+### T2 的核查
+
+删成员前逐项确认没有东西按数值或名字存 `GameState`：
+
+- **序列化数据。** `LevelManager`、`LevelRigidbody`、`PressureButton` 存 `GameState` 的字段都是私有且没有 `[SerializeField]`；`GameStateChanged`、`CakeRaceMode` 不是 Unity 对象。prefab、scene、asset 里只有一处：`InGameFlightMenu.prefab` 的一个按钮，`EventSender` 的事件是 `TimeBombExplode`，参数表里留着两个 `LevelManager+GameState`（`stringValue` 22 和 6）。`EventSender.Send` 对 `TimeBombExplode` 不读参数（`TimeBombExplodeEvent` 没有构造参数），名字检查器也只检查 UI 事件的参数，所以它们从来没被读过；但它们是按数值存的。
+- **存档、关卡数据、动画。** `GameProgress`、`Settings.xml`、`PlayerPrefs`、`WPFPrefs` 的键和值里没有它；`ObjectDeserializer` 读的字段里没有它（`LevelManager` 上存它的字段不在关卡数据里）；动画事件和曲线不指向它。`save-enum-names.txt` 等快照里没有它；`frozen-enums.txt` 钉住其余 20 个成员的名字和数值，删掉的 11、15、16、17 空着，重新编号或复用这些值都会让 `tools/check.py` 失败。
+- **回放与记录。** `SimAttempt.EventData` 经 `SimIds.Value` 把枚举写成 `ToString()` 名字，`SimWorld` 的 `gameState` 也写名字；四个死状态从不被存下，所以名字也从不出现。T1 的观测表（#536）同样按名字记。
+- **代码。** 没有 `(int)` 转换、大小比较、按它索引的数组、`Enum.Parse`/`GetValues`/`GetNames`/`IsDefined`，没有按名字字符串的 `switch`，没有反射找 `SetGameState`。模组 API（`RiseAndSwine.Modding`）不暴露它，`harmony-targets.txt` 还不存在。
+
+结论：唯一的数值存储是那两个从不读的旧参数。为了它们，也为了以后任何按数值记录的东西，其余 20 个成员显式写出原来的值（`Undefined = 0` … `CakeRaceCompleted = 23`，11、15、16、17 空着），并加进 `frozen-enums.txt` 的冻结快照；枚举上的注释和快照一起说明这些值不能变。于是所有使用处的 IL 常量不变。
+
+证明（`python3 -I tools/format/compare_il.py --player-dag 200000P --player-define-sets --base origin/docs/h5-levelmanager-transitions --head 02635ae6f --work /private/tmp/rs-t2-compare-il`，基线 `origin/docs/h5-levelmanager-transitions` 对本分支）：Editor、macOS IL2CPP、iOS IL2CPP、`RS_PLAYER_REPLAY`、`DEVELOPMENT_BUILD+RS_CAPTURE` 五个配置里，44 个程序集只有 `Assembly-CSharp` 不同，而且五个配置的差异完全相同：
+
+- 少了四个枚举字面量字段和 `CakeRaceMode.openMechanicInfo` 字段；
+- 只有 `CakeRaceMode.SetGameState` 一个方法体不同：`switch` 表从 19 项缩到 12 项（被删的 14、19 两项和表尾本来就落到默认出口的 13、15–18 现在都超出表、落到同一个默认出口）；删了 `openMechanicInfo = true` 的三条指令（跳过它的 `bge.s` 改指向下一条语句，即原来的落点）；删了两个分支的 22 条指令；四处长跳转因偏移变短改成短格式。其余 574 条指令逐条对齐，跳转目标全部对应。
+
+`docs/architecture/game-states.md` 的变化：摘要里状态数 24 → 20、"没有游戏代码请求"和"什么都不碰"两项变成空；矩阵少了四行四列；四个死状态的小节删掉；`ShowingUnlockedParts` 和 `SuperAutoBuilding` 下 `CakeRaceMode` 变成"什么也不做"；`Building` 下少了 `openMechanicInfo = true` 一行。别的不变。
+
+顺序：计划原定 T2 在 T1 的观测表之后。提前做的理由：四个状态的"死"是静态事实（没有任何代码能请求它们，`SetGameState` 只存模式返回的、即被请求的状态），观测表只能再加一层旁证，不能推翻它；两个蛋糕赛分支和 `openMechanicInfo` 的论证同样不依赖运行时。严格回放仍在合并队列里跑。
 
 ## Proposal
 

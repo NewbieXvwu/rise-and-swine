@@ -535,7 +535,7 @@ namespace RiseAndSwine.Menus
 			}
 		}
 
-		private bool isInInteractiveArea(Vector2 touchPos)
+		private bool IsInInteractiveArea(Vector2 touchPos)
 		{
 			return touchPos.y > (float)Screen.height * 0.1f && touchPos.y < (float)Screen.height * 0.8f;
 		}

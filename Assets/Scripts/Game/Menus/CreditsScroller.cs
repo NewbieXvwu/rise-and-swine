@@ -52,8 +52,8 @@ namespace RiseAndSwine.Menus
 		{
 			foreach (CreditsCluster creditsCluster in GetComponentsInChildren<CreditsCluster>())
 			{
-				TMP_Text[] componentsInChildren2 = creditsCluster.GetComponentsInChildren<TMP_Text>();
-				foreach (TMP_Text textMesh in componentsInChildren2)
+				TMP_Text[] texts = creditsCluster.GetComponentsInChildren<TMP_Text>();
+				foreach (TMP_Text textMesh in texts)
 				{
 					DestroyImmediate(textMesh.gameObject);
 				}
@@ -127,10 +127,10 @@ namespace RiseAndSwine.Menus
 			}
 			else if (pointer.dragging && !LootCrateOpenDialog.DialogOpen)
 			{
-				Vector3 vector = component.ScreenToWorldPoint(pointer.position);
-				Vector3 newDelta = vector - m_dragStartPosition;
+				Vector3 pointerPosition = component.ScreenToWorldPoint(pointer.position);
+				Vector3 newDelta = pointerPosition - m_dragStartPosition;
 				CalculateScrollVelocity(newDelta);
-				m_dragStartPosition = vector;
+				m_dragStartPosition = pointerPosition;
 				m_position.y = m_position.y + newDelta.y;
 			}
 			else if (InputManager.MouseWheelAxis != 0f)
@@ -139,9 +139,9 @@ namespace RiseAndSwine.Menus
 			}
 			else if (m_scrollVelocity.magnitude > MinimumCoastSpeed)
 			{
-				Vector3 vector2 = Time.deltaTime * m_scrollVelocity;
+				Vector3 coastDelta = Time.deltaTime * m_scrollVelocity;
 				m_scrollVelocity *= FloatMath.Pow(CoastDampingPerFrame, Time.deltaTime / ReferenceFrameSeconds);
-				m_position.y = m_position.y + vector2.y;
+				m_position.y = m_position.y + coastDelta.y;
 			}
 			if (m_scrolling || LootCrateOpenDialog.DialogOpen)
 			{
@@ -165,29 +165,29 @@ namespace RiseAndSwine.Menus
 				m_scrollHistory.Dequeue();
 			}
 			m_scrollHistory.Enqueue(new ScrollData(Time.time, newDelta));
-			Vector3 vector = Vector3.zero;
+			Vector3 totalDelta = Vector3.zero;
 			float time = m_scrollHistory.Peek().time;
-			float num = 0f;
+			float historySpan = 0f;
 			foreach (ScrollData scrollData in m_scrollHistory)
 			{
-				vector += scrollData.delta;
-				num = scrollData.time - time;
+				totalDelta += scrollData.delta;
+				historySpan = scrollData.time - time;
 			}
-			if (num > 0f)
+			if (historySpan > 0f)
 			{
-				vector /= num;
+				totalDelta /= historySpan;
 			}
-			m_scrollVelocity = vector;
+			m_scrollVelocity = totalDelta;
 		}
 
 		public void LaunchEula()
 		{
-			URLManager.Instance.OpenURL(URLManager.LinkType.Eula);
+			URLManager.Instance.OpenUrl(URLManager.LinkType.Eula);
 		}
 
 		public void LaunchPrivacyPolicy()
 		{
-			URLManager.Instance.OpenURL(URLManager.LinkType.Privacy);
+			URLManager.Instance.OpenUrl(URLManager.LinkType.Privacy);
 		}
 
 		public bool m_disableScrolling;

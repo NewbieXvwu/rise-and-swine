@@ -5,6 +5,9 @@ namespace RiseAndSwine.Presentation
 {
 	public class SimpleFloatingAnimation : MonoBehaviour
 	{
+		// The sine starts this far into its cycle.
+		private const float PhaseOffset = 5f;
+
 		private void Awake()
 		{
 			m_transform = transform;
@@ -20,7 +23,7 @@ namespace RiseAndSwine.Presentation
 			}
 			if (enabled)
 			{
-				m_transform.position = m_startingPosition + m_direction * FloatMath.Sin((m_timer - 5f) * m_power);
+				m_transform.position = m_startingPosition + m_direction * FloatMath.Sin((m_timer - PhaseOffset) * m_power);
 			}
 			m_timer += Time.deltaTime;
 		}

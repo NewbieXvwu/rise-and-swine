@@ -442,8 +442,8 @@ namespace RiseAndSwine.TestSupport
 
 				sample.Append("## ").Append(label).Append('\n');
 				// Level 1-1 offers only frames and the pig, and BuildContraption skips
-				// the parts a level does not offer; each part is placed as
-				// GameMode.PreBuildContraption places the level's own parts.
+				// the parts a level does not offer; each part is placed directly from
+				// its prefab with LevelManager.BuildPart.
 				foreach (ContraptionDataset.ContraptionDatasetUnit unit in blueprint.ContraptionDatasetList)
 				{
 					ResourceId id = LegacyPartIds.ToId(unit.partType);

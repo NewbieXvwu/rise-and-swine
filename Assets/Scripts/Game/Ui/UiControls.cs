@@ -8,43 +8,77 @@ namespace RiseAndSwine.Ui
 	// menu). Sizes are in UI units (points).
 	public class UiTheme
 	{
+		// The cartoon palette and starting sizes the settings screen has always
+		// used. Sizes are in UI points.
+		private const float SubtextValue = 0.8f;
+
+		private const float CardAlpha = 0.2f;
+		private const float CardRadius = 14f;
+
+		private const float AccentRed = 0.48f;
+		private const float AccentGreen = 0.82f;
+		private const float AccentBlue = 0.25f;
+
+		private const float AccentEdgeRed = 0.29f;
+		private const float AccentEdgeGreen = 0.6f;
+		private const float AccentEdgeBlue = 0.13f;
+
+		private const float TrackAlpha = 0.3f;
+
+		private const float TrackTextRed = 0.85f;
+		private const float TrackTextGreen = 0.9f;
+		private const float TrackTextBlue = 0.95f;
+
+		private const float DangerRed = 0.9f;
+		private const float DangerGreen = 0.22f;
+		private const float DangerBlue = 0.24f;
+
+		private const float DangerEdgeRed = 0.62f;
+		private const float DangerEdgeGreen = 0.1f;
+		private const float DangerEdgeBlue = 0.12f;
+
+		private const float DefaultControlHeight = 40f;
+		private const float DefaultTitleSize = 17f;
+		private const float DefaultDescriptionSize = 13f;
+		private const float DefaultControlTextSize = 15f;
+
 		public FontDefinition font;
 
 		public Color text = Color.white;
 
-		public Color subtext = new Color(0.8f, 0.8f, 0.8f);
+		public Color subtext = new Color(SubtextValue, SubtextValue, SubtextValue);
 
 		public Color textOutline = Color.clear;
 
 		public float textOutlineWidth;
 
-		public Color card = new Color(0f, 0f, 0f, 0.2f);
+		public Color card = new Color(0f, 0f, 0f, CardAlpha);
 
-		public float cardRadius = 14f;
+		public float cardRadius = CardRadius;
 
-		public Color accent = new Color(0.48f, 0.82f, 0.25f);
+		public Color accent = new Color(AccentRed, AccentGreen, AccentBlue);
 
-		public Color accentEdge = new Color(0.29f, 0.6f, 0.13f);
+		public Color accentEdge = new Color(AccentEdgeRed, AccentEdgeGreen, AccentEdgeBlue);
 
 		public Color accentText = Color.white;
 
-		public Color track = new Color(0f, 0f, 0f, 0.3f);
+		public Color track = new Color(0f, 0f, 0f, TrackAlpha);
 
-		public Color trackText = new Color(0.85f, 0.9f, 0.95f);
+		public Color trackText = new Color(TrackTextRed, TrackTextGreen, TrackTextBlue);
 
 		public Color knob = Color.white;
 
-		public Color danger = new Color(0.9f, 0.22f, 0.24f);
+		public Color danger = new Color(DangerRed, DangerGreen, DangerBlue);
 
-		public Color dangerEdge = new Color(0.62f, 0.1f, 0.12f);
+		public Color dangerEdge = new Color(DangerEdgeRed, DangerEdgeGreen, DangerEdgeBlue);
 
-		public float controlHeight = 40f;
+		public float controlHeight = DefaultControlHeight;
 
-		public float titleSize = 17f;
+		public float titleSize = DefaultTitleSize;
 
-		public float descriptionSize = 13f;
+		public float descriptionSize = DefaultDescriptionSize;
 
-		public float controlTextSize = 15f;
+		public float controlTextSize = DefaultControlTextSize;
 
 		// 3D lip under raised controls (the cartoon look); 0 for flat.
 		public float lip;
@@ -52,6 +86,44 @@ namespace RiseAndSwine.Ui
 
 	public static class UiControls
 	{
+		// The controls' spacing, in UI points. A switch is 1.75 times as wide
+		// as it is high and its knob sits 8 points inside it, 4 points from an
+		// edge; a slider's track is 12 points high.
+		private const float PillHorizontalPadding = 18f;
+		private const float PressedOpacity = 0.75f;
+
+		private const float SwitchHeightRatio = 0.8f;
+		private const float SwitchWidthRatio = 1.75f;
+		private const float KnobInset = 8f;
+		private const float KnobOffset = 4f;
+		private const float SwitchOffTrackAlpha = 0.25f;
+
+		private const float SegmentedInset = 3f;
+		private const float SegmentedItemInset = 6f;
+		private const float SegmentedItemPadding = 12f;
+		private const float SegmentedMinWidthRatio = 1.2f;
+
+		private const float SliderMinWidth = 180f;
+		private const float TrackHeight = 12f;
+		private const float TrackMarginRatio = 0.35f;
+		private const float KnobSizeRatio = 0.7f;
+		private const float KnobBorderWidth = 3f;
+		private const float SliderLabelWidth = 52f;
+
+		// The slider stores a whole percent, so a drag rounds to hundredths.
+		private const float PercentScale = 100f;
+		private const float DragEpsilon = 0.0001f;
+
+		// A settings row pads its content and wraps the control under it on
+		// narrow screens.
+		private const float RowPaddingVertical = 10f;
+		private const float RowPaddingHorizontal = 16f;
+		private const float RowMarginBottom = 8f;
+		private const float RowMinHeightExtra = 20f;
+		private const float TextColumnWidth = 200f;
+		private const float TextColumnGap = 12f;
+		private const float DescriptionTopMargin = 3f;
+
 		public static Label Title(UiTheme theme, string text, float size, Color color)
 		{
 			Label label = RuntimeUi.Text(text, size, color);
@@ -70,7 +142,7 @@ namespace RiseAndSwine.Ui
 			pill.style.justifyContent = Justify.Center;
 			pill.style.alignItems = Align.Center;
 			pill.style.flexDirection = FlexDirection.Row;
-			RuntimeUi.Padding(pill, 0f, 18f);
+			RuntimeUi.Padding(pill, 0f, PillHorizontalPadding);
 			RuntimeUi.Radius(pill, theme.controlHeight * 0.5f);
 			pill.style.backgroundColor = face;
 			pill.style.borderBottomWidth = theme.lip;
@@ -98,7 +170,7 @@ namespace RiseAndSwine.Ui
 		{
 			element.RegisterCallback<PointerDownEvent>((PointerDownEvent e) =>
 			{
-				element.style.opacity = 0.75f;
+				element.style.opacity = PressedOpacity;
 			}, TrickleDown.TrickleDown);
 			EventCallback<PointerUpEvent> onPointerUp = (PointerUpEvent e) =>
 			{
@@ -122,23 +194,23 @@ namespace RiseAndSwine.Ui
 			{
 				m_theme = theme;
 				m_onChange = onChange;
-				float switchHeight = theme.controlHeight * 0.8f;
-				style.width = switchHeight * 1.75f;
+				float switchHeight = theme.controlHeight * SwitchHeightRatio;
+				style.width = switchHeight * SwitchWidthRatio;
 				style.height = switchHeight;
 				style.flexShrink = 0f;
 				RuntimeUi.Radius(this, switchHeight * 0.5f);
 				style.justifyContent = Justify.Center;
 				m_knob = new VisualElement();
 				m_knob.pickingMode = PickingMode.Ignore;
-				float knobSize = switchHeight - 8f;
+				float knobSize = switchHeight - KnobInset;
 				m_knob.style.width = knobSize;
 				m_knob.style.height = knobSize;
 				RuntimeUi.Radius(m_knob, knobSize * 0.5f);
 				m_knob.style.backgroundColor = theme.knob;
 				m_knob.style.position = Position.Absolute;
-				m_knob.style.top = 4f - theme.lip * 0.5f;
+				m_knob.style.top = KnobOffset - theme.lip * 0.5f;
 				Add(m_knob);
-				m_travel = switchHeight * 1.75f - knobSize - 8f;
+				m_travel = switchHeight * SwitchWidthRatio - knobSize - KnobInset;
 				this.AddManipulator(new Clickable(() =>
 				{
 					Set(!m_value);
@@ -157,8 +229,8 @@ namespace RiseAndSwine.Ui
 				m_value = value;
 				style.backgroundColor = ((!value) ? m_theme.track : m_theme.accent);
 				style.borderBottomWidth = m_theme.lip;
-				style.borderBottomColor = ((!value) ? new Color(0f, 0f, 0f, 0.25f) : m_theme.accentEdge);
-				m_knob.style.left = 4f + ((!value) ? 0f : m_travel);
+				style.borderBottomColor = ((!value) ? new Color(0f, 0f, 0f, SwitchOffTrackAlpha) : m_theme.accentEdge);
+				m_knob.style.left = KnobOffset + ((!value) ? 0f : m_travel);
 			}
 
 			private readonly UiTheme m_theme;
@@ -182,8 +254,8 @@ namespace RiseAndSwine.Ui
 				style.flexDirection = FlexDirection.Row;
 				style.flexWrap = Wrap.Wrap;
 				style.backgroundColor = theme.track;
-				RuntimeUi.Radius(this, theme.controlHeight * 0.5f + 3f);
-				RuntimeUi.Padding(this, 3f, 3f);
+				RuntimeUi.Radius(this, theme.controlHeight * 0.5f + SegmentedInset);
+				RuntimeUi.Padding(this, SegmentedInset, SegmentedInset);
 				style.flexShrink = 1f;
 				m_items = new VisualElement[options.Length];
 				for (int i = 0; i < options.Length; i++)
@@ -201,13 +273,13 @@ namespace RiseAndSwine.Ui
 							m_onChange(index);
 						}
 					});
-					item.style.minHeight = theme.controlHeight - 6f;
-					item.style.minWidth = theme.controlHeight * 1.2f;
+					item.style.minHeight = theme.controlHeight - SegmentedItemInset;
+					item.style.minWidth = theme.controlHeight * SegmentedMinWidthRatio;
 					item.style.flexGrow = 1f;
 					item.style.justifyContent = Justify.Center;
 					item.style.alignItems = Align.Center;
-					RuntimeUi.Padding(item, 0f, 12f);
-					RuntimeUi.Radius(item, (theme.controlHeight - 6f) * 0.5f);
+					RuntimeUi.Padding(item, 0f, SegmentedItemPadding);
+					RuntimeUi.Radius(item, (theme.controlHeight - SegmentedItemInset) * 0.5f);
 					Label label = Title(theme, options[i], theme.controlTextSize, theme.trackText);
 					label.name = "text";
 					label.style.whiteSpace = WhiteSpace.NoWrap;
@@ -252,7 +324,7 @@ namespace RiseAndSwine.Ui
 				style.flexDirection = FlexDirection.Row;
 				style.alignItems = Align.Center;
 				style.flexGrow = 1f;
-				style.minWidth = 180f;
+				style.minWidth = SliderMinWidth;
 				m_hit = new VisualElement();
 				m_hit.style.flexGrow = 1f;
 				m_hit.style.height = theme.controlHeight;
@@ -260,34 +332,34 @@ namespace RiseAndSwine.Ui
 				Add(m_hit);
 				VisualElement track = new VisualElement();
 				track.pickingMode = PickingMode.Ignore;
-				track.style.height = 12f;
+				track.style.height = TrackHeight;
 				track.style.backgroundColor = theme.track;
-				RuntimeUi.Radius(track, 6f);
-				track.style.marginLeft = theme.controlHeight * 0.35f;
-				track.style.marginRight = theme.controlHeight * 0.35f;
+				RuntimeUi.Radius(track, TrackHeight * 0.5f);
+				track.style.marginLeft = theme.controlHeight * TrackMarginRatio;
+				track.style.marginRight = theme.controlHeight * TrackMarginRatio;
 				m_hit.Add(track);
 				m_fill = new VisualElement();
 				m_fill.pickingMode = PickingMode.Ignore;
-				m_fill.style.height = 12f;
+				m_fill.style.height = TrackHeight;
 				m_fill.style.backgroundColor = theme.accent;
-				RuntimeUi.Radius(m_fill, 6f);
+				RuntimeUi.Radius(m_fill, TrackHeight * 0.5f);
 				track.Add(m_fill);
 				m_knob = new VisualElement();
 				m_knob.pickingMode = PickingMode.Ignore;
-				float knobSize = theme.controlHeight * 0.7f;
+				float knobSize = theme.controlHeight * KnobSizeRatio;
 				m_knob.style.position = Position.Absolute;
 				m_knob.style.width = knobSize;
 				m_knob.style.height = knobSize;
-				m_knob.style.top = (12f - knobSize) * 0.5f;
+				m_knob.style.top = (TrackHeight - knobSize) * 0.5f;
 				m_knob.style.marginLeft = -knobSize * 0.5f;
 				RuntimeUi.Radius(m_knob, knobSize * 0.5f);
 				m_knob.style.backgroundColor = theme.knob;
-				RuntimeUi.Border(m_knob, 3f, theme.accentEdge);
+				RuntimeUi.Border(m_knob, KnobBorderWidth, theme.accentEdge);
 				track.Add(m_knob);
 				m_track = track;
 				m_value = Clamp01(value);
 				m_label = Title(theme, string.Empty, theme.controlTextSize, theme.text);
-				m_label.style.width = 52f;
+				m_label.style.width = SliderLabelWidth;
 				m_label.style.unityTextAlign = TextAnchor.MiddleRight;
 				m_label.style.whiteSpace = WhiteSpace.NoWrap;
 				Add(m_label);
@@ -318,7 +390,7 @@ namespace RiseAndSwine.Ui
 
 			private void Refresh()
 			{
-				float percent = m_value * 100f;
+				float percent = m_value * PercentScale;
 				m_fill.style.width = Length.Percent(percent);
 				m_knob.style.left = Length.Percent(percent);
 				m_label.text = ((m_format == null) ? $"{percent:0}%" : m_format(m_value));
@@ -359,8 +431,8 @@ namespace RiseAndSwine.Ui
 				}
 				float newValue = Mathf.Clamp01((panelPosition.x - worldBound.xMin) / worldBound.width);
 				// Snap to whole percent so the label and the stored value agree.
-				newValue = Mathf.Round(newValue * 100f) / 100f;
-				if (Mathf.Abs(newValue - m_value) < 0.0001f)
+				newValue = Mathf.Round(newValue * PercentScale) / PercentScale;
+				if (Mathf.Abs(newValue - m_value) < DragEpsilon)
 				{
 					return;
 				}
@@ -403,15 +475,15 @@ namespace RiseAndSwine.Ui
 			row.style.alignItems = Align.Center;
 			row.style.backgroundColor = theme.card;
 			RuntimeUi.Radius(row, theme.cardRadius);
-			RuntimeUi.Padding(row, 10f, 16f);
-			row.style.marginBottom = 8f;
+			RuntimeUi.Padding(row, RowPaddingVertical, RowPaddingHorizontal);
+			row.style.marginBottom = RowMarginBottom;
 			row.style.flexShrink = 0f;
-			row.style.minHeight = theme.controlHeight + 20f;
+			row.style.minHeight = theme.controlHeight + RowMinHeightExtra;
 			VisualElement textColumn = RuntimeUi.Box();
 			textColumn.style.flexGrow = 1f;
 			textColumn.style.flexShrink = 1f;
-			textColumn.style.flexBasis = 200f;
-			textColumn.style.marginRight = 12f;
+			textColumn.style.flexBasis = TextColumnWidth;
+			textColumn.style.marginRight = TextColumnGap;
 			textColumn.style.paddingTop = 2f;
 			textColumn.style.paddingBottom = 2f;
 			Label titleLabel = Title(theme, title, theme.titleSize, theme.text);
@@ -421,7 +493,7 @@ namespace RiseAndSwine.Ui
 			{
 				Label descriptionLabel = RuntimeUi.Text(description, theme.descriptionSize, theme.subtext);
 				descriptionLabel.name = "description";
-				descriptionLabel.style.marginTop = 3f;
+				descriptionLabel.style.marginTop = DescriptionTopMargin;
 				textColumn.Add(descriptionLabel);
 			}
 			row.Add(textColumn);

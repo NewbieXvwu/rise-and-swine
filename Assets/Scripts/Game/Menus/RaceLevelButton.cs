@@ -72,6 +72,7 @@ namespace RiseAndSwine.Menus
 			{
 				StartCoroutine(UnlockNowSequence());
 			}
+			// A button without a Lock child (R-1) cannot be locked.
 			if ((levelUnlocked && !contentLimited) || !transform.Find("Lock"))
 			{
 				Button button = GetComponent<Button>();

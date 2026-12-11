@@ -255,7 +255,7 @@ namespace RiseAndSwine.Menus
 
 		public void CrossPromoLink()
 		{
-			Singleton<URLManager>.Instance.OpenURL(URLManager.LinkType.MajorLazerMusic);
+			Singleton<URLManager>.Instance.OpenUrl(URLManager.LinkType.MajorLazerMusic);
 		}
 
 		public void ShowConfirmationPopup()

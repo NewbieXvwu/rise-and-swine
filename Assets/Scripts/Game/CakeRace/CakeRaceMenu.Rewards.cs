@@ -16,6 +16,26 @@ namespace RiseAndSwine.CakeRace
 {
 	public partial class CakeRaceMenu
 	{
+		// The packed week key is year * 100 + week, and the season dialog is
+		// pushed this far back.
+		private const int WeekKeyYearScale = 100;
+		private const float PopupDepth = 20f;
+
+		// The season settles after the crate-slot popup closes, rechecking this
+		// often.
+		private const float PopupWaitInterval = 0.1f;
+
+		// The local win tally maps to the old gold, silver and bronze ranks.
+		private const int GoldWinThreshold = 15;
+		private const int SilverWinThreshold = 7;
+		private const int BronzeWinThreshold = 3;
+		private const int SilverRank = 10;
+		private const int BronzeRank = 50;
+		private const int MaxCrateRank = 5;
+
+		// A cup multiplier is a whole percent.
+		private const float PercentToFraction = 0.01f;
+
 		private void UpdateCupIcon()
 		{
 			int cupOffset = -1;
@@ -152,9 +172,9 @@ namespace RiseAndSwine.CakeRace
 				GameProgress.DeleteKey(ProgressKeys.CakeRaceRewardCup, GameProgress.Location.Local);
 			}
 			GameObject go = Instantiate<GameObject>(seasonEndDialogPopup, Vector3.zero, Quaternion.identity);
-			go.transform.position += Vector3.back * 20f;
+			go.transform.position += Vector3.back * PopupDepth;
 			seasonEndDialog = go.GetComponent<LeaderboardSeasonEndDialog>();
-			seasonEndDialog.SetSeason(rewardSeasonWeek % 100);
+			seasonEndDialog.SetSeason(rewardSeasonWeek % WeekKeyYearScale);
 			seasonEndDialog.onClose += delegate ()
 			{
 				Destroy(go);
@@ -176,7 +196,7 @@ namespace RiseAndSwine.CakeRace
 
 		private IEnumerator WaitPopUpAndRewardLocalWins()
 		{
-			WaitForSeconds waitInterval = new WaitForSeconds(0.1f);
+			WaitForSeconds waitInterval = new WaitForSeconds(PopupWaitInterval);
 			while (lootCrateSlots.IsPopUpOpen())
 			{
 				yield return waitInterval;
@@ -252,11 +272,11 @@ namespace RiseAndSwine.CakeRace
 			{
 				CakeRaceMenu.AddTrophy(ProgressKeys.CakeRaceGoldTrophiesWon);
 			}
-			else if (rank == 10)
+			else if (rank == SilverRank)
 			{
 				CakeRaceMenu.AddTrophy(ProgressKeys.CakeRaceSilverTrophiesWon);
 			}
-			else if (rank == 50)
+			else if (rank == BronzeRank)
 			{
 				CakeRaceMenu.AddTrophy(ProgressKeys.CakeRaceBronzeTrophiesWon);
 			}
@@ -276,17 +296,17 @@ namespace RiseAndSwine.CakeRace
 		// Local wins replace the server rank for the season reward tiers.
 		public static int GetLocalWinRank(int wins)
 		{
-			if (wins >= 15)
+			if (wins >= GoldWinThreshold)
 			{
 				return 1;
 			}
-			if (wins >= 7)
+			if (wins >= SilverWinThreshold)
 			{
-				return 10;
+				return SilverRank;
 			}
-			if (wins >= 3)
+			if (wins >= BronzeWinThreshold)
 			{
-				return 50;
+				return BronzeRank;
 			}
 			return 0;
 		}
@@ -319,7 +339,7 @@ namespace RiseAndSwine.CakeRace
 				}
 				if (rewardKeyIndex >= 0 && rewardKeyIndex < snoutRewardsConfig.Values.Length && int.TryParse(snoutRewardsConfig.Values[rewardKeyIndex], out coinReward))
 				{
-					coinReward += Mathf.RoundToInt((float)coinReward * (0.01f * (float)cupMultiplierPercent));
+					coinReward += Mathf.RoundToInt((float)coinReward * (PercentToFraction * (float)cupMultiplierPercent));
 				}
 				else
 				{
@@ -332,7 +352,7 @@ namespace RiseAndSwine.CakeRace
 		public static LootCrateType GetSeasonCrateReward(int cupIndex, int rank)
 		{
 			LootCrateType crateType = LootCrateType.None;
-			if (rank > 0 && rank <= 5 && Singleton<GameConfigurationManager>.Instance.HasValue("cake_race_cup_crate_rewards", cupIndex.ToString()))
+			if (rank > 0 && rank <= MaxCrateRank && Singleton<GameConfigurationManager>.Instance.HasValue("cake_race_cup_crate_rewards", cupIndex.ToString()))
 			{
 				crateType = (LootCrateType)Singleton<GameConfigurationManager>.Instance.GetValue<int>("cake_race_cup_crate_rewards", cupIndex.ToString());
 			}

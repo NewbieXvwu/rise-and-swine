@@ -50,6 +50,22 @@ namespace RiseAndSwine.Ui
 	[RequireComponent(typeof(TextMeshPro))]
 	public class WorldTextLayout : MonoBehaviour, ITextPreprocessor
 	{
+		// A perspective camera scales the font by a tenth of an orthographic one.
+		private const float PerspectiveScale = 0.1f;
+
+		// TextMeshPro keeps line spacing in hundredths of the font size.
+		private const float LineSpacingPercent = 0.01f;
+
+		// The anchor is a 3x3 grid: its column and row pick the block's corner.
+		private const float AnchorHalf = 0.5f;
+		private const int AnchorColumns = 3;
+
+		// A glyph quad is four vertices; the last one is index 3.
+		private const int LastVertex = 3;
+
+		// A kerning pair packs two 32-bit glyph indices into one long.
+		private const int BitsPerGlyphIndex = 32;
+
 		public TextAnchor Anchor
 		{
 			get { return anchor; }
@@ -170,13 +186,13 @@ namespace RiseAndSwine.Ui
 				return;
 			}
 			TMP_FontAsset font = text.font;
-			float unit = text.fontSize / font.faceInfo.pointSize * font.faceInfo.scale * (text.isOrthographic ? 1f : 0.1f);
+			float unit = text.fontSize / font.faceInfo.pointSize * font.faceInfo.scale * (text.isOrthographic ? 1f : PerspectiveScale);
 			float ascent = font.faceInfo.ascentLine * unit;
 			float lineHeight = font.faceInfo.lineHeight * unit;
 			// TextMeshPro adds lineSpacing in hundredths of the font size; the
 			// converter stores TextMesh's lineSpacing - 1 there, so this is
 			// line height x lineSpacing for a font whose line height is its size.
-			float lineAdvance = lineHeight + text.lineSpacing * text.fontSize * 0.01f * (text.isOrthographic ? 1f : 0.1f);
+			float lineAdvance = lineHeight + text.lineSpacing * text.fontSize * LineSpacingPercent * (text.isOrthographic ? 1f : PerspectiveScale);
 			Dictionary<long, float> kerning = WorldTextLayout.Kerning(font);
 			TMP_CharacterInfo[] characters = info.characterInfo;
 			if (pens == null || pens.Length < characterCount)
@@ -233,8 +249,8 @@ namespace RiseAndSwine.Ui
 				blockWidth = Mathf.Max(blockWidth, widths[i]);
 			}
 			float blockHeight = lineHeight + (widths.Count - 1) * lineAdvance;
-			float left = -0.5f * ((int)anchor % 3) * blockWidth;
-			float top = 0.5f * ((int)anchor / 3) * blockHeight;
+			float left = -AnchorHalf * ((int)anchor % AnchorColumns) * blockWidth;
+			float top = 0.5f * ((int)anchor / AnchorColumns) * blockHeight;
 			SetBounds(new Bounds(new Vector3(left + 0.5f * blockWidth, top - 0.5f * blockHeight, offsetZ), new Vector3(blockWidth, blockHeight, 0f)));
 			float alignmentFactor = 0.5f * (int)alignment;
 			for (int i = 0; i < characterCount; i++)
@@ -294,7 +310,7 @@ namespace RiseAndSwine.Ui
 				vertices[index] += offset;
 				vertices[index + 1] += offset;
 				vertices[index + 2] += offset;
-				vertices[index + 3] += offset;
+				vertices[index + LastVertex] += offset;
 			}
 			character.bottomLeft += offset;
 			character.topLeft += offset;
@@ -326,7 +342,7 @@ namespace RiseAndSwine.Ui
 
 		private static long PairKey(uint first, uint second)
 		{
-			return ((long)first << 32) | second;
+			return ((long)first << BitsPerGlyphIndex) | second;
 		}
 
 		private TMP_SubMesh[] subMeshes;
