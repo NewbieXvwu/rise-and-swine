@@ -22,7 +22,13 @@ namespace RiseAndSwine.Construction
 	// The dictionaries enumerate in insertion order, which the samples print.
 	//
 	// It holds no reference to Contraption or to any of its fields: the parts
-	// and the pig come in as arguments, read where the call was. The method
+	// and the pig come in as arguments, read where the call was, except in
+	// the three methods whose loops switch parts on and off
+	// (TurnOffAllPoweredParts, ActivateAllPoweredParts(int) and
+	// EnableComponentEngines). Those are given the contraption and read its
+	// m_parts at every step, as Contraption's own bodies did: SetEnabled runs
+	// engine code (particles, audio) that the IL proof cannot follow, so it
+	// cannot show that nothing replaces the list during the loop. The method
 	// bodies are the ones Contraption had, statement for statement; the
 	// connected components the engine switching reads belong to
 	// ContraptionJoints and reach these methods through each part's
@@ -317,54 +323,54 @@ namespace RiseAndSwine.Construction
 			}
 		}
 
-		internal void TurnOffAllPoweredParts(List<BasePart> parts)
+		internal void TurnOffAllPoweredParts(Contraption owner)
 		{
-			for (int i = 0; i < parts.Count; i++)
+			for (int i = 0; i < owner.m_parts.Count; i++)
 			{
-				if (!(parts[i] == null))
+				if (!(owner.m_parts[i] == null))
 				{
-					if ((parts[i].IsPowered() || parts[i].IsEngine()) && parts[i].IsEnabled())
+					if ((owner.m_parts[i].IsPowered() || owner.m_parts[i].IsEngine()) && owner.m_parts[i].IsEnabled())
 					{
-						parts[i].SetEnabled(false);
+						owner.m_parts[i].SetEnabled(false);
 					}
 				}
 			}
 		}
 
-		internal int ActivateAllPoweredParts(int connectedComponent, List<BasePart> parts)
+		internal int ActivateAllPoweredParts(int connectedComponent, Contraption owner)
 		{
 			int toggleablePoweredPartCount = 0;
 			int disabledPoweredPartCount = 0;
-			for (int i = 0; i < parts.Count; i++)
+			for (int i = 0; i < owner.m_parts.Count; i++)
 			{
-				if (parts[i].ConnectedComponent == connectedComponent && parts[i].CanBeEnabled() && !parts[i].IsEnabled() && parts[i].IsPowered())
+				if (owner.m_parts[i].ConnectedComponent == connectedComponent && owner.m_parts[i].CanBeEnabled() && !owner.m_parts[i].IsEnabled() && owner.m_parts[i].IsPowered())
 				{
 					disabledPoweredPartCount++;
 				}
 			}
 			bool enablePoweredParts = disabledPoweredPartCount > 0;
-			for (int partIndex = 0; partIndex < parts.Count; partIndex++)
+			for (int partIndex = 0; partIndex < owner.m_parts.Count; partIndex++)
 			{
-				if (parts[partIndex].ConnectedComponent == connectedComponent && parts[partIndex].CanBeEnabled() && parts[partIndex].IsPowered())
+				if (owner.m_parts[partIndex].ConnectedComponent == connectedComponent && owner.m_parts[partIndex].CanBeEnabled() && owner.m_parts[partIndex].IsPowered())
 				{
 					toggleablePoweredPartCount++;
 					if (enablePoweredParts)
 					{
-						if (!parts[partIndex].IsEnabled())
+						if (!owner.m_parts[partIndex].IsEnabled())
 						{
-							parts[partIndex].SetEnabled(true);
+							owner.m_parts[partIndex].SetEnabled(true);
 						}
 					}
-					else if (parts[partIndex].IsEnabled())
+					else if (owner.m_parts[partIndex].IsEnabled())
 					{
-						parts[partIndex].SetEnabled(false);
+						owner.m_parts[partIndex].SetEnabled(false);
 					}
 				}
 			}
 			return toggleablePoweredPartCount;
 		}
 
-		internal void UpdateEngineStates(int connectedComponent, List<BasePart> parts)
+		internal void UpdateEngineStates(int connectedComponent, List<BasePart> parts, Contraption owner)
 		{
 			int enabledPoweredPartCount = 0;
 			for (int i = 0; i < parts.Count; i++)
@@ -375,14 +381,14 @@ namespace RiseAndSwine.Construction
 					enabledPoweredPartCount++;
 				}
 			}
-			EnableComponentEngines(connectedComponent, enabledPoweredPartCount > 0, parts);
+			EnableComponentEngines(connectedComponent, enabledPoweredPartCount > 0, owner);
 		}
 
-		private void EnableComponentEngines(int connectedComponent, bool enable, List<BasePart> parts)
+		private void EnableComponentEngines(int connectedComponent, bool enable, Contraption owner)
 		{
-			for (int i = 0; i < parts.Count; i++)
+			for (int i = 0; i < owner.m_parts.Count; i++)
 			{
-				BasePart engineCandidate = parts[i];
+				BasePart engineCandidate = owner.m_parts[i];
 				if (engineCandidate.IsEngine() && engineCandidate.ConnectedComponent == connectedComponent)
 				{
 					engineCandidate.SetEnabled(enable);
