@@ -43,7 +43,7 @@ namespace RenameMembers;
 // `move-nested-type` moves a nested type to the top level of its namespace
 // under a new name and rewrites every use (NestedTypeMover). --unlisted adds a
 // C# file the snapshot's response file of ASSEMBLY does not compile yet, such
-// as one a branch stacked on unmerged work adds (compare_il.py --unlisted).
+// as one a branch stacked on unmerged work adds.
 internal static class Program
 {
 	private static int Main(string[] args)
