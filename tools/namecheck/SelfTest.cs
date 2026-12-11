@@ -361,21 +361,12 @@ internal static class SelfTest
 				},
 				() => Directory.Delete(Path.GetDirectoryName(supportProbe)!, recursive: true),
 				"NameCheckProbes/TestSupport/SelfTestSupportProbe.cs:7: Time.realtimeSinceStartupAsDouble reads the wall clock in test code");
-			// The exemption is the class TestTimeout in its own file: not a
-			// second type in that file, and not a class of the same full name
-			// in another file.
-			var testTimeout = Script(fixture, "TestTimeout.cs");
+			// TestTimeout is game code now and has no exemption: a class of
+			// that name in a TestSupport file is test code like any other.
 			Check(
 				fixture,
 				failures,
-				"read the wall clock from a second type in TestTimeout.cs",
-				() => Replace(testTimeout, "#endif", "\tpublic static class SelfTestSecondTimeout\n\t{\n\t\tpublic static float Now() => Time.realtimeSinceStartup;\n\t}\n#endif"),
-				Restorer(testTimeout),
-				"TestTimeout.cs:", "Time.realtimeSinceStartup reads the wall clock in test code");
-			Check(
-				fixture,
-				failures,
-				"declare another RiseAndSwine.TestSupport.TestTimeout in a TestSupport file and read the wall clock in it",
+				"declare a RiseAndSwine.TestSupport.TestTimeout in a TestSupport file and read the wall clock in it",
 				() =>
 				{
 					Directory.CreateDirectory(Path.GetDirectoryName(supportProbe)!);
