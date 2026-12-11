@@ -750,39 +750,9 @@ namespace RiseAndSwine.Levels
 			}
 			GameProgress.SetString(ProgressKeys.MenuBackground, backgroundName, GameProgress.Location.Local);
 			KeyListener.keyReleased += HandleKeyReleased;
-			GameObject ambientClip = null;
-			if (GameObject.Find("Background_Jungle_01_SET"))
-			{
-				ambientClip = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientJungle;
-			}
-			else if (GameObject.Find("Background_Plateau_01_SET"))
-			{
-				ambientClip = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientPlateau;
-			}
-			else if (m_darkLevel || GameObject.Find("Background_Cave_01_SET 1"))
-			{
-				ambientClip = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientCave;
-			}
-			else if (GameObject.Find("Background_Night_01_SET 1"))
-			{
-				ambientClip = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientNight;
-			}
-			else if (GameObject.Find("Background_Forest_01_SET 1"))
-			{
-				ambientClip = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientMorning;
-			}
-			else if (GameObject.Find("Background_Halloween"))
-			{
-				ambientClip = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientHalloween;
-			}
-			else if (GameObject.Find("Background_MM_01_SET"))
-			{
-				ambientClip = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientMaya;
-			}
-			else if (GameObject.Find("Background_MM_Temple_01_SET_01"))
-			{
-				ambientClip = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientMaya;
-			}
+			// The level's own ambient loop: the definition holds what the original
+			// probe for background object names picked here (LevelAmbients).
+			GameObject ambientClip = LevelAmbients.LoopOf(Singleton<GameManager>.Instance.CurrentLevelId);
 			AudioSource audioSource = (!ambientClip) ? null : ambientClip.GetComponent<AudioSource>();
 			if (audioSource)
 			{
@@ -1935,32 +1905,32 @@ namespace RiseAndSwine.Levels
 			public int Count;
 		}
 
+		// The original numbers, without the four states nothing requested or read
+		// (IngamePurchase 11, Purchasing 15, Snapshot 16, MechanicInfoScreen 17).
+		// A stale button event in InGameFlightMenu still stores two states by
+		// number, so never renumber.
 		public enum GameState
 		{
-			Undefined,
-			Building,
-			Preview,
-			PreviewMoving,
-			PreviewWhileBuilding,
-			PreviewWhileRunning,
-			Running,
-			Continue,
-			Completed,
-			PausedWhileRunning,
-			PausedWhileBuilding,
-			IngamePurchase,
-			AutoBuilding,
-			TutorialBook,
-			ShowingUnlockedParts,
-			Purchasing,
-			Snapshot,
-			MechanicInfoScreen,
-			MechanicGiftScreen,
-			SuperAutoBuilding,
-			CustomizingPart,
-			LootCrateOpening,
-			CakeRaceExploding,
-			CakeRaceCompleted
+			Undefined = 0,
+			Building = 1,
+			Preview = 2,
+			PreviewMoving = 3,
+			PreviewWhileBuilding = 4,
+			PreviewWhileRunning = 5,
+			Running = 6,
+			Continue = 7,
+			Completed = 8,
+			PausedWhileRunning = 9,
+			PausedWhileBuilding = 10,
+			AutoBuilding = 12,
+			TutorialBook = 13,
+			ShowingUnlockedParts = 14,
+			MechanicGiftScreen = 18,
+			SuperAutoBuilding = 19,
+			CustomizingPart = 20,
+			LootCrateOpening = 21,
+			CakeRaceExploding = 22,
+			CakeRaceCompleted = 23
 		}
 
 		private struct DessertPlacePair

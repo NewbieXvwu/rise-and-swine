@@ -39,6 +39,7 @@ internal static class SelfTest
 					failures = GameCodeParity(root);
 					failures.AddRange(FormerNameCases());
 					failures.AddRange(EventTopologyCases());
+					failures.AddRange(GameStateTableCases());
 					var parityFailures = failures.Count;
 					CheckStyle(fixture, failures);
 					CheckPartReports(fixture + "-parts", failures);
@@ -413,21 +414,12 @@ internal static class SelfTest
 				},
 				() => Directory.Delete(Path.GetDirectoryName(supportProbe)!, recursive: true),
 				"NameCheckProbes/TestSupport/SelfTestSupportProbe.cs:7: Time.realtimeSinceStartupAsDouble reads the wall clock in test code");
-			// The exemption is the class TestTimeout in its own file: not a
-			// second type in that file, and not a class of the same full name
-			// in another file.
-			var testTimeout = Script(fixture, "TestTimeout.cs");
+			// TestTimeout is game code now and has no exemption: a class of
+			// that name in a TestSupport file is test code like any other.
 			Check(
 				fixture,
 				failures,
-				"read the wall clock from a second type in TestTimeout.cs",
-				() => Replace(testTimeout, "#endif", "\tpublic static class SelfTestSecondTimeout\n\t{\n\t\tpublic static float Now() => Time.realtimeSinceStartup;\n\t}\n#endif"),
-				Restorer(testTimeout),
-				"TestTimeout.cs:", "Time.realtimeSinceStartup reads the wall clock in test code");
-			Check(
-				fixture,
-				failures,
-				"declare another RiseAndSwine.TestSupport.TestTimeout in a TestSupport file and read the wall clock in it",
+				"declare a RiseAndSwine.TestSupport.TestTimeout in a TestSupport file and read the wall clock in it",
 				() =>
 				{
 					Directory.CreateDirectory(Path.GetDirectoryName(supportProbe)!);
@@ -3187,8 +3179,13 @@ internal static class SelfTest
 			{
 				private Dictionary<string, int> m_map = new Dictionary<string, int>();
 				private Dictionary<string, int> m_cache = new Dictionary<string, int>();
-				private int Probe(string k, Texture2D fallback)
+				private int Probe(string k, Texture2D fallback, RectTransform panel)
 				{
+					Transform label = panel.Find("Label");
+					if (label != null)
+					{
+						label.name = "found";
+					}
 					GameObject go = GameObject.Find("A");
 					if (go != null)
 					{
@@ -3286,6 +3283,7 @@ internal static class SelfTest
 		var expected = new[]
 		{
 			"GameObject.Find, no else for a miss: GameObject.Find(\"A\")",
+			"Transform.Find, no else for a miss: panel.Find(\"Label\")",
 			"Transform.Find, silent miss branch: transform.Find(\"B\")",
 			"Resources.Load, used through ?.: Resources.Load<Texture2D>(\"C\")",
 			"Resources.Load, ?? default: Resources.Load<Texture2D>(\"D\")",
@@ -5713,6 +5711,218 @@ internal static class SelfTest
 			Expect("a new event type", "docs/events.md: stale (events new: Quiet)");
 			File.Delete(Path.Combine(root, EventTopology.DocPath));
 			Expect("no page", "docs/events.md: missing");
+		}
+		finally
+		{
+			Directory.Delete(root, recursive: true);
+		}
+		return failures;
+	}
+
+	// GameStateTable on a small level: a request in every state, one under a
+	// state condition, one whose state depends on the source state, one in a
+	// method only its caller's switch section reaches, an early exit, a
+	// request after another, one after a yield, one in a lambda with a
+	// state that is not a constant, a mode that rewrites a state, a receiver
+	// and an effect that reaches UnityEngine.Random; then the page is current,
+	// stale and missing in turn.
+	private static List<string> GameStateTableCases()
+	{
+		var failures = new List<string>();
+		var root = Path.Combine(Path.GetTempPath(), "namecheck-game-states-" + Guid.NewGuid().ToString("N"));
+		try
+		{
+			const string level = """
+				using System;
+				using System.Collections;
+				using UnityEngine;
+				namespace RiseAndSwine.Levels
+				{
+					public class GameStateChanged { public LevelManager.GameState state; }
+					public sealed class LevelManager : MonoBehaviour
+					{
+						public enum GameState { Undefined, Building, Running, Paused, Continue, Done }
+						private GameState m_gameState;
+						private GameMode m_gameMode;
+						private bool m_ready;
+						public GameState gameState { get { return m_gameState; } private set { m_gameState = value; } }
+						public void SetGameState(GameState newState) { gameState = m_gameMode.SetGameState(gameState, newState); }
+						private void OnDestroy() { SetGameState(GameState.Undefined); }
+						public void Update()
+						{
+							switch (gameState)
+							{
+								case GameState.Running:
+									UpdateRunning();
+									break;
+							}
+							if (gameState == GameState.Building)
+							{
+								SetGameState(GameState.Running); // under a state condition
+							}
+							GameState toggle = gameState == GameState.Paused ? GameState.Continue : GameState.Paused;
+							if (gameState != GameState.Building && gameState != GameState.Running)
+							{
+								SetGameState(toggle);
+							}
+						}
+						private void UpdateRunning()
+						{
+							if (m_ready)
+							{
+								SetGameState(GameState.Done);
+							}
+						}
+						private void Escape()
+						{
+							if (gameState == GameState.Done)
+							{
+								return;
+							}
+							SetGameState(GameState.Building);
+							SetGameState(GameState.Paused);
+						}
+						private IEnumerator Ending()
+						{
+							SetGameState(GameState.Done);
+							yield return null;
+							SetGameState(GameState.Undefined);
+						}
+						private void Later(Action<Action> open)
+						{
+							GameState saved = gameState;
+							open(() => SetGameState(saved));
+						}
+					}
+					public abstract class GameMode
+					{
+						public abstract LevelManager.GameState SetGameState(LevelManager.GameState currentState, LevelManager.GameState newState);
+					}
+					public class PlainMode : GameMode
+					{
+						public override LevelManager.GameState SetGameState(LevelManager.GameState currentState, LevelManager.GameState newState)
+						{
+							switch (newState)
+							{
+								case LevelManager.GameState.Running:
+									Launch();
+									break;
+								case LevelManager.GameState.Continue:
+									if (currentState == LevelManager.GameState.Paused)
+									{
+										newState = LevelManager.GameState.Running;
+									}
+									else
+									{
+										newState = LevelManager.GameState.Building;
+									}
+									break;
+							}
+							return newState;
+						}
+						private void Launch() { UnityEngine.Random.Range(0, 1); }
+					}
+					public class Watcher : MonoBehaviour
+					{
+						private void OnStateChanged(GameStateChanged data)
+						{
+							if (data.state == LevelManager.GameState.Done)
+							{
+							}
+						}
+					}
+				}
+				""";
+			var levelPath = Path.Combine(root, "Assets/Scripts/Game/Levels/LevelManager.cs");
+			Directory.CreateDirectory(Path.GetDirectoryName(levelPath)!);
+			File.WriteAllText(levelPath, level);
+			var problems = new List<string>();
+			var table = GameStateTable.Read(root, problems);
+			if (table == null || problems.Count > 0)
+			{
+				failures.Add($"game states: the probe level cannot be read: [{string.Join(", ", problems)}]");
+				return failures;
+			}
+			var all = table.States.Aggregate(0UL, (mask, state) => mask | 1UL << state.Value);
+			var requests = table.Requests
+				.Select(request => $"{request.Owner} #{request.Ordinal}: from {GameStateTable.Set(table.States, request.From, all)} asks {GameStateTable.Requested(table.States, request, all)}")
+				.ToList();
+			var expected = new[]
+			{
+				"LevelManager.Ending #1: from any asks `Done`",
+				"LevelManager.Ending #2: from any asks `Undefined`",
+				"LevelManager.Escape #1: from any but `Done` asks `Building`",
+				"LevelManager.Escape #2: from `Building` asks `Paused`",
+				"LevelManager.Later #0: from any asks `saved` (not a constant)",
+				"LevelManager.OnDestroy #0: from any asks `Undefined`",
+				"LevelManager.Update #1: from `Building` asks `Running`",
+				"LevelManager.Update #2: from any but `Building`, `Running` asks `Paused` from `Undefined`, `Continue`, `Done`; `Continue` from `Paused`",
+				"LevelManager.UpdateRunning #0: from `Running` asks `Done`",
+			};
+			if (!requests.SequenceEqual(expected))
+			{
+				failures.Add($"game states: expected the requests [{string.Join(" | ", expected)}], got [{string.Join(" | ", requests)}]");
+			}
+			var mode = table.Modes.SingleOrDefault();
+			if (mode == null || mode.Name != "PlainMode")
+			{
+				failures.Add($"game states: expected the one mode PlainMode, got [{string.Join(", ", table.Modes.Select(m => m.Name))}]");
+				return failures;
+			}
+			const int running = 2, paused = 3, continued = 4, building = 1;
+			if (mode.Stored[continued][paused] != 1UL << running || mode.Stored[continued][running] != 1UL << building || mode.Stored[running][paused] != 1UL << running)
+			{
+				failures.Add("game states: PlainMode must store Continue as Running from Paused and as Building otherwise, and Running as itself");
+			}
+			var effects = mode.Cases.TryGetValue(running, out var list) ? string.Join(" | ", list.Select(effect => $"{effect.Statement}: {string.Join("; ", effect.Reaches)}")) : "";
+			if (effects != "Launch(): calls `UnityEngine.Random` (`PlainMode.Launch`)")
+			{
+				failures.Add($"game states: expected PlainMode's Running case to run Launch() and reach UnityEngine.Random, got [{effects}]");
+			}
+			var receivers = string.Join(", ", table.Receivers.Select(receiver => $"{receiver.Handler} {GameStateTable.Set(table.States, receiver.States, all)}"));
+			if (receivers != "Watcher.OnStateChanged `Done`")
+			{
+				failures.Add($"game states: expected the receiver Watcher.OnStateChanged naming Done, got [{receivers}]");
+			}
+			var page = GameStateTable.Render(table);
+			foreach (var text in new[]
+					 {
+						 "- Requested states no mode ever stores (1): `Continue`.",
+						 "- Requests in game code whose state is not a constant (1): `LevelManager.Later` (`saved`).",
+						 "| 1 `Building` |  | P | P | P |  |  |",
+						 "| 3 `Paused` |  | P | P |  |  |  |",
+					 })
+			{
+				if (!page.Contains(text, StringComparison.Ordinal))
+				{
+					failures.Add($"game states: the page does not contain \"{text}\":\n{page}");
+				}
+			}
+
+			if (!GameStateTable.Write(root, problems))
+			{
+				failures.Add($"game states: cannot write the page: [{string.Join(", ", problems)}]");
+				return failures;
+			}
+			void Expect(string name, string? expectedProblem)
+			{
+				problems.Clear();
+				GameStateTable.Check(root, problems);
+				var ok = expectedProblem == null
+					? problems.Count == 0
+					: problems.Count == 1 && problems[0].Contains(expectedProblem, StringComparison.Ordinal) && problems[0].Contains(GameStateTable.Regenerate, StringComparison.Ordinal);
+				if (!ok)
+				{
+					failures.Add($"game states: {name}: expected {expectedProblem ?? "no problem"}, got [{string.Join(", ", problems)}]");
+				}
+			}
+			Expect("a current page", null);
+			File.WriteAllText(levelPath, "// A line that moves every request.\n" + level);
+			Expect("every request moved", null);
+			File.WriteAllText(levelPath, level.Replace("SetGameState(GameState.Running); // under a state condition", "SetGameState(GameState.Done);", StringComparison.Ordinal));
+			Expect("a request that asks for another state", "docs/architecture/game-states.md: stale (states Running, Paused, Continue, Done)");
+			File.Delete(Path.Combine(root, GameStateTable.DocPath));
+			Expect("no page", "docs/architecture/game-states.md: missing");
 		}
 		finally
 		{

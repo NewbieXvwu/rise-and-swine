@@ -11,6 +11,7 @@ namespace RiseAndSwine.Construction
 		{
 			m_lastTimeCheckCollisions = 0f;
 			m_collisions = new List<GameObject>(16);
+			// The effect is added once; a magnet that has it keeps it.
 			if (transform.Find(WPFMonoBehaviour.gameData.m_superMagnetEffect.name) == null)
 			{
 				GameObject gameObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_superMagnetEffect, transform.position, transform.rotation);
@@ -22,6 +23,7 @@ namespace RiseAndSwine.Construction
 		private void OnDestroy()
 		{
 			Transform transform = base.transform.Find(WPFMonoBehaviour.gameData.m_superMagnetEffect.name);
+			// Only a magnet that got the effect has one to destroy.
 			if (transform)
 			{
 				Destroy(transform.gameObject);
