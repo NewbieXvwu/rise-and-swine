@@ -5,6 +5,10 @@ namespace RiseAndSwine.Presentation
 {
 	public class RealtimeParticles : MonoBehaviour
 	{
+		// A time scale below this is treated as paused, so particles run on
+		// real time.
+		private const float PausedTimeScale = 0.01f;
+
 		private void Awake()
 		{
 			m_particleSystem = GetComponent<ParticleSystem>();
@@ -16,7 +20,7 @@ namespace RiseAndSwine.Presentation
 			{
 				return;
 			}
-			if (Time.timeScale < 0.01f)
+			if (Time.timeScale < PausedTimeScale)
 			{
 				if (m_emitCount > 0 && m_lastEmitTime + m_emitInterval < Time.realtimeSinceStartup)
 				{

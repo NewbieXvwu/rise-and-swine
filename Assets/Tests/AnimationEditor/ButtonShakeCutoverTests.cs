@@ -14,6 +14,13 @@ using UnityEngine.SceneManagement;
 /// <summary>Checks the button shake cutover: every owner converted, the clips merged, no Animation fields left.</summary>
 public sealed class ButtonShakeCutoverTests
 {
+	// The cutover touched this many owners; DailyChallengeDialog has this many
+	// UnscaledAnimation targets left to rebind, and the playback clock may move
+	// by this much.
+	private const int ExpectedOwnerCount = 14;
+	private const int UnscaledAnimationCount = 3;
+	private const float TimeTolerance = 1e-4f;
+
 	private static readonly Dictionary<string, string> Owners = new Dictionary<string, string>(StringComparer.Ordinal)
 	{
 		{ "Assets/Prefab/DailyChallengeDialog.prefab|DailyChallengeDialog/Ads/WatchAd_0/Loading", "ButtonShake" },
@@ -35,7 +42,7 @@ public sealed class ButtonShakeCutoverTests
 	[Test]
 	public void EveryPrefabOwnerHasButtonShakeAndNoLegacyAnimation()
 	{
-		Assert.AreEqual(14, Owners.Count);
+		Assert.AreEqual(ExpectedOwnerCount, Owners.Count);
 		foreach (KeyValuePair<string, string> owner in Owners)
 		{
 			string[] parts = owner.Key.Split('|');
@@ -87,7 +94,7 @@ public sealed class ButtonShakeCutoverTests
 			System.Type type = Type.GetType("RiseAndSwine.Ui.ButtonAnimation, Assembly-CSharp", throwOnError: true);
 			root.AddComponent(type);
 			Assert.IsTrue(playback.IsPlayingClip("ButtonShake"), "empty ActivateAnimationName must not stop the default state");
-			Assert.AreEqual(before, playback.GetState(clip).Time, 1e-4f, "empty ActivateAnimationName must not reset the default state");
+			Assert.AreEqual(before, playback.GetState(clip).Time, TimeTolerance, "empty ActivateAnimationName must not reset the default state");
 		}
 		finally
 		{
@@ -129,7 +136,7 @@ public sealed class ButtonShakeCutoverTests
 		GameObject dialog = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/DailyChallengeDialog.prefab");
 		Type unscaledType = Type.GetType("RiseAndSwine.Presentation.UnscaledAnimation, Assembly-CSharp", throwOnError: true);
 		Component[] unscaledTargets = dialog.GetComponentsInChildren(unscaledType, true);
-		Assert.AreEqual(3, unscaledTargets.Length, "expected three UnscaledAnimation targets");
+		Assert.AreEqual(UnscaledAnimationCount, unscaledTargets.Length, "expected three UnscaledAnimation targets");
 		foreach (Component unscaled in unscaledTargets)
 		{
 			using (var serialized = new SerializedObject(unscaled))

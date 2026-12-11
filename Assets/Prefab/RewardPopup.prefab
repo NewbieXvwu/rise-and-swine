@@ -1106,10 +1106,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 7354963269736735732}
-  messageTargetObject: {fileID: 0}
-  targetComponent: UpdateNotificationPopup
-  methodToInvoke: UpdateGame
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0

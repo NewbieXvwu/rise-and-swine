@@ -16,6 +16,12 @@ namespace RiseAndSwine.Rewards
 {
 	public partial class LootWheel : WPFMonoBehaviour
 	{
+		// Serialized defaults for the wheel's spin and its tick sound.
+		private const float DefaultInitialSpinTime = 0.75f;
+		private const float DefaultDecelerationRate = 0.15f;
+		private const float DefaultSpinVelocity = 30f;
+		private const float DefaultTickSoundRate = 5f;
+
 		private int TotalRewards
 		{
 			get
@@ -274,19 +280,19 @@ namespace RiseAndSwine.Rewards
 
 		[FormerlySerializedAs("initialSpinTime")]
 		[SerializeField]
-		private float m_initialSpinTime = 0.75f;
+		private float m_initialSpinTime = DefaultInitialSpinTime;
 
 		[FormerlySerializedAs("decelerationRate")]
 		[SerializeField]
-		private float m_decelerationRate = 0.15f;
+		private float m_decelerationRate = DefaultDecelerationRate;
 
 		[FormerlySerializedAs("spinVelocity")]
 		[SerializeField]
-		private float m_spinVelocity = 30f;
+		private float m_spinVelocity = DefaultSpinVelocity;
 
 		[FormerlySerializedAs("tickSoundRate")]
 		[SerializeField]
-		private float m_tickSoundRate = 5f;
+		private float m_tickSoundRate = DefaultTickSoundRate;
 
 		[FormerlySerializedAs("odysseySpinCount")]
 		[SerializeField]

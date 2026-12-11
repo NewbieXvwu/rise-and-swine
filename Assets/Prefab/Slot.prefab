@@ -4853,10 +4853,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -8517709400819074265}
-  messageTargetObject: {fileID: 0}
-  targetComponent: EpisodeSelector
-  methodToInvoke: GoToMainMenu
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0

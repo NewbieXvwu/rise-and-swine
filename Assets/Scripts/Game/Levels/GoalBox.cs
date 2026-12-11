@@ -97,7 +97,7 @@ namespace RiseAndSwine.Levels
 			{
 				return;
 			}
-			WPFMonoBehaviour.levelManager.NotifyGoalReachedByPart(part.m_partType);
+			WPFMonoBehaviour.levelManager.NotifyGoalReachedByPart(part.Id);
 			if (WPFMonoBehaviour.levelManager.PlayerHasRequiredObjects())
 			{
 				PlayAnimation(m_flagObject);

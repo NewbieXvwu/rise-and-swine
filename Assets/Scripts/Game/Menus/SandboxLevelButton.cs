@@ -43,6 +43,7 @@ namespace RiseAndSwine.Menus
 			if (m_sandboxIdentifier.Equals("S-M"))
 			{
 				Transform priceRoot = base.transform.Find("Price");
+				// Only the episode's S-M button has a Price child; the one in the sandbox level selection has none.
 				if (priceRoot != null)
 				{
 					priceLabels = priceRoot.GetComponentsInChildren<TextMeshPro>();

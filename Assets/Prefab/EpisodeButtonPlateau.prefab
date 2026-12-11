@@ -142,10 +142,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 5395974958765224546}
-  messageTargetObject: {fileID: 1007764367165297}
-  targetComponent: EpisodeButton
-  methodToInvoke: GoToLevelSelection
-  messageParameter: Episode3LevelSelection
   eventToSend:
     m_event:
       m_eventType: 0

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Pre-commit checks that run without Unity.
 
-Usage: python3 -I tools/check.py [--base <ref>] [--write-events-doc]
+Usage: python3 -I tools/check.py [--base <ref>] [--write-events-doc] [--write-game-states-doc]
 
 Every agent and contributor runs this before each commit (see AGENTS.md).
 It exits non-zero and prints one line per problem. Further checks (name
@@ -519,17 +519,17 @@ def stop_children():
 CHECKS = [check_meta_files, check_duplicate_guids, check_offline_cake_race, check_blame_ignore, check_replay_guides, check_tool_tests]
 
 
-def write_events_doc():
-    """Regenerates docs/events.md, the event topology the name checker compares."""
+def write_generated_doc(flag, page):
+    """Regenerates a page the name checker generates from the code and compares."""
     dotnet = find_dotnet()
     if dotnet is None:
-        print("A .NET 8 SDK was not found; it is needed to generate docs/events.md.", file=sys.stderr)
+        print(f"A .NET 8 SDK was not found; it is needed to generate {page}.", file=sys.stderr)
         return 1
     env = build_namecheck(dotnet)
     if env is None:
         print("tools/namecheck: the name checker does not build", file=sys.stderr)
         return 1
-    return subprocess.run([dotnet, NAME_CHECK_DLL, "--root", ROOT, "--write-events-doc"], cwd=ROOT, env=env).returncode
+    return subprocess.run([dotnet, NAME_CHECK_DLL, "--root", ROOT, flag], cwd=ROOT, env=env).returncode
 
 
 def default_base():
@@ -549,9 +549,13 @@ def main():
     parser.add_argument("--base", default=default_base(), help="ref to diff against (default: origin/main)")
     parser.add_argument("--write-events-doc", action="store_true",
                         help="regenerate docs/events.md from the code and run no checks")
+    parser.add_argument("--write-game-states-doc", action="store_true",
+                        help="regenerate docs/architecture/game-states.md from the code and run no checks")
     args = parser.parse_args()
     if args.write_events_doc:
-        return write_events_doc()
+        return write_generated_doc("--write-events-doc", "docs/events.md")
+    if args.write_game_states_doc:
+        return write_generated_doc("--write-game-states-doc", "docs/architecture/game-states.md")
 
     # SIGTERM (timeout, a cancelled CI job) stops the child processes too:
     # they run in process groups of their own, which a signal to this

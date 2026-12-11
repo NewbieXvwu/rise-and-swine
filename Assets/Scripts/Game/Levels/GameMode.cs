@@ -5,6 +5,7 @@ using RiseAndSwine.Cameras;
 using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
 using RiseAndSwine.Menus;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Presentation;
 using RiseAndSwine.Saves;
@@ -336,18 +337,18 @@ namespace RiseAndSwine.Levels
 			resourceUnloadTimer += Time.deltaTime;
 		}
 
-		public virtual void NotifyGoalReachedByPart(BasePart.PartType partType)
+		public virtual void NotifyGoalReachedByPart(ResourceId partId)
 		{
-			if (!levelManager.PartsInGoal.Contains(partType))
+			if (!levelManager.PartsInGoal.Contains(partId))
 			{
-				levelManager.PartsInGoal.Add(partType);
-				if (partType == BasePart.PartType.Pig)
+				levelManager.PartsInGoal.Add(partId);
+				if (partId == PartIds.Pig)
 				{
-					if (levelManager.EggRequired && !levelManager.PartsInGoal.Contains(BasePart.PartType.Egg))
+					if (levelManager.EggRequired && !levelManager.PartsInGoal.Contains(PartIds.Egg))
 					{
 						ContraptionRunning.SetCameraTarget(ContraptionRunning.FindPart(PartIds.Egg));
 					}
-					if (levelManager.PumpkinRequired && !levelManager.PartsInGoal.Contains(BasePart.PartType.Pumpkin))
+					if (levelManager.PumpkinRequired && !levelManager.PartsInGoal.Contains(PartIds.Pumpkin))
 					{
 						ContraptionRunning.SetCameraTarget(ContraptionRunning.FindPart(PartIds.Pumpkin));
 					}
@@ -359,13 +360,13 @@ namespace RiseAndSwine.Levels
 		{
 			if (levelManager.EggRequired)
 			{
-				return levelManager.PartsInGoal.Contains(BasePart.PartType.Pig) && levelManager.PartsInGoal.Contains(BasePart.PartType.Egg);
+				return levelManager.PartsInGoal.Contains(PartIds.Pig) && levelManager.PartsInGoal.Contains(PartIds.Egg);
 			}
 			if (levelManager.PumpkinRequired)
 			{
-				return levelManager.PartsInGoal.Contains(BasePart.PartType.Pig) && levelManager.PartsInGoal.Contains(BasePart.PartType.Pumpkin);
+				return levelManager.PartsInGoal.Contains(PartIds.Pig) && levelManager.PartsInGoal.Contains(PartIds.Pumpkin);
 			}
-			return levelManager.PartsInGoal.Contains(BasePart.PartType.Pig);
+			return levelManager.PartsInGoal.Contains(PartIds.Pig);
 		}
 
 		public virtual void NotifyGoalReached()
@@ -406,7 +407,7 @@ namespace RiseAndSwine.Levels
 				}
 				foreach (BasePart part in ContraptionProto.Parts)
 				{
-					ContraptionProto.DataSet.AddPart(part.m_coordX, part.m_coordY, (int)part.m_partType, part.customPartIndex, part.m_gridRotation, part.m_flipped);
+					ContraptionProto.DataSet.AddPart(part.m_coordX, part.m_coordY, LegacyPartIds.ToInteger(part.Id), part.customPartIndex, part.m_gridRotation, part.m_flipped);
 				}
 				ContraptionProto.SaveContraption(GetCurrentContraptionName());
 				levelManager.ConstructionUI.ClearContraption();
@@ -477,30 +478,15 @@ namespace RiseAndSwine.Levels
 			}
 			foreach (ContraptionDataset.ContraptionDatasetUnit unit in cds.ContraptionDatasetList)
 			{
-				ConstructionUI.PartDesc descriptor = levelManager.ConstructionUI.FindPartDesc((BasePart.PartType)unit.partType);
+				ConstructionUI.PartDesc descriptor = levelManager.ConstructionUI.FindPartDesc(LegacyPartIds.ToId(unit.partType));
 				if (descriptor != null)
 				{
-					BasePart customPart = gameData.GetCustomPart(descriptor.part.m_partType, unit.customPartIndex);
+					BasePart customPart = gameData.GetCustomPart(descriptor.part.Id, unit.customPartIndex);
 					if (customPart != null)
 					{
 						levelManager.BuildPart(unit, customPart);
 						descriptor.useCount++;
 					}
-				}
-			}
-		}
-
-		private void PreBuildContraption(ContraptionDataset cds)
-		{
-			foreach (ContraptionDataset.ContraptionDatasetUnit unit in cds.ContraptionDatasetList)
-			{
-				GameObject partObject = gameData.GetPart((BasePart.PartType)unit.partType);
-				if (partObject)
-				{
-					BasePart partComponent = partObject.GetComponent<BasePart>();
-					BasePart builtPart = levelManager.BuildPart(unit, partComponent);
-					builtPart.m_static = true;
-					ContraptionProto.IncreaseStaticPartCount();
 				}
 			}
 		}
@@ -520,7 +506,7 @@ namespace RiseAndSwine.Levels
 
 		protected abstract bool HandleUIEvent(UIEvent data);
 
-		public abstract int GetPartCount(BasePart.PartType type);
+		public abstract int GetPartCount(ResourceId partId);
 
 		protected LevelManager levelManager;
 

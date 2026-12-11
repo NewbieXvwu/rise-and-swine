@@ -141,7 +141,24 @@ namespace RiseAndSwine.ModLoader.EditorTests
 		private static string BuildSliceInto(string modsDirectory)
 		{
 			Type builder = Type.GetType(BuilderTypeName, throwOnError: true);
-			return (string)builder.GetMethod("Build").Invoke(null, new object[] { SliceId, modsDirectory });
+			string modDir = (string)builder.GetMethod("Build").Invoke(null, new object[] { SliceId, modsDirectory });
+			TargetTheCurrentApi(modDir);
+			return modDir;
+		}
+
+		// These tests are about localization, not API compatibility: the built copy asks
+		// for the running API, so a breaking ModdingApi.Version bump that leaves the
+		// workspace manifest behind does not fail them (the resolver tests cover the range).
+		private static void TargetTheCurrentApi(string modDir)
+		{
+			string path = Path.Combine(modDir, ModManifest.ManifestFileName);
+			ModManifestParseResult parsed = ModManifestParser.ParseFile(path, SliceId);
+			Assert.That(parsed.IsSuccess, Is.True, parsed.ErrorMessage);
+			string declared = "\"" + parsed.Manifest.Api.Raw + "\"";
+			string json = File.ReadAllText(path);
+			int at = json.IndexOf(declared, StringComparison.Ordinal);
+			Assert.That(at, Is.GreaterThanOrEqualTo(0).And.EqualTo(json.LastIndexOf(declared, StringComparison.Ordinal)), "The slice manifest's API range must appear exactly once.");
+			File.WriteAllText(path, json.Substring(0, at) + "\"^" + ModResolveOptions.CurrentApiVersion + "\"" + json.Substring(at + declared.Length));
 		}
 
 		private static string CreateTempRoot()
