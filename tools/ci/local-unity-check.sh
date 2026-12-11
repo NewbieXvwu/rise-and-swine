@@ -999,10 +999,10 @@ run_rebake() {
     if [[ "$bake" == yes ]]; then
         started=$SECONDS
         step="the full level rebake"
-        run_named_test LevelBakeTests.RebakingEveryLevelChangesNoFile
+        run_named_test RiseAndSwine.Tests.LevelBakeTests.RebakingEveryLevelChangesNoFile
         state="$test_state"
         printf '%s\n' "$state" >"$results/level-bake.json"
-        if ! why="$(named_test_passed "$state" LevelBakeTests.RebakingEveryLevelChangesNoFile)"; then
+        if ! why="$(named_test_passed "$state" RiseAndSwine.Tests.LevelBakeTests.RebakingEveryLevelChangesNoFile)"; then
             jq '[.results[]? | select(.status == "Failed")]' <<<"$state" >&2
             test_failed "The full level rebake failed ($why): if files changed, run LevelBaker.BakeAll() and commit what it writes"
         fi
