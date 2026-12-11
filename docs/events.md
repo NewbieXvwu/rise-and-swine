@@ -10,7 +10,7 @@ A call through a generic helper that hands its type argument on to the bus is li
 
 ## Summary
 
-- 37 event types, 154 send sites, 151 connect sites (94 with an owner), 149 disconnect sites.
+- 37 event types, 160 send sites, 153 connect sites (117 with an owner), 151 disconnect sites.
 - Helpers that pass their type argument on to the bus: `EventManager.SendCoroutine`, `EventManager.SendOnNextUpdate`, `PartEventTestSupport.RoundTrip`, `SimAttempt.SubscribeTo`.
 - Helpers no code calls, so their events are not listed below (they may be called through reflection): `SimAttempt.SubscribeTo`.
 - Event types nothing outside `TestSupport` sends (1): [`OwnedEventTestSupport.ProbeEvent`](#ownedeventtestsupportprobeevent).
@@ -39,7 +39,7 @@ Sent by:
 
 | Sender | File |
 |---|---|
-| `ConstructionUI.SetDraggedPart` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
+| `ConstructionUI.SetDraggedPart` | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
 | `DessertSelector.StartDrag` | [DessertSelector.cs](../Assets/Scripts/Game/Menus/DessertSelector.cs) |
 | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` | [PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs) |
 
@@ -58,7 +58,7 @@ Sent by:
 
 | Sender | File |
 |---|---|
-| `ConstructionUI.HandleDragging` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
+| `ConstructionUI.HandleDragging` | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
 | `DessertSelector.Update` (1st) | [DessertSelector.cs](../Assets/Scripts/Game/Menus/DessertSelector.cs) |
 | `DessertSelector.Update` (2nd) | [DessertSelector.cs](../Assets/Scripts/Game/Menus/DessertSelector.cs) |
 | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` | [PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs) |
@@ -79,18 +79,18 @@ Sent by:
 | Sender | File |
 |---|---|
 | `CakeRaceMode.InitGameMode` | [CakeRaceMode.cs](../Assets/Scripts/Game/CakeRace/CakeRaceMode.cs) |
+| `ConstructionUI.CancelDrag` | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
+| `ConstructionUI.HandleDragging` (1st) | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
+| `ConstructionUI.HandleDragging` (2nd) | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
+| `ConstructionUI.OnCustomPartListClosed` | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
+| `ConstructionUI.OnPartCustomization` | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
+| `ConstructionUI.SetDraggedPart` | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
+| `ConstructionUI.StartDrag` | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
+| `ConstructionUI.ClearContraption` | [ConstructionUI.Grid.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Grid.cs) |
+| `ConstructionUI.ClearNonChassisPart` | [ConstructionUI.Grid.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Grid.cs) |
+| `ConstructionUI.CollectPart` | [ConstructionUI.Grid.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Grid.cs) |
+| `ConstructionUI.TryPlacePartAtGridCell` | [ConstructionUI.Grid.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Grid.cs) |
 | `ConstructionUI.AddUnlockedPart` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.CancelDrag` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.ClearContraption` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.ClearNonChassisPart` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.CollectPart` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.HandleDragging` (1st) | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.HandleDragging` (2nd) | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.OnCustomPartListClosed` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.OnPartCustomization` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.SetDraggedPart` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.StartDrag` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.TryPlacePartAtGridCell` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
 | `BaseGameMode.InitGameMode` | [BaseGameMode.cs](../Assets/Scripts/Game/Levels/BaseGameMode.cs) |
 | `GameMode.LoadContraptionFromSlot` | [GameMode.cs](../Assets/Scripts/Game/Levels/GameMode.cs) |
 | `LevelManager.UpdateAutoBuild` | [LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs) |
@@ -112,10 +112,10 @@ Sent by:
 
 | Sender | File |
 |---|---|
-| `ConstructionUI.CancelDrag` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.HandleDragging` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.OnCustomPartListClosed` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.TryPlacePartAtGridCell` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
+| `ConstructionUI.CancelDrag` | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
+| `ConstructionUI.HandleDragging` | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
+| `ConstructionUI.OnCustomPartListClosed` | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
+| `ConstructionUI.TryPlacePartAtGridCell` | [ConstructionUI.Grid.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Grid.cs) |
 | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` | [PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs) |
 
 Received by:
@@ -134,9 +134,9 @@ Sent by:
 
 | Sender | File |
 |---|---|
-| `ConstructionUI.HandleDragging` (1st) | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.HandleDragging` (2nd) | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.SetPartAt` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
+| `ConstructionUI.HandleDragging` (1st) | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
+| `ConstructionUI.HandleDragging` (2nd) | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
+| `ConstructionUI.SetPartAt` | [ConstructionUI.Grid.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Grid.cs) |
 | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` | [PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs) |
 
 Received by:
@@ -222,8 +222,8 @@ Received by:
 | Handler | Connected by | Owner | Connected in | Disconnected by |
 |---|---|---|---|---|
 | `MusicManager.ReceiveLoadingLevelEvent` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) | `MusicManager.Awake` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) | `MusicManager` | Awake | none; ends with its owner |
-| `Bundle.OnLoadLevelEvent` ([Bundle.cs](../Assets/Scripts/Game/Core/Bundle.cs)) | `Bundle.Awake` ([Bundle.cs](../Assets/Scripts/Game/Core/Bundle.cs)) | none | Awake | `Bundle.OnDestroy` ([Bundle.cs](../Assets/Scripts/Game/Core/Bundle.cs)) |
-| `GameProgress.ReceiveLoadingLevelEvent` ([GameProgress.cs](../Assets/Scripts/Game/Saves/GameProgress.cs)) | `GameProgress.Awake` ([GameProgress.cs](../Assets/Scripts/Game/Saves/GameProgress.cs)) | none | Awake | `GameProgress.OnDestroy` ([GameProgress.cs](../Assets/Scripts/Game/Saves/GameProgress.cs)) |
+| `Bundle.OnLoadLevelEvent` ([Bundle.cs](../Assets/Scripts/Game/Core/Bundle.cs)) | `Bundle.Awake` ([Bundle.cs](../Assets/Scripts/Game/Core/Bundle.cs)) | `Bundle` | Awake | `Bundle.OnDestroy` ([Bundle.cs](../Assets/Scripts/Game/Core/Bundle.cs)) |
+| `GameProgress.ReceiveLoadingLevelEvent` ([GameProgress.cs](../Assets/Scripts/Game/Saves/GameProgress.cs)) | `GameProgress.Awake` ([GameProgress.cs](../Assets/Scripts/Game/Saves/GameProgress.cs)) | `GameProgress` | Awake | `GameProgress.OnDestroy` ([GameProgress.cs](../Assets/Scripts/Game/Saves/GameProgress.cs)) |
 | `ComplexVisibilityManager.OnLoadlevel` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) | `ComplexVisibilityManager.Awake` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) | `ComplexVisibilityManager` | Awake | `ComplexVisibilityManager.OnDestroy` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) |
 
 ### `UIEvent`
@@ -293,6 +293,10 @@ Sent by:
 | `CutoverScreenSmokeTestSupport.Runner.CakeRaceEndScreen` | [CutoverScreenSmokeTestSupport.cs](../Assets/Scripts/Game/TestSupport/CutoverScreenSmokeTestSupport.cs) |
 | `CutoverScreenSmokeTestSupport.Runner.LevelCompleteScreen` (1st) | [CutoverScreenSmokeTestSupport.cs](../Assets/Scripts/Game/TestSupport/CutoverScreenSmokeTestSupport.cs) |
 | `CutoverScreenSmokeTestSupport.Runner.LevelCompleteScreen` (2nd) | [CutoverScreenSmokeTestSupport.cs](../Assets/Scripts/Game/TestSupport/CutoverScreenSmokeTestSupport.cs) |
+| `LevelPartSampleTestSupport.Runner.RecordSlots` (1st) | [LevelPartSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/LevelPartSampleTestSupport.cs) |
+| `LevelPartSampleTestSupport.Runner.RecordSlots` (2nd) | [LevelPartSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/LevelPartSampleTestSupport.cs) |
+| `LevelPartSampleTestSupport.Runner.RecordSlots` (3rd) | [LevelPartSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/LevelPartSampleTestSupport.cs) |
+| `LevelPartSampleTestSupport.Runner.RecordSlots` (4th) | [LevelPartSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/LevelPartSampleTestSupport.cs) |
 | `PlayModeSmokeTestSupport.Runner.Drive` (1st) | [PlayModeSmokeTestSupport.cs](../Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs) |
 | `PlayModeSmokeTestSupport.Runner.Drive` (2nd) | [PlayModeSmokeTestSupport.cs](../Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs) |
 | `NotificationPopup.OnDisable` | [NotificationPopup.cs](../Assets/Scripts/Game/Ui/NotificationPopup.cs) |
@@ -305,16 +309,16 @@ Received by:
 | `CakeRaceHUD.OnUIEvent` ([CakeRaceHUD.cs](../Assets/Scripts/Game/CakeRace/CakeRaceHUD.cs)) | `CakeRaceHUD.Awake` ([CakeRaceHUD.cs](../Assets/Scripts/Game/CakeRace/CakeRaceHUD.cs)) | `CakeRaceHUD` | Awake | `CakeRaceHUD.OnDestroy` ([CakeRaceHUD.cs](../Assets/Scripts/Game/CakeRace/CakeRaceHUD.cs)) |
 | `ConstructionUI.ReceiveUIEvent` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) | `ConstructionUI.Awake` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) | `ConstructionUI` | Awake | `ConstructionUI.OnDestroy` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) |
 | `SchematicButton.OnReceivedEvent` ([SchematicButton.cs](../Assets/Scripts/Game/Construction/SchematicButton.cs)) | `SchematicButton.OnEnable` ([SchematicButton.cs](../Assets/Scripts/Game/Construction/SchematicButton.cs)) | `SchematicButton` | OnEnable | `SchematicButton.OnDisable` ([SchematicButton.cs](../Assets/Scripts/Game/Construction/SchematicButton.cs)) |
-| `GameManager.OnReceivedUIEvent` ([GameManager.cs](../Assets/Scripts/Game/Core/GameManager.cs)) | `GameManager.Awake` ([GameManager.cs](../Assets/Scripts/Game/Core/GameManager.cs)) | none | Awake | `GameManager.OnDestroy` ([GameManager.cs](../Assets/Scripts/Game/Core/GameManager.cs)) |
+| `GameManager.OnReceivedUIEvent` ([GameManager.cs](../Assets/Scripts/Game/Core/GameManager.cs)) | `GameManager.Awake` ([GameManager.cs](../Assets/Scripts/Game/Core/GameManager.cs)) | `GameManager` | Awake | `GameManager.OnDestroy` ([GameManager.cs](../Assets/Scripts/Game/Core/GameManager.cs)) |
 | `GameMode.ReceiveUIEvent` ([GameMode.cs](../Assets/Scripts/Game/Levels/GameMode.cs)) | `GameMode.Initialize` ([GameMode.cs](../Assets/Scripts/Game/Levels/GameMode.cs)) | none | elsewhere | `GameMode.CleanUp` ([GameMode.cs](../Assets/Scripts/Game/Levels/GameMode.cs)) |
-| `OneTimeCollectable.OnUIEvent` ([OneTimeCollectable.cs](../Assets/Scripts/Game/Levels/OneTimeCollectable.cs)) | `OneTimeCollectable.Start` ([OneTimeCollectable.cs](../Assets/Scripts/Game/Levels/OneTimeCollectable.cs)) | none | Start | `OneTimeCollectable.OnDestroy` ([OneTimeCollectable.cs](../Assets/Scripts/Game/Levels/OneTimeCollectable.cs)) |
-| `RigidbodyFreezer.ReceiveUIEvent` ([RigidbodyFreezer.cs](../Assets/Scripts/Game/Levels/RigidbodyFreezer.cs)) | `RigidbodyFreezer.Start` ([RigidbodyFreezer.cs](../Assets/Scripts/Game/Levels/RigidbodyFreezer.cs)) | none | Start | `RigidbodyFreezer.OnDestroy` ([RigidbodyFreezer.cs](../Assets/Scripts/Game/Levels/RigidbodyFreezer.cs)) |
+| `OneTimeCollectable.OnUIEvent` ([OneTimeCollectable.cs](../Assets/Scripts/Game/Levels/OneTimeCollectable.cs)) | `OneTimeCollectable.Start` ([OneTimeCollectable.cs](../Assets/Scripts/Game/Levels/OneTimeCollectable.cs)) | `OneTimeCollectable` | Start | `OneTimeCollectable.OnDestroy` ([OneTimeCollectable.cs](../Assets/Scripts/Game/Levels/OneTimeCollectable.cs)) |
+| `RigidbodyFreezer.ReceiveUIEvent` ([RigidbodyFreezer.cs](../Assets/Scripts/Game/Levels/RigidbodyFreezer.cs)) | `RigidbodyFreezer.Start` ([RigidbodyFreezer.cs](../Assets/Scripts/Game/Levels/RigidbodyFreezer.cs)) | `RigidbodyFreezer` | Start | `RigidbodyFreezer.OnDestroy` ([RigidbodyFreezer.cs](../Assets/Scripts/Game/Levels/RigidbodyFreezer.cs)) |
 | `AlienCraftingMachineConverter.OnUIEvenet` ([AlienCraftingMachineConverter.cs](../Assets/Scripts/Game/Menus/AlienCraftingMachineConverter.cs)) | `AlienCraftingMachineConverter.Start` ([AlienCraftingMachineConverter.cs](../Assets/Scripts/Game/Menus/AlienCraftingMachineConverter.cs)) | `AlienCraftingMachineConverter` | Start | `AlienCraftingMachineConverter.OnDestroy` ([AlienCraftingMachineConverter.cs](../Assets/Scripts/Game/Menus/AlienCraftingMachineConverter.cs)) |
 | `KingPigFeedButton.OnUIEvent` ([KingPigFeedButton.cs](../Assets/Scripts/Game/Menus/KingPigFeedButton.cs)) | `KingPigFeedButton.ButtonAwake` ([KingPigFeedButton.cs](../Assets/Scripts/Game/Menus/KingPigFeedButton.cs)) | `KingPigFeedButton` | elsewhere | `KingPigFeedButton.OnDestroy` ([KingPigFeedButton.cs](../Assets/Scripts/Game/Menus/KingPigFeedButton.cs)) |
 | `LevelSelector.ReceiveUIEvent` ([LevelSelector.cs](../Assets/Scripts/Game/Menus/LevelSelector.cs)) | `LevelSelector.OnEnable` ([LevelSelector.cs](../Assets/Scripts/Game/Menus/LevelSelector.cs)) | `LevelSelector` | OnEnable | `LevelSelector.OnDisable` ([LevelSelector.cs](../Assets/Scripts/Game/Menus/LevelSelector.cs)) |
 | `PlayerProgressBar.OnReceivedUIEvent` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) | `PlayerProgressBar.Awake` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) | `PlayerProgressBar` | Awake | `PlayerProgressBar.OnDestroy` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) |
 | `Tutorial.ReceiveUIEvent` ([Tutorial.cs](../Assets/Scripts/Game/Menus/Tutorial.cs)) | `Tutorial.Start` ([Tutorial.cs](../Assets/Scripts/Game/Menus/Tutorial.cs)) | `Tutorial` | Start | `Tutorial.OnDestroy` ([Tutorial.cs](../Assets/Scripts/Game/Menus/Tutorial.cs)) |
-| `LeaderboardDialog.OnReceivedUIEvent` ([LeaderboardDialog.cs](../Assets/Scripts/Game/Online/LeaderboardDialog.cs)) | `LeaderboardDialog.OnEnable` ([LeaderboardDialog.cs](../Assets/Scripts/Game/Online/LeaderboardDialog.cs)) | none | OnEnable | `LeaderboardDialog.OnDisable` ([LeaderboardDialog.cs](../Assets/Scripts/Game/Online/LeaderboardDialog.cs)) |
+| `LeaderboardDialog.OnReceivedUIEvent` ([LeaderboardDialog.cs](../Assets/Scripts/Game/Online/LeaderboardDialog.cs)) | `LeaderboardDialog.OnEnable` ([LeaderboardDialog.cs](../Assets/Scripts/Game/Online/LeaderboardDialog.cs)) | `LeaderboardDialog` | OnEnable | `LeaderboardDialog.OnDisable` ([LeaderboardDialog.cs](../Assets/Scripts/Game/Online/LeaderboardDialog.cs)) |
 | `ExplodingGrapplingHookProjectile.OnUIEvent` ([ExplodingGrapplingHookProjectile.cs](../Assets/Scripts/Game/Parts/ExplodingGrapplingHookProjectile.cs)) | `ExplodingGrapplingHookProjectile.Start` ([ExplodingGrapplingHookProjectile.cs](../Assets/Scripts/Game/Parts/ExplodingGrapplingHookProjectile.cs)) | `ExplodingGrapplingHookProjectile` | Start | `ExplodingGrapplingHookProjectile.OnDestroy` ([ExplodingGrapplingHookProjectile.cs](../Assets/Scripts/Game/Parts/ExplodingGrapplingHookProjectile.cs)) |
 | `Fan.ReceiveUIEvent` ([Fan.cs](../Assets/Scripts/Game/Parts/Fan.cs)) | `Fan.Start` ([Fan.cs](../Assets/Scripts/Game/Parts/Fan.cs)) | `Fan` | Start | `Fan.OnDestroy` ([Fan.cs](../Assets/Scripts/Game/Parts/Fan.cs)) |
 | `WheelTraceTestSupport.CountClose` ([WheelTraceTestSupport.cs](../Assets/Scripts/Game/TestSupport/WheelTraceTestSupport.cs)) | `WheelTraceTestSupport.CloseWheelDuringTeardown` ([WheelTraceTestSupport.cs](../Assets/Scripts/Game/TestSupport/WheelTraceTestSupport.cs)) | none | elsewhere | `WheelTraceTestSupport.CloseWheelDuringTeardown` ([WheelTraceTestSupport.cs](../Assets/Scripts/Game/TestSupport/WheelTraceTestSupport.cs)) |
@@ -355,7 +359,7 @@ Received by:
 
 | Handler | Connected by | Owner | Connected in | Disconnected by |
 |---|---|---|---|---|
-| `IngameCamera.ReceiveBirdWakeUpEvent` ([IngameCamera.cs](../Assets/Scripts/Game/Cameras/IngameCamera.cs)) | `IngameCamera.OnEnable` ([IngameCamera.cs](../Assets/Scripts/Game/Cameras/IngameCamera.cs)) | none | OnEnable | `IngameCamera.OnDisable` ([IngameCamera.cs](../Assets/Scripts/Game/Cameras/IngameCamera.cs)) |
+| `IngameCamera.ReceiveBirdWakeUpEvent` ([IngameCamera.cs](../Assets/Scripts/Game/Cameras/IngameCamera.cs)) | `IngameCamera.OnEnable` ([IngameCamera.cs](../Assets/Scripts/Game/Cameras/IngameCamera.cs)) | `IngameCamera` | OnEnable | `IngameCamera.OnDisable` ([IngameCamera.cs](../Assets/Scripts/Game/Cameras/IngameCamera.cs)) |
 
 ### `Dessert.DessertCollectedEvent`
 
@@ -371,7 +375,7 @@ Received by:
 
 | Handler | Connected by | Owner | Connected in | Disconnected by |
 |---|---|---|---|---|
-| `LevelManager.ReceiveDessertCollected` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) | `LevelManager.OnEnable` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) | none | OnEnable | `LevelManager.OnDisable` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) |
+| `LevelManager.ReceiveDessertCollected` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) | `LevelManager.OnEnable` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) | `LevelManager` | OnEnable | `LevelManager.OnDisable` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) |
 | `DessertsCounter.ReceiveDessertCollected` ([DessertsCounter.cs](../Assets/Scripts/Game/Menus/DessertsCounter.cs)) | `DessertsCounter.Start` ([DessertsCounter.cs](../Assets/Scripts/Game/Menus/DessertsCounter.cs)) | `DessertsCounter` | Start | `DessertsCounter.OnDestroy` ([DessertsCounter.cs](../Assets/Scripts/Game/Menus/DessertsCounter.cs)) |
 
 ### `GameLevelLoaded`
@@ -405,22 +409,22 @@ Received by:
 | Handler | Connected by | Owner | Connected in | Disconnected by |
 |---|---|---|---|---|
 | `MusicManager.ReceiveGameStateChanged` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) | `MusicManager.Awake` ([MusicManager.cs](../Assets/Scripts/Game/Audio/MusicManager.cs)) | `MusicManager` | Awake | none; ends with its owner |
-| `AncestorPig.OnGameStateChanged` ([AncestorPig.cs](../Assets/Scripts/Game/Levels/AncestorPig.cs)) | `AncestorPig.Start` ([AncestorPig.cs](../Assets/Scripts/Game/Levels/AncestorPig.cs)) | none | Start | `AncestorPig.OnDestroy` ([AncestorPig.cs](../Assets/Scripts/Game/Levels/AncestorPig.cs)) |
-| `Bridge.OnGameStateChanged` ([Bridge.cs](../Assets/Scripts/Game/Levels/Bridge.cs)) | `Bridge.Awake` ([Bridge.cs](../Assets/Scripts/Game/Levels/Bridge.cs)) | none | Awake | `Bridge.OnDestroy` ([Bridge.cs](../Assets/Scripts/Game/Levels/Bridge.cs)) |
-| `CloudCollider.OnGameStateChanged` ([CloudCollider.cs](../Assets/Scripts/Game/Levels/CloudCollider.cs)) | `CloudCollider.Start` ([CloudCollider.cs](../Assets/Scripts/Game/Levels/CloudCollider.cs)) | none | Start | `CloudCollider.OnDestroy` ([CloudCollider.cs](../Assets/Scripts/Game/Levels/CloudCollider.cs)) |
-| `Goal.OnGameStateChanged` ([Goal.cs](../Assets/Scripts/Game/Levels/Goal.cs)) | `Goal.Start` ([Goal.cs](../Assets/Scripts/Game/Levels/Goal.cs)) | none | Start | `Goal.OnDestroy` ([Goal.cs](../Assets/Scripts/Game/Levels/Goal.cs)) |
-| `LevelBalloon.OnGameStateChanged` ([LevelBalloon.cs](../Assets/Scripts/Game/Levels/LevelBalloon.cs)) | `LevelBalloon.Start` ([LevelBalloon.cs](../Assets/Scripts/Game/Levels/LevelBalloon.cs)) | none | Start | `LevelBalloon.OnDestroy` ([LevelBalloon.cs](../Assets/Scripts/Game/Levels/LevelBalloon.cs)) |
-| `LevelRigidbody.OnGameStateChanged` ([LevelRigidbody.cs](../Assets/Scripts/Game/Levels/LevelRigidbody.cs)) | `LevelRigidbody.Awake` ([LevelRigidbody.cs](../Assets/Scripts/Game/Levels/LevelRigidbody.cs)) | none | Awake | `LevelRigidbody.OnDestroy` ([LevelRigidbody.cs](../Assets/Scripts/Game/Levels/LevelRigidbody.cs)) |
-| `OneTimeCollectable.OnGameStateChanged` ([OneTimeCollectable.cs](../Assets/Scripts/Game/Levels/OneTimeCollectable.cs)) | `OneTimeCollectable.Start` ([OneTimeCollectable.cs](../Assets/Scripts/Game/Levels/OneTimeCollectable.cs)) | none | Start | `OneTimeCollectable.OnDestroy` ([OneTimeCollectable.cs](../Assets/Scripts/Game/Levels/OneTimeCollectable.cs)) |
-| `PressureButton.OnGameStateChanged` ([PressureButton.cs](../Assets/Scripts/Game/Levels/PressureButton.cs)) | `PressureButton.OnDataLoaded` ([PressureButton.cs](../Assets/Scripts/Game/Levels/PressureButton.cs)) | none | elsewhere | `PressureButton.OnDestroy` ([PressureButton.cs](../Assets/Scripts/Game/Levels/PressureButton.cs)) |
-| `WindArea.ReceiveGameStateChangeEvent` ([WindArea.cs](../Assets/Scripts/Game/Levels/WindArea.cs)) | `WindArea.Awake` ([WindArea.cs](../Assets/Scripts/Game/Levels/WindArea.cs)) | none | Awake | `WindArea.OnDestroy` ([WindArea.cs](../Assets/Scripts/Game/Levels/WindArea.cs)) |
+| `AncestorPig.OnGameStateChanged` ([AncestorPig.cs](../Assets/Scripts/Game/Levels/AncestorPig.cs)) | `AncestorPig.Start` ([AncestorPig.cs](../Assets/Scripts/Game/Levels/AncestorPig.cs)) | `AncestorPig` | Start | `AncestorPig.OnDestroy` ([AncestorPig.cs](../Assets/Scripts/Game/Levels/AncestorPig.cs)) |
+| `Bridge.OnGameStateChanged` ([Bridge.cs](../Assets/Scripts/Game/Levels/Bridge.cs)) | `Bridge.Awake` ([Bridge.cs](../Assets/Scripts/Game/Levels/Bridge.cs)) | `Bridge` | Awake | `Bridge.OnDestroy` ([Bridge.cs](../Assets/Scripts/Game/Levels/Bridge.cs)) |
+| `CloudCollider.OnGameStateChanged` ([CloudCollider.cs](../Assets/Scripts/Game/Levels/CloudCollider.cs)) | `CloudCollider.Start` ([CloudCollider.cs](../Assets/Scripts/Game/Levels/CloudCollider.cs)) | `CloudCollider` | Start | `CloudCollider.OnDestroy` ([CloudCollider.cs](../Assets/Scripts/Game/Levels/CloudCollider.cs)) |
+| `Goal.OnGameStateChanged` ([Goal.cs](../Assets/Scripts/Game/Levels/Goal.cs)) | `Goal.Start` ([Goal.cs](../Assets/Scripts/Game/Levels/Goal.cs)) | `Goal` | Start | `Goal.OnDestroy` ([Goal.cs](../Assets/Scripts/Game/Levels/Goal.cs)) |
+| `LevelBalloon.OnGameStateChanged` ([LevelBalloon.cs](../Assets/Scripts/Game/Levels/LevelBalloon.cs)) | `LevelBalloon.Start` ([LevelBalloon.cs](../Assets/Scripts/Game/Levels/LevelBalloon.cs)) | `LevelBalloon` | Start | `LevelBalloon.OnDestroy` ([LevelBalloon.cs](../Assets/Scripts/Game/Levels/LevelBalloon.cs)) |
+| `LevelRigidbody.OnGameStateChanged` ([LevelRigidbody.cs](../Assets/Scripts/Game/Levels/LevelRigidbody.cs)) | `LevelRigidbody.Awake` ([LevelRigidbody.cs](../Assets/Scripts/Game/Levels/LevelRigidbody.cs)) | `LevelRigidbody` | Awake | `LevelRigidbody.OnDestroy` ([LevelRigidbody.cs](../Assets/Scripts/Game/Levels/LevelRigidbody.cs)) |
+| `OneTimeCollectable.OnGameStateChanged` ([OneTimeCollectable.cs](../Assets/Scripts/Game/Levels/OneTimeCollectable.cs)) | `OneTimeCollectable.Start` ([OneTimeCollectable.cs](../Assets/Scripts/Game/Levels/OneTimeCollectable.cs)) | `OneTimeCollectable` | Start | `OneTimeCollectable.OnDestroy` ([OneTimeCollectable.cs](../Assets/Scripts/Game/Levels/OneTimeCollectable.cs)) |
+| `PressureButton.OnGameStateChanged` ([PressureButton.cs](../Assets/Scripts/Game/Levels/PressureButton.cs)) | `PressureButton.OnDataLoaded` ([PressureButton.cs](../Assets/Scripts/Game/Levels/PressureButton.cs)) | `PressureButton` | elsewhere | `PressureButton.OnDestroy` ([PressureButton.cs](../Assets/Scripts/Game/Levels/PressureButton.cs)) |
+| `WindArea.ReceiveGameStateChangeEvent` ([WindArea.cs](../Assets/Scripts/Game/Levels/WindArea.cs)) | `WindArea.Awake` ([WindArea.cs](../Assets/Scripts/Game/Levels/WindArea.cs)) | `WindArea` | Awake | `WindArea.OnDestroy` ([WindArea.cs](../Assets/Scripts/Game/Levels/WindArea.cs)) |
 | `InGameGUI.ReceiveGameStateChangedEvent` ([InGameGUI.cs](../Assets/Scripts/Game/Menus/InGameGUI.cs)) | `InGameGUI.OnEnable` ([InGameGUI.cs](../Assets/Scripts/Game/Menus/InGameGUI.cs)) | `InGameGUI` | OnEnable | `InGameGUI.OnDisable` ([InGameGUI.cs](../Assets/Scripts/Game/Menus/InGameGUI.cs)) |
 | `RaceTimeCounter.ReceiveGameStateChangeEvent` ([RaceTimeCounter.cs](../Assets/Scripts/Game/Menus/RaceTimeCounter.cs)) | `RaceTimeCounter.Awake` ([RaceTimeCounter.cs](../Assets/Scripts/Game/Menus/RaceTimeCounter.cs)) | `RaceTimeCounter` | Awake | `RaceTimeCounter.OnDestroy` ([RaceTimeCounter.cs](../Assets/Scripts/Game/Menus/RaceTimeCounter.cs)) |
 | `RotationTutorial.ReceiveGameStateChanged` ([RotationTutorial.cs](../Assets/Scripts/Game/Menus/RotationTutorial.cs)) | `RotationTutorial.Start` ([RotationTutorial.cs](../Assets/Scripts/Game/Menus/RotationTutorial.cs)) | `RotationTutorial` | Start | `RotationTutorial.OnDestroy` ([RotationTutorial.cs](../Assets/Scripts/Game/Menus/RotationTutorial.cs)) |
 | `ScoreCounters.ReceiveGameStateChangeEvent` ([ScoreCounters.cs](../Assets/Scripts/Game/Menus/ScoreCounters.cs)) | `ScoreCounters.Awake` ([ScoreCounters.cs](../Assets/Scripts/Game/Menus/ScoreCounters.cs)) | `ScoreCounters` | Awake | `ScoreCounters.OnDestroy` ([ScoreCounters.cs](../Assets/Scripts/Game/Menus/ScoreCounters.cs)) |
 | `Tutorial.ReceiveGameStateChanged` ([Tutorial.cs](../Assets/Scripts/Game/Menus/Tutorial.cs)) | `Tutorial.Start` ([Tutorial.cs](../Assets/Scripts/Game/Menus/Tutorial.cs)) | `Tutorial` | Start | `Tutorial.OnDestroy` ([Tutorial.cs](../Assets/Scripts/Game/Menus/Tutorial.cs)) |
 | `TimeBomb.OnGameStateChanged` ([TimeBomb.cs](../Assets/Scripts/Game/Parts/TimeBomb.cs)) | `TimeBomb.Initialize` ([TimeBomb.cs](../Assets/Scripts/Game/Parts/TimeBomb.cs)) | `TimeBomb` | elsewhere | `TimeBomb.Explode` ([TimeBomb.cs](../Assets/Scripts/Game/Parts/TimeBomb.cs)), `TimeBomb.OnDestroy` ([TimeBomb.cs](../Assets/Scripts/Game/Parts/TimeBomb.cs)), `TimeBomb.OnGameStateChanged` ([TimeBomb.cs](../Assets/Scripts/Game/Parts/TimeBomb.cs)) |
-| `LightManager.OnGameStateChanged` ([LightManager.cs](../Assets/Scripts/Game/Presentation/LightManager.cs)) | `LightManager.Awake` ([LightManager.cs](../Assets/Scripts/Game/Presentation/LightManager.cs)) | none | Awake | `LightManager.OnDestroy` ([LightManager.cs](../Assets/Scripts/Game/Presentation/LightManager.cs)) |
+| `LightManager.OnGameStateChanged` ([LightManager.cs](../Assets/Scripts/Game/Presentation/LightManager.cs)) | `LightManager.Awake` ([LightManager.cs](../Assets/Scripts/Game/Presentation/LightManager.cs)) | `LightManager` | Awake | `LightManager.OnDestroy` ([LightManager.cs](../Assets/Scripts/Game/Presentation/LightManager.cs)) |
 | `RewardTimeCounter.ReceiveGameStateChangeEvent` ([RewardTimeCounter.cs](../Assets/Scripts/Game/Rewards/RewardTimeCounter.cs)) | `RewardTimeCounter.Awake` ([RewardTimeCounter.cs](../Assets/Scripts/Game/Rewards/RewardTimeCounter.cs)) | `RewardTimeCounter` | Awake | `RewardTimeCounter.OnDestroy` ([RewardTimeCounter.cs](../Assets/Scripts/Game/Rewards/RewardTimeCounter.cs)) |
 | `RewardVideoButton.ReceiveGameStateChange` ([RewardVideoButton.cs](../Assets/Scripts/Game/Rewards/RewardVideoButton.cs)) | `RewardVideoButton.Awake` ([RewardVideoButton.cs](../Assets/Scripts/Game/Rewards/RewardVideoButton.cs)) | `RewardVideoButton` | Awake | `RewardVideoButton.OnDestroy` ([RewardVideoButton.cs](../Assets/Scripts/Game/Rewards/RewardVideoButton.cs)) |
 | `ComplexVisibilityManager.OnGameStateChanged` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) | `ComplexVisibilityManager.Awake` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) | `ComplexVisibilityManager` | Awake | `ComplexVisibilityManager.OnDestroy` ([ComplexVisibilityManager.cs](../Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs)) |
@@ -460,7 +464,7 @@ Received by:
 
 | Handler | Connected by | Owner | Connected in | Disconnected by |
 |---|---|---|---|---|
-| `ActivatedHingeDoor.OnPressurePlatePress` ([ActivatedHingeDoor.cs](../Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs)) | `ActivatedHingeDoor.OnDataLoaded` ([ActivatedHingeDoor.cs](../Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs)) | none | elsewhere | `ActivatedHingeDoor.OnDestroy` ([ActivatedHingeDoor.cs](../Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs)) |
+| `ActivatedHingeDoor.OnPressurePlatePress` ([ActivatedHingeDoor.cs](../Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs)) | `ActivatedHingeDoor.OnDataLoaded` ([ActivatedHingeDoor.cs](../Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs)) | `ActivatedHingeDoor` | elsewhere | `ActivatedHingeDoor.OnDestroy` ([ActivatedHingeDoor.cs](../Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs)) |
 
 ### `PressureButtonReleased`
 
@@ -476,7 +480,7 @@ Received by:
 
 | Handler | Connected by | Owner | Connected in | Disconnected by |
 |---|---|---|---|---|
-| `ActivatedHingeDoor.OnPressurePlateReleased` ([ActivatedHingeDoor.cs](../Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs)) | `ActivatedHingeDoor.OnDataLoaded` ([ActivatedHingeDoor.cs](../Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs)) | none | elsewhere | `ActivatedHingeDoor.OnDestroy` ([ActivatedHingeDoor.cs](../Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs)) |
+| `ActivatedHingeDoor.OnPressurePlateReleased` ([ActivatedHingeDoor.cs](../Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs)) | `ActivatedHingeDoor.OnDataLoaded` ([ActivatedHingeDoor.cs](../Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs)) | `ActivatedHingeDoor` | elsewhere | `ActivatedHingeDoor.OnDestroy` ([ActivatedHingeDoor.cs](../Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs)) |
 
 ## Localization
 
@@ -489,6 +493,7 @@ Sent by:
 | Sender | File |
 |---|---|
 | `Localizer.RefreshLocalization` | [Localizer.cs](../Assets/Scripts/Game/Localization/Localizer.cs) |
+| `TextMeshLocaleTestSupport.CheckTextNeverActive` | [TextMeshLocaleTestSupport.cs](../Assets/Scripts/Game/TestSupport/TextMeshLocaleTestSupport.cs) |
 
 Received by:
 
@@ -497,6 +502,7 @@ Received by:
 | `RefreshLocalizer.ReloadLocalization` ([RefreshLocalizer.cs](../Assets/Scripts/Game/Localization/RefreshLocalizer.cs)) | `RefreshLocalizer constructor` ([RefreshLocalizer.cs](../Assets/Scripts/Game/Localization/RefreshLocalizer.cs)) | `TMP_Text` | elsewhere | `RefreshLocalizer.Dispose` ([RefreshLocalizer.cs](../Assets/Scripts/Game/Localization/RefreshLocalizer.cs)) |
 | `SpriteLocalizer.RefreshSpriteLocale` ([SpriteLocalizer.cs](../Assets/Scripts/Game/Localization/SpriteLocalizer.cs)) | `SpriteLocalizer.OnEnable` ([SpriteLocalizer.cs](../Assets/Scripts/Game/Localization/SpriteLocalizer.cs)) | `SpriteLocalizer` | OnEnable | `SpriteLocalizer.OnDisable` ([SpriteLocalizer.cs](../Assets/Scripts/Game/Localization/SpriteLocalizer.cs)) |
 | `TextMeshLocale.ReceiveLocalizationReloaded` ([TextMeshLocale.cs](../Assets/Scripts/Game/Localization/TextMeshLocale.cs)) | `TextMeshLocale.Init` ([TextMeshLocale.cs](../Assets/Scripts/Game/Localization/TextMeshLocale.cs)) | `TextMeshLocale` | elsewhere | `TextMeshLocale.OnDestroy` ([TextMeshLocale.cs](../Assets/Scripts/Game/Localization/TextMeshLocale.cs)) |
+| `later = lambda` ([TextMeshLocaleTestSupport.cs](../Assets/Scripts/Game/TestSupport/TextMeshLocaleTestSupport.cs)) | `TextMeshLocaleTestSupport.CheckTextNeverActive` ([TextMeshLocaleTestSupport.cs](../Assets/Scripts/Game/TestSupport/TextMeshLocaleTestSupport.cs)) | none | elsewhere | `TextMeshLocaleTestSupport.CheckTextNeverActive` ([TextMeshLocaleTestSupport.cs](../Assets/Scripts/Game/TestSupport/TextMeshLocaleTestSupport.cs)) |
 | `WorldTextFontFallbacks.OnLocalizationReloaded` ([WorldTextFontFallbacks.cs](../Assets/Scripts/Game/Ui/WorldTextFontFallbacks.cs)) | `WorldTextFontFallbacks.Install` ([WorldTextFontFallbacks.cs](../Assets/Scripts/Game/Ui/WorldTextFontFallbacks.cs)) | none | elsewhere | `WorldTextFontFallbacks.RestoreEditorFallbacks` ([WorldTextFontFallbacks.cs](../Assets/Scripts/Game/Ui/WorldTextFontFallbacks.cs)) |
 
 ## Menus
@@ -516,7 +522,7 @@ Received by:
 
 | Handler | Connected by | Owner | Connected in | Disconnected by |
 |---|---|---|---|---|
-| `LevelManager.ReceiveGadgetControlEvent` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) | `LevelManager.OnEnable` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) | none | OnEnable | `LevelManager.OnDisable` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) |
+| `LevelManager.ReceiveGadgetControlEvent` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) | `LevelManager.OnEnable` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) | `LevelManager` | OnEnable | `LevelManager.OnDisable` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) |
 | `handler inside PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | none | elsewhere | `PartEventTestSupport.CheckEventsDeliverTheirPart` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) |
 
 ### `InGameBuildMenu.ApplyNightVisionEvent`
@@ -707,6 +713,7 @@ Sent by:
 | Sender | File |
 |---|---|
 | `PlayerProgress.CheckLevelUp` | [PlayerProgress.cs](../Assets/Scripts/Game/Saves/PlayerProgress.cs) |
+| `PlayModeSmokeTestSupport.Runner.DriveWorkshopReward` | [PlayModeSmokeTestSupport.cs](../Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs) |
 
 Received by:
 
@@ -714,6 +721,7 @@ Received by:
 |---|---|---|---|---|
 | `WorkshopMenu.OnPlayerLevelUp` ([WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs)) | `WorkshopMenu.WaitForReward` ([WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs)) | `WorkshopMenu` | elsewhere | `WorkshopMenu.CollectReward` ([WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs)) |
 | `LootWheelPopup.OnLevelUpEvent` ([LootWheelPopup.cs](../Assets/Scripts/Game/Rewards/LootWheelPopup.cs)) | `LootWheelPopup.Awake` ([LootWheelPopup.cs](../Assets/Scripts/Game/Rewards/LootWheelPopup.cs)) | `LootWheelPopup` | Awake | `LootWheelPopup.OnDestroy` ([LootWheelPopup.cs](../Assets/Scripts/Game/Rewards/LootWheelPopup.cs)) |
+| `later = lambda` ([PlayModeSmokeTestSupport.cs](../Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs)) | `PlayModeSmokeTestSupport.Runner.DriveWorkshopReward` ([PlayModeSmokeTestSupport.cs](../Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs)) | `PlayModeSmokeTestSupport.Runner` | elsewhere | `PlayModeSmokeTestSupport.Runner.DriveWorkshopReward` ([PlayModeSmokeTestSupport.cs](../Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs)) |
 
 ### `PlayerChangedEvent`
 
@@ -735,7 +743,7 @@ Received by:
 | `PlayerProgressBar.OnPlayerChanged` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) | `PlayerProgressBar.Awake` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) | `PlayerProgressBar` | Awake | `PlayerProgressBar.OnDestroy` ([PlayerProgressBar.cs](../Assets/Scripts/Game/Menus/PlayerProgressBar.cs)) |
 | `SettingsPopup.OnPlayerChanged` ([SettingsPopup.cs](../Assets/Scripts/Game/Menus/SettingsPopup.cs)) | `SettingsPopup.Awake` ([SettingsPopup.cs](../Assets/Scripts/Game/Menus/SettingsPopup.cs)) | `SettingsPopup` | Awake | `SettingsPopup.OnDestroy` ([SettingsPopup.cs](../Assets/Scripts/Game/Menus/SettingsPopup.cs)) |
 | `DailyChallenge.OnPlayerChanged` ([DailyChallenge.cs](../Assets/Scripts/Game/Rewards/DailyChallenge.cs)) | `DailyChallenge.Awake` ([DailyChallenge.cs](../Assets/Scripts/Game/Rewards/DailyChallenge.cs)) | `DailyChallenge` | Awake | `DailyChallenge.OnDestroy` ([DailyChallenge.cs](../Assets/Scripts/Game/Rewards/DailyChallenge.cs)) |
-| `PlayerProgress.OnPlayerChanged` ([PlayerProgress.cs](../Assets/Scripts/Game/Saves/PlayerProgress.cs)) | `PlayerProgress.Awake` ([PlayerProgress.cs](../Assets/Scripts/Game/Saves/PlayerProgress.cs)) | none | Awake | `PlayerProgress.OnDestroy` ([PlayerProgress.cs](../Assets/Scripts/Game/Saves/PlayerProgress.cs)) |
+| `PlayerProgress.OnPlayerChanged` ([PlayerProgress.cs](../Assets/Scripts/Game/Saves/PlayerProgress.cs)) | `PlayerProgress.Awake` ([PlayerProgress.cs](../Assets/Scripts/Game/Saves/PlayerProgress.cs)) | `PlayerProgress` | Awake | `PlayerProgress.OnDestroy` ([PlayerProgress.cs](../Assets/Scripts/Game/Saves/PlayerProgress.cs)) |
 | `ShopManager.OnPlayerChanged` ([ShopManager.cs](../Assets/Scripts/Game/Store/ShopManager.cs)) | `ShopManager.Awake` ([ShopManager.cs](../Assets/Scripts/Game/Store/ShopManager.cs)) | `ShopManager` | Awake | `ShopManager.OnDestroy` ([ShopManager.cs](../Assets/Scripts/Game/Store/ShopManager.cs)) |
 | `SoftCurrencyButton.OnPlayerChanged` ([SoftCurrencyButton.cs](../Assets/Scripts/Game/Store/SoftCurrencyButton.cs)) | `SoftCurrencyButton.Awake` ([SoftCurrencyButton.cs](../Assets/Scripts/Game/Store/SoftCurrencyButton.cs)) | none | Awake | `SoftCurrencyButton.OnDestroy` ([SoftCurrencyButton.cs](../Assets/Scripts/Game/Store/SoftCurrencyButton.cs)) |
 
@@ -773,7 +781,7 @@ Received by:
 
 | Handler | Connected by | Owner | Connected in | Disconnected by |
 |---|---|---|---|---|
-| `ConstructionUI.OnPartCustomization` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) | `ConstructionUI.Awake` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) | `ConstructionUI` | Awake | `ConstructionUI.OnDestroy` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) |
+| `ConstructionUI.OnPartCustomization` ([ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs)) | `ConstructionUI.Awake` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) | `ConstructionUI` | Awake | `ConstructionUI.OnDestroy` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) |
 | `PartSelector.OnPartCustomized` ([PartSelector.cs](../Assets/Scripts/Game/Construction/PartSelector.cs)) | `PartSelector.Awake` ([PartSelector.cs](../Assets/Scripts/Game/Construction/PartSelector.cs)) | `PartSelector` | Awake | `PartSelector.OnDestroy` ([PartSelector.cs](../Assets/Scripts/Game/Construction/PartSelector.cs)) |
 | `s_onCustomized = BuildUiSampleTestSupport.OnCustomized` ([BuildUiSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/BuildUiSampleTestSupport.cs)) | `BuildUiSampleTestSupport.Begin` ([BuildUiSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/BuildUiSampleTestSupport.cs)) | none | elsewhere | `BuildUiSampleTestSupport.End` ([BuildUiSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/BuildUiSampleTestSupport.cs)) |
 | `handler inside PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | none | elsewhere | `PartEventTestSupport.CheckEventsDeliverTheirPart` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) |

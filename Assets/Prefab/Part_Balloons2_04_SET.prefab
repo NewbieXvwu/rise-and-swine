@@ -205,7 +205,8 @@ MonoBehaviour:
   audioMaterial: 0
   m_jointType: 0
   m_partTier: 2
-  m_partType: 2
+  m_partId:
+    m_value: rs:balloons_2
   m_autoAlign: 0
   m_flipped: 0
   m_gridRotation: 0

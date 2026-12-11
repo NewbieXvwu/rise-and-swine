@@ -8,6 +8,10 @@ namespace RiseAndSwine.Presentation
 {
 	public class SpriteShineEffect : MonoBehaviour
 	{
+		// Serialized defaults for how often the shine sweeps and how wide it is.
+		private const float DefaultShineInterval = 3f;
+		private const float DefaultWidth = 0.1f;
+
 		public void ShineOnce()
 		{
 			if (!m_initialized)
@@ -103,7 +107,7 @@ namespace RiseAndSwine.Presentation
 
 		[FormerlySerializedAs("shineInterval")]
 		[SerializeField]
-		private float m_shineInterval = 3f;
+		private float m_shineInterval = DefaultShineInterval;
 
 		[FormerlySerializedAs("offsetLeft")]
 		[SerializeField]
@@ -115,7 +119,7 @@ namespace RiseAndSwine.Presentation
 
 		[FormerlySerializedAs("width")]
 		[SerializeField]
-		private float m_width = 0.1f;
+		private float m_width = DefaultWidth;
 
 		private Sprite[] m_sprites;
 

@@ -30,6 +30,10 @@ namespace RiseAndSwine.Online
 			{
 				m_rankLabel = transform.GetComponentsInChildren<TMP_Text>();
 			}
+			else
+			{
+				Debug.LogError("LeaderboardPlayerInfo: no RankScore/RankLabel child", this);
+			}
 			string[] array = new string[]
 			{
 				"1",
@@ -45,16 +49,28 @@ namespace RiseAndSwine.Online
 				{
 					m_rankBackgrounds[i] = transform.GetComponent<MeshRenderer>();
 				}
+				else
+				{
+					Debug.LogError("LeaderboardPlayerInfo: no RankScore/RankIcons/" + array[i] + " child", this);
+				}
 			}
 			transform = base.transform.Find("RankScore/ScorePanel/ScoreLabel");
 			if (transform != null)
 			{
 				m_scoreLabel = transform.GetComponentsInChildren<TMP_Text>();
 			}
+			else
+			{
+				Debug.LogError("LeaderboardPlayerInfo: no RankScore/ScorePanel/ScoreLabel child", this);
+			}
 			transform = base.transform.Find("RankScore/Reward/CoinPrize/Amount");
 			if (transform != null)
 			{
 				m_coinRewardLabel = transform.GetComponentsInChildren<TMP_Text>();
+			}
+			else
+			{
+				Debug.LogError("LeaderboardPlayerInfo: no RankScore/Reward/CoinPrize/Amount child", this);
 			}
 			m_rewardCrateContainer = base.transform.Find("RankScore/Reward/CratePrize");
 			m_trophies = base.transform.Find("Trophies");
@@ -65,10 +81,18 @@ namespace RiseAndSwine.Online
 				{
 					m_totalCoinsWonLabel = transform.GetComponentsInChildren<TextMeshPro>();
 				}
+				else
+				{
+					Debug.LogError("LeaderboardPlayerInfo: no Trophies/CoinsWonPanel/CoinsLabel child", this);
+				}
 				transform = m_trophies.Find("RankPanel/RankLabel");
 				if (transform != null)
 				{
 					m_highestRankLabel = transform.GetComponentsInChildren<TMP_Text>();
+				}
+				else
+				{
+					Debug.LogError("LeaderboardPlayerInfo: no Trophies/RankPanel/RankLabel child", this);
 				}
 				m_trophyIcons = new Transform[3];
 				m_trophyAmountLabels = new List<TMP_Text[]>();
@@ -79,10 +103,18 @@ namespace RiseAndSwine.Online
 					{
 						m_trophyIcons[j - 1] = transform;
 					}
+					else
+					{
+						Debug.LogError("LeaderboardPlayerInfo: no Trophies/" + j + " child", this);
+					}
 					transform = m_trophies.Find(string.Format("Trophies/{0}Amount", j));
 					if (transform != null)
 					{
 						m_trophyAmountLabels.Add(transform.GetComponentsInChildren<TMP_Text>());
+					}
+					else
+					{
+						Debug.LogError("LeaderboardPlayerInfo: no Trophies/" + j + "Amount child", this);
 					}
 				}
 			}
@@ -114,33 +146,33 @@ namespace RiseAndSwine.Online
 		{
 			for (int i = 0; i < 3; i++)
 			{
-				int num = 0;
+				int trophies = 0;
 				if (i != 0)
 				{
 					if (i != 1)
 					{
 						if (i == 2)
 						{
-							num = GameProgress.GetInt(ProgressKeys.CakeRaceBronzeTrophiesWon, 0, GameProgress.Location.Local, null);
+							trophies = GameProgress.GetInt(ProgressKeys.CakeRaceBronzeTrophiesWon, 0, GameProgress.Location.Local, null);
 						}
 					}
 					else
 					{
-						num = GameProgress.GetInt(ProgressKeys.CakeRaceSilverTrophiesWon, 0, GameProgress.Location.Local, null);
+						trophies = GameProgress.GetInt(ProgressKeys.CakeRaceSilverTrophiesWon, 0, GameProgress.Location.Local, null);
 					}
 				}
 				else
 				{
-					num = GameProgress.GetInt(ProgressKeys.CakeRaceGoldTrophiesWon, 0, GameProgress.Location.Local, null);
+					trophies = GameProgress.GetInt(ProgressKeys.CakeRaceGoldTrophiesWon, 0, GameProgress.Location.Local, null);
 				}
-				m_trophyIcons[i].gameObject.SetActive(num > 0);
-				TextMeshHelper.UpdateTextMeshes(m_trophyAmountLabels[i], (num <= 0) ? string.Empty : num.ToString(), false);
+				m_trophyIcons[i].gameObject.SetActive(trophies > 0);
+				TextMeshHelper.UpdateTextMeshes(m_trophyAmountLabels[i], (trophies <= 0) ? string.Empty : trophies.ToString(), false);
 			}
-			int @int = GameProgress.GetInt(ProgressKeys.CakeRaceCoinsWon, 0, GameProgress.Location.Local, null);
-			TextMeshHelper.UpdateTextMeshes(m_totalCoinsWonLabel, string.Format("[snout] {0}", @int), false);
+			int coinsWon = GameProgress.GetInt(ProgressKeys.CakeRaceCoinsWon, 0, GameProgress.Location.Local, null);
+			TextMeshHelper.UpdateTextMeshes(m_totalCoinsWonLabel, string.Format("[snout] {0}", coinsWon), false);
 			TextMeshSpriteIcons.EnsureSpriteIcon(m_totalCoinsWonLabel);
-			int int2 = GameProgress.GetInt(ProgressKeys.CakeRaceHighestRank, 0, GameProgress.Location.Local, null);
-			TextMeshHelper.UpdateTextMeshes(m_highestRankLabel, (int2 <= 0) ? "-" : int2.ToString(), false);
+			int highestRank = GameProgress.GetInt(ProgressKeys.CakeRaceHighestRank, 0, GameProgress.Location.Local, null);
+			TextMeshHelper.UpdateTextMeshes(m_highestRankLabel, (highestRank <= 0) ? "-" : highestRank.ToString(), false);
 		}
 
 		public void SetRewards(LootCrateType crateType, int snoutCoins)

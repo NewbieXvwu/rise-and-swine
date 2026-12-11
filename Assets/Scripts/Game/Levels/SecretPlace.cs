@@ -9,6 +9,11 @@ namespace RiseAndSwine.Levels
 {
 	public class SecretPlace : OneTimeCollectable
 	{
+		// The secret place grows for this long when collected, and its popup
+		// sits this far in front of the HUD camera.
+		private const float GrowTime = 0.2f;
+		private const float PopupDepth = 50f;
+
 		protected override void Start()
 		{
 			base.Start();
@@ -48,7 +53,7 @@ namespace RiseAndSwine.Levels
 			if (m_disablingGoal)
 			{
 				m_animationTimer += Time.deltaTime;
-				if (m_animationTimer < 0.2f)
+				if (m_animationTimer < GrowTime)
 				{
 					transform.localScale += Vector3.one * Time.deltaTime;
 				}
@@ -74,7 +79,7 @@ namespace RiseAndSwine.Levels
 		private IEnumerator ShowPopup()
 		{
 			yield return new WaitForSeconds(0.5f);
-			Instantiate<GameObject>(m_skullPopup.gameObject, WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 50f, Quaternion.identity);
+			Instantiate<GameObject>(m_skullPopup.gameObject, WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * PopupDepth, Quaternion.identity);
 			yield break;
 		}
 
