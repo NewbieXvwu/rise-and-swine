@@ -49,7 +49,7 @@ Base implementation PRs on current `main`. The counts below were measured on `or
 
 Decompiled code qualifies a type's own members with the type name: `BasePart.Direction` inside `BasePart`, `EventManager.EventTypeManager<T>.handler` inside `EventManager` (`Core/EventManager.cs:12,21,26`). A rough textual count finds about 3,100 such qualifiers in 161 game files (`GameProgress` 311, `BasePart` 160, `CheatsUtility` 159, `ObjectDeserializer` 132). That is an upper bound: some qualifiers are needed.
 
-1. **Tool PR.** A narrow Roslyn rewrite in `tools/format` (in the style of `DelegateRewrite`): drop `T.` when `T` is the containing type or an enclosing type of the use site and the shortened name binds, by speculative binding, to the same symbol. It keeps the qualifier when a local, parameter, member or nested type of the same name would capture the shortened name, inside `nameof`, in attribute arguments and in `#if` branches that the given compile configurations do not compile. IDE0002 is not used: it also drops other qualifiers and type arguments, which H1.3 had to revert with `--allow-prefix`. Self-tests cover each refusal.
+1. **Tool PR.** `tools/format/SameTypeQualifiers/` ([note](../../.agents/notes/implemented/process/2026-12-10-same-type-qualifiers.md), `tools/format/README.md` "Same-type qualifiers (H5)"): drop `T.` when `T` is the containing type or an enclosing type of the use site and the shortened name binds to the same symbol, checked by recompiling every configuration that compiles the site rather than by speculative binding alone. It keeps the qualifier when a local, parameter, member or nested type of the same name would capture the shortened name, inside `nameof`, in attribute arguments and in `#if` branches that the given compile configurations do not compile. IDE0002 is not used: it also drops other qualifiers and type arguments, which H1.3 had to revert with `--allow-prefix`. Self-tests cover each refusal. Dry run at `dd653b58`: 3,341 qualifiers in 173 files, 16 left; IL identical in all five configurations.
 2. **The pass.** Run on a fresh `origin/main` when few open PRs touch the 161 files. The tool lists the open PRs whose files it would change, so the timing can be chosen. Output is one commit, followed by the blame-ignore commit.
 
 **Acceptance.** `compare_il.py` reports identical IL for the Editor, macOS IL2CPP and iOS IL2CPP configurations, plus the replay player's `RS_PLAYER_REPLAY` defines. The token proof (`SourceProof`, as in H1.2 and H1.3) shows that only qualifier tokens were removed. `tools/check.py` passes.
@@ -70,13 +70,18 @@ Design: [owner-scoped event subscriptions](../../.agents/notes/proposed/architec
 
 ### 2a. H4d assembly split, then infrastructure out of Game
 
-1. **H4d S** as its [note](../../.agents/notes/proposed/architecture/2026-12-05-assembly-split.md) and #490 (one command) describe, run alone.
-2. **Then, one PR per move**, measured first with `AssemblySplit graph --place`:
-   - **Replay** (`Game/Replay/`, 10 files, about 4,000 lines; `Core/PhysicsReplay.cs`, 2,135 lines) moves to its own assembly. Game reads `ReplayFixture` in 16 non-test files (`RealTimeSinceStartup`, `AttemptSeed`, `ContraptionInput`, `HudInput`, `IgnoreFocusLoss`), so `ReplayFixture` stays in Game as the hook, and the harness that sets it moves out.
-   - **TestSupport** (30 files, about 11,000 lines, Editor-only) moves to its own assembly. Today only `PhysicsReplay.cs` uses it from outside, so it moves with or after Replay.
-   - **SpineBake** (13 files, about 4,350 lines) becomes a runtime assembly that Game references; about 20 game files use it. It uses Game once (`SpineCompactPlayback.cs` → `RiseAndSwine.Core`), and that edge is cut first.
+1. **H4d S** as its [note](../../.agents/notes/proposed/architecture/2026-12-05-assembly-split.md) ("S 的 runbook" and "12-11 就绪检查") describes: one command (`tools/format/assembly_split.py`), run alone. It splits `Assembly-CSharp` into `RiseAndSwine.Game` and `RiseAndSwine.Desktop` only; it moves no file. Readiness at `a5c07fc9` (12-11): `plan.json` is valid (Game 702 files, Desktop 1, no `NOT ALLOWED` edge), `AssemblySplit compile` prints `no errors` with no define, `DEVELOPMENT_BUILD` and `RS_PLAYER_REPLAY`, the dry run (`compare_il.py --split … --synthesize-split … --player-define-sets`) finds 44 assemblies identical, and a full rehearsal of the command on a throwaway branch ended with "The split is committed and verified." (103 literals in 57 files, 114 IL string changes, 3,880 asset identifiers of 78 types in 427 prefabs, scenes and assets; 490 files in the split commit). The sequence:
+   1. **Before the window.** Merge #532 (the binary level path) first: it conflicts with S in `link.xml` and three test files, and it removes two of S's run-time decisions (`ComponentHelper`'s `GetAssemblies`, `LevelDataNameTests`). After it, wait for main's local check to keep a compile-input snapshot of main: #532 deletes 11 C# files, and `AssemblySplit`, `compare_il.py --split` and `assembly_split.py` need a snapshot whose file list is the tree's. Merge or close #489 (test and Editor namespaces): S conflicts with it in 27 test files. PRs that add `"T, Assembly-CSharp"` strings (#517 and its stack #521–#524, #527, #528; #497, #469, #415, #398, #384) merge cleanly after S but name an assembly that no longer exists: merge them before S, or rewrite their strings to `RiseAndSwine.Game` after it.
+   2. **The window.** Pause the merge queue and wait until no PR is merging. On a fresh `origin/main`: the rehearsal (note step 1), then `git switch -c refactor/assembly-split origin/main` and `python3 -I tools/format/assembly_split.py --work /private/tmp/rs-assembly-split` (about 8 minutes). It must end with "The split is committed and verified."
+   3. **Unity checks.** S's own local check, under the Editor lock, from S's worktree with `RS_CAPTURE_INPUTS=1` (it keeps the head snapshot). It runs the compile, EditMode with NameGuards, PlayMode smoke and strict physics replay, restages bundles for the new script identities (T0) and rebakes every level (`affected.py level-bake` says yes; the rebake must match the rewritten identifiers byte for byte). Then the real IL proof with both snapshots and the allowlist (`--player-define-sets` too). On GitHub: `Checks`, `Linux Unity` (fresh bundles, players) and `iOS Release` builds, and `macOS Release` with `strict_replay` (Editor and IL2CPP, Mono and CoreCLR replay players, against a `strict_replay` run of the merge base). Review by a model from another provider.
+   4. **After the merge.** The namecheck rule that rejects `Assembly-CSharp` in C# strings and asset identifiers; delete ModLoader's `InternalsVisibleTo("Assembly-CSharp")`; move the note to `implemented/`; resume the queue; open PRs that still name `Assembly-CSharp` rewrite their strings.
+2. **Then, one PR per move**, measured first with `AssemblySplit graph --plan tools/analysis/AssemblySplit/plan-2a.json --place PhysicsReplay.cs=RiseAndSwine.Replay --place ReplayFixture.cs=RiseAndSwine.Game` (tools/analysis/README.md). At `a5c07fc9` it reports three edges to cut and nothing else that fails to compile once `InternalsVisibleTo` opens Game's internal members (26 members to Replay, 62 to TestSupport, one ModLoader member to TestSupport):
+   - **Replay** (`Game/Replay/`, 10 files, about 4,000 lines; `Core/PhysicsReplay.cs`, 2,214 lines) moves to its own assembly. `ReplayFixture` stays in Game as the hook, and the harness that sets it moves out. Game still calls `PhysicsReplay` itself in three Editor-only places, which move behind `ReplayFixture` first: `BundleDataObject.cs:62,65` (`LoadEpisodeAsset<T>`, `ProfilePath`, `ReadsEpisodeAssets`, `UseStagedEpisodeBundles`), `Contraption.cs:577` (`AttemptSeed`) and `WPFPrefs.cs:61` (`ProfilePath`). After #532, Replay has 9 files (`LevelSceneSnapshot` is deleted) and `PhysicsReplay.cs` 1,785 lines; the edges are the same.
+   - **TestSupport** (37 files, about 12,100 lines, Editor-only) moves to its own assembly. Game does not use it; only `PhysicsReplay.cs` does, through `TestTimeout` (`:972–992`). Replay ships in the replay player and TestSupport is Editor-only, so `TestTimeout` moves out of TestSupport (to Replay or Game) rather than Replay referencing TestSupport.
+   - **SpineBake** (13 files, about 4,350 lines) becomes a runtime assembly that Game references (22 game files use it, and Desktop's `ScreenshotCapture`). It uses Game once (`SpineCompactPlayback.cs:186` reads `GameTime.RealTimeDelta`), and that edge is cut first.
    - What must stay in Game becomes a thin `internal` hook with `InternalsVisibleTo`, in the pattern H4d already uses for `GameTime.CapturePinRealtime` (`Core/GameTime.cs:16–21`): the game exposes a switch, and the tool sets it.
-3. **Script identity changes are data changes.** Moving a type to another assembly changes its `m_EditorClassIdentifier` in every asset (`SpineBakedRenderer` alone has 1,664) and its MonoScript identity in bundles. Each move PR rewrites the identifiers with `namespace_pass.py`'s structured rewrite, restages bundles, and **rebakes all 277 levels** (`LevelBaker.BakeAll()`). The rebake diff may contain only identifier strings.
+   - `AssemblySplit` reads `Assembly-CSharp`, so it measures these moves only until S lands. The first move PR after S first gives `graph` and `compile` a source-assembly option (`RiseAndSwine.Game`), tested on S's head snapshot.
+3. **Script identity changes are data changes.** Moving a type to another assembly changes its `m_EditorClassIdentifier` in every asset (`SpineBakedRenderer` alone has 1,647) and its MonoScript identity in bundles. Each move PR rewrites the identifiers with `namespace_pass.py`'s structured rewrite, restages bundles, and **rebakes all 277 levels** (`LevelBaker.BakeAll()`). The rebake diff may contain only identifier strings.
 
 **Acceptance.** `AssemblySplit graph` shows no edge from Game to the moved assemblies. `compile-check.py` passes for every configuration, including `DEVELOPMENT_BUILD` and `RS_PLAYER_REPLAY`. The release player's Game IL changes only by the removed types and the hooks. Strict replay is identical. The level-parity check passes on the rebake. The macOS replay player builds and matches. `StaticStateResetTests` lists the new assemblies.
 
@@ -87,7 +92,7 @@ Design: [owner-scoped event subscriptions](../../.agents/notes/proposed/architec
 1. After I3 D2 (#498), `LevelDefinition` gets an ambient field. A level's ambient is its own property, and data mods already edit `LevelDefinition`. The alternative, a component on the background prefabs, would add a new MonoBehaviour to the background prefabs and change every bake that contains one.
 2. An Editor script loads every level the way the level-parity check does, evaluates the old chain on the loaded scene (same order, same active-object rule, same `m_darkLevel` precedence) and writes the result into the definition.
 3. An EditMode or PlayMode test asserts that, for all 277 levels, the stored ambient equals what the old chain returns. The old chain stays in the test as the oracle until the next step deletes it.
-4. The other 52 `GameObject.Find` sites (`LevelComplete` 22, `MainMenu` 5, `CreditsScroller` 4, …) are classified in step 3. Only chains that encode per-level data move to I3.
+4. The other 52 `GameObject.Find` sites (`LevelComplete` 22, `MainMenu` 5, `CreditsScroller` 4, …) are migrated in step 3. Only chains that encode per-level data move to I3.
 
 **Acceptance.** All 277 levels are equal. Strict replay is identical. Screenshots of one level per ambient show no change. The audio source spawned at load is the same clip (smoke assertion).
 
@@ -97,19 +102,16 @@ Each subsystem takes its step-3 PRs one after another, never two on the same fil
 
 ### 3a. `transform.Find` → serialized references
 
-There are 370 `transform.Find` calls in 102 files and 60 `GameObject.Find` calls in 16 files. H kept every GameObject name and path fixed. H5 removes these lookups site by site, with an Editor migration tool that **classifies first**:
+There are 370 `transform.Find` calls in 102 files and 60 `GameObject.Find` calls in 16 files. H kept every GameObject name and path fixed. H5 removes these lookups **by hand, subsystem by subsystem, when a step-3 refactor touches that subsystem anyway** (the same rule as the "why" comments: the migration travels with the refactor). Each site is reviewed with evidence: the target exists at edit time in the same prefab as the script, in every prefab and scene that uses the script (found by script GUID, as #443 did); the path is unique (`Transform.Find` takes the first sibling of a name, and a serialized reference must not depend on that order); for a `GameObject.Find` site, the target and all its ancestors are active; and no code renames, re-parents, destroys, reorders or re-instantiates the target, or creates an object that the lookup would find first. A site that fails one of these, or whose miss is normal (#443's "(b)" class), stays in code with a comment, or gets its own change.
 
-| Class | Rule | Migration |
-|---|---|---|
-| Auto | The target exists at edit time in the **same prefab** as the script, in **every** prefab and scene that uses the script (found by script GUID, as #443 did); the path is unique (`Transform.Find` takes the first sibling of a name, and a serialized reference must not depend on that order); for a `GameObject.Find` site, the target and all its ancestors are active (it skips inactive objects); nothing renames, re-parents, destroys or re-instantiates the target before the lookup | The tool adds a `[SerializeField] private` field, lets Unity write it on every user, and replaces the call |
-| Manual | Targets instantiated at run time, renamed or re-parented targets, lookups across prefabs or across the scene, targets that differ between users, sites whose miss is normal (#443 "(b)" class) | Stays in code, with a comment, or gets a hand-written PR |
+Classifying sites as provably safe ("Auto") and migrating those by tool was tried and [rejected](../../.agents/notes/rejected/architecture/2026-12-11-static-find-auto-migration.md): once the classifier was sound, none of the 486 sites was Auto, and making it both sound and useful would need full dataflow analysis. `tools/analysis/FindClassifier` stays as an **inventory**: it writes [every site with the hazards it found](../reports/find-inventory.md) (Roslyn for the code, the name checker's YAML reader for prefabs and scenes, no Unity), and its [note](../../.agents/notes/proposed/architecture/2026-12-10-transform-find-classifier.md) says what it sees and what it does not. An empty hazard list is not a proof. Changes to the hierarchy it cannot tie to a site are listed once, by folder.
 
 The field holds the same type the old code used after the lookup (`Transform` or `GameObject`). A `GetComponent` after the `Find` becomes a typed field only when the component exists on the prefab at edit time.
 
-Per batch:
+Per batch (one subsystem, inside or next to its refactor PR):
 
-- The classification report goes in the PR description.
-- A NameGuards EditMode test (as H3d does for press actions) asserts that every migrated field is set on every user asset and points at the object the old path finds.
+- The inventory is regenerated, and its rows for the subsystem go in the PR description with the evidence for each site.
+- A NameGuards EditMode test (as H3d does for press actions) asserts that every migrated field is set on every user asset and points at the object the old path finds; the scene-instance YAML check from the migration-tool work (`check-migrations`, parked in #526) covers what the Editor test cannot see.
 - PlayMode smoke runs, plus screenshots for UI batches.
 - Strict replay runs for Parts batches (`GrapplingHook` 10 sites, `ExplodingGrapplingHook` 8, `SpotLight` 8, `Rocket` 6).
 - A full rebake runs when a level-placed prefab changes.
@@ -120,19 +122,24 @@ These follow the [1c note](../../.agents/notes/proposed/architecture/2026-12-10-
 
 ### 3c. `Contraption` composition
 
-After the H3g `partial` slices (#434, #436, #440), the H3g X candidates become H5 work. `Contraption` (2,508 lines) gets three plain C# objects that it owns: the **grid** (edits, auto-align, flip, validation), the **power network** (activation, engines, gearbox) and the **joint builder** (connections, ropes, joint table, connected components). The [H3g constraints](../../.agents/notes/proposed/architecture/2026-12-08-h3g-class-split.md) apply unchanged:
+After the H3g `partial` slices (#434, #436, #440), the H3g X candidates become H5 work. `Contraption` (2,508 lines) gets three plain C# objects that it owns. The design, with the member-by-member assignment, the physics paths and the proof rules, is in the [Contraption composition note](../../.agents/notes/proposed/architecture/2026-12-11-contraption-composition.md):
 
-- Helpers take only private, non-serialized state. `Clone()` is `Instantiate`, which copies serialized fields only.
-- No new MonoBehaviour.
-- Helpers do not `Connect`.
-- Helpers do not cache global accessors.
-- The one `Random.Range` in `StartContraption` and the `m_parts` order stay where they are.
+- `ContraptionGrid`: the grid map, neighbour queries, `CanConnectTo`, auto-align, flip, placement checks and the validation cache.
+- `ContraptionPower`: the three per-direction part counts, activation and engine switching.
+- `ContraptionJoints`: the joint table, the ropes, the connected-component table (with each component's engine power, gearbox, motor wheels and ground-touch time) and the rope search.
+
+Edits (`SetPartAt` and the `Remove…` methods), `StartContraption`, `Update` and `FinishConnectedComponentSearch` stay in `Contraption`: they are where the three tables meet the boosts, and their call order is the behaviour. The [H3g constraints](../../.agents/notes/proposed/architecture/2026-12-08-h3g-class-split.md) apply unchanged, and the note adds three rules. The helpers are created only in field initializers, take no reference to the owner, to each other or to `m_parts` (which `StartContraption` replaces), and get what they read as parameters on each call. `Contraption` keeps its public signatures as one-line forwarders until step 4.
+
+**Order.** D (delete the dead members) → T (`compare_il.py --member-moves`, sample supports that reflect by field path, a 1,000-step strict replay compared with the merge base) and S (the construction samples below) → X1 joints → X2 power → X3 grid → R in step 4 (call sites go to the helpers, forwarders are deleted). One PR at a time on `Contraption*.cs`.
 
 **Safety net.** These slices change IL on the physics path, so each one runs:
 
-- strict replay, identical in the Editor;
+- `compare_il.py --member-moves`: differences only in `Contraption` and the new type, of the forms the note lists;
+- strict replay, identical in the Editor, also at 1,000 steps against the merge base;
 - the macOS replay player, every backend compared row by row with the merge base (H3g X);
-- statistical replay.
+- the five sample tests, byte for byte.
+
+The statistical replay runs once after X3, against the checked-in Editor baseline, to confirm feel; it cannot see a bit-level regression, so it does not gate a single slice.
 
 Strict replay hashes only rigidbody trajectories of contraptions built from XML. Construction mode is covered by the I2 samples: `ContraptionSampleTests` (queries, activation, `AutoAlign`, saved XML), `BuildUiSampleTests` (25 `SetPartAt` edits, `ClearCollidingParts` branches), `AutoBuildSampleTests` and `BalloonSandbagSampleTests`. Before the grid slice, a sample for clear, blueprint save and load and flip is recorded on the old code where the existing samples do not cover them. There is no undo in the construction code today (`rg -i undo Game/Construction` finds nothing), so there is nothing to sample there.
 

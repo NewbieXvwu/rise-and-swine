@@ -222,19 +222,19 @@ namespace RiseAndSwine.Menus
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			ModsSection.s_captureSample = CaptureSample.None;
+			s_captureSample = CaptureSample.None;
 		}
 
 		private static CaptureSample s_captureSample = CaptureSample.None;
 
 		internal static void UseCaptureSample(CaptureSample sample)
 		{
-			ModsSection.s_captureSample = sample;
+			s_captureSample = sample;
 		}
 
 		private static bool IsCaptureSample(CaptureSample sample)
 		{
-			return ModsSection.s_captureSample == sample;
+			return s_captureSample == sample;
 		}
 
 		private static ModsPageModel SampleModel()
@@ -243,8 +243,8 @@ namespace RiseAndSwine.Menus
 			const string sampleProfile = "modded";
 			const string brokenReason = "Mod 'oldmap' requires API ^0.1.0; this game provides 0.2.1.";
 			const string blockedReason = "Mod 'slice' has an invalid localization table: Key 'NOT_A_KEY' is neither a vanilla text ID nor prefixed with 'slice:' (in 'localization/en-EN.json')";
-			bool blocked = ModsSection.s_captureSample == CaptureSample.Blocked;
-			if (ModsSection.s_captureSample != CaptureSample.Profile && !blocked)
+			bool blocked = s_captureSample == CaptureSample.Blocked;
+			if (s_captureSample != CaptureSample.Profile && !blocked)
 			{
 				return null;
 			}
@@ -341,7 +341,7 @@ namespace RiseAndSwine.Menus
 
 		private string T(string key)
 		{
-			return ModsSection.s_strings.TryGetValue(key, out string[] translations) ? translations[m_lang] : key;
+			return s_strings.TryGetValue(key, out string[] translations) ? translations[m_lang] : key;
 		}
 
 		// en, zh-CN, zh-TW, ja-JP, fr-FR, de-DE, it-IT, es-ES (DesktopSettingsPanel's order).

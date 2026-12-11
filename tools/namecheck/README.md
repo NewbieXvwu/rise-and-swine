@@ -248,7 +248,7 @@ of that class, a setter such as `GameManager.SetCurrentLevelName`, takes the
 arguments the class calls that method with), and the return values of a game method that builds the
 key (`LootCrateSlot.GetSlotIdentifier(index)` is `LootCrateSlot_{}`) or of a
 game property's getter (`PartBox.TutorialShownKey` is
-`IsPartTutorialShown_{BasePart.PartType}`, `GameManager.CurrentSceneName` adds
+`IsPartTutorialShown_{LegacyPartType}`, `GameManager.CurrentSceneName` adds
 the keys of the `UndefinedSandboxFile` fallback; an auto-property stays `{}`). The
 semantic model also follows `string.Concat` (also over a `new object[] { ... }`),
 a static field of any class with its initializer and every assignment
@@ -264,10 +264,17 @@ format or alignment that changes the text is kept as `{:D4}` / `{,5}`
 (interpolation, `string.Format` items, `ToString("0000")`). Literal text is kept,
 a value the checker cannot know (a level name, an index, a parameter) becomes
 `{}`, and an enum value becomes `{Type}`, because its `ToString()` is the member
-name. So `levelName + "_part_" + part.ToString()` is
-`{}_part_{BasePart.PartType}`, and every member of `BasePart.PartType` is listed
-as `enum BasePart.PartType: Name`: renaming a member changes the keys of that
-family and fails the check. A pattern that is only `{}` is not collected, and
+name. A part's save name, `LegacyPartIds.SaveName(...)` (resource IDs note,
+I2-5d), is `{LegacyPartType}`, because it is the `BasePart.PartType` member
+name the part keys were built from. So
+`ProgressKeys.LevelSandboxParts(levelName, LegacyPartIds.SaveName(part))` is
+`{}_part_{LegacyPartType}` (and the family itself `{}_part_{SaveName}`), and
+every member of `BasePart.PartType` is listed as `enum BasePart.PartType: Name`:
+renaming a member changes the keys of that family and fails the check.
+`new SaveName(...)` may appear only in a save name table's `Of` and in
+`LegacyPartIds.SaveName`, whose text is a row of the frozen part table or,
+for a value without a row (`MAX`, the cheat menu's `part_MAX`), the member
+name. A pattern that is only `{}` is not collected, and
 method parameters are followed into the caller only for a game method with a
 save call in it: each call to it records the key with its arguments
 (`GameProgress.SetLevelCompleted(name)` is `{}_completed` with the caller's name), one level deep. The value argument of a set call is built the same way and kept
@@ -915,6 +922,68 @@ The check runs outside `CheckAll`, so the self-test's fixture cases, which
 add sends and probes, do not trip it; `EventTopologyCases` in the self-test
 covers it on a small tree of its own.
 
+### 25. Hidden Unity message methods
+
+`HiddenMessages.cs`: Unity finds a message method (`Awake`, `OnDestroy`,
+`Update`, ...) by its name, walking up from the object's class to the first
+class that declares it, and calls only that one. A derived
+`private void OnDestroy()` therefore replaces a base class's `OnDestroy`,
+whatever its access, without a compiler warning: `ScrapButton` hid
+`SoftCurrencyButton`'s and never left `PlayerChangedEvent`.
+
+Reported: a non-static method that is not `override`, whose name is in
+`UnityMessages.Names`, in a class of a first-party script of the game's
+assemblies or of the modding API, the mod loader or the messages
+(`GameCode.OtherAssemblies`), when that class derives from
+`UnityEngine.Object` through any number of script classes and the Unity
+classes `StyleUnityApi.cs` declares (`UIBehaviour`, `Selectable`,
+`ScriptableRendererFeature`, ...), and a base class under `Assets/Scripts`
+declares an instance method of that name (any access, any parameters). A
+class whose base chain reaches a type neither the scripts nor the stubs
+declare is reported too when it would hide a method: add the type to the
+stubs. A method of a Unity base class is not looked for, since the stubs only
+model what the game calls.
+
+Not reported: a method that calls `base.<same name>(...)`, as the decompiled
+parts do with `new`. That test is syntactic: a call anywhere in the body
+counts, even on a path that does not always run, and a call in a branch the
+build's defines leave out does not, so a method that calls its base only under
+`#if UNITY_EDITOR` is reported as the player sees it. The scripts are bound
+with corlib and the stubs, as the player build and with `UNITY_EDITOR`.
+
+`UnityMessages.Names` is also the list `tools/format/RenameMembers`
+(`NameGuards`) refuses to rename. Fix a hidden method with `protected virtual`
+on the base and `protected override` calling it; the cases kept on purpose
+are in `known-hidden-messages.txt`, one `Namespace.Type.Method<TAB>reason`
+per line (nested types joined by `+`); a line without a tab and a non-empty
+reason, or naming a method that is not a Unity message, is a problem
+(`.agents/notes/implemented/process/2026-12-10-hidden-unity-message-methods.md`).
+
+### 30. Wall clock in tests
+
+Test code does not time its waits with the wall clock
+(`WallClockTestChecks.cs`). `Time.realtimeSinceStartup` and the unscaled
+times, `EditorApplication.timeSinceStartup` and `DateTime.Now` keep running
+while the Mac sleeps, which it does every few seconds with the lid closed on
+battery. `Thread.Sleep`, `Task.Delay`, a `Stopwatch` and
+`WaitForSecondsRealtime` race whatever else a loaded machine runs. A test that
+waits on them fails without a regression. A wait counts with `TestTimeout` (at
+most a second a frame), a fake clock (`ReplayFixture.RealTime`,
+`Time.captureDeltaTime`) or frames.
+
+Test code is every first-party file under `Assets/Tests` and in a
+`TestSupport` folder, read in every `#if` branch through `Sources`, so
+RenameMembers checks the text a rename would write. Roslyn binds the names
+against the runtime and a stub of the Unity clocks. Aliases (reported where
+they are used), `using static` and full names count; comments, strings,
+`nameof`, `typeof`, using directives and other types of the same name do not.
+Code inside the class `TestTimeout` in its own file is exempt; a class of the
+same name in another file is not. The other reads that stay are listed in
+`WallClockTestChecks.Allowed` by file, `Type.Member` and API, each with a
+reason and the number of reads it has, counted one per occurrence. Another
+clock in an allowed method fails, as does a different number of reads or an
+entry that matches nothing any more.
+
 ## Files to update deliberately
 
 - `unity-members.txt`: Unity engine members that the data genuinely uses.
@@ -939,6 +1008,9 @@ covers it on a small tree of its own.
   below; it may only lose lines.
 - `expected/modding-api.txt`: see 19. Regenerated with the snapshots below;
   bump `ModdingApi.Version` as 19 says in the same change.
+- `known-hidden-messages.txt`: see 25. A message method that hides its
+  base's and does not call it, kept because calling the base would change the
+  game, with the reason; it may only shrink.
 - `static-state.txt`: see 21. A new mutable static member needs a reset or a
   reviewed line with a reason; prefer the reset.
 - `docs/events.md`: see 24. Generated; regenerate it, never edit it.
@@ -979,7 +1051,7 @@ Not every count can reach zero with the same IL. Which rewrites of these forms k
 
 ### Save key sources
 
-`save-key-source` (`SaveKeySources.cs`, save DTOs note check 1) counts each save key whose text is not from the key catalogues. It binds every call, `new` and `: base(...)`/`: this(...)` with Roslyn, named arguments included, and checks the argument of every parameter marked `[SaveKey]` (`SettingsData`, `GameProgress` and `UserSettings` key parameters, `TimeManager`'s timer ids, `GraphicsOptions.Option`'s key) and the `key` parameter of `UnityEngine.PlayerPrefs` (in the Unity stub, so named arguments and `using` aliases bind). When an argument of a type the check cannot see makes overload resolution fail, the candidates are narrowed by argument count and names, and one left is used. The argument is trusted when it is a catalogue constant, a catalogue key family call, a `[SaveKey]` parameter of the calling method, the result of a `[SaveKeySource]` method (`GameProgress.GetTimerIds`) or an element of one (`ids[i]`), the value of a game property or method returning `string` that takes no parameter but plain `int`s (an extension's receiver included) and whose every return is itself a catalogue constant or key family call, or a `?:` of them (`SchematicButton.LastLoadedSlotKey` returns one of two key families; `LootCrateSlot.GetSlotIdentifier(int index)` returns `ProgressKeys.LootCrateSlot(index)`). Nothing else is followed there (no local, field, other method, recursion or iterator), and the member must have the one body a call runs, so not an auto-property or an abstract, virtual, override, extern or interface member. A family's text arguments are checked where it is called, where a parameter counts as run-time data, so a wrapper with a text parameter (`Wrap(string name) => ProgressKeys.Level(name)`, through a local, a field or as `"Wrong".WrapExt()`) would let `Wrap("Wrong")` through and is not trusted. A reduced extension call `key.Save()` of `Save([SaveKey] this string key)` checks its receiver as the key; a copy of a trusted collection (`.ToArray()`, `.ToList()`, a dictionary's `.Keys`, a `foreach` variable over one), a new collection that starts empty or with trusted elements (`{ ... }` array and collection initializers, a dictionary's by their keys), what a game method writes to an `out` argument when each value it assigns there is trusted (`[SaveKey]` parameters and catalogue keys; the BCL and the engine never write a key), or a local or private, non-serialized field with at least one write the check can see, every one of them trusted: its initializer, its plain and `??=` assignments, an element of a tuple literal it is deconstructed from (nested tuples included), what a call writes to it as an `out` argument, and for a collection every `Add`/`TryAdd`/`Insert`/`AddRange` (the stored argument found by parameter, so named arguments count) and indexer store (the key for a dictionary, the value for a list). `+=` (on the variable or an element), a deconstruction of anything but a tuple literal, passing it by `ref`, or a declaration that gets its value without an assignment (a pattern, deconstruction or `catch` variable) makes it untrusted, and so does a sized array without an initializer (`new string[1]` holds nulls). An array or list element is trusted with its collection; a dictionary's `dict[k]` reads a value, and only keys are tracked, so it is not. A key family's `string` and `object` arguments may be run-time data (a parameter, a mutable instance field or auto-property, `i.ToString()` of a number, `a ?? b` of two such values, a property or game method whose returns are run-time data) but not a string literal, a concatenation, an interpolated string, `nameof`, `string.Format`/`Concat`/`Join`, a non-catalogue string constant, a static field or static auto-property of text unless it is private and every write to it is run-time data (`string.Empty` is not), an enum value, the `ToString()` of an enum or of a type the semantic pass cannot see, an unbound call with text in it, or an expression the check does not know (a `switch` expression, `?.`, `default`). A local, a readonly field and an auto-property that only the type can set (get-only, `init` or a restricted setter such as `private set`) are followed through their writes (an auto-property's initializer included); a property getter and a game method through their returns, and an `out` value through what the callee assigns to that parameter, with each parameter standing for whether the caller's argument passed (judged in the caller, so `Id(Id("text"))` of `Id(string s) => s` is text). A method is followed once per part and argument result and a recursive call assumes success, so a diamond of calls costs one pass per method, not one per path. A BCL or engine call passes when its receiver and every text argument do (`sceneName.Trim()`, not `"text".Trim()`, `string.Intern("text")` or `index.ToString("D4")`). An indexer reads an element of an array or list, which is followed through the collection's writes; a dictionary's values are not followed, so `dict[k]` is rejected. Each untrusted argument is one finding, counted per file in the style baseline until the H3e migration ends; `SettingsData.LoadXml` is exempt, because it stores the keys it reads from the file. The save tests' invented keys (`SaveCompatTestSupport`'s golden files) come from the fixture catalogue `RiseAndSwine.TestSupport.SaveFixtureKeys`: its constants are trusted only in a file in a `TestSupport` folder (anywhere else a use is the finding `save fixture key … outside a TestSupport folder`, and a value set from one in TestSupport is no key in another file, through an `out` argument or a partial class's field), and under `save-key-catalogue` the catalogue must itself be in a `TestSupport` folder, hold only `public const string` literals, and repeat no game catalogue constant's text (a real key such as `InstallVersion` comes from its own catalogue). TestSupport folders can ship in a player (`LegacyAnimationReferenceProbe.cs` does), so the catalogue and every name of it must be Editor-only: in an `Editor` folder, or inside `#if UNITY_EDITOR` (the check parses the file again without `UNITY_EDITOR` and requires the declaration or name to fall in disabled text; a file parsed without `UNITY_EDITOR` is a player's view, where any name of it is an error). It is not a game catalogue, so its keys are in no snapshot. Methods that take a key from the tests (`ProgressInt`, `SettingsBool`, the timer ids of `WriteTimerProgressXml`) mark it `[SaveKey]`, like any forwarding method. `Assets/Tests` cannot reference the catalogues and passes keys only through reflection, so it has no findings.
+`save-key-source` (`SaveKeySources.cs`, save DTOs note check 1) counts each save key whose text is not from the key catalogues. It binds every call, `new` and `: base(...)`/`: this(...)` with Roslyn, named arguments included, and checks the argument of every parameter marked `[SaveKey]` (`SettingsData`, `GameProgress` and `UserSettings` key parameters, `TimeManager`'s timer ids, `GraphicsOptions.Option`'s key) and the `key` parameter of `UnityEngine.PlayerPrefs` (in the Unity stub, so named arguments and `using` aliases bind). When an argument of a type the check cannot see makes overload resolution fail, the candidates are narrowed by argument count and names, and one left is used. The argument is trusted when it is a catalogue constant, a catalogue key family call, a `[SaveKey]` parameter of the calling method, the result of a `[SaveKeySource]` method (`GameProgress.GetTimerIds`) or an element of one (`ids[i]`), the value of a game property or method returning `string` that takes no parameter but plain `int`s (an extension's receiver included) and whose every return is itself a catalogue constant or key family call, or a `?:` of them (`SchematicButton.LastLoadedSlotKey` returns one of two key families; `LootCrateSlot.GetSlotIdentifier(int index)` returns `ProgressKeys.LootCrateSlot(index)`). Nothing else is followed there (no local, field, other method, recursion or iterator), and the member must have the one body a call runs, so not an auto-property or an abstract, virtual, override, extern or interface member. A family's text arguments are checked where it is called, where a parameter counts as run-time data, so a wrapper with a text parameter (`Wrap(string name) => ProgressKeys.Level(name)`, through a local, a field or as `"Wrong".WrapExt()`) would let `Wrap("Wrong")` through and is not trusted. A reduced extension call `key.Save()` of `Save([SaveKey] this string key)` checks its receiver as the key; a copy of a trusted collection (`.ToArray()`, `.ToList()`, a dictionary's `.Keys`, a `foreach` variable over one), a new collection that starts empty or with trusted elements (`{ ... }` array and collection initializers, a dictionary's by their keys), what a game method writes to an `out` argument when each value it assigns there is trusted (`[SaveKey]` parameters and catalogue keys; the BCL and the engine never write a key), or a local or private, non-serialized field with at least one write the check can see, every one of them trusted: its initializer, its plain and `??=` assignments, an element of a tuple literal it is deconstructed from (nested tuples included), what a call writes to it as an `out` argument, and for a collection every `Add`/`TryAdd`/`Insert`/`AddRange` (the stored argument found by parameter, so named arguments count) and indexer store (the key for a dictionary, the value for a list). `+=` (on the variable or an element), a deconstruction of anything but a tuple literal, passing it by `ref`, or a declaration that gets its value without an assignment (a pattern, deconstruction or `catch` variable) makes it untrusted, and so does a sized array without an initializer (`new string[1]` holds nulls). An array or list element is trusted with its collection; a dictionary's `dict[k]` reads a value, and only keys are tracked, so it is not. A key family's `string` and `object` arguments may be run-time data (a parameter, a mutable instance field or auto-property, `i.ToString()` of a number, `a ?? b` of two such values, a property or game method whose returns are run-time data) but not a string literal, a concatenation, an interpolated string, `nameof`, `string.Format`/`Concat`/`Join`, a non-catalogue string constant, a static field or static auto-property of text unless it is private and every write to it is run-time data (`string.Empty` is not), an enum value, the `ToString()` of an enum or of a type the semantic pass cannot see, an unbound call with text in it, or an expression the check does not know (a `switch` expression, `?.`, `default`). A local, a readonly field and an auto-property that only the type can set (get-only, `init` or a restricted setter such as `private set`) are followed through their writes (an auto-property's initializer included); a property getter and a game method through their returns, and an `out` value through what the callee assigns to that parameter, with each parameter standing for whether the caller's argument passed (judged in the caller, so `Id(Id("text"))` of `Id(string s) => s` is text). A method is followed once per part and argument result and a recursive call assumes success, so a diamond of calls costs one pass per method, not one per path. A BCL or engine call passes when its receiver and every text argument do (`sceneName.Trim()`, not `"text".Trim()`, `string.Intern("text")` or `index.ToString("D4")`). An indexer reads an element of an array or list, which is followed through the collection's writes; a dictionary's values are not followed, so `dict[k]` is rejected. Each untrusted argument is one finding, counted per file in the style baseline until the H3e migration ends; `SettingsData.LoadXml` is exempt, because it stores the keys it reads from the file. The save tests' invented keys (`SaveCompatTestSupport`'s golden files) come from the fixture catalogue `RiseAndSwine.TestSupport.SaveFixtureKeys`: its constants are trusted only in a file in a `TestSupport` folder (anywhere else a use is the finding `save fixture key … outside a TestSupport folder`, and a value set from one in TestSupport is no key in another file, through an `out` argument or a partial class's field), and under `save-key-catalogue` the catalogue must itself be in a `TestSupport` folder, hold only `public const string` literals, and repeat no game catalogue constant's text (a real key such as `InstallVersion` comes from its own catalogue). TestSupport folders are not Editor folders and ship in a player unless a file is wrapped in `#if UNITY_EDITOR`, so the catalogue and every name of it must be Editor-only: in an `Editor` folder, or inside `#if UNITY_EDITOR` (the check parses the file again without `UNITY_EDITOR` and requires the declaration or name to fall in disabled text; a file parsed without `UNITY_EDITOR` is a player's view, where any name of it is an error). It is not a game catalogue, so its keys are in no snapshot. Methods that take a key from the tests (`ProgressInt`, `SettingsBool`, the timer ids of `WriteTimerProgressXml`) mark it `[SaveKey]`, like any forwarding method. `Assets/Tests` cannot reference the catalogues and passes keys only through reflection, so it has no findings.
 
 `save-key-catalogue` (check 2) is an error, not debt: a catalogue is a static class of `public const string` fields set to one string literal and `public static string` key families with an expression body built from string literals, the family's own parameters, `+`, `string.Format` and `string.Concat` (also over `new object[] { ... }`), with `string`, `int`, `object` or `SaveName` parameters and no default values. A catalogue that no longer exists while `SaveKeyAttribute` does is an error too, as is a call that could reach a `[SaveKey]` parameter or a key family but does not bind to one method (`save-key-binding`).
 
@@ -988,6 +1060,10 @@ Not every count can reach zero with the same IL. Which rewrites of these forms k
 The style self-test's save key probe reports a literal key (positional and named), a literal passed to a `[SaveKey]` constructor and timer id, a literal, enum `ToString()`, `nameof` and concatenation passed to a key family, a local with one write from an enum, a local reassigned from a parameter, a plain parameter, a PlayerPrefs literal and an unknown constant, a catalogue constant built by concatenation, a family using `nameof`, an enum parameter, a block body and a default value, an ambiguous call, a renamed catalogue, a named PlayerPrefs key through an alias, an unassigned field, a serialized field, a pattern and a deconstruction variable, a dictionary value, and `string.Empty`, a static readonly field, a literal-returning property and method, a `switch` expression, `?.` and an unbound call with a literal passed to a key family; an initialized get-only, static and public static auto-property, `ToString()` of a literal and of such a property, a `ToString` format, `"text".Trim()`, `string.Intern`, an element of an array literal, of a static array, of a local array and of a list holding text, a dictionary value, an identity method given text, `?? "text"` and an `out` value a game method sets to text passed to a key family; `Id(Id(text))`, a brace array and a list initializer holding text, an `init` and a `private set` auto-property and a game method diamond given text passed to a key family; an `out` key a game method sets to text, a list initializer holding text as a key, and a key from a nested tuple literal; and a key from a tuple literal deconstructed into an existing local, a dictionary key added and a list item inserted by named arguments, a list element changed with `+=` and an element of an uninitialized sized array; it accepts a timer store's restore, create and write-back, a constructor key kept in a private field, a local whose writes are all catalogue keys, a mutable instance field and auto-property and a property returning one, an unbound call without text, a PlayerPrefs call through an alias, `a ?? b` of two parameters, an identity method given a parameter, `sceneName.Trim()`, an `out var` a game method sets from a parameter, a list element added from a parameter, `out` keys a game method sets from a `[SaveKey]` parameter and from a catalogue key, brace array, list and dictionary initializers of keys and of run-time data, a 20-level diamond of game methods given a parameter (the probe fails if it takes over 10 s), and `SettingsData.LoadXml`.
 
 Not yet covered (pre-existing, left for a later change): a static field of type `object` holding text passes as run-time data; `ToString()` of a nullable enum (`Crate?`) is not recognised as an enum name; and `null ?? x` passes when `x` does, although the key is then only `x`'s.
+
+### Silent lookups
+
+`silent-lookup` (`SilentLookups.cs`) counts a lookup by a name or key in the game's own scripts (`Assets/Scripts`, not `TestSupport`) whose miss runs no `Debug.Log*`/`Debug.Assert`, no `throw` and no comment saying why a miss is normal there (AGENTS.md: a lookup that fails logs an error). The lookups are those data drive: `Resources.Load`, `AssetBundle.LoadAsset`, `GameObject.Find`, `Transform.Find` and `Shader.Find` by name, and `TryGetValue` and a registry's `TryGet` by key. A miss is swallowed when the result is used through `?.` or a `??` that does not throw, when a `TryGetValue` result is dropped, or when the first `if` or `?:` that tests it (`== null`, `!= null`, `is null`, `!x`, a bare `x`, the `TryGetValue` call itself, also inside `&&` and `||`, directly or through the local the result is stored in) sends a miss into a branch that is silent; a missing `else` is silent, and so is the code after an `if (found) { ...; return; }` up to the next statement that leaves the block. Not counted: a result used before any test (a miss throws there), a test the rule cannot read (the result returned, passed on, switched on), a duplicate check whose found branch logs, and a cache or counter whose miss branch stores into the dictionary it read, and a miss inside a Try-pattern method (named `Try` and an upper-case letter, returning `bool`, not inside a lambda) whose miss path returns `false`: the method hands the miss to its caller. A comment on the `if`, in the miss branch, or on the statement or expression-bodied member with the `?.` acknowledges a normal miss. `GetComponent` is not counted: whether a prefab must have a component is not in the code. The first baseline measures 161 findings in 72 files; the self-test covers each kind of finding and each exemption, and code outside `Assets/Scripts`.
 
 ### Magic numbers
 
@@ -1147,6 +1223,17 @@ the expected problem:
     folder every exemption's class goes missing too; passing:
     the game's and desktop folders in `RiseAndSwine.Game` and
     `RiseAndSwine.Desktop`, with the same game code files as before).
+
+32. reads the wall clock in a test through every API the check knows, each
+    one written out in the probe: by type, alias use, `using static` and full
+    name. Reads it in an Editor-only branch of a `TestSupport` file, from a
+    second type in `TestTimeout.cs`, and from another
+    `RiseAndSwine.TestSupport.TestTimeout` in another file. Reads the allowed
+    clock twice more on one line of an allowed method, which counts as two
+    reads. Swaps an allowed read for `Thread.Sleep`, which fails both as a new
+    clock and as a stale entry. Passing: clocks named only in comments,
+    strings, `nameof`, `typeof` and an unused alias directive; game time; a
+    test's own `Stopwatch` and `Sleep`; the wall clock read in game code.
 
 CI runs it on every pull request.
 

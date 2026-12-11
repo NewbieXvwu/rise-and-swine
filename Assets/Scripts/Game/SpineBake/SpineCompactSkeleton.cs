@@ -125,6 +125,7 @@ namespace RiseAndSwine.SpineBake
 			public string Name;
 			public readonly Dictionary<SkinKey, AttachmentEntry> Attachments = new Dictionary<SkinKey, AttachmentEntry>();
 
+			// A skin without that attachment: null, as Spine's Skin.GetAttachment.
 			public AttachmentEntry Get(int slot, string key) => Attachments.TryGetValue(new SkinKey(slot, key), out AttachmentEntry entry) ? entry : null;
 		}
 
@@ -263,6 +264,7 @@ namespace RiseAndSwine.SpineBake
 			}
 			foreach (BoneState bone in m_BoneOrder)
 			{
+				// The root bone has no parent.
 				bone.Parent = m_Bones.TryGetValue(bone.ParentPath, out BoneState parent) ? parent : null;
 				bone.Parent?.Children.Add(bone);
 			}
@@ -1638,6 +1640,7 @@ namespace RiseAndSwine.SpineBake
 		public bool GetBoneWorld(string path, out float a, out float b, out float c, out float d,
 			out float worldX, out float worldY, out float worldSignX, out float worldSignY)
 		{
+			// A path the skeleton has no bone for: false, which the caller handles.
 			if (m_Bones.TryGetValue(path, out BoneState bone))
 			{
 				a = bone.A;
@@ -1890,6 +1893,7 @@ namespace RiseAndSwine.SpineBake
 		private void AddLegacyQuad(SpineCompactGeometry quad, SpineBakedRenderer renderer, Color32 color)
 		{
 			Matrix4x4 toMesh;
+			// A renderer under no bone is placed by its own transform.
 			if (!string.IsNullOrEmpty(renderer.BonePath) && m_Bones.TryGetValue(renderer.BonePath, out BoneState slotBone))
 			{
 				toMesh = BoneMatrix(slotBone) * Matrix4x4.TRS(renderer.transform.localPosition, renderer.transform.localRotation, renderer.transform.localScale);
@@ -2435,11 +2439,13 @@ namespace RiseAndSwine.SpineBake
 
 		private BoneState FindBone(string path)
 		{
+			// Null for a path without a bone: the callers decide what that means.
 			return m_Bones.TryGetValue(path, out BoneState bone) ? bone : null;
 		}
 
 		private Transform Find(string path)
 		{
+			// Null for a path without a transform: the callers decide what that means.
 			return m_Transforms.TryGetValue(path, out Transform transform) ? transform : null;
 		}
 

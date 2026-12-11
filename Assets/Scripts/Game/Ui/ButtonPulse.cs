@@ -26,7 +26,7 @@ namespace RiseAndSwine.Ui
 			{
 				m_buttonEvent = m_button.EventToSend.UIEventType;
 			}
-			EventManager.Connect(new EventManager.OnEvent<PulseButtonEvent>(ReceivePulseButtonEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<PulseButtonEvent>(ReceivePulseButtonEvent));
 			m_initialized = true;
 		}
 

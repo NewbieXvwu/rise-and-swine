@@ -95,7 +95,10 @@ namespace RiseAndSwine.Store
 			EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
 		}
 
-		private void OnDestroy()
+		// Virtual so a subclass with cleanup of its own overrides it and calls it:
+		// Unity calls only the most derived OnDestroy, and ScrapButton's used to
+		// hide this one, which left a destroyed button on PlayerChangedEvent.
+		protected virtual void OnDestroy()
 		{
 			EventManager.Disconnect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
 		}
@@ -266,8 +269,8 @@ namespace RiseAndSwine.Store
 			}
 			if (currentAmount != targetAmount && Time.realtimeSinceStartup >= nextUpdate && labels != null)
 			{
-				nextUpdate = Time.realtimeSinceStartup + SoftCurrencyButton.updateInterval;
-				int deltaAmount = SoftCurrencyButton.GetDeltaAmount(currentAmount, targetAmount);
+				nextUpdate = Time.realtimeSinceStartup + updateInterval;
+				int deltaAmount = GetDeltaAmount(currentAmount, targetAmount);
 				if (currentAmount < targetAmount)
 				{
 					currentAmount += deltaAmount;

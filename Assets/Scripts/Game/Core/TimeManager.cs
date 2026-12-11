@@ -47,7 +47,7 @@ namespace RiseAndSwine.Core
 		{
 			get
 			{
-				return new TimeSpan(0, 0, (int)(TimeManager.realtimeSinceStartup - sessionStart));
+				return new TimeSpan(0, 0, (int)(realtimeSinceStartup - sessionStart));
 			}
 		}
 
@@ -79,14 +79,14 @@ namespace RiseAndSwine.Core
 		{
 			get
 			{
-				return TimeManager.m_realtimeSinceStartup;
+				return m_realtimeSinceStartup;
 			}
 		}
 
 		private void Awake()
 		{
 			SetAsPersistant();
-			sessionStart = TimeManager.realtimeSinceStartup;
+			sessionStart = realtimeSinceStartup;
 			timers = new Dictionary<string, Timer>();
 			lastServerTime = -1;
 			lastServerTimeCheck = -1f;
@@ -101,7 +101,7 @@ namespace RiseAndSwine.Core
 		private void OnPlayerChanged(PlayerChangedEvent data)
 		{
 			initialized = false;
-			sessionStart = TimeManager.realtimeSinceStartup;
+			sessionStart = realtimeSinceStartup;
 			timers = new Dictionary<string, Timer>();
 			lastServerTime = -1;
 			lastServerTimeCheck = -1f;
@@ -118,7 +118,7 @@ namespace RiseAndSwine.Core
 			{
 				if (!timers.ContainsKey(timerIds[i]))
 				{
-					timers.Add(timerIds[i], new Timer(timerIds[i], TimeManager.ConvertSeconds2DateTime(GameProgress.GetTimerData(timerIds[i])), null, this));
+					timers.Add(timerIds[i], new Timer(timerIds[i], ConvertSeconds2DateTime(GameProgress.GetTimerData(timerIds[i])), null, this));
 				}
 			}
 			initialized = true;
@@ -130,7 +130,7 @@ namespace RiseAndSwine.Core
 
 		private void Update()
 		{
-			TimeManager.m_realtimeSinceStartup += (double)Time.unscaledDeltaTime;
+			m_realtimeSinceStartup += (double)Time.unscaledDeltaTime;
 			if (!HasTime && !timePending && CanUpdate)
 			{
 				timePending = true;
@@ -186,7 +186,7 @@ namespace RiseAndSwine.Core
 			GameProgress.SetTimerIds(savedTimerIds.ToArray());
 			for (int j = 0; j < savedTimerIds.Count; j++)
 			{
-				GameProgress.SetTimerData(savedTimerIds[j], TimeManager.ConvertDateTime2Seconds(timers[savedTimerIds[j]].Date));
+				GameProgress.SetTimerData(savedTimerIds[j], ConvertDateTime2Seconds(timers[savedTimerIds[j]].Date));
 			}
 		}
 
@@ -304,7 +304,7 @@ namespace RiseAndSwine.Core
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			TimeManager.m_realtimeSinceStartup = 0.0;
+			m_realtimeSinceStartup = 0.0;
 		}
 
 		private static double m_realtimeSinceStartup;
@@ -377,7 +377,7 @@ namespace RiseAndSwine.Core
 			{
 				get
 				{
-					return TimeManager.realtimeSinceStartup - (double)lastCheck > CHECK_INTERVAL;
+					return realtimeSinceStartup - (double)lastCheck > CHECK_INTERVAL;
 				}
 			}
 
@@ -409,13 +409,13 @@ namespace RiseAndSwine.Core
 			{
 				DateTime t = DateTime.Now;
 				confirmed = (t >= date);
-				lastCheck = (float)TimeManager.realtimeSinceStartup;
+				lastCheck = (float)realtimeSinceStartup;
 				confirming = false;
 			}
 
 			private void OnServerTimeUnsuccessfull(int errorCode, string message)
 			{
-				lastCheck = (float)TimeManager.realtimeSinceStartup;
+				lastCheck = (float)realtimeSinceStartup;
 				confirming = false;
 			}
 

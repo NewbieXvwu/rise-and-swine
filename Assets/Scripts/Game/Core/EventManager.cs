@@ -9,7 +9,7 @@ namespace RiseAndSwine.Core
 	{
 		public static void Send<T>(T data) where T : Event
 		{
-			OnEvent<T> handler = EventManager.EventTypeManager<T>.handler;
+			OnEvent<T> handler = EventTypeManager<T>.handler;
 			if (handler != null)
 			{
 				handler(data);
@@ -18,7 +18,7 @@ namespace RiseAndSwine.Core
 
 		public static void Connect<T>(OnEvent<T> handler) where T : Event
 		{
-			EventManager.EventTypeManager<T>.handler += handler;
+			EventTypeManager<T>.handler += handler;
 		}
 
 		/// <summary>
@@ -48,22 +48,22 @@ namespace RiseAndSwine.Core
 				Debug.LogError($"EventManager.Connect<{typeof(T).Name}>: an owned handler must be a single method, not a combined delegate; the handler is not connected");
 				return;
 			}
-			EventManager.EventTypeManager<T>.handler += new OwnedHandler<T>(owner, handler).Invoke;
-			EventManager.EventTypeManager<T>.OwnedCount++;
+			EventTypeManager<T>.handler += new OwnedHandler<T>(owner, handler).Invoke;
+			EventTypeManager<T>.OwnedCount++;
 		}
 
 		public static void Disconnect<T>(OnEvent<T> handler) where T : Event
 		{
-			if (EventManager.EventTypeManager<T>.OwnedCount > 0 && handler != null)
+			if (EventTypeManager<T>.OwnedCount > 0 && handler != null)
 			{
-				OwnedHandler<T> owned = EventManager.LastOwnedMatch(handler);
+				OwnedHandler<T> owned = LastOwnedMatch(handler);
 				if (owned != null)
 				{
 					owned.Remove();
 					return;
 				}
 			}
-			EventManager.EventTypeManager<T>.handler -= handler;
+			EventTypeManager<T>.handler -= handler;
 		}
 
 		// Disconnect removes the last entry equal to its argument, as -= does,
@@ -74,7 +74,7 @@ namespace RiseAndSwine.Core
 		// does not even read the invocation list.
 		private static OwnedHandler<T> LastOwnedMatch<T>(OnEvent<T> handler) where T : Event
 		{
-			OnEvent<T> connected = EventManager.EventTypeManager<T>.handler;
+			OnEvent<T> connected = EventTypeManager<T>.handler;
 			if (connected == null)
 			{
 				return null;
@@ -115,13 +115,13 @@ namespace RiseAndSwine.Core
 
 		public static void SendOnNextUpdate<T>(MonoBehaviour sender, T data) where T : Event
 		{
-			sender.StartCoroutine(EventManager.SendCoroutine<T>(data));
+			sender.StartCoroutine(SendCoroutine<T>(data));
 		}
 
 		public static IEnumerator SendCoroutine<T>(T data) where T : Event
 		{
 			yield return 0;
-			EventManager.Send<T>(data);
+			Send<T>(data);
 			yield break;
 		}
 
@@ -175,8 +175,25 @@ namespace RiseAndSwine.Core
 				// Only once: a second remove would count OwnedCount down for an entry that is already gone.
 				if (!m_connected)
 					return;
-				EventManager.EventTypeManager<T>.handler -= Invoke;
-				EventManager.EventTypeManager<T>.OwnedCount--;
+				// Mono's Delegate.Remove leaves a multicast delegate with a
+				// single entry when removing a combined delegate leaves one
+				// (Disconnect(a + b) on [x, a, b]), and then throws
+				// InvalidOperationException when that entry is removed. The
+				// plain -= has always failed the same way, but an owned entry
+				// also removes itself during a send, where a throw would stop
+				// the handlers after it. When this wrapper is all that is
+				// left, the bus is empty.
+				OnEvent<T> connected = EventTypeManager<T>.handler;
+				Delegate[] entries = connected?.GetInvocationList();
+				if (entries != null && entries.Length == 1 && ReferenceEquals(entries[0].Target, this))
+				{
+					EventTypeManager<T>.handler = null;
+				}
+				else
+				{
+					EventTypeManager<T>.handler -= Invoke;
+				}
+				EventTypeManager<T>.OwnedCount--;
 				m_connected = false;
 			}
 		}
@@ -189,8 +206,8 @@ namespace RiseAndSwine.Core
 			{
 				StaticState.ResetOnPlay(() =>
 				{
-					EventManager.EventTypeManager<T>.handler = null;
-					EventManager.EventTypeManager<T>.OwnedCount = 0;
+					handler = null;
+					OwnedCount = 0;
 				});
 			}
 

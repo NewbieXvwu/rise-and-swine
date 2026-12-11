@@ -24,6 +24,10 @@ namespace RiseAndSwine.Presentation
 						instantiatedMask.name = "BackgroundMask";
 						BackgroundMask.instance = instantiatedMask.GetComponent<BackgroundMask>();
 					}
+					else
+					{
+						Debug.LogError("BackgroundMask: no prefab at Resources/UI/BackgroundMask; using an empty mask");
+					}
 				}
 				if (BackgroundMask.instance == null)
 				{
