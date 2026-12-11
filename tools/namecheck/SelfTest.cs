@@ -104,6 +104,58 @@ internal static class SelfTest
 					Script(fixture, "UIEvent.cs"),
 					Script(fixture, "EventSender.cs")));
 
+			// A component split into partial files (H3g P slices) is one type:
+			// WorkshopMenuAction's target is WorkshopMenu, and the part that
+			// sorts first has no base type.
+			var workshop = Script(fixture, "WorkshopMenu.cs");
+			var workshopPart = Path.Combine(Path.GetDirectoryName(workshop)!, "WorkshopMenu.Extra.cs");
+			var restoreWorkshop = Restorer(workshop);
+			CheckClean(
+				fixture,
+				failures,
+				"split a press action's target component into partial files",
+				() =>
+				{
+					Replace(workshop, "public class WorkshopMenu : MonoBehaviour", "public partial class WorkshopMenu : MonoBehaviour");
+					File.WriteAllText(workshopPart, "namespace " + NamespacePrefix(workshop).TrimEnd('.') + "\n{\n\tpublic partial class WorkshopMenu\n\t{\n\t\tprivate void SelfTestPart() { }\n\t}\n}\n", new UTF8Encoding(false));
+				},
+				() =>
+				{
+					restoreWorkshop();
+					File.Delete(workshopPart);
+				});
+
+			// Only declarations of the same type merge: a generic type of the
+			// same name, or a part in another assembly, is another type, so the
+			// public GoBack only it has does not make the action's call public.
+			var workshopNamespace = NamespacePrefix(workshop).TrimEnd('.');
+			// The generic type's file sorts after WorkshopMenu.cs, so a lookup by
+			// the simple name still finds the component first; the part in
+			// another assembly goes to RiseAndSwine.Messages.
+			foreach (var (what, file, declaration) in new[]
+			{
+				("a generic type of the same name", Path.Combine(fixture, ProbeFolder, "SelfTestGenericWorkshopMenu.cs"), "public partial class WorkshopMenu<T>"),
+				("a part in another assembly", Path.Combine(fixture, "Assets/Scripts/Messages/WorkshopMenu.Other.cs"), "public partial class WorkshopMenu"),
+			})
+			{
+				Check(
+					fixture,
+					failures,
+					$"call a method only {what} declares public",
+					() =>
+					{
+						Replace(workshop, "public class WorkshopMenu : MonoBehaviour", "public partial class WorkshopMenu : MonoBehaviour");
+						Replace(workshop, "public void GoBack()", "private void GoBack()");
+						File.WriteAllText(file, "namespace " + workshopNamespace + "\n{\n\t" + declaration + "\n\t{\n\t\tpublic void GoBack() { }\n\t}\n}\n", new UTF8Encoding(false));
+					},
+					() =>
+					{
+						restoreWorkshop();
+						File.Delete(file);
+					},
+					"WorkshopMenuAction.Invoke calls WorkshopMenu.GoBack, which is not a public or internal method");
+			}
+
 			var mask = Path.Combine(fixture, ProbeFolder, "SelfTestMask.cs");
 			CheckClean(
 				fixture,
