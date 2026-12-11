@@ -3210,6 +3210,85 @@ internal static class SelfTest
 		CheckSaveKeySources(root, failures);
 		CheckSilentLookups(root, failures);
 		CheckEventOwners(root, failures);
+		CheckSingletonSpelling(Path.Combine(root, "singleton-spelling"), failures);
+	}
+
+	private static void CheckSingletonSpelling(string root, List<string> failures)
+	{
+		var scripts = Path.Combine(root, "Assets/Scripts");
+		Directory.CreateDirectory(Path.Combine(scripts, "Vendor"));
+		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Scripts/Vendor/**.cs]\ngenerated_code\t= true\n");
+		File.WriteAllText(Path.Combine(scripts, "Singleton.cs"), """
+			using UnityEngine;
+			namespace Core
+			{
+				public class Singleton<T> : MonoBehaviour where T : MonoBehaviour
+				{
+					public static T Instance => instance;
+					public static bool IsInstantiated() => instance != null;
+					protected static T instance;
+				}
+				public class GameManager : Singleton<GameManager>
+				{
+					public int Level;
+					private void Awake() { Singleton<GameManager>.instance = this; }
+				}
+				public class Runner : Singleton<Runner> { public new static Runner Instance => null; }
+			}
+			""");
+		var probe = Path.Combine(scripts, "Probe.cs");
+		File.WriteAllText(probe, """
+			using Core;
+			using UnityEngine;
+			public class Probe : MonoBehaviour
+			{
+				// Singleton<GameManager>.Instance in a comment is not code.
+				private string m_text = "Singleton<GameManager>.Instance";
+				private int Short() => GameManager.Instance.Level + (GameManager.IsInstantiated() ? 1 : 0);
+				private Runner Hidden() => Singleton<Runner>.Instance;
+				private T Generic<T>() where T : MonoBehaviour => Singleton<T>.Instance;
+				private string Name() => nameof(Singleton<GameManager>.Instance);
+				private int Long() => Singleton<GameManager>.Instance.Level;
+			#if UNITY_IOS
+				private bool Ios() => Core.Singleton<GameManager>.IsInstantiated();
+			#endif
+			}
+			""");
+		File.WriteAllText(Path.Combine(scripts, "Vendor/Vendored.cs"), "public class Vendored { private object M() => Core.Singleton<Core.GameManager>.Instance; }");
+		StyleChecks.Git(root, "init", "-q");
+		Commit(root, "Probe");
+
+		var problems = new List<string>();
+		SingletonSpellingChecks.Run(root, problems, enforced: true);
+		s_breakages++;
+		var expected = new[]
+		{
+			"Assets/Scripts/Probe.cs:11: write Singleton<GameManager>.Instance as GameManager.Instance",
+			"Assets/Scripts/Probe.cs:13: write Core.Singleton<GameManager>.IsInstantiated as GameManager.IsInstantiated",
+		};
+		if (problems.Count != expected.Length || !expected.All(needle => problems.Any(problem => problem.StartsWith(needle, StringComparison.Ordinal))))
+		{
+			failures.Add($"singleton spelling: expected exactly the long spellings on lines 11 and 13 (#if UNITY_IOS); got {string.Join(" | ", problems)}");
+		}
+
+		// Explicitly off, so the pass's PR only flips Enforced.
+		var off = new List<string>();
+		SingletonSpellingChecks.Run(root, off, enforced: false);
+		s_cleanChanges++;
+		if (off.Count != 0)
+		{
+			failures.Add($"singleton spelling: with the rule off nothing is an error; got {string.Join(" | ", off)}");
+		}
+
+		File.WriteAllText(probe, File.ReadAllText(probe).Replace("Singleton<GameManager>.Instance.Level", "GameManager.Instance.Level")
+			.Replace("Core.Singleton<GameManager>.IsInstantiated()", "GameManager.IsInstantiated()"));
+		var clean = new List<string>();
+		SingletonSpellingChecks.Run(root, clean, enforced: true);
+		s_cleanChanges++;
+		if (clean.Count != 0)
+		{
+			failures.Add($"singleton spelling: the short spellings and the sites the pass keeps must pass; got {string.Join(" | ", clean)}");
+		}
 	}
 
 	// Silent lookups (SilentLookups): each lookup whose miss runs no log, no

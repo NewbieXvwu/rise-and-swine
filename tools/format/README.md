@@ -13,6 +13,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `DelegateRewrite/` | The H1.4 rewrite: `x = (T)Delegate.Combine(x, h);` → `x += h;` (Remove: `-=`) where the semantic model shows the IL is the same; lists every site it leaves and why. `--self-test` (CI runs it). |
 | `ModernizeSyntax/` | H3's IL-neutral syntax step: rewrites the old forms `tools/namecheck` counts in `style-syntax/` (block getters, anonymous methods, `string.Format` with a literal format) to their modern spelling, only where the IL stays the same; lists every site it leaves and why. `--self-test` (CI runs it). See "Modernizing syntax". |
 | `SameTypeQualifiers/` | H5 step 1a: drops a type's own name in front of its members and nested types (`BasePart.Direction` inside `BasePart`) where the shortened name binds to the same symbol in every configuration; lists every site it leaves and why, and the open PRs the pass would conflict with. `--self-test` (CI runs it). See "Same-type qualifiers (H5)". |
+| `SingletonSpelling/` | H3g-1: `Singleton<T>.Instance` → `T.Instance` (and `IsInstantiated()`) where the short form binds to the same member, so the IL is the same; lists every site it leaves and why. The rule is `tools/namecheck/SingletonSpelling.cs`, shared with the name checker. `--self-test` (CI runs it). See "Singleton spelling (H3g-1)". |
 | `RenameLocals/` | H2: renames local variables from a mapping file with the semantic model, refusing anything unsafe; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming locals (H2)". |
 | `SourceProof paths` | H4: compares what one method does on every path in two builds, for control-flow rewrites whose IL differs. Evidence for the reviewer, not a proof. See "Control-flow rewrites (H4)". |
 | `RenameMembers/` | H3/H4: renames properties, fields, methods and events from a mapping file across every assembly Unity compiles, by the symbol each identifier binds to, refusing anything unsafe and any name the data stores (through `tools/namecheck`); inserts `[FormerlySerializedAs]`/`[LevelDataName]` when asked; `list` writes a mapping to start from; `strip-formerly-serialized-as` deletes every `[FormerlySerializedAs]` once `NameCheck --former-names` finds no old key and lists the same attributes, one by one by file, line and name (H3c; `--skip-data-check` is a dry run that cannot be combined with `--write`). `--self-test` (CI runs it). See "Renaming members". |
@@ -220,6 +221,53 @@ shows that each proof accepts what a whitespace pass may do and catches, among
 others, whitespace inside strings, directives, documentation comments and
 inactive branches, a call moved to an identically named type in another
 assembly, and changed marshalling.
+
+## Singleton spelling (H3g-1)
+
+`SingletonSpelling` writes `Singleton<GameManager>.Instance` as
+`GameManager.Instance` and `Singleton<GameManager>.IsInstantiated()` as
+`GameManager.IsInstantiated()`. C# finds a static member of a base class
+through the derived type's name and emits the same member reference for both,
+so the IL does not change, but only where the short form binds to that very
+member: the type argument must be a closed type (`T.Instance` on a type
+parameter is CS0704), its name must bind to the type there and not to a
+member of the same name (`ScreenshotCapture` has a method `DailyChallenge`),
+and `T.Instance` must not bind to a member that hides it (`CoroutineRunner`
+has its own `new static Instance`, which creates an object when none is
+found). Nothing inside `nameof` is touched, and neither is the protected
+field `Singleton<T>.instance`. The rule is `tools/namecheck/SingletonSpelling.cs`;
+the pass and the name checker's `SingletonSpellingChecks` link the same file,
+so they apply the same conditions. They bind against different inputs (the
+pass against the Editor's references and defines, the checker against the
+engine stub in every `#if` branch); on `main` at `0f5f860b` they agree on all
+1,343 sites and the 2 kept.
+
+```sh
+dotnet build tools/format/SingletonSpelling/SingletonSpelling.csproj -c Release
+python3 -I tools/format/first_party_files.py > /tmp/first-party.txt
+dotnet tools/format/SingletonSpelling/bin/Release/net8.0/SingletonSpelling.dll \
+    --root . --files-from /tmp/first-party.txt [--write]
+```
+
+Like `DelegateRewrite`, it builds one compilation per Editor response file of
+the compile-input snapshot and stops when one does not compile. It prints every
+site with its verdict, every mention of `Singleton<` in a branch the Editor's
+defines leave inactive (the Editor compilation cannot see it), and every listed
+file no Editor assembly compiles that mentions `Singleton<` (the retail probes
+under `tools/`, compiled against the retail game, which it leaves alone).
+Without `--write` it writes nothing. The proof is `compare_il.py --player-dag
+200000P` with no normalization: every assembly must be identical in all three
+configurations. The pass is safe to rerun: it only touches the long spelling,
+and a tree it has rewritten rewrites to nothing. A branch that conflicts with
+it merges `main` in steps: the pass's parent first (ordinary conflicts), then
+the pass with `git merge -X ours <pass>` (a conflicting hunk keeps the
+branch's text, every other hunk takes the pass), then the pass again on the
+branch's files, then the rest of `main`. Taking the branch's whole file while
+merging a `main` that has commits after the pass would drop their changes to
+it. When the branch adds or removes C# files, the snapshot the pass finds no
+longer lists them and it refuses or skips them; write the sites
+`--singleton-spelling-report` lists by hand instead (the name checker rejects
+any left once the rule is on).
 
 ## Renaming locals (H2)
 
