@@ -15,15 +15,27 @@ namespace RiseAndSwine.CakeRace
 			{
 				trackLabel = found.GetComponentsInChildren<TMP_Text>();
 			}
+			else
+			{
+				Debug.LogError("CakeRaceReplayEntry: no TrackLabel child", this);
+			}
 			found = base.transform.Find("ScoreLabel");
 			if (found != null)
 			{
 				scoreLabel = found.GetComponentsInChildren<TMP_Text>();
 			}
+			else
+			{
+				Debug.LogError("CakeRaceReplayEntry: no ScoreLabel child", this);
+			}
 			found = base.transform.Find("KingsFavorite/KingsFavoriteActive");
 			if (found != null)
 			{
 				kingsFavoriteIcon = found.GetComponent<Renderer>();
+			}
+			else
+			{
+				Debug.LogError("CakeRaceReplayEntry: no KingsFavorite/KingsFavoriteActive child", this);
 			}
 			found = base.transform.Find("CakeGrid");
 			if (found != null)
@@ -37,7 +49,15 @@ namespace RiseAndSwine.CakeRace
 					{
 						cakes[i] = cakeTransform.GetComponent<Renderer>();
 					}
+					else
+					{
+						Debug.LogError("CakeRaceReplayEntry: no CakeGrid/" + cakeName + " child", this);
+					}
 				}
+			}
+			else
+			{
+				Debug.LogError("CakeRaceReplayEntry: no CakeGrid child", this);
 			}
 		}
 

@@ -33,6 +33,10 @@ namespace RiseAndSwine.Parts
 			{
 				wingSprite.localPosition = new Vector3(wingSprite.localPosition.x, wingSprite.localPosition.y, -wingSprite.localPosition.z);
 			}
+			else
+			{
+				Debug.LogError("Wings: no WingSprite child", this);
+			}
 		}
 
 		public override void ChangeVisualConnections()
