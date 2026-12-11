@@ -228,8 +228,8 @@ namespace RiseAndSwine.Construction
 				part.enabled = true;
 				part.Initialize();
 			}
-			m_joints.FindConnectedComponents(m_parts, m_enginePowerFactor);
-			m_joints.FindComponentsConnectedByRope(m_pig);
+			m_joints.FindConnectedComponents(this);
+			m_joints.FindComponentsConnectedByRope(this);
 			CalculatePartPlacement();
 			m_power.InitializeEngines(m_parts);
 			m_power.CountActiveParts(m_parts);
@@ -314,10 +314,10 @@ namespace RiseAndSwine.Construction
 				// Not StartContraption's order: here the engines are initialized
 				// before the rope search, so they read the rope components of the
 				// previous search. Keep the two sequences apart.
-				m_joints.FindConnectedComponents(m_parts, m_enginePowerFactor);
+				m_joints.FindConnectedComponents(this);
 				m_power.InitializeEngines(m_parts);
 				m_power.CountActiveParts(m_parts);
-				m_joints.FindComponentsConnectedByRope(m_pig);
+				m_joints.FindComponentsConnectedByRope(this);
 			}
 			m_jointDetached >>= 1;
 			if (m_pig != null)
@@ -414,8 +414,10 @@ namespace RiseAndSwine.Construction
 
 		public int m_jointDetached;
 
-		// Also internal, so that ContraptionPower's part switching loops can read
-		// it at every step, as these bodies did before they moved.
+		// Also internal, so that the helpers' methods that read it after other
+		// calls (ContraptionJoints.FindConnectedComponents, ContraptionPower's
+		// part queries and switching) read it at every step, as these bodies
+		// did before they moved.
 		protected internal List<BasePart> m_parts = new List<BasePart>();
 
 		protected Dictionary<int, BasePart> m_partMap = new Dictionary<int, BasePart>();
@@ -426,7 +428,9 @@ namespace RiseAndSwine.Construction
 
 		private readonly ContraptionJoints m_joints = new ContraptionJoints();
 
-		private float m_enginePowerFactor = 1f;
+		// Also internal, so that ContraptionJoints.FindConnectedComponents can read it
+		// where the body did before it moved.
+		protected internal float m_enginePowerFactor = 1f;
 
 		private ContraptionDataset m_contraptionDataSet;
 

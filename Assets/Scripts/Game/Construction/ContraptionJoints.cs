@@ -25,9 +25,12 @@ namespace RiseAndSwine.Construction
 	// - The components a rope path joins to the pig: FindComponentsConnectedByRope,
 	//   at the same moments.
 	//
-	// It holds no reference to Contraption or to any of its fields: the parts,
-	// the pig and the engine power factor come in as arguments, read where the
-	// call was. The method bodies are the ones Contraption had, statement for
+	// It holds no reference to Contraption or to any of its fields. The two
+	// searches that read the parts, the pig or the engine power factor after
+	// other calls (FindConnectedComponents, FindComponentsConnectedByRope) are
+	// given the contraption and read them where Contraption's own bodies did:
+	// the IL proof only accepts a value passed in when nothing can run before
+	// the read. The method bodies are the ones Contraption had, statement for
 	// statement.
 	internal sealed class ContraptionJoints
 	{
@@ -54,10 +57,10 @@ namespace RiseAndSwine.Construction
 			AddJointToMap(part1, part2, joint);
 		}
 
-		internal void FindComponentsConnectedByRope(BasePart pig)
+		internal void FindComponentsConnectedByRope(Contraption owner)
 		{
 			m_componentsConnectedByRope.Clear();
-			if (m_ropes.Count == 0 && !pig)
+			if (m_ropes.Count == 0 && !owner.m_pig)
 			{
 				return;
 			}
@@ -65,7 +68,7 @@ namespace RiseAndSwine.Construction
 			HashSet<int> visited = m_connectionSearchState.visited;
 			components.Clear();
 			visited.Clear();
-			components.Enqueue(pig.ConnectedComponent);
+			components.Enqueue(owner.m_pig.ConnectedComponent);
 			while (components.Count > 0)
 			{
 				int componentIndex = components.Dequeue();
@@ -185,14 +188,14 @@ namespace RiseAndSwine.Construction
 		// components, part by part in the parts' order, so the float additions
 		// keep their order; splitting it into a joint pass and a power pass
 		// would be a rewrite, not a move.
-		internal void FindConnectedComponents(List<BasePart> parts, float enginePowerFactor)
+		internal void FindConnectedComponents(Contraption owner)
 		{
-			int count = parts.Count;
+			int count = owner.m_parts.Count;
 			DisjointSet disjointSet = new DisjointSet(count);
 			Dictionary<BasePart, int> partIndices = new Dictionary<BasePart, int>(count);
 			for (int i = 0; i < count; i++)
 			{
-				partIndices[parts[i]] = i;
+				partIndices[owner.m_parts[i]] = i;
 			}
 			foreach (JointConnection jointConnection in m_jointMap)
 			{
@@ -213,14 +216,14 @@ namespace RiseAndSwine.Construction
 			{
 				int rootIndex = disjointSet.FindSet(partIndex);
 				int componentIndex = componentIndexByRoot[rootIndex];
-				BasePart part = parts[partIndex];
+				BasePart part = owner.m_parts[partIndex];
 				ConnectedComponent connectedComponent = (componentIndex == -1) ? new ConnectedComponent
 				{
 					motorWheels = new List<MotorWheel>()
 				} : m_connectedComponents[componentIndex];
 				connectedComponent.partCount++;
 				connectedComponent.powerConsumption += part.m_powerConsumption;
-				connectedComponent.enginePower += part.m_enginePower * enginePowerFactor;
+				connectedComponent.enginePower += part.m_enginePower * owner.m_enginePowerFactor;
 				if (part.m_enginePower > 0f && part.Id != PartIds.Pig)
 				{
 					connectedComponent.hasEngine = true;
