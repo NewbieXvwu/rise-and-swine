@@ -17,10 +17,12 @@ namespace RiseAndSwine.Store
 			Sprite sprite2 = null;
 			Transform transform = base.transform.Find("Icon");
 			Transform decoTransform = base.transform.Find("Deco");
+			// The Buy buttons have no Icon or Deco child, and BuyWooden and BuyMetal no Deco.
 			if (transform != null)
 			{
 				sprite = transform.GetComponent<Sprite>();
 			}
+			// See Icon above.
 			if (decoTransform != null)
 			{
 				sprite2 = decoTransform.GetComponent<Sprite>();

@@ -8,6 +8,9 @@ namespace RiseAndSwine.CakeRace
 {
 	public class CakeRaceReplayEntry : MonoBehaviour
 	{
+		// A replay entry shows five cakes.
+		private const int CakeCount = 5;
+
 		private void Awake()
 		{
 			Transform found = base.transform.Find("TrackLabel");
@@ -40,8 +43,8 @@ namespace RiseAndSwine.CakeRace
 			found = base.transform.Find("CakeGrid");
 			if (found != null)
 			{
-				cakes = new Renderer[5];
-				for (int i = 0; i < 5; i++)
+				cakes = new Renderer[CakeCount];
+				for (int i = 0; i < CakeCount; i++)
 				{
 					string cakeName = string.Format("Cake{0}", i + 1);
 					Transform cakeTransform = found.Find(cakeName);

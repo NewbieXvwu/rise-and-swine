@@ -103,13 +103,13 @@ T0 找到的死代码，T2 已删（见下面"T2 的核查"）：
 删成员前逐项确认没有东西按数值或名字存 `GameState`：
 
 - **序列化数据。** `LevelManager`、`LevelRigidbody`、`PressureButton` 存 `GameState` 的字段都是私有且没有 `[SerializeField]`；`GameStateChanged`、`CakeRaceMode` 不是 Unity 对象。prefab、scene、asset 里只有一处：`InGameFlightMenu.prefab` 的一个按钮，`EventSender` 的事件是 `TimeBombExplode`，参数表里留着两个 `LevelManager+GameState`（`stringValue` 22 和 6）。`EventSender.Send` 对 `TimeBombExplode` 不读参数（`TimeBombExplodeEvent` 没有构造参数），名字检查器也只检查 UI 事件的参数，所以它们从来没被读过；但它们是按数值存的。
-- **存档、关卡数据、动画。** `GameProgress`、`Settings.xml`、`PlayerPrefs`、`WPFPrefs` 的键和值里没有它；`ObjectDeserializer` 读的字段里没有它（`LevelManager` 上存它的字段不在关卡数据里）；动画事件和曲线不指向它。不在 `frozen-enums.txt`、`save-enum-names.txt` 等快照里。
+- **存档、关卡数据、动画。** `GameProgress`、`Settings.xml`、`PlayerPrefs`、`WPFPrefs` 的键和值里没有它；`ObjectDeserializer` 读的字段里没有它（`LevelManager` 上存它的字段不在关卡数据里）；动画事件和曲线不指向它。`save-enum-names.txt` 等快照里没有它；`frozen-enums.txt` 钉住其余 20 个成员的名字和数值，删掉的 11、15、16、17 空着，重新编号或复用这些值都会让 `tools/check.py` 失败。
 - **回放与记录。** `SimAttempt.EventData` 经 `SimIds.Value` 把枚举写成 `ToString()` 名字，`SimWorld` 的 `gameState` 也写名字；四个死状态从不被存下，所以名字也从不出现。T1 的观测表（#536）同样按名字记。
 - **代码。** 没有 `(int)` 转换、大小比较、按它索引的数组、`Enum.Parse`/`GetValues`/`GetNames`/`IsDefined`，没有按名字字符串的 `switch`，没有反射找 `SetGameState`。模组 API（`RiseAndSwine.Modding`）不暴露它，`harmony-targets.txt` 还不存在。
 
-结论：唯一的数值存储是那两个从不读的旧参数。为了它们，也为了以后任何按数值记录的东西，其余 20 个成员显式写出原来的值（`Undefined = 0` … `CakeRaceCompleted = 23`，11、15、16、17 空着），枚举上写明"不要重新编号"。于是所有使用处的 IL 常量不变。
+结论：唯一的数值存储是那两个从不读的旧参数。为了它们，也为了以后任何按数值记录的东西，其余 20 个成员显式写出原来的值（`Undefined = 0` … `CakeRaceCompleted = 23`，11、15、16、17 空着），并加进 `frozen-enums.txt` 的冻结快照；枚举上的注释和快照一起说明这些值不能变。于是所有使用处的 IL 常量不变。
 
-证明（`python3 -I tools/format/compare_il.py --player-dag 200000P --player-define-sets`，基线 `origin/docs/h5-levelmanager-transitions` 对本分支）：Editor、macOS IL2CPP、iOS IL2CPP、`RS_PLAYER_REPLAY`、`DEVELOPMENT_BUILD+RS_CAPTURE` 五个配置里，44 个程序集只有 `Assembly-CSharp` 不同，而且五个配置的差异完全相同：
+证明（`python3 -I tools/format/compare_il.py --player-dag 200000P --player-define-sets --base origin/docs/h5-levelmanager-transitions --head 02635ae6f --work /private/tmp/rs-t2-compare-il`，基线 `origin/docs/h5-levelmanager-transitions` 对本分支）：Editor、macOS IL2CPP、iOS IL2CPP、`RS_PLAYER_REPLAY`、`DEVELOPMENT_BUILD+RS_CAPTURE` 五个配置里，44 个程序集只有 `Assembly-CSharp` 不同，而且五个配置的差异完全相同：
 
 - 少了四个枚举字面量字段和 `CakeRaceMode.openMechanicInfo` 字段；
 - 只有 `CakeRaceMode.SetGameState` 一个方法体不同：`switch` 表从 19 项缩到 12 项（被删的 14、19 两项和表尾本来就落到默认出口的 13、15–18 现在都超出表、落到同一个默认出口）；删了 `openMechanicInfo = true` 的三条指令（跳过它的 `bge.s` 改指向下一条语句，即原来的落点）；删了两个分支的 22 条指令；四处长跳转因偏移变短改成短格式。其余 574 条指令逐条对齐，跳转目标全部对应。

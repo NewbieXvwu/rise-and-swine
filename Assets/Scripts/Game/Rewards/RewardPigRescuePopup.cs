@@ -53,7 +53,7 @@ namespace RiseAndSwine.Rewards
 				return;
 			}
 			int num;
-			if (!int.TryParse(array[0], out num) || num < 0 || num > 4)
+			if (!int.TryParse(array[0], out num) || num < 0 || num > (int)RewardType.Supermechanic)
 			{
 				return;
 			}

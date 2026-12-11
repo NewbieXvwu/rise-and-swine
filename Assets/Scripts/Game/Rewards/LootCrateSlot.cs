@@ -56,25 +56,45 @@ namespace RiseAndSwine.Rewards
 			{
 				m_priceLabels = found.GetComponentsInChildren<TextMeshPro>();
 			}
+			else
+			{
+				Debug.LogError("LootCrateSlot: no Price/Label child", this);
+			}
 			found = m_timeRoot.Find("Label");
 			if (found != null)
 			{
 				m_timeLabels = found.GetComponentsInChildren<TextMeshPro>();
+			}
+			else
+			{
+				Debug.LogError("LootCrateSlot: no Time/Label child", this);
 			}
 			found = m_activeRoot.Find("Info");
 			if (found != null)
 			{
 				m_activeInfoLabels = found.GetComponentsInChildren<TextMeshPro>();
 			}
+			else
+			{
+				Debug.LogError("LootCrateSlot: no Info child", this);
+			}
 			found = m_timeRoot.Find("Lock");
 			if (found != null)
 			{
 				m_lockIcon = found.GetComponent<Renderer>();
 			}
+			else
+			{
+				Debug.LogError("LootCrateSlot: no Time/Lock child", this);
+			}
 			found = m_timeRoot.Find("Clock");
 			if (found != null)
 			{
 				m_clockIcon = found.GetComponent<Renderer>();
+			}
+			else
+			{
+				Debug.LogError("LootCrateSlot: no Time/Clock child", this);
 			}
 			m_areComponentsSet = true;
 			ChangeState(State.Empty);

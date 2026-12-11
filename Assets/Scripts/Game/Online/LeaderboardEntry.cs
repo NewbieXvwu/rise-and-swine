@@ -22,36 +22,64 @@ namespace RiseAndSwine.Online
 				m_nameLabel = transform.GetComponentsInChildren<TMP_Text>();
 				WorldText.DisableRichText(m_nameLabel);
 			}
+			else
+			{
+				Debug.LogError("LeaderboardEntry: no PlayerLabel child", this);
+			}
 			transform = base.transform.Find("ScoreLabel");
 			if (transform != null)
 			{
 				m_scoreLabel = transform.GetComponentsInChildren<TMP_Text>();
+			}
+			else
+			{
+				Debug.LogError("LeaderboardEntry: no ScoreLabel child", this);
 			}
 			transform = base.transform.Find("RankLabel");
 			if (transform != null)
 			{
 				m_rankLabel = transform.GetComponentsInChildren<TextMeshPro>();
 			}
+			else
+			{
+				Debug.LogError("LeaderboardEntry: no RankLabel child", this);
+			}
 			transform = base.transform.Find("Background");
 			if (transform != null)
 			{
 				m_otherPlayerBackground = transform.GetComponent<MeshRenderer>();
+			}
+			else
+			{
+				Debug.LogError("LeaderboardEntry: no Background child", this);
 			}
 			transform = base.transform.Find("BackgroundYou");
 			if (transform != null)
 			{
 				m_currentPlayerBackground = transform.GetComponent<MeshRenderer>();
 			}
+			else
+			{
+				Debug.LogError("LeaderboardEntry: no BackgroundYou child", this);
+			}
 			transform = base.transform.Find("BackgroundYou/InfoButton");
 			if (transform != null)
 			{
 				m_currentPlayerInfoButton = transform.GetComponent<MeshRenderer>();
+			}
+			else
+			{
+				Debug.LogError("LeaderboardEntry: no BackgroundYou/InfoButton child", this);
 			}
 			m_coinPrizeContainer = base.transform.Find("CoinPrize");
 			transform = m_coinPrizeContainer.Find("Amount");
 			if (transform != null)
 			{
 				m_coinPrizeLabel = transform.GetComponentsInChildren<TMP_Text>();
+			}
+			else
+			{
+				Debug.LogError("LeaderboardEntry: no CoinPrize/Amount child", this);
 			}
 			m_coinPrizeContainer.gameObject.SetActive(false);
 		}
