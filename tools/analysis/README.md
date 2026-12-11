@@ -17,6 +17,25 @@ They were written for the MethodCaller inventory of the typed method calls
 whose tool, `--verify` and manifests were removed with `MethodCaller` itself;
 they are in the git history.
 
+# Part IDs in assets (I2-7b)
+
+`part_id_assets.py` rewrites the part integers that Unity YAML still stores
+(`LegacyPartType` fields of prefabs, scenes, ScriptableObject assets and the
+baked levels' prefab overrides) into the `ResourceId` form of their new
+fields, through `tools/namecheck/expected/legacy-part-ids.txt`. Which paths
+hold a part integer comes from the name checker
+(`NameCheck --serialized-part-fields`, Roslyn), not from field names; the
+YAML is parsed with `unity_yaml.py`. Without `--write` it is a dry run that
+prints the inventory; it refuses unknown integers, `Unknown` where a field
+does not allow None, and any value it cannot place, and then writes
+nothing. A second run changes nothing. Plan and inventory: the "I2-7b 修订"
+section of `.agents/notes/proposed/architecture/2026-12-05-resource-ids.md`.
+
+```sh
+python3 -I tools/analysis/part_id_assets.py            # dry run over this checkout
+python3 -I tools/analysis/part_id_assets.py --write    # rewrite (I2-7b's mechanical commit)
+```
+
 # Assembly split (H4d)
 
 `AssemblySplit/` measures how `Assembly-CSharp` splits into

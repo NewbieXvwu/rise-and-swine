@@ -38,6 +38,7 @@ internal static class SelfTest
 				{
 					failures = GameCodeParity(root);
 					failures.AddRange(FormerNameCases());
+					failures.AddRange(PartFieldCases());
 					failures.AddRange(EventTopologyCases());
 					var parityFailures = failures.Count;
 					CheckStyle(fixture, failures);
@@ -5363,6 +5364,90 @@ internal static class SelfTest
 			if (!problems.Any(p => p.Contains("Assets/Lost.prefab", StringComparison.Ordinal) && p.Contains("script is missing", StringComparison.Ordinal)))
 			{
 				failures.Add($"former names: a missing script is not a problem: [{string.Join(", ", problems)}]");
+			}
+		}
+		finally
+		{
+			Directory.Delete(root, recursive: true);
+		}
+		return failures;
+	}
+
+	// FormerNames.PartFieldRows (`--serialized-part-fields`) on a small
+	// tree: a field of the enum, one inherited from a base class, an array of
+	// a [Serializable] class holding it under a former name, a private
+	// [SerializeField] one; and what Unity does not write inside its owner
+	// and the rows must leave out: a reference to another MonoBehaviour, a
+	// class without [Serializable], a private field without [SerializeField],
+	// a static one, a [SerializeReference] one; a [Serializable] class that
+	// holds itself stops the walk.
+	private static List<string> PartFieldCases()
+	{
+		var failures = new List<string>();
+		var root = Path.Combine(Path.GetTempPath(), "namecheck-part-fields-" + Guid.NewGuid().ToString("N"));
+		try
+		{
+			void Write(string relative, string text, string? guid = null)
+			{
+				var path = Path.Combine(root, relative);
+				Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+				File.WriteAllText(path, text);
+				if (guid != null)
+				{
+					File.WriteAllText(path + ".meta", $"fileFormatVersion: 2\nguid: {guid}\n");
+				}
+			}
+			Write("Assets/Scripts/LegacyPartType.cs", "namespace Game { public enum LegacyPartType { Unknown, Balloon } }\n");
+			Write("Assets/Scripts/Holder.cs", """
+				using System;
+				using System.Collections.Generic;
+				using UnityEngine;
+				using UnityEngine.Serialization;
+				namespace Game
+				{
+					[Serializable]
+					public class Count
+					{
+						[FormerlySerializedAs("type")]
+						public LegacyPartType PartType;
+						public Count Next;
+					}
+					public class Plain
+					{
+						public LegacyPartType Hidden;
+					}
+					public class Goal : MonoBehaviour
+					{
+						public LegacyPartType m_extra;
+					}
+					public class Holder : Goal
+					{
+						public Count[] m_counts;
+						public List<Count> m_list;
+						[SerializeField]
+						private LegacyPartType m_own;
+						private LegacyPartType m_notSerialized;
+						public static LegacyPartType s_static;
+						public Plain m_plain;
+						public Goal m_reference;
+						[SerializeReference]
+						public Count m_managed;
+					}
+				}
+				""", "5e1f7e57c0de4e5a9d0e0000000000d1");
+			var problems = new List<string>();
+			var model = FormerNames.LoadModel(root, problems);
+			var rows = FormerNames.PartFieldRows(root, model, problems);
+			var expected = new[]
+			{
+				"Assets/Scripts/Holder.cs m_counts[].PartType|type Count.PartType",
+				"Assets/Scripts/Holder.cs m_extra Goal.m_extra",
+				"Assets/Scripts/Holder.cs m_list[].PartType|type Count.PartType",
+				"Assets/Scripts/Holder.cs m_own Holder.m_own",
+			};
+			if (problems.Count > 0 || !rows.SequenceEqual(expected))
+			{
+				failures.Add($"part fields: rows [{string.Join(", ", rows)}], problems [{string.Join(", ", problems)}]");
 			}
 		}
 		finally

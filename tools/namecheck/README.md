@@ -830,6 +830,20 @@ attributes are exactly the ones this lists (`FormerNames.Attributes`, file,
 line and name). `FormerNameCases` in the self-test covers it on a small
 project of its own.
 
+### Serialized part fields (`--serialized-part-fields`, I2-7b)
+
+Not part of the normal run: `--serialized-part-fields` prints, for every
+script under `Assets` (a .cs file with a GUID), each serialized path from the
+script's type to a field of `LegacyPartType`, with the same model and rules
+as `--former-names`: base classes' fields count, and the walk enters only
+values Unity writes inside their owner (a `[Serializable]` class or struct of
+this code that is no `UnityEngine.Object`; references, `[SerializeReference]`
+values and a type already on the path are not entered). A row is
+`<script path> <path> <declaring type>.<field>`; a path segment lists the
+field's name and its former names joined by `|`, with `[]` for an array or
+`List<T>`. `tools/analysis/part_id_assets.py` reads it to find the part
+integers it rewrites. `PartFieldCases` in the self-test covers it.
+
 ### 23. Serialized property paths
 
 `SerializedObject.FindProperty`, `SerializedProperty.FindPropertyRelative`

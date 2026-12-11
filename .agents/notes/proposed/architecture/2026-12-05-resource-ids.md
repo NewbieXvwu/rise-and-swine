@@ -161,7 +161,7 @@ Status: proposed
 | I2-5g 工具与测试支撑（已完成） | `Replay/`（`structure` 的 `protoPartTypes`、`runningPartTypes`、`challenges[].partType` 和 `part:` id 仍输出旧成员名）、`TestSupport/`、`Desktop/ScreenshotCapture`、`tools/retail-save` | `tools/physics-replay` 的 Python 测试；`SimNameTests` 在同一进程里对照新旧输出，代替重跑已接受指南（见下文 I2-5g 落地） | 低 | S–M |
 | I2-6 收口（已完成） | 枚举改名为顶层 `LegacyPartType`；`known-part-type-uses.txt` 变成固定的边界白名单（表、装置读写、序列化字段所在类型、`PartOrder`/`PartReactions`/配置的解析、`SimHost`、三处旧顺序遍历、作弊菜单）；快照里的 `{BasePart.PartType}` 改成 `{LegacyPartType}`。改名是单独的机械提交，哈希进 `.git-blame-ignore-revs` | `compare_il.py` 带类型改名映射（`--namespace-map` 表达不了嵌套类型移到顶层时先扩展它）；namecheck 自测：边界外引用 `LegacyPartType` 报错 | 低 | M |
 | I2-7a `BasePart` 的身份（已完成） | `BasePart.m_partType` 换成 `[SerializeField] private ResourceId m_partId`，`Id` 直接读写它；一次性编辑器脚本按表改写 prefab 和两个场景（`CakeRaceMenu`、`KingPigFeed`），合并前删掉脚本；数据改写是单独的机械提交 | `PartFieldsMatch` 样本逐字节不变；namecheck 拒绝 YAML 里的旧键；逐行核对 `新 == ToId(旧)`；本机检查 | 中：约 300 个资产 | M |
-| I2-7b 关卡数据里的字段换成 ID（I2-6 之后，I3 删除 `ObjectDeserializer` 和 `.bytes` **之前**） | `PartCount`、`CustomPartInfo`、`Goal`、`PartBox`、`TransportChallenge`、`DontUsePartChallenge`、`RaceLevels.UnlockableTier`、`GadgetButton`、`PartCounter` 的整数字段换成 `ResourceId`；编辑器迁移脚本按表改写非烘焙的 prefab、场景、资产；`ObjectDeserializer` 加整数到 ID 的临时转换；`LevelBaker.BakeAll()` 从 `.bytes` 全量重烘；重建 AssetBundle | 校验：每个 ID 要么在 `LegacyPartIds` 里（包括没有 prefab 的 `Basket`、`JetEngine`：`LevelManager.prefab` 的默认表含 `Basket`，270 个烘焙关卡的数量表显式写了 `JetEngine`），要么在注册表里；允许"无"的字段（`Goal.m_extraTargetPart`、`PartCounter`、`DontUsePartChallenge` 默认值）接受 `ResourceId.None`，其余字段拒绝；任何 YAML 里不再有旧键；新旧烘焙覆盖值逐条对照；重烘确定性；`.bytes` 与烘焙两条路径的严格回放；截图比对；存档操作对照 | 中：大批资产改写 | L |
+| I2-7b 关卡数据里的字段换成 ID（I2-6 和 I3 第 (d) 步之后，做法见下文“I2-7b 修订”） | `PartCount`、`CustomPartInfo`、`Goal`、`PartBox`、`TransportChallenge`、`DontUsePartChallenge`、`GadgetButton`、`PartCounter` 的整数字段换成新名字的 `ResourceId` 字段，不带 `[FormerlySerializedAs]`（`RaceLevels.UnlockableTier` 已随 D2 进了关卡定义）；`tools/analysis/part_id_assets.py` 按 namecheck 导出的字段路径和 `legacy-part-ids.txt` 改写非烘焙资产的键和烘焙关卡的覆盖值，作为单独的机械提交 | `PartFieldsMatch` 样本逐字节不变（`s_formerNames` 加 8 行）；namecheck 的 YAML 键检查和 `BakedLevelOverrides` 零问题（改写前恰好报 2834 处）；工具第二遍零改动；`EveryBakedLevelValidates`；严格回放；本机检查 | 中：304 个资产、2834 处值 | L |
 
 I2-5 各批可以按子系统并行（文件不重叠时），但每批都要先跑完 H3 对同一子系统的清理。
 
@@ -295,6 +295,47 @@ I2-6 的改名是一次全仓库的机械提交，要等 I2-5 各批都合并、
 
 - `LegacyPartType` 先声明在 `BasePart.cs` 的顶层，不新建文件：新文件会改变编译输入和 MonoScript 的文件表，证明就要再扩展；要单独成文件，在 I2-6 之后另开一个非机械的提交。
 - 改名不另写工具：用文本替换得出候选，`compile-check.py` 和这次扩展的 IL 证明保证它与原来逐条相同。机械提交之前，要先在非机械的提交里处理 IL 证明管不到、或会因改名而变的地方：消息字符串里写的 `BasePart.PartType`（`SaveCompatRetailTests`、`LegacyPartIdsTestSupport`，是否改字由那时决定），按名字找嵌套类型的反射（I2-5c 的 `BuildUiSampleTestSupport` 用 `GetNestedType("PartType")`），以及 namecheck 里按 `"BasePart.PartType"` 找枚举的常量（`PartTypeUses`、`StringChecks`、`LegacyPartIdTable`、`SaveKeys`）和快照标签。
+
+### I2-7b 修订：直接改写资产和烘焙关卡（I3 第 (d) 步之后）
+
+[删掉二进制关卡路径](https://github.com/NewbieXvwu/rise-and-swine/pull/532)（#532，合并后在 `.agents/notes/implemented/architecture/2026-12-10-delete-binary-level-path.md`）先删了 `.bytes`、`ObjectDeserializer` 和烘焙器，"旧数据怎么继续读写"里关于别名、临时转换和从 `.bytes` 重烘的几条随之作废，"Risks"里"烘焙关卡只由 `BakeAll` 从 `.bytes` 重烘"的缓解也一样。烘焙 prefab 现在就是关卡数据本身，零件值是模板实例上的普通 prefab 覆盖，I2-7b 像改写别的 prefab 一样改写它们。本节在 #532 合并前写成，盘点按 #560（I2-6）与 #532 合并后的树统计。
+
+**盘点**（`tools/analysis/part_id_assets.py` 的空跑；"模板"指烘焙关卡直接实例化的 prefab 里的默认值）：
+
+| 字段 | 资产（ScriptableObject） | 其他 prefab | 模板默认值 | 烘焙关卡覆盖 | 合计 |
+|---|---|---|---|---|---|
+| `LevelManager.PartCount.PartType` | 426（`CakeRaceData.asset`） | 0 | 35（`LevelManager.prefab`） | 2114（`m_partTypeCounts` 1980、`m_partsToUnlockOnCompletion` 134） | 2575 |
+| `CustomPartInfo.partType` | 44（`GameData.asset`） | 0 | 0 | 0 | 44 |
+| `DontUsePartChallenge.m_partType` | 0 | 0 | 1 | 79 | 80 |
+| `GadgetButton.m_partType` | 0 | 68（`InGameFlightMenu.prefab`） | 0 | 0 | 68 |
+| `Goal.m_extraTargetPart`（`Collectable`、`GoalBox`、`LootCrate`、`TNTBox` 继承） | 0 | 16 | 4 | 0 | 20 |
+| `PartBox.partType` | 0 | 0 | 3 | 40 | 43 |
+| `PartCounter.m_partType` | 0 | 3 | 0 | 0 | 3 |
+| `TransportChallenge.partToTransport` | 0 | 0 | 1 | 0 | 1 |
+| 合计 | 470 | 87 | 44 | 2233 | 2834 |
+
+场景里没有这些字段，烘焙关卡之外没有覆盖它们的 prefab，烘焙关卡里也没有直接写这些键的组件（全是覆盖），`m_extraPartsForSecondStar` 没有一项。出现的整数都在表里：数量表含 `Basket`（`LevelManager.prefab` 的默认表 1 处）和 `JetEngine`（270 个烘焙关卡），按钮含 `ObsoleteWheel`；`Unknown`（0）只出现在允许"无"的字段（`Goal` 12 处、`PartCounter` 3 处、`DontUsePartChallenge` 的模板默认值 1 处）；没有 `MAX`，也没有无成员的数字。`RaceLevels.UnlockableTier.m_part` 已随 D2 以 `ResourceId` 存进竞速关卡定义，不在 I2-7b 里。
+
+**C# 的改动**（真正的 I2-7b PR，在 #532 合并之后）：
+
+- 新字段都是 `ResourceId`，声明在旧字段原来的位置（Unity 按声明顺序写键，这样以后重新序列化不挪位置）。`PartCount` 是纯数据类，用公开字段 `PartId`；`Id` 属性和它经 `TryToLegacy` 写回、表外 ID 记错误的 setter 一起删掉，调用方（`CakeRaceMode.InitParts` 等）改用字段，表外的 ID 也能存。其余都是 `[SerializeField] private`，已有的访问器改为直接读字段：`CustomPartInfo.m_partId`（`Id`）、`Goal.m_extraTargetPartId`（`ExtraTargetPartId`；Unity 序列化基类的私有字段，派生类 `Collectable` 等照样有它，`ObjectDeserializer` 的可见性限制已不存在）、`PartBox.m_partId`（`Id`）、`TransportChallenge.m_partToTransportId`（`PartToTransportId`）、`DontUsePartChallenge.m_partId`（`PartId`）、`GadgetButton.m_partId`（`Id`）、`PartCounter.m_partId`（`Id` 的 setter 直接写字段）。
+- **不加 `[FormerlySerializedAs]`**，与 I2-7a 的 `m_partId` 相同，`PartCount` 上原有的 `[FormerlySerializedAs("type")]` 随旧字段删掉（`count` 那条留着）。理由：Unity 不能把 YAML 里的整数读进结构体，旧名字留着读不出任何东西；反过来，namecheck（`FormerNames` 的键检查和 #532 的 `BakedLevelOverrides`）会把旧名字当成能解析的名字放过去，漏改的 `partType: 5` 或 `propertyPath: partType` 就会被当成合法数据，Unity 读出 `None` 也不报错。不加的话，漏改的每一处都是 namecheck 错误。`AGENTS.md` 第 6 条"改名要加 `[FormerlySerializedAs]`"针对的是数据不改写的改名，这里数据在同一个 PR 里改写。
+- 接受 `ResourceId.None` 的字段只有 `Goal.m_extraTargetPartId`、`DontUsePartChallenge.m_partId`、`PartCounter.m_partId`（`PartCounter` 在 prefab 上是 0，由 `PartSelector` 运行时赋值）；`PartCount`、`CustomPartInfo`、`PartBox`、`TransportChallenge`、`GadgetButton` 不接受。改写工具对不接受的字段遇到 0 就拒绝；改写之后由样本守着：`None` 经 `ToInteger` 写成 0，与样本里的非零整数对不上。读取方遇到 `None` 的行为与今天遇到 `Unknown` 相同。
+- namecheck：`known-part-type-uses.txt` 删掉 8 个"serialized field (I2-7b)"的理由（`LevelManager.cs` 只剩自动搭建的 `Pig` 整数）；`level-set-members.txt`（#532）改 3 行：`DontUsePartChallenge m_partType`、`Goal m_extraTargetPart`、`PartBox partType` 换成新名字；style 基线随之变短。`--serialized-part-fields` 之后输出为空，I2-7b 把它接进 `PartTypeUses`：输出不为空就报错，这样以后任何新的 `LegacyPartType` 序列化字段都会被拒。
+- `PartFieldSampleTestSupport.s_formerNames` 加 8 行（键是声明类型的短名加新字段名，例如 `PartCount.PartId` → `PartType`、`Goal.m_extraTargetPartId` → `m_extraTargetPart`）。
+
+**数据改写**：`tools/analysis/part_id_assets.py` 由 namecheck 的 `--serialized-part-fields`（Roslyn：从每个脚本类型沿 Unity 会内联序列化的字段走到 `LegacyPartType` 字段，带旧名，`[]` 表示数组或 List）得知哪些路径存零件整数，按脚本 GUID 找文档，按目标对象（经来源 prefab、stripped 对象和嵌套实例，同 `FormerNames.Resolve`）的脚本找覆盖，经 `legacy-part-ids.txt` 把整数换成 ID，写成 Unity 写 `ResourceId` 的格式：键 `partType: 28` 换成 `m_partId:` 加下一行 `m_value: rs:spring`；覆盖的 `propertyPath: m_partTypeCounts.Array.data[3].PartType`、`value: 28` 换成 `…data[3].PartId.m_value`、`value: rs:spring`，`Array.size` 和 `Count` 的覆盖不动；`None` 写成空串（`m_value: `，与 Unity 写空字符串相同）。只改解析出的那几行，改之前核对该行正好是解析出的键和值，其他字节（BOM、换行符）不动。已是新形式的值只计数不改，所以第二遍零改动。拒绝并且一个文件都不写的情况：表里没有的整数、不接受 `None` 的字段遇到 0、`RENAMES` 里没有新名字的字段、同一个映射里新旧键并存、新形式的值不是表里的 ID、目标解析不了却写着零件字段名的覆盖。自测 `tools/analysis/test_part_id_assets.py`（`tools/check.py` 的工具单测会跑）覆盖这些情况；namecheck 自测的 `PartFieldCases` 覆盖导出（基类字段、`[Serializable]` 类的数组和 List、旧名、`[SerializeField]` 私有字段；引用另一个 MonoBehaviour、非 `[Serializable]` 类、静态、`[SerializeReference]`、自引用的类型不展开）。
+
+工具读的是旧代码（字段还是 `LegacyPartType`），所以真正的 PR 先在旧代码上跑工具，单独作为机械提交（哈希进 `.git-blame-ignore-revs`），再提交 C# 的改动；与 I2-7a 一样，不让 Unity 重新序列化这些文件，以免混进无关的重写（`count` 之类旧键名会留到以后某次保存）。工具在同一个 PR 里删掉，namecheck 的导出留下当守护。
+
+**证明**（这次准备在临时树里做过一遍：#560 合并 #532，8 个字段按上面换成新名字的 `ResourceId`）：
+
+1. 只换 C# 不改数据时，那棵树上的 namecheck 正好报 2834 处：601 个"不是序列化字段"的键（非烘焙资产）和 2233 条"覆盖解析不到序列化字段"（`BakedLevelOverrides`），与工具的盘点逐项相等；工具 `--write` 改写 304 个文件后，这两类问题为 0，剩下的只有上面列的清单和基线更新；第二遍报告 0 处改写、2834 处已是 ID。
+2. `PartFieldsMatch`：样本按 Unity 的序列化规则读出每个资产（烘焙关卡也在内，读的是套上覆盖之后的值）里的零件值，经 `ToInteger` 写出旧整数，期望文件必须逐字节不变。覆盖路径写错时 Unity 会忽略这条覆盖、给出模板默认值，样本也会对不上，所以它同时证明覆盖仍然生效。
+3. `LevelBakeTests.EveryBakedLevelValidates`（#532）、`BakedLevelReferenceTests`、严格回放（物理不变）、Play 模式冒烟和本机检查。
+4. 场景里没有这些字段，样本不开场景这一点不影响 I2-7b。
+
+**先后**：#560（I2-6）→ 本准备 PR（基于 #560，只加工具、namecheck 导出和本节，不碰资产和游戏代码，不依赖 #532）→ #532 → 真正的 I2-7b（基于合并了这些的 `main`，先在旧代码上重跑工具的空跑，核对盘点与本节一致，再做机械提交和 C# 提交）。如果 #466（`refactor/h3b-level-physics`）在 I2-7b 之前合并，它不动零件字段，盘点不变。
 
 ## Alternatives considered
 
