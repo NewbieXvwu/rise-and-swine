@@ -11,8 +11,8 @@ namespace NameCheck;
 /// is left only where old data or old code is read: the table between the
 /// enum and resource IDs, contraption XML, the types whose serialized fields
 /// still hold the integer (until I2-7b), the parsing of `PartOrder.bytes` and
-/// the app config, SimHost, the cheat menu (`part_MAX`), and the enum
-/// overloads the I2-1b and I2-4 samples compare with their ID versions.
+/// the app config, SimHost, the cheat menu (`part_MAX`) and the enum
+/// overloads of the sandbox part counts it calls.
 /// `known-part-type-uses.txt` lists those files, how many references each
 /// has and why. It is a fixed boundary: a reference in any other file is an
 /// error, no count may grow, and `--update-snapshots` only lowers counts and
@@ -21,8 +21,8 @@ namespace NameCheck;
 /// The references are counted in `Assets/Scripts`, `Assets/Editor` and
 /// `Assets/Tests`, in every `#if` branch. A reference is a name Roslyn binds
 /// to the enum type, however it is written (`LegacyPartType`, a `using`
-/// alias, `nameof`); a value of the type that never names it (`m_partType`)
-/// is not one. The files of the table, the IDs taken from it and the test
+/// alias, `nameof`, a documentation `cref`, Unicode escapes); a value of the
+/// type that never names it (`m_partType`) is not one. The files of the table, the IDs taken from it and the test
 /// support that checks against the enum (Boundary) may name it without limit;
 /// each is pinned by its path and must declare exactly its one type at top
 /// level, or it is counted like any other file.
@@ -56,7 +56,7 @@ internal static class PartTypeUses
 			problems.Add($"Assets/Scripts: enum {PartTypeName} not found; {ListPath} lists its boundary (update {nameof(PartTypeUses)}.{nameof(EnumName)} if it moved)");
 			return;
 		}
-		var uses = Uses(root, model, partType, problems);
+		var uses = Uses(root, model, partType, problems, out var groups);
 		var path = Path.Combine(root, ListPath);
 		if (!File.Exists(path))
 		{
@@ -113,7 +113,9 @@ internal static class PartTypeUses
 			}
 		}
 		// No file may allow more than the base allowed it (under its old path
-		// when the file moved). Without a list in the base there is nothing to
+		// when the file moved), except that the files of one partial type
+		// share their allowance, so a class split into partial files takes its
+		// uses along (H3g). Without a list in the base there is nothing to
 		// compare with. A base from before I2-6 has no reasons.
 		if (baseRef != null && StyleChecks.ReadGitBaseline(root, baseRef, ListPath) is { } baseLines)
 		{
@@ -125,9 +127,12 @@ internal static class PartTypeUses
 			}
 			foreach (var (file, entry) in allowed.OrderBy(entry => entry.Key, StringComparer.Ordinal))
 			{
-				if (entry.Count > previous.GetValueOrDefault(file))
+				if (entry.Count > previous.GetValueOrDefault(file)
+					&& !PartialGroups.WithinGroup(groups, file, path => allowed.TryGetValue(path, out var value) ? value.Count : 0,
+						previous.GetValueOrDefault, out var now, out var before, out var members))
 				{
-					problems.Add($"{ListPath}: the list grew for {file} ({previous.GetValueOrDefault(file)} → {entry.Count}); the boundary does not grow");
+					problems.Add($"{ListPath}: the list grew for {file} ({previous.GetValueOrDefault(file)} → {entry.Count}); the boundary does not grow"
+						+ (members.Count == 0 ? "" : $" (the files of its partial type, {string.Join(", ", members)}, together: {before} → {now})"));
 				}
 			}
 		}
@@ -139,7 +144,8 @@ internal static class PartTypeUses
 	// platform code counts. A reference is counted once by its position. A
 	// Boundary file is skipped when, across all those combinations (the test
 	// support is Editor-only), its top-level types are exactly its own one.
-	private static ILookup<string, int> Uses(string root, CodeModel model, ModelType partType, List<string> problems)
+	private static ILookup<string, int> Uses(string root, CodeModel model, ModelType partType, List<string> problems,
+		out Dictionary<string, IReadOnlyList<string>> groups)
 	{
 		var options = new CSharpParseOptions(LanguageVersion.Latest);
 		var others = new[] { "Editor", "Tests" }
@@ -149,6 +155,7 @@ internal static class PartTypeUses
 			.OrderBy(path => path, StringComparer.Ordinal)
 			.Select(path => Sources.Parse(Sources.Read(path), options, path));
 		var trees = model.SyntaxTrees.Concat(others).ToArray();
+		groups = PartialGroups.Of(trees.Select(tree => (CodeModel.Relative(root, tree.FilePath), tree)));
 		var compilation = CSharpCompilation.Create("PartTypeUses", trees,
 			new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
 			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
@@ -170,8 +177,12 @@ internal static class PartTypeUses
 				}
 				problems.Add($"{file}: a {PartTypeName} boundary file must declare {boundaryType} and no other top-level type, but declares {string.Join(", ", declared.Order(StringComparer.Ordinal))}; its references are counted");
 			}
-			// Every reference, an alias's included, spells the name somewhere in the file.
-			if (!text.Contains(EnumName, StringComparison.Ordinal))
+			// Every reference, an alias's included, spells the name somewhere in
+			// the file, unless it spells a letter as a Unicode escape
+			// (`Legacy\u0050artType`) or, in a cref, as a character reference
+			// (`Legacy&#80;artType`); Roslyn reads both as the name.
+			if (!text.Contains(EnumName, StringComparison.Ordinal) && !text.Contains("\\u", StringComparison.Ordinal) &&
+				!text.Contains("\\U", StringComparison.Ordinal) && !text.Contains("&#", StringComparison.Ordinal))
 			{
 				continue;
 			}
@@ -188,7 +199,13 @@ internal static class PartTypeUses
 					.Select(u => u.Alias!.Name.Identifier.ValueText)
 					.Append(EnumName)
 					.ToHashSet(StringComparer.Ordinal);
-				foreach (var name in unit.DescendantNodes().OfType<IdentifierNameSyntax>())
+				// The code and the crefs of its documentation comments
+				// (`<see cref="LegacyPartType"/>`), which name the type too.
+				var crefs = unit.DescendantTrivia()
+					.Select(trivia => trivia.GetStructure())
+					.OfType<DocumentationCommentTriviaSyntax>()
+					.SelectMany(comment => comment.DescendantNodes().OfType<CrefSyntax>());
+				foreach (var name in unit.DescendantNodes().Concat(crefs.SelectMany(cref => cref.DescendantNodesAndSelf())).OfType<IdentifierNameSyntax>())
 				{
 					if (!names.Contains(name.Identifier.ValueText))
 					{

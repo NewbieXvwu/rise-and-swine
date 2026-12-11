@@ -11,11 +11,16 @@ namespace RiseAndSwine.Menus
 {
 	public class InGameMechanicGift : WPFMonoBehaviour
 	{
+		// Japanese needs a smaller font on the promo label; the gift is one of
+		// three power-ups.
+		private const float JapaneseFontScale = 0.8f;
+		private const int GiftChoiceCount = 3;
+
 		private void Awake()
 		{
 			if (Singleton<Localizer>.Instance.CurrentLocale == "ja-JP")
 			{
-				transform.FindChildRecursively("FreeGiftFrom").GetComponent<TextMeshPro>().fontSize = WorldText.FontSize(0.8f);
+				transform.FindChildRecursively("FreeGiftFrom").GetComponent<TextMeshPro>().fontSize = WorldText.FontSize(JapaneseFontScale);
 			}
 			UnmanagedSprite promo = GetComponentInChildren<UnmanagedSprite>();
 			if (promo != null)
@@ -73,7 +78,7 @@ namespace RiseAndSwine.Menus
 
 		private void GiveGift()
 		{
-			int giftChoice = m_random.Next(0, 3);
+			int giftChoice = m_random.Next(0, GiftChoiceCount);
 			switch (giftChoice)
 			{
 				default:

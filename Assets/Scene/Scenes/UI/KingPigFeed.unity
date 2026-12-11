@@ -26247,10 +26247,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1336688461}
-  messageTargetObject: {fileID: 163}
-  targetComponent: ScrollList
-  methodToInvoke: ScrollLeft
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -26297,10 +26293,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1351047776}
-  messageTargetObject: {fileID: 163}
-  targetComponent: ScrollList
-  methodToInvoke: ScrollRight
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -27754,10 +27746,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 123094083}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: GoToMainMenu
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 1
@@ -29585,10 +29573,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1232704724}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -30184,10 +30168,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -30246,10 +30226,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -30358,10 +30334,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 720}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: GoToMainMenu
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 1

@@ -32,7 +32,7 @@ controller sends `shutdown` or the supervisor exits. `endpoint.json` carries
 the player's `status` (`starting`, `ready` or `stopped`): the controller waits
 while a player is starting and fails at once when the supervisor stopped or
 died. A player that does not listen within 180 s is ended and counted as a
-crash; after three crashes the supervisor stops. In `guides`, a host lost
+crash, and one that exits before it listens is counted at once; after three crashes the supervisor stops. In `guides`, a host lost
 during an attempt (a crash, or no player coming back) runs that attempt again
 once; a second loss stops the run with exit 3, and nothing counts against the
 guide.
@@ -129,7 +129,8 @@ command: it draws its own seeds from the OS when it starts.
 
 `trial <guide.py> [--seeds 1,2,3 | --count N] [--report path]` grades one
 guide exactly as acceptance does (own process, the jitter) on authoring seeds
-below 2^20, prints each seed's outcome and accepts nothing.
+below 2^20, prints each seed's outcome and accepts nothing. A 10/10 trial of
+the revision is what unlocks `guides` for it in a sandbox.
 
 `stats --blueprint <level>/<blueprint>` prints, as JSON, the work spent on
 one target for the Pro task's budget: eligible time (every command, trial
@@ -267,11 +268,19 @@ only if it reaches `MIN_PASS` (8 of 10; a header may ask for more, not less) und
 jitter, which an open-loop sequence timed to one trajectory does not. A guide
 that never observes may pass too, but only with `OPEN_LOOP = True` in its
 header; each attempt reports its `observations`. Each
-report entry also says `deliverable`: every seed passed (10 of 10), which the
-Pro task requires before it delivers a guide, since the maintainer's CI grades
-on its own CPU, seeds and start lags and still accepts at `MIN_PASS`; the log
-marks a guide that passes `MIN_PASS` but misses a seed `MARG`. Each
-attempt's report records its `perturbation`.
+report entry also says `everySeedPassed` (10 of 10) and `deliverable`
+(every seed passed and the guide does not print), which the Pro task requires
+before it delivers a guide, since the maintainer's CI grades on its own CPU,
+seeds and start lags and still accepts at `MIN_PASS`; the log marks a guide
+that passes `MIN_PASS` but misses a seed `MARG` and a 10/10 guide that prints
+`PRNT`. In the sandbox, `guides` refuses a revision with no 10/10 trial in
+this session's telemetry and refuses a target that already had two acceptance
+runs, before it loads a player. The CI smoke's package check passes
+`--package-acceptance`, which skips those authoring rules: it has no trials
+and must run every packaged guide. A revision whose guide logic (the AST without
+docstrings, comments and formatting-only prints) equals an accepted revision's
+is reported under `unchanged` and needs no new acceptance. Each attempt's
+report records its `perturbation`.
 
 ## Coverage
 

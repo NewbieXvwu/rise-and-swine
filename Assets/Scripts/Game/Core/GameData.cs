@@ -27,11 +27,6 @@ namespace RiseAndSwine.Core
 
 		public IReadOnlyList<LevelDefinition> Levels => m_levels;
 
-		public GameObject GetPart(LegacyPartType type)
-		{
-			return GetPart(LegacyPartIds.ToId(type));
-		}
-
 		/// <summary>
 		/// The prefab of the part <paramref name="id" />, or null when no
 		/// prefab has it (Basket and JetEngine have none). The parts are
@@ -41,11 +36,6 @@ namespace RiseAndSwine.Core
 		public GameObject GetPart(ResourceId id)
 		{
 			return PartRegistry.For(this).TryGet(id, out PartDefinition part) ? part.Prefab : null;
-		}
-
-		public CustomPartInfo GetCustomPart(LegacyPartType type)
-		{
-			return GetCustomPart(LegacyPartIds.ToId(type));
 		}
 
 		/// <summary>
@@ -65,11 +55,6 @@ namespace RiseAndSwine.Core
 				}
 			}
 			return null;
-		}
-
-		public int GetCustomPartIndex(LegacyPartType type, string partName)
-		{
-			return GetCustomPartIndex(LegacyPartIds.ToId(type), partName);
 		}
 
 		/// <summary>
@@ -93,11 +78,6 @@ namespace RiseAndSwine.Core
 				}
 			}
 			return -1;
-		}
-
-		public BasePart GetCustomPart(LegacyPartType type, int customIndex)
-		{
-			return GetCustomPart(LegacyPartIds.ToId(type), customIndex);
 		}
 
 		/// <summary>

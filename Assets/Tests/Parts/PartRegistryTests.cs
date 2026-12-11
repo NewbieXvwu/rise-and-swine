@@ -15,8 +15,8 @@ namespace RiseAndSwine.Tests.Parts
 	/// <summary>
 	/// The part registry (PartRegistry, resource IDs note I2-4) registers the
 	/// prefabs of GameData.m_parts in order under the frozen table's IDs, the
-	/// lookups by ID, and the old lookups by part type that now forward to
-	/// them, find what the old scans found, and the registry is built once,
+	/// lookups by ID, given a part type's ID, find what the old scans by part
+	/// type found, and the registry is built once,
 	/// lazily with an error when nothing built it, and again for other data.
 	/// The game code is in the predefined Assembly-CSharp, which an asmdef
 	/// test cannot reference, so the checks are called through reflection
@@ -80,7 +80,8 @@ namespace RiseAndSwine.Tests.Parts
 			PartRegistryTests.Check(s_support.GetMethod("CheckLookups"), PartRegistryTests.GameData(), secretPumpkin);
 		}
 
-		// MAX has no ID: each lookup logs that once and finds what the scan found.
+		// MAX has no ID: the table logs that, and each lookup with None finds
+		// what the scan found with MAX.
 		[Test]
 		public void MaxLogsAndFindsWhatTheScansFound()
 		{

@@ -4881,10 +4881,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -5890585110447373471}
-  messageTargetObject: {fileID: 0}
-  targetComponent: Shop
-  methodToInvoke: Close
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -5705,10 +5701,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 2354605098750669249}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -11094,10 +11086,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -1533089121882344}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0

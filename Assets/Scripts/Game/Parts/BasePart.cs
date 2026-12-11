@@ -90,24 +90,6 @@ namespace RiseAndSwine.Parts
 			return PartIds.Sandbag;
 		}
 
-		/// <summary>
-		/// <see cref="BaseType(ResourceId)" /> for the callers that still hold a
-		/// part type until their I2-5 step of the resource IDs note: the menu
-		/// contraption, and the I2-1b per-value sample (PartSampleTestSupport).
-		/// </summary>
-		public static LegacyPartType BaseType(LegacyPartType type)
-		{
-			ResourceId id = LegacyPartIds.ToId(type);
-			// Unknown, and MAX after the error ToId logs, have no ID. Neither is a
-			// balloon or a sandbag, so each stays its own base type, as before.
-			if (id == ResourceId.None)
-			{
-				return type;
-			}
-			LegacyPartIds.TryToLegacy(BaseType(id), out LegacyPartType baseType);
-			return baseType;
-		}
-
 		public AudioManager.AudioMaterial AudioMaterial
 		{
 			get
@@ -791,11 +773,6 @@ namespace RiseAndSwine.Parts
 				default:
 					return Vector3.up;
 			}
-		}
-
-		public virtual bool IsIntegralPart()
-		{
-			return true;
 		}
 
 		public virtual bool CanEncloseParts()

@@ -30,7 +30,6 @@ See tools/physics-replay/README.md and sandbox/README.md.
 import argparse
 import base64
 import fcntl
-import hashlib
 import importlib.util
 import json
 import os
@@ -1243,15 +1242,73 @@ def observation_summary(entry):
             + (" (OPEN_LOOP)" if entry["openLoop"] else ""))
 
 
-def deliverable(passes, runs):
-    """Whether a sandbox report delivers its guide: every acceptance seed passed.
+TRIAL_SEEDS = 10
+TARGET_ACCEPTANCE_RUNS = 2
+
+
+def deliverable(passes, runs, prints=0):
+    """Whether a sandbox report delivers its guide: every acceptance seed passed and it does not print.
 
     MIN_PASS and the CI bar (8 of 10) stay as they are; the margin above
     them absorbs CI's own seeds and CPU. Guides accepted at 8 or 9 of 10
     flapped across CI runs under the start lag, one down to 7 of 10
-    (guides-unaccepted/README.md, sandbox/PRO_TASK.md).
+    (guides-unaccepted/README.md, sandbox/PRO_TASK.md). A print call is
+    debugging output: the trial and acceptance reports already keep the
+    guide's output, and the sandbox's 2026-12-11 session produced 123 prints
+    in 39 guides. Existing accepted guides may print; the rule is for what
+    is delivered.
     """
-    return runs > 0 and passes >= runs
+    return runs > 0 and passes >= runs and not prints
+
+
+def acceptance_error(header, records):
+    """Why this revision may not be accepted yet, or None.
+
+    A target gets two acceptance runs before it must use the best report it
+    has; the sandbox trial is the cheap pre-check before each of them: an
+    acceptance run may only follow a trial of the exact revision (guide path
+    and SHA-256) that passed all ten authoring seeds. The CI smoke passes
+    --package-acceptance, so it is not bound by a sandbox's trials."""
+    runs = telemetry.acceptance_runs(records, header.level, header.blueprint, header.target)
+    if runs >= TARGET_ACCEPTANCE_RUNS:
+        return (f"the target already had {runs} acceptance runs and gets at most {TARGET_ACCEPTANCE_RUNS}; "
+                "use the best report it has, and record it unsolved only if none reached 10/10")
+    trial = telemetry.trial_of(records, header.path, header.sha256)
+    if trial is None:
+        return (f"no trial of this revision is recorded; run `rs_sim.py trial {header.path} "
+                f"--count {TRIAL_SEEDS}` and reach {TRIAL_SEEDS}/{TRIAL_SEEDS} before acceptance")
+    passes, attempts = trial.get("passes"), trial.get("attempts")
+    if not isinstance(attempts, int) or attempts < TRIAL_SEEDS or not isinstance(passes, int):
+        return (f"the last trial of this revision has no {TRIAL_SEEDS}-seed result; run "
+                f"`rs_sim.py trial {header.path} --count {TRIAL_SEEDS}`")
+    if passes < attempts:
+        return (f"the last trial of this revision reached {passes}/{attempts}; a {TRIAL_SEEDS}-seed trial "
+                f"must pass {TRIAL_SEEDS}/{TRIAL_SEEDS} before acceptance")
+    return None
+
+
+def unchanged_entry(header, accepted):
+    """The report entry for a revision whose logic an accepted revision already has."""
+    return {
+        "key": header.key, "guide": header.path, "level": header.level, "blueprint": header.blueprint,
+        "target": header.target, "sha256": header.sha256, "logicSha256": header.logic_sha256,
+        "printLines": list(header.print_lines), "acceptedSha256": accepted.get("guideSha256"),
+        "acceptedLogicSha256": accepted.get("guideLogicSha256"), "acceptedAt": accepted.get("end"),
+        "passes": accepted.get("passes"), "runs": accepted.get("attempts"), "everySeedPassed": True,
+        "deliverable": not header.print_lines,
+        "reason": (f"the guide logic is unchanged since the accepted revision "
+                   f"{str(accepted.get('guideSha256'))[:8]}; no new acceptance needed"),
+    }
+
+
+def unchanged_line(entry):
+    """One line for a revision that needs no new acceptance."""
+    if entry["printLines"]:
+        return (f"same {entry['key']}: the guide logic is unchanged since the accepted revision "
+                f"{str(entry['acceptedSha256'])[:8]}; no new acceptance needed; remove the print calls on lines "
+                f"{', '.join(map(str, entry['printLines']))} before delivery")
+    return (f"same {entry['key']}: the guide logic is unchanged since the accepted revision "
+            f"{str(entry['acceptedSha256'])[:8]}; no new acceptance needed")
 
 
 def trajectories(attempts):
@@ -1340,12 +1397,50 @@ def command_guides(args):
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 2
-    connection = Connection(args.host)
+
+    # The sandbox's telemetry is the record of the trials and acceptances
+    # already run: a revision is accepted only after its own 10/10 trial, a
+    # target stops after two acceptance runs, and a revision whose logic an
+    # accepted one already has needs no new acceptance. Off the sandbox there
+    # is no log (`telemetry.path()` is None), so CI can accept the package.
+    # The CI smoke reruns the package's own acceptance under /mnt/data too;
+    # it is the maintainer's check, not an authoring session, and says so.
+    log = None if args.package_acceptance else telemetry.path()
+    records = []
+    if log:
+        try:
+            records, _ = telemetry.read(log)
+        except OSError:
+            records = []
+    unchanged = []
+    if log:
+        for header in list(every):
+            accepted = telemetry.accepted_revision(records, header.path, header.logic_sha256, header.sha256)
+            if accepted is not None:
+                every.remove(header)
+                unchanged.append(unchanged_entry(header, accepted))
+                continue
+            refusal = acceptance_error(header, records)
+            if refusal is not None:
+                problems.append(f"{header.path}: {refusal}")
+        if problems:
+            print("\n".join(problems), file=sys.stderr)
+            return 2
+
     # The seeds are drawn now and kept in memory: the report gets them, and
     # each attempt's seed and perturbation, only once every guide has run,
     # so no guide of this run can read them. Afterwards --seed-list repeats
     # the run.
-    report = {"seedSource": source, "planned": [h.path for h in every], "guides": [], "unguided": []}
+    report = {"seedSource": source, "planned": [h.path for h in every], "guides": [], "unguided": [],
+              "unchanged": unchanged, "packageAcceptance": args.package_acceptance or None}
+    for entry in unchanged:
+        print(unchanged_line(entry))
+    if not every and unchanged:
+        report["seeds"] = seeds
+        if args.report:
+            write_report(args.report, report)
+        return 0
+    connection = Connection(args.host)
     failed = 0
     try:
         for level in sorted({h.level for h in every}):
@@ -1369,7 +1464,9 @@ def command_guides(args):
             entry = {
                 "guide": header.path, "level": header.level, "blueprint": header.blueprint,
                 "target": header.target, "minPass": list(header.min_pass), "openLoop": header.open_loop,
-                "observations": [], "actionsIssued": [], "passes": 0, "runs": len(seeds), "passRate": 0.0, "trajectories": 0, "deliverable": False, "accepted": False, "attempts": [],
+                "logicSha256": header.logic_sha256, "printLines": list(header.print_lines),
+                "observations": [], "actionsIssued": [], "passes": 0, "runs": len(seeds), "passRate": 0.0,
+                "trajectories": 0, "everySeedPassed": False, "deliverable": False, "accepted": False, "attempts": [],
             }
             report["guides"].append(entry)
             command = telemetry.current()
@@ -1388,7 +1485,8 @@ def command_guides(args):
                 entry["attempts"].append(run)
                 entry["passes"] = sum(attempt["reached"] for attempt in entry["attempts"])
                 entry["accepted"] = entry["passes"] >= needed
-                entry["deliverable"] = deliverable(entry["passes"], len(seeds))
+                entry["everySeedPassed"] = deliverable(entry["passes"], len(seeds))
+                entry["deliverable"] = deliverable(entry["passes"], len(seeds), len(header.print_lines))
                 entry["passRate"] = round(entry["passes"] / len(entry["attempts"]), 3)
                 entry["trajectories"] = trajectories(entry["attempts"])
                 entry["observations"] = [attempt.get("observations") for attempt in entry["attempts"]]
@@ -1407,22 +1505,29 @@ def command_guides(args):
                               "wall": round(time.time() - guide_start, 3),
                               "frames": (command.frames if command else 0) - guide_frames, "attempts": len(runs),
                               "passes": entry["passes"], "accepted": accepted,
-                              "deliverable": entry["deliverable"],
+                              "everySeedPassed": entry["everySeedPassed"], "deliverable": entry["deliverable"],
+                              "guideLogicSha256": header.logic_sha256, "printLines": list(header.print_lines),
                               "outcome": "accepted" if accepted else "failed", "idleBefore": thought,
-                              "guideSha256": hashlib.sha256(sources[header.path].encode("utf-8")).hexdigest(),
+                              "guideSha256": header.sha256, "packageAcceptance": args.package_acceptance or None,
                               "seedSource": source, "job": os.environ.get("RS_SIM_JOB_ID")})
             times = [run["completionTime"] for run in runs if run["reached"]]
-            label = ("ok  " if entry["deliverable"] else "MARG") if accepted else "FAIL"
+            label = "FAIL" if not accepted else "ok  " if entry["deliverable"] else (
+                "PRNT" if entry["everySeedPassed"] else "MARG")
+            note = ""
+            if entry["everySeedPassed"] and entry["printLines"]:
+                note = (f"; calls print at lines {', '.join(map(str, entry['printLines']))}; "
+                        "a delivered guide must not print")
             print(f"{label} {header.key}: target {header.target} reached {entry['passes']}/{len(runs)} "
                   f"(needs {needed}, {len(seeds)} to deliver) on {entry['trajectories']} trajectories; "
                   f"completion {min(times) if times else '-'}-{max(times) if times else '-'} s; "
                   f"ends {sorted({run['ended'] for run in runs})}; {observation_summary(entry)}; "
-                  f"{sum(run['seconds'] for run in runs):.1f} s wall")
+                  f"{sum(run['seconds'] for run in runs):.1f} s wall{note}")
             for run in runs:
                 if run["error"]:
                     print(f"     attempt {run['attempt']}: {run['error']}")
             if args.report:
                 append_event(args.report + ".jsonl", {"event": "guide", "guide": header.path, "accepted": accepted,
+                                                       "everySeedPassed": entry["everySeedPassed"],
                                                        "deliverable": entry["deliverable"],
                                                        "passes": entry["passes"], "runs": len(runs), "target": header.target})
         for entry in report["unguided"]:
@@ -1469,10 +1574,11 @@ def command_trial(args):
     command = telemetry.current()
     if command:
         command.update(level=header.level, blueprint=header.blueprint, target=header.target, guide=header.path,
-                       guideSha256=hashlib.sha256(text.encode("utf-8")).hexdigest())
+                       guideSha256=header.sha256, guideLogicSha256=header.logic_sha256)
     connection = Connection(args.host)
     report = {"trial": True, "guide": header.path, "level": header.level, "blueprint": header.blueprint,
-              "target": header.target, "seeds": seeds, "attempts": []}
+              "target": header.target, "logicSha256": header.logic_sha256,
+              "printLines": list(header.print_lines), "seeds": seeds, "attempts": []}
     try:
         for index, seed in enumerate(seeds):
             progress(f"trial {header.key}: seed {seed} ({index + 1}/{len(seeds)})")
@@ -1495,8 +1601,10 @@ def command_trial(args):
         write_report(args.report, report)
     if command:
         command.update(passes=passes)
+    bar = ("; the trial bar is met for this revision" if passes == len(seeds) and len(seeds) >= TRIAL_SEEDS
+           else "")
     print(f"trial {header.key}: target {header.target} reached {passes}/{len(seeds)} on authoring seeds "
-          f"{','.join(map(str, seeds))}; this is not acceptance")
+          f"{','.join(map(str, seeds))}; this is not acceptance{bar}")
     return 0 if passes == len(seeds) else 1
 
 
@@ -2122,6 +2230,8 @@ def build_parser():
     guides.add_argument("--seed-list", help="comma-separated seeds of an earlier report, to repeat that run")
     guides.add_argument("--report", help="write the JSON report here")
     guides.add_argument("--shutdown", action="store_true", help="stop the host afterwards")
+    guides.add_argument("--package-acceptance", action="store_true",
+                        help="the CI smoke's package check: no sandbox trials or telemetry acceptance rules")
 
     coverage = commands.add_parser("coverage", help="list every level, blueprint and guide target")
     coverage.add_argument("--report", help="write the JSON checklist here")
@@ -2239,7 +2349,8 @@ def telemetry_fields(args):
         fields.update(level=args.level, blueprint=args.blueprint)
     if args.command == "guides":
         # Each graded guide gets its own line; this one is not counted again per blueprint.
-        fields.update(children=True, filter=args.filter, seedSource="given" if args.seed_list else "os.urandom")
+        fields.update(children=True, filter=args.filter, seedSource="given" if args.seed_list else "os.urandom",
+                      packageAcceptance=args.package_acceptance or None)
     return "command", args.command, fields
 
 

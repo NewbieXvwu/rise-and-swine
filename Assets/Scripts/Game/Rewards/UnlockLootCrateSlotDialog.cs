@@ -15,6 +15,9 @@ namespace RiseAndSwine.Rewards
 {
 	public class UnlockLootCrateSlotDialog : TextDialog
 	{
+		// The dialog sits this far in front of the HUD camera.
+		private const float PopupDepth = 10f;
+
 		public int SnoutCoinPrice { get; private set; }
 
 		private bool BeginOpeningTutorialShown
@@ -43,7 +46,7 @@ namespace RiseAndSwine.Rewards
 		protected override void OnEnable()
 		{
 			base.OnEnable();
-			transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 10f;
+			transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * PopupDepth;
 			if (!BeginOpeningTutorialShown && m_cakeRaceTutorial != null && m_unlockNowControls != null)
 			{
 				m_cakeRaceTutorial.OpenCrateTutorial(m_unlockNowControls.transform);
@@ -85,6 +88,10 @@ namespace RiseAndSwine.Rewards
 				{
 					TextMeshPro[] textMeshes = timeLabelTransform.gameObject.GetComponentsInChildren<TextMeshPro>();
 					TextMeshHelper.UpdateTextMeshes(textMeshes, timeText, false);
+				}
+				else
+				{
+					Debug.LogError("UnlockLootCrateSlotDialog: the unlock-now controls have no StartUnlockButton/TimeLabel", this);
 				}
 			}
 			if (m_skeletonAnimation)

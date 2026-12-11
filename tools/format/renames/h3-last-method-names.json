@@ -1,0 +1,6 @@
+[
+  { "assembly": "Assembly-CSharp", "member": "M:RiseAndSwine.Menus.CompactEpisodeSelector.isInInteractiveArea(UnityEngine.Vector2)", "new": "IsInInteractiveArea" },
+  { "assembly": "Assembly-CSharp", "member": "M:RiseAndSwine.Parts.Hook.allowSticking(System.Boolean)", "new": "AllowSticking" },
+  { "assembly": "Assembly-CSharp", "member": "M:RiseAndSwine.Ui.FlowLayout.removeButton(UnityEngine.GameObject)", "new": "RemoveButton" },
+  { "assembly": "Assembly-CSharp", "member": "M:RiseAndSwine.Online.URLManager.OpenURL(RiseAndSwine.Online.URLManager.LinkType)", "new": "OpenUrl" }
+]

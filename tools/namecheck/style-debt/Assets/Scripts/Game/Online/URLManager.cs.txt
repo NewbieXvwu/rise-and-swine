@@ -1,3 +1,2 @@
-method-name|1
 missing-summary|2
 type-name|1

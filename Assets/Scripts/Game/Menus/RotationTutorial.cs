@@ -12,6 +12,17 @@ namespace RiseAndSwine.Menus
 {
 	public class RotationTutorial : WPFMonoBehaviour
 	{
+		// The tutorial's pointer, click indicator and rotation icon draw at this
+		// render queue.
+		private const int TutorialRenderQueue = 3002;
+
+		// The pointer starts this far below the part it points at.
+		private const float PointerStartOffset = 0.3f;
+
+		// The tutorial starts once the camera has stopped for a moment.
+		private const float CameraSettlePollInterval = 0.2f;
+		private const float CameraStillThreshold = 0.05f;
+
 		private void Start()
 		{
 			if (GameProgress.GetBool(ProgressKeys.RotationTutorialCompleted(Singleton<GameManager>.Instance.CurrentSceneName), false, GameProgress.Location.Local, null))
@@ -24,9 +35,9 @@ namespace RiseAndSwine.Menus
 			m_clickIndicator = Instantiate<GameObject>(m_clickIndicatorPrefab);
 			m_rotationIcon = Instantiate<GameObject>(m_rotationIconPrefab);
 			m_clickIndicator.SetActive(false);
-			SetRenderQueue(m_pointerVisual, 3002);
-			SetRenderQueue(m_clickIndicator, 3002);
-			SetRenderQueue(m_rotationIcon, 3002);
+			SetRenderQueue(m_pointerVisual, TutorialRenderQueue);
+			SetRenderQueue(m_clickIndicator, TutorialRenderQueue);
+			SetRenderQueue(m_rotationIcon, TutorialRenderQueue);
 			m_pointer = new Pointer(m_pointerVisual, m_clickIndicator, m_rotationIcon);
 			m_acceptablePartsList = new List<ResourceId>();
 			m_acceptablePartsList.Add(PartIds.CokeBottle);
@@ -140,7 +151,7 @@ namespace RiseAndSwine.Menus
 			m_originalTargetPosition = m_targetPart.transform.position;
 			m_state = RotationTutorial.State.Playing;
 			m_timeline = new PointerTimeLine(m_pointer);
-			Vector3 screenPosition = WPFMonoBehaviour.ingameCamera.GetComponent<Camera>().WorldToScreenPoint(m_targetPart.transform.position + 0.3f * Vector3.down);
+			Vector3 screenPosition = WPFMonoBehaviour.ingameCamera.GetComponent<Camera>().WorldToScreenPoint(m_targetPart.transform.position + PointerStartOffset * Vector3.down);
 			Vector3 worldPosition = WPFMonoBehaviour.hudCamera.GetComponent<Camera>().ScreenToWorldPoint(screenPosition);
 			List<Vector3> pathPoints = new List<Vector3>();
 			pathPoints.Add(worldPosition);
@@ -173,9 +184,9 @@ namespace RiseAndSwine.Menus
 			do
 			{
 				cameraPosition = WPFMonoBehaviour.ingameCamera.transform.position;
-				yield return new WaitForSeconds(0.2f);
+				yield return new WaitForSeconds(CameraSettlePollInterval);
 			}
-			while (Vector3.Distance(WPFMonoBehaviour.ingameCamera.transform.position, cameraPosition) >= 0.05f);
+			while (Vector3.Distance(WPFMonoBehaviour.ingameCamera.transform.position, cameraPosition) >= CameraStillThreshold);
 			if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building)
 			{
 				m_state = RotationTutorial.State.Waiting;
@@ -229,10 +240,17 @@ namespace RiseAndSwine.Menus
 
 		public class Pointer
 		{
+			// The pointer's resting and pressed scales, and where the rotation
+			// icon sits relative to the pointer.
+			private const float PointerRestScale = 1.05f;
+			private const float PointerPressedScale = 0.85f;
+			private const float RotationIconUpOffset = 2.75f;
+			private const float RotationIconRightOffset = 0.25f;
+
 			public Pointer(GameObject pointer, GameObject clickIndicator, GameObject rotationIcon)
 			{
 				m_pointer = pointer;
-				m_pointer.transform.localScale = 1.05f * Vector3.zero;
+				m_pointer.transform.localScale = PointerRestScale * Vector3.zero;
 				m_clickIndicator = clickIndicator;
 				m_rotationIcon = rotationIcon;
 			}
@@ -245,7 +263,7 @@ namespace RiseAndSwine.Menus
 			public void SetPosition(Vector3 position)
 			{
 				m_pointer.transform.position = position;
-				m_rotationIcon.transform.position = position - 2.75f * Vector3.up + 0.25f * Vector3.right;
+				m_rotationIcon.transform.position = position - RotationIconUpOffset * Vector3.up + RotationIconRightOffset * Vector3.right;
 			}
 
 			public void Show(bool show)
@@ -277,7 +295,7 @@ namespace RiseAndSwine.Menus
 					m_clickIndicator.SetActive(true);
 					m_clickIndicator.transform.position = m_pointer.transform.position;
 				}
-				m_pointer.transform.localScale = 0.85f * Vector3.one;
+				m_pointer.transform.localScale = PointerPressedScale * Vector3.one;
 				if (onPress != null)
 				{
 					onPress();
@@ -286,7 +304,7 @@ namespace RiseAndSwine.Menus
 
 			public void Release()
 			{
-				m_pointer.transform.localScale = 1.05f * Vector3.one;
+				m_pointer.transform.localScale = PointerRestScale * Vector3.one;
 			}
 
 			public void Update()

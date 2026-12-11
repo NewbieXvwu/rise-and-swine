@@ -53,7 +53,7 @@ namespace RiseAndSwine.Rewards
 				return;
 			}
 			int num;
-			if (!int.TryParse(array[0], out num) || num < 0 || num > 4)
+			if (!int.TryParse(array[0], out num) || num < 0 || num > (int)RewardType.Supermechanic)
 			{
 				return;
 			}
@@ -138,6 +138,10 @@ namespace RiseAndSwine.Rewards
 						component.text = component.text.Replace("x", "+");
 					}
 				}
+				else
+				{
+					Debug.LogError("RewardPigRescuePopup: no RewardIcons/RewardCountText child", this);
+				}
 				AnimationPlayback anim = rewardIcons.GetComponent<AnimationPlayback>();
 				if (anim != null)
 				{
@@ -147,6 +151,10 @@ namespace RiseAndSwine.Rewards
 						yield return null;
 					}
 				}
+			}
+			else
+			{
+				Debug.LogError("RewardPigRescuePopup: no RewardIcons child", this);
 			}
 			isClaimSequence = false;
 			ClosePopup();

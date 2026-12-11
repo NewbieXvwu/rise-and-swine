@@ -8,6 +8,8 @@ A guide is tools/physics-replay/guides/<episode>/<level>/<name>.py:
     MIN_PASS = (8, 10)           # optional: passes needed of acceptance seeds
     MAX_FRAMES = 3000            # optional: frame budget of one attempt
     OPEN_LOOP = True             # optional: the guide never observes (rs_sim.py)
+    TURN = 1.5                   # optional: a factor tuned for this level
+    TUNED = {"TURN": "the turn column sits half a span past the goal"}
 
     def play(sim):
         ...
@@ -15,6 +17,16 @@ A guide is tools/physics-replay/guides/<episode>/<level>/<name>.py:
 Guides may import only the modules in ALLOWED_IMPORTS: a controller decides
 from the simulation's state alone, never from the wall clock or an unseeded
 random generator.
+
+A delivered guide never prints: the trial and acceptance reports already hold
+its output, and `rs_sim.py guides` marks a guide that prints `PRNT` and not
+deliverable. Docstrings, comments and formatting-only print calls are not
+guide logic (logic_sha256), so a revision that changes only those needs no
+new acceptance.
+
+A numeric factor tuned for one level, such as 1.5 * (goal.x - start.x), is a
+named module constant declared in TUNED with a one-line reason. The checker
+enforces that shape; whether a use is level-tuned is a review rule.
 
 A guide is a controller, not a recording. The acceptance run moves every
 attempt (rs_sim.Perturbation), and these structural limits keep out what
@@ -31,6 +43,8 @@ These checks are a second line: acceptance runs each guide in its own
 process that can only observe, act and step (guide_api.py).
 """
 import ast
+import copy
+import hashlib
 import os
 import re
 
@@ -46,11 +60,13 @@ MAX_LITERAL_NUMBERS = 16
 MAX_FILE_NUMBERS = 64
 FORBIDDEN_CALLS = {"describe", "screenshot", "rewind", "request", "connection", "trace", "hashes", "load", "close"}
 DEFAULT_MAX_FRAMES = 3000
-NAMES = {"BLUEPRINT", "TARGET", "MIN_PASS", "MAX_FRAMES", "OPEN_LOOP"}
+NAMES = {"BLUEPRINT", "TARGET", "MIN_PASS", "MAX_FRAMES", "OPEN_LOOP", "TUNED"}
+TUNED_NAME = re.compile(r"[A-Z][A-Z0-9_]*")
 
 
 class GuideHeader:
-    def __init__(self, path, level, name, blueprint, target, min_pass, max_frames, open_loop=False):
+    def __init__(self, path, level, name, blueprint, target, min_pass, max_frames, open_loop=False,
+                 sha256=None, logic_sha256=None, print_lines=()):
         self.path = path
         self.level = level
         self.name = name
@@ -59,6 +75,9 @@ class GuideHeader:
         self.min_pass = min_pass
         self.max_frames = max_frames
         self.open_loop = open_loop
+        self.sha256 = sha256
+        self.logic_sha256 = logic_sha256
+        self.print_lines = tuple(print_lines)
 
     @property
     def key(self):
@@ -111,12 +130,13 @@ def digit_runs(text):
     return runs
 
 
-def numbers_in(node, docstrings=()):
+def numbers_in(node, documentation=()):
     """The numbers below an AST node: numeric constants (not True and False)
-    and the digit runs of string and bytes literals other than docstrings."""
+    and the digit runs of string and bytes literals other than documentation
+    (docstrings and TUNED reasons)."""
     count = 0
     for item in ast.walk(node):
-        if not isinstance(item, ast.Constant) or item in docstrings:
+        if not isinstance(item, ast.Constant) or item in documentation:
             continue
         if type(item.value) in (int, float, complex):
             count += 1
@@ -134,6 +154,88 @@ def docstring_nodes(tree):
             if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str):
                 found.add(first.value)
     return found
+
+
+def tuned_reason_nodes(tree):
+    """The one-line reasons of a TUNED header: they are notes, not behaviour."""
+    found = set()
+    for node in tree.body:
+        if (isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
+                and node.targets[0].id == "TUNED" and isinstance(node.value, ast.Dict)):
+            for value in node.value.values:
+                if isinstance(value, ast.Constant) and isinstance(value.value, str):
+                    found.add(value)
+    return found
+
+
+def documentation_nodes(tree):
+    """Docstrings and the one-line reasons of TUNED: they are notes, not geometry."""
+    return docstring_nodes(tree) | tuned_reason_nodes(tree)
+
+
+def module_constants(tree):
+    """The module-level names assigned a literal value, by name."""
+    found = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            try:
+                found[node.targets[0].id] = ast.literal_eval(node.value)
+            except (ValueError, TypeError):
+                pass
+    return found
+
+
+def print_calls(tree):
+    """The lines that use print: a delivered guide sends its evidence in the report.
+
+    Any reference counts, not only a call, so `p = print` does not slip past
+    the deliverable check."""
+    return sorted({node.lineno for node in ast.walk(tree) if isinstance(node, ast.Name) and node.id == "print"})
+
+
+def logic_sha256(tree):
+    """The SHA-256 of the guide logic: the AST without docstrings, comments or prints.
+
+    Comments are not in the AST. Formatting-only print calls are replaced by
+    None, so adding, removing or rewording debugging output leaves the digest
+    alone and `rs_sim.py guides` can tell that a revision needs no acceptance.
+    A print whose arguments call something is work (for example an action
+    hidden in a print), so it stays in the digest. A TUNED reason is
+    documentation too: its wording does not change the digest, only the named
+    constants do."""
+    tree = copy.deepcopy(tree)
+    documentation = documentation_nodes(tree)
+    tuned_reasons = tuned_reason_nodes(tree)
+
+    def formatting_print(node):
+        """A print that only formats values: no call inside its arguments."""
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "print"):
+            return False
+        arguments = list(node.args) + [keyword.value for keyword in node.keywords]
+        return not any(isinstance(item, ast.Call) for argument in arguments for item in ast.walk(argument))
+
+    class Strip(ast.NodeTransformer):
+        def visit_Expr(self, node):
+            if isinstance(node.value, ast.Constant) and node.value in documentation:
+                return None
+            if formatting_print(node.value):
+                return None
+            return self.generic_visit(node)
+
+        def visit_Constant(self, node):
+            if node in tuned_reasons:
+                return ast.copy_location(ast.Constant(value=""), node)
+            return node
+
+        def visit_Call(self, node):
+            self.generic_visit(node)
+            if formatting_print(node):
+                return ast.copy_location(ast.Constant(value=None), node)
+            return node
+
+    tree = Strip().visit(tree)
+    dump = ast.dump(tree, annotate_fields=True, include_attributes=False)
+    return hashlib.sha256(dump.encode("utf-8")).hexdigest()
 
 
 def read_header(path, root, source=None):
@@ -166,6 +268,7 @@ def read_header(path, root, source=None):
     if not ast.get_docstring(tree):
         problems.append(f"{rel}: start the guide with a docstring that says what the player does")
     values = {}
+    extra_headers = []
     play = None
     for node in tree.body:
         if isinstance(node, (ast.Import, ast.ImportFrom)):
@@ -176,20 +279,27 @@ def read_header(path, root, source=None):
         elif isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) and node.targets[0].id.isupper():
             name_ = node.targets[0].id
             if name_ not in NAMES:
-                problems.append(f"{rel}:{node.lineno}: unknown header {name_}; headers are {', '.join(sorted(NAMES))}")
+                # TUNED names its constants; anything else upper-case is a
+                # header that does not exist.
+                extra_headers.append((name_, node))
             elif name_ in values:
                 problems.append(f"{rel}:{node.lineno}: {name_} is set twice")
             else:
                 try:
                     values[name_] = ast.literal_eval(node.value)
-                except ValueError:
+                except (ValueError, TypeError):
                     problems.append(f"{rel}:{node.lineno}: {name_} must be a literal")
         elif isinstance(node, ast.FunctionDef) and node.name == "play":
             play = node
-    docstrings = docstring_nodes(tree)
-    module_numbers = sum(numbers_in(node.value, docstrings) for node in tree.body
+    tuned = values.get("TUNED", {})
+    tuned_names = set(tuned) if isinstance(tuned, dict) else set()
+    for name_, node in extra_headers:
+        if name_ not in tuned_names:
+            problems.append(f"{rel}:{node.lineno}: unknown header {name_}; headers are {', '.join(sorted(NAMES))}")
+    documentation = documentation_nodes(tree)
+    module_numbers = sum(numbers_in(node.value, documentation) for node in tree.body
                          if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)) and node.value is not None)
-    file_numbers = numbers_in(tree, docstrings)
+    file_numbers = numbers_in(tree, documentation)
     if file_numbers > MAX_FILE_NUMBERS:
         problems.append(f"{rel}: the guide holds {file_numbers} numbers (at most {MAX_FILE_NUMBERS}); "
                         "tables built up piece by piece are tables too")
@@ -198,9 +308,9 @@ def read_header(path, root, source=None):
                         "read the level from sim.state instead of copying it")
     for node in ast.walk(tree):
         literal = isinstance(node, (ast.List, ast.Tuple, ast.Set, ast.Dict)) or (
-            isinstance(node, ast.Constant) and isinstance(node.value, (str, bytes)) and node not in docstrings)
-        if literal and numbers_in(node, docstrings) > MAX_LITERAL_NUMBERS:
-            problems.append(f"{rel}:{node.lineno}: a literal with {numbers_in(node, docstrings)} numbers (at most {MAX_LITERAL_NUMBERS}); "
+            isinstance(node, ast.Constant) and isinstance(node.value, (str, bytes)) and node not in documentation)
+        if literal and numbers_in(node, documentation) > MAX_LITERAL_NUMBERS:
+            problems.append(f"{rel}:{node.lineno}: a literal with {numbers_in(node, documentation)} numbers (at most {MAX_LITERAL_NUMBERS}); "
                             "no tables of positions or frames")
         if isinstance(node, ast.Attribute) and (node.attr in FORBIDDEN_CALLS or node.attr.startswith("_")):
             problems.append(f"{rel}:{node.lineno}: a guide may not use .{node.attr}; it reads the level through sim.state")
@@ -237,13 +347,29 @@ def read_header(path, root, source=None):
     open_loop = values.get("OPEN_LOOP", False)
     if type(open_loop) is not bool:
         problems.append(f"{rel}: OPEN_LOOP must be True or False")
+    if "TUNED" in values:
+        tuned = values["TUNED"]
+        if not isinstance(tuned, dict):
+            problems.append(f"{rel}: TUNED must be a dict of constant names to one-line reasons")
+        else:
+            constants = module_constants(tree)
+            for constant, reason in tuned.items():
+                if not isinstance(constant, str) or not TUNED_NAME.fullmatch(constant):
+                    problems.append(f"{rel}: TUNED names {constant!r}; a tuned constant is an upper-case module constant")
+                    continue
+                if not isinstance(reason, str) or not reason.strip() or "\n" in reason or "\r" in reason:
+                    problems.append(f"{rel}: TUNED[{constant!r}] needs a one-line reason")
+                if type(constants.get(constant)) not in (int, float):
+                    problems.append(f"{rel}: TUNED names {constant}, but {constant} is not a module-level number")
     if play is None:
         problems.append(f"{rel}: define play(sim)")
     elif len(play.args.args) != 1 or play.args.vararg or play.args.kwarg or play.args.kwonlyargs:
         problems.append(f"{rel}:{play.lineno}: play takes exactly one argument, the Sim")
     if problems:
         return None, problems
-    return GuideHeader(rel, level, name, blueprint, target, min_pass, max_frames, open_loop), []
+    return GuideHeader(rel, level, name, blueprint, target, min_pass, max_frames, open_loop,
+                       sha256=hashlib.sha256(source.encode("utf-8")).hexdigest(),
+                       logic_sha256=logic_sha256(tree), print_lines=print_calls(tree)), []
 
 
 def check_all(root):

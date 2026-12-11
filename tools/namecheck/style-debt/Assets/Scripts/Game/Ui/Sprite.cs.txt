@@ -1,2 +1,1 @@
-magic-number|17
 missing-summary|1
