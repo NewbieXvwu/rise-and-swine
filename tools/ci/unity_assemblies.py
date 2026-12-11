@@ -1,13 +1,18 @@
 """Which assembly Unity compiles each C# file under Assets/ into, by Unity's rules.
 
 compile-check.py applies them to the files of this checkout, compare_il.py
-(tools/format/) to the files of a revision it compares: a file the
-compile-input snapshot does not list, in a folder whose other files it does
-not compile, goes to the assembly these rules name, as long as the snapshot
-compiles that assembly.
+(tools/format/) to the files of a revision it compares: every file must be in
+the assembly these rules name, and a file the compile-input snapshot does not
+list goes there, as long as the snapshot compiles that assembly.
 
 The nearest folder with an .asmdef or .asmref decides, its path matched
-without case as Unity matches it. Without one, the predefined assemblies, as
+without case as Unity matches it, with one exception: a file in a folder named
+Editor below one of FIRSTPASS_FOLDERS goes to Assembly-CSharp-Editor-firstpass
+when that nearest folder is the firstpass folder or above it (Unity 6.7
+compiles Assets/Plugins/Editor there even beside an Assets/Plugins .asmdef,
+GPT's repro on #444); an .asmdef or .asmref between the firstpass folder and
+the file, in the Editor folder or below it included, still decides. An
+.asmref names its assembly by name or as GUID:<the .asmdef's GUID>. Without one, the predefined assemblies, as
 UnityEditor's EditorBuildRules decides them on the ASCII-lowercased path
 (ScriptPathToLowerCase; Unity 6.7's UnityEditor.dll holds the prefixes below): a file
 under one of FIRSTPASS_FOLDERS at the top of Assets/ goes to
@@ -56,7 +61,8 @@ def assign(paths, read):
     returns a file's text, or None when it cannot be read. owner maps each
     visible .cs path to its assembly, asmdefs each assembly definition's name
     to its JSON, guids an .asmdef's GUID (from its .meta) to its name. Raises
-    ValueError for an .asmdef or .asmref that is not JSON.
+    ValueError for an .asmdef or .asmref that is not JSON, an .asmref without
+    a reference, and one whose GUID no .asmdef under Assets has.
     """
     paths = [p for p in paths if p.startswith("Assets/") and visible(p)
              and not (p.count("/") > 1 and p.split("/")[1].lower() in NOT_SCRIPT_FOLDERS)]
@@ -76,9 +82,16 @@ def assign(paths, read):
             if match:
                 guids[match.group(1)] = data["name"]
         elif lower.endswith(".asmref"):
-            asmrefs[unity_lower(folder)] = parse(path, read(path)).get("reference", "")
-    for folder, reference in asmrefs.items():
-        folder_owner[folder] = guids.get(reference[len("GUID:"):], reference) if reference.startswith("GUID:") else reference
+            reference = parse(path, read(path)).get("reference")
+            if not isinstance(reference, str) or not reference.strip():
+                raise ValueError(f"{path} names no assembly (its reference is {json.dumps(reference)})")
+            asmrefs[unity_lower(folder)] = (path, reference.strip())
+    for folder, (path, reference) in asmrefs.items():
+        if reference.startswith("GUID:"):
+            if reference[len("GUID:"):] not in guids:
+                raise ValueError(f"{path} references {reference}, which no .asmdef under Assets has")
+            reference = guids[reference[len("GUID:"):]]
+        folder_owner[folder] = reference
 
     owner = {}
     for path in paths:
@@ -87,8 +100,18 @@ def assign(paths, read):
         folder = unity_lower(path.rpartition("/")[0])
         while folder not in folder_owner and "/" in folder:
             folder = folder.rpartition("/")[0]
-        owner[path] = folder_owner.get(folder) or predefined(path)
+        owner[path] = predefined(path) if firstpass_editor(path, folder) else folder_owner.get(folder) or predefined(path)
     return owner, asmdefs, guids
+
+
+def firstpass_editor(path, definition):
+    """Whether the .cs path is in an Editor folder below a firstpass folder and
+    definition, the lowercased folder of its nearest .asmdef or .asmref (or
+    "assets" when it has none), is that firstpass folder or above it."""
+    folders = unity_lower(path).split("/")[1:-1]
+    if not folders or folders[0] not in FIRSTPASS_FOLDERS or "editor" not in folders[1:]:
+        return False
+    return definition.count("/") <= 1
 
 
 def parse(path, text):

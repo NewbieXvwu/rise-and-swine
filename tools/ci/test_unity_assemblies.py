@@ -100,6 +100,77 @@ class AssemblyDefinitionTests(unittest.TestCase):
             with self.subTest(text=text), self.assertRaises(ValueError):
                 assign(files)
 
+    def test_an_assembly_reference_that_names_no_assembly_is_an_error(self):
+        # Not a silent fall back to the predefined assemblies.
+        for text in ("{}", '{"reference": ""}', '{"reference": "  "}', '{"reference": 3}', f'{{"reference": "GUID:{"f" * 32}"}}'):
+            files = dict(self.files(), **{"Assets/Odd/Odd.asmref": text, "Assets/Odd/A.cs": None})
+            with self.subTest(text=text), self.assertRaises(ValueError) as raised:
+                assign(files)
+            self.assertIn("Assets/Odd/Odd.asmref", str(raised.exception))
+
+
+class FirstpassEditorTests(unittest.TestCase):
+    """Unity 6.7 compiles Assets/Plugins/Editor into Assembly-CSharp-Editor-firstpass
+    even beside an Assets/Plugins .asmdef (GPT's repro on #444)."""
+
+    def test_an_editor_folder_below_a_firstpass_definition(self):
+        files = {
+            "Assets/Plugins/Custom.asmdef": json.dumps({"name": "Custom"}),
+            "Assets/Plugins/A.cs": None,
+            "Assets/Plugins/Other/B.cs": None,
+            "Assets/Plugins/Editor/Tool.cs": None,
+            "Assets/Plugins/Editor/New/Tool.cs": None,
+            "Assets/Plugins/Lib/Editor/C.cs": None,
+            "Assets/Standard Assets/Standard.asmdef": json.dumps({"name": "Standard"}),
+            "Assets/Standard Assets/X/Editor/D.cs": None,
+            "Assets/Standard Assets/X/E.cs": None,
+            # Lowercased, as Unity compares paths.
+            "Assets/plugins/editor/F.cs": None,
+        }
+        self.assertEqual(assign(files), {
+            "Assets/Plugins/A.cs": "Custom",
+            "Assets/Plugins/Other/B.cs": "Custom",
+            "Assets/Plugins/Editor/Tool.cs": "Assembly-CSharp-Editor-firstpass",
+            "Assets/Plugins/Editor/New/Tool.cs": "Assembly-CSharp-Editor-firstpass",
+            "Assets/Plugins/Lib/Editor/C.cs": "Assembly-CSharp-Editor-firstpass",
+            "Assets/Standard Assets/X/Editor/D.cs": "Assembly-CSharp-Editor-firstpass",
+            "Assets/Standard Assets/X/E.cs": "Standard",
+            "Assets/plugins/editor/F.cs": "Assembly-CSharp-Editor-firstpass",
+        })
+
+    def test_a_brand_new_plugins_editor_folder(self):
+        self.assertEqual(assign({"Assets/Plugins/Editor/Tool.cs": None}), {"Assets/Plugins/Editor/Tool.cs": "Assembly-CSharp-Editor-firstpass"})
+
+    def test_a_definition_above_the_firstpass_folder(self):
+        files = {"Assets/All.asmdef": json.dumps({"name": "All"}), "Assets/Plugins/Editor/Tool.cs": None, "Assets/Plugins/P.cs": None,
+                 "Assets/Scripts/Editor/E.cs": None}
+        self.assertEqual(assign(files), {"Assets/Plugins/Editor/Tool.cs": "Assembly-CSharp-Editor-firstpass", "Assets/Plugins/P.cs": "All",
+                                         "Assets/Scripts/Editor/E.cs": "All"})
+
+    def test_a_definition_below_the_firstpass_folder_still_decides(self):
+        files = {
+            "Assets/Plugins/Custom.asmdef": json.dumps({"name": "Custom"}),
+            # Inside the Editor folder, or below it.
+            "Assets/Plugins/Editor/Tools.asmdef": json.dumps({"name": "Tools"}),
+            "Assets/Plugins/Editor/Tool.cs": None,
+            "Assets/Plugins/Other/Editor/Deep/Deep.asmref": json.dumps({"reference": "Tools"}),
+            "Assets/Plugins/Other/Editor/Deep/A.cs": None,
+            "Assets/Plugins/Other/Editor/B.cs": None,
+            # Between the firstpass folder and the Editor folder.
+            "Assets/Plugins/Lib/Lib.asmdef": json.dumps({"name": "Lib"}),
+            "Assets/Plugins/Lib/Editor/C.cs": None,
+        }
+        self.assertEqual(assign(files), {
+            "Assets/Plugins/Editor/Tool.cs": "Tools",
+            "Assets/Plugins/Other/Editor/Deep/A.cs": "Tools",
+            "Assets/Plugins/Other/Editor/B.cs": "Assembly-CSharp-Editor-firstpass",
+            "Assets/Plugins/Lib/Editor/C.cs": "Lib",
+        })
+
+    def test_only_firstpass_folders_at_the_top_of_assets(self):
+        files = {"Assets/Scripts/Scripts.asmdef": json.dumps({"name": "Scripts"}), "Assets/Scripts/Plugins/Editor/A.cs": None}
+        self.assertEqual(assign(files), {"Assets/Scripts/Plugins/Editor/A.cs": "Scripts"})
+
 
 if __name__ == "__main__":
     unittest.main()

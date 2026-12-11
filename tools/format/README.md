@@ -22,7 +22,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `namespace_pass.py` | The real namespace pass as one command: the moves, the rewrite with everything that depends on the old paths and names, the blame entry, and every check. See "Folders and namespaces". |
 | `assembly_split.py` | H4d step S, the assembly split, as one command: the two asmdefs, `link.xml`, every C# literal and Editor eval string that names `Assembly-CSharp`, every asset's `m_EditorClassIdentifier`, the hand-decided follow-ups, the blame entry, the IL proof's allowlist and every check that runs before Unity has compiled the split. See "The assembly split (H4d)". |
 | `snapshot_inputs.py` | Makes, finds and prunes compile-input snapshots, so the tools never need the integration worktree. See "Inputs". |
-| `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass; `--partial-split` and `--member-moves` for H3g; each revision's own C# files are compiled, one the snapshot does not list into the assembly Unity compiles it into, and `--added PATH=ASSEMBLY` asserts which, see "New files"; `--split FROM=TO,...` with `--base-inputs`, `--head-inputs` and `--strings` for the H4d assembly split, `--synthesize-split PLAN` for its dry run; `--drop-attribute TYPE` leaves one attribute type out of both builds, for H3c; `--player-define-sets` also builds the macOS player with each define set a build script adds, such as the replay player's `RS_PLAYER_REPLAY`). |
+| `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass; `--partial-split` and `--member-moves` for H3g; each revision's own C# files are compiled, one the snapshot does not list into the assembly Unity compiles it into, and `--added PATH=ASSEMBLY` asserts which, see "New files"; `--split FROM=TO,...` with `--base-inputs`, `--head-inputs` and `--strings` for the H4d assembly split, `--synthesize-split PLAN` for its dry run; `--drop-attribute TYPE` leaves one attribute type out of both builds, for H3c; with `--player-dag`, the macOS player is also built with each define set a build script adds, such as the replay player's `RS_PLAYER_REPLAY`, unless `--no-player-define-sets`). |
 | `SplitPartial/` | H3g: moves named member declarations of a type, verbatim, into a new `partial` file of the same type, refusing anything that would change the compiled type. `--self-test` (CI runs it). See "Splitting a class into partial files". |
 
 The formatter settings live in `/.editorconfig`. Its sections with
@@ -178,12 +178,14 @@ absolute source paths into each assembly. The release players use IL2CPP, and
 Unity writes no compiler inputs for a player until one is built, so
 `--player-dag 200000P` takes the macOS player's define set from that DAG and
 edits it into `macos-il2cpp` and `ios-il2cpp` configurations, built from the
-Editor's inputs for the assemblies a player includes. With
-`--player-define-sets` the macOS player is built once more for every define
-set a build script adds
+Editor's inputs for the assemblies a player includes. The macOS player is
+then built once more for every define set a build script adds
 (`tools/namecheck/expected/player-defines.txt`), such as
 `macos-il2cpp+RS_PLAYER_REPLAY` for the replay player, so code that only those
-players compile is compared too. The script first prints
+players compile is compared too; `--no-player-define-sets` leaves them out.
+A comparison whose sources test one of those defines when no configuration it
+builds defines it (one without `--player-dag`, or with
+`--no-player-define-sets`) is refused: the code under it would go unseen. The script first prints
 every symbol the sources test with `#if` and whether each configuration
 defines it; check that table when the code starts testing a new symbol.
 
@@ -414,7 +416,7 @@ $STQ --prefixes $W/prefixes.txt --proof-rsps $W/rsps --write    # the pass
 Commit the output alone, then prove it against its parent:
 
 ```sh
-python3 -I tools/format/compare_il.py --player-dag 200000P --player-define-sets \
+python3 -I tools/format/compare_il.py --player-dag 200000P \
     --base <parent> --head <output> --work $W/il                 # must end "0 different."
 mkdir $W/base && git archive <parent> | tar -x -C $W/base
 for c in $W/rsps/*/; do
@@ -980,7 +982,7 @@ debt gets one more hit per part: fix that debt before splitting it.
 ### 2. Prove
 
 ```sh
-python3 -I tools/format/compare_il.py --player-dag 200000P --player-define-sets --partial-split \
+python3 -I tools/format/compare_il.py --player-dag 200000P --partial-split \
     --base <parent> --head <split> --work /tmp/format-il
 ```
 
@@ -990,14 +992,15 @@ into (see "New files"), sorted into its sources by path.
 A slice stacked on another split that has not merged yet is proved against
 its own parent, though that parent has part files the compile-input snapshot
 does not list: like every file a compared revision has and the snapshot
-lacks, they are compiled on both sides, into the assembly of the other files
-of their folder (a partial type is in one assembly), and the script prints
-them. The DAG's file list is checked against the two revisions compared, not
+lacks, they are compiled on both sides, into the assembly Unity's rules give
+them (the one of their primary file, in the same folder: a partial type is in
+one assembly), and the script prints them. The DAG's file list is checked against the two revisions compared, not
 the checkout, so the proof runs from any branch. A head that
 deletes a C# file or changes or deletes a script's `.meta` is refused: the
 `.meta` holds the GUID prefabs and scenes bind the component by and its
 execution order (`LevelManager.cs.meta` sets -190), which the IL does not
-show; a new script `.meta` must keep execution order 0. `SourceProof il
+show; a new script `.meta` must keep execution order 0 (a `.meta` without the
+key has 0, as Unity reads it). `SourceProof il
 --partial-split` (`IlLayout`) then compares each assembly with the members of
 every type (methods, properties, events) as sets and nested types by name,
 because the compiler emits them in the order it reads the files; fields in
@@ -1063,28 +1066,34 @@ The compile-input snapshot lists the files of the revision it was made from,
 and `compare_il.py` compiles the C# files each compared revision has: a head
 that adds files, and a base stacked on a branch that has not merged (such as
 a PR on another PR's branch), have files the snapshot does not list; a
-revision may also lack files it lists, which are left out. A file the
-snapshot does not list goes to the assembly Unity would compile it into.
-Unity assigns whole folders, so when the snapshot's DAG compiles other files
-of its folder, their assembly is the answer (Unity 6.7 compiles
-`Assets/Plugins/Editor` into the Editor firstpass assembly even beside an
-`Assets/Plugins` `.asmdef`); a folder the DAG compiles into two assemblies is
-refused. Otherwise Unity's rules at that revision decide, as
-`tools/ci/unity_assemblies.py` implements them for `tools/ci/compile-check.py`
-too: the nearest folder above it with an `.asmdef` or `.asmref` (matched
-without case), else the predefined assembly Unity's `EditorBuildRules` (6.7)
-choose on the ASCII-lowercased path: `-firstpass` under `Assets/Plugins`,
-`Standard Assets`, `Pro Standard Assets` or `iPhone Standard Assets`,
-`-Editor` under a folder named `editor` in any case, `-Editor-firstpass` for
-both, else Assembly-CSharp. Unity compiles no file in a folder it skips (a
-name starting with `.` or ending with `~`, or `cvs`) or under the top-level
-`StreamingAssets`, `WebGLTemplates` and `WebPlayerTemplates`. The script
-prints each file it adds or leaves out, and stops, printing the `refresh`
-command to run, when the snapshot's command lines cannot compile a revision:
-a file whose assembly the snapshot does not compile (a new asmdef), a folder
-it compiles into two assemblies, or an assembly with every file deleted.
-`--split` is stricter: each side's snapshot must list exactly its revision's
-files.
+revision may also lack files it lists, which are left out. Every file a
+compared revision has goes to the assembly Unity's rules give it at that
+revision, as `tools/ci/unity_assemblies.py` implements them for
+`tools/ci/compile-check.py` too: the nearest folder above it with an
+`.asmdef` or `.asmref` (matched without case; an `.asmref` must name an
+assembly, by name or by the GUID of an `.asmdef` under `Assets`), else the
+predefined assembly Unity's `EditorBuildRules` (6.7) choose on the
+ASCII-lowercased path: `-firstpass` under `Assets/Plugins`, `Standard
+Assets`, `Pro Standard Assets` or `iPhone Standard Assets`, `-Editor` under a
+folder named `editor` in any case, `-Editor-firstpass` for both, else
+Assembly-CSharp. One exception, which Unity 6.7 shows (GPT's repro on #444): a
+file in an `Editor` folder below one of those firstpass folders goes to
+`Assembly-CSharp-Editor-firstpass` even when an `.asmdef` in the firstpass
+folder (or above it) is its nearest, so `Assets/Plugins/Editor` is not the
+`Assets/Plugins` asmdef's; an `.asmdef` or `.asmref` below the firstpass
+folder, in the `Editor` folder or under it included, still decides. On the
+snapshot of `main` at `d9e5144f` the rules give each of the 923 files its
+Editor DAG lists the DAG's assembly. Unity compiles no file in a folder it
+skips (a name starting with `.` or ending with `~`, or `cvs`) or under the
+top-level `StreamingAssets`, `WebGLTemplates` and `WebPlayerTemplates`. The
+script prints each file it adds or leaves out, and stops, printing the
+`refresh` command to run, when the snapshot's command lines cannot compile a
+revision: a file whose assembly the snapshot does not compile (a new asmdef),
+a file the snapshot lists in another assembly than the rules give it at that
+revision (a stale snapshot, or a live project whose asmdefs differ), or an
+assembly with every file deleted. `--split` is stricter: each side's snapshot must list exactly its revision's
+files, each in its rules' assembly (in the `--synthesize-split` dry run, a
+part's files count as FROM's, whose list the dry run divides).
 
 One compile plan builds both sides, so a head that changes an `.asmdef` or
 `.asmref`, a response file or a plugin `.dll` (or its `.meta`, which marks a
@@ -1092,9 +1101,11 @@ source generator or analyzer) under `Assets`, anything under `Packages` or
 `ProjectSettings/ProjectSettings.asset` or `ProjectSettings/ProjectVersion.txt`
 (the Unity version, which decides the compiler and the engine's reference
 assemblies) relative to the base is refused in every mode, with a live
-`--unity-project` too; with a snapshot, so is either revision that changes
-them relative to the snapshot's revision, which also keeps a moved asmdef
-from putting a file the snapshot lists into another assembly; which
+`--unity-project` too. So is either revision that changes them relative to the
+revision the compile inputs are from: the snapshot's, or a live project's
+`HEAD`, which must have no local changes to them (a file under `Packages` its
+DAG compiles is in no source list the script checks, so an embedded package's
+new file would otherwise go unseen); which
 assemblies a player includes comes from the base's asmdefs, with Unity's
 `||` define constraints, and includes the runtime Assembly-CSharp-firstpass.
 Every assembly the DAG compiles from files under `Assets` is built and
@@ -1139,7 +1150,7 @@ It makes three commits (the split, the hand-decided follow-ups in
 `Assembly-CSharp` but what it keeps, `check.py`, `AssemblySplit compile` with
 the real asmdefs, the tools' self-tests, and the proof's dry run on the
 split commit: `compare_il.py --synthesize-split` with `--strings` and
-`--player-define-sets` (the replay and capture players too), which
+the define sets of `player-defines.txt` (the replay and capture players too), which
 builds the head from the base's compile inputs divided by the asmdefs and,
 unlike the dry run of an unchanged tree, rejects any string that still names
 `Assembly-CSharp` or names the wrong part. `compile-check.py` is left out: it

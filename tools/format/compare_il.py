@@ -3,7 +3,7 @@
 
 Usage:
   python3 -I tools/format/compare_il.py [--inputs SNAPSHOT | --unity-project DIR] [--dag 200b0aE] \
-      [--player-dag 200000P [--player-define-sets]] [--local-names] [--generated-names] [--member-renames JSON] [--namespace-map JSON] \
+      [--player-dag 200000P [--no-player-define-sets]] [--local-names] [--generated-names] [--member-renames JSON] [--namespace-map JSON] \
       [--paths TYPE::METHOD ...] [--added PATH=ASSEMBLY ...] [--partial-split | --member-moves JSON] \
       --base REV --head REV --work DIR
 
@@ -35,11 +35,13 @@ ENABLE_MONO) and `ios-il2cpp` (also iOS instead of standalone macOS platform
 symbols). The script prints every symbol the sources test with `#if` and its
 value in each configuration: only those symbols can change what compiles, and
 the table is how to check the edited define sets are right for them. The
-player configurations use the Editor's references. --player-define-sets adds
-the macOS IL2CPP player once more for each set of scripting defines a build
-script adds (tools/namecheck/expected/player-defines.txt, as
-tools/ci/compile-check.py), such as `macos-il2cpp+RS_PLAYER_REPLAY` for the
-replay player, so code only those players compile is compared too.
+player configurations use the Editor's references. The macOS IL2CPP player
+is built once more for each set of scripting defines a build script adds
+(tools/namecheck/expected/player-defines.txt, as tools/ci/compile-check.py),
+such as `macos-il2cpp+RS_PLAYER_REPLAY` for the replay player, so code only
+those players compile is compared too (--no-player-define-sets leaves them
+out). A source that tests one of those defines when no compared
+configuration defines it is refused: its code would go unseen.
 
 With --namespace-map (the map NamespacePass apply --map writes), the head is
 the namespace pass: its sources are the base's with each moved file at its new
@@ -51,17 +53,19 @@ nested type moved to the top level").
 
 Each side compiles the C# files its revision has, not the DAG's list: a file
 the DAG does not list (one the head adds, or one a stacked PR's base branch
-adds before main has it) is compiled into the assembly of the other files of
-its folder the DAG compiles (Unity assigns whole folders), else into the one
-Unity's rules give it at that revision (tools/ci/unity_assemblies.py: the
-nearest .asmdef or .asmref, else the predefined assemblies of the Plugins,
-Standard Assets and Editor folders), in every configuration that has the
-assembly, in Unity's source order; a file the DAG lists that the revision
-does not have is left out. The script prints each such file. It stops when
-that cannot be done: the file's assembly is one the DAG does not compile (a
-new asmdef), the DAG compiles the files of its folder into several
-assemblies, or the revision deletes every file of an assembly. With --split,
-each side's DAG must list exactly its revision's files. --added
+adds before main has it) is compiled into the assembly Unity's rules give it
+at that revision (tools/ci/unity_assemblies.py: the nearest .asmdef or
+.asmref, else the predefined assemblies of the Plugins, Standard Assets and
+Editor folders, with Unity 6.7's Editor firstpass quirk), in every
+configuration that has the assembly, in Unity's source order; a file the DAG
+lists that the revision does not have is left out. The script prints each
+such file. Every file the DAG lists must be in the assembly the rules give it
+at that revision too. It stops when that cannot be done: a file's assembly is
+one the DAG does not compile (a new asmdef), the DAG compiles a file into
+another assembly than the rules (a stale DAG, or a live project's whose
+asmdefs differ), or the revision deletes every file of an assembly. With
+--split, each side's DAG must list exactly its revision's files, each in its
+rules' assembly (the dry run's parts count as FROM). --added
 PATH=ASSEMBLY (repeatable) is not needed, and stays as an assertion: the base
 must not have PATH, the head must, and the head must compile it into
 ASSEMBLY, so a mistake fails instead of compiling the file elsewhere.
@@ -79,8 +83,10 @@ the base for which assemblies a player includes (with Unity's `||` define
 constraints). A head that changes what Unity compiles or how relative to the
 base (an .asmdef or .asmref, a response file or plugin .dll under Assets,
 anything under Packages, the player settings) is refused in every mode but
---split (below), and with a snapshot so is a compared revision that changes them relative to the
-snapshot's revision.
+--split (below), and so is a compared revision that changes them relative to
+the revision the compile inputs are from: the snapshot's, or a live Unity
+checkout's HEAD, which must have no local changes to them (its DAG's files
+under Packages are in no source list side_sources checks).
 Paths are read from git NUL-separated, so non-ASCII folders are not quoted.
 
 With --split FROM=TO,... the head is the H4d assembly split
@@ -227,12 +233,19 @@ def player_define_sets():
     return sorted(sets, key=lambda defines: (len(defines), defines))
 
 
+def uncovered_player_symbols(tested, jobs):
+    """The symbols of PLAYER_DEFINE_SETS among those the sources test (tested)
+    that no compared configuration (jobs, plan()'s) defines."""
+    defined = {define_value(a) for job in jobs for a in job[3] if is_define(a)}
+    return sorted(({d for defines in player_define_sets() for d in defines} & set(tested)) - defined)
+
+
 def player_platform(configuration):
     """The asmdef platform of a player configuration (`macos-il2cpp+RS_PLAYER_REPLAY` is macOS's)."""
     return PLAYERS[configuration.split("+")[0]][0]
 
 
-def player_defines(unity_project, player_dag, define_sets=False):
+def player_defines(unity_project, player_dag, define_sets=True):
     """Each player configuration's defines, from the player DAG's response file of the game's assembly.
 
     With define_sets, the macOS IL2CPP player once more for each define set a
@@ -337,29 +350,24 @@ def dag_sources(unity_project, dag):
             for name in csc_nodes(unity_project, dag)}
 
 
-def side_sources(rev, listed, files, read, moves=None, strict=False):
+def side_sources(rev, listed, files, read, moves=None, strict=False, aliases=None):
     """assembly -> the sources Unity compiles at rev, from the DAG's lists (see the module docstring).
 
     listed is dag_sources(); files and read are revision_files(rev). With
     moves (the namespace pass's head), the DAG's files are at their new paths.
-    With strict, rev must have exactly the files the DAG lists. Exits with
-    every reason when the DAG's command lines cannot compile rev.
+    With strict, rev must have exactly the files the DAG lists. aliases maps
+    an assembly Unity's rules name at rev to the DAG's assembly that builds it
+    (the split's dry run builds each part from FROM's list). Every file must
+    be in the DAG's assembly of the rules' (unity_assemblies.assign). Exits
+    with every reason when the DAG's command lines cannot compile rev.
     """
     moves = moves or {}
+    aliases = aliases or {}
     expected = {moves.get(s, s): name for name, sources in listed.items() for s in sources if s.startswith("Assets/")}
     try:
-        owner = unity_assemblies.assign(files, read)[0]
+        owner = {path: aliases.get(name, name) for path, name in unity_assemblies.assign(files, read)[0].items()}
     except ValueError as error:
         sys.exit(f"compare_il.py: {rev}: {error}")
-    # Unity assigns whole folders, and where the DAG compiles other files of a
-    # file's folder, their assembly is the answer: Unity 6.7 compiles
-    # Assets/Plugins/Editor into the Editor firstpass assembly even beside an
-    # Assets/Plugins .asmdef (GPT's repro on #444), where the rules would name
-    # the asmdef. A changed or moved asmdef is refused before this
-    # (check_compile_inputs, check_snapshot_inputs).
-    beside = {}
-    for path, name in expected.items():
-        beside.setdefault(os.path.dirname(path), set()).add(name)
     extra = sorted(p for p in owner if p not in expected)
     gone = sorted(p for p in expected if p not in owner)
     problems = []
@@ -367,15 +375,12 @@ def side_sources(rev, listed, files, read, moves=None, strict=False):
         problems += [f"{p}: the DAG does not compile it" for p in extra]
         problems += [f"{p}: the DAG compiles it, {rev} does not have it" for p in gone]
     else:
-        for path in extra:
-            names = sorted(beside.get(os.path.dirname(path), ()))
-            if len(names) > 1:
-                problems.append(f"{path}: the DAG compiles the files of its folder into several assemblies ({', '.join(names)})")
-            elif names:
-                owner[path] = names[0]
-            elif owner[path] not in listed:
-                problems.append(f"{path}: Unity compiles it into {owner[path]}, which the DAG does not compile "
-                                "(a new assembly definition?)")
+        problems += [f"{p}: Unity compiles it into {owner[p]}, which the DAG does not compile (a new assembly definition?)"
+                     for p in extra if owner[p] not in listed]
+    # A stale DAG, or a live project's, that compiles a file elsewhere than
+    # the revision's asmdefs say would build other code than Unity does.
+    problems += [f"{p}: Unity compiles it into {owner[p]} at {rev}, the DAG into {expected[p]} (a moved or changed "
+                 "assembly definition?)" for p in sorted(owner) if p in expected and owner[p] != expected[p]]
     result = {}
     for name, sources in listed.items():
         kept = [s for s in (moves.get(s, s) for s in sources) if not s.startswith("Assets/") or s in owner]
@@ -429,14 +434,15 @@ def layout_refusals(changes, read=None):
     the GUID prefabs and scenes bind the component by and its execution order
     (LevelManager.cs.meta sets -190), which no IL comparison sees. read(path)
     returns a new file's text: a new script .meta must keep the default
-    execution order, since a part file's MonoScript may carry the type too."""
+    execution order (0, as Unity reads a .meta without one), since a part
+    file's MonoScript may carry the type too."""
     refused = []
     for status, path in changes:
         if status == "A" and path.endswith(".cs.meta") and read is not None:
             orders = [line.split(":", 1)[1].strip() for line in read(path).splitlines()
                       if line.strip().startswith("executionOrder:")]
-            if orders != ["0"]:
-                refused.append(f"a new script .meta keeps the default execution order 0, but {path} has {orders or 'none'}")
+            if any(order != "0" for order in orders):
+                refused.append(f"a new script .meta keeps the default execution order 0, but {path} has {', '.join(orders)}")
     deleted = sorted(path for status, path in changes if status == "D" and path.endswith(".cs"))
     if deleted:
         refused.append("a layout change only adds C# files, but the head deletes " + ", ".join(deleted))
@@ -667,9 +673,8 @@ def split_arg_refusals(jobs, head_jobs, split, base_project, head_project, base_
 
 
 def check_compile_inputs(snapshot, base, head):
-    """Refuse compile-input changes between the compared revisions, in every
-    mode (a live Unity project has no revision to compare with), and, for a
-    snapshot, between its revision and each compared one."""
+    """Refuse compile-input changes between the compared revisions, and
+    between the revision the compile inputs are from and each compared one."""
     changed = compile_input_diff(base, head)
     if changed:
         sys.exit(f"compare_il.py: {head} changes what Unity compiles or how, relative to {base} "
@@ -678,19 +683,48 @@ def check_compile_inputs(snapshot, base, head):
     check_snapshot_inputs(snapshot, (base, head))
 
 
+def inputs_revision(project):
+    """(the revision a snapshot's or a live Unity checkout's compile inputs are
+    from, what to call it). A live checkout's is its HEAD, which must have
+    every compile input of its working tree: a file under Packages its DAG
+    compiles, say, is not in the source lists side_sources() checks."""
+    manifest = os.path.join(project, "manifest.json")
+    if os.path.isfile(manifest):
+        with open(manifest, encoding="utf-8") as f:
+            return json.load(f)["rev"], "the compile-input snapshot's revision"
+    where = f"the live Unity project {project}"
+    head = subprocess.run(["git", "rev-parse", "--verify", "HEAD^{commit}"], cwd=project, capture_output=True, text=True)
+    if head.returncode != 0:
+        sys.exit(f"compare_il.py: {where} is not a Git checkout, so its compile inputs cannot be checked against "
+                 "the compared revisions. Use a compile-input snapshot (--inputs).")
+    fields = subprocess.run(["git", "status", "--porcelain", "-z", "--untracked-files=all", "--", "Assets", "Packages", "ProjectSettings"],
+                            cwd=project, capture_output=True, check=True).stdout.decode("utf-8").split("\0")
+    paths = []
+    while fields and fields[0]:
+        entry = fields.pop(0)
+        paths.append(entry[3:])
+        if entry[0] in "RC":
+            # A rename's or copy's source path follows as its own field.
+            paths.append(fields.pop(0))
+    local = compile_input_changes(paths)
+    if local:
+        sys.exit(f"compare_il.py: {where} has local changes to what Unity compiles ({', '.join(local[:5])}"
+                 f"{' ...' if len(local) > 5 else ''}), which no revision has. Commit or revert them, or use a snapshot.")
+    rev = head.stdout.strip()
+    if subprocess.run(["git", "cat-file", "-e", rev + "^{commit}"], cwd=ROOT, capture_output=True).returncode != 0:
+        sys.exit(f"compare_il.py: {where} is at {rev[:12]}, which this repository does not have. Fetch it first.")
+    return rev, f"{where}'s revision"
+
+
 def check_snapshot_inputs(snapshot, revs):
     """Refuse a compared revision whose compile inputs differ from those of the
-    snapshot's revision (a live Unity project has no revision)."""
-    manifest = os.path.join(snapshot, "manifest.json")
-    if not os.path.isfile(manifest):
-        return
-    with open(manifest, encoding="utf-8") as f:
-        snapshot_rev = json.load(f)["rev"]
+    revision of the snapshot or the live Unity checkout (inputs_revision)."""
+    inputs_rev, what = inputs_revision(snapshot)
     for rev in revs:
-        changed = compile_input_diff(snapshot_rev, rev)
+        changed = compile_input_diff(inputs_rev, rev)
         if changed:
-            sys.exit(f"compare_il.py: {rev} changes what Unity compiles or how, relative to the compile-input snapshot's "
-                     f"revision {snapshot_rev[:12]} ({', '.join(changed[:5])}{' ...' if len(changed) > 5 else ''}); the snapshot's "
+            sys.exit(f"compare_il.py: {rev} changes what Unity compiles or how, relative to {what} "
+                     f"{inputs_rev[:12]} ({', '.join(changed[:5])}{' ...' if len(changed) > 5 else ''}); its "
                      "compile plan would not show it. Make a snapshot of that revision.")
 
 
@@ -919,9 +953,10 @@ def main():
     parser.add_argument("--unity-project", help="a live Unity checkout instead of a snapshot")
     parser.add_argument("--dag", default="200b0aE", help="Bee DAG to rebuild (default: 200b0aE, the Editor)")
     parser.add_argument("--player-dag", help="macOS player DAG whose defines the IL2CPP player configurations edit")
-    parser.add_argument("--player-define-sets", action="store_true",
+    parser.add_argument("--player-define-sets", action=argparse.BooleanOptionalAction, default=True,
                         help="with --player-dag, also the macOS IL2CPP player with each define set a build script adds "
-                             "(tools/namecheck/expected/player-defines.txt), such as the replay player's RS_PLAYER_REPLAY")
+                             "(tools/namecheck/expected/player-defines.txt), such as the replay player's RS_PLAYER_REPLAY "
+                             "(the default; --no-player-define-sets leaves them out)")
     parser.add_argument("--local-names", action="store_true",
                         help="ignore the names of compiler-generated fields made for hoisted and captured locals (H2)")
     parser.add_argument("--generated-names", action="store_true",
@@ -960,8 +995,6 @@ def main():
     parser.add_argument("--head", required=True)
     parser.add_argument("--work", required=True, help="scratch folder outside the repository")
     args = parser.parse_args()
-    if args.player_define_sets and not args.player_dag:
-        parser.error("--player-define-sets needs --player-dag")
     work = os.path.abspath(args.work)
     if work == ROOT or work.startswith(ROOT + os.sep):
         sys.exit("compare_il.py: --work must be outside the repository")
@@ -1006,7 +1039,11 @@ def main():
     # Each side's sources, checked before anything is built. The split's dry
     # run divides the base's lists itself (synthesize), so it builds the jobs'.
     base_side = side_sources(args.base, dag_sources(base_project, args.dag), *revision_files(args.base), strict=bool(split))
-    head_side = side_sources(args.head, dag_sources(head_project, args.dag), *revision_files(args.head), moves, strict=bool(split))
+    # The dry run builds the head's parts from the base's list of FROM
+    # (synthesize, which synthesized_asmdef_refusals holds to the plan's folders).
+    aliases = {part: split[0] for part in split[1]} if args.synthesize_split else None
+    head_side = side_sources(args.head, dag_sources(head_project, args.dag), *revision_files(args.head), moves, strict=bool(split),
+                             aliases=aliases)
     added = load_added(args.added, args.base, args.head)
     check_added(added, head_side, args.head)
     if split:
@@ -1045,7 +1082,13 @@ def main():
                                                    ("head", args.head, head_jobs, head_project, head_side)):
         print(f"Building {side} ({rev})", flush=True)
         export(rev, tree)
-        listed |= symbols(dotnet, tree, sources or {job[1]: job[4] for job in side_jobs})
+        tested = symbols(dotnet, tree, sources or {job[1]: job[4] for job in side_jobs})
+        uncovered = uncovered_player_symbols(tested, side_jobs)
+        if uncovered:
+            sys.exit(f"compare_il.py: {rev}'s sources test {', '.join(uncovered)}, which no compared configuration defines "
+                     "(only the player builds of tools/namecheck/expected/player-defines.txt do), so the code under it "
+                     "would not be compared. Give --player-dag 200000P, without --no-player-define-sets.")
+        listed |= tested
         build(side_jobs, project, tree, os.path.join(work, side), sources)
     shutil.rmtree(tree)
     print_symbols(jobs, game, listed)
