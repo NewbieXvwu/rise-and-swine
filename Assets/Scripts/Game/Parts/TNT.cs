@@ -212,13 +212,13 @@ namespace RiseAndSwine.Parts
 					meshRenderer.enabled = false;
 				}
 				PointLightSource lightSource = light;
-				lightSource.onLightTurnOff += new Action(delegate ()
+				lightSource.LightTurnedOff += new Action(delegate ()
 				{
 					Destroy(gameObject);
 				});
-				light.isEnabled = true;
-				yield return new WaitForSeconds(light.turnOnCurve[light.turnOnCurve.length - 1].time);
-				light.isEnabled = false;
+				light.IsEnabled = true;
+				yield return new WaitForSeconds(light.TurnOnCurve[light.TurnOnCurve.length - 1].time);
+				light.IsEnabled = false;
 			}
 			else
 			{
