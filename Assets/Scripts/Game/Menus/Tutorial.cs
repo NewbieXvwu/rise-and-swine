@@ -10,6 +10,31 @@ namespace RiseAndSwine.Menus
 {
 	public class Tutorial : WPFMonoBehaviour
 	{
+		// The pointer and its click indicator draw above the popup layer.
+		private const int PointerSortingOrder = 3002;
+
+		// The tutorial pointer starts above the button it points at, waits,
+		// moves to it, presses, and waits again after releasing.
+		private const float PointerStartHeight = 21f;
+		private const float InitialPointerWait = 0.1f;
+		private const float TutorialMoveDuration = 2.5f;
+		private const float AfterPressWait = 0.75f;
+
+		// Dragging a part starts above the part button and takes two moves
+		// before the pointer waits and releases.
+		private const float DragStartDrop = 3f;
+		private const float DragMoveDuration = 1.5f;
+		private const float DropMoveDuration = 1.75f;
+		private const float DropWait = 0.2f;
+
+		// The play button's path starts high above it and approaches in an arc.
+		private const float StartButtonDropHeight = 11f;
+		private const float StartButtonApproach = 5.5f;
+
+		// The tutorial starts once the camera has stopped for a moment.
+		private const float CameraSettlePollInterval = 0.2f;
+		private const float CameraStillThreshold = 0.05f;
+
 		private void Start()
 		{
 			EventManager.Connect(this, new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChanged));
@@ -19,8 +44,8 @@ namespace RiseAndSwine.Menus
 			m_clickIndicator.SetActive(false);
 			m_pointerVisual.GetComponentInChildren<Renderer>().sortingLayerName = "Popup";
 			m_clickIndicator.GetComponentInChildren<Renderer>().sortingLayerName = "Popup";
-			Tutorial.SetOrderInLayer(m_pointerVisual, 3002);
-			Tutorial.SetOrderInLayer(m_clickIndicator, 3002);
+			Tutorial.SetOrderInLayer(m_pointerVisual, PointerSortingOrder);
+			Tutorial.SetOrderInLayer(m_clickIndicator, PointerSortingOrder);
 			m_pointer = new Pointer(m_pointerVisual, m_clickIndicator);
 		}
 
@@ -175,14 +200,14 @@ namespace RiseAndSwine.Menus
 			}
 			m_tutorialTimeline = new PointerTimeLine(m_pointer);
 			List<Vector3> tutorialPath = new List<Vector3>();
-			tutorialPath.Add(tutorialButton.transform.position + 21f * Vector3.down);
+			tutorialPath.Add(tutorialButton.transform.position + PointerStartHeight * Vector3.down);
 			tutorialPath.Add(tutorialButton.transform.position);
-			m_tutorialTimeline.AddEvent(new PointerTimeLine.Wait(0.1f));
-			m_tutorialTimeline.AddEvent(new PointerTimeLine.Move(tutorialPath, 2.5f));
+			m_tutorialTimeline.AddEvent(new PointerTimeLine.Wait(InitialPointerWait));
+			m_tutorialTimeline.AddEvent(new PointerTimeLine.Move(tutorialPath, TutorialMoveDuration));
 			m_tutorialTimeline.AddEvent(new PointerTimeLine.Press());
 			m_tutorialTimeline.AddEvent(new PointerTimeLine.Wait(0.5f));
 			m_tutorialTimeline.AddEvent(new PointerTimeLine.Release());
-			m_tutorialTimeline.AddEvent(new PointerTimeLine.Wait(0.75f));
+			m_tutorialTimeline.AddEvent(new PointerTimeLine.Wait(AfterPressWait));
 			m_tutorialTimeline.AddEvent(new PointerTimeLine.Hide());
 			m_dragPartTimeline = new PointerTimeLine(m_pointer);
 			ConstructionUI.PartDesc partDesc = m_constructionUI.FindPartDesc(PartIds.WoodenFrame);
@@ -190,17 +215,17 @@ namespace RiseAndSwine.Menus
 			Vector3 partButtonPosition = partButton.transform.position;
 			Vector3 dropPosition = m_constructionUI.GridPositionToGuiPosition(m_dragTargetX, m_dragTargetY);
 			List<Vector3> partDragPath = new List<Vector3>();
-			partDragPath.Add(partButtonPosition + 3f * Vector3.down + 1f * Vector3.left);
+			partDragPath.Add(partButtonPosition + DragStartDrop * Vector3.down + 1f * Vector3.left);
 			partDragPath.Add(partButtonPosition);
-			m_dragPartTimeline.AddEvent(new PointerTimeLine.Move(partDragPath, 1.5f));
+			m_dragPartTimeline.AddEvent(new PointerTimeLine.Move(partDragPath, DragMoveDuration));
 			List<Vector3> partMovePath = new List<Vector3>();
 			partMovePath.Add(partButtonPosition);
 			partMovePath.Add(0.5f * (partButtonPosition + dropPosition) + 0.5f * Vector3.left);
 			partMovePath.Add(dropPosition);
 			m_dragPartTimeline.AddEvent(new PointerTimeLine.Press());
 			m_dragPartTimeline.AddEvent(new PointerTimeLine.Wait(0.5f));
-			m_dragPartTimeline.AddEvent(new PointerTimeLine.Move(partMovePath, 1.75f));
-			m_dragPartTimeline.AddEvent(new PointerTimeLine.Wait(0.2f));
+			m_dragPartTimeline.AddEvent(new PointerTimeLine.Move(partMovePath, DropMoveDuration));
+			m_dragPartTimeline.AddEvent(new PointerTimeLine.Wait(DropWait));
 			m_dragPartTimeline.AddEvent(new PointerTimeLine.Release());
 			m_dragPartTimeline.AddEvent(new PointerTimeLine.Wait(0.5f));
 			m_dragPartTimeline.AddEvent(new PointerTimeLine.Hide());
@@ -211,32 +236,32 @@ namespace RiseAndSwine.Menus
 			Vector3 pigDropPosition = m_constructionUI.GridPositionToGuiPosition(m_pigTargetX, m_pigTargetY);
 			m_dragPigTimeline = new PointerTimeLine(m_pointer);
 			List<Vector3> pigDragPath = new List<Vector3>();
-			pigDragPath.Add(pigButtonPosition + 3f * Vector3.down + 1f * Vector3.left);
+			pigDragPath.Add(pigButtonPosition + DragStartDrop * Vector3.down + 1f * Vector3.left);
 			pigDragPath.Add(pigButtonPosition);
-			m_dragPigTimeline.AddEvent(new PointerTimeLine.Move(pigDragPath, 1.5f));
+			m_dragPigTimeline.AddEvent(new PointerTimeLine.Move(pigDragPath, DragMoveDuration));
 			List<Vector3> pigMovePath = new List<Vector3>();
 			pigMovePath.Add(pigButtonPosition);
 			pigMovePath.Add(0.5f * (pigButtonPosition + pigDropPosition) + 0.5f * Vector3.left);
 			pigMovePath.Add(pigDropPosition);
 			m_dragPigTimeline.AddEvent(new PointerTimeLine.Press());
 			m_dragPigTimeline.AddEvent(new PointerTimeLine.Wait(0.5f));
-			m_dragPigTimeline.AddEvent(new PointerTimeLine.Move(pigMovePath, 1.75f));
-			m_dragPigTimeline.AddEvent(new PointerTimeLine.Wait(0.2f));
+			m_dragPigTimeline.AddEvent(new PointerTimeLine.Move(pigMovePath, DropMoveDuration));
+			m_dragPigTimeline.AddEvent(new PointerTimeLine.Wait(DropWait));
 			m_dragPigTimeline.AddEvent(new PointerTimeLine.Release());
 			m_dragPigTimeline.AddEvent(new PointerTimeLine.Wait(0.5f));
 			m_dragPigTimeline.AddEvent(new PointerTimeLine.Hide());
 			m_dragPigTimeline.AddEvent(new PointerTimeLine.Wait(2f));
 			m_startContraptionTimeline = new PointerTimeLine(m_pointer);
 			List<Vector3> startPath = new List<Vector3>();
-			startPath.Add(playButton.transform.position + 11f * Vector3.down);
-			startPath.Add(playButton.transform.position + 5.5f * Vector3.down + 0.5f * Vector3.left);
+			startPath.Add(playButton.transform.position + StartButtonDropHeight * Vector3.down);
+			startPath.Add(playButton.transform.position + StartButtonApproach * Vector3.down + 0.5f * Vector3.left);
 			startPath.Add(playButton.transform.position);
 			m_startContraptionTimeline.AddEvent(new PointerTimeLine.Wait(1f));
 			m_startContraptionTimeline.AddEvent(new PointerTimeLine.Move(startPath, 2f));
 			m_startContraptionTimeline.AddEvent(new PointerTimeLine.Press());
 			m_startContraptionTimeline.AddEvent(new PointerTimeLine.Wait(0.5f));
 			m_startContraptionTimeline.AddEvent(new PointerTimeLine.Release());
-			m_startContraptionTimeline.AddEvent(new PointerTimeLine.Wait(0.75f));
+			m_startContraptionTimeline.AddEvent(new PointerTimeLine.Wait(AfterPressWait));
 			m_startContraptionTimeline.AddEvent(new PointerTimeLine.Hide());
 			if (!m_tutorialBookOpened)
 			{
@@ -300,9 +325,9 @@ namespace RiseAndSwine.Menus
 			do
 			{
 				cameraPosition = WPFMonoBehaviour.ingameCamera.transform.position;
-				yield return new WaitForSeconds(0.2f);
+				yield return new WaitForSeconds(CameraSettlePollInterval);
 			}
-			while (Vector3.Distance(WPFMonoBehaviour.ingameCamera.transform.position, cameraPosition) >= 0.05f);
+			while (Vector3.Distance(WPFMonoBehaviour.ingameCamera.transform.position, cameraPosition) >= CameraStillThreshold);
 			if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building)
 			{
 				SetupTutorial();
@@ -321,15 +346,15 @@ namespace RiseAndSwine.Menus
 				if (enginesButton)
 				{
 					List<Vector3> enginesPath = new List<Vector3>();
-					enginesPath.Add(enginesButton.transform.position + 11f * Vector3.down);
-					enginesPath.Add(enginesButton.transform.position + 5.5f * Vector3.down + 0.5f * Vector3.left);
+					enginesPath.Add(enginesButton.transform.position + StartButtonDropHeight * Vector3.down);
+					enginesPath.Add(enginesButton.transform.position + StartButtonApproach * Vector3.down + 0.5f * Vector3.left);
 					enginesPath.Add(enginesButton.transform.position);
 					m_startEnginesTimeLine.AddEvent(new PointerTimeLine.Wait(1f));
 					m_startEnginesTimeLine.AddEvent(new PointerTimeLine.Move(enginesPath, 2f));
 					m_startEnginesTimeLine.AddEvent(new PointerTimeLine.Press());
 					m_startEnginesTimeLine.AddEvent(new PointerTimeLine.Wait(0.5f));
 					m_startEnginesTimeLine.AddEvent(new PointerTimeLine.Release());
-					m_startEnginesTimeLine.AddEvent(new PointerTimeLine.Wait(0.75f));
+					m_startEnginesTimeLine.AddEvent(new PointerTimeLine.Wait(AfterPressWait));
 					m_startEnginesTimeLine.AddEvent(new PointerTimeLine.Hide());
 					m_timeline = m_startEnginesTimeLine;
 					m_timeline.Start();
@@ -402,10 +427,14 @@ namespace RiseAndSwine.Menus
 
 		public class Pointer
 		{
+			// The pointer's resting and pressed scales.
+			private const float PointerRestScale = 1.05f;
+			private const float PointerPressedScale = 0.85f;
+
 			public Pointer(GameObject pointer, GameObject clickIndicator)
 			{
 				m_pointer = pointer;
-				m_pointer.transform.localScale = 1.05f * Vector3.zero;
+				m_pointer.transform.localScale = PointerRestScale * Vector3.zero;
 				m_clickIndicator = clickIndicator;
 			}
 
@@ -440,7 +469,7 @@ namespace RiseAndSwine.Menus
 					m_clickIndicator.SetActive(true);
 					m_clickIndicator.transform.position = m_pointer.transform.position;
 				}
-				m_pointer.transform.localScale = 0.85f * Vector3.one;
+				m_pointer.transform.localScale = PointerPressedScale * Vector3.one;
 				if (onPress != null)
 				{
 					onPress();
@@ -449,7 +478,7 @@ namespace RiseAndSwine.Menus
 
 			public void Release()
 			{
-				m_pointer.transform.localScale = 1.05f * Vector3.one;
+				m_pointer.transform.localScale = PointerRestScale * Vector3.one;
 			}
 
 			public void Update()

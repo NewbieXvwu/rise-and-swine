@@ -16,6 +16,19 @@ namespace RiseAndSwine.CakeRace
 {
 	public partial class CakeRaceMenu
 	{
+		// A season has seven tracks; after two full rotations the weekly track
+		// is picked at random instead of following the win count.
+		private const int TracksPerSeason = 7;
+		private const int RandomTrackWinThreshold = 2 * TracksPerSeason;
+		private const int DaysPerWeek = 7;
+
+		// The days-left label wraps at this many characters per row.
+		private const int DaysLeftWrapLength = 5;
+
+		// Week keys written before the year was packed into them hold a bare
+		// week number; a packed key is at least 1000 * 100.
+		private const int PackedWeekMinimum = 100000;
+
 		private void InitSeasonTracks()
 		{
 			CakeRaceMenu.CurrentSeasonIndex = 0;
@@ -164,7 +177,7 @@ namespace RiseAndSwine.CakeRace
 
 		private bool HasWeeklyData()
 		{
-			return CakeRaceMenu.WeeklyTrackIdentifiers != null && CakeRaceMenu.WeeklyTrackIdentifiers.Length >= 7;
+			return CakeRaceMenu.WeeklyTrackIdentifiers != null && CakeRaceMenu.WeeklyTrackIdentifiers.Length >= TracksPerSeason;
 		}
 
 		public static bool IsWeeklyTrack(int index, string uniqueIdentifier, bool ignoreTutorial = false)
@@ -179,13 +192,13 @@ namespace RiseAndSwine.CakeRace
 
 		private int GenerateNewWeeklyTrackIndex()
 		{
-			if (CakeRaceMenu.WinCount >= 14)
+			if (CakeRaceMenu.WinCount >= RandomTrackWinThreshold)
 			{
-				currentWeeklyTrackIndex = UnityEngine.Random.Range(0, 7);
+				currentWeeklyTrackIndex = UnityEngine.Random.Range(0, TracksPerSeason);
 			}
 			else
 			{
-				currentWeeklyTrackIndex = CakeRaceMenu.WinCount % 7;
+				currentWeeklyTrackIndex = CakeRaceMenu.WinCount % TracksPerSeason;
 			}
 			return currentWeeklyTrackIndex;
 		}
@@ -195,12 +208,12 @@ namespace RiseAndSwine.CakeRace
 			string daysLeft = string.Format("{0}", SeasonDaysLeft());
 			Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(daysLeftLabelKey, null);
 			TextMeshHelper.UpdateTextMeshes(daysLeftLabel, string.Format(localeParameters.translation, daysLeft), false);
-			TextMeshHelper.Wrap(daysLeftLabel, 5);
+			TextMeshHelper.Wrap(daysLeftLabel, DaysLeftWrapLength);
 		}
 
 		private int SeasonDaysLeft()
 		{
-			return (0 - Singleton<TimeManager>.Instance.ServerTime.DayOfWeek + 7) % 7;
+			return (0 - Singleton<TimeManager>.Instance.ServerTime.DayOfWeek + DaysPerWeek) % DaysPerWeek;
 		}
 
 		public static int GetTrackIndex(string uniqueIdentifier, bool ignoreTutorial = false)
@@ -240,7 +253,7 @@ namespace RiseAndSwine.CakeRace
 		// already settled rather than mapped to a guessed year.
 		public static bool IsPackedWeek(int value)
 		{
-			return value >= 100000;
+			return value >= PackedWeekMinimum;
 		}
 
 		public static int CurrentCakeRaceWeek()

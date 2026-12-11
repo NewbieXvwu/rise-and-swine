@@ -12,6 +12,9 @@ namespace RiseAndSwine.Ui
 {
 	public class VisibilityConditionManager : Singleton<VisibilityConditionManager>
 	{
+		// December, the month the calendar-year conditions check for.
+		private const int December = 12;
+
 		private void Awake()
 		{
 			SetAsPersistant();
@@ -86,44 +89,44 @@ namespace RiseAndSwine.Ui
 			check[0] = (() => false);
 			check[1] = (() => m_levelManager != null && m_levelManager.ContraptionProto != null && m_levelManager.ContraptionProto.ValidateContraption() && m_levelManager.gameState != LevelManager.GameState.AutoBuilding && m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding && m_levelManager.gameState != LevelManager.GameState.ShowingUnlockedParts);
 			check[2] = (() => m_levelManager != null && m_levelManager.ContraptionRunning != null && m_levelManager.ContraptionRunning.HasEngine && m_levelManager.ContraptionRunning.EnginePoweredPartTypeCount() > 1);
-			check[3] = (() => true);
-			check[4] = (() => m_levelManager != null && m_levelManager.gameState == LevelManager.GameState.PausedWhileRunning);
-			check[5] = (() => m_levelManager != null && m_levelManager.ContraptionProto.DynamicPartCount() > 0);
-			check[6] = (() => false);
-			check[7] = (() => true);
-			check[8] = (() => m_levelManager.gameState == LevelManager.GameState.PausedWhileRunning);
-			check[9] = (() => true);
-			check[10] = (() => true);
-			check[11] = (() => true);
-			check[12] = (() => true);
-			check[13] = (() => false);
-			check[14] = (() => m_levelManager != null && m_levelManager.AutoBuildUnlocked && m_levelManager.gameState != LevelManager.GameState.AutoBuilding && m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding && m_levelManager.gameState != LevelManager.GameState.ShowingUnlockedParts && !GameProgress.GetBool(autoBuild, false, GameProgress.Location.Local, null) && GameProgress.GetBool(ProgressKeys.PermanentBlueprint, false, GameProgress.Location.Local, null));
-			check[15] = (() => m_levelManager != null && m_levelManager.TutorialBookPage != null && m_levelManager.gameState != LevelManager.GameState.AutoBuilding && m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding && m_levelManager.gameState != LevelManager.GameState.ShowingUnlockedParts);
-			check[16] = (() => (m_levelManager != null && m_levelManager.gameState == LevelManager.GameState.AutoBuilding) || m_levelManager.gameState == LevelManager.GameState.SuperAutoBuilding);
-			check[17] = (() => m_levelManager != null && m_levelManager.ContraptionProto != null && m_levelManager.ContraptionProto.DynamicPartCount() > 0 && m_levelManager.gameState != LevelManager.GameState.AutoBuilding && m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding && m_levelManager.gameState != LevelManager.GameState.ShowingUnlockedParts);
-			check[18] = (() => m_levelManager != null && m_levelManager.gameState != LevelManager.GameState.AutoBuilding && m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding);
-			check[19] = (() => m_levelManager != null && m_levelManager.gameState != LevelManager.GameState.AutoBuilding && m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding && m_levelManager.gameState != LevelManager.GameState.ShowingUnlockedParts);
-			check[20] = (() => true);
-			check[21] = (() => chiefPigExploded);
-			check[22] = (() => m_levelManager != null && GameProgress.GetBool(autoBuild, false, GameProgress.Location.Local, null) && m_levelManager.gameState != LevelManager.GameState.AutoBuilding && m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding);
-			check[23] = (() => m_levelManager != null && m_levelManager.IsSandbox);
-			check[24] = (() => m_levelManager != null && m_levelManager.IsSandbox && m_levelManager.gameState != LevelManager.GameState.AutoBuilding && m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding && m_levelManager.gameState != LevelManager.GameState.ShowingUnlockedParts);
+			check[(int)VisibilityCondition.Condition.HasRockets] = (() => true);
+			check[(int)VisibilityCondition.Condition.IsPausedWhileRunning] = (() => m_levelManager != null && m_levelManager.gameState == LevelManager.GameState.PausedWhileRunning);
+			check[(int)VisibilityCondition.Condition.HasContraption] = (() => m_levelManager != null && m_levelManager.ContraptionProto.DynamicPartCount() > 0);
+			check[(int)VisibilityCondition.Condition.QuestModeCanBuild] = (() => false);
+			check[(int)VisibilityCondition.Condition.IsPuzzleMode] = (() => true);
+			check[(int)VisibilityCondition.Condition.ShowPauseMenuReplayButton] = (() => m_levelManager.gameState == LevelManager.GameState.PausedWhileRunning);
+			check[(int)VisibilityCondition.Condition.HasMotorWheels] = (() => true);
+			check[(int)VisibilityCondition.Condition.HasFans] = (() => true);
+			check[(int)VisibilityCondition.Condition.HasPropellers] = (() => true);
+			check[(int)VisibilityCondition.Condition.HasRotors] = (() => true);
+			check[(int)VisibilityCondition.Condition.ShowBuyBluePrintButton] = (() => false);
+			check[(int)VisibilityCondition.Condition.ShowAutoBuildButton] = (() => m_levelManager != null && m_levelManager.AutoBuildUnlocked && m_levelManager.gameState != LevelManager.GameState.AutoBuilding && m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding && m_levelManager.gameState != LevelManager.GameState.ShowingUnlockedParts && !GameProgress.GetBool(autoBuild, false, GameProgress.Location.Local, null) && GameProgress.GetBool(ProgressKeys.PermanentBlueprint, false, GameProgress.Location.Local, null));
+			check[(int)VisibilityCondition.Condition.ShowTutorialButton] = (() => m_levelManager != null && m_levelManager.TutorialBookPage != null && m_levelManager.gameState != LevelManager.GameState.AutoBuilding && m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding && m_levelManager.gameState != LevelManager.GameState.ShowingUnlockedParts);
+			check[(int)VisibilityCondition.Condition.IsAutoBuilding] = (() => (m_levelManager != null && m_levelManager.gameState == LevelManager.GameState.AutoBuilding) || m_levelManager.gameState == LevelManager.GameState.SuperAutoBuilding);
+			check[(int)VisibilityCondition.Condition.CanClearContraption] = (() => m_levelManager != null && m_levelManager.ContraptionProto != null && m_levelManager.ContraptionProto.DynamicPartCount() > 0 && m_levelManager.gameState != LevelManager.GameState.AutoBuilding && m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding && m_levelManager.gameState != LevelManager.GameState.ShowingUnlockedParts);
+			check[(int)VisibilityCondition.Condition.IsNotAutoBuilding] = (() => m_levelManager != null && m_levelManager.gameState != LevelManager.GameState.AutoBuilding && m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding);
+			check[(int)VisibilityCondition.Condition.ShowBuildModeButtons] = (() => m_levelManager != null && m_levelManager.gameState != LevelManager.GameState.AutoBuilding && m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding && m_levelManager.gameState != LevelManager.GameState.ShowingUnlockedParts);
+			check[(int)VisibilityCondition.Condition.ShopAvailable] = (() => true);
+			check[(int)VisibilityCondition.Condition.ChiefPigExploded] = (() => chiefPigExploded);
+			check[(int)VisibilityCondition.Condition.ShowSuperMechanicSwitch] = (() => m_levelManager != null && GameProgress.GetBool(autoBuild, false, GameProgress.Location.Local, null) && m_levelManager.gameState != LevelManager.GameState.AutoBuilding && m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding);
+			check[(int)VisibilityCondition.Condition.IsSandbox] = (() => m_levelManager != null && m_levelManager.IsSandbox);
+			check[(int)VisibilityCondition.Condition.ShowSchematicsButton] = (() => m_levelManager != null && m_levelManager.IsSandbox && m_levelManager.gameState != LevelManager.GameState.AutoBuilding && m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding && m_levelManager.gameState != LevelManager.GameState.ShowingUnlockedParts);
 			// Android only: Game Center is an iOS feature, so conditions 28 and 32 stay false.
-			check[28] = (() => false);
-			check[29] = (() => Singleton<BuildCustomizationLoader>.Instance.IsContentLimited);
-			check[30] = (() => Singleton<BuildCustomizationLoader>.Instance.IsHDVersion);
-			check[31] = (() => Singleton<BuildCustomizationLoader>.Instance.IsOdyssey);
-			check[32] = (() => false);
-			check[33] = (() => isCheat);
-			check[34] = (() => isDebug);
-			check[35] = (() => FreeLootCrate.FreeShopLootCrateCollected);
-			check[36] = CustomizationManager.HasNewParts;
-			check[37] = (() => lessCheats);
-			check[38] = (() => Singleton<NetworkManager>.IsInstantiated() && Singleton<NetworkManager>.Instance.HasNetworkAccess);
-			check[39] = (() => boughtFoD);
-			check[40] = (() => Singleton<DailyChallenge>.Instance.HasChallenge && Singleton<DailyChallenge>.Instance.Left == 0);
-			check[41] = (() => m_levelManager != null && m_levelManager.CurrentGameMode is CakeRaceMode);
-			check[42] = (() => Singleton<TimeManager>.IsInstantiated() && Singleton<TimeManager>.Instance.CurrentTime.Month == 12);
+			check[(int)VisibilityCondition.Condition.GameCenterAvailable] = (() => false);
+			check[(int)VisibilityCondition.Condition.IsFreeVersion] = (() => Singleton<BuildCustomizationLoader>.Instance.IsContentLimited);
+			check[(int)VisibilityCondition.Condition.IsHDVersion] = (() => Singleton<BuildCustomizationLoader>.Instance.IsHDVersion);
+			check[(int)VisibilityCondition.Condition.IsOdyssey] = (() => Singleton<BuildCustomizationLoader>.Instance.IsOdyssey);
+			check[(int)VisibilityCondition.Condition.IsIOS] = (() => false);
+			check[(int)VisibilityCondition.Condition.CheatsEnabled] = (() => isCheat);
+			check[(int)VisibilityCondition.Condition.IsDebugBuild] = (() => isDebug);
+			check[(int)VisibilityCondition.Condition.CollectedFreeShopLootcrate] = (() => FreeLootCrate.FreeShopLootCrateCollected);
+			check[(int)VisibilityCondition.Condition.HasNewParts] = CustomizationManager.HasNewParts;
+			check[(int)VisibilityCondition.Condition.LessCheats] = (() => lessCheats);
+			check[(int)VisibilityCondition.Condition.HasNetwork] = (() => Singleton<NetworkManager>.IsInstantiated() && Singleton<NetworkManager>.Instance.HasNetworkAccess);
+			check[(int)VisibilityCondition.Condition.BoughtFieldOfDreams] = (() => boughtFoD);
+			check[(int)VisibilityCondition.Condition.DailyChallengeComplete] = (() => Singleton<DailyChallenge>.Instance.HasChallenge && Singleton<DailyChallenge>.Instance.Left == 0);
+			check[(int)VisibilityCondition.Condition.IsCakeRaceMode] = (() => m_levelManager != null && m_levelManager.CurrentGameMode is CakeRaceMode);
+			check[(int)VisibilityCondition.Condition.IsDecember] = (() => Singleton<TimeManager>.IsInstantiated() && Singleton<TimeManager>.Instance.CurrentTime.Month == December);
 		}
 
 		private void InitializeEvents()

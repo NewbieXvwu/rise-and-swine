@@ -20,6 +20,11 @@ namespace RiseAndSwine.TestSupport
 	// new pipeline for comparison.
 	public static class AppConfigTestSupport
 	{
+		// A per-slot seed and a fixed sample count keep the generated reward
+		// text stable from run to run.
+		private const int SeedBase = 20261129;
+		private const int RewardSamples = 200;
+
 		private static readonly string[] SlotFields =
 		{
 			"chances",
@@ -295,9 +300,9 @@ namespace RiseAndSwine.TestSupport
 			foreach (object slotData in (List<object>)lootCrateRewards["data"])
 			{
 				object slot = CreateSlot((Dictionary<string, object>)slotData);
-				UnityEngine.Random.InitState(20261129 + slotIndex);
+				UnityEngine.Random.InitState(SeedBase + slotIndex);
 				text.Append("slot ").Append(slotIndex).Append(':');
-				for (int i = 0; i < 200; i++)
+				for (int i = 0; i < RewardSamples; i++)
 				{
 					var reward = (LootCrateRewards.SlotRewards)getRewards.Invoke(slot, null);
 					text.Append((int)reward.Type).Append(',')
