@@ -22,14 +22,11 @@ namespace RiseAndSwine.Construction
 	// The dictionaries enumerate in insertion order, which the samples print.
 	//
 	// It holds no reference to Contraption or to any of its fields. The
-	// methods that read the parts or the pig after other calls (the part
-	// queries, the activations and the switching of parts and engines) are
-	// given the contraption and read its m_parts and m_pig where and as often
-	// as Contraption's own bodies did: the IL proof only accepts a value
-	// passed in when nothing can run before the read, and SetEnabled and
-	// ProcessTouch run engine code it does not follow. Only InitializeEngines
-	// and ActivateParts, which read the list before anything else runs, are
-	// given it as an argument. The method bodies are the ones
+	// methods that read the parts or the pig are given the contraption and
+	// read its m_parts and m_pig where and as often as Contraption's own
+	// bodies did: the IL proof only accepts a value passed in when nothing can
+	// run before the read, and every such method runs a call (or a foreach's
+	// finally) before the read. The method bodies are the ones
 	// Contraption had, statement for statement. The connected components the
 	// engine switching reads belong to ContraptionJoints and reach these
 	// methods through each part's ConnectedComponent.
@@ -239,13 +236,13 @@ namespace RiseAndSwine.Construction
 					}
 				}
 				bool startAll = disabledToggleCount > 0;
-				ActivateParts((BasePart part) => part.Id == partId && part.EffectDirection() == direction && (startAll != part.IsEnabled() || !part.HasOnOffToggle()), owner.m_parts);
+				ActivateParts((BasePart part) => part.Id == partId && part.EffectDirection() == direction && (startAll != part.IsEnabled() || !part.HasOnOffToggle()), owner);
 			}
 		}
 
-		internal void ActivateParts(Func<BasePart, bool> predicate, List<BasePart> parts)
+		internal void ActivateParts(Func<BasePart, bool> predicate, Contraption owner)
 		{
-			foreach (BasePart part in new List<BasePart>(parts))
+			foreach (BasePart part in new List<BasePart>(owner.m_parts))
 			{
 				if (part && predicate(part))
 				{
@@ -396,9 +393,9 @@ namespace RiseAndSwine.Construction
 			}
 		}
 
-		internal void InitializeEngines(List<BasePart> parts)
+		internal void InitializeEngines(Contraption owner)
 		{
-			foreach (BasePart part in parts)
+			foreach (BasePart part in owner.m_parts)
 			{
 				part.InitializeEngine();
 			}

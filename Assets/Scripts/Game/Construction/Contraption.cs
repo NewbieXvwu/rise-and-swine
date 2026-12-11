@@ -231,7 +231,7 @@ namespace RiseAndSwine.Construction
 			m_joints.FindConnectedComponents(this);
 			m_joints.FindComponentsConnectedByRope(this);
 			CalculatePartPlacement();
-			m_power.InitializeEngines(m_parts);
+			m_power.InitializeEngines(this);
 			m_power.CountActiveParts(this);
 			if (m_currentGlue != Glue.Type.None)
 			{
@@ -315,7 +315,7 @@ namespace RiseAndSwine.Construction
 				// before the rope search, so they read the rope components of the
 				// previous search. Keep the two sequences apart.
 				m_joints.FindConnectedComponents(this);
-				m_power.InitializeEngines(m_parts);
+				m_power.InitializeEngines(this);
 				m_power.CountActiveParts(this);
 				m_joints.FindComponentsConnectedByRope(this);
 			}

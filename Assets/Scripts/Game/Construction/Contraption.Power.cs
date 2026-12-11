@@ -29,7 +29,7 @@ namespace RiseAndSwine.Construction
 
 		public void ActivatePartType(ResourceId partId, BasePart.Direction direction) => m_power.ActivatePartType(partId, direction, this);
 
-		public void ActivateParts(Func<BasePart, bool> predicate) => m_power.ActivateParts(predicate, m_parts);
+		public void ActivateParts(Func<BasePart, bool> predicate) => m_power.ActivateParts(predicate, this);
 
 		public void ActivateAllPoweredParts() => m_power.ActivateAllPoweredParts(this);
 
