@@ -9,7 +9,7 @@ namespace RiseAndSwine.Levels
 	{
 		private void Awake()
 		{
-			if (breakForce < 0.0001f)
+			if (m_breakForce < 0.0001f)
 			{
 			}
 			m_transform = transform;
@@ -25,7 +25,7 @@ namespace RiseAndSwine.Levels
 		public void Init(bool isKinematic)
 		{
 			m_isKinematic = isKinematic;
-			freezeOnEnd = false;
+			m_freezeOnEnd = false;
 			SaveState();
 			LoadState();
 		}
@@ -40,19 +40,19 @@ namespace RiseAndSwine.Levels
 				{
 					m_originalHingeJointValues = new HingeJointValues();
 				}
-				m_originalHingeJointValues.connectedBody = m_hingeJoint.connectedBody;
-				m_originalHingeJointValues.anchor = m_hingeJoint.anchor;
-				m_originalHingeJointValues.axis = m_hingeJoint.axis;
-				m_originalHingeJointValues.connectedAnchor = m_hingeJoint.connectedAnchor;
-				m_originalHingeJointValues.autoConfigureConnectedAnchor = m_hingeJoint.autoConfigureConnectedAnchor;
-				m_originalHingeJointValues.useMotor = m_hingeJoint.useMotor;
-				m_originalHingeJointValues.motor = m_hingeJoint.motor;
-				m_originalHingeJointValues.useSpring = m_hingeJoint.useSpring;
-				m_originalHingeJointValues.spring = m_hingeJoint.spring;
-				m_originalHingeJointValues.useLimits = m_hingeJoint.useLimits;
-				m_originalHingeJointValues.limits = m_hingeJoint.limits;
-				m_originalHingeJointValues.breakForce = m_hingeJoint.breakForce;
-				m_originalHingeJointValues.breakTorque = m_hingeJoint.breakTorque;
+				m_originalHingeJointValues.ConnectedBody = m_hingeJoint.connectedBody;
+				m_originalHingeJointValues.Anchor = m_hingeJoint.anchor;
+				m_originalHingeJointValues.Axis = m_hingeJoint.axis;
+				m_originalHingeJointValues.ConnectedAnchor = m_hingeJoint.connectedAnchor;
+				m_originalHingeJointValues.AutoConfigureConnectedAnchor = m_hingeJoint.autoConfigureConnectedAnchor;
+				m_originalHingeJointValues.UseMotor = m_hingeJoint.useMotor;
+				m_originalHingeJointValues.Motor = m_hingeJoint.motor;
+				m_originalHingeJointValues.UseSpring = m_hingeJoint.useSpring;
+				m_originalHingeJointValues.Spring = m_hingeJoint.spring;
+				m_originalHingeJointValues.UseLimits = m_hingeJoint.useLimits;
+				m_originalHingeJointValues.Limits = m_hingeJoint.limits;
+				m_originalHingeJointValues.BreakForce = m_hingeJoint.breakForce;
+				m_originalHingeJointValues.BreakTorque = m_hingeJoint.breakTorque;
 			}
 		}
 
@@ -92,21 +92,21 @@ namespace RiseAndSwine.Levels
 			{
 				return;
 			}
-			m_hingeJoint.autoConfigureConnectedAnchor = m_originalHingeJointValues.autoConfigureConnectedAnchor;
-			m_hingeJoint.connectedBody = m_originalHingeJointValues.connectedBody;
-			m_hingeJoint.anchor = m_originalHingeJointValues.anchor;
-			m_hingeJoint.axis = m_originalHingeJointValues.axis;
-			m_hingeJoint.connectedAnchor = m_originalHingeJointValues.connectedAnchor;
-			m_hingeJoint.motor = m_originalHingeJointValues.motor;
-			m_hingeJoint.useMotor = m_originalHingeJointValues.useMotor;
-			m_hingeJoint.spring = m_originalHingeJointValues.spring;
-			m_hingeJoint.useSpring = m_originalHingeJointValues.useSpring;
-			m_hingeJoint.limits = m_originalHingeJointValues.limits;
-			m_hingeJoint.useLimits = m_originalHingeJointValues.useLimits;
-			m_hingeJoint.breakForce = m_originalHingeJointValues.breakForce;
-			m_hingeJoint.breakTorque = m_originalHingeJointValues.breakTorque;
-			m_hingeJoint.enableCollision = m_originalHingeJointValues.enableCollision;
-			m_hingeJoint.enablePreprocessing = m_originalHingeJointValues.enablePreprocessing;
+			m_hingeJoint.autoConfigureConnectedAnchor = m_originalHingeJointValues.AutoConfigureConnectedAnchor;
+			m_hingeJoint.connectedBody = m_originalHingeJointValues.ConnectedBody;
+			m_hingeJoint.anchor = m_originalHingeJointValues.Anchor;
+			m_hingeJoint.axis = m_originalHingeJointValues.Axis;
+			m_hingeJoint.connectedAnchor = m_originalHingeJointValues.ConnectedAnchor;
+			m_hingeJoint.motor = m_originalHingeJointValues.Motor;
+			m_hingeJoint.useMotor = m_originalHingeJointValues.UseMotor;
+			m_hingeJoint.spring = m_originalHingeJointValues.Spring;
+			m_hingeJoint.useSpring = m_originalHingeJointValues.UseSpring;
+			m_hingeJoint.limits = m_originalHingeJointValues.Limits;
+			m_hingeJoint.useLimits = m_originalHingeJointValues.UseLimits;
+			m_hingeJoint.breakForce = m_originalHingeJointValues.BreakForce;
+			m_hingeJoint.breakTorque = m_originalHingeJointValues.BreakTorque;
+			m_hingeJoint.enableCollision = m_originalHingeJointValues.EnableCollision;
+			m_hingeJoint.enablePreprocessing = m_originalHingeJointValues.EnablePreprocessing;
 		}
 
 		private void ResetRigidbody()

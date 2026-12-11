@@ -39,7 +39,7 @@ player configurations use the Editor's references. --player-define-sets adds
 the macOS IL2CPP player once more for each set of scripting defines a build
 script adds (tools/namecheck/expected/player-defines.txt, as
 tools/ci/compile-check.py), such as `macos-il2cpp+RS_PLAYER_REPLAY` for the
-replay player.
+replay player, so code only those players compile is compared too.
 
 With --namespace-map (the map NamespacePass apply --map writes), the head is
 the namespace pass: its sources are the base's with each moved file at its new
@@ -68,7 +68,13 @@ With --partial-split (a class split into partial files, H3g) or
 added that way without --added, and SourceProof compares the builds as a
 layout change (IlLayout, IlMoves). A layout change only adds files: a head
 that deletes a C# file, changes or deletes a script's .meta, or gives a new
-script .meta an execution order, is refused.
+script .meta an execution order, is refused. The base of a layout change may
+be a slice stacked on another split that has not merged yet: C# files the
+base has and the snapshot's DAG does not list are compiled on both sides, each
+into the assembly Unity compiles it into (the same inference), as long as
+each is a part file of a type the DAG compiles; any other file the DAG lacks,
+or a file the DAG lists that the base lacks, means the snapshot is from
+another revision, and is refused.
 
 The compile plan is the snapshot's: its response files, and the asmdefs of
 the base for which assemblies a player includes (with Unity's `||` define
@@ -126,6 +132,7 @@ import os
 import shlex
 import shutil
 import subprocess
+import tempfile
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -492,8 +499,8 @@ def compile_input_changes(paths):
     response file under Assets (csc.rsp), a plugin assembly under Assets
     (a .dll, or its .meta: a reference, or a RoslynAnalyzer-labelled source
     generator or analyzer), anything under Packages (the manifest, the lock
-    file, embedded packages) and the player settings (scripting define
-    symbols)."""
+    file, embedded packages), the player settings (scripting define
+    symbols) and the Unity version (its compiler, references and defines)."""
     return sorted(p for p in paths if p.endswith((".asmdef", ".asmref"))
                   or p.startswith("Assets/") and p.endswith((".rsp", ".dll", ".dll.meta"))
                   or p.startswith("Packages/") or p in ("ProjectSettings/ProjectSettings.asset", "ProjectSettings/ProjectVersion.txt"))
@@ -732,6 +739,84 @@ def check_snapshot_inputs(snapshot, revs):
                      "compile plan would not show it. Make a snapshot of that revision.")
 
 
+def resolve_stacked(owners, base_files, declarations=None):
+    """(assembly -> [path], problems) for a layout change's base that the snapshot does not compile as it is.
+
+    A slice stacked on another split that has not merged yet has a base with
+    part files the snapshot's DAG does not list (owners: source path ->
+    assembly for every file the DAG's response files list; base_files: the
+    base's C# files under Assets). Only a part file is accepted:
+    `<Type>.<Part>.cs` beside a `<Type>.cs` the DAG compiles, whose top-level
+    types are all partial types the primary file declares partial
+    (declarations: path -> [(full name, partial, nested)] of the part and
+    primary files, from `SourceProof partials`), so an unrelated class with
+    a part's name is refused. A part is compiled on both sides into its
+    primary file's assembly as the DAG records it: a partial type is in one
+    assembly. Any other file the DAG lacks, or a file the DAG lists that the
+    base lacks, means the snapshot is from another revision, which is
+    refused."""
+    problems = [f"the compile-input snapshot compiles {path}, which the base does not have: it is from another revision"
+                for path in sorted(set(owners) - set(base_files))]
+    extras = {}
+    for path in sorted(set(base_files) - set(owners)):
+        name = os.path.basename(path)
+        primary = f"{os.path.dirname(path)}/{name.split('.')[0]}.cs"
+        if name.count(".") < 2 or primary not in owners:
+            problems.append(f"the compile-input snapshot does not compile {path}, which is not a part file of a type it compiles "
+                            f"(no {primary}): it is from another revision")
+            continue
+        if declarations is not None:
+            top = [(type_name, partial) for type_name, partial, nested in declarations.get(path, []) if not nested]
+            primary_partials = {type_name for type_name, partial, nested in declarations.get(primary, []) if partial and not nested}
+            strays = sorted(type_name for type_name, partial in top if not partial or type_name not in primary_partials)
+            if not top or strays:
+                problems.append(f"{path} is named like a part of {primary}, but declares {', '.join(strays) or 'no type'}, which is not a partial "
+                                "type that file declares: the snapshot is from another revision")
+                continue
+        extras.setdefault(owners[primary], []).append(path)
+    return extras, problems
+
+
+def declarations_at(rev, paths):
+    """path -> [(full name, partial, nested)] of the type declarations of files at a revision (SourceProof partials)."""
+    if not paths:
+        return {}
+    dotnet = find_dotnet()
+    subprocess.run([dotnet, "build", PROOF_PROJECT, "-c", "Release", "-v", "q", "--nologo"], check=True, capture_output=True)
+    with tempfile.TemporaryDirectory(prefix="rs-compare-il-partials-") as folder:
+        for path, text in git_blobs(rev, sorted(paths)).items():
+            os.makedirs(os.path.dirname(os.path.join(folder, path)), exist_ok=True)
+            with open(os.path.join(folder, path), "wb") as f:
+                f.write(text)
+        output = subprocess.run([dotnet, PROOF_DLL, "partials", "--root", folder, *sorted(paths)],
+                                capture_output=True, text=True, check=True).stdout
+    found = {}
+    for line in output.splitlines():
+        path, name, partial, nested = line.split("\t")
+        found.setdefault(path, []).append((name, partial == "partial", nested == "nested"))
+    return found
+
+
+def stacked_base(base, owners):
+    """resolve_stacked for the base revision, exiting on its problems."""
+    files = [p for p in tree_files(base) if p.endswith(".cs") and not unity_ignores(p)]
+    candidates = sorted(set(files) - set(owners))
+    primaries = {f"{os.path.dirname(p)}/{os.path.basename(p).split('.')[0]}.cs" for p in candidates}
+    extras, problems = resolve_stacked(owners, files, declarations_at(base, set(candidates) | (primaries & set(files))))
+    if problems:
+        sys.exit("compare_il.py: " + "; ".join(problems))
+    return extras
+
+
+def joined(*mappings):
+    """The union of assembly -> [path] mappings, each list sorted."""
+    result = {}
+    for mapping in mappings:
+        for name, paths in mapping.items():
+            result[name] = sorted(set(result.get(name, [])) | set(paths))
+    return result
+
+
 def check_snapshot(snapshot, revs, moves=None, added=()):
     """Explain a stale snapshot before csc fails with a wall of missing types."""
     if not os.path.isfile(os.path.join(snapshot, "manifest.json")):
@@ -785,26 +870,25 @@ def git_blobs(rev, paths):
     return blobs
 
 
-def plan(unity_project, dag, players, moves=None, added=(), rev="HEAD", revs=None):
-    """(configuration, assembly name, csc node, rsp args, sources) for each first-party assembly."""
+def plan(unity_project, dag, players, moves=None, added=(), revs=()):
+    """(configuration, assembly name, csc node, rsp args, sources) for each first-party assembly.
+
+    The first-party set, the asmdefs and the DAG's file list come from the
+    compared revisions (revs), not the checkout, which may be on another
+    branch or lack files."""
     moves = moves or {}
     back = {new: old for old, new in moves.items()}
     first_party = {back.get(f, f) for f in (first_party_at(revs) if revs else first_party_files.classify(ROOT)[0])}
     # The asmdefs of a compared revision, which check_compile_inputs keeps the
     # snapshot's, not of the checkout.
-    definitions = asmdefs(rev)
+    definitions = asmdefs(revs[0] if revs else "HEAD")
     nodes = csc_nodes(unity_project, dag)
     # A DAG from a revision with fewer files still compiles, without them.
     compiled = {a for name in nodes for a in read_rsp(rsp_path(unity_project, dag, name)) if is_source(a)}
     compiled |= {moves[a] for a in compiled if a in moves}
-    # The compared revisions' files, not the checkout's: in a split each side
-    # is planned from its own revision (and snapshot).
-    present = {p for r in revs for p in tree_files(r, "Assets")} if revs else None
-    if present is not None:
-        tracked = sorted(p for p in present if p.endswith(".cs") and not unity_ignores(p))
-    else:
-        tracked = subprocess.run(["git", "ls-files", "-z", "--", "Assets/*.cs"], cwd=ROOT,
-                                 capture_output=True, check=True).stdout.decode("utf-8").split("\0")
+    files = {rev: {p for p in tree_files(rev) if p.endswith(".cs") and not unity_ignores(p)} for rev in revs}
+    tracked = set().union(*files.values()) if files else set(subprocess.run(
+        ["git", "ls-files", "-z", "--", "Assets/*.cs"], cwd=ROOT, capture_output=True, check=True).stdout.decode("utf-8").split("\0"))
     missing = sorted(p for p in tracked if p and p not in compiled and p not in added)
     if missing:
         sys.exit(f"compare_il.py: the {dag} DAG compiles none of these files, so it is from another revision; "
@@ -815,10 +899,10 @@ def plan(unity_project, dag, players, moves=None, added=(), rev="HEAD", revs=Non
         sources = [a for a in args if is_source(a)]
         if not first_party.intersection(sources):
             continue
-        if any(s not in present and moves.get(s, s) not in present if present is not None
-               else not os.path.isfile(os.path.join(ROOT, s)) and not os.path.isfile(os.path.join(ROOT, moves.get(s, s)))
-               for s in sources):
-            sys.exit(f"compare_il.py: {dag}/{name}.rsp lists files the compared revision does not have; "
+        absent = [s for s in sources for rev, have in files.items() if s not in have and moves.get(s, s) not in have] if files else \
+            [s for s in sources if not os.path.isfile(os.path.join(ROOT, s)) and not os.path.isfile(os.path.join(ROOT, moves.get(s, s)))]
+        if absent:
+            sys.exit(f"compare_il.py: {dag}/{name}.rsp lists files a compared revision does not have (first: {absent[0]}); "
                      "let Unity compile this revision there first")
         jobs.append(("editor", name, node, args, sources))
         for configuration, defines in players.items():
@@ -1094,8 +1178,13 @@ def main():
             args.head_inputs or args.inputs, args.unity_project, (args.head,))
     else:
         base_project = head_project = snapshot_inputs.resolve(args.inputs, args.unity_project, (args.base, args.head))
-    added = new_files(args.base, args.head, args.added, layout_change, dag_owners(base_project, args.dag))
-    added_paths = {path for paths in added.values() for path in paths}
+    owners = dag_owners(base_project, args.dag)
+    added = new_files(args.base, args.head, args.added, layout_change, owners)
+    # A layout change stacked on another split that has not merged: the base's
+    # part files the snapshot lacks are compiled on both sides.
+    stacked = stacked_base(args.base, owners) if layout_change else {}
+    head_extra = joined(stacked, added)
+    added_paths = {path for paths in head_extra.values() for path in paths}
     if split:
         # The split changes what Unity compiles on purpose, but only by its new
         # asmdefs: anything else is refused, and each side is held to the
@@ -1117,9 +1206,8 @@ def main():
             check_snapshot(head_project, (args.head,))
 
     players = player_defines(base_project, args.player_dag, args.player_define_sets) if args.player_dag else {}
-    jobs = plan(base_project, args.dag, players, moves, added_paths, args.base,
-                (args.base,) if split else (args.base, args.head))
-    unknown = sorted(set(added) - {job[1] for job in jobs})
+    jobs = plan(base_project, args.dag, players, moves, added_paths, (args.base,) if split else (args.base, args.head))
+    unknown = sorted(set(head_extra) - {job[1] for job in jobs})
     if unknown:
         sys.exit(f"compare_il.py: the head adds files to assemblies the DAG does not compile: {', '.join(unknown)}")
     if args.synthesize_split:
@@ -1129,7 +1217,7 @@ def main():
         head_jobs = synthesize(jobs, split[0], split[1], args.synthesize_split)
     elif head_project != base_project:
         head_players = player_defines(head_project, args.player_dag, args.player_define_sets) if args.player_dag else {}
-        head_jobs = plan(head_project, args.dag, head_players, rev=args.head, revs=(args.head,))
+        head_jobs = plan(head_project, args.dag, head_players, revs=(args.head,))
     else:
         head_jobs = jobs
     if split:
@@ -1143,6 +1231,8 @@ def main():
     # The --paths methods are the game's, whatever its assembly is called.
     game = game_name({job[1] for job in jobs})
     print_symbols(jobs, dotnet, game, moves, added_paths)
+    for name, files in sorted(stacked.items()):
+        print(f"In the base but not in the snapshot (a stacked split), compiled into {name} on both sides: {', '.join(files)}")
     for name, files in sorted(added.items()):
         print(f"New in the head, compiled into {name}: {', '.join(files)}")
     tree = os.path.join(work, "tree")
@@ -1150,7 +1240,7 @@ def main():
         print(f"Building {side} ({rev})", flush=True)
         export(rev, tree)
         build(side_jobs, project, tree, os.path.join(work, side), moves if side == "head" else None,
-              added if side == "head" else None)
+              head_extra if side == "head" else stacked)
     shutil.rmtree(tree)
 
     def search_of(side_jobs, project, configuration):
