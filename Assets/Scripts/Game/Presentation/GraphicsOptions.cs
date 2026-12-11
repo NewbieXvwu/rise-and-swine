@@ -34,32 +34,32 @@ namespace RiseAndSwine.Presentation
 
 		public static int Msaa
 		{
-			get { return GraphicsOptions.SnapMsaa(GraphicsOptions.s_msaa.Value); }
-			set { GraphicsOptions.s_msaa.Value = GraphicsOptions.SnapMsaa(value); }
+			get { return SnapMsaa(s_msaa.Value); }
+			set { s_msaa.Value = SnapMsaa(value); }
 		}
 
 		public static bool Rcas
 		{
-			get { return GraphicsOptions.s_rcas.Value; }
-			set { GraphicsOptions.s_rcas.Value = value; }
+			get { return s_rcas.Value; }
+			set { s_rcas.Value = value; }
 		}
 
 		public static float RcasStops
 		{
-			get { return Mathf.Clamp(GraphicsOptions.s_rcasStops.Value, 0f, MaxRcasStops); }
-			set { GraphicsOptions.s_rcasStops.Value = Mathf.Clamp(value, 0f, MaxRcasStops); }
+			get { return Mathf.Clamp(s_rcasStops.Value, 0f, MaxRcasStops); }
+			set { s_rcasStops.Value = Mathf.Clamp(value, 0f, MaxRcasStops); }
 		}
 
 		public static bool Bicubic
 		{
-			get { return GraphicsOptions.s_bicubic.Value; }
-			set { GraphicsOptions.s_bicubic.Value = value; }
+			get { return s_bicubic.Value; }
+			set { s_bicubic.Value = value; }
 		}
 
 		public static bool PhysicsInterpolation
 		{
-			get { return GraphicsOptions.s_physicsInterpolation.Value; }
-			set { GraphicsOptions.s_physicsInterpolation.Value = value; }
+			get { return s_physicsInterpolation.Value; }
+			set { s_physicsInterpolation.Value = value; }
 		}
 
 		// Desktop-only: phones have no settings panel, and the counter would only
@@ -67,38 +67,38 @@ namespace RiseAndSwine.Presentation
 		// copied from a desktop machine cannot turn it on.
 		public static bool ShowFps
 		{
-			get { return DeviceInfo.IsDesktop && GraphicsOptions.s_showFps.Value; }
-			set { GraphicsOptions.s_showFps.Value = DeviceInfo.IsDesktop && value; }
+			get { return DeviceInfo.IsDesktop && s_showFps.Value; }
+			set { s_showFps.Value = DeviceInfo.IsDesktop && value; }
 		}
 
 		public static bool VSync
 		{
-			get { return GraphicsOptions.s_vsync.Value; }
-			set { GraphicsOptions.s_vsync.Value = value; }
+			get { return s_vsync.Value; }
+			set { s_vsync.Value = value; }
 		}
 
 		public static int FrameRateCap
 		{
-			get { return Mathf.Max(0, GraphicsOptions.s_frameRateCap.Value); }
-			set { GraphicsOptions.s_frameRateCap.Value = Mathf.Max(0, value); }
+			get { return Mathf.Max(0, s_frameRateCap.Value); }
+			set { s_frameRateCap.Value = Mathf.Max(0, value); }
 		}
 
 		public static float MusicVolume
 		{
-			get { return Mathf.Clamp01(GraphicsOptions.s_musicVolume.Value); }
-			set { GraphicsOptions.s_musicVolume.Value = Mathf.Clamp01(value); }
+			get { return Mathf.Clamp01(s_musicVolume.Value); }
+			set { s_musicVolume.Value = Mathf.Clamp01(value); }
 		}
 
 		public static float SfxVolume
 		{
-			get { return Mathf.Clamp01(GraphicsOptions.s_sfxVolume.Value); }
-			set { GraphicsOptions.s_sfxVolume.Value = Mathf.Clamp01(value); }
+			get { return Mathf.Clamp01(s_sfxVolume.Value); }
+			set { s_sfxVolume.Value = Mathf.Clamp01(value); }
 		}
 
 		public static bool CartoonCursor
 		{
-			get { return GraphicsOptions.s_cartoonCursor.Value; }
-			set { GraphicsOptions.s_cartoonCursor.Value = value; }
+			get { return s_cartoonCursor.Value; }
+			set { s_cartoonCursor.Value = value; }
 		}
 
 		// Interpolation mode for contraption parts, pigs and level props. It renders
@@ -107,33 +107,33 @@ namespace RiseAndSwine.Presentation
 		{
 			get
 			{
-				return (!GraphicsOptions.PhysicsInterpolation) ? RigidbodyInterpolation.None : RigidbodyInterpolation.Interpolate;
+				return (!PhysicsInterpolation) ? RigidbodyInterpolation.None : RigidbodyInterpolation.Interpolate;
 			}
 		}
 
 		public static void ResetToDefaults()
 		{
-			GraphicsOptions.s_suppressEvents = true;
-			for (int i = 0; i < GraphicsOptions.s_all.Length; i++)
+			s_suppressEvents = true;
+			for (int i = 0; i < s_all.Length; i++)
 			{
-				GraphicsOptions.s_all[i].Reset();
+				s_all[i].Reset();
 			}
-			GraphicsOptions.s_suppressEvents = false;
-			GraphicsOptions.RaiseChanged();
+			s_suppressEvents = false;
+			RaiseChanged();
 		}
 
 		public static void EnsureLoaded()
 		{
-			if (GraphicsOptions.s_loaded || !UserSettings.IsReady)
+			if (s_loaded || !UserSettings.IsReady)
 			{
 				return;
 			}
-			GraphicsOptions.s_loaded = true;
-			for (int i = 0; i < GraphicsOptions.s_all.Length; i++)
+			s_loaded = true;
+			for (int i = 0; i < s_all.Length; i++)
 			{
-				GraphicsOptions.s_all[i].Load();
+				s_all[i].Load();
 			}
-			GraphicsOptions.RaiseChanged();
+			RaiseChanged();
 		}
 
 		// Option changes are written to Settings.xml in one go a moment after the
@@ -141,18 +141,18 @@ namespace RiseAndSwine.Presentation
 		// event). Called by DesktopGraphicsPipeline every frame and on quit.
 		public static void FlushIfDue(bool force)
 		{
-			if (!GraphicsOptions.s_dirty || !UserSettings.IsReady)
+			if (!s_dirty || !UserSettings.IsReady)
 			{
 				return;
 			}
-			if (!force && Time.unscaledTime - GraphicsOptions.s_lastChangeTime < 0.5f)
+			if (!force && Time.unscaledTime - s_lastChangeTime < 0.5f)
 			{
 				return;
 			}
-			GraphicsOptions.s_dirty = false;
-			for (int i = 0; i < GraphicsOptions.s_all.Length; i++)
+			s_dirty = false;
+			for (int i = 0; i < s_all.Length; i++)
 			{
-				GraphicsOptions.s_all[i].Flush();
+				s_all[i].Flush();
 			}
 		}
 
@@ -175,9 +175,9 @@ namespace RiseAndSwine.Presentation
 
 		private static void RaiseChanged()
 		{
-			if (!GraphicsOptions.s_suppressEvents && GraphicsOptions.Changed != null)
+			if (!s_suppressEvents && Changed != null)
 			{
-				GraphicsOptions.Changed();
+				Changed();
 			}
 		}
 
@@ -189,14 +189,14 @@ namespace RiseAndSwine.Presentation
 		{
 			StaticState.ResetOnPlay(() =>
 			{
-				GraphicsOptions.Changed = null;
-				GraphicsOptions.s_loaded = false;
-				GraphicsOptions.s_suppressEvents = false;
-				GraphicsOptions.s_dirty = false;
-				GraphicsOptions.s_lastChangeTime = 0f;
-				for (int i = 0; i < GraphicsOptions.s_all.Length; i++)
+				Changed = null;
+				s_loaded = false;
+				s_suppressEvents = false;
+				s_dirty = false;
+				s_lastChangeTime = 0f;
+				for (int i = 0; i < s_all.Length; i++)
 				{
-					GraphicsOptions.s_all[i].Unload();
+					s_all[i].Unload();
 				}
 			});
 		}
@@ -238,17 +238,17 @@ namespace RiseAndSwine.Presentation
 
 		private static readonly IOption[] s_all = new IOption[]
 		{
-			GraphicsOptions.s_msaa,
-			GraphicsOptions.s_rcas,
-			GraphicsOptions.s_rcasStops,
-			GraphicsOptions.s_bicubic,
-			GraphicsOptions.s_physicsInterpolation,
-			GraphicsOptions.s_showFps,
-			GraphicsOptions.s_vsync,
-			GraphicsOptions.s_frameRateCap,
-			GraphicsOptions.s_musicVolume,
-			GraphicsOptions.s_sfxVolume,
-			GraphicsOptions.s_cartoonCursor
+			s_msaa,
+			s_rcas,
+			s_rcasStops,
+			s_bicubic,
+			s_physicsInterpolation,
+			s_showFps,
+			s_vsync,
+			s_frameRateCap,
+			s_musicVolume,
+			s_sfxVolume,
+			s_cartoonCursor
 		};
 
 		private interface IOption
@@ -275,21 +275,21 @@ namespace RiseAndSwine.Presentation
 			{
 				get
 				{
-					GraphicsOptions.EnsureLoaded();
+					EnsureLoaded();
 					return m_value;
 				}
 				set
 				{
-					GraphicsOptions.EnsureLoaded();
+					EnsureLoaded();
 					if (m_value.Equals(value))
 					{
 						return;
 					}
 					m_value = value;
 					m_dirty = true;
-					GraphicsOptions.s_dirty = true;
-					GraphicsOptions.s_lastChangeTime = Time.unscaledTime;
-					GraphicsOptions.RaiseChanged();
+					s_dirty = true;
+					s_lastChangeTime = Time.unscaledTime;
+					RaiseChanged();
 				}
 			}
 

@@ -75,12 +75,12 @@ namespace RiseAndSwine.Ui
 			pill.style.backgroundColor = face;
 			pill.style.borderBottomWidth = theme.lip;
 			pill.style.borderBottomColor = edge;
-			Label label = UiControls.Title(theme, text, theme.controlTextSize, textColor);
+			Label label = Title(theme, text, theme.controlTextSize, textColor);
 			label.name = "text";
 			label.style.unityTextAlign = TextAnchor.MiddleCenter;
 			label.style.whiteSpace = WhiteSpace.NoWrap;
 			pill.Add(label);
-			UiControls.PressFeedback(pill);
+			PressFeedback(pill);
 			return pill;
 		}
 
@@ -208,7 +208,7 @@ namespace RiseAndSwine.Ui
 					item.style.alignItems = Align.Center;
 					RuntimeUi.Padding(item, 0f, 12f);
 					RuntimeUi.Radius(item, (theme.controlHeight - 6f) * 0.5f);
-					Label label = UiControls.Title(theme, options[i], theme.controlTextSize, theme.trackText);
+					Label label = Title(theme, options[i], theme.controlTextSize, theme.trackText);
 					label.name = "text";
 					label.style.whiteSpace = WhiteSpace.NoWrap;
 					item.Add(label);
@@ -285,8 +285,8 @@ namespace RiseAndSwine.Ui
 				RuntimeUi.Border(m_knob, 3f, theme.accentEdge);
 				track.Add(m_knob);
 				m_track = track;
-				m_value = UiControls.Slider.Clamp01(value);
-				m_label = UiControls.Title(theme, string.Empty, theme.controlTextSize, theme.text);
+				m_value = Clamp01(value);
+				m_label = Title(theme, string.Empty, theme.controlTextSize, theme.text);
 				m_label.style.width = 52f;
 				m_label.style.unityTextAlign = TextAnchor.MiddleRight;
 				m_label.style.whiteSpace = WhiteSpace.NoWrap;
@@ -307,7 +307,7 @@ namespace RiseAndSwine.Ui
 
 			public void Set(float value)
 			{
-				m_value = UiControls.Slider.Clamp01(value);
+				m_value = Clamp01(value);
 				Refresh();
 			}
 
@@ -414,7 +414,7 @@ namespace RiseAndSwine.Ui
 			textColumn.style.marginRight = 12f;
 			textColumn.style.paddingTop = 2f;
 			textColumn.style.paddingBottom = 2f;
-			Label titleLabel = UiControls.Title(theme, title, theme.titleSize, theme.text);
+			Label titleLabel = Title(theme, title, theme.titleSize, theme.text);
 			titleLabel.name = "title";
 			textColumn.Add(titleLabel);
 			if (!string.IsNullOrEmpty(description))

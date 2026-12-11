@@ -39,7 +39,7 @@ namespace RiseAndSwine.Presentation
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			DesktopGraphicsPipeline.Instance = null;
+			Instance = null;
 		}
 
 		public static DesktopGraphicsPipeline Instance { get; private set; }
@@ -67,7 +67,7 @@ namespace RiseAndSwine.Presentation
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 		private static void Bootstrap()
 		{
-			if (DesktopGraphicsPipeline.Instance != null)
+			if (Instance != null)
 			{
 				return;
 			}
@@ -79,7 +79,7 @@ namespace RiseAndSwine.Presentation
 
 		private void Awake()
 		{
-			DesktopGraphicsPipeline.Instance = this;
+			Instance = this;
 			m_pipelineAsset = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
 			if (m_pipelineAsset == null)
 			{
@@ -128,9 +128,9 @@ namespace RiseAndSwine.Presentation
 			{
 				m_pipelineAsset.msaaSampleCount = m_assetMsaa;
 			}
-			if (DesktopGraphicsPipeline.Instance == this)
+			if (Instance == this)
 			{
-				DesktopGraphicsPipeline.Instance = null;
+				Instance = null;
 			}
 		}
 
@@ -163,7 +163,7 @@ namespace RiseAndSwine.Presentation
 			if (m_interpolationDirty)
 			{
 				m_interpolationDirty = false;
-				DesktopGraphicsPipeline.ApplyRigidbodyInterpolation();
+				ApplyRigidbodyInterpolation();
 			}
 			UpdateRcas();
 		}
@@ -183,7 +183,7 @@ namespace RiseAndSwine.Presentation
 			if (m_appliedInterpolation != GraphicsOptions.PhysicsInterpolation)
 			{
 				m_appliedInterpolation = GraphicsOptions.PhysicsInterpolation;
-				DesktopGraphicsPipeline.ApplyRigidbodyInterpolation();
+				ApplyRigidbodyInterpolation();
 			}
 			ApplyCursor();
 			m_appliedBackbufferMsaa = -1;

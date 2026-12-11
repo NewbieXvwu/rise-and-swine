@@ -11,7 +11,7 @@ namespace RiseAndSwine.Parts
 	{
 		public static T AddJoint<T>(this GameObject gameObject) where T : Joint
 		{
-			return JointDefaults.ResetAnchor(gameObject.AddComponent<T>());
+			return ResetAnchor(gameObject.AddComponent<T>());
 		}
 
 		public static T ResetAnchor<T>(T joint) where T : Joint

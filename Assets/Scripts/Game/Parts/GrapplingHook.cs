@@ -197,7 +197,7 @@ namespace RiseAndSwine.Parts
 				m_hookSolverIterations = (int)((float)m_hookRigidbody.solverIterations * HookSolverIterationFactor);
 			}
 			m_hookRigidbody.solverIterations = m_hookSolverIterations;
-			m_state = GrapplingHook.State.WindedUp;
+			m_state = State.WindedUp;
 			m_hookObject.SetActive(false);
 		}
 
@@ -215,7 +215,7 @@ namespace RiseAndSwine.Parts
 
 		private void Shoot()
 		{
-			m_state = GrapplingHook.State.Shoot;
+			m_state = State.Shoot;
 			m_enabled = true;
 			m_springVisualization.SetActive(true);
 			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookLaunch, transform.position);
@@ -235,10 +235,10 @@ namespace RiseAndSwine.Parts
 			{
 				Shoot();
 			}
-			else if (m_state == GrapplingHook.State.Shoot || m_state == GrapplingHook.State.Winding || m_state == GrapplingHook.State.Idle)
+			else if (m_state == State.Shoot || m_state == State.Winding || m_state == State.Idle)
 			{
 				Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookMiss, transform.position);
-				m_state = GrapplingHook.State.Rewind;
+				m_state = State.Rewind;
 				contraption.SetHangingFromHook(false, GetEntityId());
 				m_rewindStartTime = Time.time;
 			}
@@ -246,7 +246,7 @@ namespace RiseAndSwine.Parts
 
 		private void Update()
 		{
-			if (m_state != GrapplingHook.State.WindedUp && CachedRigidbody && m_hookRigidbody)
+			if (m_state != State.WindedUp && CachedRigidbody && m_hookRigidbody)
 			{
 				Vector3 partPosition = transform.position;
 				Vector3 hookPosition = m_hookObject.transform.position;
@@ -266,17 +266,17 @@ namespace RiseAndSwine.Parts
 			IgnoreCollisions();
 			switch (m_state)
 			{
-				case GrapplingHook.State.WindedUp:
+				case State.WindedUp:
 					if (!m_visualization.activeSelf && Time.time - m_plungerTimer > m_plungerResetTimer)
 					{
 						PlaySound(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookReset);
 						m_visualization.SetActive(true);
 					}
 					break;
-				case GrapplingHook.State.Shoot:
+				case State.Shoot:
 					if (m_hook.GetAttachType() != Hook.AttachType.None)
 					{
-						m_state = GrapplingHook.State.Winding;
+						m_state = State.Winding;
 						m_hookDistance = HookDistance();
 						Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookAttach, m_hookObject.transform.position);
 						m_loopingReelSound = Singleton<AudioManager>.Instance.SpawnLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookReeling, transform);
@@ -288,10 +288,10 @@ namespace RiseAndSwine.Parts
 					{
 						Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookMiss, transform.position);
 						m_rewindStartTime = Time.time;
-						m_state = GrapplingHook.State.Rewind;
+						m_state = State.Rewind;
 					}
 					break;
-				case GrapplingHook.State.Winding:
+				case State.Winding:
 					{
 						float hookDistance = HookDistance();
 						if (contraption.IsConnectedToPig(this, GetComponent<Collider>()))
@@ -323,7 +323,7 @@ namespace RiseAndSwine.Parts
 							if ((double)hookDistance > DetachDistanceFactor * (double)m_maxHookDistance)
 							{
 								PlaySound(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookDetach);
-								m_state = GrapplingHook.State.Rewind;
+								m_state = State.Rewind;
 								contraption.SetHangingFromHook(false, GetEntityId());
 							}
 							else
@@ -349,7 +349,7 @@ namespace RiseAndSwine.Parts
 						}
 						break;
 					}
-				case GrapplingHook.State.Rewind:
+				case State.Rewind:
 					if (m_joint != null)
 					{
 						if (m_loopingReelSound != null)
@@ -365,16 +365,16 @@ namespace RiseAndSwine.Parts
 						}
 						else
 						{
-							m_state = GrapplingHook.State.Detach;
+							m_state = State.Detach;
 						}
 					}
 					break;
-				case GrapplingHook.State.Detach:
+				case State.Detach:
 					if (m_loopingReelSound != null)
 					{
 						Singleton<AudioManager>.Instance.StopLoopingEffect(m_loopingReelSound.GetComponent<AudioSource>());
 					}
-					m_state = GrapplingHook.State.WindedUp;
+					m_state = State.WindedUp;
 					m_enabled = false;
 					InitializeGrapplingHook();
 					m_hookRigidbody.linearVelocity = Vector3.zero;
@@ -427,7 +427,7 @@ namespace RiseAndSwine.Parts
 
 		private bool m_canFire = true;
 
-		private GrapplingHook.State m_state;
+		private State m_state;
 
 		public float m_rewindingTime = DefaultRewindingTime;
 
