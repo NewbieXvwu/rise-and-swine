@@ -6341,10 +6341,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -447588891494894726}
-  messageTargetObject: {fileID: 1540580734201256}
-  targetComponent: CreditsScroller
-  methodToInvoke: LaunchPrivacyPolicy
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -17665,10 +17661,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -32741841061302905}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -94715,10 +94707,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -4604432112264886877}
-  messageTargetObject: {fileID: 1201674879351306}
-  targetComponent: CreditsMenu
-  methodToInvoke: CloseCredits
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
