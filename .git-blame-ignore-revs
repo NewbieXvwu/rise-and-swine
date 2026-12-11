@@ -160,3 +160,7 @@ f58afcac56da2d01bdc8809dda87a605bd748b47
 d6ec63e69c1ed415186c8106f7b088674fd693c6
 # Drop the same-type qualifiers in the files no open pull request changes (H5 1a, second pass)
 afb123bf77eaf36363961796dd4df49fbe7bf843
+# Rename the last decompiler locals in Bird and six other files (H2)
+084127ea0e7b423a8cd4ffbe3227efad679d9cea
+# Rename four methods to PascalCase (H3)
+316942ee1b2e40815983361c4d61a777e51eca64
