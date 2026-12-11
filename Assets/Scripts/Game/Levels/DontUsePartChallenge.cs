@@ -33,6 +33,6 @@ namespace RiseAndSwine.Levels
 		/// </summary>
 		public ResourceId PartId => LegacyPartIds.ToId(m_partType);
 
-		public BasePart.PartType m_partType;
+		public LegacyPartType m_partType;
 	}
 }

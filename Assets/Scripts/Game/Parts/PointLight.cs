@@ -29,11 +29,6 @@ namespace RiseAndSwine.Parts
 			return activated;
 		}
 
-		public override bool IsIntegralPart()
-		{
-			return false;
-		}
-
 		public override bool CanBeEnclosed()
 		{
 			return true;

@@ -6,7 +6,7 @@ namespace NameCheck;
 /// <summary>
 /// Every part in a contraption blueprint under Assets (the levels'
 /// `Assets/TextAsset/*_contraption*.bytes`, `Resources/menucontraptions`;
-/// not test fixtures) is a part: its `partType` number is a member of `BasePart.PartType` other
+/// not test fixtures) is a part: its `partType` number is a member of `LegacyPartType` other
 /// than `Unknown` and `MAX`. The game casts the number to the enum without
 /// checking it: an undefined one is dropped by `GameMode` and throws in
 /// `LevelManager` and `MenuContraptionController`. I2 (the resource IDs note)
@@ -21,7 +21,7 @@ internal static class ContraptionBlueprints
 	private const string UnitElement = "ContraptionDatasetUnit";
 	private const string PartTypeAttribute = "partType";
 
-	private const string PartTypeName = "BasePart.PartType";
+	private const string PartTypeName = PartTypeUses.EnumName;
 
 	// Members that are not parts.
 	private static readonly HashSet<string> NotParts = new(StringComparer.Ordinal) { "Unknown", "MAX" };

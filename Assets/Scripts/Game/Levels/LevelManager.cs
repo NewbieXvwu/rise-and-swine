@@ -1497,7 +1497,7 @@ namespace RiseAndSwine.Levels
 			List<ContraptionDataset.ContraptionDatasetUnit> datasetUnits = data.ContraptionDatasetList;
 			for (int unitIndex = 0; unitIndex < datasetUnits.Count; unitIndex++)
 			{
-				if (datasetUnits[unitIndex].partType == (int)BasePart.PartType.Pig)
+				if (datasetUnits[unitIndex].partType == (int)LegacyPartType.Pig)
 				{
 					targetPartIndex = unitIndex;
 					break;
@@ -1878,7 +1878,7 @@ namespace RiseAndSwine.Levels
 		{
 			[FormerlySerializedAs("type")]
 			[LevelDataName("type")]
-			public BasePart.PartType PartType;
+			public LegacyPartType PartType;
 
 			/// <summary>
 			/// The part, read from and written to the old integer
@@ -1891,7 +1891,7 @@ namespace RiseAndSwine.Levels
 				get => LegacyPartIds.ToId(PartType);
 				set
 				{
-					if (!LegacyPartIds.TryToLegacy(value, out BasePart.PartType partType))
+					if (!LegacyPartIds.TryToLegacy(value, out LegacyPartType partType))
 					{
 						Debug.LogError($"{nameof(PartCount)}: '{value}' has no part type to store; the count stays {PartType}.");
 						return;
@@ -1908,7 +1908,8 @@ namespace RiseAndSwine.Levels
 		// The original numbers, without the four states nothing requested or read
 		// (IngamePurchase 11, Purchasing 15, Snapshot 16, MechanicInfoScreen 17).
 		// A stale button event in InGameFlightMenu still stores two states by
-		// number, so never renumber.
+		// number, so never renumber: tools/namecheck freezes these numbers in
+		// expected/frozen-enums.txt.
 		public enum GameState
 		{
 			Undefined = 0,

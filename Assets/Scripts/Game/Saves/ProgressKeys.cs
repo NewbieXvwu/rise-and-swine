@@ -268,7 +268,7 @@
 		public static string DailyChallengeAdRevealed(int index) => string.Format("DailyChallenge_{0}_AdRevealed", index);
 
 		// The part families take a part's save name (LegacyPartIds.SaveName),
-		// the member name of BasePart.PartType the keys were built from: the
+		// the member name of LegacyPartType the keys were built from: the
 		// sandbox parts a player has and has not yet seen unlocked, globally
 		// and per sandbox level.
 		public static string SandboxParts(SaveName part) => "part_" + part;

@@ -2812,10 +2812,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: GoToMainMenu
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 1
@@ -3141,10 +3137,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 8969289234400676266}
-  messageTargetObject: {fileID: 1584941033737709}
-  targetComponent: AudioButton
-  methodToInvoke: ToggleAudio
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -3578,10 +3570,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: GoToMainMenu
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 1
@@ -4043,10 +4031,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -8310168888306071377}
-  messageTargetObject: {fileID: 1733362514897190}
-  targetComponent: EpisodeButton
-  methodToInvoke: GoToLevelSelection
-  messageParameter: Episode1LevelSelection
   eventToSend:
     m_event:
       m_eventType: 0
@@ -4560,10 +4544,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 4005970816397536534}
-  messageTargetObject: {fileID: 1584941033737709}
-  targetComponent: AudioButton
-  methodToInvoke: ToggleAudio
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
