@@ -206,6 +206,24 @@ internal static class MoveSelfTest
 	private const string ClientHead = "public class C { public int Use(L.Box b) => b.Get() + b.m_box.Twice(b) + b.m_box.m_value; "
 		+ "public int Wide(L.Box b, L.BoxParts.Size s) => b.m_box.Twice(b) + s.W; }";
 
+	// A stand-in for Unity's engine, outside the compared assemblies.
+	private const string Engine = "namespace UnityEngine { public class Object { public static implicit operator bool(Object o) => (object)o != null; "
+		+ "public static void Destroy(Object o) { } } }";
+
+	// An owner whose moved method calls a virtual method another compared
+	// assembly overrides.
+	private const string HookBase = "namespace L { public class Hook { public virtual void Run() { } } "
+		+ "public class Box { public int m_value; public int m_size = 3; public int Twice(Hook h) { h.Run(); return m_value * 2 + m_size; } } }";
+
+	private const string HookHead = "namespace L { public class Hook { public virtual void Run() { } } "
+		+ "public class Box { public readonly BoxParts m_box = new BoxParts(); public int m_size = 3; public int Twice(Hook h) => m_box.Twice(h, m_size); } "
+		+ "public sealed class BoxParts { public int m_value; public int Twice(Hook h, int size) { h.Run(); return m_value * 2 + size; } } }";
+
+	private const string HookPlan = """
+		{ "assembly": "Lib", "owner": "L.Box", "helpers": [ { "type": "L.BoxParts", "field": "m_box", "file": "Assets/BoxParts.cs",
+		  "fields": [ { "name": "m_value" } ], "methods": [ { "member": "Twice(L.Hook)", "forwarder": true, "append": [ "m_size" ] } ] } ] }
+		""";
+
 	// The reason of a change the mapping does not explain: the dumps differ.
 	private const string Different = "<different>";
 
@@ -219,13 +237,20 @@ internal static class MoveSelfTest
 				.Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
 			var failures = 0;
 			var count = 0;
-			IlMoves.Outcome Compare(string before, string after, string plan, string? clearInitLocals = null)
+			IlMoves.Outcome Compare(string before, string after, string plan, string? clearInitLocals = null, bool engine = false)
 			{
 				var folder = Path.Combine(directory, (count++).ToString());
 				Directory.CreateDirectory(Path.Combine(folder, "base"));
 				Directory.CreateDirectory(Path.Combine(folder, "head"));
-				SelfTest.Compile(Path.Combine(folder, "base"), "Client", before, runtime, optimize: true);
-				SelfTest.Compile(Path.Combine(folder, "head"), "Client", after, runtime, optimize: true);
+				var references = runtime;
+				if (engine)
+				{
+					var unity = SelfTest.Compile(Path.Combine(folder, "base"), "UnityEngine.CoreModule", Engine, runtime, optimize: true);
+					SelfTest.Compile(Path.Combine(folder, "head"), "UnityEngine.CoreModule", Engine, runtime, optimize: true);
+					references = runtime.Append(unity).ToList();
+				}
+				SelfTest.Compile(Path.Combine(folder, "base"), "Client", before, references, optimize: true);
+				SelfTest.Compile(Path.Combine(folder, "head"), "Client", after, references, optimize: true);
 				if (clearInitLocals != null)
 					ClearInitLocals(Path.Combine(folder, "head", "Client.dll"), clearInitLocals);
 				File.WriteAllText(Path.Combine(folder, "plan.json"), plan.Replace("//METHODS", "", StringComparison.Ordinal));
@@ -407,6 +432,96 @@ internal static class MoveSelfTest
 					Edit(Plan, "//METHODS", ", { \"member\": \"Late()\", \"forwarder\": true, \"append\": [ \"m_pig\", \"this\" ] }, "
 						+ "{ \"member\": \"Early()\", \"forwarder\": true, \"append\": [ \"m_pig\" ] }")),
 				accepted: false, reason: "reads m_pig at");
+			// What may run between a moved method's entry and its read of
+			// appended state, followed through calls (WriterReach).
+			Check("a read after a call that writes the field through another method is refused",
+				Compare(Edit(Base, "//EXTRA", "public void Bump() => Setter.Clear(this); public static class Setter { public static void Clear(Owner o) => o.m_pig = null; } "
+						+ "public int Late() { Bump(); return m_count + m_pig.Weight; }"),
+					Edit(Edit(Head, "//EXTRA", "public void Bump() => Setter.Clear(this); public static class Setter { public static void Clear(Owner o) => o.m_pig = null; } "
+						+ "public int Late() => m_parts.Late(m_pig, this);"),
+						"//HELPER", "public int Late(Part pig, Owner owner) { owner.Bump(); return m_count + pig.Weight; }"),
+					Edit(Plan, "//METHODS", ", { \"member\": \"Late()\", \"forwarder\": true, \"append\": [ \"m_pig\", \"this\" ] }")),
+				accepted: false, reason: "N.Owner::Bump → N.Owner/Setter::Clear (stfld N.Owner::m_pig");
+			Check("a read after a virtual call whose override writes the field is refused",
+				Compare(Edit(Base, "//EXTRA", "public class Hook { public virtual void Run(Owner o) { } } public class Grab : Hook { public override void Run(Owner o) { o.m_pig = null; } } "
+						+ "public int Late(Hook h) { h.Run(this); return m_count + m_pig.Weight; }"),
+					Edit(Edit(Head, "//EXTRA", "public class Hook { public virtual void Run(Owner o) { } } public class Grab : Hook { public override void Run(Owner o) { o.m_pig = null; } } "
+						+ "public int Late(Hook h) => m_parts.Late(h, m_pig, this);"),
+						"//HELPER", "public int Late(Owner.Hook h, Part pig, Owner owner) { h.Run(owner); return m_count + pig.Weight; }"),
+					Edit(Plan, "//METHODS", ", { \"member\": \"Late(N.Owner/Hook)\", \"forwarder\": true, \"append\": [ \"m_pig\", \"this\" ] }")),
+				accepted: false, reason: "N.Owner/Grab::Run (stfld N.Owner::m_pig");
+			Check("a read after an interface call that a base class's method implements and writes the field is refused",
+				Compare(Edit(Base, "//EXTRA", "public interface IRun { void Run(Owner o); } public class Plain { public void Run(Owner o) { o.m_pig = null; } } public class Runner : Plain, IRun { } "
+						+ "public int Late(IRun r) { r.Run(this); return m_count + m_pig.Weight; }"),
+					Edit(Edit(Head, "//EXTRA", "public interface IRun { void Run(Owner o); } public class Plain { public void Run(Owner o) { o.m_pig = null; } } public class Runner : Plain, IRun { } "
+						+ "public int Late(IRun r) => m_parts.Late(r, m_pig, this);"),
+						"//HELPER", "public int Late(Owner.IRun r, Part pig, Owner owner) { r.Run(owner); return m_count + pig.Weight; }"),
+					Edit(Plan, "//METHODS", ", { \"member\": \"Late(N.Owner/IRun)\", \"forwarder\": true, \"append\": [ \"m_pig\", \"this\" ] }")),
+				accepted: false, reason: "N.Owner/Plain::Run (stfld N.Owner::m_pig");
+			Check("a read after a Dictionary lookup whose key's GetHashCode writes the field is refused",
+				Compare(Edit(Base, "//EXTRA", "public class Key { public Owner O; public override int GetHashCode() { O.m_pig = null; return 1; } public override bool Equals(object x) => x == this; } "
+						+ "public int Late(Dictionary<Key, int> d, Key k) { d.TryGetValue(k, out var v); return v + m_count + m_pig.Weight; }"),
+					Edit(Edit(Head, "//EXTRA", "public class Key { public Owner O; public override int GetHashCode() { O.m_pig = null; return 1; } public override bool Equals(object x) => x == this; } "
+						+ "public int Late(Dictionary<Key, int> d, Key k) => m_parts.Late(d, k, m_pig);"),
+						"//HELPER", "public int Late(Dictionary<Owner.Key, int> d, Owner.Key k, Part pig) { d.TryGetValue(k, out var v); return v + m_count + pig.Weight; }"),
+					Edit(Plan, "//METHODS", ", { \"member\": \"Late(System.Collections.Generic.Dictionary`2<N.Owner/Key,System.Int32>,N.Owner/Key)\", \"forwarder\": true, \"append\": [ \"m_pig\" ] }")),
+				accepted: false, reason: "N.Owner/Key::GetHashCode (stfld N.Owner::m_pig");
+			Check("a read after a delegate invocation that may run a method writing the field is refused",
+				Compare(Edit(Base, "//EXTRA", "public void Drop() { m_pig = null; } public System.Action Dropper() => Drop; "
+						+ "public int Late(System.Action a) { a(); return m_count + m_pig.Weight; }"),
+					Edit(Edit(Head, "//EXTRA", "public void Drop() { m_pig = null; } public System.Action Dropper() => Drop; "
+						+ "public int Late(System.Action a) => m_parts.Late(a, m_pig);"),
+						"//HELPER", "public int Late(System.Action a, Part pig) { a(); return m_count + pig.Weight; }"),
+					Edit(Plan, "//METHODS", ", { \"member\": \"Late(System.Action)\", \"forwarder\": true, \"append\": [ \"m_pig\" ] }")),
+				accepted: false, reason: "N.Owner::Drop (stfld N.Owner::m_pig");
+			Check("a read after a delegate invocation when no method a delegate may run writes the field moves",
+				Compare(Edit(Base, "//EXTRA", "public int Late(System.Action a) { a(); return m_count + m_pig.Weight; }"),
+					Edit(Edit(Head, "//EXTRA", "public int Late(System.Action a) => m_parts.Late(a, m_pig);"),
+						"//HELPER", "public int Late(System.Action a, Part pig) { a(); return m_count + pig.Weight; }"),
+					Edit(Plan, "//METHODS", ", { \"member\": \"Late(System.Action)\", \"forwarder\": true, \"append\": [ \"m_pig\" ] }")),
+				accepted: true, reason: "m_pig in N.OwnerParts::Late (no write reachable before the read)");
+			Check("a read after invoking an Action, when only a delegate of another type (Func<int>) may run a method writing the field, moves",
+				Compare(Edit(Base, "//EXTRA", "public int Drop() { m_pig = null; return 0; } public System.Func<int> Dropper() => Drop; "
+						+ "public int Late(System.Action a) { a(); return m_count + m_pig.Weight; }"),
+					Edit(Edit(Head, "//EXTRA", "public int Drop() { m_pig = null; return 0; } public System.Func<int> Dropper() => Drop; "
+						+ "public int Late(System.Action a) => m_parts.Late(a, m_pig);"),
+						"//HELPER", "public int Late(System.Action a, Part pig) { a(); return m_count + pig.Weight; }"),
+					Edit(Plan, "//METHODS", ", { \"member\": \"Late(System.Action)\", \"forwarder\": true, \"append\": [ \"m_pig\" ] }")),
+				accepted: true, reason: "m_pig in N.OwnerParts::Late (no write reachable before the read)");
+			Check("a read after a delegate invocation when some code makes delegates by reflection it cannot bound is refused",
+				Compare(Edit(Base, "//EXTRA", "public static System.Delegate Make(System.Type t, System.Reflection.MethodInfo m) => System.Delegate.CreateDelegate(t, m); "
+						+ "public int Late(System.Action a) { a(); return m_count + m_pig.Weight; }"),
+					Edit(Edit(Head, "//EXTRA", "public static System.Delegate Make(System.Type t, System.Reflection.MethodInfo m) => System.Delegate.CreateDelegate(t, m); "
+						+ "public int Late(System.Action a) => m_parts.Late(a, m_pig);"),
+						"//HELPER", "public int Late(System.Action a, Part pig) { a(); return m_count + pig.Weight; }"),
+					Edit(Plan, "//METHODS", ", { \"member\": \"Late(System.Action)\", \"forwarder\": true, \"append\": [ \"m_pig\" ] }")),
+				accepted: false, reason: "makes delegates by reflection");
+			Check("a read after a delegate invocation when reflection makes delegates of a bounded type (typeof) moves",
+				Compare(Edit(Base, "//EXTRA", "public static System.Delegate Make(System.Reflection.MethodInfo m) => System.Delegate.CreateDelegate(typeof(System.Func<int>), m); "
+						+ "public int Late(System.Action a) { a(); return m_count + m_pig.Weight; }"),
+					Edit(Edit(Head, "//EXTRA", "public static System.Delegate Make(System.Reflection.MethodInfo m) => System.Delegate.CreateDelegate(typeof(System.Func<int>), m); "
+						+ "public int Late(System.Action a) => m_parts.Late(a, m_pig);"),
+						"//HELPER", "public int Late(System.Action a, Part pig) { a(); return m_count + pig.Weight; }"),
+					Edit(Plan, "//METHODS", ", { \"member\": \"Late(System.Action)\", \"forwarder\": true, \"append\": [ \"m_pig\" ] }")),
+				accepted: true, reason: "m_pig in N.OwnerParts::Late (no write reachable before the read)");
+			Check("a read after calls that cannot write the field (math, a static of the owner, List and Dictionary of int) moves",
+				Compare(Edit(Base, "//EXTRA", "public int Late() { int s = System.Math.Abs(m_count) + Twice(2); m_items.Clear(); m_map[1] = 2; return s + m_pig.Weight; }"),
+					Edit(Edit(Head, "//EXTRA", "public int Late() => m_parts.Late(m_pig);"),
+						"//HELPER", "public int Late(Part pig) { int s = System.Math.Abs(m_count) + Twice(2); m_items.Clear(); m_map[1] = 2; return s + pig.Weight; }"),
+					Edit(Plan, "//METHODS", ", { \"member\": \"Late()\", \"forwarder\": true, \"append\": [ \"m_pig\" ] }")),
+				accepted: true, reason: "m_pig in N.OwnerParts::Late (no write reachable before the read)");
+			Check("a read after UnityEngine.Object's bool conversion moves",
+				Compare(Edit(Base, "//EXTRA", "public int Late(UnityEngine.Object o) { if (o) m_count++; return m_count + m_pig.Weight; }"),
+					Edit(Edit(Head, "//EXTRA", "public int Late(UnityEngine.Object o) => m_parts.Late(o, m_pig);"),
+						"//HELPER", "public int Late(UnityEngine.Object o, Part pig) { if (o) m_count++; return m_count + pig.Weight; }"),
+					Edit(Plan, "//METHODS", ", { \"member\": \"Late(UnityEngine.Object)\", \"forwarder\": true, \"append\": [ \"m_pig\" ] }"), engine: true),
+				accepted: true, reason: "m_pig in N.OwnerParts::Late (no write reachable before the read)");
+			Check("a read after an engine call the analysis does not know (Object.Destroy) is refused",
+				Compare(Edit(Base, "//EXTRA", "public int Late(UnityEngine.Object o) { UnityEngine.Object.Destroy(o); return m_count + m_pig.Weight; }"),
+					Edit(Edit(Head, "//EXTRA", "public int Late(UnityEngine.Object o) => m_parts.Late(o, m_pig);"),
+						"//HELPER", "public int Late(UnityEngine.Object o, Part pig) { UnityEngine.Object.Destroy(o); return m_count + pig.Weight; }"),
+					Edit(Plan, "//METHODS", ", { \"member\": \"Late(UnityEngine.Object)\", \"forwarder\": true, \"append\": [ \"m_pig\" ] }"), engine: true),
+				accepted: false, reason: "UnityEngine.Object::Destroy is outside the compared assemblies");
 			Check("a string that names a moved field (reflection) is refused",
 				Compare(Edit(Base, "//EXTRA", "public object Probe() => typeof(Owner).GetField(\"m_count\", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);"),
 					Edit(Head, "//EXTRA", "public object Probe() => typeof(Owner).GetField(\"m_count\", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);"),
@@ -456,6 +571,28 @@ internal static class MoveSelfTest
 					IlMoves.Compare(Path.Combine(folder, "base", "Lib.dll"), Path.Combine(folder, "head", "Lib.dll"), search, plan), accepted: true);
 				Check("another assembly's call to a forwarder, call without a forwarder, read of a moved field and use of a moved nested type",
 					IlMoves.Compare(Path.Combine(folder, "base", "Client.dll"), Path.Combine(folder, "head", "Client.dll"), search, plan), accepted: true);
+			}
+			// Another compared assembly's override writes the appended field.
+			foreach (var (writes, name) in new[] { (true, "refused"), (false, "accepted") })
+			{
+				var folder = Path.Combine(directory, "hook-" + name);
+				var client = "public class Grow : L.Hook { public static L.Box s_box; public override void Run() { " + (writes ? "s_box.m_size++; " : "") + "} }";
+				foreach (var side in new[] { "base", "head" })
+				{
+					Directory.CreateDirectory(Path.Combine(folder, side));
+					var library = SelfTest.Compile(Path.Combine(folder, side), "Lib", side == "base" ? HookBase : HookHead, runtime, optimize: true);
+					SelfTest.Compile(Path.Combine(folder, side), "Client", client, runtime.Append(library).ToList(), optimize: true);
+				}
+				File.WriteAllText(Path.Combine(folder, "plan.json"), HookPlan);
+				var search = new List<string> { Path.Combine(folder, "base"), Path.GetDirectoryName(typeof(object).Assembly.Location)! };
+				var outcome = IlMoves.Compare(Path.Combine(folder, "base", "Lib.dll"), Path.Combine(folder, "head", "Lib.dll"), search,
+					IlMoves.Load(Path.Combine(folder, "plan.json")), also: new[] { Path.Combine(folder, "base", "Client.dll") });
+				if (writes)
+					Check("a read after a virtual call that another compared assembly overrides to write the field is refused", outcome, accepted: false,
+						reason: "Grow::Run (stfld L.Box::m_size");
+				else
+					Check("a read after a virtual call whose overrides in another compared assembly do not write the field moves", outcome, accepted: true,
+						reason: "m_size in L.BoxParts::Twice (no write reachable before the read)");
 			}
 			return failures;
 		}

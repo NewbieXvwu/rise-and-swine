@@ -55,11 +55,12 @@ namespace SourceProof;
 //
 // A moved method is given an appended field's value when it is called, where
 // it used to read the field at the point of use. A read is accepted only when
-// nothing on any path from the method's entry to it may write the field (no
-// call, `new`, static constructor or store to memory), or when the field
-// cannot change after construction (readonly, or private and written only by
-// the owner's constructors on their own object); the summary lists each
-// read. A string that names a moved member (a lookup by name) is refused.
+// no instruction on any path from the method's entry to it may write the
+// field, by what it may run transitively in the compared assemblies (the
+// owner's and the --also ones; WriterReach), or when the field cannot change
+// after construction (readonly, or private and written only by the owner's
+// constructors on their own object); the summary lists each read. A string
+// that names a moved member (a lookup by name) is refused.
 internal static class IlMoves
 {
 	public sealed record Plan(string Assembly, string Owner, List<Helper> Helpers, List<Lookup> Lookups);
@@ -149,23 +150,49 @@ internal static class IlMoves
 		element.TryGetProperty(key, out var value) && (value.ValueKind is JsonValueKind.True or JsonValueKind.False
 			? value.GetBoolean() : throw new ArgumentException($"\"{key}\" is not true or false"));
 
-	public static int Run(string basePath, string headPath, string? dumpDir, List<string> search, Plan plan)
+	public static int Run(string basePath, string headPath, string? dumpDir, List<string> search, Plan plan, IReadOnlyList<string> also)
 	{
-		var outcome = Compare(basePath, headPath, search, plan, dumpDir);
+		var outcome = Compare(basePath, headPath, search, plan, dumpDir, also);
 		Console.WriteLine($"{Path.GetFileName(basePath)}: {outcome.Message}");
 		return outcome.Identical ? 0 : 1;
 	}
 
 	public sealed record Outcome(bool Identical, string Message);
 
-	public static Outcome Compare(string basePath, string headPath, List<string> search, Plan plan, string? dumpDir = null)
+	// also: the base builds of the other assemblies compared with this one
+	// (the same configuration), whose code may write appended owner state.
+	public static Outcome Compare(string basePath, string headPath, List<string> search, Plan plan, string? dumpDir = null, IReadOnlyList<string>? also = null)
 	{
 		using var baseResolver = Resolver(search);
 		using var headResolver = Resolver(search);
 		using var baseAssembly = AssemblyDefinition.ReadAssembly(basePath, Parameters(baseResolver));
 		using var headAssembly = AssemblyDefinition.ReadAssembly(headPath, Parameters(headResolver));
+		// References between the compared assemblies resolve to these
+		// definitions, read before the move changes anything.
+		baseResolver.Register(baseAssembly);
+		var others = new List<AssemblyDefinition>();
+		try
+		{
+			foreach (var path in also ?? System.Array.Empty<string>())
+			{
+				var other = AssemblyDefinition.ReadAssembly(path, Parameters(baseResolver));
+				others.Add(other);
+				baseResolver.Register(other);
+			}
+			return Compare(baseAssembly, headAssembly, others.Select(a => a.MainModule).ToList(), plan, basePath, dumpDir);
+		}
+		finally
+		{
+			foreach (var other in others)
+				other.Dispose();
+		}
+	}
+
+	private static Outcome Compare(AssemblyDefinition baseAssembly, AssemblyDefinition headAssembly, List<ModuleDefinition> others, Plan plan,
+		string basePath, string? dumpDir)
+	{
 		var problems = new List<string>();
-		var mover = new Mover(plan, baseAssembly.MainModule, headAssembly.MainModule, problems);
+		var mover = new Mover(plan, baseAssembly.MainModule, headAssembly.MainModule, others, problems);
 		mover.Apply();
 		var lookups = new SortedSet<string>(StringComparer.Ordinal);
 		NamesInStrings(plan, baseAssembly.MainModule, "base", problems, lookups);
@@ -245,9 +272,39 @@ internal static class IlMoves
 		}
 	}
 
-	private static DefaultAssemblyResolver Resolver(List<string> search)
+	// A resolver that can be given assemblies already read, and finds the
+	// reference assemblies Bee compiles against (`Name.ref.dll`, such as
+	// URP's), which the default resolver does not look for.
+	private sealed class RegisteringResolver : DefaultAssemblyResolver
 	{
-		var resolver = new DefaultAssemblyResolver();
+		public void Register(AssemblyDefinition assembly) => RegisterAssembly(assembly);
+
+		public override AssemblyDefinition Resolve(AssemblyNameReference name, ReaderParameters parameters)
+		{
+			try
+			{
+				return base.Resolve(name, parameters);
+			}
+			catch (AssemblyResolutionException)
+			{
+				foreach (var directory in GetSearchDirectories())
+				{
+					var path = Path.Combine(directory, name.Name + ".ref.dll");
+					if (!File.Exists(path))
+						continue;
+					parameters.AssemblyResolver ??= this;
+					var assembly = AssemblyDefinition.ReadAssembly(path, parameters);
+					RegisterAssembly(assembly);
+					return assembly;
+				}
+				throw;
+			}
+		}
+	}
+
+	private static RegisteringResolver Resolver(List<string> search)
+	{
+		var resolver = new RegisteringResolver();
 		foreach (var directory in search)
 			resolver.AddSearchDirectory(directory);
 		return resolver;
@@ -315,6 +372,7 @@ internal static class IlMoves
 		private readonly Plan m_plan;
 		private readonly ModuleDefinition m_module;
 		private readonly ModuleDefinition m_head;
+		private readonly List<ModuleDefinition> m_others;
 		private readonly List<string> m_problems;
 		private readonly List<HelperState> m_helpers = new();
 		private readonly Dictionary<string, MovedField> m_fieldsByName = new(StringComparer.Ordinal);
@@ -330,14 +388,16 @@ internal static class IlMoves
 		private readonly Dictionary<string, FieldDefinition> m_appendedFields = new(StringComparer.Ordinal);
 		private TypeDefinition? m_owner;
 		private TypeDefinition? m_headOwner;
+		private WriterReach? m_reach;
 		private int m_rewritten;
 		private int m_generated;
 
-		public Mover(Plan plan, ModuleDefinition module, ModuleDefinition head, List<string> problems)
+		public Mover(Plan plan, ModuleDefinition module, ModuleDefinition head, List<ModuleDefinition> others, List<string> problems)
 		{
 			m_plan = plan;
 			m_module = module;
 			m_head = head;
+			m_others = others;
 			m_problems = problems;
 			foreach (var helper in plan.Helpers)
 			{
@@ -405,6 +465,9 @@ internal static class IlMoves
 				Problem($"{m_plan.Owner}: the owner must be a top-level, non-generic class");
 				return;
 			}
+			// What may write appended state, read from the base as it is.
+			if (m_plan.Helpers.Any(h => h.Methods.Any(m => m.Append.Any(a => a != "this"))))
+				m_reach = new WriterReach(m_module, m_others);
 			foreach (var helper in m_helpers)
 				CreateHelper(helper);
 			if (m_problems.Count > 0)
@@ -1841,11 +1904,11 @@ internal static class IlMoves
 		// A moved method is given an appended field's value when it is
 		// called, where it used to read the field at the point of use (or
 		// pass it on to a moved method it calls). That is the same value only
-		// if nothing can write the field in between: no instruction that may
-		// run other code (a call, `new`, a static field's type initializer)
-		// or write memory (the field, an address) lies on any path from the
-		// entry to the read. A readonly field, or a private one only the
-		// owner's constructors write, cannot change after construction.
+		// if nothing can write the field in between: no instruction on any
+		// path from the entry to the read may write it, by what it may run
+		// transitively in the compared assemblies (WriterReach). A readonly
+		// field, or a private one only the owner's constructors write, cannot
+		// change after construction.
 		private void CheckStateReads(Flow flow, string where)
 		{
 			var code = flow.Code;
@@ -1868,14 +1931,15 @@ internal static class IlMoves
 					foreach (var p in predecessors[i])
 						queue.Enqueue(p);
 				}
-				var between = seen.Where(i => MayWrite(code[i], field)).OrderBy(i => i).Select(i => Describe(code[i])).Distinct().ToList();
+				var between = seen.OrderBy(i => i).Select(i => m_reach!.MayWrite(code[i], field) is { } why ? $"IL_{code[i].Offset:x4} {why}" : null)
+					.OfType<string>().Distinct().ToList();
 				if (between.Count == 0)
 				{
-					m_stateReads.Add($"{name} in {where}");
+					m_stateReads.Add($"{name} in {where} (no write reachable before the read)");
 					continue;
 				}
-				Problem($"{where}: reads {name} at {code[read]} after {string.Join(", ", between)}, which may write it; "
-					+ "the moved method is given its value when it is called");
+				Problem($"{where}: reads {name} at {code[read]} after instructions that may write it (the moved method is given its value when it is called):\n    "
+					+ string.Join("\n    ", between));
 			}
 		}
 
@@ -1905,38 +1969,6 @@ internal static class IlMoves
 		}
 
 		private static FieldDefinition? Local(FieldReference field) => field as FieldDefinition;
-
-		// An instruction that may run code or write memory, and so the field.
-		private static bool MayWrite(Instruction instruction, FieldDefinition field) => instruction.OpCode.Code switch
-		{
-			Code.Call or Code.Callvirt or Code.Calli or Code.Newobj or Code.Jmp => true,
-			Code.Stfld or Code.Ldflda => instruction.Operand is FieldReference f && f.Name == field.Name,
-			Code.Ldsfld or Code.Ldsflda or Code.Stsfld => MayRunInitializer(((FieldReference)instruction.Operand).DeclaringType),
-			Code.Stind_Ref or Code.Stind_I or Code.Stind_I1 or Code.Stind_I2 or Code.Stind_I4 or Code.Stind_I8 or Code.Stind_R4 or Code.Stind_R8
-				or Code.Stobj or Code.Initobj or Code.Cpobj or Code.Cpblk or Code.Initblk => true,
-			_ => false,
-		};
-
-		// Whether touching a static field may run its type's static
-		// constructor (which may run any code).
-		private static bool MayRunInitializer(TypeReference type)
-		{
-			try
-			{
-				return type.Resolve() is not { } definition || definition.Methods.Any(m => m.IsConstructor && m.IsStatic);
-			}
-			catch (AssemblyResolutionException)
-			{
-				return true;
-			}
-		}
-
-		private static string Describe(Instruction instruction) => instruction.Operand switch
-		{
-			MethodReference m => $"{instruction.OpCode} {m.DeclaringType.FullName}::{m.Name}",
-			FieldReference f => $"{instruction.OpCode} {f.DeclaringType.FullName}::{f.Name}",
-			_ => instruction.OpCode.ToString(),
-		};
 
 		// The instructions control can come from: fall-through, branches,
 		// and, conservatively, every instruction of a protected block for its

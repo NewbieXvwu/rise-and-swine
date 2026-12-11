@@ -1074,13 +1074,72 @@ checker's (`tools/check.py`), which runs on the slice's PR.
 A moved method that took an appended field is given its value when it is
 called, where it used to read the field at the point of use (or pass it on
 to a moved method it calls). The read is accepted only when no instruction on
-any path from the method's entry to it may write the field: a call, `new`,
-a static field access whose type has a static constructor, a store to the
-field on any object or to an address. A readonly field, and a private one
-that only the owner's constructors write (on the object they construct),
-cannot change after construction and is accepted wherever it is read. A
-refusal names the read and every instruction in between that may write the
-field. The summary lists each accepted read. `compare_il.py` fails unless
-every configuration that builds the plan's assembly proved the move there.
+any path from the method's entry to it may write the field, by what the
+instruction may run transitively (`SourceProof/WriterReach.cs`, read from
+the base before the move changes it). The analysis covers every method of
+the compared assemblies: the plan's assembly and, given with `--also` (which
+`compare_il.py` passes), every other assembly of the same configuration. An
+instruction may write the field if it stores to it or takes its address on
+any object, if it stores through an address while some method takes the
+field's address, or if it may run a method that does. It may run:
+
+- the method it calls, and on a `callvirt` of a virtual method every
+  override (same name and parameter count in a derived type: an
+  over-approximation); of an interface method, in every class implementing
+  the interface, the method of that name the class or its nearest base
+  declares (an implementation inherited from a base outside the compared
+  assemblies is unknown); a `constrained.` call on a value type runs that
+  type's own implementation;
+- the static constructor of the type of a method it calls, an object it
+  creates or a static field it touches;
+- for a delegate's `Invoke`, every method a compiler-made delegate of a
+  compatible type targets (`ldftn M; newobj D::.ctor`; for a generic
+  delegate type, type arguments related either way, for variance), and every
+  method a delegate made by reflection with the same arity may target. Each
+  reflection site must be bounded: by its type (`typeof(D)`, or a method type
+  parameter with every instantiation of the method; delegates of that type
+  are then unknown) or by its target (`typeof(C).GetMethod("Name", ...)`,
+  perhaps through `MakeGenericMethod` and a local stored once). An unbounded
+  site, `GetDelegateForFunctionPointer`, emitted types, or compiled expression
+  trees when the compared assemblies use any factory beyond `Parameter`,
+  `Empty`, `Default`, `Constant` and `Lambda`, make every delegate unknown;
+- outside the compared assemblies (corlib, Unity), only the methods
+  `WriterReach.External` lists, through their callback channels: generic
+  collections, `Nullable`, `Array`, tuples and LINQ run the Equals,
+  GetHashCode and CompareTo of types related to their type arguments and
+  the `IComparer<T>`/`IEqualityComparer<T>` of those types; `Object.Equals`
+  and `ValueType`'s Equals and GetHashCode run any of those; a call on an
+  enumerable or enumerator of unknown type may be a LINQ iterator: every
+  equality method, every `Func<,>` and `Func<,,>` target, and the
+  enumerables and enumerators of the compared assemblies whose element
+  type is assignable to the sequence's (read from the interface or the
+  receiver's static type); `Debug.Log*` runs the log handlers
+  (`Application.LogCallback` targets and `ILogHandler` implementations);
+  an `object` argument runs the ToString of the types related to the
+  argument's static type; delegate and interface arguments run their targets
+  and implementations. The list also has math, strings and value types with
+  no callbacks, corlib exceptions, Unity's liveness checks
+  (`Object.op_Implicit`, `op_Equality`, `op_Inequality`) and getters that
+  only read engine state (`Component.transform`, `Transform.position`,
+  `Time.time` ...). Any other method outside them is unknown: Unity may call
+  back into scripts (`Instantiate`, `AddComponent` and `SetActive` run
+  `Awake`, `OnEnable` and `OnDisable`, `SendMessage` runs any message,
+  serialization writes fields), and setters and engine actions
+  (`ParticleSystem.Play`, `GameObject.layer`) stay unknown until someone
+  shows they cannot.
+- `calli`, native methods and methods that cannot be resolved are unknown.
+  Bee's reference assemblies (`Name.ref.dll`) are resolved too.
+
+Something unknown on the way counts as a write. Other threads and
+finalizers writing the field are not modelled (Unity objects are used from
+the main thread only), nor code outside the compared assemblies calling
+back through channels the list does not name: the list is that claim, and
+each entry is reviewed like code. A readonly field, and a private one that only the
+owner's constructors write (on the object they construct), cannot change
+after construction and is accepted wherever it is read. A refusal names the
+read and, for each instruction in between that may write the field, the
+shortest chain of methods to the write or to the unknown call. The summary
+lists each accepted read. `compare_il.py` fails unless every configuration
+that builds the plan's assembly proved the move there.
 `SourceProof self-test member-moves` runs only these cases (`self-test` runs
 them with the rest).
