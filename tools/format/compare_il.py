@@ -69,10 +69,7 @@ types it holds (H5 3c, .agents/notes/proposed/architecture/2026-12-11-
 contraption-composition.md), and SourceProof il --member-moves compares the
 base changed as PLAN says (IlMoves; the plan format is in
 tools/format/README.md, "Moving members into helpers"). Each helper's file is
-added to the head build of PLAN's assembly as --added would. The proof of
-PLAN's assembly is given the base build of every other assembly of the same
-configuration (--also), whose code may write owner state a moved method now
-receives as a parameter.
+added to the head build of PLAN's assembly as --added would.
 
 With --added PATH=ASSEMBLY (repeatable), the head adds the C# file PATH, which
 the DAG cannot compile yet: the head build of ASSEMBLY compiles it too, in
@@ -690,10 +687,6 @@ def main():
              *(["--member-renames", os.path.abspath(args.member_renames)] if args.member_renames else []),
              *(["--namespace-map", os.path.abspath(args.namespace_map)] if args.namespace_map else []),
              *(["--member-moves", os.path.abspath(args.member_moves)] if args.member_moves else []),
-             # The owner's proof follows what may write appended state into
-             # every other assembly of the same build.
-             *[a for other in (sorted(job[1] for job in jobs if job[0] == configuration and job[1] != name) if name == moves_owner else [])
-               for a in ("--also", os.path.join(work, "base", configuration, other + ".dll"))],
              *[a for attribute in args.drop_attribute for a in ("--drop-attribute", attribute)],
              # Only the game's assembly, where the paths are compared below;
              # every other assembly must stay identical.

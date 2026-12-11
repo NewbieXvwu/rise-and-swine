@@ -70,7 +70,6 @@ class ToolTests(unittest.TestCase):
         # The member-moves proof and its cases run in the SourceProof self-test.
         self.assertTrue(needed("format-selftests", "tools/format/SourceProof/IlMoves.cs"))
         self.assertTrue(needed("format-selftests", "tools/format/SourceProof/MoveSelfTest.cs"))
-        self.assertTrue(needed("format-selftests", "tools/format/SourceProof/WriterReach.cs"))
         self.assertTrue(needed("format-selftests", "tools/format/compare_il.py"))
         self.assertTrue(needed("format-selftests", "tools/analysis/FindClassifier/Classifier.cs"))
         self.assertFalse(needed("format-selftests", "docs/reports/find-inventory.md"))
