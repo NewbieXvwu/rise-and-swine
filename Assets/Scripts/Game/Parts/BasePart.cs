@@ -798,11 +798,6 @@ namespace RiseAndSwine.Parts
 			}
 		}
 
-		public virtual bool IsIntegralPart()
-		{
-			return true;
-		}
-
 		public virtual bool CanEncloseParts()
 		{
 			return false;
