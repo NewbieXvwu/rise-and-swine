@@ -18,8 +18,7 @@
     { "assembly": "Assembly-CSharp", "old": "P:RiseAndSwine.Core.WPFMonoBehaviour.levelManager", "new": "P:RiseAndSwine.Core.SceneObjects.LevelManager" },
     { "assembly": "Assembly-CSharp", "old": "P:RiseAndSwine.Core.WPFMonoBehaviour.effectManager", "new": "P:RiseAndSwine.Core.SceneObjects.EffectManager" },
     { "assembly": "Assembly-CSharp", "old": "P:RiseAndSwine.Core.WPFMonoBehaviour.gameData", "new": "P:RiseAndSwine.Core.GameData.Current" },
-    { "assembly": "Assembly-CSharp", "old": "M:RiseAndSwine.Core.WPFMonoBehaviour.ScreenToZ0(UnityEngine.Vector3)", "new": "M:RiseAndSwine.Core.SceneObjects.ScreenToZ0(UnityEngine.Vector3)",
-      "locals": { "mainCamera2": "camera", "result2": "point" } },
+    { "assembly": "Assembly-CSharp", "old": "M:RiseAndSwine.Core.WPFMonoBehaviour.ScreenToZ0(UnityEngine.Vector3)", "new": "M:RiseAndSwine.Core.SceneObjects.ScreenToZ0(UnityEngine.Vector3)" },
     { "assembly": "Assembly-CSharp", "old": "M:RiseAndSwine.Core.WPFMonoBehaviour.FindSceneObjectOfType``1", "new": "M:RiseAndSwine.Core.SceneObjects.FindFirst``1" },
     { "assembly": "Assembly-CSharp", "old": "F:RiseAndSwine.Core.WPFMonoBehaviour.s_ingameCamera", "new": "F:RiseAndSwine.Core.SceneObjects.s_ingameCamera", "access": "private" },
     // CakeRaceMenu and LootCrateSlot read this cache directly: reading the
