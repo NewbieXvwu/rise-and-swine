@@ -50,6 +50,7 @@ I3（`docs/architecture/modding.md` 的 I3 节）要用 `LevelDefinition`/`Episo
 - `Content`：关卡内容的**延迟引用**，不是对 prefab 的直接引用。今天指向 Resources 里的 loader（路径由生成器从真实资产路径写入，大小写与磁盘一致），第 (d) 步之后指向烘焙关卡，第七节之后指向包里的烘焙关卡（包名来自关卡的 `Bundle`，空则章节的 `DefaultBundle`）。直接引用会让 `GameData` 一加载就把全部关卡和它们的模板拉进内存，今天的字符串路径正是为了避开这一点。延迟引用是字符串，所以有检查：EditMode 测试解析每个定义的 `Content`，必须正好找到一个对应的资产。
 - `Bundle`：这一关进关前要加载的资源包，空就用章节的 `DefaultBundle`。今天每关的包名来自 loader 的 `m_data.AssetBundle`，生成器照抄：主线和竞速与章节默认相同，留空；10 个沙盒是默认的 `Episode_Sandbox_Levels`，另外 4 个（含暗沙盒和 `episode_mm`）填 `Episode_Sandbox_Levels_2`。这样第 (d) 步删掉 `m_data` 之后包名仍有来源，第七节换包布局时也只改这两个字段。
 - 只在某类章节里有意义的数据：`StarsToUnlock`（主线星级关，来自今天 `m_starLimits` 的对应项，非星级关为 0）、`StarBoxCount`（沙盒）、`LeaderboardId` 与可解锁零件（竞速，零件用 I2 的 `ResourceId`）。
+- `Ambient`：这一关循环播放的环境音（`LevelAmbient`，`None` 为没有）。原版在 `LevelManager.OnDataLoaded` 里按背景对象名探测场景得出，H5 第 2b 步把每关的结果写进定义，见[关卡环境音](../../implemented/architecture/2026-12-10-level-ambient-data.md)。
 - 关卡内容不搬：蓝图、时间目标、零件数、关卡物件都留在关卡 prefab 里（今天就在，已烘焙）。`modding.md` 列的"bundled contraptions"不进定义：它们是关卡数据设置的 `LevelManager` 字段，进关时随关卡加载；放进定义就有两份，还会让元数据引用蓝图资产。
 
 ### 四、注册表

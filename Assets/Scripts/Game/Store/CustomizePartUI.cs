@@ -26,6 +26,10 @@ namespace RiseAndSwine.Store
 				{
 					customPartWidget.closeButton = closeTransform.GetComponent<Button>();
 				}
+				else
+				{
+					Debug.LogError("CustomizePartUI: the part listing has no Close child", cachedPartListing);
+				}
 			}
 			// In the old part integer order, as the loop over the enum's values
 			// was. That loop also visited Unknown and MAX, for which the listing
