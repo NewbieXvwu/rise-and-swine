@@ -887,6 +887,81 @@ internal static class SelfTest
 					$"{HiddenMessages.KnownPath}:{next + 6}: {first.Split('\t')[0]} is listed twice");
 			}
 
+			// TestSessions (29): a Play Mode test that starts the game outside
+			// the smoke test assembly, whose tests share a running game.
+			var sessionTests = Path.Combine(fixture, "Assets/Tests/SelfTestSessions");
+			var smokeTests = Path.Combine(sessionTests, "Smoke");
+			var cleanTests = Path.Combine(sessionTests, "Clean");
+			var editTests = Path.Combine(sessionTests, "Edit");
+			const string playModeAsmdef = "{{\n\t\"name\": \"{0}\",\n\t\"optionalUnityReferences\": [\"TestAssemblies\"]\n}}\n";
+			const string editModeAsmdef = "{{\n\t\"name\": \"{0}\",\n\t\"includePlatforms\": [\"Editor\"],\n\t\"precompiledReferences\": [\"nunit.framework.dll\"]\n}}\n";
+			const string goalSupport = "\"RiseAndSwine.TestSupport.GoalAreaTestSupport+Runner, Assembly-CSharp\"";
+			void WriteSessionTests(string smokeName, string smokeBody, string cleanBody, string editBody)
+			{
+				Directory.CreateDirectory(smokeTests);
+				Directory.CreateDirectory(cleanTests);
+				Directory.CreateDirectory(editTests);
+				File.WriteAllText(Path.Combine(smokeTests, smokeName + ".asmdef"), string.Format(playModeAsmdef, smokeName), new UTF8Encoding(false));
+				File.WriteAllText(Path.Combine(smokeTests, "SelfTestSmokeTests.cs"), smokeBody, new UTF8Encoding(false));
+				File.WriteAllText(Path.Combine(cleanTests, "SelfTest.CleanTests.asmdef"), string.Format(playModeAsmdef, "SelfTest.CleanTests"), new UTF8Encoding(false));
+				File.WriteAllText(Path.Combine(cleanTests, "SelfTestCleanTests.cs"), cleanBody, new UTF8Encoding(false));
+				File.WriteAllText(Path.Combine(editTests, "SelfTest.EditTests.asmdef"), string.Format(editModeAsmdef, "SelfTest.EditTests"), new UTF8Encoding(false));
+				File.WriteAllText(Path.Combine(editTests, "SelfTestEditTests.cs"), editBody, new UTF8Encoding(false));
+			}
+			// As in the project, the namespace has a class of the same name.
+			var smokeStarts = "using System;\nusing NUnit.Framework;\nnamespace RiseAndSwine.PlayModeSmokeTests\n{\n\tpublic sealed class PlayModeSmokeTests\n\t{\n"
+				+ "\t\t[UnityEngine.TestTools.UnityTest]\n\t\tpublic System.Collections.IEnumerator Boots()\n\t\t{\n"
+				+ "\t\t\tType.GetType(" + goalSupport + ", true);\n\t\t\tyield return null;\n\t\t}\n\t}\n"
+				+ "\tpublic sealed class PlayModeSmokeAutomationSetup\n\t{\n\t}\n}\n";
+			var editLoads = "using NUnit.Framework;\npublic sealed class SelfTestEditTests\n{\n\t[Test]\n\tpublic void Loads()\n\t{\n"
+				+ "\t\tUnityEngine.SceneManagement.SceneManager.LoadScene(\"SplashScreen\");\n\t}\n}\n";
+			Check(
+				fixture,
+				failures,
+				"start the game in a Play Mode test assembly other than the smoke one: through a TestSupport type's name, a scene load, and a helper that keeps an object",
+				() => WriteSessionTests(TestSessions.SessionAssembly, smokeStarts,
+					"using System;\nusing NUnit.Framework;\nusing UnityEngine;\nnamespace SelfTest\n{\n"
+					+ "\tpublic sealed class SelfTestGoalTests\n\t{\n\t\tprivate const string Support = " + goalSupport + ";\n"
+					+ "\t\t[Test]\n\t\tpublic void Goal()\n\t\t{\n\t\t\tType.GetType(Support, true);\n\t\t}\n\t}\n"
+					+ "\tpublic sealed class SelfTestLoadTests\n\t{\n\t\t[TestCase(1)]\n\t\tpublic void Load(int level)\n\t\t{\n"
+					+ "\t\t\tUnityEngine.SceneManagement.SceneManager.LoadSceneAsync(level);\n\t\t}\n\t}\n"
+					+ "\tpublic sealed class SelfTestKeeper : MonoBehaviour\n\t{\n\t\tprivate void Awake()\n\t\t{\n\t\t\tDontDestroyOnLoad(gameObject);\n\t\t}\n\t}\n"
+					+ "\tpublic sealed class SelfTestKeeperTests\n\t{\n\t\t[NUnit.Framework.TestAttribute]\n\t\tpublic void Keep()\n\t\t{\n"
+					+ "\t\t\tnew GameObject().AddComponent<SelfTestKeeper>();\n\t\t}\n\t}\n}\n",
+					editLoads),
+				() => Directory.Delete(sessionTests, true),
+				"Assets/Tests/SelfTestSessions/Clean/SelfTestCleanTests.cs:6: SelfTestGoalTests starts the game (through GoalAreaTestSupport: ",
+				"Assets/Tests/SelfTestSessions/Clean/SelfTestCleanTests.cs:15: SelfTestLoadTests starts the game (SceneManager.LoadSceneAsync at Assets/Tests/SelfTestSessions/Clean/SelfTestCleanTests.cs:20) in the Play Mode test assembly SelfTest.CleanTests",
+				"Assets/Tests/SelfTestSessions/Clean/SelfTestCleanTests.cs:23: SelfTestKeeper starts the game (DontDestroyOnLoad at ",
+				"Assets/Tests/SelfTestSessions/Clean/SelfTestCleanTests.cs:30: SelfTestKeeperTests starts the game (through SelfTestKeeper: DontDestroyOnLoad at ");
+			CheckClean(
+				fixture,
+				failures,
+				"start the game only in the smoke assembly and in Edit Mode, and name the smoke namespace and a TestSupport type's simple name elsewhere",
+				() => WriteSessionTests(TestSessions.SessionAssembly, smokeStarts,
+					"using NUnit.Framework;\nnamespace SelfTest\n{\n\tpublic sealed class SelfTestCleanTests\n\t{\n"
+					+ "\t\t[Test]\n\t\tpublic void Clean()\n\t\t{\n\t\t\tstring GoalAreaTestSupport = typeof(RiseAndSwine.PlayModeSmokeTests.PlayModeSmokeAutomationSetup).Name;\n"
+					+ "\t\t\tAssert.IsNotNull(GoalAreaTestSupport);\n\t\t\tAssert.IsNotNull(\"GoalAreaTestSupport, Assembly-CSharp\");\n\t\t}\n\t}\n}\n",
+					editLoads),
+				() => Directory.Delete(sessionTests, true));
+			Check(
+				fixture,
+				failures,
+				"rename the smoke test assembly",
+				() => WriteSessionTests("RiseAndSwine.SmokeTests", smokeStarts, "public sealed class SelfTestCleanTests\n{\n}\n", editLoads),
+				() => Directory.Delete(sessionTests, true),
+				$"Assets/Tests/: no Play Mode test assembly is named {TestSessions.SessionAssembly}",
+				"Assets/Tests/SelfTestSessions/Smoke/SelfTestSmokeTests.cs:5: PlayModeSmokeTests starts the game (through GoalAreaTestSupport: ");
+			Check(
+				fixture,
+				failures,
+				"start the game in no smoke test",
+				() => WriteSessionTests(TestSessions.SessionAssembly,
+					"using NUnit.Framework;\nnamespace RiseAndSwine.PlayModeSmokeTests\n{\n\tpublic sealed class SelfTestSmokeTests\n\t{\n\t\t[Test]\n\t\tpublic void Quiet()\n\t\t{\n\t\t}\n\t}\n}\n",
+					"public sealed class SelfTestCleanTests\n{\n}\n", editLoads),
+				() => Directory.Delete(sessionTests, true),
+				$"Assets/Tests/: no test in {TestSessions.SessionAssembly} starts the game");
+
 			// SerializedPropertyPaths (23): the paths given to FindProperty and
 			// FindPropertyRelative, and compared with propertyPath.
 			var propertyProbe = Path.Combine(fixture, ProbeFolder, "SelfTestPropertyProbe.cs");
@@ -1633,6 +1708,25 @@ internal static class SelfTest
 					"  targetComponent: \n  methodToInvoke: OpenSandboxIAP\n  eventToSend:\n"),
 				Restorer(Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab")),
 				"Assets/Prefab/GenericButton.prefab: Button.methodToInvoke was removed with the typed method calls, but this asset still sets it");
+			Check(
+				fixture,
+				failures,
+				"set a removed message string on a Button subclass",
+				// The removed-field rule walks the base chain: a subclass
+				// component is held to Button's removed message strings too.
+				() =>
+				{
+					var kingPigFeedButton = Script(fixture, "KingPigFeedButton.cs");
+					var guid = File.ReadLines(kingPigFeedButton + ".meta")
+						.First(line => line.StartsWith("guid: ", StringComparison.Ordinal))["guid: ".Length..].Trim();
+					File.AppendAllText(
+						Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab"),
+						"--- !u!114 &500\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_GameObject: {fileID: 1967091340660273}\n"
+						+ $"  m_Enabled: 1\n  m_Script: {{fileID: 11500000, guid: {guid}, type: 3}}\n  methodToInvoke: Activate\n",
+						new UTF8Encoding(false));
+				},
+				Restorer(Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab")),
+				"Assets/Prefab/GenericButton.prefab: KingPigFeedButton.methodToInvoke was removed with the typed method calls, but this asset still sets it");
 
 			var uiEvent = Script(fixture, "UIEvent.cs");
 			var eventProperty = Script(fixture, "EventProperty.cs");

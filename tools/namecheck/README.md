@@ -1043,6 +1043,37 @@ python3 -I tools/check.py --write-game-states-doc
 Like the event topology, the check runs outside `CheckAll`;
 `GameStateTableCases` in the self-test covers it on a small level of its own.
 
+### 29. Tests that start the game
+
+`TestSessions.cs`: the local Unity check runs each Play Mode test assembly in
+its own request, so in its own Play session, but the tests of one assembly
+share that session in the order of their full names. A test that boots the
+game leaves it running (`GameManager` and the other `DontDestroyOnLoad`
+singletons); the tests of `RiseAndSwine.PlayModeSmokeTests` are written for
+that, every other Play Mode test assembly expects an empty world.
+`GoalAreaPlaybackTests` booted the game from the animation test assembly,
+and once a namespace sorted it first (#489) the StarLevelTransition test
+loaded a real level and failed far from the cause. Reported: a top-level
+type in a Play Mode test assembly other than the smoke one that starts the
+game. A type starts the game when its code loads a scene
+(`SceneManager.LoadScene`/`LoadSceneAsync`,
+`EditorSceneManager.LoadScene(Async)InPlayMode`) or calls
+`DontDestroyOnLoad`, or names a type that does: by an identifier (in its own
+assembly, or anywhere under `Assets/Tests`; not the namespace parts of a
+qualified name) or by its full name in a string, as the tests reach
+Assembly-CSharp with `Type.GetType`. The types read are the top-level ones
+under `Assets/Tests` and in the game's `TestSupport` folders, in every file
+with and without `UNITY_EDITOR` and `UNITY_INCLUDE_TESTS`; game code is not
+followed, since every game type is a few calls from `LoadScene`. A test
+assembly is an `.asmdef` under `Assets/Tests` that references the test
+framework (`TestAssemblies` or `nunit.framework.dll`); it is a Play Mode one
+unless the Editor is its only platform. Edit Mode tests that start the game
+enter Play mode themselves, which starts from a new scene and a reloaded
+domain, so they are not checked. Without a smoke assembly, or with no test in
+it that starts the game, the check reports that it lost track. Fix one by
+moving the test into `RiseAndSwine.PlayModeSmokeTests`
+(`.agents/notes/implemented/testing/2026-12-11-test-order-independence.md`).
+
 ### 30. Wall clock in tests
 
 Test code does not time its waits with the wall clock
