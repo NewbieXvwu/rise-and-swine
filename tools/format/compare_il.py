@@ -70,6 +70,11 @@ every configuration that has ASSEMBLY, in Unity's source order. The base must
 not have the file and the head must, and nothing else about the DAG's file
 list may differ.
 
+With --unlisted PATH=ASSEMBLY (repeatable), both revisions have the C# file
+PATH, which the DAG does not compile, such as a file a branch stacked on
+unmerged work adds while the snapshot is main's: both builds of ASSEMBLY
+compile it, in every configuration that has ASSEMBLY, in Unity's source order.
+
 under the new type names (IlNamespaces). A map entry whose old name has a
 '/' (`Ns.Outer/Inner`) moves that nested type to the top level under its new
 name; the base is compared with the type moved (see tools/format/README.md, "A
@@ -254,17 +259,18 @@ def moved(sources, moves):
     return sorted((moves.get(s, s) for s in sources), key=lambda s: s.encode("utf-8"))
 
 
-def load_added(values, base, head):
-    """assembly -> [path] from --added PATH=ASSEMBLY, each checked against the two revisions."""
+def load_added(values, base, head, option="--added", in_base=False):
+    """assembly -> [path] from --added PATH=ASSEMBLY, each checked against the two revisions
+    (--unlisted, with in_base: both have it)."""
     added = {}
     for value in values:
         path, sep, assembly = value.partition("=")
         if not sep or not path.endswith(".cs") or not assembly:
-            sys.exit(f"compare_il.py: --added {value}: expected PATH.cs=ASSEMBLY")
-        for rev, wanted in ((base, False), (head, True)):
+            sys.exit(f"compare_il.py: {option} {value}: expected PATH.cs=ASSEMBLY")
+        for rev, wanted in ((base, in_base), (head, True)):
             present = subprocess.run(["git", "cat-file", "-e", f"{rev}:{path}"], cwd=ROOT, capture_output=True).returncode == 0
             if present != wanted:
-                sys.exit(f"compare_il.py: --added {path}: {rev} {'does not have' if wanted else 'already has'} it")
+                sys.exit(f"compare_il.py: {option} {path}: {rev} {'does not have' if wanted else 'already has'} it")
         added.setdefault(assembly, []).append(path)
     return added
 
@@ -555,6 +561,8 @@ def main():
                         help="with --split, a dry run: the head is built from the base's inputs, divided as PLAN's asmdefs say")
     parser.add_argument("--added", action="append", default=[], metavar="PATH=ASSEMBLY",
                         help="a C# file the head adds, compiled into the head build of ASSEMBLY (repeatable)")
+    parser.add_argument("--unlisted", action="append", default=[], metavar="PATH=ASSEMBLY",
+                        help="a C# file both revisions have that the DAG does not compile, compiled into both builds of ASSEMBLY (repeatable)")
     parser.add_argument("--base", required=True)
     parser.add_argument("--head", required=True)
     parser.add_argument("--work", required=True, help="scratch folder outside the repository")
@@ -570,13 +578,17 @@ def main():
     if not split and (args.base_inputs or args.head_inputs or args.strings or args.synthesize_split):
         sys.exit("compare_il.py: --base-inputs, --head-inputs, --strings and --synthesize-split go with --split")
     if split and (args.namespace_map or args.member_renames or args.generated_names or args.local_names or args.paths
-                  or args.added):
+                  or args.added or args.unlisted):
         sys.exit("compare_il.py: --split is a proof of its own")
     if args.synthesize_split and args.head_inputs:
         sys.exit("compare_il.py: --synthesize-split builds the head from the base's inputs; drop --head-inputs")
     moves = load_moves(args.namespace_map)
     added = load_added(args.added, args.base, args.head)
-    added_paths = {path for paths in added.values() for path in paths}
+    unlisted = load_added(args.unlisted, args.base, args.head, "--unlisted", in_base=True)
+    added_paths = {path for paths in list(added.values()) + list(unlisted.values()) for path in paths}
+    if len(added_paths) < sum(len(paths) for paths in list(added.values()) + list(unlisted.values())):
+        sys.exit("compare_il.py: a file is given twice with --added or --unlisted")
+    head_added = {name: sorted(added.get(name, []) + unlisted.get(name, [])) for name in set(added) | set(unlisted)}
     if split:
         base_project = snapshot_inputs.resolve(args.base_inputs or args.inputs, args.unity_project, (args.base,))
         head_project = base_project if args.synthesize_split else snapshot_inputs.resolve(
@@ -592,9 +604,9 @@ def main():
 
     players = player_defines(base_project, args.player_dag, args.player_define_sets) if args.player_dag else {}
     jobs = plan(base_project, args.dag, players, moves, added_paths)
-    unknown = sorted(set(added) - {job[1] for job in jobs})
+    unknown = sorted(set(head_added) - {job[1] for job in jobs})
     if unknown:
-        sys.exit(f"compare_il.py: --added names assemblies the DAG does not compile: {', '.join(unknown)}")
+        sys.exit(f"compare_il.py: --added or --unlisted names assemblies the DAG does not compile: {', '.join(unknown)}")
     if args.synthesize_split:
         head_jobs = synthesize(jobs, split[0], split[1], args.synthesize_split)
     elif head_project != base_project:
@@ -613,7 +625,7 @@ def main():
         print(f"Building {side} ({rev})", flush=True)
         export(rev, tree)
         build(side_jobs, project, tree, os.path.join(work, side), moves if side == "head" else None,
-              added if side == "head" else None)
+              head_added if side == "head" else unlisted)
     shutil.rmtree(tree)
 
     def search_of(side_jobs, project, configuration):

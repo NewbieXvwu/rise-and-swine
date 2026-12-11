@@ -38,7 +38,7 @@ namespace RiseAndSwine.TestSupport
 
 		// The part enum, by reflection: new code must not name the enum
 		// (tools/namecheck, known-part-type-uses.txt).
-		private static readonly Type s_partType = typeof(BasePart).GetNestedType("PartType");
+		private static readonly Type s_partType = typeof(LegacyPartIds.Row).GetProperty(nameof(LegacyPartIds.Row.LegacyType)).PropertyType;
 
 		// Numbers no member has, beside every member (MAX included).
 		private static readonly int[] s_undefinedParts = { -1, 99, int.MaxValue, int.MinValue };

@@ -82,7 +82,7 @@ namespace RiseAndSwine.TestSupport
 		// and before I2-5d the sandbox part counts. A method with both overloads
 		// (GameProgress.AddSandboxParts, which keeps the enum one for MAX) is
 		// called with the ID, as the game calls it since then.
-		private static readonly Type s_partEnum = typeof(BasePart).GetNestedType("PartType");
+		private static readonly Type s_partEnum = typeof(LegacyPartIds.Row).GetProperty(nameof(LegacyPartIds.Row.LegacyType)).PropertyType;
 
 		private static readonly MethodInfo s_findPartButton = PartMethod(part => typeof(ConstructionUI).GetMethod(nameof(ConstructionUI.FindPartButton), new[] { part }));
 		private static readonly MethodInfo s_addUnlockedPart = PartMethod(part => typeof(ConstructionUI).GetMethod(nameof(ConstructionUI.AddUnlockedPart), new[] { part, typeof(int) }));

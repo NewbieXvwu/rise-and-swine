@@ -42,7 +42,7 @@ namespace RiseAndSwine.TestSupport
 
 		// The part enum, from the field that holds it: new code must not name
 		// the enum (tools/namecheck, known-part-type-uses.txt).
-		private static readonly Type s_partType = typeof(BasePart).GetNestedType("PartType");
+		private static readonly Type s_partType = typeof(LegacyPartIds.Row).GetProperty(nameof(LegacyPartIds.Row.LegacyType)).PropertyType;
 
 		// "Type.newName" -> the name the field had when the sample was recorded.
 		// I2-7 adds a line for each field it renames.

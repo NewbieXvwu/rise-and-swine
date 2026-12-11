@@ -227,7 +227,10 @@ namespace RiseAndSwine.SaveCompatTests
 		}
 
 		private static readonly Type s_legacyPartIds = Type.GetType("RiseAndSwine.Parts.LegacyPartIds, Assembly-CSharp", throwOnError: true);
-		private static readonly Type s_partType = Type.GetType("RiseAndSwine.Parts.BasePart+PartType, Assembly-CSharp", throwOnError: true);
+		// The part enum, from the type of the table row's LegacyType: its own
+		// name changed at I2-6 (BasePart.PartType became LegacyPartType).
+		private static readonly Type s_partType = Type.GetType("RiseAndSwine.Parts.LegacyPartIds+Row, Assembly-CSharp", throwOnError: true)
+			.GetProperty("LegacyType").PropertyType;
 
 		// Every value of BasePart.PartType, MAX included, and two undefined
 		// ones, each with a save name from LegacyPartIds: the enum overload's,

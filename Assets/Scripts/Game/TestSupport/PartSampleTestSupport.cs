@@ -119,7 +119,7 @@ namespace RiseAndSwine.TestSupport
 		// one of these signatures changes its lookup here, and the samples stay.
 		// Since I2-7a a part stores its ID (BasePart.m_partId); a sample sets
 		// the ID of the value, as a prefab of that type stores it.
-		private static readonly Type s_partType = Found(typeof(BasePart).GetNestedType("PartType"), "BasePart.PartType");
+		private static readonly Type s_partType = Found(typeof(LegacyPartIds.Row).GetProperty(nameof(LegacyPartIds.Row.LegacyType)).PropertyType, "LegacyPartIds.Row.LegacyType");
 		private static readonly FieldInfo s_partIdField = Found(typeof(BasePart).GetField("m_partId", BindingFlags.Instance | BindingFlags.NonPublic), "BasePart.m_partId");
 		private static readonly MethodInfo s_baseType = typeof(BasePart).GetMethod(nameof(BasePart.BaseType), new[] { s_partType });
 		private static readonly MethodInfo s_gadgetOrderType = typeof(InGameFlightMenu).GetMethod(nameof(InGameFlightMenu.CombinedTypeForGadgetButtonOrdering), new[] { s_partType });

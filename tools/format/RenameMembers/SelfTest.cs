@@ -362,6 +362,76 @@ internal static class SelfTest
 		return failures;
 	}
 
+	private const string MoveOuter = "namespace N\n{\n\tpublic class Outer\n\t{\n\t\tpublic Kind Field = Kind.A;\n\n"
+		+ "\t\tpublic enum Kind\n\t\t{\n\t\t\tA = 1,\n\t\t\tB = 2\n\t\t}\n\n"
+		+ "\t\t/// <summary>See <see cref=\"Kind\" /> and <see cref=\"Outer.Kind.B\" />.</summary>\n"
+		+ "\t\tpublic static Outer.Kind Get() => Outer.Kind.B;\n\t}\n\n"
+		+ "\tpublic class D : Outer\n\t{\n\t\tprivate Kind m_kind;\n\t}\n}\n";
+
+	private const string MovedOuter = "namespace N\n{\n\tpublic class Outer\n\t{\n\t\tpublic LegacyKind Field = LegacyKind.A;\n\n"
+		+ "\t\t/// <summary>See <see cref=\"LegacyKind\" /> and <see cref=\"LegacyKind.B\" />.</summary>\n"
+		+ "\t\tpublic static LegacyKind Get() => LegacyKind.B;\n\t}\n\n"
+		+ "\tpublic enum LegacyKind\n\t{\n\t\tA = 1,\n\t\tB = 2\n\t}\n\n"
+		+ "\tpublic class D : Outer\n\t{\n\t\tprivate LegacyKind m_kind;\n\t}\n}\n";
+
+	// Each case: the Game and Tools sources, and either the texts the move of
+	// N.Outer+Kind to N.LegacyKind must produce or part of why it is refused.
+	private static readonly (string Name, string Game, string Tools, (string Game, string Tools)? Expected, string? Refusal)[] MoveCases_ =
+	{
+		("uses in code, crefs, a derived type, another assembly, a namespace-qualified name, an alias's target and nameof of a member",
+			MoveOuter,
+			"using N;\nusing K = N.Outer.Kind;\n\nclass T\n{\n\tOuter.Kind a = Outer.Kind.A;\n\tN.Outer.Kind b = N.Outer.Kind.B;\n\tK c = K.A;\n"
+				+ "\tD.Kind d = D.Kind.A;\n\tstring e = nameof(Outer.Kind.A);\n\tstring Kind = \"Outer.Kind\"; // Outer.Kind\n}\n",
+			(MovedOuter,
+				"using N;\nusing K = N.LegacyKind;\n\nclass T\n{\n\tLegacyKind a = LegacyKind.A;\n\tN.LegacyKind b = N.LegacyKind.B;\n\tK c = K.A;\n"
+				+ "\tLegacyKind d = LegacyKind.A;\n\tstring e = nameof(LegacyKind.A);\n\tstring Kind = \"Outer.Kind\"; // Outer.Kind\n}\n"),
+			null),
+		("the type's own name in nameof", MoveOuter, "using N;\nclass T\n{\n\tstring a = nameof(Outer.Kind);\n}\n", null, "argument of nameof"),
+		("the old name in an inactive #if branch", MoveOuter, "using N;\nclass T\n{\n#if NEVER\n\tOuter.Kind a;\n#endif\n}\n", null, "inactive #if branch"),
+		("the declaring type reached through an alias", MoveOuter, "using O = N.Outer;\nclass T\n{\n\tO.Kind a;\n}\n", null, "not the moved type"),
+		("the new name means another type where it is used", MoveOuter,
+			"using N;\nnamespace M\n{\n\tclass LegacyKind { }\n\tclass T\n\t{\n\t\tOuter.Kind a;\n\t}\n}\n", null, "not the moved type"),
+		("the new name is taken in the namespace", MoveOuter + "namespace N { public class LegacyKind { } }\n", "", null, "already exists"),
+		("a private nested type", MoveOuter.Replace("public enum Kind", "private enum Kind").Replace("public Kind Field", "private Kind Field")
+			.Replace("public static Outer.Kind Get", "private static Outer.Kind Get").Replace("private Kind m_kind;", ""), "", null, "which a top-level type cannot be"),
+		("a comment in front of the declaration", MoveOuter.Replace("\t\tpublic enum Kind", "\t\t// The kinds.\n\t\tpublic enum Kind"), "", null, "comment or directive"),
+	};
+
+	private static int MoveCases()
+	{
+		var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+			.Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
+		var options = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary);
+		var parse = new CSharpParseOptions(LanguageVersion.CSharp10, DocumentationMode.Parse);
+		var failures = 0;
+		foreach (var (name, game, tools, expected, refusal) in MoveCases_)
+		{
+			var projects = new[]
+			{
+				new Project("Game", new[] { CSharpSyntaxTree.ParseText(game, parse, "Game.cs") }, references, Array.Empty<string>(), options),
+				new Project("Tools", new[] { CSharpSyntaxTree.ParseText(tools, parse, "Tools.cs") }, references, new[] { "Game" }, options),
+			};
+			var result = NestedTypeMover.Apply(projects, "N.Outer+Kind", "LegacyKind");
+			bool ok;
+			string verdict;
+			if (expected is { } texts)
+			{
+				var gameText = result.Outputs.GetValueOrDefault("Game.cs", game);
+				var toolsText = result.Outputs.GetValueOrDefault("Tools.cs", tools);
+				ok = result.Problems.Count == 0 && gameText == texts.Game && toolsText == texts.Tools;
+				verdict = result.Problems.Count > 0 ? "refused: " + string.Join("; ", result.Problems) : $"got:\n{gameText}\n{toolsText}";
+			}
+			else
+			{
+				ok = result.Problems.Any(p => p.Contains(refusal!, StringComparison.Ordinal));
+				verdict = result.Problems.Count == 0 ? "accepted" : string.Join("; ", result.Problems);
+			}
+			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} move: {name}{(ok ? "" : ": " + verdict)}");
+			failures += ok ? 0 : 1;
+		}
+		return failures;
+	}
+
 	public static int Run()
 	{
 		var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
@@ -408,6 +478,7 @@ internal static class SelfTest
 		failures += Overlay();
 		failures += CurvePath();
 		failures += StripCases();
+		failures += MoveCases();
 		Console.WriteLine(failures == 0 ? "Self-test passed." : $"Self-test: {failures} cases failed.");
 		return failures == 0 ? 0 : 1;
 	}
