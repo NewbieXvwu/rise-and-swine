@@ -107,7 +107,7 @@ internal sealed class ModelType
 
 	public override string ToString() => FullName;
 
-	/// <summary>The full name without the namespace (`BasePart+PartType`): what
+	/// <summary>The full name without the namespace (`BasePart+PartTier`): what
 	/// snapshots and allowlists name a first-party type by, so moving it to
 	/// another namespace (H3) does not change them.</summary>
 	public string NameWithoutNamespace => Namespace.Length == 0 ? FullName : FullName[(Namespace.Length + 1)..];
@@ -810,7 +810,7 @@ internal sealed class CodeModel
 	}
 
 	/// <summary>The one type with this name without its namespace
-	/// (`BasePart.PartType` or `BasePart+PartType`), or null.</summary>
+	/// (`BasePart.PartTier` or `BasePart+PartTier`), or null.</summary>
 	public ModelType? ByNameWithoutNamespace(string name)
 	{
 		var normalized = name.Replace('.', '+');

@@ -91,12 +91,10 @@ namespace RiseAndSwine.Tests.NameGuards
 				{
 					GameObject prefab = parts.GetArrayElementAtIndex(i).objectReferenceValue as GameObject;
 					Assert.IsNotNull(prefab, "GameData.m_parts[" + i + "] is not a prefab");
-					SerializedProperty partType = GameDataPartsTests.PartTypeOf(prefab, out SerializedObject owner);
-					using (owner)
-					{
-						string name = GameDataPartsTests.EnumName(partType);
-						lines.Add(new Entry { Custom = false, PartType = name, Integer = partType.intValue, Line = "m_parts " + prefab.name + " " + name });
-					}
+					string id = GameDataPartsTests.PartIdOf(prefab);
+					string name = (string)LegacyPartIdsTests.Support.GetMethod("SaveNameOfId").Invoke(null, new object[] { id });
+					int integer = (int)LegacyPartIdsTests.Support.GetMethod("IntegerOfId").Invoke(null, new object[] { id });
+					lines.Add(new Entry { Custom = false, PartType = name, Integer = integer, Line = "m_parts " + prefab.name + " " + name });
 				}
 				SerializedProperty customParts = serialized.FindProperty("m_customParts");
 				Assert.IsNotNull(customParts, "GameData has no m_customParts");
@@ -118,9 +116,9 @@ namespace RiseAndSwine.Tests.NameGuards
 			return lines;
 		}
 
-		// The part type the prefab's part component (BasePart) stores; the
-		// caller disposes owner.
-		private static SerializedProperty PartTypeOf(GameObject prefab, out SerializedObject owner)
+		// The resource ID the prefab's part component (BasePart) stores,
+		// m_partId since I2-7a of the resource IDs note.
+		private static string PartIdOf(GameObject prefab)
 		{
 			foreach (MonoBehaviour component in prefab.GetComponents<MonoBehaviour>())
 			{
@@ -128,17 +126,16 @@ namespace RiseAndSwine.Tests.NameGuards
 				{
 					continue;
 				}
-				SerializedObject serialized = new SerializedObject(component);
-				SerializedProperty partType = serialized.FindProperty("m_partType");
-				if (partType != null)
+				using (SerializedObject serialized = new SerializedObject(component))
 				{
-					owner = serialized;
-					return partType;
+					SerializedProperty partId = serialized.FindProperty("m_partId.m_value");
+					if (partId != null)
+					{
+						return partId.stringValue;
+					}
 				}
-				serialized.Dispose();
 			}
-			Assert.Fail(prefab.name + " has no component with m_partType");
-			owner = null;
+			Assert.Fail(prefab.name + " has no component with m_partId");
 			return null;
 		}
 

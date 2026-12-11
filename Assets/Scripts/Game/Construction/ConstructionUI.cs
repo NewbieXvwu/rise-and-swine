@@ -79,7 +79,7 @@ namespace RiseAndSwine.Construction
 		/// the resource IDs note only PartRegistryTestSupport calls it, to compare
 		/// it with the lookup before I2-4.
 		/// </summary>
-		public ConstructionUI.PartDesc FindPartDesc(BasePart.PartType partType)
+		public ConstructionUI.PartDesc FindPartDesc(LegacyPartType partType)
 		{
 			return FindPartDesc(LegacyPartIds.ToId(partType));
 		}

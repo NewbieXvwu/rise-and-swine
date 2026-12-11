@@ -103,7 +103,7 @@ namespace RiseAndSwine.Menus
 		/// I2-1b per-value sample (PartSampleTestSupport) still does, so the
 		/// enum-based answers it recorded keep being compared.
 		/// </summary>
-		public static BasePart.PartType CombinedTypeForGadgetButtonOrdering(BasePart.PartType originalType)
+		public static LegacyPartType CombinedTypeForGadgetButtonOrdering(LegacyPartType originalType)
 		{
 			ResourceId originalId = LegacyPartIds.ToId(originalType);
 			// Unknown, and MAX after the error ToId logs, have no ID; neither is
@@ -112,7 +112,7 @@ namespace RiseAndSwine.Menus
 			{
 				return originalType;
 			}
-			LegacyPartIds.TryToLegacy(CombinedTypeForGadgetButtonOrdering(originalId), out BasePart.PartType partType);
+			LegacyPartIds.TryToLegacy(CombinedTypeForGadgetButtonOrdering(originalId), out LegacyPartType partType);
 			return partType;
 		}
 
