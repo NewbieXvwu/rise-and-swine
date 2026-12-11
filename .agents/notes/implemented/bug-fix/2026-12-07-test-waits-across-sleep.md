@@ -19,7 +19,7 @@ Status: implemented
 
 ## Decision
 
-`TestTimeout`（`Assets/Scripts/Game/TestSupport/TestTimeout.cs`）给测试驱动的等待计时：每次检查累加距上次检查的 `realtimeSinceStartupAsDouble` 差值，每次最多算 1 s，累计到上限才算超时。`WaitFor` 每帧检查一次，所以一帧最多算 1 s，和 `GameTime` 夹游戏自己的真实时间步长一样；Mac 睡眠或 Editor 进程被 `kill -STOP` 冻住时，醒来那一帧只算 1 s。
+`TestTimeout`（`Assets/Scripts/Game/Core/TestTimeout.cs`；12-11 为 H5 2a 从 `TestSupport/` 移来，namespace 改成 `RiseAndSwine.Core`）给测试驱动的等待计时：每次检查累加距上次检查的 `realtimeSinceStartupAsDouble` 差值，每次最多算 1 s，累计到上限才算超时。`WaitFor` 每帧检查一次，所以一帧最多算 1 s，和 `GameTime` 夹游戏自己的真实时间步长一样；Mac 睡眠或 Editor 进程被 `kill -STOP` 冻住时，醒来那一帧只算 1 s。
 
 `AutoBuildSampleTestSupport`、`Batch1CrateTestSupport`、`CutoverScreenSmokeTestSupport`、`GoalAreaTestSupport`、`PlayModeSmokeTestSupport`、`WheelTraceTestSupport` 的 `WaitFor` 都改用它，超时的消息和上限不变。
 

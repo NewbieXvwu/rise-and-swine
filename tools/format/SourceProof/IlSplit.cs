@@ -189,7 +189,13 @@ internal static class IlSplit
 		try
 		{
 			build.MonoScript = IlNamespaces.MonoScript(module, null, problems);
-			CheckMonoScriptTotals(module, build, problems);
+			// MonoScript checks the table's TotalFiles and TotalTypes against its
+			// entries and writes them as 0. The short and long forms of the
+			// constants changed the offsets and size: count them again.
+			var get = module.Types.FirstOrDefault(t => t.Name == "UnitySourceGeneratedAssemblyMonoScriptTypes_v1" && t.Namespace.Length == 0)
+				?.Methods.FirstOrDefault(m => m.Name == "Get" && m.HasBody);
+			if (get != null)
+				RemoveInstructions(get, _ => false, always: true);
 			build.Registrations = Registrations(module, names, problems);
 			build.Header = Header(assembly, names, split: true);
 			foreach (var type in module.Types)
@@ -247,7 +253,7 @@ internal static class IlSplit
 			.Distinct().OrderBy(r => r, StringComparer.Ordinal));
 		lines.AddRange(module.ModuleReferences.Select(r => $"moduleref {r.Name}").OrderBy(r => r, StringComparer.Ordinal));
 		lines.AddRange(module.ExportedTypes.Select(e => $"exported {e.FullName} {e.Attributes} from {IlProof.Scope(e.Scope)}"));
-		lines.AddRange(module.Resources.Select(r => $"resource {r.Name} {r.ResourceType} {r.Attributes}"));
+		lines.AddRange(module.Resources.Select(IlProof.ResourceLine));
 		return lines;
 	}
 
@@ -342,44 +348,6 @@ internal static class IlSplit
 		b.Add($"factory registrations ({registrations.Count}): {string.Join("; ", registrations)}");
 		return (a, b);
 	}
-
-	// The MonoScript table's file and type totals, which the decoded table
-	// says, left out of the dump (each part has its own).
-	private static void CheckMonoScriptTotals(ModuleDefinition module, Build build, List<string> problems)
-	{
-		var get = module.Types.FirstOrDefault(t => t.Name == "UnitySourceGeneratedAssemblyMonoScriptTypes_v1" && t.Namespace.Length == 0)
-			?.Methods.FirstOrDefault(m => m.Name == "Get" && m.HasBody);
-		if (get == null)
-			return;
-		var files = build.MonoScript.Count;
-		var types = build.MonoScript.Sum(l =>
-		{
-			var list = l[(l.IndexOf('[') + 1)..^1];
-			return list.Length == 0 ? 0 : list.Split("; ").Length;
-		});
-		foreach (var store in get.Body.Instructions.Where(i => i.OpCode == OpCodes.Stfld && i.Operand is FieldReference { Name: "TotalFiles" or "TotalTypes" }))
-		{
-			var field = ((FieldReference)store.Operand).Name;
-			var value = store.Previous;
-			var expected = field == "TotalFiles" ? files : types;
-			if (value?.OpCode.Name.StartsWith("ldc.i4", StringComparison.Ordinal) != true || Constant(value) != expected)
-				problems.Add($"{build.Name}: the MonoScript table's {field} is not the {expected} its entries say");
-			else
-			{
-				value.OpCode = OpCodes.Ldc_I4;
-				value.Operand = 0;
-			}
-		}
-		// The short and long forms of the constants changed the offsets: count them again.
-		RemoveInstructions(get, _ => false, always: true);
-	}
-
-	private static int Constant(Instruction instruction) => instruction.OpCode.Code switch
-	{
-		Code.Ldc_I4_M1 => -1,
-		>= Code.Ldc_I4_0 and <= Code.Ldc_I4_8 => instruction.OpCode.Code - Code.Ldc_I4_0,
-		_ => Convert.ToInt32(instruction.Operand, System.Globalization.CultureInfo.InvariantCulture),
-	};
 
 	// Unity's factory registration class: its strings written for "<split>",
 	// its registrations named (IlNamespaces.FactoryRegistrations), its chunk
