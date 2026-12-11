@@ -4,7 +4,7 @@ namespace SourceProof;
 //
 //   SourceProof tokens --base DIR --head DIR [--inputs SNAPSHOT | --rsp FILE ...] [--define SYMBOLS] [--allow-prefix P ...] [--allow-delegate-assignment] [--allow-local-renames JSON] [--allow-member-renames JSON] FILE...
 //   SourceProof keep-only --base DIR --head DIR [--rsp FILE ...] --allow-prefix P ... [--keep FILE:LINE ...] FILE...
-//   SourceProof il --base DLL --head DLL [--search DIR ...] [--dump DIR] [--local-names] [--generated-names] [--member-renames JSON] [--namespace-map JSON] [--skip-body TYPE::NAME ...] [--drop-attribute TYPE ...]
+//   SourceProof il --base DLL --head DLL [--search DIR ...] [--dump DIR] [--local-names] [--generated-names] [--member-renames JSON] [--namespace-map JSON] [--skip-body TYPE::NAME ...] [--drop-attribute TYPE ...] [--partial-split] [--member-moves JSON]
 //   SourceProof il --split-names FROM,TO,... --base DLL --head DLL [--head DLL ...] [--strings JSON [--strings-at-most]] [--keep-old-names] [--search DIR ...] [--dump DIR]
 //   SourceProof paths --base DLL --head DLL --method TYPE::NAME [--head-method TYPE::NAME] [--search DIR ...] [--print]
 //   SourceProof generated --root DIR FILE...
@@ -33,12 +33,15 @@ namespace SourceProof;
 // and lets the head add the attributes it asks for (see IlRenames);
 // --namespace-map compares the base under the new full names of a
 // NamespacePass map, with the MonoScript tables decoded (see IlNamespaces);
+// --partial-split compares a class split into partial files, members as sets
+// and fields in order (see IlLayout), and --member-moves the same with the
+// members of a mapping moved to other types (see IlMoves).
 // --drop-attribute leaves the custom attributes of a type (full name) out of
 // both builds, for a change that deletes them (H3c).
 // --split-names compares a build of the H4d assembly split: the split
 // assembly with its parts (several --head), or any other assembly with the
 // split assemblies' scopes merged, and --strings lists the string changes it
-// makes on purpose (see IlSplit). Both exit 0 when there is no difference, 1 when there
+// makes on purpose (see IlSplit). All of these exit 0 when there is no difference, 1 when there
 // is one, 2 on bad arguments. `generated` prints the files that Roslyn reads
 // as `generated_code = true` from the .editorconfig files under DIR.
 // `symbols` prints the preprocessor symbols that `#if` and `#elif` test.
@@ -76,6 +79,8 @@ internal static class Program
 		List<FormatShared.MemberRename>? memberRenames = null, allowedMemberRenames = null;
 		var localNames = false;
 		var generatedNames = false;
+		var partialSplit = false;
+		List<IlMoves.Move>? memberMoves = null;
 		IlNamespaces.Map? namespaceMap = null;
 		string? method = null, headMethod = null;
 		var print = false;
@@ -112,6 +117,8 @@ internal static class Program
 				case "--member-renames": memberRenames = FormatShared.MemberRenameMapping.Load(Next()); break;
 				case "--local-names": localNames = true; break;
 				case "--generated-names": generatedNames = true; break;
+				case "--partial-split": partialSplit = true; break;
+				case "--member-moves": memberMoves = IlMoves.Load(Next()); break;
 				case "--namespace-map": namespaceMap = IlNamespaces.Load(Next()); break;
 				case "--method": method = Next(); break;
 				case "--head-method": headMethod = Next(); break;
@@ -141,13 +148,14 @@ internal static class Program
 			case "keep-only":
 				return prefixes.Count == 0 ? Usage() : KeepOnly.Run(baseArg, headArg, files, (defines ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries), rsps, prefixes, keep);
 			case "il" when splitNames != null:
-				if (localNames || generatedNames || memberRenames != null || namespaceMap != null || skipBodies.Count > 0 || dropAttributes.Count > 0)
+				if (localNames || generatedNames || memberRenames != null || namespaceMap != null || skipBodies.Count > 0 || dropAttributes.Count > 0
+					|| partialSplit || memberMoves != null)
 					throw new ArgumentException("--split-names is a proof of its own; run it without the other mappings");
 				return IlSplit.Run(baseArg, heads, splitNames, strings ?? new List<IlSplit.StringMigration>(), stringsAtMost, keepOldNames, dump, search);
 			case "il" when heads.Count > 1 || strings != null || keepOldNames:
 				return Usage();
 			case "il":
-				return IlProof.Run(baseArg, headArg, dump, search, localNames, memberRenames, skipBodies, generatedNames, namespaceMap, dropAttributes);
+				return IlProof.Run(baseArg, headArg, dump, search, localNames, memberRenames, skipBodies, generatedNames, namespaceMap, partialSplit, memberMoves, dropAttributes);
 			case "paths":
 				return method == null ? Usage() : PathProof.Run(baseArg, headArg, method, headMethod, search, print);
 			default:
@@ -159,7 +167,7 @@ internal static class Program
 	{
 		Console.Error.WriteLine("usage: SourceProof tokens --base DIR --head DIR [--inputs SNAPSHOT | --rsp FILE ...] [--define A;B] [--allow-prefix P ...] [--allow-delegate-assignment] [--allow-local-renames JSON] [--allow-member-renames JSON] [--files-from LIST] FILE...");
 		Console.Error.WriteLine("       SourceProof keep-only --base DIR --head DIR [--rsp FILE ...] --allow-prefix P ... [--keep FILE:LINE ...] FILE...");
-		Console.Error.WriteLine("       SourceProof il --base DLL --head DLL [--search DIR ...] [--dump DIR] [--local-names] [--generated-names] [--member-renames JSON] [--namespace-map JSON] [--skip-body TYPE::NAME ...] [--drop-attribute TYPE ...]");
+		Console.Error.WriteLine("       SourceProof il --base DLL --head DLL [--search DIR ...] [--dump DIR] [--local-names] [--generated-names] [--member-renames JSON] [--namespace-map JSON] [--skip-body TYPE::NAME ...] [--drop-attribute TYPE ...] [--partial-split] [--member-moves JSON]");
 		Console.Error.WriteLine("       SourceProof il --split-names FROM,TO,... --base DLL --head DLL [--head DLL ...] [--strings JSON [--strings-at-most]] [--keep-old-names] [--search DIR ...] [--dump DIR]");
 		Console.Error.WriteLine("       SourceProof paths --base DLL --head DLL --method TYPE::NAME [--head-method TYPE::NAME] [--search DIR ...] [--print]");
 		Console.Error.WriteLine("       SourceProof generated --root DIR [--files-from LIST] FILE...");

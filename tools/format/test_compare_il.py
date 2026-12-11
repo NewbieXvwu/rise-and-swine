@@ -1,12 +1,13 @@
-"""Tests for how compare_il.py turns a DAG's source lists into each compared revision's.
+"""Tests of compare_il.py's checks that run without a build.
 
+Among them, how it turns a DAG's source lists into each compared revision's.
 The DAG's lists come from a compile-input snapshot, usually main's; a
 compared revision (a stacked PR's base branch, say) can have C# files the
 snapshot does not list, or lack some it lists. side_sources compiles what the
-revision has, by Unity's rules (tools/ci/unity_assemblies.py), and stops when
-the DAG's command lines cannot do that.
+revision has, by the DAG's folders and Unity's rules
+(tools/ci/unity_assemblies.py), and stops when the DAG's command lines cannot
+do that.
 """
-
 import io
 import json
 import os
@@ -14,10 +15,151 @@ import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 import compare_il  # noqa: E402
+
+
+class LayoutRefusalsTest(unittest.TestCase):
+    def test_new_part_file_and_meta(self):
+        self.assertEqual(compare_il.layout_refusals([
+            ["M", "Assets/Scripts/Game/Levels/LevelManager.cs"],
+            ["A", "Assets/Scripts/Game/Levels/LevelManager.Building.cs"],
+            ["A", "Assets/Scripts/Game/Levels/LevelManager.Building.cs.meta"],
+        ]), [])
+
+    def test_changed_script_meta(self):
+        refused = compare_il.layout_refusals([
+            ["M", "Assets/Scripts/Game/Levels/LevelManager.cs"],
+            ["M", "Assets/Scripts/Game/Levels/LevelManager.cs.meta"],
+            ["A", "Assets/Scripts/Game/Levels/LevelManager.Building.cs"],
+        ])
+        self.assertEqual(len(refused), 1)
+        self.assertIn("LevelManager.cs.meta", refused[0])
+
+    def test_new_meta_execution_order(self):
+        meta = "fileFormatVersion: 2\nguid: 0123\nMonoImporter:\n  serializedVersion: 2\n  executionOrder: {}\n"
+        changes = [["A", "Assets/Scripts/Game/Levels/LevelManager.Building.cs.meta"]]
+        self.assertEqual(compare_il.layout_refusals(changes, lambda path: meta.format(0)), [])
+        self.assertIn("-190", compare_il.layout_refusals(changes, lambda path: meta.format(-190))[0])
+
+    def test_deleted_script_meta(self):
+        self.assertTrue(compare_il.layout_refusals([["D", "Assets/Scripts/Game/A.cs.meta"]]))
+
+    def test_deleted_script(self):
+        self.assertIn("deletes Assets/Scripts/Game/A.cs", compare_il.layout_refusals([["D", "Assets/Scripts/Game/A.cs"]])[0])
+
+
+class PlanRulesTest(unittest.TestCase):
+    def test_define_constraints_with_alternatives(self):
+        self.assertTrue(compare_il.constraint_holds("UNITY_IOS || UNITY_EDITOR", {"UNITY_EDITOR"}))
+        self.assertTrue(compare_il.constraint_holds("UNITY_IOS || UNITY_EDITOR", {"UNITY_IOS"}))
+        self.assertFalse(compare_il.constraint_holds("UNITY_IOS || UNITY_EDITOR", {"UNITY_STANDALONE_OSX"}))
+        self.assertTrue(compare_il.constraint_holds("!UNITY_EDITOR", {"UNITY_IOS"}))
+        self.assertTrue(compare_il.constraint_holds("!UNITY_EDITOR || UNITY_INCLUDE_TESTS", {"UNITY_EDITOR", "UNITY_INCLUDE_TESTS"}))
+        self.assertFalse(compare_il.constraint_holds("!UNITY_EDITOR || UNITY_INCLUDE_TESTS", {"UNITY_EDITOR"}))
+
+    def test_player_assemblies(self):
+        definitions = {"Ios": {"name": "Ios", "defineConstraints": ["UNITY_IOS || UNITY_EDITOR"]}}
+        self.assertTrue(compare_il.in_player("Assembly-CSharp-firstpass", "macOSStandalone", set(), definitions))
+        self.assertFalse(compare_il.in_player("Assembly-CSharp-Editor-firstpass", "macOSStandalone", set(), definitions))
+        self.assertTrue(compare_il.in_player("Ios", "iOS", {"UNITY_IOS"}, definitions))
+        self.assertFalse(compare_il.in_player("Ios", "macOSStandalone", {"UNITY_STANDALONE_OSX"}, definitions))
+
+    def test_compile_input_changes(self):
+        self.assertEqual(compare_il.compile_input_changes([
+            "Assets/Scripts/Game/Construction/Contraption.cs", "Assets/Scripts/Game/Construction/Contraption.Grid.cs.meta",
+            "Assets/Scripts/Game/Nested/Nested.asmdef", "Assets/Scripts/Game/X.asmref", "Assets/csc.rsp",
+            "Packages/manifest.json", "Packages/com.example.local/Runtime/A.cs", "ProjectSettings/ProjectSettings.asset",
+            "ProjectSettings/AudioManager.asset", "Assets/Plugins/Generator.dll", "Assets/Plugins/Generator.dll.meta",
+            "Assets/Textures/A.png.meta", "ProjectSettings/ProjectVersion.txt",
+        ]), ["Assets/Plugins/Generator.dll", "Assets/Plugins/Generator.dll.meta", "Assets/Scripts/Game/Nested/Nested.asmdef",
+             "Assets/Scripts/Game/X.asmref", "Assets/csc.rsp", "Packages/com.example.local/Runtime/A.cs", "Packages/manifest.json",
+             "ProjectSettings/ProjectSettings.asset", "ProjectSettings/ProjectVersion.txt"])
+
+    def test_player_configurations_include_the_build_scripts_defines(self):
+        # The replay and capture players add defines to a macOS player; code
+        # only they compile (RS_PLAYER_REPLAY) must be in a compared configuration.
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            dag = os.path.join(folder, "Library", "Bee", "artifacts", "200000P.dag")
+            os.makedirs(dag)
+            with open(os.path.join(dag, "Assembly-CSharp.rsp"), "w", encoding="utf-8") as f:
+                f.write("-define:UNITY_STANDALONE_OSX\n-define:UNITY_STANDALONE\n-define:ENABLE_MONO\n")
+            listed = os.path.join(folder, "player-defines.txt")
+            with open(listed, "w", encoding="utf-8") as f:
+                f.write("# header\nCaptureBuild DEVELOPMENT_BUILD\nIosReleaseBuild\nMacReplayBuild RS_PLAYER_REPLAY\nOther RS_PLAYER_REPLAY\n")
+            checked_in = compare_il.PLAYER_DEFINE_SETS
+            compare_il.PLAYER_DEFINE_SETS = listed
+            try:
+                self.assertEqual(compare_il.player_define_sets(), [("DEVELOPMENT_BUILD",), ("RS_PLAYER_REPLAY",)])
+                self.assertEqual(sorted(compare_il.player_defines(folder, "200000P")), ["ios-il2cpp", "macos-il2cpp"])
+                configurations = compare_il.player_defines(folder, "200000P", define_sets=True)
+            finally:
+                compare_il.PLAYER_DEFINE_SETS = checked_in
+            self.assertEqual(sorted(configurations), ["ios-il2cpp", "macos-il2cpp", "macos-il2cpp+DEVELOPMENT_BUILD", "macos-il2cpp+RS_PLAYER_REPLAY"])
+            replay = configurations["macos-il2cpp+RS_PLAYER_REPLAY"]
+            self.assertIn("RS_PLAYER_REPLAY", replay)
+            self.assertIn("ENABLE_IL2CPP", replay)
+            self.assertNotIn("ENABLE_MONO", replay)
+            self.assertNotIn("RS_PLAYER_REPLAY", configurations["macos-il2cpp"])
+            self.assertNotIn("RS_PLAYER_REPLAY", configurations["ios-il2cpp"])
+            self.assertEqual(compare_il.player_platform("macos-il2cpp+RS_PLAYER_REPLAY"), "macOSStandalone")
+        # The checked-in list is read the same way: the replay player is in it.
+        self.assertIn(("RS_PLAYER_REPLAY",), compare_il.player_define_sets())
+
+    def test_compile_inputs_checked_without_a_snapshot(self):
+        # A live Unity project has no manifest.json: base and head are still compared.
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            def git(*args):
+                subprocess.run(["git", *args], cwd=folder, check=True, capture_output=True)
+
+            def commit(path, text):
+                os.makedirs(os.path.dirname(os.path.join(folder, path)), exist_ok=True)
+                with open(os.path.join(folder, path), "w", encoding="utf-8") as f:
+                    f.write(text)
+                git("add", "-A")
+                git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", path)
+            git("init", "-q")
+            commit("Assets/Scripts/A.cs", "class A { }\n")
+            commit("Assets/Scripts/Game.asmdef", '{ "name": "Game", "defineConstraints": ["UNITY_IOS"] }\n')
+            old = compare_il.ROOT
+            compare_il.ROOT = folder
+            try:
+                with self.assertRaises(SystemExit) as raised:
+                    compare_il.check_compile_inputs(folder, "HEAD~1", "HEAD")
+                self.assertIn("Assets/Scripts/Game.asmdef", str(raised.exception))
+                compare_il.check_compile_inputs(folder, "HEAD", "HEAD")
+            finally:
+                compare_il.ROOT = old
+
+
+class GitPathsTest(unittest.TestCase):
+    def test_non_ascii_paths_are_not_quoted(self):
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            def git(*args):
+                subprocess.run(["git", *args], cwd=folder, check=True, capture_output=True)
+            git("init", "-q")
+            os.makedirs(os.path.join(folder, "Assets", "关卡"))
+            with open(os.path.join(folder, "Assets", "关卡", "A.cs"), "w", encoding="utf-8") as f:
+                f.write("class A { }\n")
+            git("add", "-A")
+            git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "a")
+            old = compare_il.ROOT
+            compare_il.ROOT = folder
+            try:
+                self.assertEqual(compare_il.tree_files("HEAD"), ["Assets/关卡/A.cs"])
+                self.assertEqual(compare_il.name_status("4b825dc642cb6eb9a060e54bf8d69288fbee4904", "HEAD", "Assets"),
+                                 [["A", "Assets/关卡/A.cs"]])
+            finally:
+                compare_il.ROOT = old
+
 
 # What the snapshot compiled: the game, its Editor code and one asmdef.
 LISTED = {
@@ -92,10 +234,35 @@ class SideSourcesTests(unittest.TestCase):
         message = self.refused({"Assets/Plugins/P.cs": None})
         self.assertIn("into Assembly-CSharp-firstpass, which the DAG does not compile", message)
 
-    def test_a_file_that_changes_assembly_is_refused(self):
-        # An asmdef added over a folder whose files the snapshot compiled into the game.
-        message = self.refused({"Assets/Scripts/Game/Core/Core.asmdef": json.dumps({"name": "Core"})})
-        self.assertIn("Assets/Scripts/Game/Core/D.cs: Unity compiles it into Core at rev, the DAG into Assembly-CSharp", message)
+    def test_a_new_file_goes_to_the_dags_assembly_of_its_folder(self):
+        # Unity 6.7 compiles Assets/Plugins/Editor into the Editor firstpass
+        # assembly even beside Assets/Plugins/Custom.asmdef (GPT's repro on
+        # #444), where the rules would name Custom.
+        listed = dict(LISTED, **{"Custom": ["Assets/Plugins/Other/O.cs"],
+                                 "Assembly-CSharp-Editor-firstpass": ["Assets/Plugins/Editor/Foo.cs"]})
+        changes = {"Assets/Plugins/Custom.asmdef": json.dumps({"name": "Custom"}), "Assets/Plugins/Other/O.cs": None,
+                   "Assets/Plugins/Editor/Foo.cs": None, "Assets/Plugins/Editor/Foo.Part.cs": None, "Assets/Plugins/New/N.cs": None}
+        result, output = self.sources(changes, listed=listed)
+        self.assertEqual(result["Assembly-CSharp-Editor-firstpass"], ["Assets/Plugins/Editor/Foo.Part.cs", "Assets/Plugins/Editor/Foo.cs"])
+        # A folder the DAG compiles no file of: the rules decide.
+        self.assertEqual(result["Custom"], ["Assets/Plugins/New/N.cs", "Assets/Plugins/Other/O.cs"])
+        self.assertIn("rev: Assets/Plugins/Editor/Foo.Part.cs is compiled into Assembly-CSharp-Editor-firstpass", output)
+
+    def test_a_stacked_base_part_file_goes_to_its_primary_files_assembly(self):
+        result, _ = self.sources({"Assets/Scripts/Game/Core/D.Parts.cs": None})
+        self.assertEqual(result["Assembly-CSharp"], ["Assets/Scripts/Game/B.cs", "Assets/Scripts/Game/Core/D.Parts.cs", "Assets/Scripts/Game/Core/D.cs"])
+
+    def test_a_new_file_in_a_folder_of_two_assemblies_is_refused(self):
+        listed = dict(LISTED, **{"RiseAndSwine.Messages": ["Assets/Scripts/Game/Core/M.cs"]})
+        message = self.refused({"Assets/Scripts/Game/Core/M.cs": None, "Assets/Scripts/Game/Core/E.cs": None},
+                               removed=["Assets/Scripts/Messages/M.cs"], listed=listed)
+        self.assertIn("Assets/Scripts/Game/Core/E.cs: the DAG compiles the files of its folder into several assemblies "
+                      "(Assembly-CSharp, RiseAndSwine.Messages)", message)
+
+    def test_hidden_files_are_not_compiled(self):
+        result, output = self.sources({"Assets/Scripts/Game/Hidden~/A.cs": None, "Assets/Scripts/Game/.x/B.cs": None})
+        self.assertEqual(result, LISTED)
+        self.assertEqual(output, "")
 
     def test_a_broken_assembly_definition_is_refused(self):
         message = self.refused({"Assets/Scripts/Messages/RiseAndSwine.Messages.asmdef": "{"})
@@ -140,7 +307,8 @@ class PlanTests(unittest.TestCase):
             nodes = [{"Annotation": f"Csc Library/Bee/artifacts/{dag}.dag/{name}.dll (+2 others)"} for name in sources]
             with open(os.path.join(project, "Library", "Bee", dag + ".dag.json"), "w", encoding="utf-8") as f:
                 json.dump({"Nodes": nodes}, f)
-            jobs = compare_il.plan(project, dag, {})
+            with mock.patch.object(compare_il, "asmdefs", return_value={}):
+                jobs = compare_il.plan(project, dag, {}, "rev")
         self.assertEqual([(job[0], job[1], job[4]) for job in jobs], [
             ("editor", "Assembly-CSharp", sources["Assembly-CSharp"]),
             ("editor", "RiseAndSwine.ThirdParty.E2d", sources["RiseAndSwine.ThirdParty.E2d"]),

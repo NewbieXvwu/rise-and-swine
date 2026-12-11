@@ -76,9 +76,12 @@ H3 把名字改成了统一风格，H3f 把文件放进了目录和 namespace，
 | H3g-2 `refactor/scene-objects` | `SceneObjects`、`GameData.Current`；766 处属性调用改写，2 处直接读字段改成读新字段，`PartSampleTestSupport` 的 2 处反射改成新名字；`ResetStatics` 拆到两个新类型各自的重置方法（[静态状态](../../implemented/architecture/2026-12-07-static-state-without-domain-reload.md)要求每个类型自己重置）；全仓搜旧成员名的字符串（namecheck 的 `ReflectionSites` 和文本搜索）必须为 0；`wpf` 风格基线里的 `property-name` 随之清掉 | H3g-T；全仓机械改写，单独跑 |
 | H3g-3a/b/c `Contraption` P | 主文件留字段、自动属性、嵌套类型和生命周期（`Awake`、`StartContraption`、`StopContraption`、`Update`、`Clone`）。3a：`Contraption.Parts.cs`（计数、查找、零件状态查询，约 `:167-587`，421 行；其中 `:586` 的自动属性 `GameplayRandom` 留在主文件）和 `Contraption.Boosts.cs`（胶水、涡轮、磁铁、夜视的属性和方法，约 160 行）；3b：`Contraption.Power.cs`（激活、动力、引擎、齿轮箱，约 `:870-1154`，285 行）和 `Contraption.Connections.cs`（连通分量、绳子、关节表，约 `:1155-1477`、`:2197-2272`，399 行）；3c：`Contraption.Grid.cs`（网格编辑、自动对齐、翻转、校验，约 `:1478-1942`、`:2110-2196`，552 行）。行号以开工时重列的清单为准 | H3g-T |
 | H3g-5 `LevelManager` P | 主文件留 97 个字段、自动属性（如 `GameModeIndex`，`LevelManager.cs:35`）和生命周期；`LevelManager.Properties.cs`（其余有方法体的属性）、`LevelManager.Building.cs`（网格、建造区、零件计数）、`LevelManager.AutoBuild.cs`、`LevelManager.Desserts.cs`、`LevelManager.Preview.cs`（`Update` 分派出去的各状态更新；`Update` 本身留在主文件，H4 已定下指针事件和模式更新排最后） | H3g-T |
+| H3g-CakeRaceMenu P | `CakeRaceMenu.Weeks.cs`（赛季周、每周赛道、剩余天数）、`CakeRaceMenu.Rewards.cs`（奖杯、本地胜场、赛季结算与奖励）；主文件留字段、静态开关、生命周期、联网与界面，以及开赛和回放一组（`StartRace`、`LoadOfflineReplay` 等，留到下一片，以免一个 PR 超过约 1,500 行改动） | H3g-T |
 | H3g-6 `BasePart` P | 主文件留字段、自动属性、嵌套类型（`PartType`、`PartTier`、`JointType` 等枚举，`BasePart.cs:1070` 起）、Unity 消息和虚方法；`BasePart.Connections.cs`（方向、旋转、连接判断）、`BasePart.Effects.cs`（碰撞音效、碎裂效果、闪光）。`BasePart` 不做 X：它有 29 个直接子类，除 `Empty` 外都重写了虚方法，这个虚方法面就是 Harmony 和子类的约定 | H3g-T |
-| H3g-7 起 X（按需） | 候选：`Contraption` 的连通分量搜索（`m_connectedComponents`、`m_componentsConnectedByRope`、`m_connectionSearchState` 及其方法，都是私有、不序列化的状态）拆成 `ContraptionConnectivity`；`LevelManager` 的自动搭建拆成 `AutoBuilder`。每个候选在对应 P 切片合并后重新评估：拆完文件已经好读的，不再拆类型 | 对应的 P |
+| H3g-7 起 X（按需） | 候选：`Contraption` 的连通分量搜索（`m_connectedComponents`、`m_componentsConnectedByRope`、`m_connectionSearchState` 及其方法，都是私有、不序列化的状态）拆成 `ContraptionConnectivity`（已由 [Contraption 拆成三个自有对象](2026-12-11-contraption-composition.md) 接管并扩成网格、动力、关节三个对象）；`LevelManager` 的自动搭建拆成 `AutoBuilder`。每个候选在对应 P 切片合并后重新评估：拆完文件已经好读的，不再拆类型 | 对应的 P |
 | 之后（按需） | `ConstructionUI`、`PartListing`、`WorkshopMenu`、`CakeRaceMenu`、`LevelComplete`、`GameManager` 的 P 切片。都是界面或流程代码，P 的 IL 证明足够，可交给其他代理 | H3g-T |
+| H3g-LootWheel P | `LootWheel.Rewards.cs`（选奖、发奖、奖励动画、统计事件）、`LootWheel.Display.cs`（奖励图、价格、星星、勾、排序层）；主文件留字段、嵌套类型 `WheelSlot`/`WheelSlotType`、生命周期和转盘流程（`Initialize`、`Spin`、`OnSpinEnd`、`CalculateSpinPrice`）。纯界面代码，当时没有开着的 PR 改它，计划里其他类都被占着 | H3g-T |
+| H3g-IngameCamera P | `IngameCamera.Input.cs`（输入、平移、缩放意图、按键）、`IngameCamera.Position.cs`（各模式的相机位置、自动缩放、跟随、预览、边界）；主文件留字段、嵌套类型、生命周期和预览过渡。它在相机渲染路径上，但 P 切片的 IL 与拆分前相同（只差成员顺序），渲染结果不可能变，所以不做截图对比；截图留给会改 IL 的 X 切片 | H3g-T |
 
 谁来做：H3g-T、H3g-1、H3g-2 和全部 X 切片由 Claude 做或批准，跨提供方审查（G2 改的是全局访问，X 改的是物理路径上的 IL）；P 切片是可证明的机械移动，其他代理可以接。
 
@@ -101,6 +104,7 @@ H3 把名字改成了统一风格，H3f 把文件放进了目录和 namespace，
 - [目录与 namespace](../../implemented/architecture/2026-12-04-folders-and-namespaces.md)：新文件按它的布局放；单向链接。
 - [I2 资源 ID](2026-12-05-resource-ids.md)：`Contraption.cs` 有 73 处 `PartType` 引用要被 I2-5b 迁移，与 H3g-3 改同一文件，串行，H3g-3 在 I2-5b 之后重列成员；单向链接。
 - [按类型调用方法](2026-12-04-typed-method-calls.md)：仍由 `MethodCaller`/`PullButton` 按名字调用的方法不能移出原组件（P 切片不受影响，X 切片受影响）；单向链接。
+- [Contraption 拆成三个自有对象](2026-12-11-contraption-composition.md)：部分重叠，互链。它接管本篇 `Contraption` 的 X 候选，补上 `--member-moves` 的规则和长严格回放。
 - 没有被本篇完全吸收或变得过时的笔记。
 
 ## Alternatives considered

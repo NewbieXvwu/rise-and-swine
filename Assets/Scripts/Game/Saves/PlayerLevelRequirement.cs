@@ -42,7 +42,7 @@ namespace RiseAndSwine.Saves
 
 		private void OnEnable()
 		{
-			int requiredLevel = PlayerLevelRequirement.GetRequiredLevel(levelRequirementKey);
+			int requiredLevel = GetRequiredLevel(levelRequirementKey);
 			if (requiredLevel >= 0)
 			{
 				levelRequirement = requiredLevel;

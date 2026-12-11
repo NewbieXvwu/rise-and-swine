@@ -4,7 +4,8 @@
 Usage:
   python3 -I tools/format/compare_il.py [--inputs SNAPSHOT | --unity-project DIR] [--dag 200b0aE] \
       [--player-dag 200000P [--player-define-sets]] [--local-names] [--generated-names] [--member-renames JSON] [--namespace-map JSON] \
-      [--paths TYPE::METHOD ...] --base REV --head REV --work DIR
+      [--paths TYPE::METHOD ...] [--added PATH=ASSEMBLY ...] [--partial-split | --member-moves JSON] \
+      --base REV --head REV --work DIR
 
 For each assembly a Bee DAG (`200b0aE` is the Editor) compiles from files
 under Assets/, the vendored e2d and MentalTools ones included, the script runs the exact `csc` command Bee ran (from `Library/Bee/<dag>.dag.json`
@@ -38,7 +39,7 @@ player configurations use the Editor's references. --player-define-sets adds
 the macOS IL2CPP player once more for each set of scripting defines a build
 script adds (tools/namecheck/expected/player-defines.txt, as
 tools/ci/compile-check.py), such as `macos-il2cpp+RS_PLAYER_REPLAY` for the
-replay player.
+replay player, so code only those players compile is compared too.
 
 With --namespace-map (the map NamespacePass apply --map writes), the head is
 the namespace pass: its sources are the base's with each moved file at its new
@@ -47,6 +48,40 @@ under the new type names (IlNamespaces). A map entry whose old name has a
 '/' (`Ns.Outer/Inner`) moves that nested type to the top level under its new
 name; the base is compared with the type moved (see tools/format/README.md, "A
 nested type moved to the top level").
+
+Each side compiles the C# files its revision has, not the DAG's list: a file
+the DAG does not list (one the head adds, or one a stacked PR's base branch
+adds before main has it) is compiled into the assembly of the other files of
+its folder the DAG compiles (Unity assigns whole folders), else into the one
+Unity's rules give it at that revision (tools/ci/unity_assemblies.py: the
+nearest .asmdef or .asmref, else the predefined assemblies of the Plugins,
+Standard Assets and Editor folders), in every configuration that has the
+assembly, in Unity's source order; a file the DAG lists that the revision
+does not have is left out. The script prints each such file. It stops when
+that cannot be done: the file's assembly is one the DAG does not compile (a
+new asmdef), the DAG compiles the files of its folder into several
+assemblies, or the revision deletes every file of an assembly. With --split,
+each side's DAG must list exactly its revision's files. --added
+PATH=ASSEMBLY (repeatable) is not needed, and stays as an assertion: the base
+must not have PATH, the head must, and the head must compile it into
+ASSEMBLY, so a mistake fails instead of compiling the file elsewhere.
+
+With --partial-split (a class split into partial files, H3g) or
+--member-moves (members moved to other types), SourceProof compares the builds
+as a layout change (IlLayout, IlMoves). A layout change only adds files: a
+head that deletes a C# file, changes or deletes a script's .meta, or gives a
+new script .meta an execution order, is refused. Its base may be a slice
+stacked on another split that has not merged yet: the base's part files the
+DAG does not list are compiled on both sides, as above.
+
+The compile plan is the snapshot's: its response files, and the asmdefs of
+the base for which assemblies a player includes (with Unity's `||` define
+constraints). A head that changes what Unity compiles or how relative to the
+base (an .asmdef or .asmref, a response file or plugin .dll under Assets,
+anything under Packages, the player settings) is refused in every mode but
+--split (below), and with a snapshot so is a compared revision that changes them relative to the
+snapshot's revision.
+Paths are read from git NUL-separated, so non-ASCII folders are not quoted.
 
 With --split FROM=TO,... the head is the H4d assembly split
 (.agents/notes/proposed/architecture/2026-12-05-assembly-split.md): FROM's
@@ -65,25 +100,31 @@ Unity derives an asmdef's command line from Assembly-CSharp's. Without
 --strings the head is the base's tree, whose strings still name FROM, so
 the proof lets them pass; with --strings the head is the split's own
 rewrite (tools/format/assembly_split.py), and they are checked as in the
-real proof, before any Editor has compiled it.
-
-Each side compiles the C# files its revision has, not the DAG's list: a file
-the DAG does not list (one the revision adds, such as a file a stacked PR's
-base branch adds before main has it) is compiled into the assembly Unity's
-rules put it in at that revision (tools/ci/unity_assemblies.py: the nearest
-.asmdef or .asmref, else the predefined assemblies of the Plugins, Standard
-Assets and Editor folders), in every configuration that has the assembly, in
-Unity's source order; a file the DAG lists that the revision does not have is
-left out. The script prints each such file. It stops when that cannot be
-done: the file's assembly is one the DAG does not compile (a new asmdef), a
-file the DAG lists belongs to another assembly at the revision (a moved or
-changed asmdef), or the revision deletes every file of an assembly. With
---split, each side's DAG must list exactly its revision's files.
---added PATH=ASSEMBLY (repeatable) is no longer needed, and stays as a check:
-the base must not have PATH, the head must, and Unity's rules must put it in
-ASSEMBLY.
+real proof, before any Editor has compiled it. A split may
+change what Unity compiles only by adding .asmdef files: any other compile
+input that differs between base and head (a changed asmdef, an .asmref, a
+plugin, a response file, Packages, the player settings) is refused, so is a
+side whose compile inputs differ from those of its own snapshot's revision,
+and so is a head assembly whose compiler arguments differ from its base
+assembly's (FROM's for a part) beyond its sources, outputs and references
+among the split assemblies: other options or defines, or a file option
+(plugin, engine or package assembly, analyzer) the base does not read with
+the same contents. Unity's per-assembly <Assembly>.UnityAdditionalFile.txt is
+matched by that role and its contents; the Csc node's own command line (the
+Action, with its .rsp and .rsp2 by role) must match too, and an @file other
+than the assembly's own response files is refused. --synthesize-split builds
+each part from FROM's arguments, so it also refuses a head whose new asmdefs
+are not exactly the plan's (a head that adds none is the dry run before the
+split exists): one per part in its folder, with the plan's
+references by name and no key but name, rootNamespace and references, or one
+of Unity's other asmdef keys at its default value (the split tool writes them
+all). A file option is keyed by its path, and one in the .rsp2 (which reaches
+the compiler as it is, in the exported tree) is read from the revision;
+SourceProof compares embedded resources by contents. Each side's source list
+is checked against its own revision's tree.
 """
 import argparse
+import hashlib
 import json
 import os
 import shlex
@@ -218,21 +259,27 @@ def player_defines(unity_project, player_dag, define_sets=False):
     return configurations
 
 
-def asmdefs():
-    """name -> asmdef JSON for every tracked asmdef."""
-    listed = subprocess.run(["git", "ls-files", "-z", "--", "*.asmdef"], cwd=ROOT,
-                            capture_output=True, check=True).stdout.decode("utf-8")
+def asmdefs(rev):
+    """name -> asmdef JSON for every asmdef of a revision."""
     found = {}
-    for path in (p for p in listed.split("\0") if p):
-        with open(os.path.join(ROOT, path), encoding="utf-8-sig") as f:
-            data = json.load(f)
-        found[data["name"]] = data
+    for path in tree_files(rev):
+        if path.endswith(".asmdef"):
+            data = json.loads(git_text(rev, path))
+            found[data["name"]] = data
     return found
+
+
+def constraint_holds(constraint, defines):
+    """Whether one entry of an asmdef's defineConstraints holds, as Unity reads
+    it: alternatives joined by `||`, each a symbol or `!symbol`."""
+    alternatives = [a.strip() for a in constraint.split("||")]
+    return any((a[1:].strip() not in defines) if a.startswith("!") else (a in defines) for a in alternatives if a)
 
 
 def in_player(name, platform, defines, definitions):
     """Whether Unity compiles the assembly into a player for this platform."""
-    if name == "Assembly-CSharp":
+    # The predefined runtime assemblies; their -Editor siblings never are.
+    if name in ("Assembly-CSharp", "Assembly-CSharp-firstpass"):
         return True
     data = definitions.get(name)
     if data is None:
@@ -242,11 +289,7 @@ def in_player(name, platform, defines, definitions):
     include = data.get("includePlatforms") or []
     if include and platform not in include or platform in (data.get("excludePlatforms") or []):
         return False
-    for constraint in data.get("defineConstraints") or []:
-        wanted = not constraint.startswith("!")
-        if (constraint.lstrip("!") in defines) != wanted:
-            return False
-    return True
+    return all(constraint_holds(c, defines) for c in data.get("defineConstraints") or [])
 
 
 def load_moves(path):
@@ -257,37 +300,41 @@ def load_moves(path):
         return {m["old"]: m["new"] for m in json.load(f)["files"]}
 
 
-def load_added(values, base, head):
-    """assembly -> [path] from --added PATH=ASSEMBLY, each checked against the two revisions (and by check_added)."""
-    added = {}
-    for value in values:
-        path, sep, assembly = value.partition("=")
-        if not sep or not path.endswith(".cs") or not assembly:
-            sys.exit(f"compare_il.py: --added {value}: expected PATH.cs=ASSEMBLY")
-        for rev, wanted in ((base, False), (head, True)):
-            present = subprocess.run(["git", "cat-file", "-e", f"{rev}:{path}"], cwd=ROOT, capture_output=True).returncode == 0
-            if present != wanted:
-                sys.exit(f"compare_il.py: --added {path}: {rev} {'does not have' if wanted else 'already has'} it")
-        added.setdefault(assembly, []).append(path)
-    return added
+def git_z(*args):
+    """The NUL-separated fields of a git command run with -z: paths as they
+    are, never quoted (git quotes a non-ASCII path in line output)."""
+    output = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, check=True).stdout.decode("utf-8")
+    return [field for field in output.split("\0") if field]
+
+
+def tree_files(rev, *pathspec):
+    """Every file of a revision (under the pathspec)."""
+    return git_z("ls-tree", "-r", "-z", "--name-only", rev, "--", *(pathspec or ("Assets",)))
+
+
+def name_status(base, head, *pathspec):
+    """[status, path] rows of `git diff --name-status --no-renames` between two revisions."""
+    fields = git_z("diff", "--name-status", "--no-renames", "-z", base, head, "--", *pathspec)
+    return [[fields[i], fields[i + 1]] for i in range(0, len(fields), 2)]
+
+
+def git_text(rev, path):
+    return subprocess.run(["git", "show", f"{rev}:{path}"], cwd=ROOT, capture_output=True, check=True).stdout.decode("utf-8-sig")
+
+
+def revision_files(rev):
+    """(every file under Assets at rev, read(path) -> its text at rev or None)."""
+    def read(path):
+        result = subprocess.run(["git", "cat-file", "blob", f"{rev}:{path}"], cwd=ROOT, capture_output=True)
+        return result.stdout.decode("utf-8-sig") if result.returncode == 0 else None
+
+    return tree_files(rev), read
 
 
 def dag_sources(unity_project, dag):
     """assembly -> the sources the DAG lists, for every assembly it compiles."""
     return {name: [a for a in read_rsp(rsp_path(unity_project, dag, name)) if is_source(a)]
             for name in csc_nodes(unity_project, dag)}
-
-
-def revision_files(rev):
-    """(every file under Assets at rev, read(path) -> its text at rev or None)."""
-    listed = subprocess.run(["git", "ls-tree", "-r", "-z", "--name-only", rev, "--", "Assets"],
-                            cwd=ROOT, capture_output=True, check=True).stdout.decode("utf-8")
-
-    def read(path):
-        result = subprocess.run(["git", "cat-file", "blob", f"{rev}:{path}"], cwd=ROOT, capture_output=True)
-        return result.stdout.decode("utf-8-sig") if result.returncode == 0 else None
-
-    return [p for p in listed.split("\0") if p], read
 
 
 def side_sources(rev, listed, files, read, moves=None, strict=False):
@@ -304,6 +351,15 @@ def side_sources(rev, listed, files, read, moves=None, strict=False):
         owner = unity_assemblies.assign(files, read)[0]
     except ValueError as error:
         sys.exit(f"compare_il.py: {rev}: {error}")
+    # Unity assigns whole folders, and where the DAG compiles other files of a
+    # file's folder, their assembly is the answer: Unity 6.7 compiles
+    # Assets/Plugins/Editor into the Editor firstpass assembly even beside an
+    # Assets/Plugins .asmdef (GPT's repro on #444), where the rules would name
+    # the asmdef. A changed or moved asmdef is refused before this
+    # (check_compile_inputs, check_snapshot_inputs).
+    beside = {}
+    for path, name in expected.items():
+        beside.setdefault(os.path.dirname(path), set()).add(name)
     extra = sorted(p for p in owner if p not in expected)
     gone = sorted(p for p in expected if p not in owner)
     problems = []
@@ -311,10 +367,15 @@ def side_sources(rev, listed, files, read, moves=None, strict=False):
         problems += [f"{p}: the DAG does not compile it" for p in extra]
         problems += [f"{p}: the DAG compiles it, {rev} does not have it" for p in gone]
     else:
-        problems += [f"{p}: Unity compiles it into {owner[p]}, which the DAG does not compile (a new assembly definition?)"
-                     for p in extra if owner[p] not in listed]
-        problems += [f"{p}: Unity compiles it into {owner[p]} at {rev}, the DAG into {expected[p]} (a moved or changed "
-                     "assembly definition?)" for p in sorted(owner) if p in expected and owner[p] != expected[p]]
+        for path in extra:
+            names = sorted(beside.get(os.path.dirname(path), ()))
+            if len(names) > 1:
+                problems.append(f"{path}: the DAG compiles the files of its folder into several assemblies ({', '.join(names)})")
+            elif names:
+                owner[path] = names[0]
+            elif owner[path] not in listed:
+                problems.append(f"{path}: Unity compiles it into {owner[path]}, which the DAG does not compile "
+                                "(a new assembly definition?)")
     result = {}
     for name, sources in listed.items():
         kept = [s for s in (moves.get(s, s) for s in sources) if not s.startswith("Assets/") or s in owner]
@@ -335,6 +396,21 @@ def side_sources(rev, listed, files, read, moves=None, strict=False):
     return result
 
 
+def load_added(values, base, head):
+    """assembly -> [path] from --added PATH=ASSEMBLY, each checked against the two revisions (and by check_added)."""
+    added = {}
+    for value in values:
+        path, sep, assembly = value.partition("=")
+        if not sep or not path.endswith(".cs") or not assembly:
+            sys.exit(f"compare_il.py: --added {value}: expected PATH.cs=ASSEMBLY")
+        for rev, wanted in ((base, False), (head, True)):
+            present = subprocess.run(["git", "cat-file", "-e", f"{rev}:{path}"], cwd=ROOT, capture_output=True).returncode == 0
+            if present != wanted:
+                sys.exit(f"compare_il.py: --added {path}: {rev} {'does not have' if wanted else 'already has'} it")
+        added.setdefault(assembly, []).append(path)
+    return added
+
+
 def check_added(added, sources, head):
     """Each --added file is in the head's build of the assembly it names (load_added)."""
     for assembly, paths in added.items():
@@ -345,14 +421,288 @@ def check_added(added, sources, head):
                          f"{', '.join(actual) or 'no assembly'} at {head}")
 
 
-def plan(unity_project, dag, players):
+def layout_refusals(changes, read=None):
+    """What a layout change may not do, from `git diff --name-status --no-renames` rows.
+
+    It only adds C# files and their new .meta files: a deleted script, or a
+    script .meta that changed or went away, is refused. A script's .meta holds
+    the GUID prefabs and scenes bind the component by and its execution order
+    (LevelManager.cs.meta sets -190), which no IL comparison sees. read(path)
+    returns a new file's text: a new script .meta must keep the default
+    execution order, since a part file's MonoScript may carry the type too."""
+    refused = []
+    for status, path in changes:
+        if status == "A" and path.endswith(".cs.meta") and read is not None:
+            orders = [line.split(":", 1)[1].strip() for line in read(path).splitlines()
+                      if line.strip().startswith("executionOrder:")]
+            if orders != ["0"]:
+                refused.append(f"a new script .meta keeps the default execution order 0, but {path} has {orders or 'none'}")
+    deleted = sorted(path for status, path in changes if status == "D" and path.endswith(".cs"))
+    if deleted:
+        refused.append("a layout change only adds C# files, but the head deletes " + ", ".join(deleted))
+    metas = sorted(path for status, path in changes if status != "A" and path.endswith(".cs.meta"))
+    if metas:
+        refused.append("a layout change keeps every existing script .meta (its GUID binds the component, it sets the "
+                       "execution order), but the head changes " + ", ".join(metas))
+    return refused
+
+
+def compile_input_changes(paths):
+    """The changed paths that change what Unity compiles or how, which the
+    snapshot's compile plan would not see: an .asmdef or .asmref (a new
+    nested one, other references, platforms or define constraints), a
+    response file under Assets (csc.rsp), a plugin assembly under Assets
+    (a .dll, or its .meta: a reference, or a RoslynAnalyzer-labelled source
+    generator or analyzer), anything under Packages (the manifest, the lock
+    file, embedded packages), the player settings (scripting define
+    symbols) and the Unity version (its compiler, references and defines)."""
+    return sorted(p for p in paths if p.endswith((".asmdef", ".asmref"))
+                  or p.startswith("Assets/") and p.endswith((".rsp", ".dll", ".dll.meta"))
+                  or p.startswith("Packages/") or p in ("ProjectSettings/ProjectSettings.asset", "ProjectSettings/ProjectVersion.txt"))
+
+
+def compile_input_diff(old, new):
+    """compile_input_changes between two revisions."""
+    return compile_input_changes(git_z("diff", "--name-only", "-z", old, new, "--", "Assets", "Packages", "ProjectSettings"))
+
+
+def split_input_refusals(base, head):
+    """The compile-input changes (compile_input_changes) between the base and
+    the head of an assembly split that the split does not imply. The split
+    only adds .asmdef files (the new assemblies and their references to each
+    other); a changed or deleted asmdef, an .asmref, a plugin, a response
+    file, Packages or the player settings would change what compiles beyond
+    the split, which a comparison with each side's own compile inputs would
+    take as part of it."""
+    rows = name_status(base, head, "Assets", "Packages", "ProjectSettings")
+    changed = set(compile_input_changes([path for _, path in rows]))
+    return sorted(f"{path} ({status})" for status, path in rows
+                  if path in changed and not (status == "A" and path.endswith(".asmdef")))
+
+
+SYNTHESIZED_ASMDEF_KEYS = {"name", "rootNamespace", "references"}
+# Keys an asmdef may also spell out with Unity's default value (the H4d split
+# tool writes them all); any other value changes the compiler's arguments.
+ASMDEF_DEFAULTS = {"includePlatforms": [], "excludePlatforms": [], "allowUnsafeCode": False, "overrideReferences": False,
+                   "precompiledReferences": [], "autoReferenced": True, "defineConstraints": [], "versionDefines": [],
+                   "noEngineReferences": False}
+
+
+def synthesized_asmdef_refusals(base, head, split, plan_path):
+    """Why the head's new asmdefs are not the ones --synthesize-split builds:
+    one per part, in the plan's folder, with the plan's references (by name)
+    and nothing else that changes the compiler's arguments. The dry run
+    builds each part from FROM's arguments, so an asmdef with defines,
+    version defines, constraints, platforms, unsafe code or precompiled
+    references would compile differently from what it compares."""
+    source, parts = split
+    with open(plan_path, encoding="utf-8") as f:
+        planned = {a["name"]: a for a in json.load(f)["assemblies"]}
+    problems, found = [], {}
+    for status, path in name_status(base, head, "Assets"):
+        if status != "A" or not path.endswith(".asmdef"):
+            continue
+        try:
+            data = json.loads(git_text(head, path).lstrip("\ufeff"))
+        except ValueError as e:
+            problems.append(f"{path}: not JSON ({e})")
+            continue
+        name = data.get("name")
+        if name not in parts:
+            problems.append(f"{path}: adds {name}, which the split does not make")
+            continue
+        if name in found:
+            problems.append(f"{path}: a second asmdef for {name} ({found[name]})")
+            continue
+        found[name] = path
+        folder = planned.get(name, {}).get("folder", "").rstrip("/")
+        if os.path.dirname(path) != folder:
+            problems.append(f"{path}: {name} is planned in {folder}")
+        other = sorted(k for k in set(data) - SYNTHESIZED_ASMDEF_KEYS if k not in ASMDEF_DEFAULTS or data[k] != ASMDEF_DEFAULTS[k])
+        if other:
+            problems.append(f"{path}: {', '.join(f'{k} = {json.dumps(data[k])}' for k in other)} would change {name}'s "
+                            "arguments; the dry run cannot build that")
+        references = data.get("references", [])
+        if any(not isinstance(r, str) or r.startswith("GUID:") for r in references):
+            problems.append(f"{path}: references by GUID; the dry run compares them by name")
+        elif sorted(references) != sorted(planned.get(name, {}).get("references", [])):
+            problems.append(f"{path}: references {sorted(references)}, the plan {sorted(planned.get(name, {}).get('references', []))}")
+    # A head that adds no asmdef is the dry run before the split's asmdefs
+    # exist (the runbook's first step, base and head the same tree); once it
+    # adds them, it must add every part's.
+    if found:
+        problems += [f"the head has no asmdef for {part}" for part in parts if part not in found]
+    return problems
+
+
+def blob_digest(rev, path):
+    """The SHA-256 of a file in a revision, or None when it has none."""
+    result = subprocess.run(["git", "show", f"{rev}:{path}"], cwd=ROOT, capture_output=True)
+    return hashlib.sha256(result.stdout).hexdigest() if result.returncode == 0 else None
+
+
+def file_digest(path):
+    """The SHA-256 of a file, or None when the snapshot does not have it."""
+    try:
+        with open(path, "rb") as f:
+            return hashlib.sha256(f.read()).hexdigest()
+    except OSError:
+        return None
+
+
+def split_arg_view(args, project, split_names, built, own=None, rev=None, extra=()):
+    """A csc command line without what an assembly split changes on purpose:
+    (the other options, sorted; the define symbols; {(option, file name):
+    content digest} for every file option). Sources, outputs and the
+    references among the split assemblies differ by design. A reference to
+    an assembly the proof builds itself (built) is compared by name: it is
+    rebuilt from the compared sources, with a new MVID each time. Any other
+    file, a plugin, an engine or package assembly or an analyzer, is compared
+    by content, since each side reads it from its own snapshot."""
+    options, defines, files = [], set(), {}
+    for arg, from_rsp2 in [(a, False) for a in args] + [(a, True) for a in extra]:
+        if is_source(arg):
+            continue
+        if is_define(arg):
+            defines.update(d for d in define_value(arg).split(";") if d)
+            continue
+        key, sep, value = arg.partition(":")
+        option = key.lstrip("-/").lower()
+        if sep and option in ("out", "refout", "doc", "pdb", "errorlog", "generatedfilesout"):
+            continue
+        if sep and option in PATH_OPTIONS:
+            value = value.strip('"')
+            option = "reference" if option == "r" else option
+            if option == "reference" and assembly_of(value) in split_names:
+                continue
+            if option == "reference" and assembly_of(value) in built:
+                files[(option, assembly_of(value))] = "built"
+            elif option == "additionalfile" and own and os.path.basename(value) in {
+                    n + UNITY_ADDITIONAL_FILE for n in {own} | (split_names if own in split_names else set())}:
+                # Unity writes one per assembly, named after it (a synthesized
+                # part still reads FROM's): matched by that role, and by content.
+                files[(option, "<assembly>" + UNITY_ADDITIONAL_FILE)] = file_digest(
+                    value if os.path.isabs(value) else os.path.join(project, value))
+            elif from_rsp2 and not os.path.isabs(value):
+                # The .rsp2 is passed as it is; the compiler runs in the
+                # exported tree, so a relative path is the revision's file.
+                files[(option, value)] = blob_digest(rev, value)
+            else:
+                # Keyed by where the file is (two files may share a name):
+                # inside the snapshot by its path there, else absolute.
+                full = value if os.path.isabs(value) else os.path.join(project, value)
+                inside = os.path.relpath(full, project)
+                files[(option, full if inside.startswith("..") else inside)] = file_digest(full)
+            continue
+        options.append(arg)
+    return sorted(options), defines, files
+
+
+UNITY_ADDITIONAL_FILE = ".UnityAdditionalFile.txt"
+
+
+def action_view(job, project, problems, where):
+    """The Csc node's command line with its response files by role: the
+    job's own .rsp and .rsp2 (whose arguments are returned, for comparison
+    like the .rsp's), any other @file refused; every other token as it is,
+    since it reaches the compiler too."""
+    tokens, extra = [], []
+    # The node's own assembly (a synthesized part runs FROM's node).
+    name = os.path.basename(job[2].get("Annotation", "")).split(".dll")[0]
+    for token in shlex.split(job[2]["Action"]):
+        if not token.startswith("@"):
+            tokens.append(token)
+            continue
+        path = token[1:]
+        base = os.path.basename(path)
+        if base == name + ".rsp":
+            tokens.append("@<rsp>")
+        elif base == name + ".rsp2":
+            tokens.append("@<rsp2>")
+            full = path if os.path.isabs(path) else os.path.join(project, path)
+            if os.path.isfile(full):
+                extra += read_rsp(full)
+            else:
+                problems.append(f"{where}: its compiler command reads {token}, which the snapshot does not have")
+        else:
+            problems.append(f"{where}: its compiler command reads {token}, which the proof does not compare")
+    return tokens, extra
+
+
+def split_arg_refusals(jobs, head_jobs, split, base_project, head_project, base_rev=None, head_rev=None):
+    """Where the head's compiler inputs differ from the base's beyond the split:
+    each head assembly against its base assembly (FROM for a part, the same
+    name otherwise) in each configuration must have the same options and
+    defines, and read no file the base does not read with the same content
+    (a part may read fewer: an asmdef names its references)."""
+    source, parts = split
+    split_names = {source, *parts}
+    built = {job[1] for job in jobs} | {job[1] for job in head_jobs}
+    heads = {(job[0], job[1]): job for job in head_jobs}
+    problems = []
+    for job in jobs:
+        configuration, name = job[0], job[1]
+        others = [p for p in parts if (configuration, p) in heads] if name == source else [name]
+        base_action, base_extra = action_view(job, base_project, problems, f"{configuration}: {name} (base)")
+        options, defines, files = split_arg_view(job[3], base_project, split_names, built, name, base_rev, base_extra)
+        for other in others:
+            if (configuration, other) not in heads:
+                continue
+            where = f"{configuration}: {other}" + (f" (from {name})" if other != name else "")
+            head_job = heads[(configuration, other)]
+            action, extra = action_view(head_job, head_project, problems, where)
+            if action != base_action:
+                problems.append(f"{where}: another compiler command: {' '.join(action)} (base: {' '.join(base_action)})")
+            o, d, f = split_arg_view(head_job[3], head_project, split_names, built, other, head_rev, extra)
+            if o != options:
+                problems.append(f"{where}: other options: {sorted(set(o) ^ set(options)) or 'their order or count'}")
+            if d != defines:
+                problems.append(f"{where}: other defines: {', '.join(sorted(d ^ defines))}")
+            for key, digest in sorted(f.items()):
+                if key not in files:
+                    problems.append(f"{where}: reads {key[0]}:{key[1]}, which the base does not")
+                elif files[key] != digest:
+                    problems.append(f"{where}: {key[0]}:{key[1]} has other contents than the base's")
+    return problems
+
+
+def check_compile_inputs(snapshot, base, head):
+    """Refuse compile-input changes between the compared revisions, in every
+    mode (a live Unity project has no revision to compare with), and, for a
+    snapshot, between its revision and each compared one."""
+    changed = compile_input_diff(base, head)
+    if changed:
+        sys.exit(f"compare_il.py: {head} changes what Unity compiles or how, relative to {base} "
+                 f"({', '.join(changed[:5])}{' ...' if len(changed) > 5 else ''}); one compile plan cannot build both. "
+                 "Prove the code change and the compile-input change separately.")
+    check_snapshot_inputs(snapshot, (base, head))
+
+
+def check_snapshot_inputs(snapshot, revs):
+    """Refuse a compared revision whose compile inputs differ from those of the
+    snapshot's revision (a live Unity project has no revision)."""
+    manifest = os.path.join(snapshot, "manifest.json")
+    if not os.path.isfile(manifest):
+        return
+    with open(manifest, encoding="utf-8") as f:
+        snapshot_rev = json.load(f)["rev"]
+    for rev in revs:
+        changed = compile_input_diff(snapshot_rev, rev)
+        if changed:
+            sys.exit(f"compare_il.py: {rev} changes what Unity compiles or how, relative to the compile-input snapshot's "
+                     f"revision {snapshot_rev[:12]} ({', '.join(changed[:5])}{' ...' if len(changed) > 5 else ''}); the snapshot's "
+                     "compile plan would not show it. Make a snapshot of that revision.")
+
+
+def plan(unity_project, dag, players, rev):
     """(configuration, assembly name, csc node, rsp args, sources) for each assembly the DAG compiles from Assets.
 
     The vendored assemblies (e2d, MentalTools) are compared too: the game
     reads their constants (LevelLoader, e2dConstants), so a change there can
     change physics. The sources are the DAG's; side_sources() gives each
-    revision's."""
-    definitions = asmdefs()
+    revision's. Which assemblies a player includes comes from rev's asmdefs,
+    which check_compile_inputs keeps the snapshot's, not the checkout's."""
+    definitions = asmdefs(rev)
     nodes = csc_nodes(unity_project, dag)
     jobs = []
     for name, node in sorted(nodes.items()):
@@ -597,7 +947,15 @@ def main():
     parser.add_argument("--synthesize-split", metavar="PLAN",
                         help="with --split, a dry run: the head is built from the base's inputs, divided as PLAN's asmdefs say")
     parser.add_argument("--added", action="append", default=[], metavar="PATH=ASSEMBLY",
-                        help="a C# file the head adds, compiled into the head build of ASSEMBLY (repeatable)")
+                        help="an assertion: the base lacks the C# file PATH, the head has it and compiles it into "
+                             "ASSEMBLY (repeatable; the file is compiled without it)")
+    layout = parser.add_mutually_exclusive_group()
+    layout.add_argument("--partial-split", action="store_true",
+                        help="a class split into partial files (H3g): members are "
+                             "compared as sets, fields in order, generated names paired, MonoScript tables decoded (IlLayout)")
+    layout.add_argument("--member-moves",
+                        help="member move mapping (H3g): the base's members are moved to their new types and names, then "
+                             "compared as --partial-split does (IlMoves)")
     parser.add_argument("--base", required=True)
     parser.add_argument("--head", required=True)
     parser.add_argument("--work", required=True, help="scratch folder outside the repository")
@@ -609,42 +967,73 @@ def main():
         sys.exit("compare_il.py: --work must be outside the repository")
     if args.namespace_map and (args.member_renames or args.generated_names or args.paths):
         sys.exit("compare_il.py: --namespace-map is a proof of its own")
+    layout_change = bool(args.partial_split or args.member_moves)
+    if layout_change and (args.namespace_map or args.member_renames or args.generated_names or args.paths
+                          or args.drop_attribute):
+        sys.exit("compare_il.py: --partial-split and --member-moves are proofs of their own")
     split = load_split(args.split) if args.split else None
     if not split and (args.base_inputs or args.head_inputs or args.strings or args.synthesize_split):
         sys.exit("compare_il.py: --base-inputs, --head-inputs, --strings and --synthesize-split go with --split")
     if split and (args.namespace_map or args.member_renames or args.generated_names or args.local_names or args.paths
-                  or args.added):
+                  or args.added or args.drop_attribute or layout_change):
         sys.exit("compare_il.py: --split is a proof of its own")
     if args.synthesize_split and args.head_inputs:
         sys.exit("compare_il.py: --synthesize-split builds the head from the base's inputs; drop --head-inputs")
     moves = load_moves(args.namespace_map)
-    added = load_added(args.added, args.base, args.head)
     if split:
         base_project = snapshot_inputs.resolve(args.base_inputs or args.inputs, args.unity_project, (args.base,))
         head_project = base_project if args.synthesize_split else snapshot_inputs.resolve(
             args.head_inputs or args.inputs, args.unity_project, (args.head,))
     else:
         base_project = head_project = snapshot_inputs.resolve(args.inputs, args.unity_project, (args.base, args.head))
+    if layout_change:
+        refused = layout_refusals(name_status(args.base, args.head, "Assets"), lambda path: git_text(args.head, path))
+        if refused:
+            sys.exit("compare_il.py: " + "; ".join(refused))
+    if split:
+        # The split changes what Unity compiles on purpose, but only by its new
+        # asmdefs: anything else is refused, and each side is held to the
+        # snapshot it is built from.
+        refused = split_input_refusals(args.base, args.head)
+        if refused:
+            sys.exit(f"compare_il.py: {args.head} changes what Unity compiles beyond the split, relative to {args.base} "
+                     f"({', '.join(refused[:5])}{' ...' if len(refused) > 5 else ''}). Prove that change separately.")
+        check_snapshot_inputs(base_project, (args.base,))
+        if not args.synthesize_split:
+            check_snapshot_inputs(head_project, (args.head,))
+    else:
+        check_compile_inputs(base_project, args.base, args.head)
     # Each side's sources, checked before anything is built. The split's dry
     # run divides the base's lists itself (synthesize), so it builds the jobs'.
     base_side = side_sources(args.base, dag_sources(base_project, args.dag), *revision_files(args.base), strict=bool(split))
     head_side = side_sources(args.head, dag_sources(head_project, args.dag), *revision_files(args.head), moves, strict=bool(split))
+    added = load_added(args.added, args.base, args.head)
     check_added(added, head_side, args.head)
     if split:
         base_side = head_side = None
 
     players = player_defines(base_project, args.player_dag, args.player_define_sets) if args.player_dag else {}
-    jobs = plan(base_project, args.dag, players)
-    unknown = sorted(set(added) - {job[1] for job in jobs})
+    jobs = plan(base_project, args.dag, players, args.base)
+    planned = {job[1] for job in jobs}
+    unknown = sorted(name for side in (base_side, head_side) if side for name, sources in side.items()
+                     if name not in planned and any(s.startswith("Assets/") for s in sources))
     if unknown:
-        sys.exit(f"compare_il.py: --added names assemblies the DAG does not compile: {', '.join(unknown)}")
+        sys.exit(f"compare_il.py: a compared revision has files under Assets in assemblies the DAG compiles from none: {', '.join(unknown)}")
     if args.synthesize_split:
+        refused = synthesized_asmdef_refusals(args.base, args.head, split, args.synthesize_split)
+        if refused:
+            sys.exit("compare_il.py: the head's asmdefs are not the split --synthesize-split builds:\n  " + "\n  ".join(refused))
         head_jobs = synthesize(jobs, split[0], split[1], args.synthesize_split)
     elif head_project != base_project:
         head_players = player_defines(head_project, args.player_dag, args.player_define_sets) if args.player_dag else {}
-        head_jobs = plan(head_project, args.dag, head_players)
+        head_jobs = plan(head_project, args.dag, head_players, args.head)
     else:
         head_jobs = jobs
+    if split:
+        problems = split_arg_refusals(jobs, head_jobs, split, base_project, head_project, args.base, args.head)
+        if problems:
+            sys.exit("compare_il.py: the head's compiler inputs differ from the base's beyond the split:\n  "
+                     + "\n  ".join(problems[:20]) + ("\n  ..." if len(problems) > 20 else ""))
     dotnet = find_dotnet()
     subprocess.run([dotnet, "build", PROOF_PROJECT, "-c", "Release", "-v", "q", "--nologo"],
                    check=True, capture_output=True)
@@ -694,6 +1083,8 @@ def main():
              *(["--generated-names"] if args.generated_names else []),
              *(["--member-renames", os.path.abspath(args.member_renames)] if args.member_renames else []),
              *(["--namespace-map", os.path.abspath(args.namespace_map)] if args.namespace_map else []),
+             *(["--partial-split"] if args.partial_split else []),
+             *(["--member-moves", os.path.abspath(args.member_moves)] if args.member_moves else []),
              *[a for attribute in args.drop_attribute for a in ("--drop-attribute", attribute)],
              # Only the game's assembly, where the paths are compared below;
              # every other assembly must stay identical.

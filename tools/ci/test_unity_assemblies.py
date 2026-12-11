@@ -84,6 +84,11 @@ class AssemblyDefinitionTests(unittest.TestCase):
             "Assets/Plugins/Lib/G.cs": "Lib",
         })
 
+    def test_a_definitions_folder_is_matched_without_case(self):
+        files = {"Assets/Scripts/Game/Game.asmdef": json.dumps({"name": "Game"}), "Assets/scripts/game/A.cs": None,
+                 "Assets/SCRIPTS/Game/Deep/B.cs": None}
+        self.assertEqual(assign(files), {"Assets/scripts/game/A.cs": "Game", "Assets/SCRIPTS/Game/Deep/B.cs": "Game"})
+
     def test_definitions_and_guids(self):
         _, asmdefs, guids = unity_assemblies.assign(list(self.files()), self.files().get)
         self.assertEqual(sorted(asmdefs), ["Inner", "Lib", "Runtime"])
