@@ -26,12 +26,16 @@ namespace RiseAndSwine.Construction
 	// IsValidationRequired) or a neighbour refresh marks it stale. A clone
 	// starts with it stale, as before.
 	//
-	// It holds no reference to Contraption or to any of its fields: the part
-	// list comes in as a parameter, and the neighbour refresh, auto-align and
-	// flip take the owner, because they end in Glue.ShowSuperGlue(owner, ...)
-	// and read the owner's glue type there, after the neighbours' connection
-	// callbacks, as these bodies did. The method bodies are the ones
-	// Contraption had, statement for statement.
+	// It holds no reference to Contraption or to any of its fields. Its
+	// methods take the owner where they read its state after other calls,
+	// and read it there as these bodies did: MoveOnGrid, CanMoveOnGrid and
+	// ValidateContraption read the part list after clearing the map,
+	// counting the list or making their own lists, and the neighbour
+	// refresh, auto-align and flip end in Glue.ShowSuperGlue(owner, ...) and
+	// read the owner's glue type there, after the neighbours' connection
+	// callbacks. The IL proof only accepts a value passed in when nothing
+	// can run before the read. The method bodies are the ones Contraption
+	// had, statement for statement.
 	internal sealed class ContraptionGrid
 	{
 		private readonly Dictionary<int, BasePart> m_partMap = new Dictionary<int, BasePart>();
@@ -61,10 +65,10 @@ namespace RiseAndSwine.Construction
 			}
 		}
 
-		internal void MoveOnGrid(int dx, int dy, List<BasePart> parts)
+		internal void MoveOnGrid(int dx, int dy, Contraption owner)
 		{
 			m_partMap.Clear();
-			foreach (BasePart part in parts)
+			foreach (BasePart part in owner.m_parts)
 			{
 				int targetX = part.m_coordX + dx;
 				int targetY = part.m_coordY + dy;
@@ -75,13 +79,13 @@ namespace RiseAndSwine.Construction
 			}
 		}
 
-		internal bool CanMoveOnGrid(int dx, int dy, List<BasePart> parts)
+		internal bool CanMoveOnGrid(int dx, int dy, Contraption owner)
 		{
-			if (parts.Count == 0)
+			if (owner.m_parts.Count == 0)
 			{
 				return false;
 			}
-			foreach (BasePart part in parts)
+			foreach (BasePart part in owner.m_parts)
 			{
 				int targetX = part.m_coordX + dx;
 				int targetY = part.m_coordY + dy;
@@ -434,7 +438,7 @@ namespace RiseAndSwine.Construction
 			return !occupyingPart || ((!occupyingPart.m_static || (occupyingPart.CanEncloseParts() && newPart.CanBeEnclosed())) && (!occupyingPart.CanBeEnclosed() || !newPart.CanEncloseParts() || true));
 		}
 
-		internal bool ValidateContraption(List<BasePart> parts)
+		internal bool ValidateContraption(Contraption owner)
 		{
 			if (!m_isValidationRequired)
 			{
@@ -448,7 +452,7 @@ namespace RiseAndSwine.Construction
 			List<BasePart> connectedChassisParts = new List<BasePart>();
 			List<BasePart> chassisParts = new List<BasePart>();
 			bool allPartsValid = true;
-			foreach (BasePart part in parts)
+			foreach (BasePart part in owner.m_parts)
 			{
 				if (part.Id == PartIds.Pig)
 				{

@@ -36,7 +36,7 @@
           "member": "MoveOnGrid(System.Int32,System.Int32)",
           "forwarder": true,
           "append": [
-            "m_parts"
+            "this"
           ],
           "access": "internal"
         },
@@ -44,7 +44,7 @@
           "member": "CanMoveOnGrid(System.Int32,System.Int32)",
           "forwarder": true,
           "append": [
-            "m_parts"
+            "this"
           ],
           "access": "internal"
         },
@@ -132,7 +132,7 @@
           "member": "ValidateContraption()",
           "forwarder": true,
           "append": [
-            "m_parts"
+            "this"
           ],
           "access": "internal"
         }

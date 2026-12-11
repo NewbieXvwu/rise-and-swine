@@ -416,8 +416,8 @@ namespace RiseAndSwine.Construction
 
 		// Also internal, so that the helpers' methods that read it after other
 		// calls (ContraptionJoints.FindConnectedComponents, ContraptionPower's
-		// part queries and switching) read it at every step, as these bodies
-		// did before they moved.
+		// part queries and switching, ContraptionGrid's moves and validation)
+		// read it at every step, as these bodies did before they moved.
 		protected internal List<BasePart> m_parts = new List<BasePart>();
 
 		private readonly ContraptionGrid m_grid = new ContraptionGrid();

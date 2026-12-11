@@ -44,9 +44,9 @@ namespace RiseAndSwine.Construction
 			m_partPlacements.Add(new PartPlacementInfo(partId, part.EffectDirection(), part.transform.position, 1));
 		}
 
-		public void MoveOnGrid(int dx, int dy) => m_grid.MoveOnGrid(dx, dy, m_parts);
+		public void MoveOnGrid(int dx, int dy) => m_grid.MoveOnGrid(dx, dy, this);
 
-		public bool CanMoveOnGrid(int dx, int dy) => m_grid.CanMoveOnGrid(dx, dy, m_parts);
+		public bool CanMoveOnGrid(int dx, int dy) => m_grid.CanMoveOnGrid(dx, dy, this);
 
 		public BasePart FindPartAt(int x, int y) => m_grid.FindPartAt(x, y);
 
@@ -227,6 +227,6 @@ namespace RiseAndSwine.Construction
 
 		public bool CanPlaceSpecificPartAt(int coordX, int coordY, BasePart newPart) => m_grid.CanPlaceSpecificPartAt(coordX, coordY, newPart);
 
-		public bool ValidateContraption() => m_grid.ValidateContraption(m_parts);
+		public bool ValidateContraption() => m_grid.ValidateContraption(this);
 	}
 }
