@@ -439,8 +439,10 @@ class Smoke:
                 pattern = "^(" + "|".join(re.escape(header.key) for header in group) + ")$"
                 report = os.path.join(self.out, f"guides-{index}.json")
                 log = open(os.path.join(self.out, f"guides-{index}.log"), "w", encoding="utf-8")
+                # The package check is the maintainer's acceptance, not an
+                # authoring session: it has no trials and must run every guide.
                 command = [sys.executable, "-I", "-B", RS_SIM, "--host", runner.endpoint_path,
-                           "guides", "--filter", pattern, "--report", report]
+                           "guides", "--package-acceptance", "--filter", pattern, "--report", report]
                 self.log("$ " + " ".join(command))
                 processes.append((subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT), log, report, group))
             for process, log, _, _ in processes:

@@ -2046,10 +2046,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -2211,10 +2207,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 2048039414}
-  messageTargetObject: {fileID: 0}
-  targetComponent: MainMenu
-  methodToInvoke: OpenShop
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -2273,10 +2265,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1604292188}
-  messageTargetObject: {fileID: 0}
-  targetComponent: MainMenu
-  methodToInvoke: OpenShop
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -2401,10 +2389,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -2516,10 +2500,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 262454232}
-  messageTargetObject: {fileID: 17}
-  targetComponent: EpisodeSelector
-  methodToInvoke: GoToMainMenu
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0

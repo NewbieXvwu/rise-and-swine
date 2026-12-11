@@ -52744,10 +52744,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: SandboxSelector
-  methodToInvoke: LoadSandboxLevel
-  messageParameter: 0
   eventToSend:
     m_event:
       m_eventType: 0
@@ -53083,10 +53079,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: SandboxSelector
-  methodToInvoke: LoadSandboxLevel
-  messageParameter: 0
   eventToSend:
     m_event:
       m_eventType: 0
@@ -53301,10 +53293,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: SandboxSelector
-  methodToInvoke: LoadSandboxLevel
-  messageParameter: 0
   eventToSend:
     m_event:
       m_eventType: 0
@@ -53718,10 +53706,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 262454232}
-  messageTargetObject: {fileID: 0}
-  targetComponent: MainMenu
-  methodToInvoke: OpenShop
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -53813,10 +53797,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: SandboxSelector
-  methodToInvoke: LoadSandboxLevel
-  messageParameter: 0
   eventToSend:
     m_event:
       m_eventType: 0
@@ -53955,10 +53935,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 2048039414}
-  messageTargetObject: {fileID: 0}
-  targetComponent: EpisodeSelector
-  methodToInvoke: PreviousPage
-  messageParameter: Episode1_Start
   eventToSend:
     m_event:
       m_eventType: 0
@@ -54053,10 +54029,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: SandboxSelector
-  methodToInvoke: LoadSandboxLevel
-  messageParameter: 0
   eventToSend:
     m_event:
       m_eventType: 0
@@ -54085,10 +54057,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: SandboxSelector
-  methodToInvoke: LoadSandboxLevel
-  messageParameter: 0
   eventToSend:
     m_event:
       m_eventType: 0
@@ -55867,10 +55835,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: SandboxSelector
-  methodToInvoke: LoadSandboxLevel
-  messageParameter: 0
   eventToSend:
     m_event:
       m_eventType: 0
@@ -55965,10 +55929,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: SandboxSelector
-  methodToInvoke: LoadSandboxLevel
-  messageParameter: 0
   eventToSend:
     m_event:
       m_eventType: 0
@@ -56424,10 +56384,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1156389828}
-  messageTargetObject: {fileID: 208}
-  targetComponent: SandboxSelector
-  methodToInvoke: GoToEpisodeSelection
-  messageParameter: Episode1_Start
   eventToSend:
     m_event:
       m_eventType: 0
@@ -56504,10 +56460,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: SandboxSelector
-  methodToInvoke: LoadSandboxLevel
-  messageParameter: 0
   eventToSend:
     m_event:
       m_eventType: 0
@@ -56732,10 +56684,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: SandboxSelector
-  methodToInvoke: LoadSandboxLevel
-  messageParameter: 0
   eventToSend:
     m_event:
       m_eventType: 0
@@ -56969,10 +56917,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1604292188}
-  messageTargetObject: {fileID: 0}
-  targetComponent: EpisodeSelector
-  methodToInvoke: NextPage
-  messageParameter: Episode1_Start
   eventToSend:
     m_event:
       m_eventType: 0
@@ -57139,10 +57083,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: SandboxSelector
-  methodToInvoke: LoadSandboxLevel
-  messageParameter: 0
   eventToSend:
     m_event:
       m_eventType: 0
@@ -57323,10 +57263,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: SandboxSelector
-  methodToInvoke: LoadSandboxLevel
-  messageParameter: 0
   eventToSend:
     m_event:
       m_eventType: 0
@@ -57647,10 +57583,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: SandboxSelector
-  methodToInvoke: LoadSandboxLevel
-  messageParameter: 0
   eventToSend:
     m_event:
       m_eventType: 0
@@ -57679,10 +57611,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -57810,10 +57738,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: SandboxSelector
-  methodToInvoke: LoadSandboxLevel
-  messageParameter: 0
   eventToSend:
     m_event:
       m_eventType: 0

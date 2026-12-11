@@ -56,7 +56,7 @@ Grouped by type: where each value went, how many records set it. BakedLevelLoade
 | LevelManager | `m_sandbox` | field | 1 |
 | LevelManager | `m_threeStarContraption` | field | 1 |
 | LevelManager | `m_tutorialBookPagePrefab` | field | 1 |
-| LevelRigidbody | `breakOnlyByBird` | field | 19 |
+| LevelRigidbody | `breakOnlyByBird` | [LevelDataName] field | 19 |
 | PartCount | `m_partTypeCounts/count` | [LevelDataName] field | 1 |
 | PartCount | `m_partTypeCounts/type` | [LevelDataName] field | 1 |
 | PositionSerializer | `childLocalPositions` | field | 1 |

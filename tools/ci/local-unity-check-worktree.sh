@@ -112,6 +112,25 @@ comma_list() {
     { grep -v '^$' <<<"$1" || true; } | paste -s -d , - | sed 's/,/, /g'
 }
 
+# The status description of one PR of a batch that passed: "passed in batch
+# with" the other PRs ($1, " #12 #34"), then the check's summary ($2) when
+# that fits GitHub's 140 characters. When it does not, the note that a
+# request ran twice ($3, reload_retry_note) goes first instead, so it is
+# never cut off.
+batch_description() {
+    local description="passed in batch${1:+ with$1}" full
+    full="$description: $2"
+    if [[ ${#full} -le 140 ]]; then
+        description="$full"
+    elif [[ -n "$3" ]]; then
+        description="$3; $description"
+    fi
+    if [[ ${#description} -gt 140 ]]; then
+        description="${description:0:137}..."
+    fi
+    echo "$description"
+}
+
 # Merges $1 into HEAD with a throwaway identity. Returns 0 when it merged.
 # Otherwise the worktree is put back on the commit it was on and the return
 # value says why: 1 for a content conflict (merge_conflicts lists the files),
@@ -210,7 +229,8 @@ checks_key() {
     local scripts="$1" save="${RS_SAVE_BASELINE:-$HOME/rs-save-baseline}" file
     {
         (cd "$scripts" && cat local-unity-check.sh local-unity-check-worktree.sh unity-test-run.sh \
-            unity_test_plan.py explicit-tests.eval compiled-scripts.eval staged_bundles.py affected.py editor_reset.py unity_audio.py)
+            reload_flake.py unity_test_plan.py explicit-tests.eval compiled-scripts.eval staged_bundles.py affected.py \
+            editor_reset.py unity_audio.py)
         echo "macOS $(sw_vers -productVersion 2>/dev/null || true)"
         echo "Editor $(editor_identity || echo "unknown $(date +%s) $$ $RANDOM")"
         echo "target ${build_target_answer:-unknown}"

@@ -1,3 +1,2 @@
-event-owner|1
 field-name|3
 public-unity-field|1

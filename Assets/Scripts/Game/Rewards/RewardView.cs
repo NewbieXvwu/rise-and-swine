@@ -13,6 +13,7 @@ namespace RiseAndSwine.Rewards
 	{
 		private void Awake()
 		{
+			// The part unlock views have no Locked child.
 			if (transform.Find("Locked"))
 			{
 				m_locked = transform.Find("Locked").gameObject;
@@ -95,23 +96,23 @@ namespace RiseAndSwine.Rewards
 			m_particleNode = transform.Find("Open").transform.Find("PartOffset").transform.Find("StarBurstEffect").gameObject;
 			for (int i = 0; i < 3; i++)
 			{
-				GameObject gameObject = Instantiate<GameObject>(m_partIconBackground);
-				gameObject.transform.parent = m_animationNode.transform;
-				int index = (!gameObject.GetComponent<Renderer>().sharedMaterial.name.StartsWith("IngameAtlas2")) ? 0 : 1;
-				Material material = AtlasMaterials.Instance.PartQueueZMaterials[index];
-				gameObject.GetComponent<Renderer>().material = material;
-				gameObject.transform.localPosition = new Vector3(0f, 0f, 0.1f);
-				gameObject.transform.localScale = 3f * Vector3.one;
+				GameObject background = Instantiate<GameObject>(m_partIconBackground);
+				background.transform.parent = m_animationNode.transform;
+				int backgroundMaterialIndex = (!background.GetComponent<Renderer>().sharedMaterial.name.StartsWith("IngameAtlas2")) ? 0 : 1;
+				Material backgroundMaterial = AtlasMaterials.Instance.PartQueueZMaterials[backgroundMaterialIndex];
+				background.GetComponent<Renderer>().material = backgroundMaterial;
+				background.transform.localPosition = new Vector3(0f, 0f, 0.1f);
+				background.transform.localScale = 3f * Vector3.one;
 			}
 			GameObject prefab = m_gameData.GetPart(part);
 			Sprite constructionIconSprite = prefab.GetComponent<BasePart>().m_constructionIconSprite;
-			GameObject gameObject2 = Instantiate<GameObject>(constructionIconSprite.gameObject);
-			int index2 = (!gameObject2.GetComponent<Renderer>().sharedMaterial.name.StartsWith("IngameAtlas2")) ? 0 : 1;
-			Material material2 = AtlasMaterials.Instance.PartQueueZMaterials[index2];
-			gameObject2.GetComponent<Renderer>().material = material2;
-			gameObject2.transform.parent = m_animationNode.transform;
-			gameObject2.transform.localPosition = Vector3.zero;
-			gameObject2.transform.localScale = 2.75f * Vector3.one;
+			GameObject icon = Instantiate<GameObject>(constructionIconSprite.gameObject);
+			int iconMaterialIndex = (!icon.GetComponent<Renderer>().sharedMaterial.name.StartsWith("IngameAtlas2")) ? 0 : 1;
+			Material iconMaterial = AtlasMaterials.Instance.PartQueueZMaterials[iconMaterialIndex];
+			icon.GetComponent<Renderer>().material = iconMaterial;
+			icon.transform.parent = m_animationNode.transform;
+			icon.transform.localPosition = Vector3.zero;
+			icon.transform.localScale = 2.75f * Vector3.one;
 			m_animationTimerStarted = true;
 			m_animationTimer = 2.8f;
 			m_particleTimerStarted = true;

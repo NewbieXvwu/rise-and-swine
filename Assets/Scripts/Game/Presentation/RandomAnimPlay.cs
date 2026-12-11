@@ -7,6 +7,9 @@ namespace RiseAndSwine.Presentation
 {
 	public class RandomAnimPlay : MonoBehaviour
 	{
+		// Serialized default upper bound for the random wait.
+		private const float DefaultMaxTimeout = 5f;
+
 		private void Start()
 		{
 			StartCoroutine(PlayAnimation());
@@ -35,6 +38,6 @@ namespace RiseAndSwine.Presentation
 
 		[FormerlySerializedAs("maxTimeout")]
 		[SerializeField]
-		private float m_maxTimeout = 5f;
+		private float m_maxTimeout = DefaultMaxTimeout;
 	}
 }

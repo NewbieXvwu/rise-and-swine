@@ -7,6 +7,9 @@ namespace RiseAndSwine.Menus
 {
 	public class KingPigFeedButton : Button
 	{
+		// Where the button's badge sits.
+		private const float BadgeOffset = 1.1f;
+
 		public static int LastDessertCount
 		{
 			get
@@ -72,7 +75,7 @@ namespace RiseAndSwine.Menus
 			{
 				GameObject newTagObject = Instantiate<GameObject>(newTag);
 				newTagObject.transform.parent = transform;
-				newTagObject.transform.localPosition = new Vector3(1.1f, 1.1f, -1f);
+				newTagObject.transform.localPosition = new Vector3(BadgeOffset, BadgeOffset, -1f);
 				wiggling = true;
 			}
 		}

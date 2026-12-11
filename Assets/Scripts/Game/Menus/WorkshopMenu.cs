@@ -809,6 +809,15 @@ namespace RiseAndSwine.Menus
 			yield break;
 		}
 
+#if UNITY_EDITOR
+		// Shows a reward as crafting does, without the crafting, for the smoke test
+		// that leaves the Workshop while the reward is up.
+		internal void ShowRewardForTests(GameObject reward)
+		{
+			StartCoroutine(WaitForReward(reward, 0));
+		}
+#endif
+
 		private void OnPlayerLevelUp(LevelUpEvent data)
 		{
 			CollectReward(false);

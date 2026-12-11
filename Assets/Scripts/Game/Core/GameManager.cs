@@ -628,11 +628,6 @@ namespace RiseAndSwine.Core
 			Singleton<Loader>.Instance.LoadLevel("RaceLevelSelection", GameManager.GameState.RaceLevelSelection, true, true);
 		}
 
-		public void LoadSandboxLevelSelectionAndOpenIapMenu()
-		{
-			LoadSandboxLevelSelection();
-		}
-
 		public void ReloadCurrentLevel(bool showLoadingScreen)
 		{
 			GameProgress.SetString(ProgressKeys.ReplayLevel, SceneManager.GetActiveScene().name, GameProgress.Location.Local);
@@ -903,7 +898,7 @@ namespace RiseAndSwine.Core
 					gameData.commonAudioCollection.Initialize();
 				});
 			}
-			EventManager.Connect(new EventManager.OnEvent<UIEvent>(OnReceivedUIEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<UIEvent>(OnReceivedUIEvent));
 			SceneManager.sceneLoaded += OnSceneLoaded;
 		}
 

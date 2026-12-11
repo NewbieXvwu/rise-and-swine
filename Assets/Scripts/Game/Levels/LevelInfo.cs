@@ -12,6 +12,14 @@ namespace RiseAndSwine.Levels
 		// Every row of five levels ends in its star level.
 		private const int LevelsPerRow = 5;
 
+		// The first three rows of the first episode and four sandbox levels are
+		// playable without the full version; later episodes get one row.
+		private const int FreeFirstEpisodeLevels = 3 * LevelsPerRow;
+		private const int FreeSandboxLevels = 4;
+
+		// A level awards at most three stars.
+		private const int MaxStarsPerLevel = 3;
+
 		// The full version is free now, so only the China build still has a
 		// content limit to explain; elsewhere nothing needs to be shown.
 		public static void DisplayContentLimitNotification()
@@ -25,14 +33,14 @@ namespace RiseAndSwine.Levels
 
 		public static bool IsContentLimited(int episodeIndex, int levelIndex = 0)
 		{
-			bool available = GameProgress.GetFullVersionUnlocked() || (episodeIndex == 0 && levelIndex < 15) || (episodeIndex == -1 && levelIndex < 4) || (episodeIndex > 0 && levelIndex < 5);
+			bool available = GameProgress.GetFullVersionUnlocked() || (episodeIndex == 0 && levelIndex < FreeFirstEpisodeLevels) || (episodeIndex == -1 && levelIndex < FreeSandboxLevels) || (episodeIndex > 0 && levelIndex < LevelsPerRow);
 			if (Singleton<BuildCustomizationLoader>.Instance.IsChina && episodeIndex >= 0)
 			{
-				if (!IsStarLevel(episodeIndex, levelIndex) && levelIndex + 1 - (levelIndex + 1) / 5 + 1 == GameProgress.GetMinimumLockedLevel(episodeIndex) && GetStars(episodeIndex, levelIndex) == 3)
+				if (!IsStarLevel(episodeIndex, levelIndex) && levelIndex + 1 - (levelIndex + 1) / LevelsPerRow + 1 == GameProgress.GetMinimumLockedLevel(episodeIndex) && GetStars(episodeIndex, levelIndex) == MaxStarsPerLevel)
 				{
 					GameProgress.SetMinimumLockedLevel(episodeIndex, GameProgress.GetMinimumLockedLevel(episodeIndex) + 1);
 				}
-				available = (episodeIndex >= 0 && levelIndex + 1 - (levelIndex + 1) / 5 < GameProgress.GetMinimumLockedLevel(episodeIndex));
+				available = (episodeIndex >= 0 && levelIndex + 1 - (levelIndex + 1) / LevelsPerRow < GameProgress.GetMinimumLockedLevel(episodeIndex));
 				if (IsStarLevel(episodeIndex, levelIndex))
 				{
 					available = true;
@@ -54,14 +62,14 @@ namespace RiseAndSwine.Levels
 
 		public static bool IsStarLevel(int episodeIndex, int levelIndex)
 		{
-			return (levelIndex + 1) % 5 == 0;
+			return (levelIndex + 1) % LevelsPerRow == 0;
 		}
 
 		public static void GetStarLevelStars(int episodeIndex, int levelIndex, out int current, out int limit)
 		{
 			List<string> levelNames = GetLevelNames(episodeIndex);
 			current = 0;
-			for (int previousLevelOffset = 1; previousLevelOffset < 5; previousLevelOffset++)
+			for (int previousLevelOffset = 1; previousLevelOffset < LevelsPerRow; previousLevelOffset++)
 			{
 				current += GameProgress.GetInt(ProgressKeys.LevelStars(levelNames[levelIndex - previousLevelOffset]), 0, GameProgress.Location.Local, null);
 			}
@@ -70,7 +78,7 @@ namespace RiseAndSwine.Levels
 
 		public static int GetStarLevelLimit(int episodeIndex, int levelIndex)
 		{
-			int starLevelIndex = levelIndex / 5;
+			int starLevelIndex = levelIndex / LevelsPerRow;
 			return GetLevels(episodeIndex)[(starLevelIndex + 1) * LevelsPerRow - 1].StarsToUnlock;
 		}
 

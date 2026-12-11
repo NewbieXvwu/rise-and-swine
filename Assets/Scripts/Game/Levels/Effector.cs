@@ -117,15 +117,15 @@ namespace RiseAndSwine.Levels
 
 		private void Bump(GameObject go)
 		{
-			Vector3 vector = transform.up;
-			vector = (go.transform.position - transform.position).normalized;
+			Vector3 bumpDirection = transform.up;
+			bumpDirection = (go.transform.position - transform.position).normalized;
 			Vector3 velocity = go.GetComponent<Rigidbody>().linearVelocity;
-			float num = Vector3.Dot(vector, velocity);
-			Vector3 b = vector * num;
-			Vector3 a = velocity - b;
-			num = Mathf.Max(m_strenght, Mathf.Abs(num));
-			Vector3 velocity2 = a + vector * num;
-			go.GetComponent<Rigidbody>().linearVelocity = velocity2;
+			float normalSpeed = Vector3.Dot(bumpDirection, velocity);
+			Vector3 normalVelocity = bumpDirection * normalSpeed;
+			Vector3 tangentVelocity = velocity - normalVelocity;
+			normalSpeed = Mathf.Max(m_strenght, Mathf.Abs(normalSpeed));
+			Vector3 bumpedVelocity = tangentVelocity + bumpDirection * normalSpeed;
+			go.GetComponent<Rigidbody>().linearVelocity = bumpedVelocity;
 			if (CachedPlayback)
 			{
 				CachedPlayback.Play();
