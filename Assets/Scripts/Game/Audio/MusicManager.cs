@@ -14,8 +14,12 @@ namespace RiseAndSwine.Audio
 		private void Awake()
 		{
 			DontDestroyOnLoad(this);
-			EventManager.Connect(new EventManager.OnEvent<LoadLevelEvent>(ReceiveLoadingLevelEvent));
-			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChanged));
+			// No Disconnect: the SingletonSpawner makes one MusicManager per session
+			// and it lives until the session ends, so the owner changes nothing in
+			// play. It only stops a GameStateChanged sent during the final teardown
+			// from reaching it after Unity has destroyed it, a call that did nothing.
+			EventManager.Connect(this, new EventManager.OnEvent<LoadLevelEvent>(ReceiveLoadingLevelEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChanged));
 			m_globalMusicVolume = UserSettings.GetFloat(SettingsKeys.MusicVolume, 1f);
 			GraphicsOptions.Changed += HandleOptionsChanged;
 		}
@@ -86,6 +90,7 @@ namespace RiseAndSwine.Audio
 				m_musicPrefab = data.Music.gameObject;
 				m_musicPrefabInstanceID = m_musicPrefab.GetEntityId();
 				float resumeTime;
+				// No position saved for this music: it starts from the beginning.
 				if (data.Option == MusicManager.MusicStartOption.StartFromPreviousPosition && m_musicPositions.TryGetValue(m_musicPrefabInstanceID, out resumeTime))
 				{
 					AudioOutput.SetTime(m_music.GetComponent<AudioSource>(), resumeTime);

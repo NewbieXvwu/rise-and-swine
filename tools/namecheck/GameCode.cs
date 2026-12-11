@@ -40,7 +40,10 @@ internal static class GameCode
 	/// <summary>A file the game code always has (CheckScope).</summary>
 	public const string AnchorFile = "BasePart.cs";
 
-	public static List<string> Files(string root, List<string> problems, bool includeVendored = false)
+	/// <summary>The game code; with includeOtherAssemblies, the first-party
+	/// scripts of OtherAssemblies (the modding API, the mod loader, the
+	/// messages) too.</summary>
+	public static List<string> Files(string root, List<string> problems, bool includeVendored = false, bool includeOtherAssemblies = false)
 	{
 		List<(string Glob, Regex Regex)> vendored;
 		List<string> files;
@@ -58,7 +61,8 @@ internal static class GameCode
 		bool Compiled(string relative)
 		{
 			var assembly = assemblies.Of(relative);
-			return Assemblies.Contains(assembly, StringComparer.Ordinal) || (includeVendored && ThirdPartyAssemblies.Names.Contains(assembly, StringComparer.Ordinal));
+			return Assemblies.Contains(assembly, StringComparer.Ordinal) || (includeVendored && ThirdPartyAssemblies.Names.Contains(assembly, StringComparer.Ordinal))
+				|| (includeOtherAssemblies && OtherAssemblies.Contains(assembly, StringComparer.Ordinal));
 		}
 		return files
 			.Where(relative => relative.StartsWith("Assets/Scripts/", StringComparison.Ordinal) && relative.EndsWith(".cs", StringComparison.Ordinal)

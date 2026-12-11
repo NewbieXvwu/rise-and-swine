@@ -208,13 +208,13 @@ namespace RiseAndSwine.Store
 			}
 			Transform price = infoData.transform.FindChildRecursively("Price");
 			Transform saleTransform = infoData.transform.Find("Sale");
+			// Only items on sale have a Sale marker.
 			if (saleTransform != null)
 			{
 				saleTransform.gameObject.SetActive(false);
 			}
 			Vector3 priceOffset = -Vector3.right * price.transform.localPosition.x;
 			Transform purchasedIndicator = price.FindChildOrInstantiate("PurchasedIndicator", m_purchasedIndicator, price.transform.position + priceOffset, price.transform.rotation);
-			Transform hideIfPurchasedTransform = infoData.transform.Find("HideIfPurchased");
 			Renderer priceInfoRenderer = infoData.GetComponent<Renderer>();
 			if (priceInfoRenderer != null)
 			{
@@ -238,10 +238,6 @@ namespace RiseAndSwine.Store
 			{
 				infoData.EnableCollider(false);
 				purchasedIndicator.gameObject.SetActive(true);
-				if (hideIfPurchasedTransform != null)
-				{
-					hideIfPurchasedTransform.gameObject.SetActive(false);
-				}
 				Button priceButton = infoData.GetComponent<Button>();
 				if (priceButton != null)
 				{
@@ -330,6 +326,7 @@ namespace RiseAndSwine.Store
 		private GameObject AddRibbon(ShopRibbon ribbon)
 		{
 			Transform page = m_ShopItems.transform.Find("Pages/" + ribbon.itemId);
+			// A ribbon for an item that has no page (or a hidden one) is not shown.
 			if (!page || !page.gameObject.activeInHierarchy)
 			{
 				return null;
@@ -356,6 +353,7 @@ namespace RiseAndSwine.Store
 			}
 			Transform existingRibbon = page.Find(ribbonName);
 			GameObject ribbonObject;
+			// Find or make: the ribbon is made the first time.
 			if (existingRibbon == null)
 			{
 				ribbonObject = Instantiate<GameObject>(ribbonPrefab);
@@ -384,6 +382,7 @@ namespace RiseAndSwine.Store
 			{
 				Transform page = pages.GetChild(childIndex);
 				Transform counterText = page.Find("Counter/Text");
+				// Only the pages of countable items have a counter.
 				if (counterText)
 				{
 					if (page.name == "SuperGlue")
