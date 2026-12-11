@@ -719,6 +719,7 @@ namespace RiseAndSwine.TestSupport
 
 				CutoverScreenSmokeTestSupport.CheckSceneSpineReferences();
 
+				yield return WaitForWorkshopIntro(InActiveScene<WorkshopMenu>().Single());
 				manager.LoadMainMenu(false);
 				yield return WaitFor(() => SceneManager.GetActiveScene().name == "MainMenu" && !Loader.isLoadingLevel,
 					"the main menu after leaving the Workshop", 30f);
@@ -738,6 +739,7 @@ namespace RiseAndSwine.TestSupport
 				yield return null;
 
 				WorkshopMenu menu = InActiveScene<WorkshopMenu>().Single();
+				yield return WaitForWorkshopIntro(menu);
 				int owned = OwnedEventTestSupport.OwnedEntries<LevelUpEvent>();
 				s_rewardMenu = menu;
 				// Any object will do as the reward; it is made in the Workshop scene
@@ -771,6 +773,20 @@ namespace RiseAndSwine.TestSupport
 				Require(reached, "The level-up after leaving the Workshop did not reach the handler connected after the reward's.");
 				Require(OwnedEventTestSupport.OwnedEntries<LevelUpEvent>() == owned,
 					"The dead WorkshopMenu's LevelUpEvent handler did not leave the bus on the next level-up.");
+			}
+
+			// Init starts from Start and ends about two seconds later, on the
+			// persistent CoroutineRunner, so it outlives the scene. A menu left
+			// while Init still runs touches the destroyed menu when the next
+			// Workshop scene's Awake clears the static isDestroyed flag it checks;
+			// wait for Init's last step, which clears introPlaying.
+			private static IEnumerator WaitForWorkshopIntro(WorkshopMenu menu)
+			{
+				System.Reflection.FieldInfo introPlaying = typeof(WorkshopMenu).GetField(
+					"introPlaying", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+				Require(introPlaying != null, "WorkshopMenu no longer has an introPlaying field.");
+				yield return WaitFor(() => !(bool)introPlaying.GetValue(menu),
+					"the Workshop intro to finish", StepTimeout);
 			}
 
 			private static IEnumerator CheckWorkshopLamps(SpineCompactPlayback machine)

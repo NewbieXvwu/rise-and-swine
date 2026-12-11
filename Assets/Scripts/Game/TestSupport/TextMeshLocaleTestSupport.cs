@@ -38,8 +38,23 @@ namespace RiseAndSwine.TestSupport
 			}
 			int ownedBefore = OwnedEventTestSupport.OwnedEntries<LocalizationReloaded>();
 			var holder = new GameObject("TextMeshLocale never active");
+			// The text must never be active: Unity calls OnDestroy only on objects
+			// that were active at some point, which is the case this checks. A world
+			// text in a scene has its renderer, font, material and text serialised;
+			// a component added here never awakes and has none of them, and
+			// ApplyLocale reads the material it starts from and puts the locale
+			// material on the renderer, so give it the same state.
 			holder.SetActive(false);
-			holder.AddComponent<TextMeshPro>();
+			var textMesh = holder.AddComponent<TextMeshPro>();
+			TMP_FontAsset font = localizer.GetTextFont(null);
+			if (font != null)
+			{
+				holder.AddComponent<MeshRenderer>();
+				textMesh.fontSharedMaterial = font.material;
+			}
+			// Resolve takes any non-null ID; a real one keeps the translation and
+			// the locale's character size on the normal path.
+			textMesh.text = FirstVanillaTextId();
 			TextMeshLocale text = holder.AddComponent<TextMeshLocale>();
 			bool reached = false;
 			EventManager.OnEvent<LocalizationReloaded> later = data => reached = true;
@@ -91,6 +106,18 @@ namespace RiseAndSwine.TestSupport
 					Object.Destroy(madeLocalizer);
 				}
 			}
+		}
+
+		// A text ID the localization data has, so Resolve returns a translation
+		// rather than the missing-key fallback. Any non-empty ID avoids the null
+		// key, so the literal covers data the test cannot read.
+		private static string FirstVanillaTextId()
+		{
+			foreach (string textId in Localizer.ReadVanillaTexts().Keys)
+			{
+				return textId;
+			}
+			return "TextMeshLocaleTest";
 		}
 	}
 }
