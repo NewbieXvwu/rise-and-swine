@@ -118,7 +118,7 @@ H3g 的三个 `partial` 切片（#434 零件查询与增强件、#436 动力与�
 | 激活 | `ActivatePartType` → `ActivateAllPoweredParts`/`ActivateOnePartOfType`/`ActivateParts`；`ActivateOnePartOfType` 的 `Vector3` 累加和 `/=`、`Vector3.Distance`、严格 `>` 让并列时取 `m_parts` 里第一个；`ActivateParts` 遍历 `m_parts` 的副本（`ProcessTouch` 会改表）；`UpdateEngineStates` → `EnableComponentEngines` | 整方法搬进动力；`ActivatePartType` 里的 lambda 闭包类随方法一起搬 |
 | 间接的随机数 | `Initialize`、`PostInitialize`、`ProcessTouch`、`SetEnabled`、`OnDetach` 和它们触发的音效（`AudioManager.SpawnOneShotEffect` 的 `Random.Range`） | 这些调用的次数、位置、顺序都不变，因为调用它们的循环没有动 |
 
-`m_enginePowerFactor`、`m_pig` 由字段读取变成参数读取：同一个 `float`、同一个引用，在被调方法开始前读出；被调方法里没有能改它们的调用，所以值相同。`FindComponentsConnectedByRope` 里"有绳子但没有猪"时对 `m_pig` 解引用抛异常的原版行为照样保留。
+`m_enginePowerFactor`、`m_pig` 由字段读取变成参数读取：同一个 `float`、同一个引用，在被调方法开始前读出；被调方法里没有能改它们的调用，所以值相同。这个论证要由工具证明，现在的规则是"无调用路径或现场读"（见下面"改用结构规则"）：方法体里读之前有调用的，改成追加 `this`、在原来的位置现场读 `owner.F`。`FindComponentsConnectedByRope` 里"有绳子但没有猪"时对 `m_pig` 解引用抛异常的原版行为照样保留。
 
 IL2CPP 把方法搬到别的类型、加一层转发后，生成的 C++ 和内联可能不同；arm64 上浮点乘加会不会因此被合成 FMA，取决于 IL2CPP 的 C++ 编译选项，**未核实**。所以每个 X 切片都要跑 macOS 回放播放器的每个后端，与合并基点逐行比较，不能只看 Editor。
 
