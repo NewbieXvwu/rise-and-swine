@@ -2428,6 +2428,24 @@ internal static class SelfTest
 					"public class SelfTestPartTypeProbe\n{\n#if UNITY_EDITOR\n\tprivate LegacyPartType m_type;\n#endif\n\tprivate string m_name = nameof(LegacyPartType);\n}\n"), new UTF8Encoding(false)),
 				() => File.Delete(partTypeProbe),
 				"SelfTestPartTypeProbe.cs:", "references LegacyPartType outside its boundary (2 in the file)");
+			// Neither file spells the name, so the quick test for it in the
+			// file's text must not skip them.
+			Check(
+				fixture,
+				failures,
+				"name LegacyPartType through Unicode escapes and a character reference",
+				() => File.WriteAllText(partTypeProbe, InNamespace(NamespacePrefix(basePart).TrimEnd('.'),
+					"/// <summary>Takes a <see cref=\"Legacy&#80;artType\"/>.</summary>\npublic class SelfTestPartTypeProbe\n{\n\tprivate Legacy\\u0050artType m_type;\n\tprivate Legacy\\U00000050artType m_other;\n}\n"), new UTF8Encoding(false)),
+				() => File.Delete(partTypeProbe),
+				"SelfTestPartTypeProbe.cs:", "references LegacyPartType outside its boundary (3 in the file)");
+			Check(
+				fixture,
+				failures,
+				"name LegacyPartType in documentation crefs",
+				() => File.WriteAllText(partTypeProbe, InNamespace(NamespacePrefix(basePart).TrimEnd('.'),
+					"/// <summary>Takes a <see cref=\"LegacyPartType\"/> and a <see cref=\"LegacyPartType.Pig\"/>.</summary>\npublic class SelfTestPartTypeProbe\n{\n}\n"), new UTF8Encoding(false)),
+				() => File.Delete(partTypeProbe),
+				"SelfTestPartTypeProbe.cs:", "references LegacyPartType outside its boundary (2 in the file)");
 			CheckClean(
 				fixture,
 				failures,

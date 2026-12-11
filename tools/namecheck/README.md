@@ -486,14 +486,22 @@ the enum overloads only the I2-1b and I2-4 samples called.)
 `known-part-type-uses.txt` is that boundary, a fixed allowlist: one
 `path|count|reason` line per file that may name the enum, with how many
 references it has and why. The references are counted in `Assets/Scripts`,
-`Assets/Editor` and `Assets/Tests`; each file is read in every combination of
-the symbols its `#if` directives test (as the physics query check does), so
-Editor-only and platform code counts; a reference is counted once by its
-position.
+`Assets/Editor` and `Assets/Tests`, which hold every `.cs` file of the
+project (`Packages/` has none); a file anywhere else is not read. Each file
+is read in every combination of the symbols its `#if` directives test (as
+the physics query check does), so Editor-only and platform code counts; a
+file that tests more than 8 symbols is read only with none, with all, and
+with each one alone and each one left out, so a reference that only two
+particular symbols together enable is missed. A reference is counted once by
+its position.
 A reference is a name Roslyn binds to the enum type: `LegacyPartType`,
-`nameof(LegacyPartType)`, a `using` alias of it and the alias's uses. A value
-of the type that never names it (`m_partType`, `CustomPartInfo.PartType`) is
-not one, nor is another type called `LegacyPartType` or `PartType`.
+`nameof(LegacyPartType)`, a `using` alias of it and the alias's uses, and
+a documentation comment's `cref` (`<see cref="LegacyPartType"/>`), which
+names the type as well. A name spelled with Unicode escapes
+(`Legacy\u0050artType`) or, in a `cref`, a character reference
+(`Legacy&#80;artType`) is the same name. A value of the type that never
+names it (`m_partType`, `CustomPartInfo.PartType`) is not one, nor is
+another type called `LegacyPartType` or `PartType`.
 
 - A reference in a file the list does not name fails, at every reference:
   the boundary does not grow.
@@ -1182,7 +1190,9 @@ the expected problem:
 27. writes `partType="49"` (`MAX`) into a blueprint, drops a `partType`, and
     removes the fixture's only blueprint;
 28. names `LegacyPartType` outside its boundary in a new file, also through a
-    `using` alias, and only under `#if UNITY_EDITOR` and in `nameof` (passing:
+    `using` alias, only under `#if UNITY_EDITOR` and in `nameof`, only
+    through Unicode escapes and a `cref` character reference, and in `cref`s
+    (passing:
     other enums called `PartType` and `LegacyPartType`), removes a use from
     `GameData` without updating `known-part-type-uses.txt`, and, against a Git
     base committed in the fixture, raises a count over the base's, runs

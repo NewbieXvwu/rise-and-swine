@@ -91,7 +91,9 @@ namespace RiseAndSwine.TestSupport
 		private static readonly FieldInfo s_forbiddenPart = typeof(DontUsePartChallenge).GetField(nameof(DontUsePartChallenge.m_partType));
 
 		// The part enum (LegacyPartType), found without naming it. Before I2-5f these members take it.
-		private static readonly Type s_partEnum = typeof(LegacyPartIds.Row).GetProperty(nameof(LegacyPartIds.Row.LegacyType)).PropertyType;
+		private static readonly Type s_partEnum = typeof(LegacyPartIds.Row).GetProperty(nameof(LegacyPartIds.Row.LegacyType))?.PropertyType is { IsEnum: true } partEnum
+			? partEnum
+			: throw new InvalidOperationException("LegacyPartIds.Row.LegacyType is missing or not the part enum; update LevelPartSampleTestSupport");
 
 		private static readonly MethodInfo s_getPartTypeCount = PartMethod(part => typeof(LevelManager).GetMethod(nameof(LevelManager.GetPartTypeCount), new[] { part }));
 		private static readonly MethodInfo s_getPartCount = PartMethod(part => typeof(GameMode).GetMethod(nameof(GameMode.GetPartCount), new[] { part }));
@@ -387,7 +389,7 @@ namespace RiseAndSwine.TestSupport
 
 		private static MethodInfo PartMethod(Func<Type, MethodInfo> find)
 		{
-			return (s_partEnum != null ? find(s_partEnum) : null) ?? find(typeof(ResourceId));
+			return find(s_partEnum) ?? find(typeof(ResourceId));
 		}
 
 		private static object CallPart(object target, MethodInfo method, int partIndex, ResourceId part, params object[] rest)
