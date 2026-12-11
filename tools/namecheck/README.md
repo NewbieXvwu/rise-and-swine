@@ -165,11 +165,13 @@ this check.
 ### 2. Removed call fields
 
 `MethodCaller` (`Button.methodToCall`, `AnimatedButton.methodToCall`),
-`PullButton.methodToCall` and `callObject`, and `DraggableButton`'s
-`messageTargetObject`, `targetComponent`, `methodToInvoke` and
-`messageParameter` stored a call by component and method name. They were
-removed when buttons got press actions (18; [typed method calls
-note](../../.agents/notes/proposed/architecture/2026-12-04-typed-method-calls.md)).
+`PullButton.methodToCall` and `callObject`, and the `messageTargetObject`,
+`targetComponent`, `methodToInvoke` and `messageParameter` of
+`DraggableButton` and `Button` stored a call by component and method name.
+They were removed when buttons got press actions (18; [typed method calls
+note](../../.agents/notes/proposed/architecture/2026-12-04-typed-method-calls.md));
+`Button`'s four, which no code had read since the decompile, went later, and
+their keys were removed from the assets with them.
 Unity drops a removed field's key the next time it saves the asset; until the
 assets are reserialized, these keys may stay, but only empty (an empty string
 or list, `{fileID: 0}`, or a mapping of such values). A key that still holds a
@@ -178,8 +180,9 @@ is not a serialized field fails as before (`... is not a serialized field`).
 The same holds for a prefab instance's override of one of these fields
 (`m_Modifications`, `propertyPath: methodToCall.m_methodToInvoke`, say): its
 target is resolved in the source prefab to the component's class, so an
-override of `Button`'s own `targetComponent` passes, and a target that cannot
-be resolved is held to the rule whenever the field has a removed name.
+override of a field with a removed name on another class passes, and a target
+that cannot be resolved is held to the rule whenever the field has a removed
+name.
 
 ### 3. (merged into 2)
 
