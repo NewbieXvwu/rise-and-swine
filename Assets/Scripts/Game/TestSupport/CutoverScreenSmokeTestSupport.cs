@@ -617,8 +617,12 @@ namespace RiseAndSwine.TestSupport
 					() => SceneManager.GetActiveScene().name == "LevelStub" && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null,
 					"the cake race level", 30f);
 				yield return WaitFor(
-					() => WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building &&
-						WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode,
+					() =>
+					{
+						LevelPreviewWait.End();
+						return WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building &&
+							WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode;
+					},
 					"the cake race build screen", 30f);
 				LevelManager manager = WPFMonoBehaviour.levelManager;
 				Require(manager != null && manager.CurrentGameMode is CakeRaceMode, "The race level did not load as a cake race.");
@@ -632,7 +636,7 @@ namespace RiseAndSwine.TestSupport
 				CakeRaceKingsFavorite favorite = Singleton<CakeRaceKingsFavorite>.Instance;
 				if (favorite != null && favorite.CurrentFavorite == null)
 				{
-					GameObject favoritePart = WPFMonoBehaviour.gameData.GetPart(BasePart.PartType.Pig);
+					GameObject favoritePart = WPFMonoBehaviour.gameData.GetPart(PartIds.Pig);
 					BasePart favoriteComponent = favoritePart != null ? favoritePart.GetComponentInChildren<BasePart>(true) : null;
 					if (favoriteComponent != null)
 					{
@@ -643,7 +647,7 @@ namespace RiseAndSwine.TestSupport
 				}
 				foreach (ContraptionDataset.ContraptionDatasetUnit unit in WPFPrefs.LoadContraptionDataset(blueprint).ContraptionDatasetList)
 				{
-					GameObject prefab = WPFMonoBehaviour.gameData.GetPart((BasePart.PartType)unit.partType);
+					GameObject prefab = WPFMonoBehaviour.gameData.GetPart(LegacyPartIds.ToId(unit.partType));
 					Require(prefab != null, "The race blueprint names a missing part " + unit.partType + ".");
 					manager.BuildPart(unit, prefab.GetComponent<BasePart>());
 					manager.ContraptionProto.RefreshNeighbours(unit.x, unit.y);
@@ -687,7 +691,11 @@ namespace RiseAndSwine.TestSupport
 					"level 1-1", 30f);
 				LevelManager manager = WPFMonoBehaviour.levelManager;
 				yield return WaitFor(
-					() => manager != null && manager.gameState == LevelManager.GameState.Building,
+					() =>
+					{
+						LevelPreviewWait.End();
+						return manager != null && manager.gameState == LevelManager.GameState.Building;
+					},
 					"the level 1-1 build screen", 30f);
 				Require(manager != null && manager.gameState == LevelManager.GameState.Building, "Level 1-1 did not reach the build screen.");
 

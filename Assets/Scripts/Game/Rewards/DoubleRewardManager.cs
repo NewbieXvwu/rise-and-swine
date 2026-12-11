@@ -31,7 +31,7 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return doubleRewardEndTime - Time.realtimeSinceStartup;
+				return m_doubleRewardEndTime - Time.realtimeSinceStartup;
 			}
 		}
 
@@ -39,7 +39,7 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return rewardCoins;
+				return m_rewardCoins;
 			}
 		}
 
@@ -47,7 +47,7 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				TimeSpan time = TimeSpan.FromSeconds((double)Mathf.Clamp((float)rewardTime, 0f, float.MaxValue));
+				TimeSpan time = TimeSpan.FromSeconds((double)Mathf.Clamp((float)m_rewardTime, 0f, float.MaxValue));
 				if (time.TotalMinutes > 0.0)
 				{
 					return TimeFormatter.Format2Minutes(time);
@@ -90,9 +90,9 @@ namespace RiseAndSwine.Rewards
 
 		private void ReadConfiguration()
 		{
-			rewardTime = Singleton<GameConfigurationManager>.Instance.GetValue<int>("double_reward_duration", "seconds");
-			cooldownTime = Singleton<GameConfigurationManager>.Instance.GetValue<int>("double_reward_interval", "seconds");
-			rewardCoins = Singleton<GameConfigurationManager>.Instance.GetValue<int>("double_reward_coin_reward", "coin_reward");
+			m_rewardTime = Singleton<GameConfigurationManager>.Instance.GetValue<int>("double_reward_duration", "seconds");
+			m_cooldownTime = Singleton<GameConfigurationManager>.Instance.GetValue<int>("double_reward_interval", "seconds");
+			m_rewardCoins = Singleton<GameConfigurationManager>.Instance.GetValue<int>("double_reward_coin_reward", "coin_reward");
 		}
 
 		private void Initialize()
@@ -110,9 +110,9 @@ namespace RiseAndSwine.Rewards
 			}
 			int start = GameProgress.GetDoubleRewardStartTime();
 			int now = Singleton<TimeManager>.Instance.CurrentEpochTime;
-			if (start > 0 && now >= start && now < start + rewardTime)
+			if (start > 0 && now >= start && now < start + m_rewardTime)
 			{
-				doubleRewardEndTime = Time.realtimeSinceStartup + (float)(start + rewardTime - now);
+				m_doubleRewardEndTime = Time.realtimeSinceStartup + (float)(start + m_rewardTime - now);
 			}
 		}
 
@@ -124,8 +124,8 @@ namespace RiseAndSwine.Rewards
 			}
 			int now = Singleton<TimeManager>.Instance.CurrentEpochTime;
 			GameProgress.SetDoubleRewardStartTime(now);
-			GameProgress.StartDoubleRewardCooldown(cooldownTime);
-			doubleRewardEndTime = Time.realtimeSinceStartup + (float)rewardTime;
+			GameProgress.StartDoubleRewardCooldown(m_cooldownTime);
+			m_doubleRewardEndTime = Time.realtimeSinceStartup + (float)m_rewardTime;
 			if (DoubleRewardIcon.Instance != null)
 			{
 				DoubleRewardIcon.Instance.gameObject.SetActive(true);
@@ -138,14 +138,14 @@ namespace RiseAndSwine.Rewards
 			return true;
 		}
 
-		public Action OnRewardClaimed;
+		public Action OnRewardClaimed { get; set; }
 
-		private int rewardTime;
+		private int m_rewardTime;
 
-		private int cooldownTime;
+		private int m_cooldownTime;
 
-		private int rewardCoins;
+		private int m_rewardCoins;
 
-		private float doubleRewardEndTime;
+		private float m_doubleRewardEndTime;
 	}
 }

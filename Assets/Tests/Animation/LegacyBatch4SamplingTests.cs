@@ -7,6 +7,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+/// <summary>Checks that the batch 4 conversions sample as the legacy animations did.</summary>
 public sealed class LegacyBatch4SamplingTests
 {
 	private static readonly string[] Clips = { "CrossLinkPromoPulse", "ChiefPigSpying", "ChefPigSpying" };

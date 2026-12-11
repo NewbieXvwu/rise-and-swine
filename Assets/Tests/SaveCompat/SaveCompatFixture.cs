@@ -8,6 +8,7 @@ using System.Text;
 using NUnit.Framework;
 using UnityEngine;
 
+/// <summary>The save tests' entry point into the game's save code.</summary>
 // The tests cannot reference Assembly-CSharp, so every call into the game's
 // save code goes through the editor-only SaveCompatTestSupport class.
 public static class SaveCompatFixture

@@ -7,6 +7,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Localization
 {
+	/// <summary>Translates a world text: the text it starts with is the localization key, and the translation, the locale's font and its material replace it, again on every language change.</summary>
 	public class TextMeshLocale : MonoBehaviour
 	{
 		public string Postfix
@@ -64,7 +65,12 @@ namespace RiseAndSwine.Localization
 			originalFontSize = targetText.fontSize;
 			originalLineSpacing = WorldText.ToTextMeshLineSpacing(targetText.lineSpacing);
 			originalTextContents = targetText.text;
-			EventManager.Connect(new EventManager.OnEvent<LocalizationReloaded>(ReceiveLocalizationReloaded));
+			// The owner covers what OnDestroy cannot: RefreshTranslation also runs Init,
+			// and callers reach texts on inactive objects (GetComponentsInChildren(true)).
+			// Destroyed without ever being active, such a text never got OnDestroy, so
+			// the next language change called it and it threw MissingReferenceException,
+			// which stopped the texts connected after it from being translated.
+			EventManager.Connect(this, new EventManager.OnEvent<LocalizationReloaded>(ReceiveLocalizationReloaded));
 			isInitialized = true;
 		}
 

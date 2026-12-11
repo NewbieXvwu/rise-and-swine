@@ -7,9 +7,11 @@ network.
 
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "format"))
@@ -258,6 +260,24 @@ class WorktreeTests(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assert_clean_at(self.base)
 
+    def test_reset_survives_origin_main_moving_under_it(self):
+        # #412's review: a fetch without the Editor's lock can move origin/main
+        # between the reset's checkout and its check that HEAD is origin/main,
+        # which failed the holder's check. The reset keeps to the commit it
+        # resolved first; the next reset takes the new main.
+        later = self.branch("later", {"Assets/B.cs": "b\n"})
+        self.git("checkout", "-q", "main")
+        code, _, err = self.bash(
+            'git() { command git "$@"; local rc=$?; '
+            f'if [[ " $* " == *" checkout "* ]]; then command git -C "$project" update-ref refs/remotes/origin/main {later}; fi; '
+            'return $rc; }; worktree_reset')
+        self.assertEqual(code, 0, err)
+        self.assert_clean_at(self.base)
+        self.assertEqual(self.rev("origin/main"), later)
+        code, _, err = self.bash("worktree_reset")
+        self.assertEqual(code, 0, err)
+        self.assert_clean_at(later)
+
     def test_reset_is_detached(self):
         self.git("checkout", "-q", "main")
         code, _, err = self.bash("worktree_reset")
@@ -396,11 +416,67 @@ class WorktreeTests(unittest.TestCase):
         # A commit that is not there.
         self.assertEqual(self.passed_trees(f"head_passed {'0' * 40} key1")[0], 1)
 
-    def test_the_checks_key_follows_the_scripts_and_the_save_baseline(self):
+    def fake_editor(self, version, binary="/bin/bash"):
+        """An Editor with the test's worktree open: a copy of a shell in an app
+        whose Info.plist says version, waiting in `-c`."""
+        app = os.path.join(tempfile.mkdtemp(prefix="rs-local-check-editor-"), "Unity.app")
+        self.addCleanup(shutil.rmtree, os.path.dirname(app))
+        os.makedirs(os.path.join(app, "Contents", "MacOS"))
+        executable = os.path.join(app, "Contents", "MacOS", "Unity")
+        shutil.copyfile(binary, executable)
+        os.chmod(executable, 0o755)
+        with open(os.path.join(app, "Contents", "Info.plist"), "w", encoding="utf-8") as f:
+            f.write('<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict>'
+                    f'<key>CFBundleVersion</key><string>{version}</string>'
+                    '<key>UnityBuildNumber</key><string>abc</string></dict></plist>\n')
+        editor = subprocess.Popen([executable, "-c", "sleep 300; :", "-projectPath", self.root, "-logFile", "/dev/null"], start_new_session=True)
+        def stop():
+            try:
+                os.killpg(editor.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            editor.wait()
+        self.addCleanup(stop)
+        deadline = time.monotonic() + 10
+        while self.bash("editor_identity")[0] != 0:
+            self.assertLess(time.monotonic(), deadline, "the fake Editor never showed up")
+            time.sleep(0.05)
+        return stop
+
+    def checks_key(self, scripts):
+        code, out, err = self.bash(f'checks_key "{scripts}"')
+        self.assertEqual(code, 0, err)
+        return out
+
+    def test_the_checks_key_names_the_editor_by_its_version_and_executable(self):
+        # GPT's review of #442: the key took the version from a Hub folder
+        # name, so two custom installs of different versions shared it.
         scripts = tempfile.mkdtemp(prefix="rs-local-check-scripts-")
         self.addCleanup(shutil.rmtree, scripts)
         for name in ("local-unity-check.sh", "local-unity-check-worktree.sh", "unity-test-run.sh", "unity_test_plan.py",
-                     "explicit-tests.eval", "staged_bundles.py", "affected.py", "editor_reset.py", "unity_audio.py"):
+                     "explicit-tests.eval", "compiled-scripts.eval", "staged_bundles.py", "affected.py", "editor_reset.py",
+                     "unity_audio.py"):
+            with open(os.path.join(scripts, name), "w", encoding="utf-8") as f:
+                f.write(name)
+        # No Editor: a key that matches no other, so nothing is reused.
+        self.assertNotEqual(self.checks_key(scripts), self.checks_key(scripts))
+        stop = self.fake_editor("6000.7.0b11")
+        first = self.checks_key(scripts)
+        self.assertEqual(self.checks_key(scripts), first)
+        stop()
+        stop = self.fake_editor("6000.7.0b12")
+        self.assertNotEqual(self.checks_key(scripts), first, "another version at another path")
+        stop()
+        self.fake_editor("6000.7.0b11", "/bin/sh")
+        self.assertNotEqual(self.checks_key(scripts), first, "the same version, another executable")
+
+    def test_the_checks_key_follows_the_scripts_and_the_save_baseline(self):
+        self.fake_editor("6000.7.0b11")
+        scripts = tempfile.mkdtemp(prefix="rs-local-check-scripts-")
+        self.addCleanup(shutil.rmtree, scripts)
+        for name in ("local-unity-check.sh", "local-unity-check-worktree.sh", "unity-test-run.sh", "unity_test_plan.py",
+                     "explicit-tests.eval", "compiled-scripts.eval", "staged_bundles.py", "affected.py", "editor_reset.py",
+                     "unity_audio.py"):
             with open(os.path.join(scripts, name), "w", encoding="utf-8") as f:
                 f.write(name)
         save = os.path.join(scripts, "save-baseline")
@@ -429,6 +505,14 @@ class WorktreeTests(unittest.TestCase):
             f.write("changed")
         changed = key()
         self.assertNotEqual(changed, saved)
+        # The Editor's build target, as the run read it from the live Editor
+        # (build_target_answer): another target compiles other code.
+        code, mac, err = self.bash(f'build_target_answer=StandaloneOSX; RS_SAVE_BASELINE="{save}" checks_key "{scripts}"')
+        self.assertEqual(code, 0, err)
+        code, ios, err = self.bash(f'build_target_answer=iOS; RS_SAVE_BASELINE="{save}" checks_key "{scripts}"')
+        self.assertEqual(code, 0, err)
+        self.assertNotEqual(mac, ios)
+        self.assertNotEqual(mac, changed)
 
     def test_no_record_means_no_pass(self):
         head = self.branch("pr", {"Assets/B.cs": "b\n"})
@@ -441,6 +525,34 @@ class WorktreeTests(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assertEqual(self.passed_trees("wc -l <\"$passed_trees\" | tr -d ' '")[1], "3")
         self.assertEqual(self.passed_trees("passed_tree tree5 key; passed_tree tree1 key || echo gone")[1], "run 5\ngone")
+
+    def level_inputs(self, script):
+        ledger = os.path.join(self.root, "Logs", "passed-level-inputs.txt")
+        os.makedirs(os.path.dirname(ledger), exist_ok=True)
+        return self.bash(f'passed_level_inputs="{ledger}"; {script}')
+
+    def test_level_inputs_are_found_for_the_checks_that_ran(self):
+        self.level_inputs('record_passed_level_inputs lk1 key1 bake,parity "batch #1 #2"; '
+                          'record_passed_level_inputs lk2 key1 bake "#3 alone"')
+        self.assertEqual(self.level_inputs("passed_level_inputs lk1 key1 parity")[:2], (0, "batch #1 #2"))
+        self.assertEqual(self.level_inputs("passed_level_inputs lk1 key1 bake")[:2], (0, "batch #1 #2"))
+        self.assertEqual(self.level_inputs("passed_level_inputs lk2 key1 bake")[:2], (0, "#3 alone"))
+        # Only the rebake ran on lk2; another key, another checks key or no
+        # key at all is no pass.
+        self.assertEqual(self.level_inputs("passed_level_inputs lk2 key1 parity")[0], 1)
+        self.assertEqual(self.level_inputs("passed_level_inputs lk3 key1 bake")[0], 1)
+        self.assertEqual(self.level_inputs("passed_level_inputs lk1 key2 parity")[0], 1)
+        self.assertEqual(self.level_inputs('passed_level_inputs "" key1 parity')[0], 1)
+
+    def test_a_check_that_ran_no_level_check_records_nothing(self):
+        self.level_inputs('record_passed_level_inputs lk1 key1 "" "#1 alone"; record_passed_level_inputs "" key1 bake "#2 alone"')
+        self.assertEqual(self.level_inputs("test -e \"$passed_level_inputs\" && echo there || echo none")[1], "none")
+
+    def test_the_level_inputs_record_keeps_the_newest_entries(self):
+        code, _, err = self.level_inputs(
+            'PASSED_TREES_KEEP=3; for i in 1 2 3 4 5; do record_passed_level_inputs lk$i key bake "run $i"; done')
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.level_inputs("passed_level_inputs lk5 key bake; passed_level_inputs lk1 key bake || echo gone")[1], "run 5\ngone")
 
     def test_a_snapshot_lets_the_audio_setting_through_and_nothing_else(self):
         # snapshot_inputs.py create reads the worktree this script leaves

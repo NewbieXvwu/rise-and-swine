@@ -5,6 +5,7 @@ using System.Text;
 using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
 using RiseAndSwine.Menus;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Online;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Rewards;
@@ -38,6 +39,9 @@ namespace RiseAndSwine.Saves
 		private void Awake()
 		{
 			m_gameData = Singleton<GameManager>.Instance.gameData;
+			// The upgrades and star counts read the levels, and GameManager
+			// may wake after this.
+			LevelRegistry.Initialize(m_gameData);
 			GameProgress.instance = this;
 			GameProgress.m_currentPlayer = null;
 			GameProgress.ChangePlayer(string.Empty);
@@ -315,14 +319,14 @@ namespace RiseAndSwine.Saves
 			return GameProgress.m_data.GetBool(ProgressKeys.RaceLevelUnlocked(levelIdentifier), false);
 		}
 
-		public static void SetRaceLevelPartUnlocked(string levelIdentifier, string partName, bool unlocked)
+		public static void SetRaceLevelPartUnlocked(string levelIdentifier, ResourceId part, bool unlocked)
 		{
-			GameProgress.m_data.SetBool("race_level_part_unlocked_" + levelIdentifier + "_" + partName, unlocked);
+			GameProgress.m_data.SetBool(ProgressKeys.RaceLevelPartUnlocked(levelIdentifier, LegacyPartIds.SaveName(part)), unlocked);
 		}
 
-		public static bool GetRaceLevelPartUnlocked(string levelIdentifier, string partName)
+		public static bool GetRaceLevelPartUnlocked(string levelIdentifier, ResourceId part)
 		{
-			return GameProgress.m_data.GetBool("race_level_part_unlocked_" + levelIdentifier + "_" + partName, false);
+			return GameProgress.m_data.GetBool(ProgressKeys.RaceLevelPartUnlocked(levelIdentifier, LegacyPartIds.SaveName(part)), false);
 		}
 
 		public static void UnlockButton(string buttonId)
@@ -731,55 +735,101 @@ namespace RiseAndSwine.Saves
 			return GameProgress.m_data.GetInt(ProgressKeys.TotalDessertCount, 0);
 		}
 
+		public static int AddSandboxParts(ResourceId part, int count, bool showUnlockAnimations = true)
+		{
+			if (showUnlockAnimations)
+			{
+				GameProgress.m_data.AddToInt(ProgressKeys.SandboxPartsUnlocked(LegacyPartIds.SaveName(part)), count, int.MinValue, int.MaxValue);
+			}
+			return GameProgress.m_data.AddToInt(ProgressKeys.SandboxParts(LegacyPartIds.SaveName(part)), count, int.MinValue, int.MaxValue);
+		}
+
+		public static int AddSandboxParts(string levelName, ResourceId part, int count, bool showUnlockAnimations = true)
+		{
+			if (showUnlockAnimations)
+			{
+				GameProgress.m_data.AddToInt(ProgressKeys.LevelSandboxPartsUnlocked(levelName, LegacyPartIds.SaveName(part)), count, int.MinValue, int.MaxValue);
+			}
+			return GameProgress.m_data.AddToInt(ProgressKeys.LevelSandboxParts(levelName, LegacyPartIds.SaveName(part)), count, int.MinValue, int.MaxValue);
+		}
+
+		public static int GetSandboxPartCount(ResourceId part)
+		{
+			return GameProgress.m_data.GetInt(ProgressKeys.SandboxParts(LegacyPartIds.SaveName(part)), 0);
+		}
+
+		public static int GetSandboxPartCount(string levelName, ResourceId part)
+		{
+			string key = ProgressKeys.LevelSandboxParts(levelName, LegacyPartIds.SaveName(part));
+			return GameProgress.m_data.GetInt(key, 0);
+		}
+
+		public static int GetUnlockedSandboxPartCount(ResourceId part)
+		{
+			return GameProgress.m_data.GetInt(ProgressKeys.SandboxPartsUnlocked(LegacyPartIds.SaveName(part)), 0);
+		}
+
+		public static int GetUnlockedSandboxPartCount(string levelName, ResourceId part)
+		{
+			string key = ProgressKeys.LevelSandboxPartsUnlocked(levelName, LegacyPartIds.SaveName(part));
+			return GameProgress.m_data.GetInt(key, 0);
+		}
+
+		public static void SetUnlockedSandboxPartCount(ResourceId part, int count)
+		{
+			GameProgress.m_data.SetInt(ProgressKeys.SandboxPartsUnlocked(LegacyPartIds.SaveName(part)), count);
+		}
+
+		public static void SetUnlockedSandboxPartCount(string levelName, ResourceId part, int count)
+		{
+			string key = ProgressKeys.LevelSandboxPartsUnlocked(levelName, LegacyPartIds.SaveName(part));
+			GameProgress.m_data.SetInt(key, count);
+		}
+
+		// The overloads that take the enum name the keys of MAX, which has no
+		// ID: the cheat menu's "Unlimited sandbox parts" tops up every enum
+		// value, MAX included (part_MAX), and the save operation trace of the
+		// part samples reads them for every value. Callers that still hold the
+		// enum (LevelManager and BaseGameMode until I2-5f, the physics replay)
+		// use them too; for a value with a row they build the ID overload's key.
 		public static int AddSandboxParts(BasePart.PartType part, int count, bool showUnlockAnimations = true)
 		{
 			if (showUnlockAnimations)
 			{
-				GameProgress.m_data.AddToInt("part_unlocked_" + part.ToString(), count, int.MinValue, int.MaxValue);
+				GameProgress.m_data.AddToInt(ProgressKeys.SandboxPartsUnlocked(LegacyPartIds.SaveName(part)), count, int.MinValue, int.MaxValue);
 			}
-			return GameProgress.m_data.AddToInt("part_" + part.ToString(), count, int.MinValue, int.MaxValue);
+			return GameProgress.m_data.AddToInt(ProgressKeys.SandboxParts(LegacyPartIds.SaveName(part)), count, int.MinValue, int.MaxValue);
 		}
 
 		public static int AddSandboxParts(string levelName, BasePart.PartType part, int count, bool showUnlockAnimations = true)
 		{
 			if (showUnlockAnimations)
 			{
-				GameProgress.m_data.AddToInt(levelName + "_part_unlocked_" + part.ToString(), count, int.MinValue, int.MaxValue);
+				GameProgress.m_data.AddToInt(ProgressKeys.LevelSandboxPartsUnlocked(levelName, LegacyPartIds.SaveName(part)), count, int.MinValue, int.MaxValue);
 			}
-			return GameProgress.m_data.AddToInt(levelName + "_part_" + part.ToString(), count, int.MinValue, int.MaxValue);
+			return GameProgress.m_data.AddToInt(ProgressKeys.LevelSandboxParts(levelName, LegacyPartIds.SaveName(part)), count, int.MinValue, int.MaxValue);
 		}
 
 		public static int GetSandboxPartCount(BasePart.PartType part)
 		{
-			return GameProgress.m_data.GetInt("part_" + part.ToString(), 0);
+			return GameProgress.m_data.GetInt(ProgressKeys.SandboxParts(LegacyPartIds.SaveName(part)), 0);
 		}
 
 		public static int GetSandboxPartCount(string levelName, BasePart.PartType part)
 		{
-			string key = levelName + "_part_" + part.ToString();
+			string key = ProgressKeys.LevelSandboxParts(levelName, LegacyPartIds.SaveName(part));
 			return GameProgress.m_data.GetInt(key, 0);
 		}
 
 		public static int GetUnlockedSandboxPartCount(BasePart.PartType part)
 		{
-			return GameProgress.m_data.GetInt("part_unlocked_" + part.ToString(), 0);
+			return GameProgress.m_data.GetInt(ProgressKeys.SandboxPartsUnlocked(LegacyPartIds.SaveName(part)), 0);
 		}
 
 		public static int GetUnlockedSandboxPartCount(string levelName, BasePart.PartType part)
 		{
-			string key = levelName + "_part_unlocked_" + part.ToString();
+			string key = ProgressKeys.LevelSandboxPartsUnlocked(levelName, LegacyPartIds.SaveName(part));
 			return GameProgress.m_data.GetInt(key, 0);
-		}
-
-		public static void SetUnlockedSandboxPartCount(BasePart.PartType part, int count)
-		{
-			GameProgress.m_data.SetInt("part_unlocked_" + part.ToString(), count);
-		}
-
-		public static void SetUnlockedSandboxPartCount(string levelName, BasePart.PartType part, int count)
-		{
-			string key = levelName + "_part_unlocked_" + part.ToString();
-			GameProgress.m_data.SetInt(key, count);
 		}
 
 		public static int GetRaceLevelUnlockedStars()
@@ -1004,9 +1054,9 @@ namespace RiseAndSwine.Saves
 							}
 						}
 					}
-					foreach (RaceLevels.LevelData level in Singleton<GameManager>.Instance.gameData.m_raceLevels.Levels)
+					foreach (LevelDefinition level in LevelRegistry.LevelsOf(LevelRegistry.Race))
 					{
-						string sceneName = level.SceneName;
+						string sceneName = level.SceneName();
 						if (GameProgress.m_data.GetBool(ProgressKeys.Challenge(sceneName, 1), false))
 						{
 							GameProgress.m_data.DeleteKey(ProgressKeys.Challenge(sceneName, 1));
@@ -1033,12 +1083,12 @@ namespace RiseAndSwine.Saves
 				int episodeIndex = 0;
 				int skullCount = GameProgress.SecretSkullCount();
 				int statueCount = GameProgress.SecretStatueCount();
-				foreach (Episode episode in GameProgress.instance.m_gameData.m_episodeLevels)
+				foreach (EpisodeDefinition episode in LevelRegistry.MainEpisodes)
 				{
 					int levelIndex = 0;
-					foreach (EpisodeLevelInfo episodeLevelInfo in episode.LevelInfos)
+					foreach (LevelDefinition level in LevelRegistry.LevelsOf(episode))
 					{
-						int levelStarCount = GameProgress.GetInt(ProgressKeys.LevelStars(episodeLevelInfo.sceneName), 0, GameProgress.Location.Local, null);
+						int levelStarCount = GameProgress.GetInt(ProgressKeys.LevelStars(level.SceneName()), 0, GameProgress.Location.Local, null);
 						bool isJokerLevel = LevelInfo.IsStarLevel(episodeIndex, levelIndex);
 						for (int starIndex = 0; starIndex < Mathf.Clamp(levelStarCount, 0, 3); starIndex++)
 						{
@@ -1055,13 +1105,13 @@ namespace RiseAndSwine.Saves
 					}
 					episodeIndex++;
 				}
-				foreach (SandboxLevels.LevelData levelData in GameProgress.instance.m_gameData.m_sandboxLevels.Levels)
+				foreach (LevelDefinition sandbox in LevelRegistry.LevelsOf(LevelRegistry.Sandbox))
 				{
-					sandboxStarCount += GameProgress.GetInt(ProgressKeys.LevelStars(levelData.SceneName), 0, GameProgress.Location.Local, null);
+					sandboxStarCount += GameProgress.GetInt(ProgressKeys.LevelStars(sandbox.SceneName()), 0, GameProgress.Location.Local, null);
 				}
-				foreach (RaceLevels.LevelData raceLevel in GameProgress.instance.m_gameData.m_raceLevels.Levels)
+				foreach (LevelDefinition raceLevel in LevelRegistry.LevelsOf(LevelRegistry.Race))
 				{
-					int raceStarCount = GameProgress.GetInt(ProgressKeys.LevelStars(raceLevel.SceneName), 0, GameProgress.Location.Local, null);
+					int raceStarCount = GameProgress.GetInt(ProgressKeys.LevelStars(raceLevel.SceneName()), 0, GameProgress.Location.Local, null);
 					for (int raceStarIndex = 0; raceStarIndex < Mathf.Clamp(raceStarCount, 0, 3); raceStarIndex++)
 					{
 						normalLevelStarCounts[raceStarIndex]++;
@@ -1116,20 +1166,20 @@ namespace RiseAndSwine.Saves
 		public static int GetAllStars()
 		{
 			int totalStars = 0;
-			foreach (Episode episode in GameProgress.instance.m_gameData.m_episodeLevels)
+			foreach (EpisodeDefinition episode in LevelRegistry.MainEpisodes)
 			{
-				foreach (EpisodeLevelInfo episodeLevelInfo in episode.LevelInfos)
+				foreach (LevelDefinition level in LevelRegistry.LevelsOf(episode))
 				{
-					totalStars += GameProgress.m_data.GetInt(ProgressKeys.LevelStars(episodeLevelInfo.sceneName), 0);
+					totalStars += GameProgress.m_data.GetInt(ProgressKeys.LevelStars(level.SceneName()), 0);
 				}
 			}
-			foreach (SandboxLevels.LevelData levelData in GameProgress.instance.m_gameData.m_sandboxLevels.Levels)
+			foreach (LevelDefinition sandbox in LevelRegistry.LevelsOf(LevelRegistry.Sandbox))
 			{
-				totalStars += GameProgress.m_data.GetInt(ProgressKeys.LevelStars(levelData.SceneName), 0);
+				totalStars += GameProgress.m_data.GetInt(ProgressKeys.LevelStars(sandbox.SceneName()), 0);
 			}
-			foreach (RaceLevels.LevelData raceLevel in GameProgress.instance.m_gameData.m_raceLevels.Levels)
+			foreach (LevelDefinition raceLevel in LevelRegistry.LevelsOf(LevelRegistry.Race))
 			{
-				totalStars += GameProgress.m_data.GetInt(ProgressKeys.LevelStars(raceLevel.SceneName), 0);
+				totalStars += GameProgress.m_data.GetInt(ProgressKeys.LevelStars(raceLevel.SceneName()), 0);
 			}
 			return totalStars;
 		}

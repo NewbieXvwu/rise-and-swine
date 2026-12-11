@@ -570,15 +570,15 @@ PrefabInstance:
       value: 0.26
       objectReference: {fileID: 0}
     - target: {fileID: 114020382018763825, guid: f3b0c429959eaa8545e616e52fa469f7, type: 3}
-      propertyPath: windDirectionHandle.x
+      propertyPath: m_windDirectionHandle.x
       value: 17.67106
       objectReference: {fileID: 0}
     - target: {fileID: 114020382018763825, guid: f3b0c429959eaa8545e616e52fa469f7, type: 3}
-      propertyPath: windDirectionHandle.y
+      propertyPath: m_windDirectionHandle.y
       value: 0.617309
       objectReference: {fileID: 0}
     - target: {fileID: 114020382018763825, guid: f3b0c429959eaa8545e616e52fa469f7, type: 3}
-      propertyPath: windDirectionHandle.z
+      propertyPath: m_windDirectionHandle.z
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -1164,15 +1164,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Cameras.CameraPreview
   m_easing: 0
   m_controlPoints:
-  - position: {x: 25.2235, y: -0.5451056}
-    zoom: 4.84
-    easing: 3
-  - position: {x: 6.739481, y: -0.3468856}
-    zoom: 9.9
-    easing: 3
-  - position: {x: -7.71757, y: -5.171959}
-    zoom: 3.11
-    easing: 3
+  - Position: {x: 25.2235, y: -0.5451056}
+    Zoom: 4.84
+    Easing: 3
+  - Position: {x: 6.739481, y: -0.3468856}
+    Zoom: 9.9
+    Easing: 3
+  - Position: {x: -7.71757, y: -5.171959}
+    Zoom: 3.11
+    Easing: 3
   m_animationTime: 3
 --- !u!20 &8427074034174918678 stripped
 Camera:

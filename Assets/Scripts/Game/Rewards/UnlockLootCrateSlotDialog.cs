@@ -33,6 +33,7 @@ namespace RiseAndSwine.Rewards
 		{
 			base.Awake();
 			GameObject tutorialObject = GameObject.Find("CakeRaceTutorial");
+			// Only the cake race menu has the tutorial.
 			if (tutorialObject != null)
 			{
 				m_cakeRaceTutorial = tutorialObject.GetComponent<CakeRaceTutorial>();
@@ -84,6 +85,10 @@ namespace RiseAndSwine.Rewards
 				{
 					TextMeshPro[] textMeshes = timeLabelTransform.gameObject.GetComponentsInChildren<TextMeshPro>();
 					TextMeshHelper.UpdateTextMeshes(textMeshes, timeText, false);
+				}
+				else
+				{
+					Debug.LogError("UnlockLootCrateSlotDialog: the unlock-now controls have no StartUnlockButton/TimeLabel", this);
 				}
 			}
 			if (m_skeletonAnimation)

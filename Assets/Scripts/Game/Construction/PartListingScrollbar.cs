@@ -85,7 +85,7 @@ namespace RiseAndSwine.Construction
 			gameObject.transform.localPosition = new Vector3((relativePosition - 0.5f) * moveArea, 0f, -0.5f);
 			Button component = gameObject.GetComponent<Button>();
 			int buttonId = newPartMarkers.Count;
-			component.MethodToCall.SetMethod(this, nameof(OnNewPartButtonPressed), buttonId);
+			component.SetAction(component.ActionOf<PartListingScrollbarAction>().Set(this, buttonId));
 			newPartMarkers.Add(buttonId, new RiseAndSwine.Core.Tuple<GameObject, float>(gameObject, relativePosition));
 			return gameObject;
 		}

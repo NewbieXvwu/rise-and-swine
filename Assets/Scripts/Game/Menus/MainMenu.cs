@@ -21,17 +21,17 @@ namespace RiseAndSwine.Menus
 		{
 			get
 			{
-				return GameProgress.GetBool("CakeRaceIntroShown", false, GameProgress.Location.Local, null);
+				return GameProgress.GetBool(ProgressKeys.CakeRaceIntroShown, false, GameProgress.Location.Local, null);
 			}
 			set
 			{
-				GameProgress.SetBool("CakeRaceIntroShown", value, GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.CakeRaceIntroShown, value, GameProgress.Location.Local);
 			}
 		}
 
 		private void Awake()
 		{
-			MainMenu.isGameHallExitOpened = false;
+			isGameHallExitOpened = false;
 			shopButton = GameObject.Find("MainShopButton");
 			m_crossPromotionOverlay = Instantiate<GameObject>(m_crossPromotionOverlay);
 			m_crossPromotionOverlay.SetActive(false);
@@ -79,7 +79,7 @@ namespace RiseAndSwine.Menus
 		private void OnEnable()
 		{
 			KeyListener.keyReleased += HandleKeyListenerKeyReleased;
-			if (GameProgress.HasKey("CakeRaceUnlockShown", GameProgress.Location.Local, null) && !GameProgress.GetBool("CakeRaceUnlockShown", false, GameProgress.Location.Local, null))
+			if (GameProgress.HasKey(ProgressKeys.CakeRaceUnlockShown, GameProgress.Location.Local, null) && !GameProgress.GetBool(ProgressKeys.CakeRaceUnlockShown, false, GameProgress.Location.Local, null))
 			{
 				ForceCakeRaceButton();
 			}
@@ -157,7 +157,8 @@ namespace RiseAndSwine.Menus
 		private void Start()
 		{
 			ModLoaderBootstrap.NotifyMainMenuReached();
-			EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
+			DesktopSettingsPanel.ShowModsIfBlocked();
+			EventManager.Connect(this, new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
 			creditsMenuInstance = Instantiate<GameObject>(creditsMenu);
 			creditsMenuInstance.SetActive(false);
 			InitButtons();
@@ -216,7 +217,7 @@ namespace RiseAndSwine.Menus
 
 		public void OpenLevelMenu()
 		{
-			if (MainMenu.isGameHallExitOpened)
+			if (isGameHallExitOpened)
 			{
 				return;
 			}
@@ -225,7 +226,7 @@ namespace RiseAndSwine.Menus
 
 		public void OpenCakeRaceMenu()
 		{
-			if (MainMenu.isGameHallExitOpened)
+			if (isGameHallExitOpened)
 			{
 				return;
 			}
@@ -315,7 +316,7 @@ namespace RiseAndSwine.Menus
 
 		public void CloseCredits()
 		{
-			if (MainMenu.isGameHallExitOpened)
+			if (isGameHallExitOpened)
 			{
 				return;
 			}
@@ -325,7 +326,7 @@ namespace RiseAndSwine.Menus
 
 		public void OpenCredits()
 		{
-			if (MainMenu.isGameHallExitOpened)
+			if (isGameHallExitOpened)
 			{
 				return;
 			}
@@ -342,7 +343,7 @@ namespace RiseAndSwine.Menus
 
 		public void SocialButtonpressed()
 		{
-			if (MainMenu.isGameHallExitOpened)
+			if (isGameHallExitOpened)
 			{
 				return;
 			}
@@ -374,7 +375,7 @@ namespace RiseAndSwine.Menus
 
 		public void LaunchFacebook()
 		{
-			if (MainMenu.isGameHallExitOpened)
+			if (isGameHallExitOpened)
 			{
 				return;
 			}
@@ -383,7 +384,7 @@ namespace RiseAndSwine.Menus
 
 		public void LaunchYoutubeFilm()
 		{
-			if (MainMenu.isGameHallExitOpened)
+			if (isGameHallExitOpened)
 			{
 				return;
 			}
@@ -392,7 +393,7 @@ namespace RiseAndSwine.Menus
 
 		public void LaunchTwitter()
 		{
-			if (MainMenu.isGameHallExitOpened)
+			if (isGameHallExitOpened)
 			{
 				return;
 			}
@@ -401,7 +402,7 @@ namespace RiseAndSwine.Menus
 
 		public void ShowAboutScreen()
 		{
-			if (MainMenu.isGameHallExitOpened)
+			if (isGameHallExitOpened)
 			{
 				return;
 			}
@@ -411,7 +412,7 @@ namespace RiseAndSwine.Menus
 
 		public void OpenShop()
 		{
-			if (MainMenu.isGameHallExitOpened)
+			if (isGameHallExitOpened)
 			{
 				return;
 			}
@@ -428,7 +429,7 @@ namespace RiseAndSwine.Menus
 
 		public void OpenRovioProductsOverlay()
 		{
-			if (MainMenu.isGameHallExitOpened)
+			if (isGameHallExitOpened)
 			{
 				return;
 			}
@@ -437,7 +438,7 @@ namespace RiseAndSwine.Menus
 
 		public void OpenToons()
 		{
-			if (MainMenu.isGameHallExitOpened)
+			if (isGameHallExitOpened)
 			{
 				return;
 			}
@@ -458,9 +459,9 @@ namespace RiseAndSwine.Menus
 
 		private void OnApplicationFocus(bool focus)
 		{
-			if (focus && MainMenu.isGameHallExitOpened)
+			if (focus && isGameHallExitOpened)
 			{
-				MainMenu.isGameHallExitOpened = false;
+				isGameHallExitOpened = false;
 			}
 		}
 
@@ -536,7 +537,7 @@ namespace RiseAndSwine.Menus
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			MainMenu.isGameHallExitOpened = false;
+			isGameHallExitOpened = false;
 		}
 
 		private static bool isGameHallExitOpened;

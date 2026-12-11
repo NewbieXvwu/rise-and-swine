@@ -3,8 +3,7 @@ using UnityEngine;
 namespace RiseAndSwine.Messages
 {
 	// The messages the game sends with MessageDispatch. Each one used to be a
-	// SendMessage string; the method names are unchanged, so MethodCaller and
-	// PullButton data that name these methods keep working.
+	// SendMessage string; the method names are unchanged.
 
 	// LightTrigger: a collider is inside a point light or a light beam. Sent every
 	// physics step from OnTriggerEnter/OnTriggerStay.

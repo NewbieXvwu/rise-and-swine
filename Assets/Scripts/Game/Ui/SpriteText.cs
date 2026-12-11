@@ -1,6 +1,7 @@
 ﻿using System.Linq;
 using RiseAndSwine.Core;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Ui
 {
@@ -10,15 +11,12 @@ namespace RiseAndSwine.Ui
 	{
 		public string Text
 		{
-			get
-			{
-				return text;
-			}
+			get => m_text;
 			set
 			{
-				if (value != text)
+				if (value != m_text)
 				{
-					text = value;
+					m_text = value;
 					BuildMesh();
 				}
 			}
@@ -33,17 +31,17 @@ namespace RiseAndSwine.Ui
 
 		private Vector2 GetSize()
 		{
-			int characterCount = text.Length;
+			int characterCount = m_text.Length;
 			float maxHeight = 0f;
 			float totalWidth = 0f;
-			float letterSpacing = letterInterval * 0.026041666f;
+			float letterSpacing = m_letterInterval * 0.026041666f;
 			for (int i = 0; i < characterCount; i++)
 			{
-				char character = text[i];
+				char character = m_text[i];
 				SpriteFont.SpriteSymbol symbol = m_font.GetSymbol(character);
-				SpriteData spriteData = symbol.spriteData;
-				float symbolWidth = symbol.spriteScaleX * (float)spriteData.width * 0.026041666f;
-				float symbolHeight = symbol.spriteScaleY * (float)spriteData.height * 0.026041666f;
+				SpriteData spriteData = symbol.SpriteData;
+				float symbolWidth = symbol.SpriteScaleX * (float)spriteData.Width * 0.026041666f;
+				float symbolHeight = symbol.SpriteScaleY * (float)spriteData.Height * 0.026041666f;
 				totalWidth += symbolWidth + letterSpacing;
 				if (symbolHeight > maxHeight)
 				{
@@ -55,7 +53,7 @@ namespace RiseAndSwine.Ui
 
 		public void BuildMesh()
 		{
-			int characterCount = text.Length;
+			int characterCount = m_text.Length;
 			Vector2 textSize = GetSize();
 			Vector3[] vertices = new Vector3[4 * characterCount];
 			Vector2[] uvs = new Vector2[4 * characterCount];
@@ -64,17 +62,17 @@ namespace RiseAndSwine.Ui
 			float cursorY = 0f;
 			int vertexIndex = 0;
 			int triangleIndex = 0;
-			float horizontalOffset = (hAlign != SpriteText.HorizontalAlignment.Center) ? ((hAlign != SpriteText.HorizontalAlignment.Right) ? 0f : (-textSize.x)) : (-textSize.x / 2f);
-			float verticalOffset = (vAlign != SpriteText.VerticalAlignment.Center) ? ((vAlign != SpriteText.VerticalAlignment.Top) ? 0f : (-textSize.y)) : (-textSize.y / 2f);
-			float letterSpacing = letterInterval * 0.026041666f;
+			float horizontalOffset = (m_horizontalAlignment != HorizontalAlignment.Center) ? ((m_horizontalAlignment != HorizontalAlignment.Right) ? 0f : (-textSize.x)) : (-textSize.x / 2f);
+			float verticalOffset = (m_verticalAlignment != VerticalAlignment.Center) ? ((m_verticalAlignment != VerticalAlignment.Top) ? 0f : (-textSize.y)) : (-textSize.y / 2f);
+			float letterSpacing = m_letterInterval * 0.026041666f;
 			for (int i = 0; i < characterCount; i++)
 			{
-				char character = text[i];
+				char character = m_text[i];
 				SpriteFont.SpriteSymbol symbol = m_font.GetSymbol(character);
-				SpriteData spriteData = symbol.spriteData;
-				float symbolWidth = symbol.spriteScaleX * (float)spriteData.width * 0.026041666f;
-				float symbolHeight = symbol.spriteScaleY * (float)spriteData.height * 0.026041666f;
-				float letterOffsetY = verticalOffset + ((letterVAlign != SpriteText.VerticalAlignment.Center) ? ((letterVAlign != SpriteText.VerticalAlignment.Top) ? 0f : (textSize.y - symbolHeight)) : ((textSize.y - symbolHeight) / 2f));
+				SpriteData spriteData = symbol.SpriteData;
+				float symbolWidth = symbol.SpriteScaleX * (float)spriteData.Width * 0.026041666f;
+				float symbolHeight = symbol.SpriteScaleY * (float)spriteData.Height * 0.026041666f;
+				float letterOffsetY = verticalOffset + ((m_letterVerticalAlignment != VerticalAlignment.Center) ? ((m_letterVerticalAlignment != VerticalAlignment.Top) ? 0f : (textSize.y - symbolHeight)) : ((textSize.y - symbolHeight) / 2f));
 				vertices[vertexIndex] = new Vector3(cursorX + horizontalOffset, cursorY + letterOffsetY, 0f);
 				vertices[vertexIndex + 1] = new Vector3(cursorX + horizontalOffset, cursorY + letterOffsetY + symbolHeight, 0f);
 				vertices[vertexIndex + 2] = new Vector3(cursorX + horizontalOffset + symbolWidth, cursorY + letterOffsetY + symbolHeight, 0f);
@@ -87,15 +85,15 @@ namespace RiseAndSwine.Ui
 				triangles[triangleIndex + 5] = vertexIndex;
 				float borderInsetX = 0f;
 				float borderInsetY = 0f;
-				if (spriteData.opaqueBorderPixels > 0)
+				if (spriteData.OpaqueBorderPixels > 0)
 				{
-					borderInsetX = (float)spriteData.opaqueBorderPixels * spriteData.uv.width / (float)spriteData.width;
-					borderInsetY = (float)spriteData.opaqueBorderPixels * spriteData.uv.height / (float)spriteData.height;
+					borderInsetX = (float)spriteData.OpaqueBorderPixels * spriteData.UV.width / (float)spriteData.Width;
+					borderInsetY = (float)spriteData.OpaqueBorderPixels * spriteData.UV.height / (float)spriteData.Height;
 				}
-				uvs[vertexIndex] = new Vector2(spriteData.uv.x + borderInsetX, spriteData.uv.y + borderInsetY);
-				uvs[vertexIndex + 1] = new Vector2(spriteData.uv.x + borderInsetX, spriteData.uv.y + spriteData.uv.height - 1f * borderInsetY);
-				uvs[vertexIndex + 2] = new Vector2(spriteData.uv.x + spriteData.uv.width - 1f * borderInsetX, spriteData.uv.y + spriteData.uv.height - 1f * borderInsetY);
-				uvs[vertexIndex + 3] = new Vector2(spriteData.uv.x + spriteData.uv.width - 1f * borderInsetX, spriteData.uv.y + borderInsetY);
+				uvs[vertexIndex] = new Vector2(spriteData.UV.x + borderInsetX, spriteData.UV.y + borderInsetY);
+				uvs[vertexIndex + 1] = new Vector2(spriteData.UV.x + borderInsetX, spriteData.UV.y + spriteData.UV.height - 1f * borderInsetY);
+				uvs[vertexIndex + 2] = new Vector2(spriteData.UV.x + spriteData.UV.width - 1f * borderInsetX, spriteData.UV.y + spriteData.UV.height - 1f * borderInsetY);
+				uvs[vertexIndex + 3] = new Vector2(spriteData.UV.x + spriteData.UV.width - 1f * borderInsetX, spriteData.UV.y + borderInsetY);
 				vertexIndex += 4;
 				triangleIndex += 6;
 				cursorX += symbolWidth + letterSpacing;
@@ -136,18 +134,28 @@ namespace RiseAndSwine.Ui
 
 		private const float CameraScale = 0.026041666f;
 
-		public SpriteFont m_font;
-
 		[SerializeField]
-		private string text;
+		private SpriteFont m_font;
 
-		public VerticalAlignment vAlign;
+		[FormerlySerializedAs("text")]
+		[SerializeField]
+		private string m_text;
 
-		public HorizontalAlignment hAlign;
+		[FormerlySerializedAs("vAlign")]
+		[SerializeField]
+		private VerticalAlignment m_verticalAlignment;
 
-		public VerticalAlignment letterVAlign;
+		[FormerlySerializedAs("hAlign")]
+		[SerializeField]
+		private HorizontalAlignment m_horizontalAlignment;
 
-		public float letterInterval;
+		[FormerlySerializedAs("letterVAlign")]
+		[SerializeField]
+		private VerticalAlignment m_letterVerticalAlignment;
+
+		[FormerlySerializedAs("letterInterval")]
+		[SerializeField]
+		private float m_letterInterval;
 
 		private RuntimeSpriteDatabase m_spriteDatabase;
 

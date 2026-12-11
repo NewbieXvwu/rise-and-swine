@@ -11,6 +11,117 @@ namespace RiseAndSwine.Levels
 {
 	public class Bird : WPFMonoBehaviour
 	{
+		// A sleeping bird wakes up when its disturbance reaches this; the wake-up
+		// progress eases towards it.
+		private const float WakeUpThreshold = 2.5f;
+
+		private const float WakeUpEasing = 0.75f;
+
+		// Noise above LoudNoise wakes the bird this much faster per unit of noise;
+		// noise above QuietNoise wakes it at half that rate.
+		private const float LoudWakeRate = 1.5f;
+
+		private const float QuietNoise = 0.3f;
+
+		// Without a level manager the bird acts as if the level had long been running.
+		private const float ElapsedWithoutLevel = 124.56f;
+
+		private const float ZPosition = -0.2f;
+
+		// The bird aims from this far above the slingshot's origin.
+		private const float RestHeightAboveSlingshot = 2.25f;
+
+		// The sling's spring constant is given for a bird of this mass.
+		private const float ReferenceMass = 4f;
+
+		private const float DefaultSpringConstant = 300f;
+
+		// Once the sling is free the bird waits this long, plus a little per unit of
+		// distance to the slingshot, before it jumps on.
+		private const float ShotDelay = 0.4f;
+
+		private const float ShotDelayPerDistance = 0.03f;
+
+		private const float AngryAnimationDelay = 0.6f;
+
+		// Where the JumpToSlingshot animation starts and ends. Its sampled position
+		// is remapped from this span onto the path from the bird to the slingshot.
+		private const float JumpStartX = -29.46859f;
+
+		private const float JumpStartY = -0.6941621f;
+
+		private const float JumpEndX = -30.86662f;
+
+		private const float JumpEndY = 2.937689f;
+
+		// The shot search simulates the sling and the flight in steps of the physics
+		// time step, with the bird drawn back this far.
+		private const float SimulationStep = 0.02f;
+
+		private const float SimulatedDrawDistance = 3.2f;
+
+		private const float Gravity = 9.81f;
+
+		private const int MaxSpringSteps = 1000;
+
+		// The search tries a shot 2.5 degrees either side of the direct line, then
+		// walks with a step of 10 degrees that halves whenever it overshoots.
+		private const float ProbeAngle = 0.04363323f;
+
+		private const float InitialSearchStep = 0.17453292f;
+
+		private const int SearchSteps = 6;
+
+		// Only the cosine of the probe after a halving gets this factor: that is how
+		// the original wrote it.
+		private const float ProbeFraction = 0.1f;
+
+		private const float DegreesToRadians = 0.0174532924f;
+
+		// The bird is drawn back with the square root of the time spent aiming, up to
+		// DrawDistance; it shoots once the draw reaches FullDrawDistance.
+		private const float DrawRate = 17f;
+
+		private const float DrawDistance = 3.5f;
+
+		private const float FullDrawDistance = 3.499f;
+
+		// The target's acceleration is smoothed over frames.
+		private const float AccelerationKeep = 0.95f;
+
+		private const float AccelerationBlend = 0.05f;
+
+		// Assumed shot speed, to lead the target by its velocity.
+		private const float LeadSpeed = 35f;
+
+		// The aim is smoothed over frames.
+		private const float AimBlend = 0.2f;
+
+		private const float AimKeep = 0.8f;
+
+		// The slingshot's pad sits this far behind the bird.
+		private const float PadOffset = 0.45f;
+
+		// A drop in speed larger than this in one frame plays the hit animation.
+		private const float HitSpeedDrop = 5f;
+
+		// The flying bird's speed is smoothed over frames; below KnockedOutSpeed it is
+		// knocked out.
+		private const float SpeedKeep = 0.8f;
+
+		private const float SpeedBlend = 0.2f;
+
+		private const float KnockedOutSpeed = 0.75f;
+
+		// A fast bird's collider grows to this share of the distance it flies in one step.
+		private const float ColliderPerStepDistance = 0.75f;
+
+		// A splitting bird sends its two copies off this many degrees either side.
+		private const float SplitAngle = 7.5f;
+
+		// Keeps the noise of a source at the bird's own position finite.
+		private const float NoiseDistanceOffset = 0.1f;
+
 		public BirdType GetBirdType()
 		{
 			return m_birdType;
@@ -18,7 +129,7 @@ namespace RiseAndSwine.Levels
 
 		public bool IsSleeping()
 		{
-			return m_state == Bird.State.Sleeping;
+			return m_state == State.Sleeping;
 		}
 
 		public float ColliderRadius
@@ -31,17 +142,17 @@ namespace RiseAndSwine.Levels
 
 		public bool IsDisturbed()
 		{
-			return m_state != Bird.State.KnockedOut && (m_state != Bird.State.Sleeping || m_disturbance >= 1f);
+			return m_state != State.KnockedOut && (m_state != State.Sleeping || m_disturbance >= 1f);
 		}
 
 		public float WakeUpProgress()
 		{
-			return FloatMath.Pow(m_disturbance / 2.5f, 0.75f);
+			return FloatMath.Pow(m_disturbance / WakeUpThreshold, WakeUpEasing);
 		}
 
 		public bool IsAwake()
 		{
-			return m_state != Bird.State.Sleeping && m_state != Bird.State.KnockedOut;
+			return m_state != State.Sleeping && m_state != State.KnockedOut;
 		}
 
 		public bool IsCollided()
@@ -51,7 +162,7 @@ namespace RiseAndSwine.Levels
 
 		public bool IsAttacking()
 		{
-			return m_state == Bird.State.JumpToSlingshot || m_state == Bird.State.Aim || m_state == Bird.State.Shoot || m_state == Bird.State.Fly;
+			return m_state == State.JumpToSlingshot || m_state == State.Aim || m_state == State.Shoot || m_state == State.Fly;
 		}
 
 		public void IgnoreCollisions(Collider targetCollider)
@@ -80,7 +191,7 @@ namespace RiseAndSwine.Levels
 
 		private void Start()
 		{
-			if (m_state != Bird.State.Sleeping)
+			if (m_state != State.Sleeping)
 			{
 				return;
 			}
@@ -101,13 +212,13 @@ namespace RiseAndSwine.Levels
 			if (m_slingshot)
 			{
 				m_slingshotRestPosition = m_slingshot.transform.position;
-				m_slingshotRestPosition.y = m_slingshotRestPosition.y + 2.25f;
+				m_slingshotRestPosition.y = m_slingshotRestPosition.y + RestHeightAboveSlingshot;
 				m_distanceToSlingShot = num;
 			}
-			m_springConstant = m_relativeSlingForce * m_springConstant * CachedRigidbody.mass / 4f;
+			m_springConstant = m_relativeSlingForce * m_springConstant * CachedRigidbody.mass / ReferenceMass;
 			CachedRigidbody.isKinematic = true;
 			Vector3 position = transform.position;
-			position.z = -0.2f;
+			position.z = ZPosition;
 			transform.position = position;
 			m_faceRotation = transform.Find("Visualization").Find("Face").GetComponent<FaceRotation>();
 			SphereCollider sphereCollider = CachedCollider as SphereCollider;
@@ -121,7 +232,7 @@ namespace RiseAndSwine.Levels
 
 		public void StartAfterSplit(Bird from)
 		{
-			SetState(Bird.State.Fly);
+			SetState(State.Fly);
 			CachedRigidbody.isKinematic = false;
 			m_animation = GetComponent<AnimationHandler>();
 			m_animation.Play("Normal");
@@ -151,11 +262,11 @@ namespace RiseAndSwine.Levels
 			m_state = state;
 			m_timer = 0f;
 			State state2 = m_state;
-			if (state2 != Bird.State.JumpToSlingshot)
+			if (state2 != State.JumpToSlingshot)
 			{
-				if (state2 != Bird.State.Aim)
+				if (state2 != State.Aim)
 				{
-					if (state2 == Bird.State.Fly)
+					if (state2 == State.Fly)
 					{
 						m_speed = CachedRigidbody.linearVelocity.magnitude;
 					}
@@ -183,22 +294,22 @@ namespace RiseAndSwine.Levels
 			}
 			switch (m_state)
 			{
-				case Bird.State.Sleeping:
+				case State.Sleeping:
 					Sleeping();
 					break;
-				case Bird.State.Ready:
+				case State.Ready:
 					Ready();
 					break;
-				case Bird.State.JumpToSlingshot:
+				case State.JumpToSlingshot:
 					JumpToSlingshot();
 					break;
-				case Bird.State.Aim:
+				case State.Aim:
 					Aim();
 					break;
-				case Bird.State.Shoot:
+				case State.Shoot:
 					Shoot();
 					break;
-				case Bird.State.Fly:
+				case State.Fly:
 					Fly();
 					break;
 			}
@@ -207,14 +318,14 @@ namespace RiseAndSwine.Levels
 		private void Sleeping()
 		{
 			float noiseAtPosition = GetNoiseAtPosition(transform.position);
-			float num = (!WPFMonoBehaviour.levelManager) ? 124.56f : WPFMonoBehaviour.levelManager.TimeElapsed;
+			float num = (!WPFMonoBehaviour.levelManager) ? ElapsedWithoutLevel : WPFMonoBehaviour.levelManager.TimeElapsed;
 			if (num > 1f)
 			{
 				if (noiseAtPosition > 0.5f)
 				{
-					m_disturbance += 1.5f * noiseAtPosition * Time.deltaTime;
+					m_disturbance += LoudWakeRate * noiseAtPosition * Time.deltaTime;
 				}
-				else if (noiseAtPosition > 0.3f)
+				else if (noiseAtPosition > QuietNoise)
 				{
 					m_disturbance += 0.5f * noiseAtPosition * Time.deltaTime;
 				}
@@ -233,7 +344,7 @@ namespace RiseAndSwine.Levels
 				}
 				m_waking = false;
 			}
-			else if (m_disturbance < 2.5f)
+			else if (m_disturbance < WakeUpThreshold)
 			{
 				if (!m_waking)
 				{
@@ -244,7 +355,7 @@ namespace RiseAndSwine.Levels
 			}
 			else
 			{
-				SetState(Bird.State.Ready);
+				SetState(State.Ready);
 				m_animation.Play("Blink");
 				SetAlarmOn(true);
 				Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.birdWakeUp);
@@ -271,12 +382,12 @@ namespace RiseAndSwine.Levels
 				{
 					m_timer += Time.deltaTime;
 				}
-				if (m_timer > 0.4f + 0.03f * m_distanceToSlingShot)
+				if (m_timer > ShotDelay + ShotDelayPerDistance * m_distanceToSlingShot)
 				{
 					m_slingshot.StartShot();
 					m_faceRotation.SetTargetDirection(Vector3.zero);
-					SetState(Bird.State.JumpToSlingshot);
-					StartCoroutine(PlayAnimation("Angry", 0.6f));
+					SetState(State.JumpToSlingshot);
+					StartCoroutine(PlayAnimation("Angry", AngryAnimationDelay));
 					SetAlarmOn(false);
 				}
 			}
@@ -290,8 +401,8 @@ namespace RiseAndSwine.Levels
 		private void JumpToSlingshot()
 		{
 			m_timer += Time.deltaTime;
-			Vector3 vector = new Vector3(-29.46859f, -0.6941621f, 0f);
-			Vector3 vector2 = new Vector3(-30.86662f, 2.937689f, 0f);
+			Vector3 vector = new Vector3(JumpStartX, JumpStartY, 0f);
+			Vector3 vector2 = new Vector3(JumpEndX, JumpEndY, 0f);
 			PlaybackState animationState = GetComponent<AnimationPlayback>()["JumpToSlingshot"];
 			animationState.Enabled = true;
 			animationState.Time = m_timer;
@@ -302,31 +413,31 @@ namespace RiseAndSwine.Levels
 			float num2 = (transform.position.y - vector.y) / (vector2.y - vector.y);
 			float x = m_startPosition.x + num * m_slingshotRestPosition.x - num * m_startPosition.x;
 			float y = m_startPosition.y + num2 * m_slingshotRestPosition.y - num2 * m_startPosition.y;
-			transform.position = new Vector3(x, y, -0.2f);
+			transform.position = new Vector3(x, y, ZPosition);
 			if (m_timer >= animationState.Length)
 			{
-				SetState(Bird.State.Aim);
+				SetState(State.Aim);
 			}
 		}
 
 		private float SimulateShot(Vector3 birdStartPosition, Vector3 targetPosition, Vector3 targetVelocity, Vector3 targetAcceleration)
 		{
-			birdStartPosition = 3.2f * birdStartPosition.normalized;
+			birdStartPosition = SimulatedDrawDistance * birdStartPosition.normalized;
 			Vector3 a = birdStartPosition;
 			Vector3 lhs = -birdStartPosition;
 			Vector3 a2 = Vector3.zero;
 			float mass = CachedRigidbody.mass;
-			for (int i = 0; i < 1000; i++)
+			for (int i = 0; i < MaxSpringSteps; i++)
 			{
 				Vector3 a3 = -a;
 				Vector3 normalized = a3.normalized;
 				float num = Vector3.Dot(lhs, normalized);
 				Vector3 a4 = m_springConstant * a3;
-				a4.y += -9.81f * mass;
-				a2 += a4 / mass * 0.02f;
-				a += a2 * 0.02f;
-				targetVelocity += targetAcceleration * 0.02f;
-				targetPosition += targetVelocity * 0.02f;
+				a4.y += -Gravity * mass;
+				a2 += a4 / mass * SimulationStep;
+				a += a2 * SimulationStep;
+				targetVelocity += targetAcceleration * SimulationStep;
+				targetPosition += targetVelocity * SimulationStep;
 				if (num <= 0f)
 				{
 					break;
@@ -336,13 +447,13 @@ namespace RiseAndSwine.Levels
 			bool flag = false;
 			for (; ; )
 			{
-				Vector3 a5 = new Vector3(0f, -9.81f * mass, 0f);
+				Vector3 a5 = new Vector3(0f, -Gravity * mass, 0f);
 				Vector3 b = -a2 * CachedRigidbody.linearDamping;
 				a5 += b;
-				a2 += a5 / mass * 0.02f;
-				a += a2 * 0.02f;
-				targetVelocity += targetAcceleration * 0.02f;
-				targetPosition += targetVelocity * 0.02f;
+				a2 += a5 / mass * SimulationStep;
+				a += a2 * SimulationStep;
+				targetVelocity += targetAcceleration * SimulationStep;
+				targetPosition += targetVelocity * SimulationStep;
 				float sqrMagnitude = (a - targetPosition).sqrMagnitude;
 				if (m_speedBoost > 0f && !flag && sqrMagnitude < 0.5f * targetPosition.sqrMagnitude)
 				{
@@ -363,11 +474,11 @@ namespace RiseAndSwine.Levels
 			Vector3 result = Vector3.zero;
 			Vector3 vector = -relativeTargetPosition.normalized;
 			float num = FloatMath.Atan2(vector.y, vector.x);
-			Vector3 vector2 = 3.2f * new Vector3(FloatMath.Cos(num), FloatMath.Sin(num), 0f);
-			float f = num + 0.04363323f;
-			float num2 = num - 0.04363323f;
-			Vector3 vector3 = 3.2f * new Vector3(FloatMath.Cos(f), FloatMath.Sin(f), 0f);
-			Vector3 vector4 = 3.2f * new Vector3(FloatMath.Cos(num2), FloatMath.Sin(num2), 0f);
+			Vector3 vector2 = SimulatedDrawDistance * new Vector3(FloatMath.Cos(num), FloatMath.Sin(num), 0f);
+			float f = num + ProbeAngle;
+			float num2 = num - ProbeAngle;
+			Vector3 vector3 = SimulatedDrawDistance * new Vector3(FloatMath.Cos(f), FloatMath.Sin(f), 0f);
+			Vector3 vector4 = SimulatedDrawDistance * new Vector3(FloatMath.Cos(num2), FloatMath.Sin(num2), 0f);
 			float num3 = SimulateShot(vector3, relativeTargetPosition, targetVelocity, targetAcceleration);
 			float num4 = SimulateShot(vector4, relativeTargetPosition, targetVelocity, targetAcceleration);
 			float num5;
@@ -385,12 +496,12 @@ namespace RiseAndSwine.Levels
 				result = vector4;
 				num6 = -1f;
 			}
-			float num7 = 0.17453292f;
-			for (int i = 0; i < 6; i++)
+			float num7 = InitialSearchStep;
+			for (int i = 0; i < SearchSteps; i++)
 			{
 				float num8 = num;
 				num += num6 * num7;
-				vector2 = 3.2f * new Vector3(FloatMath.Cos(num), FloatMath.Sin(num), 0f);
+				vector2 = SimulatedDrawDistance * new Vector3(FloatMath.Cos(num), FloatMath.Sin(num), 0f);
 				float num9 = SimulateShot(vector2, relativeTargetPosition, targetVelocity, targetAcceleration);
 				if (num9 < num5)
 				{
@@ -401,9 +512,9 @@ namespace RiseAndSwine.Levels
 				{
 					num = num8;
 					num7 *= 0.5f;
-					if (i < 5)
+					if (i < SearchSteps - 1)
 					{
-						vector4 = 3.2f * new Vector3(FloatMath.Cos(num + 0.1f * num7 * num6 * 0.0174532924f), FloatMath.Sin(num + num6 * num7 * 0.0174532924f), 0f);
+						vector4 = SimulatedDrawDistance * new Vector3(FloatMath.Cos(num + ProbeFraction * num7 * num6 * DegreesToRadians), FloatMath.Sin(num + num6 * num7 * DegreesToRadians), 0f);
 						float num10 = SimulateShot(vector4, relativeTargetPosition, targetVelocity, targetAcceleration);
 						if (num10 > num5)
 						{
@@ -418,15 +529,15 @@ namespace RiseAndSwine.Levels
 		private void Aim()
 		{
 			m_timer += Time.deltaTime;
-			float num = Mathf.Min(Mathf.Sqrt(m_timer * 17f), 3.5f);
+			float num = Mathf.Min(Mathf.Sqrt(m_timer * DrawRate), DrawDistance);
 			float num2 = Vector3.Distance(m_target.transform.position, transform.position);
 			Vector3 position = m_target.transform.position;
 			position.z = 0f;
 			Vector3 velocity = m_target.CachedRigidbody.linearVelocity;
 			Vector3 a = (velocity - m_previousTargetVelocity) / Time.deltaTime;
-			m_targetAcceleration = 0.95f * m_targetAcceleration + 0.05f * a;
+			m_targetAcceleration = AccelerationKeep * m_targetAcceleration + AccelerationBlend * a;
 			m_previousTargetVelocity = velocity;
-			float d = num2 / 35f;
+			float d = num2 / LeadSpeed;
 			Vector3 a2 = m_target.transform.position + d * velocity;
 			Vector3 vector = (a2 - transform.position).normalized;
 			if (a2.x > transform.position.x && !m_flyingRight)
@@ -435,20 +546,20 @@ namespace RiseAndSwine.Levels
 				m_flyingRight = true;
 			}
 			vector = -FindShot(position - m_slingshotRestPosition, velocity, 0.5f * m_targetAcceleration);
-			vector = 0.2f * vector + 0.8f * m_lastAim;
+			vector = AimBlend * vector + AimKeep * m_lastAim;
 			m_lastAim = vector;
 			vector.Normalize();
 			Vector3 position2 = m_slingshotRestPosition - num * vector;
-			position2.z = -0.2f;
+			position2.z = ZPosition;
 			transform.position = position2;
-			if (num >= 3.499f)
+			if (num >= FullDrawDistance)
 			{
 				m_shootDirection = vector;
 				CachedRigidbody.isKinematic = false;
-				SetState(Bird.State.Shoot);
+				SetState(State.Shoot);
 				Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.birdShot);
 			}
-			m_slingshot.SetDrawPosition(transform.position - m_slingshotRestPosition - 0.45f * vector);
+			m_slingshot.SetDrawPosition(transform.position - m_slingshotRestPosition - PadOffset * vector);
 		}
 
 		private void Shoot()
@@ -460,16 +571,16 @@ namespace RiseAndSwine.Levels
 			CachedRigidbody.AddForce(m_springConstant * a, ForceMode.Force);
 			if (num <= 0f)
 			{
-				SetState(Bird.State.Fly);
+				SetState(State.Fly);
 				m_slingshot.EndShot();
 			}
-			m_slingshot.SetDrawPosition(transform.position - m_slingshotRestPosition - 0.45f * normalized);
+			m_slingshot.SetDrawPosition(transform.position - m_slingshotRestPosition - PadOffset * normalized);
 		}
 
 		private void Fly()
 		{
 			float magnitude = CachedRigidbody.linearVelocity.magnitude;
-			if (m_previousSpeed - magnitude > 5f)
+			if (m_previousSpeed - magnitude > HitSpeedDrop)
 			{
 				m_animation.Play("Hit");
 				m_isCollided = true;
@@ -493,13 +604,13 @@ namespace RiseAndSwine.Levels
 				}
 			}
 			SphereCollider sphereCollider = CachedCollider as SphereCollider;
-			float num = 0.02f * CachedRigidbody.linearVelocity.magnitude;
-			m_speed = 0.8f * m_speed + 0.2f * CachedRigidbody.linearVelocity.magnitude;
-			if (m_speed < 0.75f && !m_collisionsRemoved)
+			float num = SimulationStep * CachedRigidbody.linearVelocity.magnitude;
+			m_speed = SpeedKeep * m_speed + SpeedBlend * CachedRigidbody.linearVelocity.magnitude;
+			if (m_speed < KnockedOutSpeed && !m_collisionsRemoved)
 			{
 				gameObject.layer = LayerMask.NameToLayer("Bird");
 				m_collisionsRemoved = true;
-				SetState(Bird.State.KnockedOut);
+				SetState(State.KnockedOut);
 				num = 0f;
 				if (sphereCollider)
 				{
@@ -510,9 +621,9 @@ namespace RiseAndSwine.Levels
 					Physics.IgnoreCollision(base.CachedCollider, collider, false);
 				}
 			}
-			if (sphereCollider && m_state == Bird.State.Fly)
+			if (sphereCollider && m_state == State.Fly)
 			{
-				float radius = Mathf.Max(0.75f * num, m_colliderRadius);
+				float radius = Mathf.Max(ColliderPerStepDistance * num, m_colliderRadius);
 				sphereCollider.radius = radius;
 			}
 		}
@@ -522,7 +633,7 @@ namespace RiseAndSwine.Levels
 			m_splitDone = true;
 			GameObject gameObject = Instantiate<GameObject>(base.gameObject);
 			Vector3 vector = CachedRigidbody.linearVelocity;
-			Quaternion rotation = Quaternion.AngleAxis(7.5f, Vector3.forward);
+			Quaternion rotation = Quaternion.AngleAxis(SplitAngle, Vector3.forward);
 			vector = rotation * vector;
 			gameObject.GetComponent<Rigidbody>().linearVelocity = vector;
 			IgnoreCollisions(gameObject.GetComponent<Collider>());
@@ -531,7 +642,7 @@ namespace RiseAndSwine.Levels
 			WPFMonoBehaviour.levelManager.AddTemporaryDynamicObject(gameObject);
 			GameObject gameObject2 = Instantiate<GameObject>(base.gameObject);
 			vector = CachedRigidbody.linearVelocity;
-			rotation = Quaternion.AngleAxis(-7.5f, Vector3.forward);
+			rotation = Quaternion.AngleAxis(-SplitAngle, Vector3.forward);
 			vector = rotation * vector;
 			gameObject2.GetComponent<Rigidbody>().linearVelocity = vector;
 			IgnoreCollisions(gameObject2.GetComponent<Collider>());
@@ -575,7 +686,7 @@ namespace RiseAndSwine.Levels
 			if (component && component.Level > 0f)
 			{
 				float num = Vector3.Distance(position, source.transform.position);
-				float result = component.Level / (num + 0.1f);
+				float result = component.Level / (num + NoiseDistanceOffset);
 				Vector3 position2 = source.transform.position;
 				return result;
 			}
@@ -616,7 +727,7 @@ namespace RiseAndSwine.Levels
 
 		private Vector3 m_targetAcceleration;
 
-		private float m_springConstant = 300f;
+		private float m_springConstant = DefaultSpringConstant;
 
 		private bool m_waking;
 
@@ -634,8 +745,6 @@ namespace RiseAndSwine.Levels
 
 		private bool m_splitDone;
 
-		private const float ZPosition = -0.2f;
-
 		private float m_colliderRadius = 1f;
 
 		private float m_distanceToSlingShot;
@@ -643,8 +752,6 @@ namespace RiseAndSwine.Levels
 		private List<Collider> m_ignoredCollisions = new List<Collider>();
 
 		private bool m_contraptionHit;
-
-		private const float WakeUpThreshold = 2.5f;
 
 		private bool m_flyingRight;
 

@@ -25,9 +25,9 @@ Grouped by type: where each value went, how many records set it. BakedLevelLoade
 | Bridge | `steps` | field | 1 |
 | Camera | `m_BackGroundColor` | engine | 1 |
 | Camera | `orthographic size` | engine | 1 |
-| CameraControlPoint | `m_controlPoints/easing` | field | 1 |
-| CameraControlPoint | `m_controlPoints/position` | field | 1 |
-| CameraControlPoint | `m_controlPoints/zoom` | field | 1 |
+| CameraControlPoint | `m_controlPoints/easing` | [LevelDataName] field | 1 |
+| CameraControlPoint | `m_controlPoints/position` | [LevelDataName] field | 1 |
+| CameraControlPoint | `m_controlPoints/zoom` | [LevelDataName] field | 1 |
 | CameraLimits | `m_cameraLimits/size` | [LevelDataName] field | 1 |
 | CameraLimits | `m_cameraLimits/topLeft` | [LevelDataName] field | 1 |
 | CameraPreview | `m_EditorClassIdentifier` | skipped | 1 |
@@ -48,7 +48,7 @@ Grouped by type: where each value went, how many records set it. BakedLevelLoade
 | HingeJoint | `m_Axis` | skipped | 1 |
 | HingeJoint | `m_ConnectedAnchor` | skipped | 16 |
 | HingeJoint | `m_ConnectedBody` | skipped | 1 |
-| LevelBalloon | `useTargetAltitude` | field | 7 |
+| LevelBalloon | `useTargetAltitude` | [LevelDataName] field | 7 |
 | LevelManager | `m_Enabled` | engine | 1 |
 | LevelManager | `m_cameraLimits` | field | 1 |
 | LevelManager | `m_cameraOffset` | field | 1 |

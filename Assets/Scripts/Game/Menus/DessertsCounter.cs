@@ -13,12 +13,12 @@ namespace RiseAndSwine.Menus
 		{
 			text = transform.Find("AnimationNode/DessertsCounter").GetComponent<TextMeshPro>();
 			textShadow = transform.Find("AnimationNode/DessertsCounter/DessertsCounterShadow").GetComponent<TextMeshPro>();
-			EventManager.Connect(new EventManager.OnEvent<Dessert.DessertCollectedEvent>(ReceiveDessertCollected));
+			EventManager.Connect(this, new EventManager.OnEvent<Dessert.DessertCollectedEvent>(ReceiveDessertCollected));
 		}
 
 		private void OnEnable()
 		{
-			gameObject.SetActive(WPFMonoBehaviour.levelManager.IsSandbox && GameProgress.GetBool("ChiefPigExploded", false, GameProgress.Location.Local, null));
+			gameObject.SetActive(WPFMonoBehaviour.levelManager.IsSandbox && GameProgress.GetBool(ProgressKeys.ChiefPigExploded, false, GameProgress.Location.Local, null));
 		}
 
 		private void OnDestroy()

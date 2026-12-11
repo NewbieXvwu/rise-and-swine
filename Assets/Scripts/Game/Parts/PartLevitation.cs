@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Parts
 {
+	/// <summary>Pushes its part up with a constant force every physics step, a different one when the part is inside a frame.</summary>
 	public class PartLevitation : WPFMonoBehaviour
 	{
 		private void Awake()

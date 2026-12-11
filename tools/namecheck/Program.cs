@@ -65,14 +65,19 @@ internal static class Program
 	{
 		var root = FindRoot();
 		var selfTest = false;
+		var formerNames = false;
 		int? selfTestWorkers = null;
 		(int Index, int Count)? selfTestShard = null;
+		(int Index, int Count)? selfTestPart = null;
+		string? selfTestReport = null;
 		TimeSpan? selfTestTimeout = null;
 		var updateSnapshots = false;
 		var writeStyleBaseline = false;
 		string? styleBase = null;
 		TextWriter? levelInitReport = null;
 		var saveKeySites = false;
+		var writeEventsDoc = false;
+		var writeGameStatesDoc = false;
 		for (var i = 0; i < args.Length; i++)
 		{
 			switch (args[i])
@@ -114,6 +119,30 @@ internal static class Program
 					selfTest = true;
 					selfTestShard = (index, count);
 					break;
+				case "--self-test-part" when i + 1 < args.Length:
+					// Part index/count of --self-test, for CI jobs that run the
+					// parts side by side; --self-test-combine checks their reports.
+					var part = args[++i].Split('/');
+					if (part.Length != 2 || !int.TryParse(part[0], out var partIndex) || !int.TryParse(part[1], out var partCount)
+						|| partIndex < 0 || partIndex >= partCount)
+					{
+						Console.Error.WriteLine($"namecheck: --self-test-part needs index/count, not {args[i]}");
+						return 2;
+					}
+					selfTestPart = (partIndex, partCount);
+					break;
+				case "--self-test-report" when i + 1 < args.Length:
+					selfTestReport = Path.GetFullPath(args[++i]);
+					break;
+				case "--self-test-combine":
+					// The rest of the arguments are the reports of every part.
+					var reports = args.Skip(i + 1).ToList();
+					if (reports.Count == 0)
+					{
+						Console.Error.WriteLine("namecheck: --self-test-combine needs the report of every part");
+						return 2;
+					}
+					return SelfTestShards.Combine(reports);
 				case "--update-snapshots":
 					updateSnapshots = true;
 					break;
@@ -133,6 +162,20 @@ internal static class Program
 					// (StringChecks.KeySites), to compare before and after a
 					// migration to the key catalogues.
 					saveKeySites = true;
+					break;
+				case "--write-events-doc":
+					// Writes docs/events.md (EventTopology) from the code.
+					writeEventsDoc = true;
+					break;
+				case "--write-game-states-doc":
+					// Writes docs/architecture/game-states.md (GameStateTable) from the code.
+					writeGameStatesDoc = true;
+					break;
+				case "--former-names":
+					// The H3c verifier: old serialized keys that only a
+					// [FormerlySerializedAs] keeps readable (FormerNames); run
+					// after every argument is read, so a later --root counts.
+					formerNames = true;
 					break;
 				case "--static-state-report":
 					// Prints every mutable static member StaticStateChecks finds,
@@ -166,7 +209,7 @@ internal static class Program
 					return spellingProblems.Count == 0 ? 0 : 1;
 				case "--help":
 				case "-h":
-					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test [--self-test-workers <n>] [--self-test-timeout <minutes>]] [--update-snapshots] [--level-init-report] [--save-key-sites] [--static-state-report] [--static-state [<list>...]] [--singleton-spelling-report] [--write-style-baseline] [--style-base <ref>]");
+					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test [--self-test-workers <n>] [--self-test-timeout <minutes>] [--self-test-part <i>/<n> --self-test-report <file>]] [--self-test-combine <report>...] [--update-snapshots] [--level-init-report] [--save-key-sites] [--static-state-report] [--static-state [<list>...]] [--singleton-spelling-report] [--former-names] [--write-events-doc] [--write-game-states-doc] [--write-style-baseline] [--style-base <ref>]");
 					return 0;
 				default:
 					Console.Error.WriteLine($"namecheck: unknown argument: {args[i]}");
@@ -174,9 +217,42 @@ internal static class Program
 			}
 		}
 
+		if (selfTestPart != null && (!selfTest || selfTestShard != null || selfTestWorkers == null || selfTestReport == null))
+		{
+			// Every part must start the same number of workers, whatever the
+			// runner's processor count, for the parts to add up.
+			Console.Error.WriteLine("namecheck: --self-test-part goes with --self-test, --self-test-workers and --self-test-report");
+			return 2;
+		}
+		if (formerNames)
+		{
+			return FormerNames.Report(root, Console.Out);
+		}
 		if (selfTest)
 		{
-			return SelfTest.Run(root, selfTestWorkers, selfTestShard, selfTestTimeout);
+			return SelfTest.Run(root, selfTestWorkers, selfTestShard, selfTestTimeout, selfTestPart, selfTestReport);
+		}
+		if (writeEventsDoc)
+		{
+			var eventProblems = new List<string>();
+			var written = EventTopology.Write(root, eventProblems);
+			eventProblems.ForEach(problem => Console.Error.WriteLine($"namecheck: {problem}"));
+			if (written)
+			{
+				Console.WriteLine($"Wrote {EventTopology.DocPath}.");
+			}
+			return written ? 0 : 1;
+		}
+		if (writeGameStatesDoc)
+		{
+			var stateProblems = new List<string>();
+			var written = GameStateTable.Write(root, stateProblems);
+			stateProblems.ForEach(problem => Console.Error.WriteLine($"namecheck: {problem}"));
+			if (written)
+			{
+				Console.WriteLine($"Wrote {GameStateTable.DocPath}.");
+			}
+			return written ? 0 : 1;
 		}
 		if (saveKeySites)
 		{
@@ -189,6 +265,14 @@ internal static class Program
 		}
 
 		var problems = writeStyleBaseline ? new List<string>() : CheckAll(root, updateSnapshots, levelInitReport: levelInitReport, baseRef: styleBase);
+		if (!writeStyleBaseline)
+		{
+			// Not part of CheckAll: the pages describe the code, which the
+			// self-test's fixture cases change; EventTopologyCases and
+			// GameStateTableCases cover them.
+			EventTopology.Check(root, problems);
+			GameStateTable.Check(root, problems);
+		}
 		var notices = new List<string>();
 		if (writeStyleBaseline && styleBase == null)
 		{
@@ -247,13 +331,14 @@ internal static class Program
 		StringChecks.Run(root, model, config, problems, updateSnapshots);
 		PartTypeUses.Run(root, model, baseRef, updateSnapshots, problems);
 		LegacyPartIdTable.Run(root, model, baseRef, updateSnapshots, problems);
+		LevelIdTables.Run(root, model, baseRef, updateSnapshots, problems);
+		LevelDefinitionData.Run(root, updateSnapshots, problems);
 		ContraptionBlueprints.Run(root, model, problems);
-		model.Check = "SetMethod calls";
-		MethodCallerCodeChecks.Run(root, model, problems);
 		model.Check = "animation clips";
 		AnimationChecks.Run(root, model, problems);
 		model.Check = "";
 		ReflectionSites.Run(root, problems);
+		SerializedPropertyPaths.Run(root, baseRef, problems);
 		SaveDirectoryChecks.Run(root, problems);
 		PlayerPrefsChecks.Run(root, problems);
 		RenderingChecks.Run(root, problems);
@@ -262,11 +347,13 @@ internal static class Program
 		PhysicsQueryChecks.Run(root, problems);
 		FloatMathChecks.Run(root, problems);
 		AudioOutputChecks.Run(root, problems);
+		WallClockTestChecks.Run(root, problems);
 		LegacyAnimationChecks.Run(root, model, problems);
 		LegacyTextChecks.Run(root, model, problems);
 		PlayerBuildDefines.Run(root, config, problems, updateSnapshots);
 		ModdingApiChecks.Run(root, baseRef, updateSnapshots, problems);
 		StaticStateChecks.Run(root, problems);
+		HiddenMessages.Run(root, problems);
 		SingletonSpellingChecks.Run(root, problems);
 		return problems;
 	}
@@ -293,8 +380,6 @@ internal sealed class Config
 
 	public Dictionary<(string Component, string Member), string> KnownUnresolved { get; } = new();
 
-	public Dictionary<(string Type, string Method, string Kind), string> KnownMethodCallers { get; } = new();
-
 	/// <summary>Script GUIDs of package scripts (GUID → package path).</summary>
 	public Dictionary<string, string> PackageScripts { get; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -307,7 +392,6 @@ internal sealed class Config
 	{
 		var config = new Config(root);
 		config.LoadKnownUnresolved(problems);
-		config.LoadKnownMethodCallers(problems);
 		config.LoadPackageScripts(problems);
 		return config;
 	}
@@ -360,30 +444,6 @@ internal sealed class Config
 				continue;
 			}
 			PackageScripts[columns[0]] = columns[1];
-		}
-	}
-
-	private void LoadKnownMethodCallers(List<string> problems)
-	{
-		var path = Path.Combine(_root, "tools", "namecheck", "known-methodcallers.txt");
-		if (!File.Exists(path))
-		{
-			return;
-		}
-		foreach (var raw in File.ReadLines(path))
-		{
-			var line = raw.TrimEnd();
-			if (line.Length == 0 || line.StartsWith('#'))
-			{
-				continue;
-			}
-			var columns = line.Split('\t');
-			if (columns.Length < 4)
-			{
-				problems.Add($"{CodeModel.Relative(_root, path)}: malformed known entry: {line}");
-				continue;
-			}
-			KnownMethodCallers[(columns[0], columns[1], columns[2])] = columns[3];
 		}
 	}
 

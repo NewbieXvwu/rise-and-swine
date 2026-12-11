@@ -6,12 +6,29 @@ using RiseAndSwine.Core;
 using RiseAndSwine.Messages;
 using RiseAndSwine.Parts;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Levels
 {
 	[RequireComponent(typeof(Rigidbody))]
 	public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 	{
+		// Shortest time between two collision sounds of the same body.
+		private const float CollisionSoundCooldownSeconds = 0.25f;
+
+		// A broken body is moved this far below the level, out of sight and out of reach.
+		private const float BrokenBodyDrop = 1000f;
+
+		// Impact speeds above this play the damage sound instead of the hit sound.
+		private const float DamageSoundImpactSpeed = 8f;
+
+		// Impact speeds above this play the hit sound.
+		private const float HitSoundImpactSpeed = 2.5f;
+
+		// The hit sound's volume grows with the impact speed above 2 and reaches
+		// full volume this much higher.
+		private const float HitVolumeSpeedRange = 8f;
+
 		private void Awake()
 		{
 			m_transform = transform;
@@ -24,18 +41,18 @@ namespace RiseAndSwine.Levels
 
 		public virtual void OnDataLoaded()
 		{
-			if (isDataLoaded)
+			if (m_isDataLoaded)
 			{
 				return;
 			}
-			isDataLoaded = true;
-			if (lockPosition)
+			m_isDataLoaded = true;
+			if (m_lockPosition)
 			{
 				gameObject.layer = LayerMask.NameToLayer("FixedRigidbody");
 			}
 			SaveState();
 			LoadState();
-			CachedRigidbody.isKinematic = freezeOnEnd;
+			CachedRigidbody.isKinematic = m_freezeOnEnd;
 		}
 
 		private void OnDestroy()
@@ -45,7 +62,7 @@ namespace RiseAndSwine.Levels
 
 		private void OnGameStateChanged(GameStateChanged newState)
 		{
-			if (newState.state == LevelManager.GameState.Running && lastTrackedState == LevelManager.GameState.Building)
+			if (newState.state == LevelManager.GameState.Running && m_lastTrackedState == LevelManager.GameState.Building)
 			{
 				ResetRigidbody();
 				if (WPFMonoBehaviour.levelManager.HasGroundIce)
@@ -53,11 +70,11 @@ namespace RiseAndSwine.Levels
 					UpdateIceCollider();
 				}
 			}
-			else if ((newState.state == LevelManager.GameState.Building || newState.state == LevelManager.GameState.ShowingUnlockedParts) && (lastTrackedState == LevelManager.GameState.Running || lastTrackedState == LevelManager.GameState.PausedWhileRunning))
+			else if ((newState.state == LevelManager.GameState.Building || newState.state == LevelManager.GameState.ShowingUnlockedParts) && (m_lastTrackedState == LevelManager.GameState.Running || m_lastTrackedState == LevelManager.GameState.PausedWhileRunning))
 			{
 				EndLevel();
 			}
-			lastTrackedState = newState.state;
+			m_lastTrackedState = newState.state;
 		}
 
 		private void SaveState()
@@ -71,21 +88,21 @@ namespace RiseAndSwine.Levels
 				{
 					m_originalHingeJointValues = new HingeJointValues();
 				}
-				m_originalHingeJointValues.connectedBody = m_hingeJoint.connectedBody;
-				m_originalHingeJointValues.anchor = m_hingeJoint.anchor;
-				m_originalHingeJointValues.axis = m_hingeJoint.axis;
-				m_originalHingeJointValues.connectedAnchor = m_hingeJoint.connectedAnchor;
-				m_originalHingeJointValues.autoConfigureConnectedAnchor = m_hingeJoint.autoConfigureConnectedAnchor;
-				m_originalHingeJointValues.useMotor = m_hingeJoint.useMotor;
-				m_originalHingeJointValues.motor = m_hingeJoint.motor;
-				m_originalHingeJointValues.useSpring = m_hingeJoint.useSpring;
-				m_originalHingeJointValues.spring = m_hingeJoint.spring;
-				m_originalHingeJointValues.useLimits = m_hingeJoint.useLimits;
-				m_originalHingeJointValues.limits = m_hingeJoint.limits;
-				m_originalHingeJointValues.breakForce = m_hingeJoint.breakForce;
-				m_originalHingeJointValues.breakTorque = m_hingeJoint.breakTorque;
-				m_originalHingeJointValues.enableCollision = m_hingeJoint.enableCollision;
-				m_originalHingeJointValues.enablePreprocessing = m_hingeJoint.enablePreprocessing;
+				m_originalHingeJointValues.ConnectedBody = m_hingeJoint.connectedBody;
+				m_originalHingeJointValues.Anchor = m_hingeJoint.anchor;
+				m_originalHingeJointValues.Axis = m_hingeJoint.axis;
+				m_originalHingeJointValues.ConnectedAnchor = m_hingeJoint.connectedAnchor;
+				m_originalHingeJointValues.AutoConfigureConnectedAnchor = m_hingeJoint.autoConfigureConnectedAnchor;
+				m_originalHingeJointValues.UseMotor = m_hingeJoint.useMotor;
+				m_originalHingeJointValues.Motor = m_hingeJoint.motor;
+				m_originalHingeJointValues.UseSpring = m_hingeJoint.useSpring;
+				m_originalHingeJointValues.Spring = m_hingeJoint.spring;
+				m_originalHingeJointValues.UseLimits = m_hingeJoint.useLimits;
+				m_originalHingeJointValues.Limits = m_hingeJoint.limits;
+				m_originalHingeJointValues.BreakForce = m_hingeJoint.breakForce;
+				m_originalHingeJointValues.BreakTorque = m_hingeJoint.breakTorque;
+				m_originalHingeJointValues.EnableCollision = m_hingeJoint.enableCollision;
+				m_originalHingeJointValues.EnablePreprocessing = m_hingeJoint.enablePreprocessing;
 			}
 		}
 
@@ -110,7 +127,7 @@ namespace RiseAndSwine.Levels
 		private void EndLevel()
 		{
 			LoadState();
-			CachedRigidbody.isKinematic = freezeOnEnd;
+			CachedRigidbody.isKinematic = m_freezeOnEnd;
 		}
 
 		private void ResetRigidbody()
@@ -143,13 +160,13 @@ namespace RiseAndSwine.Levels
 
 		private void ResetJoints()
 		{
-			if (lockPosition)
+			if (m_lockPosition)
 			{
 				if (m_fixedJoint == null)
 				{
 					m_fixedJoint = gameObject.AddJoint<FixedJoint>();
 				}
-				m_fixedJoint.breakForce = breakForce;
+				m_fixedJoint.breakForce = m_breakForce;
 				m_fixedJoint.enablePreprocessing = false;
 			}
 			if (m_hingeJoint == null && m_originalHingeJointValues != null)
@@ -160,32 +177,32 @@ namespace RiseAndSwine.Levels
 			{
 				return;
 			}
-			m_hingeJoint.autoConfigureConnectedAnchor = m_originalHingeJointValues.autoConfigureConnectedAnchor;
-			m_hingeJoint.connectedBody = m_originalHingeJointValues.connectedBody;
-			m_hingeJoint.anchor = m_originalHingeJointValues.anchor;
-			m_hingeJoint.axis = m_originalHingeJointValues.axis;
-			m_hingeJoint.connectedAnchor = m_originalHingeJointValues.connectedAnchor;
-			m_hingeJoint.motor = m_originalHingeJointValues.motor;
-			m_hingeJoint.useMotor = m_originalHingeJointValues.useMotor;
-			m_hingeJoint.spring = m_originalHingeJointValues.spring;
-			m_hingeJoint.useSpring = m_originalHingeJointValues.useSpring;
-			m_hingeJoint.limits = m_originalHingeJointValues.limits;
-			m_hingeJoint.useLimits = m_originalHingeJointValues.useLimits;
-			m_hingeJoint.breakForce = m_originalHingeJointValues.breakForce;
-			m_hingeJoint.breakTorque = m_originalHingeJointValues.breakTorque;
-			m_hingeJoint.enableCollision = m_originalHingeJointValues.enableCollision;
-			m_hingeJoint.enablePreprocessing = m_originalHingeJointValues.enablePreprocessing;
+			m_hingeJoint.autoConfigureConnectedAnchor = m_originalHingeJointValues.AutoConfigureConnectedAnchor;
+			m_hingeJoint.connectedBody = m_originalHingeJointValues.ConnectedBody;
+			m_hingeJoint.anchor = m_originalHingeJointValues.Anchor;
+			m_hingeJoint.axis = m_originalHingeJointValues.Axis;
+			m_hingeJoint.connectedAnchor = m_originalHingeJointValues.ConnectedAnchor;
+			m_hingeJoint.motor = m_originalHingeJointValues.Motor;
+			m_hingeJoint.useMotor = m_originalHingeJointValues.UseMotor;
+			m_hingeJoint.spring = m_originalHingeJointValues.Spring;
+			m_hingeJoint.useSpring = m_originalHingeJointValues.UseSpring;
+			m_hingeJoint.limits = m_originalHingeJointValues.Limits;
+			m_hingeJoint.useLimits = m_originalHingeJointValues.UseLimits;
+			m_hingeJoint.breakForce = m_originalHingeJointValues.BreakForce;
+			m_hingeJoint.breakTorque = m_originalHingeJointValues.BreakTorque;
+			m_hingeJoint.enableCollision = m_originalHingeJointValues.EnableCollision;
+			m_hingeJoint.enablePreprocessing = m_originalHingeJointValues.EnablePreprocessing;
 		}
 
 		private void ResetEffects()
 		{
-			if (breakEffect == null)
+			if (m_breakEffect == null)
 			{
 				return;
 			}
-			breakEffect.transform.parent = transform;
-			breakEffect.transform.localPosition = Vector3.zero;
-			breakEffect.Stop();
+			m_breakEffect.transform.parent = transform;
+			m_breakEffect.transform.localPosition = Vector3.zero;
+			m_breakEffect.Stop();
 		}
 
 		private void UpdateIceCollider()
@@ -294,11 +311,11 @@ namespace RiseAndSwine.Levels
 					maxImpactSpeed = impactSpeed;
 				}
 			}
-			if (!breakOnlyByGoldenPig && !breakOnlyByBird)
+			if (!m_breakOnlyByGoldenPig && !m_breakOnlyByBird)
 			{
 				Break(maxImpactSpeed);
 			}
-			if (!lockPosition && Time.time - m_lastTimePlayedSFX > 0.25f)
+			if (!m_lockPosition && Time.time - m_lastTimePlayedSFX > CollisionSoundCooldownSeconds)
 			{
 				PlayCollisionSFX(c);
 			}
@@ -308,7 +325,7 @@ namespace RiseAndSwine.Levels
 		{
 			GoldenPig goldenPig = other.GetComponent<GoldenPig>();
 			Bird bird = other.GetComponent<Bird>();
-			if ((breakOnlyByGoldenPig && goldenPig) || (breakOnlyByBird && bird))
+			if ((m_breakOnlyByGoldenPig && goldenPig) || (m_breakOnlyByBird && bird))
 			{
 				Break(1f);
 			}
@@ -316,20 +333,20 @@ namespace RiseAndSwine.Levels
 
 		public void Break(float collisionSpeed)
 		{
-			if ((!m_broken && !lockPosition && collisionSpeed > breakForce) || (lockPosition && m_fixedJoint == null))
+			if ((!m_broken && !m_lockPosition && collisionSpeed > m_breakForce) || (m_lockPosition && m_fixedJoint == null))
 			{
 				m_broken = true;
-				if (breakEffect != null)
+				if (m_breakEffect != null)
 				{
-					breakEffect.transform.parent = null;
-					breakEffect.Play();
+					m_breakEffect.transform.parent = null;
+					m_breakEffect.Play();
 				}
 				PlayBreakSFX();
 				// It is about to be teleported away; without this an interpolated body
 				// would be drawn sweeping across the screen for a frame.
 				CachedRigidbody.interpolation = RigidbodyInterpolation.None;
 				CachedRigidbody.isKinematic = true;
-				if (chainReactionBreaking)
+				if (m_chainReactionBreaking)
 				{
 					Collider[] nearbyColliders = GamePhysics.OverlapSphere(transform.position, 2f);
 					foreach (Collider nearbyCollider in nearbyColliders)
@@ -341,14 +358,14 @@ namespace RiseAndSwine.Levels
 						}
 					}
 				}
-				transform.position = -Vector3.up * 1000f;
+				transform.position = -Vector3.up * BrokenBodyDrop;
 			}
 		}
 
 		protected void PlayBreakSFX()
 		{
 			AudioSource[] breakSounds = null;
-			if (isRock)
+			if (m_isRock)
 			{
 				breakSounds = WPFMonoBehaviour.gameData.commonAudioCollection.collisionRockBreak;
 			}
@@ -362,7 +379,7 @@ namespace RiseAndSwine.Levels
 		{
 			AudioSource[] hitSounds = null;
 			AudioSource[] damageSounds = null;
-			AudioManager.AudioMaterial audioMaterialType = this.audioMaterial;
+			AudioManager.AudioMaterial audioMaterialType = this.m_audioMaterial;
 			if (audioMaterialType != AudioManager.AudioMaterial.Metal)
 			{
 				if (audioMaterialType != AudioManager.AudioMaterial.Wood)
@@ -395,40 +412,64 @@ namespace RiseAndSwine.Levels
 						soundPosition = contactPoint.point;
 					}
 				}
-				if (maxImpactSpeed > 8f)
+				if (maxImpactSpeed > DamageSoundImpactSpeed)
 				{
 					Singleton<AudioManager>.Instance.SpawnOneShotEffect(damageSounds, soundPosition);
 					m_lastTimePlayedSFX = Time.time;
 				}
-				else if (maxImpactSpeed > 2.5f)
+				else if (maxImpactSpeed > HitSoundImpactSpeed)
 				{
 					AudioSource soundSource = Singleton<AudioManager>.Instance.SpawnOneShotEffect(hitSounds, soundPosition);
 					m_lastTimePlayedSFX = Time.time;
 					if (soundSource)
 					{
-						soundSource.volume = (maxImpactSpeed - 2f) / 8f;
+						soundSource.volume = (maxImpactSpeed - 2f) / HitVolumeSpeedRange;
 					}
 				}
 			}
 		}
 
-		public float breakForce = float.PositiveInfinity;
+		// Protected, not private: BridgeStep derives from this class and reads some of
+		// them, and ObjectDeserializer looks level data names up on a record's own
+		// type, where GetField does not return a base class's private fields.
+		[FormerlySerializedAs("breakForce")]
+		[SerializeField]
+		protected float m_breakForce = float.PositiveInfinity;
 
-		public bool breakOnlyByGoldenPig;
+		[FormerlySerializedAs("breakOnlyByGoldenPig")]
+		[LevelDataName("breakOnlyByGoldenPig")]
+		[SerializeField]
+		protected bool m_breakOnlyByGoldenPig;
 
-		public bool breakOnlyByBird;
+		[FormerlySerializedAs("breakOnlyByBird")]
+		[LevelDataName("breakOnlyByBird")]
+		[SerializeField]
+		protected bool m_breakOnlyByBird;
 
-		public bool chainReactionBreaking;
+		[FormerlySerializedAs("chainReactionBreaking")]
+		[SerializeField]
+		protected bool m_chainReactionBreaking;
 
-		public ParticleSystem breakEffect;
+		[FormerlySerializedAs("breakEffect")]
+		[SerializeField]
+		protected ParticleSystem m_breakEffect;
 
-		public bool lockPosition;
+		[FormerlySerializedAs("lockPosition")]
+		[LevelDataName("lockPosition")]
+		[SerializeField]
+		protected bool m_lockPosition;
 
-		public bool freezeOnEnd = true;
+		[FormerlySerializedAs("freezeOnEnd")]
+		[SerializeField]
+		protected bool m_freezeOnEnd = true;
 
-		public AudioManager.AudioMaterial audioMaterial;
+		[FormerlySerializedAs("audioMaterial")]
+		[SerializeField]
+		protected AudioManager.AudioMaterial m_audioMaterial;
 
-		public bool isRock;
+		[FormerlySerializedAs("isRock")]
+		[SerializeField]
+		protected bool m_isRock;
 
 		private bool m_originalIsKinematic;
 
@@ -460,41 +501,41 @@ namespace RiseAndSwine.Levels
 		[SerializeField]
 		private bool m_createIceColliders;
 
-		private LevelManager.GameState lastTrackedState;
+		private LevelManager.GameState m_lastTrackedState;
 
-		private bool isDataLoaded;
+		private bool m_isDataLoaded;
 
 		protected class HingeJointValues
 		{
-			public Rigidbody connectedBody;
+			public Rigidbody ConnectedBody;
 
-			public Vector3 anchor;
+			public Vector3 Anchor;
 
-			public Vector3 axis;
+			public Vector3 Axis;
 
-			public Vector3 connectedAnchor;
+			public Vector3 ConnectedAnchor;
 
-			public bool autoConfigureConnectedAnchor;
+			public bool AutoConfigureConnectedAnchor;
 
-			public bool useMotor;
+			public bool UseMotor;
 
-			public JointMotor motor;
+			public JointMotor Motor;
 
-			public bool useSpring;
+			public bool UseSpring;
 
-			public JointSpring spring;
+			public JointSpring Spring;
 
-			public bool useLimits;
+			public bool UseLimits;
 
-			public JointLimits limits;
+			public JointLimits Limits;
 
-			public float breakForce;
+			public float BreakForce;
 
-			public float breakTorque;
+			public float BreakTorque;
 
-			public bool enableCollision;
+			public bool EnableCollision;
 
-			public bool enablePreprocessing;
+			public bool EnablePreprocessing;
 		}
 	}
 }

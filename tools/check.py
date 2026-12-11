@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Pre-commit checks that run without Unity.
 
-Usage: python3 -I tools/check.py [--base <ref>]
+Usage: python3 -I tools/check.py [--base <ref>] [--write-events-doc] [--write-game-states-doc]
 
 Every agent and contributor runs this before each commit (see AGENTS.md).
 It exits non-zero and prints one line per problem. Further checks (name
@@ -12,13 +12,18 @@ because agents run this before `git add` as well as before the commit: a
 new file must be checked exactly like a committed one.
 """
 import argparse
+import fnmatch
 import importlib.util
 import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
+import threading
+import unittest.loader
+from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -178,19 +183,11 @@ def find_dotnet():
     return None
 
 
-def check_namecheck(base):
-    """Check names stored in data and enforce the first-party style baselines.
+def build_namecheck(dotnet):
+    """Builds the name checker when a source is newer than its DLL.
 
-    The tool is a .NET console app so C# is parsed with Roslyn instead of
-    regexes. It is optional for contributors without a .NET SDK: the check
-    says so and passes, because most Unity-only contributors cannot install
-    one. CI installs .NET 8 and therefore always runs it.
+    Returns the environment to run it with, or None when it does not build.
     """
-    dotnet = find_dotnet()
-    if dotnet is None:
-        print("Namecheck skipped: a .NET 8 SDK was not found (install one to run it).")
-        return []
-
     sources = [NAME_CHECK_PROJECT]
     for directory, _, files in os.walk(NAME_CHECK_DIR):
         if os.sep + "bin" in directory or os.sep + "obj" in directory:
@@ -209,19 +206,37 @@ def check_namecheck(base):
         DOTNET_SKIP_FIRST_TIME_EXPERIENCE="1",
     )
     if needs_build:
-        build = subprocess.run(
+        build = run_child(
             [dotnet, "build", NAME_CHECK_PROJECT, "-c", "Release", "-v", "q", "--nologo"],
             cwd=ROOT, env=env, capture_output=True, text=True,
         )
         if build.returncode != 0:
             print(build.stdout, end="", file=sys.stderr)
             print(build.stderr, end="", file=sys.stderr)
-            return ["tools/namecheck: the name checker does not build"]
+            return None
+    return env
+
+
+def check_namecheck(base):
+    """Check names stored in data and enforce the first-party style baselines.
+
+    The tool is a .NET console app so C# is parsed with Roslyn instead of
+    regexes. It is optional for contributors without a .NET SDK: the check
+    says so and passes, because most Unity-only contributors cannot install
+    one. CI installs .NET 8 and therefore always runs it.
+    """
+    dotnet = find_dotnet()
+    if dotnet is None:
+        print("Namecheck skipped: a .NET 8 SDK was not found (install one to run it).")
+        return []
+    env = build_namecheck(dotnet)
+    if env is None:
+        return ["tools/namecheck: the name checker does not build"]
 
     command = [dotnet, NAME_CHECK_DLL, "--root", ROOT]
     if base is not None:
         command += ["--style-base", git("merge-base", base, "HEAD").strip()]
-    result = subprocess.run(
+    result = run_child(
         command,
         cwd=ROOT, env=env, capture_output=True, text=True,
     )
@@ -317,7 +332,7 @@ def check_decision_notes():
         return []
     problems = []
     for script in ("verify-agent-note-tree.ts", "verify-agent-note-format.ts", "verify-archived-agent-notes.ts"):
-        result = subprocess.run(
+        result = run_child(
             [npx, "-y", "tsx", os.path.join(NOTES_SCRIPTS, script)],
             cwd=ROOT, capture_output=True, text=True,
         )
@@ -356,22 +371,165 @@ def check_replay_guides(files):
     return module.check_all(ROOT)
 
 
-def check_tool_tests(files):
-    """The standard-library unit tests of the Python tools (test_*.py)."""
-    problems = []
+def tool_test_runs():
+    """(folder, pattern) per unittest process: one per test file.
+
+    Most of the tool tests' time is waiting on the subprocesses and clocks
+    they test (tools/ci alone took about 290 of check.py's 370 s run one
+    after another), so the files run side by side. One process per file runs
+    exactly the tests discovery in the folder would, as long as discovery
+    finds nothing but the folder's own test_*.py files that are module names:
+    it also enters subfolders that are packages, and a folder that is itself
+    a package can load its tests its own way. Such a folder, one without test
+    files, and a missing one keep their single discovery run, as before.
+    """
+    runs = []
     for directory in TOOL_TEST_DIRS:
-        result = subprocess.run(
-            [sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", directory, "-p", "test_*.py"],
-            cwd=ROOT, capture_output=True, text=True,
-        )
-        if result.returncode != 0:
-            lines = result.stderr.strip().splitlines()
-            failed = [line for line in lines if line.startswith(("FAIL:", "ERROR:"))]
-            problems += [f"{directory}: {line}" for line in failed + lines[-1:]]
+        folder = os.path.join(ROOT, directory)
+        try:
+            entries = sorted(os.listdir(folder))
+        except OSError:
+            entries = []
+        packages = os.path.exists(os.path.join(folder, "__init__.py")) or any(
+            os.path.exists(os.path.join(folder, entry, "__init__.py")) for entry in entries)
+        names = [] if packages else [
+            entry for entry in entries
+            if fnmatch.fnmatchcase(entry, "test_*.py") and unittest.loader.VALID_MODULE_NAME.match(entry)
+            and os.path.isfile(os.path.join(folder, entry))]
+        runs += [(directory, name) for name in names] or [(directory, "test_*.py")]
+    return runs
+
+
+# unittest's summary: "Ran <n> test(s) in <t>s", then "OK" or "OK (...)", or
+# "NO TESTS RAN" (exit 5) when it found none.
+RAN_RE = re.compile(r"^Ran (\d+) tests? in ", re.M)
+
+
+def run_tool_tests(directory, pattern):
+    """(problems, tests run) of one unittest process.
+
+    A process that exits 0 must also have printed unittest's summary: one
+    that a test ends with sys.exit(0) or os._exit(0) before the summary has
+    not run its tests. One file without tests is not a failure, as it was
+    not when its folder ran as one process; a folder where none ran is
+    (check_tool_tests).
+    """
+    result = run_child(
+        [sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", directory, "-p", pattern],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+    output = result.stderr or ""
+    lines = output.strip().splitlines()
+    ran = RAN_RE.findall(output)
+    count = int(ran[-1]) if ran else None
+    if result.returncode == 0 and count is not None and lines and lines[-1].startswith("OK"):
+        return [], count
+    if result.returncode == 5 and count == 0 and pattern != "test_*.py":
+        return [], 0
+    failed = [line for line in lines if line.startswith(("FAIL:", "ERROR:"))]
+    problems = [f"{directory}: {line}" for line in failed]
+    problems.append(f"{directory}: {pattern}: " + (lines[-1] if lines and result.returncode in (1, 5) else
+                    f"exited with {result.returncode} without unittest's summary of a passing run"))
+    return problems, count or 0
+
+
+def check_tool_tests(files, pool=None):
+    """The standard-library unit tests of the Python tools (test_*.py), in parallel; problems in file order."""
+    if pool is None:
+        with ThreadPoolExecutor(max_workers=TOOL_TEST_WORKERS) as own:
+            return check_tool_tests(files, own)
+    runs = tool_test_runs()
+    futures = [pool.submit(run_tool_tests, directory, pattern) for directory, pattern in runs]
+    problems = []
+    ran = {}
+    for (directory, _), future in zip(runs, futures):
+        found, count = future.result()
+        problems += found
+        ran[directory] = ran.get(directory, 0) + count
+    # As when the folder ran as one process: discovery that finds no test
+    # in the whole folder fails.
+    problems += [f"{directory}: NO TESTS RAN" for directory, count in ran.items()
+                 if count == 0 and not any(p.startswith(f"{directory}: ") for p in problems)]
     return problems
 
 
+# The test processes mostly wait, so more of them than cores is fine; the
+# limit keeps a small CI runner from starting every file at once.
+TOOL_TEST_WORKERS = max(8, os.cpu_count() or 1)
+
+# The child processes the parallel checks run, so that an interrupt can stop
+# them instead of waiting for each one to finish.
+_children = set()
+_children_lock = threading.Lock()
+_stopping = threading.Event()
+
+
+def run_child(command, **kwargs):
+    """subprocess.run, with the process registered for stop_children."""
+    capture = kwargs.pop("capture_output", False)
+    if capture:
+        kwargs.update(stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    with _children_lock:
+        if _stopping.is_set():
+            raise KeyboardInterrupt
+        # A group of its own, so that stop_children also reaches what the
+        # child started: the tool tests start processes that keep its output
+        # pipes open, and killing only the child would leave communicate()
+        # waiting for them.
+        process = subprocess.Popen(command, start_new_session=True, **kwargs)
+        _children.add(process)
+    stdout = stderr = None
+    try:
+        while True:
+            try:
+                stdout, stderr = process.communicate(timeout=0.5)
+                break
+            except subprocess.TimeoutExpired:
+                if _stopping.is_set():
+                    # Killed by stop_children; something outside its group
+                    # may still hold the pipes, so wait only briefly.
+                    try:
+                        stdout, stderr = process.communicate(timeout=2)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+                        process.wait()
+                    break
+    finally:
+        with _children_lock:
+            _children.discard(process)
+    return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
+
+
+def _interrupted(signum, frame):
+    raise KeyboardInterrupt
+
+
+def stop_children():
+    """Starts no more child processes and kills the running ones."""
+    with _children_lock:
+        _stopping.set()
+        for process in _children:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except (OSError, AttributeError):
+                pass
+            process.kill()
+
+
 CHECKS = [check_meta_files, check_duplicate_guids, check_offline_cake_race, check_blame_ignore, check_replay_guides, check_tool_tests]
+
+
+def write_generated_doc(flag, page):
+    """Regenerates a page the name checker generates from the code and compares."""
+    dotnet = find_dotnet()
+    if dotnet is None:
+        print(f"A .NET 8 SDK was not found; it is needed to generate {page}.", file=sys.stderr)
+        return 1
+    env = build_namecheck(dotnet)
+    if env is None:
+        print("tools/namecheck: the name checker does not build", file=sys.stderr)
+        return 1
+    return subprocess.run([dotnet, NAME_CHECK_DLL, "--root", ROOT, flag], cwd=ROOT, env=env).returncode
 
 
 def default_base():
@@ -389,15 +547,46 @@ def default_base():
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--base", default=default_base(), help="ref to diff against (default: origin/main)")
+    parser.add_argument("--write-events-doc", action="store_true",
+                        help="regenerate docs/events.md from the code and run no checks")
+    parser.add_argument("--write-game-states-doc", action="store_true",
+                        help="regenerate docs/architecture/game-states.md from the code and run no checks")
     args = parser.parse_args()
+    if args.write_events_doc:
+        return write_generated_doc("--write-events-doc", "docs/events.md")
+    if args.write_game_states_doc:
+        return write_generated_doc("--write-game-states-doc", "docs/architecture/game-states.md")
 
+    # SIGTERM (timeout, a cancelled CI job) stops the child processes too:
+    # they run in process groups of their own, which a signal to this
+    # process alone no longer reaches.
+    signal.signal(signal.SIGTERM, _interrupted)
     files = project_files()
     problems = []
-    for check in CHECKS:
-        problems += check(files)
-    problems += check_whitespace(args.base)
-    problems += check_namecheck(args.base)
-    problems += check_decision_notes()
+    # The tool tests, the name checker and the note verifiers are separate
+    # processes that share nothing; they run while the quick checks do, and
+    # the problems are listed in the same order as when they ran in turn.
+    tests = ThreadPoolExecutor(max_workers=TOOL_TEST_WORKERS)
+    others = ThreadPoolExecutor(max_workers=3)
+    try:
+        tool_tests = others.submit(check_tool_tests, files, tests)
+        namecheck = others.submit(check_namecheck, args.base)
+        notes = others.submit(check_decision_notes)
+        for check in CHECKS:
+            problems += tool_tests.result() if check is check_tool_tests else check(files)
+        problems += check_whitespace(args.base)
+        problems += namecheck.result()
+        problems += notes.result()
+    except KeyboardInterrupt:
+        # Stop at once, as the serial runs did: subprocess.run killed its
+        # child when interrupted, but the workers' children would run on.
+        stop_children()
+        for pool in (others, tests):
+            pool.shutdown(wait=False, cancel_futures=True)
+        raise
+    finally:
+        for pool in (others, tests):
+            pool.shutdown(wait=True)
 
     for p in problems:
         print(p)

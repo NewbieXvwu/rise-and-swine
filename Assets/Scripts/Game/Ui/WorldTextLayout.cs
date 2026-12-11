@@ -201,6 +201,7 @@ namespace RiseAndSwine.Ui
 				{
 					lastKerning = 0f;
 				}
+				// Most glyph pairs have no kerning.
 				if (isCharacter && hasPrevious && characters[i].fontAsset == font && kerning.TryGetValue(WorldTextLayout.PairKey(previous, characters[i].textElement.glyphIndex), out float adjustment))
 				{
 					lastKerning = adjustment * unit;

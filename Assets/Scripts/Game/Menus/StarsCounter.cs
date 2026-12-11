@@ -17,8 +17,8 @@ namespace RiseAndSwine.Menus
 			starsCounterTextShadow = transform.Find("AnimationNode/StarsCounter/StarsCounterShadow").GetComponent<TextMeshPro>();
 			if (WPFMonoBehaviour.levelManager.IsSandbox)
 			{
-				SandboxLevels.LevelData levelData = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(Singleton<GameManager>.Instance.CurrentLevelIdentifier);
-				maxStars = ((levelData == null) ? "20" : levelData.m_starBoxCount.ToString());
+				LevelDefinition sandbox = LevelRegistry.FindByIdentifier(LevelRegistry.Sandbox, Singleton<GameManager>.Instance.CurrentLevelIdentifier);
+				maxStars = ((sandbox == null) ? "20" : sandbox.StarBoxCount.ToString());
 			}
 			UpdateBoxCount();
 		}
@@ -62,6 +62,7 @@ namespace RiseAndSwine.Menus
 		private void PlayAnimationNode()
 		{
 			Transform node = transform.Find("AnimationNode");
+			// A missing node is reported below, with the clip that cannot play.
 			AnimationPlayback playback = node ? node.GetComponent<AnimationPlayback>() : null;
 			if (!node || !playback || !playback.Play())
 			{

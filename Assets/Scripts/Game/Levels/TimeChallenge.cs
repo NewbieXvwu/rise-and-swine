@@ -4,6 +4,7 @@ using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Levels
 {
+	/// <summary>Completed when the level's completion time, cut to hundredths of a second, is at most TargetTime seconds.</summary>
 	public class TimeChallenge : Challenge
 	{
 		public override ChallengeType Type

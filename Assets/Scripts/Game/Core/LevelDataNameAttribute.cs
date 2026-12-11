@@ -2,6 +2,7 @@
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Gives a renamed field or property the old name the level data still uses.</summary>
 	// The name a member had in Rovio's level data (*_data.bytes). The data stores
 	// field and property names as text, and ObjectDeserializer assigns them by
 	// name, so renaming a member in code would silently drop the level's value.

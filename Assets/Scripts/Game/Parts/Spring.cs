@@ -5,6 +5,7 @@ using RiseAndSwine.Core;
 
 namespace RiseAndSwine.Parts
 {
+	/// <summary>The spring part, drawn as a coil stretched between its two connection points.</summary>
 	public class Spring : BasePart
 	{
 		public override void Awake()

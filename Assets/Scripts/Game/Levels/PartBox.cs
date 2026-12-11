@@ -25,16 +25,23 @@ namespace RiseAndSwine.Levels
 		{
 			get
 			{
-				return "IsPartTutorialShown_" + partType.ToString();
+				// The save name of the serialized enum, not of Id: a value
+				// without an ID (MAX, a number no member has) keeps its own key,
+				// as ToString() gave it.
+				return ProgressKeys.PartTutorialShown(LegacyPartIds.SaveName(partType));
 			}
 		}
 
+		/// <summary>The resource ID of <see cref="partType" />, the part the box gives.</summary>
+		public ResourceId Id => LegacyPartIds.ToId(partType);
+
 		public void OnDataLoaded()
 		{
+			ResourceId id = Id;
 			foreach (GameObject gameObject in WPFMonoBehaviour.gameData.m_parts)
 			{
 				BasePart component = gameObject.GetComponent<BasePart>();
-				if (component.m_partType == partType)
+				if (component.Id == id)
 				{
 					if (partSpriteParent == null)
 					{
@@ -56,9 +63,10 @@ namespace RiseAndSwine.Levels
 					}
 				}
 			}
-			if (GameProgress.HasKey(string.Format("{0}_star_{1}", Singleton<GameManager>.Instance.CurrentSceneName, NameKey), GameProgress.Location.Local, null) && !GameProgress.HasKey(string.Format("{0}_part_{1}", Singleton<GameManager>.Instance.CurrentSceneName, NameKey), GameProgress.Location.Local, null))
+			if (GameProgress.HasKey(ProgressKeys.SandboxStar(Singleton<GameManager>.Instance.CurrentSceneName, NameKey), GameProgress.Location.Local, null) && !GameProgress.HasKey(ProgressKeys.PartBoxCollected(Singleton<GameManager>.Instance.CurrentSceneName, NameKey), GameProgress.Location.Local, null))
 			{
 				GameProgress.AddPartBox(Singleton<GameManager>.Instance.CurrentSceneName, NameKey);
+				// The enum overload, as in TutorialShownKey.
 				GameProgress.AddSandboxParts(Singleton<GameManager>.Instance.CurrentSceneName, partType, count, true);
 			}
 		}

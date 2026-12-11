@@ -18,8 +18,8 @@ namespace RiseAndSwine.Ui
 		// The component the action calls.
 		public abstract Component Target { get; }
 
-		// Called from the button's Awake, where it prepares its MethodCaller.
-		// A migrated action always has a target, so a missing one is broken
+		// Called from the button's Awake, where it prepared its MethodCaller
+		// before the actions. An action always has a target, so a missing one is broken
 		// data: say so now rather than throw when the button is pressed.
 		public virtual void Prepare()
 		{
@@ -30,5 +30,16 @@ namespace RiseAndSwine.Ui
 		}
 
 		public abstract void Invoke();
+
+		// What MethodCaller.SetMethod did when code gave it no target: it
+		// threw before it changed anything. An action's Set does the same, so
+		// the button keeps what it had (Button.ActionOf).
+		protected static void RequireTarget(Component target)
+		{
+			if (target == null)
+			{
+				throw new System.NullReferenceException("A press action was given no target.");
+			}
+		}
 	}
 }

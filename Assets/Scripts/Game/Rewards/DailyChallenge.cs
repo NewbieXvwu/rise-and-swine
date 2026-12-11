@@ -12,11 +12,25 @@ namespace RiseAndSwine.Rewards
 {
 	public class DailyChallenge : Singleton<DailyChallenge>
 	{
+		// Three daily challenges are handed out each day.
+		private const int ChallengeCount = 3;
+
+		// A new challenge is rolled again when the roll picks an empty level
+		// list; after this many tries it gives up and returns an empty one.
+		private const int MaxChallengeTries = 100;
+
+		// The chance roll runs from 0 to 100, as the configured chances are
+		// percentages.
+		private const float ChanceRollRange = 100f;
+
+		// Number of episodes challenge levels are picked from.
+		private const int EpisodeCount = 6;
+
 		public TimeSpan DailyChallengeTimeLeft
 		{
 			get
 			{
-				if (initialized)
+				if (m_initialized)
 				{
 					return new TimeSpan(0, 0, 0, Mathf.RoundToInt(Singleton<TimeManager>.Instance.TimeLeft(ProgressTimerIds.DailyChallenge)));
 				}
@@ -28,7 +42,7 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return (dailyChallenges != null) ? dailyChallenges.Length : 0;
+				return (m_dailyChallenges != null) ? m_dailyChallenges.Length : 0;
 			}
 		}
 
@@ -36,7 +50,7 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return dailyChallenges;
+				return m_dailyChallenges;
 			}
 		}
 
@@ -44,7 +58,7 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return dailyChallenges != null;
+				return m_dailyChallenges != null;
 			}
 		}
 
@@ -52,7 +66,7 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return initialized;
+				return m_initialized;
 			}
 		}
 
@@ -65,9 +79,9 @@ namespace RiseAndSwine.Rewards
 					return 0;
 				}
 				int uncollectedCount = 0;
-				for (int i = 0; i < dailyChallenges.Length; i++)
+				for (int i = 0; i < m_dailyChallenges.Length; i++)
 				{
-					if (!dailyChallenges[i].collected)
+					if (!m_dailyChallenges[i].Collected)
 					{
 						uncollectedCount++;
 					}
@@ -91,10 +105,10 @@ namespace RiseAndSwine.Rewards
 		private void Awake()
 		{
 			SetAsPersistant();
-			dailyChallengeProgram = new DailyChallengeProgram();
+			m_dailyChallengeProgram = new DailyChallengeProgram();
 			StartCoroutine(WaitFor(new Func<bool>(CanInitialize), new Action(Initialize)));
-			EventManager.Connect(new EventManager.OnEvent<GameLevelLoaded>(OnLevelLoaded));
-			EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
+			EventManager.Connect(this, new EventManager.OnEvent<GameLevelLoaded>(OnLevelLoaded));
+			EventManager.Connect(this, new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
 		}
 
 		private void OnDestroy()
@@ -109,11 +123,11 @@ namespace RiseAndSwine.Rewards
 			if (levelManager != null && levelManager.CurrentGameMode is BaseGameMode && !levelManager.IsSandbox && !levelManager.IsRaceLevel)
 			{
 				int index = 0;
-				if (IsDailyChallenge(data.episodeIndex, data.levelIndex, out index) && !dailyChallenges[index].collected)
+				if (IsDailyChallenge(data.episodeIndex, data.levelIndex, out index) && !m_dailyChallenges[index].Collected)
 				{
-					DailyLevel daily = Singleton<GameManager>.instance.gameData.m_dailyChallengeData.GetDaily(dailyChallenges[index].DailyKey);
+					DailyLevel daily = Singleton<GameManager>.instance.gameData.m_dailyChallengeData.GetDaily(m_dailyChallenges[index].DailyKey);
 					Vector3 position;
-					if (daily != null && daily.GetPosition(dailyChallenges[index].positionIndex, out position))
+					if (daily != null && daily.GetPosition(m_dailyChallenges[index].PositionIndex, out position))
 					{
 						GameObject cratePrefab = WPFMonoBehaviour.gameData.m_lootCrates[(int)TodaysLootCrate(index)];
 						GameObject crateObject = Instantiate<GameObject>(cratePrefab, position, Quaternion.identity);
@@ -125,8 +139,8 @@ namespace RiseAndSwine.Rewards
 						});
 						LootCrate experienceCrate = crate;
 						experienceCrate.RewardExperience += new Func<int>(RewardExperience);
-						crate.SetAnalyticData(index, dailyChallenges[index].adRevealed);
-						dailyChallenges[index].revealed = true;
+						crate.SetAnalyticData(index, m_dailyChallenges[index].AdRevealed);
+						m_dailyChallenges[index].Revealed = true;
 						UnityEngine.Debug.LogWarning("Instantiated " + cratePrefab.name + " at position " + position.ToString());
 					}
 				}
@@ -135,11 +149,11 @@ namespace RiseAndSwine.Rewards
 
 		private void OnPlayerChanged(PlayerChangedEvent data)
 		{
-			if (!initialized)
+			if (!m_initialized)
 			{
 				return;
 			}
-			initialized = false;
+			m_initialized = false;
 			StartCoroutine(WaitFor(new Func<bool>(CanInitialize), new Action(Initialize)));
 		}
 
@@ -150,30 +164,30 @@ namespace RiseAndSwine.Rewards
 			{
 				return false;
 			}
-			return LootCrateRewards.Initialized && Singleton<TimeManager>.Instance.Initialized && Singleton<GameConfigurationManager>.Instance.HasData && dailyChallengeProgram.Initialized && Singleton<PredefinedRewards>.Instance && Singleton<PredefinedRewards>.Instance.Initialized;
+			return LootCrateRewards.Initialized && Singleton<TimeManager>.Instance.Initialized && Singleton<GameConfigurationManager>.Instance.HasData && m_dailyChallengeProgram.Initialized && Singleton<PredefinedRewards>.Instance && Singleton<PredefinedRewards>.Instance.Initialized;
 		}
 
 		private void Initialize()
 		{
-			if (initialized)
+			if (m_initialized)
 			{
 				return;
 			}
 			Dictionary<string, string> configValues = Singleton<GameConfigurationManager>.Instance.GetValues("daily_challenge");
 			if (configValues != null)
 			{
-				challengeConfigs = new ChallengeConfigs(configValues);
+				m_challengeConfigs = new ChallengeConfigs(configValues);
 			}
 			if (Singleton<TimeManager>.Instance.HasTimer(ProgressTimerIds.DailyChallenge))
 			{
 				Singleton<TimeManager>.Instance.Subscribe(ProgressTimerIds.DailyChallenge, new OnTimedOut(OnDailyRewardEnded));
-				dailyChallenges = LoadDailyChallenges();
+				m_dailyChallenges = LoadDailyChallenges();
 			}
 			else
 			{
 				CreateNewChallenges();
 			}
-			initialized = true;
+			m_initialized = true;
 			if (OnInitialize != null)
 			{
 				OnInitialize();
@@ -215,7 +229,7 @@ namespace RiseAndSwine.Rewards
 
 		private void OnDailyRewardCollected(int index)
 		{
-			if (dailyChallenges == null || index < 0 || index >= dailyChallenges.Length)
+			if (m_dailyChallenges == null || index < 0 || index >= m_dailyChallenges.Length)
 			{
 				return;
 			}
@@ -223,17 +237,17 @@ namespace RiseAndSwine.Rewards
 			{
 				FirstChallengeCollected = true;
 			}
-			dailyChallenges[index].collected = true;
-			SaveDailyChallenge(dailyChallenges[index], index);
+			m_dailyChallenges[index].Collected = true;
+			SaveDailyChallenge(m_dailyChallenges[index], index);
 		}
 
 		private int RewardExperience()
 		{
 			ResourceBar.Instance.ShowItem(ResourceBar.Item.PlayerProgress, true, true);
 			int collectedCount = 0;
-			for (int i = 0; i < dailyChallenges.Length; i++)
+			for (int i = 0; i < m_dailyChallenges.Length; i++)
 			{
-				if (dailyChallenges[i].collected)
+				if (m_dailyChallenges[i].Collected)
 				{
 					collectedCount++;
 				}
@@ -243,7 +257,7 @@ namespace RiseAndSwine.Rewards
 			{
 				experienceType = PlayerProgress.ExperienceType.DailyLootCrateCollected2nd;
 			}
-			else if (collectedCount == 3)
+			else if (collectedCount == ChallengeCount)
 			{
 				experienceType = PlayerProgress.ExperienceType.DailyLootCrateCollected3rd;
 			}
@@ -252,32 +266,32 @@ namespace RiseAndSwine.Rewards
 
 		private void CreateNewChallenges()
 		{
-			dailyChallenges = new ChallengeInfo[3];
-			for (int i = 0; i < 3; i++)
+			m_dailyChallenges = new ChallengeInfo[ChallengeCount];
+			for (int i = 0; i < ChallengeCount; i++)
 			{
-				dailyChallenges[i] = DailyChallenge.ChallengeInfo.Empty;
+				m_dailyChallenges[i] = ChallengeInfo.Empty;
 			}
 			var random = new GameplayRandom(UnityEngine.Random.Range(0, int.MaxValue));
-			for (int j = 0; j < 3; j++)
+			for (int j = 0; j < ChallengeCount; j++)
 			{
-				dailyChallenges[j] = CreateNewChallenge(TodaysLootCrate(j), 0, random);
+				m_dailyChallenges[j] = CreateNewChallenge(TodaysLootCrate(j), 0, random);
 			}
-			SaveDailyChallenges(dailyChallenges);
+			SaveDailyChallenges(m_dailyChallenges);
 			CreateNewTimer();
 		}
 
 		private ChallengeInfo CreateNewChallenge(LootCrateType type, int tryCount, GameplayRandom random)
 		{
-			if (tryCount > 100)
+			if (tryCount > MaxChallengeTries)
 			{
 				return default(ChallengeInfo);
 			}
-			float roll = random.Range(0f, 100f);
-			float unlockLevelChance = challengeConfigs.GetUnlockLevelChance(type);
-			float lockedLevel1Chance = unlockLevelChance + challengeConfigs.GetLockedLevelChance1(type);
-			float lockedLevel2Chance = lockedLevel1Chance + challengeConfigs.GetLockedLevelChance2(type);
-			float unlockedJokerChance = lockedLevel2Chance + challengeConfigs.GetUnlockedJokerLevelChance(type);
-			float lockedJokerChance = unlockedJokerChance + challengeConfigs.GetLockedJokerLevelChanche(type);
+			float roll = random.Range(0f, ChanceRollRange);
+			float unlockLevelChance = m_challengeConfigs.GetUnlockLevelChance(type);
+			float lockedLevel1Chance = unlockLevelChance + m_challengeConfigs.GetLockedLevelChance1(type);
+			float lockedLevel2Chance = lockedLevel1Chance + m_challengeConfigs.GetLockedLevelChance2(type);
+			float unlockedJokerChance = lockedLevel2Chance + m_challengeConfigs.GetUnlockedJokerLevelChance(type);
+			float lockedJokerChance = unlockedJokerChance + m_challengeConfigs.GetLockedJokerLevelChanche(type);
 			List<ChallengeInfo> unlockedLevels;
 			List<ChallengeInfo> lockedLevels1;
 			List<ChallengeInfo> lockedLevels2;
@@ -321,7 +335,7 @@ namespace RiseAndSwine.Rewards
 			{
 				challengeInfo = CreateNewChallenge(type, tryCount + 1, random);
 			}
-			if (IsDailyChallenge(challengeInfo) && !string.IsNullOrEmpty(challengeInfo.levelName))
+			if (IsDailyChallenge(challengeInfo) && !string.IsNullOrEmpty(challengeInfo.LevelName))
 			{
 				challengeInfo = CreateNewChallenge(type, tryCount, random);
 			}
@@ -330,9 +344,9 @@ namespace RiseAndSwine.Rewards
 			{
 				do
 				{
-					challengeInfo.positionIndex = random.Range(0, daily.Count);
+					challengeInfo.PositionIndex = random.Range(0, daily.Count);
 				}
-				while (!daily.ValidPositionIndex(challengeInfo.positionIndex));
+				while (!daily.ValidPositionIndex(challengeInfo.PositionIndex));
 			}
 			return challengeInfo;
 		}
@@ -351,8 +365,8 @@ namespace RiseAndSwine.Rewards
 
 		private void GetPossibleLevels(LootCrateType type, out List<ChallengeInfo> unlockedLevels, out List<ChallengeInfo> lockedLevels1, out List<ChallengeInfo> lockedLevels2, out List<ChallengeInfo> unlockedJokerLevels, out List<ChallengeInfo> lockedJokerLevels)
 		{
-			int maxUnlockDistance1 = challengeConfigs.MaxUnlockDistance1(type);
-			int maxUnlockDistance2 = challengeConfigs.MaxUnlockDistance2(type);
+			int maxUnlockDistance1 = m_challengeConfigs.MaxUnlockDistance1(type);
+			int maxUnlockDistance2 = m_challengeConfigs.MaxUnlockDistance2(type);
 			unlockedLevels = new List<ChallengeInfo>();
 			lockedLevels1 = new List<ChallengeInfo>();
 			lockedLevels2 = new List<ChallengeInfo>();
@@ -363,7 +377,7 @@ namespace RiseAndSwine.Rewards
 				unlockedLevels.Add(new ChallengeInfo(LevelInfo.GetLevelNames(0)[0], 0, 0));
 				return;
 			}
-			for (int i = 0; i < 6; i++)
+			for (int i = 0; i < EpisodeCount; i++)
 			{
 				List<string> levelNames = LevelInfo.GetLevelNames(i);
 				int lockedDistance = 0;
@@ -407,7 +421,7 @@ namespace RiseAndSwine.Rewards
 			{
 				today = Singleton<TimeManager>.Instance.CurrentTime;
 			}
-			return (!overrideLoot) ? dailyChallengeProgram.GetLootCrateType(today, index) : lootCrate;
+			return (!m_overrideLoot) ? m_dailyChallengeProgram.GetLootCrateType(today, index) : m_lootCrate;
 		}
 
 		public LootCrateType TomorrowsLootCrate(int index)
@@ -417,19 +431,19 @@ namespace RiseAndSwine.Rewards
 			{
 				today = Singleton<TimeManager>.Instance.CurrentTime;
 			}
-			return dailyChallengeProgram.GetLootCrateType(today.AddDays(1.0), index);
+			return m_dailyChallengeProgram.GetLootCrateType(today.AddDays(1.0), index);
 		}
 
 		public bool DailyChallengeCollected(int index)
 		{
-			return dailyChallenges[index].collected;
+			return m_dailyChallenges[index].Collected;
 		}
 
 		public bool AllLocationsRevealed()
 		{
-			for (int i = 0; i < dailyChallenges.Length; i++)
+			for (int i = 0; i < m_dailyChallenges.Length; i++)
 			{
-				if (!dailyChallenges[i].revealed)
+				if (!m_dailyChallenges[i].Revealed)
 				{
 					return false;
 				}
@@ -439,12 +453,12 @@ namespace RiseAndSwine.Rewards
 
 		public bool IsLocationRevealed(int index)
 		{
-			return dailyChallenges[index].revealed;
+			return m_dailyChallenges[index].Revealed;
 		}
 
 		public void SetLocationsRevealed()
 		{
-			for (int i = 0; i < dailyChallenges.Length; i++)
+			for (int i = 0; i < m_dailyChallenges.Length; i++)
 			{
 				SetLocationRevealed(i);
 			}
@@ -452,25 +466,25 @@ namespace RiseAndSwine.Rewards
 
 		public void SetLocationRevealed(int index)
 		{
-			dailyChallenges[index].revealed = true;
-			SaveDailyChallenge(dailyChallenges[index], index);
+			m_dailyChallenges[index].Revealed = true;
+			SaveDailyChallenge(m_dailyChallenges[index], index);
 		}
 
 		public void SetLocationAdRevealed(int index)
 		{
-			dailyChallenges[index].adRevealed = true;
-			SaveDailyChallenge(dailyChallenges[index], index);
+			m_dailyChallenges[index].AdRevealed = true;
+			SaveDailyChallenge(m_dailyChallenges[index], index);
 		}
 
 		public bool IsDailyChallenge(ChallengeInfo info)
 		{
-			if (dailyChallenges == null)
+			if (m_dailyChallenges == null)
 			{
 				return false;
 			}
-			for (int i = 0; i < dailyChallenges.Length; i++)
+			for (int i = 0; i < m_dailyChallenges.Length; i++)
 			{
-				if (dailyChallenges[i].Equals(info))
+				if (m_dailyChallenges[i].Equals(info))
 				{
 					return true;
 				}
@@ -480,13 +494,13 @@ namespace RiseAndSwine.Rewards
 
 		public bool IsDailyChallenge(int epIndex, int lvlIndex, int posIndex)
 		{
-			if (dailyChallenges == null)
+			if (m_dailyChallenges == null)
 			{
 				return false;
 			}
-			for (int i = 0; i < dailyChallenges.Length; i++)
+			for (int i = 0; i < m_dailyChallenges.Length; i++)
 			{
-				if (dailyChallenges[i].episodeIndex == epIndex && dailyChallenges[i].levelIndex == lvlIndex && dailyChallenges[i].positionIndex == posIndex)
+				if (m_dailyChallenges[i].EpisodeIndex == epIndex && m_dailyChallenges[i].LevelIndex == lvlIndex && m_dailyChallenges[i].PositionIndex == posIndex)
 				{
 					return true;
 				}
@@ -497,13 +511,13 @@ namespace RiseAndSwine.Rewards
 		public bool IsDailyChallenge(string levelName, out int index)
 		{
 			index = -1;
-			if (dailyChallenges == null)
+			if (m_dailyChallenges == null)
 			{
 				return false;
 			}
-			for (int i = 0; i < dailyChallenges.Length; i++)
+			for (int i = 0; i < m_dailyChallenges.Length; i++)
 			{
-				if (dailyChallenges[i].levelName == levelName)
+				if (m_dailyChallenges[i].LevelName == levelName)
 				{
 					index = i;
 					return true;
@@ -515,13 +529,13 @@ namespace RiseAndSwine.Rewards
 		public bool IsDailyChallenge(int episodeIndex, int levelIndex, out int index)
 		{
 			index = -1;
-			if (dailyChallenges == null)
+			if (m_dailyChallenges == null)
 			{
 				return false;
 			}
-			for (int i = 0; i < dailyChallenges.Length; i++)
+			for (int i = 0; i < m_dailyChallenges.Length; i++)
 			{
-				if (dailyChallenges[i].episodeIndex == episodeIndex && dailyChallenges[i].levelIndex == levelIndex)
+				if (m_dailyChallenges[i].EpisodeIndex == episodeIndex && m_dailyChallenges[i].LevelIndex == levelIndex)
 				{
 					index = i;
 					return true;
@@ -544,19 +558,19 @@ namespace RiseAndSwine.Rewards
 
 		private void SaveDailyChallenge(ChallengeInfo info, int index)
 		{
-			GameProgress.SetString(ProgressKeys.DailyChallengeLevelName(index), info.levelName, GameProgress.Location.Local);
-			GameProgress.SetInt(ProgressKeys.DailyChallengeEpisodeIndex(index), info.episodeIndex, GameProgress.Location.Local);
-			GameProgress.SetInt(ProgressKeys.DailyChallengeLevelIndex(index), info.levelIndex, GameProgress.Location.Local);
-			GameProgress.SetInt(ProgressKeys.DailyChallengePositionIndex(index), info.positionIndex, GameProgress.Location.Local);
-			GameProgress.SetBool(ProgressKeys.DailyChallengeCollected(index), info.collected, GameProgress.Location.Local);
-			GameProgress.SetBool(ProgressKeys.DailyChallengeRevealed(index), info.revealed, GameProgress.Location.Local);
-			GameProgress.SetBool(ProgressKeys.DailyChallengeAdRevealed(index), info.adRevealed, GameProgress.Location.Local);
+			GameProgress.SetString(ProgressKeys.DailyChallengeLevelName(index), info.LevelName, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.DailyChallengeEpisodeIndex(index), info.EpisodeIndex, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.DailyChallengeLevelIndex(index), info.LevelIndex, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.DailyChallengePositionIndex(index), info.PositionIndex, GameProgress.Location.Local);
+			GameProgress.SetBool(ProgressKeys.DailyChallengeCollected(index), info.Collected, GameProgress.Location.Local);
+			GameProgress.SetBool(ProgressKeys.DailyChallengeRevealed(index), info.Revealed, GameProgress.Location.Local);
+			GameProgress.SetBool(ProgressKeys.DailyChallengeAdRevealed(index), info.AdRevealed, GameProgress.Location.Local);
 		}
 
 		private ChallengeInfo[] LoadDailyChallenges()
 		{
-			ChallengeInfo[] challenges = new ChallengeInfo[3];
-			for (int i = 0; i < 3; i++)
+			ChallengeInfo[] challenges = new ChallengeInfo[ChallengeCount];
+			for (int i = 0; i < ChallengeCount; i++)
 			{
 				challenges[i] = LoadDailyChallenge(i);
 			}
@@ -604,44 +618,48 @@ namespace RiseAndSwine.Rewards
 			yield break;
 		}
 
-		public Action OnInitialize;
+		public Action OnInitialize { get; set; }
 
-		public Action OnDailyChallengeChanged;
+		public Action OnDailyChallengeChanged { get; set; }
 
-		private bool initialized;
+		private bool m_initialized;
 
-		private ChallengeInfo[] dailyChallenges;
+		private ChallengeInfo[] m_dailyChallenges;
 
-		private DailyChallengeProgram dailyChallengeProgram;
+		private DailyChallengeProgram m_dailyChallengeProgram;
 
-		private ChallengeConfigs challengeConfigs;
+		private ChallengeConfigs m_challengeConfigs;
 
-		private bool overrideLoot;
+		private bool m_overrideLoot;
 
-		private LootCrateType lootCrate;
+		private LootCrateType m_lootCrate;
 
 		public struct ChallengeInfo
 		{
+			// Every fifth level of an episode is a joker level, named with a
+			// roman numeral; the others are numbered without the joker levels.
+			private const int LevelsPerJokerLevel = 5;
+
 			public ChallengeInfo(string levelName, int episodeIndex, int levelIndex)
 			{
-				this.levelName = levelName;
-				this.episodeIndex = episodeIndex;
-				this.levelIndex = levelIndex;
-				positionIndex = 0;
-				collected = false;
-				revealed = Singleton<BuildCustomizationLoader>.instance.IsOdyssey;
-				adRevealed = false;
+				this.LevelName = levelName;
+				this.EpisodeIndex = episodeIndex;
+				this.LevelIndex = levelIndex;
+				PositionIndex = 0;
+				Collected = false;
+				Revealed = Singleton<BuildCustomizationLoader>.instance.IsOdyssey;
+				AdRevealed = false;
 			}
 
 			public ChallengeInfo(string levelName, int episodeIndex, int levelIndex, int positionIndex, bool collected, bool revealed, bool adRevealed)
 			{
-				this.levelName = levelName;
-				this.episodeIndex = episodeIndex;
-				this.levelIndex = levelIndex;
-				this.positionIndex = positionIndex;
-				this.collected = collected;
-				this.revealed = revealed;
-				this.adRevealed = adRevealed;
+				this.LevelName = levelName;
+				this.EpisodeIndex = episodeIndex;
+				this.LevelIndex = levelIndex;
+				this.PositionIndex = positionIndex;
+				this.Collected = collected;
+				this.Revealed = revealed;
+				this.AdRevealed = adRevealed;
 			}
 
 			public static ChallengeInfo Empty
@@ -656,7 +674,7 @@ namespace RiseAndSwine.Rewards
 			{
 				get
 				{
-					return string.Format("{0}-{1}", episodeIndex, levelIndex);
+					return string.Format("{0}-{1}", EpisodeIndex, LevelIndex);
 				}
 			}
 
@@ -664,7 +682,7 @@ namespace RiseAndSwine.Rewards
 			{
 				get
 				{
-					return string.Format("{0}-{1}-{2}.png", DailyChallenge.ChallengeInfo.episodes[episodeIndex], LevelCode, positionIndex);
+					return string.Format("{0}-{1}-{2}.png", s_episodes[EpisodeIndex], LevelCode, PositionIndex);
 				}
 			}
 
@@ -672,7 +690,7 @@ namespace RiseAndSwine.Rewards
 			{
 				get
 				{
-					return string.Format("{0}-{1}", DailyChallenge.ChallengeInfo.episodes[episodeIndex], LevelCode);
+					return string.Format("{0}-{1}", s_episodes[EpisodeIndex], LevelCode);
 				}
 			}
 
@@ -680,7 +698,7 @@ namespace RiseAndSwine.Rewards
 			{
 				get
 				{
-					return ((levelIndex + 1) % 5 != 0) ? (levelIndex + 1 - levelIndex / 5).ToString() : DailyChallenge.ChallengeInfo.jokerLevelNames[levelIndex / 5];
+					return ((LevelIndex + 1) % LevelsPerJokerLevel != 0) ? (LevelIndex + 1 - LevelIndex / LevelsPerJokerLevel).ToString() : s_jokerLevelNames[LevelIndex / LevelsPerJokerLevel];
 				}
 			}
 
@@ -688,10 +706,10 @@ namespace RiseAndSwine.Rewards
 			{
 				return string.Format("LevelName: '{0}', EpisodeIndex: '{1}', LevelIndex: '{2}', PositionIndex: '{3}'", new object[]
 				{
-					levelName,
-					episodeIndex,
-					levelIndex,
-					positionIndex
+					LevelName,
+					EpisodeIndex,
+					LevelIndex,
+					PositionIndex
 				});
 			}
 
@@ -700,7 +718,7 @@ namespace RiseAndSwine.Rewards
 				if (obj is ChallengeInfo)
 				{
 					ChallengeInfo other = (ChallengeInfo)obj;
-					return other.episodeIndex == episodeIndex && other.levelIndex == levelIndex && other.positionIndex == positionIndex;
+					return other.EpisodeIndex == EpisodeIndex && other.LevelIndex == LevelIndex && other.PositionIndex == PositionIndex;
 				}
 				return false;
 			}
@@ -710,7 +728,7 @@ namespace RiseAndSwine.Rewards
 				return base.GetHashCode();
 			}
 
-			private static readonly string[] jokerLevelNames = new string[]
+			private static readonly string[] s_jokerLevelNames = new string[]
 			{
 				"I",
 				"II",
@@ -723,7 +741,7 @@ namespace RiseAndSwine.Rewards
 				"IX"
 			};
 
-			private static readonly int[] episodes = new int[]
+			private static readonly int[] s_episodes = new int[]
 			{
 				1,
 				3,
@@ -733,53 +751,53 @@ namespace RiseAndSwine.Rewards
 				6
 			};
 
-			public string levelName;
+			public string LevelName;
 
-			public int episodeIndex;
+			public int EpisodeIndex;
 
-			public int levelIndex;
+			public int LevelIndex;
 
-			public int positionIndex;
+			public int PositionIndex;
 
-			public bool collected;
+			public bool Collected;
 
-			public bool revealed;
+			public bool Revealed;
 
-			public bool adRevealed;
+			public bool AdRevealed;
 		}
 
 		public struct ChallengeConfigs
 		{
 			public ChallengeConfigs(Dictionary<string, string> data)
 			{
-				unlockedLevelChance = new Dictionary<LootCrateType, float>();
-				unlockedLevelChance.Add(LootCrateType.Wood, (!data.ContainsKey("unlocked_chance_wood")) ? 0f : float.Parse(data["unlocked_chance_wood"]));
-				unlockedLevelChance.Add(LootCrateType.Metal, (!data.ContainsKey("unlocked_chance_metal")) ? 0f : float.Parse(data["unlocked_chance_metal"]));
-				unlockedLevelChance.Add(LootCrateType.Gold, (!data.ContainsKey("unlocked_chance_gold")) ? 0f : float.Parse(data["unlocked_chance_gold"]));
-				lockedLevelChance1 = new Dictionary<LootCrateType, float>();
-				lockedLevelChance1.Add(LootCrateType.Wood, (!data.ContainsKey("1_locked_chance_wood")) ? 0f : float.Parse(data["1_locked_chance_wood"]));
-				lockedLevelChance1.Add(LootCrateType.Metal, (!data.ContainsKey("1_locked_chance_metal")) ? 0f : float.Parse(data["1_locked_chance_metal"]));
-				lockedLevelChance1.Add(LootCrateType.Gold, (!data.ContainsKey("1_locked_chance_gold")) ? 0f : float.Parse(data["1_locked_chance_gold"]));
-				lockedLevelChance2 = new Dictionary<LootCrateType, float>();
-				lockedLevelChance2.Add(LootCrateType.Wood, (!data.ContainsKey("2_locked_chance_wood")) ? 0f : float.Parse(data["2_locked_chance_wood"]));
-				lockedLevelChance2.Add(LootCrateType.Metal, (!data.ContainsKey("2_locked_chance_metal")) ? 0f : float.Parse(data["2_locked_chance_metal"]));
-				lockedLevelChance2.Add(LootCrateType.Gold, (!data.ContainsKey("2_locked_chance_gold")) ? 0f : float.Parse(data["2_locked_chance_gold"]));
-				unlockedJokerLevelChance = new Dictionary<LootCrateType, float>();
-				unlockedJokerLevelChance.Add(LootCrateType.Wood, (!data.ContainsKey("unlocked_joker_level_wood")) ? 0f : float.Parse(data["unlocked_joker_level_wood"]));
-				unlockedJokerLevelChance.Add(LootCrateType.Metal, (!data.ContainsKey("unlocked_joker_level_metal")) ? 0f : float.Parse(data["unlocked_joker_level_metal"]));
-				unlockedJokerLevelChance.Add(LootCrateType.Gold, (!data.ContainsKey("unlocked_joker_level_gold")) ? 0f : float.Parse(data["unlocked_joker_level_gold"]));
-				lockedJokerLevelChance = new Dictionary<LootCrateType, float>();
-				lockedJokerLevelChance.Add(LootCrateType.Wood, (!data.ContainsKey("locked_joker_level_wood")) ? 0f : float.Parse(data["locked_joker_level_wood"]));
-				lockedJokerLevelChance.Add(LootCrateType.Metal, (!data.ContainsKey("locked_joker_level_metal")) ? 0f : float.Parse(data["locked_joker_level_metal"]));
-				lockedJokerLevelChance.Add(LootCrateType.Gold, (!data.ContainsKey("locked_joker_level_gold")) ? 0f : float.Parse(data["locked_joker_level_gold"]));
-				maxUnlockDistance1 = new Dictionary<LootCrateType, int>();
-				maxUnlockDistance1.Add(LootCrateType.Wood, (!data.ContainsKey("1_max_unlock_distance_wood")) ? 0 : int.Parse(data["1_max_unlock_distance_wood"]));
-				maxUnlockDistance1.Add(LootCrateType.Metal, (!data.ContainsKey("1_max_unlock_distance_metal")) ? 0 : int.Parse(data["1_max_unlock_distance_metal"]));
-				maxUnlockDistance1.Add(LootCrateType.Gold, (!data.ContainsKey("1_max_unlock_distance_gold")) ? 0 : int.Parse(data["1_max_unlock_distance_gold"]));
-				maxUnlockDistance2 = new Dictionary<LootCrateType, int>();
-				maxUnlockDistance2.Add(LootCrateType.Wood, (!data.ContainsKey("2_max_unlock_distance_wood")) ? 0 : int.Parse(data["2_max_unlock_distance_wood"]));
-				maxUnlockDistance2.Add(LootCrateType.Metal, (!data.ContainsKey("2_max_unlock_distance_metal")) ? 0 : int.Parse(data["2_max_unlock_distance_metal"]));
-				maxUnlockDistance2.Add(LootCrateType.Gold, (!data.ContainsKey("2_max_unlock_distance_gold")) ? 0 : int.Parse(data["2_max_unlock_distance_gold"]));
+				m_unlockedLevelChance = new Dictionary<LootCrateType, float>();
+				m_unlockedLevelChance.Add(LootCrateType.Wood, (!data.ContainsKey("unlocked_chance_wood")) ? 0f : float.Parse(data["unlocked_chance_wood"]));
+				m_unlockedLevelChance.Add(LootCrateType.Metal, (!data.ContainsKey("unlocked_chance_metal")) ? 0f : float.Parse(data["unlocked_chance_metal"]));
+				m_unlockedLevelChance.Add(LootCrateType.Gold, (!data.ContainsKey("unlocked_chance_gold")) ? 0f : float.Parse(data["unlocked_chance_gold"]));
+				m_lockedLevelChance1 = new Dictionary<LootCrateType, float>();
+				m_lockedLevelChance1.Add(LootCrateType.Wood, (!data.ContainsKey("1_locked_chance_wood")) ? 0f : float.Parse(data["1_locked_chance_wood"]));
+				m_lockedLevelChance1.Add(LootCrateType.Metal, (!data.ContainsKey("1_locked_chance_metal")) ? 0f : float.Parse(data["1_locked_chance_metal"]));
+				m_lockedLevelChance1.Add(LootCrateType.Gold, (!data.ContainsKey("1_locked_chance_gold")) ? 0f : float.Parse(data["1_locked_chance_gold"]));
+				m_lockedLevelChance2 = new Dictionary<LootCrateType, float>();
+				m_lockedLevelChance2.Add(LootCrateType.Wood, (!data.ContainsKey("2_locked_chance_wood")) ? 0f : float.Parse(data["2_locked_chance_wood"]));
+				m_lockedLevelChance2.Add(LootCrateType.Metal, (!data.ContainsKey("2_locked_chance_metal")) ? 0f : float.Parse(data["2_locked_chance_metal"]));
+				m_lockedLevelChance2.Add(LootCrateType.Gold, (!data.ContainsKey("2_locked_chance_gold")) ? 0f : float.Parse(data["2_locked_chance_gold"]));
+				m_unlockedJokerLevelChance = new Dictionary<LootCrateType, float>();
+				m_unlockedJokerLevelChance.Add(LootCrateType.Wood, (!data.ContainsKey("unlocked_joker_level_wood")) ? 0f : float.Parse(data["unlocked_joker_level_wood"]));
+				m_unlockedJokerLevelChance.Add(LootCrateType.Metal, (!data.ContainsKey("unlocked_joker_level_metal")) ? 0f : float.Parse(data["unlocked_joker_level_metal"]));
+				m_unlockedJokerLevelChance.Add(LootCrateType.Gold, (!data.ContainsKey("unlocked_joker_level_gold")) ? 0f : float.Parse(data["unlocked_joker_level_gold"]));
+				m_lockedJokerLevelChance = new Dictionary<LootCrateType, float>();
+				m_lockedJokerLevelChance.Add(LootCrateType.Wood, (!data.ContainsKey("locked_joker_level_wood")) ? 0f : float.Parse(data["locked_joker_level_wood"]));
+				m_lockedJokerLevelChance.Add(LootCrateType.Metal, (!data.ContainsKey("locked_joker_level_metal")) ? 0f : float.Parse(data["locked_joker_level_metal"]));
+				m_lockedJokerLevelChance.Add(LootCrateType.Gold, (!data.ContainsKey("locked_joker_level_gold")) ? 0f : float.Parse(data["locked_joker_level_gold"]));
+				m_maxUnlockDistance1 = new Dictionary<LootCrateType, int>();
+				m_maxUnlockDistance1.Add(LootCrateType.Wood, (!data.ContainsKey("1_max_unlock_distance_wood")) ? 0 : int.Parse(data["1_max_unlock_distance_wood"]));
+				m_maxUnlockDistance1.Add(LootCrateType.Metal, (!data.ContainsKey("1_max_unlock_distance_metal")) ? 0 : int.Parse(data["1_max_unlock_distance_metal"]));
+				m_maxUnlockDistance1.Add(LootCrateType.Gold, (!data.ContainsKey("1_max_unlock_distance_gold")) ? 0 : int.Parse(data["1_max_unlock_distance_gold"]));
+				m_maxUnlockDistance2 = new Dictionary<LootCrateType, int>();
+				m_maxUnlockDistance2.Add(LootCrateType.Wood, (!data.ContainsKey("2_max_unlock_distance_wood")) ? 0 : int.Parse(data["2_max_unlock_distance_wood"]));
+				m_maxUnlockDistance2.Add(LootCrateType.Metal, (!data.ContainsKey("2_max_unlock_distance_metal")) ? 0 : int.Parse(data["2_max_unlock_distance_metal"]));
+				m_maxUnlockDistance2.Add(LootCrateType.Gold, (!data.ContainsKey("2_max_unlock_distance_gold")) ? 0 : int.Parse(data["2_max_unlock_distance_gold"]));
 			}
 
 			public float GetUnlockLevelChance(LootCrateType type)
@@ -788,13 +806,13 @@ namespace RiseAndSwine.Rewards
 				{
 					case LootCrateType.Wood:
 					case LootCrateType.Bronze:
-						return unlockedLevelChance[LootCrateType.Metal];
+						return m_unlockedLevelChance[LootCrateType.Metal];
 					case LootCrateType.Metal:
 					case LootCrateType.Gold:
 					case LootCrateType.Marble:
-						return unlockedLevelChance[LootCrateType.Gold];
+						return m_unlockedLevelChance[LootCrateType.Gold];
 					default:
-						return unlockedLevelChance[LootCrateType.Wood];
+						return m_unlockedLevelChance[LootCrateType.Wood];
 				}
 			}
 
@@ -804,13 +822,13 @@ namespace RiseAndSwine.Rewards
 				{
 					case LootCrateType.Wood:
 					case LootCrateType.Bronze:
-						return lockedLevelChance1[LootCrateType.Metal];
+						return m_lockedLevelChance1[LootCrateType.Metal];
 					case LootCrateType.Metal:
 					case LootCrateType.Gold:
 					case LootCrateType.Marble:
-						return lockedLevelChance1[LootCrateType.Gold];
+						return m_lockedLevelChance1[LootCrateType.Gold];
 					default:
-						return lockedLevelChance1[LootCrateType.Wood];
+						return m_lockedLevelChance1[LootCrateType.Wood];
 				}
 			}
 
@@ -820,13 +838,13 @@ namespace RiseAndSwine.Rewards
 				{
 					case LootCrateType.Wood:
 					case LootCrateType.Bronze:
-						return lockedLevelChance2[LootCrateType.Metal];
+						return m_lockedLevelChance2[LootCrateType.Metal];
 					case LootCrateType.Metal:
 					case LootCrateType.Gold:
 					case LootCrateType.Marble:
-						return lockedLevelChance2[LootCrateType.Gold];
+						return m_lockedLevelChance2[LootCrateType.Gold];
 					default:
-						return lockedLevelChance2[LootCrateType.Wood];
+						return m_lockedLevelChance2[LootCrateType.Wood];
 				}
 			}
 
@@ -836,13 +854,13 @@ namespace RiseAndSwine.Rewards
 				{
 					case LootCrateType.Wood:
 					case LootCrateType.Bronze:
-						return unlockedJokerLevelChance[LootCrateType.Metal];
+						return m_unlockedJokerLevelChance[LootCrateType.Metal];
 					case LootCrateType.Metal:
 					case LootCrateType.Gold:
 					case LootCrateType.Marble:
-						return unlockedJokerLevelChance[LootCrateType.Gold];
+						return m_unlockedJokerLevelChance[LootCrateType.Gold];
 					default:
-						return unlockedJokerLevelChance[LootCrateType.Wood];
+						return m_unlockedJokerLevelChance[LootCrateType.Wood];
 				}
 			}
 
@@ -852,13 +870,13 @@ namespace RiseAndSwine.Rewards
 				{
 					case LootCrateType.Wood:
 					case LootCrateType.Bronze:
-						return lockedJokerLevelChance[LootCrateType.Metal];
+						return m_lockedJokerLevelChance[LootCrateType.Metal];
 					case LootCrateType.Metal:
 					case LootCrateType.Gold:
 					case LootCrateType.Marble:
-						return lockedJokerLevelChance[LootCrateType.Gold];
+						return m_lockedJokerLevelChance[LootCrateType.Gold];
 					default:
-						return lockedJokerLevelChance[LootCrateType.Wood];
+						return m_lockedJokerLevelChance[LootCrateType.Wood];
 				}
 			}
 
@@ -868,13 +886,13 @@ namespace RiseAndSwine.Rewards
 				{
 					case LootCrateType.Wood:
 					case LootCrateType.Bronze:
-						return maxUnlockDistance1[LootCrateType.Metal];
+						return m_maxUnlockDistance1[LootCrateType.Metal];
 					case LootCrateType.Metal:
 					case LootCrateType.Gold:
 					case LootCrateType.Marble:
-						return maxUnlockDistance1[LootCrateType.Gold];
+						return m_maxUnlockDistance1[LootCrateType.Gold];
 					default:
-						return maxUnlockDistance1[LootCrateType.Wood];
+						return m_maxUnlockDistance1[LootCrateType.Wood];
 				}
 			}
 
@@ -884,29 +902,29 @@ namespace RiseAndSwine.Rewards
 				{
 					case LootCrateType.Wood:
 					case LootCrateType.Bronze:
-						return maxUnlockDistance2[LootCrateType.Metal];
+						return m_maxUnlockDistance2[LootCrateType.Metal];
 					case LootCrateType.Metal:
 					case LootCrateType.Gold:
 					case LootCrateType.Marble:
-						return maxUnlockDistance2[LootCrateType.Gold];
+						return m_maxUnlockDistance2[LootCrateType.Gold];
 					default:
-						return maxUnlockDistance2[LootCrateType.Wood];
+						return m_maxUnlockDistance2[LootCrateType.Wood];
 				}
 			}
 
-			private Dictionary<LootCrateType, float> unlockedLevelChance;
+			private Dictionary<LootCrateType, float> m_unlockedLevelChance;
 
-			private Dictionary<LootCrateType, float> lockedLevelChance1;
+			private Dictionary<LootCrateType, float> m_lockedLevelChance1;
 
-			private Dictionary<LootCrateType, float> lockedLevelChance2;
+			private Dictionary<LootCrateType, float> m_lockedLevelChance2;
 
-			private Dictionary<LootCrateType, float> unlockedJokerLevelChance;
+			private Dictionary<LootCrateType, float> m_unlockedJokerLevelChance;
 
-			private Dictionary<LootCrateType, float> lockedJokerLevelChance;
+			private Dictionary<LootCrateType, float> m_lockedJokerLevelChance;
 
-			private Dictionary<LootCrateType, int> maxUnlockDistance1;
+			private Dictionary<LootCrateType, int> m_maxUnlockDistance1;
 
-			private Dictionary<LootCrateType, int> maxUnlockDistance2;
+			private Dictionary<LootCrateType, int> m_maxUnlockDistance2;
 		}
 	}
 }

@@ -4,6 +4,7 @@ using RiseAndSwine.Rewards;
 using RiseAndSwine.Ui;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Menus
 {
@@ -11,11 +12,11 @@ namespace RiseAndSwine.Menus
 	{
 		private void Awake()
 		{
-			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangeEvent));
-			timeCounter = GameObject.Find("ScoreCounters/TimeCounter");
-			timeText = GameObject.Find("ScoreCounters/TimeCounter/TimeCounter").GetComponent<TextMeshPro>();
-			timeTextShadow = GameObject.Find("ScoreCounters/TimeCounter/TimeCounter/TimeCounterShadow").GetComponent<TextMeshPro>();
-			rewardTimeCounter = rewardTimeCounterObject.GetComponent<RewardTimeCounter>();
+			EventManager.Connect(this, new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangeEvent));
+			m_timeCounter = GameObject.Find("ScoreCounters/TimeCounter");
+			m_timeText = GameObject.Find("ScoreCounters/TimeCounter/TimeCounter").GetComponent<TextMeshPro>();
+			m_timeTextShadow = GameObject.Find("ScoreCounters/TimeCounter/TimeCounter/TimeCounterShadow").GetComponent<TextMeshPro>();
+			m_rewardTimeCounter = m_rewardTimeCounterObject.GetComponent<RewardTimeCounter>();
 		}
 
 		private void OnDestroy()
@@ -27,11 +28,11 @@ namespace RiseAndSwine.Menus
 		{
 			if (newState.state == LevelManager.GameState.Running)
 			{
-				running = true;
+				m_running = true;
 			}
 			else
 			{
-				running = false;
+				m_running = false;
 			}
 		}
 
@@ -39,12 +40,12 @@ namespace RiseAndSwine.Menus
 		{
 			if (WPFMonoBehaviour.levelManager && (WPFMonoBehaviour.levelManager.TimeLimit == 0f || WPFMonoBehaviour.levelManager.IsRaceLevel))
 			{
-				timeCounter.SetActive(false);
+				m_timeCounter.SetActive(false);
 			}
 			else
 			{
-				timeCounter.SetActive(true);
-				if (rewardTimeCounter.IsActive())
+				m_timeCounter.SetActive(true);
+				if (m_rewardTimeCounter.IsActive())
 				{
 					UpdateTime(WPFMonoBehaviour.levelManager.OriginalTimeLimit);
 				}
@@ -63,58 +64,60 @@ namespace RiseAndSwine.Menus
 			{
 				timeLeft = -timeLeft;
 				timeSign = "+";
-				if (!isTimerRed)
+				if (!m_isTimerRed)
 				{
-					WorldText.SetMaterialColor(timeText, new Color(1f, 0.4f, 0.4f));
-					isTimerRed = true;
+					WorldText.SetMaterialColor(m_timeText, new Color(1f, 0.4f, 0.4f));
+					m_isTimerRed = true;
 				}
 			}
-			else if (isTimerRed)
+			else if (m_isTimerRed)
 			{
-				WorldText.SetMaterialColor(timeText, new Color(1f, 1f, 1f));
-				isTimerRed = false;
+				WorldText.SetMaterialColor(m_timeText, new Color(1f, 1f, 1f));
+				m_isTimerRed = false;
 			}
 			int seconds = (int)timeLeft;
 			int hundredths = (int)((timeLeft - (float)seconds) * 1000f) / 10;
 			string formattedTime = timeSign + seconds.ToString("D2") + "." + hundredths.ToString("D2");
-			timeText.text = formattedTime;
-			timeTextShadow.text = formattedTime;
+			m_timeText.text = formattedTime;
+			m_timeTextShadow.text = formattedTime;
 		}
 
 		private void Update()
 		{
-			if (running && timeCounter.activeSelf)
+			if (m_running && m_timeCounter.activeSelf)
 			{
 				float time = Time.time;
-				if (time - lastTimeUpdate > 0.03f)
+				if (time - m_lastTimeUpdate > 0.03f)
 				{
-					if (rewardTimeCounter != null && rewardTimeCounter.IsActive())
+					if (m_rewardTimeCounter != null && m_rewardTimeCounter.IsActive())
 					{
-						rewardTimeCounter.UpdateTime();
+						m_rewardTimeCounter.UpdateTime();
 						return;
 					}
-					lastTimeUpdate = time;
+					m_lastTimeUpdate = time;
 					UpdateTime(WPFMonoBehaviour.levelManager.TimeLimit - WPFMonoBehaviour.levelManager.TimeElapsed);
 				}
 			}
 		}
 
-		public GameObject rewardTimeCounterObject;
+		[FormerlySerializedAs("rewardTimeCounterObject")]
+		[SerializeField]
+		private GameObject m_rewardTimeCounterObject;
 
-		private RewardTimeCounter rewardTimeCounter;
+		private RewardTimeCounter m_rewardTimeCounter;
 
-		private GameObject timeCounter;
+		private GameObject m_timeCounter;
 
-		private TextMeshPro timeTextShadow;
+		private TextMeshPro m_timeTextShadow;
 
-		private TextMeshPro timeText;
+		private TextMeshPro m_timeText;
 
-		private bool running;
+		private bool m_running;
 
-		private float lastTimeUpdate;
+		private float m_lastTimeUpdate;
 
-		private const bool showScoreFloaters = false;
+		private const bool ShowScoreFloaters = false;
 
-		private bool isTimerRed;
+		private bool m_isTimerRed;
 	}
 }

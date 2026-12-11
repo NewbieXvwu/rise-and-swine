@@ -6,6 +6,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Saves
 {
+	/// <summary>Shows its locked or unlocked container depending on whether the player has reached the level the game configuration's level_requirements table gives for its key.</summary>
 	public class PlayerLevelRequirement : MonoBehaviour
 	{
 		public bool IsLocked
@@ -41,13 +42,13 @@ namespace RiseAndSwine.Saves
 
 		private void OnEnable()
 		{
-			int requiredLevel = PlayerLevelRequirement.GetRequiredLevel(levelRequirementKey);
+			int requiredLevel = GetRequiredLevel(levelRequirementKey);
 			if (requiredLevel >= 0)
 			{
 				levelRequirement = requiredLevel;
 			}
 			Lock(levelRequirement > Singleton<PlayerProgress>.Instance.Level);
-			EventManager.Connect(new EventManager.OnEvent<PlayerProgressEvent>(OnPlayerProgressEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<PlayerProgressEvent>(OnPlayerProgressEvent));
 		}
 
 		private void OnDisable()

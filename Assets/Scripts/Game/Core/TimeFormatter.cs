@@ -4,84 +4,85 @@ using RiseAndSwine.Localization;
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>Formats a remaining time with its two largest units (hours and minutes, or minutes and seconds) in the current language.</summary>
 	public static class TimeFormatter
 	{
 		public static string Format2Minutes(TimeSpan time)
 		{
-			TimeFormatter.sb.Remove(0, TimeFormatter.sb.Length);
+			sb.Remove(0, sb.Length);
 			if (time.Hours > 1)
 			{
-				TimeFormatter.sb.Append(time.Hours);
-				TimeFormatter.sb.Append(' ');
-				TimeFormatter.sb.Append(TimeFormatter.hours);
-				TimeFormatter.sb.Append(' ');
+				sb.Append(time.Hours);
+				sb.Append(' ');
+				sb.Append(hours);
+				sb.Append(' ');
 			}
 			else if (time.Hours > 0)
 			{
-				TimeFormatter.sb.Append(time.Hours);
-				TimeFormatter.sb.Append(' ');
-				TimeFormatter.sb.Append(TimeFormatter.hour);
-				TimeFormatter.sb.Append(' ');
+				sb.Append(time.Hours);
+				sb.Append(' ');
+				sb.Append(hour);
+				sb.Append(' ');
 			}
 			if (time.Minutes > 1)
 			{
-				TimeFormatter.sb.Append(time.Minutes);
-				TimeFormatter.sb.Append(' ');
-				TimeFormatter.sb.Append(TimeFormatter.minutes);
+				sb.Append(time.Minutes);
+				sb.Append(' ');
+				sb.Append(minutes);
 			}
 			else if (time.Minutes > 0)
 			{
-				TimeFormatter.sb.Append(time.Minutes);
-				TimeFormatter.sb.Append(' ');
-				TimeFormatter.sb.Append(TimeFormatter.minute);
+				sb.Append(time.Minutes);
+				sb.Append(' ');
+				sb.Append(minute);
 			}
-			return TimeFormatter.sb.ToString();
+			return sb.ToString();
 		}
 
 		public static string Format2Seconds(TimeSpan time)
 		{
-			TimeFormatter.sb.Remove(0, TimeFormatter.sb.Length);
+			sb.Remove(0, sb.Length);
 			if (time.Hours > 1)
 			{
-				TimeFormatter.sb.Append(time.Hours);
-				TimeFormatter.sb.Append(' ');
-				TimeFormatter.sb.Append(TimeFormatter.hours);
-				TimeFormatter.sb.Append(' ');
+				sb.Append(time.Hours);
+				sb.Append(' ');
+				sb.Append(hours);
+				sb.Append(' ');
 			}
 			else if (time.Hours > 0)
 			{
-				TimeFormatter.sb.Append(time.Hours);
-				TimeFormatter.sb.Append(' ');
-				TimeFormatter.sb.Append(TimeFormatter.hour);
-				TimeFormatter.sb.Append(' ');
+				sb.Append(time.Hours);
+				sb.Append(' ');
+				sb.Append(hour);
+				sb.Append(' ');
 			}
 			if (time.Minutes > 1)
 			{
-				TimeFormatter.sb.Append(time.Minutes);
-				TimeFormatter.sb.Append(' ');
-				TimeFormatter.sb.Append(TimeFormatter.minutes);
-				TimeFormatter.sb.Append(' ');
+				sb.Append(time.Minutes);
+				sb.Append(' ');
+				sb.Append(minutes);
+				sb.Append(' ');
 			}
 			else if (time.Minutes > 0)
 			{
-				TimeFormatter.sb.Append(time.Minutes);
-				TimeFormatter.sb.Append(' ');
-				TimeFormatter.sb.Append(TimeFormatter.minute);
-				TimeFormatter.sb.Append(' ');
+				sb.Append(time.Minutes);
+				sb.Append(' ');
+				sb.Append(minute);
+				sb.Append(' ');
 			}
 			if (time.Seconds > 1)
 			{
-				TimeFormatter.sb.Append(time.Seconds);
-				TimeFormatter.sb.Append(' ');
-				TimeFormatter.sb.Append(TimeFormatter.seconds);
+				sb.Append(time.Seconds);
+				sb.Append(' ');
+				sb.Append(seconds);
 			}
 			else
 			{
-				TimeFormatter.sb.Append(time.Seconds);
-				TimeFormatter.sb.Append(' ');
-				TimeFormatter.sb.Append(TimeFormatter.second);
+				sb.Append(time.Seconds);
+				sb.Append(' ');
+				sb.Append(second);
 			}
-			return TimeFormatter.sb.ToString();
+			return sb.ToString();
 		}
 
 		private static StringBuilder sb = new StringBuilder();

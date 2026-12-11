@@ -9,18 +9,21 @@ was allowed to. Each pass lands as its own commit, recorded in
 |---|---|
 | `first_party_files.py` | Lists the tracked C# the passes may touch. `--excluded` lists the rest with the reason: vendored code, as marked in `/.editorconfig`, and generated files. |
 | `run_format.py` | Builds a temporary SDK project per Unity assembly from the Bee compiler response files and runs `dotnet format` on it with `--include` set to the first-party files. |
-| `SourceProof/` | `tokens`: compares two checkouts token by token. `il`: compares two builds of an assembly. `generated`, `symbols`: helpers for the scripts. `self-test`: runs both proofs on cases they must accept or reject (CI runs it). |
+| `SourceProof/` | `tokens`: compares two checkouts token by token. `il`: compares two builds of an assembly (`--split-names`: a build of the H4d assembly split, one assembly against its parts, see `IlSplit.cs`). `generated`, `symbols`: helpers for the scripts. `self-test`: runs both proofs on cases they must accept or reject (CI runs it). |
 | `DelegateRewrite/` | The H1.4 rewrite: `x = (T)Delegate.Combine(x, h);` → `x += h;` (Remove: `-=`) where the semantic model shows the IL is the same; lists every site it leaves and why. `--self-test` (CI runs it). |
+| `ModernizeSyntax/` | H3's IL-neutral syntax step: rewrites the old forms `tools/namecheck` counts in `style-syntax/` (block getters, anonymous methods, `string.Format` with a literal format) to their modern spelling, only where the IL stays the same; lists every site it leaves and why. `--self-test` (CI runs it). See "Modernizing syntax". |
+| `SameTypeQualifiers/` | H5 step 1a: drops a type's own name in front of its members and nested types (`BasePart.Direction` inside `BasePart`) where the shortened name binds to the same symbol in every configuration; lists every site it leaves and why, and the open PRs the pass would conflict with. `--self-test` (CI runs it). See "Same-type qualifiers (H5)". |
 | `SingletonSpelling/` | H3g-1: `Singleton<T>.Instance` → `T.Instance` (and `IsInstantiated()`) where the short form binds to the same member, so the IL is the same; lists every site it leaves and why. The rule is `tools/namecheck/SingletonSpelling.cs`, shared with the name checker. `--self-test` (CI runs it). See "Singleton spelling (H3g-1)". |
 | `RenameLocals/` | H2: renames local variables from a mapping file with the semantic model, refusing anything unsafe; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming locals (H2)". |
 | `SourceProof paths` | H4: compares what one method does on every path in two builds, for control-flow rewrites whose IL differs. Evidence for the reviewer, not a proof. See "Control-flow rewrites (H4)". |
-| `RenameMembers/` | H3/H4: renames properties, fields, methods and events from a mapping file across every assembly Unity compiles, by the symbol each identifier binds to, refusing anything unsafe and any name the data stores (through `tools/namecheck`); inserts `[FormerlySerializedAs]`/`[LevelDataName]` when asked; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming members". |
+| `RenameMembers/` | H3/H4: renames properties, fields, methods and events from a mapping file across every assembly Unity compiles, by the symbol each identifier binds to, refusing anything unsafe and any name the data stores (through `tools/namecheck`); inserts `[FormerlySerializedAs]`/`[LevelDataName]` when asked; `list` writes a mapping to start from; `strip-formerly-serialized-as` deletes every `[FormerlySerializedAs]` once `NameCheck --former-names` finds no old key and lists the same attributes, one by one by file, line and name (H3c; `--skip-data-check` is a dry run that cannot be combined with `--write`). `--self-test` (CI runs it). See "Renaming members". |
 | `renames/` | The H2 local and H3/H4 member mapping files, one per slice, kept as the input of each rename commit. |
 | `NamespacePass/` | H3 step 3: moves every first-party file to its folder and namespace from `namespaces/layout.json`, adds the usings, aliases and qualifications that keep every name bound as before, and proves it (bindings in every configuration, a text proof per file); `audit` lists every site where a namespace or a move can reach data. `--self-test` (CI runs it). See "Folders and namespaces". |
 | `namespaces/` | The layout of the namespace pass: the folder and namespace of every first-party file. |
 | `namespace_pass.py` | The real namespace pass as one command: the moves, the rewrite with everything that depends on the old paths and names, the blame entry, and every check. See "Folders and namespaces". |
+| `assembly_split.py` | H4d step S, the assembly split, as one command: the two asmdefs, `link.xml`, every C# literal and Editor eval string that names `Assembly-CSharp`, every asset's `m_EditorClassIdentifier`, the hand-decided follow-ups, the blame entry, the IL proof's allowlist and every check that runs before Unity has compiled the split. See "The assembly split (H4d)". |
 | `snapshot_inputs.py` | Makes, finds and prunes compile-input snapshots, so the tools never need the integration worktree. See "Inputs". |
-| `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass, `--partial-split` and `--member-moves` for H3g; a C# file the head adds goes to the assembly Unity compiles it into, see "New files"). |
+| `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass; `--partial-split` and `--member-moves` for H3g; a C# file the head adds goes to the assembly Unity compiles it into, and `--added PATH=ASSEMBLY` asserts which, see "New files"; `--split FROM=TO,...` with `--base-inputs`, `--head-inputs` and `--strings` for the H4d assembly split, `--synthesize-split PLAN` for its dry run; `--drop-attribute TYPE` leaves one attribute type out of both builds, for H3c; `--player-define-sets` also builds the macOS player with each define set a build script adds, such as the replay player's `RS_PLAYER_REPLAY`). |
 | `MoveStatics/` | H3g-2: moves static members to other types of the same namespace from a plan in `moves/`, points every use at them, splits the reset method, follows reflection by name, deletes dead members, and rebuilds every compilation before writing anything. Writes the `--member-moves` mapping. `--self-test` (CI runs it). See "Moving static members (H3g-2)". |
 | `moves/` | The H3g move plans, one per slice, kept as the input of each move commit. |
 | `dump_differences.py` | Lists every member (method, field, property, event, or the type itself) whose IL dump differs in a `compare_il.py` work folder, for a change that is meant to leave a few differences. |
@@ -159,25 +162,44 @@ whitespace at the start and end of each line.
 compares declarations, attributes, constants, marshalling and P/Invoke
 metadata and method bodies with Mono.Cecil, without the module ID or debug
 information. Every type and member is named with the assembly it comes from.
+An attribute's named arguments are compared in the order of its blob, fields
+and properties interleaved as written: the runtime sets them in that order,
+and a property setter may read a field another argument sets. A blob that
+does not read as expected is dumped as bytes, which can only add a
+difference.
 The folder must be the same: Unity's MonoScript source generator compiles the
 absolute source paths into each assembly. The release players use IL2CPP, and
 Unity writes no compiler inputs for a player until one is built, so
 `--player-dag 200000P` takes the macOS player's define set from that DAG and
 edits it into `macos-il2cpp` and `ios-il2cpp` configurations, built from the
-Editor's inputs for the assemblies a player includes. The script first prints
+Editor's inputs for the assemblies a player includes. With
+`--player-define-sets` the macOS player is built once more for every define
+set a build script adds
+(`tools/namecheck/expected/player-defines.txt`), such as
+`macos-il2cpp+RS_PLAYER_REPLAY` for the replay player, so code that only those
+players compile is compared too. The script first prints
 every symbol the sources test with `#if` and whether each configuration
 defines it; check that table when the code starts testing a new symbol.
 
-`--generated-names` handles the compiler's numbering of generated type names:
-deleting a private method that has no generated code moves the ordinal of
-every later iterator and lambda (`<M>d__5` becomes `<M>d__4`). The flag pairs
-the base's and head's generated types and methods by owner, kind, stable
+`--generated-names` handles the compiler's numbering of generated names:
+deleting a private method that has no generated code, or adding a field
+(H4a's constants), moves the method ordinal of every later iterator, lambda,
+lambda cache and closure (`<M>d__5` becomes `<M>d__4`, `<>9__5_0` and
+`<M>b__5_0` become `4_0`, `<>c__DisplayClass5_0` becomes `4_0`). The flag
+pairs the base's and head's generated types and methods by owner, kind, stable
 lambda/local-function ordinal and, when several share that key, signature and
-body fingerprint, then writes the paired member's canonical name at every
-type and member reference. It never rewrites text, so a string literal is
-still compared; `<M>b__0` and `<M>b__1` keep separate names; an ambiguous or
-unpaired pair fails instead of being merged. The removed method and its own
-generated types are still differences.
+body fingerprint (a signature's generated type names without their ordinal,
+since a local function takes its closure struct by reference), pairs a
+lambda's static delegate cache with the lambda, then
+writes the paired member's canonical name at every type, method and field
+reference. Roslyn lists a type's generated nested types by name, so an ordinal
+that gains a digit reorders them; the dump lists them in canonical order. It
+never rewrites text, so a string literal is still compared; `<M>b__0` and
+`<M>b__1` keep separate names; an ambiguous or unpaired pair fails instead of
+being merged, and a cache on one side only keeps its own name. The removed
+method and its own generated types are still differences, and a changed body
+in a lambda, closure or state machine still shows (the self-test shifts every
+kind with a constant and changes each one).
 
 `SourceProof self-test` builds small before/after cases with Roslyn and
 shows that each proof accepts what a whitespace pass may do and catches, among
@@ -334,6 +356,131 @@ still match.
   (rerun it on the parent and compare), and the PR body shows `apply` with no
   refusals, the token proof and the IL comparison.
 - Nothing outside locals changed: no parameters, fields or members.
+
+## Modernizing syntax (H3)
+
+H3's "IL-neutral syntax modernisation" step replaces three old forms, which
+`tools/namecheck` counts in its own baseline directory, `style-syntax/`
+(`tools/namecheck/README.md`, "Old syntax forms"):
+
+| Category | Old | New |
+|---|---|---|
+| `block-getter` | `get { return m_x; }` | `get => m_x;`, or `int X => m_x;` for a getter-only property or indexer |
+| `anonymous-delegate` | `delegate (int x) { ... }`, `delegate { ... }` | `(int x) => { ... }`, `() => { ... }` |
+| `string-format` | `string.Format("{0} of {1}", a, b)` | `$"{a} of {b}"` |
+
+```sh
+dotnet build tools/format/ModernizeSyntax/ModernizeSyntax.csproj -c Release
+MS="dotnet tools/format/ModernizeSyntax/bin/Release/net8.0/ModernizeSyntax.dll"
+$MS --root . --files-from /tmp/batch.txt            # list the sites
+$MS --root . --files-from /tmp/batch.txt --write    # rewrite them
+```
+
+`--forms` limits a run to some of the three. The tool rewrites only the
+cases that compiled to identical IL in every assembly and configuration, and
+lists every other site with the reason. The reasons, measured with
+`compare_il.py` on every first-party file on 2026-12-09, are in
+`.agents/notes/implemented/process/2026-12-09-syntax-modernization-ratchet.md`:
+
+- a `string.Format` whose arguments are all strings (with no alignment or
+  format) is left: an interpolated string of strings compiles to
+  `string.Concat`;
+- an anonymous method that creates another anonymous function is left: as a
+  lambda, the compiler caches the delegates it creates in a field of the
+  closure class;
+- a placeholder an interpolation would write differently (`{0, 4}`),
+  arguments out of order or used twice, an argument with quotes or braces, a
+  comment inside the site, and a getter's expression over several lines are
+  left too.
+
+Before writing, the tool compiles each changed assembly, and checks that
+every lambda converts to the same delegate type and every call that takes a
+rewritten site binds to the same overload. A batch is three commits, as in
+H2: the tool output (nothing else), the regenerated `style-syntax/` baseline,
+and the output commit's hash in `.git-blame-ignore-revs`. Its proof is
+`compare_il.py` without any option: 0 different.
+
+```sh
+python3 -I tools/format/compare_il.py --player-dag 200000P \
+    --base <parent> --head <output> --work /tmp/format-il
+```
+
+Rerunning `--write` on the parent must give the output commit byte for byte.
+
+## Same-type qualifiers (H5)
+
+Decompiled code names a type's own members and nested types through the
+type: `BasePart.Direction` inside `BasePart`,
+`EventManager.EventTypeManager<T>.handler` inside `EventManager`
+(`docs/plans/phase-h5.md`, step 1a). `SameTypeQualifiers` drops such a
+qualifier when it binds to the type containing the site or to a type
+enclosing it, and only where the rewrite is checked in every configuration
+that compiles the site: the Editor, the macOS and iOS IL2CPP players, and the
+macOS player with each define set of `tools/namecheck/expected/player-defines.txt`
+(`RS_PLAYER_REPLAY`, `DEVELOPMENT_BUILD` with `RS_CAPTURE`). Other
+platforms' symbols (`UNITY_ANDROID`, `UNITY_WEBGL`, `UNITY_STANDALONE_WIN`,
+`UNITY_STANDALONE_LINUX`) are defined in none of these, so a name that only
+one of their `#if` branches would capture is not checked; when the pass was
+written no first-party site had such a branch around it. In each, the
+rewritten assemblies must compile, each file must parse to the same tree with
+the qualifiers gone, and each shortened name and the expression around it
+must bind to the same symbols as before. That leaves, and lists:
+
+- a name a local, parameter, member of a nested or base scope, nested type or
+  type parameter would capture (`int S = 2; return C.S + S;`);
+- a site whose binding or compilation differs in any configuration;
+- a site in an attribute or in `nameof`, a qualifier over several lines or
+  with a comment or directive in it, and third-party code
+  (`Assets/Scripts/Assembly-CSharp/`, refused).
+
+`G<int>.X` inside `G<T>` is another type and not a site; code no
+configuration compiles is not touched. Inside a longer qualifier that goes
+(`A.B.` in `A.B.X` inside `B`), the shorter one goes with it; if the longer one
+must stay, the shorter one is tried alone. IDE0002 is not used: it also drops
+other qualifiers and type arguments.
+
+The pass is one repository-wide commit, run on a fresh `origin/main` when few
+open PRs touch the files it changes (`--open-prs` lists them):
+
+```sh
+W=/private/tmp/rs-qualifiers; mkdir -p $W
+dotnet build tools/format/SameTypeQualifiers/SameTypeQualifiers.csproj -c Release
+python3 -I tools/format/first_party_files.py | grep '^Assets/' > $W/files.txt
+STQ="dotnet tools/format/SameTypeQualifiers/bin/Release/net8.0/SameTypeQualifiers.dll \
+    --root . --player-dag 200000P --files-from $W/files.txt"
+$STQ --open-prs                                                 # dry run: every site, the open PRs
+$STQ --prefixes $W/prefixes.txt --proof-rsps $W/rsps --write    # the pass
+```
+
+Commit the output alone, then prove it against its parent:
+
+```sh
+python3 -I tools/format/compare_il.py --player-dag 200000P --player-define-sets \
+    --base <parent> --head <output> --work $W/il                 # must end "0 different."
+mkdir $W/base && git archive <parent> | tar -x -C $W/base
+for c in $W/rsps/*/; do
+  dotnet tools/format/SourceProof/bin/Release/net8.0/SourceProof.dll tokens --base $W/base --head . \
+      $(for r in $c*.rsp; do echo --rsp $r; done) --files-from ${c}files.txt \
+      $(sed 's/^/--allow-prefix /' $W/prefixes.txt)
+done
+```
+
+`--proof-rsps` writes, for each configuration, a response file per assembly
+with that configuration's defines and the changed files it compiles. A site
+only a player compiles is inactive code for the Editor, where the token proof
+compares it byte for byte and reports it; so the token proof passes when each
+configuration reports nothing but changed inactive regions, and every region
+one configuration reports is active, and not reported, in another. Rerunning
+`--write` on the parent must give the output commit byte for byte. Then the
+blame-ignore commit.
+
+Dry run on `origin/main` at `dd653b58` (2026-12-10): 3,341 qualifiers dropped
+in 173 files (15 shorter ones inside longer ones go with them), 16 left, all
+in `CakeRaceMode`, where a local `cakeRaceInfo` captures the static
+`CakeRaceMode.cakeRaceInfo`; `compare_il.py` with every configuration above:
+44 assemblies compared, 0 different. The token proof reported only inactive
+regions, in 2 files for the Editor and in up to 12 for a player, each active
+and unreported in another configuration.
 
 ## Renaming members (H3, H4)
 
@@ -773,6 +920,44 @@ What the proof does not prove, and why the pass accepts it:
   by its full name is a difference, which the proof reports; `audit` lists
   such strings as "type name literal".
 
+### A nested type moved to the top level
+
+A map entry may also move a nested type out of its declaring type, under a new
+name, which the namespace pass never does: the resource IDs note's I2-6 renames
+`BasePart.PartType` to a top-level `LegacyPartType`. The old name is Cecil's,
+with `/` before the nested name:
+
+```json
+{ "types": [ { "assembly": "Assembly-CSharp", "old": "RiseAndSwine.Parts.BasePart/PartType",
+               "new": "RiseAndSwine.Parts.LegacyPartType" } ], "files": [] }
+```
+
+Before the base is dumped, the proof moves that type definition to the
+module's top level with its new namespace and name and the top-level form of
+its visibility (a `protected` nested type has none and is reported), and
+rewrites every reference another assembly makes to it. Its MonoScript entry
+(`RiseAndSwine.Parts.BasePart|PartType`), a `TypeManagerV2` key and a
+`"RiseAndSwine.Parts.BasePart+PartType, Assembly-CSharp"` string are mapped
+like a moved top-level type's. The type then counts among the "types under
+their new names". With no file moved, the head compiles the base's file list,
+so the type is declared at the top level of the file it was nested in.
+
+A string is mapped only where `Type.GetType` would find the nested type
+(`Ns.Outer+Kind`); the dotted `"Ns.Outer.Kind, Assembly"` names no type, so a
+base string written that way stays a difference. Code that reads the type's
+name at run time compiles to the same IL before and after, yet sees another
+name: `Type.Name` and `FullName` (`PartType` becomes `LegacyPartType`),
+`GetNestedType("PartType")`, a type name string without its assembly or built
+by concatenation. The proof cannot see those; find them before the rename.
+
+The rename itself has no tool: the IL proof is what makes it safe. A trial on
+`0f5f860b` (`BasePart.PartType` replaced by `LegacyPartType` in 43 files, the
+enum moved below `BasePart` in `BasePart.cs`, and three message strings that
+named it kept as they were) compiled with `compile-check.py`, and `compare_il.py
+--player-dag 200000P` found all 36 assemblies identical in the Editor, macOS
+IL2CPP and iOS IL2CPP configurations. The same run with the map's new name
+misspelt (`LegacyPartTypes`) fails at the first operand that names the type.
+
 ## Splitting a class into partial files (H3g)
 
 H3g splits the large classes into `partial` files (`Contraption.Grid.cs`
@@ -836,12 +1021,33 @@ debt gets one more hit per part: fix that debt before splitting it.
 ### 2. Prove
 
 ```sh
-python3 -I tools/format/compare_il.py --player-dag 200000P --partial-split \
+python3 -I tools/format/compare_il.py --player-dag 200000P --player-define-sets --partial-split \
     --base <parent> --head <split> --work /tmp/format-il
 ```
 
+Both sides compile from the snapshot's source lists, and only the head may
+add files to them, so the base must be a commit the snapshot compiles. A
+slice stacked on another split that has not merged yet (its parent already
+has part files the snapshot lacks) is proved from the last commit the
+snapshot compiles, usually the branch point from `main`: the proof then
+covers every split since, together.
+
 Every C# file the head adds is compiled into the assembly Unity compiles it
-into (see "New files"), sorted into its sources by path. A head that
+into (see "New files"), sorted into its sources by path.
+
+A slice stacked on another split that has not merged yet is proved against
+its own parent, though that parent has part files the compile-input snapshot
+does not list. A base file the snapshot's DAG lacks is accepted only when it
+is a part file: `<Type>.<Part>.cs` beside a `<Type>.cs` the DAG compiles,
+whose top-level types are all partial types that file declares partial
+(`SourceProof partials` reads both with Roslyn, in every `#if`, `#elif` and
+`#else` branch), so an unrelated class with a part's name is refused. It is compiled
+on both sides into the primary file's assembly as the DAG records it (a
+partial type is in one assembly), and the script prints it as "In the base
+but not in the snapshot". Any other file
+the DAG lacks, or a DAG file the base lacks, means the snapshot is from
+another revision and is refused. The DAG's file list is checked against the
+two revisions compared, not the checkout, so the proof runs from any branch. A head that
 deletes a C# file or changes or deletes a script's `.meta` is refused: the
 `.meta` holds the GUID prefabs and scenes bind the component by and its
 execution order (`LevelManager.cs.meta` sets -190), which the IL does not
@@ -991,13 +1197,77 @@ deleted member, and a method whose reflection by name was rewritten.
 
 A head that adds C# files compiles them, which the compile-input snapshot
 cannot know about. `compare_il.py` puts each new file in the assembly Unity
-would compile it into: the nearest folder above it with an `.asmdef` names
-the assembly, and a file under no `.asmdef` goes to Assembly-CSharp, with
-`-Editor` under an `Editor` folder and `-firstpass` under `Assets/Plugins`,
-`Assets/Standard Assets` or `Assets/Pro Standard Assets` (an `.asmref` is
-refused: the game has none). `--partial-split` and `--member-moves` add every
+would compile it into. Unity assigns whole folders, so when the snapshot's DAG
+compiles other files of the new file's folder, their assembly is the answer
+(Unity 6.7 compiles `Assets/Plugins/Editor` into the Editor firstpass
+assembly even beside an `Assets/Plugins` `.asmdef`); a folder the DAG
+compiles into two assemblies is refused. Otherwise the nearest folder above it with an `.asmdef` names
+the assembly (matched without case), and a file under no `.asmdef` goes to
+the predefined assembly Unity's `EditorBuildRules` (6.7) choose on the
+ASCII-lowercased path: `-firstpass` under `Assets/Plugins`, `Standard
+Assets`, `Pro Standard Assets` or `iPhone Standard Assets`, `-Editor` under a
+folder named `editor` in any case, `-Editor-firstpass` for both, else
+Assembly-CSharp. An `.asmref` is refused (the game has none), and so is a new
+file in a folder Unity skips (a name starting with `.` or ending with `~`).
+One compile plan builds both sides, so a head that changes an `.asmdef` or
+`.asmref`, a response file or a plugin `.dll` (or its `.meta`, which marks a
+source generator or analyzer) under `Assets`, anything under `Packages` or
+`ProjectSettings/ProjectSettings.asset` or `ProjectSettings/ProjectVersion.txt`
+(the Unity version, which decides the compiler and the engine's reference
+assemblies) relative to the base is refused in
+every mode, with a live `--unity-project` too; with a snapshot, so is either
+revision that changes them relative to the snapshot's revision; which assemblies a player includes comes from
+the base's asmdefs, with Unity's `||` define constraints, and includes the
+runtime Assembly-CSharp-firstpass. Which assemblies hold first-party code
+comes from the files of the two revisions compared (`first_party_files.py`'s
+rules on each revision's `.editorconfig` and blobs), not the checkout, which
+could lack files and drop an assembly from the proof. Git paths are read
+NUL-separated, so a non-ASCII folder name is not quoted. `--partial-split` and `--member-moves` add every
 C# file the head adds that way. Any other comparison adds only the files
 `--added PATH=ASSEMBLY` names; `ASSEMBLY` is an assertion that must be the
 inferred one, so a wrong name fails instead of compiling the file into
 another assembly. The base must not have a new file and the head must.
 `tools/format/test_compare_il.py` tests the inference and the refusals.
+
+## The assembly split (H4d)
+
+The split of `Assembly-CSharp` into `RiseAndSwine.Game` and
+`RiseAndSwine.Desktop` changes no file's place and no method body: it adds
+two asmdefs and rewrites the names that say which assembly a type is in. It
+runs alone, with the merge queue drained (the runbook is in
+`.agents/notes/proposed/architecture/2026-12-05-assembly-split.md`), as one
+command on a branch from a fresh `origin/main`:
+
+```sh
+python3 -I tools/format/assembly_split.py
+```
+
+It finds or makes the compile-input snapshot as `namespace_pass.py` does and
+asks `AssemblySplit sites` (tools/analysis) for every string literal of every
+assembly Unity compiles that names `Assembly-CSharp`, with the compiler: a
+`"T, Assembly-CSharp"` goes to the part that defines `T`, a bare
+`"Assembly-CSharp"` and an appended `", Assembly-CSharp"` to Game, an
+`InternalsVisibleTo` stays (its follow-up deletes it after the split), and
+any other text stays and is listed. The same answer gives the IL string
+changes for the proof's allowlist (`<work>/strings.json`): one per `ldstr` of
+a topmost constant expression and per const field, named `Type::Member` for a
+method, accessor or constructor body and by the type for lambdas, local
+functions, iterators, async methods and field initializers (an instance
+initializer once per constructor that does not call `this(...)`), and widened
+to the type when the type has an entry of the same text. Assets: each
+MonoBehaviour's `m_EditorClassIdentifier` `Assembly-CSharp::T` becomes
+`<part>::T` where `m_Script` is the script that declares `T`.
+
+It makes three commits (the split, the hand-decided follow-ups in
+`FOLLOW_UPS`, the blame entry) and then checks that nothing names
+`Assembly-CSharp` but what it keeps, `check.py`, `AssemblySplit compile` with
+the real asmdefs, the tools' self-tests, and the proof's dry run on the
+split commit: `compare_il.py --synthesize-split` with `--strings` and
+`--player-define-sets` (the replay and capture players too), which
+builds the head from the base's compile inputs divided by the asmdefs and,
+unlike the dry run of an unchanged tree, rejects any string that still names
+`Assembly-CSharp` or names the wrong part. `compile-check.py` is left out: it
+cannot compile `Assembly-CSharp-Editor` against assemblies Unity has not
+compiled yet, which the dry run does. The real proof needs the head's own
+compile inputs, which the split's own local check keeps
+(`RS_CAPTURE_INPUTS=1`, added by the follow-ups).

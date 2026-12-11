@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 
+/// <summary>Checks that mesh colliders keep the original game's cooking options.</summary>
 // Unity 6's asset reserialization enabled UseFastMidphase (bit 4, 14 -> 30) on
 // MeshCollider components. Retail (Unity 2017.4 / PhysX 3.3.3, and the Unity 2018
 // / PhysX 3.4 community port) predates UseFastMidphase and cooks terrain meshes
