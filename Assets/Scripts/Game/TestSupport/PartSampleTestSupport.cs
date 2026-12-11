@@ -127,14 +127,17 @@ namespace RiseAndSwine.TestSupport
 		private static readonly MethodInfo s_saveNameOfValue = typeof(LegacyPartIds).GetMethod(nameof(LegacyPartIds.SaveName), new[] { s_partType });
 
 		// The part key methods of progress and rewards (I2-5d) take a
-		// ResourceId; the sandbox part counts keep an overload that takes the
-		// enum, for MAX (the cheat menu's part_MAX), which has no ID. Each is
-		// called through PartMethod.Call: the ID overload for a value with an
-		// ID (Unknown is None), otherwise the overload that takes the enum or,
-		// for the race level keys, the member name. Before I2-5d only the
-		// second exists, so the samples call the same keys before and after.
-		// GetLastUsedPartIndex has lost its enum overload (I2-6b); the values
-		// without an ID read its key through LastUsedPartIndex.
+		// ResourceId; AddSandboxParts and GetSandboxPartCount keep an overload
+		// that takes the enum, for MAX (the cheat menu's part_MAX), which has
+		// no ID. Each is called through PartMethod.Call: the ID overload for a
+		// value with an ID (Unknown is None), otherwise the overload that takes
+		// the enum or, for the race level keys, the member name. Before I2-5d
+		// only the second exists, so the samples call the same keys before and
+		// after. GetLastUsedPartIndex, the level GetSandboxPartCount and both
+		// GetUnlockedSandboxPartCount have lost their enum overloads (I2-6b);
+		// the values without an ID read their keys through LastUsedPartIndex,
+		// UnlockedSandboxPartCount, LevelSandboxPartCount and
+		// LevelUnlockedSandboxPartCount.
 		private static readonly PartMethod s_addSandboxParts = new PartMethod("GameProgress.AddSandboxParts(part, int, bool)", 0,
 			part => typeof(GameProgress).GetMethod(nameof(GameProgress.AddSandboxParts), new[] { part, typeof(int), typeof(bool) }));
 		private static readonly PartMethod s_addLevelSandboxParts = new PartMethod("GameProgress.AddSandboxParts(string, part, int, bool)", 1,
@@ -421,9 +424,9 @@ namespace RiseAndSwine.TestSupport
 			{
 				text.Append(type).Append(' ').Append(PartName(type))
 					.Append(" part ").Append(s_sandboxParts.Call(null, type))
-					.Append(" unlocked ").Append(s_unlockedSandboxParts.Call(null, type))
-					.Append(" level ").Append(s_levelSandboxParts.Call(null, type, SampleLevel))
-					.Append(" level-unlocked ").Append(s_levelUnlockedSandboxParts.Call(null, type, SampleLevel))
+					.Append(" unlocked ").Append(UnlockedSandboxPartCount(type))
+					.Append(" level ").Append(LevelSandboxPartCount(type, SampleLevel))
+					.Append(" level-unlocked ").Append(LevelUnlockedSandboxPartCount(type, SampleLevel))
 					.Append(" last-used ").Append(LastUsedPartIndex(type))
 					.Append('\n');
 			}
@@ -471,9 +474,9 @@ namespace RiseAndSwine.TestSupport
 					text.Append("set");
 				}
 				text.Append(" | ").Append(s_sandboxParts.Call(null, value))
-					.Append(", ").Append(s_unlockedSandboxParts.Call(null, value))
-					.Append(", ").Append(s_levelSandboxParts.Call(null, value, SampleLevel))
-					.Append(", ").Append(s_levelUnlockedSandboxParts.Call(null, value, SampleLevel));
+					.Append(", ").Append(UnlockedSandboxPartCount(value))
+					.Append(", ").Append(LevelSandboxPartCount(value, SampleLevel))
+					.Append(", ").Append(LevelUnlockedSandboxPartCount(value, SampleLevel));
 				text.Append(" | ").Append(s_raceLevelPart.Call(null, value, SampleRaceLevel));
 				s_setRaceLevelPart.Call(null, value, SampleRaceLevel, value % 2 == 1);
 				text.Append(" > ").Append(s_raceLevelPart.Call(null, value, SampleRaceLevel));
@@ -502,8 +505,10 @@ namespace RiseAndSwine.TestSupport
 			// through the overloads that take the enum. Level data could hold
 			// either in a part box or in a level's parts to unlock, which write
 			// their keys through these overloads and the part box's tutorial key.
-			// The last used skin key has no enum overload since I2-6b; the
-			// column reads the key its removed overload read (LastUsedPartIndex).
+			// The last used skin key, the level sandbox count and both unlocked
+			// counts have no enum overload since I2-6b; their columns read the
+			// keys the removed overloads read (LastUsedPartIndex and the
+			// *SandboxPartCount helpers).
 			text.Append("== part keys of the enum overloads\n");
 			foreach (int value in new[] { PartValues().Max(), UndefinedPart })
 			{
@@ -511,9 +516,9 @@ namespace RiseAndSwine.TestSupport
 					.Append(" | ").Append(s_addSandboxParts.Call(null, value, value, true))
 					.Append(", ").Append(s_addLevelSandboxParts.Call(null, value, SampleLevel, value + 1, true))
 					.Append(" | ").Append(s_sandboxParts.Call(null, value))
-					.Append(", ").Append(s_unlockedSandboxParts.Call(null, value))
-					.Append(", ").Append(s_levelSandboxParts.Call(null, value, SampleLevel))
-					.Append(", ").Append(s_levelUnlockedSandboxParts.Call(null, value, SampleLevel))
+					.Append(", ").Append(UnlockedSandboxPartCount(value))
+					.Append(", ").Append(LevelSandboxPartCount(value, SampleLevel))
+					.Append(", ").Append(LevelUnlockedSandboxPartCount(value, SampleLevel))
 					.Append(" | ").Append(LastUsedPartIndex(value));
 				var host = new GameObject("Part box sample") { hideFlags = HideFlags.HideAndDontSave };
 				try
@@ -1112,6 +1117,42 @@ namespace RiseAndSwine.TestSupport
 			}
 			var saveName = (SaveName)s_saveNameOfValue.Invoke(null, new[] { Part(value) });
 			return UserSettings.GetInt(SettingsKeys.LastUsedCustomPart(saveName), 0);
+		}
+
+		// GameProgress.GetUnlockedSandboxPartCount and the level
+		// GetSandboxPartCount and GetUnlockedSandboxPartCount of a part value.
+		// A value with an ID calls the ID overload. MAX and a number no member
+		// has read the key of their enum name with the same default, as the
+		// enum overloads I2-6b removed did: no game code reads them any more,
+		// so their bodies are kept here.
+		private static object UnlockedSandboxPartCount(int value)
+		{
+			if (HasId(value))
+			{
+				return s_unlockedSandboxParts.Call(null, value);
+			}
+			var saveName = (SaveName)s_saveNameOfValue.Invoke(null, new[] { Part(value) });
+			return GameProgressData().GetInt(ProgressKeys.SandboxPartsUnlocked(saveName), 0);
+		}
+
+		private static object LevelSandboxPartCount(int value, string levelName)
+		{
+			if (HasId(value))
+			{
+				return s_levelSandboxParts.Call(null, value, levelName);
+			}
+			var saveName = (SaveName)s_saveNameOfValue.Invoke(null, new[] { Part(value) });
+			return GameProgressData().GetInt(ProgressKeys.LevelSandboxParts(levelName, saveName), 0);
+		}
+
+		private static object LevelUnlockedSandboxPartCount(int value, string levelName)
+		{
+			if (HasId(value))
+			{
+				return s_levelUnlockedSandboxParts.Call(null, value, levelName);
+			}
+			var saveName = (SaveName)s_saveNameOfValue.Invoke(null, new[] { Part(value) });
+			return GameProgressData().GetInt(ProgressKeys.LevelSandboxPartsUnlocked(levelName, saveName), 0);
 		}
 
 		private static void Invoke(MethodInfo method, object target)

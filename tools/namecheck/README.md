@@ -480,9 +480,10 @@ renamed what is left of the enum, the nested `BasePart.PartType`, to the
 top-level `LegacyPartType`. It stays only where old data or old code is read:
 the table between it and resource IDs, contraption XML, the types whose
 serialized fields still hold the integer (until I2-7b), the parsing of
-`PartOrder.bytes` and the app config, SimHost, the cheat menu (`part_MAX`)
-and the enum overloads of the sandbox part counts it calls. (I2-6b removed
-the enum overloads only the I2-1b and I2-4 samples called.)
+`PartOrder.bytes` and the app config, SimHost, the cheat menu (`part_MAX`),
+and the enum overloads of `AddSandboxParts` and `GetSandboxPartCount` that
+the cheat menu and the serialized part fields call. (I2-6b removed the enum
+overloads only the I2-1b and I2-4 samples called.)
 `known-part-type-uses.txt` is that boundary, a fixed allowlist: one
 `path|count|reason` line per file that may name the enum, with how many
 references it has and why. The references are counted in `Assets/Scripts`,
