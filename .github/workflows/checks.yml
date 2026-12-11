@@ -115,6 +115,10 @@ jobs:
         if: needs.plan.outputs.format-selftests == 'yes'
         run: dotnet run --project tools/analysis/FindClassifier/FindClassifier.csproj -c Release -- self-test
 
+      - name: Game API inventory self-test
+        if: needs.plan.outputs.format-selftests == 'yes'
+        run: dotnet run --project tools/analysis/GameApi/GameApi.csproj -c Release -- self-test
+
       - name: Check the workflows with actionlint
         if: needs.plan.outputs.actionlint == 'yes'
         shell: bash

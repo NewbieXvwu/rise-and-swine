@@ -13,9 +13,11 @@ namespace NameCheck;
 /// pattern with a string literal, the literals distinct ignoring case (a
 /// table's Parse ignores case), and a last arm `_ => ((int)value).ToString()`
 /// for an undefined value, which Enum.ToString() writes as its number.
-/// `new SaveName(…)` appears nowhere else, and neither does
-/// `default(SaveName)`, whose text is null, so a save name is always a
-/// table's text. The enums are int enums, which the last arm casts. The
+/// `new SaveName(…)` appears nowhere else but in LegacyPartIds.SaveName (the
+/// resource IDs note, I2-5d), whose text is a row of the frozen part table
+/// (LegacyPartIdTable) or, for a value without a row, the enum member name
+/// the part keys were built from; `default(SaveName)`, whose text is null,
+/// appears nowhere, so a save name is always a table's text. The enums are int enums, which the last arm casts. The
 /// tables are snapshotted as `Table value = literal`, by number and not by
 /// member name: renaming a member changes nothing, and editing a literal or
 /// renumbering a member is a snapshot change.
@@ -34,6 +36,30 @@ internal static class SaveNameTables
 		SavesNamespace + ".PartTierSaveNames",
 		SavesNamespace + ".ExperienceSaveNames",
 	];
+
+	private const string PartTableName = "RiseAndSwine.Parts.LegacyPartIds";
+	private const string PartSaveNameMethod = "SaveName";
+
+	// The parameter of each of the two LegacyPartIds.SaveName methods: a
+	// part's ID, or the enum value for the keys only it can name (MAX).
+	private static readonly string[] PartSaveNameParameters =
+	[
+		"RiseAndSwine.Modding.ResourceId",
+		"RiseAndSwine.Parts.BasePart.PartType",
+	];
+
+	/// <summary>
+	/// Whether a method is one of the two LegacyPartIds.SaveName methods,
+	/// matched by their whole signature, whose result is a part's save name:
+	/// the BasePart.PartType member name the part keys use. Another overload
+	/// of the same name is neither a save name nor allowed to make one.
+	/// </summary>
+	public static bool IsPartSaveName(IMethodSymbol method) =>
+		method.Name == PartSaveNameMethod && method.IsStatic && !method.IsGenericMethod &&
+		method.ContainingType?.OriginalDefinition.ToDisplayString() == PartTableName &&
+		method.ReturnType.ToDisplayString() == SaveNameType &&
+		method.Parameters is [{ RefKind: RefKind.None, IsParams: false } parameter] &&
+		PartSaveNameParameters.Contains(parameter.Type.ToDisplayString(), StringComparer.Ordinal);
 
 	public static bool IsTable(ITypeSymbol? type) =>
 		type != null && Tables.Contains(type.OriginalDefinition.ToDisplayString(), StringComparer.Ordinal);
@@ -71,9 +97,10 @@ internal static class SaveNameTables
 						 node.IsKind(SyntaxKind.DefaultLiteralExpression)))
 			{
 				var made = semantic.GetTypeInfo(creation);
-				if ((made.ConvertedType ?? made.Type)?.ToDisplayString() == SaveNameType && !InTableOf(creation, semantic))
+				if ((made.ConvertedType ?? made.Type)?.ToDisplayString() == SaveNameType && !InTableOf(creation, semantic) &&
+					!(creation is BaseObjectCreationExpressionSyntax && InPartSaveName(creation, semantic)))
 				{
-					problems.Add($"{relative}:{Line(creation)}: `{Text(creation)}` makes a SaveName outside a name table's Of; take the text from a table ({nameof(SaveNameTables)})");
+					problems.Add($"{relative}:{Line(creation)}: `{Text(creation)}` makes a SaveName outside a name table's Of or LegacyPartIds.SaveName; take the text from a table ({nameof(SaveNameTables)})");
 				}
 			}
 		}
@@ -83,6 +110,10 @@ internal static class SaveNameTables
 		}
 		return lines;
 	}
+
+	private static bool InPartSaveName(SyntaxNode node, SemanticModel semantic) =>
+		node.FirstAncestorOrSelf<MethodDeclarationSyntax>() is { } method &&
+		semantic.GetDeclaredSymbol(method) is { } symbol && IsPartSaveName(symbol);
 
 	private static bool InTableOf(SyntaxNode node, SemanticModel semantic) =>
 		node.FirstAncestorOrSelf<MethodDeclarationSyntax>() is { } method &&

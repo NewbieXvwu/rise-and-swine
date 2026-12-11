@@ -180,10 +180,41 @@ class PlanRulesTest(unittest.TestCase):
             "Assets/Scripts/Game/Nested/Nested.asmdef", "Assets/Scripts/Game/X.asmref", "Assets/csc.rsp",
             "Packages/manifest.json", "Packages/com.example.local/Runtime/A.cs", "ProjectSettings/ProjectSettings.asset",
             "ProjectSettings/AudioManager.asset", "Assets/Plugins/Generator.dll", "Assets/Plugins/Generator.dll.meta",
-            "Assets/Textures/A.png.meta",
+            "Assets/Textures/A.png.meta", "ProjectSettings/ProjectVersion.txt",
         ]), ["Assets/Plugins/Generator.dll", "Assets/Plugins/Generator.dll.meta", "Assets/Scripts/Game/Nested/Nested.asmdef",
              "Assets/Scripts/Game/X.asmref", "Assets/csc.rsp", "Packages/com.example.local/Runtime/A.cs", "Packages/manifest.json",
-             "ProjectSettings/ProjectSettings.asset"])
+             "ProjectSettings/ProjectSettings.asset", "ProjectSettings/ProjectVersion.txt"])
+
+    def test_player_configurations_include_the_build_scripts_defines(self):
+        # The replay and capture players add defines to a macOS player; code
+        # only they compile (RS_PLAYER_REPLAY) must be in a compared configuration.
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            dag = os.path.join(folder, "Library", "Bee", "artifacts", "200000P.dag")
+            os.makedirs(dag)
+            with open(os.path.join(dag, "Assembly-CSharp.rsp"), "w", encoding="utf-8") as f:
+                f.write("-define:UNITY_STANDALONE_OSX\n-define:UNITY_STANDALONE\n-define:ENABLE_MONO\n")
+            listed = os.path.join(folder, "player-defines.txt")
+            with open(listed, "w", encoding="utf-8") as f:
+                f.write("# header\nCaptureBuild DEVELOPMENT_BUILD\nIosReleaseBuild\nMacReplayBuild RS_PLAYER_REPLAY\nOther RS_PLAYER_REPLAY\n")
+            checked_in = compare_il.PLAYER_DEFINE_SETS
+            compare_il.PLAYER_DEFINE_SETS = listed
+            try:
+                self.assertEqual(compare_il.player_define_sets(), [("DEVELOPMENT_BUILD",), ("RS_PLAYER_REPLAY",)])
+                self.assertEqual(sorted(compare_il.player_defines(folder, "200000P")), ["ios-il2cpp", "macos-il2cpp"])
+                configurations = compare_il.player_defines(folder, "200000P", define_sets=True)
+            finally:
+                compare_il.PLAYER_DEFINE_SETS = checked_in
+            self.assertEqual(sorted(configurations), ["ios-il2cpp", "macos-il2cpp", "macos-il2cpp+DEVELOPMENT_BUILD", "macos-il2cpp+RS_PLAYER_REPLAY"])
+            replay = configurations["macos-il2cpp+RS_PLAYER_REPLAY"]
+            self.assertIn("RS_PLAYER_REPLAY", replay)
+            self.assertIn("ENABLE_IL2CPP", replay)
+            self.assertNotIn("ENABLE_MONO", replay)
+            self.assertNotIn("RS_PLAYER_REPLAY", configurations["macos-il2cpp"])
+            self.assertNotIn("RS_PLAYER_REPLAY", configurations["ios-il2cpp"])
+            self.assertEqual(compare_il.player_platform("macos-il2cpp+RS_PLAYER_REPLAY"), "macOSStandalone")
+        # The checked-in list is read the same way: the replay player is in it.
+        self.assertIn(("RS_PLAYER_REPLAY",), compare_il.player_define_sets())
 
     def test_compile_inputs_checked_without_a_snapshot(self):
         # A live Unity project has no manifest.json: base and head are still compared.
@@ -234,6 +265,66 @@ class GitPathsTest(unittest.TestCase):
                                  [["A", "Assets/关卡/A.cs"]])
             finally:
                 compare_il.ROOT = old
+
+
+class ResolveStackedTest(unittest.TestCase):
+    OWNERS = {"Assets/Scripts/Game/Construction/Contraption.cs": "Assembly-CSharp", "Assets/Scripts/Game/Menus/GadgetButton.cs": "Assembly-CSharp",
+              "Assets/Plugins/Editor/Foo.cs": "Assembly-CSharp-Editor-firstpass"}
+    PRIMARY = ("RiseAndSwine.Construction.Contraption", True, False)
+
+    def declarations(self, **parts):
+        found = {"Assets/Scripts/Game/Construction/Contraption.cs": [self.PRIMARY, ("RiseAndSwine.Construction.Contraption.Kind", False, True)],
+                 "Assets/Plugins/Editor/Foo.cs": [("Foo", True, False)]}
+        found.update({k.replace("__", "/").replace("_", "."): v for k, v in parts.items()})
+        return found
+
+    def test_base_part_files_the_snapshot_lacks(self):
+        parts = ["Assets/Scripts/Game/Construction/Contraption.Parts.cs", "Assets/Scripts/Game/Construction/Contraption.Boosts.cs"]
+        declarations = self.declarations()
+        for part in parts:
+            # A nested type inside the partial type is part of it.
+            declarations[part] = [self.PRIMARY, ("RiseAndSwine.Construction.Contraption.Cache", False, True)]
+        extras, problems = compare_il.resolve_stacked(self.OWNERS, list(self.OWNERS) + parts, declarations)
+        self.assertEqual(problems, [])
+        self.assertEqual(extras, {"Assembly-CSharp": sorted(parts)})
+
+    def test_part_goes_to_its_primary_files_assembly(self):
+        # Unity 6.7 puts Assets/Plugins/Editor in the Editor firstpass
+        # assembly beside an Assets/Plugins .asmdef (GPT's repro on #444):
+        # the DAG's assembly of the primary file decides, not folders.
+        part = "Assets/Plugins/Editor/Foo.Part.cs"
+        declarations = self.declarations()
+        declarations[part] = [("Foo", True, False)]
+        extras, problems = compare_il.resolve_stacked(self.OWNERS, list(self.OWNERS) + [part], declarations)
+        self.assertEqual(problems, [])
+        self.assertEqual(extras, {"Assembly-CSharp-Editor-firstpass": [part]})
+
+    def test_base_that_is_the_snapshot(self):
+        self.assertEqual(compare_il.resolve_stacked(self.OWNERS, list(self.OWNERS), self.declarations()), ({}, []))
+
+    def test_base_file_that_is_not_a_part(self):
+        _, problems = compare_il.resolve_stacked(self.OWNERS, list(self.OWNERS) + ["Assets/Scripts/Game/Construction/Gadget.cs"], self.declarations())
+        self.assertIn("not a part file", problems[0])
+
+    def test_part_of_a_type_the_snapshot_does_not_compile(self):
+        _, problems = compare_il.resolve_stacked(self.OWNERS, list(self.OWNERS) + ["Assets/Scripts/Game/Construction/Widget.Parts.cs"],
+                                                 self.declarations())
+        self.assertIn("no Assets/Scripts/Game/Construction/Widget.cs", problems[0])
+
+    def test_file_named_like_a_part_with_an_unrelated_class(self):
+        # GPT's repro: DeviceInfo.Extra.cs declaring only `class Unrelated`.
+        part = "Assets/Scripts/Game/Construction/Contraption.Extra.cs"
+        for declared in ([("Unrelated", False, False)], [self.PRIMARY, ("Unrelated", False, False)],
+                         [("RiseAndSwine.Construction.Contraption", False, False)], [("Other", True, False)], []):
+            declarations = self.declarations()
+            declarations[part] = declared
+            _, problems = compare_il.resolve_stacked(self.OWNERS, list(self.OWNERS) + [part], declarations)
+            self.assertEqual(len(problems), 1, declared)
+            self.assertIn("is named like a part of", problems[0])
+
+    def test_snapshot_file_the_base_lacks(self):
+        _, problems = compare_il.resolve_stacked(self.OWNERS, list(self.OWNERS)[1:], self.declarations())
+        self.assertIn("which the base does not have", problems[0])
 
 
 if __name__ == "__main__":

@@ -1,2 +1,3 @@
 magic-number|10
 missing-summary|1
+silent-lookup|7

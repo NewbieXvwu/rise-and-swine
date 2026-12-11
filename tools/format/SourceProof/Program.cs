@@ -9,6 +9,7 @@ namespace SourceProof;
 //   SourceProof paths --base DLL --head DLL --method TYPE::NAME [--head-method TYPE::NAME] [--search DIR ...] [--print]
 //   SourceProof generated --root DIR FILE...
 //   SourceProof symbols --root DIR FILE...
+//   SourceProof partials --root DIR FILE...
 //   SourceProof self-test
 //
 // `tokens` compares two checkouts file by file; FILE paths are relative to
@@ -45,6 +46,8 @@ namespace SourceProof;
 // is one, 2 on bad arguments. `generated` prints the files that Roslyn reads
 // as `generated_code = true` from the .editorconfig files under DIR.
 // `symbols` prints the preprocessor symbols that `#if` and `#elif` test.
+// `partials` prints each file's type declarations and whether each is
+// `partial` (see Partials).
 // `self-test` runs the proofs on small cases they must accept or reject.
 internal static class Program
 {
@@ -134,6 +137,8 @@ internal static class Program
 			return root == null ? Usage() : Generated.Run(root, files);
 		if (args[0] == "symbols")
 			return root == null ? Usage() : Symbols.Run(root, files);
+		if (args[0] == "partials")
+			return root == null ? Usage() : Partials.Run(root, files);
 		if (baseArg == null || headArg == null)
 			return Usage();
 		switch (args[0])
@@ -172,6 +177,7 @@ internal static class Program
 		Console.Error.WriteLine("       SourceProof paths --base DLL --head DLL --method TYPE::NAME [--head-method TYPE::NAME] [--search DIR ...] [--print]");
 		Console.Error.WriteLine("       SourceProof generated --root DIR [--files-from LIST] FILE...");
 		Console.Error.WriteLine("       SourceProof symbols --root DIR [--files-from LIST] FILE...");
+		Console.Error.WriteLine("       SourceProof partials --root DIR [--files-from LIST] FILE...");
 		Console.Error.WriteLine("       SourceProof self-test");
 		return 2;
 	}
