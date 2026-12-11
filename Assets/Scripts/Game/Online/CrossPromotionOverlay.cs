@@ -41,7 +41,7 @@ namespace RiseAndSwine.Online
 
 		public void OpenUrl(URLManager.LinkType linkType)
 		{
-			Singleton<URLManager>.Instance.OpenURL(linkType);
+			Singleton<URLManager>.Instance.OpenUrl(linkType);
 		}
 
 		public void CloseDialog()

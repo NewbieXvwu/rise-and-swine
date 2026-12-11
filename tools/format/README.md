@@ -988,6 +988,13 @@ python3 -I tools/format/compare_il.py --player-dag 200000P --player-define-sets 
     --base <parent> --head <split> --work /tmp/format-il
 ```
 
+Both sides compile from the snapshot's source lists, and only the head may
+add files to them, so the base must be a commit the snapshot compiles. A
+slice stacked on another split that has not merged yet (its parent already
+has part files the snapshot lacks) is proved from the last commit the
+snapshot compiles, usually the branch point from `main`: the proof then
+covers every split since, together.
+
 Every C# file the head adds is compiled into the assembly Unity compiles it
 into (see "New files"), sorted into its sources by path.
 

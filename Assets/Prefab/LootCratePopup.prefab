@@ -885,10 +885,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -2520079164691315282}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: GoToMainMenu
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0

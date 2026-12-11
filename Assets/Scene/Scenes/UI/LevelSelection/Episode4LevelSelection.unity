@@ -7407,10 +7407,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 105047906}
-  messageTargetObject: {fileID: 111}
-  targetComponent: LevelSelector
-  methodToInvoke: LoadOpeningCutscene
-  messageParameter: Episode3_Start
   eventToSend:
     m_event:
       m_eventType: 0
@@ -7545,10 +7541,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 2127258046}
-  messageTargetObject: {fileID: 0}
-  targetComponent: MainMenu
-  methodToInvoke: OpenShop
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -7757,10 +7749,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -8233,10 +8221,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1415592367}
-  messageTargetObject: {fileID: 111}
-  targetComponent: LevelSelector
-  methodToInvoke: GoToEpisodeSelection
-  messageParameter: Episode1_Start
   eventToSend:
     m_event:
       m_eventType: 0
@@ -8505,10 +8489,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 14735910}
-  messageTargetObject: {fileID: 111}
-  targetComponent: LevelSelector
-  methodToInvoke: LoadEndingCutscene
-  messageParameter: Episode3_End
   eventToSend:
     m_event:
       m_eventType: 0
@@ -8689,10 +8669,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 252637155}
-  messageTargetObject: {fileID: 111}
-  targetComponent: LevelSelector
-  methodToInvoke: NextPage
-  messageParameter: Episode1_Start
   eventToSend:
     m_event:
       m_eventType: 0
@@ -8966,10 +8942,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 657569294}
-  messageTargetObject: {fileID: 111}
-  targetComponent: LevelSelector
-  methodToInvoke: PreviousPage
-  messageParameter: Episode1_Start
   eventToSend:
     m_event:
       m_eventType: 0
@@ -9308,10 +9280,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0

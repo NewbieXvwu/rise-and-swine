@@ -677,7 +677,7 @@ namespace RiseAndSwine.Menus
 					// The key is built from the serialized enum, so a value without
 					// an ID (MAX, a number no member has) keeps its own key.
 					GameProgress.AddSandboxParts(partCount.PartType, partCount.Count, true);
-					m_unlockedPart = LegacyPartIds.ToId(partCount.PartType);
+					m_unlockedPart = partCount.Id;
 				}
 				string sandboxToOpenForCurrentLevel = Singleton<GameManager>.Instance.SandboxToOpenForCurrentLevel;
 				if (sandboxToOpenForCurrentLevel != string.Empty)
