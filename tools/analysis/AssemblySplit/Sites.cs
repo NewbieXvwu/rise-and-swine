@@ -168,6 +168,20 @@ internal static class Sites
 		Check("a disabled branch's string is found", DisabledNames("#if FOO\nvar t = System.Type.GetType(\"T,Assembly-CSharp\");\n#endif\n").Count == 1);
 		Check("a disabled branch's comment is found too", DisabledNames("#if FOO\n// loads Assembly-CSharp by name\n#endif\n").Count == 1);
 		Check("a disabled branch naming only Assembly-CSharp-Editor is not", DisabledNames("#if FOO\nvar t = \"Assembly-CSharp-Editor\";\n#endif\n").Count == 0);
+		var plan = new[]
+		{
+			new PlannedAssembly("Vendored", "Assets/Scripts/Assembly-CSharp", Array.Empty<string>(), ""),
+			new PlannedAssembly(Groups.Game, "Assets/Scripts/Game", Array.Empty<string>(), ""),
+			new PlannedAssembly("Replay", "Assets/Scripts/Game/Replay", Array.Empty<string>(), ""),
+			new PlannedAssembly("Replay.Deep", "Assets/Scripts/Game/Replay/Deep", Array.Empty<string>(), ""),
+		};
+		Check("a folder inside Game belongs to the assembly planned there, the nearest one",
+			Groups.NestedOwner(plan, "Assets/Scripts/Game/Replay/SimHost.cs") == "Replay"
+			&& Groups.NestedOwner(plan, "Assets/Scripts/Game/Replay/Deep/X.cs") == "Replay.Deep");
+		Check("Game's own folder, a sibling with the same prefix and other folders are not nested",
+			Groups.NestedOwner(plan, "Assets/Scripts/Game/Core/GameTime.cs") == null
+			&& Groups.NestedOwner(plan, "Assets/Scripts/Game/ReplayX/A.cs") == null
+			&& Groups.NestedOwner(plan, "Assets/Scripts/Assembly-CSharp/MentalTools/BezierCurve.cs") == null);
 		Console.WriteLine(failures == 0 ? "AssemblySplit self-test passed." : $"AssemblySplit self-test failed ({failures}).");
 		return failures == 0 ? 0 : 1;
 	}
@@ -294,6 +308,9 @@ internal static class Sites
 	{
 		["Assets/Tests/AnimationEditor/GameTypeByName.cs"] = 1,
 		["Assets/Tests/PlayModeSmoke/Editor/StaticStateResetTests.cs"] = 2,
+		// FirstParty's name comparison: Game, which its RiseAndSwine. prefix
+		// test covers as well; the follow-up drops the redundant comparison.
+		["Assets/Scripts/Game/TestSupport/PartFieldSampleTestSupport.cs"] = 1,
 	};
 
 	// Text that names Assembly-CSharp in prose and stays for the follow-up
