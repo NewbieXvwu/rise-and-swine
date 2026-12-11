@@ -91,6 +91,10 @@ jobs:
         if: needs.plan.outputs.format-selftests == 'yes'
         run: dotnet run --project tools/format/RenameMembers/RenameMembers.csproj -c Release -- --self-test
 
+      - name: Partial split self-test
+        if: needs.plan.outputs.format-selftests == 'yes'
+        run: dotnet run --project tools/format/SplitPartial/SplitPartial.csproj -c Release -- --self-test
+
       - name: Namespace pass self-test
         if: needs.plan.outputs.format-selftests == 'yes'
         run: dotnet run --project tools/format/NamespacePass/NamespacePass.csproj -c Release -- --self-test
@@ -106,6 +110,14 @@ jobs:
       - name: Assembly split scan self-test
         if: needs.plan.outputs.format-selftests == 'yes'
         run: dotnet run --project tools/analysis/AssemblySplit/AssemblySplit.csproj -c Release -- self-test
+
+      - name: Find inventory self-test
+        if: needs.plan.outputs.format-selftests == 'yes'
+        run: dotnet run --project tools/analysis/FindClassifier/FindClassifier.csproj -c Release -- self-test
+
+      - name: Game API inventory self-test
+        if: needs.plan.outputs.format-selftests == 'yes'
+        run: dotnet run --project tools/analysis/GameApi/GameApi.csproj -c Release -- self-test
 
       - name: Check the workflows with actionlint
         if: needs.plan.outputs.actionlint == 'yes'

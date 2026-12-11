@@ -10,17 +10,17 @@ namespace RiseAndSwine.Ui
 		private void Awake()
 		{
 			SetAsPersistant();
-			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
-			EventManager.Connect(new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoaded));
-			EventManager.Connect(new EventManager.OnEvent<LoadLevelEvent>(OnLoadlevel));
-			EventManager.Connect(new EventManager.OnEvent<UIEvent>(OnReceivedUIEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
+			EventManager.Connect(this, new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoaded));
+			EventManager.Connect(this, new EventManager.OnEvent<LoadLevelEvent>(OnLoadlevel));
+			EventManager.Connect(this, new EventManager.OnEvent<UIEvent>(OnReceivedUIEvent));
 			states = new Dictionary<Condition, bool>();
 			for (int index = 0; index < Enum.GetNames(typeof(Condition)).Length; index++)
 			{
 				states.Add((Condition)index, false);
 			}
-			states[ComplexVisibilityManager.Condition.Always] = true;
-			states[ComplexVisibilityManager.Condition.IsOdyssey] = Singleton<BuildCustomizationLoader>.instance.IsOdyssey;
+			states[Condition.Always] = true;
+			states[Condition.IsOdyssey] = Singleton<BuildCustomizationLoader>.instance.IsOdyssey;
 			listeners = new Dictionary<IComplexVisibilityObject, bool>();
 		}
 
@@ -38,83 +38,83 @@ namespace RiseAndSwine.Ui
 			switch (eventType)
 			{
 				case UIEvent.Type.OpenedLootWheel:
-					SwitchCondition(ComplexVisibilityManager.Condition.LootWheelOpen, true);
+					SwitchCondition(Condition.LootWheelOpen, true);
 					break;
 				case UIEvent.Type.ClosedLootWheel:
-					SwitchCondition(ComplexVisibilityManager.Condition.LootWheelOpen, false);
+					SwitchCondition(Condition.LootWheelOpen, false);
 					break;
 				case UIEvent.Type.OpenedSnoutCoinShop:
-					SwitchCondition(ComplexVisibilityManager.Condition.SnoutCoinShopOpen, true);
+					SwitchCondition(Condition.SnoutCoinShopOpen, true);
 					break;
 				case UIEvent.Type.ClosedSnoutCoinShop:
-					SwitchCondition(ComplexVisibilityManager.Condition.SnoutCoinShopOpen, false);
+					SwitchCondition(Condition.SnoutCoinShopOpen, false);
 					break;
 				case UIEvent.Type.OpenedLootCrateDialog:
-					SwitchCondition(ComplexVisibilityManager.Condition.LootCrateDialogOpen, true);
+					SwitchCondition(Condition.LootCrateDialogOpen, true);
 					break;
 				case UIEvent.Type.ClosedLootCrateDialog:
-					SwitchCondition(ComplexVisibilityManager.Condition.LootCrateDialogOpen, false);
+					SwitchCondition(Condition.LootCrateDialogOpen, false);
 					break;
 				default:
 					if (eventType != UIEvent.Type.OpenIapMenu)
 					{
 						if (eventType == UIEvent.Type.CloseIapMenu)
 						{
-							SwitchCondition(ComplexVisibilityManager.Condition.ShopOpen, false);
+							SwitchCondition(Condition.ShopOpen, false);
 						}
 					}
 					else
 					{
-						SwitchCondition(ComplexVisibilityManager.Condition.ShopOpen, true);
+						SwitchCondition(Condition.ShopOpen, true);
 					}
 					break;
 				case UIEvent.Type.OpenedMainMenuPromo:
-					SwitchCondition(ComplexVisibilityManager.Condition.MainMenuPromo, true);
+					SwitchCondition(Condition.MainMenuPromo, true);
 					break;
 				case UIEvent.Type.ClosedMainMenuPromo:
-					SwitchCondition(ComplexVisibilityManager.Condition.MainMenuPromo, false);
+					SwitchCondition(Condition.MainMenuPromo, false);
 					break;
 				case UIEvent.Type.OpenedPurchaseConfirmation:
-					SwitchCondition(ComplexVisibilityManager.Condition.PurchaseProductConfirmation, true);
+					SwitchCondition(Condition.PurchaseProductConfirmation, true);
 					break;
 				case UIEvent.Type.ClosedPurchaseConfirmation:
-					SwitchCondition(ComplexVisibilityManager.Condition.PurchaseProductConfirmation, false);
+					SwitchCondition(Condition.PurchaseProductConfirmation, false);
 					break;
 				case UIEvent.Type.OpenedNotificationPopup:
-					SwitchCondition(ComplexVisibilityManager.Condition.NotificationPopupOpen, true);
+					SwitchCondition(Condition.NotificationPopupOpen, true);
 					break;
 				case UIEvent.Type.ClosedNotificationPopup:
-					SwitchCondition(ComplexVisibilityManager.Condition.NotificationPopupOpen, false);
+					SwitchCondition(Condition.NotificationPopupOpen, false);
 					break;
 				case UIEvent.Type.ShopLockedScreen:
-					SwitchCondition(ComplexVisibilityManager.Condition.ShopLockedScreen, true);
+					SwitchCondition(Condition.ShopLockedScreen, true);
 					break;
 				case UIEvent.Type.ShopUnlockedScreen:
-					SwitchCondition(ComplexVisibilityManager.Condition.ShopLockedScreen, false);
+					SwitchCondition(Condition.ShopLockedScreen, false);
 					break;
 				case UIEvent.Type.OpenedCakeRaceUnlockedPopup:
-					SwitchCondition(ComplexVisibilityManager.Condition.CakeRaceUnlockDialogOpen, true);
+					SwitchCondition(Condition.CakeRaceUnlockDialogOpen, true);
 					break;
 				case UIEvent.Type.ClosedCakeRaceUnlockedPopup:
-					SwitchCondition(ComplexVisibilityManager.Condition.CakeRaceUnlockDialogOpen, false);
+					SwitchCondition(Condition.CakeRaceUnlockDialogOpen, false);
 					break;
 				case UIEvent.Type.OpenedDailyChallengeDialog:
-					SwitchCondition(ComplexVisibilityManager.Condition.DailyChallengeDialogOpen, true);
+					SwitchCondition(Condition.DailyChallengeDialogOpen, true);
 					break;
 				case UIEvent.Type.ClosedDailyChallengeDialog:
-					SwitchCondition(ComplexVisibilityManager.Condition.DailyChallengeDialogOpen, false);
+					SwitchCondition(Condition.DailyChallengeDialogOpen, false);
 					break;
 				case UIEvent.Type.OpenedWorkshopIntroduction:
-					SwitchCondition(ComplexVisibilityManager.Condition.WorkshopIntroductionOpen, true);
+					SwitchCondition(Condition.WorkshopIntroductionOpen, true);
 					break;
 				case UIEvent.Type.ClosedWorkshopIntroduction:
-					SwitchCondition(ComplexVisibilityManager.Condition.WorkshopIntroductionOpen, false);
+					SwitchCondition(Condition.WorkshopIntroductionOpen, false);
 					break;
 				case UIEvent.Type.OpenedPurchaseRoadHogsParts:
-					SwitchCondition(ComplexVisibilityManager.Condition.PurchaseRoadHogsPartsOpen, true);
+					SwitchCondition(Condition.PurchaseRoadHogsPartsOpen, true);
 					break;
 				case UIEvent.Type.ClosedPurchaseRoadHogsParts:
-					SwitchCondition(ComplexVisibilityManager.Condition.PurchaseRoadHogsPartsOpen, false);
+					SwitchCondition(Condition.PurchaseRoadHogsPartsOpen, false);
 					break;
 			}
 		}
@@ -134,25 +134,25 @@ namespace RiseAndSwine.Ui
 			switch (state)
 			{
 				case GameManager.GameState.MainMenu:
-					SwitchCondition(ComplexVisibilityManager.Condition.InMainMenu, newState);
+					SwitchCondition(Condition.InMainMenu, newState);
 					break;
 				case GameManager.GameState.EpisodeSelection:
-					SwitchCondition(ComplexVisibilityManager.Condition.InEpisodeSelection, newState);
+					SwitchCondition(Condition.InEpisodeSelection, newState);
 					break;
 				case GameManager.GameState.LevelSelection:
-					SwitchCondition(ComplexVisibilityManager.Condition.InLevelSelection, newState);
+					SwitchCondition(Condition.InLevelSelection, newState);
 					break;
 				case GameManager.GameState.Level:
-					SwitchCondition(ComplexVisibilityManager.Condition.InLevel, newState);
+					SwitchCondition(Condition.InLevel, newState);
 					break;
 				case GameManager.GameState.KingPigFeeding:
-					SwitchCondition(ComplexVisibilityManager.Condition.InKingPigFeed, newState);
+					SwitchCondition(Condition.InKingPigFeed, newState);
 					break;
 				case GameManager.GameState.WorkShop:
-					SwitchCondition(ComplexVisibilityManager.Condition.InWorkshop, newState);
+					SwitchCondition(Condition.InWorkshop, newState);
 					break;
 				case GameManager.GameState.CakeRaceMenu:
-					SwitchCondition(ComplexVisibilityManager.Condition.InCakeRaceMenu, newState);
+					SwitchCondition(Condition.InCakeRaceMenu, newState);
 					break;
 			}
 		}
@@ -169,12 +169,12 @@ namespace RiseAndSwine.Ui
 			{
 				if (state == LevelManager.GameState.CakeRaceCompleted)
 				{
-					SwitchCondition(ComplexVisibilityManager.Condition.CakeRaceCompleteScreen, newState);
+					SwitchCondition(Condition.CakeRaceCompleteScreen, newState);
 				}
 			}
 			else
 			{
-				SwitchCondition(ComplexVisibilityManager.Condition.LevelCompleteScreen, newState);
+				SwitchCondition(Condition.LevelCompleteScreen, newState);
 			}
 		}
 

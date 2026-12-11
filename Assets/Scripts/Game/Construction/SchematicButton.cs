@@ -86,7 +86,7 @@ namespace RiseAndSwine.Construction
 					toggleList[i].transform.position = origPositions[i];
 				}
 			}
-			EventManager.Connect(new EventManager.OnEvent<UIEvent>(OnReceivedEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<UIEvent>(OnReceivedEvent));
 		}
 
 		private void OnDisable()

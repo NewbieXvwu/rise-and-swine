@@ -127,7 +127,7 @@ namespace RiseAndSwine.Construction
 		{
 			PositionClearAndPlayButtons();
 			m_lastMoveTime = Time.time;
-			EventManager.Connect<GameTimePaused>(new EventManager.OnEvent<GameTimePaused>(ReceiveGameTimePaused));
+			EventManager.Connect<GameTimePaused>(this, new EventManager.OnEvent<GameTimePaused>(ReceiveGameTimePaused));
 			KeyListener.keyPressed += HandleKeyPressed;
 		}
 
@@ -204,8 +204,8 @@ namespace RiseAndSwine.Construction
 
 		private void Awake()
 		{
-			EventManager.Connect<UIEvent>(new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
-			EventManager.Connect<CustomizePartUI.PartCustomizationEvent>(new EventManager.OnEvent<CustomizePartUI.PartCustomizationEvent>(OnPartCustomization));
+			EventManager.Connect<UIEvent>(this, new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
+			EventManager.Connect<CustomizePartUI.PartCustomizationEvent>(this, new EventManager.OnEvent<CustomizePartUI.PartCustomizationEvent>(OnPartCustomization));
 			int columnIndex = 0;
 			int rowIndex = 0;
 			int acceptedPartCount = 0;
@@ -243,10 +243,10 @@ namespace RiseAndSwine.Construction
 								partDesc.customPartIndex = 0;
 								if (WPFMonoBehaviour.levelManager.IsSandbox && !(WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode))
 								{
-									int unlockedSandboxPartCount = GameProgress.GetUnlockedSandboxPartCount(basePart.m_partType);
+									int unlockedSandboxPartCount = GameProgress.GetUnlockedSandboxPartCount(basePart.Id);
 									if (unlockedSandboxPartCount > 0)
 									{
-										GameProgress.SetUnlockedSandboxPartCount(basePart.m_partType, 0);
+										GameProgress.SetUnlockedSandboxPartCount(basePart.Id, 0);
 										ConstructionUI.PartDesc sandboxPartDesc = new ConstructionUI.PartDesc();
 										sandboxPartDesc.part = partDesc.part;
 										sandboxPartDesc.maxCount = unlockedSandboxPartCount;
@@ -254,10 +254,10 @@ namespace RiseAndSwine.Construction
 										m_unlockedParts.Add(sandboxPartDesc);
 										partDesc.maxCount -= unlockedSandboxPartCount;
 									}
-									unlockedSandboxPartCount = GameProgress.GetUnlockedSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, basePart.m_partType);
+									unlockedSandboxPartCount = GameProgress.GetUnlockedSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, basePart.Id);
 									if (unlockedSandboxPartCount > 0)
 									{
-										GameProgress.SetUnlockedSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, basePart.m_partType, 0);
+										GameProgress.SetUnlockedSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, basePart.Id, 0);
 										ConstructionUI.PartDesc scenePartDesc = new ConstructionUI.PartDesc();
 										scenePartDesc.part = partDesc.part;
 										scenePartDesc.maxCount = unlockedSandboxPartCount;
@@ -415,10 +415,10 @@ namespace RiseAndSwine.Construction
 								partDesc.customPartIndex = 0;
 								if (WPFMonoBehaviour.levelManager.IsSandbox)
 								{
-									int unlockedSandboxPartCount = GameProgress.GetUnlockedSandboxPartCount(basePart.m_partType);
+									int unlockedSandboxPartCount = GameProgress.GetUnlockedSandboxPartCount(basePart.Id);
 									if (unlockedSandboxPartCount > 0)
 									{
-										GameProgress.SetUnlockedSandboxPartCount(basePart.m_partType, 0);
+										GameProgress.SetUnlockedSandboxPartCount(basePart.Id, 0);
 										sandboxUnlockedParts.Add(new ConstructionUI.PartDesc
 										{
 											part = partDesc.part,
@@ -432,10 +432,10 @@ namespace RiseAndSwine.Construction
 										unlockedCount += unlockedSandboxPartCount;
 										WPFMonoBehaviour.levelManager.TotalAvailableParts += unlockedSandboxPartCount;
 									}
-									unlockedSandboxPartCount = GameProgress.GetUnlockedSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, basePart.m_partType);
+									unlockedSandboxPartCount = GameProgress.GetUnlockedSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, basePart.Id);
 									if (unlockedSandboxPartCount > 0)
 									{
-										GameProgress.SetUnlockedSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, basePart.m_partType, 0);
+										GameProgress.SetUnlockedSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, basePart.Id, 0);
 										sandboxUnlockedParts.Add(new ConstructionUI.PartDesc
 										{
 											part = partDesc.part,

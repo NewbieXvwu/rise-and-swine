@@ -109,7 +109,7 @@ namespace RiseAndSwine.Construction
 			{
 				CreateTestPartList();
 			}
-			EventManager.Connect<CustomizePartUI.PartCustomizationEvent>(new EventManager.OnEvent<CustomizePartUI.PartCustomizationEvent>(OnPartCustomized));
+			EventManager.Connect<CustomizePartUI.PartCustomizationEvent>(this, new EventManager.OnEvent<CustomizePartUI.PartCustomizationEvent>(OnPartCustomized));
 		}
 
 		private void OnDestroy()
@@ -191,7 +191,7 @@ namespace RiseAndSwine.Construction
 					foreach (GameObject gameObject in m_gameData.m_parts)
 					{
 						ResourceId partId = gameObject.GetComponent<BasePart>().Id;
-						if (LegacyPartIds.SaveName(partId) == text3)
+						if (LegacyPartIds.SaveName(partId).ToString() == text3)
 						{
 							key = partId;
 							break;
@@ -261,9 +261,9 @@ namespace RiseAndSwine.Construction
 										};
 									}
 								}
-								else if (!GameProgress.GetRaceLevelPartUnlocked(currentLevelIdentifier, part.m_partType.ToString()))
+								else if (!GameProgress.GetRaceLevelPartUnlocked(currentLevelIdentifier, part.Id))
 								{
-									GameProgress.SetRaceLevelPartUnlocked(currentLevelIdentifier, part.m_partType.ToString(), true);
+									GameProgress.SetRaceLevelPartUnlocked(currentLevelIdentifier, part.Id, true);
 									flag2 = true;
 								}
 								break;
@@ -322,7 +322,7 @@ namespace RiseAndSwine.Construction
 			{
 				if (partDesc2 != null && !(partDesc2.part == null))
 				{
-					int lastUsedPartIndex = CustomizationManager.GetLastUsedPartIndex(partDesc2.part.m_partType);
+					int lastUsedPartIndex = CustomizationManager.GetLastUsedPartIndex(partDesc2.part.Id);
 					if (lastUsedPartIndex > 0)
 					{
 						OnPartCustomized(new CustomizePartUI.PartCustomizationEvent(partDesc2.part.Id, lastUsedPartIndex));

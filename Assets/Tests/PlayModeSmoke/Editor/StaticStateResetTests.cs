@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -201,7 +201,7 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 
 		// Generic types register their reset when they are initialized
 		// (StaticState.ResetOnPlay): one closed Singleton<T> and one event type's
-		// handler list stand for the rest.
+		// handler list and owned entry count stand for the rest.
 		private static List<Slot> GenericSlots()
 		{
 			Assembly game = AppDomain.CurrentDomain.GetAssemblies().Single(a => a.GetName().Name == "Assembly-CSharp");
@@ -216,6 +216,7 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 			{
 				new Slot(singleton.MakeGenericType(owner).GetField("instance", BindingFlags.Static | BindingFlags.NonPublic), $"Singleton<{owner.Name}>.instance"),
 				new Slot(handlers.GetField("handler", BindingFlags.Static | BindingFlags.Public), $"EventManager+EventTypeManager<{eventType.Name}>.handler"),
+				new Slot(handlers.GetField("OwnedCount", BindingFlags.Static | BindingFlags.Public), $"EventManager+EventTypeManager<{eventType.Name}>.OwnedCount"),
 			};
 			foreach (Slot slot in slots)
 			{

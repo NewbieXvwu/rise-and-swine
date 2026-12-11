@@ -28,7 +28,7 @@ namespace RiseAndSwine.Menus
 			{
 				m_notConnectedBubble.SetActive(!SettingsPopup.s_optionsBubbleShowed);
 			}
-			EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
+			EventManager.Connect(this, new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
 		}
 
 		protected override void OnEnable()

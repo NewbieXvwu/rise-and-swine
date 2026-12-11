@@ -59,3 +59,91 @@ split the compiler enforces the graph. A planned assembly that is already
 split out (the two third-party assemblies, H4f) has no sources left in
 `Assembly-CSharp`; `compile` uses Unity's own compilation of it from the
 snapshot, which the others then reference.
+
+`--plan JSON` reads another plan than `plan.json`. `plan-2a.json` is H5 step
+2a's (`docs/plans/phase-h5.md`): the split plus `RiseAndSwine.SpineBake`,
+`RiseAndSwine.Replay` and `RiseAndSwine.TestSupport` out of Game. A planned
+assembly whose folder is inside Game's or Desktop's takes that folder, as its
+asmdef will; the files that change folder are placed by hand:
+
+```sh
+$SPLIT graph --root . --player-dag 200000P --plan tools/analysis/AssemblySplit/plan-2a.json \
+    --place PhysicsReplay.cs=RiseAndSwine.Replay --place ReplayFixture.cs=RiseAndSwine.Game
+```
+
+Its `NOT ALLOWED` edges are the cuts each move makes first; its internal
+members are what `InternalsVisibleTo` must open. Like the rest of the tool it
+reads `Assembly-CSharp`, so it measures the moves only until the H4d split
+lands; the first move after it needs a source-assembly option first.
+
+# Find inventory (H5 step 3a)
+
+`FindClassifier/` lists every `Transform.Find` and `GameObject.Find` call in
+game code (`Assets/Scripts/Game`) with the hazards it found for turning the
+call into a serialized reference: what someone migrating a subsystem's
+lookups by hand (see [the H5 plan](../../docs/plans/phase-h5.md), 3a) has to
+check first. **A site without a hazard is not proven safe**; the report's
+first section says what the tool does not see. The directory keeps its name
+from when it tried to prove sites safe to migrate by tool, which was
+rejected (`.agents/notes/rejected/architecture/2026-12-11-static-find-auto-migration.md`).
+
+The call sites, their receivers and what the code does at run time come from
+Roslyn, bound against the name checker's Unity stub
+(`tools/namecheck/StyleUnityApi.cs`). Changes to the hierarchy in run-time
+code (re-parent, rename, destroy, reorder, deactivate) are tied to the sites
+they can reach by the component the changed object carries and by the
+prefabs and scenes it can come from (`Origins.cs`); a change in another type
+that neither bounds is listed once, by folder, rather than on every site.
+Prefabs and scenes are read with the name checker's YAML reader
+(`tools/namecheck/UnityYaml.cs`) and resolved into GameObject hierarchies,
+nested prefab instances of the baked levels included. Neither needs Unity.
+The decision note is
+`.agents/notes/proposed/architecture/2026-12-10-transform-find-classifier.md`.
+
+```sh
+dotnet run --project tools/analysis/FindClassifier/FindClassifier.csproj -c Release -- inventory --root . --out docs/reports/find-inventory.md
+dotnet run --project tools/analysis/FindClassifier/FindClassifier.csproj -c Release -- self-test
+```
+
+The report ([docs/reports/find-inventory.md](../../docs/reports/find-inventory.md))
+is a snapshot; regenerate it before migrating a subsystem's lookups.
+`inventory` exits with 1 when a prefab or scene could not be read.
+The self-test runs the tool on a fixture repository whose Find calls carry
+their expected first hazard, or `none`, in an `// expect:` comment.
+
+# Game API inventory (H5 step 4)
+
+`GameApi/` lists the public and protected surface of the game's code
+(`Assets/Scripts/Game`) by subsystem folder, for the step that adds a Game
+API snapshot and reshapes Game's names, properties and fields
+([the H5 plan](../../docs/plans/phase-h5.md), step 4; decision note
+`.agents/notes/proposed/architecture/2026-12-11-game-api-shaping.md`). For
+each type and member it records how far its uses reach (its own type, its
+folder, another game folder, or code that is not in `RiseAndSwine.Game` once
+H4d S and step 2a are done: Desktop, the Editor assembly, the tests and the
+infrastructure 2a moves out; a file 2a moves out on its own, such as
+`Core/PhysicsReplay.cs`, uses its old folder from outside) and what binds its name: Unity messages and
+serialized fields, serializers, level data, assets, animation, reflection and
+test strings, script GUIDs, overrides of members declared outside Game.
+
+Every assembly is bound with Unity's own compiler inputs (a compile-input
+snapshot, as `AssemblySplit` and `RenameMembers` read them), so a use from
+the Editor assembly binds as Unity binds it; the macOS player's compilation
+says what is Editor-only. What data names comes from the rename tool's
+guards (`tools/format/RenameMembers/NameGuards.cs`, `ReflectionUses.cs`) and
+the name checker's lookups (`Program.CheckAll`), compiled into the tool, not
+copied: namecheck must pass first.
+
+```sh
+dotnet run --project tools/analysis/GameApi/GameApi.csproj -c Release -- inventory --root . --out docs/reports/game-api-inventory.md [--members FILE.tsv]
+dotnet run --project tools/analysis/GameApi/GameApi.csproj -c Release -- self-test
+```
+
+The report ([docs/reports/game-api-inventory.md](../../docs/reports/game-api-inventory.md))
+is a snapshot; its first section says what it does not see. The tool warns
+when the compile-input snapshot is of another revision than the checkout's
+`HEAD`: the code is still the checkout's, but a file added, removed or moved
+since, or a changed `.asmdef`, needs a new snapshot. `--members` writes one
+tab-separated line per type and member for the PRs that act on it. The self-test runs the inventory on a fixture of a game assembly, an
+Editor assembly that references it and a test assembly that only names it
+in strings.

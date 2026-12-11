@@ -28,11 +28,11 @@ namespace RiseAndSwine.Rewards
 		private void RefreshButtonImage()
 		{
 			State buttonState = m_buttonState;
-			if (buttonState != RewardIcon.State.NotAvailable)
+			if (buttonState != State.NotAvailable)
 			{
-				if (buttonState != RewardIcon.State.ClaimNow)
+				if (buttonState != State.ClaimNow)
 				{
-					if (buttonState == RewardIcon.State.Claimed)
+					if (buttonState == State.Claimed)
 					{
 						m_disabledSprite.SetActive(true);
 						m_claimNowSprite.SetActive(false);

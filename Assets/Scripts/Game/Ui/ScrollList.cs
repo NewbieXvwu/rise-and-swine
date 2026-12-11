@@ -229,7 +229,7 @@ namespace RiseAndSwine.Ui
 			button.transform.localScale *= m_buttonScale;
 			button.SetListener(this);
 			m_buttons.Add(button.gameObject);
-			PlaceButtons(ScrollList.Action.Place);
+			PlaceButtons(Action.Place);
 		}
 
 		public void RemoveButton(Widget button)
@@ -237,7 +237,7 @@ namespace RiseAndSwine.Ui
 			button.SetListener(null);
 			m_buttons.Remove(button.gameObject);
 			Destroy(button.gameObject);
-			PlaceButtons(ScrollList.Action.Place);
+			PlaceButtons(Action.Place);
 		}
 
 		private float ScreenWidth()
@@ -310,7 +310,7 @@ namespace RiseAndSwine.Ui
 			m_scrollVelocity = 0f;
 			m_onLeftBorder = false;
 			m_onRightBorder = false;
-			PlaceButtons(ScrollList.Action.Place);
+			PlaceButtons(Action.Place);
 			SetBorderStates();
 		}
 
@@ -339,7 +339,7 @@ namespace RiseAndSwine.Ui
 			m_scrollTargetSet = false;
 			m_onLeftBorder = false;
 			m_onRightBorder = false;
-			PlaceButtons(ScrollList.Action.Place);
+			PlaceButtons(Action.Place);
 			TrackpadInput.ClaimScroll();
 		}
 
@@ -381,7 +381,7 @@ namespace RiseAndSwine.Ui
 					m_scrollTargetSet = false;
 				}
 				m_scrollOffset = Mathf.Lerp(m_scrollTargetStart, m_scrollTargetOffset, easedProgress);
-				PlaceButtons(ScrollList.Action.Place);
+				PlaceButtons(Action.Place);
 			}
 			if (m_dragging)
 			{
@@ -410,7 +410,7 @@ namespace RiseAndSwine.Ui
 						m_scrollHistory.Dequeue();
 					}
 					m_scrollHistory.Enqueue(new ScrollInfo(Time.time, m_scrollOffset));
-					PlaceButtons(ScrollList.Action.Place);
+					PlaceButtons(Action.Place);
 				}
 				if (!m_dragDirectionDetected && Vector3.Distance(m_dragStart, pointerWorldPosition) > 0.5f)
 				{
@@ -440,12 +440,12 @@ namespace RiseAndSwine.Ui
 				}
 				m_scrollOffset += inertiaDelta;
 				m_scrollVelocity *= FloatMath.Pow(InertiaDampingPerFrame, Time.deltaTime / ReferenceFrameSeconds);
-				PlaceButtons(ScrollList.Action.Place);
+				PlaceButtons(Action.Place);
 			}
 			SetBorderStates();
 			if (m_updatePlacement)
 			{
-				PlaceButtons(ScrollList.Action.Place);
+				PlaceButtons(Action.Place);
 				m_updatePlacement = false;
 			}
 		}
@@ -463,7 +463,7 @@ namespace RiseAndSwine.Ui
 		{
 			if (m_buttonPrefab)
 			{
-				PlaceButtons(ScrollList.Action.DrawGizmos);
+				PlaceButtons(Action.DrawGizmos);
 			}
 			if (!Application.isPlaying && m_fillScreenWidth)
 			{
@@ -492,7 +492,7 @@ namespace RiseAndSwine.Ui
 					{
 						m_scrollOffset = 0f;
 						m_scrollVelocity = 0f;
-						PlaceButtons(ScrollList.Action.Place);
+						PlaceButtons(Action.Place);
 					}
 					m_leftButton.SetActive(false);
 					m_rightButton.SetActive(false);
@@ -517,7 +517,7 @@ namespace RiseAndSwine.Ui
 					m_scrollVelocity = 0f;
 					EnableScrollButtonLeft(false);
 					m_onLeftBorder = true;
-					PlaceButtons(ScrollList.Action.Place);
+					PlaceButtons(Action.Place);
 				}
 				else if (!m_onLeftBorder)
 				{
@@ -532,7 +532,7 @@ namespace RiseAndSwine.Ui
 					m_scrollVelocity = 0f;
 					EnableScrollButtonRight(false);
 					m_onRightBorder = true;
-					PlaceButtons(ScrollList.Action.Place);
+					PlaceButtons(Action.Place);
 				}
 				else if (!m_onRightBorder)
 				{
@@ -604,7 +604,7 @@ namespace RiseAndSwine.Ui
 
 		private void PlaceButtons(Action action)
 		{
-			if (action == ScrollList.Action.Place)
+			if (action == Action.Place)
 			{
 				m_horizontalCount = m_buttons.Count;
 				m_scrollAreaWidth = ScreenWidth() - ScrollButtonsWidthFactor * m_scrollButtonWidth;
@@ -628,13 +628,13 @@ namespace RiseAndSwine.Ui
 			firstButtonPosition.y += (float)(m_usedRows - 1) * m_offset.y;
 			Vector3 buttonPosition = firstButtonPosition;
 			int buttonCount = count;
-			if (action == ScrollList.Action.Place)
+			if (action == Action.Place)
 			{
 				buttonCount = m_buttons.Count;
 			}
 			for (int buttonIndex = 0; buttonIndex < buttonCount; buttonIndex++)
 			{
-				if (action == ScrollList.Action.Place)
+				if (action == Action.Place)
 				{
 					m_buttons[buttonIndex].transform.position = buttonPosition;
 				}

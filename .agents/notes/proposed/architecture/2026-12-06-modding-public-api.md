@@ -34,7 +34,7 @@ Status: proposed
 
 - `RiseAndSwine.Messages`（`MessageDispatch` 和 9 个接收接口）是游戏内部对旧 `SendMessage` 的强类型替代，名字受"Names are data"第 4 条约束，不进稳定 API，也不进快照。
 - 不加 `[ModApi]` 标记（`modding.md` 的"Game 里实际公开的成员"）。一个成员要么在稳定 API 里，要么不在；中间层只有承诺、没有检查，一个用户也用不上。
-- Game 里的 `internal`：H4d 那 19 个测试和截图钩子保持 `internal`，靠 `InternalsVisibleTo("RiseAndSwine.Desktop")` 供 Desktop 使用（与 H4d 一致）。不为模组把它们改成 public，也不为"收窄 API"把 Game 的 public 成员改成 `internal`：Harmony 的 `AccessTools` 按反射找成员，不看可见性，收窄只会产生大量改动，模组作者什么也得不到。模组要在编译期调用 Game 的 `internal` 成员，就自己用反射，或者在构建时用 publicizer，后果自负。（[H5 计划](../../../../docs/plans/phase-h5.md)第 4 步会重新审视"不收窄"这一点，届时另写笔记取代它，并回应这里的理由。）
+- Game 里的 `internal`：H4d 那 19 个测试和截图钩子保持 `internal`，靠 `InternalsVisibleTo("RiseAndSwine.Desktop")` 供 Desktop 使用（与 H4d 一致）。不为模组把它们改成 public，也不为"收窄 API"把 Game 的 public 成员改成 `internal`：Harmony 的 `AccessTools` 按反射找成员，不看可见性，收窄只会产生大量改动，模组作者什么也得不到。模组要在编译期调用 Game 的 `internal` 成员，就自己用反射，或者在构建时用 publicizer，后果自负。（[Game API 塑形](2026-12-11-game-api-shaping.md)在 H5 第 4 步复核了这一点并维持：Game 保持 public，类型一级改 `internal` 已否掉，因为它让类型化的 Harmony 补丁编译不过；那篇另加 Game 全公开面的快照 `game-api.txt`，让公开面的每次变化都是评审过的差异，但它不是承诺，SemVer 仍只给 Modding。）
 
 ### 程序集与依赖方向
 
@@ -187,14 +187,14 @@ public sealed class ModServices
   - 规则：(1) 生成的公开面（不含首行）与快照不同 → 报错，提示运行 `--update-snapshots` 并升版本号；(2) `ModdingApi.Version` 的字符串字面量（从语法树取）与快照首行不同 → 报错；(3) 与合并基点的快照比较（`check.py` 已经把 `merge-base` 作为 `--style-base` 传给 namecheck，`StyleChecks.cs:230` 用 `git show` 读基点文件，这里复用）。两边都去掉首行再做差异，算破坏性改动的情况：有删除的行，且没有一条新增的行是它的"放宽"（`obsolete`、`obsolete-error`、`constraint` 行的删除不算：取消弃用、去掉约束不破坏谁）；新增的 `constraint` 行比基点同一个类型参数的约束多了一项，或者给基点里已有的类型或方法的一个原本没有约束的类型参数加了约束；新增的行属于基点里已有的 `interface`（成员或继承的接口，`serialized`、`obsolete` 行除外）；新增的行是基点里已有的类上带 `abstract` 的成员（Roslyn 的 `IsAbstract`）；新增 `obsolete-error`（枚举成员也算）。"放宽"指同一种类、同一所属类型、同一角色、去掉可见性和修饰符之后声明相同，修饰符不变或只去掉了 `sealed`，可见性不变或变宽（`protected` < `protected internal` < `public`）；变宽只对不带 `virtual`/`abstract`/`override` 的成员算放宽，因为模组里的 `override` 还是旧的可见性，会编译失败。为了能这样比较，行里的可见性和修饰符由检查自己按固定顺序写在最前面，泛型约束拆成单独的 `constraint` 行（类型是 `where T : …`，方法是"方法声明 where T : …"）。新类型里的成员（包括新接口的成员）只是新增。破坏性改动要求 0.x 升次版本号、1.x 以后升主版本号；快照有其他任何变化（新增、放宽、取消弃用）时，0.x 至少升修订号、1.x 以后至少升次版本号；公开面没有变化时，版本号可以不动，也可以单调递增（行为修复）；版本号回退一律报错。基点上没有快照文件时：Git 看得出快照是从别的路径挪过来的（`git mv`），就读基点的旧路径；基点已经有这个检查（`tools/namecheck/ModdingApiChecks.cs`）却找不到快照，报错，不能悄悄跳过比较；两者都没有（第一次引入）时只做 (1)(2)。序列化字段行给 `[SerializeReference]` 字段加上标记，因为它和按值序列化在资源里的存法不同，两者互换算破坏性改动。
   - `--self-test` 的破坏用例：删一个 public 方法不升版本号；加一个方法不升版本号；接口加成员只升修订号；抽象类加 `abstract` 方法只升修订号；把 `AnimationPlayback` 的一个 `[SerializeField]` 字段改名；改一个枚举数值；签名里用一个存根没有的 Unity 类型；版本号回退。不应报错的用例：把 Modding 里的文件移到子目录；只改方法体；只改 `internal` 成员；给 `[Serializable]` 类型加一个 `[NonSerialized]` 字段；给抽象类加带空实现的 `virtual` 方法并升修订号（0.x）。A1 另加了：改公开面不更新快照、升版本号不更新快照、`#if` 里的公开方法、用 `.asmref` 把一个目录加进程序集、新增类型或取消弃用却不升版本号、给方法或枚举成员加 `[Obsolete(error)]`、把 `protected virtual` 方法改成 `public`、加约束、给类加 `sealed`（后几项都只升修订号）、基点有检查却丢了快照、1.0 以后新增只升修订号、删除只升次版本号（都报错）；没有变化、弃用一个成员、新类型带接口、新枚举成员、去掉 `[Obsolete(error)]`、把不可重写的 `protected` 方法改成 `public`、去掉 `sealed`、去掉约束（都升修订号）、删方法并升次版本号、`git mv` 过的快照照样对照基点、1.0 以后新增升次版本号、删除升主版本号、只修行为升修订号、Modding 目录里自带 `.asmdef` 的子目录（都不报错）。基点用例在自测的临时仓库里提交一份带探针接口、抽象类和枚举的快照，每个用例像作者那样重新生成快照后再检查。
 - 不另写 API 变更日志文件：快照文件的 git 历史和 PR 描述已经给出逐条差异，一个用户不需要第二份。
-- `harmony-targets.txt`（每个版本公布 Game 的可打补丁方法签名差异）推迟到里程碑 10。H3 统一命名、I2、I3 期间 Game 的签名一直在变，现在公布的差异全是噪音，而模组作者只有维护者自己。到时可以复用同一个 Roslyn 生成器，换一个程序集就行。
+- `harmony-targets.txt`（每个版本公布 Game 的可打补丁方法签名差异）不在本篇做。H3 统一命名、I2、I3 期间 Game 的签名一直在变，现在公布的差异全是噪音，而模组作者只有维护者自己。[Game API 塑形](2026-12-11-game-api-shaping.md)把第一份提前到 H5 第 4d 步名字稳定之后生成；按版本公布差异、改名留转发桩仍从里程碑 10 开始。到时可以复用同一个 Roslyn 生成器，换一个程序集就行。
 
 ### 明确不做（本篇范围外）
 
 - IL2CPP 上的代码模组（各平台的提示由 I5 负责）；剥离方法体的 Game 引用程序集和 SDK 模板（I5 C3）。
 - 可替换的服务（语义见上，第一版不提供）、模组之间的服务表、可否决事件。
-- `[ModApi]` 标记、`harmony-targets.txt`（里程碑 10）、API 变更日志文件。
-- 把 Game 的 public 成员改成 `internal`，或为模组公开 Game 的 `internal` 成员。
+- `[ModApi]` 标记、`harmony-targets.txt`（第一份在 H5 第 4d 步之后，按版本的差异从里程碑 10 起）、API 变更日志文件。
+- 为"收窄 API"把 Game 的 public 类型或成员改成 `internal`，或为模组公开 Game 的 `internal` 成员。（[Game API 塑形](2026-12-11-game-api-shaping.md)维持这一条：类型一级的 `internal` 已否掉；只在自己类型或目录里用到的个别成员可以顺手收窄，那是风格整理，不是 API 决定。）
 - 把存档 DTO（`ContraptionDataset` 等，H3e）、`UIEvent`、`RiseAndSwine.Messages` 放进稳定 API。
 - `Registry.Override`、`Localizer.RegisterTable`、清单和加载顺序：它们属于 I5（L4–L6、L1）。
 
@@ -217,13 +217,13 @@ public sealed class ModServices
 | A3 `feat/modding-api-entry` | `Mod`、`ModContext`、`ModEvents`（订阅、`internal` 的 `Raise`、按模组隔离异常、快照遍历）、`IModEvent`、5 个公开事件、`LevelPhase`、`ModServices` 和两个服务接口、`InternalsVisibleTo`；Modding 的 EditMode 测试覆盖分发顺序、异常隔离、分发中途订阅和退订、`internal` 构造函数 | **H4d S**（`InternalsVisibleTo` 的目标程序集要存在）；I2-2（`ResourceId`）；**与 I5 C1 同批合并**（C1 等 I6） | EditMode；快照升到 `0.3.0`；本机检查 | S–M |
 | A4 `feat/modding-event-bridge` | Game 的 `ModEventHook<T>`、`EventManager.Send<T>` 里的一句调用、`ModEventBridge` 的 5 个转换器、`LevelPhase` 的 20 值映射测试；服务就绪点 S 的调用；由 C1 的加载器在 `OnLoaded` 之后安装桥接器；JIT 测试档案入口和 `noop` 测试模组 | **namespace pass**、**H4d S**、I2-5e（零件事件带 ID）、I3 的 `LevelDefinition`（关卡 ID）、I5 L2（会话种类，含 `-rsReplaySession` 判为自动化）；与 C1 同批 | `compare_il.py`：只有 `EventManager.Send<T>`、`SingletonSpawner.Initialize` 里的一句调用和新类型有差异；回放入口（Editor 回放、`-rsReplaySession` 播放器）断言会话是自动化、没有加载模组，严格回放哈希与原版基线相同（Editor 和 IL2CPP 回放播放器）；PlayMode：测试模组订阅全部 5 个事件走一关，事件序列符合预期、原版处理函数先于模组运行、模组抛异常不影响原版和其他模组；JIT 测试档案（见"回放与模组"）：`noop` 已加载并收到事件，试点关卡哈希与同一播放器的原版会话相同 | M |
 | A5 `feat/modding-services` | Game 侧 `ILocalization` 和 `ISettingsUi` 的实现、服务表的建立时机 | **H4d S**（设置面板移进 Game）；与 C1 同批 | EditMode：`Localization` 的结果与 `Localizer` 逐键相同；`capture.py --editor` 截图：模组的节出现在原有 6 节之后，原有 6 节不变；严格回放 | S–M |
-| A6 冻结 1.0 | `ModdingApi.Version = "1.0.0"`，`harmony-targets.txt` 生成器与基线 | 里程碑 10（公开开放模组） | 快照检查切到 1.x 规则 | S |
+| A6 冻结 1.0 | `ModdingApi.Version = "1.0.0"`，`harmony-targets.txt` 的发行基线（生成器和第一份在 H5 第 4d 步之后已有，见 [Game API 塑形](2026-12-11-game-api-shaping.md)） | 里程碑 10（公开开放模组） | 快照检查切到 1.x 规则 | S |
 
 ## 其他笔记的审计
 
 - [可模组化架构](2026-11-29-modding-architecture.md)：部分重叠。它持有阶段 I 的方向，本篇细化 I4，并改动 `modding.md` 的四处：事件不是把原版类型搬进 Modding，而是 Modding 自己的类型；服务表用带类型的属性，而不是 `Get<T>`/`Replace<T>`；第一版服务清单；`[ModApi]` 和 `harmony-targets.txt` 的时间。两篇互链。
 - [I5 模组加载器](2026-12-05-mod-loader.md)：部分重叠。本篇要求它改的下面七处已在 I5 L4 的 PR 里同步进那篇笔记：(1) 入口是抽象类 `Mod` 而不是 `IMod`；(2) `ModContext` 没有 `Harmony` 属性；(3) C1 的 `ctx.Storage` 改成 `ctx.DataDirectory`（同一个 `profiles/<档案>/modsave/<id>/` 目录，只给路径）；(4) `OnRegister`、`OnLoaded` 从"第一个场景之前"挪到服务就绪点 S，S 之前只加载程序集和校验类型，`OnRegister`/`OnLoaded` 抛异常按"到达主菜单之后的失败"处理（见"生命周期与服务就绪点"）；(5) 播放器的自动化判据加上 `-rsReplaySession`（`PhysicsReplay.cs:73-84` 的独立回放入口，`MacReplayBuild` 构建的播放器只带 `RS_PLAYER_REPLAY`），回放会话永远不加载模组；(6) L1 的兼容规则从"I4 冻结之前每次 API 变化都算不兼容"改成本篇的 0.x 规则：次版本号表示破坏性改动、修订号表示新增，`^0.3.0` 接受 `0.3.x`、拒绝 `0.4.0`；(7) `slice` 第 5 步的"一个服务替换"改成"一次服务查询加一个设置节"（第一版没有可替换的服务），并用 A4 的 `noop` 模组做 JIT 测试档案的对照。
-- H4d 程序集拆分（#291，`docs/h4d-assembly-split` 分支，未合并）：相关。它把"`internal` 的取舍"留给 I4，本篇的回答是：Game 的 `internal` 不动，`InternalsVisibleTo` 只给 Desktop；Modding 对 Game、ModLoader 开放。依赖图不变。
+- H4d 程序集拆分（#291，`docs/h4d-assembly-split` 分支，未合并）：相关。它把"`internal` 的取舍"留给 I4，本篇的回答是：Game 的 `internal` 不动，`InternalsVisibleTo` 只给 Desktop；Modding 对 Game、ModLoader 开放。依赖图不变。[Game API 塑形](2026-12-11-game-api-shaping.md)（H5 第 4 步）复核后维持这个回答：Game 保持 public，不在类型一级改 `internal`。
 - [I2 资源 ID](2026-12-05-resource-ids.md)：相关。它的 I2-2 往 Modding 加类型，从 A1 起要同步更新快照、升版本号；I2-5e 是零件事件的前置。
 - [H3e 存档 DTO](2026-12-05-save-dtos.md)：相关。这是 `IContraptionStorage` 不进第一版的理由之一（DTO 不进稳定 API）。
 - [桌面脚本后端](2026-12-05-desktop-scripting-backend.md)：相关。A3–A5 的时间跟它走。

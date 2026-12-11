@@ -35,7 +35,7 @@ namespace RiseAndSwine.Menus
 			GameObject pointerObject = Instantiate<GameObject>(pointerPrefab);
 			GameObject clickObject = Instantiate<GameObject>(clickPrefab);
 			clickObject.SetActive(false);
-			EventManager.Connect(new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(OnCraftingMachineEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(OnCraftingMachineEvent));
 			WorkshopIntro.OnPressedOk += new Action(OnPopupWatched);
 			pointer = new Tutorial.Pointer(pointerObject, clickObject);
 			SetupTutorials();
