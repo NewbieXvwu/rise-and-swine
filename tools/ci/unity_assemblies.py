@@ -6,13 +6,8 @@ the assembly these rules name, and a file the compile-input snapshot does not
 list goes there, as long as the snapshot compiles that assembly.
 
 The nearest folder with an .asmdef or .asmref decides, its path matched
-without case as Unity matches it, with one exception: a file in a folder named
-Editor below one of FIRSTPASS_FOLDERS goes to Assembly-CSharp-Editor-firstpass
-when that nearest folder is the firstpass folder or above it (Unity 6.7
-compiles Assets/Plugins/Editor there even beside an Assets/Plugins .asmdef,
-GPT's repro on #444); an .asmdef or .asmref between the firstpass folder and
-the file, in the Editor folder or below it included, still decides. An
-.asmref names its assembly by name or as GUID:<the .asmdef's GUID>. Without one, the predefined assemblies, as
+without case as Unity matches it. An .asmref names its assembly by name or as
+GUID:<the .asmdef's GUID>. Without one, the predefined assemblies, as
 UnityEditor's EditorBuildRules decides them on the ASCII-lowercased path
 (ScriptPathToLowerCase; Unity 6.7's UnityEditor.dll holds the prefixes below): a file
 under one of FIRSTPASS_FOLDERS at the top of Assets/ goes to
@@ -22,12 +17,22 @@ and every other file to Assembly-CSharp. Unity skips hidden files and folders,
 names ending in ~, and cvs folders, and imports no script under the
 NOT_SCRIPT_FOLDERS at the top of Assets/ (the lowercased prefixes the Unity
 6.7 Editor binary keeps next to its MonoImporter).
+
+Unity's AssemblyGraphBuilder does more with custom asmdefs than this model
+does: an .asmdef directly in Assets/ disables every predefined assembly, and an
+.asmdef or .asmref at or under a firstpass folder puts custom entries beside the
+Standard Assets firstpass references (only the predefined entries get the
+Editor-folder conversion). Modelling that would be a second copy of Unity's
+builder, so assign refuses those layouts instead of guessing, naming the
+.asmdef or .asmref and saying the layout is not modelled.
 """
 
 import json
 import re
 
 FIRSTPASS_FOLDERS = ("plugins", "standard assets", "pro standard assets", "iphone standard assets")
+FIRSTPASS_NAMES = {"plugins": "Assets/Plugins", "standard assets": "Assets/Standard Assets",
+                   "pro standard assets": "Assets/Pro Standard Assets", "iphone standard assets": "Assets/iPhone Standard Assets"}
 NOT_SCRIPT_FOLDERS = ("streamingassets", "webplayertemplates", "webgltemplates")
 
 
@@ -61,8 +66,11 @@ def assign(paths, read):
     returns a file's text, or None when it cannot be read. owner maps each
     visible .cs path to its assembly, asmdefs each assembly definition's name
     to its JSON, guids an .asmdef's GUID (from its .meta) to its name. Raises
-    ValueError for an .asmdef or .asmref that is not JSON, an .asmref without
-    a reference, and one whose GUID no .asmdef under Assets has.
+    ValueError for an .asmdef or .asmref that is not JSON, an .asmdef directly
+    in Assets/ or an .asmdef or .asmref at or under a firstpass folder (a
+    layout this model does not cover), an .asmref without a reference, and one
+    whose reference (a name or a GUID) no .asmdef under Assets has: package
+    asmdefs are not modelled.
     """
     paths = [p for p in paths if p.startswith("Assets/") and visible(p)
              and not (p.count("/") > 1 and p.split("/")[1].lower() in NOT_SCRIPT_FOLDERS)]
@@ -74,6 +82,7 @@ def assign(paths, read):
         folder, _, name = path.rpartition("/")
         lower = name.lower()
         if lower.endswith(".asmdef"):
+            check_modelled(path)
             data = parse(path, read(path))
             folder_owner[unity_lower(folder)] = data["name"]
             asmdefs[data["name"]] = data
@@ -82,15 +91,21 @@ def assign(paths, read):
             if match:
                 guids[match.group(1)] = data["name"]
         elif lower.endswith(".asmref"):
+            check_modelled(path)
             reference = parse(path, read(path)).get("reference")
             if not isinstance(reference, str) or not reference.strip():
                 raise ValueError(f"{path} names no assembly (its reference is {json.dumps(reference)})")
             asmrefs[unity_lower(folder)] = (path, reference.strip())
     for folder, (path, reference) in asmrefs.items():
         if reference.startswith("GUID:"):
-            if reference[len("GUID:"):] not in guids:
-                raise ValueError(f"{path} references {reference}, which no .asmdef under Assets has")
-            reference = guids[reference[len("GUID:"):]]
+            guid = reference[len("GUID:"):]
+            if guid not in guids:
+                raise ValueError(f"{path} references {reference}, which no .asmdef under Assets has; "
+                                 "package asmdefs are not modelled")
+            reference = guids[guid]
+        elif reference not in asmdefs:
+            raise ValueError(f"{path} references the assembly {reference!r}, which no .asmdef under Assets has; "
+                             "package asmdefs are not modelled")
         folder_owner[folder] = reference
 
     owner = {}
@@ -100,18 +115,21 @@ def assign(paths, read):
         folder = unity_lower(path.rpartition("/")[0])
         while folder not in folder_owner and "/" in folder:
             folder = folder.rpartition("/")[0]
-        owner[path] = predefined(path) if firstpass_editor(path, folder) else folder_owner.get(folder) or predefined(path)
+        owner[path] = folder_owner.get(folder) or predefined(path)
     return owner, asmdefs, guids
 
 
-def firstpass_editor(path, definition):
-    """Whether the .cs path is in an Editor folder below a firstpass folder and
-    definition, the lowercased folder of its nearest .asmdef or .asmref (or
-    "assets" when it has none), is that firstpass folder or above it."""
-    folders = unity_lower(path).split("/")[1:-1]
-    if not folders or folders[0] not in FIRSTPASS_FOLDERS or "editor" not in folders[1:]:
-        return False
-    return definition.count("/") <= 1
+def check_modelled(path):
+    """Refuse an .asmdef or .asmref layout these rules do not model (module docstring)."""
+    folder = unity_lower(path).rpartition("/")[0]
+    if folder == "assets":
+        raise ValueError(f"{path} is an assembly definition directly in Assets, where Unity disables every predefined "
+                         "assembly; unity_assemblies.py does not model that layout")
+    for firstpass in FIRSTPASS_FOLDERS:
+        prefix = "assets/" + firstpass
+        if folder == prefix or folder.startswith(prefix + "/"):
+            raise ValueError(f"{path} is at or under {FIRSTPASS_NAMES[firstpass]}, where Unity's custom assemblies sit "
+                             "beside the Standard Assets firstpass references; unity_assemblies.py does not model that layout")
 
 
 def parse(path, text):

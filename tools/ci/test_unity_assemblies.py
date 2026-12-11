@@ -69,8 +69,8 @@ class AssemblyDefinitionTests(unittest.TestCase):
             "Assets/Extra/E.cs": None,
             "Assets/Named/Named.asmref": json.dumps({"reference": "Inner"}),
             "Assets/Named/F.cs": None,
-            "Assets/Plugins/Lib/Lib.asmdef": json.dumps({"name": "Lib"}),
-            "Assets/Plugins/Lib/G.cs": None,
+            "Assets/Library/Lib/Lib.asmdef": json.dumps({"name": "Lib"}),
+            "Assets/Library/Lib/G.cs": None,
         }
 
     def test_the_nearest_definition_decides(self):
@@ -81,7 +81,7 @@ class AssemblyDefinitionTests(unittest.TestCase):
             "Assets/Runtime/Inner/Deep/D.cs": "Inner",
             "Assets/Extra/E.cs": "Runtime",
             "Assets/Named/F.cs": "Inner",
-            "Assets/Plugins/Lib/G.cs": "Lib",
+            "Assets/Library/Lib/G.cs": "Lib",
         })
 
     def test_a_definitions_folder_is_matched_without_case(self):
@@ -102,70 +102,60 @@ class AssemblyDefinitionTests(unittest.TestCase):
 
     def test_an_assembly_reference_that_names_no_assembly_is_an_error(self):
         # Not a silent fall back to the predefined assemblies.
-        for text in ("{}", '{"reference": ""}', '{"reference": "  "}', '{"reference": 3}', f'{{"reference": "GUID:{"f" * 32}"}}'):
+        for text in ("{}", '{"reference": ""}', '{"reference": "  "}', '{"reference": 3}',
+                     '{"reference": "Missing"}', f'{{"reference": "GUID:{"f" * 32}"}}'):
             files = dict(self.files(), **{"Assets/Odd/Odd.asmref": text, "Assets/Odd/A.cs": None})
             with self.subTest(text=text), self.assertRaises(ValueError) as raised:
                 assign(files)
             self.assertIn("Assets/Odd/Odd.asmref", str(raised.exception))
+        self.assertIn("package asmdefs are not modelled", str(raised.exception))
 
 
 class FirstpassEditorTests(unittest.TestCase):
     """Unity 6.7 compiles Assets/Plugins/Editor into Assembly-CSharp-Editor-firstpass
-    even beside an Assets/Plugins .asmdef (GPT's repro on #444)."""
-
-    def test_an_editor_folder_below_a_firstpass_definition(self):
-        files = {
-            "Assets/Plugins/Custom.asmdef": json.dumps({"name": "Custom"}),
-            "Assets/Plugins/A.cs": None,
-            "Assets/Plugins/Other/B.cs": None,
-            "Assets/Plugins/Editor/Tool.cs": None,
-            "Assets/Plugins/Editor/New/Tool.cs": None,
-            "Assets/Plugins/Lib/Editor/C.cs": None,
-            "Assets/Standard Assets/Standard.asmdef": json.dumps({"name": "Standard"}),
-            "Assets/Standard Assets/X/Editor/D.cs": None,
-            "Assets/Standard Assets/X/E.cs": None,
-            # Lowercased, as Unity compares paths.
-            "Assets/plugins/editor/F.cs": None,
-        }
-        self.assertEqual(assign(files), {
-            "Assets/Plugins/A.cs": "Custom",
-            "Assets/Plugins/Other/B.cs": "Custom",
-            "Assets/Plugins/Editor/Tool.cs": "Assembly-CSharp-Editor-firstpass",
-            "Assets/Plugins/Editor/New/Tool.cs": "Assembly-CSharp-Editor-firstpass",
-            "Assets/Plugins/Lib/Editor/C.cs": "Assembly-CSharp-Editor-firstpass",
-            "Assets/Standard Assets/X/Editor/D.cs": "Assembly-CSharp-Editor-firstpass",
-            "Assets/Standard Assets/X/E.cs": "Standard",
-            "Assets/plugins/editor/F.cs": "Assembly-CSharp-Editor-firstpass",
-        })
+    when no custom asmdef decides. An asmdef in that layout is refused: Unity
+    mixes custom asmdefs with the Standard Assets firstpass references, which
+    the simple predefined model does not show."""
 
     def test_a_brand_new_plugins_editor_folder(self):
         self.assertEqual(assign({"Assets/Plugins/Editor/Tool.cs": None}), {"Assets/Plugins/Editor/Tool.cs": "Assembly-CSharp-Editor-firstpass"})
 
-    def test_a_definition_above_the_firstpass_folder(self):
-        files = {"Assets/All.asmdef": json.dumps({"name": "All"}), "Assets/Plugins/Editor/Tool.cs": None, "Assets/Plugins/P.cs": None,
-                 "Assets/Scripts/Editor/E.cs": None}
-        self.assertEqual(assign(files), {"Assets/Plugins/Editor/Tool.cs": "Assembly-CSharp-Editor-firstpass", "Assets/Plugins/P.cs": "All",
-                                         "Assets/Scripts/Editor/E.cs": "All"})
+    def test_an_asmdef_directly_in_assets_is_refused(self):
+        files = {"Assets/All.asmdef": json.dumps({"name": "All"}), "Assets/Plugins/Editor/Tool.cs": None,
+                 "Assets/Plugins/P.cs": None, "Assets/Scripts/Editor/E.cs": None}
+        with self.assertRaises(ValueError) as raised:
+            assign(files)
+        self.assertIn("Assets/All.asmdef", str(raised.exception))
+        self.assertIn("does not model", str(raised.exception))
 
-    def test_a_definition_below_the_firstpass_folder_still_decides(self):
-        files = {
-            "Assets/Plugins/Custom.asmdef": json.dumps({"name": "Custom"}),
-            # Inside the Editor folder, or below it.
-            "Assets/Plugins/Editor/Tools.asmdef": json.dumps({"name": "Tools"}),
-            "Assets/Plugins/Editor/Tool.cs": None,
-            "Assets/Plugins/Other/Editor/Deep/Deep.asmref": json.dumps({"reference": "Tools"}),
-            "Assets/Plugins/Other/Editor/Deep/A.cs": None,
-            "Assets/Plugins/Other/Editor/B.cs": None,
-            # Between the firstpass folder and the Editor folder.
-            "Assets/Plugins/Lib/Lib.asmdef": json.dumps({"name": "Lib"}),
-            "Assets/Plugins/Lib/Editor/C.cs": None,
+    def test_an_asmdef_in_a_firstpass_folder_is_refused(self):
+        cases = {
+            "the firstpass folder": "Assets/Plugins/Custom.asmdef",
+            "below it": "Assets/Plugins/Lib/Lib.asmdef",
+            "the Editor folder": "Assets/Plugins/Editor/Tools.asmdef",
+            "Standard Assets": "Assets/Standard Assets/Standard.asmdef",
+            "Pro Standard Assets": "Assets/Pro Standard Assets/Pro.asmdef",
+            "iPhone Standard Assets": "Assets/iPhone Standard Assets/Ios.asmdef",
+            # Unity matches these folders without case, and the old quirk did too.
+            "another case": "Assets/plugins/editor/Tools.asmdef",
         }
-        self.assertEqual(assign(files), {
-            "Assets/Plugins/Editor/Tool.cs": "Tools",
-            "Assets/Plugins/Other/Editor/Deep/A.cs": "Tools",
-            "Assets/Plugins/Other/Editor/B.cs": "Assembly-CSharp-Editor-firstpass",
-            "Assets/Plugins/Lib/Editor/C.cs": "Lib",
-        })
+        for label, path in cases.items():
+            files = {path: json.dumps({"name": "Custom"}), "Assets/Plugins/Editor/Tool.cs": None}
+            with self.subTest(label), self.assertRaises(ValueError) as raised:
+                assign(files)
+            self.assertIn(path, str(raised.exception))
+            self.assertIn("does not model", str(raised.exception))
+
+    def test_an_asmref_in_a_firstpass_folder_is_refused(self):
+        files = {"Assets/Plugins/Lib/Lib.asmref": json.dumps({"reference": "Missing"}), "Assets/Plugins/Lib/A.cs": None}
+        with self.assertRaises(ValueError) as raised:
+            assign(files)
+        self.assertIn("Assets/Plugins/Lib/Lib.asmref", str(raised.exception))
+        self.assertIn("does not model", str(raised.exception))
+
+    def test_a_folder_whose_name_starts_like_a_firstpass_folder_is_not_one(self):
+        files = {"Assets/PluginsExtra/Custom.asmdef": json.dumps({"name": "Custom"}), "Assets/PluginsExtra/A.cs": None}
+        self.assertEqual(assign(files), {"Assets/PluginsExtra/A.cs": "Custom"})
 
     def test_only_firstpass_folders_at_the_top_of_assets(self):
         files = {"Assets/Scripts/Scripts.asmdef": json.dumps({"name": "Scripts"}), "Assets/Scripts/Plugins/Editor/A.cs": None}

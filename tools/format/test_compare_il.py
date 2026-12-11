@@ -90,19 +90,11 @@ class PlanRulesTest(unittest.TestCase):
             os.makedirs(dag)
             with open(os.path.join(dag, "Assembly-CSharp.rsp"), "w", encoding="utf-8") as f:
                 f.write("-define:UNITY_STANDALONE_OSX\n-define:UNITY_STANDALONE\n-define:ENABLE_MONO\n")
-            listed = os.path.join(folder, "player-defines.txt")
-            with open(listed, "w", encoding="utf-8") as f:
-                f.write("# header\nCaptureBuild DEVELOPMENT_BUILD\nIosReleaseBuild\nMacReplayBuild RS_PLAYER_REPLAY\nOther RS_PLAYER_REPLAY\n")
-            checked_in = compare_il.PLAYER_DEFINE_SETS
-            compare_il.PLAYER_DEFINE_SETS = listed
-            try:
-                self.assertEqual(compare_il.player_define_sets(), [("DEVELOPMENT_BUILD",), ("RS_PLAYER_REPLAY",)])
-                self.assertEqual(sorted(compare_il.player_defines(folder, "200000P", define_sets=False)), ["ios-il2cpp", "macos-il2cpp"])
-                # The define sets are the default.
-                configurations = compare_il.player_defines(folder, "200000P")
-            finally:
-                compare_il.PLAYER_DEFINE_SETS = checked_in
-            self.assertEqual(sorted(configurations), ["ios-il2cpp", "macos-il2cpp", "macos-il2cpp+DEVELOPMENT_BUILD", "macos-il2cpp+RS_PLAYER_REPLAY"])
+            self.assertEqual(sorted(compare_il.player_defines(folder, "200000P")), ["ios-il2cpp", "macos-il2cpp"])
+            configurations = compare_il.player_defines(
+                folder, "200000P", [("DEVELOPMENT_BUILD",), ("RS_PLAYER_REPLAY",)])
+            self.assertEqual(sorted(configurations), ["ios-il2cpp", "macos-il2cpp", "macos-il2cpp+DEVELOPMENT_BUILD",
+                                                       "macos-il2cpp+RS_PLAYER_REPLAY"])
             replay = configurations["macos-il2cpp+RS_PLAYER_REPLAY"]
             self.assertIn("RS_PLAYER_REPLAY", replay)
             self.assertIn("ENABLE_IL2CPP", replay)
@@ -110,8 +102,8 @@ class PlanRulesTest(unittest.TestCase):
             self.assertNotIn("RS_PLAYER_REPLAY", configurations["macos-il2cpp"])
             self.assertNotIn("RS_PLAYER_REPLAY", configurations["ios-il2cpp"])
             self.assertEqual(compare_il.player_platform("macos-il2cpp+RS_PLAYER_REPLAY"), "macOSStandalone")
-        # The checked-in list is read the same way: the replay player is in it.
-        self.assertIn(("RS_PLAYER_REPLAY",), compare_il.player_define_sets())
+        # The checked-in list is read from a revision and has the replay player.
+        self.assertIn(("RS_PLAYER_REPLAY",), compare_il.player_define_sets("HEAD"))
 
     def test_compile_inputs_checked_without_a_snapshot(self):
         # A live Unity project has no manifest.json: base and head are still compared.
@@ -237,20 +229,21 @@ class SideSourcesTests(unittest.TestCase):
         message = self.refused({"Assets/Plugins/P.cs": None})
         self.assertIn("into Assembly-CSharp-firstpass, which the DAG does not compile", message)
 
-    def test_a_new_file_in_a_plugins_editor_folder_goes_to_the_editor_firstpass_assembly(self):
-        # Unity 6.7 compiles Assets/Plugins/Editor into the Editor firstpass
-        # assembly even beside Assets/Plugins/Custom.asmdef (GPT's repro on
-        # #444); unity_assemblies.assign models it.
-        listed = dict(LISTED, **{"Custom": ["Assets/Plugins/Other/O.cs"],
-                                 "Assembly-CSharp-Editor-firstpass": ["Assets/Plugins/Editor/Foo.cs"]})
+    def test_a_firstpass_asmdef_layout_is_refused(self):
+        # Unity mixes custom asmdefs with the Standard Assets firstpass
+        # references in a way unity_assemblies.py does not model; a revision
+        # with such a layout must stop the proof, not be guessed at.
         changes = {"Assets/Plugins/Custom.asmdef": json.dumps({"name": "Custom"}), "Assets/Plugins/Other/O.cs": None,
-                   "Assets/Plugins/Editor/Foo.cs": None, "Assets/Plugins/Editor/Foo.Part.cs": None,
-                   "Assets/Plugins/Editor/New/Tool.cs": None, "Assets/Plugins/New/N.cs": None}
-        result, output = self.sources(changes, listed=listed)
-        self.assertEqual(result["Assembly-CSharp-Editor-firstpass"], [
-            "Assets/Plugins/Editor/Foo.Part.cs", "Assets/Plugins/Editor/Foo.cs", "Assets/Plugins/Editor/New/Tool.cs"])
-        self.assertEqual(result["Custom"], ["Assets/Plugins/New/N.cs", "Assets/Plugins/Other/O.cs"])
-        self.assertIn("rev: Assets/Plugins/Editor/Foo.Part.cs is compiled into Assembly-CSharp-Editor-firstpass", output)
+                   "Assets/Plugins/Editor/Foo.cs": None}
+        message = self.refused(changes)
+        self.assertIn("Assets/Plugins/Custom.asmdef", message)
+        self.assertIn("does not model", message)
+
+    def test_an_asmdef_directly_in_assets_is_refused(self):
+        changes = {"Assets/All.asmdef": json.dumps({"name": "All"})}
+        message = self.refused(changes)
+        self.assertIn("Assets/All.asmdef", message)
+        self.assertIn("does not model", message)
 
     def test_a_file_that_changes_assembly_is_refused(self):
         # An asmdef added over a folder whose files the snapshot compiled into the game.
@@ -317,6 +310,7 @@ class InputsRevisionTests(unittest.TestCase):
         self.repo = os.path.join(self.folder, "repo")
         os.makedirs(self.repo)
         self.git("init", "-q")
+        self.write(self.repo, "tools/namecheck/expected/player-defines.txt", "# No build script adds defines.\n")
         self.write(self.repo, "Assets/Game/Core/D.cs", "class D { }\n")
         self.old = self.commit("old")
         self.write(self.repo, "Assets/Game/Core/Core.asmdef", '{ "name": "Core" }\n')
@@ -398,10 +392,80 @@ class PlayerSymbolsTests(unittest.TestCase):
     def test_a_build_script_define_no_configuration_defines_is_reported(self):
         editor = ("editor", "Assembly-CSharp", None, ["-define:UNITY_EDITOR"], [])
         replay = ("macos-il2cpp+RS_PLAYER_REPLAY", "Assembly-CSharp", None, ["-define:ENABLE_IL2CPP", "-define:RS_PLAYER_REPLAY"], [])
-        tested = {"UNITY_EDITOR", "RS_PLAYER_REPLAY", "BOOST"}
-        self.assertEqual(compare_il.uncovered_player_symbols(tested, [editor]), ["RS_PLAYER_REPLAY"])
-        self.assertEqual(compare_il.uncovered_player_symbols(tested, [editor, replay]), [])
-        self.assertEqual(compare_il.uncovered_player_symbols({"UNITY_EDITOR"}, [editor]), [])
+        tested = {"Assembly-CSharp": {"UNITY_EDITOR", "RS_PLAYER_REPLAY", "BOOST"}}
+        sets = [("RS_PLAYER_REPLAY",)]
+        self.assertEqual(compare_il.uncovered_player_symbols(tested, [editor], sets),
+                         [("Assembly-CSharp", "RS_PLAYER_REPLAY")])
+        self.assertEqual(compare_il.uncovered_player_symbols(tested, [editor, replay], sets), [])
+        self.assertEqual(compare_il.uncovered_player_symbols({"Assembly-CSharp": {"UNITY_EDITOR"}}, [editor], sets), [])
+
+    def test_coverage_is_per_assembly(self):
+        # One assembly's replay job must not hide another assembly that its
+        # defineConstraints keep out of the replay player: its #if branch
+        # would never be compiled.
+        editor = ("editor", "Assembly-CSharp", None, ["-define:UNITY_EDITOR"], [])
+        replay = ("macos-il2cpp+RS_PLAYER_REPLAY", "Assembly-CSharp", None, ["-define:RS_PLAYER_REPLAY"], [])
+        constrained = ("macos-il2cpp", "RiseAndSwine.NoReplay", None, ["-define:ENABLE_IL2CPP"], [])
+        definitions = {"RiseAndSwine.NoReplay": {"name": "RiseAndSwine.NoReplay", "defineConstraints": ["!RS_PLAYER_REPLAY"]}}
+        self.assertFalse(compare_il.in_player("RiseAndSwine.NoReplay", "macOSStandalone", {"RS_PLAYER_REPLAY"}, definitions))
+        tested = {"Assembly-CSharp": {"RS_PLAYER_REPLAY"}, "RiseAndSwine.NoReplay": {"RS_PLAYER_REPLAY"}}
+        self.assertEqual(compare_il.uncovered_player_symbols(tested, [editor, replay, constrained], [("RS_PLAYER_REPLAY",)]),
+                         [("RiseAndSwine.NoReplay", "RS_PLAYER_REPLAY")])
+
+    def test_semicolon_separated_defines_are_split(self):
+        job = ("macos-il2cpp", "Assembly-CSharp", None, ["-define:ENABLE_IL2CPP;RS_PLAYER_REPLAY", "/d:BOOST"], [])
+        self.assertEqual(compare_il.job_defines(job[3], "job"), ["BOOST", "ENABLE_IL2CPP", "RS_PLAYER_REPLAY"])
+        tested = {"Assembly-CSharp": {"RS_PLAYER_REPLAY"}}
+        self.assertEqual(compare_il.uncovered_player_symbols(tested, [job], [("RS_PLAYER_REPLAY",)]), [])
+
+    def test_an_unexpanded_response_file_is_refused(self):
+        for args in (["-define:A", "@more.rsp"], ["@C:/path/More.rsp"]):
+            with self.subTest(args=args), self.assertRaises(SystemExit) as raised:
+                compare_il.job_defines(args, "head: Assembly-CSharp")
+            message = str(raised.exception.code)
+            self.assertIn(args[-1], message)
+            self.assertIn("does not expand", message)
+            self.assertIn("defines of that job are unknown", message)
+
+
+class PlayerDefineSetFileTests(unittest.TestCase):
+    """The build scripts' define sets come from the compared revisions, not the checkout."""
+
+    def test_the_checkout_does_not_decide_the_sets(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as folder:
+            def git(*args):
+                return subprocess.run(["git", "-c", "core.hooksPath=/dev/null", *args], cwd=folder, check=True,
+                                      capture_output=True, text=True).stdout.strip()
+
+            def write(text):
+                path = os.path.join(folder, compare_il.PLAYER_DEFINE_SETS)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(text)
+
+            def commit(label):
+                git("add", "-A")
+                git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", label)
+                return git("rev-parse", "HEAD")
+
+            git("init", "-q")
+            write("# header\nMacReplayBuild DEVELOPMENT_BUILD\n")
+            base = commit("base")
+            write("# header\nOtherBuild RS_PLAYER_REPLAY\n")
+            head = commit("head adds a define the checkout lacks")
+            # The checkout is the base, whose file lacks RS_PLAYER_REPLAY.
+            git("checkout", "-q", "-f", base)
+            with open(os.path.join(folder, compare_il.PLAYER_DEFINE_SETS), encoding="utf-8") as f:
+                self.assertNotIn("RS_PLAYER_REPLAY", f.read())
+            old = compare_il.ROOT
+            compare_il.ROOT = folder
+            try:
+                # The union: the base's define is still covered, the head's is added.
+                self.assertEqual(compare_il.player_define_sets((base, head)),
+                                 [("DEVELOPMENT_BUILD",), ("RS_PLAYER_REPLAY",)])
+            finally:
+                compare_il.ROOT = old
 
 
 class PlanTests(unittest.TestCase):

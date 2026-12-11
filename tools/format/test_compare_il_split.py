@@ -75,6 +75,7 @@ class SplitInputsTest(ScratchRepository, unittest.TestCase):
         compare_il.ROOT = snapshot_inputs.ROOT = cls.repo
         old_dll, new_dll = cls.plugin("old", 10), cls.plugin("new", 20)
         cls.git("init", "-q")
+        cls.write(cls.repo, "tools/namecheck/expected/player-defines.txt", "# No build script adds defines.\n")
         cls.write(cls.repo, ".editorconfig", "root = true\n\n[Assets/ThirdParty/**.cs]\ngenerated_code = true\n")
         cls.write(cls.repo, GAME, "public static class Vehicle {\n    public static int Power() {\n#if BOOST\n"
                   "        return 2;\n#else\n        return 1;\n#endif\n    }\n"
@@ -114,7 +115,10 @@ class SplitInputsTest(ScratchRepository, unittest.TestCase):
         # folder, none at all; and one that changes the Editor version.
         cls.version_defines = cls.variant("version defines", lambda: cls.write(cls.repo, ASMDEF, json.dumps(
             {"name": "GamePart", "versionDefines": [{"name": "com.unity.inputsystem", "expression": "1.0", "define": "BOOST"}]})))
-        cls.misplaced = cls.variant("asmdef outside its folder", lambda: cls.git("mv", ASMDEF, "Assets/GamePart.asmdef"))
+        def move_asmdef():
+            os.makedirs(os.path.join(cls.repo, "Assets/Elsewhere"), exist_ok=True)
+            cls.git("mv", ASMDEF, "Assets/Elsewhere/GamePart.asmdef")
+        cls.misplaced = cls.variant("asmdef outside its folder", move_asmdef)
         cls.no_asmdef = cls.variant("no asmdef", lambda: cls.git("rm", "-q", ASMDEF))
         # The H4d split tool (assembly_split.asmdef_text) writes every key, at
         # Unity's default unless the plan says otherwise.
@@ -322,7 +326,9 @@ class PlayerDefineSetsTest(ScratchRepository, unittest.TestCase):
         body = ("public static class Vehicle {{\n    public static int Power() {{\n#if RS_PLAYER_REPLAY\n"
                 "        return {};\n#else\n        return 1;\n#endif\n    }}\n}}\n")
         cls.write(cls.repo, GAME, body.format(1))
+        cls.write(cls.repo, "tools/namecheck/expected/player-defines.txt", "# header\nMacReplayBuild RS_PLAYER_REPLAY\n")
         cls.base = cls.commit("base")
+        cls.define_sets = compare_il.player_define_sets((cls.base,))
         cls.write(cls.repo, GAME, body.format(2))
         cls.changed_body = cls.commit("change the replay player's body")
         cls.git("checkout", "--detach", "-q", cls.base)
@@ -366,7 +372,7 @@ class PlayerDefineSetsTest(ScratchRepository, unittest.TestCase):
         self.assertEqual(code, 1, out)
         verdicts = {line.split(":")[0]: line for line in out.splitlines() if ": Assembly-CSharp.dll: " in line}
         # The checked-in define sets: the replay player's and the others.
-        sets = ["+".join(("macos-il2cpp", *defines)) for defines in compare_il.player_define_sets()]
+        sets = ["+".join(("macos-il2cpp", *defines)) for defines in self.define_sets]
         self.assertIn("macos-il2cpp+RS_PLAYER_REPLAY", sets)
         self.assertEqual(sorted(verdicts), sorted(["editor", "ios-il2cpp", "macos-il2cpp", *sets]), out)
         for configuration, line in verdicts.items():
@@ -384,7 +390,7 @@ class PlayerDefineSetsTest(ScratchRepository, unittest.TestCase):
             with self.subTest(label):
                 code, out = self.compare(label, head, "--no-player-define-sets")
                 self.assertIsInstance(code, str, out)
-                self.assertIn("test RS_PLAYER_REPLAY, which no compared configuration defines", code)
+                self.assertIn("test RS_PLAYER_REPLAY (in Assembly-CSharp), which no compared configuration", code)
 
 
 if __name__ == "__main__":

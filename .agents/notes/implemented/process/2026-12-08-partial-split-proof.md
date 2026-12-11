@@ -35,6 +35,8 @@ H3g 的 P 切片一个叠一个（#434 → #436 → #440），后一个的父提
 
 合并 main 时曾加过"同目录的文件看 DAG"的规则，专门绕开 Unity 6.7 把 `Assets/Plugins/Editor` 编进 Editor firstpass 的特例（即使 `Assets/Plugins` 有 `.asmdef`），并顺手删掉了"DAG 列出的文件在该修订属于另一个程序集就拒绝"的核对。DeepSeek 审查发现两处问题：快照过期（或 `--unity-project` 的 DAG 与修订的 asmdef 不一致）时，Unity 会编进新 asmdef（define 不同）的文件仍按旧程序集编译，证明报 0 different，端到端复现过；而且这个特例只在同目录已有 DAG 文件时才对，`Assets/Plugins/Editor/New/Tool.cs` 或全新的 `Assets/Plugins/Editor` 仍会按规则算错。现在特例写进 `unity_assemblies.assign`：firstpass 文件夹（`Plugins`、`Standard Assets` 等）下 `Editor` 文件夹里的文件，最近的 `.asmdef`/`.asmref` 在 firstpass 文件夹本身或更上层时，归 `Assembly-CSharp-Editor-firstpass`；firstpass 文件夹以下（包括 `Editor` 文件夹里面）的 asmdef 仍然优先。规则成了唯一的来源，同目录规则删掉，核对恢复（`--split` 的严格模式也核对；`--synthesize-split` 的头部把各部分当 FROM 看，因为干跑按计划从 FROM 的清单分出各部分）。在 `main`（`d9e5144f`）的快照上，规则给 Editor DAG 列出的 923 个文件定的程序集与 DAG 全部一致，没有未列出的文件。`.asmref` 没有 `reference`、为空、或 `GUID:` 找不到对应 asmdef 时报错，不再悄悄落到预定义程序集。
 
+**再后来（复审）：** 规则只在没有自定义 asmdef 与 Unity 的预定义程序集交错时才是简单的。`Assets` 下直接的 `.asmdef` 会关掉全部预定义程序集；firstpass 文件夹（`Plugins`、`Standard Assets` 等）里或以下的 `.asmdef`/`.asmref` 会让自定义程序集与 Standard Assets 的 firstpass 引用交错，而 `Editor` 目录的转换只作用于预定义条目；把这些都建模就等于重写 Unity 的 `AssemblyGraphBuilder`。所以 `assign` 遇到这些布局直接抛 `ValueError`，指出是哪个 asmdef 并说明没有建模；没有 asmdef 时 `Assets/Plugins/Editor` 仍按 Unity 6.7 的特例归 Editor firstpass。同一轮复审还收紧了四处：player define 集合从 `--base` 和 `--head` 的 `tools/namecheck/expected/player-defines.txt` 读（取并集），不再读检出；`#if` 的覆盖按程序集判定，一个程序集的回放配置不再掩盖另一个程序集未编译的分支（例如 asmdef 的 `defineConstraints: ["!RS_PLAYER_REPLAY"]` 把它挡在回放播放器外）；`-define:` 的 `;` 分隔值会拆开，遇到未展开的 `@` 响应文件直接报错；`.asmref` 引用不存在的程序集名也报错，GUID 找不到时说明包内 asmdef 没有建模。
+
 ## 已知上限
 
 - 匿名类型 `<>f__AnonymousType0` 按首次使用的位置编号，拆文件可能让它们改号；证明会报差异（不放宽），遇到时手工处理。

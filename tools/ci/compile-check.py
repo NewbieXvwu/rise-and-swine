@@ -339,7 +339,7 @@ def assign_sources(root):
 	try:
 		owner, asmdefs, guids = unity_assemblies.assign(paths, read)
 	except ValueError as error:
-		fail(str(error))
+		fail(f"cannot tell which assembly Unity compiles some files under Assets/ into: {error}")
 	sources = {}
 	# Bee lists an assembly's sources in ordinal order.
 	for path in sorted(owner, key=lambda p: p.encode("utf-8")):

@@ -37,11 +37,13 @@ value in each configuration: only those symbols can change what compiles, and
 the table is how to check the edited define sets are right for them. The
 player configurations use the Editor's references. The macOS IL2CPP player
 is built once more for each set of scripting defines a build script adds
-(tools/namecheck/expected/player-defines.txt, as tools/ci/compile-check.py),
-such as `macos-il2cpp+RS_PLAYER_REPLAY` for the replay player, so code only
-those players compile is compared too (--no-player-define-sets leaves them
-out). A source that tests one of those defines when no compared
-configuration defines it is refused: its code would go unseen.
+(tools/namecheck/expected/player-defines.txt at --base and --head, their union,
+as tools/ci/compile-check.py), such as `macos-il2cpp+RS_PLAYER_REPLAY` for the
+replay player, so code only those players compile is compared too
+(--no-player-define-sets leaves them out). A source that tests one of those
+defines when no job of its assembly defines it is refused: its code would go
+unseen. `-define:` values may be `;`-separated, and a job argument that is an
+unexpanded `@` response file is refused, since its defines are unknown.
 
 With --namespace-map (the map NamespacePass apply --map writes), the head is
 the namespace pass: its sources are the base's with each moved file at its new
@@ -56,14 +58,15 @@ the DAG does not list (one the head adds, or one a stacked PR's base branch
 adds before main has it) is compiled into the assembly Unity's rules give it
 at that revision (tools/ci/unity_assemblies.py: the nearest .asmdef or
 .asmref, else the predefined assemblies of the Plugins, Standard Assets and
-Editor folders, with Unity 6.7's Editor firstpass quirk), in every
-configuration that has the assembly, in Unity's source order; a file the DAG
-lists that the revision does not have is left out. The script prints each
-such file. Every file the DAG lists must be in the assembly the rules give it
-at that revision too. It stops when that cannot be done: a file's assembly is
-one the DAG does not compile (a new asmdef), the DAG compiles a file into
-another assembly than the rules (a stale DAG, or a live project's whose
-asmdefs differ), or the revision deletes every file of an assembly. With
+Editor folders), in every configuration that has the assembly, in Unity's
+source order; a file the DAG lists that the revision does not have is left
+out. The script prints each such file. Every file the DAG lists must be in
+the assembly the rules give it at that revision too. It stops when that
+cannot be done: a layout the rules do not model (an .asmdef in Assets or in a
+firstpass folder, an .asmref that names no assembly under Assets), a file's
+assembly is one the DAG does not compile (a new asmdef), the DAG compiles a
+file into another assembly than the rules (a stale DAG, or a live project's
+whose asmdefs differ), or the revision deletes every file of an assembly. With
 --split, each side's DAG must list exactly its revision's files, each in its
 rules' assembly (the dry run's parts count as FROM). --added
 PATH=ASSEMBLY (repeatable) is not needed, and stays as an assertion: the base
@@ -205,6 +208,29 @@ def define_value(arg):
     return arg.partition(":")[2].strip('"')
 
 
+def define_values(arg):
+    """The symbols one -define: argument defines; csc separates them with `;`."""
+    return [d for d in define_value(arg).split(";") if d]
+
+
+def job_defines(args, where):
+    """The defines of a job's arguments, sorted.
+
+    csc accepts `-define:A;B` and, through an @file, another response file.
+    The proof reads the job's own .rsp itself and does not expand an @file
+    there (a --split .rsp2 is compared separately), so a job that reads one is
+    refused rather than assumed to define nothing.
+    """
+    defines = set()
+    for arg in args:
+        if arg.startswith("@"):
+            sys.exit(f"compare_il.py: {where} reads the response file {arg}, which this tool does not expand, so the "
+                     "defines of that job are unknown; put its arguments in the assembly's own .rsp")
+        if is_define(arg):
+            defines.update(define_values(arg))
+    return sorted(defines)
+
+
 def rsp_path(unity_project, dag, name):
     return os.path.join(unity_project, "Library", "Bee", "artifacts", dag + ".dag", name + ".rsp")
 
@@ -221,23 +247,47 @@ PLAYERS = {
 
 
 # The sets of scripting defines the player build scripts add, which the name
-# checker keeps in step with Assets (tools/ci/compile-check.py reads the same file).
-PLAYER_DEFINE_SETS = os.path.join(ROOT, "tools", "namecheck", "expected", "player-defines.txt")
+# checker keeps in step with Assets (tools/ci/compile-check.py reads the same
+# file). It is read from the compared revisions, not the checkout: a head that
+# adds a define must be covered even when the checkout is on another branch.
+PLAYER_DEFINE_SETS = "tools/namecheck/expected/player-defines.txt"
 
 
-def player_define_sets():
-    """The distinct non-empty define sets of PLAYER_DEFINE_SETS, each sorted."""
-    with open(PLAYER_DEFINE_SETS, encoding="utf-8-sig") as f:
-        sets = {tuple(sorted(set(words[1:]))) for words in (line.split() for line in f)
-                if len(words) > 1 and not words[0].startswith("#")}
+def player_define_sets(revs):
+    """The distinct non-empty define sets of PLAYER_DEFINE_SETS at each revision, each sorted.
+
+    The sets of every revision are unioned: a symbol either compared revision's
+    build scripts add must be defined by some compared configuration."""
+    if isinstance(revs, str):
+        revs = (revs,)
+    sets = set()
+    for rev in dict.fromkeys(revs):
+        try:
+            text = git_text(rev, PLAYER_DEFINE_SETS)
+        except subprocess.CalledProcessError:
+            sys.exit(f"compare_il.py: {rev} has no {PLAYER_DEFINE_SETS}, so the player define sets it adds cannot be read")
+        sets.update(tuple(sorted(set(words[1:]))) for words in (line.split() for line in text.splitlines())
+                    if len(words) > 1 and not words[0].startswith("#"))
     return sorted(sets, key=lambda defines: (len(defines), defines))
 
 
-def uncovered_player_symbols(tested, jobs):
-    """The symbols of PLAYER_DEFINE_SETS among those the sources test (tested)
-    that no compared configuration (jobs, plan()'s) defines."""
-    defined = {define_value(a) for job in jobs for a in job[3] if is_define(a)}
-    return sorted(({d for defines in player_define_sets() for d in defines} & set(tested)) - defined)
+def uncovered_player_symbols(tested, jobs, define_sets):
+    """(assembly, symbol) pairs of define_sets that an assembly's sources test
+    but no job of that assembly defines.
+
+    tested maps assembly -> the symbols its sources test; jobs are plan()'s.
+    Coverage is per assembly: one assembly's replay job must not hide another
+    assembly's branch that no configuration compiles (an asmdef with
+    `defineConstraints: ["!RS_PLAYER_REPLAY"]`, say)."""
+    player = {d for defines in define_sets for d in defines}
+    uncovered = []
+    for name in sorted(tested):
+        defined = set()
+        for configuration, job_name, _, args, _ in jobs:
+            if job_name == name:
+                defined.update(job_defines(args, f"{configuration}: {name}"))
+        uncovered += [(name, symbol) for symbol in sorted(tested[name] & (player - defined))]
+    return uncovered
 
 
 def player_platform(configuration):
@@ -245,11 +295,12 @@ def player_platform(configuration):
     return PLAYERS[configuration.split("+")[0]][0]
 
 
-def player_defines(unity_project, player_dag, define_sets=True):
+def player_defines(unity_project, player_dag, define_sets=()):
     """Each player configuration's defines, from the player DAG's response file of the game's assembly.
 
-    With define_sets, the macOS IL2CPP player once more for each define set a
-    build script adds, as `macos-il2cpp+RS_PLAYER_REPLAY`."""
+    define_sets are the sets a build script adds (player_define_sets of the
+    compared revisions): the macOS IL2CPP player is built once more for each,
+    as `macos-il2cpp+RS_PLAYER_REPLAY`."""
     dag = os.path.join(unity_project, "Library", "Bee", "artifacts", player_dag + ".dag")
     path = game_rsp(dag)
     if not path:
@@ -258,17 +309,16 @@ def player_defines(unity_project, player_dag, define_sets=True):
             "Run a player build in the worktree, then "
             "python3 -I tools/format/snapshot_inputs.py refresh --unity-project <worktree> --rev <rev>; "
             "or omit --player-dag for an Editor-only comparison.")
-    defines = [define_value(a) for a in read_rsp(path) if is_define(a)]
+    defines = job_defines(read_rsp(path), path)
     if "UNITY_STANDALONE_OSX" not in defines or any(d.startswith("UNITY_EDITOR") for d in defines):
         sys.exit(f"compare_il.py: {path} is not a macOS player build")
     configurations = {}
     for name, (_, removed, added) in PLAYERS.items():
         kept = [d for d in defines if d not in removed and d != "ENABLE_IL2CPP"]
         configurations[name] = kept + [d for d in added if d not in kept]
-    if define_sets:
-        macos = configurations["macos-il2cpp"]
-        for extra in player_define_sets():
-            configurations["+".join(("macos-il2cpp", *extra))] = macos + [d for d in extra if d not in macos]
+    macos = configurations["macos-il2cpp"]
+    for extra in define_sets:
+        configurations["+".join(("macos-il2cpp", *extra))] = macos + [d for d in extra if d not in macos]
     return configurations
 
 
@@ -744,6 +794,8 @@ def plan(unity_project, dag, players, rev):
         sources = [a for a in args if is_source(a)]
         if not any(s.startswith("Assets/") for s in sources):
             continue
+        # Refuse an @file the proof does not expand before anything is built.
+        job_defines(args, f"editor: {name}")
         jobs.append(("editor", name, node, args, sources))
         for configuration, defines in players.items():
             if in_player(name, player_platform(configuration), defines, definitions):
@@ -753,10 +805,15 @@ def plan(unity_project, dag, players, rev):
 
 
 def symbols(dotnet, tree, sources):
-    """The symbols the sources (each assembly's, in an exported revision) test with #if."""
-    files = sorted({s for paths in sources.values() for s in paths if s.startswith("Assets/")})
-    return set(subprocess.run([dotnet, PROOF_DLL, "symbols", "--root", tree, *files],
-                              capture_output=True, text=True, check=True).stdout.split())
+    """assembly -> the symbols its sources (in an exported revision) test with #if."""
+    found = {}
+    for name, paths in sources.items():
+        files = sorted(p for p in paths if p.startswith("Assets/"))
+        if not files:
+            continue
+        found[name] = set(subprocess.run([dotnet, PROOF_DLL, "symbols", "--root", tree, *files],
+                                         capture_output=True, text=True, check=True).stdout.split())
+    return found
 
 
 def print_symbols(jobs, game, listed):
@@ -765,7 +822,7 @@ def print_symbols(jobs, game, listed):
     configurations = {}
     for configuration, name, _, args, _ in jobs:
         if name == game:
-            configurations[configuration] = {define_value(a) for a in args if is_define(a)}
+            configurations[configuration] = set(job_defines(args, f"{configuration}: {name}"))
     width = max(len(s) for s in listed + ["symbol"])
     print("symbol".ljust(width), *configurations)
     for symbol in listed:
@@ -1049,7 +1106,9 @@ def main():
     if split:
         base_side = head_side = None
 
-    players = player_defines(base_project, args.player_dag, args.player_define_sets) if args.player_dag else {}
+    define_sets = player_define_sets((args.base, args.head))
+    extra_sets = define_sets if args.player_define_sets else ()
+    players = player_defines(base_project, args.player_dag, extra_sets) if args.player_dag else {}
     jobs = plan(base_project, args.dag, players, args.base)
     planned = {job[1] for job in jobs}
     unknown = sorted(name for side in (base_side, head_side) if side for name, sources in side.items()
@@ -1062,7 +1121,7 @@ def main():
             sys.exit("compare_il.py: the head's asmdefs are not the split --synthesize-split builds:\n  " + "\n  ".join(refused))
         head_jobs = synthesize(jobs, split[0], split[1], args.synthesize_split)
     elif head_project != base_project:
-        head_players = player_defines(head_project, args.player_dag, args.player_define_sets) if args.player_dag else {}
+        head_players = player_defines(head_project, args.player_dag, extra_sets) if args.player_dag else {}
         head_jobs = plan(head_project, args.dag, head_players, args.head)
     else:
         head_jobs = jobs
@@ -1083,12 +1142,16 @@ def main():
         print(f"Building {side} ({rev})", flush=True)
         export(rev, tree)
         tested = symbols(dotnet, tree, sources or {job[1]: job[4] for job in side_jobs})
-        uncovered = uncovered_player_symbols(tested, side_jobs)
+        uncovered = uncovered_player_symbols(tested, side_jobs, define_sets)
         if uncovered:
-            sys.exit(f"compare_il.py: {rev}'s sources test {', '.join(uncovered)}, which no compared configuration defines "
-                     "(only the player builds of tools/namecheck/expected/player-defines.txt do), so the code under it "
-                     "would not be compared. Give --player-dag 200000P, without --no-player-define-sets.")
-        listed |= tested
+            missing = ", ".join(f"{symbol} (in {name})" for name, symbol in uncovered)
+            assemblies = {name for name, _ in uncovered}
+            sys.exit(f"compare_il.py: {rev}'s sources test {missing}, which no compared configuration of "
+                     f"{'those assemblies' if len(assemblies) > 1 else 'that assembly'} defines (only the player builds of "
+                     "tools/namecheck/expected/player-defines.txt do), so the code under it would not be compared. Give "
+                     "--player-dag 200000P, without --no-player-define-sets, or check the assembly's defineConstraints.")
+        for assembly_symbols in tested.values():
+            listed |= assembly_symbols
         build(side_jobs, project, tree, os.path.join(work, side), sources)
     shutil.rmtree(tree)
     print_symbols(jobs, game, listed)

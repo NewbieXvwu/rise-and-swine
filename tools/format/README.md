@@ -180,14 +180,20 @@ Unity writes no compiler inputs for a player until one is built, so
 edits it into `macos-il2cpp` and `ios-il2cpp` configurations, built from the
 Editor's inputs for the assemblies a player includes. The macOS player is
 then built once more for every define set a build script adds
-(`tools/namecheck/expected/player-defines.txt`), such as
+(`tools/namecheck/expected/player-defines.txt` at both `--base` and `--head`,
+their union, as `tools/ci/compile-check.py` reads it), such as
 `macos-il2cpp+RS_PLAYER_REPLAY` for the replay player, so code that only those
 players compile is compared too; `--no-player-define-sets` leaves them out.
-A comparison whose sources test one of those defines when no configuration it
-builds defines it (one without `--player-dag`, or with
-`--no-player-define-sets`) is refused: the code under it would go unseen. The script first prints
-every symbol the sources test with `#if` and whether each configuration
-defines it; check that table when the code starts testing a new symbol.
+A comparison whose sources test one of those defines when no configuration of
+their assembly defines it (one without `--player-dag`, or with
+`--no-player-define-sets`, or an assembly whose `defineConstraints` keep it
+out of that player) is refused: the code under it would go unseen. Coverage is
+per assembly, so one assembly's replay job does not hide another assembly's
+uncovered branch. `-define:` values may be `;`-separated; a job argument that
+is an `@` response file the tool does not expand is refused, since its defines
+are unknown. The script first prints every symbol the sources test with `#if`
+and whether each configuration defines it; check that table when the code
+starts testing a new symbol.
 
 `--generated-names` handles the compiler's numbering of generated names:
 deleting a private method that has no generated code, or adding a field
@@ -1071,18 +1077,22 @@ compared revision has goes to the assembly Unity's rules give it at that
 revision, as `tools/ci/unity_assemblies.py` implements them for
 `tools/ci/compile-check.py` too: the nearest folder above it with an
 `.asmdef` or `.asmref` (matched without case; an `.asmref` must name an
-assembly, by name or by the GUID of an `.asmdef` under `Assets`), else the
+assembly by name or by the GUID of an `.asmdef` under `Assets`; a name or GUID
+that resolves to none, such as a package asmdef, is refused), else the
 predefined assembly Unity's `EditorBuildRules` (6.7) choose on the
 ASCII-lowercased path: `-firstpass` under `Assets/Plugins`, `Standard
 Assets`, `Pro Standard Assets` or `iPhone Standard Assets`, `-Editor` under a
 folder named `editor` in any case, `-Editor-firstpass` for both, else
-Assembly-CSharp. One exception, which Unity 6.7 shows (GPT's repro on #444): a
-file in an `Editor` folder below one of those firstpass folders goes to
-`Assembly-CSharp-Editor-firstpass` even when an `.asmdef` in the firstpass
-folder (or above it) is its nearest, so `Assets/Plugins/Editor` is not the
-`Assets/Plugins` asmdef's; an `.asmdef` or `.asmref` below the firstpass
-folder, in the `Editor` folder or under it included, still decides. On the
-snapshot of `main` at `d9e5144f` the rules give each of the 923 files its
+Assembly-CSharp. An `Assets/Plugins/Editor` file with no asmdef is
+`Assembly-CSharp-Editor-firstpass`, as `EditorBuildRules` says. Two layouts
+are refused rather than modelled, naming the file and saying so: an `.asmdef`
+directly in `Assets/` (Unity then disables every predefined assembly), and an
+`.asmdef` or `.asmref` at or under `Assets/Plugins`, `Assets/Standard Assets`,
+`Assets/Pro Standard Assets` or `Assets/iPhone Standard Assets` (Unity puts
+custom assemblies beside the Standard Assets firstpass references, and only the
+predefined entries get the `Editor`-folder conversion). Modelling those would
+mean copying Unity's `AssemblyGraphBuilder`; refusing keeps a false green out.
+On the snapshot of `main` at `d9e5144f` the rules give each of the 923 files its
 Editor DAG lists the DAG's assembly. Unity compiles no file in a folder it
 skips (a name starting with `.` or ending with `~`, or `cvs`) or under the
 top-level `StreamingAssets`, `WebGLTemplates` and `WebPlayerTemplates`. The
@@ -1105,8 +1115,12 @@ assemblies) relative to the base is refused in every mode, with a live
 revision the compile inputs are from: the snapshot's, or a live project's
 `HEAD`, which must have no local changes to them (a file under `Packages` its
 DAG compiles is in no source list the script checks, so an embedded package's
-new file would otherwise go unseen); which
-assemblies a player includes comes from the base's asmdefs, with Unity's
+new file would otherwise go unseen). With `--unity-project` the DAG is the
+Editor's last compile, and its command lines are trusted: the Editor must have
+recompiled after the last change to an `.asmdef`, `.asmref`, response file,
+plugin or `ProjectSettings` input, because a stale DAG can carry defines the
+revision no longer names, which checking each file's assembly does not see.
+Which assemblies a player includes comes from the base's asmdefs, with Unity's
 `||` define constraints, and includes the runtime Assembly-CSharp-firstpass.
 Every assembly the DAG compiles from files under `Assets` is built and
 compared, the vendored ones too (see "Proving a pass"). Git paths are read NUL-separated, so a non-ASCII folder name
