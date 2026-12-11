@@ -784,8 +784,8 @@ namespace RiseAndSwine.Levels
 
 		private void OnEnable()
 		{
-			EventManager.Connect(new EventManager.OnEvent<GadgetControlEvent>(ReceiveGadgetControlEvent));
-			EventManager.Connect(new EventManager.OnEvent<Dessert.DessertCollectedEvent>(ReceiveDessertCollected));
+			EventManager.Connect(this, new EventManager.OnEvent<GadgetControlEvent>(ReceiveGadgetControlEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<Dessert.DessertCollectedEvent>(ReceiveDessertCollected));
 		}
 
 		private void OnDisable()
