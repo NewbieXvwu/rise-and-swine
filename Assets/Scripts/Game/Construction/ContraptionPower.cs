@@ -23,13 +23,16 @@ namespace RiseAndSwine.Construction
 	//
 	// It holds no reference to Contraption or to any of its fields: the parts
 	// and the pig come in as arguments, read where the call was, except in
-	// the three methods whose loops switch parts on and off
-	// (TurnOffAllPoweredParts, ActivateAllPoweredParts(int) and
-	// EnableComponentEngines). Those are given the contraption and read its
-	// m_parts at every step, as Contraption's own bodies did: SetEnabled runs
-	// engine code (particles, audio) that the IL proof cannot follow, so it
-	// cannot show that nothing replaces the list during the loop. The method
-	// bodies are the ones Contraption had, statement for statement; the
+	// the four methods that switch parts on and off (TurnOffAllPoweredParts,
+	// ActivateAllPoweredParts(int), EnableComponentEngines, and
+	// UpdateEngineStates, which leads to the last). Those are given the
+	// contraption and read its m_parts at every step, as Contraption's own
+	// bodies did: SetEnabled runs engine code (particles, audio) that the IL
+	// proof cannot follow, so it cannot show that nothing replaces the list
+	// during the loop. The method bodies are the ones Contraption had,
+	// statement for statement, except that the other methods read m_parts
+	// (and m_pig) once, as the arguments their forwarders pass; the IL proof
+	// shows that nothing they run before a read can replace either. The
 	// connected components the engine switching reads belong to
 	// ContraptionJoints and reach these methods through each part's
 	// ConnectedComponent.
@@ -370,12 +373,12 @@ namespace RiseAndSwine.Construction
 			return toggleablePoweredPartCount;
 		}
 
-		internal void UpdateEngineStates(int connectedComponent, List<BasePart> parts, Contraption owner)
+		internal void UpdateEngineStates(int connectedComponent, Contraption owner)
 		{
 			int enabledPoweredPartCount = 0;
-			for (int i = 0; i < parts.Count; i++)
+			for (int i = 0; i < owner.m_parts.Count; i++)
 			{
-				BasePart part = parts[i];
+				BasePart part = owner.m_parts[i];
 				if (part.ConnectedComponent == connectedComponent && part.CanBeEnabled() && part.IsEnabled() && part.IsPowered())
 				{
 					enabledPoweredPartCount++;

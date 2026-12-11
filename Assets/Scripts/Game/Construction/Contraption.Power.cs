@@ -37,7 +37,7 @@ namespace RiseAndSwine.Construction
 
 		public int ActivateAllPoweredParts(int connectedComponent) => m_power.ActivateAllPoweredParts(connectedComponent, this);
 
-		public void UpdateEngineStates(int connectedComponent) => m_power.UpdateEngineStates(connectedComponent, m_parts, this);
+		public void UpdateEngineStates(int connectedComponent) => m_power.UpdateEngineStates(connectedComponent, this);
 
 		public bool HasComponentEngine(int componentIndex) => m_joints.HasComponentEngine(componentIndex);
 
