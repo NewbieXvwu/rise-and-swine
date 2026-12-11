@@ -453,8 +453,9 @@ class WorktreeTests(unittest.TestCase):
         # name, so two custom installs of different versions shared it.
         scripts = tempfile.mkdtemp(prefix="rs-local-check-scripts-")
         self.addCleanup(shutil.rmtree, scripts)
-        for name in ("local-unity-check.sh", "local-unity-check-worktree.sh", "unity-test-run.sh", "unity_test_plan.py",
-                     "explicit-tests.eval", "compiled-scripts.eval", "staged_bundles.py", "affected.py", "editor_reset.py",
+        for name in ("local-unity-check.sh", "local-unity-check-worktree.sh", "unity-test-run.sh", "reload_flake.py",
+                     "unity_test_plan.py", "explicit-tests.eval", "compiled-scripts.eval", "staged_bundles.py", "affected.py",
+                     "editor_reset.py",
                      "unity_audio.py"):
             with open(os.path.join(scripts, name), "w", encoding="utf-8") as f:
                 f.write(name)
@@ -474,8 +475,9 @@ class WorktreeTests(unittest.TestCase):
         self.fake_editor("6000.7.0b11")
         scripts = tempfile.mkdtemp(prefix="rs-local-check-scripts-")
         self.addCleanup(shutil.rmtree, scripts)
-        for name in ("local-unity-check.sh", "local-unity-check-worktree.sh", "unity-test-run.sh", "unity_test_plan.py",
-                     "explicit-tests.eval", "compiled-scripts.eval", "staged_bundles.py", "affected.py", "editor_reset.py",
+        for name in ("local-unity-check.sh", "local-unity-check-worktree.sh", "unity-test-run.sh", "reload_flake.py",
+                     "unity_test_plan.py", "explicit-tests.eval", "compiled-scripts.eval", "staged_bundles.py", "affected.py",
+                     "editor_reset.py",
                      "unity_audio.py"):
             with open(os.path.join(scripts, name), "w", encoding="utf-8") as f:
                 f.write(name)
@@ -505,6 +507,9 @@ class WorktreeTests(unittest.TestCase):
             f.write("changed")
         changed = key()
         self.assertNotEqual(changed, saved)
+        with open(os.path.join(scripts, "reload_flake.py"), "a", encoding="utf-8") as f:
+            f.write("changed")
+        self.assertNotEqual(key(), changed)
         # The Editor's build target, as the run read it from the live Editor
         # (build_target_answer): another target compiles other code.
         code, mac, err = self.bash(f'build_target_answer=StandaloneOSX; RS_SAVE_BASELINE="{save}" checks_key "{scripts}"')
@@ -525,6 +530,23 @@ class WorktreeTests(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assertEqual(self.passed_trees("wc -l <\"$passed_trees\" | tr -d ' '")[1], "3")
         self.assertEqual(self.passed_trees("passed_tree tree5 key; passed_tree tree1 key || echo gone")[1], "run 5\ngone")
+
+    def test_a_batch_status_keeps_the_retry_note_within_140_characters(self):
+        note = "1 request(s) retried once after Unity's pipeline reload error"
+        short = f"{note}; compiled, retried: X"
+        long = f"{note}; compiled, 430 editor tests passed, 92 playmode tests passed, every level rebaked to the same bytes"
+
+        def description(others, summary, retry_note):
+            code, out, err = self.bash(f'batch_description "{others}" "{summary}" "{retry_note}"')
+            self.assertEqual(code, 0, err)
+            self.assertLessEqual(len(out), 140)
+            return out
+
+        self.assertEqual(description(" #2", short, note), f"passed in batch with #2: {short}")
+        self.assertEqual(description(" #2 #3", long, note), f"{note}; passed in batch with #2 #3")
+        self.assertEqual(description(" #2", "compiled" + "x" * 140, ""), "passed in batch with #2")
+        self.assertEqual(description("", "compiled", ""), "passed in batch: compiled")
+        self.assertTrue(description(" #1" * 40, long, note).startswith(note))
 
     def test_a_snapshot_lets_the_audio_setting_through_and_nothing_else(self):
         # snapshot_inputs.py create reads the worktree this script leaves

@@ -221,6 +221,7 @@ namespace RiseAndSwine.Rewards
 				rewardElements.Add(rewardElement);
 			}
 			Transform labelTransform = rewardElementObject.transform.Find("Label");
+			// Only LootReward has a Label; the common, rare and epic rewards do not.
 			if (labelTransform)
 			{
 				if (string.IsNullOrEmpty(label))

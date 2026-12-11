@@ -29,6 +29,11 @@ using UnityEngine.TextCore;
 // metrics are those pixels.
 public static class WorldTextIconBuilder
 {
+	// Icons live in Unicode's private use area, and an atlas region must be
+	// on whole pixels within this tolerance.
+	private const int PrivateUseAreaStart = 0xE000;
+	private const float PixelTolerance = 0.01f;
+
 	public const string Folder = "Assets/TextMesh Pro/Resources/Sprite Assets";
 
 	private const string SpriteIconDataPath = "Assets/Resources/Utility/SpriteIconData.prefab";
@@ -93,7 +98,7 @@ public static class WorldTextIconBuilder
 				float width = height * quad.width / quad.height;
 				var glyph = new TMP_SpriteGlyph(index, new GlyphMetrics(width, height, 0f, height, width), rect, 1f, 0);
 				asset.spriteGlyphTable.Add(glyph);
-				asset.spriteCharacterTable.Add(new TMP_SpriteCharacter(0xE000 + index, asset, glyph) { name = icon.Tag });
+				asset.spriteCharacterTable.Add(new TMP_SpriteCharacter(PrivateUseAreaStart + index, asset, glyph) { name = icon.Tag });
 				report.AppendLine($"  {asset.name}: {icon.Tag} {rect.width}x{rect.height} px at ({rect.x}, {rect.y}) of {texture.name}");
 				index++;
 			}
@@ -115,7 +120,7 @@ public static class WorldTextIconBuilder
 	private static int Pixel(float value, string tag)
 	{
 		int pixel = Mathf.RoundToInt(value);
-		if (Mathf.Abs(value - pixel) > 0.01f)
+		if (Mathf.Abs(value - pixel) > PixelTolerance)
 		{
 			throw new InvalidOperationException("The atlas region of " + tag + " is not on whole pixels (" + value + ")");
 		}

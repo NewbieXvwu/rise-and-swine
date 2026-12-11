@@ -557,6 +557,10 @@ internal static class StringChecks
 	private static readonly (string Label, string TypeName)[] FrozenEnums =
 	{
 		("experience-type", "PlayerProgress.ExperienceType"),
+		// InGameFlightMenu.prefab still stores two states as event parameters
+		// (22 and 6), so 11, 15, 16 and 17 stay unused: a removed state's
+		// number must never name another one.
+		("game-state", "LevelManager.GameState"),
 		("loot-crate-type", "LootCrateType"),
 		("part-tier", "BasePart.PartTier"),
 	};

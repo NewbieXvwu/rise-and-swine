@@ -299,7 +299,8 @@ internal static class YamlChecks
 
 	// The fields that held a button's call by name: Button's and
 	// AnimatedButton's MethodCaller, PullButton's methodToCall and
-	// callObject, and DraggableButton's message strings
+	// callObject, and the message strings of DraggableButton and of Button,
+	// which no code had read since the decompile
 	// (.agents/notes/proposed/architecture/2026-12-04-typed-method-calls.md).
 	private static readonly HashSet<(string Type, string Field)> RemovedCallFields = new()
 	{
@@ -311,6 +312,10 @@ internal static class YamlChecks
 		("DraggableButton", "targetComponent"),
 		("DraggableButton", "methodToInvoke"),
 		("DraggableButton", "messageParameter"),
+		("Button", "messageTargetObject"),
+		("Button", "targetComponent"),
+		("Button", "methodToInvoke"),
+		("Button", "messageParameter"),
 	};
 
 	// The removed call fields' names, for a prefab instance override whose
@@ -322,10 +327,10 @@ internal static class YamlChecks
 	/// its source prefab (propertyPath methodToCall.m_methodToInvoke, say);
 	/// Unity drops that value as silently as one in the component's own
 	/// YAML, so it may only be empty too. The override's target is resolved
-	/// in its source prefab to the component's class, so Button's own
-	/// targetComponent and methodToInvoke, which were not removed, may still
-	/// be overridden; a target that cannot be resolved (a nested instance's
-	/// object) is held to the rule whenever the field has a removed name.
+	/// in its source prefab to the component's class, so a class that keeps a
+	/// field with a removed name may still have it overridden; a target that
+	/// cannot be resolved (a nested instance's object) is held to the rule
+	/// whenever the field has a removed name.
 	/// </summary>
 	private static void CheckRemovedCallOverrides(string relative, List<YamlDocument> documents, CodeModel model, PrefabSources sources, List<string> problems)
 	{

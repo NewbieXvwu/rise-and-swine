@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Saves;
 using UnityEngine;
@@ -42,7 +43,7 @@ namespace RiseAndSwine.Menus
 					m_removePhase = true;
 					m_timer = 0f;
 					m_contraption.DestroyAllJoints();
-					m_contraption.ActivateParts((BasePart part) => BasePart.BaseType(part.m_partType) == BasePart.PartType.Balloon || BasePart.BaseType(part.m_partType) == BasePart.PartType.Sandbag);
+					m_contraption.ActivateParts((BasePart part) => BasePart.BaseType(part.Id) == PartIds.Balloon || BasePart.BaseType(part.Id) == PartIds.Sandbag);
 					m_partsToRemove = new Queue<BasePart>(m_contraption.Parts);
 				}
 			}
@@ -72,11 +73,11 @@ namespace RiseAndSwine.Menus
 
 		private void BuildContraption(ContraptionDataset cds)
 		{
-			Dictionary<BasePart.PartType, int> partIndices = new Dictionary<BasePart.PartType, int>();
+			Dictionary<ResourceId, int> partIndices = new Dictionary<ResourceId, int>();
 			foreach (ContraptionDataset.ContraptionDatasetUnit datasetUnit in cds.ContraptionDatasetList)
 			{
-				BasePart.PartType partType = (BasePart.PartType)datasetUnit.partType;
-				List<BasePart> partCandidates = new List<BasePart>(m_gameData.GetCustomPart(partType).PartList);
+				ResourceId partId = LegacyPartIds.ToId(datasetUnit.partType);
+				List<BasePart> partCandidates = new List<BasePart>(m_gameData.GetCustomPart(partId).PartList);
 				for (int partIndex = 0; partIndex < partCandidates.Count; partIndex++)
 				{
 					if (!partCandidates[partIndex].craftable && !partCandidates[partIndex].lootCrateReward)
@@ -85,20 +86,20 @@ namespace RiseAndSwine.Menus
 					}
 				}
 				BasePart selectedPart;
-				if (partIndices.ContainsKey(partType))
+				if (partIndices.ContainsKey(partId))
 				{
-					selectedPart = ((partIndices[partType] != -1) ? partCandidates[partIndices[partType]] : m_gameData.GetPart(partType).GetComponent<BasePart>());
+					selectedPart = ((partIndices[partId] != -1) ? partCandidates[partIndices[partId]] : m_gameData.GetPart(partId).GetComponent<BasePart>());
 				}
 				else if (UnityEngine.Random.Range(0, 100) > 50 && partCandidates.Count > 0)
 				{
 					int randomIndex = UnityEngine.Random.Range(0, partCandidates.Count);
 					selectedPart = partCandidates[randomIndex];
-					partIndices.Add(partType, randomIndex);
+					partIndices.Add(partId, randomIndex);
 				}
 				else
 				{
-					selectedPart = m_gameData.GetPart(partType).GetComponent<BasePart>();
-					partIndices.Add(partType, -1);
+					selectedPart = m_gameData.GetPart(partId).GetComponent<BasePart>();
+					partIndices.Add(partId, -1);
 				}
 				if (datasetUnit == null)
 				{

@@ -22,6 +22,7 @@ requests (pull_request()) for the --shortcut-only tests, which run while
 another process holds the lock.
 """
 
+import json
 import os
 import random
 import shutil
@@ -34,6 +35,9 @@ import unittest
 
 DIRECTORY = os.path.dirname(os.path.abspath(__file__))
 CHECK = os.path.join(DIRECTORY, "local-unity-check.sh")
+sys.path.insert(0, DIRECTORY)
+
+import test_reload_flake  # noqa: E402  (the log pieces of 12-11)
 
 AUDIO = (
     "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!11 &1\nAudioManager:\n"
@@ -180,7 +184,14 @@ case "$1 $2 $3" in
         elif [[ " $* " == *" --filter PhysicsReplay "* ]]; then
             # The slow physics replays (FAKE_REPLAY): failing with
             # FAKE_FAIL_REPLAY, in the Editor of that worktree only.
-            if [[ "${FAKE_SKIP_REPLAY:-}" == "$proj" ]]; then
+            # FAKE_RELOAD_FLAKE_REPLAY: the first fails as com.unity.pipeline
+            # makes a test fail, logging $FAKE_DIR/reload-flake.log to the
+            # Editor's log (RS_EDITOR_LOG) and ending as reload-flake.json says.
+            if [[ "${FAKE_RELOAD_FLAKE_REPLAY:-}" == "$proj" && ! -f "$FAKE_DIR/reload-flaked" ]]; then
+                touch "$FAKE_DIR/reload-flaked"
+                cat "$FAKE_DIR/reload-flake.log" >>"$RS_EDITOR_LOG"
+                cat "$FAKE_DIR/reload-flake.json" >"$status_file"
+            elif [[ "${FAKE_SKIP_REPLAY:-}" == "$proj" ]]; then
                 echo '{"status":"completed","summary":{"total":1,"passed":0,"failed":0,"skipped":1,"inconclusive":0},"results":[{"fullName":"C.ReplayTest","status":"Skipped","message":"Ignored","duration":0.1}]}' >"$status_file"
             elif [[ "$FAKE_FAIL_REPLAY" == "$proj" ]]; then
                 echo '{"status":"completed","summary":{"total":1,"passed":0,"failed":1,"skipped":0,"inconclusive":0},"results":[{"fullName":"C.ReplayTest","status":"Failed","duration":0.1}]}' >"$status_file"
@@ -955,6 +966,28 @@ class EditorExitTests(unittest.TestCase):
         self.assertIn("2 editor tests passed", self.statuses()[-1][1])
         self.assert_worktree_back_on_main()
         self.assertEqual(self.git(int2, "rev-parse", "HEAD"), self.base)
+
+    def test_a_request_the_second_worktree_retried_is_named_in_the_status(self):
+        # #545 after #518: the second worktree's requests go through
+        # with_one_reload_retry as this run's do, judged on that worktree's
+        # own Editor log; the retry is said in the check's status as if it
+        # had run here.
+        int2 = self.second_worktree()
+        log = os.path.join(self.root, "rs-logs", "int2-editor.log")
+        os.makedirs(os.path.dirname(log), exist_ok=True)
+        with open(log, "w", encoding="utf-8") as f:
+            f.write("Date: 2026-12-11T02:00:00Z\n")
+        with open(os.path.join(self.root, "reload-flake.log"), "w", encoding="utf-8") as f:
+            f.write(test_reload_flake.run(test_reload_flake.reload(test_reload_flake.PIPELINE_ACCEPT_ERROR)))
+        with open(os.path.join(self.root, "reload-flake.json"), "w", encoding="utf-8") as f:
+            json.dump(test_reload_flake.status(test_reload_flake.failed("C.ReplayTest")), f)
+        code, lines = self.check(FAKE_RELOAD_FLAKE_REPLAY=int2)
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertEqual(self.ran().count((int2, "C.ReplayTest")), 2)
+        self.assertNotIn((self.project, "C.ReplayTest"), self.ran())
+        state, description = self.statuses()[-1]
+        self.assertEqual(state, "success")
+        self.assertTrue(description.startswith("1 request(s) retried once after Unity's pipeline reload error"), description)
 
     def test_a_replay_that_fails_in_the_second_worktree_fails_the_check(self):
         int2 = self.second_worktree()

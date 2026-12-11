@@ -244,6 +244,36 @@ ContraptionSampleTestSupport.s_activatePartType	const	A reflection lookup of Con
 ContraptionSampleTestSupport.s_blueprints	const	A fixed list of blueprint paths that is only enumerated.
 ContraptionSampleTestSupport.s_extraBlueprint	const	The fixed extra blueprint, only enumerated.
 
+[Assets/Scripts/Game/TestSupport/LevelPartSampleTestSupport.cs]
+LevelPartSampleTestSupport.s_enableAutoSave	const	A reflection lookup of GameProgress.EnableAutoSave, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_progressData	const	A reflection lookup of GameProgress.m_data, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_currentPlayer	const	A reflection lookup of GameProgress.m_currentPlayer, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_saveNamespaces	const	A reflection lookup of WPFPrefs.SaveNamespaces, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_cameraTarget	const	A reflection lookup of Contraption.m_cameraTarget, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_partTypeCounts	const	A reflection lookup of LevelManager.m_partTypeCounts, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_raceParts	const	A reflection lookup of CakeRaceMode.parts, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_hasKingsFavoritePart	const	A reflection lookup of CakeRaceMode.HasKingsFavoritePart, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_cakeRaceInfo	const	A reflection lookup of CakeRaceMode.cakeRaceInfo, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_raceTrackIndex	const	A reflection lookup of CakeRaceMode.currentRaceTrackIndex, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_setFavorite	const	A reflection lookup of the CakeRaceKingsFavorite.CurrentFavorite setter, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_triggerEnter	const	A reflection lookup of Goal.OnTriggerEnter, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_dontUseStart	const	A reflection lookup of DontUsePartChallenge.Start, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_menuControllerUpdate	const	A reflection lookup of MenuContraptionController.Update, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_partCountPart	const	A reflection lookup of LevelManager.PartCount.PartType, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_extraTargetPart	const	A reflection lookup of Goal.m_extraTargetPart, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_partToTransport	const	A reflection lookup of TransportChallenge.partToTransport, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_forbiddenPart	const	A reflection lookup of DontUsePartChallenge.m_partType, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_partEnum	const	A reflection lookup of BasePart.PartType, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_getPartTypeCount	const	A reflection lookup of LevelManager.GetPartTypeCount, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_getPartCount	const	A reflection lookup of GameMode.GetPartCount, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_notifyGoalReachedByPart	const	A reflection lookup of LevelManager.NotifyGoalReachedByPart, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_isPartTransported	const	A reflection lookup of LevelManager.IsPartTransported, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_addSandboxParts	const	A reflection lookup of GameProgress.AddSandboxParts, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_addLevelSandboxParts	const	A reflection lookup of GameProgress.AddSandboxParts, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_goalBlueprint	const	The fixed goal blueprint, only enumerated.
+LevelPartSampleTestSupport.s_slotBlueprint	const	The fixed slot blueprint, only enumerated.
+LevelPartSampleTestSupport.s_goalSequences	const	The fixed goal sequences, only enumerated.
+LevelPartSampleTestSupport+RecordingGoal.CheckIfReached	const	A reflection lookup of Goal.CheckIfPartReachedGoal, which does not change while the domain lives.
 [Assets/Scripts/Game/TestSupport/LevelRegistryTestSupport.cs]
 LevelRegistryTestSupport.s_mainEpisodeBundles	const	The fixed table of the bundles the main episodes' buttons used before the definitions, only read.
 

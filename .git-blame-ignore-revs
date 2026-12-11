@@ -133,6 +133,8 @@ d9de2811ea382aa4f7b2c887d8bf05b79b78b62e
 b1626539bb4257f4cf0327f2812b748d2504d26d
 # Rename the construction, parts, presentation, rewards and store locals
 21f8853ff29b657853a575f63c673599afeebe65
+# Rename the level physics object members (H3)
+b8fe439311fb28ea2102bd882925776e54daf268
 # Rename the last free decompiler locals with RenameLocals
 5dcea88805510c3a9a11903e160e3660d0c559bd
 # Modernize the getters, anonymous methods and string.Format calls of 18 files
@@ -162,3 +164,7 @@ fbf604aff303aa512b982cd02b10eb83ca57c9ae
 d6ec63e69c1ed415186c8106f7b088674fd693c6
 # Drop the same-type qualifiers in the files no open pull request changes (H5 1a, second pass)
 afb123bf77eaf36363961796dd4df49fbe7bf843
+# Rename the last decompiler locals in Bird and six other files (H2)
+084127ea0e7b423a8cd4ffbe3227efad679d9cea
+# Rename four methods to PascalCase (H3)
+316942ee1b2e40815983361c4d61a777e51eca64

@@ -10,6 +10,28 @@ namespace RiseAndSwine.Ui
 {
 	public class RuntimeSpriteDatabase : Singleton<RuntimeSpriteDatabase>
 	{
+		// A sprite row is id, name, material, then these eleven values, which
+		// mirror SpriteData's constructor.
+		private const int SelectionXField = 3;
+		private const int SelectionYField = 4;
+		private const int SelectionWidthField = 5;
+		private const int SelectionHeightField = 6;
+		private const int PivotXField = 7;
+		private const int PivotYField = 8;
+		private const int UVxField = 9;
+		private const int UVyField = 10;
+		private const int WidthField = 11;
+		private const int HeightField = 12;
+		private const int SubdivisionsField = 13;
+		// A row has fourteen fields, or fifteen with the opaque border.
+		private const int SpriteFieldCount = 14;
+		private const int SpriteFieldCountWithOpaqueBorder = 15;
+		private const int OpaqueBorderPixelsField = 14;
+		// A mapping row is id, u, v, width and height.
+		private const int MappingFieldCount = 5;
+		private const int MappingWidthField = 3;
+		private const int MappingHeightField = 4;
+
 		private void Awake()
 		{
 			DontDestroyOnLoad(this);
@@ -71,18 +93,18 @@ namespace RiseAndSwine.Ui
 							'\t'
 						};
 						string[] fields = line.Split(tabSeparator, StringSplitOptions.RemoveEmptyEntries);
-						if (fields.Length == 14)
+						if (fields.Length == SpriteFieldCount)
 						{
 							string spriteName = fields[1].Substring(1, fields[1].Length - 2);
 							string spriteMaterialId = fields[2];
-							SpriteData sprite = new SpriteData(fields[0], spriteName, spriteMaterialId, null, int.Parse(fields[3]), int.Parse(fields[4]), int.Parse(fields[5]), int.Parse(fields[6]), int.Parse(fields[7]), int.Parse(fields[8]), int.Parse(fields[9]), int.Parse(fields[10]), int.Parse(fields[11]), int.Parse(fields[12]), int.Parse(fields[13]), 0, string.Empty, default(Rect));
+							SpriteData sprite = new SpriteData(fields[0], spriteName, spriteMaterialId, null, int.Parse(fields[SelectionXField]), int.Parse(fields[SelectionYField]), int.Parse(fields[SelectionWidthField]), int.Parse(fields[SelectionHeightField]), int.Parse(fields[PivotXField]), int.Parse(fields[PivotYField]), int.Parse(fields[UVxField]), int.Parse(fields[UVyField]), int.Parse(fields[WidthField]), int.Parse(fields[HeightField]), int.Parse(fields[SubdivisionsField]), 0, string.Empty, default(Rect));
 							data.Add(sprite);
 						}
-						else if (fields.Length == 15)
+						else if (fields.Length == SpriteFieldCountWithOpaqueBorder)
 						{
 							string spriteName = fields[1].Substring(1, fields[1].Length - 2);
 							string spriteMaterialId = fields[2];
-							SpriteData sprite = new SpriteData(fields[0], spriteName, spriteMaterialId, null, int.Parse(fields[3]), int.Parse(fields[4]), int.Parse(fields[5]), int.Parse(fields[6]), int.Parse(fields[7]), int.Parse(fields[8]), int.Parse(fields[9]), int.Parse(fields[10]), int.Parse(fields[11]), int.Parse(fields[12]), int.Parse(fields[13]), int.Parse(fields[14]), string.Empty, default(Rect));
+							SpriteData sprite = new SpriteData(fields[0], spriteName, spriteMaterialId, null, int.Parse(fields[SelectionXField]), int.Parse(fields[SelectionYField]), int.Parse(fields[SelectionWidthField]), int.Parse(fields[SelectionHeightField]), int.Parse(fields[PivotXField]), int.Parse(fields[PivotYField]), int.Parse(fields[UVxField]), int.Parse(fields[UVyField]), int.Parse(fields[WidthField]), int.Parse(fields[HeightField]), int.Parse(fields[SubdivisionsField]), int.Parse(fields[OpaqueBorderPixelsField]), string.Empty, default(Rect));
 							data.Add(sprite);
 						}
 					}
@@ -105,13 +127,13 @@ namespace RiseAndSwine.Ui
 					foreach (string mappingLine in mappingText.Split(lineSeparator, StringSplitOptions.RemoveEmptyEntries))
 					{
 						string[] mappingFields = mappingLine.Split(tabSeparator, StringSplitOptions.RemoveEmptyEntries);
-						if (mappingFields.Length == 5)
+						if (mappingFields.Length == MappingFieldCount)
 						{
 							string spriteId = mappingFields[0];
 							float u = float.Parse(mappingFields[1], CultureInfo.InvariantCulture);
 							float v = float.Parse(mappingFields[2], CultureInfo.InvariantCulture);
-							float uvWidth = float.Parse(mappingFields[3], CultureInfo.InvariantCulture);
-							float uvHeight = float.Parse(mappingFields[4], CultureInfo.InvariantCulture);
+							float uvWidth = float.Parse(mappingFields[MappingWidthField], CultureInfo.InvariantCulture);
+							float uvHeight = float.Parse(mappingFields[MappingHeightField], CultureInfo.InvariantCulture);
 							Rect uv = new Rect(u, v, uvWidth, uvHeight);
 							for (int spriteIndex = 0; spriteIndex < data.Count; spriteIndex++)
 							{

@@ -98,14 +98,17 @@ namespace RiseAndSwine.Localization
 		// PopulateTranslations does, or null when the key is not a vanilla text ID.
 		public static string VanillaText(Dictionary<string, Dictionary<string, string>> texts, string textId, string localeId)
 		{
+			// Not a vanilla text ID: the caller asks to tell vanilla keys from mod keys.
 			if (!texts.TryGetValue(textId, out Dictionary<string, string> byLocale))
 			{
 				return null;
 			}
+			// An untranslated locale falls back to en-EN below.
 			if (byLocale.TryGetValue(localeId, out string text))
 			{
 				return text;
 			}
+			// No en-EN text either: empty, as PopulateTranslations has it.
 			return byLocale.TryGetValue(FallbackLocale, out string fallback) ? fallback : string.Empty;
 		}
 
@@ -391,6 +394,7 @@ namespace RiseAndSwine.Localization
 			{
 				LocaleParameters localeParameters = new LocaleParameters();
 				localeParameters.translation = entry.Value;
+				// A mod's own key has no vanilla entry and keeps the default factors.
 				if (translations.TryGetValue(entry.Key, out LocaleParameters vanilla))
 				{
 					localeParameters.characterSizeFactor = vanilla.characterSizeFactor;

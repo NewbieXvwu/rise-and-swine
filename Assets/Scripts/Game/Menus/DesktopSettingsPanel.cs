@@ -738,6 +738,11 @@ namespace RiseAndSwine.Menus
 			string[] translations;
 			if (!Strings.TryGetValue(key, out translations))
 			{
+				// An optional key (a row's description) may have no text.
+				if (required)
+				{
+					Debug.LogError("DesktopSettingsPanel: no text for '" + key + "'");
+				}
 				return (!required) ? null : key;
 			}
 			return translations[m_lang];

@@ -67,7 +67,7 @@ member	Fan	startTime	Fan
 member	Fan	targetForce	Fan
 member	Fan	verticalRamp	Fan
 member	Goal	m_extraTargetPart	Collectable
-member	LevelBalloon	useTargetAltitude	LevelBalloon
+member	LevelBalloon	m_useTargetAltitude	LevelBalloon
 member	LevelManager	m_autoBuildUnlocked	LevelManager
 member	LevelManager	m_cameraLimits	LevelManager
 member	LevelManager	m_cameraOffset	LevelManager
@@ -100,9 +100,9 @@ member	LevelManager	m_superMagnetAllowed	LevelManager
 member	LevelManager	m_threeStarContraption	LevelManager
 member	LevelManager	m_turboChargeAllowed	LevelManager
 member	LevelManager	m_tutorialBookPagePrefab	LevelManager
-member	LevelRigidbody	breakOnlyByBird	LevelRigidbody
-member	LevelRigidbody	breakOnlyByGoldenPig	LevelRigidbody
-member	LevelRigidbody	lockPosition	LevelRigidbody
+member	LevelRigidbody	m_breakOnlyByBird	LevelRigidbody
+member	LevelRigidbody	m_breakOnlyByGoldenPig	LevelRigidbody
+member	LevelRigidbody	m_lockPosition	LevelRigidbody
 member	OneTimeCollectable	collected	StarBox
 member	PartBox	count	PartBox
 member	PartBox	partType	PartBox
@@ -120,4 +120,4 @@ member	UnmanagedSprite	m_textureHeight	UnmanagedSprite
 member	UnmanagedSprite	m_textureWidth	UnmanagedSprite
 member	WindArea	m_calculateParticleValues	WindArea
 member	WindArea	m_windPowerFactor	WindArea
-member	WindArea	windDirectionHandle	WindArea
+member	WindArea	m_windDirectionHandle	WindArea
