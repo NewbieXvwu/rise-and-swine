@@ -44,37 +44,9 @@ namespace RiseAndSwine.Construction
 			m_partPlacements.Add(new PartPlacementInfo(partId, part.EffectDirection(), part.transform.position, 1));
 		}
 
-		public void MoveOnGrid(int dx, int dy)
-		{
-			m_grid.PartMap.Clear();
-			foreach (BasePart part in m_parts)
-			{
-				int targetX = part.m_coordX + dx;
-				int targetY = part.m_coordY + dy;
-				if (targetX >= WPFMonoBehaviour.levelManager.GridXMin && targetX <= WPFMonoBehaviour.levelManager.GridXMax && targetY >= 0 && targetY < WPFMonoBehaviour.levelManager.GridHeight)
-				{
-					m_grid.SetPartPos(targetX, targetY, part);
-				}
-			}
-		}
+		public void MoveOnGrid(int dx, int dy) => m_grid.MoveOnGrid(dx, dy, m_parts);
 
-		public bool CanMoveOnGrid(int dx, int dy)
-		{
-			if (m_parts.Count == 0)
-			{
-				return false;
-			}
-			foreach (BasePart part in m_parts)
-			{
-				int targetX = part.m_coordX + dx;
-				int targetY = part.m_coordY + dy;
-				if (targetX < WPFMonoBehaviour.levelManager.GridXMin || targetX > WPFMonoBehaviour.levelManager.GridXMax || targetY < 0 || targetY >= WPFMonoBehaviour.levelManager.GridHeight)
-				{
-					return false;
-				}
-			}
-			return true;
-		}
+		public bool CanMoveOnGrid(int dx, int dy) => m_grid.CanMoveOnGrid(dx, dy, m_parts);
 
 		public BasePart FindPartAt(int x, int y) => m_grid.FindPartAt(x, y);
 
@@ -94,62 +66,9 @@ namespace RiseAndSwine.Construction
 
 		public List<BasePart> FindNeighbours(int x, int y) => m_grid.FindNeighbours(x, y);
 
-		public void RefreshNeighbours(int x, int y)
-		{
-			m_isValidationRequired = true;
-			BasePart leftNeighbour = m_grid.FindPartAt(x - 1, y);
-			if (leftNeighbour != null)
-			{
-				leftNeighbour.OnChangeConnections();
-			}
-			BasePart rightNeighbour = m_grid.FindPartAt(x + 1, y);
-			if (rightNeighbour != null)
-			{
-				rightNeighbour.OnChangeConnections();
-			}
-			BasePart upperNeighbour = m_grid.FindPartAt(x, y + 1);
-			if (upperNeighbour != null)
-			{
-				upperNeighbour.OnChangeConnections();
-			}
-			BasePart lowerNeighbour = m_grid.FindPartAt(x, y - 1);
-			if (lowerNeighbour != null)
-			{
-				lowerNeighbour.OnChangeConnections();
-			}
-			if (m_currentGlue != Glue.Type.None)
-			{
-				Glue.ShowSuperGlue(this, m_currentGlue);
-			}
-		}
+		public void RefreshNeighbours(int x, int y) => m_grid.RefreshNeighbours(x, y, this);
 
-		public void RefreshNeighboursVisual(int x, int y)
-		{
-			BasePart leftNeighbour = m_grid.FindPartAt(x - 1, y);
-			if (leftNeighbour != null)
-			{
-				leftNeighbour.ChangeVisualConnections();
-			}
-			BasePart rightNeighbour = m_grid.FindPartAt(x + 1, y);
-			if (rightNeighbour != null)
-			{
-				rightNeighbour.ChangeVisualConnections();
-			}
-			BasePart upperNeighbour = m_grid.FindPartAt(x, y + 1);
-			if (upperNeighbour != null)
-			{
-				upperNeighbour.ChangeVisualConnections();
-			}
-			BasePart lowerNeighbour = m_grid.FindPartAt(x, y - 1);
-			if (lowerNeighbour != null)
-			{
-				lowerNeighbour.ChangeVisualConnections();
-			}
-			if (m_currentGlue != Glue.Type.None)
-			{
-				Glue.ShowSuperGlue(this, m_currentGlue);
-			}
-		}
+		public void RefreshNeighboursVisual(int x, int y) => m_grid.RefreshNeighboursVisual(x, y, this);
 
 		public BasePart SetPartAt(int x, int y, BasePart newPart)
 		{
@@ -195,7 +114,7 @@ namespace RiseAndSwine.Construction
 					if (refreshNeighbours)
 					{
 						previousPart.OnChangeConnections();
-						RefreshNeighbours(x, y);
+						m_grid.RefreshNeighbours(x, y, this);
 					}
 					return enclosedPart;
 				}
@@ -207,7 +126,7 @@ namespace RiseAndSwine.Construction
 					if (refreshNeighbours)
 					{
 						newPart.OnChangeConnections();
-						RefreshNeighbours(x, y);
+						m_grid.RefreshNeighbours(x, y, this);
 					}
 					return previousPart;
 				}
@@ -216,7 +135,7 @@ namespace RiseAndSwine.Construction
 					if (refreshNeighbours)
 					{
 						newPart.OnChangeConnections();
-						RefreshNeighbours(x, y);
+						m_grid.RefreshNeighbours(x, y, this);
 					}
 					return previousPart;
 				}
@@ -224,9 +143,9 @@ namespace RiseAndSwine.Construction
 			if (refreshNeighbours)
 			{
 				newPart.OnChangeConnections();
-				RefreshNeighbours(x, y);
+				m_grid.RefreshNeighbours(x, y, this);
 			}
-			m_isValidationRequired = true;
+			m_grid.IsValidationRequired = true;
 			return null;
 		}
 
@@ -267,7 +186,7 @@ namespace RiseAndSwine.Construction
 			{
 				m_parts.Remove(removedPart);
 			}
-			RefreshNeighbours(x, y);
+			m_grid.RefreshNeighbours(x, y, this);
 			return removedPart;
 		}
 
@@ -302,218 +221,12 @@ namespace RiseAndSwine.Construction
 			}
 		}
 
-		public void AutoAlign(BasePart part)
-		{
-			if (part.enclosedInto != null)
-			{
-				return;
-			}
-			if (part.m_autoAlign == BasePart.AutoAlignType.None)
-			{
-				return;
-			}
-			if (part.m_autoAlign == BasePart.AutoAlignType.Rotate)
-			{
-				BasePart.JointConnectionDirection jointConnectionDirection = BasePart.JointConnectionDirection.Any;
-				if (m_grid.IsConnectionSourceTo(part.m_coordX - 1, part.m_coordY, BasePart.Direction.Right))
-				{
-					jointConnectionDirection = BasePart.JointConnectionDirection.Left;
-				}
-				else if (m_grid.IsConnectionSourceTo(part.m_coordX + 1, part.m_coordY, BasePart.Direction.Left))
-				{
-					jointConnectionDirection = BasePart.JointConnectionDirection.Right;
-				}
-				else if (m_grid.IsConnectionSourceTo(part.m_coordX, part.m_coordY + 1, BasePart.Direction.Down))
-				{
-					jointConnectionDirection = BasePart.JointConnectionDirection.Up;
-				}
-				else if (m_grid.IsConnectionSourceTo(part.m_coordX, part.m_coordY - 1, BasePart.Direction.Up))
-				{
-					jointConnectionDirection = BasePart.JointConnectionDirection.Down;
-				}
-				if (part.GetComponent<Rope>())
-				{
-					if (m_grid.IsPartTypeAt(part.m_coordX - 1, part.m_coordY, PartIds.Rope, BasePart.GridRotation.Deg_0))
-					{
-						jointConnectionDirection = BasePart.JointConnectionDirection.Left;
-					}
-					else if (m_grid.IsPartTypeAt(part.m_coordX + 1, part.m_coordY, PartIds.Rope, BasePart.GridRotation.Deg_0))
-					{
-						jointConnectionDirection = BasePart.JointConnectionDirection.Right;
-					}
-					else if (m_grid.IsPartTypeAt(part.m_coordX, part.m_coordY + 1, PartIds.Rope, BasePart.GridRotation.Deg_270))
-					{
-						jointConnectionDirection = BasePart.JointConnectionDirection.Up;
-					}
-					else if (m_grid.IsPartTypeAt(part.m_coordX, part.m_coordY - 1, PartIds.Rope, BasePart.GridRotation.Deg_270))
-					{
-						jointConnectionDirection = BasePart.JointConnectionDirection.Down;
-					}
-				}
-				if (jointConnectionDirection != BasePart.JointConnectionDirection.Any)
-				{
-					BasePart.GridRotation gridRotation = part.AutoAlignRotation(jointConnectionDirection);
-					if (part.GetComponent<Rope>())
-					{
-						if (gridRotation == BasePart.GridRotation.Deg_180)
-						{
-							gridRotation = BasePart.GridRotation.Deg_0;
-						}
-						if (gridRotation == BasePart.GridRotation.Deg_90)
-						{
-							gridRotation = BasePart.GridRotation.Deg_270;
-						}
-					}
-					part.SetRotation(gridRotation);
-					part.OnChangeConnections();
-					RefreshNeighboursVisual(part.m_coordX, part.m_coordY);
-				}
-			}
-			else if (part.m_autoAlign == BasePart.AutoAlignType.FlipVertically)
-			{
-				if (m_grid.IsChassisPart(part.m_coordX + 1, part.m_coordY))
-				{
-					part.SetFlipped(false);
-				}
-				else if (m_grid.IsChassisPart(part.m_coordX - 1, part.m_coordY))
-				{
-					part.SetFlipped(true);
-				}
-			}
-		}
+		public void AutoAlign(BasePart part) => m_grid.AutoAlign(part, this);
 
-		public bool Flip(BasePart part)
-		{
-			bool orientationChanged = false;
-			if (part.m_autoAlign == BasePart.AutoAlignType.FlipVertically)
-			{
-				const int maxFlipAttempts = 3;
-				for (int flipAttempt = 0; flipAttempt < maxFlipAttempts; flipAttempt++)
-				{
-					part.SetFlipped(!part.IsFlipped());
-					orientationChanged = (flipAttempt != 1);
-					if (part.m_jointConnectionDirection == BasePart.JointConnectionDirection.Any || m_grid.CanConnectTo(part, BasePart.ConvertDirection(part.GetJointConnectionDirection())))
-					{
-						break;
-					}
-				}
-			}
-			else if (part.m_autoAlign == BasePart.AutoAlignType.Rotate)
-			{
-				if (part.m_jointConnectionDirection == BasePart.JointConnectionDirection.Any)
-				{
-					part.RotateClockwise();
-					part.OnChangeConnections();
-					RefreshNeighboursVisual(part.m_coordX, part.m_coordY);
-					orientationChanged = true;
-				}
-				else
-				{
-					const int maxRotationAttempts = 5;
-					const int originalRotationAttemptIndex = 3;
-					for (int rotationAttempt = 0; rotationAttempt < maxRotationAttempts; rotationAttempt++)
-					{
-						part.RotateClockwise();
-						orientationChanged = (rotationAttempt != originalRotationAttemptIndex);
-						if (part.GetComponent<Rope>())
-						{
-							if (part.m_gridRotation == BasePart.GridRotation.Deg_0 || part.m_gridRotation == BasePart.GridRotation.Deg_270)
-							{
-								break;
-							}
-						}
-						else if (m_grid.CanConnectTo(part, part.GetJointConnectionDirection()))
-						{
-							break;
-						}
-					}
-					RefreshNeighboursVisual(part.m_coordX, part.m_coordY);
-				}
-			}
-			return orientationChanged;
-		}
+		public bool Flip(BasePart part) => m_grid.Flip(part, this);
 
 		public bool CanPlaceSpecificPartAt(int coordX, int coordY, BasePart newPart) => m_grid.CanPlaceSpecificPartAt(coordX, coordY, newPart);
 
-		public bool ValidateContraption()
-		{
-			if (!m_isValidationRequired)
-			{
-				return m_lastValidation;
-			}
-			m_isValidationRequired = false;
-			bool hasPig = false;
-			bool hasEgg = false;
-			bool hasPumpkin = false;
-			bool hasTimeBomb = false;
-			List<BasePart> connectedChassisParts = new List<BasePart>();
-			List<BasePart> chassisParts = new List<BasePart>();
-			bool allPartsValid = true;
-			foreach (BasePart part in m_parts)
-			{
-				if (part.Id == PartIds.Pig)
-				{
-					hasPig = true;
-				}
-				if (part.Id == PartIds.Egg)
-				{
-					hasEgg = true;
-				}
-				if (part.Id == PartIds.Pumpkin)
-				{
-					hasPumpkin = true;
-				}
-				if (part.Id == PartIds.TimeBomb)
-				{
-					hasTimeBomb = true;
-				}
-				if (part.IsPartOfChassis())
-				{
-					if (connectedChassisParts.Count == 0)
-					{
-						connectedChassisParts.Add(part);
-					}
-					chassisParts.Add(part);
-				}
-				if (!part.ValidatePart())
-				{
-					allPartsValid = false;
-				}
-			}
-			bool connectedAnotherChassisPart;
-			bool allChassisPartsConnected;
-			do
-			{
-				connectedAnotherChassisPart = false;
-				allChassisPartsConnected = true;
-				foreach (BasePart chassisPart in chassisParts)
-				{
-					if (!connectedChassisParts.Contains(chassisPart))
-					{
-						List<BasePart> neighbours = m_grid.FindNeighbours(chassisPart.m_coordX, chassisPart.m_coordY);
-						foreach (BasePart neighbour in neighbours)
-						{
-							if (neighbour && connectedChassisParts.Contains(neighbour))
-							{
-								connectedAnotherChassisPart = true;
-								connectedChassisParts.Add(chassisPart);
-								break;
-							}
-						}
-						allChassisPartsConnected = false;
-					}
-				}
-			}
-			while (connectedAnotherChassisPart);
-			if (WPFMonoBehaviour.levelManager.RequireConnectedContraption && !allChassisPartsConnected)
-			{
-				return m_lastValidation = false;
-			}
-			if (!allPartsValid || !hasPig || (WPFMonoBehaviour.levelManager.EggRequired && !hasEgg) || (WPFMonoBehaviour.levelManager.PumpkinRequired && !hasPumpkin) || (WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode && !hasTimeBomb))
-			{
-				return m_lastValidation = false;
-			}
-			return m_lastValidation = true;
-		}
+		public bool ValidateContraption() => m_grid.ValidateContraption(m_parts);
 	}
 }

@@ -444,9 +444,11 @@ namespace RiseAndSwine.Construction
 
 		private int m_staticPartCount;
 
+		// Also internal, so that ContraptionGrid's neighbour refresh reads it
+		// where these bodies did, after the neighbours' connection callbacks.
 		[SerializeField]
 		[HideInInspector]
-		private Glue.Type m_currentGlue;
+		protected internal Glue.Type m_currentGlue;
 
 		[SerializeField]
 		[HideInInspector]
@@ -465,10 +467,6 @@ namespace RiseAndSwine.Construction
 		private GameObject nightVisionGoggles;
 
 		private bool m_contraptionTouchingGround;
-
-		private bool m_lastValidation;
-
-		private bool m_isValidationRequired = true;
 
 		public class PartPlacementInfo
 		{
