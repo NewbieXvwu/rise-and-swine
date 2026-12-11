@@ -24,6 +24,7 @@
     <Compile Include="../../format/SourceProof/MemberRenameMapping.cs" Link="MemberRenameMapping.cs" />
     <Compile Include="../../format/RenameMembers/NameGuards.cs" Link="NameGuards.cs" />
     <Compile Include="../../format/RenameMembers/ReflectionUses.cs" Link="ReflectionUses.cs" />
+    <Compile Include="../../format/RenameMembers/SerializedPropertyTargets.cs" Link="SerializedPropertyTargets.cs" />
     <Compile Include="../../namecheck/*.cs" LinkBase="NameCheck" />
   </ItemGroup>
 
