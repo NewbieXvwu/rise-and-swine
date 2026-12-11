@@ -28,7 +28,6 @@ using RiseAndSwine.Online;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Presentation;
 using RiseAndSwine.Saves;
-using RiseAndSwine.TestSupport;
 using RiseAndSwine.Ui;
 using Debug = UnityEngine.Debug;
 using Object = UnityEngine.Object;
@@ -68,7 +67,6 @@ namespace RiseAndSwine.Core
 			stepFailure = null;
 			stagingScene = default;
 			ProfilePath = null;
-			AttemptSeed = null;
 			Finished = false;
 			previousSilentMode = false;
 			Failure = null;
@@ -82,7 +80,6 @@ namespace RiseAndSwine.Core
 		private static Scene stagingScene;
 
 		internal static string ProfilePath { get; private set; }
-		internal static int? AttemptSeed { get; private set; }
 
 #if UNITY_EDITOR
 		// PHYSICS_REPLAY_EXPORT_PLAN names a file to copy a recording's session
@@ -94,10 +91,29 @@ namespace RiseAndSwine.Core
 		private const string ExportPlanVariable = "PHYSICS_REPLAY_EXPORT_PLAN";
 		internal static bool UseStagedEpisodeBundles => Environment.GetEnvironmentVariable(ExportPlanVariable) != null;
 
-		internal static T LoadEpisodeAsset<T>(string bundle, string name) where T : Object
+		// Game code does not reference the replay, so BundleDataObject asks
+		// ReplayFixture.EpisodeAsset, which is this method from the first domain
+		// load on: a domain load, not a Play session, because it is no state.
+		[InitializeOnLoadMethod]
+		private static void ProvideEpisodeAssets() => ReplayFixture.EpisodeAsset = EpisodeAsset;
+
+		// While a replay batch or the Editor's SimHost runs, an episode asset comes
+		// from the Asset Database instead of the bundle; null otherwise.
+		private static Object EpisodeAsset(string bundle, string name, Type type)
+		{
+			if ((ReadsEpisodeAssets || ProfilePath != null) && !UseStagedEpisodeBundles &&
+				bundle.StartsWith("Episode_", StringComparison.Ordinal))
+			{
+				return LoadEpisodeAsset(bundle, name, type);
+			}
+			return null;
+		}
+
+		// AssetDatabase.LoadAssetAtPath<T>(path) is (T)LoadAssetAtPath(path, typeof(T)).
+		private static Object LoadEpisodeAsset(string bundle, string name, Type type)
 		{
 			string path = $"Assets/BundledAssets/{bundle.ToLowerInvariant()}.unity3d/{name}";
-			var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+			var asset = AssetDatabase.LoadAssetAtPath(path, type);
 			Require(asset, $"Missing replay asset: {path}");
 			return asset;
 		}
@@ -712,9 +728,9 @@ namespace RiseAndSwine.Core
 
 		// Every attempt starts from the same fresh save, as a player starts a
 		// level with the save it has: in-level collection and statue writes
-		// must not carry into the next attempt. WPFPrefs prefers
-		// PhysicsReplay.ProfilePath over ReplayFixture.ProfilePath, so the
-		// attempt folder is set on both.
+		// must not carry into the next attempt. WPFPrefs saves to
+		// ReplayFixture.ProfilePath; ProfilePath follows it, because it also
+		// makes BundleDataObject read episode assets from the Asset Database.
 		private static void PrepareAttempt(string profileRoot)
 		{
 			string attemptProfile = Path.Combine(profileRoot, "attempt");
@@ -764,7 +780,7 @@ namespace RiseAndSwine.Core
 			// leaving Play mode there skips its finally, and without a domain
 			// reload they would reach the next session or test.
 			ReplayFixture.HudInput = null;
-			AttemptSeed = null;
+			ReplayFixture.AttemptSeed = null;
 		}
 
 		// Starts one batch of a prepared replay in the current Play session.
@@ -1163,7 +1179,7 @@ namespace RiseAndSwine.Core
 								// camera follows from that same frame. SimAttempt
 								// launches the SimHost's and the players' attempts the
 								// same way.
-								AttemptSeed = seed;
+								SetAttemptSeed(seed);
 								bool launched = false;
 								ReplayFixture.HudInput = () =>
 								{
@@ -1181,7 +1197,7 @@ namespace RiseAndSwine.Core
 								finally
 								{
 									ReplayFixture.HudInput = null;
-									AttemptSeed = null;
+									ReplayFixture.AttemptSeed = null;
 								}
 								Require(launched, $"GuiManager.Update did not run the launch of {result.key}.");
 								// No fallback to setting Running: a Play the game refuses
@@ -1751,15 +1767,24 @@ namespace RiseAndSwine.Core
 
 		private static void EnterRunningWithSeed(LevelManager manager)
 		{
-			AttemptSeed = StrictSeed;
+			SetAttemptSeed(StrictSeed);
 			try
 			{
 				manager.SetGameState(LevelManager.GameState.Running);
 			}
 			finally
 			{
-				AttemptSeed = null;
+				ReplayFixture.AttemptSeed = null;
 			}
+		}
+
+		// Contraption takes ReplayFixture.AttemptSeed. Nothing else sets it in a
+		// replay batch (the SimHost and the sample tests run in sessions of their
+		// own), and the replay's seed must not replace another one.
+		private static void SetAttemptSeed(int seed)
+		{
+			Require(ReplayFixture.AttemptSeed == null, "Another attempt seed is set in the replay batch.");
+			ReplayFixture.AttemptSeed = seed;
 		}
 
 		private static IEnumerator UnloadRetailLightPoolScene(Scene replayScene, Scene stagingScene)
