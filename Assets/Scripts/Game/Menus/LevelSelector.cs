@@ -259,24 +259,6 @@ namespace RiseAndSwine.Menus
 			startedLevelLoading = false;
 		}
 
-		public IEnumerator LoadLevelDelayed(string episodeBundleId, int levelIndex)
-		{
-			while (!Bundle.IsBundleLoaded(episodeBundleId))
-			{
-				yield return null;
-			}
-			if (m_oneTimeCutscene.enabled && !GameProgress.GetBool(ProgressKeys.OneTimeCutsceneShown(m_oneTimeCutscene.saveId), false, GameProgress.Location.Local, null))
-			{
-				Singleton<GameManager>.Instance.LoadLevelAfterCutScene(m_levels[levelIndex], m_oneTimeCutscene.cutScene);
-				GameProgress.SetBool(ProgressKeys.OneTimeCutsceneShown(m_oneTimeCutscene.saveId), true, GameProgress.Location.Local);
-			}
-			else
-			{
-				Singleton<GameManager>.Instance.LoadLevel(levelIndex);
-			}
-			yield break;
-		}
-
 		public void LoadStarLevel(string levelIndex)
 		{
 			SendStandardFlurryEvent("Select Level", levelIndex);

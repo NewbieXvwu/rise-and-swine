@@ -335,7 +335,7 @@ namespace RiseAndSwine.Replay
 			SimHost.Require(kind == "gadget" || kind == "touch", $"Unknown action {kind}; a player can press a run-bar gadget or touch a part.");
 			if (kind == "gadget")
 			{
-				SimHost.ParseEnum<BasePart.PartType>(action["type"], "type");
+				ParsePart(action["type"], "type");
 				if (action["direction"] != null && action["direction"].Type != JTokenType.Null)
 				{
 					SimHost.ParseEnum<BasePart.Direction>(action["direction"], "direction");
@@ -405,11 +405,14 @@ namespace RiseAndSwine.Replay
 				{
 					continue;
 				}
-				var type = SimHost.ParseEnum<BasePart.PartType>(action["type"], "type");
+				// Matched by name: an enum member name stands for the button of
+				// that member, as when the action was parsed as the enum, and a
+				// full ID for its part.
+				string type = ParsePart(action["type"], "type");
 				BasePart.Direction? direction = action["direction"] == null || action["direction"].Type == JTokenType.Null ?
 					null : SimHost.ParseEnum<BasePart.Direction>(action["direction"], "direction");
 				var buttons = Manager.InGameGUI.FlightMenu.ButtonList.Buttons;
-				var visible = buttons.Where(button => button && button.m_partType == type &&
+				var visible = buttons.Where(button => button && SimIds.PartName(button.Id) == type &&
 					(direction == null || button.m_direction == direction) && button.Enabled && button.gameObject.activeInHierarchy).ToList();
 				// The run bar can be a frame behind the level in a player. Give it
 				// five frames before calling the button genuinely unavailable.
@@ -421,7 +424,7 @@ namespace RiseAndSwine.Replay
 				if (visible.Count != 1)
 				{
 					var shown = buttons.Where(button => button && button.Enabled && button.gameObject.activeInHierarchy)
-						.Select(button => $"{button.m_partType}/{button.m_direction}");
+						.Select(button => $"{SimIds.PartName(button.Id)}/{button.m_direction}");
 					Reject(action, visible.Count == 0 ? $"No run-bar button {type}{(direction == null ? "" : "/" + direction)} is shown; shown: {string.Join(", ", shown)}." :
 						$"{visible.Count} run-bar buttons match {type}; give the direction ({string.Join(", ", visible.Select(button => button.m_direction))}).");
 					continue;
@@ -437,7 +440,7 @@ namespace RiseAndSwine.Replay
 					Reject(action, $"The gadget action threw {e.GetType().Name}: {e.Message}");
 					continue;
 				}
-				Log(action, new JObject { ["type"] = pressed.m_partType.ToString(), ["direction"] = pressed.m_direction.ToString() });
+				Log(action, new JObject { ["type"] = SimIds.PartName(pressed.Id), ["direction"] = pressed.m_direction.ToString() });
 			}
 		}
 
@@ -609,17 +612,33 @@ namespace RiseAndSwine.Replay
 					["class"] = challenge.GetType().Name,
 					["partType"] = challenge switch
 					{
-						DontUsePartChallenge dontUse => dontUse.m_partType.ToString(),
-						TransportChallenge transport => transport.partToTransport.ToString(),
+						// The serialized enum's name, as ToString() gave it.
+						DontUsePartChallenge dontUse => LegacyPartIds.SaveName(dontUse.m_partType).ToString(),
+						TransportChallenge transport => LegacyPartIds.SaveName(transport.partToTransport).ToString(),
 						_ => null,
 					},
 				})),
 			};
 		}
 
+		// A part an action names, as the name the replay tools print
+		// (SimIds.PartName): a BasePart.PartType member name, parsed as
+		// SimHost.ParseEnum parses it (no number), or the full ID of a part the
+		// registry holds, which a mod's part needs.
+		internal static string ParsePart(JToken token, string name)
+		{
+			string text = token?.Type == JTokenType.String ? (string)token : null;
+			if (text != null && text.IndexOf(':') >= 0 && ResourceId.TryParse(text, out ResourceId id))
+			{
+				SimHost.Require(PartRegistry.Parts.TryGet(id, out _), $"Unknown {name} {token}; the game has no part {id}.");
+				return SimIds.PartName(id);
+			}
+			return SimHost.ParseEnum<BasePart.PartType>(token, name).ToString();
+		}
+
 		private static JArray PartTypes(Contraption contraption)
 		{
-			return new JArray(contraption.Parts.Where(part => part).Select(part => part.m_partType.ToString())
+			return new JArray(contraption.Parts.Where(part => part).Select(part => SimIds.PartName(part.Id))
 				.Distinct().OrderBy(name => name, StringComparer.Ordinal));
 		}
 

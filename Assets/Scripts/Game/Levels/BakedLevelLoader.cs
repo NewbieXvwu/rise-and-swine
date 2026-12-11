@@ -224,6 +224,7 @@ namespace RiseAndSwine.Levels
 		{
 			Transform fill = template.transform.Find("_fill");
 			Transform curve = template.transform.Find("_curve");
+			// A missing child is the returned problem, which the caller reports.
 			if (template.GetComponent<e2dTerrain>() == null || fill == null || curve == null ||
 				fill.GetComponent<MeshFilter>() == null || fill.GetComponent<Renderer>() == null || curve.GetComponent<MeshFilter>() == null)
 			{
@@ -266,6 +267,7 @@ namespace RiseAndSwine.Levels
 				return "uses reference " + index + " as a curve texture, which is not a Texture";
 			}
 			Transform collider = template.transform.Find(e2dConstants.COLLIDER_MESH_NAME);
+			// A missing collider child is the returned problem when the terrain builds one.
 			if (scan.Collision && (collider == null || collider.GetComponent<MeshCollider>() == null))
 			{
 				return "builds a collider, but its template " + template.name + " has no " + e2dConstants.COLLIDER_MESH_NAME + " with a MeshCollider";

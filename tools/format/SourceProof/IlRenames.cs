@@ -118,7 +118,7 @@ internal static class IlRenames
 	// A type as a documentation comment ID writes it in a signature. The
 	// arguments of a generic instance go to the types of the nesting chain that
 	// declare them: N.Outer{`0}.Inner, not N.Outer`1.Inner{`0}.
-	private static string TypeId(TypeReference type)
+	internal static string TypeId(TypeReference type)
 	{
 		switch (type)
 		{
@@ -185,7 +185,7 @@ internal static class IlRenames
 		type.Fields.Cast<IMemberDefinition>().Concat(type.Methods).Concat(type.Properties).Concat(type.Events);
 
 	// The assembly a type comes from, by name.
-	private static string AssemblyOf(TypeReference type, ModuleDefinition module)
+	internal static string AssemblyOf(TypeReference type, ModuleDefinition module)
 	{
 		var outer = type.GetElementType();
 		while (outer.DeclaringType != null)

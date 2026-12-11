@@ -1195,7 +1195,7 @@ namespace RiseAndSwine.Desktop
 			}
 			if (ScreenshotCapture.KingsFavoritePart() == null)
 			{
-				GameObject favoritePart = WPFMonoBehaviour.gameData.GetPart(BasePart.PartType.Pig);
+				GameObject favoritePart = WPFMonoBehaviour.gameData.GetPart(PartIds.Pig);
 				BasePart favoriteComponent = favoritePart != null ? favoritePart.GetComponentInChildren<BasePart>(true) : null;
 				if (favoriteComponent != null)
 				{
@@ -1204,7 +1204,7 @@ namespace RiseAndSwine.Desktop
 			}
 			foreach (ContraptionDataset.ContraptionDatasetUnit unit in WPFPrefs.LoadContraptionDataset(levelManager.OneStarContraption).ContraptionDatasetList)
 			{
-				GameObject prefab = WPFMonoBehaviour.gameData.GetPart((BasePart.PartType)unit.partType);
+				GameObject prefab = WPFMonoBehaviour.gameData.GetPart(LegacyPartIds.ToId(unit.partType));
 				if (prefab == null)
 				{
 					Debug.LogError("[capture] no prefab for part " + unit.partType);

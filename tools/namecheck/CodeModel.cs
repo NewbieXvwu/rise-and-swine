@@ -85,6 +85,10 @@ internal sealed class ModelType
 	public bool IsSerializable { get; set; }
 	public ModelType? Outer { get; init; }
 	public string FilePath { get; set; } = "";
+	/// <summary>What makes two declarations parts of one partial type: the
+	/// assembly, the namespace and each containing type, with every generic
+	/// type's arity (`Foo` and `Foo&lt;T&gt;` are two types).</summary>
+	public string PartialKey { get; set; } = "";
 	public List<string> BaseTypeNames { get; } = new();
 	public List<ModelField> Fields { get; } = new();
 	public List<ModelProperty> Properties { get; } = new();
@@ -114,6 +118,7 @@ internal sealed class ModelType
 internal sealed class CodeModel
 {
 	private readonly Dictionary<string, ModelType> _byFullName = new(StringComparer.Ordinal);
+	private ScriptAssemblies? _assemblies;
 	private readonly Dictionary<string, List<ModelType>> _bySimpleName = new(StringComparer.Ordinal);
 	private readonly List<ModelType> _types = new();
 	private readonly Dictionary<string, string> _guidToScript = new(StringComparer.OrdinalIgnoreCase);
@@ -201,6 +206,11 @@ internal sealed class CodeModel
 		var files = Directory.EnumerateFiles(scriptsRoot, "*.cs", SearchOption.AllDirectories)
 			.OrderBy(p => p, StringComparer.Ordinal)
 			.ToList();
+		// Which assembly compiles each script, so that parts of a partial type
+		// are only merged within one assembly, as the compiler does.
+		model._assemblies = ScriptAssemblies.Load(root,
+			Directory.EnumerateFiles(Path.Combine(root, "Assets"), "*.asm*", SearchOption.AllDirectories).Select(f => Relative(root, f)),
+			problems);
 		var options = new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: preprocessorSymbols);
 		var trees = new List<SyntaxTree>();
 		foreach (var file in files)
@@ -327,9 +337,31 @@ internal sealed class CodeModel
 			IsSerializable = HasAttribute(syntax.AttributeLists, "Serializable"),
 		};
 
+		// The parts of a partial type are one type: Unity and the checks see
+		// its members and base types together, and its file is the one named
+		// after it, which binds a component or ScriptableObject (H3g P slices).
+		var relative = Relative(root, file);
+		type.PartialKey = (outer?.PartialKey ?? (_assemblies?.Of(relative) ?? "") + "|" + ns) + "." + name
+			+ "`" + (syntax.TypeParameterList?.Parameters.Count ?? 0);
+		var merged = false;
+		if (syntax.Modifiers.Any(SyntaxKind.PartialKeyword)
+			&& _types.FirstOrDefault(t => t.PartialKey == type.PartialKey && !t.IsEnum) is { } existing)
+		{
+			if (Path.GetFileName(type.FilePath) == name + ".cs")
+			{
+				existing.FilePath = type.FilePath;
+			}
+			existing.IsSerializable |= type.IsSerializable;
+			type = existing;
+			merged = true;
+		}
+
 		foreach (var baseType in syntax.BaseList?.Types ?? default)
 		{
-			type.BaseTypeNames.Add(baseType.Type.ToString());
+			if (!type.BaseTypeNames.Contains(baseType.Type.ToString()))
+			{
+				type.BaseTypeNames.Add(baseType.Type.ToString());
+			}
 		}
 
 		foreach (var member in syntax.Members)
@@ -403,12 +435,15 @@ internal sealed class CodeModel
 			}
 		}
 
-		_types.Add(type);
-		if (outer != null)
+		if (!merged)
 		{
-			// The caller attaches it; keeping a flat list is what lookups use.
+			_types.Add(type);
 		}
+		_lastParsed = type;
 	}
+
+	// The type ParseType registered or merged into, for a nested type's outer.
+	private ModelType? _lastParsed;
 
 	private ModelType ParseNestedType(
 		string root,
@@ -417,9 +452,8 @@ internal sealed class CodeModel
 		string ns,
 		ModelType outer)
 	{
-		var saveCount = _types.Count;
 		ParseType(root, file, syntax, ns, outer);
-		return _types[^1];
+		return _lastParsed!;
 	}
 
 	private void ParseEnum(
