@@ -114,33 +114,33 @@ namespace RiseAndSwine.Online
 		{
 			for (int i = 0; i < 3; i++)
 			{
-				int num = 0;
+				int trophies = 0;
 				if (i != 0)
 				{
 					if (i != 1)
 					{
 						if (i == 2)
 						{
-							num = GameProgress.GetInt(ProgressKeys.CakeRaceBronzeTrophiesWon, 0, GameProgress.Location.Local, null);
+							trophies = GameProgress.GetInt(ProgressKeys.CakeRaceBronzeTrophiesWon, 0, GameProgress.Location.Local, null);
 						}
 					}
 					else
 					{
-						num = GameProgress.GetInt(ProgressKeys.CakeRaceSilverTrophiesWon, 0, GameProgress.Location.Local, null);
+						trophies = GameProgress.GetInt(ProgressKeys.CakeRaceSilverTrophiesWon, 0, GameProgress.Location.Local, null);
 					}
 				}
 				else
 				{
-					num = GameProgress.GetInt(ProgressKeys.CakeRaceGoldTrophiesWon, 0, GameProgress.Location.Local, null);
+					trophies = GameProgress.GetInt(ProgressKeys.CakeRaceGoldTrophiesWon, 0, GameProgress.Location.Local, null);
 				}
-				m_trophyIcons[i].gameObject.SetActive(num > 0);
-				TextMeshHelper.UpdateTextMeshes(m_trophyAmountLabels[i], (num <= 0) ? string.Empty : num.ToString(), false);
+				m_trophyIcons[i].gameObject.SetActive(trophies > 0);
+				TextMeshHelper.UpdateTextMeshes(m_trophyAmountLabels[i], (trophies <= 0) ? string.Empty : trophies.ToString(), false);
 			}
-			int @int = GameProgress.GetInt(ProgressKeys.CakeRaceCoinsWon, 0, GameProgress.Location.Local, null);
-			TextMeshHelper.UpdateTextMeshes(m_totalCoinsWonLabel, string.Format("[snout] {0}", @int), false);
+			int coinsWon = GameProgress.GetInt(ProgressKeys.CakeRaceCoinsWon, 0, GameProgress.Location.Local, null);
+			TextMeshHelper.UpdateTextMeshes(m_totalCoinsWonLabel, string.Format("[snout] {0}", coinsWon), false);
 			TextMeshSpriteIcons.EnsureSpriteIcon(m_totalCoinsWonLabel);
-			int int2 = GameProgress.GetInt(ProgressKeys.CakeRaceHighestRank, 0, GameProgress.Location.Local, null);
-			TextMeshHelper.UpdateTextMeshes(m_highestRankLabel, (int2 <= 0) ? "-" : int2.ToString(), false);
+			int highestRank = GameProgress.GetInt(ProgressKeys.CakeRaceHighestRank, 0, GameProgress.Location.Local, null);
+			TextMeshHelper.UpdateTextMeshes(m_highestRankLabel, (highestRank <= 0) ? "-" : highestRank.ToString(), false);
 		}
 
 		public void SetRewards(LootCrateType crateType, int snoutCoins)

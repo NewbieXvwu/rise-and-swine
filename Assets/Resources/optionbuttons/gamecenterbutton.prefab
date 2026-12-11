@@ -131,10 +131,6 @@ MonoBehaviour:
     m_targetComponent: 
     m_methodToInvoke: 
     m_parameters: []
-  messageTargetObject: {fileID: 0}
-  targetComponent: MainMenu
-  methodToInvoke: OpenGameCenter
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0

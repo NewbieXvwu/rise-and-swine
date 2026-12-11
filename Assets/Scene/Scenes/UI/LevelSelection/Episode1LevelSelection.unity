@@ -12795,10 +12795,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1756494209}
-  messageTargetObject: {fileID: 0}
-  targetComponent: MainMenu
-  methodToInvoke: OpenShop
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -13187,10 +13183,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -13709,10 +13701,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1516712141}
-  messageTargetObject: {fileID: 172}
-  targetComponent: LevelSelector
-  methodToInvoke: LoadOpeningCutscene
-  messageParameter: Episode1_Start
   eventToSend:
     m_event:
       m_eventType: 0
@@ -14103,10 +14091,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1366525279}
-  messageTargetObject: {fileID: 172}
-  targetComponent: LevelSelector
-  methodToInvoke: PreviousPage
-  messageParameter: Episode1_Start
   eventToSend:
     m_event:
       m_eventType: 0
@@ -14167,10 +14151,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 631623861}
-  messageTargetObject: {fileID: 172}
-  targetComponent: LevelSelector
-  methodToInvoke: GoToEpisodeSelection
-  messageParameter: Episode1_Start
   eventToSend:
     m_event:
       m_eventType: 0
@@ -14877,10 +14857,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 384807010}
-  messageTargetObject: {fileID: 172}
-  targetComponent: LevelSelector
-  methodToInvoke: LoadEndingCutscene
-  messageParameter: Episode1_End
   eventToSend:
     m_event:
       m_eventType: 0
@@ -14909,10 +14885,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -15052,10 +15024,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 978388662}
-  messageTargetObject: {fileID: 172}
-  targetComponent: LevelSelector
-  methodToInvoke: NextPage
-  messageParameter: Episode1_Start
   eventToSend:
     m_event:
       m_eventType: 0

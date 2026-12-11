@@ -1591,10 +1591,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1945060765}
-  messageTargetObject: {fileID: 10}
-  targetComponent: ComicPlayer
-  methodToInvoke: Continue
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -1685,10 +1681,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 631133452}
-  messageTargetObject: {fileID: 10}
-  targetComponent: ComicPlayer
-  methodToInvoke: Continue
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -1735,10 +1727,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1851150854}
-  messageTargetObject: {fileID: 11}
-  targetComponent: ConfirmationPopup
-  methodToInvoke: DismissDialog
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -1888,10 +1876,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1115867435}
-  messageTargetObject: {fileID: 10}
-  targetComponent: ComicPlayer
-  methodToInvoke: Continue
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -1968,10 +1952,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 93}
-  messageTargetObject: {fileID: 11}
-  targetComponent: ConfirmationPopup
-  methodToInvoke: ExitGame
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0

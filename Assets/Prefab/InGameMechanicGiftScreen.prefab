@@ -1174,10 +1174,6 @@ MonoBehaviour:
     m_targetComponent:
     m_methodToInvoke:
     m_parameters: []
-  messageTargetObject: {fileID: 0}
-  targetComponent: InGameInAppPurchaseMenu
-  methodToInvoke: DismissDialog
-  messageParameter:
   eventToSend:
     m_event:
       m_eventType: 1
@@ -2956,10 +2952,6 @@ MonoBehaviour:
     m_targetComponent:
     m_methodToInvoke:
     m_parameters: []
-  messageTargetObject: {fileID: 0}
-  targetComponent:
-  methodToInvoke:
-  messageParameter:
   eventToSend:
     m_event:
       m_eventType: 0
