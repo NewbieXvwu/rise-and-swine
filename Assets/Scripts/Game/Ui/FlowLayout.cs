@@ -12,7 +12,7 @@ namespace RiseAndSwine.Ui
 			Layout();
 		}
 
-		public void removeButton(GameObject button)
+		public void RemoveButton(GameObject button)
 		{
 			m_order.Remove(button);
 			Destroy(button);

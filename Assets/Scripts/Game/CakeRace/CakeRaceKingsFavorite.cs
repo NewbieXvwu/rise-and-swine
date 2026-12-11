@@ -34,7 +34,7 @@ namespace RiseAndSwine.CakeRace
 		{
 			m_randomSeed = newSeed;
 			var random = new GameplayRandom(m_randomSeed);
-			BasePart.PartTier partTier = (BasePart.PartTier)random.Range(0, 4);
+			BasePart.PartTier partTier = (BasePart.PartTier)random.Range(0, (int)BasePart.PartTier.Legendary);
 			List<BasePart> allTierParts = CustomizationManager.GetAllTierParts(partTier, (partTier != BasePart.PartTier.Regular) ? CustomizationManager.PartFlags.Craftable : CustomizationManager.PartFlags.None);
 			if (allTierParts.Count > 0)
 			{

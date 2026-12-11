@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Reflection;
 using RiseAndSwine.Audio;
 using RiseAndSwine.Core;
 using UnityEngine;
@@ -9,6 +8,11 @@ namespace RiseAndSwine.Ui
 	[RequireComponent(typeof(BoxCollider))]
 	public class Button : Widget
 	{
+		// A hovered button scales toward its mouse-over scale this fast, in
+		// scale units a second.
+		private const float ScaleChangePerSecond = 7f;
+		private const float MouseOverScale = 1.2f;
+
 		public EventSender EventToSend
 		{
 			get
@@ -80,7 +84,6 @@ namespace RiseAndSwine.Ui
 		private void Awake()
 		{
 			originalScale = transform.localScale;
-			BindTarget();
 			if (m_action != null)
 			{
 				m_action.Prepare();
@@ -101,10 +104,6 @@ namespace RiseAndSwine.Ui
 		}
 
 		protected virtual void ButtonAwake()
-		{
-		}
-
-		private void BindTarget()
 		{
 		}
 
@@ -201,12 +200,12 @@ namespace RiseAndSwine.Ui
 				float scaleRatio = transform.localScale.x / originalScale.x;
 				if (expand && scaleRatio < mouseOverScale)
 				{
-					scaleRatio = Mathf.Min(scaleRatio + GameTime.RealTimeDelta * 7f, mouseOverScale);
+					scaleRatio = Mathf.Min(scaleRatio + GameTime.RealTimeDelta * ScaleChangePerSecond, mouseOverScale);
 					transform.localScale = scaleRatio * originalScale;
 				}
 				else if (!expand && scaleRatio > 1f)
 				{
-					scaleRatio = Mathf.Max(scaleRatio - GameTime.RealTimeDelta * 7f, 1f);
+					scaleRatio = Mathf.Max(scaleRatio - GameTime.RealTimeDelta * ScaleChangePerSecond, 1f);
 					transform.localScale = scaleRatio * originalScale;
 				}
 			}
@@ -221,25 +220,13 @@ namespace RiseAndSwine.Ui
 		private PressAction m_action;
 
 		[SerializeField]
-		private GameObject messageTargetObject;
-
-		[SerializeField]
-		private string targetComponent;
-
-		[SerializeField]
-		private string methodToInvoke;
-
-		[SerializeField]
-		private string messageParameter;
-
-		[SerializeField]
 		private EventSender eventToSend = new EventSender();
 
 		[SerializeField]
 		private bool animate = true;
 
 		[SerializeField]
-		private float mouseOverScale = 1.2f;
+		private float mouseOverScale = MouseOverScale;
 
 		[SerializeField]
 		private bool activateOnHold;
@@ -252,12 +239,6 @@ namespace RiseAndSwine.Ui
 
 		[SerializeField]
 		private bool disableSound;
-
-		private Component component;
-
-		private MethodInfo methodInfo;
-
-		private object[] parameterArray;
 
 		private bool mouseOver;
 

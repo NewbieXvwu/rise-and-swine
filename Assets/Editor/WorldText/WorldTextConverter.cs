@@ -45,6 +45,16 @@ using UnityEngine.TextCore;
 // lines, the list rows). The name path is kept for reports and checked too.
 public static class WorldTextConverter
 {
+	// TextMeshPro stores line spacing in hundredths of the font size.
+	private const float LineSpacingPercent = 100f;
+
+	// Moving a component past its neighbours needs at most this many steps;
+	// anything more is a cycle.
+	private const int MaxComponentMoves = 64;
+
+	// The anchor is a 3x3 grid.
+	private const int AnchorColumns = 3;
+
 	public const string PresetFolder = "Assets/Material/WorldText";
 
 	private const string CaptureFolder = "Library/WorldText";
@@ -490,7 +500,7 @@ public static class WorldTextConverter
 		tmp.fontSharedMaterial = PresetMaterial(legacyMaterial, fontAsset, presetFolder);
 		tmp.text = text;
 		tmp.fontSize = font.fontSize * characterSize;
-		tmp.lineSpacing = (lineSpacing - 1f) * 100f;
+		tmp.lineSpacing = (lineSpacing - 1f) * LineSpacingPercent;
 		tmp.richText = richText;
 		tmp.parseCtrlCharacters = false;
 		tmp.textWrappingMode = TextWrappingModes.NoWrap;
@@ -524,7 +534,7 @@ public static class WorldTextConverter
 
 	private static void MoveAfter(Component component, Component previous)
 	{
-		for (int guard = 0; guard < 64; guard++)
+		for (int guard = 0; guard < MaxComponentMoves; guard++)
 		{
 			// TextMeshPro's MeshFilter is never saved and cannot be moved past.
 			Component[] components = component.GetComponents<Component>().Where(c => (c.hideFlags & HideFlags.DontSave) == 0).ToArray();
@@ -549,7 +559,7 @@ public static class WorldTextConverter
 	private static TextAlignmentOptions Alignment(TextAnchor anchor, TextAlignment alignment)
 	{
 		var horizontal = (HorizontalAlignmentOptions)(1 << (int)alignment);
-		int row = (int)anchor / 3;
+		int row = (int)anchor / AnchorColumns;
 		VerticalAlignmentOptions vertical = row == 0 ? VerticalAlignmentOptions.Top : row == 1 ? VerticalAlignmentOptions.Middle : VerticalAlignmentOptions.Bottom;
 		return (TextAlignmentOptions)((int)horizontal | (int)vertical);
 	}

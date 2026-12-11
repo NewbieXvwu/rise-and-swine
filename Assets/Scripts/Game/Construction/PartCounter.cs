@@ -80,13 +80,24 @@ namespace RiseAndSwine.Construction
 		}
 
 		/// <summary>
-		/// The part whose count the counter shows. PartSelector sets it as the
-		/// part's old integer (<see cref="m_partType" />) until I2-7 of the
-		/// resource IDs note.
+		/// The part whose count the counter shows; PartSelector sets it. It is
+		/// stored as the part's old integer (<see cref="m_partType" />) until
+		/// I2-7b of the resource IDs note, so an ID without one (a mod's part)
+		/// logs an error and counts no part.
 		/// </summary>
-		public ResourceId Id => LegacyPartIds.ToId(m_partType);
+		public ResourceId Id
+		{
+			get => LegacyPartIds.ToId(m_partType);
+			set
+			{
+				if (!LegacyPartIds.TryToLegacy(value, out m_partType))
+				{
+					Debug.LogError($"{name}: '{value}' has no part type for the part counter.");
+				}
+			}
+		}
 
-		public BasePart.PartType m_partType;
+		public LegacyPartType m_partType;
 
 		private TextMeshPro m_text;
 	}

@@ -8,6 +8,10 @@ namespace RiseAndSwine.Ui
 	[RequireComponent(typeof(SpriteReference))]
 	public class SpriteFont : MonoBehaviour
 	{
+		// A glyph quad is four UVs; the last one closes it.
+		private const int VerticesPerQuad = 4;
+		private const int LastVertex = 3;
+
 		public SpriteSymbol GetSymbol(char c)
 		{
 			return m_charToSpriteSymbol[c];
@@ -28,15 +32,15 @@ namespace RiseAndSwine.Ui
 					}
 					m_charToSpriteSymbol.Add(m_symbols[i].Symbol[0], m_symbols[i]);
 					Rect uv = spriteData.UV;
-					Vector2[] array = new Vector2[4];
+					Vector2[] array = new Vector2[VerticesPerQuad];
 					array[0].x = uv.x;
 					array[0].y = uv.y;
 					array[1].x = uv.x;
 					array[1].y = uv.y + uv.height;
 					array[2].x = uv.x + uv.width;
 					array[2].y = uv.y + uv.height;
-					array[3].x = uv.x + uv.width;
-					array[3].y = uv.y;
+					array[LastVertex].x = uv.x + uv.width;
+					array[LastVertex].y = uv.y;
 					m_symbols[i].UV = array;
 				}
 			}

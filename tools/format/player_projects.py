@@ -29,7 +29,11 @@ def main():
     parser.add_argument("--player-define-sets", action="store_true")
     args = parser.parse_args()
     project = os.path.abspath(args.project)
-    players = compare_il.player_defines(project, args.player_dag, args.player_define_sets)
+    # compare_il.py reads the define sets from the compared revisions (a head
+    # may add one), and this tool checks the checkout: read them from HEAD, as
+    # it does for the asmdefs.
+    define_sets = compare_il.player_define_sets("HEAD") if args.player_define_sets else ()
+    players = compare_il.player_defines(project, args.player_dag, define_sets)
     definitions = compare_il.asmdefs("HEAD")
     dag = os.path.join(project, "Library", "Bee", "artifacts", "200b0aE.dag")
     names = sorted(f[:-len(".rsp")] for f in os.listdir(dag) if f.endswith(".rsp") and not f.endswith(".mvfrm.rsp"))

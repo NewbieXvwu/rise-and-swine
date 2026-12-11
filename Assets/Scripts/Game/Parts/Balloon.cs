@@ -43,11 +43,6 @@ namespace RiseAndSwine.Parts
 			}
 		}
 
-		public override bool IsIntegralPart()
-		{
-			return false;
-		}
-
 		public override void PrePlaced()
 		{
 		}

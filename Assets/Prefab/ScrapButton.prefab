@@ -2681,10 +2681,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -7488300397186268888}
-  messageTargetObject: {fileID: 0}
-  targetComponent: Shop
-  methodToInvoke: Close
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
