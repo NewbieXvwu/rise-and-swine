@@ -9,6 +9,13 @@ namespace RiseAndSwine.Menus
 {
 	public class GadgetButtonList : MonoBehaviour
 	{
+		// The gadget hotkeys are 1..5, and the buttons are placed within ten
+		// world units either side of the screen centre; a tight row uses a
+		// quarter of the normal spacing.
+		private const int MaxHotkeyIndex = 4;
+		private const float ScreenHalfWidth = 10f;
+		private const float TightSpacingScale = 0.25f;
+
 		public List<GadgetButton> Buttons
 		{
 			get
@@ -123,7 +130,7 @@ namespace RiseAndSwine.Menus
 				return m_visibleButtons[0];
 			}
 			int hotkeyIndex = key - KeyCode.Alpha1;
-			if (hotkeyIndex < 0 || hotkeyIndex > 4 || hotkeyIndex >= m_visibleButtons.Count)
+			if (hotkeyIndex < 0 || hotkeyIndex > MaxHotkeyIndex || hotkeyIndex >= m_visibleButtons.Count)
 			{
 				return null;
 			}
@@ -164,12 +171,12 @@ namespace RiseAndSwine.Menus
 			Vector3 nextPosition = transform.position - 0.5f * ((float)(enabledCount - 1) * step) * Vector3.right;
 			float scale = 1f;
 			float leftOffset = nextPosition.x - transform.position.x;
-			float availableHalfWidth = 10f * screenWidth / screenHeight - 0.5f * step;
+			float availableHalfWidth = ScreenHalfWidth * screenWidth / screenHeight - 0.5f * step;
 			if (leftOffset < -availableHalfWidth)
 			{
-				step = m_spriteSize.x + 0.25f * m_spacing;
+				step = m_spriteSize.x + TightSpacingScale * m_spacing;
 				leftOffset = (transform.position - 0.5f * ((float)(enabledCount - 1) * step) * Vector3.right).x - transform.position.x;
-				availableHalfWidth = 10f * screenWidth / screenHeight - 0.5f * step;
+				availableHalfWidth = ScreenHalfWidth * screenWidth / screenHeight - 0.5f * step;
 			}
 			if (leftOffset < -availableHalfWidth)
 			{

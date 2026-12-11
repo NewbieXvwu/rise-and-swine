@@ -16,6 +16,9 @@ namespace RiseAndSwine.CakeRace
 {
 	public partial class CakeRaceMenu
 	{
+		// A new calendar day starts after this many hours.
+		private const double HoursBetweenDays = 12.0;
+
 		public void StartRace()
 		{
 			if (CakeRaceMenu.WinCount < 0 || !HasWeeklyData())
@@ -45,7 +48,7 @@ namespace RiseAndSwine.CakeRace
 			}
 			GameProgress.SetString(ProgressKeys.CakeRaceLastPlayed, serverTime.ToShortDateString(), GameProgress.Location.Local);
 			int daysPlayed = GameProgress.GetInt(ProgressKeys.CakeRaceDaysPlayed, 1, GameProgress.Location.Local, null);
-			if (serverTime.Subtract(lastPlayedDay).TotalHours > 12.0)
+			if (serverTime.Subtract(lastPlayedDay).TotalHours > HoursBetweenDays)
 			{
 				GameProgress.SetInt(ProgressKeys.CakeRaceDaysPlayed, ++daysPlayed, GameProgress.Location.Local);
 			}

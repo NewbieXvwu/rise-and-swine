@@ -8,6 +8,9 @@ namespace RiseAndSwine.CakeRace
 {
 	public class KingsFavoriteBubble : MonoBehaviour
 	{
+		// The dialog sits this far in front of the HUD camera.
+		private const float DialogDepth = 5f;
+
 		private void Awake()
 		{
 			if (m_spinePlayback != null)
@@ -64,7 +67,7 @@ namespace RiseAndSwine.CakeRace
 			if (m_dialog == null)
 			{
 				m_dialog = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_kingsFavoriteDialog).GetComponent<KingsFavoriteDialog>();
-				m_dialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 5f;
+				m_dialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * DialogDepth;
 			}
 			m_dialog.Open();
 		}
