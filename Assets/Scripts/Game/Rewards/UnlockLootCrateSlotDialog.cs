@@ -86,6 +86,10 @@ namespace RiseAndSwine.Rewards
 					TextMeshPro[] textMeshes = timeLabelTransform.gameObject.GetComponentsInChildren<TextMeshPro>();
 					TextMeshHelper.UpdateTextMeshes(textMeshes, timeText, false);
 				}
+				else
+				{
+					Debug.LogError("UnlockLootCrateSlotDialog: the unlock-now controls have no StartUnlockButton/TimeLabel", this);
+				}
 			}
 			if (m_skeletonAnimation)
 			{

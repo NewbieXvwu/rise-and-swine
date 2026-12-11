@@ -73,12 +73,17 @@ namespace RiseAndSwine.Menus
 					for (int snoutIndex = 0; snoutIndex < 5; snoutIndex++)
 					{
 						Transform snout = snoutReward.Find(string.Format("SnoutReward{0:00}", snoutIndex + 1));
+						// The preview menu's slots have fewer than five snouts.
 						if (snout)
 						{
 							snout.gameObject.SetActive(snoutIndex < count);
 						}
 					}
 				}
+			}
+			else
+			{
+				Debug.LogError("ObjectiveSlot: no SnoutReward child", this);
 			}
 			if (parentToParent)
 			{
