@@ -48,8 +48,9 @@ namespace RenameMembers;
 // namecheck on the result as for renames. "private" entries need
 // --allow-access. check-accessors also runs that change and namecheck on
 // its result, as `apply` does, when it refuses nothing. Both, and `apply`
-// for renames, list the replay keys an accepted field rename changes
-// ("replay keys that change"; NameGuards.FieldNamesOut).
+// for renames, list the replay keys an accepted field or auto-property
+// rename changes ("replay keys that change"; NameGuards.FieldNamesOut), but
+// only when nothing is refused and so nothing would be written.
 // The guards that read the code (NameGuards: serializers, reflection,
 // strings) also run on every player configuration compare_il.py proves
 // (tools/format/player_projects.py: macOS and iOS IL2CPP and the macOS
@@ -139,7 +140,9 @@ internal static class Program
 		NamecheckAfter(root, result, baseline);
 		foreach (var line in result.Applied)
 			Console.WriteLine(line);
-		PrintReplayKeyChanges(guards.ReplayKeyChanges(renames, result.Problems, MemberRenamer.Compile(projects), root));
+		// Only a change that is written: a refused one writes no key.
+		if (result.Problems.Count == 0)
+			PrintReplayKeyChanges(guards.ReplayKeyChanges(renames, result.Problems, MemberRenamer.Compile(projects), root));
 		foreach (var problem in result.Problems)
 			Console.WriteLine("refused: " + problem);
 		Console.WriteLine($"{renames.Count} renames; {result.Outputs.Count} files changed; {result.Problems.Count} problems.");
@@ -189,16 +192,19 @@ internal static class Program
 		}
 		foreach (var note in result.Notes)
 			Console.WriteLine(note);
-		PrintReplayKeyChanges(guards.ReplayKeyChanges(entries, problems, result.Compilations, root));
+		// Only a change that would be written: a refused one writes no key.
+		if (problems.Count == 0)
+			PrintReplayKeyChanges(guards.ReplayKeyChanges(entries, problems, result.Compilations, root));
 		foreach (var problem in problems)
 			Console.WriteLine("refused: " + problem);
 		Console.WriteLine($"{entries.Count} entries; {problems.Count} problems.");
 		return problems.Count > 0 ? 1 : 0;
 	}
 
-	// The replay keys the accepted field renames change (NameGuards.FieldNamesOut):
-	// not refused, since they are diagnostic output that follows the field
-	// names, but shown so the change says so (the PR lists them).
+	// The replay keys the accepted field or auto-property renames change
+	// (NameGuards.FieldNamesOut): not refused, since they are diagnostic
+	// output that follows the field names, but shown so the change says so
+	// (the PR lists them), and only when nothing is refused.
 	private static void PrintReplayKeyChanges(List<string> changes)
 	{
 		if (changes.Count == 0)

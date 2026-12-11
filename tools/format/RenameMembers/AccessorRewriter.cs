@@ -37,12 +37,14 @@ namespace RenameMembers;
 // removed (`GetX( /* none */ )`), a declaration of more than one field, a
 // bare name that would mean something else as the new name, a setter body
 // that already names `value` or spells its parameter (nameof ...), a getter
-// or setter body that leaves a caller-info argument to the compiler, a
-// changed file with a [CallerLineNumber] call (its lines move), and anything
-// the result does not compile without new errors or warnings, or where an
-// identifier with an entry's name outside the rewritten text binds to
-// something else (CompareBindings). Program then runs namecheck on the
-// result, as for renames.
+// or setter body with text in an inactive `#if` branch (the compiler never
+// checks it, so the parameter rename and the caller-info checks cannot see
+// it), a getter or setter body that leaves a caller-info argument to the
+// compiler, a changed file with a [CallerLineNumber] call (its lines move),
+// and anything the result does not compile without new errors or warnings,
+// or where an identifier with an entry's name outside the rewritten text
+// binds to something else (CompareBindings). Program then runs namecheck on
+// the result, as for renames.
 public static class AccessorRewriter
 {
 	// check is AccessorChecks.Check's result for the same entries, when the
@@ -281,6 +283,23 @@ public static class AccessorRewriter
 						}
 					}
 				}
+			}
+			// Text in a disabled `#if` branch is trivia, not tokens: neither the
+			// setter's parameter rename nor CallerInfo below sees it, and a
+			// player where the branch is active could fail to compile or bind
+			// another name. Refuse the whole body; the author rewrites it with
+			// the branch active.
+			foreach (var (_, _, node, _) in m_declarations.Where(d => d.Node is MethodDeclarationSyntax))
+			{
+				var method = (MethodDeclarationSyntax)node;
+				var body = (SyntaxNode?)method.Body ?? method.ExpressionBody;
+				if (body == null)
+					continue;
+				var disabled = body.DescendantTrivia(descendIntoTrivia: true).FirstOrDefault(t => t.IsKind(SyntaxKind.DisabledTextTrivia));
+				if (disabled.RawKind == 0)
+					continue;
+				var line = disabled.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+				Refuse(method.Identifier, $"its body has text in an inactive #if branch (from line {line}), which the compiler does not check");
 			}
 			// A getter's or setter's body that leaves a caller-info argument to
 			// the compiler: the member's name and its lines change.

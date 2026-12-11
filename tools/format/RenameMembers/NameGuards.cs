@@ -568,9 +568,11 @@ public sealed class NameGuards
 
 	// One line for every [field-names] site that can list the field of each
 	// entry that renames a field, in the Editor's compilations or a player's:
-	// the replay key that changes, and the site. compilations are all the
-	// projects before the change; an entry with a problem (one that starts
-	// with its member) is left out, as it changes nothing.
+	// the replay key that changes, and the site. An auto-property entry counts
+	// too: such a site lists its compiler-generated backing field, and
+	// SimIds.FieldName writes that field as the property's name. compilations
+	// are all the projects before the change; an entry with a problem (one
+	// that starts with its member) is left out, as it changes nothing.
 	public List<string> ReplayKeyChanges(IReadOnlyList<MemberRename> entries, IReadOnlyCollection<string> problems,
 		IReadOnlyDictionary<string, CSharpCompilation> compilations, string root)
 	{
@@ -581,13 +583,13 @@ public sealed class NameGuards
 			if (newName == entry.Old || entry.Becomes is MemberRename.Getter or MemberRename.Setter
 				|| problems.Any(p => p.StartsWith(entry.Member + ":", StringComparison.Ordinal))
 				|| !compilations.TryGetValue(entry.Assembly, out var compilation)
-				|| DocumentationCommentId.GetFirstSymbolForDeclarationId(entry.Member, compilation) is not IFieldSymbol field)
+				|| ReplayField(compilation, entry.Member) is not { } field)
 				continue;
 			var sites = FieldNames(field, compilations, root).ToList();
 			foreach (var (_, players) in Players.Where(p => !ReferenceEquals(p.Compilations, compilations)))
 			{
 				if (players.TryGetValue(entry.Assembly, out var player)
-					&& DocumentationCommentId.GetFirstSymbolForDeclarationId(entry.Member, player) is IFieldSymbol inPlayer
+					&& ReplayField(player, entry.Member) is { } inPlayer
 					&& SymbolEqualityComparer.Default.Equals(inPlayer.ContainingAssembly, player.Assembly))
 					sites.AddRange(FieldNames(inPlayer, players, root));
 			}
@@ -596,6 +598,19 @@ public sealed class NameGuards
 		}
 		return lines;
 	}
+
+	// The field whose name a [field-names] site writes for a member: the field
+	// itself, or the compiler-generated backing field of an auto-property
+	// (SimIds.FieldName writes it as the property's name). A property with a
+	// body has no backing field, so renaming it changes no replay key.
+	private static IFieldSymbol? ReplayField(Compilation compilation, string member) =>
+		DocumentationCommentId.GetFirstSymbolForDeclarationId(member, compilation) switch
+		{
+			IFieldSymbol field => field,
+			IPropertySymbol property => property.ContainingType.GetMembers().OfType<IFieldSymbol>()
+				.FirstOrDefault(f => f.IsImplicitlyDeclared && SymbolEqualityComparer.Default.Equals(f.AssociatedSymbol, property)),
+			_ => null,
+		};
 
 	// The [field-names] sites that can list the field: a site whose types
 	// cannot be told lists the fields of any type its own assembly or the

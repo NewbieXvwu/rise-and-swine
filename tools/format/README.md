@@ -268,9 +268,10 @@ refuses, with the reason:
 
 Fix the mapping (another name, or drop the entry) and run it again.
 
-A field the replay lists by name (a `[field-names]` line of
-`reflection-sites.txt`) is renamed, and `apply` lists the replay keys that
-change; see "Methods and fields that become properties (H5)" below.
+A field or auto-property the replay lists by name (a `[field-names]` line of
+`reflection-sites.txt`; for a property, its compiler-generated backing field)
+is renamed, and `apply` lists the replay keys that change when nothing is
+refused; see "Methods and fields that become properties (H5)" below.
 
 ### 3. Commit, prove, record
 
@@ -590,9 +591,10 @@ and refuses, with the reason:
 
 Fix the mapping (another name, or drop the entry) and run it again.
 
-A field the replay lists by name (a `[field-names]` line of
-`reflection-sites.txt`) is renamed, and `apply` lists the replay keys that
-change; see "Methods and fields that become properties (H5)" below.
+A field or auto-property the replay lists by name (a `[field-names]` line of
+`reflection-sites.txt`; for a property, its compiler-generated backing field)
+is renamed, and `apply` lists the replay keys that change when nothing is
+refused; see "Methods and fields that become properties (H5)" below.
 
 ### 3. Commit, prove, record
 
@@ -758,7 +760,12 @@ reason:
   starts with `[shape-neutral]` says why it cannot see the difference and is
   exempt (`SimWorld.EngineProperties` stops at the first game type);
 - any of the names in an inactive `#if` branch, or in a member access on a
-  `dynamic` value (bound by name at run time).
+  `dynamic` value (bound by name at run time);
+- a getter's or setter's body with text in an inactive `#if` branch: the
+  compiler never checks that text, so the setter's parameter rename and the
+  caller-info checks cannot see it, and a player where the branch is active
+  could fail to compile or bind another name. Rewrite the accessor by hand
+  with that branch active.
 
 A field the replay lists by name is renamed, not refused. A line of
 `reflection-sites.txt` whose reason starts with `[field-names]` writes the
@@ -774,10 +781,15 @@ error naming the type and the field (`rs_sim.py selftest` exits 1). So that
 the change says so, `check-accessors` and `apply` (for renames too) end with
 "replay keys that change": one line for every accepted entry that renames a
 field such a line can list, with the site, in the Editor's compilations or a
-player's. A call whose types cannot be told lists the fields of every type of
-its own assembly and the assemblies that assembly references, so this covers
-every instance field of Assembly-CSharp and the assemblies it uses (Messages,
-Modding, the third-party ones); static fields and constants are not listed.
+player's. An auto-property entry counts: the site lists its compiler-generated
+backing field, and `SimIds.FieldName` writes that field as the property's
+name, so renaming the property renames the key too; a property with a body has
+no backing field and changes no key. The list is printed only when nothing is
+refused, since a refused change writes no key. A call whose types cannot be
+told lists the fields of every type of its own assembly and the assemblies it
+references, so this covers every instance field of Assembly-CSharp and the
+assemblies it uses (Messages, Modding, the third-party ones); static fields
+and constants are not listed.
 Put the list in the PR body. The decision and the alternatives it replaced
 (the oldest `[FormerlySerializedAs]` name as a stable key, and refusing the
 rename) are in the game API note (`2026-12-11-game-api-shaping.md`, "回放字段名的取舍").
@@ -820,8 +832,11 @@ one field, a bare call whose new name would mean a local or another member
 there (a method mapped to the same property is not another member), a setter body that already names `value` or spells its parameter
 (`nameof(v)`, `new { v }`, `(v, 1)`, an argument `[CallerArgumentExpression]`
 captures: the spelling would become `value`), a getter or setter whose body
-leaves a `[CallerMemberName]`, `[CallerFilePath]` or `[CallerLineNumber]`
-argument to the compiler, a changed file with any call that leaves a
+has text in an inactive `#if` branch (the compiler never checks it, so the
+parameter rename and the caller-info checks cannot see it: write it by hand
+with that branch active), a getter or setter whose body leaves a
+`[CallerMemberName]`, `[CallerFilePath]` or `[CallerLineNumber]` argument to
+the compiler, a changed file with any call that leaves a
 `[CallerLineNumber]` argument to it (lines move), and a result with a new
 error or warning, or in which an identifier with one of the entries' names
 (old, new, field, `get_X`, `set_X`) outside the rewritten text binds to

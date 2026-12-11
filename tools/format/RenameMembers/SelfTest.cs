@@ -634,6 +634,18 @@ internal static class SelfTest
 		("a getter that passes its name to [CallerMemberName]",
 			"public class C\n{\n\tstatic int Log([System.Runtime.CompilerServices.CallerMemberName] string name = null) => 0;\n\tpublic int GetCount() => Log();\n}\n",
 			"class T { int M(C c) => c.GetCount(); }", new[] { G("M:C.GetCount", "Count", MemberRename.Getter) }, Public, null, "its body calls"),
+		// The compiler does not check text in an inactive #if branch, so the
+		// parameter rename and the caller-info check cannot see it.
+		("a setter with an inactive #if branch that uses its parameter",
+			"public class C\n{\n\tint m;\n\tpublic int GetCount() => m;\n\tpublic void SetCount(int v)\n\t{\n\t\tm = v;\n#if NEVER\n\t\tm = v + 1;\n#endif\n\t}\n}\n",
+			"class T { void M(C c) { c.SetCount(c.GetCount()); } }",
+			new[] { G("M:C.GetCount", "Count", MemberRename.Getter), G("M:C.SetCount(System.Int32)", "Count", MemberRename.Setter) }, Public, null,
+			"Game.cs:5: its body has text in an inactive #if branch (from line 9)"),
+		("a getter with an inactive #if branch that calls [CallerMemberName]",
+			"public class C\n{\n\tstatic int Log([System.Runtime.CompilerServices.CallerMemberName] string name = null) => 0;\n"
+				+ "\tpublic int GetCount()\n\t{\n\t\treturn 1;\n#if NEVER\n\t\tLog();\n#endif\n\t}\n}\n",
+			"class T { int M(C c) => c.GetCount(); }", new[] { G("M:C.GetCount", "Count", MemberRename.Getter) }, Public, null,
+			"inactive #if branch"),
 		("a [CallerLineNumber] call in a file whose lines move",
 			"public class C\n{\n\tstatic int Line([System.Runtime.CompilerServices.CallerLineNumber] int line = 0) => line;\n\tpublic int GetCount()\n\t{\n\t\treturn 1;\n\t}\n"
 				+ "\tint M() => Line();\n}\n",
@@ -768,6 +780,10 @@ internal static class SelfTest
 			"Game P.speed -> m_speed");
 		Expect("a field that becomes a property and keeps its name", Fields, FieldMapping, null);
 		Expect("a field made private and renamed", Fields, new[] { G("F:P.speed", "m_speed", MemberRename.Private, serialized: true) }, "Game P.speed -> m_speed");
+		// The site lists the compiler-generated backing field, which
+		// SimIds.FieldName writes as the property's name.
+		Expect("an auto-property rename", "public class W { public int Count { get; set; } }\n", new[] { R("P:W.Count", "Total") }, "Game W.Count -> Total");
+		Expect("a property with a body", "public class W { int m; public int Count => m; }\n", new[] { R("P:W.Count", "Total") }, null);
 		Expect("a method that becomes a getter", Accessors, AccessorMapping, null);
 		Expect("a refused entry", "public class W { int count; }\n", new[] { R("F:W.count", "total") }, null, new[] { "F:W.count: refused" });
 		return failures;
