@@ -82,7 +82,9 @@ namespace RiseAndSwine.TestSupport
 		// and before I2-5d the sandbox part counts. A method with both overloads
 		// (GameProgress.AddSandboxParts, which keeps the enum one for MAX) is
 		// called with the ID, as the game calls it since then.
-		private static readonly Type s_partEnum = typeof(LegacyPartIds.Row).GetProperty(nameof(LegacyPartIds.Row.LegacyType)).PropertyType;
+		private static readonly Type s_partEnum = typeof(LegacyPartIds.Row).GetProperty(nameof(LegacyPartIds.Row.LegacyType))?.PropertyType is { IsEnum: true } partEnum
+			? partEnum
+			: throw new InvalidOperationException("LegacyPartIds.Row.LegacyType is missing or not the part enum; update BuildUiSampleTestSupport");
 
 		private static readonly MethodInfo s_findPartButton = PartMethod(part => typeof(ConstructionUI).GetMethod(nameof(ConstructionUI.FindPartButton), new[] { part }));
 		private static readonly MethodInfo s_addUnlockedPart = PartMethod(part => typeof(ConstructionUI).GetMethod(nameof(ConstructionUI.AddUnlockedPart), new[] { part, typeof(int) }));
@@ -449,7 +451,7 @@ namespace RiseAndSwine.TestSupport
 
 		private static MethodInfo PartMethod(Func<Type, MethodInfo> find)
 		{
-			return find(typeof(ResourceId)) ?? (s_partEnum != null ? find(s_partEnum) : null);
+			return find(typeof(ResourceId)) ?? find(s_partEnum);
 		}
 
 		// Calls method with part as its argument at partIndex, the enum or the

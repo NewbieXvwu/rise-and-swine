@@ -21,8 +21,8 @@ namespace NameCheck;
 /// The references are counted in `Assets/Scripts`, `Assets/Editor` and
 /// `Assets/Tests`, in every `#if` branch. A reference is a name Roslyn binds
 /// to the enum type, however it is written (`LegacyPartType`, a `using`
-/// alias, `nameof`); a value of the type that never names it (`m_partType`)
-/// is not one. The files of the table, the IDs taken from it and the test
+/// alias, `nameof`, a documentation `cref`, Unicode escapes); a value of the
+/// type that never names it (`m_partType`) is not one. The files of the table, the IDs taken from it and the test
 /// support that checks against the enum (Boundary) may name it without limit;
 /// each is pinned by its path and must declare exactly its one type at top
 /// level, or it is counted like any other file.
@@ -170,8 +170,12 @@ internal static class PartTypeUses
 				}
 				problems.Add($"{file}: a {PartTypeName} boundary file must declare {boundaryType} and no other top-level type, but declares {string.Join(", ", declared.Order(StringComparer.Ordinal))}; its references are counted");
 			}
-			// Every reference, an alias's included, spells the name somewhere in the file.
-			if (!text.Contains(EnumName, StringComparison.Ordinal))
+			// Every reference, an alias's included, spells the name somewhere in
+			// the file, unless it spells a letter as a Unicode escape
+			// (`Legacy\u0050artType`) or, in a cref, as a character reference
+			// (`Legacy&#80;artType`); Roslyn reads both as the name.
+			if (!text.Contains(EnumName, StringComparison.Ordinal) && !text.Contains("\\u", StringComparison.Ordinal) &&
+				!text.Contains("\\U", StringComparison.Ordinal) && !text.Contains("&#", StringComparison.Ordinal))
 			{
 				continue;
 			}
@@ -188,7 +192,13 @@ internal static class PartTypeUses
 					.Select(u => u.Alias!.Name.Identifier.ValueText)
 					.Append(EnumName)
 					.ToHashSet(StringComparer.Ordinal);
-				foreach (var name in unit.DescendantNodes().OfType<IdentifierNameSyntax>())
+				// The code and the crefs of its documentation comments
+				// (`<see cref="LegacyPartType"/>`), which name the type too.
+				var crefs = unit.DescendantTrivia()
+					.Select(trivia => trivia.GetStructure())
+					.OfType<DocumentationCommentTriviaSyntax>()
+					.SelectMany(comment => comment.DescendantNodes().OfType<CrefSyntax>());
+				foreach (var name in unit.DescendantNodes().Concat(crefs.SelectMany(cref => cref.DescendantNodesAndSelf())).OfType<IdentifierNameSyntax>())
 				{
 					if (!names.Contains(name.Identifier.ValueText))
 					{

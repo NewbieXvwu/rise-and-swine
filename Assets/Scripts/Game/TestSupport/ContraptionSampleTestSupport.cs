@@ -77,7 +77,9 @@ namespace RiseAndSwine.TestSupport
 
 		// The part enum (LegacyPartType), found without naming it. Before I2-5b Contraption takes it, and
 		// its enum methods are the ones callers used, so they are preferred.
-		private static readonly Type s_partEnum = typeof(LegacyPartIds.Row).GetProperty(nameof(LegacyPartIds.Row.LegacyType)).PropertyType;
+		private static readonly Type s_partEnum = typeof(LegacyPartIds.Row).GetProperty(nameof(LegacyPartIds.Row.LegacyType))?.PropertyType is { IsEnum: true } partEnum
+			? partEnum
+			: throw new InvalidOperationException("LegacyPartIds.Row.LegacyType is missing or not the part enum; update ContraptionSampleTestSupport");
 
 		private static readonly MethodInfo s_hasPart = PartMethod(part => typeof(Contraption).GetMethod(nameof(Contraption.HasPart), new[] { part }));
 		private static readonly MethodInfo s_hasPartOfTier = PartMethod(part => typeof(Contraption).GetMethod(nameof(Contraption.HasPart), new[] { part, typeof(BasePart.PartTier) }));
@@ -304,7 +306,7 @@ namespace RiseAndSwine.TestSupport
 
 		private static MethodInfo PartMethod(Func<Type, MethodInfo> find)
 		{
-			return (s_partEnum != null ? find(s_partEnum) : null) ?? find(typeof(ResourceId));
+			return find(s_partEnum) ?? find(typeof(ResourceId));
 		}
 
 		// Calls method with part as its argument at partIndex, the enum or the

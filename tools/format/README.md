@@ -911,10 +911,18 @@ Comments, strings and inactive `#if` code are left alone. It refuses a type it
 cannot move as it is (generic, partial, private or protected, a comment or
 directive in front of its declaration), the type's own name in `nameof`, a
 use qualified by anything but the type's namespace, the old or new name in an
-inactive `#if` branch, and, after the move, any new error or warning, a
-rewritten name that does not bind to the moved type, a moved type that differs
-in kind, accessibility, attributes or members, and any other identifier that
-binds to a different symbol than before. Its self-test has a case for each.
+inactive `#if` branch, a declaration that names the type itself (in an
+attribute such as `[My(Kind.A)] enum Kind`, its base list or a member; the
+moved text is copied as it is, so such a name is moved by hand), and, after
+the move, any new error or warning, a rewritten name that does not bind to
+the moved type, a moved type that differs in kind, accessibility, attributes
+or members, and any other identifier that binds to a different symbol than
+before. An attribute on the type moves with it, and the type in another
+attribute's arguments or as a generic argument is rewritten like any use.
+Its self-test has a case for those two uses and for each refusal except
+three safety nets that no case reaches: a qualifier other than the
+namespace, a new error or warning, and a moved type that differs from the
+old one.
 `--unlisted` adds a file the snapshot does not compile yet, as `compare_il.py
 --unlisted` does.
 

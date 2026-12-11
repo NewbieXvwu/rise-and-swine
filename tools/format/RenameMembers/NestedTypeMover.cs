@@ -27,6 +27,10 @@ namespace RenameMembers;
 // - a use is the argument of `nameof` (its text is observable), binds to candidates only,
 //   or is qualified by something other than the type's own namespace;
 // - the old or the new name appears in an inactive `#if` branch;
+// - the moved declaration names the type itself, in an attribute
+//   (`[My(Kind.A)] enum Kind`), its base list or a member: the moved text is
+//   copied as it is, and such a name would have to be rewritten and checked
+//   where it lands (I2-6's `BasePart.PartType` has none);
 // - after the move, any project does not compile, gains a warning, a
 //   rewritten name does not bind to the moved type, the moved type differs
 //   from the old one in kind, accessibility, attributes, base type or members,
@@ -206,7 +210,7 @@ public static class NestedTypeMover
 					problems.Add($"{tree.FilePath}: two uses overlap at {list[i].Span}");
 			}
 			if (tree == declarationTree && list.Any(e => removed.OverlapsWith(e.Span)))
-				problems.Add($"{tree.FilePath}: the declaration of {metadataName} names itself");
+				problems.Add($"{tree.FilePath}: the declaration of {metadataName} names itself (in an attribute, its base list or a member); move it by hand");
 		}
 		if (problems.Count > 0)
 			return new Result(outputs, problems, applied);
