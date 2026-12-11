@@ -493,7 +493,10 @@ a `using` alias of it and the alias's uses. A value of the type that never names
   list is updated with `--update-snapshots`.
 - With a base (`tools/check.py` passes its merge base as `--style-base`), no
   file may allow more than the base's list did, under its old path when Git
-  sees the file moved, so the list cannot be raised by hand either.
+  sees the file moved, so the list cannot be raised by hand either. The files
+  that declare parts of one `partial` type share their allowance: a file may
+  allow more as long as the group's total does not grow, so a class split
+  into partial files (H3g) takes its uses along (`PartialGroups.cs`).
 
 Four files are not counted, because they are the boundary the migration ends
 at: `Assets/Scripts/Game/Parts/LegacyPartIds.cs` (the table, 18),
@@ -959,6 +962,44 @@ per line (nested types joined by `+`); a line without a tab and a non-empty
 reason, or naming a method that is not a Unity message, is a problem
 (`.agents/notes/implemented/process/2026-12-10-hidden-unity-message-methods.md`).
 
+### 27. Level game states (`docs/architecture/game-states.md`)
+
+`GameStateTable.cs` generates `docs/architecture/game-states.md`, the state
+machine of `LevelManager.GameState` as the code implements it (H5 step 5,
+[note](../../.agents/notes/proposed/architecture/2026-12-11-levelmanager-transition-table.md)).
+Every call of `LevelManager.SetGameState` is a request; each is listed with
+the conditions it runs under and the source states those conditions allow.
+Only comparisons of the current state (`LevelManager.gameState`, a mode's
+current-state parameter, and locals assigned once from those in the same
+function with no request or `yield` in between) with constants are
+evaluated; any other condition allows every state. A method code only calls
+directly, that is not virtual, an interface method or a Unity message, is
+entered in the states its callers call it in. After an earlier request in
+the same block the source is what that request stores, after a `yield` any
+state. For each override of the mode's `SetGameState(current, requested)` the
+page lists, per requested state, the statements it runs in order with their
+conditions and what they may reach (calls of `UnityEngine.Random`,
+`Time.timeScale` and rigidbody flag writes, events sent, `GameProgress`
+writes, coroutines, state requests: a static call graph over every override
+and into lambdas, not following calls it cannot bind or the Unity messages
+that `Instantiate` and the like run), and the state it stores, following the
+assignments to its requested-state parameter (`Continue`). From these come
+the (source, stored) pairs of game code, the `GameStateChanged` receivers
+with the states they name, and every other member that reads the state or
+names one. Requests in Editor test drivers, the replay harness and the
+screenshot tool (`s_tooling`) are listed apart.
+
+The page is a static upper bound, not a record of play; it has no line
+numbers. A stale page fails with the states whose sections changed;
+regenerate it with:
+
+```sh
+python3 -I tools/check.py --write-game-states-doc
+```
+
+Like the event topology, the check runs outside `CheckAll`;
+`GameStateTableCases` in the self-test covers it on a small level of its own.
+
 ### 30. Wall clock in tests
 
 Test code does not time its waits with the wall clock
@@ -977,8 +1018,8 @@ RenameMembers checks the text a rename would write. Roslyn binds the names
 against the runtime and a stub of the Unity clocks. Aliases (reported where
 they are used), `using static` and full names count; comments, strings,
 `nameof`, `typeof`, using directives and other types of the same name do not.
-Code inside the class `TestTimeout` in its own file is exempt; a class of the
-same name in another file is not. The other reads that stay are listed in
+`TestTimeout` itself is game code (`Game/Core`) and outside the check; a
+class of that name in test code is checked like any other. The reads that stay are listed in
 `WallClockTestChecks.Allowed` by file, `Type.Member` and API, each with a
 reason and the number of reads it has, counted one per occurrence. Another
 clock in an allowed method fails, as does a different number of reads or an
@@ -1029,7 +1070,7 @@ DTO eligibility for public fields is structural: any struct or class outside the
 
 The semantic pass runs without Unity and reports unresolved operand or base types in a Unity inheritance check. Extend `StyleUnityApi.cs` when it reports a missing engine type or signature. A null-handling construct also counts on an interface (or a type constrained to it) with a first-party Unity object implementer. Struct-property calls count when the receiver is a value read through a property that does not return by `ref`, directly or through a field chain, and the method is not `readonly`: every such method declared in first-party code counts (mark a method that does not write `readonly`), and so does an interface method (on a struct-constrained type parameter it reaches a first-party implementation even when the interface is the BCL's), unless the receiver's own implementation is `readonly`; of the engine's methods only the known mutators in `StyleSemantics.cs` count. Numeric readonly fields count when they have a constant initializer, are private or internal, have no `ThreadStatic` and are not written or passed by writable reference in the static constructor. The pass scans Editor declarations and the union of conditional declarations for supported Editor and IL2CPP platform symbols.
 
-The baseline in `style-debt/` stores counts by path and category, for the naming debt and the behaviour rules (`unity-null`, `struct-property-mutation`, `numeric-readonly`) alike. Each source file with debt has its own file, `style-debt/<source path>.txt` (for example `style-debt/Assets/Scripts/Game/Levels/LevelLoader.cs.txt`), with one `category|count` row per category, so pull requests that change different files never edit the same baseline file. It must match the actual counts exactly: growth fails with source locations, and cleanup requires regenerating the baseline. Every file must also be exactly what the writer writes: rows sorted, no comments, no empty file, no file outside `style-debt/Assets/` other than `categories.txt`, and a file left at a deleted or moved source's path is stale. A UTF-8 byte order mark fails too. When a source is renamed only in case, the writer renames its baseline file with `git mv`, because a case-insensitive file system would keep the old case in Git. A category with no rows left cannot come back. Replacing one finding with another in the same bucket at the same count is allowed. The checked-in baseline is compared against the Git base to prevent growth; a base with no baseline is an error, and a base from before the per-file layout is read from its single `known-style-debt.txt`. The writer carries allowances through file renames found by `git diff -M`, including renames detected through a script's unchanged `.meta` sidecar when the source was reindented. It also writes `style-debt/categories.txt`, one category per line; a category listed there stays sealed after its last row is removed. Only a category the base baseline does not list at all is seeded from its measured rows when the writer runs, which is how a new rule starts: add its name to `s_debtCategories` in `StyleChecks.cs` and run the writer.
+The baseline in `style-debt/` stores counts by path and category, for the naming debt and the behaviour rules (`unity-null`, `struct-property-mutation`, `numeric-readonly`) alike. Each source file with debt has its own file, `style-debt/<source path>.txt` (for example `style-debt/Assets/Scripts/Game/Levels/LevelLoader.cs.txt`), with one `category|count` row per category, so pull requests that change different files never edit the same baseline file. It must match the actual counts exactly: growth fails with source locations, and cleanup requires regenerating the baseline. Every file must also be exactly what the writer writes: rows sorted, no comments, no empty file, no file outside `style-debt/Assets/` other than `categories.txt`, and a file left at a deleted or moved source's path is stale. A UTF-8 byte order mark fails too. When a source is renamed only in case, the writer renames its baseline file with `git mv`, because a case-insensitive file system would keep the old case in Git. A category with no rows left cannot come back. Replacing one finding with another in the same bucket at the same count is allowed. The checked-in baseline is compared against the Git base to prevent growth; a base with no baseline is an error, and a base from before the per-file layout is read from its single `known-style-debt.txt`. The writer carries allowances through file renames found by `git diff -M`, including renames detected through a script's unchanged `.meta` sidecar when the source was reindented. The files that declare parts of one `partial` type share their allowance per category, for the writer and against the base: a class split into partial files (H3g) takes its debt along to the new file as long as the files' total does not grow (`PartialGroups.cs`). It also writes `style-debt/categories.txt`, one category per line; a category listed there stays sealed after its last row is removed. Only a category the base baseline does not list at all is seeded from its measured rows when the writer runs, which is how a new rule starts: add its name to `s_debtCategories` in `StyleChecks.cs` and run the writer.
 
 ```sh
 dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --write-style-baseline
@@ -1226,9 +1267,10 @@ the expected problem:
 
 32. reads the wall clock in a test through every API the check knows, each
     one written out in the probe: by type, alias use, `using static` and full
-    name. Reads it in an Editor-only branch of a `TestSupport` file, from a
-    second type in `TestTimeout.cs`, and from another
-    `RiseAndSwine.TestSupport.TestTimeout` in another file. Reads the allowed
+    name. Reads it in an Editor-only branch of a `TestSupport` file, and from
+    a `RiseAndSwine.TestSupport.TestTimeout` declared in a `TestSupport` file
+    (the real `TestTimeout` is game code in `Game/Core` and outside the
+    check). Reads the allowed
     clock twice more on one line of an allowed method, which counts as two
     reads. Swaps an allowed read for `Thread.Sleep`, which fails both as a new
     clock and as a stale entry. Passing: clocks named only in comments,
