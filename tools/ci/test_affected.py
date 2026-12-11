@@ -68,7 +68,9 @@ class ToolTests(unittest.TestCase):
         self.assertTrue(needed("format-selftests", "tools/namecheck/YamlChecks.cs"))
         self.assertTrue(needed("format-selftests", "tools/format/SourceProof/Program.cs"))
         self.assertTrue(needed("format-selftests", "tools/analysis/FindClassifier/Classifier.cs"))
+        self.assertTrue(needed("format-selftests", "tools/analysis/GameApi/Inventory.cs"))
         self.assertFalse(needed("format-selftests", "docs/reports/find-inventory.md"))
+        self.assertFalse(needed("format-selftests", "docs/reports/game-api-inventory.md"))
         self.assertFalse(needed("format-selftests", "Assets/Scripts/A.cs"))
 
     def test_actionlint(self):

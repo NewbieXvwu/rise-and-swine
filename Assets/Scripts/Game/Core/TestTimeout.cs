@@ -2,7 +2,7 @@
 using System;
 using UnityEngine;
 
-namespace RiseAndSwine.TestSupport
+namespace RiseAndSwine.Core
 {
 	/// <summary>The time limit of a Play Mode test driver's or the physics replay's wait, counted only while frames run.</summary>
 	// Time.realtimeSinceStartup goes on while the Mac sleeps, as it does every
@@ -12,6 +12,8 @@ namespace RiseAndSwine.TestSupport
 	// GameTime lets the game's own real-time step advance in one frame, so a
 	// sleep or a stopped Editor process (SIGSTOP) counts as one second. The test
 	// framework's [Timeout] still bounds the whole test, in Stopwatch time.
+	// It lives in the game's code, not in TestSupport, because the physics
+	// replay ships in the replay player and TestSupport is Editor-only.
 	public sealed class TestTimeout
 	{
 		private const double MaxFrameSeconds = 1d;
