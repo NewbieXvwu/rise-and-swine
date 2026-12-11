@@ -74,16 +74,6 @@ namespace RiseAndSwine.Construction
 			EventManager.Disconnect<CustomizePartUI.PartCustomizationEvent>(new EventManager.OnEvent<CustomizePartUI.PartCustomizationEvent>(OnPartCustomization));
 		}
 
-		/// <summary>
-		/// <see cref="FindPartDesc(ResourceId)" /> by part type. Since I2-5f of
-		/// the resource IDs note only PartRegistryTestSupport calls it, to compare
-		/// it with the lookup before I2-4.
-		/// </summary>
-		public ConstructionUI.PartDesc FindPartDesc(LegacyPartType partType)
-		{
-			return FindPartDesc(LegacyPartIds.ToId(partType));
-		}
-
 		/// <summary>The first part of the build menu whose part is <paramref name="id" />, or null.</summary>
 		public ConstructionUI.PartDesc FindPartDesc(ResourceId id)
 		{

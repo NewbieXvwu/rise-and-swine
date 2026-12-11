@@ -2584,15 +2584,14 @@ internal static class SelfTest
 				() => File.WriteAllText(partTypeProbe, "public class SelfTestPartTypeProbe\n{\n\tpublic enum PartType { Pig }\n\tpublic enum LegacyPartType { Pig }\n"
 					+ "\tprivate PartType m_type = PartType.Pig;\n\tprivate LegacyPartType m_other = LegacyPartType.Pig;\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(partTypeProbe));
-			var gameData = Script(fixture, "GameData.cs");
-			int gameDataUses = ListedPartTypeUses(fixture, gameData);
+			int gameProgressUses = ListedPartTypeUses(fixture, gameProgress);
 			Check(
 				fixture,
 				failures,
 				"remove a use of LegacyPartType without shrinking the list",
-				() => Replace(gameData, "public GameObject GetPart(LegacyPartType type)", "public GameObject GetPart(int type)"),
-				Restorer(gameData),
-				"known-part-type-uses.txt: Assets/Scripts/", $"GameData.cs {gameDataUses} → {gameDataUses - 1}; update the list");
+				() => Replace(gameProgress, "public static int GetSandboxPartCount(LegacyPartType part)", "public static int GetSandboxPartCount(int part)"),
+				Restorer(gameProgress),
+				"known-part-type-uses.txt: Assets/Scripts/", $"GameProgress.cs {gameProgressUses} → {gameProgressUses - 1}; update the list");
 			CheckPartTypeUsesAgainstBase(fixture, failures, partTypeProbe, NamespacePrefix(basePart).TrimEnd('.'));
 			CheckModdingApi(fixture, failures);
 			CheckThirdPartyFilesAgainstBase(fixture, failures);
@@ -4875,10 +4874,10 @@ internal static class SelfTest
 			return;
 		}
 		var list = Path.Combine(fixture, PartTypeUses.ListPath);
-		var gameData = Path.GetRelativePath(fixture, Script(fixture, "GameData.cs")).Replace('\\', '/');
-		const string moved = "Assets/Scripts/NameCheckMoved/GameData.cs";
+		var gameProgress = Path.GetRelativePath(fixture, Script(fixture, "GameProgress.cs")).Replace('\\', '/');
+		const string moved = "Assets/Scripts/NameCheckMoved/GameProgress.cs";
 		var restoreList = Restorer(list);
-		RunGit(fixture, "add", PartTypeUses.ListPath, gameData, gameData + ".meta");
+		RunGit(fixture, "add", PartTypeUses.ListPath, gameProgress, gameProgress + ".meta");
 		RunGit(fixture, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
 			"-c", "commit.gpgsign=false", "commit", "-qm", "Part type uses");
 		List<string> Run(bool update = false)
@@ -4914,29 +4913,29 @@ internal static class SelfTest
 			}
 			File.Delete(partTypeProbe);
 
-			var gameDataUses = ListedPartTypeUses(fixture, gameData);
-			Replace(Path.Combine(fixture, gameData), "public GameObject GetPart(LegacyPartType type)", "public GameObject GetPart(LegacyPartType type, LegacyPartType extra = LegacyPartType.Pig)");
+			var gameProgressUses = ListedPartTypeUses(fixture, gameProgress);
+			Replace(Path.Combine(fixture, gameProgress), "public static int GetSandboxPartCount(LegacyPartType part)", "public static int GetSandboxPartCount(LegacyPartType part, LegacyPartType extra = LegacyPartType.Pig)");
 			var raised = Run(update: true);
 			s_breakages++;
-			if (raised.Count == 0 || raised.Any(p => !p.Contains($"references LegacyPartType ({gameDataUses + 2} in the file, {gameDataUses} allowed by", StringComparison.Ordinal))
+			if (raised.Count == 0 || raised.Any(p => !p.Contains($"references LegacyPartType ({gameProgressUses + 2} in the file, {gameProgressUses} allowed by", StringComparison.Ordinal))
 				|| File.ReadAllText(list) != listed)
 			{
 				failures.Add($"part type uses: --update-snapshots with more uses in a listed file must keep its count and report them; got: {string.Join(" | ", raised)}");
 			}
-			RunGit(fixture, "checkout", "-q", "--", gameData);
+			RunGit(fixture, "checkout", "-q", "--", gameProgress);
 
 			File.AppendAllText(list, "Assets/Scripts/SelfTestNoReason.cs|1\n");
 			Expect("list a file without a reason", Run(),
 				$"{PartTypeUses.ListPath}: invalid or duplicate entry (path|count|reason): Assets/Scripts/SelfTestNoReason.cs|1");
 			restoreList();
 
-			File.Delete(Path.Combine(fixture, gameData));
-			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameData} {ListedPartTypeUses(fixture, gameData)} → 0; update the list");
-			RunGit(fixture, "checkout", "-q", "--", gameData);
+			File.Delete(Path.Combine(fixture, gameProgress));
+			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameProgress} {ListedPartTypeUses(fixture, gameProgress)} → 0; update the list");
+			RunGit(fixture, "checkout", "-q", "--", gameProgress);
 
 			Directory.CreateDirectory(Path.Combine(fixture, Path.GetDirectoryName(moved)!));
-			RunGit(fixture, "mv", gameData, moved);
-			RunGit(fixture, "mv", gameData + ".meta", moved + ".meta");
+			RunGit(fixture, "mv", gameProgress, moved);
+			RunGit(fixture, "mv", gameProgress + ".meta", moved + ".meta");
 			Run(update: true);
 			s_cleanChanges++;
 			if (Run() is { Count: > 0 } afterMove)
@@ -4947,7 +4946,7 @@ internal static class SelfTest
 		finally
 		{
 			File.Delete(partTypeProbe);
-			// Back to the commit: GameData.cs at its path, the list as it was.
+			// Back to the commit: GameProgress.cs at its path, the list as it was.
 			RunGit(fixture, "reset", "-q", "--hard");
 			var movedFolder = Path.Combine(fixture, Path.GetDirectoryName(moved)!);
 			if (Directory.Exists(movedFolder))
