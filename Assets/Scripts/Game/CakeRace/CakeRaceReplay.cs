@@ -28,6 +28,7 @@ namespace RiseAndSwine.CakeRace
 				if (jsonObject != null)
 				{
 					object rawValue;
+					// A missing field makes the replay invalid; CakeRaceMenu reports an invalid replay and races the default one.
 					if (jsonObject.TryGetValue("uniqueIdentifier", out rawValue))
 					{
 						uniqueIdentifier = (string)rawValue;
@@ -36,6 +37,7 @@ namespace RiseAndSwine.CakeRace
 					{
 						parseFailed = true;
 					}
+					// A missing field makes the replay invalid; CakeRaceMenu reports an invalid replay and races the default one.
 					if (jsonObject.TryGetValue("playerName", out rawValue))
 					{
 						playerName = (string)rawValue;
@@ -44,6 +46,7 @@ namespace RiseAndSwine.CakeRace
 					{
 						parseFailed = true;
 					}
+					// A missing field makes the replay invalid; CakeRaceMenu reports an invalid replay and races the default one.
 					if (jsonObject.TryGetValue("playerLevel", out rawValue))
 					{
 						int parsedLevel;
@@ -57,11 +60,13 @@ namespace RiseAndSwine.CakeRace
 						parseFailed = true;
 					}
 					int parsedKingsFavorite;
+					// Optional: a replay without the field did not use the King's favorite.
 					if (jsonObject.TryGetValue("kingsFavorite", out rawValue) && int.TryParse((string)rawValue, out parsedKingsFavorite))
 					{
 						kingsFavoriteUsed = (parsedKingsFavorite != 0);
 					}
 					collectTimes = new Dictionary<int, int>();
+					// A missing field makes the replay invalid; CakeRaceMenu reports an invalid replay and races the default one.
 					if (jsonObject.TryGetValue("collectTimes", out rawValue) && rawValue is Dictionary<string, object>)
 					{
 						foreach (KeyValuePair<string, object> collectTimeEntry in (Dictionary<string, object>)rawValue)

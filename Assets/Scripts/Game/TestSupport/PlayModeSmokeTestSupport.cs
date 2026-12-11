@@ -199,7 +199,19 @@ namespace RiseAndSwine.TestSupport
 			{
 				return false;
 			}
-			string firstFrame = stackTrace.Split('\n').FirstOrDefault(frame => frame.StartsWith("RiseAndSwine.", StringComparison.Ordinal)) ?? string.Empty;
+			// A plain loop, not FirstOrDefault with a lambda: the compiler would
+			// cache that lambda in a static field, which reflection can replace,
+			// so compare_il.py --member-moves would have to assume any
+			// Func<string, bool> runs here, on every log of the Editor.
+			string firstFrame = string.Empty;
+			foreach (string frame in stackTrace.Split('\n'))
+			{
+				if (frame.StartsWith("RiseAndSwine.", StringComparison.Ordinal))
+				{
+					firstFrame = frame;
+					break;
+				}
+			}
 			switch (message)
 			{
 				case "MissingReferenceException: The object of type 'RiseAndSwine.Menus.CompactEpisodeSelector' has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object. Parameter name: obj":

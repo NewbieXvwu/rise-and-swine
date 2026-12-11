@@ -6,7 +6,7 @@ Status: proposed
 
 [可模组化架构](2026-11-29-modding-architecture.md)（`docs/architecture/modding.md` 的 I4 节）定了两层：`RiseAndSwine.Modding` 是按 SemVer 管理的稳定 API，其余代码"用 Harmony 自负风险"；API 的核心是 `EventManager` 的强类型事件加一个能查询和替换系统的服务表。那一节写于盘点之前，按今天的代码（`main` `763b046d`，路径相对 `Assets/Scripts/Assembly-CSharp/`，namespace pass 之后会移动）有几处走不通：
 
-- **事件类型不能原样搬进 Modding。** 现有 36 个事件类型（27 个 struct、9 个 class，`EventManager.cs` 的空标记接口 `EventManager.Event`），`Send` 142 处、`SendOnNextUpdate` 2 处、`Connect` 103 处、`Disconnect` 105 处。`modding.md` 想搬的几个，载荷都是 Game 的类型：`GameStateChanged` 带 `LevelManager.GameState`（24 个值，`LevelManager.cs:1711`），`PartPlacedEvent` 带 `BasePart.PartType` 和 `PartTier`，`LoadLevelEvent` 带 `GameManager.GameState`。Modding 不能引用 Game。字段全是 public 可写字段，9 个是引用类型，所有处理函数共用同一个实例。`Replay/SimAttempt.cs:541` 还用反射遍历 `typeof(EventManager).Assembly` 里所有 `EventManager.Event` 来记录回放事件，事件类型一旦搬出 Game，就会从回放记录里静默消失。
+- **事件类型不能原样搬进 Modding。** 现有 36 个事件类型（27 个 struct、9 个 class，`EventManager.cs` 的空标记接口 `EventManager.Event`），`Send` 142 处、`SendOnNextUpdate` 2 处、`Connect` 103 处、`Disconnect` 105 处。`modding.md` 想搬的几个，载荷都是 Game 的类型：`GameStateChanged` 带 `LevelManager.GameState`（20 个值，`LevelManager.cs:1711`），`PartPlacedEvent` 带 `BasePart.PartType` 和 `PartTier`，`LoadLevelEvent` 带 `GameManager.GameState`。Modding 不能引用 Game。字段全是 public 可写字段，9 个是引用类型，所有处理函数共用同一个实例。`Replay/SimAttempt.cs:541` 还用反射遍历 `typeof(EventManager).Assembly` 里所有 `EventManager.Event` 来记录回放事件，事件类型一旦搬出 Game，就会从回放记录里静默消失。
 - **模组处理函数挂进原版的多播委托会改原版。** `EventManager.Send` 直接调多播委托（`EventManager.cs:7-14`），一个处理函数抛异常，排在它后面的处理函数全部不跑。`GameStateChanged` 有 20 个订阅者，其中 `LevelRigidbody`、`Bridge`、`WindArea`、`TimeBomb`、`PressureButton` 管物理；模组的处理函数一旦抛异常，就会跳过它们。
 - **有的事件在物理回调里同步发出。** `Goal.OnTriggerEnter`（`Goal.cs:16`）→ `GoalBox.OnGoalEnter` → `GameMode.NotifyGoalReached`（`GameMode.cs:363`）→ `LevelManager.SetGameState`（`LevelManager.cs:862`）发 `GameStateChanged`。
 - **`modding.md` 的服务清单经不起核对。** `IAudioService`：`AudioManager.SpawnOneShotEffect` 用 `UnityEngine.Random.Range` 挑音效（`AudioManager.cs:119,129`），换掉实现就改了全局随机序列，物理跟着偏。`IContraptionStorage`：签名要带 `ContraptionDataset`，即 [H3e](2026-12-05-save-dtos.md) 管的装置 XML DTO，搬进稳定 API 会把一个存档格式类型冻结成公开类型；维护者是唯一用户，没有替换存储的需求。`ILevelCatalog` 和 I2/I3 的 `Registry<T>` 重复。`IOnlineService`：联机在阶段 C 已经只读，也没有需求。
@@ -215,7 +215,7 @@ public sealed class ModServices
 | A2 文档同步 | **已完成**：I5 L4（#393）先改了事件、服务两小节；A2 补齐其余部分：模组入口与生命周期（`Mod` 抽象类、`ModContext`、服务就绪点）、事件的分发顺序和 `LevelPhase`、第一版之后的顺序、两层的边界、0.x 版本规则、不设 API 变更日志、`harmony-targets.txt` 推迟到里程碑 10，以及里程碑 2、5 和 ModLoader 的依赖。原计划：`docs/architecture/modding.md` 的 I4 节和里程碑 2、5 按本篇改写（事件是 Modding 自己的类型、带类型属性的服务表、第一版服务清单、`Mod` 抽象类、不提供 `ctx.Harmony`、`harmony-targets.txt` 推迟、去掉 `[ModApi]`） | 本篇评审通过；可与 A1 同批 | `check.py` | S |
 | I2 期间 | I2-2 把 `ResourceId` 等放进 Modding 时同步更新快照，升到 `0.2.0`；之后 I2、I3 每次碰 Modding 都按 A1 的规则升版本号 | I2 自己的顺序 | A1 的检查 | — |
 | A3 `feat/modding-api-entry` | `Mod`、`ModContext`、`ModEvents`（订阅、`internal` 的 `Raise`、按模组隔离异常、快照遍历）、`IModEvent`、5 个公开事件、`LevelPhase`、`ModServices` 和两个服务接口、`InternalsVisibleTo`；Modding 的 EditMode 测试覆盖分发顺序、异常隔离、分发中途订阅和退订、`internal` 构造函数 | **H4d S**（`InternalsVisibleTo` 的目标程序集要存在）；I2-2（`ResourceId`）；**与 I5 C1 同批合并**（C1 等 I6） | EditMode；快照升到 `0.3.0`；本机检查 | S–M |
-| A4 `feat/modding-event-bridge` | Game 的 `ModEventHook<T>`、`EventManager.Send<T>` 里的一句调用、`ModEventBridge` 的 5 个转换器、`LevelPhase` 的 24 值映射测试；服务就绪点 S 的调用；由 C1 的加载器在 `OnLoaded` 之后安装桥接器；JIT 测试档案入口和 `noop` 测试模组 | **namespace pass**、**H4d S**、I2-5e（零件事件带 ID）、I3 的 `LevelDefinition`（关卡 ID）、I5 L2（会话种类，含 `-rsReplaySession` 判为自动化）；与 C1 同批 | `compare_il.py`：只有 `EventManager.Send<T>`、`SingletonSpawner.Initialize` 里的一句调用和新类型有差异；回放入口（Editor 回放、`-rsReplaySession` 播放器）断言会话是自动化、没有加载模组，严格回放哈希与原版基线相同（Editor 和 IL2CPP 回放播放器）；PlayMode：测试模组订阅全部 5 个事件走一关，事件序列符合预期、原版处理函数先于模组运行、模组抛异常不影响原版和其他模组；JIT 测试档案（见"回放与模组"）：`noop` 已加载并收到事件，试点关卡哈希与同一播放器的原版会话相同 | M |
+| A4 `feat/modding-event-bridge` | Game 的 `ModEventHook<T>`、`EventManager.Send<T>` 里的一句调用、`ModEventBridge` 的 5 个转换器、`LevelPhase` 的 20 值映射测试；服务就绪点 S 的调用；由 C1 的加载器在 `OnLoaded` 之后安装桥接器；JIT 测试档案入口和 `noop` 测试模组 | **namespace pass**、**H4d S**、I2-5e（零件事件带 ID）、I3 的 `LevelDefinition`（关卡 ID）、I5 L2（会话种类，含 `-rsReplaySession` 判为自动化）；与 C1 同批 | `compare_il.py`：只有 `EventManager.Send<T>`、`SingletonSpawner.Initialize` 里的一句调用和新类型有差异；回放入口（Editor 回放、`-rsReplaySession` 播放器）断言会话是自动化、没有加载模组，严格回放哈希与原版基线相同（Editor 和 IL2CPP 回放播放器）；PlayMode：测试模组订阅全部 5 个事件走一关，事件序列符合预期、原版处理函数先于模组运行、模组抛异常不影响原版和其他模组；JIT 测试档案（见"回放与模组"）：`noop` 已加载并收到事件，试点关卡哈希与同一播放器的原版会话相同 | M |
 | A5 `feat/modding-services` | Game 侧 `ILocalization` 和 `ISettingsUi` 的实现、服务表的建立时机 | **H4d S**（设置面板移进 Game）；与 C1 同批 | EditMode：`Localization` 的结果与 `Localizer` 逐键相同；`capture.py --editor` 截图：模组的节出现在原有 6 节之后，原有 6 节不变；严格回放 | S–M |
 | A6 冻结 1.0 | `ModdingApi.Version = "1.0.0"`，`harmony-targets.txt` 的发行基线（生成器和第一份在 H5 第 4d 步之后已有，见 [Game API 塑形](2026-12-11-game-api-shaping.md)） | 里程碑 10（公开开放模组） | 快照检查切到 1.x 规则 | S |
 
@@ -232,7 +232,7 @@ public sealed class ModServices
 
 ## Alternatives considered
 
-- **把精选的原版事件类型搬进 `RiseAndSwine.Modding.Events`（`modding.md` 的写法）**：最强的理由是只有一套事件、不用转换，模组看到的就是游戏用的。否掉：载荷带 `LevelManager.GameState`（24 个内部状态）、`BasePart.PartType`/`PartTier`、`GameManager.GameState`，Modding 要么引用 Game（成环），要么把这些内部枚举一起冻进 API；字段是 public 可写的，9 个是引用类型；搬出 Game 后，`SimAttempt.cs:541` 的反射会悄悄漏记它们。
+- **把精选的原版事件类型搬进 `RiseAndSwine.Modding.Events`（`modding.md` 的写法）**：最强的理由是只有一套事件、不用转换，模组看到的就是游戏用的。否掉：载荷带 `LevelManager.GameState`（20 个内部状态）、`BasePart.PartType`/`PartTier`、`GameManager.GameState`，Modding 要么引用 Game（成环），要么把这些内部枚举一起冻进 API；字段是 public 可写的，9 个是引用类型；搬出 Game 后，`SimAttempt.cs:541` 的反射会悄悄漏记它们。
 - **模组直接用 `EventManager.Connect` 订阅原版事件，不另设公开事件**：最强的理由是零新代码。否掉：模组的处理函数插在原版多播委托中间，一个异常就跳过排在后面的原版处理函数，`GameStateChanged` 后面就有管物理的订阅者；模组还要绑死在 Game 的类型上，变成没有承诺的那一层。
 - **桥接器在启动时用 `EventManager.Connect` 订阅一次，不改 `EventManager.Send`**：最强的理由是 `EventManager` 一行都不用改。否掉：启动时订阅，桥接器排在所有场景物件之前，模组就先于原版处理函数运行，能在原版读取之前改掉状态；订阅时机变了，模组在多播委托里的位置也跟着变。`Send` 里的一句调用把顺序固定成"原版先、模组后"。
 - **按类型查找的注册表 `ModServices.Get<T>()`/`Replace<T>()`（`modding.md`）**：最强的理由是加服务不用改 API 类型，模组之间也能互相提供服务。否掉：多出一条运行时"查不到"的路径，也看不出哪些服务能替换；模组之间直接引用程序集就够了；带类型的属性同样只需加成员（次版本号）。
@@ -255,14 +255,14 @@ public sealed class ModServices
 2. 快照只受 Modding 程序集的结构影响：namespace pass、Game 的任何改动、Modding 内部的文件移动都不改变它。
 3. A4 合并后，原版会话、自动化会话（含 Editor 回放和 `-rsReplaySession` 回放播放器）、只有数据模组的会话里，`ModEventHook<T>.Raise` 全部是 `null`，服务就绪点的入口立即返回（PlayMode 冒烟和回放结果断言）；`compare_il.py` 只在 `EventManager.Send<T>`、`SingletonSpawner.Initialize` 的那一句调用和新类型上有差异；Editor 和 macOS IL2CPP 回放播放器的严格回放哈希与原版基线相同。
 4. 有代码模组的会话里：原版处理函数先于模组运行；模组抛异常时，这个模组被停用，原版和其他模组照常运行。中立性的对照走 JIT 测试档案，不走回放入口：记录显示会话是档案、`noop` 已加载并收到了 `LevelLoaded` 和 `LevelPhaseChanged`，试点关卡的严格回放哈希与同一 JIT 播放器、同一后端的原版会话相同。回放入口（Editor 回放、`-rsReplaySession` 播放器）的记录始终显示自动化会话、没有加载模组。
-5. `LevelPhase` 的映射测试覆盖全部 24 个 `LevelManager.GameState` 值；新增内部状态而没有映射时测试失败。
+5. `LevelPhase` 的映射测试覆盖全部 20 个 `LevelManager.GameState` 值；新增内部状态而没有映射时测试失败。
 6. 每个 PR：`tools/check.py` 输出 `All checks passed.`；改 C# 的 PR 推送前 `compile-check.py` 输出 `no errors`。
 
 ## Risks
 
 - **IL2CPP 代码生成**：`EventManager.Send<T>` 的 36 个泛型实例都会多一次静态字段读取，内联可能不同。arm64 上不会引入新的 FMA 收缩（同 H4d 的分析），最终以 IL2CPP 回放播放器的严格哈希为准。
 - **物理回调里的模组代码**：`LevelPhaseChanged(Completed)` 在 `OnTriggerEnter` 里发出，模组在里面调 `Random` 会改变原版的随机序列。这是模组作者的选择，API 文档写明；验收第 4 条只证明"什么都不做的模组"是中立的。
-- **`LevelPhase` 映射判断错**：模组会看到错误的阶段转移。缓解：A4 按代码逐个核实，24 值测试钉住；改映射属于破坏性改动，要升版本号。
+- **`LevelPhase` 映射判断错**：模组会看到错误的阶段转移。缓解：A4 按代码逐个核实，20 值测试钉住；改映射属于破坏性改动，要升版本号。
 - **存根与 Unity 的真实类型不一致**（例如存根里的 namespace 写错）：快照里会记成一个错误的完全限定名。缓解：签名类型解析不了就报错；存根只放 API 签名里出现的少数几个 Unity 类型，评审时对照 Unity 文档核对。
 - **时间表**：A3–A5 跟着 I6（7.0 CoreCLR）走。后端或 Harmony 的结论如果改变模组的加载方式，入口类型可能要返工；它们还在 0.x，返工不违反承诺。
 - **跨笔记改动**：I5 笔记已按"其他笔记的审计"里的 7 处同步（`IMod`、`ctx.Harmony`、`ctx.Storage`、`OnRegister` 的时机、`-rsReplaySession`、0.x 兼容规则、`slice` 第 5 步）。C1 的代码还没写；A3 与 C1 同批合并，同一批里统一，就不会出现按旧草案落地的加载代码。
