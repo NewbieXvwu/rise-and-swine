@@ -4,6 +4,11 @@ namespace RiseAndSwine.Ui
 {
 	public class SpriteData
 	{
+		// Serialized defaults for a sprite's bitmap size and subdivision count.
+		private const int DefaultWidth = 16;
+		private const int DefaultHeight = 16;
+		private const int DefaultSubdivisions = 16;
+
 		public SpriteData(string id, string name, string materialId, Material material, int selectionX, int selectionY, int selectionWidth, int selectionHeight, int pivotX, int pivotY, int UVx, int UVy, int width, int height, int subdivisions, int opaqueBorderPixels, string atlasMaterialPath, Rect uv)
 		{
 			Id = id;
@@ -50,11 +55,11 @@ namespace RiseAndSwine.Ui
 
 		public int UVy;
 
-		public int Width = 16;
+		public int Width = DefaultWidth;
 
-		public int Height = 16;
+		public int Height = DefaultHeight;
 
-		public int Subdivisions = 16;
+		public int Subdivisions = DefaultSubdivisions;
 
 		public int OpaqueBorderPixels;
 

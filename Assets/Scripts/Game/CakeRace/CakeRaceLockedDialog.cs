@@ -9,6 +9,10 @@ namespace RiseAndSwine.CakeRace
 {
 	public class CakeRaceLockedDialog : TextDialog
 	{
+		// Kanji is wider than Latin text, so it wraps sooner.
+		private const int LatinWrapLength = 16;
+		private const int KanjiWrapLength = 8;
+
 		public new void Close()
 		{
 			base.Close();
@@ -25,7 +29,7 @@ namespace RiseAndSwine.CakeRace
 			{
 				TextMeshHelper.UpdateTextMeshes(m_descriptionLabel, localeParameters.translation, false);
 			}
-			TextMeshHelper.Wrap(m_descriptionLabel, (!TextMeshHelper.UsesKanjiCharacters()) ? 16 : 8);
+			TextMeshHelper.Wrap(m_descriptionLabel, (!TextMeshHelper.UsesKanjiCharacters()) ? LatinWrapLength : KanjiWrapLength);
 			TextMeshHelper.UpdateTextMeshes(m_levelRequirementLabel, levelRequirement.ToString(), false);
 		}
 

@@ -13372,10 +13372,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 83953165511339212}
-  messageTargetObject: {fileID: 1076652655785845}
-  targetComponent: NotificationPopup
-  methodToInvoke: DismissDialog
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -29405,10 +29401,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -1692589196274306987}
-  messageTargetObject: {fileID: 1076652655785845}
-  targetComponent: NotificationPopup
-  methodToInvoke: DismissDialog
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0

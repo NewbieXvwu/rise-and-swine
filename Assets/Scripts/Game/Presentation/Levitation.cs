@@ -6,11 +6,14 @@ namespace RiseAndSwine.Presentation
 {
 	public class Levitation : WPFMonoBehaviour
 	{
+		// One full turn in radians.
+		private const float FullTurn = 2f * Mathf.PI;
+
 		private void Awake()
 		{
 			m_cachedTransform = transform;
 			m_original = m_cachedTransform.localPosition;
-			m_max = 6.28318548f;
+			m_max = FullTurn;
 		}
 
 		private void Update()

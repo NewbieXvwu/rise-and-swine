@@ -764,7 +764,7 @@ namespace RiseAndSwine.Parts
 					main.startDelayMultiplier = UnityEngine.Random.Range(0f, 2f);
 				}
 			}
-			if (WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_partType == m_partType && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_partTier == m_partTier)
+			if (WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.Id == Id && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_partTier == m_partTier)
 			{
 				GameObject gameObject2 = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_heartParticles);
 				gameObject2.transform.parent = transform;
@@ -796,11 +796,6 @@ namespace RiseAndSwine.Parts
 				default:
 					return Vector3.up;
 			}
-		}
-
-		public virtual bool IsIntegralPart()
-		{
-			return true;
 		}
 
 		public virtual bool CanEncloseParts()

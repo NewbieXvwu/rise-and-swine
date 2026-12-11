@@ -165,11 +165,13 @@ this check.
 ### 2. Removed call fields
 
 `MethodCaller` (`Button.methodToCall`, `AnimatedButton.methodToCall`),
-`PullButton.methodToCall` and `callObject`, and `DraggableButton`'s
-`messageTargetObject`, `targetComponent`, `methodToInvoke` and
-`messageParameter` stored a call by component and method name. They were
-removed when buttons got press actions (18; [typed method calls
-note](../../.agents/notes/proposed/architecture/2026-12-04-typed-method-calls.md)).
+`PullButton.methodToCall` and `callObject`, and the `messageTargetObject`,
+`targetComponent`, `methodToInvoke` and `messageParameter` of
+`DraggableButton` and `Button` stored a call by component and method name.
+They were removed when buttons got press actions (18; [typed method calls
+note](../../.agents/notes/proposed/architecture/2026-12-04-typed-method-calls.md));
+`Button`'s four, which no code had read since the decompile, went later, and
+their keys were removed from the assets with them.
 Unity drops a removed field's key the next time it saves the asset; until the
 assets are reserialized, these keys may stay, but only empty (an empty string
 or list, `{fileID: 0}`, or a mapping of such values). A key that still holds a
@@ -178,8 +180,9 @@ is not a serialized field fails as before (`... is not a serialized field`).
 The same holds for a prefab instance's override of one of these fields
 (`m_Modifications`, `propertyPath: methodToCall.m_methodToInvoke`, say): its
 target is resolved in the source prefab to the component's class, so an
-override of `Button`'s own `targetComponent` passes, and a target that cannot
-be resolved is held to the rule whenever the field has a removed name.
+override of a field with a removed name on another class passes, and a target
+that cannot be resolved is held to the rule whenever the field has a removed
+name.
 
 ### 3. (merged into 2)
 
@@ -222,7 +225,7 @@ snapshot:
 | `expected/wpf-names.txt` | `WPFPrefs` path/format names, and the XML shape `XmlSerializer` gives each `new XmlSerializer(typeof(T))` type as element paths with `@` before an attribute (`ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit@partType`). XmlSerializer's rules are mirrored: public members only, `[XmlIgnore]`, the names in `[XmlRoot]`/`[XmlElement]`/`[XmlAttribute]`/`[XmlArray]`/`[XmlArrayItem]`, otherwise the member name, and list items named after their type; members a type inherits from a base class of the game come first, as XmlSerializer writes them. An `XmlSerializer` created for a type parameter (`typeof(T)` in a generic factory) is reported, because the types it writes cannot be snapshotted. Dropping `[XmlAttribute]` turns `@partType` into `/partType` and fails |
 | `expected/event-enums.txt` | `EventProperty.EventType` (`event`) and `UIEvent.Type` (`ui-event`) members as `Name = number`, because prefabs store the numbers (see 4) |
 | `expected/part-types.txt` | `BasePart.PartType` members as `Name = number`, because contraption XML stores `partType` as the number |
-| `expected/frozen-enums.txt` | `BasePart.PartTier` (`part-tier`), `LootCrateType` (`loot-crate-type`) and `PlayerProgress.ExperienceType` (`experience-type`) members as `Name = number`. These enums stay closed to mods (resource IDs note, I2): their numbers are array indices, bit masks (`1 << (int)type`), arithmetic and integers in the configuration, so a renumbered member changes what they mean |
+| `expected/frozen-enums.txt` | `BasePart.PartTier` (`part-tier`), `LevelManager.GameState` (`game-state`), `LootCrateType` (`loot-crate-type`) and `PlayerProgress.ExperienceType` (`experience-type`) members as `Name = number`. These enums stay closed to mods (resource IDs note, I2): their numbers are array indices, bit masks (`1 << (int)type`), arithmetic, integers in the configuration, or prefab event parameters (`InGameFlightMenu` stores `GameState` 22 and 6), so a renumbered member changes what they mean |
 
 Adding or removing a name changes the set and fails the check, so the snapshot
 diff is reviewed. Message and coroutine names must also have a method with that
@@ -1055,6 +1058,24 @@ class of that name in test code is checked like any other. The reads that stay a
 reason and the number of reads it has, counted one per occurrence. Another
 clock in an allowed method fails, as does a different number of reads or an
 entry that matches nothing any more.
+
+### 31. Singleton spelling (H3g-1)
+
+`SingletonSpellingChecks.cs` rejects `Singleton<T>.Instance` and
+`Singleton<T>.IsInstantiated()` wherever `T.Instance` (`T.IsInstantiated()`)
+binds to the same member: after the pass in `tools/format/SingletonSpelling`
+the long spelling must not come back. The rule is `SingletonSpelling.cs`, the
+same file the pass links, so the check rejects exactly what the pass rewrites
+and keeps exactly what it keeps (a hidden `Instance`, a type parameter, a type
+name that binds to a member there, `nameof`). It reads the first-party C#
+under `Assets/` in every `#if` branch, against the engine stub of the style
+check.
+
+It is off (`SingletonSpellingChecks.Enforced`) until the pass has run: the
+pass's own PR turns it on. `--singleton-spelling-report` prints every site
+with its verdict either way; on `main` at `0f5f860b` it finds the 1,343 sites
+the pass rewrites and keeps 2. The self-test runs the rule on its own small
+repository, on and off.
 
 ## Files to update deliberately
 

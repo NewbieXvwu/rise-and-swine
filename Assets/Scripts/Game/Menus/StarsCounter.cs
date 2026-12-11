@@ -9,6 +9,9 @@ namespace RiseAndSwine.Menus
 {
 	public class StarsCounter : WPFMonoBehaviour
 	{
+		// Below this count the counter pads a leading zero.
+		private const int TwoDigitThreshold = 10;
+
 		private void Awake()
 		{
 			StarBox.onCollected += BoxCollected;
@@ -32,7 +35,7 @@ namespace RiseAndSwine.Menus
 		private void UpdateBoxCount()
 		{
 			int collectedStars = GameProgress.SandboxStarCount(Singleton<GameManager>.Instance.CurrentSceneName);
-			starsCounterText.text = ((collectedStars >= 10) ? (collectedStars + "/" + maxStars) : string.Concat(new object[]
+			starsCounterText.text = ((collectedStars >= TwoDigitThreshold) ? (collectedStars + "/" + maxStars) : string.Concat(new object[]
 			{
 				"0",
 				collectedStars,
