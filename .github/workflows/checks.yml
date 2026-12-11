@@ -91,6 +91,10 @@ jobs:
         if: needs.plan.outputs.format-selftests == 'yes'
         run: dotnet run --project tools/format/RenameMembers/RenameMembers.csproj -c Release -- --self-test
 
+      - name: Partial split self-test
+        if: needs.plan.outputs.format-selftests == 'yes'
+        run: dotnet run --project tools/format/SplitPartial/SplitPartial.csproj -c Release -- --self-test
+
       - name: Namespace pass self-test
         if: needs.plan.outputs.format-selftests == 'yes'
         run: dotnet run --project tools/format/NamespacePass/NamespacePass.csproj -c Release -- --self-test
