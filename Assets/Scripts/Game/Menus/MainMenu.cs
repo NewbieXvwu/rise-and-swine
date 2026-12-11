@@ -379,7 +379,7 @@ namespace RiseAndSwine.Menus
 			{
 				return;
 			}
-			Singleton<URLManager>.Instance.OpenURL(URLManager.LinkType.Facebook);
+			Singleton<URLManager>.Instance.OpenUrl(URLManager.LinkType.Facebook);
 		}
 
 		public void LaunchYoutubeFilm()
@@ -388,7 +388,7 @@ namespace RiseAndSwine.Menus
 			{
 				return;
 			}
-			Singleton<URLManager>.Instance.OpenURL(URLManager.LinkType.Youtube);
+			Singleton<URLManager>.Instance.OpenUrl(URLManager.LinkType.Youtube);
 		}
 
 		public void LaunchTwitter()
@@ -397,7 +397,7 @@ namespace RiseAndSwine.Menus
 			{
 				return;
 			}
-			Singleton<URLManager>.Instance.OpenURL(URLManager.LinkType.Twitter);
+			Singleton<URLManager>.Instance.OpenUrl(URLManager.LinkType.Twitter);
 		}
 
 		public void ShowAboutScreen()
@@ -444,7 +444,7 @@ namespace RiseAndSwine.Menus
 			}
 			// The button is hidden, but scene MethodCaller data still names this
 			// method, so keep it and send stale callers to the project page.
-			Singleton<URLManager>.Instance.OpenURL(URLManager.LinkType.Youtube);
+			Singleton<URLManager>.Instance.OpenUrl(URLManager.LinkType.Youtube);
 		}
 
 		public void OpenConfirmationPopup()

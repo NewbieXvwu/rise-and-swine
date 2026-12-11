@@ -1,0 +1,646 @@
+[
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.OnCollisionEnter(Collision)",
+    "old": "flag",
+    "new": "hitContraption",
+    "line": 176
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.Start()",
+    "old": "array",
+    "new": "slingshots",
+    "line": 200
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.Start()",
+    "old": "num",
+    "new": "nearestDistance",
+    "line": 202
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.Start()",
+    "old": "num2",
+    "new": "distance",
+    "line": 205
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.SetState(State)",
+    "old": "state2",
+    "new": "enteredState",
+    "line": 264
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.Sleeping()",
+    "old": "num",
+    "new": "elapsed",
+    "line": 321
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.JumpToSlingshot()",
+    "old": "vector",
+    "new": "jumpStart",
+    "line": 404
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.JumpToSlingshot()",
+    "old": "vector2",
+    "new": "jumpEnd",
+    "line": 405
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.JumpToSlingshot()",
+    "old": "num",
+    "new": "progressX",
+    "line": 412
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.JumpToSlingshot()",
+    "old": "num2",
+    "new": "progressY",
+    "line": 413
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.SimulateShot(Vector3,Vector3,Vector3,Vector3)",
+    "old": "a",
+    "new": "birdPosition",
+    "line": 426
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.SimulateShot(Vector3,Vector3,Vector3,Vector3)",
+    "old": "lhs",
+    "new": "releaseDirection",
+    "line": 427
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.SimulateShot(Vector3,Vector3,Vector3,Vector3)",
+    "old": "a2",
+    "new": "birdVelocity",
+    "line": 428
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.SimulateShot(Vector3,Vector3,Vector3,Vector3)",
+    "old": "a3",
+    "new": "springStretch",
+    "line": 432
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.SimulateShot(Vector3,Vector3,Vector3,Vector3)",
+    "old": "normalized",
+    "new": "springDirection",
+    "line": 433
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.SimulateShot(Vector3,Vector3,Vector3,Vector3)",
+    "old": "num",
+    "new": "releaseAlignment",
+    "line": 434
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.SimulateShot(Vector3,Vector3,Vector3,Vector3)",
+    "old": "a4",
+    "new": "springForce",
+    "line": 435
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.SimulateShot(Vector3,Vector3,Vector3,Vector3)",
+    "old": "num2",
+    "new": "closestSqrDistance",
+    "line": 446
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.SimulateShot(Vector3,Vector3,Vector3,Vector3)",
+    "old": "flag",
+    "new": "boosted",
+    "line": 447
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.SimulateShot(Vector3,Vector3,Vector3,Vector3)",
+    "old": "a5",
+    "new": "flightForce",
+    "line": 450
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.SimulateShot(Vector3,Vector3,Vector3,Vector3)",
+    "old": "b",
+    "new": "drag",
+    "line": 451
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.SimulateShot(Vector3,Vector3,Vector3,Vector3)",
+    "old": "sqrMagnitude",
+    "new": "sqrDistance",
+    "line": 457
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.FindShot(Vector3,Vector3,Vector3)",
+    "old": "vector",
+    "new": "targetDirection",
+    "line": 475
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.FindShot(Vector3,Vector3,Vector3)",
+    "old": "num",
+    "new": "angle",
+    "line": 476
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.FindShot(Vector3,Vector3,Vector3)",
+    "old": "vector2",
+    "new": "shot",
+    "line": 477
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.FindShot(Vector3,Vector3,Vector3)",
+    "old": "f",
+    "new": "upperAngle",
+    "line": 478
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.FindShot(Vector3,Vector3,Vector3)",
+    "old": "num2",
+    "new": "lowerAngle",
+    "line": 479
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.FindShot(Vector3,Vector3,Vector3)",
+    "old": "vector3",
+    "new": "upperShot",
+    "line": 480
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.FindShot(Vector3,Vector3,Vector3)",
+    "old": "vector4",
+    "new": "lowerShot",
+    "line": 481
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.FindShot(Vector3,Vector3,Vector3)",
+    "old": "num3",
+    "new": "upperMiss",
+    "line": 482
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.FindShot(Vector3,Vector3,Vector3)",
+    "old": "num4",
+    "new": "lowerMiss",
+    "line": 483
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.FindShot(Vector3,Vector3,Vector3)",
+    "old": "num5",
+    "new": "bestMiss",
+    "line": 484
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.FindShot(Vector3,Vector3,Vector3)",
+    "old": "num6",
+    "new": "searchSign",
+    "line": 485
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.FindShot(Vector3,Vector3,Vector3)",
+    "old": "num7",
+    "new": "searchStep",
+    "line": 499
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.FindShot(Vector3,Vector3,Vector3)",
+    "old": "num8",
+    "new": "previousAngle",
+    "line": 502
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.FindShot(Vector3,Vector3,Vector3)",
+    "old": "num9",
+    "new": "miss",
+    "line": 505
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.FindShot(Vector3,Vector3,Vector3)",
+    "old": "num10",
+    "new": "probeMiss",
+    "line": 518
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.Aim()",
+    "old": "num",
+    "new": "draw",
+    "line": 532
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.Aim()",
+    "old": "num2",
+    "new": "targetDistance",
+    "line": 533
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.Aim()",
+    "old": "position",
+    "new": "targetPosition",
+    "line": 534
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.Aim()",
+    "old": "a",
+    "new": "acceleration",
+    "line": 537
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.Aim()",
+    "old": "d",
+    "new": "leadTime",
+    "line": 540
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.Aim()",
+    "old": "a2",
+    "new": "leadPosition",
+    "line": 541
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.Aim()",
+    "old": "vector",
+    "new": "aim",
+    "line": 542
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.Aim()",
+    "old": "position2",
+    "new": "drawnPosition",
+    "line": 552
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.Shoot()",
+    "old": "b",
+    "new": "flatPosition",
+    "line": 567
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.Shoot()",
+    "old": "a",
+    "new": "springStretch",
+    "line": 568
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.Shoot()",
+    "old": "normalized",
+    "new": "springDirection",
+    "line": 569
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.Shoot()",
+    "old": "num",
+    "new": "releaseAlignment",
+    "line": 570
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.Fly()",
+    "old": "position",
+    "new": "boostTargetPosition",
+    "line": 591
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.Fly()",
+    "old": "position2",
+    "new": "splitTargetPosition",
+    "line": 600
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.Fly()",
+    "old": "num",
+    "new": "stepDistance",
+    "line": 607
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.Split()",
+    "old": "gameObject",
+    "new": "firstBird",
+    "line": 634
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.Split()",
+    "old": "vector",
+    "new": "splitVelocity",
+    "line": 635
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.Split()",
+    "old": "gameObject2",
+    "new": "secondBird",
+    "line": 643
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.GetNoiseAtPosition(Vector3)",
+    "old": "num",
+    "new": "noise",
+    "line": 665
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.GetNoiseAtPosition(Vector3)",
+    "old": "audioSource",
+    "new": "loopingSource",
+    "line": 666
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.GetNoiseAtPosition(Vector3)",
+    "old": "audioSource2",
+    "new": "oneShotSource",
+    "line": 673
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.ComputeNoiseLevel(AudioSource,Vector3)",
+    "old": "component",
+    "new": "noiseLevel",
+    "line": 685
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.ComputeNoiseLevel(AudioSource,Vector3)",
+    "old": "num",
+    "new": "distance",
+    "line": 688
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Bird.cs",
+    "member": "RiseAndSwine.Levels.Bird.ComputeNoiseLevel(AudioSource,Vector3)",
+    "old": "position2",
+    "new": "sourcePosition",
+    "line": 690
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Effector.cs",
+    "member": "RiseAndSwine.Levels.Effector.Bump(GameObject)",
+    "old": "vector",
+    "new": "bumpDirection",
+    "line": 120
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Effector.cs",
+    "member": "RiseAndSwine.Levels.Effector.Bump(GameObject)",
+    "old": "num",
+    "new": "normalSpeed",
+    "line": 123
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Effector.cs",
+    "member": "RiseAndSwine.Levels.Effector.Bump(GameObject)",
+    "old": "b",
+    "new": "normalVelocity",
+    "line": 124
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Effector.cs",
+    "member": "RiseAndSwine.Levels.Effector.Bump(GameObject)",
+    "old": "a",
+    "new": "tangentVelocity",
+    "line": 125
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/Effector.cs",
+    "member": "RiseAndSwine.Levels.Effector.Bump(GameObject)",
+    "old": "velocity2",
+    "new": "bumpedVelocity",
+    "line": 127
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/PartSecret.cs",
+    "member": "RiseAndSwine.Levels.PartSecret.Update()",
+    "old": "flag",
+    "new": "pressed",
+    "line": 38
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/CreditsScroller.cs",
+    "member": "RiseAndSwine.Menus.CreditsScroller.CleanCredits()",
+    "old": "componentsInChildren2",
+    "new": "texts",
+    "line": 55
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/CreditsScroller.cs",
+    "member": "RiseAndSwine.Menus.CreditsScroller.Update()",
+    "old": "vector",
+    "new": "pointerPosition",
+    "line": 130
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/CreditsScroller.cs",
+    "member": "RiseAndSwine.Menus.CreditsScroller.Update()",
+    "old": "vector2",
+    "new": "coastDelta",
+    "line": 142
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/CreditsScroller.cs",
+    "member": "RiseAndSwine.Menus.CreditsScroller.CalculateScrollVelocity(Vector3)",
+    "old": "vector",
+    "new": "totalDelta",
+    "line": 168
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/CreditsScroller.cs",
+    "member": "RiseAndSwine.Menus.CreditsScroller.CalculateScrollVelocity(Vector3)",
+    "old": "num",
+    "new": "historySpan",
+    "line": 170
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Cutscene.cs",
+    "member": "RiseAndSwine.Menus.Cutscene.Update()",
+    "old": "num",
+    "new": "widthScale",
+    "line": 22
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Cutscene.cs",
+    "member": "RiseAndSwine.Menus.Cutscene.Update()",
+    "old": "num2",
+    "new": "maxY",
+    "line": 25
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Cutscene.cs",
+    "member": "RiseAndSwine.Menus.Cutscene.Update()",
+    "old": "a",
+    "new": "minY",
+    "line": 26
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Cutscene.cs",
+    "member": "RiseAndSwine.Menus.Cutscene.Update()",
+    "old": "component",
+    "new": "hudCamera",
+    "line": 27
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Cutscene.cs",
+    "member": "RiseAndSwine.Menus.Cutscene.Update()",
+    "old": "vector",
+    "new": "pointerPosition",
+    "line": 40
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Cutscene.cs",
+    "member": "RiseAndSwine.Menus.Cutscene.Update()",
+    "old": "min",
+    "new": "dragMin",
+    "line": 44
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Cutscene.cs",
+    "member": "RiseAndSwine.Menus.Cutscene.Update()",
+    "old": "min2",
+    "new": "wheelMin",
+    "line": 50
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Cutscene.cs",
+    "member": "RiseAndSwine.Menus.Cutscene.Update()",
+    "old": "vector2",
+    "new": "coastDelta",
+    "line": 56
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Cutscene.cs",
+    "member": "RiseAndSwine.Menus.Cutscene.Update()",
+    "old": "min3",
+    "new": "coastMin",
+    "line": 58
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Cutscene.cs",
+    "member": "RiseAndSwine.Menus.Cutscene.CalculateScrollVelocity(Vector3)",
+    "old": "vector",
+    "new": "totalDelta",
+    "line": 98
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Cutscene.cs",
+    "member": "RiseAndSwine.Menus.Cutscene.CalculateScrollVelocity(Vector3)",
+    "old": "num",
+    "new": "historySpan",
+    "line": 100
+  },
+  {
+    "file": "Assets/Scripts/Game/Online/LeaderboardPlayerInfo.cs",
+    "member": "RiseAndSwine.Online.LeaderboardPlayerInfo.UpdatePlayerStats()",
+    "old": "num",
+    "new": "trophies",
+    "line": 117
+  },
+  {
+    "file": "Assets/Scripts/Game/Online/LeaderboardPlayerInfo.cs",
+    "member": "RiseAndSwine.Online.LeaderboardPlayerInfo.UpdatePlayerStats()",
+    "old": "int",
+    "new": "coinsWon",
+    "line": 139
+  },
+  {
+    "file": "Assets/Scripts/Game/Online/LeaderboardPlayerInfo.cs",
+    "member": "RiseAndSwine.Online.LeaderboardPlayerInfo.UpdatePlayerStats()",
+    "old": "int2",
+    "new": "highestRank",
+    "line": 142
+  },
+  {
+    "file": "Assets/Scripts/Game/Rewards/RewardView.cs",
+    "member": "RiseAndSwine.Rewards.RewardView.SetPart(ResourceId)",
+    "old": "gameObject",
+    "new": "background",
+    "line": 98
+  },
+  {
+    "file": "Assets/Scripts/Game/Rewards/RewardView.cs",
+    "member": "RiseAndSwine.Rewards.RewardView.SetPart(ResourceId)",
+    "old": "index",
+    "new": "backgroundMaterialIndex",
+    "line": 100
+  },
+  {
+    "file": "Assets/Scripts/Game/Rewards/RewardView.cs",
+    "member": "RiseAndSwine.Rewards.RewardView.SetPart(ResourceId)",
+    "old": "material",
+    "new": "backgroundMaterial",
+    "line": 101
+  },
+  {
+    "file": "Assets/Scripts/Game/Rewards/RewardView.cs",
+    "member": "RiseAndSwine.Rewards.RewardView.SetPart(ResourceId)",
+    "old": "gameObject2",
+    "new": "icon",
+    "line": 108
+  },
+  {
+    "file": "Assets/Scripts/Game/Rewards/RewardView.cs",
+    "member": "RiseAndSwine.Rewards.RewardView.SetPart(ResourceId)",
+    "old": "index2",
+    "new": "iconMaterialIndex",
+    "line": 109
+  },
+  {
+    "file": "Assets/Scripts/Game/Rewards/RewardView.cs",
+    "member": "RiseAndSwine.Rewards.RewardView.SetPart(ResourceId)",
+    "old": "material2",
+    "new": "iconMaterial",
+    "line": 110
+  }
+]
