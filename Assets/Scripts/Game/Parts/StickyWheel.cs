@@ -41,6 +41,10 @@ namespace RiseAndSwine.Parts
 			{
 				m_supportCollider = transform.Find("SupportCollider").GetComponent<Collider>();
 			}
+			else
+			{
+				Debug.LogError("StickyWheel: no SupportCollider child", this);
+			}
 			m_nonCollidingLayerMask = 1 << LayerMask.NameToLayer("NonCollidingPart");
 			m_nonCollidingLayerMask |= 1 << LayerMask.NameToLayer("Light");
 			m_nonCollidingLayerMask |= 1 << LayerMask.NameToLayer("IcePart");

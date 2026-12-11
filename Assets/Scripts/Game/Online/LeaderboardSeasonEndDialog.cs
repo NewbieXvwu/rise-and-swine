@@ -21,15 +21,27 @@ namespace RiseAndSwine.Online
 			{
 				titleLabel = transform.GetComponentsInChildren<TMP_Text>();
 			}
+			else
+			{
+				Debug.LogError("LeaderboardSeasonEndDialog: no TitleRibbon/TitleLabel under the dialog root", this);
+			}
 			transform = dialogRoot.transform.Find("RewardContainer/RankLabel");
 			if (transform != null)
 			{
 				rankLabel = transform.GetComponentsInChildren<TMP_Text>();
 			}
+			else
+			{
+				Debug.LogError("LeaderboardSeasonEndDialog: no RewardContainer/RankLabel under the dialog root", this);
+			}
 			transform = dialogRoot.transform.Find("RewardContainer/RewardLabel");
 			if (transform != null)
 			{
 				rewardLabel = transform.GetComponentsInChildren<TMP_Text>();
+			}
+			else
+			{
+				Debug.LogError("LeaderboardSeasonEndDialog: no RewardContainer/RewardLabel under the dialog root", this);
 			}
 			Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(titleLocalizationKey, null);
 			TextMeshHelper.UpdateTextMeshes(titleLabel, string.Format(localeParameters.translation, CakeRaceMenu.CurrentCakeRaceWeek() - 1), false);
