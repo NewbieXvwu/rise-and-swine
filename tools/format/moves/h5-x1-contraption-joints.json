@@ -144,5 +144,19 @@
         }
       ]
     }
+  ],
+  "lookups": [
+    {
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport::.cctor",
+      "string": "m_jointMap"
+    },
+    {
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport::.cctor",
+      "string": "m_connectedComponents"
+    },
+    {
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport::.cctor",
+      "string": "m_componentsConnectedByRope"
+    }
   ]
 }
