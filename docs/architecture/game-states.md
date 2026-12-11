@@ -14,7 +14,7 @@ This page is generated from the code under `Assets/Scripts` (tests under `Assets
 
 ## Summary
 
-- 24 states; 46 requests in game code in 8 files; 27 in Editor, replay and capture tooling in 7 files.
+- 24 states; 46 requests in game code in 9 files; 27 in Editor, replay and capture tooling in 7 files.
 - Game modes: `BaseGameMode` (B, [BaseGameMode.cs](../../Assets/Scripts/Game/Levels/BaseGameMode.cs)), `CakeRaceMode` (C, [CakeRaceMode.cs](../../Assets/Scripts/Game/CakeRace/CakeRaceMode.cs)).
 - States no game code requests (4): `IngamePurchase`, `Purchasing`, `Snapshot`, `MechanicInfoScreen`.
 - Requested states no mode ever stores (1): `Continue`.
@@ -104,9 +104,9 @@ Requested by:
 | Request | File | Mode | From | Conditions |
 |---|---|---|---|---|
 | `CakeRaceMode.HandleUIEvent` (1st) | [CakeRaceMode.cs](../../Assets/Scripts/Game/CakeRace/CakeRaceMode.cs) | CakeRaceMode | any | `eventType == UIEvent.Type.ReplayLevel` |
-| `IngameCamera.ProcessInput` (3rd) | [IngameCamera.cs](../../Assets/Scripts/Game/Cameras/IngameCamera.cs) | any | `PreviewWhileBuilding` | not `ReplayFixture.HudInput != null`; not `WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Completed`; `WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.PreviewWhileBuilding`; `!Singleton<InputManager>.Instance.UsesTouchInput`; `m_currentFov <= 9f`; `zoomIntent >= 1f`; after a conditional `WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.PreviewWhileBuilding)` above |
-| `IngameCamera.ProcessInput` (4th) | [IngameCamera.cs](../../Assets/Scripts/Game/Cameras/IngameCamera.cs) | any | `PreviewWhileBuilding` | not `ReplayFixture.HudInput != null`; not `WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Completed`; `WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.PreviewWhileBuilding`; not `!Singleton<InputManager>.Instance.UsesTouchInput`; `Touch.activeTouches.Count == 2 && m_currentFov < 10f`; `m_zoomGestureDistance > 0.25f`; after a conditional `WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.PreviewWhileBuilding)` above |
-| `IngameCamera.UpdateCameraPreview` | [IngameCamera.cs](../../Assets/Scripts/Game/Cameras/IngameCamera.cs) | any | any | `GuiManager.GetPointer().doubleClick && !GuiManager.GetPointer().onWidget` |
+| `IngameCamera.ProcessInput` (3rd) | [IngameCamera.Input.cs](../../Assets/Scripts/Game/Cameras/IngameCamera.Input.cs) | any | `PreviewWhileBuilding` | not `ReplayFixture.HudInput != null`; not `WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Completed`; `WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.PreviewWhileBuilding`; `!Singleton<InputManager>.Instance.UsesTouchInput`; `m_currentFov <= 9f`; `zoomIntent >= 1f`; after a conditional `WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.PreviewWhileBuilding)` above |
+| `IngameCamera.ProcessInput` (4th) | [IngameCamera.Input.cs](../../Assets/Scripts/Game/Cameras/IngameCamera.Input.cs) | any | `PreviewWhileBuilding` | not `ReplayFixture.HudInput != null`; not `WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Completed`; `WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.PreviewWhileBuilding`; not `!Singleton<InputManager>.Instance.UsesTouchInput`; `Touch.activeTouches.Count == 2 && m_currentFov < 10f`; `m_zoomGestureDistance > 0.25f`; after a conditional `WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.PreviewWhileBuilding)` above |
+| `IngameCamera.UpdateCameraPreview` | [IngameCamera.Position.cs](../../Assets/Scripts/Game/Cameras/IngameCamera.Position.cs) | any | any | `GuiManager.GetPointer().doubleClick && !GuiManager.GetPointer().onWidget` |
 | `BaseGameMode.HandleUIEvent` (2nd) | [BaseGameMode.cs](../../Assets/Scripts/Game/Levels/BaseGameMode.cs) | BaseGameMode | any | `data.type` is `UIEvent.Type.CloseMechanicInfo` |
 | `BaseGameMode.HandleUIEvent` (3rd) | [BaseGameMode.cs](../../Assets/Scripts/Game/Levels/BaseGameMode.cs) | BaseGameMode | any | `data.type` is `UIEvent.Type.CloseMechanicInfoAndUseMechanic` |
 | `BaseGameMode.HandleUIEvent` (5th) | [BaseGameMode.cs](../../Assets/Scripts/Game/Levels/BaseGameMode.cs) | BaseGameMode | any | `data.type` is `UIEvent.Type.CloseMechanicInfoAndUseSuperMechanic` |
@@ -226,8 +226,8 @@ Requested by:
 
 | Request | File | Mode | From | Conditions |
 |---|---|---|---|---|
-| `IngameCamera.ProcessInput` (1st) | [IngameCamera.cs](../../Assets/Scripts/Game/Cameras/IngameCamera.cs) | any | `Building` | not `ReplayFixture.HudInput != null`; not `WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Completed`; `WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building`; `!Singleton<InputManager>.Instance.UsesTouchInput`; `zoomIntent <= -1f && !WPFMonoBehaviour.levelManager.ConstructionUI.IsDragging()` |
-| `IngameCamera.ProcessInput` (2nd) | [IngameCamera.cs](../../Assets/Scripts/Game/Cameras/IngameCamera.cs) | any | `Building` | not `ReplayFixture.HudInput != null`; not `WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Completed`; `WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building`; not `!Singleton<InputManager>.Instance.UsesTouchInput`; `Touch.activeTouches.Count == 2`; `m_zoomGestureDistance < -0.25f && !WPFMonoBehaviour.levelManager.ConstructionUI.IsDragging()` |
+| `IngameCamera.ProcessInput` (1st) | [IngameCamera.Input.cs](../../Assets/Scripts/Game/Cameras/IngameCamera.Input.cs) | any | `Building` | not `ReplayFixture.HudInput != null`; not `WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Completed`; `WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building`; `!Singleton<InputManager>.Instance.UsesTouchInput`; `zoomIntent <= -1f && !WPFMonoBehaviour.levelManager.ConstructionUI.IsDragging()` |
+| `IngameCamera.ProcessInput` (2nd) | [IngameCamera.Input.cs](../../Assets/Scripts/Game/Cameras/IngameCamera.Input.cs) | any | `Building` | not `ReplayFixture.HudInput != null`; not `WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Completed`; `WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building`; not `!Singleton<InputManager>.Instance.UsesTouchInput`; `Touch.activeTouches.Count == 2`; `m_zoomGestureDistance < -0.25f && !WPFMonoBehaviour.levelManager.ConstructionUI.IsDragging()` |
 | `GameMode.ReceiveUIEvent` (6th) | [GameMode.cs](../../Assets/Scripts/Game/Levels/GameMode.cs) | any | any but `Running` | not `HandleUIEvent(data)`; `data.type` is `UIEvent.Type.Preview` |
 
 `BaseGameMode` runs, in order:
@@ -677,9 +677,9 @@ Other code that names it: `CakeRaceMode.EndRace`, `ComplexVisibilityManager.Chan
 | `CakeRaceMode.EndRace` | [CakeRaceMode.cs](../../Assets/Scripts/Game/CakeRace/CakeRaceMode.cs) | yes | `CakeRaceCompleted` |
 | `CakeRaceMode.HandleUIEvent` | [CakeRaceMode.cs](../../Assets/Scripts/Game/CakeRace/CakeRaceMode.cs) | yes | `Completed`, `PausedWhileRunning`, `PausedWhileBuilding` |
 | `CakeRaceMode.Update` | [CakeRaceMode.cs](../../Assets/Scripts/Game/CakeRace/CakeRaceMode.cs) | yes | `Running` |
-| `IngameCamera.GetZoomDelta` | [IngameCamera.cs](../../Assets/Scripts/Game/Cameras/IngameCamera.cs) | yes | `Completed` |
-| `IngameCamera.ProcessInput` | [IngameCamera.cs](../../Assets/Scripts/Game/Cameras/IngameCamera.cs) | yes | `Building`, `PreviewWhileBuilding`, `PreviewWhileRunning`, `Running`, `Completed` |
-| `IngameCamera.UpdatePosition` | [IngameCamera.cs](../../Assets/Scripts/Game/Cameras/IngameCamera.cs) | yes | `Building`, `Preview`, `PreviewMoving`, `PreviewWhileBuilding`, `PreviewWhileRunning`, `Running`, `Completed`, `ShowingUnlockedParts` |
+| `IngameCamera.GetZoomDelta` | [IngameCamera.Input.cs](../../Assets/Scripts/Game/Cameras/IngameCamera.Input.cs) | yes | `Completed` |
+| `IngameCamera.ProcessInput` | [IngameCamera.Input.cs](../../Assets/Scripts/Game/Cameras/IngameCamera.Input.cs) | yes | `Building`, `PreviewWhileBuilding`, `PreviewWhileRunning`, `Running`, `Completed` |
+| `IngameCamera.UpdatePosition` | [IngameCamera.Position.cs](../../Assets/Scripts/Game/Cameras/IngameCamera.Position.cs) | yes | `Building`, `Preview`, `PreviewMoving`, `PreviewWhileBuilding`, `PreviewWhileRunning`, `Running`, `Completed`, `ShowingUnlockedParts` |
 | `ConstructionUI.FlipPartUnderPointer` | [ConstructionUI.cs](../../Assets/Scripts/Game/Construction/ConstructionUI.cs) | yes | `Building` |
 | `ConstructionUI.HandleDragging` | [ConstructionUI.cs](../../Assets/Scripts/Game/Construction/ConstructionUI.cs) | yes | `Building` |
 | `ConstructionUI.StartDrag` | [ConstructionUI.cs](../../Assets/Scripts/Game/Construction/ConstructionUI.cs) | yes | `Building` |
