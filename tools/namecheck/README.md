@@ -980,8 +980,8 @@ RenameMembers checks the text a rename would write. Roslyn binds the names
 against the runtime and a stub of the Unity clocks. Aliases (reported where
 they are used), `using static` and full names count; comments, strings,
 `nameof`, `typeof`, using directives and other types of the same name do not.
-Code inside the class `TestTimeout` in its own file is exempt; a class of the
-same name in another file is not. The other reads that stay are listed in
+`TestTimeout` itself is game code (`Game/Core`) and outside the check; a
+class of that name in test code is checked like any other. The reads that stay are listed in
 `WallClockTestChecks.Allowed` by file, `Type.Member` and API, each with a
 reason and the number of reads it has, counted one per occurrence. Another
 clock in an allowed method fails, as does a different number of reads or an
@@ -1229,9 +1229,10 @@ the expected problem:
 
 32. reads the wall clock in a test through every API the check knows, each
     one written out in the probe: by type, alias use, `using static` and full
-    name. Reads it in an Editor-only branch of a `TestSupport` file, from a
-    second type in `TestTimeout.cs`, and from another
-    `RiseAndSwine.TestSupport.TestTimeout` in another file. Reads the allowed
+    name. Reads it in an Editor-only branch of a `TestSupport` file, and from
+    a `RiseAndSwine.TestSupport.TestTimeout` declared in a `TestSupport` file
+    (the real `TestTimeout` is game code in `Game/Core` and outside the
+    check). Reads the allowed
     clock twice more on one line of an allowed method, which counts as two
     reads. Swaps an allowed read for `Thread.Sleep`, which fails both as a new
     clock and as a stale entry. Passing: clocks named only in comments,
