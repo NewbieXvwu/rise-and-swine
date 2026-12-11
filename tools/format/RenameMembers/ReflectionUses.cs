@@ -77,6 +77,11 @@ public sealed class ReflectionUses
 		public bool ByVisibility(bool isStatic) => Sees(true, isStatic) != Sees(false, isStatic) || (Flags == null);
 	}
 
+	// A constant SerializedObject.FindProperty or
+	// SerializedProperty.FindPropertyRelative path, and the types it is
+	// resolved against (null when the code does not bound them).
+	public sealed record SerializedPath(string Name, IReadOnlyList<INamedTypeSymbol>? Types, string Where);
+
 	public Dictionary<string, string> Constants { get; } = new(StringComparer.Ordinal);
 	public Dictionary<string, string> Lookups { get; } = new(StringComparer.Ordinal);
 	// The constant names given to a call that finds members by name, without
@@ -86,6 +91,21 @@ public sealed class ReflectionUses
 	// IgnoreCase (a constant with it, or flags that are not a constant).
 	public Dictionary<string, string> CaseInsensitiveLookups { get; } = new(StringComparer.OrdinalIgnoreCase);
 	public List<Site> Sites { get; } = new();
+
+	// A constant path given to SerializedObject.FindProperty or
+	// SerializedProperty.FindPropertyRelative, and the types the path is
+	// resolved against (null when the code does not bound them). The guard
+	// refuses a rename only when the path's types are the member's type or a
+	// type derived from it; an unbound path still refuses every rename.
+	public List<SerializedPath> SerializedPaths { get; } = new();
+
+	// The FindProperty and FindPropertyRelative argument expressions whose
+	// constant strings SerializedPaths holds: they are not plain strings
+	// (Constants) any more.
+	private readonly HashSet<SyntaxNode> m_serializedArguments = new();
+
+	private bool IsSerializedArgument(SyntaxNode node) =>
+		m_serializedArguments.Count > 0 && node.AncestorsAndSelf().Any(m_serializedArguments.Contains);
 
 	// The containing types and names of the calls that find members by name.
 	private static readonly Dictionary<string, string[]> ByName = new(StringComparer.Ordinal)
@@ -148,12 +168,16 @@ public sealed class ReflectionUses
 						// on, for Unity's serializer; it finds no member.
 						case LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.StringLiteralExpression)
 							&& !IsFormerlySerializedAs(literal, model):
-							uses.Constants.TryAdd(literal.Token.ValueText, Where(literal));
+							// A constant path of a SerializedObject or SerializedProperty
+							// call is not a plain string; its own rule follows (Call,
+							// SerializedPaths).
+							if (!uses.IsSerializedArgument(literal))
+								uses.Constants.TryAdd(literal.Token.ValueText, Where(literal));
 							break;
 						case BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.AddExpression) && binary.Parent is not BinaryExpressionSyntax:
 						case InterpolatedStringExpressionSyntax:
 						case InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "nameof" } }:
-							if (model.GetConstantValue(node) is { HasValue: true, Value: string value })
+							if (!uses.IsSerializedArgument(node) && model.GetConstantValue(node) is { HasValue: true, Value: string value })
 								uses.Constants.TryAdd(value, Where(node));
 							break;
 						case AttributeArgumentSyntax argument:
@@ -205,6 +229,16 @@ public sealed class ReflectionUses
 		if (!ByName.TryGetValue(owner, out var names) || !names.Contains(method.Name))
 			return;
 		var named = invocation.Arguments.Where(a => a.Parameter?.Type.SpecialType == SpecialType.System_String).ToList();
+		// A serialized property path is not a plain string: what it names is
+		// bounded by the object or property it starts from (SerializedPaths).
+		var serializedCall = (owner == "UnityEditor.SerializedObject" && method.Name == "FindProperty")
+			|| (owner == "UnityEditor.SerializedProperty" && method.Name == "FindPropertyRelative");
+		IReadOnlyList<INamedTypeSymbol>? serialized = null;
+		if (serializedCall && Receiver(call) is { } root)
+		{
+			var targets = new SerializedPropertyTargets(model, allTypes);
+			serialized = owner == "UnityEditor.SerializedObject" ? targets.Objects(root) : targets.Properties(root);
+		}
 		var lists = method.ReturnType is IArrayTypeSymbol || method.ReturnType.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T
 			|| owner == "System.ComponentModel.TypeDescriptor";
 		if (named.Count == 0 && !lists)
@@ -225,6 +259,19 @@ public sealed class ReflectionUses
 			: EveryMember;
 		foreach (var argument in named)
 		{
+			if (serializedCall)
+			{
+				if (argument.Value.ConstantValue is { HasValue: true, Value: string path })
+				{
+					SerializedPaths.Add(new SerializedPath(path, serialized, where));
+					m_serializedArguments.Add(argument.Syntax);
+				}
+				else if (argument.ArgumentKind != ArgumentKind.DefaultValue)
+				{
+					dynamic = true;
+				}
+				continue;
+			}
 			if (argument.Value.ConstantValue is { HasValue: true, Value: string name })
 			{
 				Lookups.TryAdd(name, where);
@@ -467,5 +514,13 @@ public sealed class ReflectionUses
 		SimpleNameSyntax name => name.Identifier.ValueText,
 		MemberBindingExpressionSyntax binding => binding.Name.Identifier.ValueText,
 		_ => "",
+	};
+
+	// The receiver of a call, also through `?.`; null for an unqualified call.
+	private static ExpressionSyntax? Receiver(InvocationExpressionSyntax call) => call.Expression switch
+	{
+		MemberAccessExpressionSyntax access => access.Expression,
+		MemberBindingExpressionSyntax binding when binding.Parent is ConditionalAccessExpressionSyntax conditional => conditional.Expression,
+		_ => null,
 	};
 }

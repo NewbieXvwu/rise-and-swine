@@ -508,11 +508,15 @@ inactive-branch rule below. `apply` renames the
 declaration and every identifier and cref bound to the member, never
 comments, strings or other symbols with the same name, inserts the requested
 attribute lines, and drops a `new` modifier that hides nothing after the
-rename (CS0109). Before anything else it runs `tools/namecheck`, which must
-pass, to learn every member name the data looks up; after renaming it runs
-namecheck again on the renamed sources and refuses anything namecheck
-reports that it did not before. It writes nothing unless every rename passes,
-and refuses, with the reason:
+rename (CS0109). It also drops the `this.` of a renamed field where the new
+name needs none: a simple name would still bind to the field unless a local,
+parameter, range variable or local function with that name is in scope (or a
+local later in the block is in its declaration space), so `this.` stays only
+where it is needed (AGENTS.md, "Code style"). Before anything else it runs
+`tools/namecheck`, which must pass, to learn every member name the data looks
+up; after renaming it runs namecheck again on the renamed sources and refuses
+anything namecheck reports that it did not before. It writes nothing unless
+every rename passes, and refuses, with the reason:
 
 - a public or protected member without `--allow-public`; an enum member (its
   name is `ToString()`, `Enum.Parse` and save-key text); a compiler-declared,
@@ -549,7 +553,17 @@ and refuses, with the reason:
   helpers), or the new name given to a call that finds members by name or to
   an attribute; when that call's `BindingFlags` may hold `IgnoreCase` (a
   constant with it, or flags that are not a constant), its name is compared
-  ignoring case;
+  ignoring case. A constant path given to `SerializedObject.FindProperty` or
+  `SerializedProperty.FindPropertyRelative` is not a plain string: the tool
+  bounds the type the path is resolved against the way namecheck check 23
+  does (`new SerializedObject(x)`, `GetComponent<T>()`,
+  `GetComponent(typeof(T))`, `GetComponent("T")`, `AddComponent`, a custom
+  editor's `serializedObject`, a cast, a local assigned once, a conditional;
+  and `Type.GetType("...")` for an `AddComponent(Type)`), and refuses the
+  rename only when that type is the member's type or a type derived from it.
+  A path whose type the code does not bound still refuses every rename, as a
+  plain string does; `SerializedProperty.FindPropertyRelative` follows the
+  path the property was found by;
 - a member a reflection call can reach by a name that is not a constant
   (`GetField(name)`, `GetMethods()`, `SendMessage(name)`, `Invoke(name)`,
   `FindProperty(path)` ...): `typeof(X)` reaches X and its base types,

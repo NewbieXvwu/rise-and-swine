@@ -21,8 +21,12 @@ public sealed record Project(
 //
 // Every identifier, cref and declaration bound to a renamed member changes;
 // comments, strings and inactive `#if` code do not. A `new` modifier that no
-// longer hides anything after the rename (CS0109) is removed with it. When
-// the mapping asks, `[FormerlySerializedAs("Old")]` or `[LevelDataName("Old")]`
+// longer hides anything after the rename (CS0109) is removed with it. A
+// `this.` before a renamed field is dropped when the new name is not shadowed
+// there by a local, parameter, range variable or local function, as AGENTS.md
+// asks ("No `this.` unless needed"); the binding comparison below refuses the
+// rename if the simple name would bind to something else after all. When the
+// mapping asks, `[FormerlySerializedAs("Old")]` or `[LevelDataName("Old")]`
 // goes on a line of its own above the declaration, with
 // `using UnityEngine.Serialization;` among the file's usings if it is missing.
 //
@@ -113,6 +117,7 @@ public static class MemberRenamer
 		var edits = new Dictionary<SyntaxTree, Dictionary<int, (TextSpan Span, string Name)>>();
 		var declarations = new List<(SyntaxTree Tree, int Position, MemberRename Rename)>();
 		var uses = renames.ToDictionary(r => r, _ => 0);
+		var thisDrops = new Dictionary<MemberRename, int>();
 		var oldNames = renames.Select(r => r.Old).ToHashSet(StringComparer.Ordinal);
 		var anyNames = renames.SelectMany(r => new[] { r.Old, r.New }).ToHashSet(StringComparer.Ordinal);
 		foreach (var project in projects)
@@ -184,6 +189,7 @@ public static class MemberRenamer
 					var rename = Target(symbol);
 					if (rename == null)
 						continue;
+					TextSpan? thisSpan = null;
 					if (node is SimpleNameSyntax use)
 					{
 						var collision = UseCollision(use, model, rename);
@@ -192,6 +198,10 @@ public static class MemberRenamer
 							problems.Add($"{Where(identifier)}: {collision}");
 							continue;
 						}
+						// A field reached through `this.` keeps it only when
+						// the new name would bind to something in scope.
+						if (symbol is IFieldSymbol)
+							thisSpan = NeedlessThis(use, model, rename.New);
 					}
 					else
 					{
@@ -199,6 +209,11 @@ public static class MemberRenamer
 					}
 					if (!edits.TryGetValue(tree, out var treeEdits))
 						edits[tree] = treeEdits = new Dictionary<int, (TextSpan, string)>();
+					if (thisSpan is { } prefix)
+					{
+						treeEdits[prefix.Start] = (prefix, "");
+						thisDrops[rename] = thisDrops.GetValueOrDefault(rename) + 1;
+					}
 					treeEdits[identifier.SpanStart] = (identifier.Span, rename.New);
 					uses[rename]++;
 				}
@@ -206,6 +221,8 @@ public static class MemberRenamer
 		}
 		foreach (var (rename, count) in uses)
 			applied.Add($"{rename.Assembly} {rename.Member} → {rename.New}: {count} identifiers");
+		foreach (var (rename, count) in thisDrops)
+			applied.Add($"{rename.Assembly} {rename.Member} → {rename.New}: {count} `this.` dropped");
 		if (problems.Count > 0)
 			return new Result(outputs, problems, applied);
 
@@ -568,6 +585,46 @@ public static class MemberRenamer
 		}
 		return null;
 	}
+
+	// The span of a `this.` before a renamed field that a simple name needs no
+	// more, or null when the node is not the name of a member access through
+	// `this` or the new name would bind to something else. The accessor
+	// rewriter calls this too, for a field it renames.
+	internal static TextSpan? NeedlessThis(SimpleNameSyntax use, SemanticModel model, string name) =>
+		use.Parent is MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax self } access && access.Name == use
+			&& !Shadowed(use, model, name) ? TextSpan.FromBounds(self.SpanStart, access.OperatorToken.Span.End) : null;
+
+	// Whether a simple name with the new name would bind to something in scope
+	// at the use instead of the renamed field: a local, a parameter, a range
+	// variable or a local function. A local declared later in an enclosing
+	// block is in that block's declaration space too, so a use before it would
+	// not compile without `this.` (CS0841), even when lookup at the use does
+	// not show it yet.
+	private static bool Shadowed(SimpleNameSyntax use, SemanticModel model, string name)
+	{
+		if (model.LookupSymbols(use.SpanStart, name: name).Any(s => s is ILocalSymbol or IParameterSymbol or IRangeVariableSymbol
+			|| s is IMethodSymbol { MethodKind: MethodKind.LocalFunction }))
+			return true;
+		foreach (var block in use.Ancestors().OfType<BlockSyntax>())
+		{
+			if (block.Statements.Any(statement => Declares(statement, name)))
+				return true;
+		}
+		foreach (var section in use.Ancestors().OfType<SwitchSectionSyntax>())
+		{
+			if (section.Statements.Any(statement => Declares(statement, name)))
+				return true;
+		}
+		return false;
+	}
+
+	private static bool Declares(StatementSyntax statement, string name) => statement switch
+	{
+		LocalDeclarationStatementSyntax declaration => declaration.Declaration.Variables.Any(v => v.Identifier.ValueText == name
+			|| v.DescendantNodes(n => n != v.Initializer).OfType<SingleVariableDesignationSyntax>().Any(d => d.Identifier.ValueText == name)),
+		LocalFunctionStatementSyntax function => function.Identifier.ValueText == name,
+		_ => false,
+	};
 
 	// Where a simple name is used, the new name must not mean something else:
 	// `x.New` looks in x's type, a bare `New` in scope.
