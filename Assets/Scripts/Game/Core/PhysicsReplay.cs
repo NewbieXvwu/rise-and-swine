@@ -1179,7 +1179,7 @@ namespace RiseAndSwine.Core
 								// camera follows from that same frame. SimAttempt
 								// launches the SimHost's and the players' attempts the
 								// same way.
-								SetAttemptSeed(seed);
+								SetAttemptSeed(seed, "the launch of " + result.key);
 								bool launched = false;
 								ReplayFixture.HudInput = () =>
 								{
@@ -1767,7 +1767,7 @@ namespace RiseAndSwine.Core
 
 		private static void EnterRunningWithSeed(LevelManager manager)
 		{
-			SetAttemptSeed(StrictSeed);
+			SetAttemptSeed(StrictSeed, "the light pool check's Running");
 			try
 			{
 				manager.SetGameState(LevelManager.GameState.Running);
@@ -1778,12 +1778,17 @@ namespace RiseAndSwine.Core
 			}
 		}
 
-		// Contraption takes ReplayFixture.AttemptSeed. Nothing else sets it in a
-		// replay batch (the SimHost and the sample tests run in sessions of their
-		// own), and the replay's seed must not replace another one.
-		private static void SetAttemptSeed(int seed)
+		// Contraption takes ReplayFixture.AttemptSeed. The replay used to keep a
+		// seed of its own, and a fixture seed silently won over it. Its only
+		// other writers, SimAttempt (the SimHost) and the sample tests' support
+		// (Contraption, BalloonSandbag, BuildUi), run in Play sessions of their
+		// own and clear it when they leave, so a seed here means one of them
+		// leaked into the batch: fail on it rather than pick either seed.
+		private static void SetAttemptSeed(int seed, string site)
 		{
-			Require(ReplayFixture.AttemptSeed == null, "Another attempt seed is set in the replay batch.");
+			Require(ReplayFixture.AttemptSeed == null,
+				$"PhysicsReplay ({site}) would replace ReplayFixture.AttemptSeed {ReplayFixture.AttemptSeed} with {seed}: " +
+				"SimAttempt or a sample test's support set it and did not clear it before the replay batch.");
 			ReplayFixture.AttemptSeed = seed;
 		}
 
