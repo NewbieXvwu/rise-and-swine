@@ -31,31 +31,31 @@
       "string": "m_pushablePartAmount"
     },
     {
-      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__33_7",
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__34_7",
       "string": "HasActiveParts"
     },
     {
-      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__33_8",
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__34_8",
       "string": "HasOneShotParts"
     },
     {
-      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__33_9",
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__34_9",
       "string": "HasPoweredParts"
     },
     {
-      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__33_10",
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__34_10",
       "string": "HasPushableParts"
     },
     {
-      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__33_11",
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__34_11",
       "string": "AnyPartsEnabled"
     },
     {
-      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__33_12",
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__34_12",
       "string": "AnyPartsEnabled"
     },
     {
-      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__33_13",
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__34_13",
       "string": "ActivatePartType"
     }
   ],
@@ -172,7 +172,7 @@
           "member": "ActivateParts(System.Func`2<RiseAndSwine.Parts.BasePart,System.Boolean>)",
           "forwarder": true,
           "append": [
-            "m_parts"
+            "this"
           ],
           "access": "internal"
         },
@@ -224,7 +224,7 @@
         {
           "member": "InitializeEngines()",
           "append": [
-            "m_parts"
+            "this"
           ],
           "access": "internal"
         },
