@@ -79,7 +79,9 @@ namespace RiseAndSwine.TestSupport
 		private static readonly FieldInfo s_settingsEntries = typeof(SettingsData).GetField("m_data", AnyInstance);
 
 		// The part enum while it exists. Before I2-5c the build screen takes it,
-		// and its enum methods are the ones callers used, so they are preferred.
+		// and before I2-5d the sandbox part counts. A method with both overloads
+		// (GameProgress.AddSandboxParts, which keeps the enum one for MAX) is
+		// called with the ID, as the game calls it since then.
 		private static readonly Type s_partEnum = typeof(BasePart).GetNestedType("PartType");
 
 		private static readonly MethodInfo s_findPartButton = PartMethod(part => typeof(ConstructionUI).GetMethod(nameof(ConstructionUI.FindPartButton), new[] { part }));
@@ -447,7 +449,7 @@ namespace RiseAndSwine.TestSupport
 
 		private static MethodInfo PartMethod(Func<Type, MethodInfo> find)
 		{
-			return (s_partEnum != null ? find(s_partEnum) : null) ?? find(typeof(ResourceId));
+			return find(typeof(ResourceId)) ?? (s_partEnum != null ? find(s_partEnum) : null);
 		}
 
 		// Calls method with part as its argument at partIndex, the enum or the
@@ -561,7 +563,7 @@ namespace RiseAndSwine.TestSupport
 				yield return RecordRotationTutorial(sample);
 
 				GameProgress.SetBool(ProgressKeys.SecretPumpkin, true, GameProgress.Location.Local);
-				string sandboxScene = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(SandboxLevel).SceneName;
+				string sandboxScene = LevelRegistry.FindByIdentifier(LevelRegistry.Sandbox, SandboxLevel).SceneName();
 				s_addSandboxParts.Invoke(null, new[] { PartArgument(s_addSandboxParts.GetParameters()[0].ParameterType, PartIds.Rocket), (object)SandboxRockets, true });
 				s_addSandboxParts.Invoke(null, new[] { PartArgument(s_addSandboxParts.GetParameters()[0].ParameterType, PartIds.Pumpkin), (object)SandboxPumpkins, true });
 				s_addLevelSandboxParts.Invoke(null, new[] { sandboxScene, PartArgument(s_addLevelSandboxParts.GetParameters()[1].ParameterType, PartIds.Spring), (object)LevelSprings, true });
@@ -1050,10 +1052,10 @@ namespace RiseAndSwine.TestSupport
 
 			private static IEnumerator WaitFor(Func<bool> condition, string stage, float timeout)
 			{
-				double deadline = Time.realtimeSinceStartupAsDouble + timeout;
+				var limit = new TestTimeout(timeout);
 				while (!condition())
 				{
-					if (Time.realtimeSinceStartupAsDouble >= deadline)
+					if (limit.Expired())
 					{
 						throw new TimeoutException($"Timed out after {timeout:0}s waiting for {stage}.");
 					}

@@ -7,6 +7,7 @@ using Newtonsoft.Json.Linq;
 using RiseAndSwine.Construction;
 using RiseAndSwine.Levels;
 using RiseAndSwine.Menus;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -107,6 +108,10 @@ namespace RiseAndSwine.Replay
 
 		private static bool Wants(List<string> kinds, string kind) => kinds == null || kinds.Contains(kind);
 
+		// Parts are reported by their old enum member name (I2-5g of the resource
+		// IDs note keeps the replay output as it was).
+		internal static string PartName(ResourceId partId) => LegacyPartIds.SaveName(partId).ToString();
+
 		private static JArray Filter(List<JObject> records, List<string> ids, List<string> fields)
 		{
 			var result = new JArray();
@@ -148,7 +153,7 @@ namespace RiseAndSwine.Replay
 				["completionTime"] = Manager.CompletionTime,
 				["movementStopped"] = running ? (JToken)running.IsMovementStopped() : null,
 				["broken"] = running ? (JToken)running.IsBroken() : null,
-				["partsInGoal"] = new JArray(Manager.PartsInGoal.Select(type => type.ToString())),
+				["partsInGoal"] = new JArray(Manager.PartsInGoal.Select(PartName)),
 				["hash"] = m_attempt.Hashes.Count == 0 ? null : m_attempt.Hashes[m_attempt.Hashes.Count - 1].ToString("x16"),
 				["ended"] = m_attempt.EndReason,
 			};
@@ -163,7 +168,7 @@ namespace RiseAndSwine.Replay
 				["kind"] = "part",
 				["id"] = isProto ? SimIds.PartId(part, true) : Ids.RunningPartId(part),
 				["object"] = Ids.GameObjectId(part.gameObject),
-				["type"] = part.m_partType.ToString(),
+				["type"] = SimIds.PartName(part.Id),
 				["class"] = part.GetType().Name,
 				["grid"] = new JArray(part.m_coordX, part.m_coordY),
 				["tier"] = part.m_partTier.ToString(),
@@ -272,9 +277,9 @@ namespace RiseAndSwine.Replay
 					{
 						["kind"] = "blueprint",
 						["id"] = $"blueprint:{index++}",
-						["part"] = SimIds.PartId(data.x, data.y, (BasePart.PartType)data.partType, false),
+						["part"] = SimIds.PartId(data.x, data.y, SimIds.BlueprintPartName(data.partType), false),
 						["grid"] = new JArray(data.x, data.y),
-						["type"] = ((BasePart.PartType)data.partType).ToString(),
+						["type"] = SimIds.BlueprintPartName(data.partType),
 						["customPartIndex"] = data.customPartIndex,
 						["rotation"] = data.rot,
 						["flipped"] = data.flipped,
@@ -296,7 +301,7 @@ namespace RiseAndSwine.Replay
 					{
 						["kind"] = "gadget",
 						["id"] = Ids.Id(button.gameObject),
-						["partType"] = button.m_partType.ToString(),
+						["partType"] = SimIds.PartName(button.Id),
 						["direction"] = button.m_direction.ToString(),
 						["tier"] = button.m_partTier.ToString(),
 						["shown"] = button.Enabled && button.gameObject.activeInHierarchy,
@@ -823,7 +828,7 @@ namespace RiseAndSwine.Replay
 			var inGoal = m_attempt.Manager.PartsInGoal;
 			if (inGoal.Count > m_partsInGoal && report)
 			{
-				m_attempt.Record("PartInGoal", new JObject { ["parts"] = new JArray(inGoal.Skip(m_partsInGoal).Select(type => type.ToString())) });
+				m_attempt.Record("PartInGoal", new JObject { ["parts"] = new JArray(inGoal.Skip(m_partsInGoal).Select(SimWorld.PartName)) });
 			}
 			m_partsInGoal = inGoal.Count;
 		}

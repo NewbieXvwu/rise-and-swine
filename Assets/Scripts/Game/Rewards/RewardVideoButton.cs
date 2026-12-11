@@ -14,7 +14,7 @@ namespace RiseAndSwine.Rewards
 			{
 				RewardVideoManager.HadRewardAlready = false;
 			}
-			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChange));
+			EventManager.Connect(this, new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChange));
 		}
 
 		private void Update()
@@ -65,6 +65,7 @@ namespace RiseAndSwine.Rewards
 			Transform transform = gameObject.transform.Find("TimeRewardCount");
 			if (!transform)
 			{
+				Debug.LogError("RewardVideoButton: no TimeRewardCount child", this);
 				return;
 			}
 			Transform shadowTransform = transform.Find("TimeRewardCountShadow");
@@ -78,6 +79,10 @@ namespace RiseAndSwine.Rewards
 					component.text = text;
 					shadowText.text = text;
 				}
+			}
+			else
+			{
+				Debug.LogError("RewardVideoButton: no TimeRewardCount/TimeRewardCountShadow child", this);
 			}
 		}
 

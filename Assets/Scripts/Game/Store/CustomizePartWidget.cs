@@ -6,6 +6,7 @@ using RiseAndSwine.Levels;
 using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Rewards;
+using RiseAndSwine.Saves;
 using RiseAndSwine.Ui;
 using UnityEngine;
 
@@ -16,8 +17,8 @@ namespace RiseAndSwine.Store
 		private void Start()
 		{
 			constructionUI = FindAnyObjectByType<ConstructionUI>();
-			EventManager.Connect(new EventManager.OnEvent<PartSelectedEvent>(OnPartSelected));
-			EventManager.Connect(new EventManager.OnEvent<LootCrateOpenDialog.LootCrateDelivered>(OnLootCrateDelivered));
+			EventManager.Connect(this, new EventManager.OnEvent<PartSelectedEvent>(OnPartSelected));
+			EventManager.Connect(this, new EventManager.OnEvent<LootCrateOpenDialog.LootCrateDelivered>(OnLootCrateDelivered));
 			CreatePartListing();
 			UpdateNewTagState();
 			if (constructionUI != null)
@@ -158,11 +159,7 @@ namespace RiseAndSwine.Store
 			}
 			for (int i = 0; i < scope.Count; i++)
 			{
-				// CustomizationManager takes the part type until I2-5d of the
-				// resource IDs note. The scope holds the build menu's parts, which
-				// all have one.
-				LegacyPartIds.TryToLegacy(scope[i], out BasePart.PartType partType);
-				List<BasePart> customParts = CustomizationManager.GetCustomParts(partType, false);
+				List<BasePart> customParts = CustomizationManager.GetCustomParts(scope[i], false);
 				for (int j = 0; j < customParts.Count; j++)
 				{
 					if (CustomizationManager.IsPartNew(customParts[j]))

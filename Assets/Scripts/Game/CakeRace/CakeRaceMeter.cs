@@ -65,6 +65,10 @@ namespace RiseAndSwine.CakeRace
 				{
 					cakes[i] = transform.GetComponent<SpineCompactPlayback>();
 				}
+				else
+				{
+					Debug.LogError("CakeRaceMeter: no Cakes/Cake" + i + " child", this);
+				}
 			}
 			ResetCakes();
 			yield break;

@@ -20,7 +20,9 @@ namespace NameCheck;
 /// The enums seen are collected so their member names can be snapshotted:
 /// renaming a member changes every key of the family. A save name table's
 /// text (`LootCrateSaveNames.Of(type)`) is `{LootCrateSaveNames}` instead, and
-/// its literals are snapshotted by SaveNameTables; a key family's SaveName
+/// its literals are snapshotted by SaveNameTables; a part's save name
+/// (`LegacyPartIds.SaveName(id)`) is `{LegacyPartType}`, with the member names
+/// of BasePart.PartType snapshotted as an enum's; a key family's SaveName
 /// parameter is `{SaveName}`.
 /// </summary>
 internal sealed class SaveKeys
@@ -253,6 +255,19 @@ internal sealed class SaveKeys
 		{
 			_enumPlaceholders++;
 			return new List<string> { "{" + table.ContainingType.Name + (_identities && arguments.Count > 0 ? "=" + Text(arguments[0].Expression) : "") + "}" };
+		}
+		// A part's save name (LegacyPartIds.SaveName, the resource IDs note,
+		// I2-5d): the BasePart.PartType member name the part keys were built
+		// from with ToString(), so the enum's member names stay in the
+		// snapshot with the others.
+		if (Bound(invocation) is IMethodSymbol partName && SaveNameTables.IsPartSaveName(partName))
+		{
+			_enumPlaceholders++;
+			if (_model.ByNameWithoutNamespace(PartTypeName) is { IsEnum: true } partType)
+			{
+				_enums.Add(partType);
+			}
+			return new List<string> { "{" + LegacyPartTypePlaceholder + "}" };
 		}
 		// A key family of a catalogue, or a value of the value catalogue: its
 		// expression with the call's arguments.
@@ -525,6 +540,12 @@ internal sealed class SaveKeys
 		string.Join(" ", expression.ToString().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
 	private const string SaveNameType = "RiseAndSwine.Saves.SaveName";
+
+	private const string PartTypeName = "BasePart.PartType";
+
+	// What a part's save name stands for: the enum's member name. I2-6
+	// renames the enum to LegacyPartType.
+	private const string LegacyPartTypePlaceholder = "LegacyPartType";
 
 	private SemanticModel? Semantics(SyntaxNode node) => _model.Semantics(node.SyntaxTree);
 

@@ -22,6 +22,7 @@ requests (pull_request()) for the --shortcut-only tests, which run while
 another process holds the lock.
 """
 
+import json
 import os
 import random
 import shutil
@@ -34,6 +35,9 @@ import unittest
 
 DIRECTORY = os.path.dirname(os.path.abspath(__file__))
 CHECK = os.path.join(DIRECTORY, "local-unity-check.sh")
+sys.path.insert(0, DIRECTORY)
+
+import test_reload_flake  # noqa: E402  (the log pieces of 12-11)
 
 AUDIO = (
     "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!11 &1\nAudioManager:\n"
@@ -77,6 +81,22 @@ alive() { ps -p "$(cat "$pidfile" 2>/dev/null)" -o command= 2>/dev/null | grep -
 crash() { kill -9 "$(cat "$pidfile")"; while alive; do sleep 0.05; done; }
 mode() { while [[ $# -gt 0 && "$1" != --mode ]]; do shift; done; echo "${2:-}"; }
 passed() { printf '{"status":"completed","summary":{"total":1,"passed":1,"failed":0,"skipped":0,"inconclusive":0},"results":[{"fullName":"%s","status":"Passed","duration":0.1}]}\n' "$1"; }
+# A compile, as Unity does it: the assembly is written only when the
+# content of its scripts changed since it was last built; true then.
+# FAKE_UNSETTLED names a worktree whose Editor finds more to compile every
+# time.
+build() {
+    local dll="$proj/Library/ScriptAssemblies/Assembly-CSharp.dll" sum
+    mkdir -p "$(dirname "$dll")"
+    sum="$(cd "$proj" && find Assets -name '*.cs' -type f | LC_ALL=C sort | while read -r f; do echo "$f"; cat "$f"; done | shasum | cut -c1-40)"
+    [[ "${FAKE_UNSETTLED:-}" == "$proj" || ! -f "$dll" || "$(cat "$dll")" != "$sum" ]] || return 1
+    echo "$sum" >"$dll"
+}
+# Pipeline's status file of the last compile (Temp/pipeline_recompile_status.json).
+compile_status() {
+    mkdir -p "$proj/Temp"
+    printf '{"status":"%s","failed":false,"errors":[]}\n' "$1" >"$proj/Temp/pipeline_recompile_status.json"
+}
 if [[ "$1" == recompile && "$FAKE_CRASH_AT" == recompile ]]; then crash; fi
 if [[ "$1 $2 $3" == "command test list" && "$FAKE_CRASH_AT" == list ]]; then crash; fi
 # Slow in every worktree ("1"), or in the one FAKE_SLOW_RECOMPILE names.
@@ -117,14 +137,35 @@ fi
 alive || { echo '{"success":false,"errors":[{"code":"EDITOR_NOT_RUNNING"}]}'; exit 12; }
 case "$1 $2 $3" in
     "status --until-ready "*) exit 0 ;;
-    # An Editor that refuses the recompile (FAKE_RECOMPILE_REFUSED names its
-    # worktree), and answers its status with the last compile's success.
-    "recompile "*) [[ "${FAKE_RECOMPILE_REFUSED:-}" != "$proj" ]] || exit 6; exit 0 ;;
+    # The CLI's recompile. An Editor that refuses it (FAKE_RECOMPILE_REFUSED
+    # names its worktree) refuses every request to compile. The CLI loses the
+    # Editor in the domain reload that follows a compile and exits 12
+    # (FAKE_LOSES_EDITOR, as every compile on 12-10), or finds no Editor
+    # before it asks (FAKE_LOST_BEFORE): nothing compiled.
+    "recompile "*)
+        [[ "${FAKE_RECOMPILE_REFUSED:-}" != "$proj" ]] || exit 6
+        no_instance() { echo "Error: No Pipeline instance found for project $proj" >&2; exit 12; }
+        [[ "${FAKE_LOST_BEFORE:-}" != "$proj" ]] || no_instance
+        build || true
+        compile_status completed
+        [[ "${FAKE_LOSES_EDITOR:-}" != "$proj" ]] || no_instance
+        exit 0 ;;
+    # A request to recompile: "compiling" when the scripts changed since the
+    # last compile, then "up_to_date", as Pipeline answers.
+    "command script recompile")
+        [[ "${FAKE_RECOMPILE_REFUSED:-}" != "$proj" ]] || { echo '{"success":false,"errors":[{"code":"BUSY"}]}'; exit 6; }
+        if build; then
+            compile_status completed
+            echo '{"status":"compiling"}'
+        else
+            compile_status up_to_date
+            echo '{"status":"up_to_date"}'
+        fi ;;
     "command script recompile_status")
         if [[ -n "$FAKE_COMPILE_ERROR" ]]; then
             echo '{"failed":true,"errors":[{"message":"Assets/B.cs(1,1): error CS1002"}]}'
         else
-            echo '{"status":"completed","failed":false,"errors":[]}'
+            cat "$proj/Temp/pipeline_recompile_status.json" 2>/dev/null || echo '{"status":"idle","failed":false,"errors":[]}'
         fi ;;
     "command test run")
         # A request the Editor refuses (FAKE_REFUSE_RUN names its worktree).
@@ -151,7 +192,14 @@ case "$1 $2 $3" in
         elif [[ " $* " == *" --filter PhysicsReplay "* ]]; then
             # The slow physics replays (FAKE_REPLAY): failing with
             # FAKE_FAIL_REPLAY, in the Editor of that worktree only.
-            if [[ "${FAKE_SKIP_REPLAY:-}" == "$proj" ]]; then
+            # FAKE_RELOAD_FLAKE_REPLAY: the first fails as com.unity.pipeline
+            # makes a test fail, logging $FAKE_DIR/reload-flake.log to the
+            # Editor's log (RS_EDITOR_LOG) and ending as reload-flake.json says.
+            if [[ "${FAKE_RELOAD_FLAKE_REPLAY:-}" == "$proj" && ! -f "$FAKE_DIR/reload-flaked" ]]; then
+                touch "$FAKE_DIR/reload-flaked"
+                cat "$FAKE_DIR/reload-flake.log" >>"$RS_EDITOR_LOG"
+                cat "$FAKE_DIR/reload-flake.json" >"$status_file"
+            elif [[ "${FAKE_SKIP_REPLAY:-}" == "$proj" ]]; then
                 echo '{"status":"completed","summary":{"total":1,"passed":0,"failed":0,"skipped":1,"inconclusive":0},"results":[{"fullName":"C.ReplayTest","status":"Skipped","message":"Ignored","duration":0.1}]}' >"$status_file"
             elif [[ "$FAKE_FAIL_REPLAY" == "$proj" ]]; then
                 echo '{"status":"completed","summary":{"total":1,"passed":0,"failed":1,"skipped":0,"inconclusive":0},"results":[{"fullName":"C.ReplayTest","status":"Failed","duration":0.1}]}' >"$status_file"
@@ -194,9 +242,16 @@ case "$1 $2 $3" in
                 echo MainMenu ;;
             *LevelManager*) echo Building ;;
             # What the Editor compiled (compiled-scripts.eval): the scripts of
-            # its checkout, or stale assemblies (FAKE_STALE names its worktree).
+            # its checkout, or other scripts (FAKE_OTHER_SCRIPTS names its
+            # worktree). An eval that compares file times gets what Unity's
+            # answer would be: a script newer than the assembly, which Unity
+            # did not write again for the same content, is "stale".
             *CompilationPipeline.GetAssemblies*)
-                if [[ "${FAKE_STALE:-}" == "$proj" ]]; then echo "stale: Assets/A.cs is newer than Assembly-CSharp"
+                newer=""
+                [[ "$4" != *GetLastWriteTimeUtc* ]] ||
+                    newer="$(find "$proj/Assets" -name '*.cs' -newer "$proj/Library/ScriptAssemblies/Assembly-CSharp.dll" 2>/dev/null | head -n 1)"
+                if [[ -n "$newer" ]]; then echo "stale: ${newer#"$proj/"} is newer than Assembly-CSharp"
+                elif [[ "${FAKE_OTHER_SCRIPTS:-}" == "$proj" ]]; then echo "scripts $(printf 'Assets/Other.cs\n' | shasum -a 256 | cut -c1-64)"
                 else echo "scripts $("$FAKE_REAL_GIT" -C "$proj" ls-tree -r --name-only 'HEAD^{tree}' -- Assets | { grep '\.cs$' || true; } | LC_ALL=C sort | shasum -a 256 | cut -c1-64)"; fi ;;
             # Another build target in the second worktree's Editor.
             *activeBuildTarget*) if [[ "$proj" == "${FAKE_INT2:-}" ]]; then echo "${FAKE_TARGET2-StandaloneOSX}"; else echo "${FAKE_TARGET1-StandaloneOSX}"; fi ;;
@@ -920,6 +975,28 @@ class EditorExitTests(unittest.TestCase):
         self.assert_worktree_back_on_main()
         self.assertEqual(self.git(int2, "rev-parse", "HEAD"), self.base)
 
+    def test_a_request_the_second_worktree_retried_is_named_in_the_status(self):
+        # #545 after #518: the second worktree's requests go through
+        # with_one_reload_retry as this run's do, judged on that worktree's
+        # own Editor log; the retry is said in the check's status as if it
+        # had run here.
+        int2 = self.second_worktree()
+        log = os.path.join(self.root, "rs-logs", "int2-editor.log")
+        os.makedirs(os.path.dirname(log), exist_ok=True)
+        with open(log, "w", encoding="utf-8") as f:
+            f.write("Date: 2026-12-11T02:00:00Z\n")
+        with open(os.path.join(self.root, "reload-flake.log"), "w", encoding="utf-8") as f:
+            f.write(test_reload_flake.run(test_reload_flake.reload(test_reload_flake.PIPELINE_ACCEPT_ERROR)))
+        with open(os.path.join(self.root, "reload-flake.json"), "w", encoding="utf-8") as f:
+            json.dump(test_reload_flake.status(test_reload_flake.failed("C.ReplayTest")), f)
+        code, lines = self.check(FAKE_RELOAD_FLAKE_REPLAY=int2)
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertEqual(self.ran().count((int2, "C.ReplayTest")), 2)
+        self.assertNotIn((self.project, "C.ReplayTest"), self.ran())
+        state, description = self.statuses()[-1]
+        self.assertEqual(state, "success")
+        self.assertTrue(description.startswith("1 request(s) retried once after Unity's pipeline reload error"), description)
+
     def test_a_replay_that_fails_in_the_second_worktree_fails_the_check(self):
         int2 = self.second_worktree()
         code, lines = self.check(FAKE_FAIL_REPLAY=int2)
@@ -996,7 +1073,7 @@ class EditorExitTests(unittest.TestCase):
         # GPT-6.2-sol's review of #509: an Editor that refused the recompile
         # answered with the last compile's success.
         int2 = self.second_worktree()
-        for switch in ("FAKE_RECOMPILE_REFUSED", "FAKE_STALE"):
+        for switch in ("FAKE_RECOMPILE_REFUSED", "FAKE_UNSETTLED", "FAKE_OTHER_SCRIPTS"):
             with self.subTest(switch):
                 os.remove(os.path.join(self.root, "ran.txt")) if os.path.exists(os.path.join(self.root, "ran.txt")) else None
                 code, lines = self.check(LOCAL_UNITY_CHECK_FORCE="1", **{switch: int2})
@@ -1006,12 +1083,54 @@ class EditorExitTests(unittest.TestCase):
                 self.assertIn((self.project, "C.ReplayTest"), self.ran())
 
     def test_a_check_whose_own_editor_did_not_recompile_fails(self):
-        for switch, text in (("FAKE_RECOMPILE_REFUSED", "The recompile did not run (exit 6)"),
-                             ("FAKE_STALE", "The Editor's assemblies are not built from this checkout's scripts")):
+        for switch, text in (("FAKE_RECOMPILE_REFUSED", "The Editor did not confirm a compile of this checkout (it answered nothing"),
+                             ("FAKE_UNSETTLED", "The Editor did not confirm a compile of this checkout (it answered compiling"),
+                             ("FAKE_OTHER_SCRIPTS", "The Editor's assemblies are not built from this checkout's scripts")):
             with self.subTest(switch):
                 code, lines = self.check(LOCAL_UNITY_CHECK_FORCE="1", **{switch: self.project})
                 self.assertEqual(code, 1, "\n".join(lines))
                 self.assertIn(text, self.statuses()[-1][1])
+
+    def test_a_recompile_whose_cli_loses_the_editor_passes(self):
+        # 12-10, after #509 merged: the CLI exits 12 ("no Pipeline instance")
+        # when the domain reload after a compile takes the Editor's
+        # descriptor away, so its exit code says nothing about the compile.
+        # Unity's own answers decide, in either worktree; and a CLI that
+        # finds no Editor before it asks leaves the compile to the request
+        # that confirms it.
+        int2 = self.second_worktree()
+        for switch, worktree in (("FAKE_LOSES_EDITOR", self.project), ("FAKE_LOSES_EDITOR", int2),
+                                 ("FAKE_LOST_BEFORE", self.project), ("FAKE_LOST_BEFORE", int2)):
+            with self.subTest(switch=switch, worktree=worktree):
+                os.remove(os.path.join(self.root, "ran.txt")) if os.path.exists(os.path.join(self.root, "ran.txt")) else None
+                code, lines = self.check(LOCAL_UNITY_CHECK_FORCE="1", **{switch: worktree})
+                self.assertEqual(code, 0, "\n".join(lines))
+                self.assertNotIn("its half runs here", "\n".join(lines))
+                self.assertIn((int2, "C.ReplayTest"), self.ran())
+                self.assertEqual(self.statuses()[-1][0], "success")
+
+    def test_scripts_back_at_the_content_the_editor_built_pass(self):
+        # 12-10, after #509 merged: a PR checked in a batch and then alone
+        # has its scripts written again with the content each Editor built
+        # them from, and Unity leaves the assemblies as they were. A script
+        # is then newer than its assembly, which is up to date: the file
+        # times compiled-scripts.eval compared failed every such check.
+        int2 = self.second_worktree()
+        code, lines = self.check()
+        self.assertEqual(code, 0, "\n".join(lines))
+        time.sleep(1.1)
+        os.remove(os.path.join(self.root, "ran.txt"))
+        assemblies = {worktree: os.path.getmtime(os.path.join(worktree, "Library", "ScriptAssemblies", "Assembly-CSharp.dll"))
+                      for worktree in (self.project, int2)}
+        code, lines = self.check(LOCAL_UNITY_CHECK_FORCE="1")
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertNotIn("its half runs here", "\n".join(lines))
+        self.assertIn((int2, "C.ReplayTest"), self.ran())
+        self.assertIn((self.project, "A.EditTest"), self.ran())
+        for worktree, built in assemblies.items():
+            # The case itself: the stand-in Editor did not write the assembly
+            # again, after the checkout had written B.cs (main has none).
+            self.assertEqual(os.path.getmtime(os.path.join(worktree, "Library", "ScriptAssemblies", "Assembly-CSharp.dll")), built)
 
     def test_a_replay_that_is_only_skipped_in_the_second_worktree_fails_the_check(self):
         # GPT-6.2-sol's review of #509: its results go through the same

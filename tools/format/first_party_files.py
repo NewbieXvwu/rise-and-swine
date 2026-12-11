@@ -82,41 +82,59 @@ def glob_regex(glob):
 
 def vendored_globs(root):
     """The section globs of the root .editorconfig that set generated_code = true."""
+    with open(os.path.join(root, ".editorconfig"), encoding="utf-8") as f:
+        return parse_vendored_globs(f.read())
+
+
+def parse_vendored_globs(text):
+    """The section globs of an .editorconfig's text that set generated_code = true."""
     globs = []
     section = None
-    with open(os.path.join(root, ".editorconfig"), encoding="utf-8") as f:
-        for raw in f:
-            line = raw.strip()
-            if not line or line.startswith(("#", ";")):
-                continue
-            if line.startswith("[") and line.endswith("]"):
-                section = line[1:-1]
-                continue
-            key, _, value = line.partition("=")
-            if section and key.strip().lower() == "generated_code" and value.strip().lower() == "true":
-                globs.append(section)
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith(("#", ";")):
+            continue
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+            continue
+        key, _, value = line.partition("=")
+        if section and key.strip().lower() == "generated_code" and value.strip().lower() == "true":
+            globs.append(section)
     if not globs:
         sys.exit("first_party_files.py: .editorconfig marks no vendored code (generated_code = true)")
     return globs
 
 
-def exclusion_reason(root, path, vendored):
+def exclusion_reason(root, path, vendored, header=None):
+    """Why a C# file is not first-party, or None. header(path) gives the
+    file's first bytes (default: read from root)."""
     if not path.startswith(ROOTS):
         return "outside Assets/ and tools/"
     for glob, regex in vendored:
         if regex.fullmatch(path):
             return f"vendored: .editorconfig [{glob}]"
-    with open(os.path.join(root, path), "rb") as f:
-        if GENERATED_MARKER in f.read(HEADER_BYTES):
-            return "generated"
+    if header is None:
+        with open(os.path.join(root, path), "rb") as f:
+            start = f.read(HEADER_BYTES)
+    else:
+        start = header(path)[:HEADER_BYTES]
+    if GENERATED_MARKER in start:
+        return "generated"
     return None
 
 
 def classify(root):
-    vendored = [(glob, glob_regex(glob)) for glob in vendored_globs(root)]
+    return classify_files(tracked_cs(root), vendored_globs(root), root=root)
+
+
+def classify_files(paths, globs, root=None, header=None):
+    """(included, excluded) for these C# paths, the vendored globs of an
+    .editorconfig and a way to read each file's start (a checkout, or
+    header(path), such as a revision's blob)."""
+    vendored = [(glob, glob_regex(glob)) for glob in globs]
     included, excluded = [], []
-    for path in tracked_cs(root):
-        reason = exclusion_reason(root, path, vendored)
+    for path in sorted(paths):
+        reason = exclusion_reason(root, path, vendored, header)
         if reason is None:
             included.append(path)
         else:

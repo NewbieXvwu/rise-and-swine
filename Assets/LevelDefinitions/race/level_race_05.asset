@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2c3b8b9b86a49d197aec542736e4f64, type: 3}
+  m_Name: level_race_05
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.LevelDefinition
+  m_id:
+    m_value: rs:race/level_race_05
+  m_content: Assets/Resources/levels/episode_race/level_race_05_loader.prefab
+  m_bundle: 
+  m_starsToUnlock: 0
+  m_starBoxCount: 0
+  m_leaderboardId: grp.1002
+  m_unlockableParts:
+  - m_part:
+      m_value: rs:bellows
+    m_stars: 45
+  - m_part:
+      m_value: rs:balloons_2
+    m_stars: 45
+  - m_part:
+      m_value: rs:balloons_3
+    m_stars: 50
+  - m_part:
+      m_value: rs:sandbag_3
+    m_stars: 50
+  - m_part:
+      m_value: rs:cart_wheel
+    m_stars: 55
+  - m_part:
+      m_value: rs:coke_bottle
+    m_stars: 55
+  - m_part:
+      m_value: rs:spring
+    m_stars: 55
+  - m_part:
+      m_value: rs:engine
+    m_stars: 60
+  - m_part:
+      m_value: rs:powered_umbrella
+    m_stars: 60
+  - m_part:
+      m_value: rs:rocket
+    m_stars: 65
+  - m_part:
+      m_value: rs:engine_big
+    m_stars: 65
+  - m_part:
+      m_value: rs:propeller
+    m_stars: 70
+  - m_part:
+      m_value: rs:wooden_frame
+    m_stars: 75
+  m_ambient: 3

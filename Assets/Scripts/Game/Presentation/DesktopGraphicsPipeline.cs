@@ -32,11 +32,14 @@ namespace RiseAndSwine.Presentation
 	// 1510c0ec). The renderer feature never draws to the screen itself.
 	public class DesktopGraphicsPipeline : MonoBehaviour
 	{
+		// The frame rate asked for when the display reports no refresh rate.
+		private const int FallbackRefreshRate = 60;
+
 		// Without a domain reload, put back what the type initializer set.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			DesktopGraphicsPipeline.Instance = null;
+			Instance = null;
 		}
 
 		public static DesktopGraphicsPipeline Instance { get; private set; }
@@ -64,7 +67,7 @@ namespace RiseAndSwine.Presentation
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 		private static void Bootstrap()
 		{
-			if (DesktopGraphicsPipeline.Instance != null)
+			if (Instance != null)
 			{
 				return;
 			}
@@ -76,7 +79,7 @@ namespace RiseAndSwine.Presentation
 
 		private void Awake()
 		{
-			DesktopGraphicsPipeline.Instance = this;
+			Instance = this;
 			m_pipelineAsset = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
 			if (m_pipelineAsset == null)
 			{
@@ -125,9 +128,9 @@ namespace RiseAndSwine.Presentation
 			{
 				m_pipelineAsset.msaaSampleCount = m_assetMsaa;
 			}
-			if (DesktopGraphicsPipeline.Instance == this)
+			if (Instance == this)
 			{
-				DesktopGraphicsPipeline.Instance = null;
+				Instance = null;
 			}
 		}
 
@@ -160,7 +163,7 @@ namespace RiseAndSwine.Presentation
 			if (m_interpolationDirty)
 			{
 				m_interpolationDirty = false;
-				DesktopGraphicsPipeline.ApplyRigidbodyInterpolation();
+				ApplyRigidbodyInterpolation();
 			}
 			UpdateRcas();
 		}
@@ -180,7 +183,7 @@ namespace RiseAndSwine.Presentation
 			if (m_appliedInterpolation != GraphicsOptions.PhysicsInterpolation)
 			{
 				m_appliedInterpolation = GraphicsOptions.PhysicsInterpolation;
-				DesktopGraphicsPipeline.ApplyRigidbodyInterpolation();
+				ApplyRigidbodyInterpolation();
 			}
 			ApplyCursor();
 			m_appliedBackbufferMsaa = -1;
@@ -202,7 +205,7 @@ namespace RiseAndSwine.Presentation
 			int refreshRate = Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value);
 			if (refreshRate <= 0)
 			{
-				refreshRate = 60;
+				refreshRate = FallbackRefreshRate;
 			}
 			Application.targetFrameRate = (frameRateCap <= 0) ? refreshRate : Mathf.Min(frameRateCap, refreshRate);
 		}

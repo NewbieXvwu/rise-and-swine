@@ -443,8 +443,8 @@ namespace RiseAndSwine.TestSupport
 
 				sample.Append("## ").Append(label).Append('\n');
 				// Level 1-1 offers only frames and the pig, and BuildContraption skips
-				// the parts a level does not offer; each part is placed as
-				// GameMode.PreBuildContraption places the level's own parts.
+				// the parts a level does not offer; each part is placed directly from
+				// its prefab with LevelManager.BuildPart.
 				foreach (ContraptionDataset.ContraptionDatasetUnit unit in blueprint.ContraptionDatasetList)
 				{
 					ResourceId id = LegacyPartIds.ToId(unit.partType);
@@ -739,10 +739,10 @@ namespace RiseAndSwine.TestSupport
 
 			private static IEnumerator WaitFor(Func<bool> condition, string stage, float timeout)
 			{
-				double deadline = Time.realtimeSinceStartupAsDouble + timeout;
+				var limit = new TestTimeout(timeout);
 				while (!condition())
 				{
-					if (Time.realtimeSinceStartupAsDouble >= deadline)
+					if (limit.Expired())
 					{
 						throw new TimeoutException($"Timed out after {timeout:0}s waiting for {stage}.");
 					}

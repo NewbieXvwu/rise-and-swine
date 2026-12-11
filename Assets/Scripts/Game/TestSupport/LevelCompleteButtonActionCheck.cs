@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
 using RiseAndSwine.Menus;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Ui;
 using TMPro;
 using UnityEngine;
@@ -64,12 +65,12 @@ namespace RiseAndSwine.TestSupport
 						break;
 				}
 				Button button = screen.transform.Find("Rewards").Find(reward).Find("Open").Find("JokerLevelButton").GetComponent<Button>();
-				string sceneName = manager.GetCurrentRowJokerLevel().sceneName;
+				string sceneName = manager.GetCurrentRowJokerLevel().SceneName();
 				For(replays, button).Calls.Add(expected => expected.SetMethod(screen.gameObject.GetComponent<LevelComplete>(), nameof(LevelComplete.LoadJokerLevel), sceneName));
 			}
 			else if (screen.RaceLevelPartUnlocked)
 			{
-				RaceLevels.LevelUnlockablePartsData raceLevel = screen.RaceLevelNumber;
+				LevelDefinition raceLevel = screen.RaceLevelNumber;
 				if (raceLevel != null)
 				{
 					// The coroutine finds the reward by name, as here, and after a
@@ -79,12 +80,12 @@ namespace RiseAndSwine.TestSupport
 					Transform reward = rewards != null ? rewards.transform.Find("UnlockRaceLevelPart") : null;
 					Transform number = reward != null ? reward.Find("Open/RaceLevelButton/LevelNumber") : null;
 					TextMeshPro label = number != null ? number.GetComponent<TextMeshPro>() : null;
-					if (label != null && label.text == raceLevel.m_levelNumber)
+					if (label != null && label.text == raceLevel.Identifier().Substring(2))
 					{
 						Replay replay = For(replays, reward.Find("Open/RaceLevelButton").GetComponent<Button>());
 						replay.StoredMethod = nameof(LevelComplete.LoadRaceLevel);
 						replay.Seed = (expected, target, arguments) => expected.SetMethod(target, nameof(LevelComplete.LoadRaceLevel), arguments);
-						replay.Calls.Add(expected => expected.SetParameter(raceLevel.m_identifier));
+						replay.Calls.Add(expected => expected.SetParameter(raceLevel.Identifier()));
 					}
 				}
 			}

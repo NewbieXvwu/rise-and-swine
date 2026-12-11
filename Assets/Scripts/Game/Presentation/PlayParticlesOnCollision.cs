@@ -36,19 +36,19 @@ namespace RiseAndSwine.Presentation
 						{
 							switch (enumerator.Current)
 							{
-								case PlayParticlesOnCollision.Action.PlayByEffectManager:
+								case Action.PlayByEffectManager:
 									WPFMonoBehaviour.effectManager.CreateParticles(m_particlesPrefab, point, false);
 									break;
-								case PlayParticlesOnCollision.Action.ShowEffectByEffectManager:
+								case Action.ShowEffectByEffectManager:
 									WPFMonoBehaviour.effectManager.ShowBreakEffect(m_particlesPrefab, point, Quaternion.identity);
 									break;
-								case PlayParticlesOnCollision.Action.PlayParticleSystem:
+								case Action.PlayParticleSystem:
 									m_particlesPrefab.GetComponent<ParticleSystem>().Play();
 									break;
-								case PlayParticlesOnCollision.Action.Instantinate:
+								case Action.Instantinate:
 									Instantiate<GameObject>(m_particlesPrefab, point, Quaternion.identity);
 									break;
-								case PlayParticlesOnCollision.Action.SpawnAudioOneShotEffect:
+								case Action.SpawnAudioOneShotEffect:
 									if (m_audioOneShotEffect)
 									{
 										Singleton<AudioManager>.Instance.SpawnOneShotEffect(m_audioOneShotEffect, point);
@@ -81,17 +81,17 @@ namespace RiseAndSwine.Presentation
 
 		public void OnCollisionEnter(Collision coll)
 		{
-			HandleCollisionEvent(PlayParticlesOnCollision.CollisionEvent.Enter, coll);
+			HandleCollisionEvent(CollisionEvent.Enter, coll);
 		}
 
 		public void OnCollisionStay(Collision coll)
 		{
-			HandleCollisionEvent(PlayParticlesOnCollision.CollisionEvent.Stay, coll);
+			HandleCollisionEvent(CollisionEvent.Stay, coll);
 		}
 
 		public void OnCollisionExit(Collision coll)
 		{
-			HandleCollisionEvent(PlayParticlesOnCollision.CollisionEvent.Exit, coll);
+			HandleCollisionEvent(CollisionEvent.Exit, coll);
 		}
 
 		private bool m_enabled = true;

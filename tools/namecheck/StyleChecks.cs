@@ -23,9 +23,9 @@ internal static class StyleChecks
 	// baseline does not list at all is seeded from its measured rows.
 	private static readonly string[] s_debtCategories =
 	[
-		"decompiler-local", "event-name", "field-name", "global-type", "magic-number", "method-name",
+		"decompiler-local", "event-name", EventOwners.Rule, "field-name", "global-type", "magic-number", "method-name",
 		"missing-summary", "numeric-readonly", "property-name", "public-unity-field", SaveKeySources.SourceRule,
-		"struct-property-mutation", "type-name", "unity-null",
+		SilentLookups.Rule, "struct-property-mutation", "type-name", "unity-null",
 	];
 	// The old syntax forms whose modern spelling compiles to the same IL
 	// (GOAL H3: "IL-neutral syntax modernisation"). They have their own
@@ -96,18 +96,13 @@ internal static class StyleChecks
 		var firstParty = sources.Where(file => GameCode.ExclusionReason(root, file.Relative, vendored) == null)
 			.Select(file => file.Path).ToHashSet(StringComparer.Ordinal);
 		var trees = sources.Select(file => CSharpSyntaxTree.ParseText(Sources.Read(file.Path), options, file.Path)).ToArray();
-		var hits = Scan(root, trees, firstParty).ToLookup(hit => hit.Key.Rule switch
-		{
-			"formerly-serialized-as" or "level-data-name" => "alias",
-			"unresolved-unity-type" or SaveKeySources.BindingRule or SaveKeySources.CatalogueRule => "error",
-			var rule when s_syntaxCategories.Contains(rule) => "syntax",
-			_ => "debt",
-		});
+		var groups = PartialGroups.Of(sources.Zip(trees, (file, tree) => (file.Relative, tree)));
+		var hits = Scan(root, trees, firstParty).ToLookup(hit => Bucket(hit.Key.Rule));
 		problems.AddRange(hits["error"].Select(Diagnostic));
 		notices.Add($"H3 transition attributes: [FormerlySerializedAs] {hits["alias"].Count(hit => hit.Key.Rule == "formerly-serialized-as")}; [LevelDataName] {hits["alias"].Count(hit => hit.Key.Rule == "level-data-name")}.");
 		// The writer writes both directories or, after any problem, neither.
-		var writes = new[] { RunLedger(root, Debt, hits["debt"], write, baseRef, problems),
-			RunLedger(root, Syntax, hits["syntax"], write, baseRef, problems) };
+		var writes = new[] { RunLedger(root, Debt, hits["debt"], groups, write, baseRef, problems),
+			RunLedger(root, Syntax, hits["syntax"], groups, write, baseRef, problems) };
 		if (write && problems.Count == 0)
 		{
 			foreach (var pending in writes)
@@ -117,9 +112,20 @@ internal static class StyleChecks
 		}
 	}
 
+	// Where a rule's findings go: transition attributes are only counted,
+	// errors fail at once, the rest is held to a baseline directory.
+	internal static string Bucket(string rule) => rule switch
+	{
+		"formerly-serialized-as" or "level-data-name" => "alias",
+		"unresolved-unity-type" or SaveKeySources.BindingRule or SaveKeySources.CatalogueRule or EventOwners.NullRule => "error",
+		_ when s_syntaxCategories.Contains(rule) => "syntax",
+		_ => "debt",
+	};
+
 	// Checks one baseline directory; in write mode, returns the write to do
 	// once every directory has been checked.
-	private static Action? RunLedger(string root, Ledger ledger, IEnumerable<Hit> found, bool write, string? baseRef, List<string> problems)
+	private static Action? RunLedger(string root, Ledger ledger, IEnumerable<Hit> found,
+		IReadOnlyDictionary<string, IReadOnlyList<string>> groups, bool write, string? baseRef, List<string> problems)
 	{
 		var current = ReadWorkingBaseline(root, ledger);
 		if (!current.ContainsKey(ledger.CategoriesFile) && !write)
@@ -156,12 +162,24 @@ internal static class StyleChecks
 			}
 			if (write)
 			{
-				allowed = previous;
+				allowed = new Dictionary<Key, int>(previous);
 				foreach (var group in actual)
 				{
 					if (!baseCategories.Contains(group.Key.Rule))
 					{
 						allowed[group.Key] = group.Count();
+					}
+					// A class split into partial files takes its debt along:
+					// the files of one partial type share their allowance.
+					else if (group.Count() > allowed.GetValueOrDefault(group.Key)
+						&& PartialGroups.WithinGroup(groups, group.Key.File, file => actual[group.Key with { File = file }].Count(),
+							file => previous.GetValueOrDefault(group.Key with { File = file }), out _, out _, out var members))
+					{
+						foreach (var member in members)
+						{
+							var key = group.Key with { File = member };
+							allowed[key] = Math.Max(allowed.GetValueOrDefault(key), actual[key].Count());
+						}
 					}
 				}
 			}
@@ -169,9 +187,18 @@ internal static class StyleChecks
 			{
 				foreach (var (key, count) in allowed.Where(entry => entry.Value > previous.GetValueOrDefault(entry.Key)))
 				{
-					if (baseCategories.Contains(key.Rule))
+					if (!baseCategories.Contains(key.Rule))
 					{
-						problems.Add($"{ledger.DebtFile(key.File)}: baseline grew for {key} ({previous.GetValueOrDefault(key)} → {count})");
+						continue;
+					}
+					// Allowance moved between the files of one partial type,
+					// with their total no larger than the base's, is not growth.
+					var within = PartialGroups.WithinGroup(groups, key.File, file => allowed.GetValueOrDefault(key with { File = file }),
+						file => previous.GetValueOrDefault(key with { File = file }), out var now, out var before, out var members);
+					if (!within)
+					{
+						problems.Add($"{ledger.DebtFile(key.File)}: baseline grew for {key} ({previous.GetValueOrDefault(key)} → {count})"
+							+ (members.Count == 0 ? "" : $"; the files of its partial type ({string.Join(", ", members)}) together grew {before} → {now}"));
 					}
 				}
 			}
@@ -671,6 +698,22 @@ internal static class StyleChecks
 				SwitchExpressionArmSyntax arm when IsNullPattern(arm.Pattern) => (arm.Parent as SwitchExpressionSyntax)?.GoverningExpression,
 				_ => null,
 			};
+			if (node is InvocationExpressionSyntax connect && EventOwners.Classify(connect, semantic) is var (ownerRule, caller))
+			{
+				if (ownerRule == EventOwners.NullRule)
+				{
+					Add(node, ownerRule, SiteText(node));
+				}
+				else if (caller != null)
+				{
+					if (style.UnityType(caller, field: false, out var missing))
+					{
+						Add(node, ownerRule, SiteText(node));
+					}
+					CheckBinding(node, caller.ToDisplayString(), missing);
+				}
+			}
+
 			if (operand != null)
 			{
 				var type = semantic.GetTypeInfo(operand).Type;
@@ -702,6 +745,7 @@ internal static class StyleChecks
 		}
 
 		SaveKeySources.Collect(root, semantic, Add);
+		SilentLookups.Collect(file, semantic, Add);
 
 		void Add(SyntaxNode node, string rule, string item) => hits.TryAdd((file, rule, node.SpanStart),
 			new Hit(new Key(file, rule), node.SpanStart, node.GetLocation().GetLineSpan().StartLinePosition.Line + 1, item));

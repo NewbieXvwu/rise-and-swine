@@ -57,8 +57,8 @@
 #
 # The merge queue (~/rs-logs/run-check.sh) runs main's copy of this script,
 # not the PR's. A PR that changes this script, unity-test-run.sh,
-# unity_test_plan.py, explicit-tests.eval or affected.py must be checked once
-# with its own copy: from a worktree of the
+# reload_flake.py, unity_test_plan.py, explicit-tests.eval or affected.py
+# must be checked once with its own copy: from a worktree of the
 # PR's branch, holding the queue's lock as run-check.sh does, run
 #   tools/ci/local-unity-check.sh <pr> <integration-worktree>
 # and record the result on the PR.
@@ -317,6 +317,13 @@ fail() {
     status "$head" failure "$1"
     echo "FAILED: $1" >&2
     exit 1
+}
+
+# Fails the check on what a test request returned. One that ran twice
+# (with_one_reload_retry in unity-test-run.sh) says so first, where the 140
+# characters of a status description keep it.
+test_failed() {
+    fail "$(retried_failure "$1")"
 }
 
 # A pull request that changes no file Unity reads (notes, docs, workflows,
@@ -776,29 +783,48 @@ editor_ready "the package resolve"
 
 # Recompile and wait for the domain reload to finish. The CLI polls the
 # compile itself; a recompile of the whole project takes minutes at most.
+# The tests must run on what the Editor built from this checkout, never on
+# the last compile's assemblies (GPT-6.2-sol's review of #509: an Editor
+# that refused the recompile still answered with the earlier compile's
+# success). Neither the CLI's exit code nor file times say so (12-10, the
+# parallel test groups note): the CLI loses the Editor when the
+# domain reload that follows a compile takes its descriptor away, and exits
+# 12 ("no Pipeline instance") after a compile that ran; and Unity leaves an
+# assembly as it was when its sources come back to the content it was built
+# from (a checkout, or a merge that conflicted and was reset), so a source
+# can be newer than its assembly that is up to date. What Unity itself
+# reports is used instead: Pipeline's status file of the compile, cleared
+# first so that an earlier compile's answer cannot stand in for this one
+# (its errors), and then a recompile request of its own that answers
+# "up_to_date": Unity refreshed the checkout, found nothing to compile, and
+# has no compile error standing. Pipeline's answer does not look at imports;
+# the ready wait before each request (editor_ready) is what rules them out.
 step="the recompile"
+rm -f "$project/Temp/pipeline_recompile_status.json"
 recompiled=0
 unity_within 1800 recompile "$project" --no-banner >"$results/compile.txt" 2>&1 || recompiled=$?
-editor_ready "the recompile"
-unity_read 120 command script recompile_status "${target[@]}" --format json || fail "Could not read the compile result"
-compile="$unity_output"
-if [[ "$(jq -r '.failed' <<<"$compile")" == true ]]; then
-    # The details go to the caller's log: the files under $results are
-    # overwritten by the next run.
-    jq '.errors' <<<"$compile" >&2
-    fail "Compile errors: $(jq -r '.errors[0] | if type == "object" then .message else . end // "see log"' <<<"$compile" | cut -c1-100)"
-fi
-# The tests run on what the Editor built from this checkout, never on the
-# last compile's assemblies (GPT-6.2-sol's review of #509: an Editor that
-# refused the recompile still answered with the earlier compile's success).
-# The recompile must have run and finished, and every Editor assembly must
-# be newer than its sources, from exactly this tree's scripts under Assets/
-# (compiled-scripts.eval).
-[[ "$recompiled" == 0 ]] || fail "The recompile did not run (exit $recompiled): $(first_lines "$(tail -n 3 "$results/compile.txt")")"
-case "$(jq -r '.status // empty' <<<"$compile")" in
-    completed | up_to_date) ;;
-    *) fail "The recompile did not finish: $(jq -c . <<<"$compile" | cut -c1-80)" ;;
-esac
+echo "exit $recompiled" >>"$results/compile.txt"
+settled=""
+for _ in 1 2 3; do
+    editor_ready "the recompile"
+    unity_read 120 command script recompile_status "${target[@]}" --format json || fail "Could not read the compile result"
+    compile="$unity_output"
+    if [[ "$(jq -r '.failed' <<<"$compile")" == true ]]; then
+        # The details go to the caller's log: the files under $results are
+        # overwritten by the next run.
+        jq '.errors' <<<"$compile" >&2
+        fail "Compile errors: $(jq -r '.errors[0] | if type == "object" then .message else . end // "see log"' <<<"$compile" | cut -c1-100)"
+    fi
+    # "compiling" (it found more to compile; a domain reload follows) and a
+    # request the Editor did not answer are asked again once it is ready;
+    # "failed" leaves the errors in the status read above.
+    unity_read 300 command script recompile "${target[@]}" --format json || true
+    settled="$( (jq -r '.status // empty' <<<"$unity_output" 2>/dev/null || true) | tail -n 1)"
+    [[ "$settled" != up_to_date ]] || break
+done
+[[ "$settled" == up_to_date ]] ||
+    fail "The Editor did not confirm a compile of this checkout (it answered ${settled:-nothing}; the recompile said: $(first_lines "$(tail -n 3 "$results/compile.txt")"))"
+# And the scripts it compiled are exactly this tree's (compiled-scripts.eval).
 step="reading what the Editor compiled"
 editor_read "$(<"$(dirname "$0")/compiled-scripts.eval")" ||
     fail "Could not ask the Editor what it compiled: $(first_lines "$unity_output")"
@@ -890,15 +916,15 @@ run_group() {
     run_tests --mode "$mode" "$@"
     state="$test_state"
     printf '%s\n' "$state" >>"$results/$mode.json"
-    [[ "$(jq -r '.status // empty' <<<"$state")" == completed ]] || fail "$mode tests ($label) did not finish: $(jq -r '.status // "no status"' <<<"$state")"
+    [[ "$(jq -r '.status // empty' <<<"$state")" == completed ]] || test_failed "$mode tests ($label) did not finish: $(jq -r '.status // "no status"' <<<"$state")"
     if why="$(group_ran_nothing "$state")"; then
-        fail "$mode tests ($label) did not run: $why"
+        test_failed "$mode tests ($label) did not run: $why"
     fi
     failed="$(jq '.summary.failed' <<<"$state")"
     if [[ "$failed" != 0 ]]; then
         jq '[.results[] | select(.status == "Failed")]' <<<"$state" >&2
         test_failure=true
-        fail "$failed $mode test(s) failed: $(jq -r '[.results[] | select(.status == "Failed")][0].fullName' <<<"$state")"
+        test_failed "$failed $mode test(s) failed: $(jq -r '[.results[] | select(.status == "Failed")][0].fullName' <<<"$state")"
     fi
     group_passed="$(jq '.summary.passed' <<<"$state")"
     echo "Timing: $mode tests ($label) $((SECONDS - started)) s; longest: $(jq -r '[.results[]? | select(.duration != null)] | sort_by(-.duration) | .[:3] | map("\(.fullName) \(.duration | floor) s") | join(", ")' <<<"$state" 2>/dev/null || true)"
@@ -978,7 +1004,7 @@ run_rebake() {
         printf '%s\n' "$state" >"$results/level-bake.json"
         if ! why="$(named_test_passed "$state" LevelBakeTests.RebakingEveryLevelChangesNoFile)"; then
             jq '[.results[]? | select(.status == "Failed")]' <<<"$state" >&2
-            fail "The full level rebake failed ($why): if files changed, run LevelBaker.BakeAll() and commit what it writes"
+            test_failed "The full level rebake failed ($why): if files changed, run LevelBaker.BakeAll() and commit what it writes"
         fi
         echo "Timing: full level rebake $((SECONDS - started)) s"
     fi
@@ -1006,7 +1032,7 @@ run_second_half() {
                 <<<"$state" >/dev/null 2>&1; then
                 test_failure=true
             fi
-            fail "The baked level parity check failed ($why): see Library/PhysicsReplay/level-source-check.md"
+            test_failed "The baked level parity check failed ($why): see Library/PhysicsReplay/level-source-check.md"
         fi
         echo "Timing: full baked level parity check $((SECONDS - started)) s"
         # Where it went (PhysicsReplay.CompleteLevelSourceCheck); the rest is
@@ -1033,13 +1059,13 @@ verify_editor_plan() {
 # Mode results join this run's); fails the check when one of its tests
 # failed; returns 1 when it gave no usable result, for its half to run here.
 join_partner() {
-    local code=0 kind first second third fourth fifth why mine
+    local code=0 kind first second third fourth fifth sixth why mine
     step="the second worktree's half"
     wait "$partner_pid" || code=$?
     partner_pid=""
     spared_descendant=""
-    kind="" first="" second="" third="" fourth="" fifth=""
-    [[ ! -s "$partner_result" ]] || IFS=$'\t' read -r kind first second third fourth fifth <"$partner_result"
+    kind="" first="" second="" third="" fourth="" fifth="" sixth=""
+    [[ ! -s "$partner_result" ]] || IFS=$'\t' read -r kind first second third fourth fifth sixth <"$partner_result"
     mine="$(editor_identity || echo unknown)"
     case "$kind" in
         passed)
@@ -1059,6 +1085,13 @@ join_partner() {
             cat "$partner_result.editor.json" >>"$results/editor.json" || return 1
             editor_passed=$((editor_passed + second))
             echo "Second worktree: $second editor tests passed"
+            # Its requests that ran twice count in this check's summary; a
+            # retry that did not pass the second time failed its half.
+            if [[ "$fifth" =~ ^[1-9][0-9]*$ ]]; then
+                reload_retries=$((reload_retries + fifth))
+                reload_retried="${reload_retried:+$reload_retried, }${sixth:-unknown test}"
+                echo "Second worktree: $fifth request(s) retried once after Unity's pipeline reload error: ${sixth:-unknown test}"
+            fi
             grep '^Timing: ' "$results/partner.log" | sed 's/^Timing: /Timing (second worktree): /' || true
             return 0
             ;;
@@ -1183,8 +1216,10 @@ if [[ "$part" == true ]]; then
     refresh_build_target 60
     # Copied while this run still holds the worktree's lock.
     cp "$results/editor.json" "$part_result.editor.json"
-    printf 'passed\t%s\t%s\t%s\t%s\n' "$tested_tree" "$editor_passed" "$build_target_answer" \
-        "$(editor_identity || echo unknown)" >"$part_result"
+    # With the requests it ran twice (with_one_reload_retry), which the other
+    # run's summary names as its own.
+    printf 'passed\t%s\t%s\t%s\t%s\t%s\t%s\n' "$tested_tree" "$editor_passed" "$build_target_answer" \
+        "$(editor_identity || echo unknown)" "$reload_retries" "$reload_retried" >"$part_result"
     echo "Second worktree's half passed: $editor_passed editor tests"
     exit 0
 fi
@@ -1252,6 +1287,12 @@ else
         echo "Could not record the level inputs that passed in $passed_level_inputs" >&2
 fi
 
+# A request that ran twice (with_one_reload_retry in unity-test-run.sh) is
+# said first, where the 140 characters of a status description keep it; its
+# tests are named last.
+retry_note="$(reload_retry_note)"
+[[ -z "$retry_note" ]] || summary="$retry_note; $summary, retried: $reload_retried"
+
 if [[ "$batch" == true ]]; then
     for i in "${!check_prs[@]}"; do
         others=""
@@ -1260,18 +1301,7 @@ if [[ "$batch" == true ]]; then
                 others+=" #${check_prs[$j]}"
             fi
         done
-        description="passed in batch"
-        if [[ -n "$others" ]]; then
-            description="passed in batch with${others}"
-        fi
-        full="$description: $summary"
-        if [[ ${#full} -le 140 ]]; then
-            description="$full"
-        fi
-        if [[ ${#description} -gt 140 ]]; then
-            description="${description:0:137}..."
-        fi
-        status "${check_heads[$i]}" success "$description"
+        status "${check_heads[$i]}" success "$(batch_description "$others" "$summary" "$retry_note")"
     done
     echo "$summary"
     echo "PASSED batch: ${merged_label% }"

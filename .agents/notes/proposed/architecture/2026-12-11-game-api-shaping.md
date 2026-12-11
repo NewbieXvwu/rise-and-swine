@@ -1,0 +1,145 @@
+# Agent Note: H5 第 4 步：Game API 的形状与快照（Game 保持 public）
+
+Status: proposed
+
+## Problem
+
+[I4 公开模组 API](2026-12-06-modding-public-api.md) 把 API 分成两层：`RiseAndSwine.Modding` 是按 SemVer 管理的稳定 API，其余"用 Harmony 自负风险"；它决定**不收窄** Game 的 `public`，理由是"Harmony 的 `AccessTools` 按反射找成员，不看可见性，收窄只会产生大量改动，模组作者什么也得不到"。[H5 计划](../../../../docs/plans/phase-h5.md)第 4 步要求另写一篇笔记重新审视这一点。维护者 2026-12 的立场：项目现在零用户，这是改公开 API 的最后窗口，模组兼容不是拒绝改名或改形的理由。
+
+本篇的第一稿（PR #547）提议在 2a 之后把 Game 的类型一级改成 `internal`，让模组只能对 Modding 编译。DeepSeek 的评审建议"改后采纳"，编排者复核后否掉了类型一级的 `internal`（理由见"Alternatives considered"第一条），采纳其余部分。本篇是改过的版本。
+
+按今天的代码（`6f7c5773` 的 Assets，[`docs/reports/game-api-inventory.md`](../../../../docs/reports/game-api-inventory.md)，由本篇新增的 `tools/analysis/GameApi` 生成）：
+
+- `Assets/Scripts/Game/` 里对外可见的类型 938 个（顶层 699 个，其中 505 个是文件名与类名相同的 MonoBehaviour/ScriptableObject 类：资源按脚本 GUID 绑定其中被用到的那些，129 个在代码里没有别人用），public 和 protected 成员 5148 个（protected 成员 343 个，另有 5 个 protected 嵌套类型）。这些全部是反编译时留下的可见性，不是谁挑出来的 API。
+- 按用处的远近：只在自己的顶层类型里用 943 个，只在同一子系统目录里用 1087 个，跨 Game 目录用 1457 个，代码里没人用 465 个；Game 以外（H4d S 和 2a 之后不在 `RiseAndSwine.Game` 里的代码）用到的 1196 个，其中 212 个只是因为它重写或实现的成员被外面用到。2a 单独搬走的文件（`Core/PhysicsReplay.cs`）对本目录的使用算作外面的使用。
+- Game 以外的使用者（类型、成员）：Desktop（`ScreenshotCapture`）100、175；Editor 程序集 31、71；2a 要搬走的 Replay 60、125，TestSupport 182、533，SpineBake 1、1；测试程序集按字符串找到的 70、250，合计 320 条 `test-string`。这 1196 个全部是本仓库自己的代码，不是模组的用法：今天没有模组。
+- **测试程序集今天一个也引用不了 `Assembly-CSharp`**（asmdef 不能引用预定义程序集，快照里 20 多个测试程序集的响应文件证实了这一点），只能用 `Type.GetType("…, Assembly-CSharp")` 和 `GetMethod("…")` 之类的字符串找游戏代码。H4d S 之后 Game 有了 asmdef，测试才能直接编译引用它。
+- 被数据或字符串按名字绑定的面：Unity 序列化字段 967 个；Unity 消息方法 133 个；重写或实现 Game 之外声明的成员 47 个；关卡数据按名字赋值 28 个、关卡数据点名的组件类 22 个；动画事件或曲线 2 个；XML 序列化器写的成员 8 个（全在 `ContraptionDataset`）；namecheck 在 prefab/scene/asset YAML 里找到的名字 152 个；反射调用里有同名常量字符串的 549 项（548 个成员加 1 个类型；按名字匹配，是上界）。
+- 风格欠账：MonoBehaviour/ScriptableObject 上的 public 字段 775 个（CLAUDE.md：一个也不应有）；序列化字段里只在自己的类型里用的 349 个，其中 308 个是 Unity 对象上的 public 字段，另有 54 个代码里没人用；无参的 `Is`/`Has`/`Get`/`Can`/`NumOf`/`Should`/`Was` 查询方法 209 个（94 个在重写链上），能和这样的 getter 配对的 `Set…` 21 个。
+
+失败条件：改形让游戏行为变了（物理、随机序列、存档、关卡数据、资源绑定任何一处）；改名或改可见性后 Unity 找不到组件类、动画事件接收者或关卡数据成员，而检查没有报；Game 的公开面在没人看见的情况下改了；代码模组写不出类型化的 Harmony 补丁，只能退回字符串（名字又变成数据）；发行后一次改名让模组 `MissingMethodException`，而发行说明里没有写。
+
+## Proposal
+
+### 结论
+
+1. **Game 保持 public。** 类型和成员的可见性不为"收窄 API"而改。CLAUDE.md 的第 3 个目标是 Harmony 级的代码模组：补丁写 `[HarmonyPatch(typeof(Contraption), nameof(Contraption.IsBroken))]`、参数写类型化的 `Contraption __instance`，靠的就是 Game 的类型对模组可见。同类游戏的做法一致：RimWorld、Valheim（BepInEx）、KSP 都让游戏程序集保持 public，Minecraft 在去掉混淆以方便模组。
+2. **受 SemVer 承诺的只有 `RiseAndSwine.Modding`。** Game 仍是 I4 的"自负风险"层：public 只是反编译留下的可见性，不代表承诺。模组要问的游戏状态，推荐走 Modding 的服务和事件拿值类型拷贝：装置和零件走[只读装置查询服务](../feature/2026-12-09-mod-contraption-query.md)，关卡阶段走 I4 的 `LevelPhaseChanged`，游戏时间以后按同样的方式加一个只读查询（需要时另写）。H5 计划第 4 步原先写的"Contraption、零件、关卡状态、游戏时间在 Game 里保持 public 作为模组 API"不做：Game 全部 public，但没有哪一块被单独挑出来承诺。
+3. **Game API 快照 `tools/namecheck/expected/game-api.txt`，namecheck 第 33 项检查。** 记录 `RiseAndSwine.Game` 的全部公开面（public，以及可派生类里的 protected），复用第 19 项（`ModdingApiChecks`）的行格式。任何改动公开面的 PR 都必须同时改快照，评审在差异里看得见。它是记录，不是承诺：没有版本号，发行前随便改；发行后对补丁目标的承诺由 `harmony-targets.txt` 和转发桩承担（见第 6 条）。
+4. **零用户窗口用在名字和形状上（4d）。** 查询方法改属性、getter/setter 配对改属性、MonoBehaviour/ScriptableObject 上的 public 字段改 `[SerializeField] private` 加属性、非 PascalCase 的成员改名，都按 CLAUDE.md 的风格分子系统做，现在就放手改，不为兼容留桩。它们要在第一份 `harmony-targets.txt` 之前做完，因为 `IsBroken()` 变成 `get_IsBroken` 对补丁来说就是改名。
+5. **成员一级的收窄允许，不要求。** 盘点显示只在自己类型或目录里用到的成员，可以在 4d 里顺手改窄（`private`、`internal`），条件是安全：Unity 序列化的字段改 `private` 时加 `[SerializeField]`；拒绝已知按 `BindingFlags.Public` 找成员的反射点（回放的 `SimAttempt.cs:568` 遍历事件字段、`SimWorld.cs:589,675` 读引擎属性、测试里不带标志的 `GetMethod`）走到的成员；拒绝关卡数据按名字赋值、改窄后会变成基类私有字段的成员（`GetField` 找不到基类的私有字段，namecheck 第 1 项已按这条规则检查）；拒绝 `XmlSerializer` 写的成员（只处理 public 成员）；重写和实现跟着被重写的成员走。收窄是风格整理，不是 API 决定，所以不做全仓的机械收窄。
+6. **`harmony-targets.txt` 提前发第一份。** 它列出 Game 里每个非编译器生成的方法签名（不论可见性，见 [modding.md](../../../../docs/architecture/modding.md)）。第一份在 4d 之后、名字稳定时就生成并提交，不等里程碑 10；之后每次改动都在差异里可见。按版本公布差异、发行说明列出删改的目标、改名留一个次版本的转发桩，仍从里程碑 10 开始。
+7. **类型化的示例 Harmony 模组是里程碑 10（SDK）的验收项。** 它用 `typeof`/`nameof` 定位补丁目标、用类型化的 `__instance`，对剥离方法体的 Game 引用程序集编译，并在桌面播放器里加载运行。它证明第 1 条不是一句空话，任何以后让它编译不过的改动都会被看见。
+8. **`InternalsVisibleTo` 只给本仓库的程序集，绝不给模组。** 今天只有 `RiseAndSwine.Desktop`（`Game/Core/AssemblyInfo.cs`，H4d 的 19 个测试和截图钩子）。Game 保持 public，测试和 Editor 程序集在 S 之后直接引用它就能用 public 的部分；只有确实要调 `internal` 钩子的程序集再加进名单。
+
+### 对 I4 理由的复核
+
+- **"Harmony 不看可见性，收窄对模组作者没用"**：成立，而且说轻了。`AccessTools` 确实能找到 `internal` 成员，但类型化的补丁写法（`typeof`、`nameof`、类型化的 `__instance` 和 `__result`、在补丁里直接调用游戏方法）在编译期就要求类型可见。收窄不只是"没用"，而是把补丁推回字符串，或者让每个模组作者在每次更新后重跑 publicizer。
+- **"收窄只会产生大量改动"**：类型一级的收窄改动其实不大（约 630 个声明上的一个词）；否掉它的理由不是改动量，而是第 3 个目标。
+- **I4 反对中间层（"一个没有检查的承诺"）**：本篇的快照正好相反，是有检查、没有承诺的记录。两层仍是两层：Modding（SemVer）和 Game（自负风险，快照让变化可见）。
+
+### 检查（namecheck 第 33 项"Game API"）
+
+namecheck 不装 Unity 也要能跑（`tools/check.py`、GitHub 检查），所以和第 19 项一样用 Roslyn 加 Unity 类型存根绑定，不用编译输入快照：
+
+1. **快照**：`RiseAndSwine.Game` 的公开面（按 `GameCode` 的程序集判定找文件，不按目录），格式与 `modding-api.txt` 相同；各个 `#if` 分支的公开面必须相同（与第 19 项一致）。Game 的公开签名用到的 Unity 类型远多于 Modding，存根要补齐它们；4a 先用盘点工具（编译输入快照能全部绑定）列出清单。第 19 项对存根缺类型报错的规则照搬：快照里不能出现绑定失败的类型名，否则签名从 `UnityEngine.Object` 变成 `System.Object` 这类改动会看不见。
+2. **序列化字段**：与第 19 项一样，快照写出 Unity 序列化字段的名字和类型（包括 `[SerializeField] private` 的），因为数据模组和资源按这些名字绑定（"名字即数据"第 6 条）。4d 把 public 字段改成私有字段加属性时，快照里看得出序列化名没变。
+3. **自测**：加一个 public 方法不改快照（报错）；同时改快照（不报错）；`#if` 里多一个公开方法（报错）；签名里用一个存根没有的 Unity 类型（报错）；把一个序列化字段从 public 改成 `[SerializeField] private`，序列化行不变、成员行变化（按快照报或不报）。
+
+快照在 2a 之后落地：Replay、TestSupport、SpineBake 搬走之前，Game 的公开面里还有这些基础设施，先上线只会让 2a 的 PR 改几百行快照。它有六千多行，按类型排序，两个改不同类型的 PR 一般不会在快照上冲突。
+
+### 顺序（在 H4d S 和 2a 之后）
+
+| 步 | 内容 | 前置 | 证明 |
+|---|---|---|---|
+| 4.0 | 本篇随附：盘点工具 `tools/analysis/GameApi` 和报告 | 无 | 自测 |
+| 4a | namecheck 第 33 项和初始 `game-api.txt`；存根补齐 Game 公开签名用到的 Unity 类型 | 2a | 自测、`check.py` |
+| 4b | 测试改用编译期引用：测试程序集引用 `RiseAndSwine.Game`，按字符串找游戏代码的地方（320 条 `test-string`）能改成直接调用的就改，留下的是有意按名字检查数据的测试 | S、2a | 测试本身 |
+| 4c | 工具 PR：`compare_il.py --member-renames` 支持方法改属性的映射（`X()` → `get_X`，重写链一起）；`--allow-access` 只屏蔽成员一级的可见性位并列出每一处，只允许变窄；RenameMembers 的拒绝规则覆盖第 5 条 | 无（可以先做） | 自测 |
+| 4d | Game 的风格整理：查询方法和配对的 setter 改属性（动画事件接收者不动）；只在自己类型里用的 349 个序列化字段直接改 `[SerializeField] private`（IL 只差可见性位和一个特性）；其余 public 字段改私有字段加属性；PascalCase 改名（RenameMembers `--allow-public`，带 `[FormerlySerializedAs]`/`[LevelDataName]`）；可选的成员级收窄（第 5 条）。按子系统，尽量随第 3 步同一子系统的 PR 一起做；每个 PR 同时改 `game-api.txt` | 4a、4c | 每批：IL 证明（改名映射、可见性）、严格回放、NameGuards；关卡数据成员改名时全量重烘焙 |
+| 4e | 第一份 `harmony-targets.txt`：复用第 33 项的生成器，换成所有非编译器生成的方法；作为快照提交，改动在差异里可见 | 4d 的名字稳定 | `check.py` |
+
+4b、4d 不是一次性的全仓重写，可以和别的工作交错；没有需要单独排期的全仓机械改写。里程碑 10 时再冻结 `harmony-targets.txt` 的发行基线，并交付第 7 条的示例模组。
+
+### 涉及的"名字即数据"清单
+
+| 清单 | 改形和改名（4d） | 保护 |
+|---|---|---|
+| 1 关卡数据 | 改名要 `[LevelDataName]`；把基类的字段改成 `private` 会让派生类上找不到 | namecheck 第 1 项（含基类私有字段规则）；RenameMembers 拒绝缺属性的改名；全量重烘焙 |
+| 2 按钮动作 | 不改 `Kind` 的成员 | `press-actions` 快照 |
+| 3 事件枚举 | 不改枚举成员 | `event-enums`、`baked-level-enums` 快照 |
+| 4 消息接口 | 不改接口方法名；隐式实现保持 `public` | 编译器；`MessageDispatchTests` |
+| 5 存档 | 键名在目录类里，不动；`PartType` 等枚举成员不改名；`ContraptionDataset` 的成员保持 public（`XmlSerializer`） | `NameGuards.Serialization`；namecheck 第 5 项、`save-enum-names` 快照；`SaveCompat` 测试 |
+| 6 序列化字段 | 只改可见性不改名时加 `[SerializeField]`；改名要 `[FormerlySerializedAs]`，按路径读字段的编辑器代码和测试跟着改 | RenameMembers；namecheck 第 6、23 项；`game-api.txt` 的序列化行 |
+| 7 资源绑定 | 2 个动画事件接收者保持方法和名字；类不改名、不换文件 | NameGuards EditMode 测试；namecheck 第 10 项 |
+
+数据模组依赖 Game 组件的序列化字段名（[模组加载器](2026-12-05-mod-loader.md)的风险一节）；`game-api.txt` 的序列化行让它们的变化可见，但承诺仍只在 Modding。
+
+### 盘点工具（本篇随附）
+
+`tools/analysis/GameApi`（说明在 `tools/analysis/README.md`）用编译输入快照绑定每个程序集（与 `AssemblySplit`、`RenameMembers` 相同的读法），列出 Game 的每个 public/protected 类型和成员：所在目录、用到它的最远处（自己的类型、本目录、其他 Game 目录、Game 以外的哪个使用者）、名字被什么绑定（直接调用 RenameMembers 的 `NameGuards` 和 namecheck 的查找记录，不复制它们的规则）、只在 Editor 编译的、可改属性的候选。"本目录"按 2a 之后的归属算：2a 整组搬走的文件之间互相使用算本组内，单独搬走的文件（`Core/PhysicsReplay.cs`）对原目录的使用算外面。为了让它能逐项取用，`NameGuards` 的 `Unity`、`Serialization`、`Family` 改成 `public`，`Data` 的查找拆出 `DataChecks`；`ReflectionUses` 多记一份只来自调用（不含特性参数）的常量名 `CallLookups`。这些改动不改变 RenameMembers 的判断，它的自测照常通过。报告是快照，每一步开工前重新生成；编译输入快照的版本与检出的 HEAD 不同时工具会警告；`--members` 写出逐项的表（含"Unity 对象上的 public 字段"一列）供执行的 PR 使用。
+
+## 其他笔记的审计
+
+按 `InternalsVisibleTo`、`harmony-targets`、`publicizer`、`AccessTools`、`公开面`、`收窄` 检索活跃笔记：
+
+- [I4 公开模组 API](2026-12-06-modding-public-api.md)：一致，本篇细化它。"Game 的 public 不收窄"一点经本篇复核维持；本篇增加 Game 快照（第 33 项），并把第一份 `harmony-targets.txt` 提前到 4d 之后。那篇的相关段落、"明确不做"、A6 和 H4d 审计行已加指向本篇的链接。
+- [只读装置查询服务](../feature/2026-12-09-mod-contraption-query.md)：一致。模组要的装置和零件状态推荐由它提供（值类型拷贝）；Game 保持 public 不改变它的设计。
+- [程序集拆分](2026-12-05-assembly-split.md)：前置。S 之后测试才能直接引用 Game（4b）；它的 C2 在 `Game/Core/AssemblyInfo.cs` 给了 Desktop 一行 `InternalsVisibleTo`，本篇不扩大这个名单，除非某个程序集确实要调 `internal` 钩子。
+- [模组加载器](2026-12-05-mod-loader.md)：相关。代码模组以 7.0 CoreCLR 为目标；Game 保持 public 后，类型化补丁和直接调用都不需要 publicizer，CoreCLR 的成员访问检查只在模组调用 `internal` 成员时出现。数据模组依赖序列化字段名的风险留在那篇。
+- [H3g 拆类](2026-12-08-h3g-class-split.md)：一致。改签名的工作都要在第一份 `harmony-targets.txt` 之前；4d 的属性化同样受这个期限约束。
+- [docs/architecture/modding.md](../../../../docs/architecture/modding.md)：已同步。"Stability policy"写明 Game 保持 public、快照是记录不是承诺、`harmony-targets.txt` 的时间。
+
+## Alternatives considered
+
+- **Game 默认 `internal`，在类型一级收窄（本篇第一稿）** — 最强的理由：模组只对 Modding 编译，发行后 Game 的任何重构都不会让模组在编译期绑定的成员 `MissingMethodException`；改动只是约 630 个类型声明上的一个词，IL 只差 TypeDef 的可见性位，按 `BindingFlags.Public` 找成员的反射照样工作，`XmlSerializer` 要的 `ContraptionDataset` 单独保留 public 即可。否掉，因为它在实践中破坏第 3 个目标（Harmony 级的代码模组）。类型化的补丁编译不过，模组只能退回字符串和 `AccessTools`：
+
+  ```csharp
+  // Game public：补丁目标和参数都是类型，改名在编译期报错
+  [HarmonyPatch(typeof(Contraption), nameof(Contraption.IsBroken))]
+  static class KeepIntact
+  {
+      static void Postfix(Contraption __instance, ref bool __result)
+      {
+          if (__instance.NumOfIntegralParts() > 3)
+              __result = false;
+      }
+  }
+
+  // Game internal：目标是字符串，实例是 object，调用游戏方法要反射
+  [HarmonyPatch("RiseAndSwine.Construction.Contraption", "IsBroken")]
+  static class KeepIntact
+  {
+      static void Postfix(object __instance, ref bool __result)
+      {
+          var parts = (int)AccessTools.Method(__instance.GetType(), "NumOfIntegralParts").Invoke(__instance, null);
+          if (parts > 3)
+              __result = false;
+      }
+  }
+  ```
+
+  后一种写法让名字重新变成数据，违背 CLAUDE.md"能用代码写的就不用字符串"的规则，改名后要到运行时才失败；另一条路是每个模组作者在每次游戏更新后重跑 publicizer，在 CoreCLR 上还要 `IgnoresAccessChecksToAttribute`。同类游戏都让游戏程序集保持 public（RimWorld、Valheim/BepInEx、KSP），Minecraft 在去掉混淆以方便模组。它的好处（维护者重构的自由）不在四个目标里，而零用户窗口里的改名和改形（4d）照样能做。盘点里 Game 以外的 1196 个使用者全是本仓库自己的代码，不说明模组会怎么用。
+- **Game 里留一个精选的公开面（`Contraption`、`BasePart` 的查询、`LevelManager` 状态、`GameTime` 保持 `public`，其余 `internal`）**（H5 计划第 4 步原文） — 最强的理由：模组能直接用熟悉的游戏类型，其余部分不受约束。否掉：补丁的目标不限于精选的那几个类型，精选面以外的类型照样写不出类型化补丁；精选面上的类型也正是第 3 步要重组的 `Contraption`。
+- **类型保持 `public`、成员全部改 `internal`** — 最强的理由：`typeof(Contraption)` 还能写，公开面小。否掉：`nameof`、类型化的 `__result` 和在补丁里直接调用游戏方法照样不行；要逐个改五千多个成员；按 `BindingFlags.Public` 找成员的反射（回放、测试）会失效。
+- **逐个成员收窄到最小可见性，作为必做项** — 最强的理由：最精确，读代码的人一眼看出成员的作用域。否掉作为必做项：收益只是风格，和只看公开成员的反射冲突，改动量大；作为可选项保留在 4d（第 5 条）。
+- **不做 Game 快照，只靠 `harmony-targets.txt`** — 最强的理由：少一个六千多行的文件，补丁目标本来就由 `harmony-targets.txt` 记录。否掉：`harmony-targets.txt` 只列方法，看不到字段、属性、类型和序列化字段名的变化，而直接调用 Game 的代码模组和数据模组依赖这些；它还要等到 4d 之后才有。
+- **用 `[ModApi]` 一类的特性标出公开面** — I4 已否掉（多一套要维护的标记）；这里快照就是清单。
+- **用 Microsoft 的 PublicApiAnalyzers 做 Game 快照** — I4 已否掉（只在 Unity 编译里跑，`check.py` 跑不到，看不到序列化字段）。
+- **盘点工具做成 namecheck 的子命令** — 最强的理由：namecheck 已经读了关卡数据和资源，能直接拿到名字绑定，不用编译输入快照。否掉：namecheck 用存根绑定，测试和编辑器代码里大量 UnityEditor、NUnit 调用绑不上，"Game 以外用到"会漏；而且 namecheck 是每次 `check.py` 都跑的检查，盘点只在动手前跑一次。盘点用编译输入快照，名字绑定直接调用 namecheck 和 RenameMembers 的代码。
+
+## Acceptance criteria
+
+1. 本篇随附：`tools/analysis/GameApi` 的自测通过（含单独搬走的文件按外面计算的用例），`docs/reports/game-api-inventory.md` 由它生成，`RenameMembers --self-test` 和 `check.py` 通过。
+2. 4a 之后：改动 Game 公开面而不改 `game-api.txt`，`check.py` 报错；快照里没有绑定失败的类型名。
+3. 4e 之后：`harmony-targets.txt` 存在并由检查保持最新。
+4. 第一份 `harmony-targets.txt` 之前：4d 的查询方法和配对 setter 都已是属性（动画事件接收者和有意保留的除外，各写原因），MonoBehaviour/ScriptableObject 上没有 public 字段，盘点里的风格列为零或每项有原因。
+5. 里程碑 10：类型化的示例 Harmony 模组（第 7 条）对 Game 引用程序集编译并在桌面播放器里运行。
+
+## Risks
+
+- **快照的存根**：Game 的公开签名用到几百个 Unity 类型，存根要跟着补；补漏了第 33 项就报错，所以风险是工作量而不是漏报。如果存根膨胀到难以维护，退路是在 `check.py` 之外（本机检查、编译输入快照）生成快照，但那样 GitHub 检查就看不到，要另写笔记。
+- **快照的冲突**：4d 期间几乎每个 PR 都改快照；按类型排序可以把冲突限制在同一类型上，真冲突时重新生成即可。
+- **按 `BindingFlags.Public` 的反射**：可选的成员级收窄要经过第 5 条的拒绝规则；新加的反射点要进 `reflection-sites.txt`（namecheck 已有的规则）。
+- **公开面不是承诺这一点需要说清**：Game 全部 public，模组作者可能把它当成 API。`modding.md` 和 SDK 模板要写明只有 Modding 受 SemVer 约束，`harmony-targets.txt` 的差异和发行说明是唯一的变更通知。
+- **盘点是上界也是下界**：名字绑定按名字匹配，偏多；Roslyn 不绑定的用法（`foreach` 的 `GetEnumerator`、解构、隐式转换、集合初始化的 `Add`）和运行时拼出名字的反射看不到，偏少。报告开头写明了；它决定的是先后和规模，每一步的正确性由编译、IL 证明和检查保证。

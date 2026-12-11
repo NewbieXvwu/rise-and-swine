@@ -30,7 +30,7 @@ namespace RiseAndSwine.Menus
 			return "Z";
 		}
 
-		public List<EpisodeLevelInfo> Levels
+		public List<LevelDefinition> Levels
 		{
 			get
 			{
@@ -39,18 +39,6 @@ namespace RiseAndSwine.Menus
 			set
 			{
 				m_levels = value;
-			}
-		}
-
-		public List<int> StarLevelLimits
-		{
-			get
-			{
-				return m_starlimitsLevels;
-			}
-			set
-			{
-				m_starlimitsLevels = value;
 			}
 		}
 
@@ -115,7 +103,7 @@ namespace RiseAndSwine.Menus
 
 		private void OnEnable()
 		{
-			EventManager.Connect(new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
 			KeyListener.keyReleased += HandleKeyListenerkeyReleased;
 			if (DeviceInfo.IsDesktop)
 			{
@@ -195,8 +183,7 @@ namespace RiseAndSwine.Menus
 					LevelInfo.DisplayContentLimitNotification();
 				}
 			}
-			Levels = WPFMonoBehaviour.gameData.m_episodeLevels[EpisodeIndex].m_levelInfos;
-			StarLevelLimits = WPFMonoBehaviour.gameData.m_episodeLevels[EpisodeIndex].StarLevelLimits;
+			Levels = new List<LevelDefinition>(LevelRegistry.LevelsOf(LevelRegistry.MainEpisodes[EpisodeIndex]));
 			m_pageCount = Mathf.RoundToInt((float)(m_levels.Count / m_levelsPerPage));
 			m_buttonGrid = transform.Find("ButtonGrid").GetComponent<ButtonGrid>();
 			m_currentScreenWidth = Screen.width;
@@ -270,24 +257,6 @@ namespace RiseAndSwine.Menus
 				return;
 			}
 			startedLevelLoading = false;
-		}
-
-		public IEnumerator LoadLevelDelayed(string episodeBundleId, int levelIndex)
-		{
-			while (!Bundle.IsBundleLoaded(episodeBundleId))
-			{
-				yield return null;
-			}
-			if (m_oneTimeCutscene.enabled && !GameProgress.GetBool(ProgressKeys.OneTimeCutsceneShown(m_oneTimeCutscene.saveId), false, GameProgress.Location.Local, null))
-			{
-				Singleton<GameManager>.Instance.LoadLevelAfterCutScene(m_levels[levelIndex], m_oneTimeCutscene.cutScene);
-				GameProgress.SetBool(ProgressKeys.OneTimeCutsceneShown(m_oneTimeCutscene.saveId), true, GameProgress.Location.Local);
-			}
-			else
-			{
-				Singleton<GameManager>.Instance.LoadLevel(levelIndex);
-			}
-			yield break;
 		}
 
 		public void LoadStarLevel(string levelIndex)
@@ -788,7 +757,7 @@ namespace RiseAndSwine.Menus
 			{
 				buttonAnimation.RemoveInputListener();
 			}
-			string levelSceneName = Levels[index].sceneName;
+			string levelSceneName = Levels[index].SceneName();
 			int starCount = GameProgress.GetInt(ProgressKeys.LevelStars(levelSceneName), 0, GameProgress.Location.Local, null);
 			bool hasSnoutCoin1 = GameProgress.HasCollectedSnoutCoins(levelSceneName, 0);
 			bool hasSnoutCoin2 = GameProgress.HasCollectedSnoutCoins(levelSceneName, 1);
@@ -957,9 +926,7 @@ namespace RiseAndSwine.Menus
 
 		public OneTimeCutScene m_oneTimeCutscene;
 
-		private List<EpisodeLevelInfo> m_levels = new List<EpisodeLevelInfo>();
-
-		private List<int> m_starlimitsLevels = new List<int>();
+		private List<LevelDefinition> m_levels = new List<LevelDefinition>();
 
 		private List<PageDot> m_dotsList = new List<PageDot>();
 
