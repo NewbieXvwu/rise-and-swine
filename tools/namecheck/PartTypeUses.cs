@@ -45,7 +45,7 @@ internal static class PartTypeUses
 			problems.Add($"Assets/Scripts: enum {PartTypeName} not found; {ListPath} counts its uses (update {nameof(PartTypeUses)}.{nameof(PartTypeName)} if it moved)");
 			return;
 		}
-		var uses = Uses(root, model, partType, problems);
+		var uses = Uses(root, model, partType, problems, out var groups);
 		var path = Path.Combine(root, ListPath);
 		if (update)
 		{
@@ -83,7 +83,9 @@ internal static class PartTypeUses
 			}
 		}
 		// The list may only shrink: no file may allow more than the base
-		// allowed it (under its old path when the file moved). Without a
+		// allowed it (under its old path when the file moved), except that
+		// the files of one partial type share their allowance, so a class
+		// split into partial files takes its uses along (H3g). Without a
 		// list in the base there is nothing to compare with.
 		if (baseRef != null && StyleChecks.ReadGitBaseline(root, baseRef, ListPath) is { } baseLines)
 		{
@@ -95,9 +97,11 @@ internal static class PartTypeUses
 			}
 			foreach (var (file, count) in allowed.OrderBy(entry => entry.Key, StringComparer.Ordinal))
 			{
-				if (count > previous.GetValueOrDefault(file))
+				if (count > previous.GetValueOrDefault(file)
+					&& !PartialGroups.WithinGroup(groups, file, allowed.GetValueOrDefault, previous.GetValueOrDefault, out var now, out var before, out var members))
 				{
-					problems.Add($"{ListPath}: the list grew for {file} ({previous.GetValueOrDefault(file)} → {count}); it may only shrink");
+					problems.Add($"{ListPath}: the list grew for {file} ({previous.GetValueOrDefault(file)} → {count}); it may only shrink"
+						+ (members.Count == 0 ? "" : $" (the files of its partial type, {string.Join(", ", members)}, together: {before} → {now})"));
 				}
 			}
 		}
@@ -109,7 +113,8 @@ internal static class PartTypeUses
 	// platform code counts. A reference is counted once by its position. A
 	// Boundary file is skipped when, across all those combinations (the test
 	// support is Editor-only), its top-level types are exactly its own one.
-	private static ILookup<string, int> Uses(string root, CodeModel model, ModelType partType, List<string> problems)
+	private static ILookup<string, int> Uses(string root, CodeModel model, ModelType partType, List<string> problems,
+		out Dictionary<string, IReadOnlyList<string>> groups)
 	{
 		var options = new CSharpParseOptions(LanguageVersion.Latest);
 		var others = new[] { "Editor", "Tests" }
@@ -119,6 +124,7 @@ internal static class PartTypeUses
 			.OrderBy(path => path, StringComparer.Ordinal)
 			.Select(path => Sources.Parse(Sources.Read(path), options, path));
 		var trees = model.SyntaxTrees.Concat(others).ToArray();
+		groups = PartialGroups.Of(trees.Select(tree => (CodeModel.Relative(root, tree.FilePath), tree)));
 		var compilation = CSharpCompilation.Create("PartTypeUses", trees,
 			new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
 			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));

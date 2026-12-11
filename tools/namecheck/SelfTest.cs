@@ -3114,6 +3114,7 @@ internal static class SelfTest
 		CheckStyleUntracked(Path.Combine(root, "style-untracked"), failures);
 		CheckStyleLayout(Path.Combine(root, "style-layout"), failures);
 		CheckStyleLegacyBase(Path.Combine(root, "style-legacy"), failures);
+		CheckStylePartialSplit(Path.Combine(root, "style-partial"), failures);
 		CheckStyleSyntaxLedger(Path.Combine(root, "style-syntax"), failures);
 		CheckKnownSerializedPathsBase(Path.Combine(root, "serialized-paths-base"), failures);
 		CheckSaveKeySources(root, failures);
@@ -4158,6 +4159,73 @@ internal static class SelfTest
 		}
 	}
 
+	// A class split into partial files (H3g) takes its debt along: the files
+	// of one partial type share their allowance as long as their total does
+	// not grow, for the writer and for the check against the base; a file
+	// outside the group cannot take it.
+	private static void CheckStylePartialSplit(string root, List<string> failures)
+	{
+		Directory.CreateDirectory(Path.Combine(root, "Assets"));
+		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Vendor/**.cs]\ngenerated_code\t= true\n");
+		var widget = Path.Combine(root, "Assets/Widget.cs");
+		var part = Path.Combine(root, "Assets/Widget.Values.cs");
+		var other = Path.Combine(root, "Assets/Other.cs");
+		File.WriteAllText(widget, "namespace Fixture { internal class Widget { private int bad; private int Value() => 31; private int Next() => 32; } }");
+		File.WriteAllText(other, "namespace Fixture { internal class Other { } }");
+		StyleChecks.Git(root, "init", "-q");
+		var problems = new List<string>();
+		StyleChecks.Run(root, write: true, baseRef: null, problems, []);
+		Commit(root, "Before the split");
+
+		File.WriteAllText(widget, "namespace Fixture { internal partial class Widget { private int bad; private int Next() => 32; } }");
+		File.WriteAllText(part, "namespace Fixture { internal partial class Widget { private int Value() => 31; } }");
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", problems, []);
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		var rows = StyleRows(root);
+		if (problems.Count > 0 || !rows.Contains("Assets/Widget.Values.cs|magic-number|1\n", StringComparison.Ordinal)
+			|| !rows.Contains("Assets/Widget.cs|magic-number|1\n", StringComparison.Ordinal))
+		{
+			failures.Add($"style partial split: the writer should move the debt to the part file and the check accept it: {rows} {string.Join(" | ", problems)}");
+		}
+		Commit(root, "The split");
+		StyleChecks.Git(root, "reset", "-q", "--hard", "HEAD~1");
+
+		void Expect(string name, string needle, bool write, Action change)
+		{
+			change();
+			var found = new List<string>();
+			StyleChecks.Run(root, write, baseRef: "HEAD", found, []);
+			s_breakages++;
+			if (!found.Any(problem => problem.Contains(needle, StringComparison.Ordinal)))
+			{
+				failures.Add($"style partial split: {name} should report `{needle}`; got {string.Join(" | ", found)}");
+			}
+			StyleChecks.Git(root, "reset", "-q", "--hard");
+			StyleChecks.Git(root, "clean", "-qfd");
+		}
+		var baseline = Path.Combine(root, StyleChecks.BaselineDirectory, "Assets");
+		Expect("growth within the partial type", "together grew 2 → 3", write: false, () =>
+		{
+			File.WriteAllText(widget, "namespace Fixture { internal partial class Widget { private int bad; private int Next() => 32; } }");
+			File.WriteAllText(part, "namespace Fixture { internal partial class Widget { private int Value() => 31; private int More() => 33; } }");
+			File.WriteAllText(Path.Combine(baseline, "Widget.Values.cs.txt"), "magic-number|2\n");
+			File.WriteAllText(Path.Combine(baseline, "Widget.cs.txt"), "field-name|1\nmagic-number|1\n");
+		});
+		Expect("the writer with growth within the partial type", "(2 found, 0 allowed)", write: true, () =>
+		{
+			File.WriteAllText(widget, "namespace Fixture { internal partial class Widget { private int bad; private int Next() => 32; } }");
+			File.WriteAllText(part, "namespace Fixture { internal partial class Widget { private int Value() => 31; private int More() => 33; } }");
+		});
+		Expect("debt moved to a file of another type", "baseline grew for Assets/Other.cs|magic-number (0 → 1)", write: false, () =>
+		{
+			File.WriteAllText(widget, "namespace Fixture { internal class Widget { private int bad; private int Next() => 32; } }");
+			File.WriteAllText(other, "namespace Fixture { internal class Other { private int Value() => 31; } }");
+			File.WriteAllText(Path.Combine(baseline, "Widget.cs.txt"), "field-name|1\nmagic-number|1\n");
+			File.WriteAllText(Path.Combine(baseline, "Other.cs.txt"), "magic-number|1\n");
+		});
+	}
+
 	// known-serialized-paths.txt may only shrink against the merge base: a new
 	// unresolved call with a new line fails, the same line the base had passes.
 	private static void CheckKnownSerializedPathsBase(string root, List<string> failures)
@@ -4598,6 +4666,48 @@ internal static class SelfTest
 			{
 				Directory.Delete(movedFolder, recursive: true);
 			}
+			restoreList();
+		}
+
+		// A class split into partial files (H3g) takes its uses along: the
+		// files of one partial type share their allowance while their total
+		// does not grow.
+		var split = Path.Combine(fixture, ProbeFolder, "SelfTestSplitProbe.cs");
+		var splitPart = Path.Combine(fixture, ProbeFolder, "SelfTestSplitProbe.Part.cs");
+		string Probe(string modifier, string prefix, int uses) => InNamespace(partTypeNamespace,
+			$"public {modifier}class SelfTestSplitProbe\n{{\n"
+			+ string.Concat(Enumerable.Range(0, uses).Select(i => $"\tprivate BasePart.PartType m_{prefix}{i};\n")) + "}\n");
+		try
+		{
+			File.WriteAllText(split, Probe("", "a", 2), new UTF8Encoding(false));
+			Run(update: true);
+			RunGit(fixture, "add", PartTypeUses.ListPath, Path.GetRelativePath(fixture, split));
+			RunGit(fixture, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
+				"-c", "commit.gpgsign=false", "commit", "-qm", "Split probe");
+			File.WriteAllText(split, Probe("partial ", "a", 1), new UTF8Encoding(false));
+			File.WriteAllText(splitPart, Probe("partial ", "b", 1), new UTF8Encoding(false));
+			Run(update: true);
+			s_cleanChanges++;
+			if (Run() is { Count: > 0 } afterSplit)
+			{
+				failures.Add($"part type uses: a partial split should move its allowance to the part: {string.Join(" | ", afterSplit)}");
+			}
+			File.WriteAllText(splitPart, Probe("partial ", "b", 2), new UTF8Encoding(false));
+			Run(update: true);
+			Expect("grow the files of a partial type together", Run(),
+				$"the list grew for {ProbeFolder}/SelfTestSplitProbe.Part.cs (0 → 2); it may only shrink (the files of its partial type");
+			File.WriteAllText(split, Probe("", "a", 1), new UTF8Encoding(false));
+			File.WriteAllText(splitPart, InNamespace(partTypeNamespace, "public class SelfTestOtherProbe\n{\n\tprivate BasePart.PartType m_b0;\n}\n"),
+				new UTF8Encoding(false));
+			Run(update: true);
+			Expect("move a use to a file of another type", Run(),
+				$"the list grew for {ProbeFolder}/SelfTestSplitProbe.Part.cs (0 → 1); it may only shrink");
+		}
+		finally
+		{
+			File.Delete(split);
+			File.Delete(splitPart);
+			RunGit(fixture, "reset", "-q", "--hard", "HEAD~1");
 			restoreList();
 		}
 		s_groupsRun.Add(PartTypeGroup);
