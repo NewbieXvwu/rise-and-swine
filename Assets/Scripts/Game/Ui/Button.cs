@@ -8,6 +8,11 @@ namespace RiseAndSwine.Ui
 	[RequireComponent(typeof(BoxCollider))]
 	public class Button : Widget
 	{
+		// A hovered button scales toward its mouse-over scale this fast, in
+		// scale units a second.
+		private const float ScaleChangePerSecond = 7f;
+		private const float MouseOverScale = 1.2f;
+
 		public EventSender EventToSend
 		{
 			get
@@ -195,12 +200,12 @@ namespace RiseAndSwine.Ui
 				float scaleRatio = transform.localScale.x / originalScale.x;
 				if (expand && scaleRatio < mouseOverScale)
 				{
-					scaleRatio = Mathf.Min(scaleRatio + GameTime.RealTimeDelta * 7f, mouseOverScale);
+					scaleRatio = Mathf.Min(scaleRatio + GameTime.RealTimeDelta * ScaleChangePerSecond, mouseOverScale);
 					transform.localScale = scaleRatio * originalScale;
 				}
 				else if (!expand && scaleRatio > 1f)
 				{
-					scaleRatio = Mathf.Max(scaleRatio - GameTime.RealTimeDelta * 7f, 1f);
+					scaleRatio = Mathf.Max(scaleRatio - GameTime.RealTimeDelta * ScaleChangePerSecond, 1f);
 					transform.localScale = scaleRatio * originalScale;
 				}
 			}
@@ -221,7 +226,7 @@ namespace RiseAndSwine.Ui
 		private bool animate = true;
 
 		[SerializeField]
-		private float mouseOverScale = 1.2f;
+		private float mouseOverScale = MouseOverScale;
 
 		[SerializeField]
 		private bool activateOnHold;

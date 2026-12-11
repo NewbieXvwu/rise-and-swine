@@ -16,7 +16,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `SingletonSpelling/` | H3g-1: `Singleton<T>.Instance` → `T.Instance` (and `IsInstantiated()`) where the short form binds to the same member, so the IL is the same; lists every site it leaves and why. The rule is `tools/namecheck/SingletonSpelling.cs`, shared with the name checker. `--self-test` (CI runs it). See "Singleton spelling (H3g-1)". |
 | `RenameLocals/` | H2: renames local variables from a mapping file with the semantic model, refusing anything unsafe; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming locals (H2)". |
 | `SourceProof paths` | H4: compares what one method does on every path in two builds, for control-flow rewrites whose IL differs. Evidence for the reviewer, not a proof. See "Control-flow rewrites (H4)". |
-| `RenameMembers/` | H3/H4: renames properties, fields, methods and events from a mapping file across every assembly Unity compiles, by the symbol each identifier binds to, refusing anything unsafe and any name the data stores (through `tools/namecheck`); inserts `[FormerlySerializedAs]`/`[LevelDataName]` when asked; `list` writes a mapping to start from; `strip-formerly-serialized-as` deletes every `[FormerlySerializedAs]` once `NameCheck --former-names` finds no old key and lists the same attributes, one by one by file, line and name (H3c; `--skip-data-check` is a dry run that cannot be combined with `--write`). `--self-test` (CI runs it). See "Renaming members". |
+| `RenameMembers/` | H3/H4: renames properties, fields, methods and events from a mapping file across every assembly Unity compiles, by the symbol each identifier binds to, refusing anything unsafe and any name the data stores (through `tools/namecheck`); inserts `[FormerlySerializedAs]`/`[LevelDataName]` when asked; `list` writes a mapping to start from; `strip-formerly-serialized-as` deletes every `[FormerlySerializedAs]` once `NameCheck --former-names` finds no old key and lists the same attributes, one by one by file, line and name (H3c; `--skip-data-check` is a dry run that cannot be combined with `--write`); `move-nested-type` moves a nested type to the top level under a new name (I2-6). `--self-test` (CI runs it). See "Renaming members" and "A nested type moved to the top level". |
 | `renames/` | The H2 local and H3/H4 member mapping files, one per slice, kept as the input of each rename commit. |
 | `NamespacePass/` | H3 step 3: moves every first-party file to its folder and namespace from `namespaces/layout.json`, adds the usings, aliases and qualifications that keep every name bound as before, and proves it (bindings in every configuration, a text proof per file); `audit` lists every site where a namespace or a move can reach data. `--self-test` (CI runs it). See "Folders and namespaces". |
 | `namespaces/` | The layout of the namespace pass: the folder and namespace of every first-party file. |
@@ -24,6 +24,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `assembly_split.py` | H4d step S, the assembly split, as one command: the two asmdefs, `link.xml`, every C# literal and Editor eval string that names `Assembly-CSharp`, every asset's `m_EditorClassIdentifier`, the hand-decided follow-ups, the blame entry, the IL proof's allowlist and every check that runs before Unity has compiled the split. See "The assembly split (H4d)". |
 | `snapshot_inputs.py` | Makes, finds and prunes compile-input snapshots, so the tools never need the integration worktree. See "Inputs". |
 | `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass; `--partial-split` and `--member-moves` for H3g; each revision's own C# files are compiled, one the snapshot does not list into the assembly Unity compiles it into, and `--added PATH=ASSEMBLY` asserts which, see "New files"; `--split FROM=TO,...` with `--base-inputs`, `--head-inputs` and `--strings` for the H4d assembly split, `--synthesize-split PLAN` for its dry run; `--drop-attribute TYPE` leaves one attribute type out of both builds, for H3c; with `--player-dag`, the macOS player is also built with each define set a build script adds, such as the replay player's `RS_PLAYER_REPLAY`, unless `--no-player-define-sets`). |
+| `il_accessor_proof.py` | Reads a `compare_il.py` run of an H3 hand commit and compares each changed method body after inlining trivial accessors and applying the hand renames (`renames/*-by-hand*.json`), so what is left is what the commit really changed. See "Renaming members". |
 | `SplitPartial/` | H3g: moves named member declarations of a type, verbatim, into a new `partial` file of the same type, refusing anything that would change the compiled type. `--self-test` (CI runs it). See "Splitting a class into partial files". |
 
 The formatter settings live in `/.editorconfig`. Its sections with
@@ -673,6 +674,20 @@ compiled against that side's own builds of the assemblies they reference, so
 a call in one assembly that binds to something else after a rename in
 another shows up too.
 
+A hand commit after the tool output (fields made private behind a property,
+renames the tool refuses) is not IL-identical. Compare it without
+`--member-renames`, list its renames in `renames/<slice>-by-hand.json` (same
+format, never given to `apply`), and read what remains:
+
+```sh
+python3 -I tools/format/compare_il.py --player-dag 200000P --base <parent> --head <hand> --work /tmp/format-il-hand
+python3 -I tools/format/il_accessor_proof.py --work /tmp/format-il-hand --renames tools/format/renames/<slice>-by-hand.json
+```
+
+It prints every method body that still differs once calls to trivial
+accessors read as the field they wrap and the hand renames are applied; a
+field that became an event leaves its `+=`/`-=` sites, which the PR explains.
+
 ### What the reviewer checks
 
 - The mapping is the only hand-written input; every new name reads well
@@ -965,13 +980,46 @@ name: `Type.Name` and `FullName` (`PartType` becomes `LegacyPartType`),
 `GetNestedType("PartType")`, a type name string without its assembly or built
 by concatenation. The proof cannot see those; find them before the rename.
 
-The rename itself has no tool: the IL proof is what makes it safe. A trial on
-`0f5f860b` (`BasePart.PartType` replaced by `LegacyPartType` in 43 files, the
-enum moved below `BasePart` in `BasePart.cs`, and three message strings that
-named it kept as they were) compiled with `compile-check.py`, and `compare_il.py
---player-dag 200000P` found all 36 assemblies identical in the Editor, macOS
-IL2CPP and iOS IL2CPP configurations. The same run with the map's new name
-misspelt (`LegacyPartTypes`) fails at the first operand that names the type.
+The rename is made by `RenameMembers move-nested-type`, from the semantic
+model of every Editor assembly:
+
+```sh
+dotnet tools/format/RenameMembers/bin/Release/net8.0/RenameMembers.dll move-nested-type --root . \
+    --type 'RiseAndSwine.Parts.BasePart+PartType' --new LegacyPartType [--unlisted PATH=ASSEMBLY ...] --write
+```
+
+It moves the declaration, one tab shallower, to just after the end of the
+type that declared it, in the same file, so the head compiles the base's file
+list. It rewrites every name bound to the type, in code and in crefs, by the
+node it is in: `Outer.Inner` (also through a derived type) becomes `New`,
+`Ns.Outer.Inner` becomes `Ns.New`, a bare `Inner` inside the declaring type or
+a type derived from it becomes `New`, and a `using` alias keeps its name.
+Comments, strings and inactive `#if` code are left alone. It refuses a type it
+cannot move as it is (generic, partial, private or protected, a comment or
+directive in front of its declaration), the type's own name in `nameof`, a
+use qualified by anything but the type's namespace, the old or new name in an
+inactive `#if` branch, a declaration that names the type itself (in an
+attribute such as `[My(Kind.A)] enum Kind`, its base list or a member; the
+moved text is copied as it is, so such a name is moved by hand), and, after
+the move, any new error or warning, a rewritten name that does not bind to
+the moved type, a moved type that differs in kind, accessibility, attributes
+or members, and any other identifier that binds to a different symbol than
+before. An attribute on the type moves with it, and the type in another
+attribute's arguments or as a generic argument is rewritten like any use.
+Its self-test has a case for those two uses and for each refusal except
+three safety nets that no case reaches: a qualifier other than the
+namespace, a new error or warning, and a moved type that differs from the
+old one.
+`--unlisted` adds a file the snapshot does not compile yet, such as one a
+branch stacked on unmerged work adds.
+
+A trial on `0f5f860b` (`BasePart.PartType` replaced by `LegacyPartType` in 43
+files, the enum moved below `BasePart` in `BasePart.cs`, and three message
+strings that named it kept as they were) compiled with `compile-check.py`, and
+`compare_il.py --player-dag 200000P` found all 36 assemblies identical in the
+Editor, macOS IL2CPP and iOS IL2CPP configurations. The same run with the
+map's new name misspelt (`LegacyPartTypes`) fails at the first operand that
+names the type.
 
 ## Splitting a class into partial files (H3g)
 

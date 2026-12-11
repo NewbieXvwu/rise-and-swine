@@ -62,10 +62,10 @@ rules:
   from the audio check by that folder name, which the H3 layout keeps.
 - **Keys.** Snapshots (`expected/*.txt`), allowlists (`known-unresolved.txt`,
   `reflection-sites.txt`) and messages name a first-party type without its
-  namespace (`BasePart.PartType`, `LevelRewardData+SandboxUnlock`). Two types with the
+  namespace (`BasePart.PartTier`, `LevelRewardData+SandboxUnlock`). Two types with the
   same such name would merge there, so that is a problem.
   `known-legacy-animation-code.txt` names a file by its file name and the
-  top-level types it declares. `BasePart.PartType` is found by its name
+  top-level types it declares. `LegacyPartType` is found by its name
   without namespace; `LevelDataNameAttribute` is the attribute class that
   `ObjectDeserializer`'s `typeof(LevelDataNameAttribute)` binds to, so
   another class of that name does not take its place.
@@ -224,7 +224,7 @@ snapshot:
 | `expected/xml-names.txt` | `Settings.xml` element/attribute names, and the entry tags `SettingsData.LoadXml` compares an element's `Name` with (`Int32`, `Single`, `Boolean`, `String`), and the tag `Save` writes, with the member whose type it names (`{KeyValuePair.Value.GetType().Name}`; `{}` for any other expression) |
 | `expected/wpf-names.txt` | `WPFPrefs` path/format names, and the XML shape `XmlSerializer` gives each `new XmlSerializer(typeof(T))` type as element paths with `@` before an attribute (`ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit@partType`). XmlSerializer's rules are mirrored: public members only, `[XmlIgnore]`, the names in `[XmlRoot]`/`[XmlElement]`/`[XmlAttribute]`/`[XmlArray]`/`[XmlArrayItem]`, otherwise the member name, and list items named after their type; members a type inherits from a base class of the game come first, as XmlSerializer writes them. An `XmlSerializer` created for a type parameter (`typeof(T)` in a generic factory) is reported, because the types it writes cannot be snapshotted. Dropping `[XmlAttribute]` turns `@partType` into `/partType` and fails |
 | `expected/event-enums.txt` | `EventProperty.EventType` (`event`) and `UIEvent.Type` (`ui-event`) members as `Name = number`, because prefabs store the numbers (see 4) |
-| `expected/part-types.txt` | `BasePart.PartType` members as `Name = number`, because contraption XML stores `partType` as the number |
+| `expected/part-types.txt` | `LegacyPartType` members as `Name = number`, because contraption XML stores `partType` as the number |
 | `expected/frozen-enums.txt` | `BasePart.PartTier` (`part-tier`), `LevelManager.GameState` (`game-state`), `LootCrateType` (`loot-crate-type`) and `PlayerProgress.ExperienceType` (`experience-type`) members as `Name = number`. These enums stay closed to mods (resource IDs note, I2): their numbers are array indices, bit masks (`1 << (int)type`), arithmetic, integers in the configuration, or prefab event parameters (`InGameFlightMenu` stores `GameState` 22 and 6), so a renumbered member changes what they mean |
 
 Adding or removing a name changes the set and fails the check, so the snapshot
@@ -268,11 +268,11 @@ format or alignment that changes the text is kept as `{:D4}` / `{,5}`
 a value the checker cannot know (a level name, an index, a parameter) becomes
 `{}`, and an enum value becomes `{Type}`, because its `ToString()` is the member
 name. A part's save name, `LegacyPartIds.SaveName(...)` (resource IDs note,
-I2-5d), is `{LegacyPartType}`, because it is the `BasePart.PartType` member
+I2-5d), is `{LegacyPartType}`, because it is the `LegacyPartType` member
 name the part keys were built from. So
 `ProgressKeys.LevelSandboxParts(levelName, LegacyPartIds.SaveName(part))` is
 `{}_part_{LegacyPartType}` (and the family itself `{}_part_{SaveName}`), and
-every member of `BasePart.PartType` is listed as `enum BasePart.PartType: Name`:
+every member of `LegacyPartType` is listed as `enum LegacyPartType: Name`:
 renaming a member changes the keys of that family and fails the check.
 `new SaveName(...)` may appear only in a save name table's `Of` and in
 `LegacyPartIds.SaveName`, whose text is a row of the frozen part table or,
@@ -475,34 +475,57 @@ of string literals or is set outside such an initializer, `options` that are
 not `BuildOptions` members joined with `|`, and a call to
 `PlayerSettings.SetScriptingDefineSymbols` (or `...ForGroup`).
 
-### 16. Uses of `BasePart.PartType`
+### 16. The boundary of `LegacyPartType`
 
-I2 (`.agents/notes/proposed/architecture/2026-12-05-resource-ids.md`) moves
-the game from the part enum to `ResourceId` one subsystem at a time.
-`known-part-type-uses.txt` lists, per file, the references to
-`BasePart.PartType` in `Assets/Scripts`, `Assets/Editor` and `Assets/Tests`,
-as `path|count`, and may only shrink. Each file is read in every combination
-of the symbols its `#if` directives test (as the physics query check does), so
-Editor-only and platform code counts; a reference is counted once by its
-position.
-A reference is a name Roslyn binds to the enum type: `BasePart.PartType`,
-`PartType` inside `BasePart` and its subclasses, `nameof(BasePart.PartType)`,
-a `using` alias of it and the alias's uses. A value of the type that never names it (`m_partType`,
-`CustomPartInfo.PartType`) is not one, nor is another type called `PartType`.
+I2 (`.agents/notes/proposed/architecture/2026-12-05-resource-ids.md`) moved
+the game from the part enum to `ResourceId` one subsystem at a time; I2-6
+renamed what is left of the enum, the nested `BasePart.PartType`, to the
+top-level `LegacyPartType`. It stays only where old data or old code is read:
+the table between it and resource IDs, contraption XML, the types whose
+serialized fields still hold the integer (until I2-7b), the parsing of
+`PartOrder.bytes` and the app config, SimHost, the cheat menu (`part_MAX`),
+and the enum overloads of `AddSandboxParts` and `GetSandboxPartCount` that
+the cheat menu and the serialized part fields call. (I2-6b removed the enum
+overloads only the I2-1b and I2-4 samples called.)
+`known-part-type-uses.txt` is that boundary, a fixed allowlist: one
+`path|count|reason` line per file that may name the enum, with how many
+references it has and why. The references are counted in `Assets/Scripts`,
+`Assets/Editor` and `Assets/Tests`, which hold every `.cs` file of the
+project (`Packages/` has none); a file anywhere else is not read. Each file
+is read in every combination of the symbols its `#if` directives test (as
+the physics query check does), so Editor-only and platform code counts; a
+file that tests more than 8 symbols is read only with none, with all, and
+with each one alone and each one left out, so a reference that only two
+particular symbols together enable is missed. A reference is counted once by
+its position.
+A reference is a name Roslyn binds to the enum type: `LegacyPartType`,
+`nameof(LegacyPartType)`, a `using` alias of it and the alias's uses, and
+a documentation comment's `cref` (`<see cref="LegacyPartType"/>`), which
+names the type as well. A name spelled with Unicode escapes
+(`Legacy\u0050artType`) or, in a `cref`, a character reference
+(`Legacy&#80;artType`) is the same name. A value of the type that never
+names it (`m_partType`, `CustomPartInfo.PartType`) is not one, nor is
+another type called `LegacyPartType` or `PartType`.
 
+- A reference in a file the list does not name fails, at every reference:
+  the boundary does not grow.
 - A file with more references than the list allows fails, at every
-  reference, and so does a file the list does not name.
+  reference.
 - A file with fewer, or a deleted file the list still names, fails until the
-  list is updated with `--update-snapshots`.
+  list is updated with `--update-snapshots`, which only lowers counts and
+  drops files that no longer name the enum (following a file Git sees move);
+  it never adds a file, raises a count or changes a reason. A line without a
+  reason fails.
 - With a base (`tools/check.py` passes its merge base as `--style-base`), no
   file may allow more than the base's list did, under its old path when Git
   sees the file moved, so the list cannot be raised by hand either. The files
   that declare parts of one `partial` type share their allowance: a file may
   allow more as long as the group's total does not grow, so a class split
-  into partial files (H3g) takes its uses along (`PartialGroups.cs`).
+  into partial files (H3g) takes its uses along (`PartialGroups.cs`). A base
+  list from before I2-6 (`path|count`) is read without reasons.
 
-Four files are not counted, because they are the boundary the migration ends
-at: `Assets/Scripts/Game/Parts/LegacyPartIds.cs` (the table, 18),
+Four files are not counted, because the table needs the enum without limit:
+`Assets/Scripts/Game/Parts/LegacyPartIds.cs` (the table),
 `Assets/Scripts/Game/Parts/PartIds.cs` (the IDs taken from it),
 `Assets/Scripts/Game/TestSupport/LegacyPartIdsTestSupport.cs` (the table's
 Editor-only test support, which has to name the enum to check the table) and
@@ -515,9 +538,8 @@ declare, in every `#if` combination, exactly one top-level type,
 `RiseAndSwine.TestSupport.PartRegistryTestSupport`;
 a file that declares anything else at top level is reported and counted like
 any other, and a missing one is reported. A type with one of those names
-elsewhere exempts nothing. I2-6 turns the list into a fixed allowlist of
-the whole boundary (the frozen table, contraption reading and writing,
-serialized fields, the cheat menu).
+elsewhere exempts nothing. The enum's own declaration, at the end of
+`BasePart.cs`, is not a reference.
 
 ### 17. Contraption blueprints
 
@@ -525,7 +547,7 @@ Every `.bytes` file under `Assets/` whose root element is
 `<ContraptionDataset>` (the levels' `Assets/TextAsset/*_contraption*.bytes`
 and `Resources/menucontraptions`; test fixtures are skipped) is read with
 `XmlReader`, and every `ContraptionDatasetUnit`'s `partType` must be a member
-of `BasePart.PartType` other than `Unknown` and `MAX` (1 to 48 today). The game
+of `LegacyPartType` other than `Unknown` and `MAX` (1 to 48 today). The game
 casts the number without checking it: `GameMode` drops an undefined part and
 `LevelManager` and `MenuContraptionController` throw. A missing `partType`,
 which `XmlSerializer` reads as 0, fails too, and so does finding no blueprint
@@ -644,7 +666,7 @@ class, and initialized with rows of three literals,
 (bound with Roslyn, so `new(...)` counts), so no row reaches the lookups
 without being in the table. Then:
 
-- every member of `BasePart.PartType` except `Unknown` and `MAX` has exactly
+- every member of `LegacyPartType` except `Unknown` and `MAX` has exactly
   one row, with the member's own integer and name, and no row names another
   member or none;
 - every ID is a valid `rs:` resource ID, and no integer, name or ID repeats;
@@ -1019,6 +1041,37 @@ python3 -I tools/check.py --write-game-states-doc
 Like the event topology, the check runs outside `CheckAll`;
 `GameStateTableCases` in the self-test covers it on a small level of its own.
 
+### 29. Tests that start the game
+
+`TestSessions.cs`: the local Unity check runs each Play Mode test assembly in
+its own request, so in its own Play session, but the tests of one assembly
+share that session in the order of their full names. A test that boots the
+game leaves it running (`GameManager` and the other `DontDestroyOnLoad`
+singletons); the tests of `RiseAndSwine.PlayModeSmokeTests` are written for
+that, every other Play Mode test assembly expects an empty world.
+`GoalAreaPlaybackTests` booted the game from the animation test assembly,
+and once a namespace sorted it first (#489) the StarLevelTransition test
+loaded a real level and failed far from the cause. Reported: a top-level
+type in a Play Mode test assembly other than the smoke one that starts the
+game. A type starts the game when its code loads a scene
+(`SceneManager.LoadScene`/`LoadSceneAsync`,
+`EditorSceneManager.LoadScene(Async)InPlayMode`) or calls
+`DontDestroyOnLoad`, or names a type that does: by an identifier (in its own
+assembly, or anywhere under `Assets/Tests`; not the namespace parts of a
+qualified name) or by its full name in a string, as the tests reach
+Assembly-CSharp with `Type.GetType`. The types read are the top-level ones
+under `Assets/Tests` and in the game's `TestSupport` folders, in every file
+with and without `UNITY_EDITOR` and `UNITY_INCLUDE_TESTS`; game code is not
+followed, since every game type is a few calls from `LoadScene`. A test
+assembly is an `.asmdef` under `Assets/Tests` that references the test
+framework (`TestAssemblies` or `nunit.framework.dll`); it is a Play Mode one
+unless the Editor is its only platform. Edit Mode tests that start the game
+enter Play mode themselves, which starts from a new scene and a reloaded
+domain, so they are not checked. Without a smoke assembly, or with no test in
+it that starts the game, the check reports that it lost track. Fix one by
+moving the test into `RiseAndSwine.PlayModeSmokeTests`
+(`.agents/notes/implemented/testing/2026-12-11-test-order-independence.md`).
+
 ### 30. Wall clock in tests
 
 Test code does not time its waits with the wall clock
@@ -1216,7 +1269,7 @@ the expected problem:
     `[XmlAttribute]` in a new base class of `ContraptionDatasetUnit` (passing:
     moving one there unchanged), and creates an `XmlSerializer` for a type
     parameter;
-21. inserts a `BasePart.PartType` member, renames a `LootCrateType` member a
+21. inserts a `LegacyPartType` member, renames a `LootCrateType` member a
     save key family uses (and `expected/frozen-enums.txt` pins), changes the `part_unlocked_` key prefix, and changes
     the key `LootCrateSlot.GetSlotIdentifier` builds, the key `string.Concat`
     builds, a catalogue key another class reads, a key passed to a
@@ -1246,12 +1299,17 @@ the expected problem:
     builds, and renumbers `BasePart.PartTier.Legendary`;
 27. writes `partType="49"` (`MAX`) into a blueprint, drops a `partType`, and
     removes the fixture's only blueprint;
-28. names `BasePart.PartType` in a new file, also through a `using` alias, and
-    only under `#if UNITY_EDITOR` and in `nameof` (passing: another enum called
-    `PartType`), removes a use from `GameData` without updating
-    `known-part-type-uses.txt`, and, against a Git base committed in the
-    fixture, raises a count over the base's and deletes `GameData.cs` (passing:
-    `git mv` of `GameData.cs` with the list regenerated).
+28. names `LegacyPartType` outside its boundary in a new file, also through a
+    `using` alias, only under `#if UNITY_EDITOR` and in `nameof`, only
+    through Unicode escapes and a `cref` character reference, and in `cref`s
+    (passing:
+    other enums called `PartType` and `LegacyPartType`), removes a use from
+    `GameData` without updating `known-part-type-uses.txt`, and, against a Git
+    base committed in the fixture, raises a count over the base's, runs
+    `--update-snapshots` with a use outside the boundary and with more uses in
+    `GameData` (the list must not change, and both still fail), lists a file
+    without a reason, and deletes `GameData.cs` (passing: `git mv` of
+    `GameData.cs` with the list regenerated).
 29. adds a public method to `AnimationPlayback`, renames one of its
     serialized fields, bumps `ModdingApi.Version` without the snapshot, uses
     `UnityEngine.Rigidbody` (not in the stub) in a signature, declares a
@@ -1277,7 +1335,7 @@ the expected problem:
     addition with a minor bump, a removal with a major bump, a behaviour
     fix with a patch bump).
     `git mv` of `GameData.cs` with the list regenerated);
-30. inserts and renumbers a `BasePart.PartType` member, changes a
+30. inserts and renumbers a `LegacyPartType` member, changes a
     `LegacyPartIds` row's ID, gives two rows the same ID, deletes a row,
     writes an ID that is not a resource ID, gives `MAX` a row, computes a row
     with `nameof` and writes `s_rows` in the static constructor; against a Git
@@ -1358,7 +1416,7 @@ otherwise (`LegacyAnimationChecks.FilesToBind` gives the reasoning).
 - `ObjectDeserializer`'s binary container is parsed only far enough to find the
   UTF-8 payloads. Terrain and mesh binary data is not inspected.
 - Enum values stored as integers (`WPFPrefs` `partType`) cannot be checked by
-  name; `expected/part-types.txt` makes renumbering `BasePart.PartType` a
+  name; `expected/part-types.txt` makes renumbering `LegacyPartType` a
   reviewed change, and check 17 keeps the shipped blueprints inside it.
 - Outside save keys, runtime strings built from variables or interpolated
   strings are outside the snapshots. The game code should prefer `nameof`

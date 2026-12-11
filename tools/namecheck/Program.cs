@@ -355,6 +355,7 @@ internal static class Program
 		StaticStateChecks.Run(root, problems);
 		TestProfileChecks.Run(root, problems);
 		HiddenMessages.Run(root, problems);
+		TestSessions.Run(root, problems);
 		SingletonSpellingChecks.Run(root, problems);
 		return problems;
 	}

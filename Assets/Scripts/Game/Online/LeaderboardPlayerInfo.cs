@@ -30,6 +30,10 @@ namespace RiseAndSwine.Online
 			{
 				m_rankLabel = transform.GetComponentsInChildren<TMP_Text>();
 			}
+			else
+			{
+				Debug.LogError("LeaderboardPlayerInfo: no RankScore/RankLabel child", this);
+			}
 			string[] array = new string[]
 			{
 				"1",
@@ -45,16 +49,28 @@ namespace RiseAndSwine.Online
 				{
 					m_rankBackgrounds[i] = transform.GetComponent<MeshRenderer>();
 				}
+				else
+				{
+					Debug.LogError("LeaderboardPlayerInfo: no RankScore/RankIcons/" + array[i] + " child", this);
+				}
 			}
 			transform = base.transform.Find("RankScore/ScorePanel/ScoreLabel");
 			if (transform != null)
 			{
 				m_scoreLabel = transform.GetComponentsInChildren<TMP_Text>();
 			}
+			else
+			{
+				Debug.LogError("LeaderboardPlayerInfo: no RankScore/ScorePanel/ScoreLabel child", this);
+			}
 			transform = base.transform.Find("RankScore/Reward/CoinPrize/Amount");
 			if (transform != null)
 			{
 				m_coinRewardLabel = transform.GetComponentsInChildren<TMP_Text>();
+			}
+			else
+			{
+				Debug.LogError("LeaderboardPlayerInfo: no RankScore/Reward/CoinPrize/Amount child", this);
 			}
 			m_rewardCrateContainer = base.transform.Find("RankScore/Reward/CratePrize");
 			m_trophies = base.transform.Find("Trophies");
@@ -65,10 +81,18 @@ namespace RiseAndSwine.Online
 				{
 					m_totalCoinsWonLabel = transform.GetComponentsInChildren<TextMeshPro>();
 				}
+				else
+				{
+					Debug.LogError("LeaderboardPlayerInfo: no Trophies/CoinsWonPanel/CoinsLabel child", this);
+				}
 				transform = m_trophies.Find("RankPanel/RankLabel");
 				if (transform != null)
 				{
 					m_highestRankLabel = transform.GetComponentsInChildren<TMP_Text>();
+				}
+				else
+				{
+					Debug.LogError("LeaderboardPlayerInfo: no Trophies/RankPanel/RankLabel child", this);
 				}
 				m_trophyIcons = new Transform[3];
 				m_trophyAmountLabels = new List<TMP_Text[]>();
@@ -79,10 +103,18 @@ namespace RiseAndSwine.Online
 					{
 						m_trophyIcons[j - 1] = transform;
 					}
+					else
+					{
+						Debug.LogError("LeaderboardPlayerInfo: no Trophies/" + j + " child", this);
+					}
 					transform = m_trophies.Find(string.Format("Trophies/{0}Amount", j));
 					if (transform != null)
 					{
 						m_trophyAmountLabels.Add(transform.GetComponentsInChildren<TMP_Text>());
+					}
+					else
+					{
+						Debug.LogError("LeaderboardPlayerInfo: no Trophies/" + j + "Amount child", this);
 					}
 				}
 			}

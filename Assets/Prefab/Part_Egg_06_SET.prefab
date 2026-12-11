@@ -119,7 +119,8 @@ MonoBehaviour:
   audioMaterial: 1
   m_jointType: 0
   m_partTier: 4
-  m_partType: 36
+  m_partId:
+    m_value: rs:egg
   m_autoAlign: 0
   m_flipped: 0
   m_gridRotation: 0

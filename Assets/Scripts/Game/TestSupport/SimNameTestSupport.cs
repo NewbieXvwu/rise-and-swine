@@ -36,9 +36,11 @@ namespace RiseAndSwine.TestSupport
 		// A number token, which an action refuses whatever it names.
 		private const int PigNumber = 10;
 
-		// The part enum, from the field that holds it: new code must not name
-		// the enum (tools/namecheck, known-part-type-uses.txt).
-		private static readonly Type s_partType = typeof(BasePart).GetField(nameof(BasePart.m_partType)).FieldType;
+		// The part enum, by reflection: new code must not name the enum
+		// (tools/namecheck, known-part-type-uses.txt).
+		private static readonly Type s_partType = typeof(LegacyPartIds.Row).GetProperty(nameof(LegacyPartIds.Row.LegacyType))?.PropertyType is { IsEnum: true } partType
+			? partType
+			: throw new InvalidOperationException("LegacyPartIds.Row.LegacyType is missing or not the part enum; update SimNameTestSupport");
 
 		// Numbers no member has, beside every member (MAX included).
 		private static readonly int[] s_undefinedParts = { -1, 99, int.MaxValue, int.MinValue };
@@ -85,7 +87,7 @@ namespace RiseAndSwine.TestSupport
 					{
 						errors.Add($"{expected}: PartName gives {SimIds.PartName(LegacyPartIds.ToId(value))}");
 					}
-					s_partTypeField.SetValue(part, Enum.ToObject(s_partType, value));
+					s_partIdField.SetValue(part, LegacyPartIds.ToId(value));
 					foreach (bool isProto in new[] { true, false })
 					{
 						// The id format the replaced code wrote with the enum.
@@ -171,7 +173,8 @@ namespace RiseAndSwine.TestSupport
 			return Report(errors);
 		}
 
-		private static readonly FieldInfo s_partTypeField = typeof(BasePart).GetField(nameof(BasePart.m_partType));
+		// The part's ID as a prefab stores it (I2-7a).
+		private static readonly FieldInfo s_partIdField = typeof(BasePart).GetField("m_partId", BindingFlags.Instance | BindingFlags.NonPublic);
 
 		// What a parse gives, or the message it refused the text with.
 		private static (object Value, string Refused) Outcome(Func<object> parse)

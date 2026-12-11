@@ -133,8 +133,8 @@ Requested by:
 - `levelManager.SetupDynamicObjects()`
 - `ContraptionProto.SetVisible(true)`
 - `levelManager.ConstructionUI.SetEnabled(true, true)` — if `levelManager.ConstructionUI`
-- `lightSources[i].isEnabled = true` — if `GameProgress.GetString(ProgressKeys.ReplayLevel, string.Empty, GameProgress.Location.Local, null) == SceneManager.GetActiveScene().name && LightManager.enabledLightPositions != null && LightManager.enabledLightPositions.Count > 0`, `i < lightSources.Length`, `LightManager.enabledLightPositions.Contains(lightSources[i].transform.position)` — may reach: starts a coroutine (`PointLightSource.Toggle`)
-- `GameProgress.SetString(ProgressKeys.ReplayLevel, string.Empty, GameProgress.Location.Local)` — if `GameProgress.GetString(ProgressKeys.ReplayLevel, string.Empty, GameProgress.Location.Local, null) == SceneManager.GetActiveScene().name && LightManager.enabledLightPositions != null && LightManager.enabledLightPositions.Count > 0` — may reach: writes `GameProgress`
+- `lightSources[i].IsEnabled = true` — if `GameProgress.GetString(ProgressKeys.ReplayLevel, string.Empty, GameProgress.Location.Local, null) == SceneManager.GetActiveScene().name && LightManager.EnabledLightPositions != null && LightManager.EnabledLightPositions.Count > 0`, `i < lightSources.Length`, `LightManager.EnabledLightPositions.Contains(lightSources[i].transform.position)` — may reach: starts a coroutine (`PointLightSource.Toggle`)
+- `GameProgress.SetString(ProgressKeys.ReplayLevel, string.Empty, GameProgress.Location.Local)` — if `GameProgress.GetString(ProgressKeys.ReplayLevel, string.Empty, GameProgress.Location.Local, null) == SceneManager.GetActiveScene().name && LightManager.EnabledLightPositions != null && LightManager.EnabledLightPositions.Count > 0` — may reach: writes `GameProgress`
 
 `CakeRaceMode` runs, in order:
 
@@ -155,12 +155,12 @@ Requested by:
 - `ContraptionProto.SetVisible(true)`
 - `levelManager.ConstructionUI.SetEnabled(true, true)` — if `levelManager.ConstructionUI`
 - `ResetCakes()` — may reach: sets `detectCollisions` (`OneTimeCollectable.DisableGoal`); sets `isKinematic` (`OneTimeCollectable.DisableGoal`); starts a coroutine (`PointLightSource.Toggle`)
-- `pointLights[i].isEnabled = true` — if `GameProgress.GetString(ProgressKeys.ReplayLevel, string.Empty, GameProgress.Location.Local, null) == SceneManager.GetActiveScene().name && LightManager.enabledLightPositions != null && LightManager.enabledLightPositions.Count > 0`, `i < pointLights.Length`, `LightManager.enabledLightPositions.Contains(pointLights[i].transform.position)` — may reach: starts a coroutine (`PointLightSource.Toggle`)
-- `GameProgress.SetString(ProgressKeys.ReplayLevel, string.Empty, GameProgress.Location.Local)` — if `GameProgress.GetString(ProgressKeys.ReplayLevel, string.Empty, GameProgress.Location.Local, null) == SceneManager.GetActiveScene().name && LightManager.enabledLightPositions != null && LightManager.enabledLightPositions.Count > 0` — may reach: writes `GameProgress`
+- `pointLights[i].IsEnabled = true` — if `GameProgress.GetString(ProgressKeys.ReplayLevel, string.Empty, GameProgress.Location.Local, null) == SceneManager.GetActiveScene().name && LightManager.EnabledLightPositions != null && LightManager.EnabledLightPositions.Count > 0`, `i < pointLights.Length`, `LightManager.EnabledLightPositions.Contains(pointLights[i].transform.position)` — may reach: starts a coroutine (`PointLightSource.Toggle`)
+- `GameProgress.SetString(ProgressKeys.ReplayLevel, string.Empty, GameProgress.Location.Local)` — if `GameProgress.GetString(ProgressKeys.ReplayLevel, string.Empty, GameProgress.Location.Local, null) == SceneManager.GetActiveScene().name && LightManager.EnabledLightPositions != null && LightManager.EnabledLightPositions.Count > 0` — may reach: writes `GameProgress`
 
 `GameStateChanged` receivers that name it: `MusicManager.ReceiveGameStateChanged`, `AncestorPig.OnGameStateChanged`, `Bridge.OnGameStateChanged`, `Goal.OnGameStateChanged`, `LevelBalloon.OnGameStateChanged`, `LevelRigidbody.OnGameStateChanged`, `OneTimeCollectable.OnGameStateChanged`, `PressureButton.OnGameStateChanged`, `WindArea.ReceiveGameStateChangeEvent`, `InGameGUI.ReceiveGameStateChangedEvent`, `RotationTutorial.ReceiveGameStateChanged`, `Tutorial.ReceiveGameStateChanged`, `LightManager.OnGameStateChanged`, `RewardTimeCounter.ReceiveGameStateChangeEvent`, `RewardVideoButton.ReceiveGameStateChange`.
 
-Other code that names it: `IngameCamera.ProcessInput`, `IngameCamera.UpdatePosition`, `ConstructionUI.FlipPartUnderPointer`, `ConstructionUI.HandleDragging`, `ConstructionUI.StartDrag`, `BaseGameMode.HandleUIEvent`, `BaseGameMode.Update`, `GameMode.ReceiveUIEvent`, `LevelManager.HandleKeyReleased`, `LevelManager.OnApplicationFocus`, `RotationTutorial.StartTutorial`, `Tutorial.StartTutorial`, `Tutorial.Update`, `Pig.SetExpression`, `Pig.UpdateBuildModeAnimations`, `SimAttempt.ApplyGadgets`, `SimAttempt.Step`, `CustomizePartWidget.OpenPartList`.
+Other code that names it: `IngameCamera.ProcessInput`, `IngameCamera.UpdatePosition`, `ConstructionUI.HandleDragging`, `ConstructionUI.StartDrag`, `ConstructionUI.FlipPartUnderPointer`, `BaseGameMode.HandleUIEvent`, `BaseGameMode.Update`, `GameMode.ReceiveUIEvent`, `LevelManager.HandleKeyReleased`, `LevelManager.OnApplicationFocus`, `RotationTutorial.StartTutorial`, `Tutorial.StartTutorial`, `Tutorial.Update`, `Pig.SetExpression`, `Pig.UpdateBuildModeAnimations`, `SimAttempt.ApplyGadgets`, `SimAttempt.Step`, `CustomizePartWidget.OpenPartList`.
 
 ### `Preview` (2)
 
@@ -621,9 +621,9 @@ Other code that names it: `CakeRaceMode.EndRace`, `ComplexVisibilityManager.Chan
 | `IngameCamera.GetZoomDelta` | [IngameCamera.Input.cs](../../Assets/Scripts/Game/Cameras/IngameCamera.Input.cs) | yes | `Completed` |
 | `IngameCamera.ProcessInput` | [IngameCamera.Input.cs](../../Assets/Scripts/Game/Cameras/IngameCamera.Input.cs) | yes | `Building`, `PreviewWhileBuilding`, `PreviewWhileRunning`, `Running`, `Completed` |
 | `IngameCamera.UpdatePosition` | [IngameCamera.Position.cs](../../Assets/Scripts/Game/Cameras/IngameCamera.Position.cs) | yes | `Building`, `Preview`, `PreviewMoving`, `PreviewWhileBuilding`, `PreviewWhileRunning`, `Running`, `Completed`, `ShowingUnlockedParts` |
+| `ConstructionUI.HandleDragging` | [ConstructionUI.Dragging.cs](../../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) | yes | `Building` |
+| `ConstructionUI.StartDrag` | [ConstructionUI.Dragging.cs](../../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) | yes | `Building` |
 | `ConstructionUI.FlipPartUnderPointer` | [ConstructionUI.cs](../../Assets/Scripts/Game/Construction/ConstructionUI.cs) | yes | `Building` |
-| `ConstructionUI.HandleDragging` | [ConstructionUI.cs](../../Assets/Scripts/Game/Construction/ConstructionUI.cs) | yes | `Building` |
-| `ConstructionUI.StartDrag` | [ConstructionUI.cs](../../Assets/Scripts/Game/Construction/ConstructionUI.cs) | yes | `Building` |
 | `PartSelector.Select` | [PartSelector.cs](../../Assets/Scripts/Game/Construction/PartSelector.cs) | yes | `AutoBuilding`, `SuperAutoBuilding` |
 | `PartSelector.SetSelection` | [PartSelector.cs](../../Assets/Scripts/Game/Construction/PartSelector.cs) | yes | `AutoBuilding` |
 | `PartSelector.StartDrag` | [PartSelector.cs](../../Assets/Scripts/Game/Construction/PartSelector.cs) | yes | `AutoBuilding`, `SuperAutoBuilding` |

@@ -10,17 +10,18 @@ namespace RiseAndSwine.Modding
 	/// </summary>
 	/// <remarks>
 	/// <see cref="Parse" /> validates the format and interns the string, so
-	/// equality usually succeeds on the reference and does not allocate.
-	/// Values that came from Unity serialization are compared ordinally; a
-	/// registry interns its key when it registers a definition, and every other
-	/// serialized value keeps the ordinal fallback unless it goes through
-	/// <see cref="Parse" />. Unity writes a missing ID as an empty string, so
+	/// equality usually succeeds on the reference and does not allocate. A
+	/// value Unity deserializes from an asset is interned as it is loaded
+	/// (OnAfterDeserialize), so a prefab's ID compares by reference too
+	/// (invariant 8 of the resource IDs note); only a value built some other
+	/// way, such as by reflection, falls back to the ordinal comparison. Unity
+	/// writes a missing ID as an empty string, so
 	/// null and the empty string are the same value here. The hash code is the
 	/// string's, so no ordering may depend on it; use
 	/// <see cref="Registry{T}.All" /> when an order is needed.
 	/// </remarks>
 	[Serializable]
-	public struct ResourceId : IEquatable<ResourceId>
+	public struct ResourceId : IEquatable<ResourceId>, ISerializationCallbackReceiver
 	{
 		/// <summary>Longest accepted identifier, in characters.</summary>
 		private const int MaxLength = 128;
@@ -133,6 +134,21 @@ namespace RiseAndSwine.Modding
 		internal readonly ResourceId Interned()
 		{
 			return Value.Length == 0 ? None : new ResourceId { m_value = string.Intern(Value) };
+		}
+
+		void ISerializationCallbackReceiver.OnBeforeSerialize()
+		{
+		}
+
+		// Unity may call this on its loading thread: string.Intern is
+		// thread-safe (Mono, CoreCLR and IL2CPP's locked table) and no Unity
+		// API is touched. The format is not checked here; a registry does that.
+		void ISerializationCallbackReceiver.OnAfterDeserialize()
+		{
+			if (!string.IsNullOrEmpty(m_value))
+			{
+				m_value = string.Intern(m_value);
+			}
 		}
 
 		private static bool IsValidFormat(string value)
