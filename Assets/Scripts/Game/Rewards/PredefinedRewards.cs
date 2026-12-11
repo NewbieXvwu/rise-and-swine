@@ -70,7 +70,7 @@ namespace RiseAndSwine.Rewards
 			rewards = new List<ResourceId>();
 			Dictionary<string, string> values = Singleton<GameConfigurationManager>.Instance.GetValues("first_predefined_reward");
 			Dictionary<string, string> values2 = Singleton<GameConfigurationManager>.Instance.GetValues("predefined_rewards");
-			// The app config names the rewards as BasePart.PartType members,
+			// The app config names the rewards as LegacyPartType members,
 			// parsed as they always were (Enum.Parse also takes a number and a
 			// comma separated list), then turned into IDs. A value no table
 			// row has (MAX, an undefined number) has no ID: LegacyPartIds logs

@@ -232,7 +232,7 @@ namespace RiseAndSwine.SaveCompatTests
 		private static readonly Type s_partType = Type.GetType("RiseAndSwine.Parts.LegacyPartIds+Row, Assembly-CSharp", throwOnError: true)
 			.GetProperty("LegacyType").PropertyType;
 
-		// Every value of BasePart.PartType, MAX included, and two undefined
+		// Every value of LegacyPartType, MAX included, and two undefined
 		// ones, each with a save name from LegacyPartIds: the enum overload's,
 		// and for a value with an ID (Unknown is None) also the ID overload's.
 		// The call sites built the part keys from the enum value's ToString().
@@ -242,7 +242,7 @@ namespace RiseAndSwine.SaveCompatTests
 			Assert.That(toId, Is.Not.Null, "LegacyPartIds.ToId(int) is missing");
 			MethodInfo byEnum = s_legacyPartIds.GetMethod("SaveName", new[] { s_partType });
 			MethodInfo byId = s_legacyPartIds.GetMethod("SaveName", new[] { toId.ReturnType });
-			Assert.That(byEnum, Is.Not.Null, "LegacyPartIds.SaveName(BasePart.PartType) is missing");
+			Assert.That(byEnum, Is.Not.Null, "LegacyPartIds.SaveName(LegacyPartType) is missing");
 			Assert.That(byId, Is.Not.Null, "LegacyPartIds.SaveName(ResourceId) is missing");
 			foreach (object value in EnumValues(s_partType))
 			{

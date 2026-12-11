@@ -75,7 +75,7 @@ namespace RiseAndSwine.TestSupport
 			("m_pushablePartAmount", typeof(Contraption).GetField("m_pushablePartAmount", AnyInstance)),
 		};
 
-		// The part enum while it exists. Before I2-5b Contraption takes it, and
+		// The part enum (LegacyPartType), found without naming it. Before I2-5b Contraption takes it, and
 		// its enum methods are the ones callers used, so they are preferred.
 		private static readonly Type s_partEnum = typeof(LegacyPartIds.Row).GetProperty(nameof(LegacyPartIds.Row.LegacyType)).PropertyType;
 

@@ -11,7 +11,7 @@ namespace NameCheck;
 /// integers and names that contraption XML, level data, assets and save keys
 /// store and the parts' resource IDs. Its rows are read from the source as
 /// literals and compared with `expected/legacy-part-ids.txt`: every member of
-/// `BasePart.PartType` except `Unknown` and `MAX` has exactly one row with its
+/// `LegacyPartType` except `Unknown` and `MAX` has exactly one row with its
 /// own integer and name, the IDs are valid `rs:` IDs and unique, and against a
 /// Git base no row the base listed is removed or changed, so an ID is never
 /// reused for another part.
@@ -24,7 +24,7 @@ internal static class LegacyPartIdTable
 	public const string RowsFieldName = "s_rows";
 	private const string RowTypeName = "Row";
 
-	private const string PartTypeName = "BasePart.PartType";
+	private const string PartTypeName = PartTypeUses.EnumName;
 	private const string GameNamespace = "rs";
 
 	// Members that are not parts and have no row.

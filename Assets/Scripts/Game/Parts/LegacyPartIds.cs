@@ -168,7 +168,7 @@ namespace RiseAndSwine.Parts
 		/// The enum member name of <paramref name="id" />, which save keys are
 		/// built from (<c>part_Balloon</c>, <c>ProgressKeys.SandboxParts</c>).
 		/// <see cref="ResourceId.None" /> is <c>Unknown</c>, as
-		/// <c>BasePart.PartType.Unknown.ToString()</c> was. An ID without a row
+		/// <c>LegacyPartType.Unknown.ToString()</c> was. An ID without a row
 		/// logs an error and gives an empty name.
 		/// </summary>
 		/// <remarks>

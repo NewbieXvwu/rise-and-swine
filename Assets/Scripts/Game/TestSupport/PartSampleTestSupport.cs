@@ -115,7 +115,7 @@ namespace RiseAndSwine.TestSupport
 
 		// The samples are keyed by the part type's legacy integer and reach the
 		// part type API by reflection: tools/namecheck's known-part-type-uses.txt
-		// may only shrink, so no new file names the enum. An I2 step that changes
+		// is a fixed boundary, so no file outside it names the enum. An I2 step that changes
 		// one of these signatures changes its lookup here, and the samples stay.
 		// Since I2-7a a part stores its ID (BasePart.m_partId); a sample sets
 		// the ID of the value, as a prefab of that type stores it.

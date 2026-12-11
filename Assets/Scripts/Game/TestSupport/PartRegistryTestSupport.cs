@@ -31,7 +31,7 @@ namespace RiseAndSwine.TestSupport
 		// was found.
 
 		/// <summary>
-		/// The calls CheckMaxLookups makes with BasePart.PartType.MAX, each of
+		/// The calls CheckMaxLookups makes with LegacyPartType.MAX, each of
 		/// which logs that 49 is not a part integer.
 		/// </summary>
 		public const int MaxLookups = 6;
@@ -95,7 +95,7 @@ namespace RiseAndSwine.TestSupport
 		}
 
 		/// <summary>
-		/// For every BasePart.PartType but MAX, the old GetPart, GetCustomPart
+		/// For every LegacyPartType but MAX, the old GetPart, GetCustomPart
 		/// (both), GetCustomPartIndex and FindPartDesc and their ID versions
 		/// give what the old scans gave: the same object, the same index or
 		/// the same exception. With <paramref name="secretPumpkin" /> the save
@@ -353,7 +353,7 @@ namespace RiseAndSwine.TestSupport
 			return null;
 		}
 
-		// GameData.GetCustomPart(PartType) before I2-4.
+		// GameData.GetCustomPart(LegacyPartType) before I2-4.
 		private static CustomPartInfo ReferenceGetCustomPart(GameData gameData, LegacyPartType type)
 		{
 			foreach (CustomPartInfo customPartInfo in gameData.m_customParts)
@@ -388,7 +388,7 @@ namespace RiseAndSwine.TestSupport
 			return -1;
 		}
 
-		// GameData.GetCustomPart(PartType, int) before I2-4.
+		// GameData.GetCustomPart(LegacyPartType, int) before I2-4.
 		private static BasePart ReferenceGetCustomPart(GameData gameData, LegacyPartType type, int customIndex)
 		{
 			if (customIndex <= 0)

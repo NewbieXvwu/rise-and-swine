@@ -44,7 +44,7 @@ namespace RiseAndSwine.TestSupport
 				previous = row.Integer;
 				if (Enum.GetName(typeof(LegacyPartType), row.Integer) != row.SaveName || (int)row.LegacyType != row.Integer)
 				{
-					errors.Add($"{where}: BasePart.PartType {row.Integer} is {Enum.GetName(typeof(LegacyPartType), row.Integer)}");
+					errors.Add($"{where}: LegacyPartType {row.Integer} is {Enum.GetName(typeof(LegacyPartType), row.Integer)}");
 				}
 				if (!row.Id.IsValid || !row.Id.ToString().StartsWith(GameNamespace, StringComparison.Ordinal) || !ids.Add(row.Id))
 				{
@@ -79,7 +79,7 @@ namespace RiseAndSwine.TestSupport
 			{
 				if (member != LegacyPartType.Unknown && member != LegacyPartType.MAX && !rows.Any(row => row.LegacyType == member))
 				{
-					errors.Add($"BasePart.PartType.{member} has no row");
+					errors.Add($"LegacyPartType.{member} has no row");
 				}
 			}
 			return Report(errors);
@@ -166,7 +166,7 @@ namespace RiseAndSwine.TestSupport
 		}
 
 		/// <summary>
-		/// Every BasePart.PartType value, Unknown and MAX included, gives
+		/// Every LegacyPartType value, Unknown and MAX included, gives
 		/// through both ToId overloads the ID of the row with its integer, found
 		/// by a plain search of the rows, or None without one. MAX has no row,
 		/// so it logs one error per overload, which the test expects.

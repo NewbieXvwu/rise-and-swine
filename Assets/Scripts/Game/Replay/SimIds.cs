@@ -69,7 +69,7 @@ namespace RiseAndSwine.Replay
 		}
 
 		// The name the replay tools give a part in ids, records and actions:
-		// the BasePart.PartType member name, which its save keys use and the
+		// the LegacyPartType member name, which its save keys use and the
 		// accepted guides and Python tools compare (sim.part("Bellows")), or
 		// the full ID of a part the table does not hold (a mod's).
 		public static string PartName(ResourceId id)

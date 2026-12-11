@@ -90,7 +90,7 @@ namespace RiseAndSwine.TestSupport
 		private static readonly FieldInfo s_partToTransport = typeof(TransportChallenge).GetField(nameof(TransportChallenge.partToTransport));
 		private static readonly FieldInfo s_forbiddenPart = typeof(DontUsePartChallenge).GetField(nameof(DontUsePartChallenge.m_partType));
 
-		// The part enum while it exists. Before I2-5f these members take it.
+		// The part enum (LegacyPartType), found without naming it. Before I2-5f these members take it.
 		private static readonly Type s_partEnum = typeof(LegacyPartIds.Row).GetProperty(nameof(LegacyPartIds.Row.LegacyType)).PropertyType;
 
 		private static readonly MethodInfo s_getPartTypeCount = PartMethod(part => typeof(LevelManager).GetMethod(nameof(LevelManager.GetPartTypeCount), new[] { part }));

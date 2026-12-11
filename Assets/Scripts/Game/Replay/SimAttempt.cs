@@ -619,7 +619,7 @@ namespace RiseAndSwine.Replay
 		}
 
 		// A part an action names, as the name the replay tools print
-		// (SimIds.PartName): a BasePart.PartType member name, parsed as
+		// (SimIds.PartName): a LegacyPartType member name, parsed as
 		// SimHost.ParseEnum parses it (no number), or the full ID of a part the
 		// registry holds, which a mod's part needs.
 		internal static string ParsePart(JToken token, string name)
