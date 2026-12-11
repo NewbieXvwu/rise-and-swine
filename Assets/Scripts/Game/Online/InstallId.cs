@@ -64,6 +64,7 @@ namespace RiseAndSwine.Online
 		{
 			if (s_vanillaPrefsOverride != null)
 			{
+				// The test override may hold no install ID yet, as PlayerPrefs may not.
 				return s_vanillaPrefsOverride.TryGetValue(PrefsKeys.HatchInstallId, out string mocked) && !string.IsNullOrEmpty(mocked)
 					? mocked
 					: null;
