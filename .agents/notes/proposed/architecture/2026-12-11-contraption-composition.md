@@ -36,7 +36,7 @@ H3g 的三个 `partial` 切片（#434 零件查询与增强件、#436 动力与�
    - **`ContraptionPower`（动力网络）**：三张按方向计数的零件表、激活、引擎开关、"有没有在转的动力零件"。
    - **`ContraptionJoints`（关节构建器）**：关节表、绳子表、连通分量表（含每个分量的动力汇总、齿轮箱、马达轮、触地时间）、绳连可达搜索。
 2. **编辑事务和两条生命周期序列留在 `Contraption`**：`StartContraption`、`Update`、`FinishConnectedComponentSearch`、`SetPartAt`/`RemovePartAt`/`RemovePartsAt`/`RemovePart`/`RemoveAllDynamicParts`。它们是三张表和增强件交汇的地方，按今天的顺序依次调用三个对象。
-3. **辅助对象不持有任何引用到 `Contraption` 或彼此**；它读的主人状态（`m_parts`、`m_pig`、`m_enginePowerFactor`、`m_currentGlue`、主人自己）每次调用作为参数传入。
+3. **辅助对象不持有任何引用到 `Contraption` 或彼此**；它读的主人状态（`m_parts`、`m_pig`、`m_enginePowerFactor`、`m_currentGlue`、主人自己）每次调用作为参数传入；必须在方法体中途现读的（X2 的 `m_parts`、X3 的 `m_currentGlue`），传入主人、在原来那一行经主人读。
 4. **`Contraption` 的公开方法签名在 X 切片里一个不变**，成了一行转发；调用方的 IL 逐字节不变。转发在第 4 步 API 整形里和"查询变属性"一起改掉（R）。
 5. 先删死成员（D），再做工具（T）和样本（S），然后按 X1 关节 → X2 动力 → X3 网格的顺序切，每片只搬整方法、只改字段访问，最后 R。
 
@@ -79,20 +79,20 @@ H3g 的三个 `partial` 切片（#434 零件查询与增强件、#436 动力与�
 
 **`ContraptionPower`**（X2）：`ChangeOneShotPartAmount`、`ChangePoweredPartAmount`、`ChangePushablePartAmount`、`HasActiveParts`、`HasOneShotParts`、`HasPoweredParts`、`HasPushableParts`、`EnginePoweredPartTypeCount`、`CountActiveParts(parts)`、`SomePoweredPartsEnabled(parts)`、`AllPoweredPartsEnabled(parts)`、两个 `AnyPartsEnabled(parts, …)`、`ActivatePartType(parts, pig, …)`、`ActivateParts(parts, …)`、`ActivateOnePartOfType(parts, pig, …)`、两个 `ActivateAllPoweredParts(parts, …)`、`TurnOffAllPoweredParts(parts)`、`UpdateEngineStates(parts, …)`、`EnableComponentEngines(parts, …)`、`InitializeEngines(parts)`、`HasPoweredPartsRunning(parts, …)`。
 
-**`ContraptionGrid`**（X3）：`SetPartPos`、`FindPartAt`、`IsPartTypeAt`、`GetPartAt`、`FindNeighbours`、三个 `CanConnectTo`、`IsChassisPart`、`IsConnectionSourceTo`、`AutoAlign`、`Flip`、`RefreshNeighbours(x, y, owner, glue)`、`RefreshNeighboursVisual(x, y, owner, glue)`、`RefreshConnections(parts)`、`CanPlaceSpecificPartAt`、`MoveOnGrid(parts, …)`、`CanMoveOnGrid(parts, …)`、`ValidateContraption(parts)`。
+**`ContraptionGrid`**（X3）：`SetPartPos`、`FindPartAt`、`IsPartTypeAt`、`GetPartAt`、`FindNeighbours`、三个 `CanConnectTo`、`IsChassisPart`、`IsConnectionSourceTo`、`AutoAlign(part, owner)`、`Flip(part, owner)`、`RefreshNeighbours(x, y, owner)`、`RefreshNeighboursVisual(x, y, owner)`、`CanPlaceSpecificPartAt`、`MoveOnGrid(parts, …)`、`CanMoveOnGrid(parts, …)`、`ValidateContraption(parts)`。
 
-**留在 `Contraption`**：`Awake`、`StartContraption`、`StopContraption`、`Update`、`FinishConnectedComponentSearch`、`Clone`、`CopyActiveStates`、`SetVisible`、`SaveContraption`、`PartUnderTouch`、触地和抓钩状态（`SetTouchingGround`、`GetTouchingGround`）、编辑事务（两个 `SetPartAt`、`RemovePartsAt`、`RemovePartAt`、`RemovePart`、`RemoveAllDynamicParts`、`AddRuntimePart`）、零件表查询（`Parts`、`DataSet`、`IsRunning`、`HasEngine`、`PowerConsumption`、`IsMovementStopped`、`IsBroken`、两个 `HasPart`、`GetPartCount`、`FindPart`、`FindPig`、`FindPartOfType`、`DynamicPartCount`、`IncreaseStaticPartCount`、`SetCameraTarget`、`BoundingBox`、静态 `AddToBoundingBox`）、出发前的道具按钮顺序（`CalculatePartPlacement`、`AddPartPlacement`、`PartPlacements`、嵌套 `PartPlacementInfo`、`PartOrder`）、全部增强件成员、`IsConnectedTo(part1, collider1, part2)`；X 切片期间，搬走的公开方法在这里留一行同签名的转发。
+**留在 `Contraption`**：`Awake`、`StartContraption`、`StopContraption`、`Update`、`FinishConnectedComponentSearch`、`Clone`、`CopyActiveStates`、`SetVisible`、`SaveContraption`、`PartUnderTouch`、触地和抓钩状态（`SetTouchingGround`、`GetTouchingGround`）、编辑事务（两个 `SetPartAt`、`RemovePartsAt`、`RemovePartAt`、`RemovePart`、`RemoveAllDynamicParts`、`AddRuntimePart`）、零件表查询（`RefreshConnections`、`Parts`、`DataSet`、`IsRunning`、`HasEngine`、`PowerConsumption`、`IsMovementStopped`、`IsBroken`、两个 `HasPart`、`GetPartCount`、`FindPart`、`FindPig`、`FindPartOfType`、`DynamicPartCount`、`IncreaseStaticPartCount`、`SetCameraTarget`、`BoundingBox`、静态 `AddToBoundingBox`）、出发前的道具按钮顺序（`CalculatePartPlacement`、`AddPartPlacement`、`PartPlacements`、嵌套 `PartPlacementInfo`、`PartOrder`）、全部增强件成员、`IsConnectedTo(part1, collider1, part2)`；X 切片期间，搬走的公开方法在这里留一行同签名的转发。
 
 **边界情况和理由**：
 
 - **连通分量表归关节，不归动力。** 表由关节表经并查集建出，`FindConnectedComponents` 一圈循环同时给零件写 `ConnectedComponent` 下标、给分量累加 `enginePower`、`powerConsumption`。拆成"关节分组 + 动力汇总"两圈，每个分量内的浮点加法顺序其实不变，但那是改写，不是搬家，IL 证明不了。读表的查询（含 `GetEnginePowerFactor`、`ConnectedToGearbox`、`GetGearbox`）跟着表走：它们只读一行，放进动力网络就要让动力网络拿到关节对象，第 3 条结论不允许。计划原文把"齿轮箱"列在动力网络下，这里改归关节，理由同上。
 - **`IsConnectedTo(part1, collider1, part2)` 留下**：它要在零件是被切断的绳子时才读 `CachedCollider`（问题第 4 条）。改成参数就会每次调用都提前 `GetComponent`，所以这个重载留在 `Contraption`，内部调 `m_joints.IsConnectedTo(a, b)`。
 - **编辑事务留下**：`SetPartAt` 在格子写入和邻居刷新之间调用增强件（加 `SuperMagnet`、`AddTurboChargeEffect`、`ApplyNightVisionGoggles`），`RemoveAllDynamicParts` 调 `Destroy`。搬进网格就要给网格回调主人。留在 `Contraption` 的编辑事务按原顺序调 `m_grid.SetPartPos`、`m_grid.RefreshNeighbours`。计划原文的"网格 = 编辑"改为"网格 = 格子表和规则"。
-- **`RefreshNeighbours` 读的胶水类型、`Glue.ShowSuperGlue(this, …)` 要的主人**：作为参数传入，调用位置不变（先四个邻居 `OnChangeConnections`，最后显示胶水）。
+- **`RefreshNeighbours` 读的胶水类型、`Glue.ShowSuperGlue(this, …)` 要的主人**：主人作为参数传入，胶水类型在原来那一行经主人现读（先四个邻居 `OnChangeConnections`，最后读胶水、显示胶水）；把值提前读出来证明不了，见 X3 状态。
 - **`m_powerConsumption` 留下**：它只在 `StartContraption` 第一圈循环里和格子写入交错累加，只被一个属性读。搬进动力网络就要在每个零件上写别人的字段，读者没有收益。
 - **道具按钮顺序（`CalculatePartPlacement`）留下**：它在 #440 里被放进 `.Grid.cs`，但它不读格子表，只给 `InGameFlightMenu` 排按钮；`PartPlacementInfo` 是公开嵌套类型，`InGameFlightMenu` 和样本按名字用它。第 4 步可以再考虑它的位置。
 - **`FindPartOfType` 留下**：它在 `.Grid.cs` 里，但只遍历 `m_parts`，和 `FindPart` 是一类查询。
-- **`RefreshConnections` 归网格**：它在 `.Connections.cs` 里，但做的是搭建时刷新连接外观（`ConstructionUI` 调），和 `RefreshNeighbours` 同类，不碰关节。
+- **`RefreshConnections` 留下**：它在 `.Connections.cs` 里，做的是搭建时刷新全部零件的连接外观（`ConstructionUI` 调），不碰关节，也不读格子表，只遍历 `m_parts`。原先以"和 `RefreshNeighbours` 同类"归网格，X3 第二轮按"是否在格子表和邻居上做事"改判留下。
 - **`StartContraption`、`Update` 里的大段逻辑不搬**：关节创建段（右、下、绳子、国王猪的翅膀和框架）、断开处理的反向循环，在 X 切片里只把字段访问改成经辅助对象的内部属性（`m_joints.Connections`、`m_joints.Ropes`、`m_power.OneShotPartAmount`）。把它们抽成辅助对象的方法是"提取方法"，IL 证明不了；X3 之后单独评估（E，可选），做的话只靠回放和样本证明。
 
 ### 辅助对象的规矩
@@ -178,23 +178,28 @@ IL2CPP 把方法搬到别的类型、加一层转发后，生成的 C++ 和内�
 - 写入可达性下的改映射（2026-12-11）：T 加了写入可达性后，`TurnOffAllPoweredParts`（6 处）、`ActivateAllPoweredParts(int)`（8 处）、`EnableComponentEngines`（2 处）在循环里调 `SetEnabled` 之后再读 `m_parts` 的 16 处读取被拒（重写走到粒子、音频等引擎调用，工具跟不进去）。编排者定的做法：这三个方法留在 `ContraptionPower`，改为追加 `this`，在方法体里照原样逐次读 `owner.m_parts`，读的位置和次数与搬之前相同；`m_parts` 由 `protected` 改为 `protected internal`（子类照旧能用；两者都不被 Unity 序列化，反射都要 `NonPublic`；命名规则对 `protected internal` 仍要求 `m_` 前缀，改成 `internal` 会多一条风格债），计划用 T 新加的 `ownerFields` 写明；`UpdateEngineStates` 要把主人传给 `EnableComponentEngines`，追加改为 `m_parts` 和 `this`。其余 12 个方法仍追加 `m_parts`（`ActivatePartType`、`ActivateOnePartOfType` 另有 `m_pig`），都证明了没有写入可达。计划另列了 14 条 `lookups`：两个样本支撑 `.cctor` 里按名字找计数表和方法的 7 条（编排者给的那 7 条），加上 `ContraptionSampleTestSupport` 的 `<>c::<.cctor>b__33_7`…`_13` 七个 lambda 里 `nameof(Contraption.HasActiveParts)` 等 7 条（它们在 `Contraption` 上找的是留下的转发，查得到）。证明（T 在精确化之后的工具，快照 `59aa4810…`，`B` 仍是 `e52fe8ee6`，`H` 是 `db775116d` 加上这次改动的临时提交 `aa74b8bf3`）：`44 assemblies compared, 0 different`，五种配置下 `Assembly-CSharp` 都相同，摘要里有"owner fields with a new access: m_parts (protected internal)"。
 - 还要跑：T 合并后在真实分支上重跑证明；合并队列里的严格回放、五个样本逐字节相同、PlayMode 冒烟；macOS 回放播放器三个后端；1000 步长严格回放。
 
-**X3 状态（2026-12-11，草稿 PR，叠在 X2 上）**：只搬了上面 X3 名单里证明得了的那一半，另一半按 T 加固后的规则搬不动，留在 `Contraption`；归属因此改了，下面逐条写明。
+**X3 状态（2026-12-11，草稿 PR，叠在 X2 上）**：分两轮。第一轮按 T 加固后的旧规则只搬得动一半；T 加了写入可达性和 `ownerFields`（#554 @ `b1b6980e4`）之后，第二轮把留下的成员按内聚逐个重判，在格子表和邻居上做事的全部搬进 `ContraptionGrid`，只有 `RefreshConnections` 留下。
 
-- 搬进 `ContraptionGrid` 的字段只有格子表 `m_partMap`（`protected` 改 `private readonly`，从来不整表替换）。`Contraption` 的字段声明处换成 `private readonly ContraptionGrid m_grid = new ContraptionGrid();`，位置就是原来 `m_partMap` 的位置。主人只在 `MoveOnGrid` 里经内部属性 `PartMap` 清空它一次。
-- 搬走的 11 个方法体逐句不变，没有追加任何主人状态：`SetPartPos`、`FindPartAt`、`IsPartTypeAt`、`GetPartAt`、`FindNeighbours`、`IsChassisPart`、`IsConnectionSourceTo`、三个 `CanConnectTo`、`CanPlaceSpecificPartAt`。8 个公开方法在 `Contraption` 留一行转发；原本私有的 `SetPartPos`、`IsChassisPart`、`IsConnectionSourceTo` 不留转发。主人里对它们的调用（`StartContraption` 建关节那一圈、编辑事务、`AutoAlign`、`Flip`、`ValidateContraption`）直接调 `m_grid`，顺序不变。
-- **留在 `Contraption` 的 X3 成员和原因**。T 在 5c8256292 里加固了"追加状态"规则：被搬方法改成在调用处拿到主人字段的值，只有从方法入口到原来那次读取之间没有任何调用、`new`、对该字段的写入时才接受（只读字段和只在构造里写的私有字段除外）。我在临时提交上把这些成员也搬了一遍跑工具，五种配置全部拒绝，拒绝理由与下面逐条一致：
-  - `RefreshNeighbours`、`RefreshNeighboursVisual`：最后才读 `m_currentGlue`，前面是四次 `FindPartAt` 和零件的 `OnChangeConnections`/`ChangeVisualConnections`。`m_currentGlue` 是序列化字段，`ApplySuperGlue`/`RemoveSuperGlue` 会写它，工具无法证明零件回调不会走到那里。改成经主人参数读字段，又要把它从 `private` 改成 `internal`，也是证明规则之外的改动。
-  - `AutoAlign`、`Flip`：调用 `RefreshNeighboursVisual`，要把胶水类型往下传，传的位置在 `SetRotation`、`RotateClockwise`、`OnChangeConnections` 之后，同样被拒。只追加主人、在网格里回调 `owner.RefreshNeighboursVisual` 是证明得了的，但那就是让网格回调主人，正是编辑事务留下的理由（见边界情况），所以不做。
-  - `RefreshConnections`：本身证明得了（`m_parts` 在第一次调用前就读了），但它和 `RefreshNeighbours` 同类（边界情况里归网格的理由就是这个），跟着留下。
-  - `MoveOnGrid`：先 `m_partMap.Clear()` 再读 `m_parts`；`CanMoveOnGrid`：`foreach` 第二次读 `m_parts` 在 `Count` 之后；`ValidateContraption`：读 `m_parts` 前先 `new` 了两个 `List`。这三处的调用都是 corlib 集合方法，不会跑游戏代码，但规则把所有调用一视同仁。
-  - 校验缓存 `m_isValidationRequired`、`m_lastValidation` 跟着 `ValidateContraption` 留下，`SetPartAt` 末尾的写入因此不变。
-- 结果：`Contraption` 是 24 个原有字段加 3 个辅助对象，不是"字段归属"里写的 22 个；"完成时"那条验收按这个数改。以后如果 T 把"不跑用户代码的 corlib 集合调用"（`List`/`Dictionary` 的无参构造、`Count`、`Clear`）从"可能写入"里去掉，`MoveOnGrid`、`CanMoveOnGrid`、`ValidateContraption`（连同两个校验字段）可以另开一片补搬；胶水那一组要证明零件回调碰不到 `m_currentGlue`，需要跨方法分析，不打算做。
-- 样本支撑不用改：没有按名字反射被搬的字段或方法。唯一一处字符串是 `ContraptionSampleTestSupport` 按 `nameof(Contraption.IsPartTypeAt)` 取公开方法，转发留在 `Contraption` 上，签名不变，取到的是转发，调用结果相同；计划在 `lookups` 里列了它。
-- 风格棘轮：`SetPartPos`、`FindPartAt`、`IsPartTypeAt` 里 `y << 16` 的三处 `magic-number` 随方法搬到 `ContraptionGrid.cs`，`.Grid.cs` 的债务文件随之删除，X1 的"搬家计划把辅助文件并进主人文件组"直接适用。
+- 搬进 `ContraptionGrid` 的字段：格子表 `m_partMap`（`protected` 改 `private readonly`，从来不整表替换），校验缓存 `m_lastValidation`、`m_isValidationRequired`（初始化器 `= true` 随之进辅助对象的构造，副本上照旧从"需要校验"开始）。`Contraption` 的字段声明处换成 `private readonly ContraptionGrid m_grid = new ContraptionGrid();`，位置就是原来 `m_partMap` 的位置。主人只在 `SetPartAt` 末尾经内部属性 `IsValidationRequired` 的 setter 把缓存标脏；第一轮给 `MoveOnGrid` 清表用的 `PartMap` 属性随 `MoveOnGrid` 搬走而删掉。
+- 搬走的 18 个方法体逐句不变：
+  - 第一轮 11 个，不追加主人状态：`SetPartPos`、`FindPartAt`、`IsPartTypeAt`、`GetPartAt`、`FindNeighbours`、`IsChassisPart`、`IsConnectionSourceTo`、三个 `CanConnectTo`、`CanPlaceSpecificPartAt`。
+  - 第二轮 7 个：`MoveOnGrid`、`CanMoveOnGrid`、`ValidateContraption` 追加 `m_parts`；`RefreshNeighbours`、`RefreshNeighboursVisual`、`AutoAlign`、`Flip` 追加主人（`this`）。
+  - 15 个公开方法在 `Contraption` 留一行转发；原本私有的 `SetPartPos`、`IsChassisPart`、`IsConnectionSourceTo` 不留。主人里对它们的调用（`StartContraption` 建关节那一圈、编辑事务，含 `SetPartAt` 4 处和 `RemovePartAt` 1 处 `m_grid.RefreshNeighbours(x, y, this)`）直接调 `m_grid`，顺序不变。
+- 第二轮为什么这样追加：
+  - 追加 `m_parts` 的三个：读 `m_parts` 之前只有 `Dictionary.Clear`、`List.Count`、两个 `new List<BasePart>()`，写入可达性证明了它们碰不到 `m_parts`，工具逐条列为"no write reachable before the read"。第一轮被拒，是因为旧规则把一切调用都当成可能写入。
+  - 追加主人的四个：`RefreshNeighbours*` 在四个邻居的 `OnChangeConnections`/`ChangeVisualConnections` 之后才读 `m_currentGlue`，零件回调会走到工具跟不进的引擎调用，把值提前到调用处读证明不了。照 X2 的做法改成经主人现读 `owner.m_currentGlue`，读的位置和次数与搬之前相同，`Glue.ShowSuperGlue(owner, …)` 照旧拿主人。`m_currentGlue` 由 `private` 改为 `protected internal`，计划的 `ownerFields` 写明：两者都非公开，反射照旧要 `NonPublic`；它带 `[SerializeField]`，Unity 按特性序列化，与访问级别无关，键名不变；改成 `internal` 会多一条命名风格债（同 X2 的 `m_parts`）。`AutoAlign`、`Flip` 拿主人只为往下传给 `RefreshNeighboursVisual`；网格不调主人的任何方法，只读这一个字段、把主人交给 `Glue`。
+  - `RefreshNeighbours` 开头写的 `m_isValidationRequired` 现在是网格自己的字段。这是校验缓存跟 `ValidateContraption` 一起搬的主要理由：缓存留在主人上，网格的邻居刷新就要写主人的字段。
+- 按内聚的判断：
+  - `MoveOnGrid`（清空格子表、按平移后的坐标重建）、`CanMoveOnGrid`（同一组格子边界判断）、`RefreshNeighbours*`（格子上的四个邻居）、`AutoAlign`、`Flip`（按格子邻居的连接规则定零件朝向，最后刷新邻居外观）都在格子表和邻居上做事，归网格。
+  - `ValidateContraption` 是边界情况：一半遍历零件表查猪、蛋、南瓜、定时炸弹和 `ValidatePart`，一半在格子上查底盘连通。归网格，因为它的缓存只被格子编辑（`SetPartAt` 末尾、邻居刷新）标脏；关卡要求在用到的那一行经 `WPFMonoBehaviour.levelManager` 现读（规矩 5），零件表作参数传入。
+  - `RefreshConnections` 留在 `Contraption`：它只遍历 `m_parts` 调每个零件的 `OnChangeConnections`，不读格子表。原来归网格的理由是"和 `RefreshNeighbours` 同类"，按"是否在格子表和邻居上做事"这一条不成立。
+- 结果：`Contraption` 是 22 个原有字段加 3 个辅助对象，与"字段归属"的结论相同；第一轮写的"24 个"作废。
+- 样本支撑不用改：没有按名字反射被搬的字段或方法。唯一一处字符串是 `ContraptionSampleTestSupport` 按 `nameof(Contraption.IsPartTypeAt)` 取公开方法，取到的是留下的转发，签名和结果不变；计划在 `lookups` 里列了它。
+- 风格棘轮：`y << 16` 的三处 `magic-number` 随方法搬到 `ContraptionGrid.cs`，第二轮搬的方法体里的常量都是具名 `const`，没有新债。
 - 计划文件 `tools/format/moves/h5-x3-contraption-grid.json`。
-- IL 证明（T 在 5c8256292，含加固的规则）：上一个快照 `d36439c2` 已被清掉，现有快照是 main `da98154f`。所以临时提交改成先合 main：B 是 X2 头 `3c32557dc` 合 `da98154f` 后按 X2 的办法拼接（六个 partial 拼成一个 `Contraption.cs`，`ContraptionJoints.cs`、`ContraptionPower.cs` 作为命名空间块接在后面，using 放进块内）；H 是本分支合 `da98154f` 后同样拼接，`ContraptionGrid.cs` 单独成文件，由计划加入。工具从一个只检出源码的稀疏临时工作树里跑，它的树是 B 加上 T 的 `tools/format`。`--member-moves`：44 个程序集 0 处不同，五种配置下 `Assembly-CSharp` 都是"1 个字段、11 个方法（8 个有转发）、0 个嵌套类型、0 个生成成员搬进 `ContraptionGrid`，150 处使用改写"。工具列出的追加状态读取：无（这一片没有追加参数）。
-- 没证明的仍是两处：拼接对本分支的布局中性（理由同 X1），和合 main 本身（B、H 合的是同一个 main，差异只来自本分支）。
-- 还要跑：T 合并后在真实分支上重跑证明；合并队列里的严格回放、五个样本逐字节相同、PlayMode 冒烟；macOS 回放播放器三个后端；1000 步长严格回放；然后按上文证明第 6 条跑一次完整统计层。
+- IL 证明（T 在 `b1b6980e4`，快照 `59aa4810…`，与 X1、X2 的重跑相同）：仍走临时提交链。B = `dc1e61eb9`，是 X2 头 `706a0df78` 把六个 partial 拼成一个 `Contraption.cs`、`ContraptionJoints.cs` 和 `ContraptionPower.cs` 作为命名空间块接在后面（using 放进块内）；H = `6fe8e927d`，是本分支 `698ed1608` 同样拼接，`ContraptionGrid.cs` 单独成文件，由计划加入。样本支撑两边都取各自提交，本片不改它们，所以两边相同。工具从一个稀疏临时工作树里跑，树是 B 的源码加 #554 的 `tools/format`（去掉 B 里有、#554 没有的 partial-split 工具文件）和它的 `tools/namecheck/UnityMessages.cs`。`--member-moves`：44 个程序集 0 处不同。五种配置下 `Assembly-CSharp` 都是"3 个字段、18 个方法（15 个有转发）、0 个嵌套类型、0 个生成成员搬进 `ContraptionGrid`"（151 处使用改写，播放器 146/148）；三处追加 `m_parts` 的读取都是"no write reachable before the read"；"owner fields with a new access: m_currentGlue (protected internal)"；Editor 列出那一条 `lookups`。
+- 没证明的仍是拼接对本分支的布局中性（理由同 X1）。
+- 还要跑：T 合并后在真实分支上重跑证明；合并队列里的严格回放、五个样本逐字节相同（搭建 UI 和自动搭建样本走网格路径，含翻转、对齐、平移）、NameGuards、PlayMode 冒烟；macOS 回放播放器三个后端；1000 步长严格回放；然后按上文证明第 6 条跑一次完整统计层。
 
 ### 模组看到什么
 
