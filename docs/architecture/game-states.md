@@ -160,7 +160,7 @@ Requested by:
 
 `GameStateChanged` receivers that name it: `MusicManager.ReceiveGameStateChanged`, `AncestorPig.OnGameStateChanged`, `Bridge.OnGameStateChanged`, `Goal.OnGameStateChanged`, `LevelBalloon.OnGameStateChanged`, `LevelRigidbody.OnGameStateChanged`, `OneTimeCollectable.OnGameStateChanged`, `PressureButton.OnGameStateChanged`, `WindArea.ReceiveGameStateChangeEvent`, `InGameGUI.ReceiveGameStateChangedEvent`, `RotationTutorial.ReceiveGameStateChanged`, `Tutorial.ReceiveGameStateChanged`, `LightManager.OnGameStateChanged`, `RewardTimeCounter.ReceiveGameStateChangeEvent`, `RewardVideoButton.ReceiveGameStateChange`.
 
-Other code that names it: `IngameCamera.ProcessInput`, `IngameCamera.UpdatePosition`, `ConstructionUI.FlipPartUnderPointer`, `ConstructionUI.HandleDragging`, `ConstructionUI.StartDrag`, `BaseGameMode.HandleUIEvent`, `BaseGameMode.Update`, `GameMode.ReceiveUIEvent`, `LevelManager.HandleKeyReleased`, `LevelManager.OnApplicationFocus`, `RotationTutorial.StartTutorial`, `Tutorial.StartTutorial`, `Tutorial.Update`, `Pig.SetExpression`, `Pig.UpdateBuildModeAnimations`, `SimAttempt.ApplyGadgets`, `SimAttempt.Step`, `CustomizePartWidget.OpenPartList`.
+Other code that names it: `IngameCamera.ProcessInput`, `IngameCamera.UpdatePosition`, `ConstructionUI.HandleDragging`, `ConstructionUI.StartDrag`, `ConstructionUI.FlipPartUnderPointer`, `BaseGameMode.HandleUIEvent`, `BaseGameMode.Update`, `GameMode.ReceiveUIEvent`, `LevelManager.HandleKeyReleased`, `LevelManager.OnApplicationFocus`, `RotationTutorial.StartTutorial`, `Tutorial.StartTutorial`, `Tutorial.Update`, `Pig.SetExpression`, `Pig.UpdateBuildModeAnimations`, `SimAttempt.ApplyGadgets`, `SimAttempt.Step`, `CustomizePartWidget.OpenPartList`.
 
 ### `Preview` (2)
 
@@ -621,9 +621,9 @@ Other code that names it: `CakeRaceMode.EndRace`, `ComplexVisibilityManager.Chan
 | `IngameCamera.GetZoomDelta` | [IngameCamera.Input.cs](../../Assets/Scripts/Game/Cameras/IngameCamera.Input.cs) | yes | `Completed` |
 | `IngameCamera.ProcessInput` | [IngameCamera.Input.cs](../../Assets/Scripts/Game/Cameras/IngameCamera.Input.cs) | yes | `Building`, `PreviewWhileBuilding`, `PreviewWhileRunning`, `Running`, `Completed` |
 | `IngameCamera.UpdatePosition` | [IngameCamera.Position.cs](../../Assets/Scripts/Game/Cameras/IngameCamera.Position.cs) | yes | `Building`, `Preview`, `PreviewMoving`, `PreviewWhileBuilding`, `PreviewWhileRunning`, `Running`, `Completed`, `ShowingUnlockedParts` |
+| `ConstructionUI.HandleDragging` | [ConstructionUI.Dragging.cs](../../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) | yes | `Building` |
+| `ConstructionUI.StartDrag` | [ConstructionUI.Dragging.cs](../../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) | yes | `Building` |
 | `ConstructionUI.FlipPartUnderPointer` | [ConstructionUI.cs](../../Assets/Scripts/Game/Construction/ConstructionUI.cs) | yes | `Building` |
-| `ConstructionUI.HandleDragging` | [ConstructionUI.cs](../../Assets/Scripts/Game/Construction/ConstructionUI.cs) | yes | `Building` |
-| `ConstructionUI.StartDrag` | [ConstructionUI.cs](../../Assets/Scripts/Game/Construction/ConstructionUI.cs) | yes | `Building` |
 | `PartSelector.Select` | [PartSelector.cs](../../Assets/Scripts/Game/Construction/PartSelector.cs) | yes | `AutoBuilding`, `SuperAutoBuilding` |
 | `PartSelector.SetSelection` | [PartSelector.cs](../../Assets/Scripts/Game/Construction/PartSelector.cs) | yes | `AutoBuilding` |
 | `PartSelector.StartDrag` | [PartSelector.cs](../../Assets/Scripts/Game/Construction/PartSelector.cs) | yes | `AutoBuilding`, `SuperAutoBuilding` |

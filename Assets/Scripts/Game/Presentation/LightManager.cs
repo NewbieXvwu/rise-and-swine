@@ -33,7 +33,7 @@ namespace RiseAndSwine.Presentation
 			m_nightVisionMask.transform.parent = WPFMonoBehaviour.ingameCamera.transform;
 			m_nightVisionMask.transform.localPosition = Vector3.forward * 0.5f;
 			m_nightVisionMask.SetActive(false);
-			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
+			EventManager.Connect(this, new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 		}
 
 		private void OnDestroy()

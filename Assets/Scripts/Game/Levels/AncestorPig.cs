@@ -21,7 +21,7 @@ namespace RiseAndSwine.Levels
 			m_pupilMover = graphics.transform.Find("PupilMover").gameObject;
 			m_eyeAnimation = m_eyes.GetComponent<SpriteAnimation>();
 			m_blinkTimer = UnityEngine.Random.Range(3f, 6f);
-			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
+			EventManager.Connect(this, new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 			if (!GetComponent<Collider>())
 			{
 				return;
