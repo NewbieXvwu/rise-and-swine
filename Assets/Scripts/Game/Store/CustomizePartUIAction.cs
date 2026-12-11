@@ -13,7 +13,7 @@ namespace RiseAndSwine.Store
 		[SerializeField]
 		private CustomizePartUI m_target;
 
-		// The part's BasePart.PartType number.
+		// The part's LegacyPartType number.
 		[SerializeField]
 		private int m_partTypeIndex;
 

@@ -26,6 +26,6 @@ namespace RiseAndSwine.Levels
 		/// </summary>
 		public ResourceId PartToTransportId => LegacyPartIds.ToId(partToTransport);
 
-		public BasePart.PartType partToTransport;
+		public LegacyPartType partToTransport;
 	}
 }

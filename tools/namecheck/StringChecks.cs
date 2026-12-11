@@ -118,7 +118,7 @@ internal static class StringChecks
 		}
 
 		// Contraption XML (WPFPrefs) stores a part as the integer value of
-		// BasePart.PartType, so the name/number pairs are snapshotted like the
+		// LegacyPartType, so the name/number pairs are snapshotted like the
 		// event enums.
 		if (model.ByNameWithoutNamespace(PartTypeName) is { IsEnum: true } partType)
 		{
@@ -535,7 +535,7 @@ internal static class StringChecks
 		}
 	}
 
-	private const string PartTypeName = "BasePart.PartType";
+	private const string PartTypeName = PartTypeUses.EnumName;
 
 	// The snapshot each key catalogue's text belongs to; a timer id is listed
 	// like the timer ids TimeManager calls pass (`timer <id>`).

@@ -17,6 +17,46 @@ namespace RiseAndSwine.Menus
 {
 	public class DessertSelector : MonoBehaviour, WidgetListener
 	{
+		// A configured prize percentage is a whole percent.
+		private const float PercentToFraction = 100f;
+
+		// A dessert icon is scaled up in the list and again while it flies to
+		// the pig, and sits slightly in front of the button.
+		private const float IconScale = 1.75f;
+		private const float FlyingIconScale = 2.5f;
+		private const float IconDepth = -0.1f;
+		private const int PartCountSortingOrder = 3;
+
+		// The pig waits this long for food, and this long between idle barks.
+		private const float WaitForFoodSeconds = 1.5f;
+		private const float IdleWaitSeconds = 7f;
+
+		// A coin or scrap reward bursts at this rate; the reward panel and its
+		// particles share one delay.
+		private const float BurstRate = 10f;
+		private const float RewardShowDelay = 1.3f;
+		private const float ParticleDuration = 1.3f;
+
+		// Junk flies to the pig from this depth, one step after the drop.
+		private const float JunkSpawnDepth = -2f;
+		private const float JunkSpawnDelay = 0.2f;
+
+		// How the pig grows for each dessert: an initial scale, a stepping
+		// multiplier and a limit.
+		private const float InitialScale = 3f;
+		private const float GrowStepMultiplier = 1.1f;
+		private const float GrowLimit = 6f;
+
+		// Serialized defaults: the prize probabilities, the feeding prize table's
+		// total width, the idle timers and the pig's initial weight.
+		private const float DefaultPrizeProbability = 0.1f;
+		private const float DefaultDesktopPrizeProbability = 0.25f;
+		private const float DefaultTotalRangeWidth = 100f;
+		private const float IdleTimeout = 5f;
+		private const float IdleAnimationTimeoutMin = 5f;
+		private const float IdleAnimationTimeoutMax = 10f;
+		private const float DefaultKingPigWeight = 100f;
+
 		private void Awake()
 		{
 			if (DeviceInfo.IsDesktop)
@@ -35,7 +75,7 @@ namespace RiseAndSwine.Menus
 			int configuredPrizePercent = Singleton<GameConfigurationManager>.Instance.GetValue<int>("king_pig_prize_probabilities", "Prize");
 			if (configuredPrizePercent > 0)
 			{
-				m_PrizeProbability = (float)configuredPrizePercent / 100f;
+				m_PrizeProbability = (float)configuredPrizePercent / PercentToFraction;
 			}
 			float totalRangeWidth = 0f;
 			List<FeedingPrize> prizes;
@@ -88,16 +128,16 @@ namespace RiseAndSwine.Menus
 					GameObject button = Instantiate<GameObject>(m_dessertButtonPrefab);
 					GameObject icon = Instantiate<GameObject>(dessert.GetComponent<Dessert>().prefabIcon);
 					icon.transform.parent = button.transform;
-					icon.transform.localScale = new Vector3(1.75f, 1.75f, 1f);
-					icon.transform.localPosition = new Vector3(0f, 0f, -0.1f);
+					icon.transform.localScale = new Vector3(IconScale, IconScale, 1f);
+					icon.transform.localPosition = new Vector3(0f, 0f, IconDepth);
 					icon.GetComponent<MeshRenderer>().sortingOrder = 1;
 					button.GetComponent<DraggableButton>().Icon = icon;
 					button.GetComponent<DraggableButton>().DragIconPrefab = icon;
-					button.GetComponent<DraggableButton>().DragIconScale = 1.75f;
+					button.GetComponent<DraggableButton>().DragIconScale = IconScale;
 					button.GetComponent<DraggableButton>().DragObject = dessert;
 					Transform partCountTransform = button.transform.Find("PartCount");
 					partCountTransform.GetComponent<TextMeshPro>().text = dessertCount.ToString();
-					partCountTransform.GetComponent<MeshRenderer>().sortingOrder = 3;
+					partCountTransform.GetComponent<MeshRenderer>().sortingOrder = PartCountSortingOrder;
 					button.transform.parent = m_scrollList.transform;
 					m_scrollList.AddButton(button.GetComponent<Widget>());
 				}
@@ -120,7 +160,7 @@ namespace RiseAndSwine.Menus
 			m_defaultExpression = Pig.Expressions.WaitForFood;
 			EventManager.Send(new DragStartedEvent(PartIds.Balloon));
 			m_draggingDessert = true;
-			m_waitForFoodTimer = 1.5f;
+			m_waitForFoodTimer = WaitForFoodSeconds;
 		}
 
 		public void CancelDrag(Widget widget, object targetObject)
@@ -165,7 +205,7 @@ namespace RiseAndSwine.Menus
 				GameObject icon = Instantiate<GameObject>(widget.GetComponent<DraggableButton>().Icon, worldPoint, Quaternion.identity);
 				icon.transform.parent = food.transform;
 				icon.layer = 0;
-				icon.transform.localScale = new Vector3(2.5f, 2.5f, 1f);
+				icon.transform.localScale = new Vector3(FlyingIconScale, FlyingIconScale, 1f);
 				m_dessertInScene = food;
 			}
 		}
@@ -291,7 +331,7 @@ namespace RiseAndSwine.Menus
 										particleBurst = icon.GetComponent<CurrencyParticleBurst>();
 										if (particleBurst != null)
 										{
-											particleBurst.SetBurst(coinAmount, 10f, true);
+											particleBurst.SetBurst(coinAmount, BurstRate, true);
 										}
 									}
 									break;
@@ -320,7 +360,7 @@ namespace RiseAndSwine.Menus
 										particleBurst = icon.GetComponent<CurrencyParticleBurst>();
 										if (particleBurst != null)
 										{
-											particleBurst.SetBurst(scrapAmount, 10f, true);
+											particleBurst.SetBurst(scrapAmount, BurstRate, true);
 										}
 									}
 									break;
@@ -334,7 +374,7 @@ namespace RiseAndSwine.Menus
 								{
 									particleBurst.Burst();
 								}
-							}, 1.3f);
+							}, RewardShowDelay);
 						}
 						else
 						{
@@ -350,7 +390,7 @@ namespace RiseAndSwine.Menus
 							mouthPosition *= m_hudCam.orthographicSize;
 							PlayerProgressBar.Instance.DelayUpdate();
 							int experienceGained = Singleton<PlayerProgress>.Instance.AddExperience(PlayerProgress.ExperienceType.KingBurp);
-							PlayerProgressBar.Instance.AddParticles(mouthPosition, experienceGained, 1.3f, 0f, null);
+							PlayerProgressBar.Instance.AddParticles(mouthPosition, experienceGained, ParticleDuration, 0f, null);
 						}
 					}
 					rewardPrizeType = prize.type;
@@ -398,10 +438,10 @@ namespace RiseAndSwine.Menus
 					GameObject mouthObject = GameObject.FindGameObjectWithTag("KingPigMouth");
 					int junkPrizeIndex = UnityEngine.Random.Range(0, m_JunkPrizes.Length);
 					Vector3 spawnPosition = mouthObject.transform.position;
-					spawnPosition.z = -2f;
+					spawnPosition.z = JunkSpawnDepth;
 					Instantiate<GameObject>(m_JunkPrizes[junkPrizeIndex], spawnPosition, Quaternion.identity);
 				}
-			}, 0.2f);
+			}, JunkSpawnDelay);
 			PlayKingPigExpressionAudioEffect(Pig.Expressions.Burp);
 			yield return StartCoroutine(kingPig.PlayAnimation(Pig.Expressions.Burp, burpTime));
 			kingPig.SetExpression(m_defaultExpression);
@@ -564,7 +604,7 @@ namespace RiseAndSwine.Menus
 					if (m_waitForFoodTimer <= 0f)
 					{
 						PlayKingPigExpressionAudioEffect(Pig.Expressions.WaitForFood);
-						m_waitForFoodTimer = 7f;
+						m_waitForFoodTimer = IdleWaitSeconds;
 					}
 				}
 			}
@@ -599,17 +639,17 @@ namespace RiseAndSwine.Menus
 
 		public GameObject m_BuyButton;
 
-		public float m_InitialScale = 3f;
+		public float m_InitialScale = InitialScale;
 
-		public float m_GrowStepMul = 1.1f;
+		public float m_GrowStepMul = GrowStepMultiplier;
 
 		public float m_GrowStepAdd;
 
-		public float m_GrowLimit = 6f;
+		public float m_GrowLimit = GrowLimit;
 
 		public float m_GrowDuration = 0.5f;
 
-		private float m_CurGrowScale = 3f;
+		private float m_CurGrowScale = InitialScale;
 
 		private float scaleAnimTime = -1f;
 
@@ -626,10 +666,10 @@ namespace RiseAndSwine.Menus
 		private GameObject m_dessertInScene;
 
 		[Range(0f, 1f)]
-		public float m_PrizeProbability = 0.1f;
+		public float m_PrizeProbability = DefaultPrizeProbability;
 
 		[Range(0f, 1f)]
-		public float m_PrizeProbabilityDesktop = 0.25f;
+		public float m_PrizeProbabilityDesktop = DefaultDesktopPrizeProbability;
 
 		public List<FeedingPrize> m_FeedingPrizes = new List<FeedingPrize>();
 
@@ -640,13 +680,13 @@ namespace RiseAndSwine.Menus
 
 		public GameObject[] m_JunkPrizes = new GameObject[0];
 
-		private float m_totalRangeWidth = 100f;
+		private float m_totalRangeWidth = DefaultTotalRangeWidth;
 
-		public float m_IdleTimeout = 5f;
+		public float m_IdleTimeout = IdleTimeout;
 
-		public float m_IdleAnimTimeoutMin = 5f;
+		public float m_IdleAnimTimeoutMin = IdleAnimationTimeoutMin;
 
-		public float m_IdleAnimTimeoutMax = 10f;
+		public float m_IdleAnimTimeoutMax = IdleAnimationTimeoutMax;
 
 		private float m_IdleTime;
 
@@ -669,7 +709,7 @@ namespace RiseAndSwine.Menus
 		public PigExpressionSound[] expressionSounds;
 
 		[HideInInspector]
-		public readonly float KingPigInitialWeight = 100f;
+		public readonly float KingPigInitialWeight = DefaultKingPigWeight;
 
 		private ScrollList m_scrollList;
 

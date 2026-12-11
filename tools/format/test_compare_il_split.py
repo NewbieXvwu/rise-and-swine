@@ -1,7 +1,8 @@
-"""compare_il.py --split end to end on a small repository and hand-made
-compile-input snapshots: what a split may and may not change. The fixtures
-follow GPT's review of the #406/#444 merge (false greens with --split).
-Needs a .NET SDK (csc) and builds SourceProof."""
+"""compare_il.py end to end on a small repository and hand-made compile-input
+snapshots: what a split (--split) may and may not change, and which player
+configurations a comparison builds. The split fixtures follow GPT's review of
+the #406/#444 merge (false greens with --split). Needs a .NET SDK (csc) and
+builds SourceProof."""
 import contextlib
 import glob
 import io
@@ -41,8 +42,29 @@ def compiler():
     return None
 
 
+class ScratchRepository:
+    """A Git repository in the test's scratch folder (cls.repo)."""
+
+    @classmethod
+    def git(cls, *args):
+        return subprocess.run(["git", "-c", "core.hooksPath=/dev/null", *args], cwd=cls.repo, check=True,
+                              capture_output=True, text=True).stdout.strip()
+
+    @staticmethod
+    def write(root, path, text):
+        os.makedirs(os.path.dirname(os.path.join(root, path)), exist_ok=True)
+        with open(os.path.join(root, path), "w", encoding="utf-8") as f:
+            f.write(text)
+
+    @classmethod
+    def commit(cls, label):
+        cls.git("add", "-A")
+        cls.git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", label)
+        return cls.git("rev-parse", "HEAD")
+
+
 @unittest.skipIf(compiler() is None, "no .NET SDK with csc")
-class SplitInputsTest(unittest.TestCase):
+class SplitInputsTest(ScratchRepository, unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.dotnet, cls.csc, cls.corelib = compiler()
@@ -53,6 +75,7 @@ class SplitInputsTest(unittest.TestCase):
         compare_il.ROOT = snapshot_inputs.ROOT = cls.repo
         old_dll, new_dll = cls.plugin("old", 10), cls.plugin("new", 20)
         cls.git("init", "-q")
+        cls.write(cls.repo, "tools/namecheck/expected/player-defines.txt", "# No build script adds defines.\n")
         cls.write(cls.repo, ".editorconfig", "root = true\n\n[Assets/ThirdParty/**.cs]\ngenerated_code = true\n")
         cls.write(cls.repo, GAME, "public static class Vehicle {\n    public static int Power() {\n#if BOOST\n"
                   "        return 2;\n#else\n        return 1;\n#endif\n    }\n"
@@ -92,7 +115,10 @@ class SplitInputsTest(unittest.TestCase):
         # folder, none at all; and one that changes the Editor version.
         cls.version_defines = cls.variant("version defines", lambda: cls.write(cls.repo, ASMDEF, json.dumps(
             {"name": "GamePart", "versionDefines": [{"name": "com.unity.inputsystem", "expression": "1.0", "define": "BOOST"}]})))
-        cls.misplaced = cls.variant("asmdef outside its folder", lambda: cls.git("mv", ASMDEF, "Assets/GamePart.asmdef"))
+        def move_asmdef():
+            os.makedirs(os.path.join(cls.repo, "Assets/Elsewhere"), exist_ok=True)
+            cls.git("mv", ASMDEF, "Assets/Elsewhere/GamePart.asmdef")
+        cls.misplaced = cls.variant("asmdef outside its folder", move_asmdef)
         cls.no_asmdef = cls.variant("no asmdef", lambda: cls.git("rm", "-q", ASMDEF))
         # The H4d split tool (assembly_split.asmdef_text) writes every key, at
         # Unity's default unless the plan says otherwise.
@@ -125,23 +151,6 @@ class SplitInputsTest(unittest.TestCase):
     def tearDownClass(cls):
         compare_il.ROOT, snapshot_inputs.ROOT = cls.old_roots
         shutil.rmtree(cls.scratch, ignore_errors=True)
-
-    @classmethod
-    def git(cls, *args):
-        return subprocess.run(["git", "-c", "core.hooksPath=/dev/null", *args], cwd=cls.repo, check=True,
-                              capture_output=True, text=True).stdout.strip()
-
-    @staticmethod
-    def write(root, path, text):
-        os.makedirs(os.path.dirname(os.path.join(root, path)), exist_ok=True)
-        with open(os.path.join(root, path), "w", encoding="utf-8") as f:
-            f.write(text)
-
-    @classmethod
-    def commit(cls, label):
-        cls.git("add", "-A")
-        cls.git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", label)
-        return cls.git("rev-parse", "HEAD")
 
     @classmethod
     def plugin(cls, label, value):
@@ -293,6 +302,95 @@ class SplitInputsTest(unittest.TestCase):
         self.assertRefused(self.compare("drop", self.split, "--head-inputs", self.split_inputs,
                                         "--drop-attribute", "System.ObsoleteAttribute"),
                            "--split is a proof of its own")
+
+
+
+REPLAY = "Assets/Game/Replay.cs"
+
+
+@unittest.skipIf(compiler() is None, "no .NET SDK with csc")
+class PlayerDefineSetsTest(ScratchRepository, unittest.TestCase):
+    """With --player-dag, the define sets of the player build scripts are built
+    by default (DeepSeek's review of #525): a change only the replay player
+    compiles is a difference, not "0 different"."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.dotnet, cls.csc, cls.corelib = compiler()
+        cls.scratch = tempfile.mkdtemp(prefix="rs-player-sets-test-")
+        cls.repo = os.path.join(cls.scratch, "repo")
+        os.makedirs(cls.repo)
+        cls.old_roots = compare_il.ROOT, snapshot_inputs.ROOT
+        compare_il.ROOT = snapshot_inputs.ROOT = cls.repo
+        cls.git("init", "-q")
+        body = ("public static class Vehicle {{\n    public static int Power() {{\n#if RS_PLAYER_REPLAY\n"
+                "        return {};\n#else\n        return 1;\n#endif\n    }}\n}}\n")
+        cls.write(cls.repo, GAME, body.format(1))
+        cls.write(cls.repo, "tools/namecheck/expected/player-defines.txt", "# header\nMacReplayBuild RS_PLAYER_REPLAY\n")
+        cls.base = cls.commit("base")
+        cls.define_sets = compare_il.player_define_sets((cls.base,))
+        cls.write(cls.repo, GAME, body.format(2))
+        cls.changed_body = cls.commit("change the replay player's body")
+        cls.git("checkout", "--detach", "-q", cls.base)
+        cls.write(cls.repo, REPLAY, "#if RS_PLAYER_REPLAY\npublic static class ReplayOnly { public static int Frames() => 60; }\n#endif\n")
+        cls.new_file = cls.commit("add a file only the replay player compiles")
+        cls.inputs = os.path.join(cls.scratch, "inputs")
+        bee = f"Library/Bee/artifacts/{DAG}.dag"
+        cls.write(cls.inputs, "manifest.json", json.dumps({"rev": cls.base}))
+        cls.write(cls.inputs, f"Library/Bee/{DAG}.dag.json", json.dumps(
+            {"Nodes": [{"Annotation": f"Csc {bee}/Assembly-CSharp.dll", "Action": shlex.join([cls.dotnet, cls.csc, "-noconfig", f"@{bee}/Assembly-CSharp.rsp"])}]}))
+        cls.write(cls.inputs, f"{bee}/Assembly-CSharp.rsp", "\n".join(["-nologo", "-nostdlib+", "-target:library", "-optimize+",
+                                                                      "-out:Assembly-CSharp.dll", f"-reference:{cls.corelib}",
+                                                                      "-define:UNITY_EDITOR", GAME]))
+        # The macOS Mono player whose defines the IL2CPP configurations edit.
+        cls.write(cls.inputs, "Library/Bee/artifacts/200000P.dag/Assembly-CSharp.rsp",
+                  "-define:UNITY_STANDALONE_OSX\n-define:UNITY_STANDALONE\n-define:ENABLE_MONO\n")
+
+    @classmethod
+    def tearDownClass(cls):
+        compare_il.ROOT, snapshot_inputs.ROOT = cls.old_roots
+        shutil.rmtree(cls.scratch, ignore_errors=True)
+
+    def compare(self, label, head, *args):
+        """(exit code or message, output) of compare_il.py --player-dag for the base and head."""
+        argv = ["compare_il.py", "--inputs", self.inputs, "--player-dag", "200000P", "--base", self.base, "--head", head,
+                "--work", os.path.join(self.scratch, label), *args]
+        out = io.StringIO()
+        old = sys.argv
+        sys.argv = argv
+        try:
+            with contextlib.redirect_stdout(out):
+                code = compare_il.main()
+        except SystemExit as e:
+            code = e.code
+        finally:
+            sys.argv = old
+        return code, out.getvalue()
+
+    def assertOnlyTheReplayPlayerDiffers(self, result):
+        code, out = result
+        self.assertEqual(code, 1, out)
+        verdicts = {line.split(":")[0]: line for line in out.splitlines() if ": Assembly-CSharp.dll: " in line}
+        # The checked-in define sets: the replay player's and the others.
+        sets = ["+".join(("macos-il2cpp", *defines)) for defines in self.define_sets]
+        self.assertIn("macos-il2cpp+RS_PLAYER_REPLAY", sets)
+        self.assertEqual(sorted(verdicts), sorted(["editor", "ios-il2cpp", "macos-il2cpp", *sets]), out)
+        for configuration, line in verdicts.items():
+            self.assertEqual("identical" not in line, configuration == "macos-il2cpp+RS_PLAYER_REPLAY", line)
+        self.assertIn(f"{len(verdicts)} assemblies compared, 1 different.", out)
+
+    def test_the_replay_players_body(self):
+        self.assertOnlyTheReplayPlayerDiffers(self.compare("body", self.changed_body))
+
+    def test_a_new_file_only_the_replay_player_compiles(self):
+        self.assertOnlyTheReplayPlayerDiffers(self.compare("new-file", self.new_file))
+
+    def test_leaving_the_define_sets_out_is_refused(self):
+        for label, head in (("body-without", self.changed_body), ("new-file-without", self.new_file)):
+            with self.subTest(label):
+                code, out = self.compare(label, head, "--no-player-define-sets")
+                self.assertIsInstance(code, str, out)
+                self.assertIn("test RS_PLAYER_REPLAY (in Assembly-CSharp), which no compared configuration", code)
 
 
 if __name__ == "__main__":
