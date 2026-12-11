@@ -1,0 +1,280 @@
+# Pieces of the integration Editor's logs of 12-11 for test_reload_flake.py,
+# cut verbatim (only the home folder and the license IDs changed).
+# int-editor.log lines 33402-45594 are the full baked level parity check,
+# which passed.
+# Each piece runs from its === line to the next one.
+=== RUN_START (int-editor.log lines 33402-33420): Pipeline's start of the parity check's run
+[TestResultCollector] Run started: 447 test(s)
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+Unity.Pipeline.Editor.Testing.TestResultCollector:RunStarted (UnityEditor.TestTools.TestRunner.Api.ITestAdaptor) (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Editor/Testing/TestResultCollector.cs:58)
+UnityEditor.TestTools.TestRunner.Api.CallbacksDelegator/<>c__DisplayClass7_0:<RunStarted>b__0 (UnityEditor.TestTools.TestRunner.Api.ICallbacks) (at ./Library/PackageCache/com.unity.test-framework@d6b14513f595/UnityEditor.TestRunner/Api/CallbacksDelegator.cs:42)
+UnityEditor.TestTools.TestRunner.Api.CallbacksDelegator:TryInvokeAllCallbacks (System.Action`1<UnityEditor.TestTools.TestRunner.Api.ICallbacks>) (at ./Library/PackageCache/com.unity.test-framework@d6b14513f595/UnityEditor.TestRunner/Api/CallbacksDelegator.cs:135)
+UnityEditor.TestTools.TestRunner.Api.CallbacksDelegator:RunStarted (NUnit.Framework.Interfaces.ITest) (at ./Library/PackageCache/com.unity.test-framework@d6b14513f595/UnityEditor.TestRunner/Api/CallbacksDelegator.cs:42)
+UnityEngine.Events.InvokableCall`1<NUnit.Framework.Interfaces.ITest>:Invoke (NUnit.Framework.Interfaces.ITest) (at /Users/bokken/build/output/unity/unity/Runtime/Export/UnityEvent/UnityEvent.cs:222)
+UnityEngine.Events.UnityEvent`1<NUnit.Framework.Interfaces.ITest>:Invoke (NUnit.Framework.Interfaces.ITest) (at /Users/bokken/build/output/unity/unity/artifacts/generated/UnityEvent/UnityEvent_1.cs:59)
+UnityEditor.TestTools.TestRunner.TestRun.Tasks.Events.RunStartedInvocationEvent/<Execute>d__0:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@d6b14513f595/UnityEditor.TestRunner/TestRun/Tasks/Events/RunStartedInvocationEvent.cs:15)
+UnityEditor.TestTools.TestRunner.TestRun.TestJobRunner:ExecuteStep () (at ./Library/PackageCache/com.unity.test-framework@d6b14513f595/UnityEditor.TestRunner/TestRun/TestJobRunner.cs:194)
+UnityEditor.TestTools.TestRunner.TestRun.TestJobRunner:ExecuteCallback () (at ./Library/PackageCache/com.unity.test-framework@d6b14513f595/UnityEditor.TestRunner/TestRun/TestJobRunner.cs:129)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions () (at /Users/bokken/build/output/unity/unity/Editor/Mono/EditorApplication.cs:510)
+
+(Filename: ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Editor/Testing/TestResultCollector.cs Line: 58)
+=== FIRST_GAP (int-editor.log lines 33421-33428): from there to its first reload
+
+Unloading 0 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 0 unused Assets / (6.7 KB). Loaded Objects now: 46517.
+Memory consumption went from 2.00 GB to 2.00 GB.
+Total: 47.283125 ms (FindLiveObjects: 2.065708 ms CreateObjectMapping: 1.356667 ms MarkObjects: 42.773875 ms  DeleteObjects: 0.025959 ms)
+
+Thread 0x751bdbf000 may have been prematurely finalized
+SpriteAtlasPacking completed in 0.008711 sec
+=== RELOAD_HEAD (int-editor.log lines 33832-33835): a Play mode entry's reload, up to Pipeline stopping its server
+Reloading assemblies for play mode.
+Reloading assemblies after forced synchronous recompile.
+Begin MonoManager ReloadAssembly
+Pipeline Server stopped
+=== RELOAD_TAIL (int-editor.log lines 33836-33943): the rest of that reload, up to Pipeline resuming the run
+Symbol file LoadedFromMemory is not a mono symbol file
+[MODES] ModeService[none].Initialize
+[MODES] ModeService[none].LoadModes
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Module] License group:
+  Id: XX-XXXX-XXXX-XXXX-XXXX-XXXX
+  Product: Unity Personal
+  Type: ULF
+  Expiration: Unlimited
+[Licensing::Module] License group:
+  Id: 0000000000000-UnityPersXXXX
+  Product: Unity Personal
+  Type: Assigned
+  Expiration: Unlimited
+Native extension for iOS target not found
+Native extension for OSXStandalone target not found
+Start HTTP server: port:7800
+Pipeline: Descriptor written to /Users/maintainer/rise-and-swine-int/Library/Pipeline/.unity-pipeline-port
+ScheduleIndexationOnStartup MainProcess:True IndexOnStartup:True
+Scripting: successfully reloaded assembly
+- Finished resetting the current domain, in  0.779 seconds
+Domain Reload Profiling: 1325ms
+	BeginReloadAssembly (277ms)
+		DisableScriptedObjects (18ms)
+		CreateAndSetChildDomain (136ms)
+	RebuildCommonClasses (6ms)
+	RebuildNativeTypeToScriptingClass (9ms)
+	initialDomainReloadingComplete (49ms)
+	LoadAllAssembliesAndSetupDomain (206ms)
+		LoadAssemblies (72ms)
+		TypeCache.Refresh (5ms)
+		AnalyzeDomain (3ms)
+	FinalizeReload (779ms)
+		SetupLoadedEditorAssemblies (0ms)
+			InitializePlatformSupportModulesInManaged (11ms)
+			BeforeProcessingInitializeOnLoad (67ms)
+			ProcessInitializeOnLoadAttributes (191ms)
+			ProcessInitializeOnLoadMethodAttributes (82ms)
+		AwakeInstancesAfterBackupRestoration (24ms)
+	Serialization: 125ms
+		Read: 93ms, 4295832 bytes
+		Write: 32ms, 4607756 bytes
+
+Asset Pipeline Refresh (id=5a66432ffc3a34301b690d3472a08839): Total: 1.478 seconds - Initiated by StopAssetImportingV2(ForceSynchronousImport | ForceDomainReload)
+	(Values over 0.05ms)
+	Summary:
+		Imports: total=0 (actual=0, local cache=0, cache server=0)
+		Asset DB Process Time: managed=0 ms, native=882 ms
+		Asset DB Callback time: managed=20 ms, native=0 ms
+		Scripting: domain reloads=1, domain reload time=574 ms, compile time=1 ms, other=0 ms
+		Serialization: total=130.116 ms / 8695.4 KB (read=93.167 ms / 4195.1 KB, write=36.949 ms / 4500.3 KB)
+		Project Asset Count: scripts=1122, non-scripts=7773
+		Asset File Changes: new=0, changed=0, moved=0, deleted=0
+		Scan Filter Count: 0
+	InvokePackagesCallback: 1.340ms
+	ApplyChangesToAssetFolders: 0.120ms
+	Collect global state as custom dependencies: 2.147ms
+	CategorizeAssets: 71.359ms
+	CompileScripts: 1.176ms
+	ImportOutOfDateAssets: 784.576ms (781.009ms without children)
+		CollectScriptTypesHashes: 0.697ms
+		ReloadNativeAssets: 1.736ms
+		UnloadImportedAssets: 0.123ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 0.695ms
+		ImportSchedulerStart: 0.985ms
+	PostProcessAllAssets: 20.151ms
+		MonoPostProcessAllAssets: 20.150ms
+			UniversalRenderPipelineGlobalSettingsPostprocessor.OnPostprocessAllAssets 11.061ms
+			SpeedTree9Postprocessor.OnPostprocessAllAssets 0.826ms
+			SyncVS.PostprocessSyncProject 0.619ms
+			RenderPipelineGlobalSettingsPostprocessor.OnPostprocessAllAssets 0.304ms
+			ShaderReflectionAssetPostProcessor.OnPostprocessAllAssets 0.241ms
+			ProjectSettingsPostprocessor.OnPostprocessAllAssets 0.149ms
+			EditModeScopePostprocessor.OnPostprocessAllAssets 0.144ms
+			TerrainToolbarOverlayPostProcessor.OnPostprocessAllAssets 0.133ms
+			ReferencedClipsPostProcessor.OnPostprocessAllAssets 0.128ms
+			WindowAssetPostprocessingWatcher.OnPostprocessAllAssets 0.118ms
+			InputActionAssetPostprocessor.OnPostprocessAllAssets 0.110ms
+			AssetDatabaseCallbacks.OnPostprocessAllAssets 0.088ms
+	GatherAllCurrentPrimaryImportResultRevisions: 0.172ms
+	PersistCurrentRevisions: 0.184ms
+	GenerateScriptTypeHashes: 4.867ms
+	GenerateScriptTypeSerializationHashes: 7.343ms
+	Untracked: 593.967ms
+
+Loaded scene 'Temp/__Backupscenes/0.backup'
+	Deserialize:            0.157 ms
+	Integration:            147.250 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       0.006 ms
+	Total Operation Time:   147.415 ms
+Serialization during EnterPlayMode: 130.24 ms / 8710.7 KB (read 93.22 ms / 4209.9 KB, write 37.03 ms / 4500.8 KB)
+	DomainReload: 125.63 ms / 8694.9 KB (read 93.17 ms / 4195.1 KB, write 32.46 ms / 4499.8 KB)
+[Licensing::Client] Successfully resolved entitlement details
+[PipelineTestRunner] Reattaching result collector after domain reload
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+Unity.Pipeline.Editor.Testing.PipelineTestRunner:CheckForPendingTests () (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Editor/Testing/PipelineTestRunner.cs:473)
+Unity.Pipeline.Editor.Testing.PipelineTestReloader:ResumePendingTests () (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Editor/Testing/PipelineTestReloader.cs:60)
+Unity.Pipeline.Editor.Testing.PipelineTestReloader:CheckForPendingTests () (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Editor/Testing/PipelineTestReloader.cs:34)
+UnityEditor.EditorApplication:Internal_CallDelayFunctions () (at /Users/bokken/build/output/unity/unity/Editor/Mono/EditorApplication.cs:525)
+
+(Filename: ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Editor/Testing/PipelineTestRunner.cs Line: 473)
+
+=== SESSION_START (int-editor.log lines 33944-33948): the start of the Play session after it
+Unloading 50 Unused Serialized files (Serialized files now loaded: 1)
+Unloading 1418 unused Assets / (1.5 MB). Loaded Objects now: 66060.
+Memory consumption went from 2.10 GB to 2.10 GB.
+Total: 15.419583 ms (FindLiveObjects: 2.598459 ms CreateObjectMapping: 1.411334 ms MarkObjects: 9.918333 ms  DeleteObjects: 0.681250 ms)
+
+=== SESSION_END (int-editor.log lines 33806-33822): the end of a Play session, back in Edit mode
+Unloading 2 Unused Serialized files (Serialized files now loaded: 1)
+Unloading 2124 unused Assets / (1.4 MB). Loaded Objects now: 66397.
+Memory consumption went from 2.07 GB to 2.07 GB.
+Total: 27.308625 ms (FindLiveObjects: 2.945000 ms CreateObjectMapping: 1.437458 ms MarkObjects: 20.200792 ms  DeleteObjects: 1.771792 ms)
+
+Thread 0x751bed7000 may have been prematurely finalized
+Unloading 1 Unused Serialized files (Serialized files now loaded: 0)
+Loaded scene 'Temp/__Backupscenes/0.backup'
+	Deserialize:            0.186 ms
+	Integration:            20.388 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       0.007 ms
+	Total Operation Time:   20.583 ms
+Unloading 845 unused Assets / (482.5 KB). Loaded Objects now: 46529.
+Memory consumption went from 2.05 GB to 2.05 GB.
+Total: 42.417084 ms (FindLiveObjects: 1.950458 ms CreateObjectMapping: 1.108875 ms MarkObjects: 38.144459 ms  DeleteObjects: 0.343625 ms)
+
+=== EXIT (int-editor.log lines 33823-33823): the end of the Play mode exit
+Serialization during ExitPlayMode: 0.11 ms / 0.5 KB (read 0.11 ms / 0.5 KB, write 0.00 ms / 0.0 KB)
+=== CURL (int-editor.log lines 33824-33824): the game's network check failing right after it
+Curl error 35: Cert verify failed. Certificate could not be verified (either omitted or unsupported). UnityTls error code: 7
+=== GAP (int-editor.log lines 33825-33831): from there to the next reload
+Unloading 0 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 1 unused Assets / (0.5 KB). Loaded Objects now: 46525.
+Memory consumption went from 2.04 GB to 2.04 GB.
+Total: 43.344666 ms (FindLiveObjects: 1.812292 ms CreateObjectMapping: 1.207125 ms MarkObjects: 39.335041 ms  DeleteObjects: 0.107750 ms)
+
+Thread 0x751ccaf000 may have been prematurely finalized
+SpriteAtlasPacking completed in 0.007228 sec
+=== RUN_END (int-editor.log lines 45574-45594): the run's end
+Saving results to: /Users/maintainer/Library/Application Support/NewbieXvwu/Rise and Swine/TestResults.xml
+[TestResultCollector] Run finished: 1 total, 1 passed, 0 failed
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+Unity.Pipeline.Editor.Testing.TestResultCollector:RunFinished (UnityEditor.TestTools.TestRunner.Api.ITestResultAdaptor) (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Editor/Testing/TestResultCollector.cs:110)
+UnityEditor.TestTools.TestRunner.Api.CallbacksDelegator/<>c__DisplayClass9_0:<RunFinished>b__0 (UnityEditor.TestTools.TestRunner.Api.ICallbacks) (at ./Library/PackageCache/com.unity.test-framework@d6b14513f595/UnityEditor.TestRunner/Api/CallbacksDelegator.cs:55)
+UnityEditor.TestTools.TestRunner.Api.CallbacksDelegator:TryInvokeAllCallbacks (System.Action`1<UnityEditor.TestTools.TestRunner.Api.ICallbacks>) (at ./Library/PackageCache/com.unity.test-framework@d6b14513f595/UnityEditor.TestRunner/Api/CallbacksDelegator.cs:135)
+UnityEditor.TestTools.TestRunner.Api.CallbacksDelegator:RunFinished (NUnit.Framework.Interfaces.ITestResult) (at ./Library/PackageCache/com.unity.test-framework@d6b14513f595/UnityEditor.TestRunner/Api/CallbacksDelegator.cs:55)
+UnityEngine.Events.InvokableCall`1<NUnit.Framework.Interfaces.ITestResult>:Invoke (NUnit.Framework.Interfaces.ITestResult) (at /Users/bokken/build/output/unity/unity/Runtime/Export/UnityEvent/UnityEvent.cs:222)
+UnityEngine.Events.UnityEvent`1<NUnit.Framework.Interfaces.ITestResult>:Invoke (NUnit.Framework.Interfaces.ITestResult) (at /Users/bokken/build/output/unity/unity/artifacts/generated/UnityEvent/UnityEvent_1.cs:59)
+UnityEditor.TestTools.TestRunner.TestRun.Tasks.Events.RunFinishedInvocationEvent/<Execute>d__0:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@d6b14513f595/UnityEditor.TestRunner/TestRun/Tasks/Events/RunFinishedInvocationEvent.cs:24)
+UnityEditor.TestTools.TestRunner.TestRun.TestJobRunner:ExecuteStep () (at ./Library/PackageCache/com.unity.test-framework@d6b14513f595/UnityEditor.TestRunner/TestRun/TestJobRunner.cs:194)
+UnityEditor.TestTools.TestRunner.TestRun.TestJobRunner:ExecuteCallback () (at ./Library/PackageCache/com.unity.test-framework@d6b14513f595/UnityEditor.TestRunner/TestRun/TestJobRunner.cs:129)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions () (at /Users/bokken/build/output/unity/unity/Editor/Mono/EditorApplication.cs:510)
+
+(Filename: ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Editor/Testing/TestResultCollector.cs Line: 110)
+
+=== GAME_ERROR (int-editor.log lines 10429-10444): a game error that a ModLoader Play test expects
+[ModLoader] Active profile format 99 requires updating the game (supported format: 1). Delete '/var/folders/25/gcqfym6x33x90n3dlmnxvj6r0000gn/T/rs-modloader-l2-play-24b850c37c444bfbb34835a1095ac74e/profiles/active.json' to return to vanilla.
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:LogError (object)
+RiseAndSwine.ModLoader.UnityModLog:LogError (string,string) (at Assets/Scripts/ModLoader/ModDiscovery.cs:41)
+RiseAndSwine.ModLoader.ModSessionCoordinator:StartSession (string,RiseAndSwine.ModLoader.ModSessionStartMode,RiseAndSwine.ModLoader.IModSessionStageHandler,RiseAndSwine.ModLoader.IModLog,System.Nullable`1<RiseAndSwine.ModLoader.SemVer>,System.Nullable`1<RiseAndSwine.ModLoader.SemVer>,string,System.Nullable`1<bool>,System.Action`1<string>,System.Func`1<RiseAndSwine.ModLoader.IModSessionStageHandler>) (at Assets/Scripts/ModLoader/ModSessionCoordinator.cs:271)
+RiseAndSwine.ModLoader.ModLoaderRuntime:BeginStartup (string,RiseAndSwine.ModLoader.ModSessionStartMode,RiseAndSwine.ModLoader.IModSessionStageHandler,RiseAndSwine.ModLoader.IModLog,System.Action,System.Func`1<RiseAndSwine.ModLoader.IModSessionStageHandler>) (at Assets/Scripts/ModLoader/ModLoaderRuntime.cs:66)
+RiseAndSwine.ModLoader.ModLoaderRuntime:BeginStartup (string,RiseAndSwine.ModLoader.ModSessionStartMode,System.Func`1<RiseAndSwine.ModLoader.IModSessionStageHandler>) (at Assets/Scripts/ModLoader/ModLoaderRuntime.cs:47)
+RiseAndSwine.Core.ModLoaderBootstrap:RunStartupSequence (System.Action) (at Assets/Scripts/Game/Core/ModLoaderBootstrap.cs:87)
+RiseAndSwine.Core.ModLoaderBootstrap:InitializeAtStartup () (at Assets/Scripts/Game/Core/ModLoaderBootstrap.cs:56)
+
+(Filename: Assets/Scripts/ModLoader/ModDiscovery.cs Line: 41)
+
+=== EXEC_ERRORS (int2-editor.log lines 2534-2589): Pipeline's /api/exec errors in a script recompile's reload
+Pipeline Server stopped
+Failed to handle /api/exec request: Cannot access a disposed object.
+Object name: 'System.Net.HttpListenerResponse'.
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:LogError (object)
+Unity.Pipeline.BasePipelineServer/<HandleExecRequest>d__163:MoveNext () (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Runtime/Common/BasePipelineServer.cs:2699)
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:InvokeMoveNext (object)
+System.Threading.ExecutionContext:RunInternal (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Threading.ExecutionContext:Run (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:Run ()
+System.Threading.Tasks.AwaitTaskContinuation:System.Threading.IThreadPoolWorkItem.ExecuteWorkItem ()
+System.Threading.ThreadPoolWorkQueue:Dispatch ()
+System.Threading._ThreadPoolWaitCallback:PerformWaitCallback ()
+
+(Filename: ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Runtime/Common/BasePipelineServer.cs Line: 2699)
+
+Pipeline: unhandled error serving POST /api/exec: System.ObjectDisposedException: Cannot access a disposed object.
+Object name: 'System.Net.HttpListenerResponse'.
+  at System.Net.HttpListenerResponse.set_StatusCode (System.Int32 value) [0x00013] in <f97614fee1dc4f72b91557c48945c479>:0 
+  at Unity.Pipeline.BasePipelineServer.SendExecResponse (System.Net.HttpListenerResponse response, System.Int32 statusCode, Unity.Pipeline.Models.BaseResponse body, System.String requestJson, System.Boolean verbose, System.Boolean omitNulls, Unity.Pipeline.Models.CommandExecutionRequest request) [0x00014] in ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Runtime/Common/BasePipelineServer.cs:2776 
+  at Unity.Pipeline.BasePipelineServer.HandleExecRequest (System.Net.HttpListenerRequest request, System.Net.HttpListenerResponse response) [0x019b7] in ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Runtime/Common/BasePipelineServer.cs:2700 
+  at Unity.Pipeline.BasePipelineServer.ProcessRequest (System.Net.HttpListenerContext context) [0x00678] in ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Runtime/Common/BasePipelineServer.cs:836 
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:LogError (object)
+Unity.Pipeline.BasePipelineServer/<ProcessRequest>d__105:MoveNext () (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Runtime/Common/BasePipelineServer.cs:869)
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:InvokeMoveNext (object)
+System.Threading.ExecutionContext:RunInternal (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Threading.ExecutionContext:Run (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:Run ()
+System.Threading.Tasks.AwaitTaskContinuation:RunOrScheduleAction (System.Action,bool,System.Threading.Tasks.Task&)
+System.Threading.Tasks.Task:FinishContinuations ()
+System.Threading.Tasks.Task:FinishStageThree ()
+System.Threading.Tasks.Task:FinishStageTwo ()
+System.Threading.Tasks.Task:Finish (bool)
+System.Threading.Tasks.Task:TrySetException (object)
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1<System.Threading.Tasks.VoidTaskResult>:SetException (System.Exception)
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:SetException (System.Exception)
+Unity.Pipeline.BasePipelineServer/<HandleExecRequest>d__163:MoveNext () (at ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Runtime/Common/BasePipelineServer.cs:2700)
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:InvokeMoveNext (object)
+System.Threading.ExecutionContext:RunInternal (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Threading.ExecutionContext:Run (System.Threading.ExecutionContext,System.Threading.ContextCallback,object,bool)
+System.Runtime.CompilerServices.AsyncMethodBuilderCore/MoveNextRunner:Run ()
+System.Threading.Tasks.AwaitTaskContinuation:System.Threading.IThreadPoolWorkItem.ExecuteWorkItem ()
+System.Threading.ThreadPoolWorkQueue:Dispatch ()
+System.Threading._ThreadPoolWaitCallback:PerformWaitCallback ()
+
+(Filename: ./Library/PackageCache/com.unity.pipeline@c0af79690db1/Runtime/Common/BasePipelineServer.cs Line: 869)
+
