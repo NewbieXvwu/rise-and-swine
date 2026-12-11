@@ -96,10 +96,8 @@ public sealed class NameGuards
 			?? Serialization(symbol, compilations, root)
 			?? Data(rename, symbol, compilations, probe)
 			?? Strings(rename, symbol, compilations, root, probe)
-			?? FieldNames(symbol, rename.Old, probe ? null : rename.New, compilations, root)
 			?? InPlayers(symbol, compilations, (player, compilation) => Serialization(player, compilation, root)
-				?? Strings(rename, player, compilation, root, probe)
-				?? FieldNames(player, rename.Old, probe ? null : rename.New, compilation, root));
+				?? Strings(rename, player, compilation, root, probe));
 	}
 
 	// The first refusal of check on the member as each player declares it,
@@ -510,8 +508,8 @@ public sealed class NameGuards
 	// non-public members alike.
 	//
 	// The checks that read the code run on the Editor's compilations and on
-	// each player's (Players); a field the replay lists by name
-	// (FieldNamesOut) is not renamed.
+	// each player's (Players). A field the replay lists by name
+	// (FieldNamesOut) may be renamed: ReplayKeyChanges reports it.
 	public string? CheckAccessor(MemberRename entry, ISymbol symbol, IReadOnlyDictionary<string, CSharpCompilation> compilations, string root)
 	{
 		var type = symbol.ContainingType;
@@ -557,28 +555,60 @@ public sealed class NameGuards
 	}
 
 	// A listed reflection site whose reason starts with this lists fields and
-	// uses their names as data: the replay writes them as JSON keys
-	// (SimIds.Fields, SimAttempt.EventData) and SimWorld.Member finds a
-	// field by the path segment a `get` gives. Listing it says where the
-	// names go, not that they may change: renaming a field it can list is
-	// refused, even with [FormerlySerializedAs] (the JSON would change, and an
-	// old path would find nothing). A field made private keeps its name, so
-	// only a rename is refused.
+	// writes their names out: the replay's describe and get output and its
+	// event log use them as JSON keys (SimIds.Fields, SimAttempt.EventData),
+	// and SimWorld.Member finds a field by the path segment a `get` gives.
+	// Those names are diagnostic output that follows the current field names,
+	// as a debugger's would, not stored data (H5 4c/4d note): renaming a field
+	// such a site lists is allowed, and ReplayKeyChanges lists the keys that
+	// change so the change says so. A field made private keeps its name; the
+	// visibility check (CheckAccessor) still covers a site that lists public
+	// fields only.
 	public const string FieldNamesOut = "[field-names]";
 
-	// Why renaming the field from old (to newName; null for any other name)
-	// would change the names a [field-names] site lists, or null. A site
-	// whose types cannot be told lists the fields of any type its own
-	// assembly or the assemblies it references declare: its objects come
-	// from there (the replay walks the level's objects and their values).
-	private string? FieldNames(ISymbol symbol, string old, string? newName, IReadOnlyDictionary<string, CSharpCompilation> compilations, string root)
+	// One line for every [field-names] site that can list the field of each
+	// entry that renames a field, in the Editor's compilations or a player's:
+	// the replay key that changes, and the site. compilations are all the
+	// projects before the change; an entry with a problem (one that starts
+	// with its member) is left out, as it changes nothing.
+	public List<string> ReplayKeyChanges(IReadOnlyList<MemberRename> entries, IReadOnlyCollection<string> problems,
+		IReadOnlyDictionary<string, CSharpCompilation> compilations, string root)
 	{
-		if (symbol is not IFieldSymbol field || old == newName || field.IsConst)
-			return null;
+		var lines = new List<string>();
+		foreach (var entry in entries)
+		{
+			var newName = entry.Becomes == null ? entry.New : entry.FieldName;
+			if (newName == entry.Old || entry.Becomes is MemberRename.Getter or MemberRename.Setter
+				|| problems.Any(p => p.StartsWith(entry.Member + ":", StringComparison.Ordinal))
+				|| !compilations.TryGetValue(entry.Assembly, out var compilation)
+				|| DocumentationCommentId.GetFirstSymbolForDeclarationId(entry.Member, compilation) is not IFieldSymbol field)
+				continue;
+			var sites = FieldNames(field, compilations, root).ToList();
+			foreach (var (_, players) in Players.Where(p => !ReferenceEquals(p.Compilations, compilations)))
+			{
+				if (players.TryGetValue(entry.Assembly, out var player)
+					&& DocumentationCommentId.GetFirstSymbolForDeclarationId(entry.Member, player) is IFieldSymbol inPlayer
+					&& SymbolEqualityComparer.Default.Equals(inPlayer.ContainingAssembly, player.Assembly))
+					sites.AddRange(FieldNames(inPlayer, players, root));
+			}
+			foreach (var site in sites.Distinct())
+				lines.Add($"{entry.Assembly} {field.ContainingType.ToDisplayString()}.{entry.Old} -> {newName}: {site}");
+		}
+		return lines;
+	}
+
+	// The [field-names] sites that can list the field: a site whose types
+	// cannot be told lists the fields of any type its own assembly or the
+	// assemblies it references declare (the replay walks the level's objects
+	// and their values).
+	private IEnumerable<string> FieldNames(IFieldSymbol field, IReadOnlyDictionary<string, CSharpCompilation> compilations, string root)
+	{
+		if (field.IsConst)
+			yield break;
 		var listed = (ReflectionSites ?? Array.Empty<(string Member, string Call, string Reason)>())
 			.Where(l => l.Reason.StartsWith(FieldNamesOut, StringComparison.Ordinal)).Select(l => (l.Member, l.Call)).ToHashSet();
 		if (listed.Count == 0)
-			return null;
+			yield break;
 		var type = field.ContainingType.OriginalDefinition;
 		foreach (var site in Reflection(compilations, root).Sites)
 		{
@@ -589,10 +619,8 @@ public sealed class NameGuards
 				? site.Reach.Any(t => SymbolEqualityComparer.Default.Equals(t, type))
 				: site.Assembly == null || Visible(site.Assembly, field.ContainingAssembly);
 			if (reaches)
-				return $"{site.Call} at {site.Where} ({site.Member}) lists {(site.Reach == null ? "the fields of any type" : $"{field.ContainingType.Name}'s fields")} "
-					+ $"and uses their names as data (reflection-sites.txt, {FieldNamesOut}): renaming {field.Name} would change them";
+				yield return $"{site.Call} in {site.Member} ({site.Where}) lists {(site.Reach == null ? "the fields of any type" : $"{field.ContainingType.Name}'s fields")}";
 		}
-		return null;
 	}
 
 	// Whether code of from can see the types of assembly: it is that assembly

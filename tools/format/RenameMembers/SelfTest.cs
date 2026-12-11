@@ -221,9 +221,10 @@ internal static class SelfTest
 			new[] { R("F:W.count", "total") }, null, "expression tree", Private),
 		new("the new name in an inactive #if branch", "public class W { int count;\n#if NEVER\n int total;\n#endif\n}", "",
 			new[] { R("F:W.count", "total") }, null, "inactive #if branch", Private),
-		// The replay writes every field's name as a JSON key (SimIds.Fields).
+		// The replay writes every field's name as a JSON key (SimIds.Fields):
+		// the rename is made, and ReplayKeyCases checks that it is reported.
 		new("a field a [field-names] site lists", "public class W { int count; int M() => count; }\n" + FieldLister, "",
-			new[] { R("F:W.count", "total") }, null, "uses their names as data",
+			new[] { R("F:W.count", "total") }, ("public class W { int total; int M() => total; }\n" + FieldLister, ""), null,
 			new NameGuards { ReflectionSites = new[] { (FieldListerMember, FieldListerCall, NameGuards.FieldNamesOut + " replay JSON keys") } }),
 		new("a static field a [field-names] site of instance fields lists", "public class W { static int count; int M() => count; }\n" + FieldLister, "",
 			new[] { R("F:W.count", "total") }, ("public class W { static int total; int M() => total; }\n" + FieldLister, ""), null,
@@ -495,15 +496,16 @@ internal static class SelfTest
 		("a field whose old name is another field's [FormerlySerializedAs]",
 			Fields + "public class Q : UnityEngine.MonoBehaviour { [UnityEngine.Serialization.FormerlySerializedAs(\"speed\")] [UnityEngine.SerializeField] float m_speed; }\n",
 			FieldTools, FieldMapping, Public, null),
-		// The replay lists every field by name (SimIds, [field-names]): a
-		// field may become private under its name, not take another.
+		// The replay lists every field by name (SimIds, [field-names]): its
+		// keys follow the field names, so a renamed field is accepted and
+		// reported (ReplayKeyCases).
 		("a field renamed on a type a [field-names] site lists", Fields + FieldLister, FieldTools,
 			new[] { G("F:P.speed", "Speed", MemberRename.Property, field: "m_speed", serialized: true) },
-			ListedPublic((FieldListerMember, FieldListerCall), NameGuards.FieldNamesOut + " replay JSON keys"), "uses their names as data"),
+			ListedPublic((FieldListerMember, FieldListerCall), NameGuards.FieldNamesOut + " replay JSON keys"), null),
 		("the same, the field keeping its name", Fields + FieldLister, FieldTools, FieldMapping,
 			ListedPublic((FieldListerMember, FieldListerCall), NameGuards.FieldNamesOut + " replay JSON keys"), null),
 		("the same, made private and renamed", Fields + FieldLister, "class T { }", new[] { G("F:P.speed", "m_speed", MemberRename.Private, serialized: true) },
-			ListedPublic((FieldListerMember, FieldListerCall), NameGuards.FieldNamesOut + " replay JSON keys", access: true), "uses their names as data"),
+			ListedPublic((FieldListerMember, FieldListerCall), NameGuards.FieldNamesOut + " replay JSON keys", access: true), null),
 		("the same, made private under its name", Fields + FieldLister, "class T { }", new[] { G("F:P.speed", "speed", MemberRename.Private) },
 			ListedPublic((FieldListerMember, FieldListerCall), NameGuards.FieldNamesOut + " replay JSON keys", access: true), null),
 		// More serializers: JObject.FromObject, and one used as a method group.
@@ -739,6 +741,38 @@ internal static class SelfTest
 		return failures;
 	}
 
+	// The replay keys an accepted field rename changes
+	// (NameGuards.ReplayKeyChanges): one line per [field-names] site that can
+	// list the field, none for a field that keeps its name, a method, a field
+	// the site cannot list or an entry that is refused.
+	private static int ReplayKeyCases(List<MetadataReference> references, CSharpCompilationOptions options)
+	{
+		var failures = 0;
+		var guards = ListedPublic((FieldListerMember, FieldListerCall), NameGuards.FieldNamesOut + " replay JSON keys", access: true);
+		void Expect(string name, string game, MemberRename[] entries, string? key, string[]? problems = null)
+		{
+			var parse = new CSharpParseOptions(LanguageVersion.CSharp10);
+			var compilations = MemberRenamer.Compile(new[]
+			{
+				new Project("Game", new[] { CSharpSyntaxTree.ParseText(Unity, parse, "Unity.cs"), CSharpSyntaxTree.ParseText(game + FieldLister, parse, "Game.cs") },
+					references, Array.Empty<string>(), options),
+			});
+			var lines = guards.ReplayKeyChanges(entries, problems ?? Array.Empty<string>(), compilations, "");
+			var ok = key == null ? lines.Count == 0 : lines.Count == 1 && lines[0].Contains(key, StringComparison.Ordinal) && lines[0].Contains(FieldListerMember, StringComparison.Ordinal);
+			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} replay keys: {name}{(ok ? "" : ": " + (lines.Count == 0 ? "none" : string.Join("; ", lines)))}");
+			failures += ok ? 0 : 1;
+		}
+		Expect("a plain rename", "public class W { int count; }\n", new[] { R("F:W.count", "total") }, "Game W.count -> total");
+		Expect("a static field the site does not list", "public class W { static int count; }\n", new[] { R("F:W.count", "total") }, null);
+		Expect("a field that becomes m_speed and a property", Fields, new[] { G("F:P.speed", "Speed", MemberRename.Property, field: "m_speed", serialized: true) },
+			"Game P.speed -> m_speed");
+		Expect("a field that becomes a property and keeps its name", Fields, FieldMapping, null);
+		Expect("a field made private and renamed", Fields, new[] { G("F:P.speed", "m_speed", MemberRename.Private, serialized: true) }, "Game P.speed -> m_speed");
+		Expect("a method that becomes a getter", Accessors, AccessorMapping, null);
+		Expect("a refused entry", "public class W { int count; }\n", new[] { R("F:W.count", "total") }, null, new[] { "F:W.count: refused" });
+		return failures;
+	}
+
 	public static int Run()
 	{
 		var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
@@ -785,6 +819,7 @@ internal static class SelfTest
 		failures += AccessorCases(references, options);
 		failures += ApplyAccessorCases(references, options);
 		failures += PlayerCases(references, options);
+		failures += ReplayKeyCases(references, options);
 		failures += Overlay();
 		failures += CurvePath();
 		failures += StripCases();

@@ -14,9 +14,15 @@
 # (BindingFlags.Public without NonPublic, no flags, or flags that are not a
 # constant) can see the difference; a reason that starts with
 # [shape-neutral] says why the call cannot, and exempts it. A reason that
-# starts with [field-names] marks a call whose fields' names are data (the
-# replay writes them as JSON keys and finds a field by them): RenameMembers
-# refuses to rename any field it can list, in every mode.
+# starts with [field-names] marks a call that writes the names of the fields
+# it lists out (the replay's describe and get output and its event log use
+# them as JSON keys, and get finds a field by them). Those names are
+# diagnostic output that follows the current field names, as a debugger's
+# does, not stored data: no baseline, save or accepted guide holds one
+# (2026-12-11 game API shaping note). RenameMembers renames such a field and
+# lists the keys that change under "replay keys that change" in
+# check-accessors and apply; a script that reads an old name gets the
+# replay's error naming the type and the field.
 UrpMigration.Set(SerializedObject,string,int)	serialized.FindProperty(name)	URP asset property paths, string constants at the callers in UrpMigration
 UrpMigration.Set(SerializedObject,string,bool)	serialized.FindProperty(name)	URP asset property paths, string constants at the callers in UrpMigration
 PressActionAssetChecks.AnimationEventClash(GameObject,Type)	actionType.GetMethods()	lists every method of an action type to compare with the animation event names of the action's GameObject, which AnimationPlayback, Animation and Animator call by name; an Editor check, it calls nothing
@@ -63,8 +69,8 @@ LevelCompleteCutoverTests.LevelCompleteAndRewardViewNoLongerReadAnimation()	type
 PlaybackEnableOrderTests.SetField(object,string,object)	target.GetType().GetField(name)	test: RewardView private fields are set by literal names to reproduce the parent/child enable order
 PartTutorialCutoverTests.PartAndTutorialScriptsHaveNoAnimationFields()	type.GetFields()	test: checks no serialized Animation fields remain on part/tutorial consumers
 ButtonShakeCutoverTests.ConsumersHaveNoAnimationFields()	type.GetFields()	test: checks no serialized Animation fields remain on ButtonShake consumers
-SimAttempt.EventData(object)	data.GetType().GetFields()	[field-names] every public field of every EventManager event, written to the replay's event log as a JSON key by the field's own name
-SimIds.InstanceFields(Type)	current.GetFields()	[field-names] every instance field of a game value, written as a JSON key by describe and the state records (SimIds.Fields) and found by a get path segment (SimWorld.Member); renaming one would change both
+SimAttempt.EventData(object)	data.GetType().GetFields()	[field-names] every public field of every EventManager event, written to the replay's event log as a JSON key by the field's own name; diagnostic output (guides see no EventManager event's data), renamed with its field
+SimIds.InstanceFields(Type)	current.GetFields()	[field-names] every instance field of a game value, written as a JSON key by describe and get (SimIds.Fields) and found by a get path segment (SimWorld.Member, which fails with the type and the name when none matches); diagnostic output that follows the field names
 SimWorld.EngineProperties(Component,Type)	type.GetProperties()	[shape-neutral] every public property of an engine physics component, for describe; SimIds.IsEngineType ends the walk at the first game type, so no game type's properties are listed
 SimWorld.Member(object,string)	engine.GetProperty(name)	get(id, path) reads a public property of an engine type by the path segment; game-code properties are refused
 LevelBaker.Session.CopyFromTemplate(Component,params string[])	template.FindProperty(path)	Unity serialized property paths of the engine values level data sets (Transform, BoxCollider, Rigidbody, Behaviour, Camera, ParticleSystem), string constants at the callers in LevelBaker
