@@ -61,6 +61,7 @@ namespace RiseAndSwine.ModLoader
 						continue;
 					}
 					string ownerKey = locale + "\n" + key;
+					// The first mod to override a key has no earlier owner.
 					if (m_overrideOwners.TryGetValue(ownerKey, out string previousOwner) && previousOwner != table.ModId)
 					{
 						added.Add("Mods '" + previousOwner + "' and '" + table.ModId + "' both override '" + key + "' in "
@@ -86,7 +87,9 @@ namespace RiseAndSwine.ModLoader
 			for (int index = 0; index < m_tables.Count; index++)
 			{
 				ModLocalizationTable table = m_tables[index];
+				// A mod need not translate every locale, nor have fallback-locale texts.
 				table.TextsByLocale.TryGetValue(locale ?? string.Empty, out IReadOnlyDictionary<string, string> localeTexts);
+				// A mod without fallback-locale texts has no own keys to add here.
 				if (locale != FallbackLocale && table.TextsByLocale.TryGetValue(FallbackLocale, out IReadOnlyDictionary<string, string> fallbackTexts))
 				{
 					foreach (KeyValuePair<string, string> entry in fallbackTexts)

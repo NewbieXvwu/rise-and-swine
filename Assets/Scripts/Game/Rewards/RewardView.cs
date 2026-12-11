@@ -13,6 +13,7 @@ namespace RiseAndSwine.Rewards
 	{
 		private void Awake()
 		{
+			// The part unlock views have no Locked child.
 			if (transform.Find("Locked"))
 			{
 				m_locked = transform.Find("Locked").gameObject;
