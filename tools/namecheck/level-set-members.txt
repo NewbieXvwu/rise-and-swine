@@ -107,8 +107,8 @@ member	OneTimeCollectable	collected	StarBox
 member	PartBox	count	PartBox
 member	PartBox	partType	PartBox
 member	PartBox	tutoPage	PartBox
-member	PointLightSource	minColliderSize	PointLightSource
-member	PointLightSource	size	PointLightSource
+member	PointLightSource	m_minColliderSize	PointLightSource
+member	PointLightSource	m_size	PointLightSource
 member	PositionSerializer	childLocalPositions	PositionSerializer
 member	PositionSerializer	prefab	PositionSerializer
 member	PositionSerializer	prefabCache	PositionSerializer

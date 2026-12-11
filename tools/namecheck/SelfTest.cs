@@ -886,6 +886,81 @@ internal static class SelfTest
 					$"{HiddenMessages.KnownPath}:{next + 6}: {first.Split('\t')[0]} is listed twice");
 			}
 
+			// TestSessions (29): a Play Mode test that starts the game outside
+			// the smoke test assembly, whose tests share a running game.
+			var sessionTests = Path.Combine(fixture, "Assets/Tests/SelfTestSessions");
+			var smokeTests = Path.Combine(sessionTests, "Smoke");
+			var cleanTests = Path.Combine(sessionTests, "Clean");
+			var editTests = Path.Combine(sessionTests, "Edit");
+			const string playModeAsmdef = "{{\n\t\"name\": \"{0}\",\n\t\"optionalUnityReferences\": [\"TestAssemblies\"]\n}}\n";
+			const string editModeAsmdef = "{{\n\t\"name\": \"{0}\",\n\t\"includePlatforms\": [\"Editor\"],\n\t\"precompiledReferences\": [\"nunit.framework.dll\"]\n}}\n";
+			const string goalSupport = "\"RiseAndSwine.TestSupport.GoalAreaTestSupport+Runner, Assembly-CSharp\"";
+			void WriteSessionTests(string smokeName, string smokeBody, string cleanBody, string editBody)
+			{
+				Directory.CreateDirectory(smokeTests);
+				Directory.CreateDirectory(cleanTests);
+				Directory.CreateDirectory(editTests);
+				File.WriteAllText(Path.Combine(smokeTests, smokeName + ".asmdef"), string.Format(playModeAsmdef, smokeName), new UTF8Encoding(false));
+				File.WriteAllText(Path.Combine(smokeTests, "SelfTestSmokeTests.cs"), smokeBody, new UTF8Encoding(false));
+				File.WriteAllText(Path.Combine(cleanTests, "SelfTest.CleanTests.asmdef"), string.Format(playModeAsmdef, "SelfTest.CleanTests"), new UTF8Encoding(false));
+				File.WriteAllText(Path.Combine(cleanTests, "SelfTestCleanTests.cs"), cleanBody, new UTF8Encoding(false));
+				File.WriteAllText(Path.Combine(editTests, "SelfTest.EditTests.asmdef"), string.Format(editModeAsmdef, "SelfTest.EditTests"), new UTF8Encoding(false));
+				File.WriteAllText(Path.Combine(editTests, "SelfTestEditTests.cs"), editBody, new UTF8Encoding(false));
+			}
+			// As in the project, the namespace has a class of the same name.
+			var smokeStarts = "using System;\nusing NUnit.Framework;\nnamespace RiseAndSwine.PlayModeSmokeTests\n{\n\tpublic sealed class PlayModeSmokeTests\n\t{\n"
+				+ "\t\t[UnityEngine.TestTools.UnityTest]\n\t\tpublic System.Collections.IEnumerator Boots()\n\t\t{\n"
+				+ "\t\t\tType.GetType(" + goalSupport + ", true);\n\t\t\tyield return null;\n\t\t}\n\t}\n"
+				+ "\tpublic sealed class PlayModeSmokeAutomationSetup\n\t{\n\t}\n}\n";
+			var editLoads = "using NUnit.Framework;\npublic sealed class SelfTestEditTests\n{\n\t[Test]\n\tpublic void Loads()\n\t{\n"
+				+ "\t\tUnityEngine.SceneManagement.SceneManager.LoadScene(\"SplashScreen\");\n\t}\n}\n";
+			Check(
+				fixture,
+				failures,
+				"start the game in a Play Mode test assembly other than the smoke one: through a TestSupport type's name, a scene load, and a helper that keeps an object",
+				() => WriteSessionTests(TestSessions.SessionAssembly, smokeStarts,
+					"using System;\nusing NUnit.Framework;\nusing UnityEngine;\nnamespace SelfTest\n{\n"
+					+ "\tpublic sealed class SelfTestGoalTests\n\t{\n\t\tprivate const string Support = " + goalSupport + ";\n"
+					+ "\t\t[Test]\n\t\tpublic void Goal()\n\t\t{\n\t\t\tType.GetType(Support, true);\n\t\t}\n\t}\n"
+					+ "\tpublic sealed class SelfTestLoadTests\n\t{\n\t\t[TestCase(1)]\n\t\tpublic void Load(int level)\n\t\t{\n"
+					+ "\t\t\tUnityEngine.SceneManagement.SceneManager.LoadSceneAsync(level);\n\t\t}\n\t}\n"
+					+ "\tpublic sealed class SelfTestKeeper : MonoBehaviour\n\t{\n\t\tprivate void Awake()\n\t\t{\n\t\t\tDontDestroyOnLoad(gameObject);\n\t\t}\n\t}\n"
+					+ "\tpublic sealed class SelfTestKeeperTests\n\t{\n\t\t[NUnit.Framework.TestAttribute]\n\t\tpublic void Keep()\n\t\t{\n"
+					+ "\t\t\tnew GameObject().AddComponent<SelfTestKeeper>();\n\t\t}\n\t}\n}\n",
+					editLoads),
+				() => Directory.Delete(sessionTests, true),
+				"Assets/Tests/SelfTestSessions/Clean/SelfTestCleanTests.cs:6: SelfTestGoalTests starts the game (through GoalAreaTestSupport: ",
+				"Assets/Tests/SelfTestSessions/Clean/SelfTestCleanTests.cs:15: SelfTestLoadTests starts the game (SceneManager.LoadSceneAsync at Assets/Tests/SelfTestSessions/Clean/SelfTestCleanTests.cs:20) in the Play Mode test assembly SelfTest.CleanTests",
+				"Assets/Tests/SelfTestSessions/Clean/SelfTestCleanTests.cs:23: SelfTestKeeper starts the game (DontDestroyOnLoad at ",
+				"Assets/Tests/SelfTestSessions/Clean/SelfTestCleanTests.cs:30: SelfTestKeeperTests starts the game (through SelfTestKeeper: DontDestroyOnLoad at ");
+			CheckClean(
+				fixture,
+				failures,
+				"start the game only in the smoke assembly and in Edit Mode, and name the smoke namespace and a TestSupport type's simple name elsewhere",
+				() => WriteSessionTests(TestSessions.SessionAssembly, smokeStarts,
+					"using NUnit.Framework;\nnamespace SelfTest\n{\n\tpublic sealed class SelfTestCleanTests\n\t{\n"
+					+ "\t\t[Test]\n\t\tpublic void Clean()\n\t\t{\n\t\t\tstring GoalAreaTestSupport = typeof(RiseAndSwine.PlayModeSmokeTests.PlayModeSmokeAutomationSetup).Name;\n"
+					+ "\t\t\tAssert.IsNotNull(GoalAreaTestSupport);\n\t\t\tAssert.IsNotNull(\"GoalAreaTestSupport, Assembly-CSharp\");\n\t\t}\n\t}\n}\n",
+					editLoads),
+				() => Directory.Delete(sessionTests, true));
+			Check(
+				fixture,
+				failures,
+				"rename the smoke test assembly",
+				() => WriteSessionTests("RiseAndSwine.SmokeTests", smokeStarts, "public sealed class SelfTestCleanTests\n{\n}\n", editLoads),
+				() => Directory.Delete(sessionTests, true),
+				$"Assets/Tests/: no Play Mode test assembly is named {TestSessions.SessionAssembly}",
+				"Assets/Tests/SelfTestSessions/Smoke/SelfTestSmokeTests.cs:5: PlayModeSmokeTests starts the game (through GoalAreaTestSupport: ");
+			Check(
+				fixture,
+				failures,
+				"start the game in no smoke test",
+				() => WriteSessionTests(TestSessions.SessionAssembly,
+					"using NUnit.Framework;\nnamespace RiseAndSwine.PlayModeSmokeTests\n{\n\tpublic sealed class SelfTestSmokeTests\n\t{\n\t\t[Test]\n\t\tpublic void Quiet()\n\t\t{\n\t\t}\n\t}\n}\n",
+					"public sealed class SelfTestCleanTests\n{\n}\n", editLoads),
+				() => Directory.Delete(sessionTests, true),
+				$"Assets/Tests/: no test in {TestSessions.SessionAssembly} starts the game");
+
 			// SerializedPropertyPaths (23): the paths given to FindProperty and
 			// FindPropertyRelative, and compared with propertyPath.
 			var propertyProbe = Path.Combine(fixture, ProbeFolder, "SelfTestPropertyProbe.cs");
@@ -1382,6 +1457,25 @@ internal static class SelfTest
 					"  targetComponent: \n  methodToInvoke: OpenSandboxIAP\n  eventToSend:\n"),
 				Restorer(Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab")),
 				"Assets/Prefab/GenericButton.prefab: Button.methodToInvoke was removed with the typed method calls, but this asset still sets it");
+			Check(
+				fixture,
+				failures,
+				"set a removed message string on a Button subclass",
+				// The removed-field rule walks the base chain: a subclass
+				// component is held to Button's removed message strings too.
+				() =>
+				{
+					var kingPigFeedButton = Script(fixture, "KingPigFeedButton.cs");
+					var guid = File.ReadLines(kingPigFeedButton + ".meta")
+						.First(line => line.StartsWith("guid: ", StringComparison.Ordinal))["guid: ".Length..].Trim();
+					File.AppendAllText(
+						Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab"),
+						"--- !u!114 &500\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_GameObject: {fileID: 1967091340660273}\n"
+						+ $"  m_Enabled: 1\n  m_Script: {{fileID: 11500000, guid: {guid}, type: 3}}\n  methodToInvoke: Activate\n",
+						new UTF8Encoding(false));
+				},
+				Restorer(Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab")),
+				"Assets/Prefab/GenericButton.prefab: KingPigFeedButton.methodToInvoke was removed with the typed method calls, but this asset still sets it");
 
 			var uiEvent = Script(fixture, "UIEvent.cs");
 			var eventProperty = Script(fixture, "EventProperty.cs");
@@ -1456,8 +1550,8 @@ internal static class SelfTest
 				"rename a serialized field without FormerlySerializedAs",
 				() => Replace(
 					Script(fixture, "Button.cs"),
-					"private float mouseOverScale = 1.2f;",
-					"private float mouseOverScaleRenamed = 1.2f;"),
+					"private float mouseOverScale = MouseOverScale;",
+					"private float mouseOverScaleRenamed = MouseOverScale;"),
 				Restorer(Script(fixture, "Button.cs")),
 				"Button.mouseOverScale is not a serialized field");
 
@@ -1833,22 +1927,22 @@ internal static class SelfTest
 			Check(
 				fixture,
 				failures,
-				"insert a BasePart.PartType member",
+				"insert a LegacyPartType member",
 				() => Replace(basePart, "\t\tBalloon = 1,\n", "\t\tBalloon = 1,\n\t\tInserted = 50,\n"),
 				Restorer(basePart),
 				"part-types string \"Inserted = 50\" is new",
-				"gameprogress string \"enum BasePart.PartType: Inserted\" is new",
+				"gameprogress string \"enum LegacyPartType: Inserted\" is new",
 				// a new part integer needs a row in the frozen table
-				"BasePart.PartType.Inserted has no row in LegacyPartIds");
+				"LegacyPartType.Inserted has no row in LegacyPartIds");
 			Check(
 				fixture,
 				failures,
-				"renumber a BasePart.PartType member",
+				"renumber a LegacyPartType member",
 				() => Replace(basePart, "\t\tBalloons2 = 2,\n", "\t\tBalloons2 = 50,\n"),
 				Restorer(basePart),
 				"part-types string \"Balloons2 = 50\" is new",
 				"part-types.txt: \"Balloons2 = 2\" is listed but no longer used",
-				"LegacyPartIds row 2 Balloons2: BasePart.PartType.Balloons2 is 50");
+				"LegacyPartIds row 2 Balloons2: LegacyPartType.Balloons2 is 50");
 
 			var legacyPartIds = Script(fixture, "LegacyPartIds.cs");
 			Check(
@@ -1874,7 +1968,7 @@ internal static class SelfTest
 				"delete a LegacyPartIds row",
 				() => Replace(legacyPartIds, "new Row(2, \"Balloons2\", \"rs:balloons_2\"),\n", ""),
 				Restorer(legacyPartIds),
-				"BasePart.PartType.Balloons2 has no row in LegacyPartIds",
+				"LegacyPartType.Balloons2 has no row in LegacyPartIds",
 				"legacy-part-ids.txt: \"2 Balloons2 rs:balloons_2\" is not a row of LegacyPartIds");
 			Check(
 				fixture,
@@ -1888,16 +1982,16 @@ internal static class SelfTest
 			Check(
 				fixture,
 				failures,
-				"give BasePart.PartType.MAX a LegacyPartIds row",
+				"give LegacyPartType.MAX a LegacyPartIds row",
 				() => Replace(legacyPartIds, "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\n", "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\nnew Row(49, \"MAX\", \"rs:max\"),\n"),
 				Restorer(legacyPartIds),
-				"BasePart.PartType.MAX is not a part and has no row",
+				"LegacyPartType.MAX is not a part and has no row",
 				"LegacyPartIds row \"49 MAX rs:max\" is not in");
 			Check(
 				fixture,
 				failures,
 				"compute a LegacyPartIds row",
-				() => Replace(legacyPartIds, "new Row(4, \"Fan\", \"rs:fan\")", "new Row(4, nameof(BasePart.PartType.Fan), \"rs:fan\")"),
+				() => Replace(legacyPartIds, "new Row(4, \"Fan\", \"rs:fan\")", "new Row(4, nameof(LegacyPartType.Fan), \"rs:fan\")"),
 				Restorer(legacyPartIds),
 				"a LegacyPartIds row must be written as literals");
 			Check(
@@ -2012,17 +2106,17 @@ internal static class SelfTest
 				failures,
 				"declare a PartIds class in another namespace and file",
 				() => File.WriteAllText(boundaryProbe, (partIdsNamespace.Length == 0 ? "" : $"using {partIdsNamespace};\n") +
-					"namespace Elsewhere\n{\n\tinternal static class PartIds\n\t{\n\t}\n\tinternal static class Laundered\n\t{\n\t\tprivate static bool IsBalloon(BasePart.PartType type) => type == BasePart.PartType.Balloon;\n\t}\n}\n", new UTF8Encoding(false)),
+					"namespace Elsewhere\n{\n\tinternal static class PartIds\n\t{\n\t}\n\tinternal static class Laundered\n\t{\n\t\tprivate static bool IsBalloon(LegacyPartType type) => type == LegacyPartType.Balloon;\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(boundaryProbe),
-				"SelfTestBoundaryProbe.cs:", "references BasePart.PartType (2 in the file, 0 allowed");
+				"SelfTestBoundaryProbe.cs:", "references LegacyPartType outside its boundary (2 in the file)");
 			Check(
 				fixture,
 				failures,
 				"add a second top-level type to a boundary file",
 				() => File.AppendAllText(partIds, InNamespace(partIdsNamespace,
-					"internal static class Laundered\n{\n\tprivate static bool IsBalloon(BasePart.PartType type) => type == BasePart.PartType.Balloon;\n}\n")),
+					"internal static class Laundered\n{\n\tprivate static bool IsBalloon(LegacyPartType type) => type == LegacyPartType.Balloon;\n}\n")),
 				Restorer(partIds),
-				"a BasePart.PartType boundary file must declare " + (partIdsNamespace.Length == 0 ? "" : partIdsNamespace + ".") + "PartIds and no other top-level type",
+				"a LegacyPartType boundary file must declare " + (partIdsNamespace.Length == 0 ? "" : partIdsNamespace + ".") + "PartIds and no other top-level type",
 				"/PartIds.cs:");
 			if (partIdsNamespace.Length > 0)
 			{
@@ -2032,14 +2126,14 @@ internal static class SelfTest
 					"move a boundary type to another namespace",
 					() => Replace(partIds, "namespace " + partIdsNamespace + "\n", "namespace SelfTest.Elsewhere\n"),
 					Restorer(partIds),
-					"a BasePart.PartType boundary file must declare " + partIdsNamespace + ".PartIds and no other top-level type, but declares SelfTest.Elsewhere.PartIds",
+					"a LegacyPartType boundary file must declare " + partIdsNamespace + ".PartIds and no other top-level type, but declares SelfTest.Elsewhere.PartIds",
 					"/PartIds.cs:");
 			}
 			CheckClean(
 				fixture,
 				failures,
-				"nest a type that names BasePart.PartType in a boundary type",
-				() => Replace(partIds, "public static class PartIds\n{\n", "public static class PartIds\n{\n\tprivate static class Nested\n\t{\n\t\tprivate static readonly BasePart.PartType s_type;\n\t}\n"),
+				"nest a type that names LegacyPartType in a boundary type",
+				() => Replace(partIds, "public static class PartIds\n{\n", "public static class PartIds\n{\n\tprivate static class Nested\n\t{\n\t\tprivate static readonly LegacyPartType s_type;\n\t}\n"),
 				Restorer(partIds));
 
 			var lootCrateType = Script(fixture, "LootCrateType.cs");
@@ -2098,8 +2192,8 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"make a SaveName in LegacyPartIds outside its SaveName methods",
-				() => Replace(legacyPartIds, "\t\tpublic static SaveName SaveName(BasePart.PartType type)\n",
-					"\t\tprivate static SaveName Laundered() => new SaveName(\"part\");\n\n\t\tpublic static SaveName SaveName(BasePart.PartType type)\n"),
+				() => Replace(legacyPartIds, "\t\tpublic static SaveName SaveName(LegacyPartType type)\n",
+					"\t\tprivate static SaveName Laundered() => new SaveName(\"part\");\n\n\t\tpublic static SaveName SaveName(LegacyPartType type)\n"),
 				Restorer(legacyPartIds),
 				"`new SaveName(\"part\")` makes a SaveName outside a name table's Of or LegacyPartIds.SaveName");
 			// Another overload of the same name is not a part's save name: it
@@ -2108,8 +2202,8 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"add a LegacyPartIds.SaveName overload that takes text",
-				() => Replace(legacyPartIds, "\t\tpublic static SaveName SaveName(BasePart.PartType type)\n",
-					"\t\tinternal static SaveName SaveName(string text) => new SaveName(text);\n\n\t\tpublic static SaveName SaveName(BasePart.PartType type)\n"),
+				() => Replace(legacyPartIds, "\t\tpublic static SaveName SaveName(LegacyPartType type)\n",
+					"\t\tinternal static SaveName SaveName(string text) => new SaveName(text);\n\n\t\tpublic static SaveName SaveName(LegacyPartType type)\n"),
 				Restorer(legacyPartIds),
 				"`new SaveName(text)` makes a SaveName outside a name table's Of or LegacyPartIds.SaveName");
 			// A part key's call sites pass LegacyPartIds.SaveName, which the
@@ -2197,7 +2291,7 @@ internal static class SelfTest
 			Check(
 				fixture,
 				failures,
-				"store 49 (BasePart.PartType.MAX) as a blueprint part",
+				"store 49 (LegacyPartType.MAX) as a blueprint part",
 				() => Replace(blueprint, "partType=\"16\"", "partType=\"49\""),
 				Restorer(blueprint),
 				"c1.bytes:4: ", "partType=\"49\" is not a part");
@@ -2221,34 +2315,52 @@ internal static class SelfTest
 			Check(
 				fixture,
 				failures,
-				"name BasePart.PartType in a new file, also through an alias",
+				"name LegacyPartType in a new file, also through an alias",
 				() => File.WriteAllText(partTypeProbe, InNamespace(NamespacePrefix(basePart).TrimEnd('.'),
-					"using Kind = BasePart.PartType;\npublic class SelfTestPartTypeProbe\n{\n\tprivate BasePart.PartType m_type;\n\tprivate bool IsPig() => m_type == Kind.Pig;\n}\n"), new UTF8Encoding(false)),
+					"using Kind = LegacyPartType;\npublic class SelfTestPartTypeProbe\n{\n\tprivate LegacyPartType m_type;\n\tprivate bool IsPig() => m_type == Kind.Pig;\n}\n"), new UTF8Encoding(false)),
 				() => File.Delete(partTypeProbe),
-				"SelfTestPartTypeProbe.cs:", "references BasePart.PartType (3 in the file, 0 allowed by tools/namecheck/known-part-type-uses.txt)");
+				"SelfTestPartTypeProbe.cs:", "references LegacyPartType outside its boundary (3 in the file); only the files tools/namecheck/known-part-type-uses.txt lists may");
 			Check(
 				fixture,
 				failures,
-				"name BasePart.PartType only in Editor code and in nameof",
+				"name LegacyPartType only in Editor code and in nameof",
 				() => File.WriteAllText(partTypeProbe, InNamespace(NamespacePrefix(basePart).TrimEnd('.'),
-					"public class SelfTestPartTypeProbe\n{\n#if UNITY_EDITOR\n\tprivate BasePart.PartType m_type;\n#endif\n\tprivate string m_name = nameof(BasePart.PartType);\n}\n"), new UTF8Encoding(false)),
+					"public class SelfTestPartTypeProbe\n{\n#if UNITY_EDITOR\n\tprivate LegacyPartType m_type;\n#endif\n\tprivate string m_name = nameof(LegacyPartType);\n}\n"), new UTF8Encoding(false)),
 				() => File.Delete(partTypeProbe),
-				"SelfTestPartTypeProbe.cs:", "references BasePart.PartType (2 in the file, 0 allowed by tools/namecheck/known-part-type-uses.txt)");
+				"SelfTestPartTypeProbe.cs:", "references LegacyPartType outside its boundary (2 in the file)");
+			// Neither file spells the name, so the quick test for it in the
+			// file's text must not skip them.
+			Check(
+				fixture,
+				failures,
+				"name LegacyPartType through Unicode escapes and a character reference",
+				() => File.WriteAllText(partTypeProbe, InNamespace(NamespacePrefix(basePart).TrimEnd('.'),
+					"/// <summary>Takes a <see cref=\"Legacy&#80;artType\"/>.</summary>\npublic class SelfTestPartTypeProbe\n{\n\tprivate Legacy\\u0050artType m_type;\n\tprivate Legacy\\U00000050artType m_other;\n}\n"), new UTF8Encoding(false)),
+				() => File.Delete(partTypeProbe),
+				"SelfTestPartTypeProbe.cs:", "references LegacyPartType outside its boundary (3 in the file)");
+			Check(
+				fixture,
+				failures,
+				"name LegacyPartType in documentation crefs",
+				() => File.WriteAllText(partTypeProbe, InNamespace(NamespacePrefix(basePart).TrimEnd('.'),
+					"/// <summary>Takes a <see cref=\"LegacyPartType\"/> and a <see cref=\"LegacyPartType.Pig\"/>.</summary>\npublic class SelfTestPartTypeProbe\n{\n}\n"), new UTF8Encoding(false)),
+				() => File.Delete(partTypeProbe),
+				"SelfTestPartTypeProbe.cs:", "references LegacyPartType outside its boundary (2 in the file)");
 			CheckClean(
 				fixture,
 				failures,
-				"name another type PartType and use CustomPartInfo.PartType",
-				() => File.WriteAllText(partTypeProbe, "public class SelfTestPartTypeProbe\n{\n\tpublic enum PartType { Pig }\n\tprivate PartType m_type = PartType.Pig;\n}\n", new UTF8Encoding(false)),
+				"name other types PartType and LegacyPartType",
+				() => File.WriteAllText(partTypeProbe, "public class SelfTestPartTypeProbe\n{\n\tpublic enum PartType { Pig }\n\tpublic enum LegacyPartType { Pig }\n"
+					+ "\tprivate PartType m_type = PartType.Pig;\n\tprivate LegacyPartType m_other = LegacyPartType.Pig;\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(partTypeProbe));
-			var gameData = Script(fixture, "GameData.cs");
-			int gameDataUses = ListedPartTypeUses(fixture, gameData);
+			int gameProgressUses = ListedPartTypeUses(fixture, gameProgress);
 			Check(
 				fixture,
 				failures,
-				"remove a use of BasePart.PartType without shrinking the list",
-				() => Replace(gameData, "public GameObject GetPart(BasePart.PartType type)", "public GameObject GetPart(int type)"),
-				Restorer(gameData),
-				"known-part-type-uses.txt: Assets/Scripts/", $"GameData.cs {gameDataUses} → {gameDataUses - 1}; update the list");
+				"remove a use of LegacyPartType without shrinking the list",
+				() => Replace(gameProgress, "public static int GetSandboxPartCount(LegacyPartType part)", "public static int GetSandboxPartCount(int part)"),
+				Restorer(gameProgress),
+				"known-part-type-uses.txt: Assets/Scripts/", $"GameProgress.cs {gameProgressUses} → {gameProgressUses - 1}; update the list");
 			CheckPartTypeUsesAgainstBase(fixture, failures, partTypeProbe, NamespacePrefix(basePart).TrimEnd('.'));
 			CheckModdingApi(fixture, failures);
 			CheckThirdPartyFilesAgainstBase(fixture, failures);
@@ -2923,6 +3035,85 @@ internal static class SelfTest
 		CheckSaveKeySources(root, failures);
 		CheckSilentLookups(root, failures);
 		CheckEventOwners(root, failures);
+		CheckSingletonSpelling(Path.Combine(root, "singleton-spelling"), failures);
+	}
+
+	private static void CheckSingletonSpelling(string root, List<string> failures)
+	{
+		var scripts = Path.Combine(root, "Assets/Scripts");
+		Directory.CreateDirectory(Path.Combine(scripts, "Vendor"));
+		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Scripts/Vendor/**.cs]\ngenerated_code\t= true\n");
+		File.WriteAllText(Path.Combine(scripts, "Singleton.cs"), """
+			using UnityEngine;
+			namespace Core
+			{
+				public class Singleton<T> : MonoBehaviour where T : MonoBehaviour
+				{
+					public static T Instance => instance;
+					public static bool IsInstantiated() => instance != null;
+					protected static T instance;
+				}
+				public class GameManager : Singleton<GameManager>
+				{
+					public int Level;
+					private void Awake() { Singleton<GameManager>.instance = this; }
+				}
+				public class Runner : Singleton<Runner> { public new static Runner Instance => null; }
+			}
+			""");
+		var probe = Path.Combine(scripts, "Probe.cs");
+		File.WriteAllText(probe, """
+			using Core;
+			using UnityEngine;
+			public class Probe : MonoBehaviour
+			{
+				// Singleton<GameManager>.Instance in a comment is not code.
+				private string m_text = "Singleton<GameManager>.Instance";
+				private int Short() => GameManager.Instance.Level + (GameManager.IsInstantiated() ? 1 : 0);
+				private Runner Hidden() => Singleton<Runner>.Instance;
+				private T Generic<T>() where T : MonoBehaviour => Singleton<T>.Instance;
+				private string Name() => nameof(Singleton<GameManager>.Instance);
+				private int Long() => Singleton<GameManager>.Instance.Level;
+			#if UNITY_IOS
+				private bool Ios() => Core.Singleton<GameManager>.IsInstantiated();
+			#endif
+			}
+			""");
+		File.WriteAllText(Path.Combine(scripts, "Vendor/Vendored.cs"), "public class Vendored { private object M() => Core.Singleton<Core.GameManager>.Instance; }");
+		StyleChecks.Git(root, "init", "-q");
+		Commit(root, "Probe");
+
+		var problems = new List<string>();
+		SingletonSpellingChecks.Run(root, problems, enforced: true);
+		s_breakages++;
+		var expected = new[]
+		{
+			"Assets/Scripts/Probe.cs:11: write Singleton<GameManager>.Instance as GameManager.Instance",
+			"Assets/Scripts/Probe.cs:13: write Core.Singleton<GameManager>.IsInstantiated as GameManager.IsInstantiated",
+		};
+		if (problems.Count != expected.Length || !expected.All(needle => problems.Any(problem => problem.StartsWith(needle, StringComparison.Ordinal))))
+		{
+			failures.Add($"singleton spelling: expected exactly the long spellings on lines 11 and 13 (#if UNITY_IOS); got {string.Join(" | ", problems)}");
+		}
+
+		// Explicitly off, so the pass's PR only flips Enforced.
+		var off = new List<string>();
+		SingletonSpellingChecks.Run(root, off, enforced: false);
+		s_cleanChanges++;
+		if (off.Count != 0)
+		{
+			failures.Add($"singleton spelling: with the rule off nothing is an error; got {string.Join(" | ", off)}");
+		}
+
+		File.WriteAllText(probe, File.ReadAllText(probe).Replace("Singleton<GameManager>.Instance.Level", "GameManager.Instance.Level")
+			.Replace("Core.Singleton<GameManager>.IsInstantiated()", "GameManager.IsInstantiated()"));
+		var clean = new List<string>();
+		SingletonSpellingChecks.Run(root, clean, enforced: true);
+		s_cleanChanges++;
+		if (clean.Count != 0)
+		{
+			failures.Add($"singleton spelling: the short spellings and the sites the pass keeps must pass; got {string.Join(" | ", clean)}");
+		}
 	}
 
 	// Silent lookups (SilentLookups): each lookup whose miss runs no log, no
@@ -4438,8 +4629,10 @@ internal static class SelfTest
 	}
 
 	// known-part-type-uses.txt against a Git base: raising a count over the
-	// base's fails even when the code has the uses it lists; a moved file
-	// keeps its allowance; a deleted file's row is stale.
+	// base's fails even when the code has the uses it lists; the boundary is
+	// fixed, so --update-snapshots neither adds a file nor raises a count, and
+	// every entry needs its reason; a moved file keeps its allowance; a
+	// deleted file's row is stale.
 	private static void CheckPartTypeUsesAgainstBase(string fixture, List<string> failures, string partTypeProbe, string partTypeNamespace)
 	{
 		if (!FirstWorker(PartTypeGroup))
@@ -4447,10 +4640,10 @@ internal static class SelfTest
 			return;
 		}
 		var list = Path.Combine(fixture, PartTypeUses.ListPath);
-		var gameData = Path.GetRelativePath(fixture, Script(fixture, "GameData.cs")).Replace('\\', '/');
-		const string moved = "Assets/Scripts/NameCheckMoved/GameData.cs";
+		var gameProgress = Path.GetRelativePath(fixture, Script(fixture, "GameProgress.cs")).Replace('\\', '/');
+		const string moved = "Assets/Scripts/NameCheckMoved/GameProgress.cs";
 		var restoreList = Restorer(list);
-		RunGit(fixture, "add", PartTypeUses.ListPath, gameData, gameData + ".meta");
+		RunGit(fixture, "add", PartTypeUses.ListPath, gameProgress, gameProgress + ".meta");
 		RunGit(fixture, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
 			"-c", "commit.gpgsign=false", "commit", "-qm", "Part type uses");
 		List<string> Run(bool update = false)
@@ -4469,20 +4662,46 @@ internal static class SelfTest
 		}
 		try
 		{
-			File.WriteAllText(partTypeProbe, InNamespace(partTypeNamespace, "public class SelfTestPartTypeProbe\n{\n\tprivate BasePart.PartType m_type;\n}\n"), new UTF8Encoding(false));
-			File.AppendAllText(list, ProbeFolder + "/SelfTestPartTypeProbe.cs|1\n");
+			File.WriteAllText(partTypeProbe, InNamespace(partTypeNamespace, "public class SelfTestPartTypeProbe\n{\n\tprivate LegacyPartType m_type;\n}\n"), new UTF8Encoding(false));
+			File.AppendAllText(list, ProbeFolder + "/SelfTestPartTypeProbe.cs|1|a probe\n");
 			Expect("raise the list over the base's", Run(),
-				$"{PartTypeUses.ListPath}: the list grew for {ProbeFolder}/SelfTestPartTypeProbe.cs (0 → 1); it may only shrink");
+				$"{PartTypeUses.ListPath}: the list grew for {ProbeFolder}/SelfTestPartTypeProbe.cs (0 → 1); the boundary does not grow");
 			File.Delete(partTypeProbe);
 			restoreList();
 
-			File.Delete(Path.Combine(fixture, gameData));
-			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameData} {ListedPartTypeUses(fixture, gameData)} → 0; update the list");
-			RunGit(fixture, "checkout", "-q", "--", gameData);
+			var listed = File.ReadAllText(list);
+			File.WriteAllText(partTypeProbe, InNamespace(partTypeNamespace, "public class SelfTestPartTypeProbe\n{\n\tprivate LegacyPartType m_type;\n}\n"), new UTF8Encoding(false));
+			Expect("update the list with a use outside the boundary", Run(update: true),
+				$"SelfTestPartTypeProbe.cs:{(partTypeNamespace.Length == 0 ? 3 : 5)}: references LegacyPartType outside its boundary (1 in the file)");
+			if (File.ReadAllText(list) != listed)
+			{
+				failures.Add("part type uses: --update-snapshots added a file outside the boundary to the list");
+			}
+			File.Delete(partTypeProbe);
+
+			var gameProgressUses = ListedPartTypeUses(fixture, gameProgress);
+			Replace(Path.Combine(fixture, gameProgress), "public static int GetSandboxPartCount(LegacyPartType part)", "public static int GetSandboxPartCount(LegacyPartType part, LegacyPartType extra = LegacyPartType.Pig)");
+			var raised = Run(update: true);
+			s_breakages++;
+			if (raised.Count == 0 || raised.Any(p => !p.Contains($"references LegacyPartType ({gameProgressUses + 2} in the file, {gameProgressUses} allowed by", StringComparison.Ordinal))
+				|| File.ReadAllText(list) != listed)
+			{
+				failures.Add($"part type uses: --update-snapshots with more uses in a listed file must keep its count and report them; got: {string.Join(" | ", raised)}");
+			}
+			RunGit(fixture, "checkout", "-q", "--", gameProgress);
+
+			File.AppendAllText(list, "Assets/Scripts/SelfTestNoReason.cs|1\n");
+			Expect("list a file without a reason", Run(),
+				$"{PartTypeUses.ListPath}: invalid or duplicate entry (path|count|reason): Assets/Scripts/SelfTestNoReason.cs|1");
+			restoreList();
+
+			File.Delete(Path.Combine(fixture, gameProgress));
+			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameProgress} {ListedPartTypeUses(fixture, gameProgress)} → 0; update the list");
+			RunGit(fixture, "checkout", "-q", "--", gameProgress);
 
 			Directory.CreateDirectory(Path.Combine(fixture, Path.GetDirectoryName(moved)!));
-			RunGit(fixture, "mv", gameData, moved);
-			RunGit(fixture, "mv", gameData + ".meta", moved + ".meta");
+			RunGit(fixture, "mv", gameProgress, moved);
+			RunGit(fixture, "mv", gameProgress + ".meta", moved + ".meta");
 			Run(update: true);
 			s_cleanChanges++;
 			if (Run() is { Count: > 0 } afterMove)
@@ -4493,7 +4712,7 @@ internal static class SelfTest
 		finally
 		{
 			File.Delete(partTypeProbe);
-			// Back to the commit: GameData.cs at its path, the list as it was.
+			// Back to the commit: GameProgress.cs at its path, the list as it was.
 			RunGit(fixture, "reset", "-q", "--hard");
 			var movedFolder = Path.Combine(fixture, Path.GetDirectoryName(moved)!);
 			if (Directory.Exists(movedFolder))
@@ -4510,32 +4729,48 @@ internal static class SelfTest
 		var splitPart = Path.Combine(fixture, ProbeFolder, "SelfTestSplitProbe.Part.cs");
 		string Probe(string modifier, string prefix, int uses) => InNamespace(partTypeNamespace,
 			$"public {modifier}class SelfTestSplitProbe\n{{\n"
-			+ string.Concat(Enumerable.Range(0, uses).Select(i => $"\tprivate BasePart.PartType m_{prefix}{i};\n")) + "}\n");
+			+ string.Concat(Enumerable.Range(0, uses).Select(i => $"\tprivate LegacyPartType m_{prefix}{i};\n")) + "}\n");
+		// The boundary is fixed: --update-snapshots never adds a file, so the
+		// split's own entries are written by hand, as a reviewer adds them to
+		// the baseline commit.
+		void SetSplitList(int splitCount, int partCount)
+		{
+			var lines = File.ReadAllLines(list)
+				.Where(line => !line.StartsWith(ProbeFolder + "/SelfTestSplitProbe", StringComparison.Ordinal))
+				.ToList();
+			lines.Add($"{ProbeFolder}/SelfTestSplitProbe.cs|{splitCount}|a partial split probe");
+			if (partCount > 0)
+			{
+				lines.Add($"{ProbeFolder}/SelfTestSplitProbe.Part.cs|{partCount}|a partial split probe");
+			}
+			File.WriteAllLines(list, lines, new UTF8Encoding(false));
+		}
 		try
 		{
 			File.WriteAllText(split, Probe("", "a", 2), new UTF8Encoding(false));
-			Run(update: true);
+			SetSplitList(2, 0);
 			RunGit(fixture, "add", PartTypeUses.ListPath, Path.GetRelativePath(fixture, split));
 			RunGit(fixture, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
 				"-c", "commit.gpgsign=false", "commit", "-qm", "Split probe");
 			File.WriteAllText(split, Probe("partial ", "a", 1), new UTF8Encoding(false));
 			File.WriteAllText(splitPart, Probe("partial ", "b", 1), new UTF8Encoding(false));
 			Run(update: true);
+			SetSplitList(1, 1);
 			s_cleanChanges++;
 			if (Run() is { Count: > 0 } afterSplit)
 			{
 				failures.Add($"part type uses: a partial split should move its allowance to the part: {string.Join(" | ", afterSplit)}");
 			}
 			File.WriteAllText(splitPart, Probe("partial ", "b", 2), new UTF8Encoding(false));
-			Run(update: true);
+			SetSplitList(1, 2);
 			Expect("grow the files of a partial type together", Run(),
-				$"the list grew for {ProbeFolder}/SelfTestSplitProbe.Part.cs (0 → 2); it may only shrink (the files of its partial type");
+				$"{PartTypeUses.ListPath}: the list grew for {ProbeFolder}/SelfTestSplitProbe.Part.cs (0 → 2); the boundary does not grow (the files of its partial type");
 			File.WriteAllText(split, Probe("", "a", 1), new UTF8Encoding(false));
-			File.WriteAllText(splitPart, InNamespace(partTypeNamespace, "public class SelfTestOtherProbe\n{\n\tprivate BasePart.PartType m_b0;\n}\n"),
+			File.WriteAllText(splitPart, InNamespace(partTypeNamespace, "public class SelfTestOtherProbe\n{\n\tprivate LegacyPartType m_b0;\n}\n"),
 				new UTF8Encoding(false));
-			Run(update: true);
+			SetSplitList(1, 1);
 			Expect("move a use to a file of another type", Run(),
-				$"the list grew for {ProbeFolder}/SelfTestSplitProbe.Part.cs (0 → 1); it may only shrink");
+				$"{PartTypeUses.ListPath}: the list grew for {ProbeFolder}/SelfTestSplitProbe.Part.cs (0 → 1); the boundary does not grow");
 		}
 		finally
 		{
@@ -4648,7 +4883,7 @@ internal static class SelfTest
 			Replace(legacyPartIds, "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\n", "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\nnew Row(50, \"Extra\", \"rs:extra\"),\n");
 			Run(update: true);
 			Expect("delete a row from the table and the snapshot", Run(),
-				"BasePart.PartType.Basket has no row in LegacyPartIds",
+				"LegacyPartType.Basket has no row in LegacyPartIds",
 				$"{LegacyPartIdTable.SnapshotPath}: the row \"8 Basket rs:basket\" of HEAD was removed or changed");
 			restore();
 
@@ -6309,10 +6544,10 @@ internal static class SelfTest
 		var relative = Path.GetRelativePath(fixture, Path.Combine(fixture, file)).Replace('\\', '/');
 		foreach (var line in File.ReadLines(Path.Combine(fixture, PartTypeUses.ListPath)))
 		{
-			var separator = line.LastIndexOf('|');
-			if (!line.StartsWith('#') && separator > 0 && line[..separator] == relative)
+			var columns = line.Split('|');
+			if (!line.StartsWith('#') && columns.Length == 3 && columns[0] == relative)
 			{
-				return int.Parse(line[(separator + 1)..], System.Globalization.CultureInfo.InvariantCulture);
+				return int.Parse(columns[1], System.Globalization.CultureInfo.InvariantCulture);
 			}
 		}
 		throw new InvalidOperationException($"self-test fixture: {PartTypeUses.ListPath} has no row for {relative}");

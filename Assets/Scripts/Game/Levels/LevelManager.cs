@@ -784,8 +784,8 @@ namespace RiseAndSwine.Levels
 
 		private void OnEnable()
 		{
-			EventManager.Connect(new EventManager.OnEvent<GadgetControlEvent>(ReceiveGadgetControlEvent));
-			EventManager.Connect(new EventManager.OnEvent<Dessert.DessertCollectedEvent>(ReceiveDessertCollected));
+			EventManager.Connect(this, new EventManager.OnEvent<GadgetControlEvent>(ReceiveGadgetControlEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<Dessert.DessertCollectedEvent>(ReceiveDessertCollected));
 		}
 
 		private void OnDisable()
@@ -1497,7 +1497,7 @@ namespace RiseAndSwine.Levels
 			List<ContraptionDataset.ContraptionDatasetUnit> datasetUnits = data.ContraptionDatasetList;
 			for (int unitIndex = 0; unitIndex < datasetUnits.Count; unitIndex++)
 			{
-				if (datasetUnits[unitIndex].partType == (int)BasePart.PartType.Pig)
+				if (datasetUnits[unitIndex].partType == (int)LegacyPartType.Pig)
 				{
 					targetPartIndex = unitIndex;
 					break;
@@ -1871,7 +1871,7 @@ namespace RiseAndSwine.Levels
 		public class PartCount
 		{
 			[FormerlySerializedAs("type")]
-			public BasePart.PartType PartType;
+			public LegacyPartType PartType;
 
 			/// <summary>
 			/// The part, read from and written to the old integer
@@ -1884,7 +1884,7 @@ namespace RiseAndSwine.Levels
 				get => LegacyPartIds.ToId(PartType);
 				set
 				{
-					if (!LegacyPartIds.TryToLegacy(value, out BasePart.PartType partType))
+					if (!LegacyPartIds.TryToLegacy(value, out LegacyPartType partType))
 					{
 						Debug.LogError($"{nameof(PartCount)}: '{value}' has no part type to store; the count stays {PartType}.");
 						return;

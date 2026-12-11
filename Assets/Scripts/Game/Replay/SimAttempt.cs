@@ -622,7 +622,7 @@ namespace RiseAndSwine.Replay
 		}
 
 		// A part an action names, as the name the replay tools print
-		// (SimIds.PartName): a BasePart.PartType member name, parsed as
+		// (SimIds.PartName): a LegacyPartType member name, parsed as
 		// SimHost.ParseEnum parses it (no number), or the full ID of a part the
 		// registry holds, which a mod's part needs.
 		internal static string ParsePart(JToken token, string name)
@@ -633,7 +633,7 @@ namespace RiseAndSwine.Replay
 				SimHost.Require(PartRegistry.Parts.TryGet(id, out _), $"Unknown {name} {token}; the game has no part {id}.");
 				return SimIds.PartName(id);
 			}
-			return SimHost.ParseEnum<BasePart.PartType>(token, name).ToString();
+			return SimHost.ParseEnum<LegacyPartType>(token, name).ToString();
 		}
 
 		private static JArray PartTypes(Contraption contraption)

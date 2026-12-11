@@ -17,7 +17,7 @@ namespace RiseAndSwine.Core
 			if (Bundle.instance == null)
 			{
 				Bundle.instance = this;
-				EventManager.Connect(new EventManager.OnEvent<LoadLevelEvent>(OnLoadLevelEvent));
+				EventManager.Connect(this, new EventManager.OnEvent<LoadLevelEvent>(OnLoadLevelEvent));
 				Bundle.checkingBundles = true;
 				if (SceneManager.GetActiveScene().name.Equals("SplashScreen"))
 				{

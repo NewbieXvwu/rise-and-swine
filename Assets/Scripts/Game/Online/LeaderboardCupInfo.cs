@@ -100,6 +100,10 @@ namespace RiseAndSwine.Online
 						playback.Play();
 					}
 				}
+				else
+				{
+					Debug.LogError("LeaderboardCupInfo: no Shine child", this);
+				}
 				if (currentCupGraphics != null)
 				{
 					currentCupGraphics.gameObject.SetActive(enable);
@@ -124,9 +128,17 @@ namespace RiseAndSwine.Online
 				{
 					transform.gameObject.SetActive(enable);
 				}
+				else
+				{
+					Debug.LogError("LeaderboardCupInfo: no BarYou child", this);
+				}
 				if (shineTransform)
 				{
 					shineTransform.gameObject.SetActive(enable);
+				}
+				else
+				{
+					Debug.LogError("LeaderboardCupInfo: no Shine child", this);
 				}
 			}
 		}

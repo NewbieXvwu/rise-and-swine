@@ -66,11 +66,6 @@ namespace RiseAndSwine.Parts
 			}
 		}
 
-		public override bool IsIntegralPart()
-		{
-			return false;
-		}
-
 		public bool IsAttached()
 		{
 			return !m_dropped;

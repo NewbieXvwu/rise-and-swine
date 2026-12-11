@@ -69,5 +69,21 @@ namespace RiseAndSwine.Modding.Tests
 			Assert.IsTrue(parsed == loaded);
 			Assert.AreEqual(parsed.GetHashCode(), loaded.GetHashCode());
 		}
+
+		[Test]
+		public void AValueLoadedFromJsonIsInterned()
+		{
+			// Built at run time and interned before the load, as another
+			// instance than the one the parser makes: the field holds the pooled
+			// instance only if the interned string was written back into it.
+			// With an empty pool entry the parser's own string would be pooled,
+			// and a callback run on a copy of the struct would still pass.
+			string pooled = string.Intern("rs:interning_probe_" + Guid.NewGuid().ToString("N"));
+
+			ResourceId loaded = JsonUtility.FromJson<Holder>("{\"Id\":{\"m_value\":\"" + pooled + "\"}}").Id;
+
+			Assert.AreEqual(pooled, loaded.ToString());
+			Assert.AreSame(pooled, loaded.ToString());
+		}
 	}
 }

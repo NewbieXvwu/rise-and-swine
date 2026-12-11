@@ -9,7 +9,7 @@ namespace RiseAndSwine.Store
 	[Serializable]
 	public class CustomPartInfo
 	{
-		public BasePart.PartType PartType => partType;
+		public LegacyPartType PartType => partType;
 
 		/// <summary>The resource ID of <see cref="PartType" />.</summary>
 		public ResourceId Id => LegacyPartIds.ToId(partType);
@@ -17,7 +17,7 @@ namespace RiseAndSwine.Store
 		public List<BasePart> PartList => customParts;
 
 		[SerializeField]
-		private BasePart.PartType partType;
+		private LegacyPartType partType;
 
 		[SerializeField]
 		private List<BasePart> customParts;

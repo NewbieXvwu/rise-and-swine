@@ -28,9 +28,9 @@ Its lifecycle:
 In I2 the only registry is `Parts`. `Levels` and `Episodes` come with the I3 definitions, and `Backgrounds` with its own definition; there is no `Achievements` registry.
 
 ### Parts and the legacy enum
-`BasePart.PartType` (`BasePart.cs:1017`) has implicit values 0..49 (`Unknown = 0` … `TimeBomb = 48`, `MAX = 49`). Inserting a value today would silently renumber saves.
+Before I2-6 the enum was the nested `BasePart.PartType`, with implicit values 0..49 (`Unknown = 0` … `TimeBomb = 48`, `MAX = 49`), so inserting a value would have silently renumbered saves.
 
-1. Freeze it as `LegacyPartType` with explicit values (`Balloon = 1`, …, `TimeBomb = 48`). Its only consumers are the compatibility table and the readers of old data.
+1. I2-6 froze it as the top-level `LegacyPartType` (at the end of `BasePart.cs`) with explicit values (`Unknown = 0`, `Balloon = 1`, …, `TimeBomb = 48`, `MAX = 49`). Its only consumers are the compatibility table and the readers of old data; `tools/namecheck/known-part-type-uses.txt` lists the files that may name it, and that list does not grow.
 2. The legacy integers and member names live only in `LegacyPartIds` (in `RiseAndSwine.Parts`): 48 rows, with `ToId(int)`, `TryToLegacy(ResourceId, out LegacyPartType)`, `SaveName(ResourceId)` and `FromSaveName(string)`. `PartDefinition` carries no legacy fields. Save keys such as `part_Balloon`, `IsPartTutorialShown_Balloon` and `LastUsed_Balloon` are built with `LegacyPartIds.SaveName` (`GameProgress.cs:727-776`, `PartBox.cs:13`, `CustomizationManager.cs:333`).
 3. The 343 lines that use the enum (411 occurrences; 160 `PartType.<member>` literals in 38 members) become one of three things:
    - comparisons against `PartIds.Balloon` constants (`static readonly ResourceId`);

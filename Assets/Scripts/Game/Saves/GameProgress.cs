@@ -46,7 +46,7 @@ namespace RiseAndSwine.Saves
 			GameProgress.m_currentPlayer = null;
 			GameProgress.ChangePlayer(string.Empty);
 			DontDestroyOnLoad(this);
-			EventManager.Connect(new EventManager.OnEvent<LoadLevelEvent>(ReceiveLoadingLevelEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<LoadLevelEvent>(ReceiveLoadingLevelEvent));
 			HatchManager.onLogout += new Action(OnLogout);
 			GameProgress.EnableAutoSave = true;
 		}
@@ -788,11 +788,11 @@ namespace RiseAndSwine.Saves
 
 		// The overloads that take the enum name the keys of MAX, which has no
 		// ID: the cheat menu's "Unlimited sandbox parts" tops up every enum
-		// value, MAX included (part_MAX), and the save operation trace of the
-		// part samples reads them for every value. Callers that still hold the
-		// enum (LevelManager and BaseGameMode until I2-5f, the physics replay)
-		// use them too; for a value with a row they build the ID overload's key.
-		public static int AddSandboxParts(BasePart.PartType part, int count, bool showUnlockAnimations = true)
+		// value, MAX included (part_MAX), through AddSandboxParts and
+		// GetSandboxPartCount. The part box and the level's parts to unlock
+		// add through them too, because their serialized fields still hold the
+		// enum (I2-7b). For a value with a row they build the ID overload's key.
+		public static int AddSandboxParts(LegacyPartType part, int count, bool showUnlockAnimations = true)
 		{
 			if (showUnlockAnimations)
 			{
@@ -801,7 +801,7 @@ namespace RiseAndSwine.Saves
 			return GameProgress.m_data.AddToInt(ProgressKeys.SandboxParts(LegacyPartIds.SaveName(part)), count, int.MinValue, int.MaxValue);
 		}
 
-		public static int AddSandboxParts(string levelName, BasePart.PartType part, int count, bool showUnlockAnimations = true)
+		public static int AddSandboxParts(string levelName, LegacyPartType part, int count, bool showUnlockAnimations = true)
 		{
 			if (showUnlockAnimations)
 			{
@@ -810,26 +810,9 @@ namespace RiseAndSwine.Saves
 			return GameProgress.m_data.AddToInt(ProgressKeys.LevelSandboxParts(levelName, LegacyPartIds.SaveName(part)), count, int.MinValue, int.MaxValue);
 		}
 
-		public static int GetSandboxPartCount(BasePart.PartType part)
+		public static int GetSandboxPartCount(LegacyPartType part)
 		{
 			return GameProgress.m_data.GetInt(ProgressKeys.SandboxParts(LegacyPartIds.SaveName(part)), 0);
-		}
-
-		public static int GetSandboxPartCount(string levelName, BasePart.PartType part)
-		{
-			string key = ProgressKeys.LevelSandboxParts(levelName, LegacyPartIds.SaveName(part));
-			return GameProgress.m_data.GetInt(key, 0);
-		}
-
-		public static int GetUnlockedSandboxPartCount(BasePart.PartType part)
-		{
-			return GameProgress.m_data.GetInt(ProgressKeys.SandboxPartsUnlocked(LegacyPartIds.SaveName(part)), 0);
-		}
-
-		public static int GetUnlockedSandboxPartCount(string levelName, BasePart.PartType part)
-		{
-			string key = ProgressKeys.LevelSandboxPartsUnlocked(levelName, LegacyPartIds.SaveName(part));
-			return GameProgress.m_data.GetInt(key, 0);
 		}
 
 		public static int GetRaceLevelUnlockedStars()

@@ -36,7 +36,7 @@ namespace RiseAndSwine.Levels
 			m_fixedJoint = GetComponent<FixedJoint>();
 			m_iceMaterial = Resources.Load<PhysicsMaterial>("Ground_PhysMat_Ice");
 			m_icePartLayer = LayerMask.NameToLayer("IcePart");
-			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
+			EventManager.Connect(this, new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 		}
 
 		public virtual void OnDataLoaded()

@@ -1665,7 +1665,7 @@ namespace RiseAndSwine.Core
 				int lightLayer = LayerMask.NameToLayer("Light");
 				foreach (var source in Object.FindObjectsByType<PointLightSource>())
 				{
-					if (source.gameObject.scene != scene || !source.canCollide)
+					if (source.gameObject.scene != scene || !source.CanCollide)
 					{
 						continue;
 					}
@@ -1676,7 +1676,7 @@ namespace RiseAndSwine.Core
 				if (pig)
 				{
 					var pigLight = pig.GetComponentInChildren<PointLightSource>(true);
-					Require(pigLight && pigLight.canCollide && HasInitializedLightCollider(pigLight, lightLayer),
+					Require(pigLight && pigLight.CanCollide && HasInitializedLightCollider(pigLight, lightLayer),
 						$"Dark level {scene.name} reached physics step 1 without an initialized light collider on {pig.name}.");
 				}
 				PointLightContainer container = Object.FindObjectsByType<PointLightContainer>()
@@ -1695,7 +1695,7 @@ namespace RiseAndSwine.Core
 				{
 					return false;
 				}
-				bool expectsEnabledCollider = source.lightType == PointLightMask.LightType.PointLight || source.canBeLit || source.isEnabled;
+				bool expectsEnabledCollider = source.LightType == PointLightMask.LightType.PointLight || source.CanBeLit || source.IsEnabled;
 				return trigger.GetComponents<SphereCollider>()
 					.Any(collider => collider && collider.isTrigger && (!expectsEnabledCollider || collider.enabled));
 			}
