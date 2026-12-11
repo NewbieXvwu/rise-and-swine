@@ -1,6 +1,70 @@
 {
   "assembly": "Assembly-CSharp",
   "owner": "RiseAndSwine.Construction.Contraption",
+  "lookups": [
+    {
+      "method": "RiseAndSwine.TestSupport.BalloonSandbagSampleTestSupport::.cctor",
+      "string": "ActivateOnePartOfType"
+    },
+    {
+      "method": "RiseAndSwine.TestSupport.BalloonSandbagSampleTestSupport::.cctor",
+      "string": "HasActiveParts"
+    },
+    {
+      "method": "RiseAndSwine.TestSupport.BalloonSandbagSampleTestSupport::.cctor",
+      "string": "HasOneShotParts"
+    },
+    {
+      "method": "RiseAndSwine.TestSupport.BalloonSandbagSampleTestSupport::.cctor",
+      "string": "m_oneShotPartAmount"
+    },
+    {
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport::.cctor",
+      "string": "m_oneShotPartAmount"
+    },
+    {
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport::.cctor",
+      "string": "m_poweredPartAmount"
+    },
+    {
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport::.cctor",
+      "string": "m_pushablePartAmount"
+    },
+    {
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__33_7",
+      "string": "HasActiveParts"
+    },
+    {
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__33_8",
+      "string": "HasOneShotParts"
+    },
+    {
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__33_9",
+      "string": "HasPoweredParts"
+    },
+    {
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__33_10",
+      "string": "HasPushableParts"
+    },
+    {
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__33_11",
+      "string": "AnyPartsEnabled"
+    },
+    {
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__33_12",
+      "string": "AnyPartsEnabled"
+    },
+    {
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__33_13",
+      "string": "ActivatePartType"
+    }
+  ],
+  "ownerFields": [
+    {
+      "name": "m_parts",
+      "access": "protected internal"
+    }
+  ],
   "helpers": [
     {
       "type": "RiseAndSwine.Construction.ContraptionPower",
@@ -139,7 +203,7 @@
           "member": "TurnOffAllPoweredParts()",
           "forwarder": true,
           "append": [
-            "m_parts"
+            "this"
           ],
           "access": "internal"
         },
@@ -147,7 +211,7 @@
           "member": "ActivateAllPoweredParts(System.Int32)",
           "forwarder": true,
           "append": [
-            "m_parts"
+            "this"
           ],
           "access": "internal"
         },
@@ -155,14 +219,15 @@
           "member": "UpdateEngineStates(System.Int32)",
           "forwarder": true,
           "append": [
-            "m_parts"
+            "m_parts",
+            "this"
           ],
           "access": "internal"
         },
         {
           "member": "EnableComponentEngines(System.Int32,System.Boolean)",
           "append": [
-            "m_parts"
+            "this"
           ]
         },
         {

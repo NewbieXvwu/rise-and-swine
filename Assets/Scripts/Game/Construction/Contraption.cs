@@ -414,7 +414,9 @@ namespace RiseAndSwine.Construction
 
 		public int m_jointDetached;
 
-		protected List<BasePart> m_parts = new List<BasePart>();
+		// Also internal, so that ContraptionPower's part switching loops can read
+		// it at every step, as these bodies did before they moved.
+		protected internal List<BasePart> m_parts = new List<BasePart>();
 
 		protected Dictionary<int, BasePart> m_partMap = new Dictionary<int, BasePart>();
 
