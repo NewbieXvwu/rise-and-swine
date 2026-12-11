@@ -11,7 +11,7 @@ namespace NameCheck;
 /// `{Type}` for an enum value, whose ToString() is its member name. The
 /// argument is followed through constants, concatenation, string.Format,
 /// interpolation and the initializer and assignments of a local, so
-/// `levelName + "_part_" + part.ToString()` becomes `{}_part_{BasePart.PartType}`.
+/// `levelName + "_part_" + part.ToString()` becomes `{}_part_{LegacyPartType}`.
 /// The semantic model (corlib only, so game symbols bind and Unity's do not)
 /// follows `string.Concat`, a static field of another type
 /// (`CompactEpisodeSelector.CurrentEpisodeKey`), a constructor parameter to
@@ -22,7 +22,7 @@ namespace NameCheck;
 /// text (`LootCrateSaveNames.Of(type)`) is `{LootCrateSaveNames}` instead, and
 /// its literals are snapshotted by SaveNameTables; a part's save name
 /// (`LegacyPartIds.SaveName(id)`) is `{LegacyPartType}`, with the member names
-/// of BasePart.PartType snapshotted as an enum's; a key family's SaveName
+/// of LegacyPartType snapshotted as an enum's; a key family's SaveName
 /// parameter is `{SaveName}`.
 /// </summary>
 internal sealed class SaveKeys
@@ -257,7 +257,7 @@ internal sealed class SaveKeys
 			return new List<string> { "{" + table.ContainingType.Name + (_identities && arguments.Count > 0 ? "=" + Text(arguments[0].Expression) : "") + "}" };
 		}
 		// A part's save name (LegacyPartIds.SaveName, the resource IDs note,
-		// I2-5d): the BasePart.PartType member name the part keys were built
+		// I2-5d): the LegacyPartType member name the part keys were built
 		// from with ToString(), so the enum's member names stay in the
 		// snapshot with the others.
 		if (Bound(invocation) is IMethodSymbol partName && SaveNameTables.IsPartSaveName(partName))
@@ -541,11 +541,10 @@ internal sealed class SaveKeys
 
 	private const string SaveNameType = "RiseAndSwine.Saves.SaveName";
 
-	private const string PartTypeName = "BasePart.PartType";
+	private const string PartTypeName = PartTypeUses.EnumName;
 
-	// What a part's save name stands for: the enum's member name. I2-6
-	// renames the enum to LegacyPartType.
-	private const string LegacyPartTypePlaceholder = "LegacyPartType";
+	// What a part's save name stands for: the enum's member name.
+	private const string LegacyPartTypePlaceholder = PartTypeUses.EnumName;
 
 	private SemanticModel? Semantics(SyntaxNode node) => _model.Semantics(node.SyntaxTree);
 
@@ -704,7 +703,7 @@ internal sealed class SaveKeys
 	}
 
 	// A game property with a getter body: the values it returns
-	// (`PartBox.TutorialShownKey` is `IsPartTutorialShown_{BasePart.PartType}`).
+	// (`PartBox.TutorialShownKey` is `IsPartTutorialShown_{LegacyPartType}`).
 	// An auto-property has no body and stays `{}`.
 	private List<ExpressionSyntax>? GetterValues(ExpressionSyntax expression)
 	{

@@ -164,7 +164,7 @@ namespace RiseAndSwine.Levels
 			}
 		}
 
-		public BasePart.PartType partType;
+		public LegacyPartType partType;
 
 		public int count;
 

@@ -31,7 +31,7 @@ namespace RiseAndSwine.TestSupport
 		// was found.
 
 		/// <summary>
-		/// The calls CheckMaxLookups makes with BasePart.PartType.MAX, each of
+		/// The calls CheckMaxLookups makes with LegacyPartType.MAX, each of
 		/// which logs that 49 is not a part integer.
 		/// </summary>
 		public const int MaxLookups = 6;
@@ -95,7 +95,7 @@ namespace RiseAndSwine.TestSupport
 		}
 
 		/// <summary>
-		/// For every BasePart.PartType but MAX, the old GetPart, GetCustomPart
+		/// For every LegacyPartType but MAX, the old GetPart, GetCustomPart
 		/// (both), GetCustomPartIndex and FindPartDesc and their ID versions
 		/// give what the old scans gave: the same object, the same index or
 		/// the same exception. With <paramref name="secretPumpkin" /> the save
@@ -107,9 +107,9 @@ namespace RiseAndSwine.TestSupport
 			List<string> errors = new List<string>();
 			Run(gameData, secretPumpkin, constructionUI =>
 			{
-				foreach (BasePart.PartType type in Enum.GetValues(typeof(BasePart.PartType)))
+				foreach (LegacyPartType type in Enum.GetValues(typeof(LegacyPartType)))
 				{
-					if (type != BasePart.PartType.MAX)
+					if (type != LegacyPartType.MAX)
 					{
 						Compare(gameData, constructionUI, type, IdOf(type), errors);
 					}
@@ -137,7 +137,7 @@ namespace RiseAndSwine.TestSupport
 			List<string> errors = new List<string>();
 			Run(gameData, false, constructionUI =>
 			{
-				const BasePart.PartType type = BasePart.PartType.MAX;
+				const LegacyPartType type = LegacyPartType.MAX;
 				Same($"GetPart({type})", () => ReferenceGetPart(gameData, type), () => gameData.GetPart(type), errors);
 				Same($"GetCustomPart({type})", () => ReferenceGetCustomPart(gameData, type), () => gameData.GetCustomPart(type), errors);
 				Same($"GetCustomPart({type}, 0)", () => ReferenceGetCustomPart(gameData, type, 0), () => gameData.GetCustomPart(type, 0), errors);
@@ -198,8 +198,8 @@ namespace RiseAndSwine.TestSupport
 		{
 			GameData gameData = (GameData)asset;
 			List<string> errors = new List<string>();
-			GameObject balloon = ReferenceGetPart(gameData, BasePart.PartType.Balloon);
-			GameObject pig = ReferenceGetPart(gameData, BasePart.PartType.Pig);
+			GameObject balloon = ReferenceGetPart(gameData, LegacyPartType.Balloon);
+			GameObject pig = ReferenceGetPart(gameData, LegacyPartType.Pig);
 			GameData copy = Copy(gameData);
 			GameObject noPart = EditorUtility.CreateGameObjectWithHideFlags("PartRegistryNoPart", HideFlags.HideAndDontSave);
 			GameObject unknown = MakePart("PartRegistryUnknown", ResourceId.None);
@@ -262,7 +262,7 @@ namespace RiseAndSwine.TestSupport
 
 		// Compares every lookup of one part type: the copy of the old scan,
 		// the old overload and the ID version.
-		private static void Compare(GameData gameData, ConstructionUI constructionUI, BasePart.PartType type, ResourceId id, List<string> errors)
+		private static void Compare(GameData gameData, ConstructionUI constructionUI, LegacyPartType type, ResourceId id, List<string> errors)
 		{
 			Same($"GetPart({type})", () => ReferenceGetPart(gameData, type), () => gameData.GetPart(type), errors);
 			Same($"GetPart('{id}')", () => ReferenceGetPart(gameData, type), () => gameData.GetPart(id), errors);
@@ -334,13 +334,13 @@ namespace RiseAndSwine.TestSupport
 		}
 
 		// The ID of a part type as the table gives it; Unknown is None.
-		private static ResourceId IdOf(BasePart.PartType type)
+		private static ResourceId IdOf(LegacyPartType type)
 		{
 			return LegacyPartIds.InLegacyOrder.FirstOrDefault(row => row.LegacyType == type).Id;
 		}
 
 		// GameData.GetPart before I2-4.
-		private static GameObject ReferenceGetPart(GameData gameData, BasePart.PartType type)
+		private static GameObject ReferenceGetPart(GameData gameData, LegacyPartType type)
 		{
 			foreach (GameObject gameObject in gameData.m_parts)
 			{
@@ -353,12 +353,12 @@ namespace RiseAndSwine.TestSupport
 			return null;
 		}
 
-		// GameData.GetCustomPart(PartType) before I2-4.
-		private static CustomPartInfo ReferenceGetCustomPart(GameData gameData, BasePart.PartType type)
+		// GameData.GetCustomPart(LegacyPartType) before I2-4.
+		private static CustomPartInfo ReferenceGetCustomPart(GameData gameData, LegacyPartType type)
 		{
 			foreach (CustomPartInfo customPartInfo in gameData.m_customParts)
 			{
-				if (type != BasePart.PartType.Pumpkin || GameProgress.HasKey(ProgressKeys.SecretPumpkin, GameProgress.Location.Local, null))
+				if (type != LegacyPartType.Pumpkin || GameProgress.HasKey(ProgressKeys.SecretPumpkin, GameProgress.Location.Local, null))
 				{
 					if (customPartInfo.PartType == type)
 					{
@@ -370,7 +370,7 @@ namespace RiseAndSwine.TestSupport
 		}
 
 		// GameData.GetCustomPartIndex before I2-4.
-		private static int ReferenceGetCustomPartIndex(GameData gameData, BasePart.PartType type, string partName)
+		private static int ReferenceGetCustomPartIndex(GameData gameData, LegacyPartType type, string partName)
 		{
 			GameObject part = ReferenceGetPart(gameData, type);
 			if (part != null && part.name.Equals(partName))
@@ -388,8 +388,8 @@ namespace RiseAndSwine.TestSupport
 			return -1;
 		}
 
-		// GameData.GetCustomPart(PartType, int) before I2-4.
-		private static BasePart ReferenceGetCustomPart(GameData gameData, BasePart.PartType type, int customIndex)
+		// GameData.GetCustomPart(LegacyPartType, int) before I2-4.
+		private static BasePart ReferenceGetCustomPart(GameData gameData, LegacyPartType type, int customIndex)
 		{
 			if (customIndex <= 0)
 			{
@@ -405,7 +405,7 @@ namespace RiseAndSwine.TestSupport
 		}
 
 		// ConstructionUI.FindPartDesc before I2-4.
-		private static ConstructionUI.PartDesc ReferenceFindPartDesc(ConstructionUI constructionUI, BasePart.PartType partType)
+		private static ConstructionUI.PartDesc ReferenceFindPartDesc(ConstructionUI constructionUI, LegacyPartType partType)
 		{
 			foreach (ConstructionUI.PartDesc partDesc in constructionUI.PartDescriptors)
 			{

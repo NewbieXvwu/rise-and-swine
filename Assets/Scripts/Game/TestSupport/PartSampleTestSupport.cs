@@ -115,11 +115,13 @@ namespace RiseAndSwine.TestSupport
 
 		// The samples are keyed by the part type's legacy integer and reach the
 		// part type API by reflection: tools/namecheck's known-part-type-uses.txt
-		// may only shrink, so no new file names the enum. An I2 step that changes
+		// is a fixed boundary, so no file outside it names the enum. An I2 step that changes
 		// one of these signatures changes its lookup here, and the samples stay.
 		// Since I2-7a a part stores its ID (BasePart.m_partId); a sample sets
 		// the ID of the value, as a prefab of that type stores it.
-		private static readonly Type s_partType = Found(typeof(BasePart).GetNestedType("PartType"), "BasePart.PartType");
+		private static readonly Type s_partType = typeof(LegacyPartIds.Row).GetProperty(nameof(LegacyPartIds.Row.LegacyType))?.PropertyType is { IsEnum: true } partType
+			? partType
+			: throw new InvalidOperationException("LegacyPartIds.Row.LegacyType is missing or not the part enum; update PartSampleTestSupport");
 		private static readonly FieldInfo s_partIdField = Found(typeof(BasePart).GetField("m_partId", BindingFlags.Instance | BindingFlags.NonPublic), "BasePart.m_partId");
 		private static readonly MethodInfo s_baseType = typeof(BasePart).GetMethod(nameof(BasePart.BaseType), new[] { s_partType });
 		private static readonly MethodInfo s_gadgetOrderType = typeof(InGameFlightMenu).GetMethod(nameof(InGameFlightMenu.CombinedTypeForGadgetButtonOrdering), new[] { s_partType });
