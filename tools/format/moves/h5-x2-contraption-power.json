@@ -219,7 +219,6 @@
           "member": "UpdateEngineStates(System.Int32)",
           "forwarder": true,
           "append": [
-            "m_parts",
             "this"
           ],
           "access": "internal"
