@@ -4810,32 +4810,48 @@ internal static class SelfTest
 		var splitPart = Path.Combine(fixture, ProbeFolder, "SelfTestSplitProbe.Part.cs");
 		string Probe(string modifier, string prefix, int uses) => InNamespace(partTypeNamespace,
 			$"public {modifier}class SelfTestSplitProbe\n{{\n"
-			+ string.Concat(Enumerable.Range(0, uses).Select(i => $"\tprivate BasePart.PartType m_{prefix}{i};\n")) + "}\n");
+			+ string.Concat(Enumerable.Range(0, uses).Select(i => $"\tprivate LegacyPartType m_{prefix}{i};\n")) + "}\n");
+		// The boundary is fixed: --update-snapshots never adds a file, so the
+		// split's own entries are written by hand, as a reviewer adds them to
+		// the baseline commit.
+		void SetSplitList(int splitCount, int partCount)
+		{
+			var lines = File.ReadAllLines(list)
+				.Where(line => !line.StartsWith(ProbeFolder + "/SelfTestSplitProbe", StringComparison.Ordinal))
+				.ToList();
+			lines.Add($"{ProbeFolder}/SelfTestSplitProbe.cs|{splitCount}|a partial split probe");
+			if (partCount > 0)
+			{
+				lines.Add($"{ProbeFolder}/SelfTestSplitProbe.Part.cs|{partCount}|a partial split probe");
+			}
+			File.WriteAllLines(list, lines, new UTF8Encoding(false));
+		}
 		try
 		{
 			File.WriteAllText(split, Probe("", "a", 2), new UTF8Encoding(false));
-			Run(update: true);
+			SetSplitList(2, 0);
 			RunGit(fixture, "add", PartTypeUses.ListPath, Path.GetRelativePath(fixture, split));
 			RunGit(fixture, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
 				"-c", "commit.gpgsign=false", "commit", "-qm", "Split probe");
 			File.WriteAllText(split, Probe("partial ", "a", 1), new UTF8Encoding(false));
 			File.WriteAllText(splitPart, Probe("partial ", "b", 1), new UTF8Encoding(false));
 			Run(update: true);
+			SetSplitList(1, 1);
 			s_cleanChanges++;
 			if (Run() is { Count: > 0 } afterSplit)
 			{
 				failures.Add($"part type uses: a partial split should move its allowance to the part: {string.Join(" | ", afterSplit)}");
 			}
 			File.WriteAllText(splitPart, Probe("partial ", "b", 2), new UTF8Encoding(false));
-			Run(update: true);
+			SetSplitList(1, 2);
 			Expect("grow the files of a partial type together", Run(),
-				$"the list grew for {ProbeFolder}/SelfTestSplitProbe.Part.cs (0 → 2); it may only shrink (the files of its partial type");
+				$"{PartTypeUses.ListPath}: the list grew for {ProbeFolder}/SelfTestSplitProbe.Part.cs (0 → 2); the boundary does not grow (the files of its partial type");
 			File.WriteAllText(split, Probe("", "a", 1), new UTF8Encoding(false));
-			File.WriteAllText(splitPart, InNamespace(partTypeNamespace, "public class SelfTestOtherProbe\n{\n\tprivate BasePart.PartType m_b0;\n}\n"),
+			File.WriteAllText(splitPart, InNamespace(partTypeNamespace, "public class SelfTestOtherProbe\n{\n\tprivate LegacyPartType m_b0;\n}\n"),
 				new UTF8Encoding(false));
-			Run(update: true);
+			SetSplitList(1, 1);
 			Expect("move a use to a file of another type", Run(),
-				$"the list grew for {ProbeFolder}/SelfTestSplitProbe.Part.cs (0 → 1); it may only shrink");
+				$"{PartTypeUses.ListPath}: the list grew for {ProbeFolder}/SelfTestSplitProbe.Part.cs (0 → 1); the boundary does not grow");
 		}
 		finally
 		{
