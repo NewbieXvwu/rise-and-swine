@@ -70,6 +70,17 @@ public sealed class PlayModeSmokeTests
 		yield return Run(profile => Invoke("BeginCakeRace", profile), false);
 	}
 
+	// Leaving the Workshop with a crafting reward up gives back the reward's
+	// mask layer, and the next level-up neither reaches the dead menu nor
+	// stops before the handlers after it (owner-scoped event subscriptions
+	// note).
+	[UnityTest]
+	[Timeout(120_000)]
+	public IEnumerator WorkshopLeftWithItsRewardUpLetsGoOfTheMaskAndTheLevelUp()
+	{
+		yield return Run(profile => Invoke("BeginWorkshopReward", profile), false);
+	}
+
 	private static IEnumerator Run(Action<string> begin, bool checkSave)
 	{
 		string profile = Path.GetFullPath(Path.Combine(

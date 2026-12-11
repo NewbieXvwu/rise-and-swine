@@ -285,7 +285,7 @@ namespace RiseAndSwine.Construction
 					gameObject2.GetComponent<DraggableButton>().DragIconScale = 1.75f;
 					Transform transform = gameObject2.transform.Find("PartCount");
 					transform.GetComponent<TextMeshPro>().text = (partDesc.maxCount - partDesc.useCount).ToString();
-					transform.GetComponent<PartCounter>().m_partType = partDesc.part.m_partType;
+					transform.GetComponent<PartCounter>().Id = partDesc.part.Id;
 					transform.GetComponent<Renderer>().sortingOrder = 1;
 				}
 				else

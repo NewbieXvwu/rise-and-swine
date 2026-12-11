@@ -40990,7 +40990,6 @@ MonoBehaviour:
   creditsMenu: {fileID: 1201674879351306, guid: 63dad1c46c067cbc40e96eee54b85c55, type: 3}
   m_confirmationPopup: {fileID: 474}
   m_ShopDialog: {fileID: 0}
-  m_ToonsDialog: {fileID: 0}
   m_settingsPopup: {fileID: 206}
   m_pigRescueRewardPrefab: {fileID: 1484441529026779, guid: 489214439242d485421c162a7084917e, type: 3}
   m_crossPromotionOverlay: {fileID: 1526111235040955, guid: 990c6246ba5bf089453b0c81c9a4f926, type: 3}

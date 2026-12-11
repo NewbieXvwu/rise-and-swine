@@ -12,6 +12,15 @@ namespace RiseAndSwine.Online
 {
 	public class LeaderboardEntry : MonoBehaviour, IVerticalScrollButtonReceiver
 	{
+		// A rank row has four tier icons. Two digits fit at the larger scale,
+		// three at the smaller one, and a rank is wrapped after this many
+		// characters.
+		private const int RankIconCount = 4;
+		private const int RankCharactersPerLine = 3;
+		private const int ThreeDigitRankThreshold = 100;
+		private const float TwoDigitRankScale = 0.12f;
+		private const float ThreeDigitRankScale = 0.09f;
+
 		public GridLayout ParentGrid { get; set; }
 
 		private void Awake()
@@ -166,7 +175,7 @@ namespace RiseAndSwine.Online
 			{
 				if (m_crateIcons[i] != null)
 				{
-					m_crateIcons[i].SetActive(crateType != LootCrateType.None && i == Mathf.Clamp((int)crateType, 0, 6));
+					m_crateIcons[i].SetActive(crateType != LootCrateType.None && i == Mathf.Clamp((int)crateType, 0, (int)LootCrateType.Marble));
 				}
 			}
 			if (m_coinPrizeContainer != null)
@@ -178,23 +187,24 @@ namespace RiseAndSwine.Online
 
 		private void SetRank(int rank)
 		{
-			TextMeshHelper.ForceWrapText(m_rankLabel, (rank >= 0) ? rank.ToString() : "-", 3);
-			m_rankLabel[0].transform.localScale = ((rank < 100) ? new Vector3(0.12f, 0.12f) : new Vector3(0.09f, 0.09f));
+			TextMeshHelper.ForceWrapText(m_rankLabel, (rank >= 0) ? rank.ToString() : "-", RankCharactersPerLine);
+			m_rankLabel[0].transform.localScale = ((rank < ThreeDigitRankThreshold) ? new Vector3(TwoDigitRankScale, TwoDigitRankScale) : new Vector3(ThreeDigitRankScale, ThreeDigitRankScale));
 			if (m_rankIcons != null && m_trophyIcons != null)
 			{
 				if (rank < 0)
 				{
-					rank = 4;
+					// An unranked entry lights the last icon.
+					rank = RankIconCount;
 				}
 				for (int i = 0; i < m_rankIcons.Length; i++)
 				{
 					if (m_rankIcons[i] != null)
 					{
-						m_rankIcons[i].enabled = (i + 1 == Mathf.Clamp(rank, 1, 4));
+						m_rankIcons[i].enabled = (i + 1 == Mathf.Clamp(rank, 1, RankIconCount));
 					}
 					if (i < m_trophyIcons.Length && m_trophyIcons[i] != null)
 					{
-						m_trophyIcons[i].enabled = (i + 1 == Mathf.Clamp(rank, 1, 4));
+						m_trophyIcons[i].enabled = (i + 1 == Mathf.Clamp(rank, 1, RankIconCount));
 					}
 				}
 			}

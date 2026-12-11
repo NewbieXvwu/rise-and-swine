@@ -96,6 +96,7 @@ internal static class ModdingApiChecks
 			public sealed class SerializeField : System.Attribute { }
 			public sealed class SerializeReference : System.Attribute { }
 			public sealed class DisallowMultipleComponent : System.Attribute { }
+			public interface ISerializationCallbackReceiver { void OnBeforeSerialize(); void OnAfterDeserialize(); }
 		}
 		namespace UnityEngine.Serialization
 		{
