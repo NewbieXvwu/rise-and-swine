@@ -15,6 +15,12 @@ namespace RiseAndSwine.Menus
 {
 	public class SandboxSkullLevelButton : MonoBehaviour
 	{
+		// A level has ten collectables, an unlock costs at least this fallback
+		// price per missing one, and the unlock dialog sits this far back.
+		private const int MaxCollectables = 10;
+		private const int FallbackUnlockPrice = 50;
+		private const float UnlockDialogDepth = -10f;
+
 		private void Start()
 		{
 			if (transform.parent != null)
@@ -23,7 +29,7 @@ namespace RiseAndSwine.Menus
 			}
 			starSet = transform.Find("StarSet");
 			collectSet = transform.Find("Set");
-			m_Limit = 10;
+			m_Limit = MaxCollectables;
 			bool isOdyssey = Singleton<BuildCustomizationLoader>.Instance.IsOdyssey;
 			bool unlocked = false;
 			string collectableName = string.Empty;
@@ -101,7 +107,7 @@ namespace RiseAndSwine.Menus
 					int collectablePrice = Singleton<VirtualCatalogManager>.Instance.GetProductPrice(unlockProductId);
 					if (collectablePrice <= 0)
 					{
-						collectablePrice = 50;
+						collectablePrice = FallbackUnlockPrice;
 					}
 					int unlockCost = (m_Limit - collectedCount) * collectablePrice;
 					AddUnlockPopup(GetComponent<Button>(), m_sandboxIdentifier, collectableName, collectedCount, m_Limit, unlockCost, () => GameProgress.SnoutCoinCount() >= unlockCost);
@@ -128,7 +134,7 @@ namespace RiseAndSwine.Menus
 				GameObject dialogObject = Instantiate<GameObject>(gameData.m_specialSandboxUnlockDialog);
 				SpecialSandboxUnlockDialog dialog = dialogObject.GetComponent<SpecialSandboxUnlockDialog>();
 				m_unlockDialog = dialog;
-				dialogObject.transform.position = new Vector3(0f, 0f, -10f);
+				dialogObject.transform.position = new Vector3(0f, 0f, UnlockDialogDepth);
 				button.SetAction(button.ActionOf<SpecialSandboxUnlockDialogAction>().Set(dialog, SpecialSandboxUnlockDialogAction.Kind.Open));
 				dialog.Type = ((!collectable.Equals("Skulls")) ? SpecialSandboxUnlockDialog.UnlockType.Statue : SpecialSandboxUnlockDialog.UnlockType.Skull);
 				dialog.Collected = collected;

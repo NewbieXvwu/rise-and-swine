@@ -35,22 +35,22 @@ namespace RiseAndSwine.Levels
 				return;
 			}
 			Vector3 position = Vector3.zero;
-			bool flag = false;
+			bool pressed = false;
 			for (int i = 0; i < Touch.activeTouches.Count; i++)
 			{
 				Touch touch = Touch.activeTouches[i];
 				if (touch.phase == TouchPhase.Began)
 				{
 					position = touch.screenPosition;
-					flag = true;
+					pressed = true;
 				}
 			}
 			if (Mouse.current?.leftButton.wasPressedThisFrame == true)
 			{
 				position = InputManager.MousePosition;
-				flag = true;
+				pressed = true;
 			}
-			if (!flag)
+			if (!pressed)
 			{
 				return;
 			}

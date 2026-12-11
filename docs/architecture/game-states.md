@@ -14,11 +14,11 @@ This page is generated from the code under `Assets/Scripts` (tests under `Assets
 
 ## Summary
 
-- 24 states; 46 requests in game code in 9 files; 27 in Editor, replay and capture tooling in 7 files.
+- 20 states; 46 requests in game code in 9 files; 31 in Editor, replay and capture tooling in 8 files.
 - Game modes: `BaseGameMode` (B, [BaseGameMode.cs](../../Assets/Scripts/Game/Levels/BaseGameMode.cs)), `CakeRaceMode` (C, [CakeRaceMode.cs](../../Assets/Scripts/Game/CakeRace/CakeRaceMode.cs)).
-- States no game code requests (4): `IngamePurchase`, `Purchasing`, `Snapshot`, `MechanicInfoScreen`.
+- States no game code requests (0): none.
 - Requested states no mode ever stores (1): `Continue`.
-- States nothing requests, handles, tests or reads (4): `IngamePurchase`, `Purchasing`, `Snapshot`, `MechanicInfoScreen`.
+- States nothing requests, handles, tests or reads (0): none.
 - Requests in game code whose state is not a constant (2): `GameMode.ReceiveUIEvent` (15th) (`levelManager.StateBeforeTutorial`), `CustomizePartWidget.OpenPartList` (2nd) (`previousState`).
 - `GameStateChanged` receivers that may request a state themselves (0): none.
 
@@ -48,32 +48,28 @@ Requests that no condition on the state restricts (UI events, the pig leaving th
 
 The other requests, source state (rows) to stored state (columns, by value), per mode (B: `BaseGameMode`, C: `CakeRaceMode`):
 
-| From \ to | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| 0 `Undefined` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
-| 1 `Building` |  |  |  |  | BC |  |  |  |  |  |  |  |  |  |  |  |  |  | B |  |  | BC | C |  |
-| 2 `Preview` |  |  |  | BC |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
-| 3 `PreviewMoving` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
-| 4 `PreviewWhileBuilding` |  | BC |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
-| 5 `PreviewWhileRunning` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
-| 6 `Running` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
-| 7 `Continue` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
-| 8 `Completed` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | C |  |
-| 9 `PausedWhileRunning` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
-| 10 `PausedWhileBuilding` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
-| 11 `IngamePurchase` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
-| 12 `AutoBuilding` |  | BC |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
-| 13 `TutorialBook` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
-| 14 `ShowingUnlockedParts` |  | BC |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
-| 15 `Purchasing` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
-| 16 `Snapshot` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
-| 17 `MechanicInfoScreen` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
-| 18 `MechanicGiftScreen` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
-| 19 `SuperAutoBuilding` |  | BC |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
-| 20 `CustomizingPart` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
-| 21 `LootCrateOpening` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
-| 22 `CakeRaceExploding` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
-| 23 `CakeRaceCompleted` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC |  |  |
+| From \ to | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 12 | 13 | 14 | 18 | 19 | 20 | 21 | 22 | 23 |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| 0 `Undefined` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
+| 1 `Building` |  |  |  |  | BC |  |  |  |  |  |  |  |  |  | B |  |  | BC | C |  |
+| 2 `Preview` |  |  |  | BC |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
+| 3 `PreviewMoving` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
+| 4 `PreviewWhileBuilding` |  | BC |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
+| 5 `PreviewWhileRunning` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
+| 6 `Running` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
+| 7 `Continue` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
+| 8 `Completed` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | C |  |
+| 9 `PausedWhileRunning` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
+| 10 `PausedWhileBuilding` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
+| 12 `AutoBuilding` |  | BC |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
+| 13 `TutorialBook` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
+| 14 `ShowingUnlockedParts` |  | BC |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
+| 18 `MechanicGiftScreen` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
+| 19 `SuperAutoBuilding` |  | BC |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
+| 20 `CustomizingPart` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
+| 21 `LootCrateOpening` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
+| 22 `CakeRaceExploding` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC | C |  |
+| 23 `CakeRaceCompleted` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | BC |  |  |
 
 ## States
 
@@ -151,7 +147,6 @@ Requested by:
 - `lastPromotionTime = DateTime.FromBinary(lastPromotionTicks)` — if `currentState == LevelManager.GameState.Running || currentState == LevelManager.GameState.PausedWhileRunning`, `!levelManager.IsSandbox && retries == mechanicOfferRetry && ((!permanentBlueprint && !levelManager.SuperBlueprintsAllowed) || (!autoBuildAvailable && levelManager.SuperBlueprintsAllowed))`, `lastPromotionTicks != 0L`
 - `GameProgress.SetString(ProgressKeys.LastMechanicPromotionTime, lastPromotionTime.ToBinary().ToString(), GameProgress.Location.Local)` — if `currentState == LevelManager.GameState.Running || currentState == LevelManager.GameState.PausedWhileRunning`, `!levelManager.IsSandbox && retries == mechanicOfferRetry && ((!permanentBlueprint && !levelManager.SuperBlueprintsAllowed) || (!autoBuildAvailable && levelManager.SuperBlueprintsAllowed))`, not `lastPromotionTicks != 0L` — may reach: writes `GameProgress`
 - `GameProgress.AddBluePrints(1)` — if `currentState == LevelManager.GameState.Running || currentState == LevelManager.GameState.PausedWhileRunning`, `!levelManager.IsSandbox && retries == mechanicOfferRetry && ((!permanentBlueprint && !levelManager.SuperBlueprintsAllowed) || (!autoBuildAvailable && levelManager.SuperBlueprintsAllowed))`, `(DateTime.Now.Subtract(lastPromotionTime).TotalMinutes > mechanicOfferCooldownMinutes || mechanicPromotionCount < mechanicOffersBeforeCooldown) && !GameProgress.IsLevelCompleted(gameManager.CurrentSceneName) && GameProgress.GetInt(ProgressKeys.LevelMechanicPromoted(gameManager.CurrentSceneName), 0, GameProgress.Location.Local, null) == 0`, `mechanicPromotionCount < 1` — may reach: writes `GameProgress`
-- `openMechanicInfo = true` — if `currentState == LevelManager.GameState.Running || currentState == LevelManager.GameState.PausedWhileRunning`, `!levelManager.IsSandbox && retries == mechanicOfferRetry && ((!permanentBlueprint && !levelManager.SuperBlueprintsAllowed) || (!autoBuildAvailable && levelManager.SuperBlueprintsAllowed))`, `(DateTime.Now.Subtract(lastPromotionTime).TotalMinutes > mechanicOfferCooldownMinutes || mechanicPromotionCount < mechanicOffersBeforeCooldown) && !GameProgress.IsLevelCompleted(gameManager.CurrentSceneName) && GameProgress.GetInt(ProgressKeys.LevelMechanicPromoted(gameManager.CurrentSceneName), 0, GameProgress.Location.Local, null) == 0`
 - `GameProgress.SetInt(ProgressKeys.MechanicPromotionCount, mechanicPromotionCount, GameProgress.Location.Local)` — if `currentState == LevelManager.GameState.Running || currentState == LevelManager.GameState.PausedWhileRunning`, `!levelManager.IsSandbox && retries == mechanicOfferRetry && ((!permanentBlueprint && !levelManager.SuperBlueprintsAllowed) || (!autoBuildAvailable && levelManager.SuperBlueprintsAllowed))`, `(DateTime.Now.Subtract(lastPromotionTime).TotalMinutes > mechanicOfferCooldownMinutes || mechanicPromotionCount < mechanicOffersBeforeCooldown) && !GameProgress.IsLevelCompleted(gameManager.CurrentSceneName) && GameProgress.GetInt(ProgressKeys.LevelMechanicPromoted(gameManager.CurrentSceneName), 0, GameProgress.Location.Local, null) == 0` — may reach: writes `GameProgress`
 - `GameProgress.SetInt(ProgressKeys.LevelMechanicPromoted(gameManager.CurrentSceneName), 1, GameProgress.Location.Local)` — if `currentState == LevelManager.GameState.Running || currentState == LevelManager.GameState.PausedWhileRunning`, `!levelManager.IsSandbox && retries == mechanicOfferRetry && ((!permanentBlueprint && !levelManager.SuperBlueprintsAllowed) || (!autoBuildAvailable && levelManager.SuperBlueprintsAllowed))`, `(DateTime.Now.Subtract(lastPromotionTime).TotalMinutes > mechanicOfferCooldownMinutes || mechanicPromotionCount < mechanicOffersBeforeCooldown) && !GameProgress.IsLevelCompleted(gameManager.CurrentSceneName) && GameProgress.GetInt(ProgressKeys.LevelMechanicPromoted(gameManager.CurrentSceneName), 0, GameProgress.Location.Local, null) == 0` — may reach: writes `GameProgress`
 - `GameProgress.SetString(ProgressKeys.LastMechanicPromotionTime, DateTime.Now.ToBinary().ToString(), GameProgress.Location.Local)` — if `currentState == LevelManager.GameState.Running || currentState == LevelManager.GameState.PausedWhileRunning`, `!levelManager.IsSandbox && retries == mechanicOfferRetry && ((!permanentBlueprint && !levelManager.SuperBlueprintsAllowed) || (!autoBuildAvailable && levelManager.SuperBlueprintsAllowed))`, `(DateTime.Now.Subtract(lastPromotionTime).TotalMinutes > mechanicOfferCooldownMinutes || mechanicPromotionCount < mechanicOffersBeforeCooldown) && !GameProgress.IsLevelCompleted(gameManager.CurrentSceneName) && GameProgress.GetInt(ProgressKeys.LevelMechanicPromoted(gameManager.CurrentSceneName), 0, GameProgress.Location.Local, null) == 0` — may reach: writes `GameProgress`
@@ -427,18 +422,6 @@ Requested by:
 
 Other code that names it: `CakeRaceMode.HandleUIEvent`, `BaseGameMode.HandleUIEvent`, `GameMode.ReceiveUIEvent`, `LevelManager.HandleKeyReleased`.
 
-### `IngamePurchase` (11)
-
-Requested by: no game code with a constant state.
-
-`BaseGameMode` runs nothing for it.
-
-`CakeRaceMode` runs nothing for it.
-
-`GameStateChanged` receivers that name it: none.
-
-Other code that names it: none.
-
 ### `AutoBuilding` (12)
 
 Requested by:
@@ -491,51 +474,11 @@ Requested by:
 - `levelManager.UnlockedPartIndex = -1`
 - `levelManager.PartShowTimer = 0f`
 
-`CakeRaceMode` runs, in order:
-
-- `GameTime.Pause(false)` — may reach: sends `GameTimePaused` (`GameTime.Pause`); sets `Time.timeScale` (`GameTime.Pause`)
-- `levelManager.UnlockedPartIndex = -1`
-- `levelManager.PartShowTimer = 0f`
+`CakeRaceMode` runs nothing for it.
 
 `GameStateChanged` receivers that name it: `Bridge.OnGameStateChanged`, `LevelBalloon.OnGameStateChanged`, `LevelRigidbody.OnGameStateChanged`, `PressureButton.OnGameStateChanged`, `InGameGUI.ReceiveGameStateChangedEvent`.
 
 Other code that names it: `IngameCamera.UpdatePosition`, `LevelManager.Update`, `VisibilityConditionManager.InitializeConditions`.
-
-### `Purchasing` (15)
-
-Requested by: no game code with a constant state.
-
-`BaseGameMode` runs nothing for it.
-
-`CakeRaceMode` runs nothing for it.
-
-`GameStateChanged` receivers that name it: none.
-
-Other code that names it: none.
-
-### `Snapshot` (16)
-
-Requested by: no game code with a constant state.
-
-`BaseGameMode` runs nothing for it.
-
-`CakeRaceMode` runs nothing for it.
-
-`GameStateChanged` receivers that name it: none.
-
-Other code that names it: none.
-
-### `MechanicInfoScreen` (17)
-
-Requested by: no game code with a constant state.
-
-`BaseGameMode` runs nothing for it.
-
-`CakeRaceMode` runs nothing for it.
-
-`GameStateChanged` receivers that name it: none.
-
-Other code that names it: none.
 
 ### `MechanicGiftScreen` (18)
 
@@ -565,9 +508,7 @@ Requested by:
 
 - `levelManager.StartAutoBuild(levelManager.ThreeStarContraptions[levelManager.CurrentSuperBlueprint])` — may reach: sends `PartCountChanged` (`ConstructionUI.ClearContraption`)
 
-`CakeRaceMode` runs, in order:
-
-- `levelManager.StartAutoBuild(levelManager.ThreeStarContraptions[levelManager.CurrentSuperBlueprint])` — may reach: sends `PartCountChanged` (`ConstructionUI.ClearContraption`)
+`CakeRaceMode` runs nothing for it.
 
 `GameStateChanged` receivers that name it: none.
 
@@ -752,3 +693,7 @@ Editor test drivers, the replay harness and the desktop screenshot tool. They ar
 | `Runner.Record` (1st) | [ContraptionSampleTestSupport.cs](../../Assets/Scripts/Game/TestSupport/ContraptionSampleTestSupport.cs) | `Building` | any but `Building` | `manager.gameState != LevelManager.GameState.Building` |
 | `Runner.Record` (2nd) | [ContraptionSampleTestSupport.cs](../../Assets/Scripts/Game/TestSupport/ContraptionSampleTestSupport.cs) | `Running` | any | after a `yield`, which may let any state in |
 | `Runner.Record` (3rd) | [ContraptionSampleTestSupport.cs](../../Assets/Scripts/Game/TestSupport/ContraptionSampleTestSupport.cs) | `Building` | `Running` | after `manager.SetGameState(LevelManager.GameState.Running)` above |
+| `Runner.RecordCakeRace` (1st) | [LevelPartSampleTestSupport.cs](../../Assets/Scripts/Game/TestSupport/LevelPartSampleTestSupport.cs) | `Running` | any | for each item of `new[] { outside, inside }`; for each item of `new[] { favoritePart, WPFMonoBehaviour.gameData.GetPart(favoritePart.Id).GetComponent<BasePart>() }`; after a `yield`, which may let any state in |
+| `Runner.RecordCakeRace` (2nd) | [LevelPartSampleTestSupport.cs](../../Assets/Scripts/Game/TestSupport/LevelPartSampleTestSupport.cs) | `Building` | `Running` | for each item of `new[] { outside, inside }`; for each item of `new[] { favoritePart, WPFMonoBehaviour.gameData.GetPart(favoritePart.Id).GetComponent<BasePart>() }`; after `manager.SetGameState(LevelManager.GameState.Running)` above |
+| `Runner.RecordGoals` (1st) | [LevelPartSampleTestSupport.cs](../../Assets/Scripts/Game/TestSupport/LevelPartSampleTestSupport.cs) | `Running` | any | after a `yield`, which may let any state in |
+| `Runner.RecordGoals` (2nd) | [LevelPartSampleTestSupport.cs](../../Assets/Scripts/Game/TestSupport/LevelPartSampleTestSupport.cs) | `Building` | `Running` | after `manager.SetGameState(LevelManager.GameState.Running)` above |

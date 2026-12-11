@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Reflection;
 using RiseAndSwine.Audio;
 using RiseAndSwine.Core;
 using UnityEngine;
@@ -80,7 +79,6 @@ namespace RiseAndSwine.Ui
 		private void Awake()
 		{
 			originalScale = transform.localScale;
-			BindTarget();
 			if (m_action != null)
 			{
 				m_action.Prepare();
@@ -101,10 +99,6 @@ namespace RiseAndSwine.Ui
 		}
 
 		protected virtual void ButtonAwake()
-		{
-		}
-
-		private void BindTarget()
 		{
 		}
 
@@ -221,18 +215,6 @@ namespace RiseAndSwine.Ui
 		private PressAction m_action;
 
 		[SerializeField]
-		private GameObject messageTargetObject;
-
-		[SerializeField]
-		private string targetComponent;
-
-		[SerializeField]
-		private string methodToInvoke;
-
-		[SerializeField]
-		private string messageParameter;
-
-		[SerializeField]
 		private EventSender eventToSend = new EventSender();
 
 		[SerializeField]
@@ -252,12 +234,6 @@ namespace RiseAndSwine.Ui
 
 		[SerializeField]
 		private bool disableSound;
-
-		private Component component;
-
-		private MethodInfo methodInfo;
-
-		private object[] parameterArray;
 
 		private bool mouseOver;
 
