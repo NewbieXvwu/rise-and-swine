@@ -491,8 +491,8 @@ namespace RiseAndSwine.Menus
 			m_jokerLevelUnlocked = (isRowThreeStarred && !wasRowThreeStarred);
 			StartCoroutine(StartMusic(thirdStarTime + 1f, WPFMonoBehaviour.gameData.commonAudioCollection.starLoops[totalStars - 1]));
 			StartCoroutine(ShowBackground(1.5f, thirdStarTime - 1.5f));
-			BasePart.PartType newRacePart = GetNewRacePart(newStarsThisRun);
-			if (newRacePart != BasePart.PartType.Unknown)
+			ResourceId newRacePart = GetNewRacePart(newStarsThisRun);
+			if (newRacePart != ResourceId.None)
 			{
 				m_unlockedRaceLevelPart = newRacePart;
 			}
@@ -577,10 +577,10 @@ namespace RiseAndSwine.Menus
 			PlayerProgressBar.Instance.AddParticles(target, count, delay, 0f, null);
 		}
 
-		private BasePart.PartType GetNewRacePart(int newStars)
+		private ResourceId GetNewRacePart(int newStars)
 		{
 			int num = GameProgress.GetAllStars() + GameProgress.GetRaceLevelUnlockedStars();
-			BasePart.PartType partType = BasePart.PartType.Unknown;
+			ResourceId partId = ResourceId.None;
 			int num2 = 0;
 			string race_level_id = string.Empty;
 			foreach (LevelDefinition raceLevel in LevelRegistry.LevelsOf(LevelRegistry.Race))
@@ -592,9 +592,11 @@ namespace RiseAndSwine.Menus
 					{
 						if (tiers[i].Stars > num - newStars && tiers[i].Stars <= num && tiers[i].Stars > num2)
 						{
-							if (!LegacyPartIds.TryToLegacy(tiers[i].Part, out partType))
+							partId = tiers[i].Part;
+							if (!LegacyPartIds.TryToLegacy(partId, out _))
 							{
 								Debug.LogError($"{nameof(LevelComplete)}: the race level part '{tiers[i].Part}' is not one of the game's own parts.");
+								partId = ResourceId.None;
 							}
 							num2 = tiers[i].Stars;
 							m_raceLevelNumber = raceLevel;
@@ -603,11 +605,12 @@ namespace RiseAndSwine.Menus
 					}
 				}
 			}
-			if (partType != BasePart.PartType.Unknown)
+			if (partId != ResourceId.None)
 			{
-				SendUnlockedRaceLevelPartFlurryEvent(Singleton<GameManager>.Instance.CurrentLevelIdentifier, race_level_id, partType.ToString());
+				// The analytics stub still takes the enum member name.
+				SendUnlockedRaceLevelPartFlurryEvent(Singleton<GameManager>.Instance.CurrentLevelIdentifier, race_level_id, LegacyPartIds.SaveName(partId).ToString());
 			}
-			return partType;
+			return partId;
 		}
 
 		private bool ShowRewards(ref float delay)
@@ -671,8 +674,10 @@ namespace RiseAndSwine.Menus
 			{
 				foreach (LevelManager.PartCount partCount in WPFMonoBehaviour.levelManager.PartsToUnlockOnCompletion)
 				{
+					// The key is built from the serialized enum, so a value without
+					// an ID (MAX, a number no member has) keeps its own key.
 					GameProgress.AddSandboxParts(partCount.PartType, partCount.Count, true);
-					m_unlockedPart = partCount.PartType;
+					m_unlockedPart = LegacyPartIds.ToId(partCount.PartType);
 				}
 				string sandboxToOpenForCurrentLevel = Singleton<GameManager>.Instance.SandboxToOpenForCurrentLevel;
 				if (sandboxToOpenForCurrentLevel != string.Empty)
@@ -1215,9 +1220,9 @@ namespace RiseAndSwine.Menus
 
 		private Vector3 m_backgroundHidePosition;
 
-		private BasePart.PartType m_unlockedPart;
+		private ResourceId m_unlockedPart;
 
-		private BasePart.PartType m_unlockedRaceLevelPart;
+		private ResourceId m_unlockedRaceLevelPart;
 
 		private LevelDefinition m_raceLevelNumber;
 
@@ -1356,9 +1361,9 @@ namespace RiseAndSwine.Menus
 
 		internal bool JokerLevelUnlocked => m_jokerLevelUnlocked;
 
-		internal bool PartUnlocked => m_unlockedPart != BasePart.PartType.Unknown;
+		internal bool PartUnlocked => m_unlockedPart != ResourceId.None;
 
-		internal bool RaceLevelPartUnlocked => m_unlockedRaceLevelPart != BasePart.PartType.Unknown;
+		internal bool RaceLevelPartUnlocked => m_unlockedRaceLevelPart != ResourceId.None;
 
 		internal LevelDefinition RaceLevelNumber => m_raceLevelNumber;
 

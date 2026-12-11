@@ -1674,14 +1674,14 @@ namespace RiseAndSwine.Core
 			{
 				if (prefab != null && prefab.TryGetComponent(out BasePart part))
 				{
-					partsByType.TryAdd((int)part.m_partType, part);
+					partsByType.TryAdd(LegacyPartIds.ToInteger(part.Id), part);
 				}
 			}
 			foreach (var (partType, count) in s_retailSandboxParts)
 			{
 				Require(partsByType.TryGetValue(partType, out BasePart part),
 					$"Missing retail sandbox partType {partType.ToString(CultureInfo.InvariantCulture)} in GameData.");
-				GameProgress.AddSandboxParts(part.m_partType, count, false);
+				GameProgress.AddSandboxParts(part.Id, count, false);
 			}
 		}
 
@@ -1867,10 +1867,9 @@ namespace RiseAndSwine.Core
 			BasePart part = light.GetComponentInParent<BasePart>(true);
 			if (part != null)
 			{
-				// TODO(I2-3): format part labels with LegacyPartIds.SaveName once #331 lands.
 				return part is Pig
 					? "Pig"
-					: $"{part.m_partType}({part.m_coordX.ToString(CultureInfo.InvariantCulture)},{part.m_coordY.ToString(CultureInfo.InvariantCulture)})";
+					: $"{LegacyPartIds.SaveName(part.Id)}({part.m_coordX.ToString(CultureInfo.InvariantCulture)},{part.m_coordY.ToString(CultureInfo.InvariantCulture)})";
 			}
 			return light.name;
 		}
