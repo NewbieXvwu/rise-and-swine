@@ -185,11 +185,6 @@ namespace RiseAndSwine.Menus
 			creditsMenuInstance.SetActive(false);
 		}
 
-		public void OpenSandboxIAP()
-		{
-			Singleton<GameManager>.Instance.LoadSandboxLevelSelectionAndOpenIapMenu();
-		}
-
 		public void OpenLevelMenu()
 		{
 			if (isGameHallExitOpened)
