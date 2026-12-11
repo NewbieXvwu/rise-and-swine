@@ -134,23 +134,23 @@ namespace RiseAndSwine.Levels
 			if (component)
 			{
 				PointLightSource lightSource = component.LightSource;
-				if (!lightSource.isEnabled)
+				if (!lightSource.IsEnabled)
 				{
 					return;
 				}
-				if (lightSource && lightSource.lightType == PointLightMask.LightType.PointLight)
+				if (lightSource && lightSource.LightType == PointLightMask.LightType.PointLight)
 				{
 					Disappear();
 				}
-				else if (lightSource.lightType == PointLightMask.LightType.BeamLight)
+				else if (lightSource.LightType == PointLightMask.LightType.BeamLight)
 				{
-					if (Vector3.Distance(transform.position, lightSource.beamArcCenter) < lightSource.colliderSize)
+					if (Vector3.Distance(transform.position, lightSource.BeamArcCenter) < lightSource.ColliderSize)
 					{
 						Disappear();
 					}
 					else
 					{
-						float beamAngle = lightSource.beamAngle;
+						float beamAngle = lightSource.BeamAngle;
 						Vector3 b = Vector3.up * c.transform.position.y + Vector3.right * c.transform.position.x;
 						if (m_collisionPoints != null && m_collisionPoints.Count > 0)
 						{
@@ -159,7 +159,7 @@ namespace RiseAndSwine.Levels
 								Vector3 from = a - b;
 								float pointAngle = Vector3.Angle(from, lightSource.transform.up);
 								float pointDistance = Vector3.Distance(a, b);
-								if (pointDistance <= lightSource.baseLightSize + lightSource.borderWidth || pointAngle < beamAngle * 0.5f)
+								if (pointDistance <= lightSource.BaseLightSize + lightSource.BorderWidth || pointAngle < beamAngle * 0.5f)
 								{
 									Disappear();
 								}
@@ -171,7 +171,7 @@ namespace RiseAndSwine.Levels
 							Vector3 from2 = a2 - b;
 							float pigAngle = Vector3.Angle(from2, lightSource.transform.up);
 							float pigDistance = Vector3.Distance(a2, b);
-							if (pigDistance <= lightSource.baseLightSize + lightSource.borderWidth || pigAngle < beamAngle * 0.5f)
+							if (pigDistance <= lightSource.BaseLightSize + lightSource.BorderWidth || pigAngle < beamAngle * 0.5f)
 							{
 								Disappear();
 							}
