@@ -299,8 +299,6 @@ PartSampleTestSupport.s_hintSlotValues	const	A fixed list of saved slot values t
 PartSampleTestSupport.s_favoriteSeeds	const	A fixed list of seeds that is only enumerated.
 PartSampleTestSupport.s_partIdField	const	A reflection lookup of BasePart.m_partId, which does not change while the domain lives.
 PartSampleTestSupport.s_partType	const	The part enum, LegacyPartType, read once by reflection; it does not change while the domain lives.
-PartSampleTestSupport.s_baseType	const	A reflection lookup of BasePart.BaseType, which does not change while the domain lives.
-PartSampleTestSupport.s_gadgetOrderType	const	A reflection lookup of InGameFlightMenu.CombinedTypeForGadgetButtonOrdering, which does not change while the domain lives.
 PartSampleTestSupport.s_addSandboxParts	const	The reflection lookups of the overloads of GameProgress.AddSandboxParts, which do not change while the domain lives.
 PartSampleTestSupport.s_addLevelSandboxParts	const	The reflection lookups of the overloads of GameProgress.AddSandboxParts, which do not change while the domain lives.
 PartSampleTestSupport.s_setUnlockedSandboxParts	const	The reflection lookups of the overloads of GameProgress.SetUnlockedSandboxPartCount, which do not change while the domain lives.
@@ -310,8 +308,9 @@ PartSampleTestSupport.s_levelSandboxParts	const	The reflection lookups of the ov
 PartSampleTestSupport.s_unlockedSandboxParts	const	The reflection lookups of the overloads of GameProgress.GetUnlockedSandboxPartCount, which do not change while the domain lives.
 PartSampleTestSupport.s_levelUnlockedSandboxParts	const	The reflection lookups of the overloads of GameProgress.GetUnlockedSandboxPartCount, which do not change while the domain lives.
 PartSampleTestSupport.s_setLastUsed	const	The reflection lookups of the overloads of CustomizationManager.SetLastUsedPartIndex, which do not change while the domain lives.
-PartSampleTestSupport.s_getLastUsed	const	The reflection lookups of the overloads of CustomizationManager.GetLastUsedPartIndex, which do not change while the domain lives.
+PartSampleTestSupport.s_getLastUsed	const	The reflection lookup of CustomizationManager.GetLastUsedPartIndex, which does not change while the domain lives.
 PartSampleTestSupport.s_partBoxType	const	A reflection lookup of PartBox.partType, which does not change while the domain lives.
+PartSampleTestSupport.s_saveNameOfValue	const	A reflection lookup of LegacyPartIds.SaveName by part type, which does not change while the domain lives.
 PartSampleTestSupport.s_setRaceLevelPart	const	The reflection lookups of the overloads of GameProgress.SetRaceLevelPartUnlocked, which do not change while the domain lives.
 PartSampleTestSupport.s_raceLevelPart	const	The reflection lookups of the overloads of GameProgress.GetRaceLevelPartUnlocked, which do not change while the domain lives.
 PartSampleTestSupport.s_customPartsOfTier	const	The reflection lookups of the overloads of CustomizationManager.GetCustomParts, which do not change while the domain lives.

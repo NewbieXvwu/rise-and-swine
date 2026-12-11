@@ -97,25 +97,6 @@ namespace RiseAndSwine.Menus
 			return partId;
 		}
 
-		/// <summary>
-		/// <see cref="CombinedTypeForGadgetButtonOrdering(ResourceId)" /> by part
-		/// type. No game code calls it since I2-5b of the resource IDs note; the
-		/// I2-1b per-value sample (PartSampleTestSupport) still does, so the
-		/// enum-based answers it recorded keep being compared.
-		/// </summary>
-		public static LegacyPartType CombinedTypeForGadgetButtonOrdering(LegacyPartType originalType)
-		{
-			ResourceId originalId = LegacyPartIds.ToId(originalType);
-			// Unknown, and MAX after the error ToId logs, have no ID; neither is
-			// combined with another type, as before.
-			if (originalId == ResourceId.None)
-			{
-				return originalType;
-			}
-			LegacyPartIds.TryToLegacy(CombinedTypeForGadgetButtonOrdering(originalId), out LegacyPartType partType);
-			return partType;
-		}
-
 		public void CompleteLevelWithThreeStars()
 		{
 		}
