@@ -81,7 +81,7 @@ namespace RiseAndSwine.Replay
 		// ToString() wrote it: a number no member has stays a number.
 		public static string BlueprintPartName(int partType)
 		{
-			return LegacyPartIds.SaveName((BasePart.PartType)partType).ToString();
+			return LegacyPartIds.SaveName((LegacyPartType)partType).ToString();
 		}
 
 		// A running part's id, fixed the first time the part is seen, so a part

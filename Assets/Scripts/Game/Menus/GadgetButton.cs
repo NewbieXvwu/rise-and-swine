@@ -177,7 +177,7 @@ namespace RiseAndSwine.Menus
 			}
 		}
 
-		public BasePart.PartType m_partType;
+		public LegacyPartType m_partType;
 
 		public BasePart.Direction m_direction;
 

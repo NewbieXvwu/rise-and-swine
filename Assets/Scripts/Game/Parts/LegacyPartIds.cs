@@ -9,7 +9,7 @@ namespace RiseAndSwine.Parts
 {
 	/// <summary>
 	/// The frozen table between the game's own part integers and names
-	/// (<see cref="BasePart.PartType" />) and part resource IDs. Contraption
+	/// (<see cref="LegacyPartType" />) and part resource IDs. Contraption
 	/// XML, level data, prefabs and assets store the integer and save keys are
 	/// built from the name, so every old value enters and leaves through this
 	/// table only (resource IDs note, I2).
@@ -110,7 +110,7 @@ namespace RiseAndSwine.Parts
 		/// </summary>
 		public static ResourceId ToId(int integer)
 		{
-			if (integer == (int)BasePart.PartType.Unknown)
+			if (integer == (int)LegacyPartType.Unknown)
 			{
 				return ResourceId.None;
 			}
@@ -123,8 +123,8 @@ namespace RiseAndSwine.Parts
 			return ResourceId.None;
 		}
 
-		/// <summary>The ID of a <see cref="BasePart.PartType" /> value, as <see cref="ToId(int)" />.</summary>
-		public static ResourceId ToId(BasePart.PartType type)
+		/// <summary>The ID of a <see cref="LegacyPartType" /> value, as <see cref="ToId(int)" />.</summary>
+		public static ResourceId ToId(LegacyPartType type)
 		{
 			return ToId((int)type);
 		}
@@ -135,14 +135,14 @@ namespace RiseAndSwine.Parts
 		/// row, such as a mod's part, returns false and <c>Unknown</c>
 		/// without logging; the caller decides what to do with it.
 		/// </summary>
-		public static bool TryToLegacy(ResourceId id, out BasePart.PartType type)
+		public static bool TryToLegacy(ResourceId id, out LegacyPartType type)
 		{
 			if (s_byId.TryGetValue(id, out Row row))
 			{
 				type = row.LegacyType;
 				return true;
 			}
-			type = BasePart.PartType.Unknown;
+			type = LegacyPartType.Unknown;
 			return id == ResourceId.None;
 		}
 
@@ -161,7 +161,7 @@ namespace RiseAndSwine.Parts
 			{
 				Debug.LogError($"{nameof(LegacyPartIds)}: '{id}' is not one of the game's own parts and has no part integer.");
 			}
-			return (int)BasePart.PartType.Unknown;
+			return (int)LegacyPartType.Unknown;
 		}
 
 		/// <summary>
@@ -184,7 +184,7 @@ namespace RiseAndSwine.Parts
 			}
 			if (id == ResourceId.None)
 			{
-				return new SaveName(nameof(BasePart.PartType.Unknown));
+				return new SaveName(nameof(LegacyPartType.Unknown));
 			}
 			Debug.LogError($"{nameof(LegacyPartIds)}: '{id}' is not one of the game's own parts and has no save name.");
 			return new SaveName(string.Empty);
@@ -197,7 +197,7 @@ namespace RiseAndSwine.Parts
 		/// any other value is its <c>ToString()</c>, the text the keys were
 		/// built from (<c>Unknown</c>, <c>MAX</c>, or a number no member has).
 		/// </summary>
-		public static SaveName SaveName(BasePart.PartType type)
+		public static SaveName SaveName(LegacyPartType type)
 		{
 			int integer = (int)type;
 			// The unsigned compare also rejects negative integers.
@@ -221,7 +221,7 @@ namespace RiseAndSwine.Parts
 			{
 				return row.Id;
 			}
-			if (saveName == nameof(BasePart.PartType.Unknown))
+			if (saveName == nameof(LegacyPartType.Unknown))
 			{
 				return ResourceId.None;
 			}
@@ -243,7 +243,7 @@ namespace RiseAndSwine.Parts
 			public int Integer { get; }
 
 			/// <summary>The enum value of <see cref="Integer" />.</summary>
-			public BasePart.PartType LegacyType => (BasePart.PartType)Integer;
+			public LegacyPartType LegacyType => (LegacyPartType)Integer;
 
 			/// <summary>The enum member name save keys are built from.</summary>
 			public string SaveName { get; }

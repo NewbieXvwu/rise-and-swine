@@ -356,7 +356,7 @@ namespace RiseAndSwine.Construction
 				{
 					try
 					{
-						partOrder.Add(LegacyPartIds.ToId((BasePart.PartType)Enum.Parse(typeof(BasePart.PartType), partNames[nameIndex])));
+						partOrder.Add(LegacyPartIds.ToId((LegacyPartType)Enum.Parse(typeof(LegacyPartType), partNames[nameIndex])));
 					}
 					catch (Exception exception)
 					{

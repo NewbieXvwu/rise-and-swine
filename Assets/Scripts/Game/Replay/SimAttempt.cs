@@ -630,7 +630,7 @@ namespace RiseAndSwine.Replay
 				SimHost.Require(PartRegistry.Parts.TryGet(id, out _), $"Unknown {name} {token}; the game has no part {id}.");
 				return SimIds.PartName(id);
 			}
-			return SimHost.ParseEnum<BasePart.PartType>(token, name).ToString();
+			return SimHost.ParseEnum<LegacyPartType>(token, name).ToString();
 		}
 
 		private static JArray PartTypes(Contraption contraption)

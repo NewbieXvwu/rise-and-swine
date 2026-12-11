@@ -97,7 +97,7 @@ namespace RiseAndSwine.Construction
 			}
 		}
 
-		public BasePart.PartType m_partType;
+		public LegacyPartType m_partType;
 
 		private TextMeshPro m_text;
 	}

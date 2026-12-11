@@ -42,9 +42,9 @@ namespace RiseAndSwine.TestSupport
 					errors.Add($"{where}: not in ascending order");
 				}
 				previous = row.Integer;
-				if (Enum.GetName(typeof(BasePart.PartType), row.Integer) != row.SaveName || (int)row.LegacyType != row.Integer)
+				if (Enum.GetName(typeof(LegacyPartType), row.Integer) != row.SaveName || (int)row.LegacyType != row.Integer)
 				{
-					errors.Add($"{where}: BasePart.PartType {row.Integer} is {Enum.GetName(typeof(BasePart.PartType), row.Integer)}");
+					errors.Add($"{where}: BasePart.PartType {row.Integer} is {Enum.GetName(typeof(LegacyPartType), row.Integer)}");
 				}
 				if (!row.Id.IsValid || !row.Id.ToString().StartsWith(GameNamespace, StringComparison.Ordinal) || !ids.Add(row.Id))
 				{
@@ -54,7 +54,7 @@ namespace RiseAndSwine.TestSupport
 				{
 					errors.Add($"{where}: ToId gives {LegacyPartIds.ToId(row.Integer)}");
 				}
-				if (!LegacyPartIds.TryToLegacy(row.Id, out BasePart.PartType type) || type != row.LegacyType)
+				if (!LegacyPartIds.TryToLegacy(row.Id, out LegacyPartType type) || type != row.LegacyType)
 				{
 					errors.Add($"{where}: TryToLegacy gives {type}");
 				}
@@ -75,9 +75,9 @@ namespace RiseAndSwine.TestSupport
 					errors.Add($"{where}: FromSaveName gives {LegacyPartIds.FromSaveName(row.SaveName)}");
 				}
 			}
-			foreach (BasePart.PartType member in Enum.GetValues(typeof(BasePart.PartType)))
+			foreach (LegacyPartType member in Enum.GetValues(typeof(LegacyPartType)))
 			{
-				if (member != BasePart.PartType.Unknown && member != BasePart.PartType.MAX && !rows.Any(row => row.LegacyType == member))
+				if (member != LegacyPartType.Unknown && member != LegacyPartType.MAX && !rows.Any(row => row.LegacyType == member))
 				{
 					errors.Add($"BasePart.PartType.{member} has no row");
 				}
@@ -92,23 +92,23 @@ namespace RiseAndSwine.TestSupport
 		public static string CheckUnknown()
 		{
 			List<string> errors = new List<string>();
-			if (LegacyPartIds.ToId(0) != ResourceId.None || LegacyPartIds.ToId(BasePart.PartType.Unknown) != ResourceId.None)
+			if (LegacyPartIds.ToId(0) != ResourceId.None || LegacyPartIds.ToId(LegacyPartType.Unknown) != ResourceId.None)
 			{
 				errors.Add("ToId(Unknown) is not None");
 			}
-			if (!LegacyPartIds.TryToLegacy(ResourceId.None, out BasePart.PartType type) || type != BasePart.PartType.Unknown)
+			if (!LegacyPartIds.TryToLegacy(ResourceId.None, out LegacyPartType type) || type != LegacyPartType.Unknown)
 			{
 				errors.Add($"TryToLegacy(None) gives {type}");
 			}
-			if (LegacyPartIds.ToInteger(ResourceId.None) != (int)BasePart.PartType.Unknown)
+			if (LegacyPartIds.ToInteger(ResourceId.None) != (int)LegacyPartType.Unknown)
 			{
 				errors.Add($"ToInteger(None) gives {LegacyPartIds.ToInteger(ResourceId.None)}");
 			}
-			if (LegacyPartIds.SaveName(ResourceId.None).ToString() != BasePart.PartType.Unknown.ToString())
+			if (LegacyPartIds.SaveName(ResourceId.None).ToString() != LegacyPartType.Unknown.ToString())
 			{
 				errors.Add($"SaveName(None) gives {LegacyPartIds.SaveName(ResourceId.None)}");
 			}
-			if (LegacyPartIds.FromSaveName(BasePart.PartType.Unknown.ToString()) != ResourceId.None)
+			if (LegacyPartIds.FromSaveName(LegacyPartType.Unknown.ToString()) != ResourceId.None)
 			{
 				errors.Add("FromSaveName(Unknown) is not None");
 			}
@@ -125,7 +125,7 @@ namespace RiseAndSwine.TestSupport
 		{
 			List<string> errors = new List<string>();
 			// Both ends of the table's integer range and beyond it.
-			foreach (int integer in new[] { (int)BasePart.PartType.MAX, (int)BasePart.PartType.MAX + 1, -1, int.MaxValue, int.MinValue })
+			foreach (int integer in new[] { (int)LegacyPartType.MAX, (int)LegacyPartType.MAX + 1, -1, int.MaxValue, int.MinValue })
 			{
 				if (LegacyPartIds.ToId(integer) != ResourceId.None)
 				{
@@ -133,7 +133,7 @@ namespace RiseAndSwine.TestSupport
 				}
 			}
 			// Numbers are not names: callers that accept them parse them.
-			foreach (string name in new[] { BasePart.PartType.MAX.ToString(), "1", "balloon", null })
+			foreach (string name in new[] { LegacyPartType.MAX.ToString(), "1", "balloon", null })
 			{
 				if (LegacyPartIds.FromSaveName(name) != ResourceId.None)
 				{
@@ -142,7 +142,7 @@ namespace RiseAndSwine.TestSupport
 			}
 			// The enum overload, for the keys of MAX (part_MAX), gives the text
 			// ToString() gave, without an error.
-			foreach (BasePart.PartType value in new[] { BasePart.PartType.Unknown, BasePart.PartType.MAX, (BasePart.PartType)(-1), (BasePart.PartType)UndefinedPart })
+			foreach (LegacyPartType value in new[] { LegacyPartType.Unknown, LegacyPartType.MAX, (LegacyPartType)(-1), (LegacyPartType)UndefinedPart })
 			{
 				if (LegacyPartIds.SaveName(value).ToString() != value.ToString())
 				{
@@ -154,11 +154,11 @@ namespace RiseAndSwine.TestSupport
 			{
 				errors.Add($"SaveName(mod:part) gives {LegacyPartIds.SaveName(modPart)}");
 			}
-			if (LegacyPartIds.ToInteger(modPart) != (int)BasePart.PartType.Unknown)
+			if (LegacyPartIds.ToInteger(modPart) != (int)LegacyPartType.Unknown)
 			{
 				errors.Add($"ToInteger(mod:part) gives {LegacyPartIds.ToInteger(modPart)}");
 			}
-			if (LegacyPartIds.TryToLegacy(modPart, out BasePart.PartType type) || type != BasePart.PartType.Unknown)
+			if (LegacyPartIds.TryToLegacy(modPart, out LegacyPartType type) || type != LegacyPartType.Unknown)
 			{
 				errors.Add($"TryToLegacy(mod:part) gives {type}");
 			}
@@ -174,7 +174,7 @@ namespace RiseAndSwine.TestSupport
 		public static string CheckEveryPartType()
 		{
 			List<string> errors = new List<string>();
-			foreach (BasePart.PartType member in Enum.GetValues(typeof(BasePart.PartType)))
+			foreach (LegacyPartType member in Enum.GetValues(typeof(LegacyPartType)))
 			{
 				ResourceId expected = ResourceId.None;
 				foreach (LegacyPartIds.Row row in LegacyPartIds.InLegacyOrder)

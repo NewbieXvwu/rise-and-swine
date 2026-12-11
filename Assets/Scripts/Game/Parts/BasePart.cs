@@ -95,7 +95,7 @@ namespace RiseAndSwine.Parts
 		/// part type until their I2-5 step of the resource IDs note: the menu
 		/// contraption, and the I2-1b per-value sample (PartSampleTestSupport).
 		/// </summary>
-		public static BasePart.PartType BaseType(BasePart.PartType type)
+		public static LegacyPartType BaseType(LegacyPartType type)
 		{
 			ResourceId id = LegacyPartIds.ToId(type);
 			// Unknown, and MAX after the error ToId logs, have no ID. Neither is a
@@ -104,7 +104,7 @@ namespace RiseAndSwine.Parts
 			{
 				return type;
 			}
-			LegacyPartIds.TryToLegacy(BaseType(id), out BasePart.PartType baseType);
+			LegacyPartIds.TryToLegacy(BaseType(id), out LegacyPartType baseType);
 			return baseType;
 		}
 
@@ -1079,60 +1079,6 @@ namespace RiseAndSwine.Parts
 			Legendary
 		}
 
-		public enum PartType
-		{
-			Unknown = 0,
-			Balloon = 1,
-			Balloons2 = 2,
-			Balloons3 = 3,
-			Fan = 4,
-			WoodenFrame = 5,
-			Bellows = 6,
-			CartWheel = 7,
-			Basket = 8,
-			Sandbag = 9,
-			Pig = 10,
-			Sandbag2 = 11,
-			Sandbag3 = 12,
-			Propeller = 13,
-			Wings = 14,
-			Tailplane = 15,
-			Engine = 16,
-			Rocket = 17,
-			MetalFrame = 18,
-			SmallWheel = 19,
-			MetalWing = 20,
-			MetalTail = 21,
-			Rotor = 22,
-			MotorWheel = 23,
-			TNT = 24,
-			EngineSmall = 25,
-			EngineBig = 26,
-			NormalWheel = 27,
-			Spring = 28,
-			Umbrella = 29,
-			Rope = 30,
-			CokeBottle = 31,
-			KingPig = 32,
-			RedRocket = 33,
-			SodaBottle = 34,
-			PoweredUmbrella = 35,
-			Egg = 36,
-			JetEngine = 37,
-			ObsoleteWheel = 38,
-			SpringBoxingGlove = 39,
-			StickyWheel = 40,
-			GrapplingHook = 41,
-			Pumpkin = 42,
-			Kicker = 43,
-			Gearbox = 44,
-			GoldenPig = 45,
-			PointLight = 46,
-			SpotLight = 47,
-			TimeBomb = 48,
-			MAX = 49
-		}
-
 		public enum AutoAlignType
 		{
 			None,
@@ -1192,5 +1138,59 @@ namespace RiseAndSwine.Parts
 			Extreme,
 			HighlyExtreme
 		}
+	}
+
+	public enum LegacyPartType
+	{
+		Unknown = 0,
+		Balloon = 1,
+		Balloons2 = 2,
+		Balloons3 = 3,
+		Fan = 4,
+		WoodenFrame = 5,
+		Bellows = 6,
+		CartWheel = 7,
+		Basket = 8,
+		Sandbag = 9,
+		Pig = 10,
+		Sandbag2 = 11,
+		Sandbag3 = 12,
+		Propeller = 13,
+		Wings = 14,
+		Tailplane = 15,
+		Engine = 16,
+		Rocket = 17,
+		MetalFrame = 18,
+		SmallWheel = 19,
+		MetalWing = 20,
+		MetalTail = 21,
+		Rotor = 22,
+		MotorWheel = 23,
+		TNT = 24,
+		EngineSmall = 25,
+		EngineBig = 26,
+		NormalWheel = 27,
+		Spring = 28,
+		Umbrella = 29,
+		Rope = 30,
+		CokeBottle = 31,
+		KingPig = 32,
+		RedRocket = 33,
+		SodaBottle = 34,
+		PoweredUmbrella = 35,
+		Egg = 36,
+		JetEngine = 37,
+		ObsoleteWheel = 38,
+		SpringBoxingGlove = 39,
+		StickyWheel = 40,
+		GrapplingHook = 41,
+		Pumpkin = 42,
+		Kicker = 43,
+		Gearbox = 44,
+		GoldenPig = 45,
+		PointLight = 46,
+		SpotLight = 47,
+		TimeBomb = 48,
+		MAX = 49
 	}
 }

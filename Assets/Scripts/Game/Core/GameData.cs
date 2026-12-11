@@ -27,7 +27,7 @@ namespace RiseAndSwine.Core
 
 		public IReadOnlyList<LevelDefinition> Levels => m_levels;
 
-		public GameObject GetPart(BasePart.PartType type)
+		public GameObject GetPart(LegacyPartType type)
 		{
 			return GetPart(LegacyPartIds.ToId(type));
 		}
@@ -43,7 +43,7 @@ namespace RiseAndSwine.Core
 			return PartRegistry.For(this).TryGet(id, out PartDefinition part) ? part.Prefab : null;
 		}
 
-		public CustomPartInfo GetCustomPart(BasePart.PartType type)
+		public CustomPartInfo GetCustomPart(LegacyPartType type)
 		{
 			return GetCustomPart(LegacyPartIds.ToId(type));
 		}
@@ -67,7 +67,7 @@ namespace RiseAndSwine.Core
 			return null;
 		}
 
-		public int GetCustomPartIndex(BasePart.PartType type, string partName)
+		public int GetCustomPartIndex(LegacyPartType type, string partName)
 		{
 			return GetCustomPartIndex(LegacyPartIds.ToId(type), partName);
 		}
@@ -95,7 +95,7 @@ namespace RiseAndSwine.Core
 			return -1;
 		}
 
-		public BasePart GetCustomPart(BasePart.PartType type, int customIndex)
+		public BasePart GetCustomPart(LegacyPartType type, int customIndex)
 		{
 			return GetCustomPart(LegacyPartIds.ToId(type), customIndex);
 		}
