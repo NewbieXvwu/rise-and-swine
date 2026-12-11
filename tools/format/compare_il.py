@@ -39,7 +39,7 @@ player configurations use the Editor's references. --player-define-sets adds
 the macOS IL2CPP player once more for each set of scripting defines a build
 script adds (tools/namecheck/expected/player-defines.txt, as
 tools/ci/compile-check.py), such as `macos-il2cpp+RS_PLAYER_REPLAY` for the
-replay player.
+replay player, so code only those players compile is compared too.
 
 With --namespace-map (the map NamespacePass apply --map writes), the head is
 the namespace pass: its sources are the base's with each moved file at its new
@@ -499,8 +499,8 @@ def compile_input_changes(paths):
     response file under Assets (csc.rsp), a plugin assembly under Assets
     (a .dll, or its .meta: a reference, or a RoslynAnalyzer-labelled source
     generator or analyzer), anything under Packages (the manifest, the lock
-    file, embedded packages) and the player settings (scripting define
-    symbols)."""
+    file, embedded packages), the player settings (scripting define
+    symbols) and the Unity version (its compiler, references and defines)."""
     return sorted(p for p in paths if p.endswith((".asmdef", ".asmref"))
                   or p.startswith("Assets/") and p.endswith((".rsp", ".dll", ".dll.meta"))
                   or p.startswith("Packages/") or p in ("ProjectSettings/ProjectSettings.asset", "ProjectSettings/ProjectVersion.txt"))

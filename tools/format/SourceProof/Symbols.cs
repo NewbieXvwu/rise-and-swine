@@ -39,4 +39,29 @@ internal static class Symbols
 		}
 		return found;
 	}
+
+	// Few enough tested symbols to try every combination of them.
+	private const int MaxCombinedSymbols = 10;
+
+	// Define sets that together make every branch of a file's #if, #elif and
+	// #else active at least once: every combination of the symbols it tests,
+	// or, with more than MaxCombinedSymbols of them, none, all, each alone and
+	// all but each (the name checker's PhysicsQueryChecks.SymbolSets).
+	public static IEnumerable<string[]> Sets(SyntaxTree tree)
+	{
+		var symbols = Tested(tree).ToArray();
+		if (symbols.Length <= MaxCombinedSymbols)
+		{
+			for (var mask = 0; mask < 1 << symbols.Length; mask++)
+				yield return symbols.Where((_, i) => (mask & (1 << i)) != 0).ToArray();
+			yield break;
+		}
+		yield return Array.Empty<string>();
+		yield return symbols;
+		foreach (var symbol in symbols)
+		{
+			yield return new[] { symbol };
+			yield return symbols.Where(s => s != symbol).ToArray();
+		}
+	}
 }
