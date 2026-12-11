@@ -160,3 +160,6 @@ f58afcac56da2d01bdc8809dda87a605bd748b47
 d6ec63e69c1ed415186c8106f7b088674fd693c6
 # Drop the same-type qualifiers in the files no open pull request changes (H5 1a, second pass)
 afb123bf77eaf36363961796dd4df49fbe7bf843
+
+# Turn the Store, Rewards and Online queries and public fields into properties and private serialized fields (H5 4d)
+c0c48f3a5b272c70b54df7c795461359129cfa1a
