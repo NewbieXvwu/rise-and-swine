@@ -26,6 +26,7 @@ namespace RiseAndSwine.Modding
 		[SerializeField] private int m_starBoxCount;
 		[SerializeField] private string m_leaderboardId;
 		[SerializeField] private List<PartUnlock> m_unlockableParts = new List<PartUnlock>();
+		[SerializeField] private LevelAmbient m_ambient;
 		// A read-only view of m_unlockableParts, made again when Unity replaces the list.
 		[NonSerialized] private ReadOnlyCollection<PartUnlock> m_unlockablePartsView;
 		[NonSerialized] private List<PartUnlock> m_unlockablePartsViewSource;
@@ -73,14 +74,22 @@ namespace RiseAndSwine.Modding
 		}
 
 		/// <summary>
+		/// The ambient sound the level loops while it is played. The game's own
+		/// levels have the loop the original game chose for them from the name
+		/// of the background object in the loaded level.
+		/// </summary>
+		public LevelAmbient Ambient => m_ambient;
+
+		/// <summary>
 		/// Creates a definition in memory, not as an asset, for
 		/// <see cref="Registry{T}.Register" />, with the episode's default
-		/// bundle and no data of a particular kind of episode. An invalid
-		/// <paramref name="id" /> is refused when it is registered.
+		/// bundle, no data of a particular kind of episode and no ambient
+		/// sound. An invalid <paramref name="id" /> is refused when it is
+		/// registered.
 		/// </summary>
 		public static LevelDefinition Create(ResourceId id, string content)
 		{
-			return Create(id, content, string.Empty, 0, 0, string.Empty, null);
+			return Create(id, content, string.Empty, 0, 0, string.Empty, null, LevelAmbient.None);
 		}
 
 		/// <summary>
@@ -90,7 +99,7 @@ namespace RiseAndSwine.Modding
 		/// <paramref name="unlockableParts" /> means none. An invalid
 		/// <paramref name="id" /> is refused when it is registered.
 		/// </summary>
-		public static LevelDefinition Create(ResourceId id, string content, string bundle, int starsToUnlock, int starBoxCount, string leaderboardId, IEnumerable<PartUnlock> unlockableParts)
+		public static LevelDefinition Create(ResourceId id, string content, string bundle, int starsToUnlock, int starBoxCount, string leaderboardId, IEnumerable<PartUnlock> unlockableParts, LevelAmbient ambient)
 		{
 			LevelDefinition definition = CreateInstance<LevelDefinition>();
 			definition.SetId(id);
@@ -100,6 +109,7 @@ namespace RiseAndSwine.Modding
 			definition.m_starBoxCount = starBoxCount;
 			definition.m_leaderboardId = leaderboardId ?? string.Empty;
 			definition.m_unlockableParts = unlockableParts == null ? new List<PartUnlock>() : new List<PartUnlock>(unlockableParts);
+			definition.m_ambient = ambient;
 			return definition;
 		}
 	}

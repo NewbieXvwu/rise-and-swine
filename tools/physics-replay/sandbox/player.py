@@ -5,8 +5,8 @@ session ("restart"). This supervisor waits for the state file and starts a new
 player process on the same port for a restart, so `rs_sim.py` reconnects as it
 does to the Editor host. endpoint.json carries the player's status
 ("starting", "ready", "stopped") for the controller to wait on; a restarted
-player that does not listen within 180 s is ended and counted as a crash, and
-after three crashes the supervisor stops. One supervisor holds one of the four slots in
+player that does not listen within 180 s is ended and counted as a crash (one
+that exits before it listens is counted at once), and after three crashes the supervisor stops. One supervisor holds one of the four slots in
 /mnt/data/rs-sim-slots for its whole lifetime; the slot gives it a unique
 port, save/state root and log, and all processes are killed as one group.
 
@@ -55,12 +55,16 @@ def port_is_free(port):
         return True
 
 
-def wait_port(port, deadline):
+def wait_port(port, deadline, process=None):
+    """Whether something listens on port before deadline. False at once when
+    process, the player meant to listen there, has exited: it never will."""
     while time.monotonic() < deadline:
         try:
             with socket.create_connection(("127.0.0.1", port), timeout=1):
                 return True
         except OSError:
+            if process is not None and process.poll() is not None:
+                return False
             time.sleep(0.2)
     return False
 
@@ -146,8 +150,10 @@ class SandboxPlayer:
         self.xvfb_transport = None
         self.stopping = False
         # Held while a player is spawned or a status published, and while
-        # stop() sets `stopping`: the watch thread never starts a player, or
-        # publishes over "stopped", once stop() has begun.
+        # stop() sets `stopping`: once `stopping` is set, the watch thread
+        # starts no player and publishes nothing over "stopped". A spawn that
+        # already holds the lock when stop() comes finishes first, and stop()
+        # then ends the player it started.
         self.lock = threading.RLock()
         self.thread = None
         self.restarts = 0
@@ -263,7 +269,7 @@ class SandboxPlayer:
             for attempt in range(2):
                 self._spawn()
                 self._publish("starting")
-                if wait_port(self.port, time.monotonic() + timeout):
+                if wait_port(self.port, time.monotonic() + timeout, self.process):
                     break
                 if self.process.poll() is None:
                     raise TimeoutError(f"the SimHost player did not listen on {self.address}; see {self.log_path}")
@@ -345,17 +351,26 @@ class SandboxPlayer:
                     return
                 self._spawn()
                 self._publish("starting")
-            listening = wait_port(self.port, time.monotonic() + 180)
+                process = self.process
+            listening = wait_port(self.port, time.monotonic() + 180, process)
+            # None while the player runs; a player that exited before it
+            # listened is reported at once, not after 180 s.
+            exit_code = None if listening else process.poll()
+            outcome = "ok" if listening else "timeout" if exit_code is None else "exited"
             # A fresh attempt restarts the player: this is the price of each one.
             telemetry.append({"kind": "player-restart", "command": "player-restart", "slot": self.slot.index if self.slot else None,
                               "start": round(exited, 3), "end": round(time.time(), 3),
                               "wall": round(time.time() - exited, 3), "reason": reason, "graphics": self.graphics,
-                              "outcome": "ok" if listening else "timeout"})
+                              "outcome": outcome, "exit": exit_code})
             with self.lock:
                 if self.stopping:
                     return
                 if listening:
                     self._publish("ready")
+                    continue
+                if exit_code is not None:
+                    # The next pass reads its state file and counts it.
+                    self._note(f"the restarted player exited with {exit_code} before it listened")
                     continue
             # A player that never listens is stuck, not starting: end it,
             # and the next pass counts it as a crash and starts another.
@@ -468,6 +483,11 @@ def daemonize(player_factory, ready_file, timeout, slot_timeout=None):
         # Stop the player and Xvfb with the supervisor, never leave them behind.
         player.stop()
 
+    # The handler runs on this thread, inside start() when the signal comes
+    # then, so the lock cannot keep it out (it is reentrant). Nothing is left
+    # behind: whatever start() starts after it, every way out of start() ends
+    # in stop() (run_forever sees `stopping`, a failure is caught below), and
+    # the player and Xvfb die with this process (die_with_parent).
     signal.signal(signal.SIGTERM, shutdown)
     try:
         player.start(slot_timeout=slot_timeout)

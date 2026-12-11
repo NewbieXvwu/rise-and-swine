@@ -55,9 +55,18 @@ with -parentPid), which can outlive it. The local check's waits ask it
 between polls (tools/ci/unity-test-run.sh, editor_gone), so a dead Editor
 ends them at once instead of at their time limit.
 
+Each integration worktree has its own lock (editor_lock.py): the reset
+must run under the lock of the folder it resets, the first integration
+worktree's for any folder not named rise-and-swine-int<N>. The Editor of a
+worktree named rise-and-swine-int<N> starts with its own user folder,
+<worktree>/Logs/home (CFFIXED_USER_HOME, see user_home), and its own SimHost
+port (RS_SIM_PORT), so two checks at once share neither the game's save
+folder nor the port; one running without them is replaced.
+
 RS_UNITY_EDITOR (the Editor executable; default: the Hub's Editor for the
 project's ProjectSettings/ProjectVersion.txt), RS_EDITOR_LOG (default
-~/rs-logs/int-editor.log, the old one kept as .prev.log),
+~/rs-logs/int-editor.log, or ~/rs-logs/int<N>-editor.log for the merge
+queue's worktree rise-and-swine-int<N>; the old one kept as .prev.log),
 RS_EDITOR_RESTART_LOG (default ~/rs-logs/editor-restarts.log),
 RS_EDITOR_RESET_SECONDS, RS_EDITOR_KILL_WAIT and RS_EDITOR_START_TIMEOUT
 change the rest (tests).
@@ -232,6 +241,62 @@ def editor_executable(project):
     return "/Applications/Unity/Hub/Editor/%s/Unity.app/Contents/MacOS/Unity" % version
 
 
+def editor_log(project):
+    """The log the Editor of the project writes: one per integration
+    worktree, so a reset counts its own Editor's reloads and rotates its
+    own log."""
+    configured = os.environ.get("RS_EDITOR_LOG")
+    if configured:
+        return os.path.expanduser(configured)
+    number = editor_lock.worktree_number(project)
+    return os.path.expanduser("~/rs-logs/int%s-editor.log" % (number or ""))
+
+
+def user_home(project):
+    """The user folder the Editor of a further integration worktree runs with
+    (CFFIXED_USER_HOME), or None for the first one and any other folder.
+
+    Every Editor of the project otherwise shares ~/Library/Application
+    Support/NewbieXvwu/Rise and Swine (Application.persistentDataPath): the
+    saves and settings tests and the smoke test write, and the TestResults.xml
+    of every test run. Two checks at once then see each other's files
+    (12-10: PhysicsReplayTests.SimHostInvariance failed in the second worktree
+    on the first one's TestResults.xml). macOS takes the home folder from
+    CFFIXED_USER_HOME, so persistentDataPath and Unity's per-user caches move
+    into the worktree's Logs/ (kept by its reset, ignored by git); HOME, the
+    licence and PlayerPrefs (cfprefsd) stay the user's."""
+    if editor_lock.worktree_number(project) is None:
+        return None
+    return os.path.join(project, "Logs", "home")
+
+
+# The port the physics replay tests' SimHost listens on (RS_SIM_PORT; the
+# tests' default is 47610). Two checks at once both bound the default (12-10:
+# SimHostInvariance failed with "Address already in use"), so the Editor of
+# rise-and-swine-int<N> gets 47610 + N.
+SIM_PORT_BASE = 47610
+
+
+def own_environment(project):
+    """What the Editor of the project must have in its environment on top of
+    the caller's: nothing for the first integration worktree."""
+    number = editor_lock.worktree_number(project)
+    if number is None:
+        return {}
+    return {"CFFIXED_USER_HOME": user_home(project), "RS_SIM_PORT": str(SIM_PORT_BASE + int(number))}
+
+
+def editor_environment(project):
+    env = dict(os.environ)
+    own = own_environment(project)
+    for name in ("CFFIXED_USER_HOME", "RS_SIM_PORT"):
+        env.pop(name, None)
+    env.update(own)
+    if "CFFIXED_USER_HOME" in own:
+        os.makedirs(own["CFFIXED_USER_HOME"], exist_ok=True)
+    return env
+
+
 def note(line):
     print("editor_reset: " + line, file=sys.stderr, flush=True)
     log = os.path.expanduser(os.environ.get("RS_EDITOR_RESTART_LOG", "~/rs-logs/editor-restarts.log"))
@@ -278,7 +343,7 @@ def start(project):
         path = os.path.join(project, "Temp", name)
         if os.path.exists(path):
             os.remove(path)
-    log = os.path.expanduser(os.environ.get("RS_EDITOR_LOG", "~/rs-logs/int-editor.log"))
+    log = editor_log(project)
     if os.path.exists(log):
         os.replace(log, log[:-len(".log")] + ".prev.log" if log.endswith(".log") else log + ".prev")
     if open_elsewhere(project, "starting a second Editor"):
@@ -293,7 +358,7 @@ def start(project):
     launched = subprocess.run(["/bin/sh", "-c", 'exec "$@" </dev/null >/dev/null 2>&1 & echo $!', "sh",
                                executable, "-batchmode", "-projectPath", project, "-logFile", log],
                               stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                              start_new_session=True, check=True)
+                              start_new_session=True, check=True, env=editor_environment(project))
     pid = int(launched.stdout.strip())
     # Asked RS_EDITOR_START_SLICE seconds at a time, with a look at the
     # Editor in between. Whatever the answer at the end, the callers wait for
@@ -329,10 +394,10 @@ def running(pid):
     return True
 
 
-def domain_reloads():
+def domain_reloads(project):
     """The domain reloads in the Editor's log: the Editor started on it has
     made at least this many."""
-    log = os.path.expanduser(os.environ.get("RS_EDITOR_LOG", "~/rs-logs/int-editor.log"))
+    log = editor_log(project)
     try:
         with open(log, encoding="utf-8", errors="replace") as f:
             return sum(1 for line in f if line.startswith("Domain Reload Profiling:"))
@@ -367,10 +432,43 @@ def replace(project, why):
     return False
 
 
+def own_environment_missing(project):
+    """Why the Editor of a further integration worktree does not run with
+    its own environment (one started before own_environment, or by hand),
+    or None. macOS shows a process's environment to its user (`ps -E`)."""
+    own = own_environment(project)
+    if not own:
+        return None
+    for pid in editor_processes(project, editor_only=True):
+        env = process_environment(pid)
+        missing = [f"{name}={value}" for name, value in sorted(own.items()) if f"{name}={value}" not in env]
+        if missing:
+            return "runs without " + " ".join(missing)
+    return None
+
+
+def process_environment(pid):
+    """The "NAME=value" entries of the process's environment: /proc on Linux
+    (the tests on GitHub's runners), `ps -E` on macOS, which prints them after
+    the command line, separated by spaces (none of the values checked here
+    has one)."""
+    try:
+        with open(f"/proc/{pid}/environ", "rb") as f:
+            return set(f.read().decode("utf-8", "replace").split("\0"))
+    except OSError:
+        pass
+    out = subprocess.run(["ps", "-E", "-ww", "-o", "command=", "-p", str(pid)], capture_output=True,
+                         text=True, check=False).stdout
+    return set(out.split())
+
+
 def reset(project, fresh_after_reloads=None):
     if not reset_to_idle(project):
         return False
-    reloads = domain_reloads()
+    why = own_environment_missing(project)
+    if why is not None:
+        return replace(project, why)
+    reloads = domain_reloads(project)
     if fresh_after_reloads is not None and reloads >= fresh_after_reloads:
         return replace(project, "has reloaded its domain %d times" % reloads)
     return True
@@ -422,7 +520,8 @@ def main(argv):
     if len(args) != 1:
         print(__doc__.strip(), file=sys.stderr)
         return 2
-    reason = editor_lock.held_by_ancestor()
+    # The lock of this folder, not whichever the caller holds.
+    reason = editor_lock.held_by_ancestor(args[0])
     if reason is not None:
         print("editor_reset: run it under tools/ci/editor_lock.py (%s)" % reason, file=sys.stderr)
         return 2
