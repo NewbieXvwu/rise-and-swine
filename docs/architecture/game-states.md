@@ -14,7 +14,7 @@ This page is generated from the code under `Assets/Scripts` (tests under `Assets
 
 ## Summary
 
-- 20 states; 46 requests in game code in 9 files; 27 in Editor, replay and capture tooling in 7 files.
+- 20 states; 46 requests in game code in 9 files; 31 in Editor, replay and capture tooling in 8 files.
 - Game modes: `BaseGameMode` (B, [BaseGameMode.cs](../../Assets/Scripts/Game/Levels/BaseGameMode.cs)), `CakeRaceMode` (C, [CakeRaceMode.cs](../../Assets/Scripts/Game/CakeRace/CakeRaceMode.cs)).
 - States no game code requests (0): none.
 - Requested states no mode ever stores (1): `Continue`.
@@ -693,3 +693,7 @@ Editor test drivers, the replay harness and the desktop screenshot tool. They ar
 | `Runner.Record` (1st) | [ContraptionSampleTestSupport.cs](../../Assets/Scripts/Game/TestSupport/ContraptionSampleTestSupport.cs) | `Building` | any but `Building` | `manager.gameState != LevelManager.GameState.Building` |
 | `Runner.Record` (2nd) | [ContraptionSampleTestSupport.cs](../../Assets/Scripts/Game/TestSupport/ContraptionSampleTestSupport.cs) | `Running` | any | after a `yield`, which may let any state in |
 | `Runner.Record` (3rd) | [ContraptionSampleTestSupport.cs](../../Assets/Scripts/Game/TestSupport/ContraptionSampleTestSupport.cs) | `Building` | `Running` | after `manager.SetGameState(LevelManager.GameState.Running)` above |
+| `Runner.RecordCakeRace` (1st) | [LevelPartSampleTestSupport.cs](../../Assets/Scripts/Game/TestSupport/LevelPartSampleTestSupport.cs) | `Running` | any | for each item of `new[] { outside, inside }`; for each item of `new[] { favoritePart, WPFMonoBehaviour.gameData.GetPart(favoritePart.Id).GetComponent<BasePart>() }`; after a `yield`, which may let any state in |
+| `Runner.RecordCakeRace` (2nd) | [LevelPartSampleTestSupport.cs](../../Assets/Scripts/Game/TestSupport/LevelPartSampleTestSupport.cs) | `Building` | `Running` | for each item of `new[] { outside, inside }`; for each item of `new[] { favoritePart, WPFMonoBehaviour.gameData.GetPart(favoritePart.Id).GetComponent<BasePart>() }`; after `manager.SetGameState(LevelManager.GameState.Running)` above |
+| `Runner.RecordGoals` (1st) | [LevelPartSampleTestSupport.cs](../../Assets/Scripts/Game/TestSupport/LevelPartSampleTestSupport.cs) | `Running` | any | after a `yield`, which may let any state in |
+| `Runner.RecordGoals` (2nd) | [LevelPartSampleTestSupport.cs](../../Assets/Scripts/Game/TestSupport/LevelPartSampleTestSupport.cs) | `Building` | `Running` | after `manager.SetGameState(LevelManager.GameState.Running)` above |
