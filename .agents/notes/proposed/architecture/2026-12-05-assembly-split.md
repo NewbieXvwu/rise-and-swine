@@ -219,7 +219,7 @@ IL 证明看不到的、S 必须逐处决定的事（#421 审阅的 P3）：
   S 之前重跑一次 `AssemblySplit runtime`，有新的地方就补进这张表再决定。
 - **`link.xml`**：`<assembly fullname="Assembly-CSharp" preserve="all"/>` 换成 Game 和 Desktop 各一行，两个部分都要保留（`MethodCaller`、`ObjectDeserializer` 的反射对两边的类型都可能发生）；IL 证明不看 `link.xml`，iOS 和 macOS 的 CI 构建是唯一的检验。
 - **白名单粒度**：`Type::Member` 条目只匹配该类型里名字正好是 Member 的方法和字段；写在 lambda、局部函数、迭代器和 async 方法里的字符串编译进编译器生成的嵌套类型和 `<Member>b__0_0` 一类的方法，这种条目匹配不到。S 的改写工具对这些位置写类型级条目（`Type`，覆盖该类型及其嵌套类型），对普通方法体才写 `Type::Member`。
-- **`compare_il.py --added PATH=ASSEMBLY`**（C2 加的）不核对 ASSEMBLY 是否就是离 PATH 最近的 asmdef 所定的程序集。写错时，新文件被编进头部的另一个程序集，而 Unity 把它编进的那个程序集两边都没有它，证明可能照样全部相同，差异就被放过了（#403 的审阅指出）。用它时要自己确认 ASSEMBLY；以后再用到时给它加上按 `ScriptAssemblies` 规则的核对。
+- **`compare_il.py --added PATH=ASSEMBLY`**（C2 加的）不核对 ASSEMBLY 是否就是离 PATH 最近的 asmdef 所定的程序集。写错时，新文件被编进头部的另一个程序集，而 Unity 把它编进的那个程序集两边都没有它，证明可能照样全部相同，差异就被放过了（#403 的审阅指出）。2026-12-10 起 `compare_il.py` 自己按 Unity 的规则（`tools/ci/unity_assemblies.py`）给快照外的文件定程序集，`--added` 只剩核对，写错就报错（见 [格式化改写的范围与证明](../../implemented/process/2026-12-01-formatter-passes.md)）。
 - **拆分证明比的是"并集"，不是"划分"**：它确认 Game 与 Desktop 合起来等于原来的 Assembly-CSharp、类型不重叠，但不检查每个类型是否落在计划的那个部分。这由 `plan.json` 和 `AssemblySplit compile`（每个部分只用自己 asmdef 的引用单独编译，放错部分的类型会编译失败）把关；S 的 PR 里两者都要过。
 - **资源里的 `m_EditorClassIdentifier`**（`Assembly-CSharp::…`）不在 IL 里，IL 证明看不到。由改写工具改、`git grep "Assembly-CSharp::"` 在资源里为 0、以及第 5 步合并后加的 namecheck 规则把关。
 可选的后续：测试程序集直接引用 `RiseAndSwine.Game`，79 处字符串换成 `typeof`；`internal` 的取舍随 Modding API（I4）定；`Assets/Scripts/Assembly-CSharp/` 只剩第三方代码，可以单独纯移动到 `Assets/Scripts/ThirdParty/`（`.editorconfig` 和 `first_party_files.py` 按文件名模式识别第三方代码，不受影响）。
