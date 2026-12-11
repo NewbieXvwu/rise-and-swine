@@ -71,3 +71,4 @@ MonoBehaviour:
   - m_part:
       m_value: rs:tnt
     m_stars: 145
+  m_ambient: 1

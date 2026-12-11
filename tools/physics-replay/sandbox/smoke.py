@@ -16,6 +16,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
@@ -41,6 +42,8 @@ NETWORK_SIGNS = re.compile(r"playfabapi\.com|Curl error|Cannot resolve destinati
 # SimHost.Run logs both once per player process: the offline line before the
 # session starts, then the port it serves.
 START_UP_LINES = ("SimHost offline: kept off ", "SimHost listening on ")
+# How long a player that listens may take to log it before it is stopped.
+START_UP_LOG_SECONDS = 15.0
 
 
 class CheckedPlayer(player.SandboxPlayer):
@@ -48,6 +51,12 @@ class CheckedPlayer(player.SandboxPlayer):
 
     The supervisor keeps only a slot's last two Unity logs, so each log is
     read before a restart replaces it and again when the player stops.
+
+    A client's last request can make the host restart just as the smoke
+    stops the player, so stop() first lets that restart finish: the player
+    it started listens and logs its start-up lines, and only then is it
+    ended and its log read. Cut off halfway, its log could not show that it
+    stayed offline (run 48600240554).
     """
 
     def __init__(self, smoke, name, *args, **kwargs):
@@ -62,9 +71,25 @@ class CheckedPlayer(player.SandboxPlayer):
 
     def stop(self):
         started = self.process is not None
+        if started:
+            self.end_restarts()
+            self.wait_for_start_up()
         super().stop()
         if started:
             self.smoke.check_offline(self.name, self.unity_log_path)
+
+    def wait_for_start_up(self, timeout=START_UP_LOG_SECONDS):
+        """Wait until a running player has logged its start-up lines.
+
+        The host logs "listening" just after it opens its port, which is
+        what the supervisor waits for. A player that has exited, or that
+        never logs them, is left to check_offline to report.
+        """
+        deadline = time.monotonic() + timeout
+        while self.process is not None and self.process.poll() is None and time.monotonic() < deadline:
+            if self.smoke.has_start_up_lines(self.unity_log_path):
+                return
+            time.sleep(0.1)
 
 
 class Smoke:
@@ -103,6 +128,15 @@ class Smoke:
         # The image has no system Xvfb: every player runs the package's.
         return CheckedPlayer(self, name, self.binary, slot_dir=self.slot_dir, xvfb="bundled",
                              xvfb_transport=xvfb_transport)
+
+    @staticmethod
+    def has_start_up_lines(path):
+        try:
+            with open(path, encoding="utf-8", errors="replace") as handle:
+                lines = handle.read().splitlines()
+        except FileNotFoundError:
+            return False
+        return all(any(line.startswith(start_up) for line in lines) for start_up in START_UP_LINES)
 
     def check_offline(self, name, path):
         """Record every sign of a network attempt in one Unity log.

@@ -96,6 +96,10 @@ namespace RiseAndSwine.Ui
 			{
 				dialogRoot = transform.gameObject;
 			}
+			else
+			{
+				Debug.LogError("TextDialog: no SkeletonUtility-Root/root/BN_Shake child", this);
+			}
 		}
 
 		protected virtual void Start()

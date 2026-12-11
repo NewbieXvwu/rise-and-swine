@@ -1,4 +1,5 @@
 ﻿using RiseAndSwine.Replay;
+using RiseAndSwine.SpineBake;
 using UnityEngine;
 
 namespace RiseAndSwine.Core
@@ -120,6 +121,11 @@ namespace RiseAndSwine.Core
 			m_fixedUpdateRealTimeDelta = Mathf.Clamp(m_fixedUpdateRealTimeDelta, 0f, 1f);
 			m_previousFixedUpdateTime = realtimeSinceStartup;
 		}
+
+		// The baked Spine player's real-time clock is this one; SpineBake does
+		// not reference the game, so the game hands it over.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ProvideSpineRealTime() => SpineCompactPlayback.RealTimeDelta = () => RealTimeDelta;
 
 		// Without a domain reload, put back what the type initializer set.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

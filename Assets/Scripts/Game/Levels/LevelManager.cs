@@ -750,39 +750,9 @@ namespace RiseAndSwine.Levels
 			}
 			GameProgress.SetString(ProgressKeys.MenuBackground, backgroundName, GameProgress.Location.Local);
 			KeyListener.keyReleased += HandleKeyReleased;
-			GameObject ambientClip = null;
-			if (GameObject.Find("Background_Jungle_01_SET"))
-			{
-				ambientClip = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientJungle;
-			}
-			else if (GameObject.Find("Background_Plateau_01_SET"))
-			{
-				ambientClip = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientPlateau;
-			}
-			else if (m_darkLevel || GameObject.Find("Background_Cave_01_SET 1"))
-			{
-				ambientClip = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientCave;
-			}
-			else if (GameObject.Find("Background_Night_01_SET 1"))
-			{
-				ambientClip = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientNight;
-			}
-			else if (GameObject.Find("Background_Forest_01_SET 1"))
-			{
-				ambientClip = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientMorning;
-			}
-			else if (GameObject.Find("Background_Halloween"))
-			{
-				ambientClip = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientHalloween;
-			}
-			else if (GameObject.Find("Background_MM_01_SET"))
-			{
-				ambientClip = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientMaya;
-			}
-			else if (GameObject.Find("Background_MM_Temple_01_SET_01"))
-			{
-				ambientClip = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientMaya;
-			}
+			// The level's own ambient loop: the definition holds what the original
+			// probe for background object names picked here (LevelAmbients).
+			GameObject ambientClip = LevelAmbients.LoopOf(Singleton<GameManager>.Instance.CurrentLevelId);
 			AudioSource audioSource = (!ambientClip) ? null : ambientClip.GetComponent<AudioSource>();
 			if (audioSource)
 			{
