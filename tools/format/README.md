@@ -1094,16 +1094,21 @@ comes before a read early in the next), passes
 - a `call`, `callvirt` (a delegate's `Invoke` too), `newobj`, `calli` or
   `jmp`;
 - an `ldsfld`, `ldsflda`, `stsfld` or `box` of a type that has a static
-  constructor, is not beforefieldinit or cannot be resolved;
+  constructor, is not beforefieldinit or cannot be resolved, or of a member
+  of a module with a `<Module>` static constructor (a `[ModuleInitializer]`),
+  or an `ldftn` or `ldvirtftn` of a member of such a module;
 - an `stfld` or `ldflda` of a field of that name on any object (another
   reference may be the owner), an `stfld` into a struct, or a store through
   an address (`stind.*`, `stobj`, `initobj`, `cpobj`, `cpblk`, `initblk`);
 - or any instruction not on the list of those known to run no code and
   store only to the stack, locals, arguments and array elements.
 
-A read in a finally or fault block is refused too: when an exception leaves
-the method, its callers' exception filters run before those blocks. A
-readonly field gets no exemption (reflection writes those as well). On the
+A read in a method that has any exception handler is refused, wherever it
+is: a `try`, its `catch` blocks and filters, and a `finally` (including the
+one a `foreach` over a disposable enumerator emits) are not modelled, so a
+read after code that may have run would use the value captured before it.
+Such a method must read the field live. A readonly field gets no exemption
+(reflection writes those as well). On the
 caller's side the appended value is read right before the call, after the
 call's own arguments: a forwarder is exactly `ldarg.0; ldfld helper;
 ldarg.1..n; appended; callvirt M; ret`, and a call in the owner or a helper
@@ -1116,6 +1121,22 @@ and reads `owner.F`, which the proof maps from the base's `this.F`
 (`ldarg.0; ldfld F` is `ldarg owner; ldfld F`), so it is the same read at
 the same point, as many times as before. The plan's `ownerFields` may give
 such a field another non-public access so the helper can reach it.
+
+The rule has limits worth stating. It models only the instructions inside
+the moved method: another thread or a finalizer that writes an appended
+field between the caller's read and the method's read is an explicit
+assumption, not something the proof can see. Animation events, `UnityEvent`
+method names and names in serialized data are checked by the name checker
+(`tools/check.py`) and the Unity check, not by `--member-moves`, which only
+sees strings in IL.
+
+Two API consequences are accepted while there are no subclass users.
+`ownerFields` may widen a protected field (for example `m_parts` from
+`protected` to `protected internal`) so a moved method can read it live, and
+moving protected members such as `JointConnection`, `m_jointMap` and
+`m_partMap` into an internal helper drops them from the subclass API.
+Reflection still needs `NonPublic` and Unity serialization still keys on
+`[SerializeField]`, not on the access, so neither changes.
 
 What a call may run is deliberately not followed. Until 2026-12-11 the proof
 did follow it ("writer reachability": a call graph over every compared

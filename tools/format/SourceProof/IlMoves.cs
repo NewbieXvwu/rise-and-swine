@@ -54,17 +54,19 @@ namespace SourceProof;
 // their references to the owner.
 //
 // A moved method is given an appended field's value when it is called, where
-// it used to read the field at the point of use. A read is accepted only when
-// no path from the method's entry to it passes an instruction that may run
-// other code (a call, `new`, a static field or `box` of a type with a static
-// constructor) or store to the field or through an address, and it is not in
-// a finally or fault block; nothing outside the method is modelled, and a
-// readonly field is no exception (reflection writes those too). The summary
-// lists each read. A moved method that must read an owner field later takes
-// the owner ("this") instead and reads the field live, where and as often as
-// the original did; the plan's ownerFields may give that field another
-// non-public access so the helper can reach it. A string that names a moved
-// member (a lookup by name) is refused.
+// it used to read the field at the point of use. A read is accepted only in a
+// method with no exception handler, and only when no path from the method's
+// entry to it passes an instruction that may run other code (a call, `new`, a
+// static field, `box` or a function pointer of a type or module with a static
+// constructor) or store to the field or through an address. Nothing outside
+// the method is modelled: another thread or a finalizer may write the field
+// between the caller's read and the method's, which the proof assumes away,
+// and a readonly field is no exception (reflection writes those too). The
+// summary lists each read. A moved method that must read an owner field later
+// takes the owner ("this") instead and reads the field live, where and as
+// often as the original did; the plan's ownerFields may give that field
+// another non-public access so the helper can reach it. A string that names a
+// moved member (a lookup by name) is refused.
 internal static class IlMoves
 {
 	public sealed record Plan(string Assembly, string Owner, List<Helper> Helpers, List<Lookup> Lookups, List<OwnerField> OwnerFields);
@@ -1957,28 +1959,28 @@ internal static class IlMoves
 		// or through an address (MayChange). What a call would run is not
 		// followed: a model of what corlib and Unity call back into cannot be
 		// shown complete (the 2026-12-11 reviews of writer reachability kept
-		// finding callbacks it missed). A read in a finally or fault block is
-		// refused too: an exception that leaves the method runs its callers'
-		// exception filters before those blocks. A readonly field is no
-		// exception, since reflection writes those as well. A read the rule
-		// refuses is made live instead: the method appends "this" and reads
-		// owner.F where and as often as the original read this.F.
+		// finding callbacks it missed). A method with any exception handler is
+		// refused outright: its try, catch, filter and finally paths are not
+		// modelled, so a read after code that may run would use the value
+		// captured before it. A readonly field is no exception, since
+		// reflection writes those as well. A read the rule refuses is made
+		// live instead: the method appends "this" and reads owner.F where and
+		// as often as the original read this.F.
 		private void CheckStateReads(Flow flow, string where)
 		{
 			var code = flow.Code;
 			var body = flow.Method.Body;
+			if (body.HasExceptionHandlers)
+			{
+				foreach (var (read, name) in m_reads.Distinct())
+					Problem($"{where}: reads {name} at {code[read]} in a method with an exception handler; exception flow is not "
+						+ "modelled; append \"this\" and read it live");
+				return;
+			}
 			var predecessors = Predecessors(flow);
 			foreach (var (read, name) in m_reads.Distinct())
 			{
 				var field = m_appendedFields[name];
-				var unwinding = body.ExceptionHandlers.FirstOrDefault(h => h.HandlerType is ExceptionHandlerType.Finally or ExceptionHandlerType.Fault
-					&& flow.Index[h.HandlerStart] <= read && (h.HandlerEnd == null || read < flow.Index[h.HandlerEnd]));
-				if (unwinding != null)
-				{
-					Problem($"{where}: reads {name} at {code[read]} in a {unwinding.HandlerType.ToString().ToLowerInvariant()} block, which may run after "
-						+ "callers' exception filters; append \"this\" and read it live");
-					continue;
-				}
 				var seen = new HashSet<int>();
 				var queue = new Queue<int>(predecessors[read]);
 				while (queue.Count > 0)
@@ -2011,9 +2013,11 @@ internal static class IlMoves
 				case Code.Call or Code.Callvirt or Code.Calli or Code.Newobj or Code.Jmp:
 					return "may run other code";
 				case Code.Ldsfld or Code.Ldsflda or Code.Stsfld:
-					return MayRunInitializer(((FieldReference)instruction.Operand).DeclaringType) ? "may run a static constructor" : null;
+					return InitializerReason(((FieldReference)instruction.Operand).DeclaringType);
 				case Code.Box:
-					return MayRunInitializer((TypeReference)instruction.Operand) ? "may run a static constructor" : null;
+					return InitializerReason((TypeReference)instruction.Operand);
+				case Code.Ldftn or Code.Ldvirtftn:
+					return InitializerReason((MethodReference)instruction.Operand);
 				case Code.Stfld or Code.Ldflda:
 				{
 					// The field on any object (another reference may be the
@@ -2042,7 +2046,7 @@ internal static class IlMoves
 			Code.Ldloc_0, Code.Ldloc_1, Code.Ldloc_2, Code.Ldloc_3, Code.Ldloc_S, Code.Ldloc, Code.Ldloca_S, Code.Ldloca,
 			Code.Stloc_0, Code.Stloc_1, Code.Stloc_2, Code.Stloc_3, Code.Stloc_S, Code.Stloc,
 			Code.Ldnull, Code.Ldc_I4_M1, Code.Ldc_I4_0, Code.Ldc_I4_1, Code.Ldc_I4_2, Code.Ldc_I4_3, Code.Ldc_I4_4, Code.Ldc_I4_5, Code.Ldc_I4_6,
-			Code.Ldc_I4_7, Code.Ldc_I4_8, Code.Ldc_I4_S, Code.Ldc_I4, Code.Ldc_I8, Code.Ldc_R4, Code.Ldc_R8, Code.Ldstr, Code.Ldtoken, Code.Ldftn, Code.Ldvirtftn,
+			Code.Ldc_I4_7, Code.Ldc_I4_8, Code.Ldc_I4_S, Code.Ldc_I4, Code.Ldc_I8, Code.Ldc_R4, Code.Ldc_R8, Code.Ldstr, Code.Ldtoken,
 			Code.Br_S, Code.Brfalse_S, Code.Brtrue_S, Code.Beq_S, Code.Bge_S, Code.Bgt_S, Code.Ble_S, Code.Blt_S, Code.Bne_Un_S, Code.Bge_Un_S, Code.Bgt_Un_S,
 			Code.Ble_Un_S, Code.Blt_Un_S, Code.Br, Code.Brfalse, Code.Brtrue, Code.Beq, Code.Bge, Code.Bgt, Code.Ble, Code.Blt, Code.Bne_Un, Code.Bge_Un,
 			Code.Bgt_Un, Code.Ble_Un, Code.Blt_Un, Code.Switch,
@@ -2062,11 +2066,28 @@ internal static class IlMoves
 			Code.Unaligned, Code.Volatile, Code.Tail, Code.Constrained, Code.Readonly, Code.No,
 		};
 
-		// Whether touching a static field of the type, or boxing it, may run
-		// its static constructor (which may run any code): unless the type
-		// is known to have none and to be beforefieldinit.
-		private static bool MayRunInitializer(TypeReference type) =>
-			TryResolveType(type) is not { } definition || !definition.IsBeforeFieldInit || definition.Methods.Any(m => m.IsConstructor && m.IsStatic);
+		// Why touching a static field of the type, boxing it or taking a
+		// function pointer to one of its methods may run other code, or null.
+		// The type's own static constructor runs on first access, and so does
+		// its module's initializer (the <Module> type's static constructor,
+		// which [ModuleInitializer] writes); either may run any code.
+		private static string? InitializerReason(TypeReference type)
+		{
+			if (TryResolveType(type) is not { } definition)
+				return "may run a static constructor or a module initializer";
+			if (!definition.IsBeforeFieldInit || definition.Methods.Any(m => m.IsConstructor && m.IsStatic))
+				return "may run a static constructor";
+			return HasModuleInitializer(definition.Module) ? "may run a module initializer" : null;
+		}
+
+		// A function pointer does not invoke the method, but touching a module
+		// with a module initializer runs it before anything else in that module.
+		private static string? InitializerReason(MethodReference method) =>
+			TryResolve(method) is not { } definition || HasModuleInitializer(definition.Module) ? "may run a module initializer" : null;
+
+		private static bool HasModuleInitializer(ModuleDefinition module) =>
+			module.Types.FirstOrDefault(t => t.Name == "<Module>") is { } global
+			&& global.Methods.Any(m => m.IsConstructor && m.IsStatic);
 
 		private static TypeDefinition? TryResolveType(TypeReference type)
 		{
@@ -2090,18 +2111,13 @@ internal static class IlMoves
 
 		private static FieldDefinition? Local(FieldReference field) => field as FieldDefinition;
 
-		// The instructions control can come from: fall-through, branches,
-		// and, conservatively, every instruction of a protected block for its
-		// handler, every `leave` for the finally blocks around it and every
-		// `endfinally` for every place a `leave` goes.
+		// The instructions control can come from along the method's ordinary
+		// flow: fall-through and branches. Methods with exception handlers are
+		// refused before this is called, so no handler edges are needed.
 		private static List<int>[] Predecessors(Flow flow)
 		{
 			var code = flow.Code;
-			var body = flow.Method.Body;
 			var predecessors = Enumerable.Range(0, code.Count).Select(_ => new List<int>()).ToArray();
-			var leaveTargets = code.Where(i => i.OpCode.Code is Code.Leave or Code.Leave_S).Select(i => flow.Index[(Instruction)i.Operand]).ToList();
-			var handlerStarts = body.ExceptionHandlers.Select(h => flow.Index[h.HandlerStart])
-				.Concat(body.ExceptionHandlers.Where(h => h.FilterStart != null).Select(h => flow.Index[h.FilterStart])).ToList();
 			for (var i = 0; i < code.Count; i++)
 			{
 				var instruction = code[i];
@@ -2110,11 +2126,6 @@ internal static class IlMoves
 				{
 					case FlowControl.Branch:
 						next.Add(flow.Index[(Instruction)instruction.Operand]);
-						if (instruction.OpCode.Code is Code.Leave or Code.Leave_S)
-						{
-							next.AddRange(body.ExceptionHandlers.Where(h => h.HandlerType is ExceptionHandlerType.Finally or ExceptionHandlerType.Fault
-								&& flow.Index[h.TryStart] <= i && (h.TryEnd == null || i < flow.Index[h.TryEnd])).Select(h => flow.Index[h.HandlerStart]));
-						}
 						break;
 					case FlowControl.Cond_Branch:
 						if (instruction.Operand is Instruction[] targets)
@@ -2126,17 +2137,8 @@ internal static class IlMoves
 					case FlowControl.Return or FlowControl.Throw:
 						break;
 					default:
-						if (instruction.OpCode.Code is Code.Endfinally or Code.Endfilter)
-							next.AddRange(leaveTargets.Concat(handlerStarts));
-						else
-							next.Add(i + 1);
+						next.Add(i + 1);
 						break;
-				}
-				foreach (var handler in body.ExceptionHandlers.Where(h => flow.Index[h.TryStart] <= i && (h.TryEnd == null || i < flow.Index[h.TryEnd])))
-				{
-					next.Add(flow.Index[handler.HandlerStart]);
-					if (handler.FilterStart != null)
-						next.Add(flow.Index[handler.FilterStart]);
 				}
 				foreach (var target in next.Where(t => t < code.Count).Distinct())
 					predecessors[target].Add(i);

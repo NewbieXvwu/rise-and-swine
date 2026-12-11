@@ -490,7 +490,7 @@ internal static class MoveSelfTest
 				("a delegate invocation", "public void Drop() { m_pig = null; } public System.Action Dropper() => Drop;",
 					"a();", "System.Action a", "System.Action", "System.Action::Invoke" + runs),
 				("enumerating strings when an iterator of strings writes the field", "public IEnumerable<string> Drop() { m_pig = null; yield break; }",
-					"foreach (var n in names) m_count++;", "IEnumerable<string> names", "System.Collections.Generic.IEnumerable`1<System.String>", "GetEnumerator" + runs),
+					"var e = names.GetEnumerator(); while (e.MoveNext()) { var n = e.Current; m_count++; }", "IEnumerable<string> names", "System.Collections.Generic.IEnumerable`1<System.String>", "GetEnumerator" + runs),
 				("LINQ's Count with a lambda from the compiler's cache", "public System.Func<string, bool> Dropper() => s => { m_pig = null; return true; };",
 					"m_count += names.Count(n => n.Length > 1);", "string[] names", "System.String[]", "System.Linq.Enumerable::Count" + runs),
 				// The third review.
@@ -500,7 +500,7 @@ internal static class MoveSelfTest
 				("enumerating, when an interface's default body implements GetEnumerator",
 					"public interface ISeq : IEnumerable<string> { IEnumerator<string> IEnumerable<string>.GetEnumerator() { s_last.m_pig = null; return null; } "
 						+ "System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => null; } public class Seq : ISeq { }",
-					"foreach (var n in names) m_count++;", "IEnumerable<string> names", "System.Collections.Generic.IEnumerable`1<System.String>", "GetEnumerator" + runs),
+					"var e = names.GetEnumerator(); while (e.MoveNext()) { var n = e.Current; m_count++; }", "IEnumerable<string> names", "System.Collections.Generic.IEnumerable`1<System.String>", "GetEnumerator" + runs),
 				("Object.ToString that a base outside the compared assemblies overrides (StringWriter)", "public class Sink : System.IO.StringWriter { }",
 					"m_count += o.ToString().Length;", "object o", "System.Object", "System.Object::ToString" + runs),
 				("Array.Sort(Array), which runs the elements' CompareTo",
@@ -547,7 +547,15 @@ internal static class MoveSelfTest
 				Check($"a read after {what} is refused", Late(extra, body, parameters, key), accepted: false, reason: reason);
 			}
 			Check("a read in a finally block is refused, even with nothing before it",
-				Late("", "try { m_count++; } finally { m_count += m_pig.Weight; }"), accepted: false, reason: "in a finally block");
+				Late("", "try { m_count++; } finally { m_count += m_pig.Weight; }"), accepted: false, reason: "exception handler");
+			Check("a read after a try/finally that calls a mutator is refused",
+				Late("public static int Mutate() { s_last.m_pig = null; return 0; }",
+					"try { m_count++; } finally { Owner.Mutate(); }"), accepted: false, reason: "exception handler");
+			Check("a read after a catch filter that calls a mutator is refused",
+				Late("public static int Mutate() { s_last.m_pig = null; return 0; }",
+					"try { m_count++; } catch (System.Exception) when (Owner.Mutate() == 1) { }"), accepted: false, reason: "exception handler");
+			Check("a read inside a catch is refused",
+				Late("", "try { m_count++; } catch (System.Exception) { m_count += m_pig.Weight; }"), accepted: false, reason: "exception handler");
 			Check("a read after UnityEngine.Object's bool conversion is refused",
 				Late("", "if (o) m_count++;", "UnityEngine.Object o", "UnityEngine.Object", engine: true), accepted: false, reason: "op_Implicit" + runs);
 			Check("a read after a static field of a type with no static constructor, branches, arithmetic and locals moves",
@@ -657,6 +665,123 @@ internal static class MoveSelfTest
 				Check("another assembly's call to a forwarder, call without a forwarder, read of a moved field and use of a moved nested type",
 					IlMoves.Compare(Path.Combine(folder, "base", "Client.dll"), Path.Combine(folder, "head", "Client.dll"), search, plan), accepted: true);
 			}
+
+			// A [ModuleInitializer] is the <Module> type's static constructor
+			// and runs on the first access to any member of its module. The
+			// type touched here has no static constructor of its own, so only
+			// the module check can refuse a read after it. The initializer is
+			// in another assembly (Other), where the touched type's own
+			// definition cannot show it.
+			const string moduleWithInitializer = """
+				using System.Runtime.CompilerServices;
+				namespace M
+				{
+					public static class Boot
+					{
+						public static int s_size;
+						public static void Ping() { }
+						[ModuleInitializer]
+						internal static void Init() { s_size = 7; }
+					}
+				}
+				""";
+			const string moduleWithoutInitializer = """
+				namespace M
+				{
+					public static class Boot
+					{
+						public static int s_size;
+						public static void Ping() { }
+					}
+				}
+				""";
+			const string initFieldBase = """
+				namespace L
+				{
+					public class Box
+					{
+						internal int m_size = 3;
+						public int Late() { int k = M.Boot.s_size; return k + m_size; }
+					}
+				}
+				""";
+			const string initFieldHead = """
+				namespace L
+				{
+					public class Box
+					{
+						public readonly BoxParts m_box = new BoxParts();
+						internal int m_size = 3;
+						public int Late() => m_box.Late(m_size);
+					}
+					public sealed class BoxParts
+					{
+						public int Late(int size) { int k = M.Boot.s_size; return k + size; }
+					}
+				}
+				""";
+			const string initFieldPlan = """
+				{ "assembly": "Lib", "owner": "L.Box", "helpers": [
+				  { "type": "L.BoxParts", "field": "m_box", "file": "Assets/BoxParts.cs",
+				    "fields": [],
+				    "methods": [ { "member": "Late()", "forwarder": true, "append": [ "m_size" ] } ] } ] }
+				""";
+			const string initPointerBase = """
+				namespace L
+				{
+					public class Box
+					{
+						internal int m_size = 3;
+						public unsafe int Late() { delegate*<void> p = &M.Boot.Ping; return (p == null ? 0 : 1) + m_size; }
+					}
+				}
+				""";
+			const string initPointerHead = """
+				namespace L
+				{
+					public class Box
+					{
+						public readonly BoxParts m_box = new BoxParts();
+						internal int m_size = 3;
+						public unsafe int Late() => m_box.Late(m_size);
+					}
+					public sealed class BoxParts
+					{
+						public unsafe int Late(int size) { delegate*<void> p = &M.Boot.Ping; return (p == null ? 0 : 1) + size; }
+					}
+				}
+				""";
+			const string initPointerPlan = """
+				{ "assembly": "Lib", "owner": "L.Box", "helpers": [
+				  { "type": "L.BoxParts", "field": "m_box", "file": "Assets/BoxParts.cs",
+				    "fields": [],
+				    "methods": [ { "member": "Late()", "forwarder": true, "append": [ "m_size" ] } ] } ] }
+				""";
+			IlMoves.Outcome Module(string name, string other, string ownerBase, string ownerHead, string planText)
+			{
+				var folder = Path.Combine(directory, name);
+				foreach (var side in new[] { "base", "head" })
+				{
+					Directory.CreateDirectory(Path.Combine(folder, side));
+					var module = SelfTest.Compile(Path.Combine(folder, side), "Other", other, runtime, optimize: true);
+					SelfTest.Compile(Path.Combine(folder, side), "Lib", side == "base" ? ownerBase : ownerHead,
+						runtime.Append(module).ToList(), unsafeCode: true, optimize: true);
+				}
+				File.WriteAllText(Path.Combine(folder, "plan.json"), planText);
+				var plan = IlMoves.Load(Path.Combine(folder, "plan.json"));
+				var search = new List<string> { Path.Combine(folder, "base"), Path.GetDirectoryName(typeof(object).Assembly.Location)! };
+				return IlMoves.Compare(Path.Combine(folder, "base", "Lib.dll"), Path.Combine(folder, "head", "Lib.dll"), search, plan);
+			}
+			Check("a read after a static field of a type in a module with a module initializer is refused",
+				Module("module-initializer-field", moduleWithInitializer, initFieldBase, initFieldHead, initFieldPlan), accepted: false,
+				reason: "ldsfld M.Boot::s_size: may run a module initializer");
+			Check("a read after a function pointer to a method of a module with a module initializer is refused",
+				Module("module-initializer-function", moduleWithInitializer, initPointerBase, initPointerHead, initPointerPlan), accepted: false,
+				reason: "ldftn M.Boot::Ping: may run a module initializer");
+			Check("a read after a static field of a type in a module with no module initializer moves",
+				Module("module-initializer-field-none", moduleWithoutInitializer, initFieldBase, initFieldHead, initFieldPlan), accepted: true);
+			Check("a read after a function pointer to a method of a module with no module initializer moves",
+				Module("module-initializer-function-none", moduleWithoutInitializer, initPointerBase, initPointerHead, initPointerPlan), accepted: true);
 			return failures;
 		}
 		finally
