@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -136,7 +136,7 @@ internal static partial class SelfTest
 				int result;
 				try
 				{
-					result = IlLayout.Run(Path.Combine(folder, "base", "Client.dll"), Path.Combine(folder, "head", "Client.dll"), null, search, false, null);
+					result = IlLayout.Run(Path.Combine(folder, "base", "Client.dll"), Path.Combine(folder, "head", "Client.dll"), null, search, false);
 				}
 				finally
 				{
@@ -246,120 +246,4 @@ internal static partial class SelfTest
 		}
 	}
 
-	// --member-moves: a static property and its cache field move from a base
-	// class to a new static class under new names, the way H3g-2 moves the
-	// WPFMonoBehaviour accessors; a second assembly calls them.
-	private static int MoveCases()
-	{
-		var directory = Path.Combine(Path.GetTempPath(), "sourceproof-selftest-" + Guid.NewGuid().ToString("N"));
-		Directory.CreateDirectory(directory);
-		try
-		{
-			var runtime = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
-				.Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
-			var search = new List<string> { directory, Path.GetDirectoryName(typeof(object).Assembly.Location)! };
-			var mapping = new List<IlMoves.Move>
-			{
-				new("Game", "P:Behaviour.levelManager", "P:Game.Core.SceneObjects.LevelManager"),
-				new("Game", "F:Behaviour.s_levelManager", "F:Game.Core.SceneObjects.s_levelManager"),
-				new("Game", "M:Behaviour.Find(System.String)", "M:Game.Core.SceneObjects.Find(System.String)"),
-			};
-			const string behaviourPath = "Assets/Scripts/Game/Behaviour.cs";
-			const string scenePath = "Assets/Scripts/Game/SceneObjects.cs";
-			const string table = "Assets/Scripts/MonoScript.g.cs";
-			const string accessor = """
-					private static object s_levelManager;
-					public static object {0}
-					{
-						get
-						{
-							if (s_levelManager == null)
-								s_levelManager = {1}("LevelManager");
-							return s_levelManager;
-						}
-					}
-					public static object {1}(string name) => name.Length > 3 ? name : null;
-				""";
-			string Before(string extra = "") =>
-				"public class Behaviour { public int m_kept; public int Kept() => m_kept;\n"
-				+ accessor.Replace("{0}", "levelManager").Replace("{1}", "Find") + extra + "\n}\n";
-			string After(string body = "name.Length > 3", string extra = "") =>
-				"namespace Game.Core { public static class SceneObjects {\n"
-				+ accessor.Replace("{0}", "LevelManager").Replace("{1}", "Find").Replace("public static object Find(string name) => name.Length > 3",
-					"public static object Find(string name) => " + body) + extra + "\n} }\n";
-			var beforeTable = MonoScriptSource(behaviourPath + "||Behaviour");
-			var afterTable = MonoScriptSource(behaviourPath + "||Behaviour", scenePath + "|Game.Core|SceneObjects");
-			var failures = 0;
-			var index = 0;
-			void Check(string name, string baseGame, string headBehaviour, string headScene, string baseClient, string headClient, bool same,
-				string? expected = null, List<IlMoves.Move>? moves = null, string? headTable = null)
-			{
-				var folder = Path.Combine(directory, (index++).ToString());
-				var differences = new List<string>();
-				var ok = true;
-				foreach (var side in new[] { "base", "head" })
-				{
-					Directory.CreateDirectory(Path.Combine(folder, side));
-					var game = side == "base"
-						? new[] { (behaviourPath, baseGame), (table, beforeTable) }
-						: new[] { (behaviourPath, headBehaviour), (scenePath, headScene), (table, headTable ?? afterTable) };
-					CompileFiles(Path.Combine(folder, side), "Game", game, runtime);
-					CompileFiles(Path.Combine(folder, side), "Client", new[] { ("Assets/Tests/Client.cs", side == "base" ? baseClient : headClient) },
-						runtime.Append(MetadataReference.CreateFromFile(Path.Combine(folder, side, "Game.dll"))).ToList());
-				}
-				foreach (var assembly in new[] { "Game", "Client" })
-				{
-					var output = new StringWriter();
-					var previous = Console.Out;
-					Console.SetOut(output);
-					int result;
-					try
-					{
-						var assemblySearch = new List<string> { Path.Combine(folder, "base") }.Concat(search).ToList();
-						result = IlLayout.Run(Path.Combine(folder, "base", assembly + ".dll"), Path.Combine(folder, "head", assembly + ".dll"), null,
-							assemblySearch, false, moves ?? mapping);
-					}
-					finally
-					{
-						Console.SetOut(previous);
-					}
-					if (result != 0)
-						differences.Add(output.ToString().Trim().Replace("\n", " "));
-				}
-				var text = string.Join(" | ", differences);
-				ok = (same ? differences.Count == 0 : differences.Count > 0) && (expected == null || text.Contains(expected, StringComparison.Ordinal));
-				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il (member moves): {name}: {(text.Length == 0 ? "identical" : text)}");
-				failures += ok ? 0 : 1;
-			}
-			const string kept = "public class Behaviour { public int m_kept; public int Kept() => m_kept;\n}\n";
-			const string baseClient = "public static class Client { public static object Use() => Behaviour.levelManager ?? Behaviour.Find(\"x\"); }";
-			const string headClient = "public static class Client { public static object Use() => Game.Core.SceneObjects.LevelManager ?? Game.Core.SceneObjects.Find(\"x\"); }";
-			Check("a property, its cache field and a method moved to a new type under new names, called from another assembly",
-				Before(), kept, After(), baseClient, headClient, same: true);
-			Check("a moved method's body changed", Before(), kept, After(body: "name.Length > 4"), baseClient, headClient, same: false);
-			Check("a member outside the mapping moved too", Before("public static int Other() => 1;"), kept, After(extra: "public static int Other() => 1;"),
-				baseClient, headClient, same: false);
-			Check("a caller in another assembly that calls something else", Before(), kept, After(),
-				baseClient, headClient.Replace("SceneObjects.Find(\"x\")", "SceneObjects.Find(\"y\")"), same: false);
-			Check("a moved method with a lambda", Before("public static System.Func<int> Make() => () => 1;"), kept,
-				After(extra: "public static System.Func<int> Make() => () => 1;"), baseClient, headClient, same: false, expected: "compiler-generated code",
-				moves: mapping.Append(new IlMoves.Move("Game", "M:Behaviour.Make", "M:Game.Core.SceneObjects.Make")).ToList());
-			Check("a member the head still has at its old place", Before(), kept.Replace("Kept() => m_kept;", "Kept() => m_kept; public static object Find(string name) => null;"),
-				After(), baseClient, headClient, same: false, expected: "the head still has it");
-			// Old.Tick used to run Behaviour's static constructor; SceneObjects.Tick runs none.
-			const string initializer = "static Behaviour() { System.Console.WriteLine(1); }";
-			Check("a static member moved away from a type with a static constructor", Before(initializer), kept.Replace("m_kept;\n}", "m_kept;\n" + initializer + "\n}"),
-				After(), baseClient, headClient, same: false, expected: "static constructor");
-			Check("a static member moved to a type with static field initializers", Before(), kept,
-				After(extra: "private static int s_ready = System.Environment.ProcessorCount;"), baseClient, headClient, same: false, expected: "static constructor");
-			Check("the new type's file declares another new type", Before(), kept, After() + "namespace Game.Core { public class Extra { } }\n",
-				baseClient, headClient, same: false,
-				headTable: MonoScriptSource(behaviourPath + "||Behaviour", scenePath + "|Game.Core|SceneObjects;Game.Core|Extra"));
-			return failures;
-		}
-		finally
-		{
-			Directory.Delete(directory, recursive: true);
-		}
-	}
 }
