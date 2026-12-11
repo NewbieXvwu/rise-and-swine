@@ -39,7 +39,7 @@ Sent by:
 
 | Sender | File |
 |---|---|
-| `ConstructionUI.SetDraggedPart` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
+| `ConstructionUI.SetDraggedPart` | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
 | `DessertSelector.StartDrag` | [DessertSelector.cs](../Assets/Scripts/Game/Menus/DessertSelector.cs) |
 | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` | [PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs) |
 
@@ -58,7 +58,7 @@ Sent by:
 
 | Sender | File |
 |---|---|
-| `ConstructionUI.HandleDragging` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
+| `ConstructionUI.HandleDragging` | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
 | `DessertSelector.Update` (1st) | [DessertSelector.cs](../Assets/Scripts/Game/Menus/DessertSelector.cs) |
 | `DessertSelector.Update` (2nd) | [DessertSelector.cs](../Assets/Scripts/Game/Menus/DessertSelector.cs) |
 | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` | [PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs) |
@@ -79,18 +79,18 @@ Sent by:
 | Sender | File |
 |---|---|
 | `CakeRaceMode.InitGameMode` | [CakeRaceMode.cs](../Assets/Scripts/Game/CakeRace/CakeRaceMode.cs) |
+| `ConstructionUI.CancelDrag` | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
+| `ConstructionUI.HandleDragging` (1st) | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
+| `ConstructionUI.HandleDragging` (2nd) | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
+| `ConstructionUI.OnCustomPartListClosed` | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
+| `ConstructionUI.OnPartCustomization` | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
+| `ConstructionUI.SetDraggedPart` | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
+| `ConstructionUI.StartDrag` | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
+| `ConstructionUI.ClearContraption` | [ConstructionUI.Grid.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Grid.cs) |
+| `ConstructionUI.ClearNonChassisPart` | [ConstructionUI.Grid.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Grid.cs) |
+| `ConstructionUI.CollectPart` | [ConstructionUI.Grid.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Grid.cs) |
+| `ConstructionUI.TryPlacePartAtGridCell` | [ConstructionUI.Grid.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Grid.cs) |
 | `ConstructionUI.AddUnlockedPart` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.CancelDrag` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.ClearContraption` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.ClearNonChassisPart` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.CollectPart` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.HandleDragging` (1st) | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.HandleDragging` (2nd) | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.OnCustomPartListClosed` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.OnPartCustomization` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.SetDraggedPart` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.StartDrag` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.TryPlacePartAtGridCell` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
 | `BaseGameMode.InitGameMode` | [BaseGameMode.cs](../Assets/Scripts/Game/Levels/BaseGameMode.cs) |
 | `GameMode.LoadContraptionFromSlot` | [GameMode.cs](../Assets/Scripts/Game/Levels/GameMode.cs) |
 | `LevelManager.UpdateAutoBuild` | [LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs) |
@@ -112,10 +112,10 @@ Sent by:
 
 | Sender | File |
 |---|---|
-| `ConstructionUI.CancelDrag` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.HandleDragging` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.OnCustomPartListClosed` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.TryPlacePartAtGridCell` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
+| `ConstructionUI.CancelDrag` | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
+| `ConstructionUI.HandleDragging` | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
+| `ConstructionUI.OnCustomPartListClosed` | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
+| `ConstructionUI.TryPlacePartAtGridCell` | [ConstructionUI.Grid.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Grid.cs) |
 | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` | [PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs) |
 
 Received by:
@@ -134,9 +134,9 @@ Sent by:
 
 | Sender | File |
 |---|---|
-| `ConstructionUI.HandleDragging` (1st) | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.HandleDragging` (2nd) | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
-| `ConstructionUI.SetPartAt` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
+| `ConstructionUI.HandleDragging` (1st) | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
+| `ConstructionUI.HandleDragging` (2nd) | [ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs) |
+| `ConstructionUI.SetPartAt` | [ConstructionUI.Grid.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Grid.cs) |
 | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` | [PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs) |
 
 Received by:
@@ -777,7 +777,7 @@ Received by:
 
 | Handler | Connected by | Owner | Connected in | Disconnected by |
 |---|---|---|---|---|
-| `ConstructionUI.OnPartCustomization` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) | `ConstructionUI.Awake` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) | `ConstructionUI` | Awake | `ConstructionUI.OnDestroy` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) |
+| `ConstructionUI.OnPartCustomization` ([ConstructionUI.Dragging.cs](../Assets/Scripts/Game/Construction/ConstructionUI.Dragging.cs)) | `ConstructionUI.Awake` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) | `ConstructionUI` | Awake | `ConstructionUI.OnDestroy` ([ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs)) |
 | `PartSelector.OnPartCustomized` ([PartSelector.cs](../Assets/Scripts/Game/Construction/PartSelector.cs)) | `PartSelector.Awake` ([PartSelector.cs](../Assets/Scripts/Game/Construction/PartSelector.cs)) | `PartSelector` | Awake | `PartSelector.OnDestroy` ([PartSelector.cs](../Assets/Scripts/Game/Construction/PartSelector.cs)) |
 | `s_onCustomized = BuildUiSampleTestSupport.OnCustomized` ([BuildUiSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/BuildUiSampleTestSupport.cs)) | `BuildUiSampleTestSupport.Begin` ([BuildUiSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/BuildUiSampleTestSupport.cs)) | none | elsewhere | `BuildUiSampleTestSupport.End` ([BuildUiSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/BuildUiSampleTestSupport.cs)) |
 | `handler inside PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) | none | elsewhere | `PartEventTestSupport.CheckEventsDeliverTheirPart` ([PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs)) |
