@@ -182,12 +182,12 @@ namespace RiseAndSwine.Menus
 
 		public void LaunchEula()
 		{
-			URLManager.Instance.OpenURL(URLManager.LinkType.Eula);
+			URLManager.Instance.OpenUrl(URLManager.LinkType.Eula);
 		}
 
 		public void LaunchPrivacyPolicy()
 		{
-			URLManager.Instance.OpenURL(URLManager.LinkType.Privacy);
+			URLManager.Instance.OpenUrl(URLManager.LinkType.Privacy);
 		}
 
 		public bool m_disableScrolling;
