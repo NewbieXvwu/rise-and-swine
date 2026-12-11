@@ -52,8 +52,8 @@ internal static class GeneratedNames
 		return Build(assembly.MainModule);
 	}
 
-	// The generated types and methods of a module as it is in memory (the
-	// base of a member rename, after the mapping is applied).
+	// The generated types and methods of a module already read: a module
+	// changed in memory (IlMoves) or a member rename's base after the mapping.
 	public static (List<Entry> Types, List<MethodEntry> Methods) Build(ModuleDefinition module)
 	{
 		var entries = new List<Entry>();

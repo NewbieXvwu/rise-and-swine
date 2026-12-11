@@ -56,9 +56,9 @@ namespace RiseAndSwine.Saves
 			{
 #if UNITY_EDITOR
 				// The PlayMode smoke test redirects TestProfilePath, and PhysicsReplay /
-				// SimHost redirect ProfilePath; check those before falling back to the
-				// mod-loader session directory (or SaveRoot in EditMode).
-				string overridePath = TestProfilePath ?? PhysicsReplay.ProfilePath ?? ReplayFixture.ProfilePath;
+				// SimHost redirect ReplayFixture.ProfilePath; check those before falling
+				// back to the mod-loader session directory (or SaveRoot in EditMode).
+				string overridePath = TestProfilePath ?? ReplayFixture.ProfilePath;
 #else
 				string overridePath = ReplayFixture.ProfilePath;
 #endif

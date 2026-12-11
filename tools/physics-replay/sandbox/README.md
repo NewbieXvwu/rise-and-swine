@@ -32,7 +32,7 @@ controller sends `shutdown` or the supervisor exits. `endpoint.json` carries
 the player's `status` (`starting`, `ready` or `stopped`): the controller waits
 while a player is starting and fails at once when the supervisor stopped or
 died. A player that does not listen within 180 s is ended and counted as a
-crash; after three crashes the supervisor stops. In `guides`, a host lost
+crash, and one that exits before it listens is counted at once; after three crashes the supervisor stops. In `guides`, a host lost
 during an attempt (a crash, or no player coming back) runs that attempt again
 once; a second loss stops the run with exit 3, and nothing counts against the
 guide.

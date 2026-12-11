@@ -573,9 +573,6 @@ namespace RiseAndSwine.Construction
 		public void StartContraption()
 		{
 			int seed = ReplayFixture.AttemptSeed ??
-#if UNITY_EDITOR || RS_PLAYER_REPLAY
-				PhysicsReplay.AttemptSeed ??
-#endif
 				UnityEngine.Random.Range(0, int.MaxValue);
 			GameplayRandom = new GameplayRandom(seed);
 			m_broken = false;
