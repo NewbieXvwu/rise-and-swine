@@ -3179,8 +3179,13 @@ internal static class SelfTest
 			{
 				private Dictionary<string, int> m_map = new Dictionary<string, int>();
 				private Dictionary<string, int> m_cache = new Dictionary<string, int>();
-				private int Probe(string k, Texture2D fallback)
+				private int Probe(string k, Texture2D fallback, RectTransform panel)
 				{
+					Transform label = panel.Find("Label");
+					if (label != null)
+					{
+						label.name = "found";
+					}
 					GameObject go = GameObject.Find("A");
 					if (go != null)
 					{
@@ -3278,6 +3283,7 @@ internal static class SelfTest
 		var expected = new[]
 		{
 			"GameObject.Find, no else for a miss: GameObject.Find(\"A\")",
+			"Transform.Find, no else for a miss: panel.Find(\"Label\")",
 			"Transform.Find, silent miss branch: transform.Find(\"B\")",
 			"Resources.Load, used through ?.: Resources.Load<Texture2D>(\"C\")",
 			"Resources.Load, ?? default: Resources.Load<Texture2D>(\"D\")",
