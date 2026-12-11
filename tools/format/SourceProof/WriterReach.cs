@@ -16,7 +16,9 @@ namespace SourceProof;
 //   over-approximation); of an interface method, in every class that
 //   implements the interface, the method its nearest declaring base has
 //   (one inherited from outside them is unknown); a `constrained.` call on
-//   a value type runs that type's own implementation;
+//   a value type runs that type's own implementation; with the receiver's
+//   static type known, only the overrides a class of that type may run
+//   (Narrow);
 // - the static constructor of the type of a method it calls, an object it
 //   creates or a static field it touches;
 // - for a delegate's Invoke, every method a compiler-made delegate of a
@@ -36,7 +38,9 @@ namespace SourceProof;
 //   enumerators of its element type, every Func<,> and Func<,,> target);
 //   logging runs the log handlers (LogCallback delegates, ILogHandler); an
 //   object argument runs the ToString of types related to its static type;
-//   delegate and interface arguments run their targets and implementations.
+//   delegate and interface arguments run their targets and implementations
+//   (a delegate made right there or kept in a lambda cache runs its own
+//   target only; an array argument runs nothing as that object).
 //   Any other method outside them (most of Unity's engine, reflection, I/O)
 //   is unknown: it may call back into scripts (Awake, OnEnable,
 //   SendMessage, serialization ...).
@@ -177,6 +181,8 @@ internal sealed class WriterReach
 	private readonly Dictionary<TypeReference, TypeDefinition?> m_types = new();
 	private readonly Dictionary<TypeDefinition, HashSet<string>?> m_ancestors = new();
 	private readonly Dictionary<MethodDefinition, (List<MethodDefinition>, string?)> m_overrides = new();
+	private readonly Dictionary<(TypeDefinition, TypeDefinition), bool> m_runsOn = new();
+	private readonly Dictionary<string, List<(MethodDefinition Method, Instruction Store)>> m_lambdaCaches = new(StringComparer.Ordinal);
 	private readonly Dictionary<string, Group> m_interfaceGroups = new(StringComparer.Ordinal);
 	private readonly Dictionary<string, HashSet<object>> m_tainted = new(StringComparer.Ordinal);
 	private readonly List<TypeDefinition> m_typeList;
@@ -488,6 +494,7 @@ internal sealed class WriterReach
 		if (dispatch)
 		{
 			var (overrides, unknown) = Overrides(method);
+			overrides = Narrow(method, overrides, constrained is not null and not GenericParameter ? constrained : ValueType(0));
 			foreach (var target in overrides)
 				Run(target, text + " (an override)", effects);
 			if (unknown != null)
@@ -860,16 +867,35 @@ internal sealed class WriterReach
 			foreach (var target in m_groups[m_objects].Where(m => involved.Any(t => Related(m.DeclaringType, t))))
 				Run(target, $"{text} (may call {Name(target)})", effects);
 		}
-		foreach (var parameter in method.Parameters)
+		for (var i = 0; i < method.Parameters.Count; i++)
 		{
+			var parameter = method.Parameters[i];
 			var element = parameter.ParameterType.GetElementType();
 			if (element.IsGenericParameter)
+				continue;
+			// An array given for a parameter that is not an array itself (an
+			// enumerable, an interface) is no object of the compared
+			// assemblies and runs none of their code as that object; its
+			// elements are the method's kind's (equality, ToString). Any other
+			// type outside them may be a LINQ iterator over theirs.
+			if (parameter.ParameterType is not (ByReferenceType or ArrayType) && ArgumentType(i) is ArrayType)
 				continue;
 			var parameterType = ResolveType(element);
 			if (parameterType == null)
 				effects.Add(Unknown(text, $"cannot resolve the parameter type {parameter.ParameterType.FullName}"));
 			else if (IsDelegate(parameterType))
-				Delegates(parameterType.FullName, Substitute(parameter.ParameterType, reference), text + " (a delegate argument)", effects);
+			{
+				if (DelegateTargets(i) is { } targets)
+				{
+					foreach (var target in targets)
+					{
+						Run(target, $"{text} (a delegate argument to {Name(target)})", effects);
+						StaticConstructor(target.DeclaringType, text, effects);
+					}
+				}
+				else
+					Delegates(parameterType.FullName, Substitute(parameter.ParameterType, reference), text + " (a delegate argument)", effects);
+			}
 			else if (parameterType.FullName == "System.Collections.Generic.IEnumerable`1")
 				Run(Enumerables(Substitute(parameter.ParameterType, reference) is GenericInstanceType sequence ? sequence.GenericArguments[0] : null), text, effects);
 			else if (parameterType.FullName == "System.Collections.IEnumerable")
@@ -877,6 +903,83 @@ internal sealed class WriterReach
 			else if (parameterType.IsInterface)
 				Run(InterfaceGroup(parameterType), text, effects);
 		}
+	}
+
+	// The methods the delegate given as argument i of the call being read
+	// may target, when every value that reaches it is made right there
+	// (`ldftn M; newobj D::.ctor`, perhaps through `dup`) or read from a
+	// compiler-generated lambda cache (`<>9__…`) that only such delegates are
+	// stored in; null otherwise.
+	private List<MethodDefinition>? DelegateTargets(int index)
+	{
+		if (m_current == null || m_at?.Operand is not MethodReference called || m_at.OpCode.Code is not (Code.Call or Code.Callvirt or Code.Newobj))
+			return null;
+		m_currentFlow ??= IlMoves.Flow.Analyze(m_current);
+		var flow = m_currentFlow;
+		if (flow.Error != null)
+			return null;
+		var targets = new List<MethodDefinition>();
+		bool Made(IlMoves.Flow f, int producer)
+		{
+			for (var guard = 0; f.Code[producer].OpCode.Code == Code.Dup && guard < 8; guard++)
+			{
+				if (f.Producer(producer, 0) is not { } source)
+					return false;
+				producer = source;
+			}
+			if (f.Code[producer] is not { OpCode.Code: Code.Newobj, Operand: MethodReference constructor } || ResolveType(constructor.DeclaringType) is not { } type
+				|| !IsDelegate(type) || f.Producer(producer, 1) is not { } pointer || f.Code[pointer] is not { OpCode.Code: Code.Ldftn, Operand: MethodReference target }
+				|| Resolve(target) is not { HasBody: true } definition || !IsGame(definition))
+				return false;
+			targets.Add(definition);
+			return true;
+		}
+		var producers = flow.Producers(flow.Index[m_at], index + (called.HasThis && m_at.OpCode.Code != Code.Newobj ? 1 : 0));
+		if (producers == null)
+			return null;
+		foreach (var producer in producers)
+		{
+			var load = producer;
+			for (var guard = 0; flow.Code[load].OpCode.Code == Code.Dup && guard < 8 && flow.Producer(load, 0) is { } source; guard++)
+				load = source;
+			if (flow.Code[load] is { OpCode.Code: Code.Ldsfld, Operand: FieldReference cache } && LambdaCache(cache) is { } stores)
+			{
+				foreach (var (method, store) in stores)
+				{
+					var storeFlow = method == m_current ? flow : IlMoves.Flow.Analyze(method);
+					if (storeFlow.Error != null || storeFlow.Producer(storeFlow.Index[store], 0) is not { } value || !Made(storeFlow, value))
+						return null;
+				}
+			}
+			else if (!Made(flow, producer))
+				return null;
+		}
+		return targets.Distinct().ToList();
+	}
+
+	// The stores to a compiler-generated lambda cache field (a static field
+	// named `<>9__…` of a compiler-generated class), or null for another field.
+	private List<(MethodDefinition Method, Instruction Store)>? LambdaCache(FieldReference reference)
+	{
+		if (!reference.Name.StartsWith("<>9__", StringComparison.Ordinal) || reference.Resolve() is not { IsStatic: true } field || !IsGame(field.DeclaringType)
+			|| !field.DeclaringType.CustomAttributes.Any(a => a.AttributeType.FullName == "System.Runtime.CompilerServices.CompilerGeneratedAttribute"))
+			return null;
+		var key = FieldKey(field);
+		if (!m_lambdaCaches.TryGetValue(key, out var stores))
+		{
+			stores = new List<(MethodDefinition, Instruction)>();
+			foreach (var method in m_typeList.SelectMany(t => t.Methods).Where(m => m.HasBody))
+			{
+				foreach (var instruction in method.Body.Instructions)
+				{
+					if (instruction.OpCode.Code is Code.Stsfld or Code.Ldsflda && instruction.Operand is FieldReference stored && FieldKey(stored) == key)
+						stores.Add((method, instruction));
+				}
+			}
+			m_lambdaCaches[key] = stores;
+		}
+		// Its address taken: a store the analysis cannot see.
+		return stores.Any(s => s.Store.OpCode.Code == Code.Ldsflda) ? null : stores;
 	}
 
 	// The static type of argument i of the call being read (m_at in
@@ -905,6 +1008,7 @@ internal sealed class WriterReach
 				Code.Newobj => ((MethodReference)instruction.Operand).DeclaringType,
 				Code.Call or Code.Callvirt => ((MethodReference)instruction.Operand).ReturnType,
 				Code.Ldfld or Code.Ldsfld => ((FieldReference)instruction.Operand).FieldType,
+				Code.Ldarg or Code.Ldarg_S or (>= Code.Ldarg_0 and <= Code.Ldarg_3) => ArgumentOf(m_current, instruction),
 				Code.Ldloc or Code.Ldloc_S => ((VariableDefinition)instruction.Operand).VariableType,
 				>= Code.Ldloc_0 and <= Code.Ldloc_3 => m_current.Body.Variables[instruction.OpCode.Code - Code.Ldloc_0].VariableType,
 				_ => null,
@@ -917,6 +1021,24 @@ internal sealed class WriterReach
 			return type == null || type.ContainsGenericParameter ? null : type;
 		}
 		return null;
+	}
+
+	// The declared type of the argument an `ldarg` loads (the declaring type
+	// for `this`).
+	private static TypeReference? ArgumentOf(MethodDefinition method, Instruction load)
+	{
+		var index = load.OpCode.Code switch
+		{
+			>= Code.Ldarg_0 and <= Code.Ldarg_3 => load.OpCode.Code - Code.Ldarg_0,
+			_ => ((ParameterDefinition)load.Operand).Sequence,
+		};
+		if (method.HasThis)
+		{
+			if (index == 0)
+				return method.DeclaringType.HasGenericParameters ? null : method.DeclaringType;
+			index--;
+		}
+		return index < method.Parameters.Count ? method.Parameters[index].ParameterType : null;
 	}
 
 	private static void Involve(TypeReference? type, List<TypeReference> involved)
@@ -1153,6 +1275,41 @@ internal sealed class WriterReach
 		}
 		var result = (list.Distinct().ToList(), unknown);
 		m_overrides[method] = result;
+		return result;
+	}
+
+	// The overrides a virtual call may run on a receiver of a static type:
+	// those declared in a type some class of that type may derive from. The
+	// type arguments are only read for IEnumerable<T> and IEnumerator<T>,
+	// whose enumeration methods run the enumerables of T (or of a type
+	// assignable to it: they are covariant), as Enumerables reads them.
+	private List<MethodDefinition> Narrow(MethodDefinition method, List<MethodDefinition> targets, TypeReference? receiver)
+	{
+		if (receiver == null || receiver.ContainsGenericParameter || receiver is TypeSpecification and not GenericInstanceType || targets.Count == 0)
+			return targets;
+		var type = ResolveType(receiver.GetElementType());
+		if (type == null || type.FullName is "System.Object" or "System.ValueType" or "System.Enum")
+			return targets;
+		if (receiver is GenericInstanceType sequence && sequence.ElementType.FullName is "System.Collections.Generic.IEnumerable`1" or "System.Collections.Generic.IEnumerator`1"
+			&& EnumerableFamily.Any(f => f.Interface == method.DeclaringType.FullName && f.Names.Contains(method.Name)))
+		{
+			var members = m_groups[Enumerables(sequence.GenericArguments[0])].ToHashSet();
+			return targets.Where(members.Contains).ToList();
+		}
+		return targets.Where(t => MayRunOn(t.DeclaringType, type)).ToList();
+	}
+
+	// Whether a method declared in `declaring` may run on an object whose
+	// static type is `type`: some class of the compared assemblies derives
+	// from both (or one derives from the other).
+	private bool MayRunOn(TypeDefinition declaring, TypeDefinition type)
+	{
+		var key = (declaring, type);
+		if (m_runsOn.TryGetValue(key, out var known))
+			return known;
+		var result = IsSubtype(declaring, type.FullName) || IsSubtype(type, declaring.FullName)
+			|| (type.IsInterface || declaring.IsInterface) && m_typeList.Any(t => !t.IsInterface && IsSubtype(t, type.FullName) && IsSubtype(t, declaring.FullName));
+		m_runsOn[key] = result;
 		return result;
 	}
 

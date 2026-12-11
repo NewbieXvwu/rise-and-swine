@@ -1005,6 +1005,14 @@ The plan says what moved; it is the only hand-written input:
   (for example a test support that finds a field by name and whose head
   hunk is reviewed apart from the proof). Each must still be in that
   method; the summary lists them.
+- `ownerFields` (optional, at the top): owner fields that stay but that a
+  moved method now reads through the appended owner (`"this"`), each as
+  `{ "name": "m_parts", "access": "internal" }`, the access the head gives
+  the field so the helper can reach it. Only a change between non-public
+  accesses is accepted: reflection still finds the field with `NonPublic`
+  only, and whether Unity serializes it does not change. A moved method
+  that reads such a field reads it live, at the same points as before,
+  instead of being given its value when it is called.
 
 The base is changed in memory into what the head must be (`IlMoves.cs`),
 then both are dumped and compared as `il` does, so anything the plan does
@@ -1089,7 +1097,14 @@ field's address, or if it may run a method that does. It may run:
   the interface, the method of that name the class or its nearest base
   declares (an implementation inherited from a base outside the compared
   assemblies is unknown); a `constrained.` call on a value type runs that
-  type's own implementation;
+  type's own implementation. When the receiver's static type is known (from
+  the instruction that pushed it: a local, a parameter, a field, a call's
+  return type, a cast, `newobj`), only overrides declared in a type some
+  class of the compared assemblies may derive from together with that type
+  count; an enumeration method (`GetEnumerator`, `MoveNext`, `Current`,
+  `Reset`, `Dispose`) on an `IEnumerable<T>` or `IEnumerator<T>` receiver
+  runs only the enumerables and enumerators of `T` (or of a type assignable
+  to it), the same set the iterator rule below uses;
 - the static constructor of the type of a method it calls, an object it
   creates or a static field it touches;
 - for a delegate's `Invoke`, every method a compiler-made delegate of a
@@ -1117,7 +1132,12 @@ field's address, or if it may run a method that does. It may run:
   (`Application.LogCallback` targets and `ILogHandler` implementations);
   an `object` argument runs the ToString of the types related to the
   argument's static type; delegate and interface arguments run their targets
-  and implementations. The list also has math, strings and value types with
+  and implementations, except that an array argument (its static type an
+  array) runs none of them, since no array is an object of the compared
+  assemblies or holds a callback, and that a delegate argument made right
+  there or read from a compiler-generated lambda cache (`<>9__…`) that only
+  such delegates are stored in runs only the methods those delegates target
+  (`ldftn M; newobj D::.ctor`), not every target of its type. The list also has math, strings and value types with
   no callbacks, corlib exceptions, Unity's liveness checks
   (`Object.op_Implicit`, `op_Equality`, `op_Inequality`) and getters that
   only read engine state (`Component.transform`, `Transform.position`,

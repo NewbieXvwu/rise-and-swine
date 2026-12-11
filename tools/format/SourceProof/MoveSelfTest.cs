@@ -522,6 +522,76 @@ internal static class MoveSelfTest
 						"//HELPER", "public int Late(UnityEngine.Object o, Part pig) { UnityEngine.Object.Destroy(o); return m_count + pig.Weight; }"),
 					Edit(Plan, "//METHODS", ", { \"member\": \"Late(UnityEngine.Object)\", \"forwarder\": true, \"append\": [ \"m_pig\" ] }"), engine: true),
 				accepted: false, reason: "UnityEngine.Object::Destroy is outside the compared assemblies");
+			// The receiver's static type bounds the overrides a virtual call runs.
+			Check("a read after a virtual call on a receiver whose type no overriding writer derives from moves",
+				Compare(Edit(Base, "//EXTRA", "public class Hook { public virtual void Run(Owner o) { } } public class Grab : Hook { public override void Run(Owner o) { o.m_pig = null; } } "
+						+ "public class Calm : Hook { public override void Run(Owner o) { } } public int Late(Calm h) { h.Run(this); return m_count + m_pig.Weight; }"),
+					Edit(Edit(Head, "//EXTRA", "public class Hook { public virtual void Run(Owner o) { } } public class Grab : Hook { public override void Run(Owner o) { o.m_pig = null; } } "
+						+ "public class Calm : Hook { public override void Run(Owner o) { } } public int Late(Calm h) => m_parts.Late(h, m_pig, this);"),
+						"//HELPER", "public int Late(Owner.Calm h, Part pig, Owner owner) { h.Run(owner); return m_count + pig.Weight; }"),
+					Edit(Plan, "//METHODS", ", { \"member\": \"Late(N.Owner/Calm)\", \"forwarder\": true, \"append\": [ \"m_pig\", \"this\" ] }")),
+				accepted: true, reason: "m_pig in N.OwnerParts::Late (no write reachable before the read)");
+			// Enumerating an IEnumerable<T> runs only the enumerables of T: an
+			// iterator of another element type that writes the field does not
+			// count, one of T does.
+			foreach (var (element, accepted) in new[] { ("object", true), ("string", false) })
+			{
+				var extra = $"public IEnumerable<{element}> Drop() {{ m_pig = null; yield break; }} ";
+				Check($"a read after enumerating strings when an iterator of {element} writes the field is {(accepted ? "accepted" : "refused")}",
+					Compare(Edit(Base, "//EXTRA", extra + "public int Late(IEnumerable<string> names) { foreach (var n in names) m_count++; return m_count + m_pig.Weight; }"),
+						Edit(Edit(Head, "//EXTRA", extra + "public int Late(IEnumerable<string> names) => m_parts.Late(names, m_pig);"),
+							"//HELPER", "public int Late(IEnumerable<string> names, Part pig) { foreach (var n in names) m_count++; return m_count + pig.Weight; }"),
+						Edit(Plan, "//METHODS", ", { \"member\": \"Late(System.Collections.Generic.IEnumerable`1<System.String>)\", \"forwarder\": true, \"append\": [ \"m_pig\" ] }")),
+					accepted, reason: accepted ? "m_pig in N.OwnerParts::Late (no write reachable before the read)" : "<Drop>d__");
+			}
+			// An argument of a type none of the compared assemblies' classes may
+			// be (an array) runs none of their enumerables; one of an interface
+			// type may.
+			foreach (var (parameter, accepted) in new[] { ("string[]", true), ("IEnumerable<string>", false) })
+			{
+				var extra = "public IEnumerable<string> Drop() { m_pig = null; yield break; } ";
+				var key = parameter == "string[]" ? "System.String[]" : "System.Collections.Generic.IEnumerable`1<System.String>";
+				Check($"a read after LINQ's Count on a {parameter} when an iterator of strings writes the field is {(accepted ? "accepted" : "refused")}",
+					Compare(Edit(Base, "//EXTRA", extra + $"public int Late({parameter} names) {{ m_count += names.Count(); return m_count + m_pig.Weight; }}"),
+						Edit(Edit(Head, "//EXTRA", extra + $"public int Late({parameter} names) => m_parts.Late(names, m_pig);"),
+							"//HELPER", $"public int Late({parameter} names, Part pig) {{ m_count += names.Count(); return m_count + pig.Weight; }}"),
+						Edit(Plan, "//METHODS", $", {{ \"member\": \"Late({key})\", \"forwarder\": true, \"append\": [ \"m_pig\" ] }}")),
+					accepted, reason: accepted ? "m_pig in N.OwnerParts::Late (no write reachable before the read)" : "<Drop>d__");
+			}
+			// A delegate argument made from a lambda (cached by the compiler)
+			// runs that lambda only; a delegate that comes from elsewhere runs
+			// any target of its type.
+			foreach (var (call, parameters, key, accepted) in new[] { ("names.Count(n => n.Length > 1)", "string[] names", "System.String[]", true),
+				("names.Count(f)", "string[] names, System.Func<string, bool> f", "System.String[],System.Func`2<System.String,System.Boolean>", false) })
+			{
+				var extra = "public System.Func<string, bool> Dropper() => s => { m_pig = null; return true; }; ";
+				var arguments = parameters.Contains(',') ? "names, f" : "names";
+				Check($"a read after LINQ's Count with {(accepted ? "a lambda" : "a delegate parameter")} when another Func<string, bool> writes the field is {(accepted ? "accepted" : "refused")}",
+					Compare(Edit(Base, "//EXTRA", extra + $"public int Late({parameters}) {{ m_count += {call}; return m_count + m_pig.Weight; }}"),
+						Edit(Edit(Head, "//EXTRA", extra + $"public int Late({parameters}) => m_parts.Late({arguments}, m_pig);"),
+							"//HELPER", $"public int Late({parameters}, Part pig) {{ m_count += {call}; return m_count + pig.Weight; }}"),
+						Edit(Plan, "//METHODS", $", {{ \"member\": \"Late({key})\", \"forwarder\": true, \"append\": [ \"m_pig\" ] }}")),
+					accepted, reason: accepted ? "m_pig in N.OwnerParts::Late (no write reachable before the read)" : "<Dropper>b__");
+			}
+			// A moved method that reads an owner field that stays through the
+			// appended owner, live, where the field needs another non-public
+			// access for the helper to reach it.
+			foreach (var (access, plan, accepted, reason) in new[]
+			{
+				("protected", true, true, "owner fields with a new access: m_kept (internal)"),
+				("protected", false, false, "m_kept"),
+				("public", true, false, "a public field cannot change its access"),
+			})
+			{
+				var methods = ", { \"member\": \"Kept()\", \"forwarder\": true, \"append\": [ \"this\" ] }";
+				Check($"a {access} owner field the helper reads live, {(plan ? "with" : "without")} its new access in the plan, is {(accepted ? "accepted" : "refused or reported")}",
+					Compare(Edit(Base, "//EXTRA", $"{access} int m_kept = 3; public int Kept() {{ m_count++; return m_kept + m_count; }}"),
+						Edit(Edit(Head, "//EXTRA", "internal int m_kept = 3; public int Kept() => m_parts.Kept(this);"),
+							"//HELPER", "public int Kept(Owner owner) { m_count++; return owner.m_kept + m_count; }"),
+						Edit(plan ? Edit(Plan, "\"owner\": \"N.Owner\",", "\"owner\": \"N.Owner\", \"ownerFields\": [ { \"name\": \"m_kept\", \"access\": \"internal\" } ],") : Plan,
+							"//METHODS", methods)),
+					accepted, reason: reason);
+			}
 			Check("a string that names a moved field (reflection) is refused",
 				Compare(Edit(Base, "//EXTRA", "public object Probe() => typeof(Owner).GetField(\"m_count\", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);"),
 					Edit(Head, "//EXTRA", "public object Probe() => typeof(Owner).GetField(\"m_count\", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);"),

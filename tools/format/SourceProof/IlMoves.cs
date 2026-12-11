@@ -59,11 +59,14 @@ namespace SourceProof;
 // field, by what it may run transitively in the compared assemblies (the
 // owner's and the --also ones; WriterReach), or when the field cannot change
 // after construction (readonly, or private and written only by the owner's
-// constructors on their own object); the summary lists each read. A string
-// that names a moved member (a lookup by name) is refused.
+// constructors on their own object); the summary lists each read. A moved
+// method that must read an owner field live takes the owner ("this") instead,
+// and the plan's ownerFields may give that field another non-public access so
+// the helper can reach it. A string that names a moved member (a lookup by
+// name) is refused.
 internal static class IlMoves
 {
-	public sealed record Plan(string Assembly, string Owner, List<Helper> Helpers, List<Lookup> Lookups);
+	public sealed record Plan(string Assembly, string Owner, List<Helper> Helpers, List<Lookup> Lookups, List<OwnerField> OwnerFields);
 
 	public sealed record Helper(string Type, string Field, string File, List<FieldMove> Fields, List<MethodMove> Methods, List<NestedMove> NestedTypes);
 
@@ -77,11 +80,15 @@ internal static class IlMoves
 	// reviewer checked: the lookup by that name still finds what it should.
 	public sealed record Lookup(string Method, string Text);
 
+	// An owner field that stays, with the access the head gives it so that a
+	// moved method can read it through the appended owner.
+	public sealed record OwnerField(string Name, string Access);
+
 	public static Plan Load(string path)
 	{
 		using var document = JsonDocument.Parse(File.ReadAllText(path));
 		var root = document.RootElement;
-		Keys(root, "plan", "assembly", "owner", "helpers", "lookups");
+		Keys(root, "plan", "assembly", "owner", "helpers", "lookups", "ownerFields");
 		var helpers = new List<Helper>();
 		foreach (var h in Array(root, "helpers", "plan"))
 		{
@@ -117,7 +124,12 @@ internal static class IlMoves
 			Keys(l, "plan lookup", "method", "string");
 			return new Lookup(Text(l, "method", "plan lookup"), Text(l, "string", "plan lookup"));
 		}).ToList();
-		return new Plan(Text(root, "assembly", "plan"), Text(root, "owner", "plan"), helpers, lookups);
+		var ownerFields = Array(root, "ownerFields", "plan", optional: true).Select(f =>
+		{
+			Keys(f, "plan owner field", "name", "access");
+			return new OwnerField(Text(f, "name", "plan owner field"), Text(f, "access", "plan owner field"));
+		}).ToList();
+		return new Plan(Text(root, "assembly", "plan"), Text(root, "owner", "plan"), helpers, lookups, ownerFields);
 	}
 
 	private static void Keys(JsonElement element, string where, params string[] allowed)
@@ -386,6 +398,7 @@ internal static class IlMoves
 		private readonly SortedSet<string> m_stateReads = new(StringComparer.Ordinal);
 		private readonly List<(int Index, string Field)> m_reads = new();
 		private readonly Dictionary<string, FieldDefinition> m_appendedFields = new(StringComparer.Ordinal);
+		private readonly SortedSet<string> m_openedFields = new(StringComparer.Ordinal);
 		private TypeDefinition? m_owner;
 		private TypeDefinition? m_headOwner;
 		private WriterReach? m_reach;
@@ -433,6 +446,8 @@ internal static class IlMoves
 			var methods = m_methods.Values.Count(m => m.Plan != null);
 			var forwarders = m_methods.Values.Count(m => m.Forwarder != null);
 			var reads = m_stateReads.Count == 0 ? "" : "; appended state read where the owner now reads it first: " + string.Join(", ", m_stateReads);
+			if (m_openedFields.Count > 0)
+				reads += "; owner fields with a new access: " + string.Join(", ", m_openedFields);
 			return $"{fields} fields, {methods} methods ({forwarders} with forwarders), {m_nestedNames.Count} nested types and {m_generated} generated members "
 				+ $"moved into {string.Join(", ", m_helpers.Select(h => h.Plan.Type))}, {m_rewritten} uses rewritten{reads}";
 		}
@@ -475,6 +490,8 @@ internal static class IlMoves
 			var unity = IsUnityObject(m_owner);
 			foreach (var moved in m_fieldsByName.Values)
 				MoveField(moved, unity);
+			foreach (var stays in m_plan.OwnerFields)
+				OpenOwnerField(stays);
 			// Methods first: the plan names them with the parameter types'
 			// names from before the nested types move.
 			foreach (var moved in m_methodsByKey.Values.ToList())
@@ -632,6 +649,32 @@ internal static class IlMoves
 				field.Attributes |= FieldAttributes.InitOnly;
 			moved.Definition = field;
 			m_fields[field] = moved;
+		}
+
+		// An owner field that stays may change between the non-public
+		// accesses: reflection still finds it with NonPublic (and not with
+		// Public), and whether Unity serializes it does not change.
+		private void OpenOwnerField(OwnerField stays)
+		{
+			var field = m_owner!.Fields.FirstOrDefault(f => f.Name == stays.Name);
+			if (field == null)
+			{
+				Problem($"owner field {stays.Name}: not in the base's {m_plan.Owner} (a moved field takes its access from its own plan entry)");
+				return;
+			}
+			var access = FieldAccess(stays.Access);
+			if (field.IsPublic || access == FieldAttributes.Public)
+			{
+				Problem($"owner field {stays.Name}: a public field cannot change its access here; reflection and Unity's serialization tell public from non-public");
+				return;
+			}
+			if ((field.Attributes & FieldAttributes.FieldAccessMask) == access)
+			{
+				Problem($"owner field {stays.Name}: already {stays.Access}");
+				return;
+			}
+			field.Attributes = (field.Attributes & ~FieldAttributes.FieldAccessMask) | access;
+			m_openedFields.Add($"{stays.Name} ({stays.Access})");
 		}
 
 		private void MoveNested(HelperState helper, NestedMove nested)
@@ -2310,6 +2353,16 @@ internal static class IlMoves
 			if (popped == null || slot >= popped.Count || popped[slot].Length != 1 || popped[slot][0] < 0)
 				return null;
 			return popped[slot][0];
+		}
+
+		// Every instruction that may have pushed the value at slot, or null when
+		// one of them is unknown (an exception handler's exception object).
+		public int[]? Producers(int index, int slot)
+		{
+			var popped = m_popped[index];
+			if (popped == null || slot >= popped.Count || popped[slot].Any(p => p < 0))
+				return null;
+			return popped[slot];
 		}
 
 		public List<(int Index, int Slot)> Consumers(int producer) =>
