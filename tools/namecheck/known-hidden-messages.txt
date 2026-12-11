@@ -1,9 +1,9 @@
 # Unity message methods that hide a base class's method of the same name and
-# do not call it (HiddenMessages, README check 25), kept on purpose: the base
-# has never run for these classes, and running it now would change what the
-# game does. One `Type.Method<TAB>reason` per line, type without namespace.
-# An entry that no longer hides anything is a problem, so the list only shrinks.
-AlienTNT.LateUpdate	BasePart.LateUpdate plays and fades the sliding-on-ice sound, which an alien TNT has never played
-BridgeStep.Awake	LevelRigidbody.Awake loads the ice material and listens to GameStateChanged, so a bridge step has never reset its rigidbody or ice collider when the contraption starts
-ParallaxCloudMover.Update	replaces CloudMover.Update: moves in local space instead of world space, running both would move the cloud twice
-SecretStatue.OnTriggerEnter	replaces OneTimeCollectable.OnTriggerEnter: collected when lit, not when touched by the contraption
+# do not call it (HiddenMessages, README check 25), kept on purpose. One
+# `Namespace.Type.Method<TAB>reason` per line (nested types joined by +); a
+# line without a reason is a problem. An entry that no longer hides anything
+# is a problem too, so the list only shrinks.
+RiseAndSwine.Levels.BridgeStep.Awake	LevelRigidbody.Awake loads the ice material and listens to GameStateChanged, so a bridge step has never reset its rigidbody or ice collider when the contraption starts
+RiseAndSwine.Levels.SecretStatue.OnTriggerEnter	replaces OneTimeCollectable.OnTriggerEnter: collected when lit, not when touched by the contraption
+RiseAndSwine.Parts.AlienTNT.LateUpdate	BasePart.LateUpdate only runs UpdateSoundEffect, whose ice-sliding sound needs m_isOnIce, which only BasePart.OnCollisionEnter sets and AlienTNT overrides empty: calling it would change nothing but a velocity read, and is left for a change that touches game code
+RiseAndSwine.Presentation.ParallaxCloudMover.Update	replaces CloudMover.Update: moves in local space instead of world space, running both would move the cloud twice

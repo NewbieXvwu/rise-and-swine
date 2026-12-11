@@ -196,6 +196,15 @@ namespace RiseAndSwine.Menus
 		private void OnDestroy()
 		{
 			WorkshopMenu.isDestroyed = true;
+			// BackgroundMask keeps a static stack of layers across scenes. Left while the
+			// reward is up, the menu used to release its layer only when the next level-up
+			// reached its dead LevelUpEvent handler; now that the handler ends with the
+			// menu, release it here, or every later popup leaves the screen darkened.
+			if (m_rewardMaskShown)
+			{
+				BackgroundMask.Show(false, this, "Popup", null, Vector3.back, true);
+				m_rewardMaskShown = false;
+			}
 			machineAnimation.State.End -= OnMachineAnimationEnd;
 			machineAnimation.State.Start -= OnMachineAnimationStart;
 			machineAnimation.State.Event -= OnAnimationEvent;
@@ -766,6 +775,7 @@ namespace RiseAndSwine.Menus
 			}
 			reward.transform.ResetPosition(TransformCategory.Axis.Z);
 			BackgroundMask.Show(true, this, "Popup", null, Vector3.forward, true);
+			m_rewardMaskShown = true;
 			ResourceBar.Instance.ShowItem(ResourceBar.Item.PlayerProgress, true, false);
 			foreach (Transform rewardTransform in rewardTransforms)
 			{
@@ -786,7 +796,12 @@ namespace RiseAndSwine.Menus
 			{
 				collectRewardButton.SetActive(true);
 			}
-			EventManager.Connect(new EventManager.OnEvent<LevelUpEvent>(OnPlayerLevelUp));
+			// Only CollectReward disconnects. Left while the reward is up (the settings
+			// panel's debug menu loads another scene), the dead menu used to get the next
+			// level-up: it showed the snout coins on the live resource bar and then threw
+			// MissingReferenceException, which skipped the rest of
+			// PlayerProgress.CheckLevelUp and every LevelUpEvent handler after it.
+			EventManager.Connect(this, new EventManager.OnEvent<LevelUpEvent>(OnPlayerLevelUp));
 			yield break;
 		}
 
@@ -808,6 +823,7 @@ namespace RiseAndSwine.Menus
 			}
 			machineIsLocked = false;
 			BackgroundMask.Show(false, this, "Popup", null, Vector3.back, true);
+			m_rewardMaskShown = false;
 			if (hideProgressBar)
 			{
 				ResourceBar.Instance.ShowItem(ResourceBar.Item.PlayerProgress, false, true);
@@ -1098,6 +1114,8 @@ namespace RiseAndSwine.Menus
 		private GameData gameData;
 
 		private bool machineIsLocked = true;
+
+		private bool m_rewardMaskShown;
 
 		private bool introPlaying = true;
 

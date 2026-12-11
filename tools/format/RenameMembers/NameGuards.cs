@@ -37,28 +37,6 @@ public sealed class NameGuards
 	public const string Yaml = "prefab, scene and asset YAML";
 	public const string Animation = "animation clips";
 
-	// The methods Unity calls by name on a MonoBehaviour, ScriptableObject,
-	// Editor or EditorWindow. Renaming one stops the call; renaming to one
-	// starts it.
-	private static readonly HashSet<string> UnityMessages = new(StringComparer.Ordinal)
-	{
-		"Awake", "Start", "Update", "FixedUpdate", "LateUpdate", "OnEnable", "OnDisable", "OnDestroy", "OnValidate", "Reset",
-		"OnApplicationFocus", "OnApplicationPause", "OnApplicationQuit", "OnLevelWasLoaded",
-		"OnTriggerEnter", "OnTriggerExit", "OnTriggerStay", "OnCollisionEnter", "OnCollisionExit", "OnCollisionStay",
-		"OnTriggerEnter2D", "OnTriggerExit2D", "OnTriggerStay2D", "OnCollisionEnter2D", "OnCollisionExit2D", "OnCollisionStay2D",
-		"OnControllerColliderHit", "OnJointBreak", "OnJointBreak2D", "OnParticleCollision", "OnParticleTrigger", "OnParticleSystemStopped",
-		"OnParticleUpdateJobScheduled", "OnBecameVisible", "OnBecameInvisible", "OnWillRenderObject", "OnPreCull", "OnPreRender",
-		"OnPostRender", "OnRenderObject", "OnRenderImage", "OnGUI", "OnDrawGizmos", "OnDrawGizmosSelected",
-		"OnMouseDown", "OnMouseDrag", "OnMouseEnter", "OnMouseExit", "OnMouseOver", "OnMouseUp", "OnMouseUpAsButton",
-		"OnAnimatorIK", "OnAnimatorMove", "OnAudioFilterRead", "OnTransformChildrenChanged", "OnTransformParentChanged",
-		"OnBeforeTransformParentChanged", "OnRectTransformDimensionsChange", "OnCanvasGroupChanged", "OnCanvasHierarchyChanged",
-		"OnDidApplyAnimationProperties", "OnServerInitialized", "OnConnectedToServer", "OnDisconnectedFromServer",
-		"OnInspectorGUI", "OnSceneGUI", "OnHeaderGUI", "OnPreviewGUI", "HasPreviewGUI", "OnFocus", "OnLostFocus",
-		"OnHierarchyChange", "OnProjectChange", "OnSelectionChange", "OnInspectorUpdate", "CreateGUI", "OnBeforeSerialize",
-		"OnAfterDeserialize", "OnStateEnter", "OnStateExit", "OnStateUpdate", "OnStateMove", "OnStateIK",
-		"OnStateMachineEnter", "OnStateMachineExit",
-	};
-
 	// Serializers that write member names: their roots and every type their
 	// members reach are left alone.
 	private static readonly HashSet<string> Serializers = new(StringComparer.Ordinal)
@@ -116,14 +94,16 @@ public sealed class NameGuards
 		return null;
 	}
 
-	private static string? Unity(MemberRename rename, ISymbol symbol, bool probe)
+	public static string? Unity(MemberRename rename, ISymbol symbol, bool probe)
 	{
 		var unityObject = DerivesFrom(symbol.ContainingType, "UnityEngine.Object");
+		// Renaming a method Unity calls by name stops the call; renaming one to
+		// such a name starts it. The list is namecheck's, shared with its check 25.
 		if (symbol is IMethodSymbol && unityObject)
 		{
-			if (UnityMessages.Contains(rename.Old))
+			if (NameCheck.UnityMessages.Names.Contains(rename.Old))
 				return $"Unity calls {rename.Old} by its name on {symbol.ContainingType.Name}";
-			if (!probe && UnityMessages.Contains(rename.New))
+			if (!probe && NameCheck.UnityMessages.Names.Contains(rename.New))
 				return $"Unity would call {rename.New} by its name on {symbol.ContainingType.Name}";
 		}
 		if (symbol is IPropertySymbol property && FieldTargeted(property) > 0)
@@ -182,7 +162,7 @@ public sealed class NameGuards
 
 	// A member a serializer writes by name: of a type a serializer call
 	// reaches, or carrying a serializer's attribute.
-	private string? Serialization(ISymbol symbol, IReadOnlyDictionary<string, CSharpCompilation> compilations, string root)
+	public string? Serialization(ISymbol symbol, IReadOnlyDictionary<string, CSharpCompilation> compilations, string root)
 	{
 		if (symbol.GetAttributes().FirstOrDefault(a => a.AttributeClass?.ContainingNamespace?.ToDisplayString() is
 			"System.Xml.Serialization" or "Newtonsoft.Json" or "System.Runtime.Serialization") is { } attribute)
@@ -359,11 +339,7 @@ public sealed class NameGuards
 	{
 		var type = symbol.ContainingType;
 		var family = Family(type, compilations);
-		// A lookup on any type ("": a message or coroutine name, or a curve
-		// path past a type namecheck cannot resolve) counts on every type.
-		bool Here((string Check, string Type, string Name) lookup) =>
-			family.Contains(lookup.Type) || lookup.Type.Length == 0;
-		var checks = Lookups.Where(l => l.Name == rename.Old && Here(l)).Select(l => l.Check).Distinct().ToList();
+		var checks = DataChecks(rename.Old, family);
 		foreach (var check in checks)
 		{
 			if (check == LevelData && rename.LevelDataName)
@@ -389,8 +365,15 @@ public sealed class NameGuards
 		return null;
 	}
 
+	// The namecheck checks that look name up on a type of family, in the
+	// order they recorded it. A lookup on any type ("": a message or
+	// coroutine name, or a curve path past a type namecheck cannot resolve)
+	// counts on every type.
+	public List<string> DataChecks(string name, HashSet<string> family) =>
+		Lookups.Where(l => l.Name == name && (family.Contains(l.Type) || l.Type.Length == 0)).Select(l => l.Check).Distinct().ToList();
+
 	// The type, its base types and the types derived from it, in namecheck's naming.
-	private HashSet<string> Family(INamedTypeSymbol type, IReadOnlyDictionary<string, CSharpCompilation> compilations)
+	public HashSet<string> Family(INamedTypeSymbol type, IReadOnlyDictionary<string, CSharpCompilation> compilations)
 	{
 		var family = new HashSet<string>(StringComparer.Ordinal);
 		for (var current = type; current != null; current = current.BaseType)

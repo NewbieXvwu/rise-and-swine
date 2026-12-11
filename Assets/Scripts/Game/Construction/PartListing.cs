@@ -155,7 +155,7 @@ namespace RiseAndSwine.Construction
 			{
 				GameObject selectionIcon = Instantiate<GameObject>(selectedIcon);
 				selectionIcon.transform.parent = scrollPivot;
-				selectionIcon.name = LegacyPartIds.SaveName(partEntry.Key);
+				selectionIcon.name = LegacyPartIds.SaveName(partEntry.Key).ToString();
 				SetSortingLayer(selectionIcon, sortingLayer);
 			}
 		}
@@ -491,7 +491,7 @@ namespace RiseAndSwine.Construction
 										}
 										iconBackground.transform.Find("QuestionMark").gameObject.SetActive(!unlocked);
 									}
-									int lastUsedPartIndex = CustomizationManager.GetLastUsedPartIndex(data.Part.m_partType);
+									int lastUsedPartIndex = CustomizationManager.GetLastUsedPartIndex(data.Part.Id);
 									data.UpdateSelectionIcon(gameData.GetCustomPart(data.PartId, lastUsedPartIndex).name);
 									if (CustomizationManager.IsPartNew(data.parts[tier][index]))
 									{
@@ -581,7 +581,7 @@ namespace RiseAndSwine.Construction
 					}
 				}
 			}
-			int lastUsedPartIndex = CustomizationManager.GetLastUsedPartIndex(data.Part.m_partType);
+			int lastUsedPartIndex = CustomizationManager.GetLastUsedPartIndex(data.Part.Id);
 			data.UpdateSelectionIcon(gameData.GetCustomPart(data.PartId, lastUsedPartIndex).name);
 		}
 
@@ -1257,7 +1257,7 @@ namespace RiseAndSwine.Construction
 			public void AddSelectedIcon(Transform icon)
 			{
 				selectedIcon = icon;
-				int lastUsedPartIndex = CustomizationManager.GetLastUsedPartIndex(m_part.m_partType);
+				int lastUsedPartIndex = CustomizationManager.GetLastUsedPartIndex(m_part.Id);
 				UpdateSelectionIcon(WPFMonoBehaviour.gameData.GetCustomPart(PartId, lastUsedPartIndex).name);
 			}
 

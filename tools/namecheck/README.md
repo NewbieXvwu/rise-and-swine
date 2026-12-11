@@ -248,7 +248,7 @@ of that class, a setter such as `GameManager.SetCurrentLevelName`, takes the
 arguments the class calls that method with), and the return values of a game method that builds the
 key (`LootCrateSlot.GetSlotIdentifier(index)` is `LootCrateSlot_{}`) or of a
 game property's getter (`PartBox.TutorialShownKey` is
-`IsPartTutorialShown_{BasePart.PartType}`, `GameManager.CurrentSceneName` adds
+`IsPartTutorialShown_{LegacyPartType}`, `GameManager.CurrentSceneName` adds
 the keys of the `UndefinedSandboxFile` fallback; an auto-property stays `{}`). The
 semantic model also follows `string.Concat` (also over a `new object[] { ... }`),
 a static field of any class with its initializer and every assignment
@@ -264,10 +264,17 @@ format or alignment that changes the text is kept as `{:D4}` / `{,5}`
 (interpolation, `string.Format` items, `ToString("0000")`). Literal text is kept,
 a value the checker cannot know (a level name, an index, a parameter) becomes
 `{}`, and an enum value becomes `{Type}`, because its `ToString()` is the member
-name. So `levelName + "_part_" + part.ToString()` is
-`{}_part_{BasePart.PartType}`, and every member of `BasePart.PartType` is listed
-as `enum BasePart.PartType: Name`: renaming a member changes the keys of that
-family and fails the check. A pattern that is only `{}` is not collected, and
+name. A part's save name, `LegacyPartIds.SaveName(...)` (resource IDs note,
+I2-5d), is `{LegacyPartType}`, because it is the `BasePart.PartType` member
+name the part keys were built from. So
+`ProgressKeys.LevelSandboxParts(levelName, LegacyPartIds.SaveName(part))` is
+`{}_part_{LegacyPartType}` (and the family itself `{}_part_{SaveName}`), and
+every member of `BasePart.PartType` is listed as `enum BasePart.PartType: Name`:
+renaming a member changes the keys of that family and fails the check.
+`new SaveName(...)` may appear only in a save name table's `Of` and in
+`LegacyPartIds.SaveName`, whose text is a row of the frozen part table or,
+for a value without a row (`MAX`, the cheat menu's `part_MAX`), the member
+name. A pattern that is only `{}` is not collected, and
 method parameters are followed into the caller only for a game method with a
 save call in it: each call to it records the key with its arguments
 (`GameProgress.SetLevelCompleted(name)` is `{}_completed` with the caller's name), one level deep. The value argument of a set call is built the same way and kept
@@ -486,7 +493,10 @@ a `using` alias of it and the alias's uses. A value of the type that never names
   list is updated with `--update-snapshots`.
 - With a base (`tools/check.py` passes its merge base as `--style-base`), no
   file may allow more than the base's list did, under its old path when Git
-  sees the file moved, so the list cannot be raised by hand either.
+  sees the file moved, so the list cannot be raised by hand either. The files
+  that declare parts of one `partial` type share their allowance: a file may
+  allow more as long as the group's total does not grow, so a class split
+  into partial files (H3g) takes its uses along (`PartialGroups.cs`).
 
 Four files are not counted, because they are the boundary the migration ends
 at: `Assets/Scripts/Game/Parts/LegacyPartIds.cs` (the table, 18),
@@ -922,17 +932,60 @@ covers it on a small tree of its own.
 class that declares it, and calls only that one. A derived
 `private void OnDestroy()` therefore replaces a base class's `OnDestroy`,
 whatever its access, without a compiler warning: `ScrapButton` hid
-`SoftCurrencyButton`'s and never left `PlayerChangedEvent`. Reported: in a
-first-party game class that derives from `MonoBehaviour` or
-`ScriptableObject`, a non-static method that is not `override`, whose name is
-in the check's message list and which a first-party base class also declares
-as an instance method (any access, any parameters). Not reported: a method
-that calls `base.<same name>(...)`, as the decompiled parts do with `new`. The
-scripts are bound with corlib only, as the player build and with
-`UNITY_EDITOR`. Fix one with `protected virtual` on the base and
-`protected override` calling it; the cases kept on purpose are in
-`known-hidden-messages.txt` with the reason
+`SoftCurrencyButton`'s and never left `PlayerChangedEvent`.
+
+Reported: a non-static method that is not `override`, whose name is in
+`UnityMessages.Names`, in a class of a first-party script of the game's
+assemblies or of the modding API, the mod loader or the messages
+(`GameCode.OtherAssemblies`), when that class derives from
+`UnityEngine.Object` through any number of script classes and the Unity
+classes `StyleUnityApi.cs` declares (`UIBehaviour`, `Selectable`,
+`ScriptableRendererFeature`, ...), and a base class under `Assets/Scripts`
+declares an instance method of that name (any access, any parameters). A
+class whose base chain reaches a type neither the scripts nor the stubs
+declare is reported too when it would hide a method: add the type to the
+stubs. A method of a Unity base class is not looked for, since the stubs only
+model what the game calls.
+
+Not reported: a method that calls `base.<same name>(...)`, as the decompiled
+parts do with `new`. That test is syntactic: a call anywhere in the body
+counts, even on a path that does not always run, and a call in a branch the
+build's defines leave out does not, so a method that calls its base only under
+`#if UNITY_EDITOR` is reported as the player sees it. The scripts are bound
+with corlib and the stubs, as the player build and with `UNITY_EDITOR`.
+
+`UnityMessages.Names` is also the list `tools/format/RenameMembers`
+(`NameGuards`) refuses to rename. Fix a hidden method with `protected virtual`
+on the base and `protected override` calling it; the cases kept on purpose
+are in `known-hidden-messages.txt`, one `Namespace.Type.Method<TAB>reason`
+per line (nested types joined by `+`); a line without a tab and a non-empty
+reason, or naming a method that is not a Unity message, is a problem
 (`.agents/notes/implemented/process/2026-12-10-hidden-unity-message-methods.md`).
+
+### 30. Wall clock in tests
+
+Test code does not time its waits with the wall clock
+(`WallClockTestChecks.cs`). `Time.realtimeSinceStartup` and the unscaled
+times, `EditorApplication.timeSinceStartup` and `DateTime.Now` keep running
+while the Mac sleeps, which it does every few seconds with the lid closed on
+battery. `Thread.Sleep`, `Task.Delay`, a `Stopwatch` and
+`WaitForSecondsRealtime` race whatever else a loaded machine runs. A test that
+waits on them fails without a regression. A wait counts with `TestTimeout` (at
+most a second a frame), a fake clock (`ReplayFixture.RealTime`,
+`Time.captureDeltaTime`) or frames.
+
+Test code is every first-party file under `Assets/Tests` and in a
+`TestSupport` folder, read in every `#if` branch through `Sources`, so
+RenameMembers checks the text a rename would write. Roslyn binds the names
+against the runtime and a stub of the Unity clocks. Aliases (reported where
+they are used), `using static` and full names count; comments, strings,
+`nameof`, `typeof`, using directives and other types of the same name do not.
+Code inside the class `TestTimeout` in its own file is exempt; a class of the
+same name in another file is not. The other reads that stay are listed in
+`WallClockTestChecks.Allowed` by file, `Type.Member` and API, each with a
+reason and the number of reads it has, counted one per occurrence. Another
+clock in an allowed method fails, as does a different number of reads or an
+entry that matches nothing any more.
 
 ## Files to update deliberately
 
@@ -979,7 +1032,7 @@ DTO eligibility for public fields is structural: any struct or class outside the
 
 The semantic pass runs without Unity and reports unresolved operand or base types in a Unity inheritance check. Extend `StyleUnityApi.cs` when it reports a missing engine type or signature. A null-handling construct also counts on an interface (or a type constrained to it) with a first-party Unity object implementer. Struct-property calls count when the receiver is a value read through a property that does not return by `ref`, directly or through a field chain, and the method is not `readonly`: every such method declared in first-party code counts (mark a method that does not write `readonly`), and so does an interface method (on a struct-constrained type parameter it reaches a first-party implementation even when the interface is the BCL's), unless the receiver's own implementation is `readonly`; of the engine's methods only the known mutators in `StyleSemantics.cs` count. Numeric readonly fields count when they have a constant initializer, are private or internal, have no `ThreadStatic` and are not written or passed by writable reference in the static constructor. The pass scans Editor declarations and the union of conditional declarations for supported Editor and IL2CPP platform symbols.
 
-The baseline in `style-debt/` stores counts by path and category, for the naming debt and the behaviour rules (`unity-null`, `struct-property-mutation`, `numeric-readonly`) alike. Each source file with debt has its own file, `style-debt/<source path>.txt` (for example `style-debt/Assets/Scripts/Game/Levels/LevelLoader.cs.txt`), with one `category|count` row per category, so pull requests that change different files never edit the same baseline file. It must match the actual counts exactly: growth fails with source locations, and cleanup requires regenerating the baseline. Every file must also be exactly what the writer writes: rows sorted, no comments, no empty file, no file outside `style-debt/Assets/` other than `categories.txt`, and a file left at a deleted or moved source's path is stale. A UTF-8 byte order mark fails too. When a source is renamed only in case, the writer renames its baseline file with `git mv`, because a case-insensitive file system would keep the old case in Git. A category with no rows left cannot come back. Replacing one finding with another in the same bucket at the same count is allowed. The checked-in baseline is compared against the Git base to prevent growth; a base with no baseline is an error, and a base from before the per-file layout is read from its single `known-style-debt.txt`. The writer carries allowances through file renames found by `git diff -M`, including renames detected through a script's unchanged `.meta` sidecar when the source was reindented. It also writes `style-debt/categories.txt`, one category per line; a category listed there stays sealed after its last row is removed. Only a category the base baseline does not list at all is seeded from its measured rows when the writer runs, which is how a new rule starts: add its name to `s_debtCategories` in `StyleChecks.cs` and run the writer.
+The baseline in `style-debt/` stores counts by path and category, for the naming debt and the behaviour rules (`unity-null`, `struct-property-mutation`, `numeric-readonly`) alike. Each source file with debt has its own file, `style-debt/<source path>.txt` (for example `style-debt/Assets/Scripts/Game/Levels/LevelLoader.cs.txt`), with one `category|count` row per category, so pull requests that change different files never edit the same baseline file. It must match the actual counts exactly: growth fails with source locations, and cleanup requires regenerating the baseline. Every file must also be exactly what the writer writes: rows sorted, no comments, no empty file, no file outside `style-debt/Assets/` other than `categories.txt`, and a file left at a deleted or moved source's path is stale. A UTF-8 byte order mark fails too. When a source is renamed only in case, the writer renames its baseline file with `git mv`, because a case-insensitive file system would keep the old case in Git. A category with no rows left cannot come back. Replacing one finding with another in the same bucket at the same count is allowed. The checked-in baseline is compared against the Git base to prevent growth; a base with no baseline is an error, and a base from before the per-file layout is read from its single `known-style-debt.txt`. The writer carries allowances through file renames found by `git diff -M`, including renames detected through a script's unchanged `.meta` sidecar when the source was reindented. The files that declare parts of one `partial` type share their allowance per category, for the writer and against the base: a class split into partial files (H3g) takes its debt along to the new file as long as the files' total does not grow (`PartialGroups.cs`). It also writes `style-debt/categories.txt`, one category per line; a category listed there stays sealed after its last row is removed. Only a category the base baseline does not list at all is seeded from its measured rows when the writer runs, which is how a new rule starts: add its name to `s_debtCategories` in `StyleChecks.cs` and run the writer.
 
 ```sh
 dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --write-style-baseline
@@ -1010,6 +1063,10 @@ Not every count can reach zero with the same IL. Which rewrites of these forms k
 The style self-test's save key probe reports a literal key (positional and named), a literal passed to a `[SaveKey]` constructor and timer id, a literal, enum `ToString()`, `nameof` and concatenation passed to a key family, a local with one write from an enum, a local reassigned from a parameter, a plain parameter, a PlayerPrefs literal and an unknown constant, a catalogue constant built by concatenation, a family using `nameof`, an enum parameter, a block body and a default value, an ambiguous call, a renamed catalogue, a named PlayerPrefs key through an alias, an unassigned field, a serialized field, a pattern and a deconstruction variable, a dictionary value, and `string.Empty`, a static readonly field, a literal-returning property and method, a `switch` expression, `?.` and an unbound call with a literal passed to a key family; an initialized get-only, static and public static auto-property, `ToString()` of a literal and of such a property, a `ToString` format, `"text".Trim()`, `string.Intern`, an element of an array literal, of a static array, of a local array and of a list holding text, a dictionary value, an identity method given text, `?? "text"` and an `out` value a game method sets to text passed to a key family; `Id(Id(text))`, a brace array and a list initializer holding text, an `init` and a `private set` auto-property and a game method diamond given text passed to a key family; an `out` key a game method sets to text, a list initializer holding text as a key, and a key from a nested tuple literal; and a key from a tuple literal deconstructed into an existing local, a dictionary key added and a list item inserted by named arguments, a list element changed with `+=` and an element of an uninitialized sized array; it accepts a timer store's restore, create and write-back, a constructor key kept in a private field, a local whose writes are all catalogue keys, a mutable instance field and auto-property and a property returning one, an unbound call without text, a PlayerPrefs call through an alias, `a ?? b` of two parameters, an identity method given a parameter, `sceneName.Trim()`, an `out var` a game method sets from a parameter, a list element added from a parameter, `out` keys a game method sets from a `[SaveKey]` parameter and from a catalogue key, brace array, list and dictionary initializers of keys and of run-time data, a 20-level diamond of game methods given a parameter (the probe fails if it takes over 10 s), and `SettingsData.LoadXml`.
 
 Not yet covered (pre-existing, left for a later change): a static field of type `object` holding text passes as run-time data; `ToString()` of a nullable enum (`Crate?`) is not recognised as an enum name; and `null ?? x` passes when `x` does, although the key is then only `x`'s.
+
+### Silent lookups
+
+`silent-lookup` (`SilentLookups.cs`) counts a lookup by a name or key in the game's own scripts (`Assets/Scripts`, not `TestSupport`) whose miss runs no `Debug.Log*`/`Debug.Assert`, no `throw` and no comment saying why a miss is normal there (AGENTS.md: a lookup that fails logs an error). The lookups are those data drive: `Resources.Load`, `AssetBundle.LoadAsset`, `GameObject.Find`, `Transform.Find` and `Shader.Find` by name, and `TryGetValue` and a registry's `TryGet` by key. A miss is swallowed when the result is used through `?.` or a `??` that does not throw, when a `TryGetValue` result is dropped, or when the first `if` or `?:` that tests it (`== null`, `!= null`, `is null`, `!x`, a bare `x`, the `TryGetValue` call itself, also inside `&&` and `||`, directly or through the local the result is stored in) sends a miss into a branch that is silent; a missing `else` is silent, and so is the code after an `if (found) { ...; return; }` up to the next statement that leaves the block. Not counted: a result used before any test (a miss throws there), a test the rule cannot read (the result returned, passed on, switched on), a duplicate check whose found branch logs, and a cache or counter whose miss branch stores into the dictionary it read, and a miss inside a Try-pattern method (named `Try` and an upper-case letter, returning `bool`, not inside a lambda) whose miss path returns `false`: the method hands the miss to its caller. A comment on the `if`, in the miss branch, or on the statement or expression-bodied member with the `?.` acknowledges a normal miss. `GetComponent` is not counted: whether a prefab must have a component is not in the code. The first baseline measures 161 findings in 72 files; the self-test covers each kind of finding and each exemption, and code outside `Assets/Scripts`.
 
 ### Magic numbers
 
@@ -1169,6 +1226,17 @@ the expected problem:
     folder every exemption's class goes missing too; passing:
     the game's and desktop folders in `RiseAndSwine.Game` and
     `RiseAndSwine.Desktop`, with the same game code files as before).
+
+32. reads the wall clock in a test through every API the check knows, each
+    one written out in the probe: by type, alias use, `using static` and full
+    name. Reads it in an Editor-only branch of a `TestSupport` file, from a
+    second type in `TestTimeout.cs`, and from another
+    `RiseAndSwine.TestSupport.TestTimeout` in another file. Reads the allowed
+    clock twice more on one line of an allowed method, which counts as two
+    reads. Swaps an allowed read for `Thread.Sleep`, which fails both as a new
+    clock and as a stale entry. Passing: clocks named only in comments,
+    strings, `nameof`, `typeof` and an unused alias directive; game time; a
+    test's own `Stopwatch` and `Sleep`; the wall clock read in game code.
 
 CI runs it on every pull request.
 
