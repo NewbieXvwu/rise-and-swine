@@ -318,6 +318,7 @@ internal static class SelfTest
 					File.Delete(profileProbe);
 					File.Delete(profileProbeEnd);
 				});
+
 			// Test code reads no wall clock across a wait: every clock API the
 			// check knows, each spelled out here (not taken from the check's own
 			// tables), by type, alias use, using static and full name, under

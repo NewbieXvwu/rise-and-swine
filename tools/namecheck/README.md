@@ -977,6 +977,7 @@ through a `using static` or an alias. Code that moves only the save folder
 for one call (`SaveCompatTestSupport`, `ModLoaderTestSupport`) does not call
 `Use` and is not checked. The check does not see that `Leave` runs in the
 teardown, only that the type calls it.
+
 ### 30. Wall clock in tests
 
 Test code does not time its waits with the wall clock
@@ -1245,8 +1246,7 @@ the expected problem:
     binds one by its qualified name and assigns `TestProfilePath` in a nested
     type next to `TestProfile.Leave` (passing: `Use` in an `#if` branch of
     one part of a partial class and `Leave` in another file).
-
-32. reads the wall clock in a test through every API the check knows, each
+33. reads the wall clock in a test through every API the check knows, each
     one written out in the probe: by type, alias use, `using static` and full
     name. Reads it in an Editor-only branch of a `TestSupport` file, and from
     a `RiseAndSwine.TestSupport.TestTimeout` declared in a `TestSupport` file
