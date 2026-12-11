@@ -41063,7 +41063,6 @@ MonoBehaviour:
   m_socialButton: {fileID: 0}
   m_infoButton: {fileID: 0}
   m_iapButton: {fileID: 462}
-  toonsButton: {fileID: 0}
   startLayout: {fileID: 0}
   m_xboxLayout: {fileID: 0}
 --- !u!114 &1934
