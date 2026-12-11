@@ -54,6 +54,7 @@ Assets/Tests/PlayModeSmoke/LevelPartSampleTests.cs|1
 Assets/Tests/PlayModeSmoke/OwnedEventTests.cs|1
 Assets/Tests/PlayModeSmoke/PlayModeSmokeTests.cs|1
 Assets/Tests/PlayModeSmoke/SpineCompactPlaybackBatchTests.cs|6
+Assets/Tests/PlayModeSmoke/TextMeshLocaleTests.cs|1
 Assets/Tests/PlayModeSmoke/WheelTraceTests.cs|1
 Assets/Tests/PlayModeSmoke/WorldTextLocaleTests.cs|3
 Assets/Tests/Samples/PartSampleTests.cs|2
