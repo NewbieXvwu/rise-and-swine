@@ -459,10 +459,10 @@ namespace RiseAndSwine.Core
 			});
 			Button(Add("sandbox", "Unlimited sandbox parts", "无限沙盒零件", "Tops every part up to 99", "把每种零件补到 99 个"), "Fill", "补满", delegate ()
 			{
-				foreach (object partTypeValue in Enum.GetValues(typeof(BasePart.PartType)))
+				foreach (object partTypeValue in Enum.GetValues(typeof(LegacyPartType)))
 				{
-					BasePart.PartType partType = (BasePart.PartType)partTypeValue;
-					if (partType != BasePart.PartType.Unknown && partType != BasePart.PartType.ObsoleteWheel && partType != BasePart.PartType.JetEngine)
+					LegacyPartType partType = (LegacyPartType)partTypeValue;
+					if (partType != LegacyPartType.Unknown && partType != LegacyPartType.ObsoleteWheel && partType != LegacyPartType.JetEngine)
 					{
 						GameProgress.AddSandboxParts(partType, 99 - GameProgress.GetSandboxPartCount(partType), false);
 					}

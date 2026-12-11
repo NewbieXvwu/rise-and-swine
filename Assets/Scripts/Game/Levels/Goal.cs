@@ -10,7 +10,7 @@ namespace RiseAndSwine.Levels
 	{
 		protected virtual void Start()
 		{
-			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
+			EventManager.Connect(this, new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 		}
 
 		protected virtual void OnDestroy()
@@ -101,6 +101,6 @@ namespace RiseAndSwine.Levels
 		/// </summary>
 		public ResourceId ExtraTargetPartId => LegacyPartIds.ToId(m_extraTargetPart);
 
-		public BasePart.PartType m_extraTargetPart;
+		public LegacyPartType m_extraTargetPart;
 	}
 }

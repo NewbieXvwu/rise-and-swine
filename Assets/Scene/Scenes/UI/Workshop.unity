@@ -14710,10 +14710,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 304}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: GoToMainMenu
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 1
@@ -14929,10 +14925,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 330}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: GoToMainMenu
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 1
@@ -15000,10 +14992,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 334}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: GoToMainMenu
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 1
@@ -15195,10 +15183,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 348}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: GoToMainMenu
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 1
@@ -15481,10 +15465,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1232704724}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: GoToMainMenu
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 1

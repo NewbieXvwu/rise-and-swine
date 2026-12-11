@@ -176,7 +176,7 @@ namespace RiseAndSwine.TestSupport
 			var names = new string[contraption.ContraptionDatasetList.Count];
 			for (int i = 0; i < names.Length; i++)
 			{
-				names[i] = ((BasePart.PartType)contraption.ContraptionDatasetList[i].partType).ToString();
+				names[i] = ((LegacyPartType)contraption.ContraptionDatasetList[i].partType).ToString();
 			}
 			return names;
 		}

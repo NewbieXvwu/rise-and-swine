@@ -146,7 +146,8 @@ MonoBehaviour:
   audioMaterial: 2
   m_jointType: 0
   m_partTier: 2
-  m_partType: 43
+  m_partId:
+    m_value: rs:kicker
   m_autoAlign: 1
   m_flipped: 0
   m_gridRotation: 0
