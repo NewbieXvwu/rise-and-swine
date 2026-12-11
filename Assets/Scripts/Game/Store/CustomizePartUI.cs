@@ -81,9 +81,7 @@ namespace RiseAndSwine.Store
 			{
 				CustomizationManager.SetPartNew(customPart, false);
 			}
-			// CustomizationManager keys the last used skin by part type until
-			// I2-5d of the resource IDs note.
-			CustomizationManager.SetLastUsedPartIndex((BasePart.PartType)partTypeIndex, partIndex);
+			CustomizationManager.SetLastUsedPartIndex(partId, partIndex);
 			EventManager.Send(new PartCustomizationEvent(partId, partIndex));
 			if (onButtonPressed != null)
 			{

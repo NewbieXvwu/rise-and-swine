@@ -37,28 +37,6 @@ public sealed class NameGuards
 	public const string Yaml = "prefab, scene and asset YAML";
 	public const string Animation = "animation clips";
 
-	// The methods Unity calls by name on a MonoBehaviour, ScriptableObject,
-	// Editor or EditorWindow. Renaming one stops the call; renaming to one
-	// starts it.
-	private static readonly HashSet<string> UnityMessages = new(StringComparer.Ordinal)
-	{
-		"Awake", "Start", "Update", "FixedUpdate", "LateUpdate", "OnEnable", "OnDisable", "OnDestroy", "OnValidate", "Reset",
-		"OnApplicationFocus", "OnApplicationPause", "OnApplicationQuit", "OnLevelWasLoaded",
-		"OnTriggerEnter", "OnTriggerExit", "OnTriggerStay", "OnCollisionEnter", "OnCollisionExit", "OnCollisionStay",
-		"OnTriggerEnter2D", "OnTriggerExit2D", "OnTriggerStay2D", "OnCollisionEnter2D", "OnCollisionExit2D", "OnCollisionStay2D",
-		"OnControllerColliderHit", "OnJointBreak", "OnJointBreak2D", "OnParticleCollision", "OnParticleTrigger", "OnParticleSystemStopped",
-		"OnParticleUpdateJobScheduled", "OnBecameVisible", "OnBecameInvisible", "OnWillRenderObject", "OnPreCull", "OnPreRender",
-		"OnPostRender", "OnRenderObject", "OnRenderImage", "OnGUI", "OnDrawGizmos", "OnDrawGizmosSelected",
-		"OnMouseDown", "OnMouseDrag", "OnMouseEnter", "OnMouseExit", "OnMouseOver", "OnMouseUp", "OnMouseUpAsButton",
-		"OnAnimatorIK", "OnAnimatorMove", "OnAudioFilterRead", "OnTransformChildrenChanged", "OnTransformParentChanged",
-		"OnBeforeTransformParentChanged", "OnRectTransformDimensionsChange", "OnCanvasGroupChanged", "OnCanvasHierarchyChanged",
-		"OnDidApplyAnimationProperties", "OnServerInitialized", "OnConnectedToServer", "OnDisconnectedFromServer",
-		"OnInspectorGUI", "OnSceneGUI", "OnHeaderGUI", "OnPreviewGUI", "HasPreviewGUI", "OnFocus", "OnLostFocus",
-		"OnHierarchyChange", "OnProjectChange", "OnSelectionChange", "OnInspectorUpdate", "CreateGUI", "OnBeforeSerialize",
-		"OnAfterDeserialize", "OnStateEnter", "OnStateExit", "OnStateUpdate", "OnStateMove", "OnStateIK",
-		"OnStateMachineEnter", "OnStateMachineExit",
-	};
-
 	// Serializers that write member names: their roots and every type their
 	// members reach are left alone.
 	private static readonly HashSet<string> Serializers = new(StringComparer.Ordinal)
@@ -119,11 +97,13 @@ public sealed class NameGuards
 	private static string? Unity(MemberRename rename, ISymbol symbol, bool probe)
 	{
 		var unityObject = DerivesFrom(symbol.ContainingType, "UnityEngine.Object");
+		// Renaming a method Unity calls by name stops the call; renaming one to
+		// such a name starts it. The list is namecheck's, shared with its check 25.
 		if (symbol is IMethodSymbol && unityObject)
 		{
-			if (UnityMessages.Contains(rename.Old))
+			if (NameCheck.UnityMessages.Names.Contains(rename.Old))
 				return $"Unity calls {rename.Old} by its name on {symbol.ContainingType.Name}";
-			if (!probe && UnityMessages.Contains(rename.New))
+			if (!probe && NameCheck.UnityMessages.Names.Contains(rename.New))
 				return $"Unity would call {rename.New} by its name on {symbol.ContainingType.Name}";
 		}
 		if (symbol is IPropertySymbol property && FieldTargeted(property) > 0)
