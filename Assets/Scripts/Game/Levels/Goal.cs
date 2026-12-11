@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using RiseAndSwine.Core;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using UnityEngine;
 
@@ -23,23 +24,24 @@ namespace RiseAndSwine.Levels
 			if (basePart && (!(tag == "Goal") || !(col.transform.tag == "Sharp")))
 			{
 				WPFMonoBehaviour.levelManager.ContraptionRunning.FinishConnectedComponentSearch();
-				CheckIfPartReachedGoal(basePart, col, BasePart.PartType.Pig);
-				if (m_extraTargetPart != BasePart.PartType.Unknown)
+				CheckIfPartReachedGoal(basePart, col, PartIds.Pig);
+				ResourceId extraTargetPartId = ExtraTargetPartId;
+				if (extraTargetPartId != ResourceId.None)
 				{
-					CheckIfPartReachedGoal(basePart, col, m_extraTargetPart);
+					CheckIfPartReachedGoal(basePart, col, extraTargetPartId);
 				}
 			}
 		}
 
-		protected bool CheckIfPartReachedGoal(BasePart part, Collider collider, BasePart.PartType targetType)
+		protected bool CheckIfPartReachedGoal(BasePart part, Collider collider, ResourceId targetId)
 		{
-			BasePart basePart = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPart(LegacyPartIds.ToId(targetType));
+			BasePart basePart = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPart(targetId);
 			if (!basePart)
 			{
 				return false;
 			}
 			bool flag;
-			if (targetType == BasePart.PartType.Pig)
+			if (targetId == PartIds.Pig)
 			{
 				flag = WPFMonoBehaviour.levelManager.ContraptionRunning.IsConnectedToPig(part, collider);
 			}
@@ -91,6 +93,13 @@ namespace RiseAndSwine.Levels
 		protected abstract void OnGoalEnter(BasePart part);
 
 		protected abstract void OnReset();
+
+		/// <summary>
+		/// The part that also counts when it reaches the goal, or None:
+		/// <see cref="m_extraTargetPart" />, the old integer, until I2-7 of the
+		/// resource IDs note moves the field itself.
+		/// </summary>
+		public ResourceId ExtraTargetPartId => LegacyPartIds.ToId(m_extraTargetPart);
 
 		public BasePart.PartType m_extraTargetPart;
 	}

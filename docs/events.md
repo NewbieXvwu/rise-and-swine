@@ -10,7 +10,7 @@ A call through a generic helper that hands its type argument on to the bus is li
 
 ## Summary
 
-- 37 event types, 154 send sites, 151 connect sites (116 with an owner), 149 disconnect sites.
+- 37 event types, 158 send sites, 151 connect sites (116 with an owner), 149 disconnect sites.
 - Helpers that pass their type argument on to the bus: `EventManager.SendCoroutine`, `EventManager.SendOnNextUpdate`, `PartEventTestSupport.RoundTrip`, `SimAttempt.SubscribeTo`.
 - Helpers no code calls, so their events are not listed below (they may be called through reflection): `SimAttempt.SubscribeTo`.
 - Event types nothing outside `TestSupport` sends (1): [`OwnedEventTestSupport.ProbeEvent`](#ownedeventtestsupportprobeevent).
@@ -293,6 +293,10 @@ Sent by:
 | `CutoverScreenSmokeTestSupport.Runner.CakeRaceEndScreen` | [CutoverScreenSmokeTestSupport.cs](../Assets/Scripts/Game/TestSupport/CutoverScreenSmokeTestSupport.cs) |
 | `CutoverScreenSmokeTestSupport.Runner.LevelCompleteScreen` (1st) | [CutoverScreenSmokeTestSupport.cs](../Assets/Scripts/Game/TestSupport/CutoverScreenSmokeTestSupport.cs) |
 | `CutoverScreenSmokeTestSupport.Runner.LevelCompleteScreen` (2nd) | [CutoverScreenSmokeTestSupport.cs](../Assets/Scripts/Game/TestSupport/CutoverScreenSmokeTestSupport.cs) |
+| `LevelPartSampleTestSupport.Runner.RecordSlots` (1st) | [LevelPartSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/LevelPartSampleTestSupport.cs) |
+| `LevelPartSampleTestSupport.Runner.RecordSlots` (2nd) | [LevelPartSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/LevelPartSampleTestSupport.cs) |
+| `LevelPartSampleTestSupport.Runner.RecordSlots` (3rd) | [LevelPartSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/LevelPartSampleTestSupport.cs) |
+| `LevelPartSampleTestSupport.Runner.RecordSlots` (4th) | [LevelPartSampleTestSupport.cs](../Assets/Scripts/Game/TestSupport/LevelPartSampleTestSupport.cs) |
 | `PlayModeSmokeTestSupport.Runner.Drive` (1st) | [PlayModeSmokeTestSupport.cs](../Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs) |
 | `PlayModeSmokeTestSupport.Runner.Drive` (2nd) | [PlayModeSmokeTestSupport.cs](../Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs) |
 | `NotificationPopup.OnDisable` | [NotificationPopup.cs](../Assets/Scripts/Game/Ui/NotificationPopup.cs) |

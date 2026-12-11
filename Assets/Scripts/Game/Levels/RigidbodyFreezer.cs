@@ -1,6 +1,7 @@
 ﻿using RiseAndSwine.Core;
 using RiseAndSwine.Parts;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Levels
 {
@@ -9,12 +10,12 @@ namespace RiseAndSwine.Levels
 		private void Start()
 		{
 			EventManager.Connect(this, new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
-			frozen = false;
-			rigidbodies = GetComponentsInChildren<Rigidbody>(true);
-			origConstraints = new RigidbodyConstraints[rigidbodies.Length];
-			for (int i = 0; i < rigidbodies.Length; i++)
+			m_frozen = false;
+			m_rigidbodies = GetComponentsInChildren<Rigidbody>(true);
+			m_originalConstraints = new RigidbodyConstraints[m_rigidbodies.Length];
+			for (int i = 0; i < m_rigidbodies.Length; i++)
 			{
-				origConstraints[i] = rigidbodies[i].constraints;
+				m_originalConstraints[i] = m_rigidbodies[i].constraints;
 			}
 		}
 
@@ -40,51 +41,51 @@ namespace RiseAndSwine.Levels
 
 		private void FindContraption()
 		{
-			if (contraptionTf == null)
+			if (m_contraptionTransform == null)
 			{
 				BasePart basePart = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPart(PartIds.Pig);
 				if (basePart)
 				{
-					contraptionTf = basePart.transform;
+					m_contraptionTransform = basePart.transform;
 				}
 			}
-			if (contraptionTf == null)
+			if (m_contraptionTransform == null)
 			{
 			}
 		}
 
 		private void Freeze()
 		{
-			for (int i = 0; i < rigidbodies.Length; i++)
+			for (int i = 0; i < m_rigidbodies.Length; i++)
 			{
-				if (rigidbodies[i])
+				if (m_rigidbodies[i])
 				{
-					rigidbodies[i].constraints = RigidbodyConstraints.FreezeAll;
-					rigidbodies[i].Sleep();
+					m_rigidbodies[i].constraints = RigidbodyConstraints.FreezeAll;
+					m_rigidbodies[i].Sleep();
 				}
 			}
-			frozen = true;
+			m_frozen = true;
 		}
 
 		private void Unfreeze()
 		{
-			for (int i = 0; i < rigidbodies.Length; i++)
+			for (int i = 0; i < m_rigidbodies.Length; i++)
 			{
-				rigidbodies[i].constraints = origConstraints[i];
-				rigidbodies[i].WakeUp();
+				m_rigidbodies[i].constraints = m_originalConstraints[i];
+				m_rigidbodies[i].WakeUp();
 			}
-			frozen = false;
+			m_frozen = false;
 		}
 
 		private void CheckDistance()
 		{
-			if (contraptionTf == null || (unfreezeOnce && !frozen))
+			if (m_contraptionTransform == null || (m_unfreezeOnce && !m_frozen))
 			{
 				return;
 			}
-			if ((contraptionTf.position - transform.position).sqrMagnitude < sqrDistanceLimit)
+			if ((m_contraptionTransform.position - transform.position).sqrMagnitude < m_sqrDistanceLimit)
 			{
-				if (!frozen)
+				if (!m_frozen)
 				{
 					return;
 				}
@@ -92,7 +93,7 @@ namespace RiseAndSwine.Levels
 			}
 			else
 			{
-				if (frozen)
+				if (m_frozen)
 				{
 					return;
 				}
@@ -100,18 +101,22 @@ namespace RiseAndSwine.Levels
 			}
 		}
 
-		public float sqrDistanceLimit = 500f;
+		[FormerlySerializedAs("sqrDistanceLimit")]
+		[SerializeField]
+		private float m_sqrDistanceLimit = 500f;
 
-		public bool unfreezeOnce = true;
+		[FormerlySerializedAs("unfreezeOnce")]
+		[SerializeField]
+		private bool m_unfreezeOnce = true;
 
-		private const string CONTRAPTION_NAME = "Part_Pig_01_SET(Clone)(Clone)";
+		private const string ContraptionName = "Part_Pig_01_SET(Clone)(Clone)";
 
-		private Transform contraptionTf;
+		private Transform m_contraptionTransform;
 
-		private Rigidbody[] rigidbodies;
+		private Rigidbody[] m_rigidbodies;
 
-		private RigidbodyConstraints[] origConstraints;
+		private RigidbodyConstraints[] m_originalConstraints;
 
-		private bool frozen;
+		private bool m_frozen;
 	}
 }

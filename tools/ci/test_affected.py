@@ -94,6 +94,14 @@ class LevelBakeTests(unittest.TestCase):
         self.assertTrue(self.bake("Assets/Prefab/Fan.prefab.meta"))
         self.assertTrue(self.bake("Assets/Scripts/Game/Parts/Fan.cs"))
 
+    def test_a_part_of_a_listed_script_runs(self):
+        # A partial type's part file holds code of the component the baker lists by its main file.
+        self.assertTrue(self.bake("Assets/Scripts/Game/Parts/Fan.Blades.cs"))
+        self.assertTrue(self.bake("Assets/Scripts/Game/Parts/Fan.Blades.cs.meta"))
+        self.assertTrue(self.bake("Assets/Scripts/Game/Levels/LevelLoader.Terrain.cs"))
+        self.assertFalse(self.bake("Assets/Scripts/Game/Parts/FanBlades.cs"))
+        self.assertFalse(self.bake("Assets/Scripts/Game/Menus/Fan.Blades.cs"))
+
     def test_baker_loaders_and_outputs_run(self):
         for path in ("Assets/Editor/LevelBake/LevelBaker.cs", "Assets/LevelBaked/episode_1/level_01.prefab",
                      "Assets/Resources/levels/episode_1/level_01_loader.prefab", "Assets/Scripts/Game/Levels/BakedLevelLoader.cs",
@@ -145,9 +153,11 @@ class LevelParityTests(unittest.TestCase):
         for path in ("Assets/Scripts/Game/Replay/LevelSceneSnapshot.cs", "Assets/Scripts/Game/Replay/LevelSceneSnapshot.cs.meta",
                      "Assets/Scripts/Game/Core/PhysicsReplay.cs", "Assets/Tests/PhysicsReplay/PhysicsReplayTests.cs",
                      "Assets/Scripts/Game/Presentation/PointLightContainer.cs", "Assets/Scripts/Game/Audio/AudioOutput.cs",
-                     "tools/ci/local-unity-check.sh", "tools/ci/unity-test-run.sh", "tools/ci/unity_test_plan.py",
+                     "tools/ci/local-unity-check.sh", "tools/ci/unity-test-run.sh", "tools/ci/reload_flake.py",
+                     "tools/ci/unity_test_plan.py",
                      "tools/ci/explicit-tests.eval"):
             self.assertTrue(self.parity(path), path)
+        self.assertTrue(self.parity("Assets/Scripts/Game/Core/PhysicsReplay.Batches.cs"))
         # The check's own files do not change what the baker writes.
         self.assertFalse(affected("level-bake", ["Assets/Scripts/Game/Replay/LevelSceneSnapshot.cs"], self.inputs)[0])
 

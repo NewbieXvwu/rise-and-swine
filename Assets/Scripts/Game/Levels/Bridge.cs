@@ -72,6 +72,7 @@ namespace RiseAndSwine.Levels
 				previousJoint = stepJoint;
 			}
 			Transform stepRopeParent = base.transform.Find("StepRopeParent");
+			// A rebuild removes the previous ropes, if there are any.
 			if (stepRopeParent != null)
 			{
 				DestroyImmediate(stepRopeParent.gameObject);
@@ -169,6 +170,7 @@ namespace RiseAndSwine.Levels
 				DestroyImmediate(stepParent.GetChild(childIndex).gameObject);
 			}
 			Transform stepRopeParent = base.transform.Find("StepRopeParent");
+			// Ropes are removed only if they were built.
 			if (stepRopeParent != null)
 			{
 				DestroyImmediate(stepRopeParent.gameObject);

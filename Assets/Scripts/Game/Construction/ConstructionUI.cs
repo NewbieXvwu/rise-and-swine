@@ -75,8 +75,9 @@ namespace RiseAndSwine.Construction
 		}
 
 		/// <summary>
-		/// <see cref="FindPartDesc(ResourceId)" /> by part type, for the callers
-		/// that still hold one (GameMode until I2-5f of the resource IDs note).
+		/// <see cref="FindPartDesc(ResourceId)" /> by part type. Since I2-5f of
+		/// the resource IDs note only PartRegistryTestSupport calls it, to compare
+		/// it with the lookup before I2-4.
 		/// </summary>
 		public ConstructionUI.PartDesc FindPartDesc(BasePart.PartType partType)
 		{
@@ -214,7 +215,7 @@ namespace RiseAndSwine.Construction
 				Transform partTransform = partPrefab.transform;
 				m_partPrefabs.Add(partTransform);
 				BasePart basePart = partPrefab.GetComponent<BasePart>();
-				int partTypeCount = WPFMonoBehaviour.levelManager.GetPartTypeCount(basePart.m_partType);
+				int partTypeCount = WPFMonoBehaviour.levelManager.GetPartTypeCount(basePart.Id);
 				if (partTypeCount != 0 || m_purchasableParts.Contains(partTransform))
 				{
 					Transform partInstance = Instantiate<Transform>(partTransform);
@@ -385,7 +386,7 @@ namespace RiseAndSwine.Construction
 				Transform partInstance = Instantiate<Transform>(partPrefab);
 				BasePart basePart = partInstance.GetComponent<BasePart>();
 				partInstance.gameObject.SetActive(false);
-				int partTypeCount = WPFMonoBehaviour.levelManager.GetPartTypeCount(basePart.m_partType);
+				int partTypeCount = WPFMonoBehaviour.levelManager.GetPartTypeCount(basePart.Id);
 				if (partTypeCount == 0 && !m_purchasableParts.Contains(partPrefab))
 				{
 					Destroy(partInstance.gameObject);

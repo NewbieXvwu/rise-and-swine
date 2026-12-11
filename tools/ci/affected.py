@@ -51,6 +51,7 @@ UNITY_AFFECTED_PREFIXES = (
     "tools/ci/local-unity-check.sh",
     "tools/ci/local-unity-check-worktree.sh",
     "tools/ci/unity-test-run.sh",
+    "tools/ci/reload_flake.py",
     "tools/ci/unity_test_plan.py",
     "tools/ci/explicit-tests.eval",
     "tools/ci/editor_lock.py",
@@ -132,6 +133,7 @@ LEVEL_BAKE_INPUTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "le
 LEVEL_PARITY_FILES = {
     "tools/ci/local-unity-check.sh",
     "tools/ci/unity-test-run.sh",
+    "tools/ci/reload_flake.py",
     "tools/ci/unity_test_plan.py",
     "tools/ci/explicit-tests.eval",
     "tools/ci/editor_lock.py",
@@ -156,16 +158,29 @@ def level_bake_inputs(path=None):
         return None
 
 
+def main_script(asset):
+    """The file a part of a partial type belongs to: `Dir/Type.Part.cs` is
+    `Dir/Type.cs`, which tools/format/SplitPartial names its parts after (H3g).
+    The baker lists the script Unity binds a component by, the main file;
+    the code it runs is in every part. Any other path is itself."""
+    folder, _, name = asset.rpartition("/")
+    parts = name.split(".")
+    if len(parts) < 3 or parts[-1] != "cs":
+        return asset
+    return (folder + "/" if folder else "") + parts[0] + ".cs"
+
+
 def level_bake_affected(path, inputs):
     asset = path[: -len(".meta")] if path.endswith(".meta") else path
-    if asset.startswith(LEVEL_BAKE_PREFIXES) or asset in LEVEL_BAKE_FILES:
+    script = main_script(asset)
+    if asset.startswith(LEVEL_BAKE_PREFIXES) or asset in LEVEL_BAKE_FILES or script in LEVEL_BAKE_FILES:
         return True
     if asset.startswith("Assets/Scripts/") and asset.endswith((".asmdef", ".asmref")):
         return True
     if inputs is None:
         # No list: any prefab, script or level data could be an input.
         return asset.startswith("Assets/") and asset.endswith((".prefab", ".cs", ".bytes"))
-    return asset in inputs
+    return asset in inputs or script in inputs
 
 
 def unity_affected(path):
@@ -197,7 +212,7 @@ def affected(check, paths, inputs_path=None):
             if level_bake_affected(path, inputs):
                 return True, f"{path} can change the baked levels"
             asset = path[: -len(".meta")] if path.endswith(".meta") else path
-            if check == "level-parity" and asset in LEVEL_PARITY_FILES:
+            if check == "level-parity" and (asset in LEVEL_PARITY_FILES or main_script(asset) in LEVEL_PARITY_FILES):
                 return True, f"{path} is part of the parity check"
         elif check == "unity":
             if unity_affected(path):
