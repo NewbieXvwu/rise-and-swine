@@ -5,7 +5,8 @@ CurrentEpisode
 CurrentSandboxEpisodeIndex
 Episode2LevelSelection_active_page
 IsEpisodeRotatorToggled
-LastUsed_{BasePart.PartType}
+LastUsed_{LegacyPartType}
+LastUsed_{SaveName}
 MusicVolume
 RaceLevelSelection_active_page
 UndefinedSandboxFile_active_page

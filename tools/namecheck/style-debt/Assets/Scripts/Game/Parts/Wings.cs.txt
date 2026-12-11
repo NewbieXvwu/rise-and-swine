@@ -2,4 +2,3 @@ field-name|3
 magic-number|27
 missing-summary|1
 public-unity-field|2
-silent-lookup|1

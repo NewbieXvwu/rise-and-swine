@@ -509,7 +509,11 @@ class Sim:
         entry["accepted"] = True
 
     def gadget(self, part_type, direction=None):
-        """Presses the run-bar button of this part type (and direction)."""
+        """Presses the run-bar button of this part type (and direction).
+
+        The part is the name the host prints ("Bellows"), or its resource ID
+        ("rs:bellows", which a mod's part needs); the host replies with the name.
+        """
         self._act(action="gadget", type=part_type, direction=direction, delay=self._delay())
 
     def touch(self, part_id, point=None):

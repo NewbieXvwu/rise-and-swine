@@ -79,6 +79,10 @@ namespace RiseAndSwine.Menus
 			{
 				partListingButton = partListTransform.GetComponent<CustomizePartWidget>();
 			}
+			else
+			{
+				Debug.LogError("WorkshopMenu: no LowerRightButtons/PartList child", this);
+			}
 			commonPrice = Singleton<GameConfigurationManager>.Instance.GetValue<int>(WorkshopMenu.CRAFT_PRICE_CONFIG_KEY, BasePart.PartTier.Common.ToString());
 			rarePrice = Singleton<GameConfigurationManager>.Instance.GetValue<int>(WorkshopMenu.CRAFT_PRICE_CONFIG_KEY, BasePart.PartTier.Rare.ToString());
 			epicPrice = Singleton<GameConfigurationManager>.Instance.GetValue<int>(WorkshopMenu.CRAFT_PRICE_CONFIG_KEY, BasePart.PartTier.Epic.ToString());

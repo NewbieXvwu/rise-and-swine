@@ -77,3 +77,4 @@ MonoBehaviour:
   - m_part:
       m_value: rs:sticky_wheel
     m_stars: 270
+  m_ambient: 2

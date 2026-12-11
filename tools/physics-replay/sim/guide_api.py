@@ -190,7 +190,11 @@ class GuideSim:
     # Acting.
 
     def gadget(self, part_type, direction=None):
-        """Presses the run-bar button of this part type (and direction)."""
+        """Presses the run-bar button of this part type (and direction).
+
+        The part is the name the host prints ("Bellows"), or its resource ID
+        ("rs:bellows"); either way the records name it "Bellows".
+        """
         self._request({"op": "act", "action": "gadget", "type": part_type, "direction": direction})
 
     def touch(self, part_id, point=None):

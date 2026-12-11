@@ -1,4 +1,2 @@
 event-owner|1
-field-name|5
 missing-summary|1
-public-unity-field|3
