@@ -19,12 +19,12 @@ namespace RiseAndSwine.Menus
 
 		private void Update()
 		{
-			float num = (float)Screen.width / (float)Screen.height / 1.33333337f;
-			m_comic.transform.localScale = new Vector3(num, num, num);
+			float widthScale = (float)Screen.width / (float)Screen.height / 1.33333337f;
+			m_comic.transform.localScale = new Vector3(widthScale, widthScale, widthScale);
 			float y = m_comic.GetComponent<UnmanagedSprite>().Size.y;
-			float num2 = 0.5f * y - 10f + 1.3f * num * m_continueButtonHeight;
-			float a = 10f - 0.5f * y;
-			Camera component = GameObject.FindGameObjectWithTag("HUDCamera").GetComponent<Camera>();
+			float maxY = 0.5f * y - 10f + 1.3f * widthScale * m_continueButtonHeight;
+			float minY = 10f - 0.5f * y;
+			Camera hudCamera = GameObject.FindGameObjectWithTag("HUDCamera").GetComponent<Camera>();
 			GuiManager.Pointer pointer = GuiManager.GetPointer();
 			if (pointer.up)
 			{
@@ -33,36 +33,36 @@ namespace RiseAndSwine.Menus
 			if (pointer.down)
 			{
 				m_scrolling = false;
-				m_dragStartPosition = component.ScreenToWorldPoint(pointer.position);
+				m_dragStartPosition = hudCamera.ScreenToWorldPoint(pointer.position);
 			}
 			else if (pointer.dragging)
 			{
-				Vector3 vector = component.ScreenToWorldPoint(pointer.position);
-				Vector3 newDelta = vector - m_dragStartPosition;
+				Vector3 pointerPosition = hudCamera.ScreenToWorldPoint(pointer.position);
+				Vector3 newDelta = pointerPosition - m_dragStartPosition;
 				CalculateScrollVelocity(newDelta);
-				m_dragStartPosition = vector;
-				float min = Mathf.Min(a, m_position.y);
+				m_dragStartPosition = pointerPosition;
+				float dragMin = Mathf.Min(minY, m_position.y);
 				m_position.y = m_position.y + newDelta.y;
-				m_position.y = Mathf.Clamp(m_position.y, min, num2);
+				m_position.y = Mathf.Clamp(m_position.y, dragMin, maxY);
 			}
 			else if (InputManager.MouseWheelAxis != 0f)
 			{
-				float min2 = Mathf.Min(a, m_position.y);
+				float wheelMin = Mathf.Min(minY, m_position.y);
 				m_position.y = m_position.y + -10f * InputManager.MouseWheelAxis * 2f;
-				m_position.y = Mathf.Clamp(m_position.y, min2, num2);
+				m_position.y = Mathf.Clamp(m_position.y, wheelMin, maxY);
 			}
 			else if (m_scrollVelocity.magnitude > 0.01f)
 			{
-				Vector3 vector2 = Time.deltaTime * m_scrollVelocity;
+				Vector3 coastDelta = Time.deltaTime * m_scrollVelocity;
 				m_scrollVelocity *= FloatMath.Pow(0.925f, Time.deltaTime / 0.0166666675f);
-				float min3 = Mathf.Min(a, m_position.y);
-				m_position.y = m_position.y + vector2.y;
-				m_position.y = Mathf.Clamp(m_position.y, min3, num2);
+				float coastMin = Mathf.Min(minY, m_position.y);
+				m_position.y = m_position.y + coastDelta.y;
+				m_position.y = Mathf.Clamp(m_position.y, coastMin, maxY);
 			}
 			if (m_scrolling)
 			{
 				m_position.y = m_position.y + 2f * Time.deltaTime;
-				m_position.y = Mathf.Min(m_position.y, num2);
+				m_position.y = Mathf.Min(m_position.y, maxY);
 			}
 			m_comic.transform.position = m_position;
 		}
@@ -95,19 +95,19 @@ namespace RiseAndSwine.Menus
 				m_scrollHistory.Dequeue();
 			}
 			m_scrollHistory.Enqueue(new ScrollData(Time.time, newDelta));
-			Vector3 vector = Vector3.zero;
+			Vector3 totalDelta = Vector3.zero;
 			float time = m_scrollHistory.Peek().time;
-			float num = 0f;
+			float historySpan = 0f;
 			foreach (ScrollData scrollData in m_scrollHistory)
 			{
-				vector += scrollData.delta;
-				num = scrollData.time - time;
+				totalDelta += scrollData.delta;
+				historySpan = scrollData.time - time;
 			}
-			if (num > 0f)
+			if (historySpan > 0f)
 			{
-				vector /= num;
+				totalDelta /= historySpan;
 			}
-			m_scrollVelocity = vector;
+			m_scrollVelocity = totalDelta;
 		}
 
 		[SerializeField]
