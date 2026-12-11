@@ -16,6 +16,27 @@ namespace RiseAndSwine.CakeRace
 {
 	public partial class CakeRaceMenu : WPFMonoBehaviour
 	{
+		// The tutorial ends after this many total wins.
+		private const int TutorialWinCount = 3;
+
+		// Kanji needs a wider wrap than Latin text in the wins label.
+		private const int KanjiWrapLength = 6;
+
+		// The leaderboard dialog opens this far back, and the notice sits above
+		// the StartRace button (or at this default spot when there is none).
+		private const float DialogDepth = 15f;
+		private const float DefaultNoticeY = -2.1f;
+		private const float DefaultNoticeZ = -10f;
+		private const float NoticeButtonOffsetY = 1.55f;
+
+		// The offline notice is longer than the read-only one, so it is scaled
+		// down less.
+		private const float OnlineNoticeScale = 0.36f;
+		private const float DefaultNoticeScale = 0.32f;
+
+		// Serialized default for the sky's cloud speed.
+		private const float DefaultCloudSpeed = 0.1f;
+
 		// Without a domain reload, put back what the type initializer set.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
@@ -64,7 +85,7 @@ namespace RiseAndSwine.CakeRace
 		{
 			get
 			{
-				return GameProgress.GetInt(ProgressKeys.CakeRaceTotalWins, 0, GameProgress.Location.Local, null) < 3;
+				return GameProgress.GetInt(ProgressKeys.CakeRaceTotalWins, 0, GameProgress.Location.Local, null) < TutorialWinCount;
 			}
 		}
 
@@ -417,7 +438,7 @@ namespace RiseAndSwine.CakeRace
 			{
 				Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(winsLabelKey, null);
 				TextMeshHelper.UpdateTextMeshes(winsLabel, string.Format(localeParameters.translation, CakeRaceMenu.WinCount), false);
-				TextMeshHelper.Wrap(winsLabel, (!TextMeshHelper.UsesKanjiCharacters()) ? 1 : 6);
+				TextMeshHelper.Wrap(winsLabel, (!TextMeshHelper.UsesKanjiCharacters()) ? 1 : KanjiWrapLength);
 			}
 			else
 			{
@@ -443,7 +464,7 @@ namespace RiseAndSwine.CakeRace
 			}
 			if (leaderboardDialog == null)
 			{
-				GameObject dialogObject = Instantiate<GameObject>(leaderboardDialogPrefab, 15f * Vector3.back + Vector3.down, Quaternion.identity);
+				GameObject dialogObject = Instantiate<GameObject>(leaderboardDialogPrefab, DialogDepth * Vector3.back + Vector3.down, Quaternion.identity);
 				leaderboardDialog = dialogObject.GetComponent<LeaderboardDialog>();
 			}
 			leaderboardDialog.Open();
@@ -473,13 +494,13 @@ namespace RiseAndSwine.CakeRace
 			// Centred above the StartRace button, not under the small days-left
 			// banner at the left edge. The offline line is longer, so it uses a
 			// slightly smaller scale than the read-only line.
-			Vector3 position = new Vector3(0f, -2.1f, -10f);
+			Vector3 position = new Vector3(0f, DefaultNoticeY, DefaultNoticeZ);
 			Transform startRaceButton = transform.Find("StartRace");
 			if (startRaceButton != null)
 			{
-				position = startRaceButton.localPosition + new Vector3(0f, 1.55f, 0f);
+				position = startRaceButton.localPosition + new Vector3(0f, NoticeButtonOffsetY, 0f);
 			}
-			float noticeScale = (localeKey == OnlineNotice.LocaleKey) ? 0.36f : 0.32f;
+			float noticeScale = (localeKey == OnlineNotice.LocaleKey) ? OnlineNoticeScale : DefaultNoticeScale;
 			notice = OnlineNotice.Add(daysLeftLabel[0], transform, position, new Vector3(noticeScale, noticeScale, 1f), localeKey);
 			noticeKey = localeKey;
 		}
@@ -491,7 +512,7 @@ namespace RiseAndSwine.CakeRace
 		private MeshRenderer cloudRenderer;
 
 		[SerializeField]
-		private float cloudSpeed = 0.1f;
+		private float cloudSpeed = DefaultCloudSpeed;
 
 		[SerializeField]
 		private TMP_Text[] infoLabel;

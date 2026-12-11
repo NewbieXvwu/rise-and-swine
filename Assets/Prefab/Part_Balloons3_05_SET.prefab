@@ -97,7 +97,8 @@ MonoBehaviour:
   audioMaterial: 0
   m_jointType: 0
   m_partTier: 3
-  m_partType: 3
+  m_partId:
+    m_value: rs:balloons_3
   m_autoAlign: 0
   m_flipped: 0
   m_gridRotation: 0

@@ -63174,7 +63174,8 @@ MonoBehaviour:
   audioMaterial: 1
   m_jointType: 0
   m_partTier: 0
-  m_partType: 10
+  m_partId:
+    m_value: rs:pig
   m_autoAlign: 0
   m_flipped: 0
   m_gridRotation: 0
@@ -63495,7 +63496,8 @@ MonoBehaviour:
   audioMaterial: 1
   m_jointType: 0
   m_partTier: 0
-  m_partType: 32
+  m_partId:
+    m_value: rs:king_pig
   m_autoAlign: 0
   m_flipped: 0
   m_gridRotation: 0
@@ -63580,10 +63582,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 887178505}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -63748,7 +63746,8 @@ MonoBehaviour:
   audioMaterial: 1
   m_jointType: 0
   m_partTier: 1
-  m_partType: 10
+  m_partId:
+    m_value: rs:pig
   m_autoAlign: 0
   m_flipped: 0
   m_gridRotation: 0
@@ -64177,10 +64176,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 926114270}
-  messageTargetObject: {fileID: 0}
-  targetComponent: EpisodeSelector
-  methodToInvoke: GoToMainMenu
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -64425,10 +64420,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1242530772}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -64659,10 +64650,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 291693892}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -65660,7 +65647,8 @@ MonoBehaviour:
   audioMaterial: 1
   m_jointType: 0
   m_partTier: 1
-  m_partType: 10
+  m_partId:
+    m_value: rs:pig
   m_autoAlign: 0
   m_flipped: 0
   m_gridRotation: 0
@@ -65998,7 +65986,8 @@ MonoBehaviour:
   audioMaterial: 1
   m_jointType: 0
   m_partTier: 3
-  m_partType: 10
+  m_partId:
+    m_value: rs:pig
   m_autoAlign: 0
   m_flipped: 0
   m_gridRotation: 0
@@ -66186,7 +66175,8 @@ MonoBehaviour:
   audioMaterial: 1
   m_jointType: 0
   m_partTier: 1
-  m_partType: 10
+  m_partId:
+    m_value: rs:pig
   m_autoAlign: 0
   m_flipped: 0
   m_gridRotation: 0
@@ -66537,7 +66527,8 @@ MonoBehaviour:
   audioMaterial: 1
   m_jointType: 0
   m_partTier: 1
-  m_partType: 9
+  m_partId:
+    m_value: rs:sandbag
   m_autoAlign: 0
   m_flipped: 0
   m_gridRotation: 0
@@ -66976,10 +66967,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 848}
-  messageTargetObject: {fileID: 0}
-  targetComponent: MainMenu
-  methodToInvoke: OpenLevelMenu
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0

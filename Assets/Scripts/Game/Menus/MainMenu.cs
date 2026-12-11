@@ -168,31 +168,6 @@ namespace RiseAndSwine.Menus
 				// The film button opened the Rovio YouTube channel.
 				filmButton.gameObject.SetActive(false);
 			}
-			Transform toonsLayout = mainMenuNode.transform.FindChildRecursively("ToonsTvLayout");
-			if (toonsLayout != null)
-			{
-				// Toons.TV and the Rovio YouTube channel are gone, so remove the
-				// button that opened the channel. Keep hiding Ruffle where the old
-				// code did, and relayout the row either way.
-				Transform toonsButton = toonsLayout.Find("ToonsButton");
-				if (toonsButton != null)
-				{
-					toonsButton.gameObject.SetActive(false);
-				}
-				if (!HatchManager.IsInitialized)
-				{
-					Transform ruffleButton = toonsLayout.Find("RuffleButton");
-					if (ruffleButton != null)
-					{
-						ruffleButton.gameObject.SetActive(false);
-					}
-				}
-				FlowLayout flowLayout = toonsLayout.GetComponent<FlowLayout>();
-				if (flowLayout != null)
-				{
-					flowLayout.Layout();
-				}
-			}
 #if UNITY_WEBGL && !UNITY_EDITOR
 			// Release builds filter ordinary logs. Report readiness only to the browser smoke test.
 			if (Application.absoluteURL.EndsWith("?ci-smoke", StringComparison.Ordinal))
@@ -208,11 +183,6 @@ namespace RiseAndSwine.Menus
 			}
 			creditsMenuInstance = Instantiate<GameObject>(creditsMenu);
 			creditsMenuInstance.SetActive(false);
-		}
-
-		public void OpenSandboxIAP()
-		{
-			Singleton<GameManager>.Instance.LoadSandboxLevelSelectionAndOpenIapMenu();
 		}
 
 		public void OpenLevelMenu()
@@ -525,8 +495,6 @@ namespace RiseAndSwine.Menus
 
 		[SerializeField]
 		private GameObject m_iapButton;
-
-		public Transform toonsButton;
 
 		public Transform startLayout;
 

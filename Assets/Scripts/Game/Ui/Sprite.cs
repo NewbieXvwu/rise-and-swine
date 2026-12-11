@@ -8,6 +8,19 @@ namespace RiseAndSwine.Ui
 	[ExecuteInEditMode]
 	public class Sprite : MonoBehaviour, SpriteMeshGenerator
 	{
+		// Sprites are authored against a 768-pixel-tall camera and drawn at 20
+		// world units, so one patch is half that at 10.
+		private const float ReferenceCameraHeight = 768f;
+		private const float WorldUnitsPerSprite = 20f;
+		private const float HalfWorldUnitsPerSprite = 10f;
+
+		// Offsetting the quad by a pivot scales it by -2 half-units per pixel.
+		private const float PivotCenterScale = -2f;
+
+		// A quad is four vertices; the last one closes it.
+		private const int VerticesPerQuad = 4;
+		private const int LastVertex = 3;
+
 		public Renderer Renderer
 		{
 			get
@@ -43,7 +56,7 @@ namespace RiseAndSwine.Ui
 			set => m_scaleY = value;
 		}
 
-		public Vector2 Size => new Vector2(transform.localScale.x * (float)m_spriteWidth / 768f * 20f, transform.localScale.y * (float)m_spriteHeight / 768f * 20f);
+		public Vector2 Size => new Vector2(transform.localScale.x * (float)m_spriteWidth / ReferenceCameraHeight * WorldUnitsPerSprite, transform.localScale.y * (float)m_spriteHeight / ReferenceCameraHeight * WorldUnitsPerSprite);
 
 		public Mesh SpriteMesh => GetComponent<MeshFilter>().sharedMesh;
 
@@ -154,15 +167,15 @@ namespace RiseAndSwine.Ui
 				borderInsetX = (float)data.OpaqueBorderPixels * data.UV.width / (float)data.Width;
 				borderInsetY = (float)data.OpaqueBorderPixels * data.UV.height / (float)data.Height;
 			}
-			Vector2[] uvs = new Vector2[4];
+			Vector2[] uvs = new Vector2[VerticesPerQuad];
 			uvs[0].x = data.UV.x + borderInsetX;
 			uvs[0].y = data.UV.y + borderInsetY;
 			uvs[1].x = data.UV.x + borderInsetX;
 			uvs[1].y = data.UV.y + data.UV.height - 1f * borderInsetY;
 			uvs[2].x = data.UV.x + data.UV.width - 1f * borderInsetX;
 			uvs[2].y = data.UV.y + data.UV.height - 1f * borderInsetY;
-			uvs[3].x = data.UV.x + data.UV.width - 1f * borderInsetX;
-			uvs[3].y = data.UV.y + borderInsetY;
+			uvs[LastVertex].x = data.UV.x + data.UV.width - 1f * borderInsetX;
+			uvs[LastVertex].y = data.UV.y + borderInsetY;
 			m_uvRect = data.UV;
 			if (RenderingEnabled())
 			{
@@ -176,10 +189,10 @@ namespace RiseAndSwine.Ui
 			{
 				return;
 			}
-			float halfWidth = (float)width * 10f / 768f;
-			float halfHeight = (float)height * 10f / 768f;
-			float centerX = -2f * (float)pivotX * 10f / 768f;
-			float centerY = -2f * (float)pivotY * 10f / 768f;
+			float halfWidth = (float)width * HalfWorldUnitsPerSprite / ReferenceCameraHeight;
+			float halfHeight = (float)height * HalfWorldUnitsPerSprite / ReferenceCameraHeight;
+			float centerX = PivotCenterScale * (float)pivotX * HalfWorldUnitsPerSprite / ReferenceCameraHeight;
+			float centerY = PivotCenterScale * (float)pivotY * HalfWorldUnitsPerSprite / ReferenceCameraHeight;
 			Mesh mesh = new Mesh();
 			mesh.name = string.Concat(new object[]
 			{
