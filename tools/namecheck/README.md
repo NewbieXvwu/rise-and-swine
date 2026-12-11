@@ -1048,6 +1048,24 @@ reason and the number of reads it has, counted one per occurrence. Another
 clock in an allowed method fails, as does a different number of reads or an
 entry that matches nothing any more.
 
+### 31. Singleton spelling (H3g-1)
+
+`SingletonSpellingChecks.cs` rejects `Singleton<T>.Instance` and
+`Singleton<T>.IsInstantiated()` wherever `T.Instance` (`T.IsInstantiated()`)
+binds to the same member: after the pass in `tools/format/SingletonSpelling`
+the long spelling must not come back. The rule is `SingletonSpelling.cs`, the
+same file the pass links, so the check rejects exactly what the pass rewrites
+and keeps exactly what it keeps (a hidden `Instance`, a type parameter, a type
+name that binds to a member there, `nameof`). It reads the first-party C#
+under `Assets/` in every `#if` branch, against the engine stub of the style
+check.
+
+It is off (`SingletonSpellingChecks.Enforced`) until the pass has run: the
+pass's own PR turns it on. `--singleton-spelling-report` prints every site
+with its verdict either way; on `main` at `0f5f860b` it finds the 1,343 sites
+the pass rewrites and keeps 2. The self-test runs the rule on its own small
+repository, on and off.
+
 ## Files to update deliberately
 
 - `unity-members.txt`: Unity engine members that the data genuinely uses.
