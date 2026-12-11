@@ -163,6 +163,7 @@ IL2CPP 把方法搬到别的类型、加一层转发后，生成的 C++ 和内�
 - 风格棘轮：嵌套结构体的 13 个旧字段名债务随文件搬到 `ContraptionJoints.cs`，而它不是 `Contraption` 的 partial 文件，按文件计的棘轮会当成增长。改了设施：`PartialGroups` 读 `tools/format/moves/*.json` 的搬家计划，把每个辅助对象的文件并进主人的文件组，组内总数不增即可；计划指向不存在的文件算问题；自测加了接受和拒绝用例。X2、X3 同样适用。
 - 计划文件 `tools/format/moves/h5-x1-contraption-joints.json`，格式按 T（#554）的 "Moving members into helpers"。
 - IL 证明（T 的 `compare_il.py --member-moves`，五种配置）：现有快照只编译没有 partial 文件的版本，所以照 D 的做法走一条链。B 是把 D 的六个 partial 文件按固定顺序拼回一个 `Contraption.cs` 的临时提交，H 是对本分支（去掉样本支撑那一处）做同样拼接的临时提交。`--partial-split B → D`：44 个程序集 0 处不同；`--member-moves B → H`：44 个程序集里只有 `Assembly-CSharp` 在五种配置下各差一行，都是 `FinishConnectedComponentSearch` 的方法头 `initlocals` 由 False 变 True，指令逐条相同。原因：方法体变长，超出小方法头能放的 63 字节，编译器改用大方法头并照例设 `localsinit`；这个方法没有局部变量，这个标志不起作用。这是工具的缺口，已报给 T：没有局部变量时应忽略这个标志。拼接本身没有对本分支单独证明（带辅助对象文件的提交做基点会被判为快照过期），依据是 B 用同一个拼接脚本、`B → D` 已证明拼接只改布局。
+- 证明的后续（2026-12-11）：T 加了 `initlocals` 规则、可靠性修复和写入可达性之后，计划补上样本支撑的三条 `lookups`（`395becf5d`）；Editor 配置一度因 `PlayModeSmokeTestSupport.RecordLog` 经过近似走到未知调用而被拒，T 把分析精确化（接收者静态类型收窄分派、数组实参、lambda 缓存委托；白名单没有加条目）后，同样的 `B`/`H` 重跑：44 个程序集 0 处不同，三处追加字段的读取在五种配置下都证明了没有写入可达。
 - 还要跑：T 合并（并补上 `initlocals` 规则）后在真实分支上重跑证明；合并队列里的严格回放、五个样本逐字节相同、PlayMode 冒烟；macOS 回放播放器三个后端逐行比合并基点；1000 步长严格回放。
 
 **X2 状态（2026-12-11，草稿 PR，叠在 X1 上）**：按上面的归属全部搬完，没有搬不动的成员，也没有改归属。
