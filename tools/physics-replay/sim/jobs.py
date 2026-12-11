@@ -104,6 +104,8 @@ def validate(words, build_parser):
     # report says seedSource "given" and whose telemetry line says so too.
     if options.command == "guides" and options.seed_list:
         raise SimError("an acceptance job draws its own seeds; --seed-list is for repeating a run by hand")
+    if options.command == "guides" and options.package_acceptance:
+        raise SimError("--package-acceptance is the CI smoke's package check; a sandbox accepts only after a trial")
     return words, options
 
 
