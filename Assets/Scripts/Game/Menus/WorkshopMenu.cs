@@ -318,7 +318,7 @@ namespace RiseAndSwine.Menus
 
 		public void OpenPartList()
 		{
-			if (pullLeverButton.IsActivating() || (IsMachineLocked && !waitingAnimationToEnd.Equals(introAnimationName)))
+			if (pullLeverButton.IsActivating || (IsMachineLocked && !waitingAnimationToEnd.Equals(introAnimationName)))
 			{
 				return;
 			}
@@ -376,7 +376,7 @@ namespace RiseAndSwine.Menus
 
 		public void ChainPulled()
 		{
-			if (pullChainButton.IsActivating())
+			if (pullChainButton.IsActivating)
 			{
 				return;
 			}
