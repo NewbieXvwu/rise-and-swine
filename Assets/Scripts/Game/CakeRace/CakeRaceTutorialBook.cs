@@ -6,6 +6,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.CakeRace
 {
+	/// <summary>The cake race tutorial book.</summary>
 	public class CakeRaceTutorialBook : TutorialBook
 	{
 		protected override void Awake()

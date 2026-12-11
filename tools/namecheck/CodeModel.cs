@@ -33,7 +33,7 @@ internal sealed class ModelField
 	public ModelType? DeclaringType { get; init; }
 	public TypeSyntax? TypeSyntax { get; init; }
 
-	public bool IsSerializedField => IsSerialized(IsStatic, IsConst, IsReadOnly, HasNonSerialized, Access == "public", HasSerializeField);
+	public bool IsSerializedField => IsSerialized(IsStatic, IsConst, IsReadOnly, HasNonSerialized, Access == "public", HasSerializeField || HasSerializeReference);
 
 	/// <summary>Unity's rule for a field it serializes; the modding API snapshot uses it too.</summary>
 	public static bool IsSerialized(bool isStatic, bool isConst, bool isReadOnly, bool nonSerialized, bool isPublic, bool serializeField) =>
@@ -89,6 +89,10 @@ internal sealed class ModelType
 	public bool IsSerializable { get; set; }
 	public ModelType? Outer { get; init; }
 	public string FilePath { get; set; } = "";
+	/// <summary>What makes two declarations parts of one partial type: the
+	/// assembly, the namespace and each containing type, with every generic
+	/// type's arity (`Foo` and `Foo&lt;T&gt;` are two types).</summary>
+	public string PartialKey { get; set; } = "";
 	public List<string> BaseTypeNames { get; } = new();
 	public List<ModelField> Fields { get; } = new();
 	public List<ModelProperty> Properties { get; } = new();
@@ -118,6 +122,7 @@ internal sealed class ModelType
 internal sealed class CodeModel
 {
 	private readonly Dictionary<string, ModelType> _byFullName = new(StringComparer.Ordinal);
+	private ScriptAssemblies? _assemblies;
 	private readonly Dictionary<string, List<ModelType>> _bySimpleName = new(StringComparer.Ordinal);
 	private readonly List<ModelType> _types = new();
 	private readonly Dictionary<string, string> _guidToScript = new(StringComparer.OrdinalIgnoreCase);
@@ -125,6 +130,13 @@ internal sealed class CodeModel
 	private readonly Dictionary<string, HashSet<string>> _unityMembers = new(StringComparer.Ordinal);
 	private readonly HashSet<string> _unityComponents = new(StringComparer.Ordinal);
 	private readonly List<string> _levelDataNameProblems = new();
+	private readonly List<string> _formerNameProblems = new();
+	// The game's trees with a stand-in for Unity's attribute, to bind
+	// [FormerlySerializedAs] as the compiler does (aliases, constants, another
+	// namespace's attribute of the same name); kept apart from _compilation,
+	// whose trees the checks read.
+	private CSharpCompilation? _formerNameCompilation;
+	private readonly Dictionary<SyntaxTree, SemanticModel> _formerNameModels = new();
 	private CSharpCompilation? _compilation;
 	private INamedTypeSymbol? _levelDataNameType;
 	private readonly Dictionary<SyntaxTree, SemanticModel> _semanticModels = new();
@@ -134,6 +146,23 @@ internal sealed class CodeModel
 	public IEnumerable<SyntaxTree> SyntaxTrees => _compilation?.SyntaxTrees ?? Enumerable.Empty<SyntaxTree>();
 	/// <summary>[LevelDataName] attributes the model could not read.</summary>
 	public IReadOnlyList<string> LevelDataNameProblems => _levelDataNameProblems;
+
+	/// <summary>[FormerlySerializedAs] attributes whose name is not a constant string.</summary>
+	public IReadOnlyList<string> FormerNameProblems => _formerNameProblems;
+
+	public const string FormerlySerializedAsType = "UnityEngine.Serialization.FormerlySerializedAsAttribute";
+
+	/// <summary>
+	/// The code's compilation with stand-ins for the Unity attributes that
+	/// decide what Unity serializes ([SerializeField], [SerializeReference],
+	/// [FormerlySerializedAs]), so their uses bind as the compiler binds them;
+	/// other Unity types stay error types. Null without code.
+	/// </summary>
+	public CSharpCompilation? SymbolCompilation => _formerNameCompilation ??= _compilation?.AddSyntaxTrees(CSharpSyntaxTree.ParseText(
+		"namespace UnityEngine.Serialization { [System.AttributeUsage(System.AttributeTargets.Field, AllowMultiple = true)] "
+		+ "public sealed class FormerlySerializedAsAttribute : System.Attribute { public FormerlySerializedAsAttribute(string oldName) { } } }\n"
+		+ "namespace UnityEngine { public sealed class SerializeField : System.Attribute { } public sealed class SerializeReference : System.Attribute { } }",
+		path: "UnityAttributeStandIns.cs"));
 	public IReadOnlyDictionary<string, string> GuidToScript => _guidToScript;
 
 	/// <summary>
@@ -173,10 +202,12 @@ internal sealed class CodeModel
 	/// <param name="preprocessorSymbols">Defines to parse with; none by default
 	/// (the player build's view). The save key site listing adds
 	/// `UNITY_EDITOR`, so Editor-only code that saves keys is listed too.</param>
-	public static CodeModel Load(string root, List<string> problems, IEnumerable<string>? preprocessorSymbols = null)
+	/// <summary>The code under Assets/Scripts, or under `folder` (relative to
+	/// root): FormerNames reads all of Assets, Editor and test code included.</summary>
+	public static CodeModel Load(string root, List<string> problems, IEnumerable<string>? preprocessorSymbols = null, string folder = "Assets/Scripts")
 	{
 		var model = new CodeModel();
-		var scriptsRoot = Path.Combine(root, "Assets", "Scripts");
+		var scriptsRoot = Path.Combine(root, folder);
 		if (!Directory.Exists(scriptsRoot))
 		{
 			problems.Add($"Assets/Scripts: missing (are you at the repository root?)");
@@ -186,6 +217,11 @@ internal sealed class CodeModel
 		var files = Directory.EnumerateFiles(scriptsRoot, "*.cs", SearchOption.AllDirectories)
 			.OrderBy(p => p, StringComparer.Ordinal)
 			.ToList();
+		// Which assembly compiles each script, so that parts of a partial type
+		// are only merged within one assembly, as the compiler does.
+		model._assemblies = ScriptAssemblies.Load(root,
+			Directory.EnumerateFiles(Path.Combine(root, "Assets"), "*.asm*", SearchOption.AllDirectories).Select(f => Relative(root, f)),
+			problems);
 		var options = new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: preprocessorSymbols);
 		var trees = new List<SyntaxTree>();
 		foreach (var file in files)
@@ -317,9 +353,31 @@ internal sealed class CodeModel
 			IsSerializable = HasAttribute(syntax.AttributeLists, "Serializable"),
 		};
 
+		// The parts of a partial type are one type: Unity and the checks see
+		// its members and base types together, and its file is the one named
+		// after it, which binds a component or ScriptableObject (H3g P slices).
+		var relative = Relative(root, file);
+		type.PartialKey = (outer?.PartialKey ?? (_assemblies?.Of(relative) ?? "") + "|" + ns) + "." + name
+			+ "`" + (syntax.TypeParameterList?.Parameters.Count ?? 0);
+		var merged = false;
+		if (syntax.Modifiers.Any(SyntaxKind.PartialKeyword)
+			&& _types.FirstOrDefault(t => t.PartialKey == type.PartialKey && !t.IsEnum) is { } existing)
+		{
+			if (Path.GetFileName(type.FilePath) == name + ".cs")
+			{
+				existing.FilePath = type.FilePath;
+			}
+			existing.IsSerializable |= type.IsSerializable;
+			type = existing;
+			merged = true;
+		}
+
 		foreach (var baseType in syntax.BaseList?.Types ?? default)
 		{
-			type.BaseTypeNames.Add(baseType.Type.ToString());
+			if (!type.BaseTypeNames.Contains(baseType.Type.ToString()))
+			{
+				type.BaseTypeNames.Add(baseType.Type.ToString());
+			}
 		}
 
 		foreach (var member in syntax.Members)
@@ -395,12 +453,15 @@ internal sealed class CodeModel
 			}
 		}
 
-		_types.Add(type);
-		if (outer != null)
+		if (!merged)
 		{
-			// The caller attaches it; keeping a flat list is what lookups use.
+			_types.Add(type);
 		}
+		_lastParsed = type;
 	}
+
+	// The type ParseType registered or merged into, for a nested type's outer.
+	private ModelType? _lastParsed;
 
 	private ModelType ParseNestedType(
 		string root,
@@ -409,9 +470,8 @@ internal sealed class CodeModel
 		string ns,
 		ModelType outer)
 	{
-		var saveCount = _types.Count;
 		ParseType(root, file, syntax, ns, outer);
-		return _types[^1];
+		return _lastParsed!;
 	}
 
 	private void ParseEnum(
@@ -594,7 +654,7 @@ internal sealed class CodeModel
 		var hasSerializeField = HasAttribute(syntax.AttributeLists, "SerializeField");
 		var hasSerializeReference = HasAttribute(syntax.AttributeLists, "SerializeReference");
 		var hasNonSerialized = HasAttribute(syntax.AttributeLists, "NonSerialized");
-		var formerNames = GetFormerNames(syntax.AttributeLists);
+		var formerNames = GetFormerNames(syntax.AttributeLists, $"{file}: {type.FullName}");
 		var typeName = syntax.Declaration.Type.ToString();
 
 		foreach (var variable in syntax.Declaration.Variables)
@@ -1453,24 +1513,50 @@ internal sealed class CodeModel
 			.Any(symbol => SymbolEqualityComparer.Default.Equals(symbol.ContainingType, _levelDataNameType));
 	}
 
-	private static IEnumerable<string> GetFormerNames(SyntaxList<AttributeListSyntax> lists)
+	// The names of the [FormerlySerializedAs] attributes in the lists: the
+	// ones that bind to Unity's attribute, through usings and aliases, with
+	// their constant argument.
+	private List<string> GetFormerNames(SyntaxList<AttributeListSyntax> lists, string member)
 	{
+		var names = new List<string>();
 		foreach (var attribute in lists.SelectMany(l => l.Attributes))
 		{
-			if (!IsAttribute(attribute, "FormerlySerializedAs"))
+			// Bind only the attributes whose written name could be it: its own
+			// name, or a using alias of the file.
+			var written = RightmostName(attribute.Name);
+			var unit = attribute.SyntaxTree.GetCompilationUnitRoot();
+			if (written is not ("FormerlySerializedAs" or "FormerlySerializedAsAttribute") &&
+				!unit.DescendantNodes().OfType<UsingDirectiveSyntax>().Any(u => u.Alias?.Name.Identifier.ValueText == written))
 			{
 				continue;
 			}
-			if (attribute.ArgumentList?.Arguments.Count > 0)
+			if (_compilation == null || !_compilation.ContainsSyntaxTree(attribute.SyntaxTree))
 			{
-				var expression = attribute.ArgumentList.Arguments[0].Expression;
-				if (expression is LiteralExpressionSyntax literal &&
-					literal.IsKind(SyntaxKind.StringLiteralExpression))
-				{
-					yield return literal.Token.ValueText;
-				}
+				continue;
+			}
+			if (!_formerNameModels.TryGetValue(attribute.SyntaxTree, out var semantic))
+			{
+				semantic = SymbolCompilation!.GetSemanticModel(attribute.SyntaxTree);
+				_formerNameModels[attribute.SyntaxTree] = semantic;
+			}
+			var info = semantic.GetSymbolInfo(attribute);
+			if (!(info.Symbol != null ? new[] { info.Symbol } : info.CandidateSymbols.AsEnumerable())
+				.Any(symbol => symbol.ContainingType?.ToDisplayString() == FormerlySerializedAsType))
+			{
+				continue;
+			}
+			var argument = attribute.ArgumentList?.Arguments.FirstOrDefault();
+			var value = argument == null ? default : semantic.GetConstantValue(argument.Expression);
+			if (value.HasValue && value.Value is string text)
+			{
+				names.Add(text);
+			}
+			else
+			{
+				_formerNameProblems.Add($"{member} has a [FormerlySerializedAs] whose name is not a constant string (line {LineOf(attribute)})");
 			}
 		}
+		return names;
 	}
 
 	/// <summary>

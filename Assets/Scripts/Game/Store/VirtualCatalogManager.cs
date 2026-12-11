@@ -119,6 +119,7 @@ namespace RiseAndSwine.Store
 		{
 			Dictionary<string, string> productRewards = GetProductRewards(itemName);
 			int result;
+			// -1 when the product has no such reward.
 			if (productRewards != null && productRewards.TryGetValue(customKey, out string reward) && int.TryParse(reward, out result))
 			{
 				return result;

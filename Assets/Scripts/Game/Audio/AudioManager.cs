@@ -17,7 +17,7 @@ namespace RiseAndSwine.Audio
 #if UNITY_EDITOR || RS_PLAYER_REPLAY
 			AudioManager.ReplayDeterministicAudioClock = false;
 #endif
-			AudioManager.onAudioMuted = null;
+			AudioManager.AudioMuteChanged = null;
 		}
 
 #if UNITY_EDITOR || RS_PLAYER_REPLAY
@@ -34,16 +34,16 @@ namespace RiseAndSwine.Audio
 			ClearActiveSources(m_active2dOneShotSounds);
 			foreach (CombinedLoopingEffect combined in m_combinedLoops.Values)
 			{
-				if (combined.activeSound)
+				if (combined.ActiveSound)
 				{
-					AudioSource source = combined.activeSound.GetComponent<AudioSource>();
+					AudioSource source = combined.ActiveSound.GetComponent<AudioSource>();
 					if (source)
 					{
 						AudioOutput.Stop(source);
 					}
-					DestroyImmediate(combined.activeSound);
+					DestroyImmediate(combined.ActiveSound);
 				}
-				foreach (GameObject loop in combined.sources)
+				foreach (GameObject loop in combined.Sources)
 				{
 					if (loop)
 					{
@@ -76,7 +76,7 @@ namespace RiseAndSwine.Audio
 		}
 #endif
 
-		public static event OnAudioMuted onAudioMuted;
+		public static event OnAudioMuted AudioMuteChanged;
 
 		public bool AudioMuted
 		{
@@ -227,6 +227,7 @@ namespace RiseAndSwine.Audio
 		{
 			Transform existingLoop = soundHost.Find("LoopingSound-" + effectSource.GetComponent<AudioSource>().clip.name);
 			AudioSource loopingSource;
+			// The host has no loop of this clip yet: one is made.
 			if (existingLoop == null)
 			{
 				loopingSource = InstantiateSource(effectSource);
@@ -273,6 +274,7 @@ namespace RiseAndSwine.Audio
 		public void RemoveCombinedLoopingEffect(AudioSource prefab, GameObject loopingEffect)
 		{
 			CombinedLoopingEffect combinedLoopingEffect;
+			// A prefab whose loops were never combined has nothing to remove.
 			if (m_combinedLoops.TryGetValue(prefab, out combinedLoopingEffect))
 			{
 				combinedLoopingEffect.RemoveLoop(loopingEffect);
@@ -446,8 +448,8 @@ namespace RiseAndSwine.Audio
 			m_combinedLoopValues = m_combinedLoops.Values.GetEnumerator();
 			LoadAudioParams();
 			GraphicsOptions.Changed += ApplyListenerVolume;
-			EventManager.Connect(new EventManager.OnEvent<GameTimePaused>(ReceiveGameTimePaused));
-			EventManager.Connect(new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoaded));
+			EventManager.Connect(this, new EventManager.OnEvent<GameTimePaused>(ReceiveGameTimePaused));
+			EventManager.Connect(this, new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoaded));
 		}
 
 		private void OnDestroy()
@@ -579,9 +581,9 @@ namespace RiseAndSwine.Audio
 			MuteSounds(m_active3dOneShotSounds, m_audioMuted);
 			MuteSounds(m_activeMusic, m_audioMuted);
 			SaveAudioParams();
-			if (AudioManager.onAudioMuted != null)
+			if (AudioManager.AudioMuteChanged != null)
 			{
-				AudioManager.onAudioMuted(m_audioMuted);
+				AudioManager.AudioMuteChanged(m_audioMuted);
 			}
 		}
 
@@ -680,22 +682,22 @@ namespace RiseAndSwine.Audio
 		{
 			public CombinedLoopingEffect(AudioSource prefab)
 			{
-				this.prefab = prefab;
+				Prefab = prefab;
 			}
 
 			public GameObject AddLoop(Transform soundHost)
 			{
-				GameObject loop = Singleton<AudioManager>.Instance.SpawnLoopingEffect(prefab, soundHost);
+				GameObject loop = Singleton<AudioManager>.Instance.SpawnLoopingEffect(Prefab, soundHost);
 				AudioOutput.Stop(loop.GetComponent<AudioSource>());
 				loop.GetComponent<AudioSource>().enabled = false;
-				sources.Add(loop);
+				Sources.Add(loop);
 				Update();
 				return loop;
 			}
 
 			public void RemoveLoop(GameObject effect)
 			{
-				sources.Remove(effect);
+				Sources.Remove(effect);
 				Singleton<AudioManager>.Instance.RemoveLoopingEffect(ref effect);
 				Update();
 			}
@@ -711,9 +713,9 @@ namespace RiseAndSwine.Audio
 				}
 				Vector3 cameraPosition = mainCamera.transform.position;
 				bool hasMissingSource = false;
-				for (int i = 0; i < sources.Count; i++)
+				for (int i = 0; i < Sources.Count; i++)
 				{
-					GameObject source = sources[i];
+					GameObject source = Sources[i];
 					if (source)
 					{
 						float distance = Vector3.Distance(source.transform.position, cameraPosition) / (0.25f + source.GetComponent<AudioSource>().volume);
@@ -728,68 +730,68 @@ namespace RiseAndSwine.Audio
 						hasMissingSource = true;
 					}
 				}
-				if (activeSound)
+				if (ActiveSound)
 				{
 					float neighbourVolume = 0f;
 					if (nearest)
 					{
-						for (int j = 0; j < sources.Count; j++)
+						for (int j = 0; j < Sources.Count; j++)
 						{
-							GameObject neighbour = sources[j];
+							GameObject neighbour = Sources[j];
 							if (neighbour != null && neighbour != nearest)
 							{
 								neighbourVolume += 0.7f * neighbour.GetComponent<AudioSource>().volume * (4f / (4f + Vector3.Distance(nearest.transform.position, neighbour.transform.position)));
 							}
 						}
-						float maxVolume = Mathf.Min(1.75f * prefab.GetComponent<AudioSource>().volume, 1f);
-						activeSound.GetComponent<AudioSource>().volume = Mathf.Clamp(nearest.GetComponent<AudioSource>().volume + neighbourVolume, 0f, maxVolume);
+						float maxVolume = Mathf.Min(1.75f * Prefab.GetComponent<AudioSource>().volume, 1f);
+						ActiveSound.GetComponent<AudioSource>().volume = Mathf.Clamp(nearest.GetComponent<AudioSource>().volume + neighbourVolume, 0f, maxVolume);
 					}
 				}
 				if (!nearest)
 				{
-					if (activeSound)
+					if (ActiveSound)
 					{
-						Singleton<AudioManager>.Instance.StopLoopingEffect(activeSound.GetComponent<AudioSource>());
+						Singleton<AudioManager>.Instance.StopLoopingEffect(ActiveSound.GetComponent<AudioSource>());
 					}
 				}
-				else if (!activeSound)
+				else if (!ActiveSound)
 				{
-					activeSound = InstantiateSource(prefab).gameObject;
-					activeSound.gameObject.name = "LoopingSoundCombined-" + prefab.GetComponent<AudioSource>().clip.name;
-					NoiseLevel noiseLevel = activeSound.GetComponent<NoiseLevel>();
+					ActiveSound = InstantiateSource(Prefab).gameObject;
+					ActiveSound.gameObject.name = "LoopingSoundCombined-" + Prefab.GetComponent<AudioSource>().clip.name;
+					NoiseLevel noiseLevel = ActiveSound.GetComponent<NoiseLevel>();
 					if (noiseLevel)
 					{
 						Destroy(noiseLevel);
 					}
-					Singleton<AudioManager>.Instance.StartLoopingEffect(activeSound.GetComponent<AudioSource>(), nearest.transform.parent);
+					Singleton<AudioManager>.Instance.StartLoopingEffect(ActiveSound.GetComponent<AudioSource>(), nearest.transform.parent);
 				}
-				else if (!AudioOutput.IsPlaying(activeSound.GetComponent<AudioSource>()) && !Singleton<AudioManager>.Instance.Paused && activeSound.activeInHierarchy && activeSound.GetComponent<AudioSource>().enabled)
+				else if (!AudioOutput.IsPlaying(ActiveSound.GetComponent<AudioSource>()) && !Singleton<AudioManager>.Instance.Paused && ActiveSound.activeInHierarchy && ActiveSound.GetComponent<AudioSource>().enabled)
 				{
-					Singleton<AudioManager>.Instance.StartLoopingEffect(activeSound.GetComponent<AudioSource>(), nearest.transform.parent);
+					Singleton<AudioManager>.Instance.StartLoopingEffect(ActiveSound.GetComponent<AudioSource>(), nearest.transform.parent);
 				}
-				if (nearest && activeSound && activeSound.transform.parent != nearest.transform.parent)
+				if (nearest && ActiveSound && ActiveSound.transform.parent != nearest.transform.parent)
 				{
-					activeSound.transform.parent = nearest.transform.parent;
-					activeSound.transform.localPosition = Vector3.zero;
+					ActiveSound.transform.parent = nearest.transform.parent;
+					ActiveSound.transform.localPosition = Vector3.zero;
 				}
 				if (hasMissingSource)
 				{
-					for (int k = 0; k < sources.Count; k++)
+					for (int k = 0; k < Sources.Count; k++)
 					{
-						if (!sources[k])
+						if (!Sources[k])
 						{
-							sources.RemoveAt(k);
+							Sources.RemoveAt(k);
 							break;
 						}
 					}
 				}
 			}
 
-			public AudioSource prefab;
+			public AudioSource Prefab;
 
-			public List<GameObject> sources = new List<GameObject>();
+			public List<GameObject> Sources = new List<GameObject>();
 
-			public GameObject activeSound;
+			public GameObject ActiveSound;
 		}
 	}
 }

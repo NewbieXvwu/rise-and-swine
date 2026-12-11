@@ -1,31 +1,27 @@
 ﻿using System.Collections.Generic;
 using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
 namespace RiseAndSwine.Menus
 {
 	public class RaceLevelSelector : WPFMonoBehaviour
 	{
-		public List<RaceLevels.LevelData> Levels
+		public IReadOnlyList<LevelDefinition> Levels
 		{
 			get
 			{
-				return m_raceLevels.Levels;
+				return LevelRegistry.LevelsOf(LevelRegistry.Race);
 			}
-		}
-
-		public RaceLevels.LevelData FindLevel(string identifier)
-		{
-			return m_raceLevels.GetLevelData(identifier);
 		}
 
 		public string FindLevelFile(string identifier)
 		{
-			RaceLevels.LevelData levelData = m_raceLevels.GetLevelData(identifier);
-			if (levelData != null)
+			LevelDefinition level = LevelRegistry.FindByIdentifier(LevelRegistry.Race, identifier);
+			if (level != null)
 			{
-				return levelData.SceneName;
+				return level.SceneName();
 			}
 			// The original returns a placeholder scene name; RaceLevelButton
 			// builds a save key from it, so it stays, but the miss is logged.
@@ -79,8 +75,5 @@ namespace RiseAndSwine.Menus
 				GoToEpisodeSelection();
 			}
 		}
-
-		public RaceLevels m_raceLevels;
-
 	}
 }

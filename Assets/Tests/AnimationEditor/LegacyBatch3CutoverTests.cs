@@ -4,6 +4,7 @@ using RiseAndSwine.Modding;
 using UnityEditor;
 using UnityEngine;
 
+/// <summary>Checks the batch 3 cutover: owners use playbacks, and the clips are not legacy.</summary>
 public sealed class LegacyBatch3CutoverTests
 {
 	private static readonly string[] Owners =

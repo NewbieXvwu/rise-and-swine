@@ -1,0 +1,1140 @@
+## menu contraptions
+# c1: random {"s0":-74522358,"s1":-1093335486,"s2":-1404715803,"s3":-1777823462}
+0 rs:engine Part_Engine_03_SET(Clone) 2 2,1 Deg_0 False
+1 rs:motor_wheel Part_MotorWheel_01_SET(Clone) 0 2,0 Deg_0 False
+2 rs:normal_wheel Part_NormalWheel_01_SET(Clone) 0 0,0 Deg_0 False
+3 rs:pig Part_Pig_01_SET(Clone) 0 0,1 Deg_0 False
+4 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,1 Deg_0 False
+5 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,1 Deg_0 False
+6 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 2,1 Deg_0 False
+removed: none
+# c2: random {"s0":-1915719269,"s1":1602396538,"s2":1345109854,"s3":-965045303}
+0 rs:engine Part_Engine_03_SET(Clone) 2 2,1 Deg_0 False
+1 rs:normal_wheel Part_NormalWheel_01_SET(Clone) 0 2,0 Deg_0 False
+2 rs:pig Part_Pig_01_SET(Clone) 0 1,1 Deg_0 False
+3 rs:propeller Part_PlanePropeller_04_SET(Clone) 3 3,1 Deg_0 False
+4 rs:small_wheel Part_SmallWheel_07_SET(Clone) 6 0,0 Deg_0 False
+5 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,1 Deg_0 False
+6 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,1 Deg_0 False
+7 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 2,1 Deg_0 False
+8 rs:tailplane Part_WoodenTail_01_SET(Clone) 0 -1,1 Deg_0 False
+9 rs:wings Part_WoodenWings_03_SET(Clone) 2 2,2 Deg_0 False
+removed: none
+# c6: random {"s0":1602396538,"s1":1345109854,"s2":-965045303,"s3":-936870348}
+0 rs:engine Part_Engine_03_SET(Clone) 2 -2,1 Deg_0 False
+1 rs:engine Part_Engine_03_SET(Clone) 2 2,1 Deg_0 False
+2 rs:engine_small Part_EngineSmall_01_SET(Clone) 0 -3,1 Deg_0 False
+3 rs:fan Part_Fan_01_SET(Clone) 0 -2,2 Deg_180 False
+4 rs:king_pig Part_KingPig_01_SET(Clone) 0 0,1 Deg_0 False
+5 rs:normal_wheel Part_NormalWheel_01_SET(Clone) 0 1,0 Deg_0 False
+6 rs:normal_wheel Part_NormalWheel_01_SET(Clone) 0 -1,0 Deg_0 False
+7 rs:pig Part_Pig_04_SET(Clone) 3 2,2 Deg_0 False
+8 rs:propeller Part_PlanePropeller_01_SET(Clone) 0 -3,2 Deg_90 False
+9 rs:rocket Part_Rocket_01_SET(Clone) 0 3,2 Deg_90 False
+10 rs:rotor Part_Rotor_07_SET(Clone) 6 1,3 Deg_0 False
+11 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -1,1 Deg_0 False
+12 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,1 Deg_0 False
+13 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,1 Deg_0 False
+14 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 2,1 Deg_0 False
+15 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -1,2 Deg_0 False
+16 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,2 Deg_0 False
+17 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,2 Deg_0 False
+18 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 2,2 Deg_0 False
+19 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -2,1 Deg_0 False
+20 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 3,1 Deg_0 False
+21 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -3,1 Deg_0 False
+removed: none
+# driving_2xeengine_umbrella: random {"s0":1602396538,"s1":1345109854,"s2":-965045303,"s3":-936870348}
+0 rs:engine_small Part_EngineSmall_03_SET(Clone) 2 1,1 Deg_0 False
+1 rs:engine_small Part_EngineSmall_03_SET(Clone) 2 0,1 Deg_0 False
+2 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 1,2 Deg_0 False
+3 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 2,2 Deg_0 False
+4 rs:motor_wheel Part_MotorWheel_01_SET(Clone) 0 3,0 Deg_0 False
+5 rs:motor_wheel Part_MotorWheel_01_SET(Clone) 0 0,0 Deg_0 False
+6 rs:normal_wheel Part_NormalWheel_01_SET(Clone) 0 1,0 Deg_0 False
+7 rs:normal_wheel Part_NormalWheel_01_SET(Clone) 0 2,0 Deg_0 False
+8 rs:pig Part_Pig_01_SET(Clone) 0 2,2 Deg_0 False
+9 rs:powered_umbrella Part_PoweredUmbrella_02_SET(Clone) 1 3,2 Deg_270 False
+10 rs:small_wheel Part_SmallWheel_01_SET(Clone) 0 4,0 Deg_0 False
+11 rs:small_wheel Part_SmallWheel_01_SET(Clone) 0 -1,0 Deg_0 False
+12 rs:tnt Part_TNT_01_SET(Clone) 0 2,1 Deg_0 False
+13 rs:umbrella Part_Umbrella_07_SET(Clone) 6 1,3 Deg_0 False
+14 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -1,1 Deg_0 False
+15 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,1 Deg_0 False
+16 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,1 Deg_0 False
+17 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 2,1 Deg_0 False
+18 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 3,1 Deg_0 False
+19 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 4,1 Deg_0 False
+removed: none
+# driving_2xv8_tnt: random {"s0":-1777823462,"s1":436384864,"s2":217269876,"s3":-1915719269}
+0 rs:engine_big Part_EngineBig_03_SET(Clone) 2 -2,1 Deg_0 False
+1 rs:engine_big Part_EngineBig_03_SET(Clone) 2 -1,1 Deg_0 False
+2 rs:motor_wheel Part_MotorWheel_01_SET(Clone) 0 -2,0 Deg_0 False
+3 rs:normal_wheel Part_NormalWheel_01_SET(Clone) 0 3,0 Deg_0 False
+4 rs:pig Part_Pig_01_SET(Clone) 0 4,1 Deg_0 False
+5 rs:tnt Part_TNT_01_SET(Clone) 0 0,1 Deg_0 False
+6 rs:wooden_frame Part_WoodenFrame_05_SET(Clone) 4 -2,1 Deg_0 False
+7 rs:wooden_frame Part_WoodenFrame_05_SET(Clone) 4 -1,1 Deg_0 False
+8 rs:wooden_frame Part_WoodenFrame_05_SET(Clone) 4 0,1 Deg_0 False
+9 rs:wooden_frame Part_WoodenFrame_05_SET(Clone) 4 1,1 Deg_0 False
+10 rs:wooden_frame Part_WoodenFrame_05_SET(Clone) 4 2,1 Deg_0 False
+11 rs:wooden_frame Part_WoodenFrame_05_SET(Clone) 4 3,1 Deg_0 False
+12 rs:wooden_frame Part_WoodenFrame_05_SET(Clone) 4 4,1 Deg_0 False
+13 rs:tailplane Part_WoodenTail_01_SET(Clone) 0 -3,1 Deg_0 False
+removed: none
+# driving_2xv8_umbrella: random {"s0":-1777823462,"s1":436384864,"s2":217269876,"s3":-1915719269}
+0 rs:cart_wheel Part_CartWheel_07_SET(Clone) 6 3,0 Deg_0 False
+1 rs:cart_wheel Part_CartWheel_07_SET(Clone) 6 1,0 Deg_0 False
+2 rs:engine_big Part_EngineBig_01_SET(Clone) 0 3,1 Deg_0 False
+3 rs:engine_big Part_EngineBig_01_SET(Clone) 0 2,2 Deg_0 False
+4 rs:pig Part_Pig_01_SET(Clone) 0 0,1 Deg_0 False
+5 rs:powered_umbrella Part_PoweredUmbrella_04_SET(Clone) 3 4,1 Deg_270 False
+6 rs:wooden_frame Part_WoodenFrame_05_SET(Clone) 4 2,1 Deg_0 False
+7 rs:wooden_frame Part_WoodenFrame_05_SET(Clone) 4 3,1 Deg_0 False
+8 rs:wooden_frame Part_WoodenFrame_05_SET(Clone) 4 1,1 Deg_0 False
+9 rs:wooden_frame Part_WoodenFrame_05_SET(Clone) 4 0,1 Deg_0 False
+10 rs:wooden_frame Part_WoodenFrame_05_SET(Clone) 4 2,2 Deg_0 False
+11 rs:tailplane Part_WoodenTail_01_SET(Clone) 0 -1,1 Deg_0 False
+removed: none
+# driving_eenginex2_rotor_propeller_fan: random {"s0":-1915719269,"s1":1602396538,"s2":1345109854,"s3":-965045303}
+0 rs:engine_small Part_EngineSmall_03_SET(Clone) 2 2,2 Deg_0 False
+1 rs:engine_small Part_EngineSmall_03_SET(Clone) 2 0,2 Deg_0 False
+2 rs:fan Part_Fan_01_SET(Clone) 0 -1,2 Deg_180 False
+3 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 1,2 Deg_0 False
+4 rs:normal_wheel Part_NormalWheel_01_SET(Clone) 0 1,0 Deg_0 False
+5 rs:pig Part_Pig_01_SET(Clone) 0 1,2 Deg_0 False
+6 rs:propeller Part_PlanePropeller_05_SET(Clone) 4 3,2 Deg_0 False
+7 rs:rotor Part_Rotor_01_SET(Clone) 0 1,4 Deg_0 False
+8 rs:tnt Part_TNT_01_SET(Clone) 0 1,1 Deg_0 False
+9 rs:wooden_frame Part_WoodenFrame_07_SET(Clone) 6 2,2 Deg_0 False
+10 rs:wooden_frame Part_WoodenFrame_07_SET(Clone) 6 1,1 Deg_0 False
+11 rs:wooden_frame Part_WoodenFrame_07_SET(Clone) 6 1,3 Deg_0 False
+12 rs:wooden_frame Part_WoodenFrame_07_SET(Clone) 6 0,2 Deg_0 False
+removed: none
+# driving_umbrella_tnt: random {"s0":-1777823462,"s1":436384864,"s2":217269876,"s3":-1915719269}
+0 rs:cart_wheel Part_CartWheel_07_SET(Clone) 6 -1,0 Deg_0 False
+1 rs:cart_wheel Part_CartWheel_07_SET(Clone) 6 3,0 Deg_0 False
+2 rs:engine_big Part_EngineBig_01_SET(Clone) 0 3,1 Deg_0 False
+3 rs:fan Part_Fan_01_SET(Clone) 0 -2,1 Deg_180 False
+4 rs:pig Part_Pig_01_SET(Clone) 0 2,1 Deg_0 False
+5 rs:powered_umbrella Part_PoweredUmbrella_01_SET(Clone) 0 4,1 Deg_270 False
+6 rs:powered_umbrella Part_PoweredUmbrella_01_SET(Clone) 0 0,2 Deg_0 False
+7 rs:powered_umbrella Part_PoweredUmbrella_01_SET(Clone) 0 3,2 Deg_0 False
+8 rs:powered_umbrella Part_PoweredUmbrella_01_SET(Clone) 0 1,2 Deg_0 False
+9 rs:tnt Part_TNT_03_SET(Clone) 2 0,1 Deg_0 False
+10 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -1,1 Deg_0 False
+11 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,1 Deg_0 False
+12 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,1 Deg_0 False
+13 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 2,1 Deg_0 False
+14 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 3,1 Deg_0 False
+removed: none
+# driving_v8_dragracer: random {"s0":-1777823462,"s1":436384864,"s2":217269876,"s3":-1915719269}
+0 rs:engine_big Part_EngineBig_03_SET(Clone) 2 -2,1 Deg_0 False
+1 rs:engine_big Part_EngineBig_03_SET(Clone) 2 -3,1 Deg_0 False
+2 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 -2,1 Deg_0 False
+3 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 -3,1 Deg_0 False
+4 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 -1,1 Deg_0 False
+5 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 0,1 Deg_0 False
+6 rs:motor_wheel Part_MotorWheel_01_SET(Clone) 0 -2,0 Deg_0 False
+7 rs:pig Part_Pig_01_SET(Clone) 0 4,1 Deg_0 False
+8 rs:small_wheel Part_SmallWheel_01_SET(Clone) 0 4,0 Deg_0 False
+9 rs:wooden_frame Part_WoodenFrame_05_SET(Clone) 4 1,1 Deg_0 False
+10 rs:wooden_frame Part_WoodenFrame_05_SET(Clone) 4 2,1 Deg_0 False
+11 rs:wooden_frame Part_WoodenFrame_05_SET(Clone) 4 3,1 Deg_0 False
+12 rs:wooden_frame Part_WoodenFrame_05_SET(Clone) 4 4,1 Deg_0 False
+13 rs:tailplane Part_WoodenTail_01_SET(Clone) 0 -4,1 Deg_0 False
+removed: none
+# driving_v8_fourwheels: random {"s0":-74522358,"s1":-1093335486,"s2":-1404715803,"s3":-1777823462}
+0 rs:engine_big Part_EngineBig_03_SET(Clone) 2 1,2 Deg_0 False
+1 rs:motor_wheel Part_MotorWheel_01_SET(Clone) 0 0,1 Deg_270 False
+2 rs:motor_wheel Part_MotorWheel_01_SET(Clone) 0 2,1 Deg_90 False
+3 rs:normal_wheel Part_NormalWheel_01_SET(Clone) 0 1,0 Deg_0 False
+4 rs:normal_wheel Part_NormalWheel_01_SET(Clone) 0 1,3 Deg_180 False
+5 rs:pig Part_Pig_01_SET(Clone) 0 1,1 Deg_0 False
+6 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,1 Deg_0 False
+7 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,2 Deg_0 False
+removed: none
+# driving_v8_king_props_fans: random {"s0":436384864,"s1":217269876,"s2":-1915719269,"s3":1602396538}
+0 rs:engine Part_Engine_03_SET(Clone) 2 0,1 Deg_0 False
+1 rs:fan Part_Fan_01_SET(Clone) 0 -1,1 Deg_180 False
+2 rs:fan Part_Fan_01_SET(Clone) 0 -1,3 Deg_180 False
+3 rs:king_pig Part_KingPig_01_SET(Clone) 0 1,3 Deg_0 False
+4 rs:normal_wheel Part_NormalWheel_01_SET(Clone) 0 0,0 Deg_0 False
+5 rs:normal_wheel Part_NormalWheel_01_SET(Clone) 0 2,0 Deg_0 False
+6 rs:pig Part_Pig_01_SET(Clone) 0 2,1 Deg_0 False
+7 rs:propeller Part_PlanePropeller_05_SET(Clone) 4 3,1 Deg_0 False
+8 rs:propeller Part_PlanePropeller_05_SET(Clone) 4 3,3 Deg_0 False
+9 rs:rocket Part_Rocket_01_SET(Clone) 0 1,1 Deg_0 False
+10 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,1 Deg_0 False
+11 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 2,1 Deg_0 False
+12 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 2,2 Deg_0 False
+13 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,2 Deg_0 False
+14 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,3 Deg_0 False
+15 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 2,3 Deg_0 False
+16 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,3 Deg_0 False
+removed: none
+# driving_v8_king_tower: random {"s0":-1777823462,"s1":436384864,"s2":217269876,"s3":-1915719269}
+0 rs:cart_wheel Part_CartWheel_07_SET(Clone) 6 -2,0 Deg_0 False
+1 rs:engine_big Part_EngineBig_01_SET(Clone) 0 0,2 Deg_0 False
+2 rs:king_pig Part_KingPig_01_SET(Clone) 0 0,3 Deg_0 False
+3 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 0,1 Deg_0 False
+4 rs:motor_wheel Part_MotorWheel_01_SET(Clone) 0 2,0 Deg_0 False
+5 rs:pig Part_Pig_04_SET(Clone) 3 0,1 Deg_0 False
+6 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,1 Deg_0 False
+7 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,3 Deg_0 False
+8 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,2 Deg_0 False
+9 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -2,1 Deg_0 False
+10 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 2,1 Deg_0 False
+11 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -1,1 Deg_0 False
+12 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,4 Deg_0 False
+removed: none
+# driving_v8_wheels_tnt: random {"s0":-1777823462,"s1":436384864,"s2":217269876,"s3":-1915719269}
+0 rs:cart_wheel Part_CartWheel_07_SET(Clone) 6 2,0 Deg_0 False
+1 rs:cart_wheel Part_CartWheel_07_SET(Clone) 6 1,0 Deg_0 False
+2 rs:cart_wheel Part_CartWheel_07_SET(Clone) 6 0,0 Deg_0 False
+3 rs:engine_big Part_EngineBig_01_SET(Clone) 0 -1,1 Deg_0 False
+4 rs:motor_wheel Part_MotorWheel_01_SET(Clone) 0 -1,0 Deg_0 False
+5 rs:pig Part_Pig_01_SET(Clone) 0 1,1 Deg_0 False
+6 rs:tnt Part_TNT_01_SET(Clone) 0 2,1 Deg_0 False
+7 rs:wooden_frame Part_WoodenFrame_05_SET(Clone) 4 -1,1 Deg_0 False
+8 rs:wooden_frame Part_WoodenFrame_05_SET(Clone) 4 0,1 Deg_0 False
+9 rs:wooden_frame Part_WoodenFrame_05_SET(Clone) 4 1,1 Deg_0 False
+10 rs:wooden_frame Part_WoodenFrame_05_SET(Clone) 4 2,1 Deg_0 False
+11 rs:tailplane Part_WoodenTail_01_SET(Clone) 0 -2,1 Deg_0 False
+removed: none
+# driving_v8_wings_tnt: random {"s0":-1915719269,"s1":1602396538,"s2":1345109854,"s3":-965045303}
+0 rs:engine_big Part_EngineBig_03_SET(Clone) 2 -1,1 Deg_0 False
+1 rs:motor_wheel Part_MotorWheel_01_SET(Clone) 0 -1,0 Deg_0 False
+2 rs:motor_wheel Part_MotorWheel_01_SET(Clone) 0 2,1 Deg_90 False
+3 rs:pig Part_Pig_01_SET(Clone) 0 1,1 Deg_0 False
+4 rs:tnt Part_TNT_06_SET(Clone) 5 0,1 Deg_0 False
+5 rs:wooden_frame Part_WoodenFrame_10_SET(Clone) 9 -1,1 Deg_0 False
+6 rs:wooden_frame Part_WoodenFrame_10_SET(Clone) 9 1,1 Deg_0 False
+7 rs:wooden_frame Part_WoodenFrame_10_SET(Clone) 9 0,1 Deg_0 False
+8 rs:tailplane Part_WoodenTail_01_SET(Clone) 0 -2,1 Deg_0 False
+9 rs:wings Part_WoodenWings_03_SET(Clone) 2 -1,2 Deg_0 False
+removed: none
+# flying _plane_tnt: random {"s0":1602396538,"s1":1345109854,"s2":-965045303,"s3":-936870348}
+0 rs:engine Part_Engine_03_SET(Clone) 2 2,1 Deg_0 False
+1 rs:fan Part_Fan_01_SET(Clone) 0 0,0 Deg_270 False
+2 rs:metal_tail Part_MetalTail_01_SET(Clone) 0 -2,1 Deg_0 False
+3 rs:metal_wing Part_MetalWings_01_SET(Clone) 0 1,2 Deg_0 False
+4 rs:normal_wheel Part_NormalWheel_01_SET(Clone) 0 2,0 Deg_0 False
+5 rs:pig Part_Pig_04_SET(Clone) 3 1,1 Deg_0 False
+6 rs:propeller Part_PlanePropeller_01_SET(Clone) 0 3,1 Deg_0 False
+7 rs:small_wheel Part_SmallWheel_01_SET(Clone) 0 -1,0 Deg_0 False
+8 rs:tnt Part_TNT_05_SET(Clone) 4 0,1 Deg_0 False
+9 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -1,1 Deg_0 False
+10 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,1 Deg_0 False
+11 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,1 Deg_0 False
+12 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 2,1 Deg_0 False
+removed: none
+# flying_2xrotor_umbrella_tnt_king: random {"s0":436384864,"s1":217269876,"s2":-1915719269,"s3":1602396538}
+0 rs:engine Part_Engine_03_SET(Clone) 2 -1,4 Deg_0 False
+1 rs:engine Part_Engine_03_SET(Clone) 2 3,4 Deg_0 False
+2 rs:king_pig Part_KingPig_01_SET(Clone) 0 1,1 Deg_0 False
+3 rs:normal_wheel Part_NormalWheel_01_SET(Clone) 0 2,0 Deg_0 False
+4 rs:normal_wheel Part_NormalWheel_01_SET(Clone) 0 0,0 Deg_0 False
+5 rs:pig Part_Pig_01_SET(Clone) 0 1,4 Deg_0 False
+6 rs:powered_umbrella Part_PoweredUmbrella_01_SET(Clone) 0 4,2 Deg_270 False
+7 rs:rotor Part_Rotor_05_SET(Clone) 4 -1,5 Deg_0 False
+8 rs:rotor Part_Rotor_05_SET(Clone) 4 3,5 Deg_0 False
+9 rs:tnt Part_TNT_01_SET(Clone) 0 3,1 Deg_0 False
+10 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -1,1 Deg_0 False
+11 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -1,2 Deg_0 False
+12 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -1,3 Deg_0 False
+13 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -1,4 Deg_0 False
+14 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,4 Deg_0 False
+15 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,4 Deg_0 False
+16 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 3,1 Deg_0 False
+17 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 3,2 Deg_0 False
+18 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 3,3 Deg_0 False
+19 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 2,4 Deg_0 False
+20 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 3,4 Deg_0 False
+21 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,1 Deg_0 False
+22 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,1 Deg_0 False
+23 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 2,1 Deg_0 False
+removed: none
+# flying_balloon_float_king: random {"s0":-262114192,"s1":120354732,"s2":1400529627,"s3":486477512}
+0 rs:balloon Part_Balloon_02_SET(Clone) 1 1,5 Deg_0 False
+1 rs:balloon Part_Balloon_02_SET(Clone) 1 -1,5 Deg_0 False
+2 rs:balloon Part_Balloons2_01_SET(Clone) 0 3,3 Deg_0 False
+3 rs:balloon Part_Balloons2_01_SET(Clone) 0 -1,4 Deg_0 False
+4 rs:balloon Part_Balloons2_01_SET(Clone) 0 0,5 Deg_0 False
+5 rs:balloon Part_Balloons2_01_SET(Clone) 0 2,4 Deg_0 False
+6 rs:balloon Part_Balloons3_01_SET(Clone) 0 4,3 Deg_0 False
+7 rs:balloon Part_Balloons3_01_SET(Clone) 0 -2,3 Deg_0 False
+8 rs:balloon Part_Balloons3_01_SET(Clone) 0 -2,4 Deg_0 False
+9 rs:balloon Part_Balloons3_01_SET(Clone) 0 4,4 Deg_0 False
+10 rs:engine_big Part_EngineBig_01_SET(Clone) 0 -2,2 Deg_0 False
+11 rs:fan Part_Fan_01_SET(Clone) 0 -3,2 Deg_180 False
+12 rs:king_pig Part_KingPig_04_SET(Clone) 3 1,2 Deg_0 False
+13 rs:metal_frame Part_MetalFrame_12_SET(Clone) 11 -2,2 Deg_0 False
+14 rs:metal_frame Part_MetalFrame_12_SET(Clone) 11 -1,2 Deg_0 False
+15 rs:metal_frame Part_MetalFrame_12_SET(Clone) 11 0,2 Deg_0 False
+16 rs:metal_frame Part_MetalFrame_12_SET(Clone) 11 1,2 Deg_0 False
+17 rs:metal_frame Part_MetalFrame_12_SET(Clone) 11 2,2 Deg_0 False
+18 rs:metal_frame Part_MetalFrame_12_SET(Clone) 11 3,2 Deg_0 False
+19 rs:metal_frame Part_MetalFrame_12_SET(Clone) 11 4,2 Deg_0 False
+20 rs:normal_wheel Part_NormalWheel_01_SET(Clone) 0 4,1 Deg_0 False
+21 rs:normal_wheel Part_NormalWheel_01_SET(Clone) 0 -2,1 Deg_0 False
+22 rs:pig Part_Pig_01_SET(Clone) 0 -1,2 Deg_0 False
+23 rs:sandbag Part_Sandbag_01_SET(Clone) 0 2,1 Deg_0 False
+24 rs:sandbag Part_Sandbag_01_SET(Clone) 0 3,1 Deg_0 False
+25 rs:sandbag Part_Sandbag_01_SET(Clone) 0 -1,1 Deg_0 False
+26 rs:tnt Part_TNT_01_SET(Clone) 0 4,2 Deg_0 False
+27 rs:tnt Part_TNT_01_SET(Clone) 0 3,2 Deg_0 False
+28 rs:balloon Part_Balloons2_01_SET(Clone)(Clone) 0 3,3 Deg_0 False
+29 rs:balloon Part_Balloons2_01_SET(Clone)(Clone) 0 -1,4 Deg_0 False
+30 rs:balloon Part_Balloons2_01_SET(Clone)(Clone) 0 0,5 Deg_0 False
+31 rs:balloon Part_Balloons2_01_SET(Clone)(Clone) 0 2,4 Deg_0 False
+32 rs:balloon Part_Balloons3_01_SET(Clone)(Clone) 0 4,3 Deg_0 False
+33 rs:balloon Part_Balloons3_01_SET(Clone)(Clone) 0 -2,3 Deg_0 False
+34 rs:balloon Part_Balloons3_01_SET(Clone)(Clone) 0 -2,4 Deg_0 False
+35 rs:balloon Part_Balloons3_01_SET(Clone)(Clone) 0 4,4 Deg_0 False
+36 rs:balloon Part_Balloons3_01_SET(Clone)(Clone)(Clone) 0 4,3 Deg_0 False
+37 rs:balloon Part_Balloons3_01_SET(Clone)(Clone)(Clone) 0 -2,3 Deg_0 False
+38 rs:balloon Part_Balloons3_01_SET(Clone)(Clone)(Clone) 0 -2,4 Deg_0 False
+39 rs:balloon Part_Balloons3_01_SET(Clone)(Clone)(Clone) 0 4,4 Deg_0 False
+removed: 0 p->--,1 p->--,2 p->--,3 p->--,4 p->--,5 p->--,6 p->--,7 p->--,8 p->--,9 p->--,23 p-a>p--,24 p-a>p--,25 p-a>p--,28 p->--,29 p->--,30 p->--,31 p->--,32 p->--,33 p->--,34 p->--,35 p->--,36 p->--,37 p->--,38 p->--,39 p->--
+# flying_driving_platform: random {"s0":-1224206730,"s1":-1510064251,"s2":783035600,"s3":-262114192}
+0 rs:engine Part_Engine_03_SET(Clone) 2 2,1 Deg_0 False
+1 rs:engine_small Part_EngineSmall_01_SET(Clone) 0 1,3 Deg_0 False
+2 rs:fan Part_Fan_01_SET(Clone) 0 3,1 Deg_0 False
+3 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 2,1 Deg_0 False
+4 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 1,1 Deg_0 False
+5 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 -1,1 Deg_0 False
+6 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 -2,1 Deg_0 False
+7 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 0,3 Deg_0 False
+8 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 1,3 Deg_0 False
+9 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 -2,3 Deg_0 False
+10 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 -1,3 Deg_0 False
+11 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 0,1 Deg_0 False
+12 rs:metal_tail Part_MetalTail_01_SET(Clone) 0 -3,3 Deg_0 False
+13 rs:metal_tail Part_MetalTail_01_SET(Clone) 0 -3,1 Deg_0 False
+14 rs:metal_wing Part_MetalWings_04_SET(Clone) 3 0,4 Deg_0 False
+15 rs:motor_wheel Part_MotorWheel_02_SET(Clone) 1 2,0 Deg_0 False
+16 rs:normal_wheel Part_NormalWheel_01_SET(Clone) 0 -2,0 Deg_0 False
+17 rs:normal_wheel Part_NormalWheel_01_SET(Clone) 0 0,2 Deg_180 False
+18 rs:pig Part_Pig_01_SET(Clone) 0 0,3 Deg_0 False
+19 rs:pig Part_Pig_01_SET(Clone) 0 1,1 Deg_0 False
+20 rs:propeller Part_PlanePropeller_08_SET(Clone) 7 2,3 Deg_0 False
+21 rs:small_wheel Part_SmallWheel_01_SET(Clone) 0 1,2 Deg_0 False
+22 rs:tnt Part_TNT_01_SET(Clone) 0 0,1 Deg_0 False
+removed: none
+# flying_driving_rotor_eengine_tnt: random {"s0":436384864,"s1":217269876,"s2":-1915719269,"s3":1602396538}
+0 rs:cart_wheel Part_CartWheel_07_SET(Clone) 6 4,2 Deg_0 False
+1 rs:cart_wheel Part_CartWheel_07_SET(Clone) 6 4,0 Deg_0 False
+2 rs:cart_wheel Part_CartWheel_07_SET(Clone) 6 2,2 Deg_0 False
+3 rs:engine_small Part_EngineSmall_01_SET(Clone) 0 2,3 Deg_0 False
+4 rs:engine_small Part_EngineSmall_01_SET(Clone) 0 4,1 Deg_0 False
+5 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 2,3 Deg_0 False
+6 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 4,3 Deg_0 False
+7 rs:motor_wheel Part_MotorWheel_01_SET(Clone) 0 0,0 Deg_0 False
+8 rs:pig Part_Pig_01_SET(Clone) 0 4,3 Deg_0 False
+9 rs:rotor Part_Rotor_05_SET(Clone) 4 3,4 Deg_0 False
+10 rs:tnt Part_TNT_01_SET(Clone) 0 0,1 Deg_0 False
+11 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 3,1 Deg_0 False
+12 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 2,1 Deg_0 False
+13 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,1 Deg_0 False
+14 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,1 Deg_0 False
+15 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,2 Deg_0 False
+16 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 4,1 Deg_0 False
+17 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 3,3 Deg_0 False
+removed: none
+# flying_eengine_balloons_umbrella: random {"s0":-1777823462,"s1":436384864,"s2":217269876,"s3":-1915719269}
+0 rs:balloon Part_Balloons3_02_SET(Clone) 1 1,3 Deg_0 False
+1 rs:balloon Part_Balloons3_02_SET(Clone) 1 1,4 Deg_0 False
+2 rs:engine_small Part_EngineSmall_01_SET(Clone) 0 1,1 Deg_0 False
+3 rs:fan Part_Fan_01_SET(Clone) 0 0,1 Deg_180 False
+4 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 1,2 Deg_0 False
+5 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 1,1 Deg_0 False
+6 rs:pig Part_Pig_01_SET(Clone) 0 1,2 Deg_0 False
+7 rs:powered_umbrella Part_PoweredUmbrella_02_SET(Clone) 1 2,2 Deg_270 False
+8 rs:sandbag Part_Sandbag_01_SET(Clone) 0 1,0 Deg_0 False
+9 rs:balloon Part_Balloons3_02_SET(Clone)(Clone) 1 1,3 Deg_0 False
+10 rs:balloon Part_Balloons3_02_SET(Clone)(Clone) 1 1,4 Deg_0 False
+11 rs:balloon Part_Balloons3_02_SET(Clone)(Clone)(Clone) 1 1,3 Deg_0 False
+12 rs:balloon Part_Balloons3_02_SET(Clone)(Clone)(Clone) 1 1,4 Deg_0 False
+removed: 0 p->--,1 p->--,8 p-a>p--,9 p->--,10 p->--,11 p->--,12 p->--
+# flying_king_balloons_fan: random {"s0":-262114192,"s1":120354732,"s2":1400529627,"s3":486477512}
+0 rs:balloon Part_Balloon_02_SET(Clone) 1 2,3 Deg_0 False
+1 rs:balloon Part_Balloons2_01_SET(Clone) 0 1,4 Deg_0 False
+2 rs:balloon Part_Balloons2_01_SET(Clone) 0 4,4 Deg_0 False
+3 rs:balloon Part_Balloons3_01_SET(Clone) 0 -1,4 Deg_0 False
+4 rs:balloon Part_Balloons3_01_SET(Clone) 0 0,4 Deg_0 False
+5 rs:balloon Part_Balloons3_01_SET(Clone) 0 3,4 Deg_0 False
+6 rs:engine Part_Engine_01_SET(Clone) 0 3,2 Deg_0 False
+7 rs:fan Part_Fan_01_SET(Clone) 0 -2,2 Deg_180 False
+8 rs:king_pig Part_KingPig_04_SET(Clone) 3 0,2 Deg_0 False
+9 rs:metal_frame Part_MetalFrame_12_SET(Clone) 11 -1,2 Deg_0 False
+10 rs:metal_frame Part_MetalFrame_12_SET(Clone) 11 0,2 Deg_0 False
+11 rs:metal_frame Part_MetalFrame_12_SET(Clone) 11 3,2 Deg_0 False
+12 rs:metal_frame Part_MetalFrame_12_SET(Clone) 11 4,2 Deg_0 False
+13 rs:metal_frame Part_MetalFrame_12_SET(Clone) 11 1,2 Deg_0 False
+14 rs:normal_wheel Part_NormalWheel_01_SET(Clone) 0 3,1 Deg_0 False
+15 rs:normal_wheel Part_NormalWheel_01_SET(Clone) 0 0,1 Deg_0 False
+16 rs:pig Part_Pig_18_SET(Clone) 16 4,2 Deg_0 False
+17 rs:tnt Part_TNT_01_SET(Clone) 0 2,2 Deg_0 False
+18 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 2,2 Deg_0 False
+19 rs:balloon Part_Balloons2_01_SET(Clone)(Clone) 0 1,4 Deg_0 False
+20 rs:balloon Part_Balloons2_01_SET(Clone)(Clone) 0 4,4 Deg_0 False
+21 rs:balloon Part_Balloons3_01_SET(Clone)(Clone) 0 -1,4 Deg_0 False
+22 rs:balloon Part_Balloons3_01_SET(Clone)(Clone) 0 0,4 Deg_0 False
+23 rs:balloon Part_Balloons3_01_SET(Clone)(Clone) 0 3,4 Deg_0 False
+24 rs:balloon Part_Balloons3_01_SET(Clone)(Clone)(Clone) 0 -1,4 Deg_0 False
+25 rs:balloon Part_Balloons3_01_SET(Clone)(Clone)(Clone) 0 0,4 Deg_0 False
+26 rs:balloon Part_Balloons3_01_SET(Clone)(Clone)(Clone) 0 3,4 Deg_0 False
+removed: 0 p->--,1 p->--,2 p->--,3 p->--,4 p->--,5 p->--,19 p->--,20 p->--,21 p->--,22 p->--,23 p->--,24 p->--,25 p->--,26 p->--
+# flying_king_engine_fan_balloons: random {"s0":1345109854,"s1":-965045303,"s2":-936870348,"s3":-2098487494}
+0 rs:balloon Part_Balloon_02_SET(Clone) 1 3,6 Deg_0 False
+1 rs:balloon Part_Balloons2_01_SET(Clone) 0 -2,6 Deg_0 False
+2 rs:balloon Part_Balloons2_01_SET(Clone) 0 4,6 Deg_0 False
+3 rs:balloon Part_Balloons3_01_SET(Clone) 0 -2,5 Deg_0 False
+4 rs:balloon Part_Balloons3_01_SET(Clone) 0 4,5 Deg_0 False
+5 rs:balloon Part_Balloons3_01_SET(Clone) 0 -1,4 Deg_0 False
+6 rs:engine Part_Engine_01_SET(Clone) 0 -2,4 Deg_0 False
+7 rs:fan Part_Fan_01_SET(Clone) 0 -3,4 Deg_180 False
+8 rs:king_pig Part_KingPig_04_SET(Clone) 3 2,4 Deg_0 False
+9 rs:pig Part_Pig_12_SET 2(Clone) 13 0,3 Deg_0 False
+10 rs:sandbag Part_Sandbag_05_SET(Clone) 4 1,1 Deg_0 False
+11 rs:tnt Part_TNT_01_SET(Clone) 0 3,2 Deg_0 False
+12 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,2 Deg_0 False
+13 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,2 Deg_0 False
+14 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 2,2 Deg_0 False
+15 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -1,3 Deg_0 False
+16 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 3,3 Deg_0 False
+17 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -2,4 Deg_0 False
+18 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 4,4 Deg_0 False
+19 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 4,3 Deg_0 False
+20 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 3,2 Deg_0 False
+21 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -1,2 Deg_0 False
+22 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -2,3 Deg_0 False
+23 rs:balloon Part_Balloons2_01_SET(Clone)(Clone) 0 -2,6 Deg_0 False
+24 rs:balloon Part_Balloons2_01_SET(Clone)(Clone) 0 4,6 Deg_0 False
+25 rs:balloon Part_Balloons3_01_SET(Clone)(Clone) 0 -2,5 Deg_0 False
+26 rs:balloon Part_Balloons3_01_SET(Clone)(Clone) 0 4,5 Deg_0 False
+27 rs:balloon Part_Balloons3_01_SET(Clone)(Clone) 0 -1,4 Deg_0 False
+28 rs:balloon Part_Balloons3_01_SET(Clone)(Clone)(Clone) 0 -2,5 Deg_0 False
+29 rs:balloon Part_Balloons3_01_SET(Clone)(Clone)(Clone) 0 4,5 Deg_0 False
+30 rs:balloon Part_Balloons3_01_SET(Clone)(Clone)(Clone) 0 -1,4 Deg_0 False
+removed: 0 p->--,1 p->--,2 p->--,3 p->--,4 p->--,5 p->--,10 p-a>p--,23 p->--,24 p->--,25 p->--,26 p->--,27 p->--,28 p->--,29 p->--,30 p->--
+# flying_king_rotor_plane: random {"s0":436384864,"s1":217269876,"s2":-1915719269,"s3":1602396538}
+0 rs:cart_wheel Part_CartWheel_07_SET(Clone) 6 -1,0 Deg_0 False
+1 rs:cart_wheel Part_CartWheel_07_SET(Clone) 6 2,0 Deg_0 False
+2 rs:engine Part_Engine_01_SET(Clone) 0 -1,1 Deg_0 False
+3 rs:engine Part_Engine_01_SET(Clone) 0 2,1 Deg_0 False
+4 rs:king_pig Part_KingPig_01_SET(Clone) 0 1,2 Deg_0 False
+5 rs:pig Part_Pig_01_SET(Clone) 0 -1,2 Deg_0 False
+6 rs:rotor Part_Rotor_01_SET(Clone) 0 3,2 Deg_270 False
+7 rs:wooden_frame Part_WoodenFrame_05_SET(Clone) 4 2,2 Deg_0 False
+8 rs:wooden_frame Part_WoodenFrame_05_SET(Clone) 4 1,2 Deg_0 False
+9 rs:wooden_frame Part_WoodenFrame_05_SET(Clone) 4 0,2 Deg_0 False
+10 rs:wooden_frame Part_WoodenFrame_05_SET(Clone) 4 -1,2 Deg_0 False
+11 rs:wooden_frame Part_WoodenFrame_05_SET(Clone) 4 -1,1 Deg_0 False
+12 rs:wooden_frame Part_WoodenFrame_05_SET(Clone) 4 2,1 Deg_0 False
+13 rs:wooden_frame Part_WoodenFrame_05_SET(Clone) 4 2,3 Deg_0 False
+14 rs:tailplane Part_WoodenTail_01_SET(Clone) 0 -2,2 Deg_0 False
+15 rs:wings Part_WoodenWings_01_SET(Clone) 0 2,4 Deg_0 False
+removed: none
+# flying_propeller_balloons_tnt: random {"s0":-1777823462,"s1":436384864,"s2":217269876,"s3":-1915719269}
+0 rs:balloon Part_Balloons2_02_SET(Clone) 1 1,4 Deg_0 False
+1 rs:balloon Part_Balloons2_02_SET(Clone) 1 2,4 Deg_0 False
+2 rs:balloon Part_Balloons2_02_SET(Clone) 1 -1,4 Deg_0 False
+3 rs:balloon Part_Balloons2_02_SET(Clone) 1 0,4 Deg_0 False
+4 rs:cart_wheel Part_CartWheel_01_SET(Clone) 0 1,1 Deg_0 False
+5 rs:cart_wheel Part_CartWheel_01_SET(Clone) 0 -1,1 Deg_0 False
+6 rs:engine_small Part_EngineSmall_01_SET(Clone) 0 2,3 Deg_0 False
+7 rs:pig Part_Pig_01_SET(Clone) 0 -1,3 Deg_0 False
+8 rs:propeller Part_PlanePropeller_01_SET(Clone) 0 3,3 Deg_0 False
+9 rs:tnt Part_TNT_03_SET(Clone) 2 2,2 Deg_0 False
+10 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -1,2 Deg_0 False
+11 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,2 Deg_0 False
+12 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 2,2 Deg_0 False
+13 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 2,3 Deg_0 False
+14 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,3 Deg_0 False
+15 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,3 Deg_0 False
+16 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -1,3 Deg_0 False
+17 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,2 Deg_0 False
+18 rs:balloon Part_Balloons2_02_SET(Clone)(Clone) 1 1,4 Deg_0 False
+19 rs:balloon Part_Balloons2_02_SET(Clone)(Clone) 1 2,4 Deg_0 False
+20 rs:balloon Part_Balloons2_02_SET(Clone)(Clone) 1 -1,4 Deg_0 False
+21 rs:balloon Part_Balloons2_02_SET(Clone)(Clone) 1 0,4 Deg_0 False
+removed: 0 p->--,1 p->--,2 p->--,3 p->--,18 p->--,19 p->--,20 p->--,21 p->--
+# flying_propeller_fan_tnt: random {"s0":436384864,"s1":217269876,"s2":-1915719269,"s3":1602396538}
+0 rs:cart_wheel Part_CartWheel_07_SET(Clone) 6 -1,0 Deg_0 False
+1 rs:cart_wheel Part_CartWheel_07_SET(Clone) 6 2,0 Deg_0 False
+2 rs:engine Part_Engine_01_SET(Clone) 0 -1,1 Deg_0 False
+3 rs:fan Part_Fan_01_SET(Clone) 0 -2,1 Deg_180 False
+4 rs:pig Part_Pig_01_SET(Clone) 0 1,1 Deg_0 False
+5 rs:propeller Part_PlanePropeller_01_SET(Clone) 0 3,1 Deg_0 False
+6 rs:tnt Part_TNT_03_SET(Clone) 2 0,1 Deg_0 False
+7 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -1,1 Deg_0 False
+8 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,1 Deg_0 False
+9 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,1 Deg_0 False
+10 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 2,1 Deg_0 False
+11 rs:wings Part_WoodenWings_01_SET(Clone) 0 1,2 Deg_0 False
+removed: none
+# flying_rotor_4xtnt: random {"s0":436384864,"s1":217269876,"s2":-1915719269,"s3":1602396538}
+0 rs:engine Part_Engine_03_SET(Clone) 2 -1,1 Deg_0 False
+1 rs:engine Part_Engine_03_SET(Clone) 2 3,1 Deg_0 False
+2 rs:fan Part_Fan_01_SET(Clone) 0 -3,0 Deg_270 False
+3 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 0,2 Deg_0 False
+4 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 1,2 Deg_0 False
+5 rs:pig Part_Pig_01_SET(Clone) 0 2,1 Deg_0 False
+6 rs:rotor Part_Rotor_01_SET(Clone) 0 0,3 Deg_0 False
+7 rs:small_wheel Part_SmallWheel_07_SET(Clone) 6 4,0 Deg_0 False
+8 rs:tnt Part_TNT_01_SET(Clone) 0 1,1 Deg_0 False
+9 rs:tnt Part_TNT_01_SET(Clone) 0 0,1 Deg_0 False
+10 rs:tnt Part_TNT_01_SET(Clone) 0 0,0 Deg_0 False
+11 rs:tnt Part_TNT_01_SET(Clone) 0 1,0 Deg_0 False
+12 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -1,1 Deg_0 False
+13 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,1 Deg_0 False
+14 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,1 Deg_0 False
+15 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -2,1 Deg_0 False
+16 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -3,1 Deg_0 False
+17 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -1,2 Deg_0 False
+18 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 2,1 Deg_0 False
+19 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 3,1 Deg_0 False
+20 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 4,1 Deg_0 False
+removed: none
+# flying_rotor_woodframes_tnt: random {"s0":-1915719269,"s1":1602396538,"s2":1345109854,"s3":-965045303}
+0 rs:engine Part_Engine_03_SET(Clone) 2 0,1 Deg_0 False
+1 rs:engine_big Part_EngineBig_01_SET(Clone) 0 1,1 Deg_0 False
+2 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 1,4 Deg_0 False
+3 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 0,1 Deg_0 False
+4 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 1,1 Deg_0 False
+5 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 2,1 Deg_0 False
+6 rs:normal_wheel Part_NormalWheel_01_SET(Clone) 0 1,0 Deg_0 False
+7 rs:pig Part_Pig_01_SET(Clone) 0 1,4 Deg_0 False
+8 rs:rotor Part_Rotor_05_SET(Clone) 4 1,2 Deg_0 False
+9 rs:small_wheel Part_SmallWheel_01_SET(Clone) 0 -2,4 Deg_270 False
+10 rs:small_wheel Part_SmallWheel_01_SET(Clone) 0 4,1 Deg_90 False
+11 rs:small_wheel Part_SmallWheel_01_SET(Clone) 0 4,4 Deg_90 False
+12 rs:small_wheel Part_SmallWheel_01_SET(Clone) 0 -2,1 Deg_270 False
+13 rs:tnt Part_TNT_01_SET(Clone) 0 3,1 Deg_0 False
+14 rs:wooden_frame Part_WoodenFrame_07_SET(Clone) 6 -1,2 Deg_0 False
+15 rs:wooden_frame Part_WoodenFrame_07_SET(Clone) 6 -1,3 Deg_0 False
+16 rs:wooden_frame Part_WoodenFrame_07_SET(Clone) 6 -1,4 Deg_0 False
+17 rs:wooden_frame Part_WoodenFrame_07_SET(Clone) 6 2,4 Deg_0 False
+18 rs:wooden_frame Part_WoodenFrame_07_SET(Clone) 6 3,4 Deg_0 False
+19 rs:wooden_frame Part_WoodenFrame_07_SET(Clone) 6 3,3 Deg_0 False
+20 rs:wooden_frame Part_WoodenFrame_07_SET(Clone) 6 3,2 Deg_0 False
+21 rs:wooden_frame Part_WoodenFrame_07_SET(Clone) 6 3,1 Deg_0 False
+22 rs:wooden_frame Part_WoodenFrame_07_SET(Clone) 6 -1,1 Deg_0 False
+23 rs:wooden_frame Part_WoodenFrame_07_SET(Clone) 6 0,4 Deg_0 False
+removed: none
+# flying_tnt_transport_plane: random {"s0":1602396538,"s1":1345109854,"s2":-965045303,"s3":-936870348}
+0 rs:engine Part_Engine_03_SET(Clone) 2 4,2 Deg_0 False
+1 rs:normal_wheel Part_NormalWheel_01_SET(Clone) 0 4,0 Deg_0 False
+2 rs:pig Part_Pig_01_SET(Clone) 0 4,1 Deg_0 False
+3 rs:propeller Part_PlanePropeller_04_SET(Clone) 3 5,2 Deg_0 False
+4 rs:small_wheel Part_SmallWheel_07_SET(Clone) 6 0,0 Deg_0 False
+5 rs:tnt Part_TNT_01_SET(Clone) 0 2,1 Deg_0 False
+6 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,2 Deg_0 False
+7 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 2,2 Deg_0 False
+8 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 3,2 Deg_0 False
+9 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,2 Deg_0 False
+10 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 4,2 Deg_0 False
+11 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 4,1 Deg_0 False
+12 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,1 Deg_0 False
+13 rs:tailplane Part_WoodenTail_04_SET(Clone) 3 -1,2 Deg_0 False
+14 rs:wings Part_WoodenWings_01_SET(Clone) 0 4,3 Deg_0 False
+removed: none
+# flying_v8_propeller_wings_tnt: random {"s0":-1915719269,"s1":1602396538,"s2":1345109854,"s3":-965045303}
+0 rs:engine_big Part_EngineBig_03_SET(Clone) 2 2,1 Deg_0 False
+1 rs:motor_wheel Part_MotorWheel_01_SET(Clone) 0 2,0 Deg_0 False
+2 rs:normal_wheel Part_NormalWheel_01_SET(Clone) 0 -1,0 Deg_0 False
+3 rs:pig Part_Pig_01_SET(Clone) 0 1,1 Deg_0 False
+4 rs:propeller Part_PlanePropeller_01_SET(Clone) 0 3,1 Deg_0 False
+5 rs:tnt Part_TNT_03_SET(Clone) 2 0,4 Deg_0 False
+6 rs:tnt Part_TNT_03_SET(Clone) 2 1,4 Deg_0 False
+7 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -1,1 Deg_0 False
+8 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -1,2 Deg_0 False
+9 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -1,3 Deg_0 False
+10 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 2,4 Deg_0 False
+11 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 2,3 Deg_0 False
+12 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 2,2 Deg_0 False
+13 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 2,1 Deg_0 False
+14 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,1 Deg_0 False
+15 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,1 Deg_0 False
+16 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 -1,4 Deg_0 False
+17 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,4 Deg_0 False
+18 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,4 Deg_0 False
+19 rs:tailplane Part_WoodenTail_01_SET(Clone) 0 -2,4 Deg_0 False
+20 rs:wings Part_WoodenWings_03_SET(Clone) 2 2,5 Deg_0 False
+removed: none
+# flying_v8s_fans_umbrella: random {"s0":-1404715803,"s1":-1777823462,"s2":436384864,"s3":217269876}
+0 rs:engine_big Part_EngineBig_03_SET(Clone) 2 0,1 Deg_0 False
+1 rs:engine_big Part_EngineBig_03_SET(Clone) 2 2,1 Deg_0 False
+2 rs:fan Part_Fan_01_SET(Clone) 0 -1,0 Deg_270 False
+3 rs:fan Part_Fan_01_SET(Clone) 0 3,0 Deg_270 False
+4 rs:fan Part_Fan_01_SET(Clone) 0 -2,1 Deg_180 False
+5 rs:fan Part_Fan_01_SET(Clone) 0 0,0 Deg_270 False
+6 rs:fan Part_Fan_01_SET(Clone) 0 2,0 Deg_270 False
+7 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 -1,1 Deg_0 False
+8 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 0,1 Deg_0 False
+9 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 1,1 Deg_0 False
+10 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 2,1 Deg_0 False
+11 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 3,1 Deg_0 False
+12 rs:pig Part_Pig_01_SET(Clone) 0 3,1 Deg_0 False
+13 rs:powered_umbrella Part_PoweredUmbrella_01_SET(Clone) 0 1,2 Deg_0 False
+14 rs:tnt Part_TNT_03_SET(Clone) 2 1,1 Deg_0 False
+removed: none
+# flying_wings_tnt: random {"s0":1602396538,"s1":1345109854,"s2":-965045303,"s3":-936870348}
+0 rs:engine Part_Engine_03_SET(Clone) 2 3,1 Deg_0 False
+1 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 2,1 Deg_0 False
+2 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 1,1 Deg_0 False
+3 rs:metal_frame Part_MetalFrame_01_SET(Clone) 0 0,1 Deg_0 False
+4 rs:motor_wheel Part_MotorWheel_01_SET(Clone) 0 3,0 Deg_0 False
+5 rs:pig Part_Pig_01_SET(Clone) 0 1,1 Deg_0 False
+6 rs:propeller Part_PlanePropeller_01_SET(Clone) 0 4,1 Deg_0 False
+7 rs:small_wheel Part_SmallWheel_07_SET(Clone) 6 0,0 Deg_0 False
+8 rs:tnt Part_TNT_01_SET(Clone) 0 2,1 Deg_0 False
+9 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 3,1 Deg_0 False
+10 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 3,2 Deg_0 False
+11 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 2,2 Deg_0 False
+12 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,2 Deg_0 False
+13 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,2 Deg_0 False
+14 rs:tailplane Part_WoodenTail_04_SET(Clone) 3 -1,1 Deg_0 False
+15 rs:wings Part_WoodenWings_01_SET(Clone) 0 3,3 Deg_0 False
+removed: none
+## level 1-1
+# part counts: ID level game mode
+none 0 0
+rs:balloon 0 0
+rs:balloons_2 0 0
+rs:balloons_3 0 0
+rs:fan 0 0
+rs:wooden_frame 3 3
+rs:bellows 0 0
+rs:cart_wheel 2 2
+rs:basket 0 0
+rs:sandbag 0 0
+rs:pig 1 1
+rs:sandbag_2 0 0
+rs:sandbag_3 0 0
+rs:propeller 0 0
+rs:wings 0 0
+rs:tailplane 0 0
+rs:engine 0 0
+rs:rocket 0 0
+rs:metal_frame 0 0
+rs:small_wheel 0 0
+rs:metal_wing 0 0
+rs:metal_tail 0 0
+rs:rotor 0 0
+rs:motor_wheel 0 0
+rs:tnt 0 0
+rs:engine_small 0 0
+rs:engine_big 0 0
+rs:normal_wheel 0 0
+rs:spring 0 0
+rs:umbrella 0 0
+rs:rope 0 0
+rs:coke_bottle 0 0
+rs:king_pig 0 0
+rs:red_rocket 0 0
+rs:soda_bottle 0 0
+rs:powered_umbrella 0 0
+rs:egg 0 0
+rs:jet_engine 0 0
+rs:obsolete_wheel 0 0
+rs:spring_boxing_glove 0 0
+rs:sticky_wheel 0 0
+rs:grappling_hook 0 0
+rs:pumpkin 0 0
+rs:kicker 0 0
+rs:gearbox 0 0
+rs:golden_pig 0 0
+rs:point_light 0 0
+rs:spot_light 0 0
+rs:time_bomb 0 0
+# egg required False, pumpkin required False
+# contraption: index ID name skin x,y rotation flipped
+0 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,0 Deg_0 False
+1 rs:pig Part_Pig_01_SET(Clone) 0 0,0 Deg_0 False
+2 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,0 Deg_0 False
+3 rs:egg Part_Egg_01_SET(Clone) 0 1,0 Deg_0 False
+4 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 2,0 Deg_0 False
+5 rs:pumpkin Part_Pumpkin_01_SET(Clone) 0 2,0 Deg_0 False
+6 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 3,0 Deg_0 False
+7 rs:balloon Part_Balloon_01_SET(Clone) 0 3,1 Deg_0 False
+8 rs:cart_wheel Part_CartWheel_01_SET(Clone) 0 0,-1 Deg_0 False
+9 rs:cart_wheel Part_CartWheel_01_SET(Clone) 0 3,-1 Deg_0 False
+# running parts: index ID class x,y
+0 rs:pig Pig 0,0
+1 rs:wooden_frame Frame 0,0
+2 rs:egg Egg 1,0
+3 rs:wooden_frame Frame 1,0
+4 rs:pumpkin Pumpkin 2,0
+5 rs:wooden_frame Frame 2,0
+6 rs:wooden_frame Frame 3,0
+7 rs:balloon Balloon 3,1
+8 rs:cart_wheel CartWheel 0,-1
+9 rs:cart_wheel CartWheel 3,-1
+# required none: egg required False, pumpkin required False
+rs:pig,rs:egg,rs:pumpkin,rs:pig: [rs:pig True 0] [rs:pig,rs:egg True 0] [rs:pig,rs:egg,rs:pumpkin True 0] [rs:pig,rs:egg,rs:pumpkin True 0]
+rs:egg,rs:pumpkin,rs:pig: [rs:egg False 0] [rs:egg,rs:pumpkin False 0] [rs:egg,rs:pumpkin,rs:pig True 0]
+rs:pumpkin,rs:pig,rs:egg: [rs:pumpkin False 0] [rs:pumpkin,rs:pig True 0] [rs:pumpkin,rs:pig,rs:egg True 0]
+rs:wooden_frame,none,rs:balloon,rs:pig: [rs:wooden_frame False 0] [rs:wooden_frame,none False 0] [rs:wooden_frame,none,rs:balloon False 0] [rs:wooden_frame,none,rs:balloon,rs:pig True 0]
+one part: none=none/F rs:balloon=rs:balloon/F rs:balloons_2=rs:balloons_2/F rs:balloons_3=rs:balloons_3/F rs:fan=rs:fan/F rs:wooden_frame=rs:wooden_frame/F rs:bellows=rs:bellows/F rs:cart_wheel=rs:cart_wheel/F rs:basket=rs:basket/F rs:sandbag=rs:sandbag/F rs:pig=rs:pig/T rs:sandbag_2=rs:sandbag_2/F rs:sandbag_3=rs:sandbag_3/F rs:propeller=rs:propeller/F rs:wings=rs:wings/F rs:tailplane=rs:tailplane/F rs:engine=rs:engine/F rs:rocket=rs:rocket/F rs:metal_frame=rs:metal_frame/F rs:small_wheel=rs:small_wheel/F rs:metal_wing=rs:metal_wing/F rs:metal_tail=rs:metal_tail/F rs:rotor=rs:rotor/F rs:motor_wheel=rs:motor_wheel/F rs:tnt=rs:tnt/F rs:engine_small=rs:engine_small/F rs:engine_big=rs:engine_big/F rs:normal_wheel=rs:normal_wheel/F rs:spring=rs:spring/F rs:umbrella=rs:umbrella/F rs:rope=rs:rope/F rs:coke_bottle=rs:coke_bottle/F rs:king_pig=rs:king_pig/F rs:red_rocket=rs:red_rocket/F rs:soda_bottle=rs:soda_bottle/F rs:powered_umbrella=rs:powered_umbrella/F rs:egg=rs:egg/F rs:jet_engine=rs:jet_engine/F rs:obsolete_wheel=rs:obsolete_wheel/F rs:spring_boxing_glove=rs:spring_boxing_glove/F rs:sticky_wheel=rs:sticky_wheel/F rs:grappling_hook=rs:grappling_hook/F rs:pumpkin=rs:pumpkin/F rs:kicker=rs:kicker/F rs:gearbox=rs:gearbox/F rs:golden_pig=rs:golden_pig/F rs:point_light=rs:point_light/F rs:spot_light=rs:spot_light/F rs:time_bomb=rs:time_bomb/F
+# required rs:egg: egg required True, pumpkin required False
+rs:pig,rs:egg,rs:pumpkin,rs:pig: [rs:pig False 2] [rs:pig,rs:egg True 2] [rs:pig,rs:egg,rs:pumpkin True 2] [rs:pig,rs:egg,rs:pumpkin True 2]
+rs:egg,rs:pumpkin,rs:pig: [rs:egg False 0] [rs:egg,rs:pumpkin False 0] [rs:egg,rs:pumpkin,rs:pig True 0]
+rs:pumpkin,rs:pig,rs:egg: [rs:pumpkin False 0] [rs:pumpkin,rs:pig False 2] [rs:pumpkin,rs:pig,rs:egg True 2]
+rs:wooden_frame,none,rs:balloon,rs:pig: [rs:wooden_frame False 0] [rs:wooden_frame,none False 0] [rs:wooden_frame,none,rs:balloon False 0] [rs:wooden_frame,none,rs:balloon,rs:pig False 2]
+one part: none=none/F rs:balloon=rs:balloon/F rs:balloons_2=rs:balloons_2/F rs:balloons_3=rs:balloons_3/F rs:fan=rs:fan/F rs:wooden_frame=rs:wooden_frame/F rs:bellows=rs:bellows/F rs:cart_wheel=rs:cart_wheel/F rs:basket=rs:basket/F rs:sandbag=rs:sandbag/F rs:pig=rs:pig/F rs:sandbag_2=rs:sandbag_2/F rs:sandbag_3=rs:sandbag_3/F rs:propeller=rs:propeller/F rs:wings=rs:wings/F rs:tailplane=rs:tailplane/F rs:engine=rs:engine/F rs:rocket=rs:rocket/F rs:metal_frame=rs:metal_frame/F rs:small_wheel=rs:small_wheel/F rs:metal_wing=rs:metal_wing/F rs:metal_tail=rs:metal_tail/F rs:rotor=rs:rotor/F rs:motor_wheel=rs:motor_wheel/F rs:tnt=rs:tnt/F rs:engine_small=rs:engine_small/F rs:engine_big=rs:engine_big/F rs:normal_wheel=rs:normal_wheel/F rs:spring=rs:spring/F rs:umbrella=rs:umbrella/F rs:rope=rs:rope/F rs:coke_bottle=rs:coke_bottle/F rs:king_pig=rs:king_pig/F rs:red_rocket=rs:red_rocket/F rs:soda_bottle=rs:soda_bottle/F rs:powered_umbrella=rs:powered_umbrella/F rs:egg=rs:egg/F rs:jet_engine=rs:jet_engine/F rs:obsolete_wheel=rs:obsolete_wheel/F rs:spring_boxing_glove=rs:spring_boxing_glove/F rs:sticky_wheel=rs:sticky_wheel/F rs:grappling_hook=rs:grappling_hook/F rs:pumpkin=rs:pumpkin/F rs:kicker=rs:kicker/F rs:gearbox=rs:gearbox/F rs:golden_pig=rs:golden_pig/F rs:point_light=rs:point_light/F rs:spot_light=rs:spot_light/F rs:time_bomb=rs:time_bomb/F
+# required rs:pumpkin: egg required False, pumpkin required True
+rs:pig,rs:egg,rs:pumpkin,rs:pig: [rs:pig False 4] [rs:pig,rs:egg False 4] [rs:pig,rs:egg,rs:pumpkin True 4] [rs:pig,rs:egg,rs:pumpkin True 4]
+rs:egg,rs:pumpkin,rs:pig: [rs:egg False 0] [rs:egg,rs:pumpkin False 0] [rs:egg,rs:pumpkin,rs:pig True 0]
+rs:pumpkin,rs:pig,rs:egg: [rs:pumpkin False 0] [rs:pumpkin,rs:pig True 0] [rs:pumpkin,rs:pig,rs:egg True 0]
+rs:wooden_frame,none,rs:balloon,rs:pig: [rs:wooden_frame False 0] [rs:wooden_frame,none False 0] [rs:wooden_frame,none,rs:balloon False 0] [rs:wooden_frame,none,rs:balloon,rs:pig False 4]
+one part: none=none/F rs:balloon=rs:balloon/F rs:balloons_2=rs:balloons_2/F rs:balloons_3=rs:balloons_3/F rs:fan=rs:fan/F rs:wooden_frame=rs:wooden_frame/F rs:bellows=rs:bellows/F rs:cart_wheel=rs:cart_wheel/F rs:basket=rs:basket/F rs:sandbag=rs:sandbag/F rs:pig=rs:pig/F rs:sandbag_2=rs:sandbag_2/F rs:sandbag_3=rs:sandbag_3/F rs:propeller=rs:propeller/F rs:wings=rs:wings/F rs:tailplane=rs:tailplane/F rs:engine=rs:engine/F rs:rocket=rs:rocket/F rs:metal_frame=rs:metal_frame/F rs:small_wheel=rs:small_wheel/F rs:metal_wing=rs:metal_wing/F rs:metal_tail=rs:metal_tail/F rs:rotor=rs:rotor/F rs:motor_wheel=rs:motor_wheel/F rs:tnt=rs:tnt/F rs:engine_small=rs:engine_small/F rs:engine_big=rs:engine_big/F rs:normal_wheel=rs:normal_wheel/F rs:spring=rs:spring/F rs:umbrella=rs:umbrella/F rs:rope=rs:rope/F rs:coke_bottle=rs:coke_bottle/F rs:king_pig=rs:king_pig/F rs:red_rocket=rs:red_rocket/F rs:soda_bottle=rs:soda_bottle/F rs:powered_umbrella=rs:powered_umbrella/F rs:egg=rs:egg/F rs:jet_engine=rs:jet_engine/F rs:obsolete_wheel=rs:obsolete_wheel/F rs:spring_boxing_glove=rs:spring_boxing_glove/F rs:sticky_wheel=rs:sticky_wheel/F rs:grappling_hook=rs:grappling_hook/F rs:pumpkin=rs:pumpkin/F rs:kicker=rs:kicker/F rs:gearbox=rs:gearbox/F rs:golden_pig=rs:golden_pig/F rs:point_light=rs:point_light/F rs:spot_light=rs:spot_light/F rs:time_bomb=rs:time_bomb/F
+# required rs:egg,rs:pumpkin: egg required True, pumpkin required True
+rs:pig,rs:egg,rs:pumpkin,rs:pig: [rs:pig False 4] [rs:pig,rs:egg True 4] [rs:pig,rs:egg,rs:pumpkin True 4] [rs:pig,rs:egg,rs:pumpkin True 4]
+rs:egg,rs:pumpkin,rs:pig: [rs:egg False 0] [rs:egg,rs:pumpkin False 0] [rs:egg,rs:pumpkin,rs:pig True 0]
+rs:pumpkin,rs:pig,rs:egg: [rs:pumpkin False 0] [rs:pumpkin,rs:pig False 2] [rs:pumpkin,rs:pig,rs:egg True 2]
+rs:wooden_frame,none,rs:balloon,rs:pig: [rs:wooden_frame False 0] [rs:wooden_frame,none False 0] [rs:wooden_frame,none,rs:balloon False 0] [rs:wooden_frame,none,rs:balloon,rs:pig False 4]
+one part: none=none/F rs:balloon=rs:balloon/F rs:balloons_2=rs:balloons_2/F rs:balloons_3=rs:balloons_3/F rs:fan=rs:fan/F rs:wooden_frame=rs:wooden_frame/F rs:bellows=rs:bellows/F rs:cart_wheel=rs:cart_wheel/F rs:basket=rs:basket/F rs:sandbag=rs:sandbag/F rs:pig=rs:pig/F rs:sandbag_2=rs:sandbag_2/F rs:sandbag_3=rs:sandbag_3/F rs:propeller=rs:propeller/F rs:wings=rs:wings/F rs:tailplane=rs:tailplane/F rs:engine=rs:engine/F rs:rocket=rs:rocket/F rs:metal_frame=rs:metal_frame/F rs:small_wheel=rs:small_wheel/F rs:metal_wing=rs:metal_wing/F rs:metal_tail=rs:metal_tail/F rs:rotor=rs:rotor/F rs:motor_wheel=rs:motor_wheel/F rs:tnt=rs:tnt/F rs:engine_small=rs:engine_small/F rs:engine_big=rs:engine_big/F rs:normal_wheel=rs:normal_wheel/F rs:spring=rs:spring/F rs:umbrella=rs:umbrella/F rs:rope=rs:rope/F rs:coke_bottle=rs:coke_bottle/F rs:king_pig=rs:king_pig/F rs:red_rocket=rs:red_rocket/F rs:soda_bottle=rs:soda_bottle/F rs:powered_umbrella=rs:powered_umbrella/F rs:egg=rs:egg/F rs:jet_engine=rs:jet_engine/F rs:obsolete_wheel=rs:obsolete_wheel/F rs:spring_boxing_glove=rs:spring_boxing_glove/F rs:sticky_wheel=rs:sticky_wheel/F rs:grappling_hook=rs:grappling_hook/F rs:pumpkin=rs:pumpkin/F rs:kicker=rs:kicker/F rs:gearbox=rs:gearbox/F rs:golden_pig=rs:golden_pig/F rs:point_light=rs:point_light/F rs:spot_light=rs:spot_light/F rs:time_bomb=rs:time_bomb/F
+# transported: ID
+rs:balloon,rs:wooden_frame,rs:cart_wheel,rs:pig,rs:egg,rs:pumpkin
+# goal trigger: extra target, then part index>the part indices the goal was entered with
+none 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:balloon 0>0+7,1>0+7,2>0+7,3>0+7,4>0+7,5>0+7,6>0+7,7>0+7,8>0+7,9>0+7
+rs:balloons_2 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:balloons_3 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:fan 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:wooden_frame 0>0+1,1>0+1,2>0+1,3>0+1,4>0+1,5>0+1,6>0+1,7>0+1,8>0+1,9>0+1
+rs:bellows 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:cart_wheel 0>0+8,1>0+8,2>0+8,3>0+8,4>0+8,5>0+8,6>0+8,7>0+8,8>0+8,9>0+8
+rs:basket 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:sandbag 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:pig 0>0+0,1>0+0,2>0+0,3>0+0,4>0+0,5>0+0,6>0+0,7>0+0,8>0+0,9>0+0
+rs:sandbag_2 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:sandbag_3 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:propeller 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:wings 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:tailplane 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:engine 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:rocket 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:metal_frame 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:small_wheel 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:metal_wing 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:metal_tail 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:rotor 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:motor_wheel 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:tnt 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:engine_small 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:engine_big 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:normal_wheel 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:spring 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:umbrella 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:rope 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:coke_bottle 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:king_pig 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:red_rocket 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:soda_bottle 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:powered_umbrella 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:egg 0>0+2,1>0+2,2>0+2,3>0+2,4>0+2,5>0+2,6>0+2,7>0+2,8>0+2,9>0+2
+rs:jet_engine 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:obsolete_wheel 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:spring_boxing_glove 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:sticky_wheel 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:grappling_hook 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:pumpkin 0>0+4,1>0+4,2>0+4,3>0+4,4>0+4,5>0+4,6>0+4,7>0+4,8>0+4,9>0+4
+rs:kicker 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:gearbox 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:golden_pig 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:point_light 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:spot_light 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+rs:time_bomb 0>0,1>0,2>0,3>0,4>0,5>0,6>0,7>0,8>0,9>0
+# goal check: target, then part index:reached>the part indices the goal was entered with
+none 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:balloon 0:T>7,1:T>7,2:T>7,3:T>7,4:T>7,5:T>7,6:T>7,7:T>7,8:T>7,9:T>7
+rs:balloons_2 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:balloons_3 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:fan 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:wooden_frame 0:T>1,1:T>1,2:T>1,3:T>1,4:T>1,5:T>1,6:T>1,7:T>1,8:T>1,9:T>1
+rs:bellows 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:cart_wheel 0:T>8,1:T>8,2:T>8,3:T>8,4:T>8,5:T>8,6:T>8,7:T>8,8:T>8,9:T>8
+rs:basket 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:sandbag 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:pig 0:T>0,1:T>0,2:T>0,3:T>0,4:T>0,5:T>0,6:T>0,7:T>0,8:T>0,9:T>0
+rs:sandbag_2 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:sandbag_3 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:propeller 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:wings 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:tailplane 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:engine 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:rocket 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:metal_frame 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:small_wheel 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:metal_wing 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:metal_tail 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:rotor 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:motor_wheel 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:tnt 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:engine_small 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:engine_big 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:normal_wheel 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:spring 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:umbrella 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:rope 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:coke_bottle 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:king_pig 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:red_rocket 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:soda_bottle 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:powered_umbrella 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:egg 0:T>2,1:T>2,2:T>2,3:T>2,4:T>2,5:T>2,6:T>2,7:T>2,8:T>2,9:T>2
+rs:jet_engine 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:obsolete_wheel 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:spring_boxing_glove 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:sticky_wheel 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:grappling_hook 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:pumpkin 0:T>4,1:T>4,2:T>4,3:T>4,4:T>4,5:T>4,6:T>4,7:T>4,8:T>4,9:T>4
+rs:kicker 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:gearbox 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:golden_pig 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:point_light 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:spot_light 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+rs:time_bomb 0:F>none,1:F>none,2:F>none,3:F>none,4:F>none,5:F>none,6:F>none,7:F>none,8:F>none,9:F>none
+# challenges: part transport completed, don't use completed, don't use icon
+none F T threw NullReferenceException
+rs:balloon T F Icon_Balloon_1
+rs:balloons_2 F T Icon_Balloon_2_0
+rs:balloons_3 F T Icon_Balloon_3_0
+rs:fan F T Icon_Fan
+rs:wooden_frame T F Icon_WoodenFrame
+rs:bellows F T Icon_Bellows
+rs:cart_wheel T F Icon_CartWheel
+rs:basket F T threw NullReferenceException
+rs:sandbag F T Icon_Sandbag_1
+rs:pig T F Icon_Pig_01
+rs:sandbag_2 F T Icon_Sandbag_2
+rs:sandbag_3 F T Icon_Sandbag_3
+rs:propeller F T Icon_PlanePropeller
+rs:wings F T Icon_WoodenWings
+rs:tailplane F T Icon_WoodenTail
+rs:engine F T Icon_Engine
+rs:rocket F T Icon_Rocket
+rs:metal_frame F T Icon_MetalFrame
+rs:small_wheel F T Icon_SmallWheel
+rs:metal_wing F T Icon_MetalWings
+rs:metal_tail F T Icon_MetalTail
+rs:rotor F T Icon_Rotor
+rs:motor_wheel F T Icon_MotorWheel
+rs:tnt F T Icon_TNT
+rs:engine_small F T Icon_EngineSmall
+rs:engine_big F T Icon_EngineBig
+rs:normal_wheel F T Icon_NormalWheel
+rs:spring F T Icon_Spring
+rs:umbrella F T Icon_Umbrella
+rs:rope F T Icon_Rope
+rs:coke_bottle F T Icon_CokeBottle
+rs:king_pig F T Icon_KingPig
+rs:red_rocket F T Icon_RocketRed
+rs:soda_bottle F T Icon_SodaBottle
+rs:powered_umbrella F T Icon_PoweredUmbrella
+rs:egg T F Icon_Egg
+rs:jet_engine F T threw NullReferenceException
+rs:obsolete_wheel F T threw NullReferenceException
+rs:spring_boxing_glove F T Icon_SpringBoxingGlove
+rs:sticky_wheel F T Icon_StickyWheel
+rs:grappling_hook F T Icon_GrapplingHook
+rs:pumpkin T F Icon_Pumpkin
+rs:kicker F T Icon_Kicker
+rs:gearbox F T Icon_Gearbox
+rs:golden_pig F T Icon_GoldenPig
+rs:point_light F T Icon_PointLight
+rs:spot_light F T Icon_SpotLight
+rs:time_bomb F T Icon_TimeBomb
+## sandbox S-F
+# part counts: ID level game mode
+none 0 0
+rs:balloon 10 10
+rs:balloons_2 10 10
+rs:balloons_3 10 10
+rs:fan 10 10
+rs:wooden_frame 20 20
+rs:bellows 5 5
+rs:cart_wheel 10 10
+rs:basket 0 0
+rs:sandbag 5 5
+rs:pig 1 1
+rs:sandbag_2 5 5
+rs:sandbag_3 5 5
+rs:propeller 10 10
+rs:wings 10 10
+rs:tailplane 10 10
+rs:engine 10 10
+rs:rocket 13 13
+rs:metal_frame 20 20
+rs:small_wheel 10 10
+rs:metal_wing 10 10
+rs:metal_tail 10 10
+rs:rotor 10 10
+rs:motor_wheel 10 10
+rs:tnt 10 10
+rs:engine_small 10 10
+rs:engine_big 10 10
+rs:normal_wheel 10 10
+rs:spring 12 12
+rs:umbrella 10 10
+rs:rope 10 10
+rs:coke_bottle 10 10
+rs:king_pig 1 1
+rs:red_rocket 10 10
+rs:soda_bottle 10 10
+rs:powered_umbrella 10 10
+rs:egg 1 1
+rs:jet_engine 0 0
+rs:obsolete_wheel 0 0
+rs:spring_boxing_glove 10 10
+rs:sticky_wheel 10 10
+rs:grappling_hook 10 10
+rs:pumpkin 5 5
+rs:kicker 16 16
+rs:gearbox 2 2
+rs:golden_pig 1 1
+rs:point_light 0 0
+rs:spot_light 0 0
+rs:time_bomb 0 0
+# egg required False, pumpkin required False
+# contraption: index ID name skin x,y rotation flipped
+0 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,0 Deg_0 False
+1 rs:pig Part_Pig_01_SET(Clone) 0 0,0 Deg_0 False
+2 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,0 Deg_0 False
+3 rs:rocket Part_Rocket_01_SET(Clone) 0 2,0 Deg_0 False
+4 rs:spring Part_Spring_01_SET(Clone) 0 1,1 Deg_0 False
+5 rs:egg Part_Egg_01_SET(Clone) 0 0,1 Deg_0 False
+6 rs:time_bomb Part_TimeBomb_01_SET(Clone) 0 1,-1 Deg_0 False
+# second slot: index 1, parts 0
+# saved
+<?xml version="1.0" encoding="utf-16"?>
+<ContraptionDataset xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <ContraptionDatasetList>
+    <ContraptionDatasetUnit x="0" y="0" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="0" partType="10" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="0" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="2" y="0" partType="17" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="1" partType="28" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="1" partType="36" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="-1" partType="48" customPartIndex="0" rot="0" flipped="false" />
+  </ContraptionDatasetList>
+</ContraptionDataset>
+# first slot again: index 0
+# contraption: index ID name skin x,y rotation flipped
+0 rs:pig Part_Pig_01_SET(Clone) 0 0,0 Deg_0 False
+1 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,0 Deg_0 False
+2 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,0 Deg_0 False
+3 rs:rocket Part_Rocket_01_SET(Clone) 0 2,0 Deg_0 False
+4 rs:spring Part_Spring_01_SET(Clone) 0 1,1 Deg_0 False
+5 rs:egg Part_Egg_01_SET(Clone) 0 0,1 Deg_0 False
+# build menu: ID use count
+rs:cart_wheel 0
+rs:bellows 0
+rs:normal_wheel 0
+rs:fan 0
+rs:wooden_frame 2
+rs:balloon 0
+rs:balloons_2 0
+rs:balloons_3 0
+rs:sandbag 0
+rs:sandbag_2 0
+rs:sandbag_3 0
+rs:pig 1
+rs:propeller 0
+rs:tailplane 0
+rs:wings 0
+rs:tnt 0
+rs:rocket 1
+rs:metal_frame 0
+rs:small_wheel 0
+rs:metal_wing 0
+rs:metal_tail 0
+rs:rotor 0
+rs:motor_wheel 0
+rs:engine_small 0
+rs:engine 0
+rs:engine_big 0
+rs:spring 1
+rs:umbrella 0
+rs:coke_bottle 0
+rs:soda_bottle 0
+rs:red_rocket 0
+rs:king_pig 0
+rs:powered_umbrella 0
+rs:rope 0
+rs:egg 1
+rs:spring_boxing_glove 0
+rs:sticky_wheel 0
+rs:grappling_hook 0
+rs:pumpkin 0
+rs:kicker 0
+rs:gearbox 0
+rs:golden_pig 0
+# saved
+<?xml version="1.0" encoding="utf-16"?>
+<ContraptionDataset xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <ContraptionDatasetList>
+    <ContraptionDatasetUnit x="0" y="0" partType="10" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="0" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="0" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="2" y="0" partType="17" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="1" partType="28" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="1" partType="36" customPartIndex="0" rot="0" flipped="false" />
+  </ContraptionDatasetList>
+</ContraptionDataset>
+## cake race R-1
+# favourite rs:cart_wheel Part_CartWheel_02_SET 1
+# part counts: ID level game mode
+none 0 0
+rs:balloon 1 1
+rs:balloons_2 0 0
+rs:balloons_3 0 0
+rs:fan 0 0
+rs:wooden_frame 0 0
+rs:bellows 0 0
+rs:cart_wheel 1 1
+rs:basket 0 0
+rs:sandbag 0 0
+rs:pig 1 1
+rs:sandbag_2 0 0
+rs:sandbag_3 0 0
+rs:propeller 0 0
+rs:wings 0 0
+rs:tailplane 0 0
+rs:engine 1 1
+rs:rocket 0 0
+rs:metal_frame 4 4
+rs:small_wheel 0 0
+rs:metal_wing 0 0
+rs:metal_tail 0 0
+rs:rotor 0 0
+rs:motor_wheel 1 1
+rs:tnt 0 0
+rs:engine_small 0 0
+rs:engine_big 0 0
+rs:normal_wheel 1 1
+rs:spring 0 0
+rs:umbrella 0 0
+rs:rope 0 0
+rs:coke_bottle 1 1
+rs:king_pig 0 0
+rs:red_rocket 0 0
+rs:soda_bottle 0 0
+rs:powered_umbrella 1 1
+rs:egg 0 0
+rs:jet_engine 0 0
+rs:obsolete_wheel 0 0
+rs:spring_boxing_glove 1 1
+rs:sticky_wheel 0 0
+rs:grappling_hook 0 0
+rs:pumpkin 0 0
+rs:kicker 0 0
+rs:gearbox 0 0
+rs:golden_pig 0 0
+rs:point_light 0 0
+rs:spot_light 0 0
+rs:time_bomb 1 1
+# egg required False, pumpkin required False
+# race parts: ID count
+rs:pig 1
+rs:metal_frame 4
+rs:engine 1
+rs:motor_wheel 1
+rs:time_bomb 1
+rs:spring_boxing_glove 1
+rs:normal_wheel 1
+rs:coke_bottle 1
+rs:powered_umbrella 1
+rs:balloon 1
+rs:cart_wheel 1
+# contraption: index ID name skin x,y rotation flipped
+0 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,0 Deg_0 False
+1 rs:pig Part_Pig_01_SET(Clone) 0 0,0 Deg_0 False
+2 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,0 Deg_0 False
+# placed Part_CartWheel_02_SET: hearts 0,0,0,1
+# has the favourite: True
+# contraption: index ID name skin x,y rotation flipped
+0 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,0 Deg_0 False
+1 rs:pig Part_Pig_01_SET(Clone) 0 0,0 Deg_0 False
+2 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,0 Deg_0 False
+# placed Part_CartWheel_01_SET: hearts 0,0,0,0
+# has the favourite: False
+# favourite rs:balloon Part_Balloon_02_SET 1
+# part counts: ID level game mode
+none 0 0
+rs:balloon 1 1
+rs:balloons_2 0 0
+rs:balloons_3 0 0
+rs:fan 0 0
+rs:wooden_frame 0 0
+rs:bellows 0 0
+rs:cart_wheel 0 0
+rs:basket 0 0
+rs:sandbag 0 0
+rs:pig 1 1
+rs:sandbag_2 0 0
+rs:sandbag_3 0 0
+rs:propeller 0 0
+rs:wings 0 0
+rs:tailplane 0 0
+rs:engine 1 1
+rs:rocket 0 0
+rs:metal_frame 4 4
+rs:small_wheel 0 0
+rs:metal_wing 0 0
+rs:metal_tail 0 0
+rs:rotor 0 0
+rs:motor_wheel 1 1
+rs:tnt 0 0
+rs:engine_small 0 0
+rs:engine_big 0 0
+rs:normal_wheel 1 1
+rs:spring 0 0
+rs:umbrella 0 0
+rs:rope 0 0
+rs:coke_bottle 1 1
+rs:king_pig 0 0
+rs:red_rocket 0 0
+rs:soda_bottle 0 0
+rs:powered_umbrella 1 1
+rs:egg 0 0
+rs:jet_engine 0 0
+rs:obsolete_wheel 0 0
+rs:spring_boxing_glove 1 1
+rs:sticky_wheel 0 0
+rs:grappling_hook 0 0
+rs:pumpkin 0 0
+rs:kicker 0 0
+rs:gearbox 0 0
+rs:golden_pig 0 0
+rs:point_light 0 0
+rs:spot_light 0 0
+rs:time_bomb 1 1
+# egg required False, pumpkin required False
+# race parts: ID count
+rs:pig 1
+rs:metal_frame 4
+rs:engine 1
+rs:motor_wheel 1
+rs:time_bomb 1
+rs:spring_boxing_glove 1
+rs:normal_wheel 1
+rs:coke_bottle 1
+rs:powered_umbrella 1
+rs:balloon 1
+# contraption: index ID name skin x,y rotation flipped
+0 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,0 Deg_0 False
+1 rs:pig Part_Pig_01_SET(Clone) 0 0,0 Deg_0 False
+2 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,0 Deg_0 False
+# placed Part_Balloon_02_SET: hearts 0,0,0,0
+# has the favourite: True
+# contraption: index ID name skin x,y rotation flipped
+0 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 0,0 Deg_0 False
+1 rs:pig Part_Pig_01_SET(Clone) 0 0,0 Deg_0 False
+2 rs:wooden_frame Part_WoodenFrame_01_SET(Clone) 0 1,0 Deg_0 False
+# placed Part_Balloon_01_SET: hearts 0,0,0,0
+# has the favourite: False

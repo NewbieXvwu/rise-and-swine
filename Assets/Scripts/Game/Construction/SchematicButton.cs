@@ -65,6 +65,14 @@ namespace RiseAndSwine.Construction
 						selectedSlotSprites.Add(transform2);
 						transform2.GetComponent<Renderer>().enabled = false;
 					}
+					else
+					{
+						Debug.LogError("SchematicButton: " + transform.name + " has no SlotSelected child", this);
+					}
+				}
+				else
+				{
+					Debug.LogError($"SchematicButton: no Slot{i + 1:00} child", this);
 				}
 			}
 			if (!GameProgress.HasKey(SchematicButton.LastLoadedSlotKey, GameProgress.Location.Local, null))
@@ -86,7 +94,7 @@ namespace RiseAndSwine.Construction
 					toggleList[i].transform.position = origPositions[i];
 				}
 			}
-			EventManager.Connect(new EventManager.OnEvent<UIEvent>(OnReceivedEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<UIEvent>(OnReceivedEvent));
 		}
 
 		private void OnDisable()

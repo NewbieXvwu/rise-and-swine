@@ -11,18 +11,18 @@ namespace RiseAndSwine.Menus
 		{
 			get
 			{
-				return GameProgress.GetInt("LastDessertCount", 0, GameProgress.Location.Local, null);
+				return GameProgress.GetInt(ProgressKeys.LastDessertCount, 0, GameProgress.Location.Local, null);
 			}
 			set
 			{
-				GameProgress.SetInt("LastDessertCount", value, GameProgress.Location.Local);
+				GameProgress.SetInt(ProgressKeys.LastDessertCount, value, GameProgress.Location.Local);
 			}
 		}
 
 		protected override void ButtonAwake()
 		{
 			CheckWiggle();
-			EventManager.Connect(new EventManager.OnEvent<UIEvent>(OnUIEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<UIEvent>(OnUIEvent));
 		}
 
 		private void OnDestroy()
@@ -32,8 +32,8 @@ namespace RiseAndSwine.Menus
 
 		private void CheckWiggle()
 		{
-			bool chiefPigExploded = GameProgress.GetBool("ChiefPigExploded", false, GameProgress.Location.Local, null);
-			bool kingPigVisited = GameProgress.GetBool("Kingpig_Visited", false, GameProgress.Location.Local, null);
+			bool chiefPigExploded = GameProgress.GetBool(ProgressKeys.ChiefPigExploded, false, GameProgress.Location.Local, null);
+			bool kingPigVisited = GameProgress.GetBool(ProgressKeys.KingPigVisited, false, GameProgress.Location.Local, null);
 			if (!Singleton<BuildCustomizationLoader>.Instance.IsChina)
 			{
 				gameObject.SetActive(chiefPigExploded);
@@ -79,7 +79,7 @@ namespace RiseAndSwine.Menus
 
 		protected override void OnActivate()
 		{
-			GameProgress.SetBool("Kingpig_Visited", true, GameProgress.Location.Local);
+			GameProgress.SetBool(ProgressKeys.KingPigVisited, true, GameProgress.Location.Local);
 			Singleton<GameManager>.Instance.LoadKingPigFeed(false);
 		}
 

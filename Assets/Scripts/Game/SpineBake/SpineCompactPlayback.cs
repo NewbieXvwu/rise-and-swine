@@ -1,4 +1,4 @@
-﻿using RiseAndSwine.Core;
+﻿using System;
 using UnityEngine;
 
 namespace RiseAndSwine.SpineBake
@@ -19,11 +19,15 @@ namespace RiseAndSwine.SpineBake
 	[RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 	public sealed class SpineCompactPlayback : MonoBehaviour
 	{
+		/// <summary>Which clock advances the playback: game time, or GameTime.RealTimeDelta.</summary>
 		public enum TimeSource
 		{
 			Scaled,
 			RealTime
 		}
+
+		/// <summary>GameTime.RealTimeDelta, which GameTime sets here when Play mode starts (subsystem registration, before any Update): the game uses SpineBake, not the other way round.</summary>
+		internal static Func<float> RealTimeDelta { get; set; }
 
 		[SerializeField]
 		private TextAsset m_Clip;
@@ -182,7 +186,7 @@ namespace RiseAndSwine.SpineBake
 		{
 			if (Application.isPlaying)
 			{
-				Update(m_TimeSource == TimeSource.RealTime ? GameTime.RealTimeDelta : UnityEngine.Time.deltaTime);
+				Update(m_TimeSource == TimeSource.RealTime ? RealTimeDelta() : UnityEngine.Time.deltaTime);
 			}
 		}
 

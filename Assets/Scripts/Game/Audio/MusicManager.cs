@@ -14,8 +14,12 @@ namespace RiseAndSwine.Audio
 		private void Awake()
 		{
 			DontDestroyOnLoad(this);
-			EventManager.Connect(new EventManager.OnEvent<LoadLevelEvent>(ReceiveLoadingLevelEvent));
-			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChanged));
+			// No Disconnect: the SingletonSpawner makes one MusicManager per session
+			// and it lives until the session ends, so the owner changes nothing in
+			// play. It only stops a GameStateChanged sent during the final teardown
+			// from reaching it after Unity has destroyed it, a call that did nothing.
+			EventManager.Connect(this, new EventManager.OnEvent<LoadLevelEvent>(ReceiveLoadingLevelEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChanged));
 			m_globalMusicVolume = UserSettings.GetFloat(SettingsKeys.MusicVolume, 1f);
 			GraphicsOptions.Changed += HandleOptionsChanged;
 		}
@@ -52,7 +56,7 @@ namespace RiseAndSwine.Audio
 		{
 			for (int i = 0; i < m_requestedMusic.Count; i++)
 			{
-				if (Time.time >= m_requestedMusic[i].time)
+				if (Time.time >= m_requestedMusic[i].Time)
 				{
 					StartMusic(m_requestedMusic[i]);
 					m_requestedMusic.RemoveAt(i);
@@ -76,17 +80,18 @@ namespace RiseAndSwine.Audio
 		private void StartMusic(MusicChange data)
 		{
 			m_fadingOutMusic = false;
-			if (m_music != null && m_musicPrefab != data.music.gameObject)
+			if (m_music != null && m_musicPrefab != data.Music.gameObject)
 			{
 				StopMusic();
 			}
 			if (m_music == null)
 			{
-				m_music = Singleton<AudioManager>.Instance.SpawnMusic(data.music);
-				m_musicPrefab = data.music.gameObject;
+				m_music = Singleton<AudioManager>.Instance.SpawnMusic(data.Music);
+				m_musicPrefab = data.Music.gameObject;
 				m_musicPrefabInstanceID = m_musicPrefab.GetEntityId();
 				float resumeTime;
-				if (data.option == MusicManager.MusicStartOption.StartFromPreviousPosition && m_musicPositions.TryGetValue(m_musicPrefabInstanceID, out resumeTime))
+				// No position saved for this music: it starts from the beginning.
+				if (data.Option == MusicManager.MusicStartOption.StartFromPreviousPosition && m_musicPositions.TryGetValue(m_musicPrefabInstanceID, out resumeTime))
 				{
 					AudioOutput.SetTime(m_music.GetComponent<AudioSource>(), resumeTime);
 				}
@@ -266,11 +271,11 @@ namespace RiseAndSwine.Audio
 
 		private void CheckNativeMusicPlayer()
 		{
-			bool wasPlaying = MusicManager.m_isNativeMusicPlaying;
-			MusicManager.m_isNativeMusicPlaying = MusicManager.IsNativeMusicPlaying();
-			if (wasPlaying != MusicManager.m_isNativeMusicPlaying)
+			bool wasPlaying = MusicManager.s_isNativeMusicPlaying;
+			MusicManager.s_isNativeMusicPlaying = MusicManager.IsNativeMusicPlaying();
+			if (wasPlaying != MusicManager.s_isNativeMusicPlaying)
 			{
-				NativeMusicStateChanged(MusicManager.m_isNativeMusicPlaying);
+				NativeMusicStateChanged(MusicManager.s_isNativeMusicPlaying);
 			}
 		}
 
@@ -345,10 +350,10 @@ namespace RiseAndSwine.Audio
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			MusicManager.m_isNativeMusicPlaying = false;
+			MusicManager.s_isNativeMusicPlaying = false;
 		}
 
-		private static bool m_isNativeMusicPlaying;
+		private static bool s_isNativeMusicPlaying;
 
 		public enum MusicStartOption
 		{
@@ -360,19 +365,19 @@ namespace RiseAndSwine.Audio
 		{
 			public MusicChange(float time, AudioSource music, float fadeInTime, MusicStartOption option)
 			{
-				this.time = time;
-				this.music = music;
-				this.fadeInTime = fadeInTime;
-				this.option = option;
+				Time = time;
+				Music = music;
+				FadeInTime = fadeInTime;
+				Option = option;
 			}
 
-			public float time;
+			public float Time;
 
-			public AudioSource music;
+			public AudioSource Music;
 
-			public float fadeInTime;
+			public float FadeInTime;
 
-			public MusicStartOption option;
+			public MusicStartOption Option;
 		}
 	}
 }

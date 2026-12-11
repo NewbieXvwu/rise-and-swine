@@ -18,10 +18,24 @@ internal static class IlProof
 {
 	public static int Run(string basePath, string headPath, string? dumpDir, List<string> search, bool localNames = false,
 		List<FormatShared.MemberRename>? memberRenames = null, IReadOnlyCollection<string>? skipBodies = null,
-		bool generatedNames = false, IlNamespaces.Map? namespaceMap = null)
+		bool generatedNames = false, IlNamespaces.Map? namespaceMap = null, bool partialSplit = false, List<IlMoves.Move>? memberMoves = null,
+		IReadOnlyCollection<string>? dropAttributes = null)
 	{
 		List<string> a, b;
+		if (dropAttributes is { Count: > 0 } && (namespaceMap != null || memberRenames != null))
+			throw new ArgumentException("--drop-attribute goes with a plain comparison, not with --namespace-map or --member-renames");
+		// --drop-attribute: custom attributes of these types are left out of
+		// both dumps (H3c deletes every [FormerlySerializedAs]).
+		Func<ICustomAttributeProvider, CustomAttribute, bool>? drop = dropAttributes is { Count: > 0 }
+			? (_, attribute) => dropAttributes.Contains(attribute.AttributeType.FullName)
+			: null;
 		var renamed = "";
+		if (partialSplit || memberMoves != null)
+		{
+			if (namespaceMap != null || memberRenames != null || generatedNames || skipBodies is { Count: > 0 } || drop != null)
+				throw new ArgumentException("--partial-split and --member-moves are proofs of their own; run them without the other mappings");
+			return IlLayout.Run(basePath, headPath, dumpDir, search, localNames, memberMoves);
+		}
 		if (namespaceMap != null && (memberRenames != null || generatedNames || skipBodies is { Count: > 0 }))
 			throw new ArgumentException("--namespace-map is a proof of its own; run it without the other mappings");
 		if (memberRenames != null && skipBodies is { Count: > 0 })
@@ -61,8 +75,8 @@ internal static class IlProof
 				baseNames = pairing.Base;
 				headNames = pairing.Head;
 			}
-			a = Dump(basePath, search, localNames, skipBodies: skipBodies, generatedMap: baseNames);
-			b = Dump(headPath, search, localNames, skipBodies: skipBodies, generatedMap: headNames);
+			a = Dump(basePath, search, localNames, skipAttribute: drop, skipBodies: skipBodies, generatedMap: baseNames);
+			b = Dump(headPath, search, localNames, skipAttribute: drop, skipBodies: skipBodies, generatedMap: headNames);
 		}
 		else
 		{
@@ -137,10 +151,26 @@ internal static class IlProof
 	[ThreadStatic]
 	private static string? s_thisAssembly;
 
+	// Set while a build is dumped for the assembly split (IlSplit): the names
+	// of the split assembly and of the assemblies it splits into, whose types
+	// are written with the scope "<split>", and whether the module being
+	// dumped is one of them (its own types are then "<split>" too, not "this").
+	[ThreadStatic]
+	internal static HashSet<string>? s_splitNames;
+
+	[ThreadStatic]
+	internal static bool s_splitThis;
+
 	// Set while either side of a namespace pass is dumped: types are dumped in
 	// name order, followed by the decoded MonoScript table.
 	[ThreadStatic]
 	private static List<string>? s_monoScript;
+
+	// Set while either side of a partial split or member move is dumped
+	// (IlLayout): methods, properties and events compared as sets, fields in
+	// order, nested types by name.
+	[ThreadStatic]
+	private static IlLayout.State? s_layout;
 
 	// With localNames, the fields the compiler names after locals are compared
 	// without those names: locals hoisted into an iterator or async state
@@ -153,7 +183,7 @@ internal static class IlProof
 	public static List<string> Dump(string path, List<string> search, bool localNames = false, Action<ModuleDefinition>? transform = null,
 		Func<ICustomAttributeProvider, CustomAttribute, bool>? skipAttribute = null, IReadOnlyCollection<string>? skipBodies = null,
 		GeneratedNames.Map? generatedMap = null, IlNamespaces.Map? namespaceMap = null, bool mapBase = true, List<string>? problems = null,
-		Action<int>? moved = null, List<string>? order = null)
+		Action<int>? moved = null, List<string>? order = null, IlLayout.State? layout = null)
 	{
 		using var resolver = namespaceMap != null ? new IlNamespaces.ReferenceResolver(search) : new DefaultAssemblyResolver();
 		foreach (var directory in search)
@@ -165,14 +195,25 @@ internal static class IlProof
 		s_skipAttribute = skipAttribute;
 		s_skipBodies = skipBodies == null ? null : new HashSet<string>(skipBodies, StringComparer.Ordinal);
 		s_generatedMap = generatedMap;
+		s_layout = layout;
+		if (layout != null)
+		{
+			problems ??= new List<string>();
+			layout.MonoScript = IlNamespaces.DecodeMonoScript(assembly.MainModule, problems);
+			layout.UnityObjects = IlLayout.UnityObjectEntries(assembly.MainModule);
+			layout.Tail = IlNamespaces.FactoryRegistrations(assembly.MainModule, null, Name, problems);
+			layout.Tail.Add(IlNamespaces.CallerInfo(assembly.MainModule, unityOnly: true));
+			order?.AddRange(assembly.MainModule.Types.Where(t => !layout.NewTypes.Contains(t.FullName)).Select(t => Name(t)));
+		}
 		if (namespaceMap != null)
 		{
+			var unnested = mapBase ? IlNamespaces.Unnest(assembly.MainModule, namespaceMap, problems ?? new List<string>()) : 0;
 			s_monoScript = IlNamespaces.MonoScript(assembly.MainModule, mapBase ? namespaceMap : null, problems ?? new List<string>());
 			s_thisAssembly = assembly.Name.Name;
 			if (mapBase)
 			{
 				s_typeMap = namespaceMap.Types;
-				moved?.Invoke(assembly.MainModule.Types.Count(t => s_typeMap.ContainsKey((s_thisAssembly, t.FullName))));
+				moved?.Invoke(unnested + assembly.MainModule.Types.Count(t => s_typeMap.ContainsKey((s_thisAssembly, t.FullName))));
 			}
 			order?.AddRange(assembly.MainModule.Types.Select(t => Name(t)));
 			s_monoScript.AddRange(IlNamespaces.FactoryRegistrations(assembly.MainModule, mapBase ? namespaceMap : null, Name,
@@ -197,6 +238,7 @@ internal static class IlProof
 			s_typeMap = null;
 			s_thisAssembly = null;
 			s_monoScript = null;
+			s_layout = null;
 		}
 	}
 
@@ -224,6 +266,7 @@ internal static class IlProof
 	}
 
 	private static string FieldName(TypeReference declaringType, string name) =>
+		s_generatedMap != null && s_generatedMap.Fields.TryGetValue(declaringType.GetElementType().FullName + "::" + name, out var cache) ? cache :
 		s_typeMap != null ? IlNamespaces.MapDisplayNames(name, s_typeMap, member: true) :
 		s_localFields != null && s_localFields.TryGetValue((declaringType.GetElementType().FullName, name), out var normalized) ? normalized : name;
 
@@ -238,26 +281,29 @@ internal static class IlProof
 		AddAttributes(lines, "", module);
 		// The compiler lists references in the order the code first uses them,
 		// which moved sources change: a namespace pass compares them as a set.
+		var sorted = s_monoScript != null || s_layout != null;
 		var references = module.AssemblyReferences.Select(r => $"assemblyref {r.FullName} {r.Attributes}");
-		lines.AddRange(s_monoScript == null ? references : references.OrderBy(r => r, StringComparer.Ordinal));
+		lines.AddRange(sorted ? references.OrderBy(r => r, StringComparer.Ordinal) : references);
 		var modules = module.ModuleReferences.Select(r => $"moduleref {r.Name}");
-		lines.AddRange(s_monoScript == null ? modules : modules.OrderBy(r => r, StringComparer.Ordinal));
+		lines.AddRange(sorted ? modules.OrderBy(r => r, StringComparer.Ordinal) : modules);
 		foreach (var exported in module.ExportedTypes)
 			lines.Add($"exported {exported.FullName} {exported.Attributes} from {Scope(exported.Scope)}");
 		foreach (var resource in module.Resources)
+			lines.Add(ResourceLine(resource));
+		if (s_layout != null)
 		{
-			var detail = resource switch
-			{
-				EmbeddedResource embedded => Convert.ToHexString(SHA256.HashData(embedded.GetResourceData())),
-				LinkedResource linked => "file " + linked.File,
-				AssemblyLinkedResource linked => "assembly " + linked.Assembly.FullName,
-				_ => "",
-			};
-			lines.Add($"resource {resource.Name} {resource.ResourceType} {resource.Attributes} {detail}");
+			// Top-level types in definition order, a type the head adds (a
+			// member move's new type) after them by name.
+			foreach (var type in module.Types.Where(t => !s_layout.NewTypes.Contains(t.FullName)))
+				AddTypeTree(lines, type);
+			foreach (var type in module.Types.Where(t => s_layout.NewTypes.Contains(t.FullName)).OrderBy(t => Name(t), StringComparer.Ordinal))
+				AddTypeTree(lines, type);
+			lines.AddRange(s_layout.Tail);
+			return lines;
 		}
 		if (s_monoScript == null)
 		{
-			foreach (var type in module.GetTypes())
+			foreach (var type in s_generatedMap == null ? module.GetTypes() : module.Types.SelectMany(InGeneratedOrder))
 				AddType(lines, type);
 			return lines;
 		}
@@ -270,50 +316,123 @@ internal static class IlProof
 		return lines;
 	}
 
+	// With --generated-names, the compiler's ordinals must not order anything
+	// either: Roslyn lists a type's generated nested types by name, so an
+	// ordinal that goes from `<>c__DisplayClass9_0` to `10_0` moves the closure
+	// behind the others. A type is followed by its other nested types in
+	// metadata order, then by its paired generated types in their canonical
+	// order, each with its own nested types the same way.
+	private static IEnumerable<TypeDefinition> InGeneratedOrder(TypeDefinition type)
+	{
+		yield return type;
+		var nested = type.NestedTypes
+			.Select((t, i) => (Type: t, Index: s_generatedMap!.Types.TryGetValue(t.FullName, out var canonical) ? int.MaxValue / 2 + CanonicalIndex(canonical) : i))
+			.OrderBy(n => n.Index);
+		foreach (var (inner, _) in nested)
+			foreach (var nestedType in InGeneratedOrder(inner))
+				yield return nestedType;
+	}
+
+	private static int CanonicalIndex(string canonical) =>
+		int.Parse(canonical[(canonical.LastIndexOf('#') + 1)..], CultureInfo.InvariantCulture);
+
 	// A type and its nested types, in the order Cecil's GetTypes lists them.
-	private static IEnumerable<TypeDefinition> WithNested(TypeDefinition type)
+	internal static IEnumerable<TypeDefinition> WithNested(TypeDefinition type)
 	{
 		yield return type;
 		foreach (var nested in type.NestedTypes.SelectMany(WithNested))
 			yield return nested;
 	}
 
-	private static void AddType(List<string> lines, TypeDefinition type)
+	// A type and its nested types, which a partial split may declare in
+	// another order (a part's types come with the file), by name.
+	private static void AddTypeTree(List<string> lines, TypeDefinition type)
 	{
-		lines.Add($"type {Name(type)} {type.Attributes} base={(type.BaseType == null ? "-" : Name(type.BaseType))} pack={type.PackingSize} size={type.ClassSize}");
-		AddGenericParameters(lines, "  ", type);
-		foreach (var implementation in type.Interfaces)
+		AddType(lines, type);
+		foreach (var nested in type.NestedTypes.OrderBy(t => Name(t), StringComparer.Ordinal))
+			AddTypeTree(lines, nested);
+	}
+
+	private static bool IsCompilerGenerated(TypeDefinition type) =>
+		type.Name.StartsWith('<') && type.CustomAttributes.Any(a => a.AttributeType.FullName == "System.Runtime.CompilerServices.CompilerGeneratedAttribute");
+
+	// A resource with its contents (an embedded one's SHA-256), so a changed
+	// resource is a difference even where its name and type are the same.
+	internal static string ResourceLine(Resource resource)
+	{
+		var detail = resource switch
 		{
-			lines.Add($"  implements {Name(implementation.InterfaceType)}");
-			AddAttributes(lines, "    ", implementation);
+			EmbeddedResource embedded => Convert.ToHexString(SHA256.HashData(embedded.GetResourceData())),
+			LinkedResource linked => "file " + linked.File,
+			AssemblyLinkedResource linked => "assembly " + linked.Assembly.FullName,
+			_ => "",
+		};
+		return $"resource {resource.Name} {resource.ResourceType} {resource.Attributes} {detail}";
+	}
+
+	internal static void AddType(List<string> lines, TypeDefinition type)
+	{
+		if (s_layout != null && s_layout.NewTypes.Contains(type.FullName))
+			lines.Add($"type {Name(type)} (new in the head: its declaration is not compared)");
+		else
+		{
+			lines.Add($"type {Name(type)} {type.Attributes} base={(type.BaseType == null ? "-" : Name(type.BaseType))} pack={type.PackingSize} size={type.ClassSize}");
+			AddGenericParameters(lines, "  ", type);
+			foreach (var implementation in type.Interfaces)
+			{
+				lines.Add($"  implements {Name(implementation.InterfaceType)}");
+				AddAttributes(lines, "    ", implementation);
+			}
+			AddAttributes(lines, "  ", type);
+			AddSecurity(lines, "  ", type);
 		}
-		AddAttributes(lines, "  ", type);
-		AddSecurity(lines, "  ", type);
-		foreach (var field in type.Fields)
+		// With a layout, fields stay in order (their order is the type's
+		// layout and what Unity serializes), except in a compiler-generated
+		// type, where it is the order the compiler met the code that needed
+		// them (the lambda caches of `<>c`, <PrivateImplementationDetails>).
+		var fields = type.Fields.Select(field => Block(block =>
 		{
 			var constant = field.HasConstant ? " = " + Value(field.Constant) : "";
 			var data = field.InitialValue is { Length: > 0 } initial ? " data=" + Convert.ToHexString(initial) : "";
 			var offset = field.HasLayoutInfo ? $" offset={field.Offset}" : "";
 			var rva = field.RVA != 0 ? " rva" : "";
-			lines.Add($"  field {field.Attributes} {Name(field.FieldType)} {FieldName(type, field.Name)}{constant}{data}{offset}{rva}{Marshal(field)}");
-			AddAttributes(lines, "    ", field);
-		}
-		foreach (var property in type.Properties)
+			block.Add($"  field {field.Attributes} {Name(field.FieldType)} {FieldName(type, field.Name)}{constant}{data}{offset}{rva}{Marshal(field)}");
+			AddAttributes(block, "    ", field);
+		}));
+		AddBlocks(lines, fields, s_layout != null && IsCompilerGenerated(type));
+		AddBlocks(lines, type.Properties.Select(property => Block(block =>
 		{
 			var parameters = string.Join(", ", property.Parameters.Select(p => Name(p.ParameterType)));
-			lines.Add($"  property {property.Attributes} {(property.HasThis ? "instance " : "")}{Name(property.PropertyType)} {Member(property.Name)}[{parameters}] "
+			block.Add($"  property {property.Attributes} {(property.HasThis ? "instance " : "")}{Name(property.PropertyType)} {Member(property.Name)}[{parameters}] "
 				+ $"get={Short(property.GetMethod)} set={Short(property.SetMethod)} other=[{string.Join(", ", property.OtherMethods.Select(Short))}]"
 				+ (property.HasConstant ? " = " + Value(property.Constant) : ""));
-			AddAttributes(lines, "    ", property);
-		}
-		foreach (var e in type.Events)
+			AddAttributes(block, "    ", property);
+		})), s_layout != null);
+		AddBlocks(lines, type.Events.Select(e => Block(block =>
 		{
-			lines.Add($"  event {e.Attributes} {Name(e.EventType)} {Member(e.Name)} add={Short(e.AddMethod)} remove={Short(e.RemoveMethod)} "
+			block.Add($"  event {e.Attributes} {Name(e.EventType)} {Member(e.Name)} add={Short(e.AddMethod)} remove={Short(e.RemoveMethod)} "
 				+ $"raise={Short(e.InvokeMethod)} other=[{string.Join(", ", e.OtherMethods.Select(Short))}]");
-			AddAttributes(lines, "    ", e);
-		}
-		foreach (var method in type.Methods)
-			AddMethod(lines, method);
+			AddAttributes(block, "    ", e);
+		})), s_layout != null);
+		AddBlocks(lines, type.Methods.Select(method => Block(block => AddMethod(block, method))), s_layout != null);
+	}
+
+	private static List<string> Block(Action<List<string>> add)
+	{
+		var block = new List<string>();
+		add(block);
+		return block;
+	}
+
+	// The members' lines, in metadata order or sorted by their whole text
+	// (a member's first line names it with its signature).
+	private static void AddBlocks(List<string> lines, IEnumerable<List<string>> blocks, bool sorted)
+	{
+		var list = blocks.ToList();
+		if (sorted)
+			list.Sort((x, y) => string.CompareOrdinal(string.Join("\n", x), string.Join("\n", y)));
+		foreach (var block in list)
+			lines.AddRange(block);
 	}
 
 	private static string Short(MethodReference? method) => method == null ? "-" : Name(method);
@@ -350,7 +469,11 @@ internal static class IlProof
 			return;
 		}
 		var body = method.Body;
-		lines.Add($"    body maxstack={body.MaxStackSize} initlocals={body.InitLocals} size={body.CodeSize}");
+		// The namespace and layout proofs rewrite a few generated bodies (the
+		// MonoScript table's, the factory registrations'), so the size is
+		// that of the code dumped; for any other body it is the same number.
+		var size = s_monoScript != null || s_layout != null ? body.Instructions.Sum(i => i.GetSize()) : body.CodeSize;
+		lines.Add($"    body maxstack={body.MaxStackSize} initlocals={body.InitLocals} size={size}");
 		foreach (var local in body.Variables)
 			lines.Add($"      local {local.Index} {Name(local.VariableType)}");
 		foreach (var instruction in body.Instructions)
@@ -381,9 +504,11 @@ internal static class IlProof
 
 	// Where a type comes from: its assembly (with version and key), a module of
 	// this assembly, or "this" for the module being dumped.
-	private static string Scope(IMetadataScope? scope) => scope switch
+	internal static string Scope(IMetadataScope? scope) => scope switch
 	{
+		AssemblyNameReference assembly when s_splitNames != null && s_splitNames.Contains(assembly.Name) => IlSplit.Marker,
 		AssemblyNameReference assembly => assembly.FullName,
+		ModuleDefinition when s_splitThis => IlSplit.Marker,
 		ModuleDefinition => "this",
 		ModuleReference module => "module " + module.Name,
 		null => "?",
@@ -447,16 +572,25 @@ internal static class IlProof
 		return $" marshal({info.NativeType}{detail})";
 	}
 
-	private static void AddSecurity(List<string> lines, string indent, ISecurityDeclarationProvider provider)
+	internal static void AddSecurity(List<string> lines, string indent, ISecurityDeclarationProvider provider)
 	{
 		if (!provider.HasSecurityDeclarations)
 			return;
 		foreach (var declaration in provider.SecurityDeclarations)
 		{
-			var blob = declaration.HasSecurityAttributes
-				? string.Join("; ", declaration.SecurityAttributes.Select(a => Name(a.AttributeType) + "("
-					+ string.Join(", ", a.Fields.Concat(a.Properties).Select(n => $"{n.Name}={Argument(n.Argument)}")) + ")"))
-				: Convert.ToHexString(declaration.GetBlob());
+			string blob;
+			if (!declaration.HasSecurityAttributes)
+				blob = Convert.ToHexString(declaration.GetBlob());
+			else
+			{
+				// Named arguments in the order the blob lists them, as for a
+				// custom attribute (DeepSeek's review of #505).
+				var orders = SecurityNamedOrders(declaration);
+				blob = string.Join("; ", declaration.SecurityAttributes.Select((a, i) => Name(a.AttributeType) + "("
+					+ string.Join(", ", InOrder(a, orders?[i], f => $"{f.Name}={Argument(f.Argument)}", p => $"{p.Name}={Argument(p.Argument)}")) + ")"));
+				if (orders == null)
+					blob += " named-blob " + Convert.ToHexString(declaration.GetBlob());
+			}
 			lines.Add($"{indent}security {declaration.Action} {blob}");
 		}
 	}
@@ -475,7 +609,7 @@ internal static class IlProof
 		}
 	}
 
-	private static void AddAttributes(List<string> lines, string indent, ICustomAttributeProvider provider)
+	internal static void AddAttributes(List<string> lines, string indent, ICustomAttributeProvider provider)
 	{
 		if (!provider.HasCustomAttributes)
 			return;
@@ -483,11 +617,216 @@ internal static class IlProof
 		{
 			if (s_skipAttribute != null && s_skipAttribute(provider, attribute))
 				continue;
-			var arguments = attribute.ConstructorArguments.Select(Argument)
-				.Concat(attribute.Fields.Select(f => $"field {f.Name}={Argument(f.Argument)}"))
-				.Concat(attribute.Properties.Select(p => $"property {p.Name}={Argument(p.Argument)}"));
+			var arguments = attribute.ConstructorArguments.Select(Argument).Concat(NamedArguments(attribute));
 			lines.Add($"{indent}attribute {Name(attribute.Constructor)}({string.Join(", ", arguments)})");
 		}
+	}
+
+	// An attribute's named arguments in the order its blob lists them. Cecil
+	// keeps the fields and the properties in two lists, but the runtime sets
+	// them in blob order, and a property setter may read a field another
+	// argument sets: swapping a field and a property changes what the
+	// attribute holds (GPT-6.2-Astra's review of #502). The order is read
+	// from the blob; when the blob cannot be read as expected, its bytes are
+	// dumped instead, which can only add a difference.
+	private static IEnumerable<string> NamedArguments(CustomAttribute attribute)
+	{
+		var order = attribute.Fields.Count == 0 || attribute.Properties.Count == 0 ? null : NamedOrder(attribute);
+		var arguments = InOrder(attribute, order, f => $"field {f.Name}={Argument(f.Argument)}",
+			p => $"property {p.Name}={Argument(p.Argument)}");
+		return order == null && attribute.Fields.Count > 0 && attribute.Properties.Count > 0
+			? arguments.Append("named-blob " + Convert.ToHexString(attribute.GetBlob()))
+			: arguments;
+	}
+
+	// The named arguments, fields then properties, or in the blob order
+	// given (true for a field).
+	private static List<string> InOrder(ICustomAttribute attribute, List<bool>? order,
+		Func<CustomAttributeNamedArgument, string> field, Func<CustomAttributeNamedArgument, string> property)
+	{
+		var fields = attribute.Fields.Select(field).ToList();
+		var properties = attribute.Properties.Select(property).ToList();
+		if (order == null)
+			return fields.Concat(properties).ToList();
+		int f = 0, p = 0;
+		return order.Select(isField => isField ? fields[f++] : properties[p++]).ToList();
+	}
+
+	// For each security attribute of a declaration, the blob order of its
+	// named arguments (II.23.1.3: '.', the attribute count, and per attribute
+	// its type name, the length of the rest and the named arguments, counted
+	// as a compressed integer); null when the blob does not read so. A
+	// declaration with neither kind mixed needs no order, but is read all
+	// the same.
+	private static List<List<bool>>? SecurityNamedOrders(SecurityDeclaration declaration)
+	{
+		try
+		{
+			var reader = new BlobReader(declaration.GetBlob());
+			if (reader.Byte() != (byte)'.' || reader.CompressedLength() != declaration.SecurityAttributes.Count)
+				return null;
+			var orders = new List<List<bool>>();
+			foreach (var attribute in declaration.SecurityAttributes)
+			{
+				reader.SerString();
+				reader.CompressedLength();
+				var order = ReadNamed(reader, reader.CompressedLength(), attribute);
+				if (order == null)
+					return null;
+				orders.Add(order);
+			}
+			return reader.AtEnd ? orders : null;
+		}
+		catch (Exception e) when (e is IndexOutOfRangeException or ArgumentException or InvalidDataException)
+		{
+			return null;
+		}
+	}
+
+	// For each named argument in blob order, whether it is a field; null when
+	// the blob does not read as ECMA-335 II.23.3 says, or does not match what
+	// Cecil decoded.
+	private static List<bool>? NamedOrder(CustomAttribute attribute)
+	{
+		try
+		{
+			var reader = new BlobReader(attribute.GetBlob());
+			if (reader.UInt16() != 1)
+				return null;
+			foreach (var argument in attribute.ConstructorArguments)
+				reader.Skip(argument);
+			var order = ReadNamed(reader, reader.UInt16(), attribute);
+			return order != null && reader.AtEnd ? order : null;
+		}
+		catch (Exception e) when (e is IndexOutOfRangeException or ArgumentException or InvalidDataException)
+		{
+			return null;
+		}
+	}
+
+	// count named arguments read from the blob, checked against what Cecil
+	// decoded: for each, whether it is a field. Null when they differ.
+	private static List<bool>? ReadNamed(BlobReader reader, int count, ICustomAttribute attribute)
+	{
+		if (count != attribute.Fields.Count + attribute.Properties.Count)
+			return null;
+		var order = new List<bool>();
+		int field = 0, property = 0;
+		for (var i = 0; i < count; i++)
+		{
+			var kind = reader.Byte();
+			reader.FieldOrPropType();
+			var name = reader.SerString();
+			CustomAttributeNamedArgument named;
+			if (kind == 0x53 && field < attribute.Fields.Count)
+				named = attribute.Fields[field++];
+			else if (kind == 0x54 && property < attribute.Properties.Count)
+				named = attribute.Properties[property++];
+			else
+				return null;
+			if (named.Name != name)
+				return null;
+			reader.Skip(named.Argument);
+			order.Add(kind == 0x53);
+		}
+		return order;
+	}
+
+	private sealed class BlobReader
+	{
+		private readonly byte[] m_blob;
+		private int m_position;
+
+		public BlobReader(byte[] blob) => m_blob = blob;
+
+		public bool AtEnd => m_position == m_blob.Length;
+
+		public byte Byte() => m_blob[m_position++];
+
+		public int UInt16() => Byte() | (Byte() << 8);
+
+		private void Advance(int count)
+		{
+			if (count < 0 || m_position + count > m_blob.Length)
+				throw new InvalidDataException("past the end of the blob");
+			m_position += count;
+		}
+
+		public int CompressedLength()
+		{
+			var first = Byte();
+			if ((first & 0x80) == 0)
+				return first;
+			if ((first & 0xC0) == 0x80)
+				return ((first & 0x3F) << 8) | Byte();
+			return ((first & 0x1F) << 24) | (Byte() << 16) | (Byte() << 8) | Byte();
+		}
+
+		public string? SerString()
+		{
+			if (m_blob[m_position] == 0xFF)
+			{
+				m_position++;
+				return null;
+			}
+			var length = CompressedLength();
+			var start = m_position;
+			Advance(length);
+			return Encoding.UTF8.GetString(m_blob, start, length);
+		}
+
+		// A FieldOrPropType: an element type, a boxed object, an enum named
+		// by a SerString, or an array of one of those.
+		public void FieldOrPropType()
+		{
+			var type = Byte();
+			if (type == 0x1D)
+				FieldOrPropType();
+			else if (type == 0x55)
+				SerString();
+		}
+
+		// One value, its encoding told by what Cecil decoded from it: an
+		// enum's value is its underlying integer.
+		public void Skip(CustomAttributeArgument argument)
+		{
+			switch (argument.Value)
+			{
+				case CustomAttributeArgument boxed:
+					FieldOrPropType();
+					Skip(boxed);
+					return;
+				case CustomAttributeArgument[] elements:
+					if (UInt32() != (uint)elements.Length)
+						throw new InvalidDataException("array length");
+					foreach (var element in elements)
+						Skip(element);
+					return;
+				case null when argument.Type is ArrayType:
+					if (UInt32() != uint.MaxValue)
+						throw new InvalidDataException("null array");
+					return;
+				case null or string or TypeReference:
+					SerString();
+					return;
+				case bool or byte or sbyte:
+					Advance(1);
+					return;
+				case char or short or ushort:
+					Advance(2);
+					return;
+				case int or uint or float:
+					Advance(4);
+					return;
+				case long or ulong or double:
+					Advance(8);
+					return;
+				default:
+					throw new InvalidDataException("unknown value " + argument.Value.GetType());
+			}
+		}
+
+		private uint UInt32() => (uint)(Byte() | (Byte() << 8) | (Byte() << 16) | (Byte() << 24));
 	}
 
 	private static string Argument(CustomAttributeArgument argument) =>

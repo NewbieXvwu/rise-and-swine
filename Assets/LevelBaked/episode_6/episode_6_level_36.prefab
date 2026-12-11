@@ -1038,7 +1038,7 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 114650359321935110, guid: 61439a6f76cbdf864496c0390eb9db94, type: 3}
-      propertyPath: breakOnlyByBird
+      propertyPath: m_breakOnlyByBird
       value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -1109,7 +1109,7 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 114650359321935110, guid: 61439a6f76cbdf864496c0390eb9db94, type: 3}
-      propertyPath: breakOnlyByBird
+      propertyPath: m_breakOnlyByBird
       value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -1247,7 +1247,7 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 114650359321935110, guid: 61439a6f76cbdf864496c0390eb9db94, type: 3}
-      propertyPath: breakOnlyByBird
+      propertyPath: m_breakOnlyByBird
       value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -1318,7 +1318,7 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 114650359321935110, guid: 61439a6f76cbdf864496c0390eb9db94, type: 3}
-      propertyPath: breakOnlyByBird
+      propertyPath: m_breakOnlyByBird
       value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -1739,7 +1739,7 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 114650359321935110, guid: 61439a6f76cbdf864496c0390eb9db94, type: 3}
-      propertyPath: breakOnlyByBird
+      propertyPath: m_breakOnlyByBird
       value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -1810,7 +1810,7 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 114650359321935110, guid: 61439a6f76cbdf864496c0390eb9db94, type: 3}
-      propertyPath: breakOnlyByBird
+      propertyPath: m_breakOnlyByBird
       value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -1952,7 +1952,7 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 114650359321935110, guid: 61439a6f76cbdf864496c0390eb9db94, type: 3}
-      propertyPath: breakOnlyByBird
+      propertyPath: m_breakOnlyByBird
       value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -2023,7 +2023,7 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 114650359321935110, guid: 61439a6f76cbdf864496c0390eb9db94, type: 3}
-      propertyPath: breakOnlyByBird
+      propertyPath: m_breakOnlyByBird
       value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -2094,7 +2094,7 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 114650359321935110, guid: 61439a6f76cbdf864496c0390eb9db94, type: 3}
-      propertyPath: breakOnlyByBird
+      propertyPath: m_breakOnlyByBird
       value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -2165,7 +2165,7 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 114650359321935110, guid: 61439a6f76cbdf864496c0390eb9db94, type: 3}
-      propertyPath: breakOnlyByBird
+      propertyPath: m_breakOnlyByBird
       value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -2236,7 +2236,7 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 114650359321935110, guid: 61439a6f76cbdf864496c0390eb9db94, type: 3}
-      propertyPath: breakOnlyByBird
+      propertyPath: m_breakOnlyByBird
       value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -2353,15 +2353,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Cameras.CameraPreview
   m_easing: 0
   m_controlPoints:
-  - position: {x: -156.4682, y: -3.889802}
-    zoom: 9
-    easing: 3
-  - position: {x: -159.4432, y: 24.71873}
-    zoom: 16
-    easing: 3
-  - position: {x: -153.4869, y: 50.19994}
-    zoom: 4
-    easing: 3
+  - Position: {x: -156.4682, y: -3.889802}
+    Zoom: 9
+    Easing: 3
+  - Position: {x: -159.4432, y: 24.71873}
+    Zoom: 16
+    Easing: 3
+  - Position: {x: -153.4869, y: 50.19994}
+    Zoom: 4
+    Easing: 3
   m_animationTime: 6
 --- !u!20 &8427074034174918678 stripped
 Camera:
@@ -2426,7 +2426,7 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 114650359321935110, guid: 61439a6f76cbdf864496c0390eb9db94, type: 3}
-      propertyPath: breakOnlyByBird
+      propertyPath: m_breakOnlyByBird
       value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []

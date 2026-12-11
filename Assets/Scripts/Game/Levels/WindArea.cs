@@ -2,12 +2,20 @@
 using RiseAndSwine.Core;
 using RiseAndSwine.Parts;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Levels
 {
 	[ExecuteInEditMode]
 	public class WindArea : MonoBehaviour
 	{
+		// Scale from the wind force direction to the wind velocity a part
+		// reports (WindVelocity), used by particles and other wind effects.
+		private const float WindVelocityScale = 4f;
+
+		// Spacing of the arrows drawn as gizmos over the wind area, in world units.
+		private const float GizmoArrowSpacing = 8f;
+
 		private void Awake()
 		{
 			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangeEvent));
@@ -26,11 +34,11 @@ namespace RiseAndSwine.Levels
 		{
 			if (newState.state == LevelManager.GameState.Running)
 			{
-				windEnabled = true;
+				m_windEnabled = true;
 			}
 			else
 			{
-				windEnabled = false;
+				m_windEnabled = false;
 			}
 			if (newState.state == LevelManager.GameState.Building)
 			{
@@ -43,7 +51,7 @@ namespace RiseAndSwine.Levels
 			BasePart component = other.GetComponent<BasePart>();
 			if (component)
 			{
-				affectedParts.Add(component);
+				m_affectedParts.Add(component);
 			}
 		}
 
@@ -52,16 +60,16 @@ namespace RiseAndSwine.Levels
 			BasePart component = other.GetComponent<BasePart>();
 			if (component)
 			{
-				affectedParts.Remove(component);
+				m_affectedParts.Remove(component);
 			}
 		}
 
 		private void FixedUpdate()
 		{
-			if (windEnabled)
+			if (m_windEnabled)
 			{
 				Vector3 a = WindDirection();
-				foreach (BasePart basePart in affectedParts)
+				foreach (BasePart basePart in m_affectedParts)
 				{
 					if (basePart)
 					{
@@ -70,7 +78,7 @@ namespace RiseAndSwine.Levels
 						{
 							rigidbody.AddForce(a * m_windPowerFactor);
 						}
-						basePart.WindVelocity = 4f * a.normalized * m_windPowerFactor;
+						basePart.WindVelocity = WindVelocityScale * a.normalized * m_windPowerFactor;
 					}
 				}
 			}
@@ -78,35 +86,39 @@ namespace RiseAndSwine.Levels
 
 		private void ResetToInitialState()
 		{
-			affectedParts.Clear();
+			m_affectedParts.Clear();
 		}
 
 		private Vector3 WindDirection()
 		{
-			return windDirectionHandle - transform.position;
+			return m_windDirectionHandle - transform.position;
 		}
 
 		private void OnDrawGizmos()
 		{
 			Bounds bounds = GetComponent<BoxCollider>().bounds;
-			for (float gizmoY = bounds.min.y; gizmoY <= bounds.max.y; gizmoY += 8f)
+			for (float gizmoY = bounds.min.y; gizmoY <= bounds.max.y; gizmoY += GizmoArrowSpacing)
 			{
-				for (float gizmoX = bounds.min.x; gizmoX <= bounds.max.x; gizmoX += 8f)
+				for (float gizmoX = bounds.min.x; gizmoX <= bounds.max.x; gizmoX += GizmoArrowSpacing)
 				{
 					GizmoUtils.DrawArrow(new Vector3(gizmoX, gizmoY, transform.position.z), WindDirection());
 				}
 			}
 		}
 
+		[FormerlySerializedAs("windDirectionHandle")]
+		[LevelDataName("windDirectionHandle")]
 		[SerializeField]
-		public Vector3 windDirectionHandle = Vector3.up;
+		private Vector3 m_windDirectionHandle = Vector3.up;
 
-		public float m_windPowerFactor = 1f;
+		[SerializeField]
+		private float m_windPowerFactor = 1f;
 
-		public bool m_calculateParticleValues = true;
+		[SerializeField]
+		private bool m_calculateParticleValues = true;
 
-		private List<BasePart> affectedParts = new List<BasePart>();
+		private List<BasePart> m_affectedParts = new List<BasePart>();
 
-		private bool windEnabled;
+		private bool m_windEnabled;
 	}
 }

@@ -4,6 +4,7 @@ using RiseAndSwine.Menus;
 using RiseAndSwine.Rewards;
 using RiseAndSwine.Saves;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Store
 {
@@ -13,13 +14,13 @@ namespace RiseAndSwine.Store
 		{
 			get
 			{
-				return ScrapButton.instance;
+				return instance;
 			}
 		}
 
 		protected override void ButtonAwake()
 		{
-			ScrapButton.instance = this;
+			instance = this;
 			if (!Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)
 			{
 				if (Singleton<DoubleRewardManager>.Instance.HasDoubleReward)
@@ -33,13 +34,18 @@ namespace RiseAndSwine.Store
 			}
 		}
 
-		private void OnDestroy()
+		protected override void OnDestroy()
 		{
 			if (Singleton<DoubleRewardManager>.IsInstantiated())
 			{
 				DoubleRewardManager doubleRewardManager = Singleton<DoubleRewardManager>.Instance;
 				doubleRewardManager.OnRewardClaimed -= new Action(OnGainedDoubleReward);
 			}
+			// The base leaves PlayerChangedEvent; this method used to hide it, so a
+			// destroyed scrap button stayed subscribed. It runs after this class's
+			// own cleanup, which keeps running first as before; the two touch
+			// different events, so their order does not matter.
+			base.OnDestroy();
 		}
 
 		protected override void ButtonEnabled()
@@ -56,7 +62,7 @@ namespace RiseAndSwine.Store
 
 		protected override int GetCurrencyCount()
 		{
-			return GameProgress.ScrapCount() - scrapCountInsideMachine;
+			return GameProgress.ScrapCount() - m_scrapCountInsideMachine;
 		}
 
 		public override AudioSource[] GetHitSounds()
@@ -89,7 +95,7 @@ namespace RiseAndSwine.Store
 
 		private void UpdateCount(int insideMachineAmount)
 		{
-			scrapCountInsideMachine = insideMachineAmount;
+			m_scrapCountInsideMachine = insideMachineAmount;
 			UpdateAmount(false);
 		}
 
@@ -109,21 +115,23 @@ namespace RiseAndSwine.Store
 			doubleRewardManager.OnRewardClaimed -= new Action(OnGainedDoubleReward);
 		}
 
+		[FormerlySerializedAs("doubleRewardedPosition")]
 		[SerializeField]
-		private float doubleRewardedPosition;
+		private float m_doubleRewardedPosition;
 
+		[FormerlySerializedAs("regularPosition")]
 		[SerializeField]
-		private float regularPosition;
+		private float m_regularPosition;
 
 		// Without a domain reload, put back what the type initializer set.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			ScrapButton.instance = null;
+			instance = null;
 		}
 
 		protected static ScrapButton instance;
 
-		private int scrapCountInsideMachine;
+		private int m_scrapCountInsideMachine;
 	}
 }

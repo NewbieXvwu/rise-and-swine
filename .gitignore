@@ -52,8 +52,11 @@ ExportedObj/
 !tools/namecheck/NameCheck.csproj
 !tools/format/SourceProof/SourceProof.csproj
 !tools/format/DelegateRewrite/DelegateRewrite.csproj
+!tools/format/ModernizeSyntax/ModernizeSyntax.csproj
 !tools/format/RenameLocals/RenameLocals.csproj
 !tools/format/RenameMembers/RenameMembers.csproj
+!tools/format/SplitPartial/SplitPartial.csproj
+!tools/analysis/FindClassifier/FindClassifier.csproj
 
 # Python bytecode from the standard-library tools (tools/check.py runs them
 # with -B, but running one directly leaves this behind).
@@ -88,3 +91,11 @@ crashlytics-build.properties
 /[Aa]ssets/[Ss]treaming[Aa]ssets/AssetBundles/*
 
 __pycache__/
+
+# Build output of the .NET tools under tools/ (namecheck, the formatter
+# passes and their proofs). One rule here instead of a .gitignore in each
+# tool's folder: a folder's .gitignore leaves with the tool when a worktree
+# checks out a branch without it, and the bin/ and obj/ left behind would
+# then be untracked files that tools/check.py checks.
+/tools/**/bin/
+/tools/**/obj/

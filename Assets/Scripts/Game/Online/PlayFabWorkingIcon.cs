@@ -6,6 +6,9 @@ namespace RiseAndSwine.Online
 	// kept because cloudsaveicon.prefab and MainMenu.unity reference this script.
 	public class PlayFabWorkingIcon : MonoBehaviour
 	{
+		// Degrees per second the icon spins.
+		private const float DefaultSpinSpeed = 720f;
+
 		private void Awake()
 		{
 			renderers = GetComponentsInChildren<MeshRenderer>();
@@ -38,7 +41,7 @@ namespace RiseAndSwine.Online
 		private AnimationCurve spinningSpeed;
 
 		[SerializeField]
-		private float speedMultiplier = 720f;
+		private float speedMultiplier = DefaultSpinSpeed;
 
 		private MeshRenderer[] renderers;
 	}

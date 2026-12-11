@@ -1,4 +1,2 @@
-field-name|9
-magic-number|5
 missing-summary|2
 type-name|1

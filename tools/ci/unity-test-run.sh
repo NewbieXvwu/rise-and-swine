@@ -55,9 +55,32 @@ holds_editor_lock() {
 # signal arrives: a check that is told to stop does so at once, not after the
 # command (a recompile may take half an hour). The exit handler ends what is
 # left behind (end_descendants). A background command reads no stdin.
+#
+# editor_lock.py signals the check's whole process group, so the command can
+# die of the same TERM (or HUP, INT) before the signal reaches this shell:
+# the kernel hands it to the group's processes one at a time, and the sender
+# can be preempted in between. bash 3.2's `wait` then returns the command's
+# 143 with no trap pending, and the check would carry on as if the command
+# had failed (post a status, run its next step) until the signal lands after
+# that step. 12-09, under load: about 2% of group signals, the shell's own
+# signal at most 10 ms behind. So after a command dies of such a signal this
+# waits, interruptibly, up to UNITY_SIGNAL_GRACE_SECONDS for the shell's own,
+# and the trap runs then; the exit handler ends that sleep (end_descendants).
+# A command killed alone (nothing in the check does that) only costs the
+# wait. SIGALRM is the watchdog's (unity_within), and
+# editor_lock.py passes one on to the group as SIGTERM.
+UNITY_SIGNAL_GRACE_SECONDS="${UNITY_SIGNAL_GRACE_SECONDS:-2}"
 interruptibly() {
+    local status=0
     "$@" &
-    wait "$!"
+    wait "$!" || status=$?
+    case "$status" in
+        129 | 130 | 143)
+            sleep "$UNITY_SIGNAL_GRACE_SECONDS" </dev/null >/dev/null 2>&1 &
+            wait "$!" || true
+            ;;
+    esac
+    return "$status"
 }
 
 # Sleeps $1 seconds, interruptibly.
@@ -146,9 +169,15 @@ nap_before() {
 }
 
 # The PIDs of every process below $1, parents before their children.
+# A process that end_descendants leaves alone, with what it started: the
+# second integration worktree's half (local-unity-check.sh), which gets one
+# signal of its own and is waited for (a second signal would end its exit
+# handler before it put its worktree back).
+spared_descendant=""
 descendants() {
     local child
     for child in $(pgrep -P "$1" 2>/dev/null); do
+        [[ "$child" != "$spared_descendant" ]] || continue
         echo "$child"
         descendants "$child"
     done
@@ -211,6 +240,9 @@ second_signal_exits() {
 # given back.
 interrupted_exit() {
     echo "Second signal: exiting without waiting for the Editor or putting the worktree back" >&2
+    # The second worktree's half too (DeepSeek's review of #509): left alone it
+    # would hold that worktree's lock and could still write its result.
+    spared_descendant=""
     end_descendants KILL
     end_unity_reads
     trap - EXIT

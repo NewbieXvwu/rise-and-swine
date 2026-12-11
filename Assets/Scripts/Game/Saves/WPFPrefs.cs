@@ -9,8 +9,13 @@ using UnityEngine;
 
 namespace RiseAndSwine.Saves
 {
+	/// <summary>Where save files live, and the saved contraptions: one encrypted XML file per level.</summary>
 	public class WPFPrefs : UnityEngine.Object
 	{
+		// A contraption's file name is the start of its level name's hash: the first
+		// characters of the dashed hex dump, dashes removed.
+		private const int FileNameHashLength = 30;
+
 #if UNITY_EDITOR
 		// The PlayMode smoke test redirects only the save folder. Unlike
 		// PhysicsReplay.ProfilePath, this must not change how episode assets load:
@@ -22,7 +27,7 @@ namespace RiseAndSwine.Saves
 		// still runs when the game first saves, not when Play mode starts.
 		static WPFPrefs()
 		{
-			StaticState.ResetOnPlay(() => WPFPrefs.TestProfilePath = null);
+			StaticState.ResetOnPlay(() => TestProfilePath = null);
 		}
 #endif
 
@@ -36,7 +41,7 @@ namespace RiseAndSwine.Saves
 #if UNITY_EDITOR
 				return ModLoaderBootstrap.EditorRootOverride ?? Application.persistentDataPath;
 #elif UNITY_STANDALONE_OSX
-				return WPFPrefs.MacSaveDirectory();
+				return MacSaveDirectory();
 #else
 				return Application.persistentDataPath;
 #endif
@@ -51,9 +56,9 @@ namespace RiseAndSwine.Saves
 			{
 #if UNITY_EDITOR
 				// The PlayMode smoke test redirects TestProfilePath, and PhysicsReplay /
-				// SimHost redirect ProfilePath; check those before falling back to the
-				// mod-loader session directory (or SaveRoot in EditMode).
-				string overridePath = TestProfilePath ?? PhysicsReplay.ProfilePath ?? ReplayFixture.ProfilePath;
+				// SimHost redirect ReplayFixture.ProfilePath; check those before falling
+				// back to the mod-loader session directory (or SaveRoot in EditMode).
+				string overridePath = TestProfilePath ?? ReplayFixture.ProfilePath;
 #else
 				string overridePath = ReplayFixture.ProfilePath;
 #endif
@@ -83,14 +88,14 @@ namespace RiseAndSwine.Saves
 		// Always use the bundle id folder, the path Unity picks on a clean machine.
 		private static string MacSaveDirectory()
 		{
-			if (WPFPrefs.s_macSaveDirectory == null)
+			if (s_macSaveDirectory == null)
 			{
 				string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-				WPFPrefs.s_macSaveDirectory = Path.Combine(home, "Library", "Application Support", Application.identifier);
+				s_macSaveDirectory = Path.Combine(home, "Library", "Application Support", Application.identifier);
 				// Unity only creates the folder it chose itself.
-				Directory.CreateDirectory(WPFPrefs.s_macSaveDirectory);
+				Directory.CreateDirectory(s_macSaveDirectory);
 			}
-			return WPFPrefs.s_macSaveDirectory;
+			return s_macSaveDirectory;
 		}
 
 		private static string s_macSaveDirectory;
@@ -99,7 +104,7 @@ namespace RiseAndSwine.Saves
 		public static string ContraptionFileName(string levelName)
 		{
 			byte[] hashBytes = CryptoUtility.ComputeHash(Encoding.UTF8.GetBytes(levelName));
-			return BitConverter.ToString(hashBytes).Substring(0, 30).Replace("-", string.Empty) + ".contraption";
+			return BitConverter.ToString(hashBytes).Substring(0, FileNameHashLength).Replace("-", string.Empty) + ".contraption";
 		}
 
 		public static void SaveContraptionDataset(string levelName, ContraptionDataset cds)
@@ -107,11 +112,11 @@ namespace RiseAndSwine.Saves
 			XmlSerializer xmlSerializer = new XmlSerializer(typeof(ContraptionDataset));
 			MemoryStream memoryStream = new MemoryStream();
 			StreamWriter textWriter = new StreamWriter(memoryStream, Encoding.UTF8);
-			xmlSerializer.Serialize(textWriter, cds, WPFPrefs.SaveNamespaces());
+			xmlSerializer.Serialize(textWriter, cds, SaveNamespaces());
 			byte[] clearTextBytes = memoryStream.ToArray();
 			memoryStream.Close();
-			byte[] encryptedBytes = WPFPrefs.m_crypto.Encrypt(clearTextBytes);
-			string contraptionFileName = WPFPrefs.ContraptionFileName(levelName);
+			byte[] encryptedBytes = m_crypto.Encrypt(clearTextBytes);
+			string contraptionFileName = ContraptionFileName(levelName);
 			string contraptionDirectory = PersistentDataPath + "/contraptions";
 			Directory.CreateDirectory(contraptionDirectory);
 			FileStream fileStream = new FileStream(contraptionDirectory + "/" + contraptionFileName, FileMode.Create);
@@ -123,7 +128,7 @@ namespace RiseAndSwine.Saves
 		{
 			XmlSerializer xmlSerializer = new XmlSerializer(typeof(ContraptionDataset));
 			ContraptionDataset contraption = new ContraptionDataset();
-			string contraptionFileName = WPFPrefs.ContraptionFileName(levelName);
+			string contraptionFileName = ContraptionFileName(levelName);
 			string contraptionDirectory = PersistentDataPath + "/contraptions";
 			if (!File.Exists(contraptionDirectory + "/" + contraptionFileName))
 			{
@@ -134,7 +139,7 @@ namespace RiseAndSwine.Saves
 				FileStream fileStream = new FileStream(contraptionDirectory + "/" + contraptionFileName, FileMode.Open);
 				byte[] encryptedBytes = new byte[fileStream.Length];
 				fileStream.Read(encryptedBytes, 0, encryptedBytes.Length);
-				byte[] clearTextBytes = WPFPrefs.m_crypto.Decrypt(encryptedBytes, 0);
+				byte[] clearTextBytes = m_crypto.Decrypt(encryptedBytes, 0);
 				MemoryStream decryptedStream = new MemoryStream(clearTextBytes);
 				contraption = (xmlSerializer.Deserialize(decryptedStream) as ContraptionDataset);
 				fileStream.Close();

@@ -1,5 +1,4 @@
-﻿using System.Reflection;
-using RiseAndSwine.Audio;
+﻿using RiseAndSwine.Audio;
 using RiseAndSwine.Core;
 using UnityEngine;
 
@@ -9,6 +8,12 @@ namespace RiseAndSwine.Ui
 	[RequireComponent(typeof(BoxCollider))]
 	public class DraggableButton : Widget
 	{
+		// An animated button grows to this scale while held down and shrinks back
+		// to 1, changing its scale by this much per second.
+		private const float PressedScale = 1.2f;
+
+		private const float PressScaleSpeed = 7f;
+
 		public override void SetListener(WidgetListener listener)
 		{
 			m_listener = listener;
@@ -70,58 +75,6 @@ namespace RiseAndSwine.Ui
 			}
 		}
 
-		public GameObject MessageTargetObject
-		{
-			get
-			{
-				return messageTargetObject;
-			}
-			set
-			{
-				messageTargetObject = value;
-				BindTarget();
-			}
-		}
-
-		public string TargetComponent
-		{
-			get
-			{
-				return targetComponent;
-			}
-			set
-			{
-				targetComponent = value;
-				BindTarget();
-			}
-		}
-
-		public string MethodToInvoke
-		{
-			get
-			{
-				return methodToInvoke;
-			}
-			set
-			{
-				methodToInvoke = value;
-				BindTarget();
-			}
-		}
-
-		public string MessageParameter
-		{
-			get
-			{
-				return messageParameter;
-			}
-			set
-			{
-				messageParameter = value;
-				BindTarget();
-			}
-		}
-
 		public void CancelDrag()
 		{
 			if (dragging)
@@ -154,7 +107,6 @@ namespace RiseAndSwine.Ui
 
 		private void Awake()
 		{
-			BindTarget();
 			ButtonAwake();
 			selectedVisual = transform.Find("Selected").gameObject;
 			selectedVisual.GetComponent<Renderer>().enabled = false;
@@ -174,46 +126,6 @@ namespace RiseAndSwine.Ui
 
 		protected virtual void ButtonAwake()
 		{
-		}
-
-		private void BindTarget()
-		{
-			methodInfo = null;
-			if (messageTargetObject && targetComponent != string.Empty && methodToInvoke != string.Empty)
-			{
-				component = messageTargetObject.GetComponent(targetComponent);
-				if (component)
-				{
-					methodInfo = component.GetType().GetMethod(methodToInvoke);
-					if (methodInfo != null)
-					{
-						ParameterInfo[] parameters = methodInfo.GetParameters();
-						if (parameters.Length > 0)
-						{
-							hasStringParameter = (parameters[0].ParameterType == typeof(string));
-							parameterArray = new object[]
-							{
-								messageParameter
-							};
-						}
-					}
-				}
-			}
-		}
-
-		protected override void OnActivate()
-		{
-			if (messageTargetObject && methodInfo != null)
-			{
-				if (hasStringParameter)
-				{
-					methodInfo.Invoke(component, parameterArray);
-				}
-				else
-				{
-					methodInfo.Invoke(component, null);
-				}
-			}
 		}
 
 		protected override void OnInput(InputEvent input)
@@ -283,13 +195,13 @@ namespace RiseAndSwine.Ui
 			if (animate)
 			{
 				float currentScale = transform.localScale.x;
-				if (down && currentScale < 1.2f)
+				if (down && currentScale < PressedScale)
 				{
-					currentScale = Mathf.Min(currentScale + Time.deltaTime * 7f, 1.2f);
+					currentScale = Mathf.Min(currentScale + Time.deltaTime * PressScaleSpeed, PressedScale);
 				}
 				else if (!down && currentScale > 1f)
 				{
-					currentScale = Mathf.Max(currentScale - Time.deltaTime * 7f, 1f);
+					currentScale = Mathf.Max(currentScale - Time.deltaTime * PressScaleSpeed, 1f);
 				}
 				transform.localScale = new Vector3(currentScale, currentScale, 1f);
 			}
@@ -315,27 +227,7 @@ namespace RiseAndSwine.Ui
 		private float dragIconScale = 1f;
 
 		[SerializeField]
-		private GameObject messageTargetObject;
-
-		[SerializeField]
-		private string targetComponent;
-
-		[SerializeField]
-		private string methodToInvoke;
-
-		[SerializeField]
-		private string messageParameter;
-
-		[SerializeField]
 		private bool animate = true;
-
-		private Component component;
-
-		private MethodInfo methodInfo;
-
-		private bool hasStringParameter;
-
-		private object[] parameterArray;
 
 		private bool down;
 

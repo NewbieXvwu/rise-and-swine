@@ -25,7 +25,7 @@ namespace RiseAndSwine.Online
 				{ "playerLevel", playerLevel },
 				{ "handicap", handiCap }
 			};
-			StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.ExecuteCloudScript("fetchOpponentReplay", parameters, delegate (JObject functionResult)
+			StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.ExecuteCloudScript("fetchOpponentReplay", parameters, (JObject functionResult) =>
 			{
 				string replay = string.Empty;
 				JObject replayObject = functionResult["replay"] as JObject;
@@ -41,7 +41,7 @@ namespace RiseAndSwine.Online
 				{
 					callback(replay);
 				}
-			}, delegate (string error)
+			}, (string error) =>
 			{
 				CakeRaceMenu.UseDefaultReplay = true;
 				if (callback != null)
@@ -61,7 +61,7 @@ namespace RiseAndSwine.Online
 				}
 				return;
 			}
-			StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.ExecuteCloudScript("fetchCakeRaceWeek", null, delegate (JObject functionResult)
+			StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.ExecuteCloudScript("fetchCakeRaceWeek", null, (JObject functionResult) =>
 			{
 				string week = GetString(functionResult, "week");
 				string daysLeft = GetString(functionResult, "daysleft");
@@ -69,7 +69,7 @@ namespace RiseAndSwine.Online
 				{
 					callback(week, daysLeft);
 				}
-			}, delegate (string error)
+			}, (string error) =>
 			{
 				if (callback != null)
 				{

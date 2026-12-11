@@ -5,6 +5,13 @@ namespace RiseAndSwine.Ui
 {
 	public class ButtonGrid : MonoBehaviour
 	{
+		// Serialized defaults: columns, spacing between cells and button count.
+		private const int DefaultHorizontalCount = 5;
+
+		private const float DefaultCellSpacing = 10f;
+
+		private const int DefaultCount = 20;
+
 		public void AddButton(Button button)
 		{
 			buttons.Add(button.gameObject);
@@ -23,7 +30,7 @@ namespace RiseAndSwine.Ui
 		{
 			if (buttonPrefab)
 			{
-				PlaceButtons(ButtonGrid.Action.DrawGizmos);
+				PlaceButtons(Action.DrawGizmos);
 			}
 		}
 
@@ -35,13 +42,13 @@ namespace RiseAndSwine.Ui
 			position.y -= 0.5f * buttonPrefab.GetComponent<Sprite>().Size.y;
 			Vector3 cellPosition = position;
 			int buttonCount = count;
-			if (action == ButtonGrid.Action.Place)
+			if (action == Action.Place)
 			{
 				buttonCount = buttons.Count;
 			}
 			for (int buttonIndex = 0; buttonIndex < buttonCount; buttonIndex++)
 			{
-				if (action == ButtonGrid.Action.Place)
+				if (action == Action.Place)
 				{
 					buttons[buttonIndex].transform.position = cellPosition;
 				}
@@ -62,11 +69,11 @@ namespace RiseAndSwine.Ui
 
 		public GameObject buttonPrefab;
 
-		public int horizontalCount = 5;
+		public int horizontalCount = DefaultHorizontalCount;
 
-		public Vector2 offset = new Vector2(10f, 10f);
+		public Vector2 offset = new Vector2(DefaultCellSpacing, DefaultCellSpacing);
 
-		public int count = 20;
+		public int count = DefaultCount;
 
 		private List<GameObject> buttons = new List<GameObject>();
 

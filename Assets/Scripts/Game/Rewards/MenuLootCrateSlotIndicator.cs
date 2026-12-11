@@ -8,6 +8,9 @@ namespace RiseAndSwine.Rewards
 {
 	public class MenuLootCrateSlotIndicator : MonoBehaviour
 	{
+		// The crate icon sits just in front of the slot.
+		private const float IconInFront = 0.1f;
+
 		private void Awake()
 		{
 			m_shine.SetActive(false);
@@ -116,7 +119,7 @@ namespace RiseAndSwine.Rewards
 		{
 			GameObject silhouette = LootCrateGraphicSpawner.CreateCrateSilhouette(type, transform, Vector3.zero, Vector3.one, Quaternion.identity);
 			LayerHelper.SetLayer(silhouette, gameObject.layer, true);
-			GameObject crateIcon = LootCrateGraphicSpawner.CreateCrateSmall(type, transform, Vector3.back * 0.1f, Vector3.one, Quaternion.identity);
+			GameObject crateIcon = LootCrateGraphicSpawner.CreateCrateSmall(type, transform, Vector3.back * IconInFront, Vector3.one, Quaternion.identity);
 			LayerHelper.SetLayer(crateIcon, gameObject.layer, true);
 			m_shine.SetActive(true);
 		}

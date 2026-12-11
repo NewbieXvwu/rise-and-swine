@@ -32,20 +32,100 @@ namespace SourceProof;
 // Unity sorts the sources it compiles by path, so moved files reorder the type
 // definitions. Top-level types (each with its nested types) are dumped sorted
 // by name in both builds; how many moved types changed places is reported.
+//
+// A map entry may also move a nested type to the top level under a new name
+// (the resource IDs note, I2-6: `RiseAndSwine.Parts.BasePart/PartType`, in
+// Cecil's notation with '/' before a nested name, becomes
+// `RiseAndSwine.Parts.LegacyPartType`). The base is then changed in memory
+// before it is dumped (Unnest): the type definition leaves its declaring type
+// for the module's top level, with its new namespace and name and the top-level
+// form of its visibility, and every reference to it from another assembly is
+// rewritten the same way; its MonoScript, factory key and type name strings
+// are mapped as a moved top-level type's are, under its dotted old name. The
+// head is dumped as it is.
 internal static class IlNamespaces
 {
-	public sealed record Map(Dictionary<(string Assembly, string Name), string> Types, Dictionary<string, string> Files);
+	public sealed record Map(Dictionary<(string Assembly, string Name), string> Types, Dictionary<string, string> Files,
+		List<(string Assembly, string Old, string New)> Nested);
 
 	public static Map Load(string path)
 	{
 		using var document = JsonDocument.Parse(File.ReadAllText(path));
 		var types = new Dictionary<(string, string), string>();
+		var nested = new List<(string, string, string)>();
 		foreach (var type in document.RootElement.GetProperty("types").EnumerateArray())
-			types[(type.GetProperty("assembly").GetString()!, type.GetProperty("old").GetString()!)] = type.GetProperty("new").GetString()!;
+		{
+			var assembly = type.GetProperty("assembly").GetString()!;
+			var old = type.GetProperty("old").GetString()!;
+			var renamed = type.GetProperty("new").GetString()!;
+			if (renamed.Contains('/'))
+				throw new InvalidDataException($"{path}: {renamed}: a type can only move to the top level");
+			if (old.Contains('/'))
+			{
+				nested.Add((assembly, old, renamed));
+				old = old.Replace('/', '.');
+			}
+			types[(assembly, old)] = renamed;
+		}
 		var files = new Dictionary<string, string>(StringComparer.Ordinal);
 		foreach (var file in document.RootElement.GetProperty("files").EnumerateArray())
 			files[file.GetProperty("old").GetString()!] = file.GetProperty("new").GetString()!;
-		return new Map(types, files);
+		return new Map(types, files, nested);
+	}
+
+	// Moves each nested type the map moves to the top level of the base
+	// module, with its new name, and rewrites the references other modules
+	// make to it. A moved type that the module should declare but does not,
+	// or whose visibility has no top-level form (protected), is a problem.
+	// Returns how many type definitions it moved.
+	public static int Unnest(ModuleDefinition module, Map map, List<string> problems)
+	{
+		var assembly = module.Assembly.Name.Name;
+		var moved = 0;
+		foreach (var (owner, old, renamed) in map.Nested)
+		{
+			var dot = renamed.LastIndexOf('.');
+			var newNamespace = dot < 0 ? "" : renamed[..dot];
+			var newName = renamed[(dot + 1)..];
+			if (owner == assembly)
+			{
+				var definition = module.GetTypes().FirstOrDefault(t => t.FullName == old);
+				if (definition?.DeclaringType == null)
+				{
+					problems.Add($"{assembly} has no nested type {old} to move");
+					continue;
+				}
+				var visibility = definition.Attributes & TypeAttributes.VisibilityMask;
+				TypeAttributes? topLevel = visibility switch
+				{
+					TypeAttributes.NestedPublic => TypeAttributes.Public,
+					TypeAttributes.NestedAssembly or TypeAttributes.NestedPrivate => TypeAttributes.NotPublic,
+					_ => null,
+				};
+				if (topLevel == null)
+				{
+					problems.Add($"{old} is {visibility}, which a top-level type cannot be");
+					continue;
+				}
+				definition.DeclaringType.NestedTypes.Remove(definition);
+				definition.Attributes = (definition.Attributes & ~TypeAttributes.VisibilityMask) | topLevel.Value;
+				definition.Namespace = newNamespace;
+				definition.Name = newName;
+				module.Types.Add(definition);
+				moved++;
+				continue;
+			}
+			foreach (var reference in module.GetTypeReferences())
+			{
+				if (reference.Scope.Name == owner && reference.FullName == old)
+				{
+					reference.DeclaringType = null;
+					reference.Namespace = newNamespace;
+					reference.Name = newName;
+				}
+			}
+		}
+		return moved;
 	}
 
 	private const string MonoScriptType = "UnitySourceGeneratedAssemblyMonoScriptTypes_v1";
@@ -54,10 +134,28 @@ internal static class IlNamespaces
 	// returns the decoded table, mapped if a map is given.
 	public static List<string> MonoScript(ModuleDefinition module, Map? map, List<string> problems)
 	{
+		var assembly = module.Assembly.Name.Name;
+		var table = new List<string>();
+		foreach (var (path, types) in DecodeMonoScript(module, problems))
+		{
+			var relative = map != null && map.Files.TryGetValue(path, out var moved) ? moved : path;
+			var names = types.Select(t => t.Flags + " " + (map == null ? t.Name : MapTypeName(t.Name, assembly, map)));
+			table.Add($"monoscript {relative} [{string.Join("; ", names)}]");
+		}
+		table.Sort(StringComparer.Ordinal);
+		return table;
+	}
+
+	// The MonoScript table as the generator wrote it: each source file
+	// (relative to the build folder, from Assets/) with its types' flags and
+	// names in order. The arrays leave the module (see MonoScript).
+	public static List<(string File, List<(string Flags, string Name)> Types)> DecodeMonoScript(ModuleDefinition module, List<string> problems)
+	{
 		var type = module.Types.FirstOrDefault(t => t.Name == MonoScriptType && t.Namespace.Length == 0);
 		var get = type?.Methods.FirstOrDefault(m => m.Name == "Get" && m.HasBody);
+		var table = new List<(string, List<(string, string)>)>();
 		if (get == null)
-			return new List<string>();
+			return table;
 		var arrays = new Dictionary<string, byte[]>(StringComparer.Ordinal);
 		var instructions = get.Body.Instructions;
 		var removed = new List<FieldDefinition>();
@@ -80,7 +178,7 @@ internal static class IlNamespaces
 		if (!arrays.TryGetValue("FilePathsData", out var paths) || !arrays.TryGetValue("TypesData", out var types))
 		{
 			problems.Add($"{MonoScriptType}.Get has no FilePathsData and TypesData arrays");
-			return new List<string>();
+			return table;
 		}
 		foreach (var field in removed)
 		{
@@ -91,8 +189,6 @@ internal static class IlNamespaces
 				holder.NestedTypes.Remove(size);
 		}
 
-		var assembly = module.Assembly.Name.Name;
-		var table = new List<string>();
 		var typeOffset = 0;
 		var pathOffset = 0;
 		while (pathOffset < paths.Length)
@@ -103,9 +199,7 @@ internal static class IlNamespaces
 			pathOffset += 8 + length;
 			var assets = path.IndexOf("\\Assets\\", StringComparison.Ordinal);
 			var relative = (assets >= 0 ? path[(assets + 1)..] : path).Replace('\\', '/');
-			if (map != null && map.Files.TryGetValue(relative, out var moved))
-				relative = moved;
-			var names = new List<string>();
+			var names = new List<(string, string)>();
 			for (var n = 0; n < count; n++)
 			{
 				var flags = Convert.ToHexString(types, typeOffset, 4);
@@ -119,15 +213,38 @@ internal static class IlNamespaces
 					size |= (b & 0x7f) << shift;
 					shift += 7;
 				} while ((b & 0x80) != 0);
-				var name = Encoding.UTF8.GetString(types, typeOffset, size);
+				names.Add((flags, Encoding.UTF8.GetString(types, typeOffset, size)));
 				typeOffset += size;
-				names.Add(flags + " " + (map == null ? name : MapTypeName(name, assembly, map)));
 			}
-			table.Add($"monoscript {relative} [{string.Join("; ", names)}]");
+			table.Add((relative, names));
 		}
 		if (typeOffset != types.Length)
 			problems.Add($"{MonoScriptType}: the type table has {types.Length - typeOffset} bytes after its last file's types");
-		table.Sort(StringComparer.Ordinal);
+		// The counts the generator stores beside the arrays follow from the
+		// table, which is compared instead: they are checked against it and
+		// left out of the dump, so a new file changes only the table.
+		var counts = new Dictionary<string, int> { ["TotalFiles"] = table.Count, ["TotalTypes"] = table.Sum(f => f.Item2.Count) };
+		for (var i = 1; i < instructions.Count; i++)
+		{
+			if (instructions[i].OpCode != OpCodes.Stfld || instructions[i].Operand is not FieldReference { Name: "TotalFiles" or "TotalTypes" } count)
+				continue;
+			var load = instructions[i - 1];
+			var value = load.Operand switch { int n => n, sbyte n => n, _ => load.OpCode.Name.StartsWith("ldc.i4.", StringComparison.Ordinal)
+				&& int.TryParse(load.OpCode.Name["ldc.i4.".Length..], out var n) ? n : -1 };
+			if (value != counts[count.Name])
+				problems.Add($"{MonoScriptType}.Get stores {count.Name} = {value}, but its table has {counts[count.Name]}");
+			load.OpCode = OpCodes.Ldc_I4;
+			load.Operand = 0;
+		}
+		// Every length and count is now a 5-byte ldc.i4 on both sides, so
+		// the offsets follow the normalized code, not the short forms a
+		// small table was compiled with (the dump writes the size from them).
+		var offset = 0;
+		foreach (var instruction in instructions)
+		{
+			instruction.Offset = offset;
+			offset += instruction.GetSize();
+		}
 		return table;
 	}
 
@@ -225,10 +342,21 @@ internal static class IlNamespaces
 		if (comma > 0)
 		{
 			var typeName = text[..comma];
-			var plus = typeName.IndexOf('+');
-			var outer = plus < 0 ? typeName : typeName[..plus];
 			var assembly = text[(comma + 2)..].Split(',')[0];
-			return map.Types.TryGetValue((assembly, outer), out var renamed) ? renamed + typeName[outer.Length..] + text[comma..] : text;
+			// The longest leading part that is a moved type as Type.GetType names
+			// it: a top-level type ("Outer+Inner" of a moved Outer), or a nested
+			// one moved to the top level ("Ns.Outer+Kind"). The dotted
+			// "Ns.Outer.Kind" names no type, so it is not the nested one's.
+			var names = s_reflectionNames.TryGetValue(map, out var cached) ? cached : s_reflectionNames[map] = map.Types
+				.Where(t => !map.Nested.Any(n => n.Assembly == t.Key.Assembly && n.Old.Replace('/', '.') == t.Key.Name))
+				.Concat(map.Nested.Select(n => KeyValuePair.Create((n.Assembly, n.Old.Replace('/', '+')), n.New)))
+				.ToDictionary(t => t.Key, t => t.Value);
+			for (var end = typeName.Length; end > 0; end = typeName.LastIndexOf('+', end - 1))
+			{
+				if (names.TryGetValue((assembly, typeName[..end]), out var renamed))
+					return renamed + typeName[end..] + text[comma..];
+			}
+			return text;
 		}
 		var separator = text.IndexOf("____", StringComparison.Ordinal);
 		if (separator < 0)
@@ -296,6 +424,8 @@ internal static class IlNamespaces
 
 	private static readonly Dictionary<object, Dictionary<string, string>> s_olds = new(ReferenceEqualityComparer.Instance);
 
+	private static readonly Dictionary<Map, Dictionary<(string, string), string>> s_reflectionNames = new(ReferenceEqualityComparer.Instance);
+
 	// A string that names a moved type as Type.GetType reads it
 	// ("PhysicsReplay, Assembly-CSharp"), which the pass rewrites (test
 	// assemblies cannot reference Assembly-CSharp and find its types by name).
@@ -337,9 +467,18 @@ internal static class IlNamespaces
 	// [CallerFilePath] or [CallerLineNumber] parameter (the URP render graph
 	// takes them for its debug names) is where the call is written, which the
 	// pass moves. Such constants are dumped as placeholders, and counted.
-	public static string CallerInfo(ModuleDefinition module)
+	//
+	// The IL cannot tell an omitted argument the compiler filled in from one
+	// written out, so a call's arguments are replaced only when it passes a
+	// file path that is an absolute path to a C# file under Assets (what the
+	// compiler writes; a written-out argument such as Read("before") is
+	// compared as it is) and, with unityOnly (the layout proofs, which also
+	// see first-party callers that take these parameters), only when the
+	// method is Unity's: in an assembly whose name starts with "Unity".
+	public static string CallerInfo(ModuleDefinition module, bool unityOnly = false)
 	{
 		var count = 0;
+		var kept = 0;
 		var unresolved = 0;
 		foreach (var method in module.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody))
 		{
@@ -357,6 +496,7 @@ internal static class IlNamespaces
 				}
 				if (target == null)
 					continue;
+				var arguments = new List<(Instruction Argument, bool File)>();
 				var argument = call.Previous;
 				for (var p = target.Parameters.Count - 1; p >= 0 && argument != null; p--, argument = argument.Previous)
 				{
@@ -364,14 +504,33 @@ internal static class IlNamespaces
 						n is "System.Runtime.CompilerServices.CallerFilePathAttribute" or "System.Runtime.CompilerServices.CallerLineNumberAttribute");
 					if (kind == null || !(argument.OpCode == OpCodes.Ldstr || argument.OpCode.Name.StartsWith("ldc.i4", StringComparison.Ordinal)))
 						break;
-					argument.OpCode = OpCodes.Ldstr;
-					argument.Operand = kind.EndsWith("FilePathAttribute", StringComparison.Ordinal) ? "<caller file path>" : "<caller line number>";
+					arguments.Add((argument, kind.EndsWith("FilePathAttribute", StringComparison.Ordinal)));
+				}
+				if (arguments.Count == 0)
+					continue;
+				var compilerWritten = arguments.Any(a => a.File) && arguments.Where(a => a.File).All(a => a.Argument.Operand is string path && IsSourcePath(path));
+				var unity = !unityOnly || target.Module.Assembly.Name.Name.StartsWith("Unity", StringComparison.Ordinal);
+				if (!compilerWritten || !unity)
+				{
+					kept += arguments.Count;
+					continue;
+				}
+				foreach (var (constant, file) in arguments)
+				{
+					constant.OpCode = OpCodes.Ldstr;
+					constant.Operand = file ? "<caller file path>" : "<caller line number>";
 					count++;
 				}
 			}
 		}
-		return $"caller file paths and line numbers not compared: {count} (and {unresolved} calls whose target this proof cannot read)";
+		return $"caller file paths and line numbers not compared: {count}; compared as written: {kept} (and {unresolved} calls whose target this proof cannot read)";
 	}
+
+	// An absolute path to a C# file under an Assets folder, as the compiler
+	// passes to a [CallerFilePath] parameter.
+	private static bool IsSourcePath(string path) =>
+		(path.StartsWith('/') || path.Length > 2 && path[1] == ':') && path.EndsWith(".cs", StringComparison.Ordinal)
+		&& (path.Contains("/Assets/", StringComparison.Ordinal) || path.Contains("\\Assets\\", StringComparison.Ordinal));
 
 	// Unity compiles against reference assemblies named X.ref.dll; the caller
 	// information check resolves the methods called, so it looks for those too.

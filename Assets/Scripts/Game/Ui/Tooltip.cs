@@ -26,6 +26,10 @@ namespace RiseAndSwine.Ui
 					locale = infoTransform.GetComponent<TextMeshLocale>();
 					infoText = infoTransform.GetComponent<TextMeshPro>();
 				}
+				else
+				{
+					Debug.LogError("Tooltip: no Popup/InfoText child", this);
+				}
 			}
 			transform.localScale = Vector3.one * 0.001f;
 			hudCamera = Singleton<GuiManager>.Instance.FindCamera();

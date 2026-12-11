@@ -81,6 +81,15 @@ namespace RiseAndSwine.Tests.Samples
 			Compare("SaveOperationTrace.txt", trace);
 		}
 
+		// The part keys and part lookups of progress and rewards, from a new
+		// save. The expected file records the code from before they moved to
+		// resource IDs (I2-5d of the resource IDs note).
+		[Test]
+		public void ProgressRewardSamplesMatch()
+		{
+			Compare("ProgressRewards.txt", Run(null, s_support.GetMethod("ProgressRewardSamples", PublicStatic)));
+		}
+
 		// The two paths that read a loot crate slot's value back, from a new save.
 		// The expected file records the code from before the slot values moved
 		// to the save name tables (H3e-3 of the save DTOs note).
@@ -88,6 +97,17 @@ namespace RiseAndSwine.Tests.Samples
 		public void LootCrateSlotTraceMatches()
 		{
 			Compare("LootCrateSlotTrace.txt", Run(null, s_support.GetMethod("LootCrateSlotTrace", PublicStatic)));
+		}
+
+		// Every part value of the prefabs and ScriptableObject assets, baked
+		// levels included, as its legacy integer: what I2-7 of the resource IDs
+		// note must reproduce when it migrates the serialized part fields to
+		// ResourceId. Only reads assets, so it runs without the sandbox.
+		[Test]
+		public void PartFieldsMatch()
+		{
+			Type support = Type.GetType("RiseAndSwine.TestSupport.PartFieldSampleTestSupport, Assembly-CSharp", throwOnError: true);
+			Compare("PartFields.txt", (string)Call(support.GetMethod("Sample", PublicStatic)));
 		}
 
 		// The same trace on a frozen copy of the maintainer's own save, which is

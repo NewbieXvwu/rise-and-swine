@@ -3,6 +3,7 @@ using System.Collections;
 using RiseAndSwine.Core;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Rewards
 {
@@ -12,16 +13,16 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return DoubleRewardIcon.instance;
+				return s_instance;
 			}
 		}
 
 		private void Awake()
 		{
-			if (DoubleRewardIcon.instance == null || DoubleRewardIcon.instance == this)
+			if (s_instance == null || s_instance == this)
 			{
-				renderers = GetComponentsInChildren<MeshRenderer>();
-				DoubleRewardIcon.instance = this;
+				m_renderers = GetComponentsInChildren<MeshRenderer>();
+				s_instance = this;
 			}
 			else
 			{
@@ -65,9 +66,9 @@ namespace RiseAndSwine.Rewards
 					{
 						text = string.Format("{0}s", time.Seconds);
 					}
-					for (int i = 0; i < timeFields.Length; i++)
+					for (int i = 0; i < m_timeFields.Length; i++)
 					{
-						timeFields[i].text = text;
+						m_timeFields[i].text = text;
 					}
 				}
 				yield return null;
@@ -77,40 +78,42 @@ namespace RiseAndSwine.Rewards
 
 		private bool NeedsUpdate(TimeSpan time)
 		{
-			bool result = time.Hours != prevHours || time.Minutes != prevMinutes || time.Seconds != prevSeconds;
-			prevHours = time.Hours;
-			prevMinutes = time.Minutes;
-			prevSeconds = time.Seconds;
+			bool result = time.Hours != m_previousHours || time.Minutes != m_previousMinutes || time.Seconds != m_previousSeconds;
+			m_previousHours = time.Hours;
+			m_previousMinutes = time.Minutes;
+			m_previousSeconds = time.Seconds;
 			return result;
 		}
 
 		public void SetSortingLayer(string layer)
 		{
-			for (int i = 0; i < renderers.Length; i++)
+			for (int i = 0; i < m_renderers.Length; i++)
 			{
-				renderers[i].sortingLayerName = layer;
+				m_renderers[i].sortingLayerName = layer;
 			}
 		}
 
+		[FormerlySerializedAs("timeFields")]
 		[SerializeField]
-		private TextMeshPro[] timeFields;
+		private TextMeshPro[] m_timeFields;
 
+		[FormerlySerializedAs("renderers")]
 		[SerializeField]
-		private MeshRenderer[] renderers;
+		private MeshRenderer[] m_renderers;
 
-		private int prevHours;
+		private int m_previousHours;
 
-		private int prevMinutes;
+		private int m_previousMinutes;
 
-		private int prevSeconds;
+		private int m_previousSeconds;
 
 		// Without a domain reload, put back what the type initializer set.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			DoubleRewardIcon.instance = null;
+			s_instance = null;
 		}
 
-		private static DoubleRewardIcon instance;
+		private static DoubleRewardIcon s_instance;
 	}
 }

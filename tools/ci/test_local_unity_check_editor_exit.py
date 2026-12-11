@@ -14,10 +14,16 @@ for a dead Editor, as the CLI does. With no FAKE_* switch the stand-ins
 answer a whole passing check: one Edit Mode and one Play Mode test, listed
 and run, and a smoke test that reaches the main menu and level 1-1. The
 switches each break one step (see the stand-in), the slow ones with a sleep
-of an odd length that a test can look for.
+of an odd length that a test can look for. FAKE_TAG's digits end each such
+length, so a test finds its own sleep and not one of a run of these tests
+in another checkout at the same time.
+of an odd length that a test can look for. FAKE_HEAD_<pr> gives more pull
+requests (pull_request()) for the --shortcut-only tests, which run while
+another process holds the lock.
 """
 
 import os
+import random
 import shutil
 import signal
 import subprocess
@@ -37,7 +43,7 @@ AUDIO = (
 FAKE_GH = r"""#!/usr/bin/env bash
 case "$1 $2" in
     "repo view") echo owner/repo ;;
-    "pr view") echo "$FAKE_HEAD" ;;
+    "pr view") head="FAKE_HEAD_$3"; echo "${!head:-$FAKE_HEAD}" ;;
     "api -X")
         sha="${4##*/}" state="" description=""
         shift 4
@@ -58,16 +64,51 @@ FAKE_UNITY = r"""#!/usr/bin/env bash
 # below: ignored from the first line, before the watchdog can fire.
 [[ -z "$FAKE_SMOKE_LATE" && -z "$FAKE_READY_LATE" ]] || trap '' ALRM
 printf '%s\n' "$*" >>"$FAKE_DIR/requests.txt"
-status_file="$FAKE_INT/Temp/pipeline_test_status.json"
-alive() { ps -p "$(cat "$FAKE_DIR/editor.pid" 2>/dev/null)" -o command= 2>/dev/null | grep -q -- -projectPath; }
-crash() { kill -9 "$(cat "$FAKE_DIR/editor.pid")"; while alive; do sleep 0.05; done; }
+# The project asked about: the integration worktree, or the second one
+# (FAKE_INT2, whose Editor's PID is in $FAKE_INT2.editor.pid).
+proj="$FAKE_INT"
+args=("$@")
+for i in "${!args[@]}"; do [[ "${args[$i]}" != --project-path ]] || proj="${args[$((i + 1))]}"; done
+[[ "$1" != recompile ]] || proj="$2"
+pidfile="$FAKE_DIR/editor.pid"
+[[ "$proj" != "${FAKE_INT2:-}" ]] || pidfile="$FAKE_INT2.editor.pid"
+status_file="$proj/Temp/pipeline_test_status.json"
+alive() { ps -p "$(cat "$pidfile" 2>/dev/null)" -o command= 2>/dev/null | grep -q -- -projectPath; }
+crash() { kill -9 "$(cat "$pidfile")"; while alive; do sleep 0.05; done; }
 mode() { while [[ $# -gt 0 && "$1" != --mode ]]; do shift; done; echo "${2:-}"; }
 passed() { printf '{"status":"completed","summary":{"total":1,"passed":1,"failed":0,"skipped":0,"inconclusive":0},"results":[{"fullName":"%s","status":"Passed","duration":0.1}]}\n' "$1"; }
+# A compile, as Unity does it: the assembly is written only when the
+# content of its scripts changed since it was last built; true then.
+# FAKE_UNSETTLED names a worktree whose Editor finds more to compile every
+# time.
+build() {
+    local dll="$proj/Library/ScriptAssemblies/Assembly-CSharp.dll" sum
+    mkdir -p "$(dirname "$dll")"
+    sum="$(cd "$proj" && find Assets -name '*.cs' -type f | LC_ALL=C sort | while read -r f; do echo "$f"; cat "$f"; done | shasum | cut -c1-40)"
+    [[ "${FAKE_UNSETTLED:-}" == "$proj" || ! -f "$dll" || "$(cat "$dll")" != "$sum" ]] || return 1
+    echo "$sum" >"$dll"
+}
+# Pipeline's status file of the last compile (Temp/pipeline_recompile_status.json).
+compile_status() {
+    mkdir -p "$proj/Temp"
+    printf '{"status":"%s","failed":false,"errors":[]}\n' "$1" >"$proj/Temp/pipeline_recompile_status.json"
+}
 if [[ "$1" == recompile && "$FAKE_CRASH_AT" == recompile ]]; then crash; fi
 if [[ "$1 $2 $3" == "command test list" && "$FAKE_CRASH_AT" == list ]]; then crash; fi
-if [[ "$1" == recompile && -n "$FAKE_SLOW_RECOMPILE" ]]; then exec sleep 66.5; fi
+# Slow in every worktree ("1"), or in the one FAKE_SLOW_RECOMPILE names.
+if [[ "$1" == recompile && -n "$FAKE_SLOW_RECOMPILE" && ( "$FAKE_SLOW_RECOMPILE" == 1 || "$FAKE_SLOW_RECOMPILE" == "$proj" ) ]]; then
+    exec sleep "66.5$FAKE_TAG"
+fi
+# A recompile that dies of SIGTERM before the check has it, as when
+# editor_lock.py signals the group and the CLI gets it first; the check's own
+# SIGTERM follows FAKE_RECOMPILE_DIES_FIRST seconds later. The check started
+# the call (interruptibly), so it is the parent.
+if [[ "$1" == recompile && -n "$FAKE_RECOMPILE_DIES_FIRST" ]]; then
+    (sleep "$FAKE_RECOMPILE_DIES_FIRST"; kill -TERM "$PPID") </dev/null >/dev/null 2>&1 &
+    kill -TERM $$
+fi
 # The reset's wait for the Editor it started.
-if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_SLOW_START" ]]; then exec sleep 67.5; fi
+if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_SLOW_START" ]]; then exec sleep "67.5$FAKE_TAG"; fi
 if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_LIES" ]]; then exit 0; fi
 # A "ready" that comes after the call's time is up (SIGALRM ignored).
 if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_LATE" ]]; then
@@ -81,7 +122,7 @@ if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_FIRST_FAILS" && ! -f 
 fi
 # A live Editor that never gets ready, and a CLI that does not keep to its
 # own --timeout: only the check's watchdog ends the call.
-if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_HANGS" ]] && alive; then exec sleep 69.5; fi
+if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_HANGS" ]] && alive; then exec sleep "69.5$FAKE_TAG"; fi
 # Like the real CLI, `status --until-ready` waits its whole --timeout for an
 # Editor that is not there.
 if [[ "$1 $2" == "status --until-ready" ]] && ! alive; then
@@ -92,22 +133,74 @@ fi
 alive || { echo '{"success":false,"errors":[{"code":"EDITOR_NOT_RUNNING"}]}'; exit 12; }
 case "$1 $2 $3" in
     "status --until-ready "*) exit 0 ;;
-    "recompile "*) exit 0 ;;
+    # The CLI's recompile. An Editor that refuses it (FAKE_RECOMPILE_REFUSED
+    # names its worktree) refuses every request to compile. The CLI loses the
+    # Editor in the domain reload that follows a compile and exits 12
+    # (FAKE_LOSES_EDITOR, as every compile on 12-10), or finds no Editor
+    # before it asks (FAKE_LOST_BEFORE): nothing compiled.
+    "recompile "*)
+        [[ "${FAKE_RECOMPILE_REFUSED:-}" != "$proj" ]] || exit 6
+        no_instance() { echo "Error: No Pipeline instance found for project $proj" >&2; exit 12; }
+        [[ "${FAKE_LOST_BEFORE:-}" != "$proj" ]] || no_instance
+        build || true
+        compile_status completed
+        [[ "${FAKE_LOSES_EDITOR:-}" != "$proj" ]] || no_instance
+        exit 0 ;;
+    # A request to recompile: "compiling" when the scripts changed since the
+    # last compile, then "up_to_date", as Pipeline answers.
+    "command script recompile")
+        [[ "${FAKE_RECOMPILE_REFUSED:-}" != "$proj" ]] || { echo '{"success":false,"errors":[{"code":"BUSY"}]}'; exit 6; }
+        if build; then
+            compile_status completed
+            echo '{"status":"compiling"}'
+        else
+            compile_status up_to_date
+            echo '{"status":"up_to_date"}'
+        fi ;;
     "command script recompile_status")
         if [[ -n "$FAKE_COMPILE_ERROR" ]]; then
             echo '{"failed":true,"errors":[{"message":"Assets/B.cs(1,1): error CS1002"}]}'
         else
-            echo '{"failed":false,"errors":[]}'
+            cat "$proj/Temp/pipeline_recompile_status.json" 2>/dev/null || echo '{"status":"idle","failed":false,"errors":[]}'
         fi ;;
     "command test run")
+        # A request the Editor refuses (FAKE_REFUSE_RUN names its worktree).
+        if [[ "${FAKE_REFUSE_RUN:-}" == "$proj" ]]; then echo '{"success":false,"errors":[{"code":"BUSY"}]}'; exit 6; fi
+        # Only the requests for one named [Explicit] test (the parity check).
+        if [[ "${FAKE_REFUSE_NAMED:-}" == "$proj" && " $* " == *" --include-explicit "* ]]; then echo '{"success":false,"errors":[{"code":"BUSY"}]}'; exit 6; fi
         mkdir -p "$(dirname "$status_file")"
-        if [[ "$(mode "$@")" == playmode && -n "$FAKE_PLAYMODE_ZERO" ]]; then
+        # Or completes it having run no test (FAKE_NAMED_ZERO names its
+        # worktree), and with a failed parity test (FAKE_NAMED_FAILS).
+        if [[ "${FAKE_NAMED_ZERO:-}" == "$proj" && " $* " == *" --include-explicit "* ]]; then
+            echo '{"status":"completed","summary":{"total":0,"passed":0,"failed":0,"skipped":0,"inconclusive":0},"results":[]}' >"$status_file"
+        elif [[ "${FAKE_NAMED_FAILS:-}" == "$proj" && " $* " == *" --include-explicit "* ]]; then
+            echo '{"status":"completed","summary":{"total":1,"passed":0,"failed":1,"skipped":0,"inconclusive":0},"results":[{"fullName":"PhysicsReplayTests.BakedLevelsMatchBytes","status":"Failed","duration":0.1}]}' >"$status_file"
+        elif [[ "$(mode "$@")" == playmode && -n "$FAKE_PLAYMODE_ZERO" ]]; then
             # What Pipeline answers when its filter selects nothing.
             echo '{"status":"completed","summary":{"total":0,"passed":0,"failed":0,"skipped":0,"inconclusive":0},"results":[]}' >"$status_file"
+        elif [[ "$(mode "$@")" == playmode && -n "$FAKE_PLAYMODE_SKIPPED" ]]; then
+            # Its one test ends Skipped (an Assert.Ignore): no failure, and a
+            # non-empty result.
+            echo '{"status":"completed","summary":{"total":1,"passed":0,"failed":0,"skipped":1,"inconclusive":0},"results":[{"fullName":"B.PlayTest","status":"Skipped","message":"Ignored","duration":0.1}]}' >"$status_file"
         elif [[ "$(mode "$@")" == playmode ]]; then
             passed B.PlayTest >"$status_file"
+            echo "$proj B.PlayTest" >>"$FAKE_DIR/ran.txt"
+        elif [[ " $* " == *" --filter PhysicsReplay "* ]]; then
+            # The slow physics replays (FAKE_REPLAY): failing with
+            # FAKE_FAIL_REPLAY, in the Editor of that worktree only.
+            if [[ "${FAKE_SKIP_REPLAY:-}" == "$proj" ]]; then
+                echo '{"status":"completed","summary":{"total":1,"passed":0,"failed":0,"skipped":1,"inconclusive":0},"results":[{"fullName":"C.ReplayTest","status":"Skipped","message":"Ignored","duration":0.1}]}' >"$status_file"
+            elif [[ "$FAKE_FAIL_REPLAY" == "$proj" ]]; then
+                echo '{"status":"completed","summary":{"total":1,"passed":0,"failed":1,"skipped":0,"inconclusive":0},"results":[{"fullName":"C.ReplayTest","status":"Failed","duration":0.1}]}' >"$status_file"
+            else
+                passed C.ReplayTest >"$status_file"
+            fi
+            echo "$proj C.ReplayTest" >>"$FAKE_DIR/ran.txt"
         else
-            passed A.EditTest >"$status_file"
+            # FAKE_EDIT_TEST renames the one Edit Mode test, and
+            # FAKE_EDIT_STATUS gives it another final status.
+            passed "${FAKE_EDIT_TEST:-A.EditTest}" | sed "s/\"status\":\"Passed\"/\"status\":\"${FAKE_EDIT_STATUS:-Passed}\"/" >"$status_file"
+            echo "$proj ${FAKE_EDIT_TEST:-A.EditTest}" >>"$FAKE_DIR/ran.txt"
         fi
         echo '{"result":"running"}' ;;
     "command test status")
@@ -117,22 +210,40 @@ case "$1 $2 $3" in
         else
             echo '{"status":"completed"}'
         fi ;;
-    "command editor status") echo '{"status":"ready","playMode":"stopped"}' ;;
+    "command editor status")
+        # A worktree whose Editor is slow to answer once $FAKE_DIR/slow-exit
+        # names it (its check's exit handler then takes a while).
+        [[ "$(cat "$FAKE_DIR/slow-exit" 2>/dev/null)" != "$proj" ]] || sleep 15
+        echo '{"status":"ready","playMode":"stopped"}' ;;
     "command console status") echo '{"cursor":0}' ;;
     "command console get") echo '{"entries":[]}' ;;
     "command script eval")
         case "$4" in
             *LocalCheckBundles.Key*) printf '%064d\n' 7 ;;
             *LocalCheckBundles.Rebuild*)
-                mkdir -p "$FAKE_INT/Assets/StreamingAssets/AssetBundles"
-                echo bundle >"$FAKE_INT/Assets/StreamingAssets/AssetBundles/levels"
+                mkdir -p "$proj/Assets/StreamingAssets/AssetBundles"
+                echo bundle >"$proj/Assets/StreamingAssets/AssetBundles/levels"
                 echo ok ;;
             *GetActiveScene*)
-                [[ -z "$FAKE_SMOKE_HANGS" ]] || exec sleep 70.5
+                [[ -z "$FAKE_SMOKE_HANGS" ]] || exec sleep "70.5$FAKE_TAG"
                 # An answer that comes after the call's time is up.
                 [[ -z "$FAKE_SMOKE_LATE" ]] || sleep "$FAKE_SMOKE_LATE"
                 echo MainMenu ;;
             *LevelManager*) echo Building ;;
+            # What the Editor compiled (compiled-scripts.eval): the scripts of
+            # its checkout, or other scripts (FAKE_OTHER_SCRIPTS names its
+            # worktree). An eval that compares file times gets what Unity's
+            # answer would be: a script newer than the assembly, which Unity
+            # did not write again for the same content, is "stale".
+            *CompilationPipeline.GetAssemblies*)
+                newer=""
+                [[ "$4" != *GetLastWriteTimeUtc* ]] ||
+                    newer="$(find "$proj/Assets" -name '*.cs' -newer "$proj/Library/ScriptAssemblies/Assembly-CSharp.dll" 2>/dev/null | head -n 1)"
+                if [[ -n "$newer" ]]; then echo "stale: ${newer#"$proj/"} is newer than Assembly-CSharp"
+                elif [[ "${FAKE_OTHER_SCRIPTS:-}" == "$proj" ]]; then echo "scripts $(printf 'Assets/Other.cs\n' | shasum -a 256 | cut -c1-64)"
+                else echo "scripts $("$FAKE_REAL_GIT" -C "$proj" ls-tree -r --name-only 'HEAD^{tree}' -- Assets | { grep '\.cs$' || true; } | LC_ALL=C sort | shasum -a 256 | cut -c1-64)"; fi ;;
+            # Another build target in the second worktree's Editor.
+            *activeBuildTarget*) if [[ "$proj" == "${FAKE_INT2:-}" ]]; then echo "${FAKE_TARGET2-StandaloneOSX}"; else echo "${FAKE_TARGET1-StandaloneOSX}"; fi ;;
             # The tests a run leaves out as [Explicit] (explicit-tests.eval):
             # FAKE_EXPLICIT's "assembly:name" entries, hex-encoded with their
             # end line, or an answer cut short with FAKE_EXPLICIT_CUT.
@@ -155,15 +266,25 @@ print("rs-explicit:" + "\n".join(lines).encode().hex().upper() + ":rs-explicit-e
             [[ -z "$FAKE_PLAYMODE_LISTS_MORE" ]] ||
                 echo '{"FullName":"B.NeverRuns","Mode":"PlayMode","Assembly":"B","Categories":["Uncategorized"],"Explicit":false}'
         else
-            echo '{"FullName":"A.EditTest","Mode":"EditMode","Assembly":"A","Categories":["Uncategorized"],"Explicit":false}'
+            echo '{"FullName":"'"${FAKE_EDIT_TEST:-A.EditTest}"'","Mode":"EditMode","Assembly":"A","Categories":["Uncategorized"],"Explicit":false}'
+            [[ -z "$FAKE_REPLAY" ]] ||
+                echo '{"FullName":"C.ReplayTest","Mode":"EditMode","Assembly":"C","Categories":["PhysicsReplay"],"Explicit":false}'
         fi ;;
     *) exit 0 ;;
 esac
 """
 
-# git, slow to fetch with FAKE_SLOW_FETCH.
+# git, slow to fetch with FAKE_SLOW_FETCH, failing to with FAKE_FAIL_FETCH.
 FAKE_GIT = r"""#!/usr/bin/env bash
-if [[ -n "$FAKE_SLOW_FETCH" && " $* " == *" fetch "* ]]; then exec sleep 68.5; fi
+# origin/main moving between a check's two fetches (FAKE_MAIN_MOVES_TO, in
+# the origin FAKE_ORIGIN).
+if [[ -n "$FAKE_MAIN_MOVES_TO" && " $* " == *" fetch --quiet origin main "* ]]; then
+    "$FAKE_REAL_GIT" -C "$FAKE_ORIGIN" update-ref refs/heads/main "$FAKE_MAIN_MOVES_TO"
+fi
+# The second worktree reporting another tree than it checked out.
+if [[ -n "$FAKE_TREE2" && "$*" == "-C $FAKE_INT2 rev-parse HEAD^{tree}" ]]; then echo "$FAKE_TREE2"; exit 0; fi
+if [[ -n "$FAKE_SLOW_FETCH" && " $* " == *" fetch "* ]]; then exec sleep "68.5$FAKE_TAG"; fi
+if [[ -n "$FAKE_FAIL_FETCH" && " $* " == *" fetch "* ]]; then echo "fatal: unable to access origin" >&2; exit 128; fi
 exec "$FAKE_REAL_GIT" "$@"
 """
 
@@ -198,7 +319,8 @@ class EditorExitTests(unittest.TestCase):
                         RS_SAVE_BASELINE=os.path.join(self.root, "no-save-baseline"),
                         HOME=self.root, FAKE_REAL_GIT=real_git, SETTLE_SECONDS="0",
                         UNITY_TEST_FAST_POLL_SECONDS="0.1",
-                        RS_UNITY_EDITOR=os.path.join(bin_dir, "fake-editor"))
+                        RS_UNITY_EDITOR=os.path.join(bin_dir, "fake-editor"),
+                        FAKE_TAG="%09d" % random.randrange(10 ** 9))
         for name in ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL",
                      "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "RS_EDITOR_LOCK_HELD", "LOCAL_UNITY_CHECK_FORCE"):
             self.env.pop(name, None)
@@ -218,6 +340,7 @@ class EditorExitTests(unittest.TestCase):
         self.git(source, "commit", "-q", "-m", "pr")
         self.env["FAKE_HEAD"] = self.git(source, "rev-parse", "HEAD")
         origin = os.path.join(self.root, "origin.git")
+        self.source, self.origin = source, origin
         self.git(None, "clone", "-q", "--bare", source, origin)
         self.git(origin, "update-ref", "refs/pull/7/head", self.env["FAKE_HEAD"])
 
@@ -226,7 +349,10 @@ class EditorExitTests(unittest.TestCase):
         self.env["FAKE_INT"] = self.project
         self.git(None, "clone", "-q", origin, self.project)
         self.git(self.project, "checkout", "-q", "--detach", "origin/main")
-        subprocess.run(["bash", "-c", '"$1" -c "import time; time.sleep(300)" -batchmode -projectPath "$2" '
+        # More arguments follow the project path, as with Unity, so that
+        # editor_identity (which looks for "-projectPath <path> ") finds it
+        # and a passed tree's checks key can match again.
+        subprocess.run(["bash", "-c", '"$1" -c "import time; time.sleep(300)" -batchmode -projectPath "$2" -logFile - '
                         '>/dev/null 2>&1 & echo $! >"$3"',
                         "bash", sys.executable, self.project, os.path.join(self.root, "editor.pid")], check=True)
         self.addCleanup(self.stop_editor)
@@ -249,11 +375,24 @@ class EditorExitTests(unittest.TestCase):
         with open(path, "w", encoding="utf-8") as f:
             f.write(text)
 
+    def sleep(self, seconds):
+        """The command line of the stand-ins' sleep of that odd length."""
+        return "sleep %s%s" % (seconds, self.env["FAKE_TAG"])
+
+    def running(self, command):
+        return subprocess.run(["pgrep", "-f", command], capture_output=True).returncode == 0
+
     def check(self, **extra):
         """Runs the check on PR 7 as run-check.sh does (output and errors in
         one log); its exit code and output lines."""
         env = dict(self.env, **extra)
         result = subprocess.run(["bash", CHECK, "7", self.project], env=env, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, text=True, timeout=120)
+        return result.returncode, result.stdout.strip().splitlines()
+
+    def check_args(self, *args, **extra):
+        env = dict(self.env, **extra)
+        result = subprocess.run(["bash", CHECK, *args, self.project], env=env, stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, text=True, timeout=120)
         return result.returncode, result.stdout.strip().splitlines()
 
@@ -328,7 +467,7 @@ class EditorExitTests(unittest.TestCase):
         self.addCleanup(check.wait)
         self.addCleanup(check.kill)
         deadline = time.monotonic() + 60
-        while subprocess.run(["pgrep", "-f", "sleep 66.5"], capture_output=True).returncode != 0:
+        while not self.running(self.sleep("66.5")):
             self.assertLess(time.monotonic(), deadline, "the recompile never started")
             time.sleep(0.1)
         # The check runs as editor_lock.py's child (it took the lock itself).
@@ -341,8 +480,30 @@ class EditorExitTests(unittest.TestCase):
         # leaves room for the exit handler, slow on a loaded machine.
         self.assertLess(time.monotonic() - start, 30, out)
         self.assertEqual(check.returncode, 143, out)
-        self.assertEqual(subprocess.run(["pgrep", "-f", "sleep 66.5"], capture_output=True).returncode, 1,
-                         "the recompile still runs after the check exited")
+        self.assertFalse(self.running(self.sleep("66.5")), "the recompile still runs after the check exited")
+        self.assertEqual([state for state, _ in self.statuses()], ["pending"])
+        self.assert_worktree_back_on_main()
+
+    def test_a_signal_that_reaches_the_check_after_the_recompile_died_of_it_stops_the_check(self):
+        # 12-09: editor_lock.py signals the whole group, and the CLI can die
+        # of the TERM before the check's shell has it. bash 3.2's `wait` then
+        # returned the recompile's 143 with no trap pending, and the check
+        # went on to its next steps until the signal landed. Here the
+        # check's TERM comes 1 s after the recompile died. Before the fix the
+        # check asked for the compile result and started the Edit Mode tests
+        # in that second; now nothing more is asked of the Editor than the
+        # exit handler's requests, no failure is posted, and the worktree is
+        # put back.
+        code, lines = self.check(FAKE_RECOMPILE_DIES_FIRST="1", UNITY_SIGNAL_GRACE_SECONDS="30")
+        self.assertEqual(code, 143, "\n".join(lines))
+        with open(os.path.join(self.root, "requests.txt"), encoding="utf-8") as f:
+            requests = f.read().splitlines()
+        recompile = next(i for i, request in enumerate(requests) if request.startswith("recompile "))
+        exit_handler = ("command test status", "command test cancel", "command editor.playmode stop",
+                        "command editor status",
+                        'command script eval System.Environment.SetEnvironmentVariable("RS_SAVE_DIR", null);')
+        after = [request for request in requests[recompile + 1:] if not request.startswith(exit_handler)]
+        self.assertEqual(after, [], "the check went on after the recompile")
         self.assertEqual([state for state, _ in self.statuses()], ["pending"])
         self.assert_worktree_back_on_main()
 
@@ -365,12 +526,33 @@ class EditorExitTests(unittest.TestCase):
         self.assertEqual(state, "failure")
         self.assertIn("playmode tests (B) did not run: it ran no test", description)
 
+    def test_a_play_mode_group_whose_only_test_is_skipped_fails_the_check(self):
+        # GPT-6.2-Astra's review of #502: the group ran one test, which came
+        # back Skipped, and the check posted success.
+        code, lines = self.check(FAKE_PLAYMODE_SKIPPED="1")
+        self.assertEqual(code, 1, "\n".join(lines))
+        state, description = self.statuses()[-1]
+        self.assertEqual(state, "failure")
+        self.assertIn("did not pass: B.PlayTest (Skipped: Ignored)", description)
+
+    def test_a_test_allowed_not_to_pass_is_named_in_the_summary(self):
+        # DeepSeek's review of #506: a pass read as every test passing. The
+        # stand-ins have no maintainer's save, so its trace test may skip.
+        save = "RiseAndSwine.Tests.Samples.PartSampleTests.MaintainerSaveOperationTraceMatches"
+        code, lines = self.check(FAKE_EDIT_TEST=save, FAKE_EDIT_STATUS="Skipped")
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertIn(f"1 allowed not to pass: {save} (Skipped)", lines[-1])
+        # Another test may not (forced: the tree passed just above).
+        code, lines = self.check(FAKE_EDIT_STATUS="Skipped", LOCAL_UNITY_CHECK_FORCE="1")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("did not pass: A.EditTest (Skipped)", self.statuses()[-1][1])
+
     def test_play_mode_requests_that_run_fewer_tests_than_listed_fail_the_check(self):
         code, lines = self.check(FAKE_PLAYMODE_LISTS_MORE="1")
         self.assertEqual(code, 1, "\n".join(lines))
         state, description = self.statuses()[-1]
         self.assertEqual(state, "failure")
-        self.assertIn("The Play Mode requests did not run the listed tests: planned but not run: B.NeverRuns", description)
+        self.assertIn("The Play Mode requests did not run and pass the listed tests: planned but not run: B.NeverRuns", description)
 
     def requested_timeout(self, request):
         """The --timeout of the one request that starts with request."""
@@ -381,7 +563,7 @@ class EditorExitTests(unittest.TestCase):
     def test_a_ready_wait_ends_at_its_deadline_whatever_the_cli_does(self):
         # The call is cut at the time left, not 30 s past it. The stand-in
         # hangs past its own --timeout, so only the check's watchdog ends it.
-        check = self.start_check_and_wait_for("sleep 69.5", FAKE_READY_HANGS="1", EDITOR_READY_SECONDS="3")
+        check = self.start_check_and_wait_for(self.sleep("69.5"), FAKE_READY_HANGS="1", EDITOR_READY_SECONDS="3")
         start = time.monotonic()
         out, _ = check.communicate(timeout=120)
         # Timed from the hang, which starts the 3 s wait: a call given the
@@ -397,7 +579,7 @@ class EditorExitTests(unittest.TestCase):
         # Each eval gets the time left of the 5 s, not 30 s and a minute. A
         # 5 s wait leaves time for the eval after the first 2 s pause; the
         # stand-in hangs past its --timeout, so only the watchdog ends it.
-        check = self.start_check_and_wait_for("sleep 70.5", FAKE_SMOKE_HANGS="1", SMOKE_WAIT_SECONDS="5",
+        check = self.start_check_and_wait_for(self.sleep("70.5"), FAKE_SMOKE_HANGS="1", SMOKE_WAIT_SECONDS="5",
                                               LOCAL_UNITY_CHECK_FORCE="1")
         start = time.monotonic()
         out, _ = check.communicate(timeout=120)
@@ -495,7 +677,7 @@ class EditorExitTests(unittest.TestCase):
         self.addCleanup(check.wait)
         self.addCleanup(check.kill)
         deadline = time.monotonic() + 60
-        while subprocess.run(["pgrep", "-f", pattern], capture_output=True).returncode != 0:
+        while not self.running(pattern):
             self.assertLess(time.monotonic(), deadline, "%s never started" % pattern)
             self.assertIsNone(check.poll(), "the check ended before %s started" % pattern)
             time.sleep(0.1)
@@ -503,7 +685,7 @@ class EditorExitTests(unittest.TestCase):
 
     def test_a_signal_to_the_check_during_a_slow_fetch_is_handled_at_once(self):
         # GPT's review: a git fetch that stalls held the lock past a TERM.
-        check = self.start_check_and_wait_for("sleep 68.5", FAKE_SLOW_FETCH="1")
+        check = self.start_check_and_wait_for(self.sleep("68.5"), FAKE_SLOW_FETCH="1")
         start = time.monotonic()
         os.kill(self.inner_check(check), signal.SIGTERM)
         out, _ = check.communicate(timeout=60)
@@ -511,8 +693,7 @@ class EditorExitTests(unittest.TestCase):
         # leaves room for the exit handler, slow on a loaded machine.
         self.assertLess(time.monotonic() - start, 30, out)
         self.assertEqual(check.returncode, 143, out)
-        self.assertEqual(subprocess.run(["pgrep", "-f", "sleep 68.5"], capture_output=True).returncode, 1,
-                         "the fetch still runs after the check exited")
+        self.assertFalse(self.running(self.sleep("68.5")), "the fetch still runs after the check exited")
 
     def test_a_check_stopped_while_the_reset_starts_an_editor_leaves_that_editor_running(self):
         # GPT's review: the Editor was still the reset's child while the
@@ -520,12 +701,11 @@ class EditorExitTests(unittest.TestCase):
         # reset, so the next holder had to start one again.
         self.stop_editor()
         os.remove(os.path.join(self.root, "editor.pid"))
-        check = self.start_check_and_wait_for("sleep 67.5", FAKE_SLOW_START="1")
+        check = self.start_check_and_wait_for(self.sleep("67.5"), FAKE_SLOW_START="1")
         os.kill(self.inner_check(check), signal.SIGTERM)
         out, _ = check.communicate(timeout=60)
         self.assertEqual(check.returncode, 143, out)
-        self.assertEqual(subprocess.run(["pgrep", "-f", "sleep 67.5"], capture_output=True).returncode, 1,
-                         "the reset still waits after the check exited")
+        self.assertFalse(self.running(self.sleep("67.5")), "the reset still waits after the check exited")
         alive = subprocess.run([sys.executable, "-I", os.path.join(DIRECTORY, "editor_reset.py"), "--alive", self.project],
                                env=self.env, capture_output=True, text=True)
         self.assertEqual(alive.returncode, 0, "the Editor the reset started did not survive the check: %s" % out)
@@ -536,6 +716,574 @@ class EditorExitTests(unittest.TestCase):
         self.assertEqual(self.statuses()[-1][0], "failure")
         self.assertIn("Compile errors", self.statuses()[-1][1])
         self.assert_worktree_back_on_main()
+
+    # --shortcut-only: what needs no Unity is decided and posted without
+    # the lock, while another check holds it.
+
+    def pull_request(self, number, files):
+        """Pull request `number` on origin: main plus `files` ({path: text})."""
+        branch = f"pr{number}"
+        self.git(self.source, "checkout", "-q", "-b", branch, self.base)
+        for name, text in files.items():
+            self.write(self.source, name, text)
+        self.git(self.source, "add", "-A")
+        self.git(self.source, "commit", "-q", "-m", branch)
+        head = self.git(self.source, "rev-parse", "HEAD")
+        self.git(self.origin, "fetch", "-q", self.source, f"{branch}:refs/pull/{number}/head")
+        self.env[f"FAKE_HEAD_{number}"] = head
+        return head
+
+    def hold_lock(self):
+        """Another check holding the integration Editor's lock."""
+        holder = subprocess.Popen([sys.executable, "-I", os.path.join(DIRECTORY, "editor_lock.py"), "--",
+                                   "sleep", "60"], env=self.env, start_new_session=True)
+        self.addCleanup(holder.wait)
+        self.addCleanup(lambda: os.killpg(holder.pid, signal.SIGTERM))
+        deadline = time.monotonic() + 10
+        while subprocess.run([sys.executable, "-I", "-c", "import fcntl, os, sys\n"
+                              "fd = os.open(sys.argv[1], os.O_RDWR | os.O_CREAT)\n"
+                              "try: fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)\n"
+                              "except BlockingIOError: sys.exit(1)",
+                              self.env["RS_EDITOR_LOCK_FILE"]]).returncode == 0:
+            self.assertLess(time.monotonic(), deadline, "the holder never took the lock")
+            time.sleep(0.05)
+
+    def shortcut(self, *prs):
+        result = subprocess.run(["bash", CHECK, "--shortcut-only", *prs, self.project], env=self.env,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60)
+        return result.returncode, result.stdout.strip().splitlines()
+
+    def posted(self):
+        """(head, state, description) of every status posted."""
+        path = os.path.join(self.root, "statuses.txt")
+        if not os.path.exists(path):
+            return []
+        with open(path, encoding="utf-8") as f:
+            return [tuple(line.split(" ", 2)) for line in f.read().splitlines()]
+
+    def assert_untouched(self):
+        """No request reached the Editor and the worktree was not written."""
+        self.assertFalse(os.path.exists(os.path.join(self.root, "requests.txt")))
+        self.assertEqual(self.git(self.project, "rev-parse", "HEAD"), self.base)
+        self.assertEqual(self.git(self.project, "status", "--porcelain"), "")
+
+    def test_shortcut_only_posts_a_pr_that_changes_no_file_unity_reads_without_the_lock(self):
+        docs = self.pull_request(8, {"docs/a.md": "a\n"})
+        self.hold_lock()
+        code, lines = self.shortcut("8")
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertEqual(lines[-1], "Skipped: the PR changes no file Unity reads")
+        self.assertEqual(self.posted(), [(docs, "success", "Skipped: the PR changes no file Unity reads")])
+        self.assert_untouched()
+
+    def test_shortcut_only_names_a_pr_that_needs_unity_and_posts_nothing(self):
+        self.hold_lock()
+        code, lines = self.shortcut("7")
+        self.assertEqual(code, 10, "\n".join(lines))
+        self.assertEqual(lines[-1], "needs Unity: 7")
+        self.assertEqual(self.posted(), [])
+        self.assert_untouched()
+
+    def test_shortcut_only_skips_batch_members_only_when_none_needs_unity(self):
+        # Once one member needs Unity every member is merged into the tested
+        # tree (GPT-6.2-sol's review of #509); a batch of PRs that all change
+        # no file Unity reads is skipped whole.
+        docs = self.pull_request(8, {"docs/a.md": "a\n"})
+        self.pull_request(9, {"Assets/C.cs": "c\n"})
+        self.hold_lock()
+        code, lines = self.shortcut("8", "7", "9")
+        self.assertEqual(code, 10, "\n".join(lines))
+        self.assertEqual(lines[-1], "needs Unity: 8 7 9")
+        self.assertEqual(self.posted(), [])
+        self.assert_untouched()
+        docs_too = self.pull_request(11, {"tools/x.txt": "x\n"})
+        code, lines = self.shortcut("8", "11")
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertEqual([head for head, _, _ in self.posted()], [docs, docs_too])
+
+    def test_shortcut_only_answers_from_a_tree_that_passed(self):
+        # A passing check of PR 7 records its merge with main; the same
+        # merge needs no Unity again, alone or with a member that needs none.
+        code, lines = self.check()
+        self.assertEqual(code, 0, "\n".join(lines))
+        head = self.env["FAKE_HEAD"]
+        os.remove(os.path.join(self.root, "requests.txt"))
+        self.git(self.project, "checkout", "-q", "--", ".")
+        self.hold_lock()
+        code, lines = self.shortcut("7")
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertTrue(lines[-1].startswith("Skipped: same files as a check that passed: #7 alone"), lines)
+        self.assertEqual(self.posted()[-1][:2], (head, "success"))
+        docs = self.pull_request(8, {"docs/a.md": "a\n"})
+        # With a member that needs no Unity, the batch's merge is another
+        # tree: every member is merged and run (GPT-6.2-sol's review of #509).
+        posted = len(self.posted())
+        code, lines = self.shortcut("7", "8")
+        self.assertEqual(code, 10, "\n".join(lines))
+        self.assertEqual(lines[-1], "needs Unity: 7 8")
+        self.assertNotIn((docs, "success", "Skipped: the PR changes no file Unity reads"), self.posted()[posted:])
+        # With a member that needs Unity it is merged into the batch all the
+        # same, so the other is tested on top of it.
+        self.pull_request(9, {"Assets/C.cs": "c\n"})
+        code, lines = self.shortcut("7", "9")
+        self.assertEqual(code, 10, "\n".join(lines))
+        self.assertEqual(lines[-1], "needs Unity: 7 9")
+        self.assertFalse(os.path.exists(os.path.join(self.root, "requests.txt")))
+        # #412's review: when main cannot be fetched, the local origin/main
+        # may be stale, and a merge with it that passed says nothing.
+        posted = len(self.posted())
+        self.env["FAKE_FAIL_FETCH"] = "1"
+        code, lines = self.shortcut("7")
+        self.assertEqual(code, 10, "\n".join(lines))
+        self.assertEqual(lines[-1], "needs Unity: 7")
+        self.assertEqual(len(self.posted()), posted)
+
+    def test_a_pr_whose_merge_changes_a_file_unity_reads_is_not_skipped(self):
+        # GPT-6.2-Astra's review of #504: main moves docs/sample.txt into
+        # Assets/, the PR (cut before that) edits docs/sample.txt. Its own diff
+        # shows docs/ only, but its merge with main changes Assets/.
+        self.git(self.source, "checkout", "-q", "-b", "withdoc", self.base)
+        self.write(self.source, "docs/sample.txt", "one\ntwo\nthree\nfour\nfive\n")
+        self.git(self.source, "add", "-A")
+        self.git(self.source, "commit", "-q", "-m", "a doc")
+        doc = self.git(self.source, "rev-parse", "HEAD")
+        self.git(self.source, "checkout", "-q", "-b", "pr12", doc)
+        self.write(self.source, "docs/sample.txt", "one\ntwo\nthree\nfour\nfive, edited\n")
+        self.git(self.source, "add", "-A")
+        self.git(self.source, "commit", "-q", "-m", "edit the doc")
+        self.env["FAKE_HEAD_12"] = self.git(self.source, "rev-parse", "HEAD")
+        self.git(self.origin, "fetch", "-q", self.source, "pr12:refs/pull/12/head")
+        self.hold_lock()
+        # On a main without the doc, the PR only changes docs/: skipped.
+        self.git(self.origin, "fetch", "-q", self.source, f"{doc}:refs/heads/main")
+        code, lines = self.shortcut("12")
+        self.assertEqual((code, lines[-1]), (0, "Skipped: the PR changes no file Unity reads"), lines)
+        # Main moves the doc into Assets/: its merge edits Assets/sample.txt.
+        self.git(self.source, "checkout", "-q", "-b", "moved", doc)
+        self.git(self.source, "mv", "docs/sample.txt", "Assets/sample.txt")
+        self.git(self.source, "commit", "-q", "-m", "move the doc into Assets/")
+        self.git(self.origin, "fetch", "-q", self.source, "+moved:refs/heads/main")
+        code, lines = self.shortcut("12")
+        self.assertEqual((code, lines[-1]), (10, "needs Unity: 12"), lines)
+
+    def batch_moving_a_doc_into_assets(self):
+        """origin/main with docs/sample.cs (not read by Unity there); PR 13
+        moves it into Assets/, PR 14 edits it where main has it (adds an
+        #error). Alone, #14 changes docs/ only; on the batch, Assets/."""
+        self.git(self.source, "checkout", "-q", "-b", "withdoc", self.base)
+        self.write(self.source, "docs/sample.cs", "class Sample {}\n")
+        self.git(self.source, "add", "-A")
+        self.git(self.source, "commit", "-q", "-m", "a doc")
+        doc = self.git(self.source, "rev-parse", "HEAD")
+        self.git(self.origin, "fetch", "-q", self.source, f"+{doc}:refs/heads/main")
+        self.git(self.source, "checkout", "-q", "-b", "pr13", doc)
+        self.git(self.source, "mv", "docs/sample.cs", "Assets/sample.cs")
+        self.git(self.source, "commit", "-q", "-m", "move the doc into Assets/")
+        self.env["FAKE_HEAD_13"] = self.git(self.source, "rev-parse", "HEAD")
+        self.git(self.source, "checkout", "-q", "-b", "pr14", doc)
+        self.write(self.source, "docs/sample.cs", "#error broken\nclass Sample {}\n")
+        self.git(self.source, "add", "-A")
+        self.git(self.source, "commit", "-q", "-m", "edit the doc")
+        self.env["FAKE_HEAD_14"] = self.git(self.source, "rev-parse", "HEAD")
+        self.git(self.origin, "fetch", "-q", self.source, "pr13:refs/pull/13/head", "pr14:refs/pull/14/head")
+
+    def test_a_batch_member_that_needs_no_unity_alone_is_merged_with_one_that_does(self):
+        # GPT-6.2-sol's review of #509, both orders: the edit's merge with main
+        # changes docs/ only, the batch has the edited Assets/sample.cs.
+        self.batch_moving_a_doc_into_assets()
+        self.hold_lock()
+        code, lines = self.shortcut("14")
+        self.assertEqual((code, lines[-1]), (0, "Skipped: the PR changes no file Unity reads"), lines)
+        posted = len(self.posted())
+        for order in (("13", "14"), ("14", "13")):
+            with self.subTest(order):
+                code, lines = self.shortcut(*order)
+                self.assertEqual((code, lines[-1]), (10, "needs Unity: " + " ".join(order)), lines)
+                self.assertEqual(len(self.posted()), posted, "nothing skipped in the batch")
+
+    # The second integration worktree (LOCAL_UNITY_CHECK_PARTNER): the slow
+    # physics replays run there, the rest here; statuses once, after both.
+
+    def second_worktree(self, executable=None, version=None):
+        """rise-and-swine-int2, a worktree of the integration worktree's
+        repository (the merge commit is shared), with its Editor running with
+        the environment editor_reset.py gives it."""
+        int2 = os.path.join(self.root, "rise-and-swine-int2")
+        self.git(self.project, "worktree", "add", "-q", "--detach", int2, "origin/main")
+        os.makedirs(os.path.join(int2, "Temp"), exist_ok=True)
+        home = os.path.join(int2, "Logs", "home")
+        os.makedirs(home)
+        if version is None:
+            # As the real Editor's command line, -logFile after the project
+            # (editor_identity looks for "-projectPath <worktree> ").
+            command = '"$1" -c "import time; time.sleep(300)" -batchmode -projectPath "$2" -logFile /dev/null >/dev/null 2>&1 & echo $! >"$3"'
+            program = sys.executable
+        else:
+            # Another Unity Editor: an app whose Info.plist says version.
+            app = os.path.join(self.root, "Other", "Unity.app")
+            os.makedirs(os.path.join(app, "Contents", "MacOS"))
+            program = os.path.join(app, "Contents", "MacOS", "Unity")
+            shutil.copyfile("/bin/bash", program)
+            os.chmod(program, 0o755)
+            with open(os.path.join(app, "Contents", "Info.plist"), "w", encoding="utf-8") as f:
+                f.write('<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict>'
+                        f'<key>CFBundleVersion</key><string>{version}</string></dict></plist>\n')
+            command = '"$1" -c "sleep 300; :" -batchmode -projectPath "$2" -logFile /dev/null >/dev/null 2>&1 & echo $! >"$3"'
+        subprocess.run(["bash", "-c", command, "bash", program, int2, int2 + ".editor.pid"],
+                       check=True, env=dict(self.env, CFFIXED_USER_HOME=home, RS_SIM_PORT="47612"))
+        def stop():
+            with open(int2 + ".editor.pid", encoding="utf-8") as f:
+                try:
+                    os.kill(int(f.read()), signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+        self.addCleanup(stop)
+        self.env.update(FAKE_INT2=int2, LOCAL_UNITY_CHECK_PARTNER=int2, FAKE_REPLAY="1")
+        return int2
+
+    def ran(self):
+        path = os.path.join(self.root, "ran.txt")
+        if not os.path.exists(path):
+            return []
+        with open(path, encoding="utf-8") as f:
+            return [tuple(line.split()) for line in f.read().splitlines()]
+
+    def test_the_second_worktree_runs_the_replays_and_both_halves_pass(self):
+        int2 = self.second_worktree()
+        code, lines = self.check()
+        self.assertEqual(code, 0, "\n".join(lines))
+        ran = self.ran()
+        self.assertIn((int2, "C.ReplayTest"), ran)
+        self.assertNotIn((self.project, "C.ReplayTest"), ran)
+        self.assertIn((self.project, "A.EditTest"), ran)
+        self.assertIn((self.project, "B.PlayTest"), ran)
+        self.assertNotIn((int2, "A.EditTest"), ran)
+        # Posted once, here, after both halves.
+        self.assertEqual([state for state, _ in self.statuses()], ["pending", "success"])
+        self.assertIn("2 editor tests passed", self.statuses()[-1][1])
+        self.assert_worktree_back_on_main()
+        self.assertEqual(self.git(int2, "rev-parse", "HEAD"), self.base)
+
+    def test_a_replay_that_fails_in_the_second_worktree_fails_the_check(self):
+        int2 = self.second_worktree()
+        code, lines = self.check(FAKE_FAIL_REPLAY=int2)
+        self.assertEqual(code, 1, "\n".join(lines))
+        state, description = self.statuses()[-1]
+        self.assertEqual(state, "failure")
+        self.assertIn("(in the second worktree)", description)
+        self.assertNotIn((self.project, "C.ReplayTest"), self.ran(), "a test failure is not run again here")
+
+    def test_without_the_second_worktree_every_test_runs_here(self):
+        self.second_worktree()
+        code, lines = self.check(LOCAL_UNITY_CHECK_PARTNER=os.path.join(self.root, "rise-and-swine-int3"))
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertIn((self.project, "C.ReplayTest"), self.ran())
+        self.assertIn("No second integration worktree at", "\n".join(lines))
+        self.assertEqual([state for state, _ in self.statuses()], ["pending", "success"])
+
+    def test_a_second_worktree_with_another_build_target_has_its_half_run_here(self):
+        int2 = self.second_worktree()
+        code, lines = self.check(FAKE_TARGET2="iOS")
+        self.assertEqual(code, 0, "\n".join(lines))
+        # Found before its tests run (GPT-6.2-sol's review of #509): no
+        # result, not a test failure.
+        self.assertIn("has build target iOS, not StandaloneOSX): its half runs here", "\n".join(lines))
+        self.assertNotIn((int2, "C.ReplayTest"), self.ran())
+        self.assertIn((self.project, "C.ReplayTest"), self.ran())
+        self.assertEqual([state for state, _ in self.statuses()], ["pending", "success"])
+
+    def test_a_second_worktree_that_tested_another_tree_has_its_half_run_here(self):
+        int2 = self.second_worktree()
+        code, lines = self.check(FAKE_TREE2="0" * 40)
+        self.assertEqual(code, 0, "\n".join(lines))
+        # Seen as soon as its scripts do not match the tree it reports, before
+        # its tests; or else when its result names the other tree.
+        self.assertIn("its half runs here", "\n".join(lines))
+        self.assertIn((self.project, "C.ReplayTest"), self.ran())
+        self.assertEqual([state for state, _ in self.statuses()], ["pending", "success"])
+
+    def test_a_check_stopped_while_the_second_worktree_works_stops_it_and_both_are_put_back(self):
+        # Through editor_lock.py, as run-check.sh's timeout does: the second
+        # worktree's half is waited for, puts its worktree back, and gives
+        # its lock up; nothing of either runs on.
+        int2 = self.second_worktree()
+        check = subprocess.Popen([sys.executable, "-I", os.path.join(DIRECTORY, "editor_lock.py"), "--", "bash", CHECK, "7",
+                                  self.project], env=dict(self.env, FAKE_SLOW_RECOMPILE="1"),
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+        self.addCleanup(check.wait)
+        self.addCleanup(check.kill)
+        deadline = time.monotonic() + 60
+        while len(subprocess.run(["pgrep", "-f", self.sleep("66.5")], capture_output=True, text=True).stdout.split()) < 2:
+            self.assertLess(time.monotonic(), deadline, "both recompiles never started")
+            self.assertIsNone(check.poll(), "the check ended early")
+            time.sleep(0.1)
+        os.kill(check.pid, signal.SIGTERM)
+        out, _ = check.communicate(timeout=120)
+        self.assertEqual(check.returncode, 143, out)
+        self.assertFalse(self.running(self.sleep("66.5")), "a recompile still runs after the check exited")
+        self.assertEqual(self.git(int2, "rev-parse", "HEAD"), self.base)
+        self.assertEqual(self.git(self.project, "rev-parse", "HEAD"), self.base)
+        status = subprocess.run([sys.executable, "-I", os.path.join(DIRECTORY, "editor_lock.py"), "--worktree", int2, "--status"],
+                                env=self.env, capture_output=True, text=True).stdout
+        self.assertIn("holder: none", status)
+
+    def test_a_second_worktree_whose_build_target_is_unknown_has_its_half_run_here(self):
+        # Unknown on both sides is no match (GPT-6.2-sol's review of #509).
+        int2 = self.second_worktree()
+        code, lines = self.check(FAKE_TARGET2="", FAKE_TARGET1="")
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertIn("its half runs here", "\n".join(lines))
+        self.assertIn((self.project, "C.ReplayTest"), self.ran())
+        self.assertIn("build target is unknown: the trees and level inputs that passed are not recorded", "\n".join(lines))
+
+    def test_a_second_worktree_that_did_not_recompile_has_its_half_run_here(self):
+        # GPT-6.2-sol's review of #509: an Editor that refused the recompile
+        # answered with the last compile's success.
+        int2 = self.second_worktree()
+        for switch in ("FAKE_RECOMPILE_REFUSED", "FAKE_UNSETTLED", "FAKE_OTHER_SCRIPTS"):
+            with self.subTest(switch):
+                os.remove(os.path.join(self.root, "ran.txt")) if os.path.exists(os.path.join(self.root, "ran.txt")) else None
+                code, lines = self.check(LOCAL_UNITY_CHECK_FORCE="1", **{switch: int2})
+                self.assertEqual(code, 0, "\n".join(lines))
+                self.assertIn("its half runs here", "\n".join(lines))
+                self.assertNotIn((int2, "C.ReplayTest"), self.ran())
+                self.assertIn((self.project, "C.ReplayTest"), self.ran())
+
+    def test_a_check_whose_own_editor_did_not_recompile_fails(self):
+        for switch, text in (("FAKE_RECOMPILE_REFUSED", "The Editor did not confirm a compile of this checkout (it answered nothing"),
+                             ("FAKE_UNSETTLED", "The Editor did not confirm a compile of this checkout (it answered compiling"),
+                             ("FAKE_OTHER_SCRIPTS", "The Editor's assemblies are not built from this checkout's scripts")):
+            with self.subTest(switch):
+                code, lines = self.check(LOCAL_UNITY_CHECK_FORCE="1", **{switch: self.project})
+                self.assertEqual(code, 1, "\n".join(lines))
+                self.assertIn(text, self.statuses()[-1][1])
+
+    def test_a_recompile_whose_cli_loses_the_editor_passes(self):
+        # 12-10, after #509 merged: the CLI exits 12 ("no Pipeline instance")
+        # when the domain reload after a compile takes the Editor's
+        # descriptor away, so its exit code says nothing about the compile.
+        # Unity's own answers decide, in either worktree; and a CLI that
+        # finds no Editor before it asks leaves the compile to the request
+        # that confirms it.
+        int2 = self.second_worktree()
+        for switch, worktree in (("FAKE_LOSES_EDITOR", self.project), ("FAKE_LOSES_EDITOR", int2),
+                                 ("FAKE_LOST_BEFORE", self.project), ("FAKE_LOST_BEFORE", int2)):
+            with self.subTest(switch=switch, worktree=worktree):
+                os.remove(os.path.join(self.root, "ran.txt")) if os.path.exists(os.path.join(self.root, "ran.txt")) else None
+                code, lines = self.check(LOCAL_UNITY_CHECK_FORCE="1", **{switch: worktree})
+                self.assertEqual(code, 0, "\n".join(lines))
+                self.assertNotIn("its half runs here", "\n".join(lines))
+                self.assertIn((int2, "C.ReplayTest"), self.ran())
+                self.assertEqual(self.statuses()[-1][0], "success")
+
+    def test_scripts_back_at_the_content_the_editor_built_pass(self):
+        # 12-10, after #509 merged: a PR checked in a batch and then alone
+        # has its scripts written again with the content each Editor built
+        # them from, and Unity leaves the assemblies as they were. A script
+        # is then newer than its assembly, which is up to date: the file
+        # times compiled-scripts.eval compared failed every such check.
+        int2 = self.second_worktree()
+        code, lines = self.check()
+        self.assertEqual(code, 0, "\n".join(lines))
+        time.sleep(1.1)
+        os.remove(os.path.join(self.root, "ran.txt"))
+        assemblies = {worktree: os.path.getmtime(os.path.join(worktree, "Library", "ScriptAssemblies", "Assembly-CSharp.dll"))
+                      for worktree in (self.project, int2)}
+        code, lines = self.check(LOCAL_UNITY_CHECK_FORCE="1")
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertNotIn("its half runs here", "\n".join(lines))
+        self.assertIn((int2, "C.ReplayTest"), self.ran())
+        self.assertIn((self.project, "A.EditTest"), self.ran())
+        for worktree, built in assemblies.items():
+            # The case itself: the stand-in Editor did not write the assembly
+            # again, after the checkout had written B.cs (main has none).
+            self.assertEqual(os.path.getmtime(os.path.join(worktree, "Library", "ScriptAssemblies", "Assembly-CSharp.dll")), built)
+
+    def test_a_replay_that_is_only_skipped_in_the_second_worktree_fails_the_check(self):
+        # GPT-6.2-sol's review of #509: its results go through the same
+        # "every planned test Passed" check (#506) as this run's.
+        int2 = self.second_worktree()
+        code, lines = self.check(FAKE_SKIP_REPLAY=int2)
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("did not pass: C.ReplayTest (Skipped", self.statuses()[-1][1])
+
+    def test_a_test_request_the_second_worktree_refuses_has_its_half_run_here(self):
+        int2 = self.second_worktree()
+        code, lines = self.check(FAKE_REFUSE_RUN=int2)
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertIn("its half runs here", "\n".join(lines))
+        self.assertIn((self.project, "C.ReplayTest"), self.ran())
+
+    def test_a_second_worktree_with_another_editor_has_its_half_run_here(self):
+        # DeepSeek's review of #509: the Editors' identities (version and
+        # executable) must be the same, not only the tree and the target.
+        int2 = self.second_worktree(version="7000.0.0a1")
+        code, lines = self.check()
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertIn("The second worktree ran another Editor (7000.0.0a1", "\n".join(lines))
+        self.assertIn((self.project, "C.ReplayTest"), self.ran())
+
+    def test_a_main_check_never_takes_the_same_files_shortcut(self):
+        # DeepSeek's review of #509: main selects every phase, and a record of
+        # its tree may come from a PR alone that selected fewer.
+        code, lines = self.check_args("main")
+        self.assertEqual(code, 0, "\n".join(lines))
+        os.remove(os.path.join(self.root, "ran.txt"))
+        code, lines = self.check_args("main")
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertNotIn("same files as a check that passed", "\n".join(lines).lower())
+        self.assertIn((self.project, "A.EditTest"), self.ran())
+
+    def test_a_second_signal_ends_the_second_worktrees_half_too(self):
+        # DeepSeek's review of #509: the exit handler's KILL spared that half,
+        # which then kept its lock and could still write a result.
+        int2 = self.second_worktree()
+        check = subprocess.Popen(["bash", CHECK, "7", self.project], env=dict(self.env, FAKE_SLOW_RECOMPILE="1"),
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+        self.addCleanup(check.wait)
+        self.addCleanup(check.kill)
+        deadline = time.monotonic() + 60
+        while len(subprocess.run(["pgrep", "-f", self.sleep("66.5")], capture_output=True, text=True).stdout.split()) < 2:
+            self.assertLess(time.monotonic(), deadline, "both recompiles never started")
+            time.sleep(0.1)
+        with open(os.path.join(self.root, "slow-exit"), "w", encoding="utf-8") as f:
+            f.write(int2)
+        inner = subprocess.run(["pgrep", "-P", str(check.pid)], capture_output=True, text=True).stdout.split()
+        target = int(inner[0]) if inner else check.pid
+        os.kill(target, signal.SIGTERM)
+        time.sleep(2)
+        os.kill(target, signal.SIGTERM)
+        check.communicate(timeout=60)
+        # Gone when the check is: it no longer holds that worktree's lock.
+        status = subprocess.run([sys.executable, "-I", os.path.join(DIRECTORY, "editor_lock.py"), "--worktree", int2, "--status"],
+                                env=self.env, capture_output=True, text=True).stdout
+        self.assertIn("holder: none", status, "the second worktree's half still runs after the check exited")
+
+    def lock_status(self, worktree):
+        return subprocess.run([sys.executable, "-I", os.path.join(DIRECTORY, "editor_lock.py"), "--worktree", worktree, "--status"],
+                              env=self.env, capture_output=True, text=True).stdout
+
+    def test_the_second_worktrees_half_ends_when_the_check_is_killed_outright(self):
+        # GPT-6.2-sol's review of #509 (round 3): a SIGKILL never runs the
+        # check's exit handler, which is what signals that half; it ran on in
+        # its own process group, holding that worktree's lock.
+        int2 = self.second_worktree()
+        check = subprocess.Popen(["bash", CHECK, "7", self.project], env=dict(
+            self.env, FAKE_SLOW_RECOMPILE="1", LOCAL_UNITY_CHECK_WATCH_SECONDS="0.5"),
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+        self.addCleanup(lambda: subprocess.run(["pkill", "-f", self.sleep("66.5")]))
+        self.addCleanup(check.stdout.close)
+        self.addCleanup(check.wait)
+        self.addCleanup(check.kill)
+        deadline = time.monotonic() + 60
+        while len(subprocess.run(["pgrep", "-f", self.sleep("66.5")], capture_output=True, text=True).stdout.split()) < 2:
+            self.assertLess(time.monotonic(), deadline, "both recompiles never started")
+            time.sleep(0.1)
+        self.assertIn("holder: pid", self.lock_status(int2))
+        # The check itself (editor_lock.py's child), then its lock helper.
+        inner = subprocess.run(["pgrep", "-P", str(check.pid)], capture_output=True, text=True).stdout.split()
+        self.assertEqual(len(inner), 1, inner)
+        os.kill(int(inner[0]), signal.SIGKILL)
+        os.kill(check.pid, signal.SIGKILL)
+        deadline = time.monotonic() + 40
+        while "holder: none" not in self.lock_status(int2):
+            self.assertLess(time.monotonic(), deadline, "the second worktree's half still holds its lock")
+            time.sleep(0.5)
+        self.assertEqual(self.git(int2, "rev-parse", "HEAD"), self.base, "that half put its worktree back")
+        with open(os.path.join(self.project, "Logs", "local-unity-check", "partner.log"), encoding="utf-8") as f:
+            self.assertIn("The check that started this half is gone: stopping", f.read())
+
+    def test_a_second_worktree_whose_setup_takes_too_long_has_its_half_run_here(self):
+        # GPT-6.2-sol's review of #509 (round 3): its setup (here a recompile
+        # that does not end) has a time limit of its own.
+        int2 = self.second_worktree()
+        code, lines = self.check(FAKE_SLOW_RECOMPILE=int2, LOCAL_UNITY_CHECK_PART_SETUP_SECONDS="3",
+                                 LOCAL_UNITY_CHECK_WATCH_SECONDS="0.5")
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertIn("The second worktree gave no result", "\n".join(lines))
+        self.assertIn((self.project, "C.ReplayTest"), self.ran())
+        self.assertNotIn((int2, "C.ReplayTest"), self.ran())
+        with open(os.path.join(self.project, "Logs", "local-unity-check", "partner.log"), encoding="utf-8") as f:
+            self.assertIn("This half did not reach its tests within 3 s: stopping", f.read())
+        self.assertFalse(self.running(self.sleep("66.5")), "its recompile still runs")
+        self.assertIn("holder: none", self.lock_status(int2))
+
+    def test_a_failing_half_from_another_editor_is_run_here_not_taken(self):
+        # GPT-6.2-sol's review of #509: the Editor is compared on a failure
+        # too; a test that failed in another Editor says nothing of the PRs.
+        int2 = self.second_worktree(version="7000.0.0a1")
+        code, lines = self.check(FAKE_FAIL_REPLAY=int2)
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertIn("The second worktree gave no result", "\n".join(lines))
+        self.assertIn((self.project, "C.ReplayTest"), self.ran())
+
+    def test_a_parity_request_the_second_worktree_refuses_is_no_test_failure(self):
+        # GPT-6.2-sol's review of #509: BUSY for the parity request was taken
+        # as a failed parity check.
+        int2 = self.second_worktree()
+        result = os.path.join(self.root, "part.result")
+        run = subprocess.run(["bash", CHECK, "--part", self.base, int2], env=dict(
+            self.env, FAKE_REFUSE_NAMED=int2, LOCAL_UNITY_CHECK_PART_PARITY="yes", LOCAL_UNITY_CHECK_PART_TARGET="StandaloneOSX",
+            LOCAL_UNITY_CHECK_PART_RESULT=result), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120)
+        self.assertEqual(run.returncode, 1, run.stdout)
+        with open(result, encoding="utf-8") as f:
+            fields = f.read().rstrip("\n").split("\t")
+        self.assertEqual((fields[0], fields[2]), ("failure", "setup"), fields)
+        # A test that ran and failed (a replay here) is the PRs' failure.
+        run = subprocess.run(["bash", CHECK, "--part", self.base, int2], env=dict(
+            self.env, FAKE_FAIL_REPLAY=int2, LOCAL_UNITY_CHECK_PART_TARGET="StandaloneOSX",
+            LOCAL_UNITY_CHECK_PART_RESULT=result), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120)
+        with open(result, encoding="utf-8") as f:
+            fields = f.read().rstrip("\n").split("\t")
+        self.assertEqual((fields[0], fields[2], fields[3]), ("failure", "tests", self.git(int2, "rev-parse", self.base + "^{tree}")), fields)
+
+    def test_a_parity_request_that_runs_no_test_in_the_second_worktree_is_no_test_failure(self):
+        # GPT-6.2-sol's review of #509 (round 3): "completed" with no test
+        # run is no result either; the parity test failing is one.
+        int2 = self.second_worktree()
+        result = os.path.join(self.root, "part.result")
+        for switch, second in (("FAKE_NAMED_ZERO", "setup"), ("FAKE_NAMED_FAILS", "tests")):
+            with self.subTest(switch):
+                run = subprocess.run(["bash", CHECK, "--part", self.base, int2], env=dict(
+                    self.env, LOCAL_UNITY_CHECK_PART_PARITY="yes", LOCAL_UNITY_CHECK_PART_TARGET="StandaloneOSX",
+                    LOCAL_UNITY_CHECK_PART_RESULT=result, **{switch: int2}),
+                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120)
+                self.assertEqual(run.returncode, 1, run.stdout)
+                with open(result, encoding="utf-8") as f:
+                    fields = f.read().rstrip("\n").split("\t")
+                self.assertEqual((fields[0], fields[2]), ("failure", second), fields)
+
+    def test_a_second_worktree_held_by_someone_else_has_its_half_run_here(self):
+        int2 = self.second_worktree()
+        holder = subprocess.Popen([sys.executable, "-I", os.path.join(DIRECTORY, "editor_lock.py"), "--worktree", int2, "--",
+                                   "sleep", "60"], env=self.env, start_new_session=True)
+        self.addCleanup(holder.wait)
+        self.addCleanup(lambda: os.killpg(holder.pid, signal.SIGTERM))
+        time.sleep(1)
+        code, lines = self.check(LOCAL_UNITY_CHECK_PARTNER_WAIT="1")
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertIn("The second worktree gave no result", "\n".join(lines))
+        self.assertIn((self.project, "C.ReplayTest"), self.ran())
+        self.assertNotIn((int2, "C.ReplayTest"), self.ran())
+
+    def test_a_main_check_posts_on_the_commit_it_tested_when_main_moves(self):
+        # GPT-6.2-sol's review of #509: main moved between the two fetches;
+        # the pass was recorded for the new tree, the status put on the old
+        # commit. Now both are the commit read first.
+        moved = self.pull_request(15, {"Assets/M.cs": "m\n"})
+        code, lines = self.check_args("main", FAKE_MAIN_MOVES_TO=moved, FAKE_ORIGIN=self.origin)
+        self.assertEqual(code, 0, "\n".join(lines))
+        with open(os.path.join(self.root, "statuses.txt"), encoding="utf-8") as f:
+            self.assertTrue(all(line.startswith(self.base + " ") for line in f.read().splitlines()))
+        with open(os.path.join(self.project, "Logs", "local-unity-check", "passed-trees.txt"), encoding="utf-8") as f:
+            self.assertEqual(f.read().split()[0], self.git(self.project, "rev-parse", self.base + "^{tree}"))
+
+    def test_main_itself_is_checked_with_its_status_on_its_head(self):
+        code, lines = self.check_args("main")
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertEqual([state for state, _ in self.statuses()], ["pending", "success"])
+        with open(os.path.join(self.root, "statuses.txt"), encoding="utf-8") as f:
+            self.assertTrue(all(line.startswith(self.base + " ") for line in f.read().splitlines()))
 
 
 if __name__ == "__main__":

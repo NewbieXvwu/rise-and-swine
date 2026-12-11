@@ -8,12 +8,17 @@ namespace AssemblySplit;
 // .ThirdParty.E2d and .ThirdParty.MentalTools (Groups), measured with the
 // compiler instead of by reading files.
 //
-//   AssemblySplit graph   --root REPO [--inputs SNAPSHOT] [--player-dag 200000P] [--layout JSON] [--place FILE.cs=ASSEMBLY ...] [--define SYMBOL ...] [--detail]
-//   AssemblySplit compile --root REPO [--inputs SNAPSHOT] [--player-dag 200000P] [--layout JSON] [--place FILE.cs=ASSEMBLY ...] [--define SYMBOL ...]
-//   AssemblySplit runtime --root REPO [--inputs SNAPSHOT] [--layout JSON] [--place FILE.cs=ASSEMBLY ...]
+//   AssemblySplit graph   --root REPO [--inputs SNAPSHOT] [--player-dag 200000P] [--layout JSON] [--plan JSON] [--place FILE.cs=ASSEMBLY ...] [--define SYMBOL ...] [--detail]
+//   AssemblySplit compile --root REPO [--inputs SNAPSHOT] [--player-dag 200000P] [--layout JSON] [--plan JSON] [--place FILE.cs=ASSEMBLY ...] [--define SYMBOL ...]
+//   AssemblySplit runtime --root REPO [--inputs SNAPSHOT] [--layout JSON] [--plan JSON] [--place FILE.cs=ASSEMBLY ...]
+//   AssemblySplit sites   --root REPO [--inputs SNAPSHOT] --out JSON [--after-split]
+//   AssemblySplit self-test
 //
 // --place puts a file in another planned assembly than its layout entry or
-// folder says, to measure a proposed move before making it. --define adds a
+// folder says, to measure a proposed move before making it. --plan reads
+// another plan than plan.json, such as plan-2a.json for the moves after the
+// split (an assembly planned in a folder inside Game takes that folder, as
+// its asmdef will). --define adds a
 // scripting define to the player configurations (DEVELOPMENT_BUILD for the
 // capture build, RS_PLAYER_REPLAY for MacReplayBuild).
 //
@@ -32,6 +37,9 @@ namespace AssemblySplit;
 // or an assembly at run time (Type.GetType, Assembly.GetType, Type.Assembly,
 // GetAssemblies) and, for a constant type name, the planned assembly the type
 // is in: the sites a split can break without a compile error.
+// `sites` writes what the split step itself rewrites in C# (Sites): the
+// literals that name Assembly-CSharp, their new text, and the string changes
+// in the IL, for tools/format/assembly_split.py.
 internal static class Program
 {
 	private static int Main(string[] args)
@@ -49,10 +57,13 @@ internal static class Program
 
 	private static int Run(string[] args)
 	{
-		if (args.Length == 0 || args[0] is not ("graph" or "compile" or "runtime"))
+		if (args is ["self-test"])
+			return Sites.SelfTest();
+		if (args.Length == 0 || args[0] is not ("graph" or "compile" or "runtime" or "sites"))
 			return Usage();
-		string? root = null, inputs = null, playerDag = null, layoutPath = null;
+		string? root = null, inputs = null, playerDag = null, layoutPath = null, planPath = null, output = null;
 		var detail = false;
+		var after = false;
 		var overrides = new Dictionary<string, string>(StringComparer.Ordinal);
 		var playerDefines = new List<string>();
 		for (var i = 1; i < args.Length; i++)
@@ -64,6 +75,9 @@ internal static class Program
 				case "--inputs": inputs = Next(); break;
 				case "--player-dag": playerDag = Next(); break;
 				case "--layout": layoutPath = Next(); break;
+				case "--plan": planPath = Path.GetFullPath(Next()); break;
+				case "--out": output = Next(); break;
+				case "--after-split": after = true; break;
 				case "--detail": detail = true; break;
 				case "--define": playerDefines.Add(Next()); break;
 				case "--place":
@@ -75,14 +89,14 @@ internal static class Program
 				default: return Usage();
 			}
 		}
-		if (root == null)
+		if (root == null || (args[0] == "sites") != (output != null))
 			return Usage();
 		var snapshot = CompileInputs.Resolve(inputs)
 			?? throw new InvalidDataException("no compile-input snapshot for this checkout: create one (tools/format/snapshot_inputs.py) or pass --inputs");
 		var layout = Layout.Load(layoutPath ?? Path.Combine(root, "tools/format/namespaces/layout.json"));
-		var plan = Plan.Load(root, Path.Combine(root, "tools/analysis/AssemblySplit/plan.json"));
+		var plan = Plan.Load(root, planPath ?? Path.Combine(root, "tools/analysis/AssemblySplit/plan.json"));
 		var groups = new Groups(layout, plan, overrides);
-		var workspace = Workspace.Load(root, snapshot, args[0] == "runtime" ? null : playerDag);
+		var workspace = Workspace.Load(root, snapshot, args[0] is "runtime" or "sites" ? null : playerDag);
 		if (playerDefines.Count > 0)
 			workspace = WithPlayerDefines(workspace, playerDefines);
 		var texts = workspace.AllSources.ToDictionary(f => f, f => File.ReadAllText(Path.Combine(root, f), Encoding.UTF8), StringComparer.Ordinal);
@@ -90,6 +104,7 @@ internal static class Program
 		{
 			"graph" => Graph.Run(workspace, groups, texts, detail),
 			"compile" => SplitCompile.Run(workspace, groups, texts),
+			"sites" => Sites.Run(workspace, groups, texts, Path.GetFullPath(output!), after),
 			_ => Runtime.Run(workspace, groups, texts),
 		};
 	}
@@ -107,7 +122,9 @@ internal static class Program
 
 	private static int Usage()
 	{
-		Console.Error.WriteLine("usage: AssemblySplit graph|compile|runtime --root REPO [--inputs SNAPSHOT] [--player-dag 200000P] [--layout JSON] [--place FILE.cs=ASSEMBLY ...] [--define SYMBOL ...] [--detail]");
+		Console.Error.WriteLine("usage: AssemblySplit graph|compile|runtime --root REPO [--inputs SNAPSHOT] [--player-dag 200000P] [--layout JSON] [--plan JSON] [--place FILE.cs=ASSEMBLY ...] [--define SYMBOL ...] [--detail]\n"
+			+ "       AssemblySplit sites --root REPO [--inputs SNAPSHOT] --out JSON [--after-split]\n"
+			+ "       AssemblySplit self-test");
 		return 2;
 	}
 }

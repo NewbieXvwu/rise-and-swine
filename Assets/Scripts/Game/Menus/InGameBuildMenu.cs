@@ -15,7 +15,7 @@ namespace RiseAndSwine.Menus
 		{
 			get
 			{
-				return superBuildSelection;
+				return m_superBuildSelection;
 			}
 		}
 
@@ -23,7 +23,7 @@ namespace RiseAndSwine.Menus
 		{
 			get
 			{
-				return autoBuildButton;
+				return m_autoBuildButton;
 			}
 		}
 
@@ -31,7 +31,7 @@ namespace RiseAndSwine.Menus
 		{
 			get
 			{
-				return tutorialButton;
+				return m_tutorialButton;
 			}
 		}
 
@@ -39,7 +39,7 @@ namespace RiseAndSwine.Menus
 		{
 			get
 			{
-				return playButton;
+				return m_playButton;
 			}
 		}
 
@@ -47,7 +47,7 @@ namespace RiseAndSwine.Menus
 		{
 			get
 			{
-				return nightVisionButton;
+				return m_nightVisionButton;
 			}
 		}
 
@@ -55,7 +55,7 @@ namespace RiseAndSwine.Menus
 		{
 			get
 			{
-				return superBlueprintButton;
+				return m_superBlueprintButton;
 			}
 		}
 
@@ -63,7 +63,7 @@ namespace RiseAndSwine.Menus
 		{
 			get
 			{
-				return turboChargeButton;
+				return m_turboChargeButton;
 			}
 		}
 
@@ -71,7 +71,7 @@ namespace RiseAndSwine.Menus
 		{
 			get
 			{
-				return superMagnetButton;
+				return m_superMagnetButton;
 			}
 		}
 
@@ -79,7 +79,7 @@ namespace RiseAndSwine.Menus
 		{
 			get
 			{
-				return superGlueButton;
+				return m_superGlueButton;
 			}
 		}
 
@@ -87,7 +87,7 @@ namespace RiseAndSwine.Menus
 		{
 			get
 			{
-				return toolboxButton;
+				return m_toolboxButton;
 			}
 		}
 
@@ -95,7 +95,7 @@ namespace RiseAndSwine.Menus
 		{
 			get
 			{
-				return partSelector;
+				return m_partSelectorPanel;
 			}
 		}
 
@@ -103,14 +103,14 @@ namespace RiseAndSwine.Menus
 		{
 			get
 			{
-				return pigMechanic;
+				return m_pigMechanic;
 			}
 		}
 
 		private void Awake()
 		{
-			EventManager.Connect<PartPlacedEvent>(new EventManager.OnEvent<PartPlacedEvent>(OnPartPlaced));
-			EventManager.Connect<PartRemovedEvent>(new EventManager.OnEvent<PartRemovedEvent>(OnPartRemoved));
+			EventManager.Connect<PartPlacedEvent>(this, new EventManager.OnEvent<PartPlacedEvent>(OnPartPlaced));
+			EventManager.Connect<PartRemovedEvent>(this, new EventManager.OnEvent<PartRemovedEvent>(OnPartRemoved));
 		}
 
 		private void OnDestroy()
@@ -139,11 +139,11 @@ namespace RiseAndSwine.Menus
 		{
 			if (WPFMonoBehaviour.levelManager)
 			{
-				superGlueButton.SetAvailable(WPFMonoBehaviour.levelManager.SuperGlueAllowed);
-				superMagnetButton.SetAvailable(WPFMonoBehaviour.levelManager.SuperMagnetAllowed);
-				turboChargeButton.SetAvailable(WPFMonoBehaviour.levelManager.TurboChargeAllowed);
-				superBlueprintButton.SetAvailable(WPFMonoBehaviour.levelManager.SuperBlueprintsAllowed);
-				nightVisionButton.SetAvailable(WPFMonoBehaviour.levelManager.IsDarkLevel);
+				m_superGlueButton.SetAvailable(WPFMonoBehaviour.levelManager.SuperGlueAllowed);
+				m_superMagnetButton.SetAvailable(WPFMonoBehaviour.levelManager.SuperMagnetAllowed);
+				m_turboChargeButton.SetAvailable(WPFMonoBehaviour.levelManager.TurboChargeAllowed);
+				m_superBlueprintButton.SetAvailable(WPFMonoBehaviour.levelManager.SuperBlueprintsAllowed);
+				m_nightVisionButton.SetAvailable(WPFMonoBehaviour.levelManager.IsDarkLevel);
 			}
 		}
 
@@ -159,54 +159,54 @@ namespace RiseAndSwine.Menus
 			{
 				WPFMonoBehaviour.levelManager.CurrentGameMode.ContraptionProto.ApplySuperGlue(Glue.Type.Alien);
 			}
-			UpdatePowerupCountLabel(superBlueprintButton, GameProgress.BluePrintCount());
-			UpdatePowerupCountLabel(superGlueButton, GameProgress.SuperGlueCount());
-			UpdatePowerupCountLabel(superMagnetButton, GameProgress.SuperMagnetCount());
-			UpdatePowerupCountLabel(turboChargeButton, GameProgress.TurboChargeCount());
-			UpdatePowerupCountLabel(nightVisionButton, GameProgress.NightVisionCount());
+			UpdatePowerupCountLabel(m_superBlueprintButton, GameProgress.BluePrintCount());
+			UpdatePowerupCountLabel(m_superGlueButton, GameProgress.SuperGlueCount());
+			UpdatePowerupCountLabel(m_superMagnetButton, GameProgress.SuperMagnetCount());
+			UpdatePowerupCountLabel(m_turboChargeButton, GameProgress.TurboChargeCount());
+			UpdatePowerupCountLabel(m_nightVisionButton, GameProgress.NightVisionCount());
 			if (WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.ContraptionProto)
 			{
-				superGlueButton.SetUsedState(WPFMonoBehaviour.levelManager.ContraptionProto.HasRegularGlue);
-				superMagnetButton.SetUsedState(WPFMonoBehaviour.levelManager.ContraptionProto.HasSuperMagnet);
-				turboChargeButton.SetUsedState(WPFMonoBehaviour.levelManager.ContraptionProto.HasTurboCharge);
-				nightVisionButton.SetUsedState(WPFMonoBehaviour.levelManager.ContraptionProto.HasNightVision);
+				m_superGlueButton.SetUsedState(WPFMonoBehaviour.levelManager.ContraptionProto.HasRegularGlue);
+				m_superMagnetButton.SetUsedState(WPFMonoBehaviour.levelManager.ContraptionProto.HasSuperMagnet);
+				m_turboChargeButton.SetUsedState(WPFMonoBehaviour.levelManager.ContraptionProto.HasTurboCharge);
+				m_nightVisionButton.SetUsedState(WPFMonoBehaviour.levelManager.ContraptionProto.HasNightVision);
 			}
 			else
 			{
-				superGlueButton.SetUsedState(false);
-				superMagnetButton.SetUsedState(false);
-				turboChargeButton.SetUsedState(false);
-				nightVisionButton.SetUsedState(false);
+				m_superGlueButton.SetUsedState(false);
+				m_superMagnetButton.SetUsedState(false);
+				m_turboChargeButton.SetUsedState(false);
+				m_nightVisionButton.SetUsedState(false);
 			}
 			bool @bool = GameProgress.GetBool(ProgressKeys.AutoBuildAvailable(Singleton<GameManager>.Instance.CurrentSceneName), false, GameProgress.Location.Local, null);
-			superBlueprintButton.SetUsedState(@bool);
+			m_superBlueprintButton.SetUsedState(@bool);
 			SetSuperAutoBuildAvailable(@bool);
-			EventManager.Connect<InGameBuildMenu.AutoBuildEvent>(new EventManager.OnEvent<InGameBuildMenu.AutoBuildEvent>(SetSuperAutoBuildButtonAmount));
-			EventManager.Connect<InGameBuildMenu.ApplySuperGlueEvent>(new EventManager.OnEvent<InGameBuildMenu.ApplySuperGlueEvent>(SetSuperGlueButtonAmount));
-			EventManager.Connect<InGameBuildMenu.ApplySuperMagnetEvent>(new EventManager.OnEvent<InGameBuildMenu.ApplySuperMagnetEvent>(SetSuperMagnetButtonAmount));
-			EventManager.Connect<InGameBuildMenu.ApplyTurboChargeEvent>(new EventManager.OnEvent<InGameBuildMenu.ApplyTurboChargeEvent>(SetTurboChargeButtonAmount));
-			EventManager.Connect<InGameBuildMenu.ApplyNightVisionEvent>(new EventManager.OnEvent<InGameBuildMenu.ApplyNightVisionEvent>(SetNightVisionButtonAmount));
-			OnPurchaseSucceeded component = superGlueButton.GetComponent<OnPurchaseSucceeded>();
+			EventManager.Connect<InGameBuildMenu.AutoBuildEvent>(this, new EventManager.OnEvent<InGameBuildMenu.AutoBuildEvent>(SetSuperAutoBuildButtonAmount));
+			EventManager.Connect<InGameBuildMenu.ApplySuperGlueEvent>(this, new EventManager.OnEvent<InGameBuildMenu.ApplySuperGlueEvent>(SetSuperGlueButtonAmount));
+			EventManager.Connect<InGameBuildMenu.ApplySuperMagnetEvent>(this, new EventManager.OnEvent<InGameBuildMenu.ApplySuperMagnetEvent>(SetSuperMagnetButtonAmount));
+			EventManager.Connect<InGameBuildMenu.ApplyTurboChargeEvent>(this, new EventManager.OnEvent<InGameBuildMenu.ApplyTurboChargeEvent>(SetTurboChargeButtonAmount));
+			EventManager.Connect<InGameBuildMenu.ApplyNightVisionEvent>(this, new EventManager.OnEvent<InGameBuildMenu.ApplyNightVisionEvent>(SetNightVisionButtonAmount));
+			OnPurchaseSucceeded component = m_superGlueButton.GetComponent<OnPurchaseSucceeded>();
 			if (component != null)
 			{
 				component.buildMenu = this;
 			}
-			component = superMagnetButton.GetComponent<OnPurchaseSucceeded>();
+			component = m_superMagnetButton.GetComponent<OnPurchaseSucceeded>();
 			if (component != null)
 			{
 				component.buildMenu = this;
 			}
-			component = turboChargeButton.GetComponent<OnPurchaseSucceeded>();
+			component = m_turboChargeButton.GetComponent<OnPurchaseSucceeded>();
 			if (component != null)
 			{
 				component.buildMenu = this;
 			}
-			component = nightVisionButton.GetComponent<OnPurchaseSucceeded>();
+			component = m_nightVisionButton.GetComponent<OnPurchaseSucceeded>();
 			if (component != null)
 			{
 				component.buildMenu = this;
 			}
-			component = superBlueprintButton.GetComponent<OnPurchaseSucceeded>();
+			component = m_superBlueprintButton.GetComponent<OnPurchaseSucceeded>();
 			if (component != null)
 			{
 				component.buildMenu = this;
@@ -226,8 +226,8 @@ namespace RiseAndSwine.Menus
 		{
 			if (available)
 			{
-				autoBuildButton.gameObject.SetActive(false);
-				superBuildSelection.gameObject.SetActive(true);
+				m_autoBuildButton.gameObject.SetActive(false);
+				m_superBuildSelection.gameObject.SetActive(true);
 			}
 		}
 
@@ -242,134 +242,146 @@ namespace RiseAndSwine.Menus
 
 		private void SetSuperAutoBuildButtonAmount(InGameBuildMenu.AutoBuildEvent eventData)
 		{
-			UpdatePowerupCountLabel(superBlueprintButton, eventData.availableBlueprints);
-			superBlueprintButton.SetUsedState(eventData.usedState);
+			UpdatePowerupCountLabel(m_superBlueprintButton, eventData.AvailableBlueprints);
+			m_superBlueprintButton.SetUsedState(eventData.UsedState);
 		}
 
 		private void SetSuperGlueButtonAmount(InGameBuildMenu.ApplySuperGlueEvent eventData)
 		{
-			UpdatePowerupCountLabel(superGlueButton, eventData.availableSuperGlue);
-			superGlueButton.SetUsedState(eventData.usedState);
+			UpdatePowerupCountLabel(m_superGlueButton, eventData.AvailableSuperGlue);
+			m_superGlueButton.SetUsedState(eventData.UsedState);
 		}
 
 		private void SetSuperMagnetButtonAmount(InGameBuildMenu.ApplySuperMagnetEvent eventData)
 		{
-			UpdatePowerupCountLabel(superMagnetButton, eventData.availableSuperMagnet);
-			superMagnetButton.SetUsedState(eventData.usedState);
+			UpdatePowerupCountLabel(m_superMagnetButton, eventData.AvailableSuperMagnet);
+			m_superMagnetButton.SetUsedState(eventData.UsedState);
 		}
 
 		private void SetTurboChargeButtonAmount(InGameBuildMenu.ApplyTurboChargeEvent eventData)
 		{
-			UpdatePowerupCountLabel(turboChargeButton, eventData.availableTurboCharge);
-			turboChargeButton.SetUsedState(eventData.usedState);
+			UpdatePowerupCountLabel(m_turboChargeButton, eventData.AvailableTurboCharge);
+			m_turboChargeButton.SetUsedState(eventData.UsedState);
 		}
 
 		private void SetNightVisionButtonAmount(InGameBuildMenu.ApplyNightVisionEvent eventData)
 		{
-			UpdatePowerupCountLabel(nightVisionButton, eventData.availableNightVision);
-			nightVisionButton.SetUsedState(eventData.usedState);
+			UpdatePowerupCountLabel(m_nightVisionButton, eventData.AvailableNightVision);
+			m_nightVisionButton.SetUsedState(eventData.UsedState);
 		}
 
+		[FormerlySerializedAs("partSelector")]
 		[SerializeField]
-		private PartSelector partSelector;
+		private PartSelector m_partSelectorPanel;
 
+		[FormerlySerializedAs("superGlueButton")]
 		[SerializeField]
-		private PowerupButton superGlueButton;
+		private PowerupButton m_superGlueButton;
 
+		[FormerlySerializedAs("superMagnetButton")]
 		[SerializeField]
-		private PowerupButton superMagnetButton;
+		private PowerupButton m_superMagnetButton;
 
+		[FormerlySerializedAs("turboChargeButton")]
 		[SerializeField]
-		private PowerupButton turboChargeButton;
+		private PowerupButton m_turboChargeButton;
 
+		[FormerlySerializedAs("superBlueprintButton")]
 		[FormerlySerializedAs("superBluePrintButton")]
 		[SerializeField]
-		private PowerupButton superBlueprintButton;
+		private PowerupButton m_superBlueprintButton;
 
+		[FormerlySerializedAs("nightVisionButton")]
 		[SerializeField]
-		private PowerupButton nightVisionButton;
+		private PowerupButton m_nightVisionButton;
 
+		[FormerlySerializedAs("toolboxButton")]
 		[SerializeField]
-		private ToolboxButton toolboxButton;
+		private ToolboxButton m_toolboxButton;
 
+		[FormerlySerializedAs("pigMechanic")]
 		[SerializeField]
-		private PigMechanic pigMechanic;
+		private PigMechanic m_pigMechanic;
 
+		[FormerlySerializedAs("tutorialButton")]
 		[SerializeField]
-		private GameObject tutorialButton;
+		private GameObject m_tutorialButton;
 
+		[FormerlySerializedAs("autoBuildButton")]
 		[SerializeField]
-		private GameObject autoBuildButton;
+		private GameObject m_autoBuildButton;
 
+		[FormerlySerializedAs("superBuildSelection")]
 		[SerializeField]
-		private GameObject superBuildSelection;
+		private GameObject m_superBuildSelection;
 
+		[FormerlySerializedAs("playButton")]
 		[SerializeField]
-		private GameObject playButton;
+		private GameObject m_playButton;
 
 		public struct AutoBuildEvent : EventManager.Event
 		{
 			public AutoBuildEvent(int availableBlueprints, bool usedState)
 			{
-				this.availableBlueprints = availableBlueprints;
-				this.usedState = usedState;
+				this.AvailableBlueprints = availableBlueprints;
+				this.UsedState = usedState;
 			}
 
-			public int availableBlueprints;
+			public int AvailableBlueprints;
 
-			public bool usedState;
+			public bool UsedState;
 		}
 
 		public struct ApplySuperGlueEvent : EventManager.Event
 		{
 			public ApplySuperGlueEvent(int availableSuperGlue, bool usedState)
 			{
-				this.availableSuperGlue = availableSuperGlue;
-				this.usedState = usedState;
+				this.AvailableSuperGlue = availableSuperGlue;
+				this.UsedState = usedState;
 			}
 
-			public int availableSuperGlue;
+			public int AvailableSuperGlue;
 
-			public bool usedState;
+			public bool UsedState;
 		}
 
 		public struct ApplySuperMagnetEvent : EventManager.Event
 		{
 			public ApplySuperMagnetEvent(int availableSuperMagnet, bool usedState)
 			{
-				this.availableSuperMagnet = availableSuperMagnet;
-				this.usedState = usedState;
+				this.AvailableSuperMagnet = availableSuperMagnet;
+				this.UsedState = usedState;
 			}
 
-			public int availableSuperMagnet;
+			public int AvailableSuperMagnet;
 
-			public bool usedState;
+			public bool UsedState;
 		}
 
 		public struct ApplyTurboChargeEvent : EventManager.Event
 		{
 			public ApplyTurboChargeEvent(int availableTurboCharge, bool usedState)
 			{
-				this.availableTurboCharge = availableTurboCharge;
-				this.usedState = usedState;
+				this.AvailableTurboCharge = availableTurboCharge;
+				this.UsedState = usedState;
 			}
 
-			public int availableTurboCharge;
+			public int AvailableTurboCharge;
 
-			public bool usedState;
+			public bool UsedState;
 		}
 
 		public struct ApplyNightVisionEvent : EventManager.Event
 		{
 			public ApplyNightVisionEvent(int availableNightVision, bool usedState)
 			{
-				this.availableNightVision = availableNightVision;
-				this.usedState = usedState;
+				this.AvailableNightVision = availableNightVision;
+				this.UsedState = usedState;
 			}
 
-			public int availableNightVision;
+			public int AvailableNightVision;
 
-			public bool usedState;
+			public bool UsedState;
 		}
 	}
 }

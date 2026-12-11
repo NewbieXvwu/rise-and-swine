@@ -82,7 +82,7 @@ internal static class ReflectionSites
 
 	// The member a node is in, as declared; lambdas and local functions
 	// belong to the member around them.
-	private static string MemberOf(SyntaxNode node)
+	internal static string MemberOf(SyntaxNode node)
 	{
 		foreach (var ancestor in node.Ancestors())
 		{

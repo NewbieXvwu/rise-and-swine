@@ -2,11 +2,27 @@
 
 Base implementation PRs on current `main`. The source citations below use [`ad5eeebf`](https://github.com/NewbieXvwu/rise-and-swine/tree/ad5eeebf), Unity `6000.7.0b11` (`ProjectSettings/ProjectVersion.txt:1`). The [original inventory](https://github.com/NewbieXvwu/rise-and-swine/blob/729a1ae77a42e8433af56f2aa4b3e8d8c0f393fd/docs/plans/phase-h.md#appendix-a--subsystem-file-roster) is a starting point for file ownership. Refresh each slice against current callers, especially Desktop, UI and shop. C# paths without a prefix start at `Assets/Scripts/Assembly-CSharp/`.
 
+The next phase, from readable to well-structured, is [H5](phase-h5.md).
+
 ## Starting point
 
 Input System [#36](https://github.com/NewbieXvwu/rise-and-swine/pull/36), typed messages and event enums [#39](https://github.com/NewbieXvwu/rise-and-swine/pull/39), URP [#32](https://github.com/NewbieXvwu/rise-and-swine/pull/32), level teardown [#49](https://github.com/NewbieXvwu/rise-and-swine/pull/49) and the product/save-folder change [#51](https://github.com/NewbieXvwu/rise-and-swine/pull/51) have landed. Preserve the new input paths, typed dispatch order and enum values, camera stacks and RCAS, teardown ordering and macOS bundle-ID save path. The separately proposed timestep and dynamic-object order fixes change behaviour and have their own acceptance criteria. [Decision notes](../../.agents/notes/)
 
 As of 2026-11-30, [#48](https://github.com/NewbieXvwu/rise-and-swine/pull/48) is open and conflicts with `main`. H1 and H2 can start using the checked-in strict baseline. If #48 lands during H, rebase code PRs and use the baseline and recipe from the merged revision. The candidate isolates each attempt in a fresh physics scene and covers 277 levels and 607 blueprints in about 2.5 minutes. Confirm the merged coverage before quoting it. The `chore/guard-names-before-h` work was local when checked and gates the relevant H3 renames below.
+
+## Status (2026-12-09)
+
+Measured on `main` at `d0e87ec1` from the style baseline (`tools/namecheck/style-debt/`, summed per category) and namecheck's own report. The figures in the sections below are from when each section was written.
+
+| Layer | Status | Left on `main` |
+|---|---|---|
+| H1 | Complete. | — |
+| H2 locals | Nearly complete: every subsystem has had its batch, and the last free files are in one open PR. | 115 `decompiler-local` in 27 files, almost all in files that open PRs touch. |
+| H3 names | Rules and ratchet complete. Subsystem batches are under way. The folder layout and namespaces are complete for `Assets/Scripts` ([note](../../.agents/notes/implemented/architecture/2026-12-04-folders-and-namespaces.md)). The typed press actions and the save key catalogues have their last batches in open PRs. | 2,988 `field-name`, 836 `public-unity-field`, 880 `missing-summary`, 210 `save-key-source`, 126 `global-type` (all in `Assets/Tests` and `Assets/Editor`), 32 `property-name`, 20 `event-name`, 13 `method-name`, 13 `type-name`; 0 `unity-null`, `struct-property-mutation`, `numeric-readonly`. Transition attributes: 279 `[FormerlySerializedAs]`, 11 `[LevelDataName]`. |
+| H3g | Proof tools and the first `partial` slices are in open PRs, as are the prepared singleton and scene-object passes. | `Singleton<T>.Instance` about 1,260 uses, `WPFMonoBehaviour` static accessors about 960. |
+| H4 | `goto` (0 left), the WPF component caches and the namespaces are complete; e2d and MentalTools have their own read-only assemblies. The Game/Desktop assembly split has its tools and proof merged and is applied as one serial PR ([note](../../.agents/notes/proposed/architecture/2026-12-05-assembly-split.md)). | 3,220 `magic-number` (2,765 in game code, 381 in tests, 74 in Editor code). |
+
+Not measured yet: the IL-neutral syntax items of the subsystem rule below. Rough counts in game code: about 1,700 `get { return … }` accessors, 166 `string.Format` against 318 `$""`, 163 anonymous `delegate`s. Comment lines are 3.2 % of the game code (0.75 % at `b7cbbcf3`).
 
 ## PR order and acceptance
 
@@ -56,7 +72,7 @@ Land the guard work before any batch that touches its targets. That work covers 
 | `Transform.Find` / `GameObject.Find` (inventory: 444 / 77), Resources and AssetBundle paths | Keep GameObject names, hierarchy, scene names and asset paths fixed throughout H. A future hierarchy or asset rename owns the corresponding path guard, including binary child names (`ObjectDeserializer.cs:12,61`), animation transform paths, scene-derived save keys and dynamic bundle paths. |
 | Spine animation/skin/event strings, localization keys, sprite IDs, config keys, tags/layers and `Shader.Find` | Keep existing strings and producer data fixed. Guard them in a content migration that changes the lookup key. If a planned C# rename changes a derived string, apply the first row for that site before merging. Keep the Spine event string even when renaming the C# callback that consumes it. |
 
-For `MethodCaller` and `PullButton`, retain legacy names or migrate every stored target and matching caller together. Preserve the public `GetMethod` overload/parameter contract and the PullButton receiver set and order. Keep the typed Messages entry points and dispatch semantics. Freeze numeric values and persisted names for `EventProperty.EventType`, `UIEvent.Type` and `BasePart.PartType`. Preserve XML tags, save key families and the save directory. Add `[FormerlySerializedAs]` for renamed Unity fields and migrate affected clip property paths explicitly. Keep script GUIDs, and preserve the filename/class pairing if a script type moves. Use `[MovedFrom]` when Unity persists the old qualified type identity. Follow the [seven repository contracts](../../AGENTS.md#names-are-data-read-this-before-you-rename-anything) and [Namecheck procedure](../../tools/namecheck/README.md).
+`MethodCaller` and `PullButton.methodToCall` are gone (H3d): a button's call is a typed press action, so renaming its target method is a compile error; append, never renumber, a press action's `Kind` members. Keep the typed Messages entry points and dispatch semantics. Freeze numeric values and persisted names for `EventProperty.EventType`, `UIEvent.Type` and `BasePart.PartType`. Preserve XML tags, save key families and the save directory. Add `[FormerlySerializedAs]` for renamed Unity fields and migrate affected clip property paths explicitly. Keep script GUIDs, and preserve the filename/class pairing if a script type moves. Use `[MovedFrom]` when Unity persists the old qualified type identity. Follow the [seven repository contracts](../../AGENTS.md#names-are-data-read-this-before-you-rename-anything) and [Namecheck procedure](../../tools/namecheck/README.md).
 
 ### Legacy level member names
 
@@ -83,9 +99,11 @@ The member rename tool and its guards are in place (`tools/format/README.md`, "R
 3. A check confirms that no prefab, scene or asset still holds an old key, including the `propertyPath` of prefab overrides.
 4. One separate commit then deletes every `[FormerlySerializedAs]`. At this step, turn the style report into a hard zero check for the transition attributes after their owning migrations are complete.
 
+The tools and the exact runbook for steps 2 to 4 (the verifier `NameCheck --former-names`, the deletion `RenameMembers strip-formerly-serialized-as`, the IL proof with `--drop-attribute`) are in the [H3c note](../../.agents/notes/proposed/process/2026-12-09-h3c-transition-attribute-cleanup.md).
+
 `[LevelDataName]` is used as described above. The level baker (Phase I, `docs/architecture/modding.md` milestone 4) writes the new field names into the baked prefabs, so the attribute is deleted together with `ObjectDeserializer`. Renames therefore do not wait for the baker, and the two can run in parallel.
 
-**Fewer names in data.** `MethodCaller` and `PullButton.methodToCall` move to typed calls: an interface, or one small component per action, with an Editor script that migrates the prefabs. Not `UnityEvent`: it also stores the method name as a string (`m_MethodName`). Save files are read and written only through DTOs whose keys and XML tags are written explicitly on the DTO, so game classes can rename freely ([save key catalogues and DTOs](../../.agents/notes/proposed/architecture/2026-12-05-save-dtos.md)). Enum members that end up in save keys (`BasePart.PartType`) wait for the string IDs of I2.
+**Fewer names in data.** `MethodCaller` and `PullButton.methodToCall` moved to typed calls (H3d, done): one small `PressAction` component per button, migrated batch by batch by an Editor script that was then removed ([typed method calls](../../.agents/notes/proposed/architecture/2026-12-04-typed-method-calls.md)). Not `UnityEvent`: it also stores the method name as a string (`m_MethodName`). Save files are read and written only through DTOs whose keys and XML tags are written explicitly on the DTO, so game classes can rename freely ([save key catalogues and DTOs](../../.agents/notes/proposed/architecture/2026-12-05-save-dtos.md)). Enum members that end up in save keys (`BasePart.PartType`) wait for the string IDs of I2.
 
 **Rewrites that compile but change behaviour.** The style check rejects them:
 

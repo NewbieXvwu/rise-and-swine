@@ -35,7 +35,7 @@ namespace RiseAndSwine.Parts
 		public override void Initialize()
 		{
 			contraption.ChangeOneShotPartAmount(Id, EffectDirection(), 1);
-			EventManager.Connect<GameStateChanged>(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
+			EventManager.Connect<GameStateChanged>(this, new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 			CheckRotations();
 		}
 

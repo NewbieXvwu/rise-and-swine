@@ -336,13 +336,13 @@ namespace RiseAndSwine.TestSupport
 				s_onSceneLoaded = null;
 
 				Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel("Episode1LevelSelection", 0);
-				yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, "the build screen of level 1-1", LoadTimeoutSeconds);
+				yield return WaitFor(() => { LevelPreviewWait.End(); return WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building; }, "the build screen of level 1-1", LoadTimeoutSeconds);
 				LevelManager manager = WPFMonoBehaviour.levelManager;
 				manager.ConstructionUI.ClearContraption();
 
 				// Level 1-1 offers only frames and the pig, and BuildContraption skips
-				// the parts a level does not offer; each part is placed as
-				// GameMode.PreBuildContraption places the level's own parts.
+				// the parts a level does not offer; each part is placed directly from
+				// its prefab with LevelManager.BuildPart.
 				var blueprint = new ContraptionDataset();
 				var sample = new StringBuilder();
 				sample.Append("# blueprint: part x,y\n");

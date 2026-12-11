@@ -42,9 +42,9 @@ namespace RiseAndSwine.Presentation
 
 		public override void Create()
 		{
-			RenderPipelineManager.beginContextRendering -= RcasRendererFeature.FindLastBaseCamera;
-			RenderPipelineManager.beginContextRendering += RcasRendererFeature.FindLastBaseCamera;
-			RcasRendererFeature.Available = false;
+			RenderPipelineManager.beginContextRendering -= FindLastBaseCamera;
+			RenderPipelineManager.beginContextRendering += FindLastBaseCamera;
+			Available = false;
 			if (m_shader == null || !m_shader.isSupported)
 			{
 				Debug.LogError("RcasRendererFeature: Hidden/RiseAndSwine/DesktopPost is missing or unsupported; RCAS is disabled.");
@@ -53,12 +53,12 @@ namespace RiseAndSwine.Presentation
 			CoreUtils.Destroy(m_material);
 			m_material = CoreUtils.CreateEngineMaterial(m_shader);
 			m_pass = new RcasPass(m_material);
-			RcasRendererFeature.Available = true;
+			Available = true;
 		}
 
 		public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
 		{
-			if (!RcasRendererFeature.Enabled || m_pass == null)
+			if (!Enabled || m_pass == null)
 			{
 				return;
 			}
@@ -67,18 +67,18 @@ namespace RiseAndSwine.Presentation
 			// stack; a Base camera drawn on its own (the splash screen, the
 			// cutscenes) leaves it null, and is then its own stack.
 			Camera stackBase = (cameraData.baseCamera != null) ? cameraData.baseCamera : cameraData.camera;
-			if (cameraData.cameraType != CameraType.Game || !cameraData.resolveFinalTarget || stackBase != RcasRendererFeature.s_lastBaseCamera)
+			if (cameraData.cameraType != CameraType.Game || !cameraData.resolveFinalTarget || stackBase != s_lastBaseCamera)
 			{
 				return;
 			}
-			m_material.SetFloat(RcasConId, RcasRendererFeature.Con);
+			m_material.SetFloat(RcasConId, Con);
 			renderer.EnqueuePass(m_pass);
 		}
 
 		protected override void Dispose(bool disposing)
 		{
-			RenderPipelineManager.beginContextRendering -= RcasRendererFeature.FindLastBaseCamera;
-			RcasRendererFeature.Available = false;
+			RenderPipelineManager.beginContextRendering -= FindLastBaseCamera;
+			Available = false;
 			CoreUtils.Destroy(m_material);
 			m_material = null;
 			m_pass = null;
@@ -99,7 +99,7 @@ namespace RiseAndSwine.Presentation
 					last = camera;
 				}
 			}
-			RcasRendererFeature.s_lastBaseCamera = last;
+			s_lastBaseCamera = last;
 		}
 
 		private static readonly int RcasConId = Shader.PropertyToID("_RS_RcasCon");

@@ -1,8 +1,12 @@
 ﻿using System;
 using UnityEngine;
+#if UNITY_EDITOR
+using RiseAndSwine.Replay;
+#endif
 
 namespace RiseAndSwine.Core
 {
+	/// <summary>A serialized reference to one asset in an AssetBundle, by bundle and asset name, so a prefab can point at content that is not in the player build.</summary>
 	[Serializable]
 	public class BundleDataObject
 	{
@@ -58,10 +62,12 @@ namespace RiseAndSwine.Core
 				return Bundle.LoadObject<T>(text);
 			}
 #if UNITY_EDITOR
-			if ((PhysicsReplay.ReadsEpisodeAssets || PhysicsReplay.ProfilePath != null) && !PhysicsReplay.UseStagedEpisodeBundles &&
-				assetBundle.StartsWith("Episode_", StringComparison.Ordinal))
+			// The physics replay's episode assets come from the Asset Database
+			// (PhysicsReplay.EpisodeAsset); null means the bundle.
+			UnityEngine.Object episodeAsset = ReplayFixture.EpisodeAsset?.Invoke(assetBundle, text, typeof(T));
+			if (episodeAsset != null)
 			{
-				return PhysicsReplay.LoadEpisodeAsset<T>(assetBundle, text);
+				return (T)episodeAsset;
 			}
 #endif
 			return Bundle.LoadObject<T>(assetBundle, text);
