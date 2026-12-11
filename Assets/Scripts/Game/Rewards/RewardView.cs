@@ -88,7 +88,7 @@ namespace RiseAndSwine.Rewards
 			}
 		}
 
-		public void SetPart(BasePart.PartType type)
+		public void SetPart(ResourceId part)
 		{
 			m_animationNode = transform.Find("Open").transform.Find("PartOffset").Find("AnimationNode").gameObject;
 			m_plusNode = transform.Find("Open").transform.Find("PartOffset").transform.Find("Plus").gameObject;
@@ -103,8 +103,8 @@ namespace RiseAndSwine.Rewards
 				gameObject.transform.localPosition = new Vector3(0f, 0f, 0.1f);
 				gameObject.transform.localScale = 3f * Vector3.one;
 			}
-			GameObject part = m_gameData.GetPart(type);
-			Sprite constructionIconSprite = part.GetComponent<BasePart>().m_constructionIconSprite;
+			GameObject prefab = m_gameData.GetPart(part);
+			Sprite constructionIconSprite = prefab.GetComponent<BasePart>().m_constructionIconSprite;
 			GameObject gameObject2 = Instantiate<GameObject>(constructionIconSprite.gameObject);
 			int index2 = (!gameObject2.GetComponent<Renderer>().sharedMaterial.name.StartsWith("IngameAtlas2")) ? 0 : 1;
 			Material material2 = AtlasMaterials.Instance.PartQueueZMaterials[index2];
