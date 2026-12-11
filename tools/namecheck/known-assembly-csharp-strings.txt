@@ -38,6 +38,7 @@ Assets/Tests/NameGuards/SpineCompactReferencesTests.cs|4
 Assets/Tests/Parts/LevelRegistryTests.cs|1
 Assets/Tests/Parts/PartEventTests.cs|1
 Assets/Tests/Parts/PartRegistryTests.cs|1
+Assets/Tests/Parts/SimNameTests.cs|1
 Assets/Tests/PhysicsReplay/LightPoolOrderTests.cs|1
 Assets/Tests/PhysicsReplay/PhysicsReplayTests.cs|13
 Assets/Tests/PlayModeSmoke/AutoBuildSampleTests.cs|1
@@ -56,6 +57,6 @@ Assets/Tests/PlayModeSmoke/WheelTraceTests.cs|1
 Assets/Tests/PlayModeSmoke/WorldTextLocaleTests.cs|3
 Assets/Tests/Samples/PartSampleTests.cs|2
 Assets/Tests/SaveCompat/SaveCompatFixture.cs|1
-Assets/Tests/SaveCompat/SaveKeyFamilyTests.cs|1
+Assets/Tests/SaveCompat/SaveKeyFamilyTests.cs|3
 Assets/Tests/SaveCompat/SaveNameTableTests.cs|1
 Assets/Tests/WorldText/WorldTextLayoutTests.cs|8
