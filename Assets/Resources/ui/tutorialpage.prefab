@@ -1627,10 +1627,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -7524752006964807495}
-  messageTargetObject: {fileID: 0}
-  targetComponent: RegistrationDialog
-  methodToInvoke: DismissDialog
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0

@@ -90,7 +90,7 @@ namespace RiseAndSwine.Cameras
 
 		private void OnEnable()
 		{
-			EventManager.Connect<BirdWakeUpEvent>(new EventManager.OnEvent<BirdWakeUpEvent>(ReceiveBirdWakeUpEvent));
+			EventManager.Connect<BirdWakeUpEvent>(this, new EventManager.OnEvent<BirdWakeUpEvent>(ReceiveBirdWakeUpEvent));
 			KeyListener.keyPressed += HandleKeyInput;
 			KeyListener.keyHold += HandleKeyInput;
 		}

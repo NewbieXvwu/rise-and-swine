@@ -69,7 +69,7 @@ namespace RiseAndSwine.Replay
 		}
 
 		// The name the replay tools give a part in ids, records and actions:
-		// the BasePart.PartType member name, which its save keys use and the
+		// the LegacyPartType member name, which its save keys use and the
 		// accepted guides and Python tools compare (sim.part("Bellows")), or
 		// the full ID of a part the table does not hold (a mod's).
 		public static string PartName(ResourceId id)
@@ -81,7 +81,7 @@ namespace RiseAndSwine.Replay
 		// ToString() wrote it: a number no member has stays a number.
 		public static string BlueprintPartName(int partType)
 		{
-			return LegacyPartIds.SaveName((BasePart.PartType)partType).ToString();
+			return LegacyPartIds.SaveName((LegacyPartType)partType).ToString();
 		}
 
 		// A running part's id, fixed the first time the part is seen, so a part

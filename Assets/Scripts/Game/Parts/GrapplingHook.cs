@@ -239,7 +239,6 @@ namespace RiseAndSwine.Parts
 			{
 				Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookMiss, transform.position);
 				m_state = State.Rewind;
-				contraption.SetHangingFromHook(false, GetEntityId());
 				m_rewindStartTime = Time.time;
 			}
 		}
@@ -294,14 +293,6 @@ namespace RiseAndSwine.Parts
 				case State.Winding:
 					{
 						float hookDistance = HookDistance();
-						if (contraption.IsConnectedToPig(this, GetComponent<Collider>()))
-						{
-							contraption.SetHangingFromHook(true, GetEntityId());
-						}
-						else
-						{
-							contraption.SetHangingFromHook(false, GetEntityId());
-						}
 						if (hookDistance < m_minimumDistance)
 						{
 							if (m_loopingReelSound != null)
@@ -324,7 +315,6 @@ namespace RiseAndSwine.Parts
 							{
 								PlaySound(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookDetach);
 								m_state = State.Rewind;
-								contraption.SetHangingFromHook(false, GetEntityId());
 							}
 							else
 							{
@@ -385,7 +375,6 @@ namespace RiseAndSwine.Parts
 			if (contraption != null && contraption.GetTouchingGround())
 			{
 				contraption.SetTouchingGround(false);
-				contraption.SetSwings(0);
 			}
 		}
 

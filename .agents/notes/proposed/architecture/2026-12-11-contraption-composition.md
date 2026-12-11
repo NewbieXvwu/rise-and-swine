@@ -23,7 +23,7 @@ H3g 的三个 `partial` 切片（#434 零件查询与增强件、#436 动力与�
 6. **`compare_il.py` 还没有 `--member-moves`**。H3g-T 计划了它（给 H3g-2 搬 WPF 访问器用），#434 分支的工具只有 `--partial-split`、`--member-renames`、`--paths`、`--split`。
 7. **严格回放只跑 120 步**（约 2.4 秒），关节断开、绳子被切、引擎开关大多发生在更后面；构造模式（格子编辑、翻转、清空、蓝图存取）严格回放完全看不到，靠 I2 的样本测试。
 8. **没有子类**：`protected` 的 `m_parts`、`m_partMap`、`m_jointMap`、`JointConnection` 等没有派生类读，等于 `private`。
-9. **死成员**：`ConsiderCollided`（读的 `m_timeLastCollided` 没有任何写入）、`GetBytesFromString`、`InternalSetVisible`、`GetHangingFromHook`（`m_contraptionHangingFromHook` 只有它读）、`GetSwings`（`m_numberOfSwings` 只有它读）、`NumOfIntegralParts`（`m_integralParts` 只有它读）、`SetBroken`，仓库里都没有调用方。`IsIntegralPart` 的 7 个重写和基类实现都只是返回常量或 `enclosedInto` 的布尔转换，没有副作用。
+9. **死成员**：`ConsiderCollided`（读的 `m_timeLastCollided` 没有任何写入）、`GetBytesFromString`、`InternalSetVisible`、`GetHangingFromHook`（`m_contraptionHangingFromHook` 只有它读）、`GetSwings`（`m_numberOfSwings` 只有它读）、`NumOfIntegralParts`（`m_integralParts` 只有它读）、`SetBroken`，仓库里都没有调用方。`IsIntegralPart` 的 7 个重写和基类实现都只是返回常量或 `enclosedInto` 的布尔转换，没有副作用。D 已把这些全部删掉，删了什么、怎么证明的见"PR 顺序"里 D 那一行。
 
 失败条件：任一后端的严格回放有一行不同；样本测试的输出有一个字节不同；辅助对象让原型和运行副本共享了状态；或者拆完以后读者仍然要翻六个文件才知道一张表是谁写的。
 
@@ -157,7 +157,7 @@ IL2CPP 把方法搬到别的类型、加一层转发后，生成的 C++ 和内�
 
 | PR | 内容 | 证明 | 需要的 Unity 检查 |
 |---|---|---|---|
-| D `refactor/h5-contraption-dead-members` | 删问题第 9 条的死成员和它们独占的 4 个字段；`GrapplingHook` 里对 `SetHangingFromHook`、`SetSwings` 的调用随之删除；`StartContraption` 里 `IsIntegralPart()` 和 `m_integralParts.Add` 删除（重写全是无副作用的返回） | IL 差异只有删掉的成员和这几处调用；审查逐条核对 | 本机检查（严格回放、冒烟、样本） |
+| D `refactor/h5-contraption-dead-members`（已做） | 删了问题第 9 条的 7 个死成员和它们独占的 4 个字段（`m_integralParts`、`m_contraptionHangingFromHook`、`m_numberOfSwings`、`m_timeLastCollided`；都不序列化，prefab 和场景里没有这几个键）。两个只写这些字段的方法 `SetHangingFromHook`、`SetSwings` 也删了，连同 `GrapplingHook` 里的 5 处调用；其中 `Winding` 分支的 `if (contraption.IsConnectedToPig(this, GetComponent<Collider>()))` 只用来挑 `SetHangingFromHook` 的实参，两边删空后整个 `if`/`else` 一起删。这个查询对钩子本身（不是绳子）只读 `m_componentsConnectedByRope.Contains`，`GetComponent`、`Id`、`GetEntityId` 都没有副作用；`contraption` 在运行的零件上不会是 null（`StartContraption` 给每个零件赋值），所以删掉的调用也不会再抛空引用。`StartContraption` 里 `IsIntegralPart()` 和 `m_integralParts.Add` 删除后，`BasePart.IsIntegralPart` 和 7 个重写没有调用方了，按"废弃趁早删"一起删掉。核对过：没有调用方（编译通过即证明），不是 Unity 消息、动画事件或 UnityEvent 目标，`Assets/Tests`、`TestSupport`、`tools/` 里没有按名字反射它们，模组 API 和加载器不用它们，`expected/` 快照里没有它们（`tools/format/renames/h2-contraption-workshop.json` 里 `GetBytesFromString` 那一条是 H2 的改名记录，不再被检查读取） | `compare_il.py --player-dag 200000P --player-define-sets`：差异只有删掉的成员、`Contraption` 构造函数里两个字段初始化器、`StartContraption` 的那一段和 `GrapplingHook.OnTouch`/`FixedUpdate` 里删掉的调用；审查逐条核对 | 本机检查（严格回放、冒烟、五个样本，在合并队列里跑） |
 | T `ci/h5-member-moves-proof` | `SourceProof il --member-moves` 和 `compare_il.py` 的入口（上节规则和自测；已在 `ci/compare-il-member-moves` 单独完成）；两个样本支撑改成按字段路径（如 `m_joints.m_jointMap`）逐级反射，路径表集中在一处；长严格回放的录制和比较脚本，含噪声测量 | 工具自测；样本支撑改动后输出逐字节相同 | 本机检查（样本支撑是 C#） |
 | S `test/h5-grid-samples` | 计划 3c 已定：在旧代码上录清空、蓝图存取、翻转的样本（现有样本没覆盖的部分）。可与 T 并行，不碰 `Contraption*.cs` | 样本在旧代码上稳定（连跑两次相同） | 本机检查 |
 | X1 `refactor/h5-contraption-joints` | `ContraptionJoints` | 上节 1-5 | 全部 |

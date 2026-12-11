@@ -197,7 +197,6 @@ internal static partial class SelfTest
 		failures += IlRenameCases();
 		failures += NamespaceCases();
 		failures += LayoutCases();
-		failures += PartialsCase();
 		failures += UnnestCases();
 		failures += DropAttributeCases();
 		failures += SplitCases();

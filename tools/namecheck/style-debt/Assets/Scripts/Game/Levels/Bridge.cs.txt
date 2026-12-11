@@ -1,4 +1,3 @@
-event-owner|1
 field-name|10
 magic-number|7
 missing-summary|1

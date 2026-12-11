@@ -73,7 +73,7 @@ namespace RiseAndSwine.Levels
 			GetComponent<Collider>().enabled = false;
 			if (m_pls != null)
 			{
-				m_pls.isEnabled = false;
+				m_pls.IsEnabled = false;
 			}
 		}
 
@@ -97,7 +97,7 @@ namespace RiseAndSwine.Levels
 			{
 				return;
 			}
-			WPFMonoBehaviour.levelManager.NotifyGoalReachedByPart(part.m_partType);
+			WPFMonoBehaviour.levelManager.NotifyGoalReachedByPart(part.Id);
 			if (WPFMonoBehaviour.levelManager.PlayerHasRequiredObjects())
 			{
 				PlayAnimation(m_flagObject);

@@ -356,7 +356,7 @@ namespace RiseAndSwine.Construction
 				{
 					try
 					{
-						partOrder.Add(LegacyPartIds.ToId((BasePart.PartType)Enum.Parse(typeof(BasePart.PartType), partNames[nameIndex])));
+						partOrder.Add(LegacyPartIds.ToId((LegacyPartType)Enum.Parse(typeof(LegacyPartType), partNames[nameIndex])));
 					}
 					catch (Exception exception)
 					{
@@ -1423,9 +1423,6 @@ namespace RiseAndSwine.Construction
 
 			private Transform selectedIcon;
 
-			// CustomizationManager keys the last used skin by the part's enum
-			// value until I2-5d of the resource IDs note, so callers pass
-			// Part.m_partType to it.
 			private BasePart m_part;
 		}
 	}

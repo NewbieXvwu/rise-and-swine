@@ -10,6 +10,12 @@ namespace RiseAndSwine.CakeRace
 {
 	public class KingsFavoriteDialog : TextDialog
 	{
+		// A bonus multiplier is shown as a whole percent; the favorite part is
+		// drawn at this scale and this depth.
+		private const float PercentScale = 100f;
+		private const float PartScale = 0.7f;
+		private const float PartDepth = 0.1f;
+
 		protected override void Awake()
 		{
 			base.Awake();
@@ -46,7 +52,7 @@ namespace RiseAndSwine.CakeRace
 			{
 				return 0;
 			}
-			return Mathf.RoundToInt((bonusMultiplier - 1f) * 100f);
+			return Mathf.RoundToInt((bonusMultiplier - 1f) * PercentScale);
 		}
 
 		protected override void OnEnable()
@@ -78,12 +84,12 @@ namespace RiseAndSwine.CakeRace
 			BasePart currentFavorite = Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite;
 			m_favoritePart = Instantiate<GameObject>(m_partTierBackgrounds[(int)currentFavorite.m_partTier]);
 			m_favoritePart.transform.parent = m_partRoot;
-			m_favoritePart.transform.localScale = Vector3.one * 0.7f;
+			m_favoritePart.transform.localScale = Vector3.one * PartScale;
 			m_favoritePart.transform.localPosition = Vector3.zero;
 			GameObject partIcon = Instantiate<GameObject>(currentFavorite.m_constructionIconSprite.gameObject);
 			partIcon.transform.localScale = Vector3.one;
 			partIcon.transform.parent = m_favoritePart.transform;
-			partIcon.transform.localPosition = Vector3.back * 0.1f;
+			partIcon.transform.localPosition = Vector3.back * PartDepth;
 			partIcon.transform.localRotation = Quaternion.identity;
 			LayerHelper.SetLayer(m_favoritePart, base.gameObject.layer, true);
 			LayerHelper.SetSortingLayer(m_favoritePart, "Popup", true);

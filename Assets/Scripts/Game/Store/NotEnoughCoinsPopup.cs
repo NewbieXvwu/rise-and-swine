@@ -8,6 +8,9 @@ namespace RiseAndSwine.Store
 	// enough coins" path now shows this message instead of opening a store page.
 	public class NotEnoughCoinsPopup : MonoBehaviour
 	{
+		// The popup sits this far in front of the HUD camera.
+		private const float PopupDepth = 3f;
+
 		// The popup is placed this far in front of the HUD camera.
 		private const float PopupDistance = 3f;
 
@@ -48,7 +51,7 @@ namespace RiseAndSwine.Store
 				UnityEngine.Debug.LogError("NotEnoughCoinsPopup: popup prefab has no NotificationPopup");
 				return;
 			}
-			s_instance.m_popup.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 3f;
+			s_instance.m_popup.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * PopupDepth;
 			s_instance.m_popup.SetText(MessageKey);
 			s_instance.m_popup.Open();
 		}

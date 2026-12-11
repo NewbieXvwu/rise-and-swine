@@ -449,6 +449,66 @@ def blueprint_budget(records, key):
             or (len(listed) >= BUDGET_APPROACHES and eligible >= BUDGET_FLOOR_SECONDS)}
 
 
+# Acceptance discipline, read from the same lines. `rs_sim.py guides` refuses
+# an acceptance run in a sandbox whose telemetry shows no 10/10 trial of the
+# revision, or a target that already had its two acceptance runs. The CI
+# smoke's package check passes --package-acceptance, so it is not bound by a
+# sandbox session's rules; off the sandbox there is no log at all.
+
+def trial_of(records, guide, sha256):
+    """The last trial of this exact guide revision, or None.
+
+    A revision is a guide path and its SHA-256: the same content saved under
+    another name is another approach."""
+    found = None
+    for record in records:
+        if (record.get("kind") == "command" and record.get("command") == "trial"
+                and record.get("guide") == guide and record.get("guideSha256") == sha256):
+            found = record
+    return found
+
+
+def accepted_revision(records, guide, logic_sha256=None, sha256=None):
+    """The latest accepted (every seed passed) revision of this guide with the same logic.
+
+    A guide whose current source matches no accepted revision by SHA-256 may
+    still match one by `guideLogicSha256`: docstrings, comments and
+    formatting-only print calls do not change the guide logic (guide_header),
+    so such a revision needs no new acceptance."""
+    found = None
+    for record in records:
+        if record.get("kind") != "guide" or record.get("command") != "guides" or record.get("packageAcceptance"):
+            continue
+        if record.get("guide") != guide or record.get("seedSource") == "given":
+            continue
+        passed = record.get("everySeedPassed") if "everySeedPassed" in record else record.get("deliverable")
+        if not (record.get("accepted") and passed):
+            continue
+        if ((logic_sha256 is not None and record.get("guideLogicSha256") == logic_sha256)
+                or (sha256 is not None and record.get("guideSha256") == sha256)):
+            found = record
+    return found
+
+
+def acceptance_runs(records, level, blueprint, target):
+    """How many complete acceptance gradings this target has had.
+
+    One `guides` line per guide of a completed run; `--seed-list` repeats a
+    run and accepts nothing, so it does not count. A run cut short before a
+    guide finished leaves no line for it."""
+    wanted = json.dumps(target, sort_keys=True)
+    count = 0
+    for record in records:
+        if record.get("kind") != "guide" or record.get("command") != "guides" or record.get("packageAcceptance"):
+            continue
+        if record.get("seedSource") == "given" or record.get("target") is None:
+            continue
+        if (record.get("level"), record.get("blueprint"),
+                json.dumps(record.get("target"), sort_keys=True)) == (level, blueprint, wanted):
+            count += 1
+    return count
+
+
 def _duration(seconds):
     if seconds is None:
         return "-"

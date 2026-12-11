@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
 using RiseAndSwine.Menus;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Presentation;
 using RiseAndSwine.Saves;
@@ -268,14 +269,14 @@ namespace RiseAndSwine.Levels
 					{
 						levelManager.ConstructionUI.SetEnabled(true, true);
 					}
-					if (GameProgress.GetString(ProgressKeys.ReplayLevel, string.Empty, GameProgress.Location.Local, null) == SceneManager.GetActiveScene().name && LightManager.enabledLightPositions != null && LightManager.enabledLightPositions.Count > 0)
+					if (GameProgress.GetString(ProgressKeys.ReplayLevel, string.Empty, GameProgress.Location.Local, null) == SceneManager.GetActiveScene().name && LightManager.EnabledLightPositions != null && LightManager.EnabledLightPositions.Count > 0)
 					{
 						PointLightSource[] lightSources = UnityEngine.Object.FindObjectsByType<PointLightSource>();
 						for (int i = 0; i < lightSources.Length; i++)
 						{
-							if (LightManager.enabledLightPositions.Contains(lightSources[i].transform.position))
+							if (LightManager.EnabledLightPositions.Contains(lightSources[i].transform.position))
 							{
-								lightSources[i].isEnabled = true;
+								lightSources[i].IsEnabled = true;
 							}
 						}
 						GameProgress.SetString(ProgressKeys.ReplayLevel, string.Empty, GameProgress.Location.Local);
@@ -570,13 +571,13 @@ namespace RiseAndSwine.Levels
 			return false;
 		}
 
-		public override int GetPartCount(BasePart.PartType type)
+		public override int GetPartCount(ResourceId partId)
 		{
 			List<LevelManager.PartCount> partTypeCounts = levelManager.PartTypeCounts;
 			int totalCount = 0;
 			foreach (LevelManager.PartCount partCount in partTypeCounts)
 			{
-				if (partCount.PartType == type)
+				if (partCount.Id == partId)
 				{
 					totalCount += partCount.Count;
 					break;
@@ -586,9 +587,9 @@ namespace RiseAndSwine.Levels
 			{
 				if (!levelManager.CollectPartBoxesSandbox)
 				{
-					totalCount += GameProgress.GetSandboxPartCount(type);
+					totalCount += GameProgress.GetSandboxPartCount(partId);
 				}
-				totalCount += GameProgress.GetSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, type);
+				totalCount += GameProgress.GetSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, partId);
 			}
 			return totalCount;
 		}
