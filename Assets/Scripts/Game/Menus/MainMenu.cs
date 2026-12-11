@@ -450,9 +450,6 @@ namespace RiseAndSwine.Menus
 		private GameObject m_ShopDialog;
 
 		[SerializeField]
-		private GameObject m_ToonsDialog;
-
-		[SerializeField]
 		private GameObject m_settingsPopup;
 
 		[SerializeField]
