@@ -35,7 +35,7 @@ namespace RiseAndSwine.Levels
 				m_starBox.onCollect += StarBoxCollected;
 			}
 			SaveState();
-			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
+			EventManager.Connect(this, new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 		}
 
 		private void OnDestroy()
