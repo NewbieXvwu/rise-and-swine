@@ -40,13 +40,19 @@ namespace RiseAndSwine.TestSupport
 		// Unity serializes at most this deep; deeper values are not data.
 		private const int MaxDepth = 10;
 
-		// The part enum, from the field that holds it: new code must not name
-		// the enum (tools/namecheck, known-part-type-uses.txt).
-		private static readonly Type s_partType = typeof(BasePart).GetField(nameof(BasePart.m_partType))?.FieldType;
+		// The part enum, from the table row's property of that type: new code
+		// must not name the enum (tools/namecheck, known-part-type-uses.txt).
+		private static readonly Type s_partType = typeof(LegacyPartIds.Row).GetProperty(nameof(LegacyPartIds.Row.LegacyType))?.PropertyType is { IsEnum: true } partType
+			? partType
+			: throw new InvalidOperationException("LegacyPartIds.Row.LegacyType is missing or not the part enum; update PartFieldSampleTestSupport");
 
 		// "Type.newName" -> the name the field had when the sample was recorded.
 		// I2-7 adds a line for each field it renames.
-		private static readonly Dictionary<string, string> s_formerNames = new Dictionary<string, string>(StringComparer.Ordinal);
+		private static readonly Dictionary<string, string> s_formerNames = new Dictionary<string, string>(StringComparer.Ordinal)
+		{
+			// I2-7a: the part's identity, the enum's integer before.
+			["BasePart.m_partId"] = "m_partType",
+		};
 
 		/// <summary>
 		/// One line per part value: asset path, object path in the prefab (empty
@@ -56,10 +62,6 @@ namespace RiseAndSwine.TestSupport
 		/// </summary>
 		public static string Sample()
 		{
-			if (s_partType == null || !s_partType.IsEnum)
-			{
-				throw new InvalidOperationException("BasePart.m_partType is not the part enum any more; update PartFieldSampleTestSupport for I2-7");
-			}
 			var text = new StringBuilder();
 			text.Append("# asset | object | component#index | field = legacy part integer\n");
 			int values = 0;

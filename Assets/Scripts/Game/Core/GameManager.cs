@@ -898,7 +898,7 @@ namespace RiseAndSwine.Core
 					gameData.commonAudioCollection.Initialize();
 				});
 			}
-			EventManager.Connect(new EventManager.OnEvent<UIEvent>(OnReceivedUIEvent));
+			EventManager.Connect(this, new EventManager.OnEvent<UIEvent>(OnReceivedUIEvent));
 			SceneManager.sceneLoaded += OnSceneLoaded;
 		}
 

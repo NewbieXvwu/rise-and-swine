@@ -240,7 +240,7 @@ namespace RiseAndSwine.TestSupport
 				sample.Append(manager.OneStarContraption.name).Append('\n');
 				foreach (BasePart part in manager.ContraptionProto.Parts)
 				{
-					sample.Append(part.m_partType)
+					sample.Append(LegacyPartIds.SaveName(part.Id).ToString())
 						.Append(' ').Append(part.m_coordX.ToString(CultureInfo.InvariantCulture))
 						.Append(',').Append(part.m_coordY.ToString(CultureInfo.InvariantCulture))
 						.Append('\n');

@@ -71,9 +71,20 @@ public sealed class PlayModeSmokeTests
 		yield return Run(nameof(CakeRaceMenuButtonMatchesItsOldMethodCaller), profile => Invoke("BeginCakeRace", profile), false);
 	}
 
+	// Leaving the Workshop with a crafting reward up gives back the reward's
+	// mask layer, and the next level-up neither reaches the dead menu nor
+	// stops before the handlers after it (owner-scoped event subscriptions
+	// note).
+	[UnityTest]
+	[Timeout(120_000)]
+	public IEnumerator WorkshopLeftWithItsRewardUpLetsGoOfTheMaskAndTheLevelUp()
+	{
+		yield return Run(nameof(WorkshopLeftWithItsRewardUpLetsGoOfTheMaskAndTheLevelUp), profile => Invoke("BeginWorkshopReward", profile), false);
+	}
 	// Every run records its game state transitions; the one that plays a
 	// level (checkSave) is scripted to the end, so its sequence is pinned too.
 	private static IEnumerator Run(string test, Action<string> begin, bool checkSave)
+
 	{
 		string profile = Path.GetFullPath(Path.Combine(
 			Application.dataPath, "..", "Library", "PlayModeSmoke", Guid.NewGuid().ToString("N")));

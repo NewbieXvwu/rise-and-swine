@@ -293,7 +293,8 @@ MonoBehaviour:
   audioMaterial: 2
   m_jointType: 0
   m_partTier: 1
-  m_partType: 44
+  m_partId:
+    m_value: rs:gearbox
   m_autoAlign: 0
   m_flipped: 0
   m_gridRotation: 0

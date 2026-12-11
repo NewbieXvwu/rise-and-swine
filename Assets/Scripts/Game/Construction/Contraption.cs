@@ -50,10 +50,6 @@ namespace RiseAndSwine.Construction
 				{
 					SetPartPos(x, y, part.enclosedInto);
 				}
-				if (part.IsIntegralPart())
-				{
-					m_integralParts.Add(part);
-				}
 				part.gameObject.tag = "Contraption";
 				for (int i = 0; i < part.transform.childCount; i++)
 				{
@@ -378,22 +374,6 @@ namespace RiseAndSwine.Construction
 			gameObject.SetActive(visible);
 		}
 
-		private void InternalSetVisible(Transform t, bool enable)
-		{
-			if (enable)
-			{
-				t.gameObject.SetActive(true);
-			}
-			for (int i = 0; i < t.childCount; i++)
-			{
-				InternalSetVisible(t.GetChild(i), enable);
-			}
-			if (!enable)
-			{
-				t.gameObject.SetActive(false);
-			}
-		}
-
 		private void CopyActiveStates(GameObject original, GameObject clone)
 		{
 			clone.SetActive(original.activeSelf);
@@ -413,37 +393,11 @@ namespace RiseAndSwine.Construction
 			return m_contraptionTouchingGround;
 		}
 
-		public void SetHangingFromHook(bool hanging, EntityId id)
-		{
-			m_contraptionHangingFromHook[id] = hanging;
-		}
-
-		public bool GetHangingFromHook()
-		{
-			return m_contraptionHangingFromHook.ContainsValue(true);
-		}
-
-		public void SetSwings(int swing)
-		{
-			m_numberOfSwings = swing;
-		}
-
-		public int GetSwings()
-		{
-			return m_numberOfSwings;
-		}
-
 		public Contraption Clone()
 		{
 			GameObject clonedObject = Instantiate<GameObject>(base.gameObject);
 			CopyActiveStates(base.gameObject, clonedObject);
 			return clonedObject.GetComponent<Contraption>();
-		}
-
-		public bool ConsiderCollided()
-		{
-			const float recentCollisionWindow = 0.3f;
-			return Time.time - m_timeLastCollided < recentCollisionWindow;
 		}
 
 		public BasePart m_cameraTarget;
@@ -457,8 +411,6 @@ namespace RiseAndSwine.Construction
 		protected List<BasePart> m_parts = new List<BasePart>();
 
 		protected Dictionary<int, BasePart> m_partMap = new Dictionary<int, BasePart>();
-
-		protected List<BasePart> m_integralParts = new List<BasePart>();
 
 		protected Camera m_gameCamera;
 
@@ -517,12 +469,6 @@ namespace RiseAndSwine.Construction
 		private GameObject nightVisionGoggles;
 
 		private bool m_contraptionTouchingGround;
-
-		private Dictionary<EntityId, bool> m_contraptionHangingFromHook = new Dictionary<EntityId, bool>();
-
-		private int m_numberOfSwings;
-
-		protected float m_timeLastCollided;
 
 		private bool m_lastValidation;
 
