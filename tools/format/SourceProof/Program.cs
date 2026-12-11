@@ -57,6 +57,11 @@ internal static class Program
 		{
 			return Run(args);
 		}
+		catch (IlMoves.PlanException e)
+		{
+			Console.Error.WriteLine($"sourceproof: plan error: {e.Message}");
+			return 2;
+		}
 		catch (Exception e)
 		{
 			Console.Error.WriteLine($"sourceproof: internal error: {e}");

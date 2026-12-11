@@ -14,13 +14,18 @@ namespace SourceProof;
 // - the method it calls; on a `callvirt` of a virtual method, every override
 //   in the compared assemblies (by name, parameter count and subtype, an
 //   over-approximation); of an interface method, in every class that
-//   implements the interface, the method its nearest declaring base has
-//   (one inherited from outside them is unknown); a `constrained.` call on
-//   a value type runs that type's own implementation; with the receiver's
-//   static type known, only the overrides a class of that type may run
-//   (Narrow);
+//   implements the interface, the method its nearest declaring base has, or
+//   failing that a default body of an interface it implements; a
+//   `constrained.` call on a value type runs that type's own
+//   implementation; with the receiver's static type known, only the
+//   overrides a class of that type may run (Narrow);
+// - what an implementation outside the compared assemblies that one of
+//   their classes inherits runs when dispatch reaches it (an interface
+//   method Collection<T> implements, StringWriter's ToString for Object's,
+//   ValueType's field-wise Equals): InheritedFrom, unknown unless External
+//   lists it;
 // - the static constructor of the type of a method it calls, an object it
-//   creates or a static field it touches;
+//   creates or a static field it touches, or of a delegate's target;
 // - for a delegate's Invoke, every method a compiler-made delegate of a
 //   compatible type (`ldftn M; newobj D::.ctor`, the type arguments related
 //   either way) targets, and every method a reflection-made delegate of the
@@ -32,15 +37,16 @@ namespace SourceProof;
 //   pointers made into delegates) makes every delegate unknown;
 // - code outside the compared assemblies only through the callback
 //   channels of the methods `External` lists: collections and LINQ run the
-//   Equals, GetHashCode and CompareTo of types related to their type
-//   arguments and the comparers of those types; an enumerator or enumerable
-//   of unknown type may be a LINQ iterator (every equality method, the
-//   enumerators of its element type, every Func<,> and Func<,,> target);
-//   logging runs the log handlers (LogCallback delegates, ILogHandler); an
-//   object argument runs the ToString of types related to its static type;
-//   delegate and interface arguments run their targets and implementations
-//   (a delegate made right there or kept in a lambda cache runs its own
-//   target only; an array argument runs nothing as that object).
+//   Equals, GetHashCode, CompareTo and ToString of types related to their
+//   type arguments, array and object arguments, and the comparers of those
+//   types; an enumerator or enumerable of unknown type may be a LINQ
+//   iterator (every equality method, the enumerators of its element type,
+//   every Func<,> and Func<,,> target); logging runs the log handlers
+//   (LogCallback delegates, ILogHandler); an object argument runs the
+//   ToString of types related to its static type; delegate and interface
+//   arguments run their targets and implementations (a delegate made right
+//   there runs its own target only; an array argument runs nothing as that
+//   object).
 //   Any other method outside them (most of Unity's engine, reflection, I/O)
 //   is unknown: it may call back into scripts (Awake, OnEnable,
 //   SendMessage, serialization ...).
@@ -96,7 +102,9 @@ internal sealed class WriterReach
 			"UnityEngine.Vector2Int", "UnityEngine.Vector3Int", "UnityEngine.Quaternion", "UnityEngine.Color", "UnityEngine.Color32", "UnityEngine.Rect",
 			"UnityEngine.Bounds", "UnityEngine.Matrix4x4", "System.Int16", "System.Int32", "System.Int64", "System.UInt16", "System.UInt32", "System.UInt64",
 			"System.Byte", "System.SByte", "System.Single", "System.Double", "System.Boolean", "System.Char", "System.Enum");
-		Add(Kind.Pure, "Combine Remove op_Equality op_Inequality", "System.Delegate", "System.MulticastDelegate");
+		// Equals and GetHashCode compare the targets by reference and the
+		// methods (op_Equality is Equals).
+		Add(Kind.Pure, "Combine Remove op_Equality op_Inequality Equals GetHashCode", "System.Delegate", "System.MulticastDelegate");
 		// Strings: an object argument (Format, Concat(object)) runs its
 		// ToString, which the object rule below covers.
 		Add(Kind.Pure, "*", "System.String", "System.StringComparer", "System.Globalization.CultureInfo", "System.Text.StringBuilder");
@@ -123,8 +131,9 @@ internal sealed class WriterReach
 		Add(Kind.Equality, "Equals", "System.Object");
 		Add(Kind.Pure, ".ctor ToString", "System.ValueType");
 		Add(Kind.Equality, "Equals GetHashCode", "System.ValueType");
-		// Unity's liveness checks and getters that only read engine state.
-		Add(Kind.Pure, "op_Implicit op_Equality op_Inequality GetInstanceID Equals GetHashCode get_name", "UnityEngine.Object");
+		// Unity's liveness checks and getters that only read engine state
+		// (ToString is the native name and type, as get_name).
+		Add(Kind.Pure, "op_Implicit op_Equality op_Inequality GetInstanceID Equals GetHashCode get_name ToString", "UnityEngine.Object");
 		Add(Kind.Pure, "get_transform get_gameObject", "UnityEngine.Component");
 		Add(Kind.Pure, "get_transform get_activeSelf get_activeInHierarchy", "UnityEngine.GameObject");
 		// Collections and LINQ: the comparer channel of their type arguments.
@@ -149,6 +158,13 @@ internal sealed class WriterReach
 			"System.Collections.IEnumerable", "System.Collections.IEnumerator");
 		return table;
 	}
+
+	// System.Array's methods that call nothing on the elements.
+	private static readonly HashSet<string> ArrayMoves = new(StringComparer.Ordinal)
+	{
+		"Clear", "Copy", "ConstrainedCopy", "Reverse", "Resize", "Empty", "get_Length", "get_LongLength", "get_Rank", "GetLength", "GetLongLength",
+		"GetLowerBound", "GetUpperBound", "GetValue", "SetValue", "CopyTo", "Clone", "Fill",
+	};
 
 	// Interfaces whose implementations a collection, LINQ or an iterator
 	// may call, with their methods' names.
@@ -180,9 +196,8 @@ internal sealed class WriterReach
 	private readonly Dictionary<MethodReference, MethodDefinition?> m_resolved = new();
 	private readonly Dictionary<TypeReference, TypeDefinition?> m_types = new();
 	private readonly Dictionary<TypeDefinition, HashSet<string>?> m_ancestors = new();
-	private readonly Dictionary<MethodDefinition, (List<MethodDefinition>, string?)> m_overrides = new();
+	private readonly Dictionary<MethodDefinition, (List<MethodDefinition>, List<Inherited>)> m_overrides = new();
 	private readonly Dictionary<(TypeDefinition, TypeDefinition), bool> m_runsOn = new();
-	private readonly Dictionary<string, List<(MethodDefinition Method, Instruction Store)>> m_lambdaCaches = new(StringComparer.Ordinal);
 	private readonly Dictionary<string, Group> m_interfaceGroups = new(StringComparer.Ordinal);
 	private readonly Dictionary<string, HashSet<object>> m_tainted = new(StringComparer.Ordinal);
 	private readonly List<TypeDefinition> m_typeList;
@@ -202,6 +217,13 @@ internal sealed class WriterReach
 	private readonly Group m_comparers = new("every comparer of the compared assemblies");
 	private readonly Group m_enumerables = new("every enumerable and enumerator of the compared assemblies");
 	private readonly Group m_objects = new("every ToString and formatter of the compared assemblies");
+	private readonly Group m_channels = new("every Equals, GetHashCode, CompareTo, comparer, ToString and formatter of the compared assemblies");
+	// Groups that may run something the analysis cannot follow, with why.
+	private readonly Dictionary<Group, string> m_groupUnknowns = new();
+	private readonly List<(TypeDefinition Type, Group Group)> m_fieldEquality = new();
+	private List<(string Name, Inherited Inherited)>? m_inheritedObjects;
+	private readonly List<Inherited> m_comparersInherited = new();
+	private readonly List<Inherited> m_formattersInherited = new();
 	private string? m_reflectionDelegates;
 	private List<(TypeDefinition? Argument, MethodDefinition Method)>? m_typedComparers;
 
@@ -247,11 +269,19 @@ internal sealed class WriterReach
 				m_reflectionDelegates ??= $"{method.DeclaringType.FullName}::{method.Name} makes delegates by reflection ({called.DeclaringType.FullName}::{called.Name}), "
 					+ "whose type and target the analysis cannot read";
 		}
-		Define(m_comparers, ComparerInterfaces.SelectMany(c => InterfaceMethods(c.Interface, c.Names)));
-		Define(m_equality, EqualityMethods(null).Concat(m_groups[m_comparers]));
-		Define(m_enumerables, EnumerableFamily.SelectMany(c => InterfaceMethods(c.Interface, c.Names)));
+		Define(m_comparers, ComparerInterfaces.SelectMany(c => InterfaceMethods(c.Interface, c.Names, m_comparersInherited)).ToList(), m_comparersInherited);
+		Define(m_equality, EqualityMethods(null).Concat(m_groups[m_comparers]),
+			InheritedObjectMethods().Where(e => e.Name != "ToString").Select(e => e.Inherited).Concat(m_comparersInherited).ToList());
+		var enumerables = new List<Inherited>();
+		Define(m_enumerables, EnumerableFamily.SelectMany(c => InterfaceMethods(c.Interface, c.Names, enumerables)).ToList(), enumerables);
+		var formatters = m_formattersInherited;
 		Define(m_objects, (m_virtuals.TryGetValue("ToString", out var strings) ? strings.Where(m => m.HasBody && m.Parameters.Count == 0) : Enumerable.Empty<MethodDefinition>())
-			.Concat(InterfaceMethods("System.IFormattable", new[] { "ToString" })).Concat(InterfaceMethods("System.ICustomFormatter", new[] { "Format" })));
+			.Concat(InterfaceMethods("System.IFormattable", new[] { "ToString" }, formatters)).Concat(InterfaceMethods("System.ICustomFormatter", new[] { "Format" }, formatters)).ToList(),
+			InheritedObjectMethods().Where(e => e.Name == "ToString").Select(e => e.Inherited).Concat(formatters).ToList());
+		Define(m_channels, Enumerable.Empty<MethodDefinition>());
+		Edge(m_channels, m_equality);
+		Edge(m_channels, m_objects);
+		DefineFieldEquality();
 		// A delegate to a method outside them runs what that method may
 		// (one that runs delegates itself is unknown: the buckets are not
 		// complete yet).
@@ -292,12 +322,19 @@ internal sealed class WriterReach
 		m_currentFlow = null;
 	}
 
-	private void Define(Group group, IEnumerable<MethodDefinition> members)
+	private void Define(Group group, IEnumerable<MethodDefinition> members, List<Inherited>? inherited = null)
 	{
 		var list = members.Distinct().ToList();
 		m_groups[group] = list;
 		foreach (var member in list)
 			Edge(group, member);
+		foreach (var outside in inherited ?? new List<Inherited>())
+		{
+			if (outside.Run != null)
+				Edge(group, outside.Run);
+			if (outside.Unknown != null)
+				m_groupUnknowns.TryAdd(group, outside.Unknown);
+		}
 	}
 
 	// Code that makes delegates (or types) the analysis cannot see the
@@ -361,6 +398,11 @@ internal sealed class WriterReach
 			if (effects.Any(e => Seed(e.Effect, key) != null) && tainted.Add(method))
 				queue.Enqueue(method);
 		}
+		foreach (var group in m_groupUnknowns.Keys)
+		{
+			if (tainted.Add(group))
+				queue.Enqueue(group);
+		}
 		while (queue.Count > 0)
 		{
 			var node = queue.Dequeue();
@@ -398,7 +440,10 @@ internal sealed class WriterReach
 				next = m_effects[method].Select(e => e.Effect.Target).OfType<object>();
 			}
 			else
+			{
+				seed = m_groupUnknowns.GetValueOrDefault((Group)node);
 				next = m_children.TryGetValue((Group)node, out var children) ? children : new List<object>();
+			}
 			if (seed != null)
 			{
 				var chain = new List<string>();
@@ -493,12 +538,12 @@ internal sealed class WriterReach
 		}
 		if (dispatch)
 		{
-			var (overrides, unknown) = Overrides(method);
-			overrides = Narrow(method, overrides, constrained is not null and not GenericParameter ? constrained : ValueType(0));
-			foreach (var target in overrides)
+			var (overrides, inherited) = Overrides(method);
+			var receiver = constrained is not null and not GenericParameter ? constrained : ValueType(0);
+			foreach (var target in Narrow(method, overrides, receiver))
 				Run(target, text + " (an override)", effects);
-			if (unknown != null)
-				effects.Add(Unknown(text, unknown));
+			foreach (var outside in inherited.Where(i => MayRunOn(i.Type, receiver)))
+				RunInherited(outside, text, effects);
 		}
 		if (!IsGame(method))
 		{
@@ -550,6 +595,16 @@ internal sealed class WriterReach
 					m_groups[group].Add(method);
 				if (target is MethodDefinition { HasBody: true } or Group)
 					Edge(group, target);
+				// Invoking a delegate to a method may run its type's static
+				// constructor first, as calling it does.
+				if (target is MethodDefinition { DeclaringType: var declaring } && IsGame(declaring))
+				{
+					foreach (var constructor in declaring.Methods.Where(m => m.IsConstructor && m.IsStatic && m.HasBody))
+					{
+						m_groups[group].Add(constructor);
+						Edge(group, constructor);
+					}
+				}
 			}
 			cached = (group, entries.Select(e => e.Unknown).FirstOrDefault(u => u != null));
 			m_delegateGroups[key] = cached;
@@ -616,6 +671,11 @@ internal sealed class WriterReach
 		}
 	}
 
+	// A field's type with the type arguments of the reference that reads it.
+	private static TypeReference Substitute(FieldReference field) =>
+		field.FieldType is GenericParameter { Type: GenericParameterType.Type } parameter && field.DeclaringType is GenericInstanceType declaring
+			&& parameter.Position < declaring.GenericArguments.Count ? declaring.GenericArguments[parameter.Position] : field.FieldType;
+
 	private Bucket BucketOf(string type)
 	{
 		if (!m_buckets.TryGetValue(type, out var bucket))
@@ -652,23 +712,27 @@ internal sealed class WriterReach
 			// it, once the groups exist.
 			m_externalTargets.Add((bucket, made, target, (MethodReference)instruction.Operand, where));
 			if (instruction.OpCode.Code == Code.Ldvirtftn)
-			{
-				var (implementations, missing) = Overrides(target);
-				foreach (var implementation in implementations)
-					bucket.Entries.Add((made, implementation, null));
-				if (missing != null)
-					bucket.Entries.Add((made, null, $"a delegate in {where}: {missing}"));
-			}
+				Virtual(bucket, made, target, where);
 			return;
 		}
 		bucket.Entries.Add((made, target, null));
-		if (instruction.OpCode.Code != Code.Ldvirtftn)
-			return;
-		var (overrides, unknown) = Overrides(target);
+		if (instruction.OpCode.Code == Code.Ldvirtftn)
+			Virtual(bucket, made, target, where);
+	}
+
+	// The targets an `ldvirtftn` may resolve to.
+	private void Virtual(Bucket bucket, TypeReference? made, MethodDefinition target, string where)
+	{
+		var (overrides, inherited) = Overrides(target);
 		foreach (var o in overrides)
 			bucket.Entries.Add((made, o, null));
-		if (unknown != null)
-			bucket.Entries.Add((made, null, $"a delegate in {where}: {unknown}"));
+		foreach (var outside in inherited)
+		{
+			if (outside.Run != null)
+				bucket.Entries.Add((made, outside.Run, null));
+			if (outside.Unknown != null)
+				bucket.Entries.Add((made, null, $"a delegate in {where}: {outside.Unknown}"));
+		}
 	}
 
 	// A delegate made by reflection, bounded by its type
@@ -804,22 +868,53 @@ internal sealed class WriterReach
 			effects.Add(Unknown(text, $"{type}::{method.Name} is outside the compared assemblies and may call back into game code"));
 			return;
 		}
+		if (type == "System.Array" && method.Name == "Initialize")
+		{
+			effects.Add(Unknown(text, "Array.Initialize runs the element type's parameterless constructor"));
+			return;
+		}
 		switch (kind)
 		{
 			case Kind.Equality:
 				Run(m_equality, text, effects);
 				break;
 			case Kind.Collection:
+				// The values it calls back on: its type arguments (it never
+				// compares or formats itself), a generic method's, and a
+				// constrained receiver (a KeyValuePair formatting its values).
 				var involved = new List<TypeReference>();
-				Involve(reference.DeclaringType, involved);
+				if (reference.DeclaringType is GenericInstanceType collection)
+				{
+					foreach (var argument in collection.GenericArguments)
+						Involve(argument, involved);
+				}
 				if (reference is GenericInstanceMethod genericMethod)
 				{
 					foreach (var argument in genericMethod.GenericArguments)
 						Involve(argument, involved);
 				}
 				Involve(constrained, involved);
+				// Array's non-generic methods (Sort(Array), BinarySearch,
+				// IndexOf, LastIndexOf) compare the elements of an array
+				// argument and an object argument: their static types (any
+				// type, when not known). Those that only move or count
+				// elements compare nothing.
+				for (var i = 0; i < method.Parameters.Count && !(type == "System.Array" && ArrayMoves.Contains(method.Name)); i++)
+				{
+					var declared = method.Parameters[i].ParameterType.GetElementType().FullName;
+					if (declared is not ("System.Array" or "System.Object"))
+						continue;
+					var actual = ArgumentType(i);
+					Involve(declared == "System.Object" ? actual ?? method.Module.TypeSystem.Object : actual as ArrayType ?? method.Module.TypeSystem.Object, involved);
+				}
 				foreach (var target in EqualityMethods(involved))
 					Run(target, $"{text} (may call {Name(target)})", effects);
+				// Tuple's, KeyValuePair's and Nullable's ToString, and the
+				// messages of their exceptions (a duplicate or missing key),
+				// format the values.
+				foreach (var target in m_groups[m_objects].Where(m => involved.Any(t => Related(m.DeclaringType, t))))
+					Run(target, $"{text} (may call {Name(target)})", effects);
+				RunInherited(ObjectMethods.Select(o => o.Name), involved, text, effects);
 				// A generic collection uses a comparer of its own type
 				// arguments (or of a base of them: the interfaces are
 				// contravariant).
@@ -828,13 +923,18 @@ internal sealed class WriterReach
 					if (argument == null || involved.Any(t => Related(argument, t)))
 						Run(target, $"{text} (may call the comparer {Name(target)})", effects);
 				}
+				foreach (var outside in m_comparersInherited)
+					RunInherited(outside, text, effects);
 				break;
 			case Kind.Log:
 				// Application.logMessageReceived(Threaded) handlers and a
 				// replaced Debug.unityLogger.logHandler.
 				Delegates("UnityEngine.Application/LogCallback", null, text + " (a log handler)", effects);
-				foreach (var target in InterfaceMethods("UnityEngine.ILogHandler", new[] { "LogFormat", "LogException" }))
+				var handlers = new List<Inherited>();
+				foreach (var target in InterfaceMethods("UnityEngine.ILogHandler", new[] { "LogFormat", "LogException" }, handlers))
 					Run(target, $"{text} (may call {Name(target)})", effects);
+				foreach (var outside in handlers)
+					RunInherited(outside, text, effects);
 				break;
 			case Kind.Iterator:
 				Run(m_equality, text, effects);
@@ -866,6 +966,7 @@ internal sealed class WriterReach
 				Involve(value, involved);
 			foreach (var target in m_groups[m_objects].Where(m => involved.Any(t => Related(m.DeclaringType, t))))
 				Run(target, $"{text} (may call {Name(target)})", effects);
+			RunInherited(new[] { "ToString" }, involved, text, effects);
 		}
 		for (var i = 0; i < method.Parameters.Count; i++)
 		{
@@ -907,9 +1008,10 @@ internal sealed class WriterReach
 
 	// The methods the delegate given as argument i of the call being read
 	// may target, when every value that reaches it is made right there
-	// (`ldftn M; newobj D::.ctor`, perhaps through `dup`) or read from a
-	// compiler-generated lambda cache (`<>9__…`) that only such delegates are
-	// stored in; null otherwise.
+	// (`ldftn M; newobj D::.ctor`, perhaps through `dup`); null otherwise. A
+	// delegate read from a compiler-generated lambda cache (`<>9__…`) is not
+	// followed to the stores: reflection (FieldInfo.SetValue, which the game
+	// uses on static fields) may store any delegate of its type there.
 	private List<MethodDefinition>? DelegateTargets(int index)
 	{
 		if (m_current == null || m_at?.Operand is not MethodReference called || m_at.OpCode.Code is not (Code.Call or Code.Callvirt or Code.Newobj))
@@ -939,47 +1041,10 @@ internal sealed class WriterReach
 			return null;
 		foreach (var producer in producers)
 		{
-			var load = producer;
-			for (var guard = 0; flow.Code[load].OpCode.Code == Code.Dup && guard < 8 && flow.Producer(load, 0) is { } source; guard++)
-				load = source;
-			if (flow.Code[load] is { OpCode.Code: Code.Ldsfld, Operand: FieldReference cache } && LambdaCache(cache) is { } stores)
-			{
-				foreach (var (method, store) in stores)
-				{
-					var storeFlow = method == m_current ? flow : IlMoves.Flow.Analyze(method);
-					if (storeFlow.Error != null || storeFlow.Producer(storeFlow.Index[store], 0) is not { } value || !Made(storeFlow, value))
-						return null;
-				}
-			}
-			else if (!Made(flow, producer))
+			if (!Made(flow, producer))
 				return null;
 		}
 		return targets.Distinct().ToList();
-	}
-
-	// The stores to a compiler-generated lambda cache field (a static field
-	// named `<>9__…` of a compiler-generated class), or null for another field.
-	private List<(MethodDefinition Method, Instruction Store)>? LambdaCache(FieldReference reference)
-	{
-		if (!reference.Name.StartsWith("<>9__", StringComparison.Ordinal) || reference.Resolve() is not { IsStatic: true } field || !IsGame(field.DeclaringType)
-			|| !field.DeclaringType.CustomAttributes.Any(a => a.AttributeType.FullName == "System.Runtime.CompilerServices.CompilerGeneratedAttribute"))
-			return null;
-		var key = FieldKey(field);
-		if (!m_lambdaCaches.TryGetValue(key, out var stores))
-		{
-			stores = new List<(MethodDefinition, Instruction)>();
-			foreach (var method in m_typeList.SelectMany(t => t.Methods).Where(m => m.HasBody))
-			{
-				foreach (var instruction in method.Body.Instructions)
-				{
-					if (instruction.OpCode.Code is Code.Stsfld or Code.Ldsflda && instruction.Operand is FieldReference stored && FieldKey(stored) == key)
-						stores.Add((method, instruction));
-				}
-			}
-			m_lambdaCaches[key] = stores;
-		}
-		// Its address taken: a store the analysis cannot see.
-		return stores.Any(s => s.Store.OpCode.Code == Code.Ldsflda) ? null : stores;
 	}
 
 	// The static type of argument i of the call being read (m_at in
@@ -1006,8 +1071,8 @@ internal sealed class WriterReach
 				Code.Ldstr or Code.Ldnull => m_current.Module.TypeSystem.String,
 				Code.Box or Code.Castclass or Code.Isinst => (TypeReference)instruction.Operand,
 				Code.Newobj => ((MethodReference)instruction.Operand).DeclaringType,
-				Code.Call or Code.Callvirt => ((MethodReference)instruction.Operand).ReturnType,
-				Code.Ldfld or Code.Ldsfld => ((FieldReference)instruction.Operand).FieldType,
+				Code.Call or Code.Callvirt => Substitute(((MethodReference)instruction.Operand).ReturnType, (MethodReference)instruction.Operand),
+				Code.Ldfld or Code.Ldsfld => Substitute((FieldReference)instruction.Operand),
 				Code.Ldarg or Code.Ldarg_S or (>= Code.Ldarg_0 and <= Code.Ldarg_3) => ArgumentOf(m_current, instruction),
 				Code.Ldloc or Code.Ldloc_S => ((VariableDefinition)instruction.Operand).VariableType,
 				>= Code.Ldloc_0 and <= Code.Ldloc_3 => m_current.Body.Variables[instruction.OpCode.Code - Code.Ldloc_0].VariableType,
@@ -1096,7 +1161,8 @@ internal sealed class WriterReach
 				}
 				if (!complete || arguments.Count == 0)
 					arguments.Add(null);
-				foreach (var method in InterfaceMethods(name, methods).Where(m => m.DeclaringType == type || IsSubtype(type, m.DeclaringType.FullName)))
+				// What a comparer inherits from outside them is m_comparersInherited's.
+				foreach (var method in InterfaceMethods(name, methods, new List<Inherited>()).Where(m => m.DeclaringType == type || IsSubtype(type, m.DeclaringType.FullName)))
 				{
 					foreach (var argument in arguments.Distinct())
 						m_typedComparers.Add((argument, method));
@@ -1134,6 +1200,7 @@ internal sealed class WriterReach
 			return known;
 		var names = EnumerableFamily.SelectMany(f => f.Names).ToHashSet(StringComparer.Ordinal);
 		var members = new List<MethodDefinition>();
+		var inherited = new List<Inherited>();
 		foreach (var type in m_typeList.Where(t => !t.IsInterface && (IsSubtype(t, "System.Collections.Generic.IEnumerable`1") || IsSubtype(t, "System.Collections.Generic.IEnumerator`1"))))
 		{
 			var arguments = new List<TypeReference?>();
@@ -1153,18 +1220,18 @@ internal sealed class WriterReach
 				arguments.Add(null);
 			if (!arguments.Any(a => a == null || a.ContainsGenericParameter || ResolveType(a.GetElementType()) is not { } x || IsSubtype(x, definition.FullName)))
 				continue;
-			members.AddRange(InterfaceMethods(type.FullName, names).Where(m => m.DeclaringType == type || IsSubtype(type, m.DeclaringType.FullName)));
+			members.AddRange(InterfaceMethods(type.FullName, names, inherited).Where(m => m.DeclaringType == type || IsSubtype(type, m.DeclaringType.FullName)));
 			for (var current = type; current != null && IsGame(current); current = current.BaseType == null ? null : ResolveType(current.BaseType))
 				members.AddRange(current.Methods.Where(m => m.IsVirtual && m.HasBody && (names.Contains(m.Name) || m.Overrides.Any(o => names.Contains(o.Name)))));
 		}
 		var group = new Group($"every enumerable and enumerator of {element.FullName} in the compared assemblies");
-		Define(group, members);
+		Define(group, members, inherited);
 		m_interfaceGroups[key] = group;
 		return group;
 	}
 
 	// The compared assemblies' implementations of an interface given as an
-	// argument (its methods and its base interfaces' methods).
+	// argument (its instance methods and its base interfaces').
 	private Group InterfaceGroup(TypeDefinition type)
 	{
 		if (m_interfaceGroups.TryGetValue(type.FullName, out var known))
@@ -1175,41 +1242,256 @@ internal sealed class WriterReach
 		{
 			if (!interfaces.Add(t.FullName))
 				return;
-			names.UnionWith(t.Methods.Select(m => m.Name));
+			names.UnionWith(t.Methods.Where(m => !m.IsStatic).Select(m => m.Name));
 			foreach (var inherited in t.Interfaces.Select(i => ResolveType(i.InterfaceType.GetElementType())).OfType<TypeDefinition>())
 				Collect(inherited);
 		}
 		Collect(type);
 		var group = new Group("every implementation of " + type.FullName + " in the compared assemblies");
+		// Registered first: an implementation may lead back to it.
+		m_interfaceGroups[type.FullName] = group;
 		// The argument implements this interface: only its implementations,
 		// with their methods of it and of its bases.
-		Define(group, InterfaceMethods(type.FullName, names));
-		m_interfaceGroups[type.FullName] = group;
+		var outside = new List<Inherited>();
+		Define(group, InterfaceMethods(type.FullName, names, outside), outside);
 		return group;
 	}
 
 	// The methods of the compared assemblies' types that implement an
 	// interface outside them, by the interface methods' names (or explicit
-	// overrides), declared by the type or its nearest base that has one; an
-	// implementation inherited from outside is External's to answer for.
-	private IEnumerable<MethodDefinition> InterfaceMethods(string interfaceName, IEnumerable<string> names)
+	// overrides), declared by the type or its nearest base that has one. An
+	// implementation inherited from a base outside them, or a default body,
+	// goes to `inherited` (Implementation).
+	private List<MethodDefinition> InterfaceMethods(string interfaceName, IEnumerable<string> names, List<Inherited> inherited)
 	{
 		var set = names as HashSet<string> ?? new HashSet<string>(names, StringComparer.Ordinal);
+		var methods = new List<MethodDefinition>();
 		foreach (var type in m_typeList.Where(t => !t.IsInterface && IsSubtype(t, interfaceName)))
 		{
 			foreach (var name in set)
+				Implementation(type, interfaceName, name, null, strict: false, methods, inherited);
+		}
+		return methods;
+	}
+
+	// An implementation a class of the compared assemblies inherits from a
+	// base outside them, reached through dispatch: what it may run (Run, a
+	// group), or why the analysis cannot follow it (Unknown).
+	private sealed record Inherited(TypeDefinition Type, Group? Run, string? Unknown);
+
+	private static bool Implements(MethodDefinition method, string name, int? count) =>
+		!method.IsStatic && (count == null || method.Parameters.Count == count) && (method.Name == name || method.Overrides.Any(o => o.Name == name));
+
+	// How a class of the compared assemblies implements the interface method
+	// `name` (with `count` parameters, or any): the method of that name, or
+	// that explicitly implements it, that the class or its nearest base
+	// declares. One a base outside them declares runs what InheritedFrom
+	// says; failing both, a default body of an interface the class implements
+	// runs (one outside them is unknown). Strict (a call of that very method):
+	// finding nothing is unknown too; otherwise the name may not be a member
+	// of an interface the class implements.
+	private void Implementation(TypeDefinition type, string interfaceName, string name, int? count, bool strict, List<MethodDefinition> targets, List<Inherited> inherited)
+	{
+		var (found, unresolved) = Nearest(type, m => Implements(m, name, count));
+		if (unresolved != null)
+		{
+			inherited.Add(new Inherited(type, null, $"{unresolved}, which implements {interfaceName}"));
+			return;
+		}
+		if (found.Count > 0)
+		{
+			foreach (var method in found)
 			{
-				for (var current = type; current != null && IsGame(current); current = current.BaseType == null ? null : ResolveType(current.BaseType))
+				if (IsGame(method))
 				{
-					var found = current.Methods.Where(m => !m.IsStatic && (m.Name == name || m.Overrides.Any(o => o.Name == name))).ToList();
-					if (found.Count == 0)
-						continue;
-					foreach (var method in found.Where(m => m.HasBody))
-						yield return method;
-					break;
+					if (method.HasBody)
+						targets.Add(method);
+				}
+				else if (InheritedFrom(type, method, $"{interfaceName}::{name}") is { } outside)
+					inherited.Add(outside);
+			}
+			return;
+		}
+		var interfaces = Interfaces(type);
+		if (interfaces == null)
+		{
+			inherited.Add(new Inherited(type, null, $"cannot resolve the interfaces of {type.FullName}, which implements {interfaceName}"));
+			return;
+		}
+		var defaults = interfaces.SelectMany(i => i.Methods).Where(m => m.HasBody && Implements(m, name, count)).ToList();
+		foreach (var method in defaults)
+		{
+			if (IsGame(method))
+				targets.Add(method);
+			else
+				inherited.Add(new Inherited(type, null, $"{type.FullName} runs the default body of {method.DeclaringType.FullName}::{method.Name}, outside the compared assemblies"));
+		}
+		if (defaults.Count == 0 && strict)
+			inherited.Add(new Inherited(type, null, $"cannot find how {type.FullName} implements {interfaceName}::{name}"));
+	}
+
+	// The methods matching a predicate that the nearest type along a class's
+	// bases (the class first) declares, or why a base cannot be read.
+	private (List<MethodDefinition> Found, string? Unresolved) Nearest(TypeDefinition type, Func<MethodDefinition, bool> matches)
+	{
+		for (var current = type; ;)
+		{
+			var found = current.Methods.Where(matches).ToList();
+			if (found.Count > 0 || current.BaseType == null)
+				return (found, null);
+			if (ResolveType(current.BaseType) is not { } next)
+				return (found, $"cannot resolve {current.BaseType.FullName}, a base of {type.FullName}");
+			current = next;
+		}
+	}
+
+	// Every interface a type implements, through its bases and the
+	// interfaces' own bases; null when one cannot be resolved.
+	private List<TypeDefinition>? Interfaces(TypeDefinition type)
+	{
+		var seen = new HashSet<TypeDefinition>();
+		var pending = new Stack<TypeReference>(type.Interfaces.Select(i => i.InterfaceType));
+		for (var current = type; current.BaseType != null;)
+		{
+			if (ResolveType(current.BaseType) is not { } next)
+				return null;
+			foreach (var implemented in next.Interfaces)
+				pending.Push(implemented.InterfaceType);
+			current = next;
+		}
+		while (pending.Count > 0)
+		{
+			if (ResolveType(pending.Pop().GetElementType()) is not { } definition)
+				return null;
+			if (!seen.Add(definition))
+				continue;
+			foreach (var implemented in definition.Interfaces)
+				pending.Push(implemented.InterfaceType);
+		}
+		return seen.ToList();
+	}
+
+	// What an implementation outside the compared assemblies that a class of
+	// them inherits may run when dispatch reaches it: Object's own Equals,
+	// GetHashCode and ToString only read the object; ValueType's and
+	// Attribute's Equals and GetHashCode compare the object's fields with the
+	// fields' own Equals and GetHashCode (FieldEquality); a method External
+	// lists as Pure, Collection or Equality, with no delegate or interface
+	// parameter, runs at most every equality method, comparer and ToString
+	// (a Pure one at most the ToString of an object argument it formats, and
+	// a Pure comparison nothing); anything else is unknown. Null for nothing.
+	private Inherited? InheritedFrom(TypeDefinition type, MethodDefinition implementation, string what)
+	{
+		var declaring = implementation.DeclaringType.FullName;
+		if (declaring == "System.Object" && implementation.Name is "Equals" or "GetHashCode" or "ToString" && implementation.Parameters.Count <= 1)
+			return null;
+		if (declaring is "System.ValueType" or "System.Attribute" && implementation.Name is "Equals" or "GetHashCode")
+			return new Inherited(type, FieldEquality(type), null);
+		var outside = $"{type.FullName} inherits {what} from {declaring}::{implementation.Name}, outside the compared assemblies";
+		if (!External.TryGetValue(declaring + "::" + implementation.Name, out var kind) && !External.TryGetValue(declaring + "::*", out kind))
+			return new Inherited(type, null, outside);
+		var parameters = implementation.Parameters.Select(p => p.ParameterType.GetElementType()).Where(p => !p.IsGenericParameter).Select(p => (p, ResolveType(p))).ToList();
+		if (kind is not (Kind.Pure or Kind.Collection or Kind.Equality) || parameters.Any(p => p.Item2 is not { } t || IsDelegate(t)))
+			return new Inherited(type, null, outside + " and may call back");
+		// As a call of it would: an interface argument runs its
+		// implementations; a Pure method formats an object argument
+		// (String.Format), but no comparison does.
+		var runs = parameters.Where(p => p.Item2!.IsInterface).Select(p => (object)InterfaceGroup(p.Item2!)).ToList();
+		if (kind != Kind.Pure)
+			runs.Add(m_channels);
+		else if (implementation.Name is not ("Equals" or "GetHashCode" or "CompareTo") && parameters.Any(p => p.p.FullName == "System.Object"))
+			runs.Add(m_objects);
+		if (runs.Count == 0)
+			return null;
+		if (runs.Count == 1)
+			return new Inherited(type, (Group)runs[0], null);
+		var key = "inherited " + implementation.FullName;
+		if (!m_interfaceGroups.TryGetValue(key, out var group))
+		{
+			m_interfaceGroups[key] = group = new Group($"what {implementation.DeclaringType.FullName}::{implementation.Name} may call back");
+			Define(group, Enumerable.Empty<MethodDefinition>());
+			foreach (var run in runs)
+				Edge(group, run);
+		}
+		return new Inherited(type, group, null);
+	}
+
+	// ValueType's (and Attribute's) Equals and GetHashCode of a type of the
+	// compared assemblies: the Equals and GetHashCode of every field's type
+	// (inherited ones included), its bases' fields too.
+	private Group FieldEquality(TypeDefinition type)
+	{
+		var key = "fields of " + type.FullName;
+		if (m_interfaceGroups.TryGetValue(key, out var known))
+			return known;
+		var group = new Group($"the Equals and GetHashCode of the fields of {type.FullName}");
+		m_interfaceGroups[key] = group;
+		m_fieldEquality.Add((type, group));
+		return group;
+	}
+
+	// The fields' types of each FieldEquality group, once the inherited
+	// object methods are known (a field's type may inherit its own).
+	private void DefineFieldEquality()
+	{
+		for (var i = 0; i < m_fieldEquality.Count; i++)
+		{
+			var (type, group) = m_fieldEquality[i];
+			var involved = new List<TypeReference>();
+			for (TypeDefinition? current = type; current != null && IsGame(current); current = current.BaseType == null ? null : ResolveType(current.BaseType))
+			{
+				foreach (var field in current.Fields.Where(f => !f.IsStatic))
+					Involve(field.FieldType, involved);
+			}
+			var inherited = InheritedObjectMethods().Where(e => e.Name is "Equals" or "GetHashCode" && involved.Any(t => Related(e.Inherited.Type, t)))
+				.Select(e => e.Inherited).ToList();
+			Define(group, EqualityMethods(involved), inherited);
+		}
+	}
+
+	// For each class of the compared assemblies whose nearest Equals,
+	// GetHashCode, CompareTo or ToString is a base's outside them, what that
+	// one may run (InheritedFrom).
+	private List<(string Name, Inherited Inherited)> InheritedObjectMethods()
+	{
+		if (m_inheritedObjects != null)
+			return m_inheritedObjects;
+		m_inheritedObjects = new List<(string, Inherited)>();
+		foreach (var type in m_typeList.Where(t => !t.IsInterface))
+		{
+			foreach (var (name, count) in ObjectMethods)
+			{
+				var (found, unresolved) = Nearest(type, m => Implements(m, name, count));
+				if (unresolved != null)
+					m_inheritedObjects.Add((name, new Inherited(type, null, unresolved)));
+				foreach (var method in found.Where(m => !IsGame(m)))
+				{
+					if (InheritedFrom(type, method, name) is { } outside)
+						m_inheritedObjects.Add((name, outside));
 				}
 			}
 		}
+		return m_inheritedObjects;
+	}
+
+	private static readonly (string Name, int Count)[] ObjectMethods = { ("Equals", 1), ("GetHashCode", 0), ("CompareTo", 1), ("ToString", 0) };
+
+	// The effects of the inherited object methods of the classes related to
+	// the involved types (all of them, for null).
+	private void RunInherited(IEnumerable<string> names, List<TypeReference>? involved, string text, List<Effect> effects)
+	{
+		var set = names.ToHashSet(StringComparer.Ordinal);
+		var formatters = set.Contains("ToString") ? m_formattersInherited.Select(f => ("ToString", f)) : Enumerable.Empty<(string, Inherited)>();
+		foreach (var (_, inherited) in InheritedObjectMethods().Concat(formatters).Where(e => set.Contains(e.Item1) && (involved == null || involved.Any(t => Related(e.Item2.Type, t)))))
+			RunInherited(inherited, text, effects);
+	}
+
+	private static void RunInherited(Inherited inherited, string text, List<Effect> effects)
+	{
+		if (inherited.Unknown != null)
+			effects.Add(Unknown(text, inherited.Unknown));
+		if (inherited.Run != null)
+			Run(inherited.Run, $"{text} (what {inherited.Type.FullName} inherits may run)", effects);
 	}
 
 	// Whether a type of the compared assemblies may be a value of `type` or
@@ -1226,54 +1508,44 @@ internal sealed class WriterReach
 	}
 
 	// Overrides and implementations of a method in the compared assemblies,
-	// and why one may be outside them. A class's method: a virtual method of
-	// the same name (or overriding one of that name) and parameter count in
-	// a type that derives from the method's type. An interface's method: in
-	// each class that implements the interface, the method of that name it
-	// or its nearest base declares; one inherited from a base outside the
-	// compared assemblies runs code the analysis cannot see (unknown, for an
-	// interface of the compared assemblies; for one outside them, External
-	// answers for that code).
-	private (List<MethodDefinition> Targets, string? Unknown) Overrides(MethodDefinition method)
+	// and what dispatch may run outside them. A class's method: a virtual
+	// method of the same name (or overriding one of that name) and parameter
+	// count in a type that derives from the method's type; for a method
+	// outside them, a class of them whose nearest override is a base's
+	// outside them runs what InheritedFrom says. An interface's method: in
+	// each class that implements the interface, Implementation, strictly.
+	private (List<MethodDefinition> Targets, List<Inherited> Inherited) Overrides(MethodDefinition method)
 	{
 		if (m_overrides.TryGetValue(method, out var known))
 			return known;
 		var list = new List<MethodDefinition>();
-		string? unknown = null;
+		var inherited = new List<Inherited>();
 		var count = method.Parameters.Count;
 		if (!method.DeclaringType.IsInterface)
 		{
 			if (m_virtuals.TryGetValue(method.Name, out var candidates))
 				list.AddRange(candidates.Where(c => c != method && c.HasBody && c.Parameters.Count == count && IsSubtype(c.DeclaringType, method.DeclaringType.FullName)));
-		}
-		else
-		{
-			bool Implements(MethodDefinition m) => m.Parameters.Count == count && !m.IsStatic
-				&& (m.Name == method.Name || m.Overrides.Any(o => o.Name == method.Name));
-			foreach (var type in m_typeList.Where(t => !t.IsInterface && IsSubtype(t, method.DeclaringType.FullName)))
+			if (!IsGame(method))
 			{
-				for (TypeDefinition? current = type; ; current = current.BaseType == null ? null : ResolveType(current.BaseType))
+				foreach (var type in m_typeList.Where(t => !t.IsInterface && IsSubtype(t, method.DeclaringType.FullName)))
 				{
-					if (current == null)
+					var (found, unresolved) = Nearest(type, m => m.IsVirtual && Implements(m, method.Name, count));
+					if (unresolved != null)
+						inherited.Add(new Inherited(type, null, unresolved));
+					foreach (var outside in found.Where(m => !IsGame(m) && m != method && m.DeclaringType.FullName != method.DeclaringType.FullName))
 					{
-						unknown ??= $"cannot resolve a base of {type.FullName}, which implements {method.DeclaringType.FullName}";
-						break;
+						if (InheritedFrom(type, outside, $"{method.DeclaringType.FullName}::{method.Name}") is { } effect)
+							inherited.Add(effect);
 					}
-					if (!IsGame(current))
-					{
-						if (IsGame(method))
-							unknown ??= $"{type.FullName} implements {method.DeclaringType.FullName}::{method.Name} through {current.FullName}, outside the compared assemblies";
-						break;
-					}
-					var found = current.Methods.Where(Implements).ToList();
-					if (found.Count == 0)
-						continue;
-					list.AddRange(found.Where(m => m.HasBody));
-					break;
 				}
 			}
 		}
-		var result = (list.Distinct().ToList(), unknown);
+		else
+		{
+			foreach (var type in m_typeList.Where(t => !t.IsInterface && IsSubtype(t, method.DeclaringType.FullName)))
+				Implementation(type, method.DeclaringType.FullName, method.Name, count, strict: !method.HasBody, list, inherited);
+		}
+		var result = (list.Distinct().ToList(), inherited);
 		m_overrides[method] = result;
 		return result;
 	}
@@ -1297,6 +1569,16 @@ internal sealed class WriterReach
 			return targets.Where(members.Contains).ToList();
 		}
 		return targets.Where(t => MayRunOn(t.DeclaringType, type)).ToList();
+	}
+
+	// Whether a method a class of the compared assemblies has (or inherits)
+	// may run on a receiver of a static type (true when it is not known).
+	private bool MayRunOn(TypeDefinition type, TypeReference? receiver)
+	{
+		if (receiver == null || receiver.ContainsGenericParameter || receiver is TypeSpecification and not GenericInstanceType)
+			return true;
+		var definition = ResolveType(receiver.GetElementType());
+		return definition == null || definition.FullName is "System.Object" or "System.ValueType" or "System.Enum" || MayRunOn(type, definition);
 	}
 
 	// Whether a method declared in `declaring` may run on an object whose

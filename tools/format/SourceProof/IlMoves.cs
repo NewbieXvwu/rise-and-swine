@@ -57,9 +57,10 @@ namespace SourceProof;
 // it used to read the field at the point of use. A read is accepted only when
 // no instruction on any path from the method's entry to it may write the
 // field, by what it may run transitively in the compared assemblies (the
-// owner's and the --also ones; WriterReach), or when the field cannot change
-// after construction (readonly, or private and written only by the owner's
-// constructors on their own object); the summary lists each read. A moved
+// owner's and the --also ones; WriterReach), or when the field is readonly
+// (a private field only constructors store to may still be written by
+// reflection or Unity's deserialization, so it is not exempt); the summary
+// lists each read. A moved
 // method that must read an owner field live takes the owner ("this") instead,
 // and the plan's ownerFields may give that field another non-public access so
 // the helper can reach it. A string that names a moved member (a lookup by
@@ -84,7 +85,38 @@ internal static class IlMoves
 	// moved method can read it through the appended owner.
 	public sealed record OwnerField(string Name, string Access);
 
+	// A plan that does not parse or names something malformed (Program
+	// reports it as a plan error, not an internal one).
+	public sealed class PlanException : ArgumentException
+	{
+		public PlanException(string message) : base(message) { }
+	}
+
+	private static readonly HashSet<string> Accesses = new(StringComparer.Ordinal)
+		{ "private", "internal", "protected", "public", "protected internal", "private protected" };
+
+	// `Name(Type,Type)`, with the calling convention after a space when it
+	// is not the default (IlMoves.Key).
+	private static readonly Regex MemberShape = new(@"^[^\s(),]+\([^()]*\)( [A-Za-z]+)?$");
+
 	public static Plan Load(string path)
+	{
+		try
+		{
+			return LoadPlan(path);
+		}
+		catch (Exception e) when (e is ArgumentException or JsonException or KeyNotFoundException or InvalidOperationException or IOException && e is not PlanException)
+		{
+			throw new PlanException($"{path}: {e.Message}");
+		}
+	}
+
+	private static string? AccessText(JsonElement element, string key, string where) =>
+		OptionalText(element, key) is not { } access ? null
+		: Accesses.Contains(access) ? access
+		: throw new ArgumentException($"{where}: \"{key}\" is \"{access}\", not one of {string.Join(", ", Accesses.Select(a => "\"" + a + "\""))}");
+
+	private static Plan LoadPlan(string path)
 	{
 		using var document = JsonDocument.Parse(File.ReadAllText(path));
 		var root = document.RootElement;
@@ -97,20 +129,23 @@ internal static class IlMoves
 			var fields = Array(h, "fields", where, optional: true).Select(f =>
 			{
 				Keys(f, where + " field", "name", "access", "readonly", "property", "setter", "propertyAccess");
-				return new FieldMove(Text(f, "name", where), OptionalText(f, "access"), Flag(f, "readonly"), OptionalText(f, "property"),
-					Flag(f, "setter"), OptionalText(f, "propertyAccess"));
+				return new FieldMove(Text(f, "name", where), AccessText(f, "access", where), Flag(f, "readonly"), OptionalText(f, "property"),
+					Flag(f, "setter"), AccessText(f, "propertyAccess", where));
 			}).ToList();
 			var methods = Array(h, "methods", where, optional: true).Select(m =>
 			{
 				Keys(m, where + " method", "member", "forwarder", "append", "access");
 				var append = Array(m, "append", where, optional: true).Select(a => a.ValueKind == JsonValueKind.String && a.GetString() is { Length: > 0 } s
 					? s : throw new ArgumentException($"{where}: an append entry is not a name")).ToList();
-				return new MethodMove(Text(m, "member", where), Flag(m, "forwarder"), append, OptionalText(m, "access"));
+				var member = Text(m, "member", where);
+				if (!MemberShape.IsMatch(member))
+					throw new ArgumentException($"{where}: method \"{member}\" is not Name(Type,...), with the calling convention after a space when it is not the default");
+				return new MethodMove(member, Flag(m, "forwarder"), append, AccessText(m, "access", where));
 			}).ToList();
 			var nested = Array(h, "nestedTypes", where, optional: true).Select(n =>
 			{
 				Keys(n, where + " nested type", "name", "access");
-				return new NestedMove(Text(n, "name", where), OptionalText(n, "access"));
+				return new NestedMove(Text(n, "name", where), AccessText(n, "access", where));
 			}).ToList();
 			helpers.Add(new Helper(Text(h, "type", where), Text(h, "field", where), Text(h, "file", where), fields, methods, nested));
 		}
@@ -127,7 +162,7 @@ internal static class IlMoves
 		var ownerFields = Array(root, "ownerFields", "plan", optional: true).Select(f =>
 		{
 			Keys(f, "plan owner field", "name", "access");
-			return new OwnerField(Text(f, "name", "plan owner field"), Text(f, "access", "plan owner field"));
+			return new OwnerField(Text(f, "name", "plan owner field"), AccessText(f, "access", "plan owner field") ?? throw new ArgumentException("plan owner field: no \"access\""));
 		}).ToList();
 		return new Plan(Text(root, "assembly", "plan"), Text(root, "owner", "plan"), helpers, lookups, ownerFields);
 	}
@@ -511,9 +546,6 @@ internal static class IlMoves
 			ExtractInitializers();
 			if (m_problems.Count > 0)
 				return;
-			// Read before any call in a body gets its appended arguments.
-			foreach (var field in m_appendedFields.Values)
-				NeverWrittenAfterConstruction(field);
 			foreach (var method in m_module.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody).ToList())
 			{
 				if (Rewrite(method) && !Normalized(method))
@@ -660,6 +692,11 @@ internal static class IlMoves
 			if (field == null)
 			{
 				Problem($"owner field {stays.Name}: not in the base's {m_plan.Owner} (a moved field takes its access from its own plan entry)");
+				return;
+			}
+			if (field.IsStatic || field.IsLiteral)
+			{
+				Problem($"owner field {stays.Name}: static or const; a moved method reads only instance state of the owner");
 				return;
 			}
 			var access = FieldAccess(stays.Access);
@@ -1950,8 +1987,11 @@ internal static class IlMoves
 		// if nothing can write the field in between: no instruction on any
 		// path from the entry to the read may write it, by what it may run
 		// transitively in the compared assemblies (WriterReach). A readonly
-		// field, or a private one only the owner's constructors write, cannot
-		// change after construction.
+		// field cannot change after construction. A private field that only
+		// the owner's constructors store to still can: reflection
+		// (FieldInfo.SetValue), Unity's deserialization of a [SerializeField]
+		// and MemberwiseClone write it without a `stfld`, so it goes through
+		// WriterReach, where those calls are unknown.
 		private void CheckStateReads(Flow flow, string where)
 		{
 			var code = flow.Code;
@@ -1959,9 +1999,9 @@ internal static class IlMoves
 			foreach (var (read, name) in m_reads.Distinct())
 			{
 				var field = m_appendedFields[name];
-				if (field.IsInitOnly || NeverWrittenAfterConstruction(field))
+				if (field.IsInitOnly)
 				{
-					m_stateReads.Add($"{name} in {where} (never written after construction)");
+					m_stateReads.Add($"{name} in {where} (readonly)");
 					continue;
 				}
 				var seen = new HashSet<int>();
@@ -1984,31 +2024,6 @@ internal static class IlMoves
 				Problem($"{where}: reads {name} at {code[read]} after instructions that may write it (the moved method is given its value when it is called):\n    "
 					+ string.Join("\n    ", between));
 			}
-		}
-
-		private readonly Dictionary<FieldDefinition, bool> m_neverWritten = new();
-
-		private bool NeverWrittenAfterConstruction(FieldDefinition field)
-		{
-			if (m_neverWritten.TryGetValue(field, out var known))
-				return known;
-			// Only the owner's constructors may write it, and only on the
-			// object they construct.
-			bool Writes(MethodDefinition method)
-			{
-				var code = method.Body.Instructions;
-				var writes = Enumerable.Range(0, code.Count).Where(i => code[i].OpCode.Code is Code.Stfld or Code.Ldflda
-					&& code[i].Operand is FieldReference f && (Local(f) == field || f.Name == field.Name && f is not FieldDefinition)).ToList();
-				if (writes.Count == 0)
-					return false;
-				if (!method.IsConstructor || method.IsStatic || method.DeclaringType != m_owner)
-					return true;
-				var flow = Flow.Analyze(method, OriginalParameters);
-				return flow.Error != null || writes.Any(i => code[i].OpCode.Code != Code.Stfld || flow.Producer(i, 0) is not { } r || !IsThis(flow.Code[r], method));
-			}
-			var never = field.IsPrivate && !m_module.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody).Any(Writes);
-			m_neverWritten[field] = never;
-			return never;
 		}
 
 		private static FieldDefinition? Local(FieldReference field) => field as FieldDefinition;

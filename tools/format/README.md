@@ -1008,11 +1008,16 @@ The plan says what moved; it is the only hand-written input:
 - `ownerFields` (optional, at the top): owner fields that stay but that a
   moved method now reads through the appended owner (`"this"`), each as
   `{ "name": "m_parts", "access": "internal" }`, the access the head gives
-  the field so the helper can reach it. Only a change between non-public
-  accesses is accepted: reflection still finds the field with `NonPublic`
-  only, and whether Unity serializes it does not change. A moved method
-  that reads such a field reads it live, at the same points as before,
-  instead of being given its value when it is called.
+  the field so the helper can reach it. Only an instance field and a
+  change between non-public accesses are accepted: reflection still finds
+  the field with `NonPublic` only, and whether Unity serializes it does not
+  change. A moved method that reads such a field reads it live, at the same
+  points as before, instead of being given its value when it is called.
+
+A plan that does not parse, an `access` that is not one of the six above,
+or a `member` that is not `Name(Type,...)` (with the calling convention
+after a space when it is not the default) is a plan error: `SourceProof`
+prints `plan error:` and exits 2.
 
 The base is changed in memory into what the head must be (`IlMoves.cs`),
 then both are dumped and compared as `il` does, so anything the plan does
@@ -1095,18 +1100,36 @@ field's address, or if it may run a method that does. It may run:
   override (same name and parameter count in a derived type: an
   over-approximation); of an interface method, in every class implementing
   the interface, the method of that name the class or its nearest base
-  declares (an implementation inherited from a base outside the compared
-  assemblies is unknown); a `constrained.` call on a value type runs that
-  type's own implementation. When the receiver's static type is known (from
-  the instruction that pushed it: a local, a parameter, a field, a call's
-  return type, a cast, `newobj`), only overrides declared in a type some
-  class of the compared assemblies may derive from together with that type
-  count; an enumeration method (`GetEnumerator`, `MoveNext`, `Current`,
-  `Reset`, `Dispose`) on an `IEnumerable<T>` or `IEnumerator<T>` receiver
-  runs only the enumerables and enumerators of `T` (or of a type assignable
-  to it), the same set the iterator rule below uses;
+  declares, or failing that a default body (`void I.M() { ... }`) of an
+  interface the class implements, and unknown when none is found; a
+  `constrained.` call on a value type runs that type's own implementation.
+  When the receiver's static type is known (from the instruction that
+  pushed it: a local, a parameter, a field, a call's return type, a cast,
+  `newobj`; a generic member's type read with the reference's type
+  arguments), only overrides declared in a type some class of the compared
+  assemblies may derive from together with that type count; an enumeration
+  method (`GetEnumerator`, `MoveNext`, `Current`, `Reset`, `Dispose`) on an
+  `IEnumerable<T>` or `IEnumerator<T>` receiver runs only the enumerables
+  and enumerators of `T` (or of a type assignable to it), the same set the
+  iterator rule below uses;
+- what an implementation a class of the compared assemblies inherits from
+  a base outside them may run when dispatch reaches it (an interface method
+  that `Collection<T>` implements and that calls the class's `InsertItem`,
+  or `StringWriter`'s `ToString` for a call of `Object.ToString`), for
+  every interface, the compared assemblies' own and those outside them,
+  and in the equality, comparer, enumerator, formatter and log handler sets
+  below: `Object`'s own `Equals`, `GetHashCode` and `ToString` nothing;
+  `ValueType`'s and `Attribute`'s `Equals` and `GetHashCode` the `Equals`
+  and `GetHashCode` of the class's field types; a method
+  `WriterReach.External` lists as pure, collection or equality, without
+  delegate parameters, what a call of it would (an interface parameter's
+  implementations; for a collection or equality method every equality
+  method, comparer and `ToString`; for a pure one the `ToString` of an
+  `object` it formats, and nothing for a pure comparison); anything else is
+  unknown;
 - the static constructor of the type of a method it calls, an object it
-  creates or a static field it touches;
+  creates or a static field it touches, and of the type of each method a
+  delegate it invokes may target;
 - for a delegate's `Invoke`, every method a compiler-made delegate of a
   compatible type targets (`ldftn M; newobj D::.ctor`; for a generic
   delegate type, type arguments related either way, for variance), and every
@@ -1121,8 +1144,16 @@ field's address, or if it may run a method that does. It may run:
 - outside the compared assemblies (corlib, Unity), only the methods
   `WriterReach.External` lists, through their callback channels: generic
   collections, `Nullable`, `Array`, tuples and LINQ run the Equals,
-  GetHashCode and CompareTo of types related to their type arguments and
-  the `IComparer<T>`/`IEqualityComparer<T>` of those types; `Object.Equals`
+  GetHashCode, CompareTo and ToString (tuples, `KeyValuePair` and
+  `Nullable` format their values, and so do the messages of a duplicate or
+  missing key) of types related to their type arguments, to the element
+  types of their array arguments and to the static types of their `object`
+  arguments (`Array.Sort(Array)`, `IndexOf(Array, object)`; any type when
+  the static type is not an array; not for `Array`'s methods that only move
+  or count elements, such as `Clear` and `Copy`), and the
+  `IComparer<T>`/`IEqualityComparer<T>` of those types (never of the
+  collection type itself, which they do not compare or format);
+  `Array.Initialize` is unknown (it runs the elements' constructor); `Object.Equals`
   and `ValueType`'s Equals and GetHashCode run any of those; a call on an
   enumerable or enumerator of unknown type may be a LINQ iterator: every
   equality method, every `Func<,>` and `Func<,,>` target, and the
@@ -1135,13 +1166,18 @@ field's address, or if it may run a method that does. It may run:
   and implementations, except that an array argument (its static type an
   array) runs none of them, since no array is an object of the compared
   assemblies or holds a callback, and that a delegate argument made right
-  there or read from a compiler-generated lambda cache (`<>9__…`) that only
-  such delegates are stored in runs only the methods those delegates target
-  (`ldftn M; newobj D::.ctor`), not every target of its type. The list also has math, strings and value types with
-  no callbacks, corlib exceptions, Unity's liveness checks
-  (`Object.op_Implicit`, `op_Equality`, `op_Inequality`) and getters that
-  only read engine state (`Component.transform`, `Transform.position`,
-  `Time.time` ...). Any other method outside them is unknown: Unity may call
+  there (`ldftn M; newobj D::.ctor`, a closure's lambda) runs only its own
+  target (and its type's static constructor), not every target of its type.
+  A delegate read from a compiler-generated lambda cache (`<>9__…`) is any
+  target of its type: reflection (`FieldInfo.SetValue`, which the game uses
+  on static fields) may have stored another delegate there, and bounding
+  every reflective write in the game is not worth it. The list also has math, strings and value types with
+  no callbacks, corlib exceptions, delegates' `Combine`, `Remove`,
+  `Equals` and `GetHashCode` (they compare targets by reference), Unity's
+  liveness checks (`Object.op_Implicit`, `op_Equality`, `op_Inequality`)
+  and getters that only read engine state (`Component.transform`,
+  `Transform.position`, `Time.time`, `Object.name` and `Object.ToString`,
+  the native name and type ...). Any other method outside them is unknown: Unity may call
   back into scripts (`Instantiate`, `AddComponent` and `SetActive` run
   `Awake`, `OnEnable` and `OnDisable`, `SendMessage` runs any message,
   serialization writes fields), and setters and engine actions
@@ -1154,9 +1190,12 @@ Something unknown on the way counts as a write. Other threads and
 finalizers writing the field are not modelled (Unity objects are used from
 the main thread only), nor code outside the compared assemblies calling
 back through channels the list does not name: the list is that claim, and
-each entry is reviewed like code. A readonly field, and a private one that only the
-owner's constructors write (on the object they construct), cannot change
-after construction and is accepted wherever it is read. A refusal names the
+each entry is reviewed like code. A readonly field cannot change after
+construction and is accepted wherever it is read. A private field that only
+the owner's constructors store to gets no such exemption: reflection
+(`FieldInfo.SetValue`), Unity's deserialization of a `[SerializeField]` and
+`MemberwiseClone` write fields without a `stfld`, so its reads go through
+the analysis like any other, where those calls are unknown. A refusal names the
 read and, for each instruction in between that may write the field, the
 shortest chain of methods to the write or to the unknown call. The summary
 lists each accepted read. `compare_il.py` fails unless every configuration

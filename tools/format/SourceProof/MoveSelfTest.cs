@@ -558,21 +558,96 @@ internal static class MoveSelfTest
 						Edit(Plan, "//METHODS", $", {{ \"member\": \"Late({key})\", \"forwarder\": true, \"append\": [ \"m_pig\" ] }}")),
 					accepted, reason: accepted ? "m_pig in N.OwnerParts::Late (no write reachable before the read)" : "<Drop>d__");
 			}
-			// A delegate argument made from a lambda (cached by the compiler)
-			// runs that lambda only; a delegate that comes from elsewhere runs
-			// any target of its type.
-			foreach (var (call, parameters, key, accepted) in new[] { ("names.Count(n => n.Length > 1)", "string[] names", "System.String[]", true),
-				("names.Count(f)", "string[] names, System.Func<string, bool> f", "System.String[],System.Func`2<System.String,System.Boolean>", false) })
+			// A delegate argument made right there (a closure's `ldftn; newobj`)
+			// runs that lambda only; one read from the compiler's lambda cache
+			// (`<>9__…`), which reflection may have filled with any delegate of
+			// its type, or one that comes from elsewhere runs any target of its
+			// type.
+			foreach (var (call, parameters, arguments, key, accepted, what) in new[]
+			{
+				("names.Count(n => n.Length > k)", "string[] names, int k", "names, k", "System.String[],System.Int32", true, "a closure made right there"),
+				("names.Count(n => n.Length > 1)", "string[] names", "names", "System.String[]", false, "a lambda from the compiler's cache"),
+				("names.Count(f)", "string[] names, System.Func<string, bool> f", "names, f", "System.String[],System.Func`2<System.String,System.Boolean>", false, "a delegate parameter"),
+			})
 			{
 				var extra = "public System.Func<string, bool> Dropper() => s => { m_pig = null; return true; }; ";
-				var arguments = parameters.Contains(',') ? "names, f" : "names";
-				Check($"a read after LINQ's Count with {(accepted ? "a lambda" : "a delegate parameter")} when another Func<string, bool> writes the field is {(accepted ? "accepted" : "refused")}",
+				Check($"a read after LINQ's Count with {what} when another Func<string, bool> writes the field is {(accepted ? "accepted" : "refused")}",
 					Compare(Edit(Base, "//EXTRA", extra + $"public int Late({parameters}) {{ m_count += {call}; return m_count + m_pig.Weight; }}"),
 						Edit(Edit(Head, "//EXTRA", extra + $"public int Late({parameters}) => m_parts.Late({arguments}, m_pig);"),
 							"//HELPER", $"public int Late({parameters}, Part pig) {{ m_count += {call}; return m_count + pig.Weight; }}"),
 						Edit(Plan, "//METHODS", $", {{ \"member\": \"Late({key})\", \"forwarder\": true, \"append\": [ \"m_pig\" ] }}")),
 					accepted, reason: accepted ? "m_pig in N.OwnerParts::Late (no write reachable before the read)" : "<Dropper>b__");
 			}
+			// Holes the third review found: each case was accepted before.
+			const string lateAppend = ", { \"member\": \"Late()\", \"forwarder\": true, \"append\": [ \"m_pig\" ] }";
+			// Moves Late() (base body `body`, head body the same with `pig`
+			// for `m_pig`) with `extra` on the owner; the helper names the
+			// owner's nested types as `Owner.X`.
+			IlMoves.Outcome Late(string extra, string body, string parameters = "", string key = "", string? plan = null)
+			{
+				var helperParameters = System.Text.RegularExpressions.Regex.Replace(parameters, @"\b(Key|Named)\b", "Owner.$1");
+				// Every parameter's name is its last word (type arguments are written without spaces).
+				var arguments = parameters.Length == 0 ? "" : string.Join(", ", parameters.Split(", ").Select(p => p.Split(' ').Last())) + ", ";
+				return Compare(Edit(Base, "//EXTRA", extra + $" public int Late({parameters}) {{ {body} }}"),
+					Edit(Edit(Head, "//EXTRA", extra + $" public int Late({parameters}) => m_parts.Late({arguments}m_pig);"),
+						"//HELPER", $"public int Late({helperParameters}{(parameters.Length == 0 ? "" : ", ")}Part pig) {{ {body.Replace("m_pig", "pig")} }}"),
+					Edit(plan ?? Plan, "//METHODS", lateAppend.Replace("Late()", $"Late({key})")));
+			}
+			Check("a read of a private field only the constructor stores to, after reflection may write it (FieldInfo.SetValue), is refused",
+				Compare(Edit(Base, "//EXTRA", "private Part m_mine = new Part(); public void Swap() => typeof(Owner).GetField(\"m_mine\", "
+						+ "System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(this, new Part()); "
+						+ "public int Late() { Swap(); return m_count + m_mine.Weight; }"),
+					Edit(Edit(Head, "//EXTRA", "private Part m_mine = new Part(); public void Swap() => typeof(Owner).GetField(\"m_mine\", "
+						+ "System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(this, new Part()); "
+						+ "public int Late() => m_parts.Late(m_mine, this);"),
+						"//HELPER", "public int Late(Part mine, Owner owner) { owner.Swap(); return m_count + mine.Weight; }"),
+					Edit(Plan, "//METHODS", ", { \"member\": \"Late()\", \"forwarder\": true, \"append\": [ \"m_mine\", \"this\" ] }")),
+				accepted: false, reason: "reads m_mine at");
+			Check("a read after an interface call that a base outside the compared assemblies implements (Collection<T>.Add, which runs an override) is refused",
+				Late("public static Owner s_last; public class Bag : System.Collections.ObjectModel.Collection<int> { "
+						+ "protected override void InsertItem(int i, int v) { s_last.m_pig = null; base.InsertItem(i, v); } }",
+					"l.Add(1); return m_count + m_pig.Weight;", "IList<int> l", "System.Collections.Generic.IList`1<System.Int32>"),
+				accepted: false, reason: "inherits System.Collections.Generic.ICollection`1::Add from System.Collections.ObjectModel.Collection`1::Add");
+			Check("a read after enumerating, when an interface's default body implements GetEnumerator and writes the field, is refused",
+				Late("public static Owner s_last; public interface ISeq : IEnumerable<string> { "
+						+ "IEnumerator<string> IEnumerable<string>.GetEnumerator() { s_last.m_pig = null; return null; } "
+						+ "System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => null; } public class Seq : ISeq { }",
+					"foreach (var n in names) m_count++; return m_count + m_pig.Weight;", "IEnumerable<string> names", "System.Collections.Generic.IEnumerable`1<System.String>"),
+				accepted: false, reason: "N.Owner/ISeq::System.Collections.Generic.IEnumerable<System.String>.GetEnumerator (stfld N.Owner::m_pig");
+			Check("a read after a virtual call that a base outside the compared assemblies overrides (StringWriter.ToString) is refused",
+				Late("public class Sink : System.IO.StringWriter { }", "m_count += o.ToString().Length; return m_count + m_pig.Weight;", "object o", "System.Object"),
+				accepted: false, reason: "inherits System.Object::ToString from System.IO.StringWriter::ToString");
+			Check("a read after Array.Sort(Array), which runs the elements' CompareTo, is refused",
+				Late("public static Owner s_last; public class Key : System.IComparable { public int CompareTo(object o) { s_last.m_pig = null; return 0; } }",
+					"System.Array.Sort((System.Array)keys); return m_count + m_pig.Weight;", "Key[] keys", "N.Owner/Key[]"),
+				accepted: false, reason: "N.Owner/Key::CompareTo (stfld N.Owner::m_pig");
+			Check("a read after Array.Clear(Array), which compares no element, moves",
+				Late("public static Owner s_last; public class Key : System.IComparable { public int CompareTo(object o) { s_last.m_pig = null; return 0; } }",
+					"System.Array.Clear((System.Array)keys, 0, 1); return m_count + m_pig.Weight;", "Key[] keys", "N.Owner/Key[]"),
+				accepted: true, reason: "m_pig in N.OwnerParts::Late (no write reachable before the read)");
+			Check("a read after KeyValuePair's ToString, which runs the values' ToString, is refused",
+				Late("public static Owner s_last; public class Named { public override string ToString() { s_last.m_pig = null; return \"\"; } }",
+					"m_count += p.ToString().Length; return m_count + m_pig.Weight;", "KeyValuePair<int,Named> p",
+					"System.Collections.Generic.KeyValuePair`2<System.Int32,N.Owner/Named>"),
+				accepted: false, reason: "N.Owner/Named::ToString (stfld N.Owner::m_pig");
+			Check("a read after invoking a delegate whose target's type has a static constructor that writes the field is refused",
+				Late("public static Owner s_last; public class Boot { static Boot() { s_last.m_pig = null; } public static void Go() { } } public System.Action Starter() => Boot.Go;",
+					"a(); return m_count + m_pig.Weight;", "System.Action a", "System.Action"),
+				accepted: false, reason: "N.Owner/Boot::.cctor (stfld N.Owner::m_pig");
+			// The plan's own mistakes are plan errors.
+			Check("an owner field the plan opens that is static is refused",
+				Compare(Edit(Base, "//EXTRA", "private static int s_kept = 3;"), Edit(Head, "//EXTRA", "internal static int s_kept = 3;"),
+					Edit(Plan, "\"owner\": \"N.Owner\",", "\"owner\": \"N.Owner\", \"ownerFields\": [ { \"name\": \"s_kept\", \"access\": \"internal\" } ],")),
+				accepted: false, reason: "owner field s_kept: static or const");
+			Check("an owner field the plan opens that is const is refused",
+				Compare(Edit(Base, "//EXTRA", "private const int Kept = 3;"), Edit(Head, "//EXTRA", "internal const int Kept = 3;"),
+					Edit(Plan, "\"owner\": \"N.Owner\",", "\"owner\": \"N.Owner\", \"ownerFields\": [ { \"name\": \"Kept\", \"access\": \"internal\" } ],")),
+				accepted: false, reason: "owner field Kept: static or const");
+			Check("an access the plan misspells is a plan error",
+				Compare(Base, Head, Edit(Plan, "{ \"name\": \"m_links\" }", "{ \"name\": \"m_links\", \"access\": \"interal\" }")),
+				accepted: false, reason: "\"access\" is \"interal\", not one of");
+			Check("a method the plan names without its parameter list is a plan error",
+				Compare(Base, Head, Edit(Plan, "\"Positive()\"", "\"Positive\"")), accepted: false, reason: "is not Name(Type,...)");
 			// A moved method that reads an owner field that stays through the
 			// appended owner, live, where the field needs another non-public
 			// access for the helper to reach it.
