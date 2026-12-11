@@ -50,7 +50,7 @@ namespace RiseAndSwine.Ui
 			Color color = source.GetColor(ShaderUtilities.ID_FaceColor);
 			float depthTest = source.GetFloat(DepthTestProperty);
 			var key = (font, color, depthTest);
-			if (!WorldText.s_localeMaterials.TryGetValue(key, out Material material) || material == null)
+			if (!s_localeMaterials.TryGetValue(key, out Material material) || material == null)
 			{
 				material = new Material(font.material);
 				// Not DontUnloadUnusedAsset: a domain reload empties the cache, and the
@@ -58,7 +58,7 @@ namespace RiseAndSwine.Ui
 				material.hideFlags = HideFlags.HideAndDontSave & ~HideFlags.DontUnloadUnusedAsset;
 				material.SetColor(ShaderUtilities.ID_FaceColor, color);
 				material.SetFloat(DepthTestProperty, depthTest);
-				WorldText.s_localeMaterials[key] = material;
+				s_localeMaterials[key] = material;
 			}
 			return material;
 		}
@@ -77,7 +77,7 @@ namespace RiseAndSwine.Ui
 		// fontSize = font size x characterSize the same way).
 		public static float FontSize(float characterSize)
 		{
-			return WorldText.LegacyFontSize * characterSize;
+			return LegacyFontSize * characterSize;
 		}
 
 		public const float LegacyFontSize = 64f;

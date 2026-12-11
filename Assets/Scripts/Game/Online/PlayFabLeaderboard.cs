@@ -14,12 +14,12 @@ namespace RiseAndSwine.Online
 
 		public static Leaderboard LowestCup()
 		{
-			return PlayFabLeaderboard.Leaderboard.CakeRaceCupF;
+			return Leaderboard.CakeRaceCupF;
 		}
 
 		public static Leaderboard HighestCup()
 		{
-			return PlayFabLeaderboard.Leaderboard.CakeRaceCupA;
+			return Leaderboard.CakeRaceCupA;
 		}
 
 		public void GetScore(Leaderboard board, Action<PlayFabRest.PlayerStatisticsResult> cb, Action<string> errorCb)
@@ -32,12 +32,12 @@ namespace RiseAndSwine.Online
 
 		public void GetLeaderboard(Leaderboard board, Action<PlayFabRest.LeaderboardResult> cb, Action<string> errorCb, bool previousSeason = false, int startPosition = 0, int maxCount = DefaultMaxEntries)
 		{
-			StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.GetLeaderboard(PlayFabLeaderboard.GetBoardName(board, previousSeason), startPosition, maxCount, cb, errorCb));
+			StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.GetLeaderboard(GetBoardName(board, previousSeason), startPosition, maxCount, cb, errorCb));
 		}
 
 		public void GetLeaderboardAroundPlayer(Leaderboard board, Action<PlayFabRest.LeaderboardResult> cb, Action<string> errorCb, bool previousSeason = false, int maxCount = 1)
 		{
-			StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.GetLeaderboardAroundPlayer(PlayFabLeaderboard.GetBoardName(board, previousSeason), maxCount, cb, errorCb));
+			StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.GetLeaderboardAroundPlayer(GetBoardName(board, previousSeason), maxCount, cb, errorCb));
 		}
 
 		private static string GetBoardName(Leaderboard board, bool previousSeason = false)
@@ -46,12 +46,12 @@ namespace RiseAndSwine.Online
 			{
 				switch (board)
 				{
-					case PlayFabLeaderboard.Leaderboard.CakeRaceCupF:
-					case PlayFabLeaderboard.Leaderboard.CakeRaceCupE:
-					case PlayFabLeaderboard.Leaderboard.CakeRaceCupD:
-					case PlayFabLeaderboard.Leaderboard.CakeRaceCupC:
-					case PlayFabLeaderboard.Leaderboard.CakeRaceCupB:
-					case PlayFabLeaderboard.Leaderboard.CakeRaceCupA:
+					case Leaderboard.CakeRaceCupF:
+					case Leaderboard.CakeRaceCupE:
+					case Leaderboard.CakeRaceCupD:
+					case Leaderboard.CakeRaceCupC:
+					case Leaderboard.CakeRaceCupB:
+					case Leaderboard.CakeRaceCupA:
 						return string.Format("{0}2", board.ToString());
 				}
 			}

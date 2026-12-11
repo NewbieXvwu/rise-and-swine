@@ -31,3 +31,4 @@ Status: implemented
 - 审查发现初版在基准没有新布局时跳过比较：`--style-base c14b2f48d` 下把计数从 2 改成 3 也能通过，而 #332 之前分出的每个分支本地都会走到这条路。现在读旧单文件，同样的改动报 `baseline grew … (2 → 3)`。
 - 进行中的 H2/H3 PR 在它合并后要合并一次 main：旧文件的冲突直接取 main 的版本（已删除），然后运行 `--write-style-baseline` 重新生成。
 - `PartTypeUses` 的 `known-part-type-uses.txt` 也是按文件计数的只减清单，但很少改动，这次不拆。
+- 声明同一个 `partial` 类型的文件共享额度：组内总数不超过基准时，额度可以在这些文件之间转移，供 H3g 拆文件把债务带到新文件（`PartialGroups.cs`，[partial 拆文件证明](2026-12-08-partial-split-proof.md)）。`known-part-type-uses.txt` 对基准的检查同样按组。

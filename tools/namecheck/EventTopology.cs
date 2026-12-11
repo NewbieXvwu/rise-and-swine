@@ -19,7 +19,8 @@ namespace NameCheck;
 /// generic method that passes its own type parameter on to Send, Connect or
 /// Disconnect (EventManager.SendOnNextUpdate, a test helper) is a wrapper:
 /// its call sites are listed with the type argument they give it, and the
-/// calls inside it are not. Every #if branch is read.
+/// calls inside it are not. Every #if branch is read, for the calls and
+/// for the event types it declares.
 /// </summary>
 internal static class EventTopology
 {
@@ -40,8 +41,10 @@ internal static class EventTopology
 	/// Ordinal numbers the calls of one kind and event type in one member of
 	/// one file, in source order, from 1; it is 0 when there is only one. The
 	/// page names a call by file, owner and ordinal, never by line, so it only
-	/// changes when the topology does.</summary>
-	internal sealed record Site(Kind Kind, string Event, string Owner, string Member, Place Place, int Column, string? Via, Handler? Handler, int Ordinal = 0)
+	/// changes when the topology does. OwnerType is, for a Connect with an
+	/// owner (`Connect(owner, handler)`, which ends when the owner is
+	/// destroyed), the type of the owner it passes; null for one without.</summary>
+	internal sealed record Site(Kind Kind, string Event, string Owner, string Member, Place Place, int Column, string? Via, Handler? Handler, string? OwnerType = null, int Ordinal = 0)
 	{
 		/// <summary>In a TestSupport folder: Editor test helpers, which the
 		/// game never runs.</summary>
@@ -178,28 +181,36 @@ internal static class EventTopology
 		var eventInterface = manager.GetTypeMembers("Event")[0];
 		var onEventKey = Key(manager.GetTypeMembers("OnEvent")[0]);
 
-		// Method → what it does with which of its type arguments. Wrappers are
+		// Method → what it does with which of its type arguments, and for a
+		// wrapper that connects with an owner, the owner's type. Wrappers are
 		// added below; the three bus methods are not listed as wrappers.
-		var bus = new Dictionary<string, List<(Kind Kind, int Ordinal)>>(StringComparer.Ordinal);
+		var bus = new Dictionary<string, List<(Kind Kind, int Ordinal, string? OwnerType)>>(StringComparer.Ordinal);
 		var busNames = new HashSet<string>(StringComparer.Ordinal);
 		var busMethods = new HashSet<string>(StringComparer.Ordinal);
 		foreach (var kind in Enum.GetValues<Kind>())
 		{
-			var method = manager.GetMembers(kind.ToString()).OfType<IMethodSymbol>().SingleOrDefault(m => m.TypeParameters.Length == 1);
-			if (method == null)
+			// Every overload: Connect also takes an owner.
+			var methods = manager.GetMembers(kind.ToString()).OfType<IMethodSymbol>().Where(m => m.TypeParameters.Length == 1).ToList();
+			if (methods.Count == 0)
 			{
 				problems.Add($"{DocPath}: EventManager has no generic {kind} method");
 				return null;
 			}
-			bus[Key(method)] = [(kind, 0)];
-			busNames.Add(method.Name);
-			busMethods.Add(Key(method));
+			foreach (var method in methods)
+			{
+				bus[Key(method)] = [(kind, 0, null)];
+				busNames.Add(method.Name);
+				busMethods.Add(Key(method));
+			}
 		}
 		var wrappers = new Dictionary<string, string>(StringComparer.Ordinal);
 
 		// Every call in every #if branch; the trees of a branch other than the
 		// default one are bound in a compilation that has them instead.
 		var calls = new List<(Func<SemanticModel> Semantic, InvocationExpressionSyntax Call, string Name)>();
+		// Types that only another branch declares (an editor-only test event):
+		// their calls are read, so their declarations are too.
+		var branchTypes = new List<(Func<SemanticModel> Semantic, BaseTypeDeclarationSyntax Declaration)>();
 		foreach (var tree in trees)
 		{
 			var text = tree.GetText().ToString();
@@ -216,6 +227,13 @@ internal static class EventTopology
 						calls.Add((Semantic, call, name));
 					}
 				}
+				if (variant != tree)
+				{
+					// Only a base list can make a type an event.
+					branchTypes.AddRange(variant.GetRoot().DescendantNodes().OfType<BaseTypeDeclarationSyntax>()
+						.Where(declaration => declaration.BaseList != null)
+						.Select(declaration => (Semantic: (Func<SemanticModel>)Semantic, Declaration: declaration)));
+				}
 			}
 		}
 
@@ -231,10 +249,16 @@ internal static class EventTopology
 				// arguments are already inferred: the one candidate is the call.
 				var candidates = info.CandidateSymbols.OfType<IMethodSymbol>().Select(m => m.GetConstructedReducedFrom() ?? m)
 					.Where(m => bus.ContainsKey(Key(m))).ToList();
-				if (method == null && candidates.Count == 1 && !candidates[0].TypeArguments.Any(type =>
-					type.TypeKind == TypeKind.Error || type is ITypeParameterSymbol parameter && SymbolEqualityComparer.Default.Equals(parameter.DeclaringMethod, candidates[0].OriginalDefinition)))
+				// The same for overloads of one bus method (Connect with and
+				// without an owner), told apart by how many arguments they
+				// take: an editor-only owner type declared in another file is
+				// an error type in an #if branch's compilation.
+				var arity = call.Call.ArgumentList.Arguments.Count;
+				var matching = candidates.Count == 1 ? candidates : candidates.Where(m => m.Parameters.Length == arity).ToList();
+				if (method == null && matching.Count == 1 && !matching[0].TypeArguments.Any(type =>
+					type.TypeKind == TypeKind.Error || type is ITypeParameterSymbol parameter && SymbolEqualityComparer.Default.Equals(parameter.DeclaringMethod, matching[0].OriginalDefinition)))
 				{
-					method = candidates[0];
+					method = matching[0];
 				}
 				method = method?.GetConstructedReducedFrom() ?? method;
 				if (method == null && candidates.Count > 0)
@@ -257,10 +281,13 @@ internal static class EventTopology
 				{
 					continue;
 				}
-				foreach (var (kind, ordinal) in uses.ToList())
+				foreach (var (kind, ordinal, ownerType) in uses.ToList())
 				{
 					if (method.TypeArguments[ordinal] is ITypeParameterSymbol { DeclaringMethod: { } declaring } parameter)
 					{
+						var use = (kind, parameter.Ordinal, kind == Kind.Connect && busMethods.Contains(Key(method.OriginalDefinition))
+							? OwnerType(call.Call, method, onEventKey, call.Semantic())
+							: ownerType);
 						var wrapper = declaring.OriginalDefinition;
 						var wrapperKey = Key(wrapper);
 						if (!bus.TryGetValue(wrapperKey, out var wrapped))
@@ -269,9 +296,9 @@ internal static class EventTopology
 							busNames.Add(wrapper.Name);
 							wrappers[wrapperKey] = $"{TypeName(wrapper.ContainingType)}.{wrapper.Name}";
 						}
-						if (!wrapped.Contains((kind, parameter.Ordinal)))
+						if (!wrapped.Contains(use))
 						{
-							wrapped.Add((kind, parameter.Ordinal));
+							wrapped.Add(use);
 							changed = true;
 						}
 					}
@@ -293,7 +320,7 @@ internal static class EventTopology
 			var (owner, member) = Owner(semantic.GetEnclosingSymbol(call.Call.SpanStart));
 			var place = PlaceOf(root, call.Call.GetLocation());
 			var column = call.Call.GetLocation().GetLineSpan().StartLinePosition.Character + 1;
-			foreach (var (kind, ordinal) in uses)
+			foreach (var (kind, ordinal, wrappedOwnerType) in uses)
 			{
 				var type = method.TypeArguments[ordinal];
 				if (type is ITypeParameterSymbol { TypeParameterKind: TypeParameterKind.Method })
@@ -310,13 +337,17 @@ internal static class EventTopology
 				if (kind != Kind.Send)
 				{
 					var argument = (semantic.GetOperation(call.Call) as IInvocationOperation)?.Arguments
-						.FirstOrDefault(argument => argument.Parameter?.Type is INamedTypeSymbol parameterType && Key(parameterType.OriginalDefinition) == onEventKey);
+						.FirstOrDefault(argument => argument.Parameter?.Type is INamedTypeSymbol parameterType && Key(parameterType.OriginalDefinition) == onEventKey)?.Value
+						?? HandlerArgument(call.Call, method, onEventKey, semantic);
 					handler = argument != null
-						? DescribeHandler(root, argument.Value, semantic, nested: false)
+						? DescribeHandler(root, argument, semantic, nested: false)
 						: new Handler($"handler inside {via}", SourcePlace(root, definition.Locations.FirstOrDefault()),
 							$"{Key(definition)}@{place.File}:{place.Line}:{column}");
 				}
-				var site = new Site(kind, Key(type), owner, member, place, column, via, handler);
+				var ownerType = kind != Kind.Connect ? null
+					: via == null ? OwnerType(call.Call, method, onEventKey, semantic)
+					: wrappedOwnerType;
+				var site = new Site(kind, Key(type), owner, member, place, column, via, handler, ownerType);
 				sites.TryAdd($"{kind}|{site.Event}|{place.File}:{place.Line}:{column}|{via}|{handler?.Identity}", site);
 			}
 			if (via != null)
@@ -330,6 +361,17 @@ internal static class EventTopology
 			.Where(type => type.AllInterfaces.Contains(eventInterface, SymbolEqualityComparer.Default)))
 		{
 			events[Key(type)] = new EventType(Key(type), TypeName(type), Namespace(type), SourcePlace(root, type.Locations.FirstOrDefault()));
+		}
+		var eventKey = Key(eventInterface);
+		foreach (var (semantic, declaration) in branchTypes)
+		{
+			// Bound in the branch's own compilation, whose symbols are not the
+			// default one's: compared by name.
+			if (semantic().GetDeclaredSymbol(declaration) is INamedTypeSymbol type && !events.ContainsKey(Key(type))
+				&& type.AllInterfaces.Any(candidate => Key(candidate) == eventKey))
+			{
+				events[Key(type)] = new EventType(Key(type), TypeName(type), Namespace(type), SourcePlace(root, type.Locations.FirstOrDefault()));
+			}
 		}
 		foreach (var site in sites.Values.Where(site => !events.ContainsKey(site.Event)))
 		{
@@ -348,6 +390,44 @@ internal static class EventTopology
 			.ToList();
 		return new Topology(events.Values.ToList(), numbered,
 			wrappers.Select(wrapper => (wrapper.Value, calledWrappers.Contains(wrapper.Key))).OrderBy(wrapper => wrapper.Value, StringComparer.Ordinal).ToList());
+	}
+
+	// The handler argument of a call that only bound by its candidate (an
+	// owner of an error type): no invocation operation, so found by its
+	// parameter's name or position.
+	private static IOperation? HandlerArgument(InvocationExpressionSyntax call, IMethodSymbol method, string onEventKey, SemanticModel semantic)
+	{
+		var parameter = method.Parameters.FirstOrDefault(parameter => IsHandler(parameter, onEventKey));
+		return parameter != null && Argument(call, parameter) is { } argument ? semantic.GetOperation(argument) : null;
+	}
+
+	/// <summary>The type of the owner a call to a bus Connect passes: the
+	/// argument of its parameter that is not the handler, typed as written
+	/// (`this` is the type it is in), before its conversion to the parameter's
+	/// type. Null for the Connect that takes no owner. An owner of a type only
+	/// another file's #if branch declares is an error type that still has
+	/// its name; one with no type at all (`null`) is shown as written.</summary>
+	private static string? OwnerType(InvocationExpressionSyntax call, IMethodSymbol method, string onEventKey, SemanticModel semantic)
+	{
+		var parameter = method.Parameters.FirstOrDefault(parameter => !IsHandler(parameter, onEventKey));
+		if (parameter == null)
+		{
+			return null;
+		}
+		var argument = Argument(call, parameter);
+		return argument == null ? "?" : semantic.GetTypeInfo(argument).Type is { } type ? TypeName(type) : argument.ToString();
+	}
+
+	private static bool IsHandler(IParameterSymbol parameter, string onEventKey) =>
+		parameter.Type is INamedTypeSymbol type && Key(type.OriginalDefinition) == onEventKey;
+
+	/// <summary>The argument a call gives a parameter, by its name or position.</summary>
+	private static ExpressionSyntax? Argument(InvocationExpressionSyntax call, IParameterSymbol parameter)
+	{
+		var arguments = call.ArgumentList.Arguments;
+		var argument = arguments.FirstOrDefault(argument => argument.NameColon?.Name.Identifier.ValueText == parameter.Name)
+			?? (parameter.Ordinal < arguments.Count && arguments[parameter.Ordinal].NameColon == null ? arguments[parameter.Ordinal] : null);
+		return argument?.Expression;
 	}
 
 	private static Handler DescribeHandler(string root, IOperation value, SemanticModel semantic, bool nested)
@@ -503,8 +583,12 @@ internal static class EventTopology
 		var sends = topology.Sites.Count(site => site.Kind == Kind.Send);
 		var connects = topology.Sites.Where(site => site.Kind == Kind.Connect).ToList();
 		var disconnects = topology.Sites.Where(site => site.Kind == Kind.Disconnect).ToList();
-		var leaks = events.SelectMany(e => Ordered(byEvent[e.Key].Where(site => site.Kind == Kind.Connect && Disconnects(site).Count == 0)).Select(site => (e, site))).ToList();
-		var orphans = events.SelectMany(e => Ordered(byEvent[e.Key].Where(site => site.Kind == Kind.Disconnect
+		// TestSupport probes connect and disconnect on purpose in odd ways
+		// (some the bus rejects at run time); the summary is about the game.
+		var unmatched = events.SelectMany(e => Ordered(byEvent[e.Key].Where(site => site.Kind == Kind.Connect && !site.Test && Disconnects(site).Count == 0)).Select(site => (e, site))).ToList();
+		var leaks = unmatched.Where(leak => leak.site.OwnerType == null).ToList();
+		var owned = unmatched.Where(leak => leak.site.OwnerType != null).ToList();
+		var orphans = events.SelectMany(e => Ordered(byEvent[e.Key].Where(site => site.Kind == Kind.Disconnect && !site.Test
 			&& !byEvent[e.Key].Any(other => other.Kind == Kind.Connect && other.Handler!.Identity == site.Handler!.Identity))).Select(site => (e, site))).ToList();
 		var unsent = events.Where(e => !byEvent[e.Key].Any(site => site.Kind == Kind.Send && !site.Test)).ToList();
 		var unheard = events.Where(e => !byEvent[e.Key].Any(site => site.Kind == Kind.Connect && !site.Test)).ToList();
@@ -526,13 +610,16 @@ internal static class EventTopology
 		Line("A call through a generic helper that hands its type argument on to the bus is listed where the helper is called, "
 			+ "with the helper's name. A receiver's matching `Disconnect` is one for the same event type that names the same method "
 			+ "(directly or through a variable that holds it), or the same variable when that holds a lambda. "
+			+ "\"Owner\" is the type of the owner a `Connect(owner, handler)` passes (`this` is the type the call is in): "
+			+ "that subscription ends when the owner is destroyed. "
 			+ "\"Connected in\" is `Awake`, `OnEnable` or `Start` when the `Connect` call is in one of those methods, else `elsewhere`. "
 			+ "A call is named by its file and the member it is in, with \"(2nd)\" and so on when that member makes several such calls "
 			+ "for the same event type, and never by line, so the page only changes when the topology does.");
 		Line();
 		Line("## Summary");
 		Line();
-		Line($"- {Count(events.Count, "event type")}, {Count(sends, "send site")}, {Count(connects.Count, "connect site")}, {Count(disconnects.Count, "disconnect site")}.");
+		Line($"- {Count(events.Count, "event type")}, {Count(sends, "send site")}, {Count(connects.Count, "connect site")} "
+			+ $"({connects.Count(site => site.OwnerType != null)} with an owner), {Count(disconnects.Count, "disconnect site")}.");
 		Line($"- Helpers that pass their type argument on to the bus: {(topology.Wrappers.Count == 0 ? "none" : string.Join(", ", topology.Wrappers.Select(wrapper => Code(wrapper.Name))))}.");
 		var uncalled = topology.Wrappers.Where(wrapper => !wrapper.Called).ToList();
 		if (uncalled.Count > 0)
@@ -542,10 +629,12 @@ internal static class EventTopology
 		Line($"- Event types nothing outside `TestSupport` sends ({unsent.Count}): {(unsent.Count == 0 ? "none" : string.Join(", ", unsent.Select(EventLink)))}.");
 		Line($"- Event types nothing outside `TestSupport` receives ({unheard.Count}): {(unheard.Count == 0 ? "none" : string.Join(", ", unheard.Select(EventLink)))}.");
 		Line();
-		Line("An event type with no sender or no receiver may be dead code. A receiver with no matching `Disconnect` stays connected "
-			+ "after its object is destroyed, unless it lives as long as the game does; check each one before you rely on it.");
+		Line("An event type with no sender or no receiver may be dead code. A receiver connected without an owner and with no matching "
+			+ "`Disconnect` stays connected after its object is destroyed, unless it lives as long as the game does; check each one before "
+			+ "you rely on it. One connected with an owner ends when the owner is destroyed, so it is listed apart. "
+			+ "Calls in `TestSupport` are left out of these lists; they are in the event sections below.");
 		Line();
-		Line($"### Receivers with no matching Disconnect ({leaks.Count})");
+		Line($"### Receivers with no owner and no matching Disconnect ({leaks.Count})");
 		Line();
 		if (leaks.Count == 0)
 		{
@@ -558,6 +647,22 @@ internal static class EventTopology
 			foreach (var (e, site) in leaks)
 			{
 				Line($"| {EventLink(e)} | {HandlerCell(site.Handler!)} | {Caller(site)} ({Link(site.Place)}) |");
+			}
+		}
+		Line();
+		Line($"### Receivers that end with their owner and have no matching Disconnect ({owned.Count})");
+		Line();
+		if (owned.Count == 0)
+		{
+			Line("None.");
+		}
+		else
+		{
+			Line("| Event | Handler | Owner | Connected by |");
+			Line("|---|---|---|---|");
+			foreach (var (e, site) in owned)
+			{
+				Line($"| {EventLink(e)} | {HandlerCell(site.Handler!)} | {Code(site.OwnerType!)} | {Caller(site)} ({Link(site.Place)}) |");
 			}
 		}
 		if (orphans.Count > 0)
@@ -611,13 +716,16 @@ internal static class EventTopology
 				}
 				Line("Received by:");
 				Line();
-				Line("| Handler | Connected by | Connected in | Disconnected by |");
-				Line("|---|---|---|---|");
+				Line("| Handler | Connected by | Owner | Connected in | Disconnected by |");
+				Line("|---|---|---|---|---|");
 				foreach (var site in receivers)
 				{
 					var matched = Ordered(Disconnects(site)).Select(d => $"{Caller(d)} ({Link(d.Place)})").Distinct().ToList();
+					var disconnected = matched.Count > 0 ? string.Join(", ", matched)
+						: site.OwnerType != null ? "none; ends with its owner"
+						: "**no Disconnect**";
 					Line($"| {HandlerCell(site.Handler!)} | {Caller(site)}{(site.Via != null ? $" via {Code(site.Via)}" : "")} ({Link(site.Place)}) "
-						+ $"| {ConnectedIn(site.Member)} | {(matched.Count == 0 ? "**no Disconnect**" : string.Join(", ", matched))} |");
+						+ $"| {(site.OwnerType != null ? Code(site.OwnerType) : "none")} | {ConnectedIn(site.Member)} | {disconnected} |");
 				}
 			}
 		}
