@@ -5380,7 +5380,9 @@ internal static class SelfTest
 	// and the rows must leave out: a reference to another MonoBehaviour, a
 	// class without [Serializable], a private field without [SerializeField],
 	// a static one, a [SerializeReference] one; a [Serializable] class that
-	// holds itself stops the walk.
+	// holds itself stops the walk. A [SerializeReference] field whose value
+	// can hold the enum, as its own type or through a class that implements
+	// its interface, is a problem; one whose values cannot is not.
 	private static List<string> PartFieldCases()
 	{
 		var failures = new List<string>();
@@ -5416,6 +5418,23 @@ internal static class SelfTest
 					{
 						public LegacyPartType Hidden;
 					}
+					public interface IThing
+					{
+					}
+					[Serializable]
+					public class Thing : IThing
+					{
+						public Count m_count;
+					}
+					public interface ISafe
+					{
+					}
+					[Serializable]
+					public class Safe : ISafe
+					{
+						public int m_number;
+						public Plain m_plain;
+					}
 					public class Goal : MonoBehaviour
 					{
 						public LegacyPartType m_extra;
@@ -5432,6 +5451,10 @@ internal static class SelfTest
 						public Goal m_reference;
 						[SerializeReference]
 						public Count m_managed;
+						[SerializeReference]
+						public List<IThing> m_things;
+						[SerializeReference]
+						public ISafe m_safe;
 					}
 				}
 				""", "5e1f7e57c0de4e5a9d0e0000000000d1");
@@ -5445,7 +5468,12 @@ internal static class SelfTest
 				"Assets/Scripts/Holder.cs m_list[].PartType|type Count.PartType",
 				"Assets/Scripts/Holder.cs m_own Holder.m_own",
 			};
-			if (problems.Count > 0 || !rows.SequenceEqual(expected))
+			var expectedProblems = new[]
+			{
+				"Assets/Scripts/Holder.cs: Holder.m_managed is a [SerializeReference] field whose value can hold a LegacyPartType field, which the part ID rewrite does not reach",
+				"Assets/Scripts/Holder.cs: Holder.m_things is a [SerializeReference] field whose value can hold a LegacyPartType field, which the part ID rewrite does not reach",
+			};
+			if (!problems.SequenceEqual(expectedProblems) || !rows.SequenceEqual(expected))
 			{
 				failures.Add($"part fields: rows [{string.Join(", ", rows)}], problems [{string.Join(", ", problems)}]");
 			}

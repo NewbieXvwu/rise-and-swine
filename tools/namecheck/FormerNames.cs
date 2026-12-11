@@ -146,7 +146,9 @@ internal static class FormerNames
 	/// A path segment is a field's name and its former names joined by `|`,
 	/// with `[]` after a segment whose field is an array or List&lt;T&gt;;
 	/// fields of base classes count, as Unity serializes them. Rows are sorted;
-	/// problems go to the error output and fail the run.
+	/// problems go to the error output and fail the run. A [SerializeReference]
+	/// field whose value can hold a part field is such a problem: Unity writes
+	/// its value in the file's references block, which the rewrite does not read.
 	/// </summary>
 	public static int PartFieldReport(string root, TextWriter output, TextWriter error)
 	{
@@ -174,6 +176,8 @@ internal static class FormerNames
 			return rows;
 		}
 		var partType = enums[0];
+		var sourceTypes = SourceTypes(compilation.Assembly.GlobalNamespace).ToList();
+		var managed = new SortedSet<string>(StringComparer.Ordinal);
 		foreach (var (_, script) in model.GuidToScript.OrderBy(pair => pair.Value, StringComparer.Ordinal))
 		{
 			var type = model.TypeForScript(script);
@@ -196,6 +200,10 @@ internal static class FormerNames
 					{
 						if (Has(field, "SerializeReference"))
 						{
+							if (HoldsPart(field, partType, sourceTypes, new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default)))
+							{
+								managed.Add($"{relative}: {OwnerName(field.ContainingType)}.{field.Name} is a [SerializeReference] field whose value can hold a {PartTypeUses.EnumName} field, which the part ID rewrite does not reach");
+							}
 							continue;
 						}
 						var many = !SymbolEqualityComparer.Default.Equals(ValueType(field.Type), field.Type);
@@ -214,8 +222,57 @@ internal static class FormerNames
 				open.Remove(owner);
 			}
 		}
+		problems.AddRange(managed);
 		rows.Sort(StringComparer.Ordinal);
 		return rows;
+	}
+
+	// Whether a value Unity writes for this field can hold a part field: its
+	// type's own fields, or for a managed reference ([SerializeReference]) the
+	// fields of any type of this code it may hold, a class that derives from
+	// it or implements it; and what those hold in turn.
+	private static bool HoldsPart(IFieldSymbol field, INamedTypeSymbol partType, List<INamedTypeSymbol> sourceTypes, HashSet<ITypeSymbol> seen)
+	{
+		var value = ValueType(field.Type);
+		if (SymbolEqualityComparer.Default.Equals(value, partType))
+		{
+			return true;
+		}
+		var candidates = Has(field, "SerializeReference")
+			? sourceTypes.Where(type => Inline(type) && Assignable(type, value))
+			: value is INamedTypeSymbol named && Inline(named) ? new[] { named } : Enumerable.Empty<INamedTypeSymbol>();
+		foreach (var candidate in candidates)
+		{
+			if (!seen.Add(candidate))
+			{
+				continue;
+			}
+			for (var current = candidate; current != null && Declared(current); current = current.BaseType)
+			{
+				if (current.GetMembers().OfType<IFieldSymbol>().Where(Serialized).Any(inner => HoldsPart(inner, partType, sourceTypes, seen)))
+				{
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	// Whether a managed reference of type `to` may hold a value of `type`.
+	private static bool Assignable(INamedTypeSymbol type, ITypeSymbol to)
+	{
+		if (to.SpecialType == SpecialType.System_Object || type.AllInterfaces.Contains(to, SymbolEqualityComparer.Default))
+		{
+			return true;
+		}
+		for (var current = type; current != null; current = current.BaseType)
+		{
+			if (SymbolEqualityComparer.Default.Equals(current, to))
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	// A value Unity writes inside its owner: a [Serializable] class or struct

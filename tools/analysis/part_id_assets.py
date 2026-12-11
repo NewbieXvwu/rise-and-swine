@@ -38,8 +38,12 @@ parser read. A value already in the new form is counted and left alone, so
 a second run changes nothing. Anything the tool cannot place is refused,
 with every problem listed and no file written: an integer without a row
 (`MAX`, or a number with no member), 0 where None is not allowed, a field
-that has no entry in RENAMES, the old and new key in one mapping, and an
-override of an old field name whose target cannot be resolved.
+that has no entry in RENAMES, the old and new key in one mapping, an
+override of an old field name whose target cannot be resolved (a stripped
+object whose source cannot be found included), and an override in any
+prefab, scene or asset whose path ends in a part field's name, old or new,
+but matches no listed path of its target's script: after the C# change
+Unity would drop it without a word.
 
 Without `--write` it is a dry run: the inventory (per field and kind of
 place, and every integer seen) and what it would change. `--root` is the
@@ -115,14 +119,22 @@ class Result:
     edits: Dict[str, Dict[int, List[str]]] = field(default_factory=lambda: defaultdict(dict))
 
 
+def columns(line, number, source, count):
+    """A row split on whitespace into its count columns, or exit naming the row."""
+    parts = line.split()
+    if len(parts) != count:
+        sys.exit(f"part_id_assets: {source} line {number}: expected {count} columns, found {len(parts)}: `{line}`")
+    return parts
+
+
 def parse_fields(lines):
     """The name checker's rows: `script path` `segment.segment...` `Owner.field`."""
     paths = []
-    for line in lines:
+    for number, line in enumerate(lines, 1):
         line = line.strip()
         if not line or line.startswith("#"):
             continue
-        script, path, leaf = line.split(" ")
+        script, path, leaf = columns(line, number, "the part field list", 3)
         segments = []
         for text in path.split("."):
             many = text.endswith("[]")
@@ -134,10 +146,10 @@ def parse_fields(lines):
 def parse_ids(lines):
     """integer -> resource ID from legacy-part-ids.txt (`integer name id`)."""
     ids = {}
-    for line in lines:
+    for number, line in enumerate(lines, 1):
         line = line.strip()
         if line and not line.startswith("#"):
-            integer, _, resource = line.split(" ")
+            integer, _, resource = columns(line, number, IDS, 3)
             ids[int(integer)] = resource
     return ids
 
@@ -194,10 +206,17 @@ class Tree:
         self.cache = {}
         # Old and new leaf names, to find the files and overrides worth reading.
         self.leaf_names = set()
+        self.old_leaf_names = set()
+        self.new_leaf_names = set()
         for path in fields:
-            self.leaf_names.update(path.segments[-1].names)
+            self.old_leaf_names.update(path.segments[-1].names)
             if path.leaf in RENAMES:
-                self.leaf_names.add(RENAMES[path.leaf][0])
+                self.new_leaf_names.add(RENAMES[path.leaf][0])
+        self.leaf_names = self.old_leaf_names | self.new_leaf_names
+
+    def part_path(self, tokens):
+        """Whether a propertyPath ends in a part field's name, old (`partType`) or new (`m_partId.m_value`)."""
+        return tokens[-1] in self.old_leaf_names or (len(tokens) >= 2 and tokens[-1] == VALUE and tokens[-2] in self.new_leaf_names)
 
     def documents(self, relative):
         if relative not in self.cache:
@@ -209,7 +228,9 @@ class Tree:
         return self.cache[relative]
 
     def resolve(self, guid, file_id, depth=0):
-        """The document a reference into another asset names, as FormerNames.Resolve finds it."""
+        """The document a reference into another asset names, as FormerNames.Resolve finds it,
+        except that a stripped object whose source cannot be found is None, not itself: it has
+        no script, so nothing could tell which field its override names."""
         relative = self.guid_to_path.get(guid)
         if depth > 16 or relative is None:
             return None
@@ -220,7 +241,7 @@ class Tree:
             if document.file_id == file_id:
                 source = unity_yaml.reference(document.child_value("m_CorrespondingSourceObject"))
                 if document.child("m_Script") is None and "guid" in source and int(source.get("fileID", "0")) != 0:
-                    return self.resolve(source["guid"], int(source["fileID"]), depth + 1) or document
+                    return self.resolve(source["guid"], int(source["fileID"]), depth + 1)
                 return document
         for instance in documents:
             if instance.class_id != PREFAB_INSTANCE:
@@ -291,6 +312,16 @@ def key_column(line, key):
     return column if content[column:].startswith(key + ":") else None
 
 
+def newline_of(lines):
+    """The file's line break, from its first line that has one."""
+    for line in lines:
+        if line.endswith("\r\n"):
+            return "\r\n"
+        if line.endswith("\n"):
+            return "\n"
+    return "\n"
+
+
 def visit_keys(tree, relative, lines, node_lists, segments, leaf, kind, result):
     """Finds the part values a document stores under one field path."""
     head, rest = segments[0], segments[1:]
@@ -341,8 +372,10 @@ def visit_keys(tree, relative, lines, node_lists, segments, leaf, kind, result):
                 result.problems.append(f"{where}: expected `{node.key}: {node.value}` on the line the parser read, found `{content}`")
                 continue
             ending = line[len(content):]
+            # The key gains a line under it: on a last line without a line
+            # break, the file's own break goes between the two.
             result.edits[relative][node.line - 1] = [
-                content[:column] + new_name + ":" + ending,
+                content[:column] + new_name + ":" + (ending or newline_of(lines)),
                 " " * (column + 2) + f"{VALUE}: {new_id}" + ending,
             ]
 
@@ -399,12 +432,12 @@ def visit_overrides(tree, relative, lines, document, kind, result):
         if resolved is None:
             result.problems.append(f"{where}: {property_path} names a part field, but its target {target_node.value.strip()} cannot be resolved")
             continue
-        if script is None:
-            continue
-        for field_path in tree.by_script[script]:
+        matched = False
+        for field_path in tree.by_script[script] if script is not None else []:
             form = match_override(tokens, field_path)
             if form is None:
                 continue
+            matched = True
             leaf = field_path.leaf
             value_where = f"{relative}:{value_node.line}"
             if form == "new":
@@ -434,6 +467,12 @@ def visit_overrides(tree, relative, lines, document, kind, result):
                     break
                 result.edits[relative][node.line - 1] = [content[:column] + f"{node.key}: {new}" + line[len(content):]]
             break
+        if not matched and tree.part_path(tokens):
+            # Whatever else it is, the rename would leave it behind: after
+            # the C# change nothing checks an override outside the baked
+            # levels, and Unity drops one it cannot apply without a word.
+            owner = script or (f"a {resolved.type_name or resolved.class_id} without a listed script")
+            result.problems.append(f"{where}: {property_path} ends in a part field's name, but no listed path of its target ({owner}) matches it")
 
 
 def yaml_files(root):

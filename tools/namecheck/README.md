@@ -842,7 +842,11 @@ values and a type already on the path are not entered). A row is
 `<script path> <path> <declaring type>.<field>`; a path segment lists the
 field's name and its former names joined by `|`, with `[]` for an array or
 `List<T>`. `tools/analysis/part_id_assets.py` reads it to find the part
-integers it rewrites. `PartFieldCases` in the self-test covers it.
+integers it rewrites. A `[SerializeReference]` field whose value can hold a
+`LegacyPartType` field (its type, or a `[Serializable]` class of this code
+that derives from it or implements it, at any depth) is a problem: Unity
+writes managed references in the file's `references` block, which the
+rewrite does not read. `PartFieldCases` in the self-test covers it.
 
 ### 23. Serialized property paths
 

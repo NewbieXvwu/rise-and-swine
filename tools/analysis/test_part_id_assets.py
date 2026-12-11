@@ -257,6 +257,63 @@ class PartIdAssetsTests(unittest.TestCase):
         self.refused("Assets/LevelBaked/episode_1/level_01.prefab", f"fileID: 300, guid: {WRAPPER_PREFAB}",
                      f"fileID: 300, guid: {UNTRACKED_PREFAB}", "partType names a part field, but its target")
 
+    def test_a_stripped_target_whose_source_cannot_be_found_is_refused(self):
+        # The wrapper's stripped part box points at a prefab that is not in the
+        # tree: it has no script, so the override must not pass unread.
+        self.refused("Assets/Prefab/Wrapper.prefab", f"fileID: 200, guid: {PART_BOX_PREFAB}",
+                     f"fileID: 200, guid: {UNTRACKED_PREFAB}", "partType names a part field, but its target")
+
+    def test_a_part_path_override_that_matches_no_listed_path_is_refused(self):
+        # In a scene, outside the baked levels: its target is a part box, but
+        # no listed path of PartBox ends here.
+        self.fixture.write("Assets/Scenes/Menu.unity", HEADER + f"""\
+--- !u!1001 &500
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  m_Modification:
+    m_TransformParent: {{fileID: 0}}
+    m_Modifications:
+    - target: {{fileID: 200, guid: {PART_BOX_PREFAB}, type: 3}}
+      propertyPath: m_settings.partType
+      value: 1
+      objectReference: {{fileID: 0}}
+  m_SourcePrefab: {{fileID: 100100000, guid: {PART_BOX_PREFAB}, type: 3}}
+""")
+        code, output = self.fixture.main("--write")
+        self.assertEqual(code, 1, output)
+        self.assertIn("Assets/Scenes/Menu.unity:10: m_settings.partType ends in a part field's name, "
+                      "but no listed path of its target (Assets/Scripts/PartBox.cs) matches it", output)
+
+    def no_final_newline(self, newline):
+        text = PART_BOX_YAML.replace("\n", newline)
+        self.assertTrue(text.endswith(f"m_extraTargetPart: 0{newline}"))
+        self.fixture.write("Assets/Prefab/PartBox_0.prefab", text[:-len(newline)])
+        code, output = self.fixture.main("--write")
+        self.assertEqual(code, 0, output)
+        box = self.fixture.read("Assets/Prefab/PartBox_0.prefab").decode()
+        self.assertTrue(box.endswith(f"  m_extraTargetPartId:{newline}    m_value: "), repr(box[-60:]))
+        self.assertIn(f"  m_partId:{newline}    m_value: rs:balloon{newline}", box)
+
+    def test_a_key_on_a_last_line_without_a_line_break_gets_the_files_break(self):
+        self.no_final_newline("\n")
+
+    def test_a_key_on_a_last_line_without_a_line_break_gets_crlf_in_a_crlf_file(self):
+        self.no_final_newline("\r\n")
+
+    def test_a_row_with_the_wrong_number_of_columns_names_it(self):
+        with open(self.fixture.path("fields.txt"), "a", encoding="utf-8") as handle:
+            handle.write("Assets/Scripts/PartBox.cs\tpartType\n")
+        with self.assertRaises(SystemExit) as raised:
+            self.fixture.main()
+        self.assertIn("the part field list line 5: expected 3 columns, found 2", str(raised.exception.code))
+
+    def test_rows_split_on_any_whitespace(self):
+        with open(self.fixture.path("fields.txt"), "w", encoding="utf-8") as handle:
+            handle.write(FIELDS.replace(" ", "\t  "))
+        code, output = self.fixture.main()
+        self.assertEqual(code, 0, output)
+        self.assertIn("Would rewrite 7 values in 3 files (0 already IDs, 0 problems).", output)
+
     def test_old_and_new_keys_in_one_mapping_are_refused(self):
         self.refused("Assets/Prefab/PartBox_0.prefab", "  m_wobble: 3\n", "  m_partId:\n    m_value: rs:balloon\n",
                      "both m_partId and an old name of PartBox.partType in one mapping")
