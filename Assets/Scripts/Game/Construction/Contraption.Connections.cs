@@ -15,7 +15,7 @@ namespace RiseAndSwine.Construction
 {
 	public partial class Contraption
 	{
-		public void FindComponentsConnectedByRope() => m_joints.FindComponentsConnectedByRope(m_pig);
+		public void FindComponentsConnectedByRope() => m_joints.FindComponentsConnectedByRope(this);
 
 		// collider1 is not used: which end of a cut rope counts is decided by
 		// Contraption's own CachedCollider, as in the original (Goal's trigger
@@ -63,10 +63,10 @@ namespace RiseAndSwine.Construction
 		{
 			if ((m_jointDetached & 1) != 0)
 			{
-				m_joints.FindConnectedComponents(m_parts, m_enginePowerFactor);
+				m_joints.FindConnectedComponents(this);
 				m_power.InitializeEngines(m_parts);
-				m_power.CountActiveParts(m_parts);
-				m_joints.FindComponentsConnectedByRope(m_pig);
+				m_power.CountActiveParts(this);
+				m_joints.FindComponentsConnectedByRope(this);
 			}
 			m_jointDetached >>= 1;
 		}

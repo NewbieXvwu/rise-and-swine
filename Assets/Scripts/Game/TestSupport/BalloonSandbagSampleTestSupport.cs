@@ -62,8 +62,9 @@ namespace RiseAndSwine.TestSupport
 
 		// ActivateOnePartOfType and the one-shot counts live in the
 		// ContraptionPower that Contraption.m_power holds; the method takes the
-		// contraption's parts and pig after the part. The part argument is the
-		// enum before I2-5b and a ResourceId after it; PartArgument passes either.
+		// contraption after the part and reads its parts and pig itself. The
+		// part argument is the enum before I2-5b and a ResourceId after it;
+		// PartArgument passes either.
 		private static readonly FieldInfo s_power = typeof(Contraption).GetField("m_power", PrivateInstance);
 		private static readonly MethodInfo s_activateOnePartOfType = typeof(ContraptionPower).GetMethod("ActivateOnePartOfType", PrivateInstance);
 
@@ -147,8 +148,8 @@ namespace RiseAndSwine.TestSupport
 			Require(s_enableAutoSave != null && s_progressData != null && s_currentPlayer != null,
 				"GameProgress.EnableAutoSave, m_data or m_currentPlayer was not found; the sample restores them");
 			Require(s_power != null && s_activateOnePartOfType != null
-				&& s_activateOnePartOfType.GetParameters().Skip(1).Select(parameter => parameter.ParameterType).SequenceEqual(new[] { typeof(List<BasePart>), typeof(BasePart) }),
-				"Contraption.m_power or ContraptionPower.ActivateOnePartOfType(part, parts, pig) was not found; update their lookups in BalloonSandbagSampleTestSupport");
+				&& s_activateOnePartOfType.GetParameters().Skip(1).Select(parameter => parameter.ParameterType).SequenceEqual(new[] { typeof(Contraption) }),
+				"Contraption.m_power or ContraptionPower.ActivateOnePartOfType(part, contraption) was not found; update their lookups in BalloonSandbagSampleTestSupport");
 			Require(s_balancerJoint != null && s_balancerCount != null,
 				"BalloonBalancer.m_joint or m_balloonCount was not found; the sample reads them");
 			Require(s_hasOneShotParts != null && s_hasActiveParts != null && s_oneShotPartAmount != null,
@@ -235,11 +236,10 @@ namespace RiseAndSwine.TestSupport
 			throw new InvalidOperationException(id + " is not in LegacyPartIds");
 		}
 
-		// What Contraption's ActivatePartType does for a balloon or a sandbag,
-		// with the parts and the pig the contraption holds.
+		// What Contraption's ActivatePartType does for a balloon or a sandbag.
 		private static void ActivateOnePartOfType(Contraption running, ResourceId id)
 		{
-			s_activateOnePartOfType.Invoke(s_power.GetValue(running), new object[] { PartArgument(id), running.Parts, running.m_pig });
+			s_activateOnePartOfType.Invoke(s_power.GetValue(running), new object[] { PartArgument(id), running });
 		}
 
 		private static object PartArgument(ResourceId id)

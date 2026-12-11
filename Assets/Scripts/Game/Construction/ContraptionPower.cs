@@ -21,21 +21,18 @@ namespace RiseAndSwine.Construction
 	//   them, at start and after a joint breaks.
 	// The dictionaries enumerate in insertion order, which the samples print.
 	//
-	// It holds no reference to Contraption or to any of its fields: the parts
-	// and the pig come in as arguments, read where the call was, except in
-	// the four methods that switch parts on and off (TurnOffAllPoweredParts,
-	// ActivateAllPoweredParts(int), EnableComponentEngines, and
-	// UpdateEngineStates, which leads to the last). Those are given the
-	// contraption and read its m_parts at every step, as Contraption's own
-	// bodies did: SetEnabled runs engine code (particles, audio) that the IL
-	// proof cannot follow, so it cannot show that nothing replaces the list
-	// during the loop. The method bodies are the ones Contraption had,
-	// statement for statement, except that the other methods read m_parts
-	// (and m_pig) once, as the arguments their forwarders pass; the IL proof
-	// shows that nothing they run before a read can replace either. The
-	// connected components the engine switching reads belong to
-	// ContraptionJoints and reach these methods through each part's
-	// ConnectedComponent.
+	// It holds no reference to Contraption or to any of its fields. The
+	// methods that read the parts or the pig after other calls (the part
+	// queries, the activations and the switching of parts and engines) are
+	// given the contraption and read its m_parts and m_pig where and as often
+	// as Contraption's own bodies did: the IL proof only accepts a value
+	// passed in when nothing can run before the read, and SetEnabled and
+	// ProcessTouch run engine code it does not follow. Only InitializeEngines
+	// and ActivateParts, which read the list before anything else runs, are
+	// given it as an argument. The method bodies are the ones
+	// Contraption had, statement for statement. The connected components the
+	// engine switching reads belong to ContraptionJoints and reach these
+	// methods through each part's ConnectedComponent.
 	internal sealed class ContraptionPower
 	{
 		private readonly Dictionary<ResourceId, int[]> m_oneShotPartAmount = new Dictionary<ResourceId, int[]>();
@@ -142,7 +139,7 @@ namespace RiseAndSwine.Construction
 			return poweredTypeDirectionCount;
 		}
 
-		internal void CountActiveParts(List<BasePart> parts)
+		internal void CountActiveParts(Contraption owner)
 		{
 			foreach (KeyValuePair<ResourceId, int[]> poweredPartCounts in m_poweredPartAmount)
 			{
@@ -152,7 +149,7 @@ namespace RiseAndSwine.Construction
 			{
 				Array.Clear(pushablePartCounts.Value, 0, pushablePartCounts.Value.Length);
 			}
-			foreach (BasePart part in parts)
+			foreach (BasePart part in owner.m_parts)
 			{
 				if (part.CanBeEnabled() && !part.IsEngine())
 				{
@@ -168,11 +165,11 @@ namespace RiseAndSwine.Construction
 			}
 		}
 
-		internal bool SomePoweredPartsEnabled(List<BasePart> parts)
+		internal bool SomePoweredPartsEnabled(Contraption owner)
 		{
-			for (int i = 0; i < parts.Count; i++)
+			for (int i = 0; i < owner.m_parts.Count; i++)
 			{
-				if (parts[i].m_powerConsumption > 0f && parts[i].IsEnabled())
+				if (owner.m_parts[i].m_powerConsumption > 0f && owner.m_parts[i].IsEnabled())
 				{
 					return true;
 				}
@@ -180,14 +177,14 @@ namespace RiseAndSwine.Construction
 			return false;
 		}
 
-		internal bool AllPoweredPartsEnabled(List<BasePart> parts)
+		internal bool AllPoweredPartsEnabled(Contraption owner)
 		{
 			bool hasPoweredPart = false;
-			for (int i = 0; i < parts.Count; i++)
+			for (int i = 0; i < owner.m_parts.Count; i++)
 			{
-				if (parts[i].m_powerConsumption > 0f)
+				if (owner.m_parts[i].m_powerConsumption > 0f)
 				{
-					if (!parts[i].IsEnabled() && parts[i].CanBeEnabled())
+					if (!owner.m_parts[i].IsEnabled() && owner.m_parts[i].CanBeEnabled())
 					{
 						return false;
 					}
@@ -197,11 +194,11 @@ namespace RiseAndSwine.Construction
 			return hasPoweredPart;
 		}
 
-		internal bool AnyPartsEnabled(ResourceId partId, BasePart.Direction direction, List<BasePart> parts)
+		internal bool AnyPartsEnabled(ResourceId partId, BasePart.Direction direction, Contraption owner)
 		{
-			for (int i = 0; i < parts.Count; i++)
+			for (int i = 0; i < owner.m_parts.Count; i++)
 			{
-				if (parts[i].Id == partId && parts[i].EffectDirection() == direction && parts[i].IsEnabled())
+				if (owner.m_parts[i].Id == partId && owner.m_parts[i].EffectDirection() == direction && owner.m_parts[i].IsEnabled())
 				{
 					return true;
 				}
@@ -209,11 +206,11 @@ namespace RiseAndSwine.Construction
 			return false;
 		}
 
-		internal bool AnyPartsEnabled(ResourceId partId, BasePart.PartTier tier, BasePart.Direction direction, List<BasePart> parts)
+		internal bool AnyPartsEnabled(ResourceId partId, BasePart.PartTier tier, BasePart.Direction direction, Contraption owner)
 		{
-			for (int i = 0; i < parts.Count; i++)
+			for (int i = 0; i < owner.m_parts.Count; i++)
 			{
-				if (parts[i].Id == partId && parts[i].m_partTier == tier && parts[i].EffectDirection() == direction && parts[i].IsEnabled())
+				if (owner.m_parts[i].Id == partId && owner.m_parts[i].m_partTier == tier && owner.m_parts[i].EffectDirection() == direction && owner.m_parts[i].IsEnabled())
 				{
 					return true;
 				}
@@ -221,20 +218,20 @@ namespace RiseAndSwine.Construction
 			return false;
 		}
 
-		internal void ActivatePartType(ResourceId partId, BasePart.Direction direction, List<BasePart> parts, BasePart pig)
+		internal void ActivatePartType(ResourceId partId, BasePart.Direction direction, Contraption owner)
 		{
 			if (partId == PartIds.Engine)
 			{
-				ActivateAllPoweredParts(parts);
+				ActivateAllPoweredParts(owner);
 			}
 			else if (partId == PartIds.Balloon || partId == PartIds.Sandbag)
 			{
-				ActivateOnePartOfType(partId, parts, pig);
+				ActivateOnePartOfType(partId, owner);
 			}
 			else
 			{
 				int disabledToggleCount = 0;
-				foreach (BasePart part in parts)
+				foreach (BasePart part in owner.m_parts)
 				{
 					if (part.Id == partId && part.EffectDirection() == direction && !part.IsEnabled() && part.CanBeEnabled() && part.HasOnOffToggle())
 					{
@@ -242,7 +239,7 @@ namespace RiseAndSwine.Construction
 					}
 				}
 				bool startAll = disabledToggleCount > 0;
-				ActivateParts((BasePart part) => part.Id == partId && part.EffectDirection() == direction && (startAll != part.IsEnabled() || !part.HasOnOffToggle()), parts);
+				ActivateParts((BasePart part) => part.Id == partId && part.EffectDirection() == direction && (startAll != part.IsEnabled() || !part.HasOnOffToggle()), owner.m_parts);
 			}
 		}
 
@@ -257,13 +254,13 @@ namespace RiseAndSwine.Construction
 			}
 		}
 
-		internal void ActivateOnePartOfType(ResourceId partId, List<BasePart> parts, BasePart pig)
+		internal void ActivateOnePartOfType(ResourceId partId, Contraption owner)
 		{
 			Vector3 pigComponentCenter = Vector3.zero;
 			float pigComponentPartCount = 0f;
-			foreach (BasePart part in parts)
+			foreach (BasePart part in owner.m_parts)
 			{
-				if (part != null && part.ConnectedComponent == pig.ConnectedComponent)
+				if (part != null && part.ConnectedComponent == owner.m_pig.ConnectedComponent)
 				{
 					pigComponentCenter += part.transform.position;
 					pigComponentPartCount += 1f;
@@ -275,7 +272,7 @@ namespace RiseAndSwine.Construction
 			}
 			float farthestDistance = 0f;
 			BasePart farthestMatchingPart = null;
-			foreach (BasePart candidatePart in parts)
+			foreach (BasePart candidatePart in owner.m_parts)
 			{
 				if (candidatePart && candidatePart.Id == partId)
 				{
@@ -296,10 +293,10 @@ namespace RiseAndSwine.Construction
 			}
 		}
 
-		internal void ActivateAllPoweredParts(List<BasePart> parts)
+		internal void ActivateAllPoweredParts(Contraption owner)
 		{
 			int disabledPoweredPartCount = 0;
-			foreach (BasePart part in parts)
+			foreach (BasePart part in owner.m_parts)
 			{
 				if (part.CanBeEnabled() && !part.IsEnabled() && part.IsPowered())
 				{
@@ -307,7 +304,7 @@ namespace RiseAndSwine.Construction
 				}
 			}
 			bool enablePoweredParts = disabledPoweredPartCount > 0;
-			foreach (BasePart part in parts)
+			foreach (BasePart part in owner.m_parts)
 			{
 				if (part.CanBeEnabled() && part.IsPowered())
 				{
@@ -407,11 +404,11 @@ namespace RiseAndSwine.Construction
 			}
 		}
 
-		internal bool HasPoweredPartsRunning(int componentIndex, List<BasePart> parts)
+		internal bool HasPoweredPartsRunning(int componentIndex, Contraption owner)
 		{
-			for (int i = 0; i < parts.Count; i++)
+			for (int i = 0; i < owner.m_parts.Count; i++)
 			{
-				BasePart part = parts[i];
+				BasePart part = owner.m_parts[i];
 				if (part.ConnectedComponent == componentIndex && part.IsEnabled() && part.IsPowered())
 				{
 					return true;
