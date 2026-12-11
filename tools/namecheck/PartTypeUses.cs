@@ -11,8 +11,8 @@ namespace NameCheck;
 /// is left only where old data or old code is read: the table between the
 /// enum and resource IDs, contraption XML, the types whose serialized fields
 /// still hold the integer (until I2-7b), the parsing of `PartOrder.bytes` and
-/// the app config, SimHost, the cheat menu (`part_MAX`), and the enum
-/// overloads the I2-1b and I2-4 samples compare with their ID versions.
+/// the app config, SimHost, the cheat menu (`part_MAX`) and the enum
+/// overloads of the sandbox part counts it calls.
 /// `known-part-type-uses.txt` lists those files, how many references each
 /// has and why. It is a fixed boundary: a reference in any other file is an
 /// error, no count may grow, and `--update-snapshots` only lowers counts and

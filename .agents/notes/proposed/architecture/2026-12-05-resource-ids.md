@@ -281,6 +281,14 @@ I2-6 落地：`BasePart.PartType` 改名为 `RiseAndSwine.Parts` 下的顶层枚
 - namecheck：按名字找枚举的五处常量并成一个 `PartTypeUses.EnumName`；`gameprogress.txt` 的 `enum BasePart.PartType: X` 用 `--update-snapshots` 重新生成为 `enum LegacyPartType: X`，`{LegacyPartType}` 占位符本来就是这个名字，其他快照没有写类型名。自测补了：边界外的引用（含别名、只在 `#if UNITY_EDITOR` 里、`nameof`）、`--update-snapshots` 遇到边界外的引用和超出的次数时名单不变且照样报错、没写理由的行；另外两个分别叫 `PartType`、`LegacyPartType` 的嵌套枚举不算引用。
 - `ModdingApi.Version` 不变：枚举在 `Assembly-CSharp`，不在模组 API 里。改到了烘焙输入清单里的 `LevelManager.cs`、`PartBox.cs`、`DontUsePartChallenge.cs` 等，`tools/ci/affected.py level-bake` 会选中全量重烘；IL 相同，重烘必须零差异，由本机检查验证。
 
+I2-6b 落地：删掉 I2-6 名单里多出的那一类，即只有样本还在调用的旧枚举重载：`BasePart.BaseType`、`InGameFlightMenu.CombinedTypeForGadgetButtonOrdering`、`CustomizationManager.GetLastUsedPartIndex`、`GameData` 的四个查询（`GetPart`、`GetCustomPart` 两个、`GetCustomPartIndex`）和 `ConstructionUI.FindPartDesc`。游戏代码和模组代码里没有调用方：截图工具、切换屏冒烟、`GameMode`、`LevelManager` 早就先 `LegacyPartIds.ToId(unit.partType)` 再调 ID 版本。样本的期望文件一个字节不改，各样本靠下面的论证（Unity 不在本机跑，由本机检查验证）：
+
+- 逐值样本（`PerValue.txt`）的 `BaseType` 和按钮排序两列，由样本自己做被删重载做的事：`ToId(整数)`（`MAX` 记同一条错误，错误数仍是 7）；没有 ID 的 `Unknown`、`MAX` 原样写值名；其余调 ID 版本，经 `ToInteger` 写出成员名。ID 版本返回的总是表里的行（原 ID、`Balloon`、`Sandbag` 或 `Engine`），行名就是以前枚举值 `ToString()` 的结果（`LegacyPartIdsTestSupport.CheckRows` 核对过）。
+- `GetLastUsedPartIndex`：有 ID 的值本来就走 ID 重载，不变。`MAX` 和未定义的 99（存档操作对照的末尾、进度样本的"枚举重载"一节）读的是 `LastUsed_MAX`、`LastUsed_99`；改走 ID 路径会变成读 `LastUsed_Unknown` 并多记一条错误，所以不能这样改。现在没有游戏代码会读这两个键，被删重载的函数体原样留在样本的 `LastUsedPartIndex` 里（经反射调 `LegacyPartIds.SaveName(LegacyPartType)`，样本文件仍不写枚举名）。
+- I2-4 的参照比较原来是旧重载和 ID 版本分别对照旧线性扫描的冻结副本；现在只剩 `ToId(type)` 之后的 ID 版本对照冻结副本，也就是游戏代码从存储整数出发走的路径，被删重载的函数体正是这一步。`ToId` 对照平表搜索由 `LegacyPartIdsTestSupport.CheckEveryPartType` 负责。`MAX` 的检查只调一次 `ToId`，`MaxLookups` 从 6 改为 1，并核对结果是 `None`。
+- 名单从 20 个文件 44 处减到 15 个文件 32 处（`ConstructionUI`、`GameData`、`InGameFlightMenu`、`BasePart`、`CustomizationManager` 出名单；`BasePart.cs` 里的枚举声明本身不计数）。`GameProgress` 的沙盒零件数枚举重载留着：作弊菜单写 `part_MAX` 要用。
+- Harmony 模组如果 patch 这些公有方法，删掉之后就找不到目标；现在零用户、在发布前，这是改公开 API 的最后窗口，所以不留转调。游戏 API 快照（#547）还没合并，本分支没有可更新的快照；`modding-api.txt` 不涉及（这些类型在 `Assembly-CSharp`）。
+
 ### 落地时要同步的文档
 
 `docs/architecture/modding.md` 的 I2 节和里程碑 3 有几处与本篇不同，I2-2 合并时同步改正：`ResourceId` 不是 `readonly struct`；旧整数和旧名字只在 `LegacyPartIds`，不在 `PartDefinition` 上；I2 的定义在内存里由 `GameData.m_parts` 生成，资产随 I3；装置的 `part` 属性推迟到 I5；注册表在 I2 只有 `Parts`，`Levels`/`Episodes`/`Backgrounds` 随 I3 的定义，没有 `Achievements`；"按 switch 迁移"改成 5 条 if 链；`GameProgress.cs:676-725` 的行号现在是 727–776。另外要写明：`BasePart` 的实例身份可在运行时改写，定义引用不代替它；I3 删除 `.bytes` 和 `ObjectDeserializer` 以 I2-7 合并为前提（同步到[关卡烘焙试点](../../implemented/architecture/2026-12-04-level-baker-pilot.md)的"全量转换"计划）。

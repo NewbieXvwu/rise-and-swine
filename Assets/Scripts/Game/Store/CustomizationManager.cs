@@ -344,13 +344,6 @@ namespace RiseAndSwine.Store
 			return UserSettings.GetInt(SettingsKeys.LastUsedCustomPart(LegacyPartIds.SaveName(part)), 0);
 		}
 
-		// The key of an enum value, for MAX, which has no ID: the save
-		// operation trace of the part samples reads it for every enum value.
-		public static int GetLastUsedPartIndex(LegacyPartType partType)
-		{
-			return UserSettings.GetInt(SettingsKeys.LastUsedCustomPart(LegacyPartIds.SaveName(partType)), 0);
-		}
-
 		public static Action<BasePart> OnPartUnlocked;
 
 		// Without a domain reload, put back what the type initializer set.
