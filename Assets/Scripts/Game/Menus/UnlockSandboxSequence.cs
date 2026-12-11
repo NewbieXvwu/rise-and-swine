@@ -38,6 +38,10 @@ namespace RiseAndSwine.Menus
 					{
 						starSet.gameObject.SetActive(false);
 					}
+					else
+					{
+						Debug.LogError("UnlockSandboxSequence: no StarSet child", this);
+					}
 				}
 				return;
 			}
@@ -63,6 +67,10 @@ namespace RiseAndSwine.Menus
 						if (skullStarSet != null)
 						{
 							skullStarSet.gameObject.SetActive(false);
+						}
+						else
+						{
+							Debug.LogError("UnlockSandboxSequence: no StarSet child", this);
 						}
 					}
 				}

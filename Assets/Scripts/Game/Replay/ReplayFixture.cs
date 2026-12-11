@@ -68,6 +68,14 @@ namespace RiseAndSwine.Replay
 		// crate's slow motion.
 		internal static double? RealTime { get; set; }
 
+#if UNITY_EDITOR
+		// BundleDataObject's Editor source of episode assets, given the bundle,
+		// the asset name and its type: PhysicsReplay sets it when the Editor
+		// loads the domain, and so it outlives Play mode. It returns null where
+		// the asset comes from the bundle.
+		internal static Func<string, string, Type, UnityEngine.Object> EpisodeAsset { get; set; }
+
+#endif
 		internal static bool HasRealTime => RealTime != null;
 		internal static float RealTimeSinceStartup => RealTime is double time ? (float)time : Time.realtimeSinceStartup;
 	}
