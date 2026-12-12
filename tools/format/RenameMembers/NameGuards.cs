@@ -757,8 +757,13 @@ public sealed class NameGuards
 		var uses = Reflection(compilations, root);
 		if (uses.Constants.TryGetValue(rename.Old, out var where))
 			return $"the string \"{rename.Old}\" at {where} may name it (reflection, Invoke, SendMessage or a test)";
+		var declaring = symbol.ContainingType.OriginalDefinition;
+		if (SerializedPath(uses, rename.Old, declaring, newName: false) is { } serializedOld)
+			return serializedOld;
 		if (!probe && uses.Lookups.TryGetValue(rename.New, out where))
 			return $"the string \"{rename.New}\" at {where} looks a member up by the new name";
+		if (!probe && SerializedPath(uses, rename.New, declaring, newName: true) is { } serializedNew)
+			return serializedNew;
 		if (uses.CaseInsensitiveLookups.TryGetValue(rename.Old, out where) || (!probe && uses.CaseInsensitiveLookups.TryGetValue(rename.New, out where)))
 			return $"the reflection call at {where} may ignore case (BindingFlags.IgnoreCase), and its name matches the old or new name in another case";
 		// Each listed site covers one call; a call listed twice in a member is
@@ -780,6 +785,25 @@ public sealed class NameGuards
 				if ((!site.MethodsOnly || symbol is IMethodSymbol) && site.Reach.Any(t => SymbolEqualityComparer.Default.Equals(t, type)))
 					return $"{site.Call} at {site.Where} ({site.Member}) finds members of {symbol.ContainingType.Name} by a name that is not a constant";
 			}
+		}
+		return null;
+	}
+
+	// A SerializedObject path names the member only when the type the path is
+	// resolved against is the member's type or a type derived from it (a
+	// SerializedObject of a subclass serializes the base field too). A path
+	// on another type does not; one whose type the code does not bound keeps
+	// the old refusal.
+	private static string? SerializedPath(ReflectionUses uses, string name, INamedTypeSymbol type, bool newName)
+	{
+		foreach (var path in uses.SerializedPaths.Where(p => p.Name == name))
+		{
+			if (path.Types == null)
+				return $"the serialized property path \"{name}\" at {path.Where} is resolved on a type that cannot be told, "
+					+ (newName ? "so it may find the member under its new name" : "so it may name it");
+			if (path.Types.Any(bound => BaseTypes(bound).Any(t => SymbolEqualityComparer.Default.Equals(t.OriginalDefinition, type))))
+				return $"the serialized property path \"{name}\" at {path.Where} names a field of {type.Name} or a type derived from it"
+					+ (newName ? ", so it would find the member under its new name" : "");
 		}
 		return null;
 	}
