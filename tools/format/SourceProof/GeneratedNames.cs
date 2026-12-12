@@ -52,7 +52,7 @@ internal static class GeneratedNames
 		return Build(assembly.MainModule);
 	}
 
-	// The same for a module already read (and changed in memory, IlMoves).
+	// The same for a module already read, as IlMoves changes it in memory.
 	public static (List<Entry> Types, List<MethodEntry> Methods) Build(ModuleDefinition module)
 	{
 		var entries = new List<Entry>();
