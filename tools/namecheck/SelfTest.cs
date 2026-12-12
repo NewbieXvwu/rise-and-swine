@@ -287,6 +287,51 @@ internal static class SelfTest
 				Restorer(audioOutputFile),
 				"AudioOutput.cs:", "AudioSource.Play bypasses AudioOutput");
 
+			// A test profile ends with TestProfile.Leave, which stops autosave;
+			// restoring only the path left the running game saving (GoalAreaTestSupport).
+			var profileProbe = Path.Combine(fixture, ProbeFolder, "SelfTestProfileProbe.cs");
+			var profileProbeEnd = Path.Combine(fixture, ProbeFolder, "SelfTestProfileProbeEnd.cs");
+			Check(
+				fixture,
+				failures,
+				"bind a test profile and put only its path back",
+				() => File.WriteAllText(profileProbe, "public class SelfTestProfileProbe\n{\n\tprivate string m_previous;\n\n\tpublic void Begin(string directory)\n\t{\n\t\tm_previous = WPFPrefs.TestProfilePath;\n\t\tTestProfile.Use(directory);\n\t}\n\n\tpublic void End()\n\t{\n\t\tWPFPrefs.TestProfilePath = m_previous;\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(profileProbe),
+				"NameCheckProbes/SelfTestProfileProbe.cs:8: SelfTestProfileProbe binds a test profile with TestProfile.Use but never calls TestProfile.Leave",
+				"NameCheckProbes/SelfTestProfileProbe.cs:13: SelfTestProfileProbe calls TestProfile.Use and assigns TestProfilePath itself");
+			Check(
+				fixture,
+				failures,
+				"bind a test profile by its qualified name and assign its path in a nested type next to TestProfile.Leave",
+				() => File.WriteAllText(profileProbe, "public class SelfTestProfileProbe\n{\n\tprivate string m_previous;\n\n\tpublic void Begin(string directory)\n\t{\n\t\tm_previous = WPFPrefs.TestProfilePath;\n\t\tglobal::RiseAndSwine.TestSupport.TestProfile.Use(directory);\n\t}\n\n\tpublic void End()\n\t{\n\t\tTestProfile.Leave(m_previous);\n\t}\n\n\tprivate sealed class Runner\n\t{\n\t\tprivate void Restore(string previous)\n\t\t{\n\t\t\tWPFPrefs.TestProfilePath = previous;\n\t\t}\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(profileProbe),
+				"NameCheckProbes/SelfTestProfileProbe.cs:20: SelfTestProfileProbe calls TestProfile.Use and assigns TestProfilePath itself");
+			// Saves stay with the game: BuildUiSampleTestSupport
+			// saved back the Settings.xml it found, the everyday one when the game
+			// had booted without a test profile.
+			Check(
+				fixture,
+				failures,
+				"bind a test profile and save a settings object itself",
+				() => File.WriteAllText(profileProbe, "public class SelfTestProfileProbe\n{\n\tprivate SettingsData m_settings;\n\n\tpublic void Begin(string directory)\n\t{\n\t\tTestProfile.Use(directory);\n\t\tGameProgress.Save();\n\t}\n\n\tpublic void End(string previous)\n\t{\n\t\tm_settings?.Save();\n\t\tTestProfile.Leave(previous);\n\t\tm_settings.Save();\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(profileProbe),
+				"NameCheckProbes/SelfTestProfileProbe.cs:13: SelfTestProfileProbe calls TestProfile.Use and saves a save object itself",
+				"NameCheckProbes/SelfTestProfileProbe.cs:15: SelfTestProfileProbe calls TestProfile.Use and saves a save object itself");
+			CheckClean(
+				fixture,
+				failures,
+				"bind a test profile in an #if branch of one part of a partial class and save progress and leave it in another file",
+				() =>
+				{
+					File.WriteAllText(profileProbe, "public partial class SelfTestProfileProbe\n{\n\tprivate string m_previous;\n\n#if UNITY_EDITOR\n\tpublic void Begin(string directory)\n\t{\n\t\tm_previous = WPFPrefs.TestProfilePath;\n\t\tTestProfile.Use(directory);\n\t}\n#endif\n}\n", new UTF8Encoding(false));
+					File.WriteAllText(profileProbeEnd, "public partial class SelfTestProfileProbe\n{\n\tpublic void End()\n\t{\n\t\tGameProgress.Save();\n\t\tTestProfile.Leave(m_previous);\n\t}\n}\n", new UTF8Encoding(false));
+				},
+				() =>
+				{
+					File.Delete(profileProbe);
+					File.Delete(profileProbeEnd);
+				});
+
 			// Test code reads no wall clock across a wait: every clock API the
 			// check knows, each spelled out here (not taken from the check's own
 			// tables), by type, alias use, using static and full name, under
@@ -1801,8 +1846,8 @@ internal static class SelfTest
 				"rename a serialized field without FormerlySerializedAs",
 				() => Replace(
 					Script(fixture, "Button.cs"),
-					"private float mouseOverScale = 1.2f;",
-					"private float mouseOverScaleRenamed = 1.2f;"),
+					"private float mouseOverScale = MouseOverScale;",
+					"private float mouseOverScaleRenamed = MouseOverScale;"),
 				Restorer(Script(fixture, "Button.cs")),
 				"Button.mouseOverScale is not a serialized field");
 
