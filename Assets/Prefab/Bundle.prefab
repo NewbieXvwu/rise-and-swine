@@ -57,12 +57,6 @@ MonoBehaviour:
     loadAtStart: 0
   - assetBundleId: Episode_6_Levels
     loadAtStart: 0
-  - assetBundleId: Episode_Race_Levels
-    loadAtStart: 0
-  - assetBundleId: Episode_Sandbox_Levels
-    loadAtStart: 0
-  - assetBundleId: Episode_Sandbox_Levels_2
-    loadAtStart: 0
   - assetBundleId: Audio_Collection
     loadAtStart: 1
   - assetBundleId: Music_Collection

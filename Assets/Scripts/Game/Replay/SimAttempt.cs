@@ -107,10 +107,14 @@ namespace RiseAndSwine.Replay
 			return loader;
 		}
 
-		// The episode bundle, loaded as Loader.LoadLevelAsync loads it.
-		public static IEnumerator LoadBundle(LevelLoader loader)
+		// The level's bundle (its definition's, LevelRegistry.BundleOf), loaded
+		// as Loader.LoadLevelAsync loads it.
+		public static IEnumerator LoadBundle(string level)
 		{
-			string bundle = loader.AssetBundleName;
+			string content = $"Assets/Resources/levels/{level}_loader.prefab";
+			LevelDefinition definition = LevelRegistry.Levels.All.FirstOrDefault(candidate => candidate.Content == content);
+			SimHost.Require(definition != null, $"No level definition has the content {content}.");
+			string bundle = LevelRegistry.BundleOf(definition);
 			if (string.IsNullOrEmpty(bundle))
 			{
 				yield break;
@@ -143,7 +147,7 @@ namespace RiseAndSwine.Replay
 		public static IEnumerator Inventory(string level, Scene staging, Action<JArray> done)
 		{
 			var loader = FindLoader(level);
-			yield return LoadBundle(loader);
+			yield return LoadBundle(level);
 			var scene = SceneManager.CreateScene(loader.SceneName, new CreateSceneParameters(LocalPhysicsMode.Physics3D));
 			SceneManager.SetActiveScene(scene);
 			ReplayFixture.Scene = scene.GetPhysicsScene();
@@ -189,7 +193,7 @@ namespace RiseAndSwine.Replay
 		{
 			PrepareAttempt();
 			var loader = FindLoader(Level);
-			yield return LoadBundle(loader);
+			yield return LoadBundle(Level);
 			// From here on the game's real-time reads follow the frames
 			// (ReplayFixture.RealTime), starting after anything already timed.
 			ReplayFixture.RealTime = Math.Max(1000.0, Time.realtimeSinceStartupAsDouble + 1.0);
@@ -200,11 +204,10 @@ namespace RiseAndSwine.Replay
 			SceneManager.SetActiveScene(Scene);
 			ReplayFixture.Scene = Scene.GetPhysicsScene();
 			Ids.Bind(Scene);
-			// The physics replay's own path: the loader's serialized data source,
-			// which a player reads from the binary data (LevelLoader.DataSource). A
-			// baked level that fails after it began to load leaves nothing.
+			// The physics replay's own path: the loader makes its baked level as
+			// it wakes. A baked level that fails its checks leaves nothing.
 			LevelLoader copy = Object.Instantiate(loader);
-			SimHost.Require(copy.LoadedDataSource != null, $"{Level} loaded nothing (LevelLoader.LoadedDataSource).");
+			SimHost.Require(copy.Loaded, $"{Level} did not load its baked level (LevelLoader.Loaded).");
 			yield return NextFrame();
 
 			Manager = Object.FindAnyObjectByType<LevelManager>();

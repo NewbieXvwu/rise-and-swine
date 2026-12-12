@@ -25,7 +25,7 @@ MonoBehaviour:
   - m_value: rs:race/level_race_03
   - m_value: rs:race/level_race_07
   - m_value: rs:race/level_race_08
-  m_defaultBundle: Episode_Race_Levels
+  m_defaultBundle: 
   m_totalLevelCount: 0
   m_showStarLevelTransition: 0
   m_inFlightMusic:

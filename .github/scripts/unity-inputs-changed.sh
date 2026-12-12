@@ -6,7 +6,7 @@
 # commit had the same Unity inputs as the run before it, so the comparison
 # still starts from the last real build. Only scheduled runs count: a manual
 # run may have built or tested only part of it (linux-unity.yml with only
-# level_parity, say), and taking its commit would let the next scheduled run
+# players=web, say), and taking its commit would let the next scheduled run
 # skip what that run left out.
 #
 # Usage: unity-inputs-changed.sh <workflow file name> <path>...

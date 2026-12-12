@@ -10,6 +10,8 @@ Status: implemented
 
 ## Decision
 
+2026-12-10 起，下文的重烘焙一项随烘焙器删除（[删掉二进制关卡路径](../architecture/2026-12-10-delete-binary-level-path.md)）：合并树的 `affected.py` 不再认识 `level-bake`，旧版脚本按"不需要"处理。
+
 `local-unity-check.sh` 接受一个或多个 PR 号，最后可以跟一个 worktree 路径（非数字参数）。只有一个 PR 时也不再只检出 head，而是把它合并到 detached `origin/main` 上再测（2026-12-04 补充，见下）；和 main 冲突就直接失败，状态里写明冲突的文件，提示先把 main 合进分支；合并因冲突以外的原因跑不起来时，失败状态里是 git 自己的报错（2026-12-05 补充，见下）。
 
 重置和合并放在 [`tools/ci/local-unity-check-worktree.sh`](../../../../tools/ci/local-unity-check-worktree.sh)，由主脚本 `source`，由 [`test_local_unity_check.py`](../../../../tools/ci/test_local_unity_check.py) 在临时 git 仓库里测试（不需要 Unity 和 GitHub）：

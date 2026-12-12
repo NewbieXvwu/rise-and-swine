@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text;
 using RiseAndSwine.Core;
 using RiseAndSwine.Messages;
 using RiseAndSwine.Presentation;
@@ -9,6 +8,13 @@ using UnityEngine;
 
 namespace RiseAndSwine.Levels
 {
+	// A level's loader prefab in Resources (Assets/Resources/levels): the
+	// level's scene name, its singleton spawner and its baked level, which it
+	// makes when LevelStub instantiates it (BakedLevelLoader). Rovio's binary
+	// level data and its reader are gone (I3 step (d)); what is left of the
+	// binary loader here are the steps the baked level repeats record by
+	// record: the copy and its place, a terrain from its section, the record
+	// number and OnDataLoaded.
 	public class LevelLoader : MonoBehaviour
 	{
 		// The level data stores a colour as one RGBA word, a byte per channel from
@@ -45,117 +51,21 @@ namespace RiseAndSwine.Levels
 		internal GameObject ReplaySpawner => m_singletonSpawner;
 #endif
 
-		// Where a level's objects come from. Bytes reads Rovio's binary level data
-		// (m_data) with ObjectDeserializer, as the game always has. Baked
-		// instantiates the level prefab that the Editor level baker made from the
-		// same data (m_bakedLevel, see BakedLevelLoader). Both stay selectable
-		// per level until every level matches (docs/architecture/modding.md, I3).
-		// Loader prefabs store the number: never renumber it.
-		public enum DataSource
-		{
-			Bytes = 0,
-			Baked = 1
-		}
-
-		// The Editor level baker (Assets/Editor/LevelBake) reads a level with this
-		// class's own reader, in edit mode, and saves what it builds. A bake
-		// differs from the game only through this session: it creates the prefab
-		// instances the baker can save, it is told about every record, and no
-		// OnDataLoaded is sent. The game never has one.
-		public interface IBakeSession
-		{
-			// A copy of a template that has no e2dTerrain, at the template's own
-			// place at the scene root, for a record with this data type. (Terrain
-			// templates are copied with Instantiate, as in the game.)
-			GameObject InstantiateTemplate(GameObject template, DataType dataType);
-
-			// A record that only groups others, after it was created and placed,
-			// before its children are read.
-			void ParentRead(int record, GameObject obj, Vector3 position, int childCount);
-
-			// A prefab record, after the reader has finished it: the place the data
-			// gave it, where the record's data (after its type byte) starts and
-			// ends in the level data, and the object's prefab override text that
-			// ObjectDeserializer never reached, or null.
-			void PrefabRead(int record, GameObject obj, GameObject template, DataType dataType, Vector3 position, Vector3 euler, Vector3 localScale, int dataStart, int dataEnd, string unread);
-		}
-
 		// Without a domain reload, put back what the type initializer set.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-#if UNITY_EDITOR
-			EditorDataSourceOverride = null;
-#endif
 			m_isLoadingLevel = false;
 		}
 
-#if UNITY_EDITOR
-		// Tests and screenshot captures load every level from this source instead
-		// of the loader's own setting.
-		public static DataSource? EditorDataSourceOverride { get; set; }
-#endif
-
-		public DataSource ActiveDataSource
-		{
-			get
-			{
-#if UNITY_EDITOR
-				if (EditorDataSourceOverride.HasValue)
-				{
-					return EditorDataSourceOverride.Value;
-				}
-#endif
-				return m_dataSource;
-			}
-		}
-
-		// Where the level's objects came from: Bytes also when it was set to
-		// Baked and its baked level failed before it made anything
-		// (LoadBakedLevel); null until a level has loaded, and when a baked level
-		// failed after it began to make its objects.
-		public DataSource? LoadedDataSource { get; private set; }
-
-		// The level's binary data, its templates and the assets the data refers
-		// to by index, for the level baker.
-		public BundleDataObject LevelData => m_data;
-
-		public IReadOnlyList<GameObject> Prefabs => m_prefabs;
-
-		public IReadOnlyList<UnityEngine.Object> References => m_references;
+		// Whether the level's objects were all made: false until the loader
+		// woke, and when its baked level failed (LoadBakedLevel).
+		public bool Loaded { get; private set; }
 
 		// The level's baked prefab. The loader refers to it directly, so it
-		// reaches a player with the loader, through Resources, whichever source
-		// the loader selects: the templates and assets it refers to are the
-		// loader's own (m_prefabs, m_references), and no asset bundle carries a
-		// second copy of them (see the baked levels in bundles note, I3).
+		// reaches a player with the loader, through Resources; no asset bundle
+		// carries it (see the baked levels in bundles note, I3).
 		public BakedLevel BakedLevel => m_bakedLevel;
-
-		#if UNITY_EDITOR
-		// The level baker refers the loader to the level's baked prefab.
-		public void SetBakedLevel(BakedLevel level)
-		{
-			m_bakedLevel = level;
-		}
-		#endif
-
-#if UNITY_EDITOR || RS_PLAYER_REPLAY
-		// The physics replay's level source check sets the serialized switch on
-		// a copy before it wakes, so the level loads as a loader prefab with this
-		// setting would, in the Editor and in the replay player.
-		public void SetDataSource(DataSource source)
-		{
-			m_dataSource = source;
-		}
-#endif
-
-		public string AssetBundleName
-		{
-			get
-			{
-				return m_data.AssetBundle;
-			}
-		}
 
 		public static bool IsLoadingLevel()
 		{
@@ -170,41 +80,6 @@ namespace RiseAndSwine.Levels
 			}
 		}
 
-		public void SetSceneName(string sceneName)
-		{
-			m_sceneName = sceneName;
-		}
-
-		public void SetSingletonSpawner(GameObject singletonSpawner)
-		{
-			m_singletonSpawner = singletonSpawner;
-		}
-
-		public void AddPrefab(GameObject prefab)
-		{
-			m_prefabs.Add(prefab);
-		}
-
-		public void ClearPrefabs()
-		{
-			m_prefabs.Clear();
-		}
-
-		public void SetReferences(List<UnityEngine.Object> references)
-		{
-			m_references = references;
-		}
-
-		public Dictionary<GameObject, int> GetPrefabMapping()
-		{
-			Dictionary<GameObject, int> dictionary = new Dictionary<GameObject, int>();
-			for (int i = 0; i < m_prefabs.Count; i++)
-			{
-				dictionary[m_prefabs[i]] = i;
-			}
-			return dictionary;
-		}
-
 		private void Awake()
 		{
 			if (m_singletonSpawner)
@@ -212,47 +87,15 @@ namespace RiseAndSwine.Levels
 				Instantiate<GameObject>(m_singletonSpawner);
 			}
 			RenderSettings.ambientLight = Color.white;
-			if (ActiveDataSource == DataSource.Baked)
-			{
-				LoadBakedLevel();
-			}
-			else
-			{
-				LoadBinaryLevel();
-			}
+			LoadBakedLevel();
 			gameObject.SetActive(false);
 		}
 
-		private void LoadBinaryLevel()
-		{
-			TextAsset textAsset = m_data.LoadValue<TextAsset>();
-			using (MemoryStream memoryStream = new MemoryStream(textAsset.bytes, false))
-			{
-				BinaryReader reader = new BinaryReader(memoryStream);
-				m_isLoadingLevel = true;
-				try
-				{
-					ReadLevel(reader);
-				}
-				finally
-				{
-					// A level that fails to load must not leave the flag set: the
-					// next level's LevelManager and Bridges would wait for an
-					// OnDataLoaded that never comes.
-					m_isLoadingLevel = false;
-					CreationKey.RecordBeingLoaded = CreationKey.CreatedAfterLoad;
-				}
-			}
-			LoadedDataSource = DataSource.Bytes;
-			Resources.UnloadAsset(textAsset);
-		}
-
 		// A baked level that is missing or fails BakedLevelLoader's checks
-		// (Validate) has made nothing yet; while both sources exist the level then
-		// loads from its binary data, which it was baked from. One that fails
-		// after it began to make the level's objects stops there with an error:
-		// BakedLevelLoader destroys what it made, but not what their code did to
-		// the rest of the game, and the binary data's objects would do it again.
+		// (Validate) makes nothing. One that fails after it began to make the
+		// level's objects stops there: BakedLevelLoader destroys what it made,
+		// but not what their code did to the rest of the game. Either way the
+		// level stays empty, with an error.
 		private void LoadBakedLevel()
 		{
 			string problem;
@@ -276,72 +119,15 @@ namespace RiseAndSwine.Levels
 			}
 			if (problem == null)
 			{
-				LoadedDataSource = DataSource.Baked;
+				Loaded = true;
 			}
 			else if (started)
 			{
-				Debug.LogError("LevelLoader: " + m_sceneName + " stopped loading its baked level (" + problem + "; rebake it with LevelBaker.BakeAll()). It destroyed what it had made and loads nothing else.");
+				Debug.LogError("LevelLoader: " + m_sceneName + " stopped loading its baked level (" + problem + "). It destroyed what it had made and loads nothing else.");
 			}
 			else
 			{
-				Debug.LogError("LevelLoader: " + m_sceneName + " did not load its baked level (" + problem + "; rebake it with LevelBaker.BakeAll()), so it loads its binary data instead.");
-				LoadBinaryLevel();
-			}
-		}
-
-		// Reads the level data for the Editor level baker, see IBakeSession.
-		public void ReadForBake(byte[] data, IBakeSession session)
-		{
-			m_bake = session;
-			using (MemoryStream memoryStream = new MemoryStream(data, false))
-			{
-				BinaryReader reader = new BinaryReader(memoryStream);
-				m_isLoadingLevel = true;
-				try
-				{
-					ReadLevel(reader);
-				}
-				finally
-				{
-					m_isLoadingLevel = false;
-					CreationKey.RecordBeingLoaded = CreationKey.CreatedAfterLoad;
-					m_bake = null;
-				}
-			}
-		}
-
-		// Reads one terrain record's section of a baked level's terrain data for
-		// the Editor level baker, which reads every section it saved back this
-		// way and compares the terrain with the one ReadForBake built.
-		public GameObject ReadTerrainForBake(int record, GameObject original, string name, Vector3 position, Vector3 euler, Vector3 localScale, BinaryReader data, IReadOnlyList<UnityEngine.Object> references, IBakeSession session)
-		{
-			m_bake = session;
-			try
-			{
-				return LoadPrefabInstance(record, original, name, null, position, euler, localScale, DataType.Terrain, data, references);
-			}
-			finally
-			{
-				CreationKey.RecordBeingLoaded = CreationKey.CreatedAfterLoad;
-				DestroyInactiveTerrainRoot();
-				m_bake = null;
-			}
-		}
-
-		private void ReadLevel(BinaryReader reader)
-		{
-			int objectCount = reader.ReadInt32();
-			m_recordCount = 0;
-			try
-			{
-				for (int i = 0; i < objectCount; i++)
-				{
-					ReadObject(null, reader);
-				}
-			}
-			finally
-			{
-				DestroyInactiveTerrainRoot();
+				Debug.LogError("LevelLoader: " + m_sceneName + " did not load its baked level (" + problem + ") and loads nothing.");
 			}
 		}
 
@@ -354,43 +140,16 @@ namespace RiseAndSwine.Levels
 			}
 		}
 
-		private void ReadObject(GameObject parent, BinaryReader reader)
-		{
-			int record = m_recordCount++;
-			short childCount = reader.ReadInt16();
-			if (childCount == 0)
-			{
-				ReadPrefabInstance(record, parent, reader);
-			}
-			else
-			{
-				ReadParentObject(record, childCount, parent, reader);
-			}
-		}
-
-		private void ReadPrefabInstance(int record, GameObject parent, BinaryReader reader)
-		{
-			string name = reader.ReadString();
-			short index = reader.ReadInt16();
-			GameObject original = m_prefabs[(int)index];
-			Vector3 position = ReadVector3(reader);
-			Vector3 euler = ReadVector3(reader);
-			Vector3 localScale = ReadVector3(reader);
-			DataType dataType = (DataType)reader.ReadByte();
-			LoadPrefabInstance(record, original, name, parent, position, euler, localScale, dataType, reader, m_references);
-		}
-
-		// Makes a prefab record's object: a copy of the template, named and placed
-		// as the data says, then the record's data read from data. A baked level
-		// makes its records without prefab overrides here too (BakedLevelLoader),
-		// so both sources make them with the same calls; references are the assets
-		// a terrain section refers to by index.
+		// Makes a record without prefab overrides (BakedLevelLoader): a copy of the
+		// template, named and placed as the level says, then for a terrain its
+		// section read from data, as the binary loader made every prefab record;
+		// references are the assets a terrain section refers to by index.
 		internal GameObject LoadPrefabInstance(int record, GameObject original, string name, GameObject parent, Vector3 position, Vector3 euler, Vector3 localScale, DataType dataType, BinaryReader data, IReadOnlyList<UnityEngine.Object> references)
 		{
 			// A light or owner made from here on, by the copy or by its code
 			// (its OnDataLoaded included), belongs to this record (CreationKey).
 			CreationKey.RecordBeingLoaded = record;
-			GameObject gameObject = InstantiatePrefabInstance(original, dataType, out List<MeshCollider> disabledColliders);
+			GameObject gameObject = InstantiatePrefabInstance(original, out List<MeshCollider> disabledColliders);
 			gameObject.name = name;
 			if (parent != null)
 			{
@@ -399,7 +158,6 @@ namespace RiseAndSwine.Levels
 			gameObject.transform.position = position;
 			gameObject.transform.rotation = Quaternion.Euler(euler);
 			gameObject.transform.localScale = localScale;
-			int dataStart = m_bake != null ? (int)data.BaseStream.Position : 0;
 			ReadData(record, gameObject, dataType, data, references);
 			if (original.GetComponent<e2dTerrain>() != null)
 			{
@@ -415,20 +173,15 @@ namespace RiseAndSwine.Levels
 					}
 				}
 			}
-			if (m_bake != null)
-			{
-				m_bake.PrefabRead(record, gameObject, original, dataType, position, euler, localScale, dataStart, (int)data.BaseStream.Position, m_unread);
-				m_unread = null;
-			}
 			return gameObject;
 		}
 
-		private GameObject InstantiatePrefabInstance(GameObject original, DataType dataType, out List<MeshCollider> disabledColliders)
+		private GameObject InstantiatePrefabInstance(GameObject original, out List<MeshCollider> disabledColliders)
 		{
 			disabledColliders = null;
 			if (original.GetComponent<e2dTerrain>() == null)
 			{
-				return m_bake == null ? Instantiate<GameObject>(original) : m_bake.InstantiateTemplate(original, dataType);
+				return Instantiate<GameObject>(original);
 			}
 			if (m_inactiveTerrainRoot == null)
 			{
@@ -459,20 +212,8 @@ namespace RiseAndSwine.Levels
 			return instance;
 		}
 
-		private void ReadParentObject(int record, short childCount, GameObject parent, BinaryReader reader)
-		{
-			string name = reader.ReadString();
-			Vector3 position = ReadVector3(reader);
-			GameObject gameObject = CreateGroup(name, parent, position);
-			m_bake?.ParentRead(record, gameObject, position, childCount);
-			for (int i = 0; i < (int)childCount; i++)
-			{
-				ReadObject(gameObject, reader);
-			}
-		}
-
-		// A record that only groups the records after it, as both data sources
-		// create it.
+		// A record that only groups the records after it, as the binary loader
+		// created it.
 		internal static GameObject CreateGroup(string name, GameObject parent, Vector3 position)
 		{
 			GameObject gameObject = new GameObject();
@@ -493,15 +234,6 @@ namespace RiseAndSwine.Levels
 			return result;
 		}
 
-		private Vector3 ReadVector3(BinaryReader reader)
-		{
-			Vector3 result;
-			result.x = reader.ReadSingle();
-			result.y = reader.ReadSingle();
-			result.z = reader.ReadSingle();
-			return result;
-		}
-
 		private Color ReadColor(BinaryReader reader)
 		{
 			uint rgba = reader.ReadUInt32();
@@ -518,16 +250,8 @@ namespace RiseAndSwine.Levels
 			if (dataType == DataType.Terrain)
 			{
 				ReadTerrain(obj, reader, references);
-				MarkTemplate(record, obj);
 			}
-			else if (dataType == DataType.PrefabOverrides)
-			{
-				ReadPrefabOverrides(record, obj, reader);
-			}
-			else
-			{
-				MarkTemplate(record, obj);
-			}
+			MarkTemplate(record, obj);
 		}
 
 		// LevelManager clones its templates in reverse creation order, as the
@@ -545,35 +269,6 @@ namespace RiseAndSwine.Levels
 			{
 				ordered.SetLoaderRecord(record);
 			}
-		}
-
-		private void ReadPrefabOverrides(int record, GameObject obj, BinaryReader reader)
-		{
-			int count = reader.ReadInt32();
-			byte[] buffer = new byte[count];
-			reader.Read(buffer, 0, count);
-			using (MemoryStream memoryStream = new MemoryStream(buffer))
-			{
-				using (StreamReader streamReader = new StreamReader(memoryStream, Encoding.UTF8))
-				{
-					ObjectDeserializer.ObjectReader reader2 = new ObjectDeserializer.ObjectReader(streamReader, m_references);
-					ObjectDeserializer.ReadFile(obj, reader2);
-					if (m_bake != null && streamReader.Peek() >= 0)
-					{
-						m_unread = streamReader.ReadToEnd();
-					}
-				}
-			}
-			MarkTemplate(record, obj);
-			if (m_bake != null)
-			{
-				// The baked level sends this when it is loaded (BakedLevelLoader).
-				return;
-			}
-			// Every component in its order on the object, as SendMessage("OnDataLoaded")
-			// did: level objects (LevelManager among them) finish their setup here,
-			// before the next object is read.
-			MessageDispatch.Send<MonoBehaviour>(obj, SendDataLoaded);
 		}
 
 		internal static void SendDataLoaded(MonoBehaviour behaviour)
@@ -672,22 +367,13 @@ namespace RiseAndSwine.Levels
 				{
 					DestroyImmediate(unusedColliderMesh);
 				}
-				if (m_bake != null)
-				{
-					// Edit mode has no deferred Destroy; the baked level has no
-					// such object either way.
-					DestroyImmediate(colliderObject);
-				}
-				else
-				{
-					Destroy(colliderObject);
-				}
+				Destroy(colliderObject);
 			}
 		}
 
 		// Reads past one terrain section as ReadTerrain reads it, without building
 		// anything, so BakedLevelLoader can check a baked level's terrain data
-		// before it makes the level (and the level baker's checks can break it):
+		// before it makes the level (and BakedLevelChecks can break it):
 		// what the section uses and builds. A section that ends early throws
 		// EndOfStreamException, and a count ReadTerrain cannot use
 		// InvalidDataException; that includes an empty control texture, which
@@ -880,35 +566,14 @@ namespace RiseAndSwine.Levels
 		private GameObject m_singletonSpawner;
 
 		[SerializeField]
-		private List<GameObject> m_prefabs = new List<GameObject>();
-
-		[SerializeField]
-		private List<UnityEngine.Object> m_references = new List<UnityEngine.Object>();
-
-		[SerializeField]
-		private BundleDataObject m_data;
-
-		[SerializeField]
-		private DataSource m_dataSource;
-
-		// Written by the level baker only (LevelBaker.BakeAll).
-		[SerializeField]
 		private BakedLevel m_bakedLevel;
 
 		private static bool m_isLoadingLevel;
 
-		// Records read so far, parents and children alike: the sequence in which this
-		// loader creates the level's objects.
-		private int m_recordCount;
-
 		private GameObject m_inactiveTerrainRoot;
 
-		private IBakeSession m_bake;
-
-		private string m_unread;
-
-		// What follows a prefab record in the level data, as the byte the data
-		// stores. Baked levels store the number too (BakedLevel.Record.Data):
+		// What follows a prefab record in the level data, as the byte Rovio's
+		// binary data stored. Baked levels store the number (BakedLevel.Record.Data):
 		// never renumber it.
 		public enum DataType
 		{
