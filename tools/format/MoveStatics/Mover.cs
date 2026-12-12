@@ -10,9 +10,9 @@ namespace MoveStatics;
 // One project: a compilation and its trees by repository-relative path.
 internal sealed record Project(string Name, CSharpCompilation Compilation, Dictionary<string, SyntaxTree> Trees);
 
-// The plan (tools/format/moves/*.json): a JSON object, not the proof's
-// mapping. The tool writes that mapping with --proof-mapping (the moves with
-// their access, and the reset method it splits), and the proof reads it.
+// The plan (tools/format/moves/*.json): a JSON object, not a proof mapping.
+// The H3g-2 IL proof is pending a static-member rule in the --member-moves
+// plan proof; this tool writes no mapping for it.
 internal sealed class Plan
 {
 	public List<NewType> NewTypes { get; set; } = new();
@@ -96,11 +96,7 @@ internal sealed class Result
 
 	public List<string> Notes { get; } = new();
 
-	// What compare_il.py --member-moves reads: the plan's moves, plus a
-	// removed reset method mapped to the reset it became.
-	public List<(string Assembly, string Old, string New, string? Access)> ProofMapping { get; } = new();
-
-	// Methods the proof reports as changed, by design.
+	// Members the proof will report as changed, by design.
 	public List<string> ExpectedDifferences { get; } = new();
 
 	public Dictionary<string, int> SitesByMember { get; } = new(StringComparer.Ordinal);
@@ -333,8 +329,6 @@ internal static class Mover
 					{
 						Change(file, Removal(group.Key), "");
 						var first = moves[group.First().Field].NewTypeName;
-						var oldId = DocumentationCommentId.CreateDeclarationId(model.GetDeclaredSymbol(group.Key)!)!;
-						result.ProofMapping.Add((project.Name, oldId, $"M:{first}.{group.Key.Identifier.ValueText}", null));
 						result.ExpectedDifferences.Add($"{first}.{group.Key.Identifier.ValueText}: the reset of {group.Key.Identifier.ValueText} with only the statements of the fields that moved to {first}");
 						foreach (var other in group.Select(r => moves[r.Field].NewTypeName).Distinct().Where(t => t != first))
 						{
@@ -349,10 +343,6 @@ internal static class Mover
 			return result;
 		}
 
-		foreach (var entry in plan.Moves)
-		{
-			result.ProofMapping.Add((entry.Assembly, entry.Old, entry.New, entry.Access));
-		}
 		foreach (var (file, list) in changes)
 		{
 			var original = SourceText.From(readFile(file));

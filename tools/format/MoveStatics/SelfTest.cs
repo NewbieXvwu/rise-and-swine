@@ -223,8 +223,6 @@ internal static class SelfTest
 			&& base_.Contains("public static int Stays() => 1;", StringComparison.Ordinal) && !base_.Contains("Dead", StringComparison.Ordinal)
 			&& base_.Contains("public int Instance() => 2;", StringComparison.Ordinal),
 			"Base.cs keeps only what stays, and the emptied reset is gone");
-		Expect(result.ProofMapping.Any(m => m.Old == "M:Game.Core.Base.ResetStatics" && m.New == "M:Game.Core.Scene.ResetStatics")
-			&& result.ProofMapping.Count == plan.Moves.Count + 1, "the proof mapping has every move and the reset");
 		Expect(result.ExpectedDifferences.Count == 4 && result.ExpectedDifferences.Any(d => d.StartsWith("Game.Play.User.Use()", StringComparison.Ordinal)),
 			"the two reset methods, the deleted member and the reflection are the expected IL differences: " + string.Join(" | ", result.ExpectedDifferences));
 

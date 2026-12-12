@@ -1,5 +1,4 @@
 using System.Text;
-using System.Text.Json;
 using FormatShared;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -10,17 +9,14 @@ namespace MoveStatics;
 // plan (tools/format/moves/*.json; Mover says what it does and refuses).
 //
 //   MoveStatics --root REPO --plan PLAN [--inputs SNAPSHOT | --unity-project DIR] [--files-from LIST]
-//               [--proof-mapping OUT] [--write] [FILE...]
+//               [--write] [FILE...]
 //   MoveStatics --self-test
 //
 // Each Editor response file of the compile-input snapshot makes one
 // assembly (Workspace); one that does not compile stops the tool. Only the
 // files listed (the first-party ones) are edited. Before anything is written,
 // every assembly is built again from the edited sources (Pipeline.Verify).
-// Without --write it prints what it would do. --proof-mapping writes the
-// mapping compare_il.py --member-moves reads (the plan's moves, the access
-// they give and the reset method's mapping); pass that file to the proof, not
-// the plan.
+// Without --write it prints what it would do.
 //
 // Limits: only the Editor's define set is compiled, so a use in a branch only
 // a player compiles is neither rewritten nor counted (compile-check.py finds
@@ -44,7 +40,7 @@ internal static class Program
 	{
 		if (args.Length == 1 && args[0] == "--self-test")
 			return SelfTest.Run();
-		string? root = null, unityProject = null, inputs = null, planPath = null, proofMapping = null;
+		string? root = null, unityProject = null, inputs = null, planPath = null;
 		var files = new HashSet<string>(StringComparer.Ordinal);
 		var write = false;
 		for (var i = 0; i < args.Length; i++)
@@ -56,7 +52,6 @@ internal static class Program
 				case "--unity-project": unityProject = Path.GetFullPath(Next()); break;
 				case "--inputs": inputs = Next(); break;
 				case "--plan": planPath = Next(); break;
-				case "--proof-mapping": proofMapping = Next(); break;
 				case "--write": write = true; break;
 				case "--files-from": files.UnionWith(File.ReadAllLines(Next()).Where(l => l.Length > 0)); break;
 				default:
@@ -68,7 +63,7 @@ internal static class Program
 		}
 		if (root == null || planPath == null || files.Count == 0)
 		{
-			Console.Error.WriteLine("usage: MoveStatics --root REPO --plan PLAN [--inputs SNAPSHOT | --unity-project DIR] [--files-from LIST] [--proof-mapping OUT] [--write] [FILE...]");
+			Console.Error.WriteLine("usage: MoveStatics --root REPO --plan PLAN [--inputs SNAPSHOT | --unity-project DIR] [--files-from LIST] [--write] [FILE...]");
 			return 2;
 		}
 		unityProject ??= CompileInputs.Resolve(inputs)
@@ -95,11 +90,8 @@ internal static class Program
 			Console.WriteLine("Nothing was written.");
 			return 1;
 		}
-		if (proofMapping != null)
-		{
-			File.WriteAllText(proofMapping, JsonSerializer.Serialize(result.ProofMapping.Select(m => new { assembly = m.Assembly, old = m.Old, @new = m.New, access = m.Access }),
-				new JsonSerializerOptions { WriteIndented = true, DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull }) + "\n");
-		}
+		// The H3g-2 IL proof is pending a static-member rule in the
+		// --member-moves plan proof; it will plug in here, reading this plan.
 		if (!write)
 		{
 			Console.WriteLine("Dry run: nothing was written (--write writes).");

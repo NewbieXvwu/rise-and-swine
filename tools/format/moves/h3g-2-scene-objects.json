@@ -1,6 +1,6 @@
 // H3g-2 (the H3g class-split note): the static accessors of WPFMonoBehaviour
-// move out of the base class. Input of tools/format/MoveStatics; its "moves"
-// are also the mapping of compare_il.py --member-moves.
+// move out of the base class. Input of tools/format/MoveStatics; the IL proof
+// is pending a static-member rule in compare_il.py --member-moves.
 {
   "newTypes": [
     {
