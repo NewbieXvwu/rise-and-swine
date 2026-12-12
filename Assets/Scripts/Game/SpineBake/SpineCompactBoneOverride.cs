@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.SpineBake
 {
@@ -19,6 +20,9 @@ namespace RiseAndSwine.SpineBake
 		public bool Scale;
 		[Range(0f, 1f)] public float Alpha = 1f;
 		public Transform ParentReference;
-		public bool FlipX;
+		[FormerlySerializedAs("FlipX")]
+		[SerializeField]
+		private bool m_flipX;
+		public bool FlipX => m_flipX;
 	}
 }

@@ -1,0 +1,22 @@
+[
+  { "assembly": "Assembly-CSharp", "member": "M:RiseAndSwine.Saves.GameProgress.GetLastKnownVersionString", "new": "LastKnownVersionString", "becomes": "getter" },
+  { "assembly": "Assembly-CSharp", "member": "M:RiseAndSwine.Saves.GameProgress.GetInstallVersionString", "new": "InstallVersionString", "becomes": "getter" },
+  { "assembly": "Assembly-CSharp", "member": "M:RiseAndSwine.Saves.GameProgress.HasStarterPack", "new": "StarterPack", "becomes": "getter" },
+  { "assembly": "Assembly-CSharp", "member": "M:RiseAndSwine.Saves.GameProgress.SetStarterPack(System.Boolean)", "new": "StarterPack", "becomes": "setter" },
+  { "assembly": "Assembly-CSharp", "member": "M:RiseAndSwine.Saves.GameProgress.GetDoubleRewardStartTime", "new": "DoubleRewardStartTime", "becomes": "getter" },
+  { "assembly": "Assembly-CSharp", "member": "M:RiseAndSwine.Saves.GameProgress.SetDoubleRewardStartTime(System.Int32)", "new": "DoubleRewardStartTime", "becomes": "setter" },
+  { "assembly": "Assembly-CSharp", "member": "M:RiseAndSwine.Saves.GameProgress.IsDoubleRewardCooldownActive", "new": "IsDoubleRewardCooldownActive", "becomes": "getter" },
+  { "assembly": "Assembly-CSharp", "member": "M:RiseAndSwine.Saves.GameProgress.IsExtraCoinsCooldownActive", "new": "IsExtraCoinsCooldownActive", "becomes": "getter" },
+  { "assembly": "Assembly-CSharp", "member": "M:RiseAndSwine.Saves.PlayerLevelRequirement.GetConfigKey", "new": "ConfigKey", "becomes": "getter" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Saves.PlayerLevelRequirement.OnUnlock", "new": "OnUnlock", "becomes": "property", "field": "m_onUnlock" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.SpineBake.SpineBakedRenderer.SlotName", "new": "m_slotName", "becomes": "private", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.SpineBake.SpineBakedRenderer.Skin", "new": "Skin", "becomes": "property", "field": "m_skin", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.SpineBake.SpineBakedRenderer.BonePath", "new": "BonePath", "becomes": "property", "field": "m_bonePath", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.SpineBake.SpineBakedRenderer.MeshIndex", "new": "MeshIndex", "becomes": "property", "field": "m_meshIndex", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.SpineBake.SpineBakedRenderer.SetupEnabled", "new": "SetupEnabled", "becomes": "property", "field": "m_setupEnabled", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.SpineBake.SpineBakedRenderer.SlotColor", "new": "SlotColor", "becomes": "property", "field": "m_slotColor", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.SpineBake.SpineBakedRenderer.AttachmentColor", "new": "AttachmentColor", "becomes": "property", "field": "m_attachmentColor", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.SpineBake.SpineCompactBoneOverride.FlipX", "new": "FlipX", "becomes": "property", "field": "m_flipX", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.SpineBake.SpineCompactSpecialBone.ShearX", "new": "m_shearX", "becomes": "private", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.SpineBake.SpineCompactSpecialBone.ShearY", "new": "m_shearY", "becomes": "private", "formerlySerializedAs": true }
+]
