@@ -170,16 +170,8 @@ case "$1 $2 $3" in
     "command test run")
         # A request the Editor refuses (FAKE_REFUSE_RUN names its worktree).
         if [[ "${FAKE_REFUSE_RUN:-}" == "$proj" ]]; then echo '{"success":false,"errors":[{"code":"BUSY"}]}'; exit 6; fi
-        # Only the requests for one named [Explicit] test (the parity check).
-        if [[ "${FAKE_REFUSE_NAMED:-}" == "$proj" && " $* " == *" --include-explicit "* ]]; then echo '{"success":false,"errors":[{"code":"BUSY"}]}'; exit 6; fi
         mkdir -p "$(dirname "$status_file")"
-        # Or completes it having run no test (FAKE_NAMED_ZERO names its
-        # worktree), and with a failed parity test (FAKE_NAMED_FAILS).
-        if [[ "${FAKE_NAMED_ZERO:-}" == "$proj" && " $* " == *" --include-explicit "* ]]; then
-            echo '{"status":"completed","summary":{"total":0,"passed":0,"failed":0,"skipped":0,"inconclusive":0},"results":[]}' >"$status_file"
-        elif [[ "${FAKE_NAMED_FAILS:-}" == "$proj" && " $* " == *" --include-explicit "* ]]; then
-            echo '{"status":"completed","summary":{"total":1,"passed":0,"failed":1,"skipped":0,"inconclusive":0},"results":[{"fullName":"PhysicsReplayTests.BakedLevelsMatchBytes","status":"Failed","duration":0.1}]}' >"$status_file"
-        elif [[ "$(mode "$@")" == playmode && -n "$FAKE_PLAYMODE_ZERO" ]]; then
+        if [[ "$(mode "$@")" == playmode && -n "$FAKE_PLAYMODE_ZERO" ]]; then
             # What Pipeline answers when its filter selects nothing.
             echo '{"status":"completed","summary":{"total":0,"passed":0,"failed":0,"skipped":0,"inconclusive":0},"results":[]}' >"$status_file"
         elif [[ "$(mode "$@")" == playmode && -n "$FAKE_PLAYMODE_SKIPPED" ]]; then
@@ -1067,7 +1059,7 @@ class EditorExitTests(unittest.TestCase):
         self.assertEqual(code, 0, "\n".join(lines))
         self.assertIn("its half runs here", "\n".join(lines))
         self.assertIn((self.project, "C.ReplayTest"), self.ran())
-        self.assertIn("build target is unknown: the trees and level inputs that passed are not recorded", "\n".join(lines))
+        self.assertIn("build target is unknown: the trees that passed are not recorded", "\n".join(lines))
 
     def test_a_second_worktree_that_did_not_recompile_has_its_half_run_here(self):
         # GPT-6.2-sol's review of #509: an Editor that refused the recompile
@@ -1249,42 +1241,6 @@ class EditorExitTests(unittest.TestCase):
         self.assertEqual(code, 0, "\n".join(lines))
         self.assertIn("The second worktree gave no result", "\n".join(lines))
         self.assertIn((self.project, "C.ReplayTest"), self.ran())
-
-    def test_a_parity_request_the_second_worktree_refuses_is_no_test_failure(self):
-        # GPT-6.2-sol's review of #509: BUSY for the parity request was taken
-        # as a failed parity check.
-        int2 = self.second_worktree()
-        result = os.path.join(self.root, "part.result")
-        run = subprocess.run(["bash", CHECK, "--part", self.base, int2], env=dict(
-            self.env, FAKE_REFUSE_NAMED=int2, LOCAL_UNITY_CHECK_PART_PARITY="yes", LOCAL_UNITY_CHECK_PART_TARGET="StandaloneOSX",
-            LOCAL_UNITY_CHECK_PART_RESULT=result), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120)
-        self.assertEqual(run.returncode, 1, run.stdout)
-        with open(result, encoding="utf-8") as f:
-            fields = f.read().rstrip("\n").split("\t")
-        self.assertEqual((fields[0], fields[2]), ("failure", "setup"), fields)
-        # A test that ran and failed (a replay here) is the PRs' failure.
-        run = subprocess.run(["bash", CHECK, "--part", self.base, int2], env=dict(
-            self.env, FAKE_FAIL_REPLAY=int2, LOCAL_UNITY_CHECK_PART_TARGET="StandaloneOSX",
-            LOCAL_UNITY_CHECK_PART_RESULT=result), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120)
-        with open(result, encoding="utf-8") as f:
-            fields = f.read().rstrip("\n").split("\t")
-        self.assertEqual((fields[0], fields[2], fields[3]), ("failure", "tests", self.git(int2, "rev-parse", self.base + "^{tree}")), fields)
-
-    def test_a_parity_request_that_runs_no_test_in_the_second_worktree_is_no_test_failure(self):
-        # GPT-6.2-sol's review of #509 (round 3): "completed" with no test
-        # run is no result either; the parity test failing is one.
-        int2 = self.second_worktree()
-        result = os.path.join(self.root, "part.result")
-        for switch, second in (("FAKE_NAMED_ZERO", "setup"), ("FAKE_NAMED_FAILS", "tests")):
-            with self.subTest(switch):
-                run = subprocess.run(["bash", CHECK, "--part", self.base, int2], env=dict(
-                    self.env, LOCAL_UNITY_CHECK_PART_PARITY="yes", LOCAL_UNITY_CHECK_PART_TARGET="StandaloneOSX",
-                    LOCAL_UNITY_CHECK_PART_RESULT=result, **{switch: int2}),
-                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120)
-                self.assertEqual(run.returncode, 1, run.stdout)
-                with open(result, encoding="utf-8") as f:
-                    fields = f.read().rstrip("\n").split("\t")
-                self.assertEqual((fields[0], fields[2]), ("failure", second), fields)
 
     def test_a_second_worktree_held_by_someone_else_has_its_half_run_here(self):
         int2 = self.second_worktree()

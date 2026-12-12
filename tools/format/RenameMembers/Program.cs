@@ -21,8 +21,7 @@ namespace RenameMembers;
 //
 // `list` prints the members declared in the given files that a batch may
 // rename, as a JSON array in the mapping format with "new" empty, with
-// "formerlySerializedAs" and "levelDataName" set where Unity or level data
-// needs them, and a "note" (which the mapping reader ignores) on each member
+// "formerlySerializedAs" set where Unity needs it, and a "note" (which the mapping reader ignores) on each member
 // the tool would refuse whatever its new name. `apply` checks every rename in
 // the mapping and, with --write and only if none is refused, edits the files.
 // Before anything else both run tools/namecheck, which must pass, to learn
@@ -276,11 +275,10 @@ internal static class Program
 						|| (!guards.AllowPublic && symbol.DeclaredAccessibility is not (Accessibility.Private or Accessibility.Internal or Accessibility.ProtectedAndInternal)))
 						continue;
 					var serialized = symbol is IFieldSymbol field && NameGuards.IsUnitySerialized(field);
-					var level = symbol is IFieldSymbol or IPropertySymbol && guards.LevelDataNames(symbol, compilations);
-					var entry = new MemberRename(project.Name, symbol.GetDocumentationCommentId()!, "", serialized, level);
+					var entry = new MemberRename(project.Name, symbol.GetDocumentationCommentId()!, "", serialized);
 					var note = MemberRenamer.CheckMember(compilations, entry, out _)
 						?? guards.Check(entry with { New = entry.Old + "\u0001" }, symbol, compilations, root, probe: true);
-					entries.Add(new ListedMember(entry.Assembly, entry.Member, "", serialized, level, note));
+					entries.Add(new ListedMember(entry.Assembly, entry.Member, "", serialized, note));
 				}
 			}
 		}
@@ -295,7 +293,7 @@ internal static class Program
 	}
 
 	// A member as `list` prints it; Note says why it would be refused.
-	private sealed record ListedMember(string Assembly, string Member, string New, bool FormerlySerializedAs, bool LevelDataName, string? Note);
+	private sealed record ListedMember(string Assembly, string Member, string New, bool FormerlySerializedAs, string? Note);
 
 	// One project per Editor response file, with the sources read from the
 	// repository, and the unlisted files added to their assemblies'.

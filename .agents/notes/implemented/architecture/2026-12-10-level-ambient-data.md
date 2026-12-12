@@ -20,7 +20,7 @@ Status: implemented
 - 为什么编辑模式读出来的场景等于游戏里探测时的场景：`GameObject.Find` 匹配任何已加载场景里激活且同名的对象；探测时加载着的是关卡记录、`LevelStub`（回放里没有）和单例。全项目只有关卡选择场景和主菜单里有这些名字的对象，进关时它们已被卸载；没有代码把对象命名成这些名字；关卡代码在探测前造出来的对象（例如 `PositionSerializer` 的副本）都叫 `<名字>(Clone)`；关卡数据不设 GameObject 的激活状态（`ObjectDeserializer` 只处理 `Behaviour.m_Enabled`），所以记录的激活状态就是模板的。
 - `Assets/Tests/LevelData/LevelAmbientTests.cs`（EditMode，每次 Unity 检查都跑）通过反射调用 `CheckStored`，任何一关的存值与原规则不同就失败。277 关全读一遍约 3.3 秒。它在活动场景是无标题场景时（批处理 Editor、测试运行器）直接读进去、只销毁新加的根对象；活动场景是已保存场景时另开一个附加的临时场景。不能用 `NewSceneMode.Single`：它会卸载没人引用的资产，刚加载的定义会变成假 null（第一次写入就因此失败）。
 - `tools/namecheck` 的 `expected/level-definitions.txt` 每行多一列 `ambient=`，不开 Unity 也能看出谁改了环境音。
-- 判据读的是 `.bytes`，所以烘焙笔记的第 (d) 步删 `.bytes` 时连同 `LevelAmbientData` 和这条测试一起删，此后定义就是唯一来源，由上面的快照守着。
+- 判据读的是 `.bytes`，所以烘焙笔记的第 (d) 步删 `.bytes` 时连同 `LevelAmbientData` 和这条测试一起删了（#532），此后定义就是唯一来源，由上面的快照守着。
 
 ## Alternatives considered
 
@@ -36,8 +36,8 @@ Status: implemented
 
 ## Verification
 
-- 集成 Editor（批处理，`editor_lock.py` 下，2026-12-10）：`LevelAmbientData.DryRun()` 277 关 0 个问题；`Write()` 后 `CheckStored()` 全部相等；Unity 写出的 245 个定义资产的差异只有新增的一行 `m_ambient: <n>`，其余 32 个值为 0 的资产 Unity 没有重写，手工补了同样的一行 `m_ambient: 0`（由 namecheck 快照与 `LevelAmbientTests` 兜住）。
+- 集成 Editor（批处理，`editor_lock.py` 下，2026-12-10）：`LevelAmbientData.DryRun()` 277 关 0 个问题；`Write()` 后 `CheckStored()` 全部相等；Unity 写出的 245 个定义资产的差异只有新增的一行 `m_ambient: <n>`，其余 32 个值为 0 的资产 Unity 没有重写，手工补了同样的一行 `m_ambient: 0`（由 namecheck 的 `level-definitions.txt` 快照兜住）。
 - EditMode：写入数据后 `RiseAndSwine.LevelDataTests` 7/7（含 `LevelAmbientTests`）；写入数据前同一份代码上 `RiseAndSwine.PartTests` 13/13、`RiseAndSwine.Tests.NameGuards` 31/31、`RiseAndSwine.LevelBakeTests` 4/4（数据只多一个字段，这三组不读它）。
 - 本地没跑：PlayMode 冒烟、回放和截图对比，由合并队列的本地 Unity 检查跑。
 
-相关：[关卡与章节定义](../../proposed/architecture/2026-12-09-level-and-episode-definitions.md)（`LevelDefinition` 的字段）、[烘焙关卡进 player](../../proposed/architecture/2026-12-05-baked-levels-in-bundles.md)（第 (d) 步删 `.bytes`）。
+相关：[关卡与章节定义](2026-12-09-level-and-episode-definitions.md)（`LevelDefinition` 的字段）、[烘焙关卡进 player](../../proposed/architecture/2026-12-05-baked-levels-in-bundles.md)（第 (d) 步删 `.bytes`）。

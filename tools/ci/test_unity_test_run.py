@@ -99,14 +99,14 @@ fi
 exit 2
 """
 
-PREVIOUS_REBAKE = {
+PREVIOUS_RUN = {
     "status": "completed",
     "duration": 87.28,
     "summary": {"total": 1, "passed": 1, "failed": 0, "skipped": 0, "inconclusive": 0},
-    "results": [{"fullName": "LevelBakeTests.RebakingEveryLevelChangesNoFile", "status": "Passed"}],
+    "results": [{"fullName": "PhysicsReplayTests.Strict", "status": "Passed"}],
 }
 
-PARITY = "PhysicsReplayTests.BakedLevelsMatchBytes"
+NAMED = "PhysicsReplayTests.Statistical"
 
 
 def completed(*results):
@@ -134,8 +134,8 @@ class NamedTestTests(unittest.TestCase):
         self.path = bin_dir + os.pathsep + os.environ.get("PATH", "")
         self.lock = os.path.join(self.root, "rs-local-check.flock")
         self.tag = "%09d" % random.randrange(10 ** 9)
-        # The previous run in the Editor: the full rebake, passed.
-        self.write_status(PREVIOUS_REBAKE)
+        # The previous run in the Editor: another test, passed.
+        self.write_status(PREVIOUS_RUN)
         # The Editor: a process with the project open (editor_gone).
         self.editor = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(300)",
                                         "-batchmode", "-projectPath", self.project])
@@ -206,36 +206,36 @@ class NamedTestTests(unittest.TestCase):
         return result.stdout.strip().splitlines()[-1]
 
     def test_a_request_that_never_starts_does_not_pass_on_the_last_run(self):
-        # The failure GPT's review found: the parity run is refused, and the
-        # rebake's completed, passed status is still in the Editor.
-        outcome = self.run_named(PARITY, run_exit=6)
-        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.BakedLevelsMatchBytes did not finish: not started"), outcome)
+        # The failure GPT's review found: the named run is refused, and an
+        # earlier run's completed, passed status is still in the Editor.
+        outcome = self.run_named(NAMED, run_exit=6)
+        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.Statistical did not finish: not started"), outcome)
         self.assertIn("No Pipeline instance", outcome)
 
     def test_a_started_request_that_never_reports_does_not_pass(self):
-        outcome = self.run_named(PARITY, run_exit=0, run_status=None)
-        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.BakedLevelsMatchBytes did not finish"), outcome)
+        outcome = self.run_named(NAMED, run_exit=0, run_status=None)
+        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.Statistical did not finish"), outcome)
 
     def test_a_status_of_another_test_does_not_pass(self):
-        outcome = self.run_named(PARITY, run_status=PREVIOUS_REBAKE)
+        outcome = self.run_named(NAMED, run_status=PREVIOUS_RUN)
         self.assertTrue(outcome.startswith("FAILED: the run was not one passing"), outcome)
 
     def test_an_empty_run_does_not_pass(self):
         # An [Explicit] test the filter did not select runs nothing.
-        outcome = self.run_named(PARITY, run_status=completed())
+        outcome = self.run_named(NAMED, run_status=completed())
         self.assertTrue(outcome.startswith("FAILED: the run was not one passing"), outcome)
 
     def test_a_failed_run_does_not_pass(self):
-        outcome = self.run_named(PARITY, run_status=completed((PARITY, "Failed")))
+        outcome = self.run_named(NAMED, run_status=completed((NAMED, "Failed")))
         self.assertTrue(outcome.startswith("FAILED"), outcome)
 
     def test_a_skipped_run_does_not_pass(self):
-        outcome = self.run_named(PARITY, run_status=completed((PARITY, "Skipped")))
+        outcome = self.run_named(NAMED, run_status=completed((NAMED, "Skipped")))
         self.assertTrue(outcome.startswith("FAILED"), outcome)
 
     def test_a_check_without_the_lock_cannot_request(self):
-        outcome = self.run_named(PARITY, run_status=completed((PARITY, "Passed")), take_lock=False)
-        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.BakedLevelsMatchBytes did not finish: not started"), outcome)
+        outcome = self.run_named(NAMED, run_status=completed((NAMED, "Passed")), take_lock=False)
+        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.Statistical did not finish: not started"), outcome)
         self.assertIn("does not run under the integration Editor's lock", outcome)
         self.assertFalse(os.path.exists(os.path.join(self.project, "requests.txt")))
 
@@ -246,14 +246,14 @@ class NamedTestTests(unittest.TestCase):
         # RS_EDITOR_LOCK_HELD counts for nothing) makes no request, and the
         # first check's status stays as it is.
         owner = self.hold_lock_elsewhere()
-        first = completed((PARITY, "Passed"))
+        first = completed((NAMED, "Passed"))
         self.write_status(first)
         script = (
             f'source "{HELPER}"\n'
             'target=(--project-path "$FAKE_PROJECT" --no-banner)\n'
             'project="$FAKE_PROJECT"\n'
-            f'run_named_test {PARITY}; state="$test_state"\n'
-            f'why="$(named_test_passed "$state" {PARITY})" && echo PASSED || echo "FAILED: $why"\n'
+            f'run_named_test {NAMED}; state="$test_state"\n'
+            f'why="$(named_test_passed "$state" {NAMED})" && echo PASSED || echo "FAILED: $why"\n'
         )
         env = self.env(FAKE_RUN_EXIT="0", FAKE_RUN_STATUS="")
         env["RS_EDITOR_LOCK_HELD"] = f"{self.lock}:{owner.pid}"
@@ -296,8 +296,8 @@ class NamedTestTests(unittest.TestCase):
 
     def test_an_error_ends_the_wait_at_once(self):
         start = time.monotonic()
-        outcome = self.run_named(PARITY, run_status={"status": "error", "message": "Compilation failed"}, poll_limit="720")
-        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.BakedLevelsMatchBytes did not finish: error (Compilation failed)"), outcome)
+        outcome = self.run_named(NAMED, run_status={"status": "error", "message": "Compilation failed"}, poll_limit="720")
+        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.Statistical did not finish: error (Compilation failed)"), outcome)
         with open(os.path.join(self.project, "polls.txt"), encoding="utf-8") as f:
             self.assertEqual(len(f.read().split()), 1)
         self.assertLess(time.monotonic() - start, 30)
@@ -305,22 +305,22 @@ class NamedTestTests(unittest.TestCase):
     def test_the_first_polls_come_sooner_and_are_not_counted_in_the_limit(self):
         # A request that never reports is polled for the quick polls and then
         # the limit, no more.
-        outcome = self.run_named(PARITY, run_status=None, poll_limit="3", fast_polls="4")
+        outcome = self.run_named(NAMED, run_status=None, poll_limit="3", fast_polls="4")
         self.assertTrue(outcome.startswith("FAILED"), outcome)
         with open(os.path.join(self.project, "polls.txt"), encoding="utf-8") as f:
             self.assertEqual(len(f.read().split()), 7)
 
     def test_a_cancelled_run_ends_the_wait_at_once(self):
-        outcome = self.run_named(PARITY, run_status={"status": "cancelled"}, poll_limit="720")
-        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.BakedLevelsMatchBytes did not finish: cancelled"), outcome)
+        outcome = self.run_named(NAMED, run_status={"status": "cancelled"}, poll_limit="720")
+        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.Statistical did not finish: cancelled"), outcome)
         with open(os.path.join(self.project, "polls.txt"), encoding="utf-8") as f:
             self.assertEqual(len(f.read().split()), 1)
 
     def test_the_named_test_passing_passes(self):
-        self.assertEqual(self.run_named(PARITY, run_status=completed((PARITY, "Passed"))), "PASSED")
+        self.assertEqual(self.run_named(NAMED, run_status=completed((NAMED, "Passed"))), "PASSED")
         with open(os.path.join(self.project, "requests.txt"), encoding="utf-8") as f:
             request = f.read()
-        self.assertIn(f"--filter {PARITY} --include-explicit true", request)
+        self.assertIn(f"--filter {NAMED} --include-explicit true", request)
 
 
     def test_an_editor_that_exits_ends_the_wait_at_once(self):
@@ -328,17 +328,17 @@ class NamedTestTests(unittest.TestCase):
         # "running", and the check polled it for 1 h 50 min.
         self.editor_exits()
         start = time.monotonic()
-        outcome = self.run_named(PARITY, run_status={"status": "running"}, poll_limit="720")
-        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.BakedLevelsMatchBytes did not finish: editor exited"), outcome)
+        outcome = self.run_named(NAMED, run_status={"status": "running"}, poll_limit="720")
+        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.Statistical did not finish: editor exited"), outcome)
         self.assertIn("no Editor has", outcome)
         self.assertEqual(self.polls(), 1)
         self.assertLess(time.monotonic() - start, 30)
 
     def test_a_live_editor_that_never_finishes_is_waited_for_until_the_time_limit(self):
         start = time.monotonic()
-        outcome = self.run_named(PARITY, run_status={"status": "running"}, poll_limit="100000",
+        outcome = self.run_named(NAMED, run_status={"status": "running"}, poll_limit="100000",
                                  UNITY_TEST_POLL_SECONDS="0.1", UNITY_NAMED_TEST_TIMEOUT="2")
-        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.BakedLevelsMatchBytes did not finish: timed out"), outcome)
+        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.Statistical did not finish: timed out"), outcome)
         self.assertIn("no final status within 2 s; the last poll said running", outcome)
         self.assertGreater(self.polls(), 1)
         self.assertLess(time.monotonic() - start, 30)
@@ -347,9 +347,9 @@ class NamedTestTests(unittest.TestCase):
         # GPT's review of #352: the poll interval was slept in full before
         # the deadline was looked at.
         start = time.monotonic()
-        outcome = self.run_named(PARITY, run_status={"status": "running"}, poll_limit="720",
+        outcome = self.run_named(NAMED, run_status={"status": "running"}, poll_limit="720",
                                  UNITY_TEST_POLL_SECONDS="50", UNITY_NAMED_TEST_TIMEOUT="1")
-        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.BakedLevelsMatchBytes did not finish: timed out"), outcome)
+        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.Statistical did not finish: timed out"), outcome)
         # A slept poll interval takes 50 s; the bound leaves room for a
         # loaded machine.
         self.assertLess(time.monotonic() - start, 25)
@@ -357,18 +357,18 @@ class NamedTestTests(unittest.TestCase):
     def test_no_poll_starts_after_the_deadline(self):
         # GPT's third review of #352: the first poll started once the time
         # was up and took the run's passing status.
-        outcome = self.run_named(PARITY, run_status=completed((PARITY, "Passed")), poll_limit="720",
+        outcome = self.run_named(NAMED, run_status=completed((NAMED, "Passed")), poll_limit="720",
                                  UNITY_TEST_POLL_SECONDS="2", UNITY_NAMED_TEST_TIMEOUT="1")
-        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.BakedLevelsMatchBytes did not finish: timed out"), outcome)
+        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.Statistical did not finish: timed out"), outcome)
         self.assertEqual(self.polls(), 0)
 
     def test_an_answer_after_the_deadline_is_not_taken(self):
         # The status request itself outlasts the time left: its answer, a
         # pass, comes too late.
-        outcome = self.run_named(PARITY, run_status=completed((PARITY, "Passed")), poll_limit="720",
+        outcome = self.run_named(NAMED, run_status=completed((NAMED, "Passed")), poll_limit="720",
                                  UNITY_TEST_POLL_SECONDS="0", UNITY_NAMED_TEST_TIMEOUT="3", FAKE_SLOW_STATUS="6",
                                  FAKE_IGNORE_ALARM="1")
-        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.BakedLevelsMatchBytes did not finish: timed out"), outcome)
+        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.Statistical did not finish: timed out"), outcome)
         # The passing answer was read, after the deadline, and refused.
         self.assertEqual(self.polls(), 1)
 
@@ -384,7 +384,7 @@ class NamedTestTests(unittest.TestCase):
             'target=(--project-path "$FAKE_PROJECT" --no-banner)\n'
             'project="$FAKE_PROJECT"\n'
             f'echo $$ >"{pid_file}"\n'
-            f'run_named_test {PARITY}\n'
+            f'run_named_test {NAMED}\n'
             'echo "not reached"\n'
         )
         env = self.env(FAKE_RUN_EXIT="0", FAKE_RUN_STATUS=json.dumps({"status": "running"}), UNITY_TEST_POLL_SECONDS="60")
@@ -604,8 +604,8 @@ class NamedTestTests(unittest.TestCase):
             f'source "{HELPER}"\n'
             'target=(--project-path "$FAKE_PROJECT" --no-banner)\n'
             'project="$FAKE_PROJECT"\n'
-            f'run_named_test {PARITY}; state="$test_state"\n'
-            f'why="$(named_test_passed "$state" {PARITY})" && echo PASSED || echo "FAILED: $why"\n'
+            f'run_named_test {NAMED}; state="$test_state"\n'
+            f'why="$(named_test_passed "$state" {NAMED})" && echo PASSED || echo "FAILED: $why"\n'
             f'echo "after: $({after or ":"})"\n'
             'echo "retries $reload_retries: $reload_retried"\n'
         )
@@ -622,22 +622,22 @@ class NamedTestTests(unittest.TestCase):
         # reload." after com.unity.pipeline logged an error in a reload.
         outcome, retries, err = self.run_with_log(
             test_reload_flake.run(test_reload_flake.reload(test_reload_flake.PIPELINE_ACCEPT_ERROR)),
-            FAKE_RUN_STATUS=json.dumps(test_reload_flake.status(test_reload_flake.failed(PARITY))),
-            FAKE_RETRY_STATUS=json.dumps(completed((PARITY, "Passed"))))
+            FAKE_RUN_STATUS=json.dumps(test_reload_flake.status(test_reload_flake.failed(NAMED))),
+            FAKE_RETRY_STATUS=json.dumps(completed((NAMED, "Passed"))))
         self.assertEqual(outcome, "PASSED")
-        self.assertEqual(retries, f"retries 1: {PARITY}")
+        self.assertEqual(retries, f"retries 1: {NAMED}")
         self.assertEqual(self.runs(), 2)
         self.assertIn("RETRY: ", err)
         self.assertIn("BasePipelineServer.cs:697", err)
 
     def test_a_retry_that_fails_again_fails_and_is_not_retried_again(self):
-        failure = json.dumps(test_reload_flake.status(test_reload_flake.failed(PARITY)))
+        failure = json.dumps(test_reload_flake.status(test_reload_flake.failed(NAMED)))
         outcome, retries, err = self.run_with_log(
             test_reload_flake.run(test_reload_flake.reload(test_reload_flake.PIPELINE_ACCEPT_ERROR)),
             FAKE_RUN_STATUS=failure, after='retried_failure "the parity check failed"')
         self.assertTrue(outcome.startswith("FAILED: the run was not one passing"), outcome)
         self.assertEqual(self.after, "Failed again after one retry for Unity's pipeline reload error: the parity check failed")
-        self.assertEqual(retries, f"retries 1: {PARITY}")
+        self.assertEqual(retries, f"retries 1: {NAMED}")
         self.assertEqual(self.runs(), 2)
         self.assertEqual(err.count("RETRY: "), 1)
 
@@ -645,8 +645,8 @@ class NamedTestTests(unittest.TestCase):
         outcome, retries, err = self.run_with_log(
             test_reload_flake.run(test_reload_flake.reload(test_reload_flake.PIPELINE_ACCEPT_ERROR,
                                                            test_reload_flake.GAME_ERROR)),
-            FAKE_RUN_STATUS=json.dumps(test_reload_flake.status(test_reload_flake.failed(PARITY))),
-            FAKE_RETRY_STATUS=json.dumps(completed((PARITY, "Passed"))), after='retried_failure "the parity check failed"')
+            FAKE_RUN_STATUS=json.dumps(test_reload_flake.status(test_reload_flake.failed(NAMED))),
+            FAKE_RETRY_STATUS=json.dumps(completed((NAMED, "Passed"))), after='retried_failure "the parity check failed"')
         self.assertTrue(outcome.startswith("FAILED"), outcome)
         self.assertEqual(retries, "retries 0:")
         self.assertEqual(self.after, "the parity check failed")
@@ -657,16 +657,16 @@ class NamedTestTests(unittest.TestCase):
         outcome, retries, _ = self.run_with_log(
             test_reload_flake.run(test_reload_flake.reload()),
             before=test_reload_flake.run(test_reload_flake.reload(test_reload_flake.PIPELINE_ACCEPT_ERROR)),
-            FAKE_RUN_STATUS=json.dumps(test_reload_flake.status(test_reload_flake.failed(PARITY))),
-            FAKE_RETRY_STATUS=json.dumps(completed((PARITY, "Passed"))))
+            FAKE_RUN_STATUS=json.dumps(test_reload_flake.status(test_reload_flake.failed(NAMED))),
+            FAKE_RETRY_STATUS=json.dumps(completed((NAMED, "Passed"))))
         self.assertTrue(outcome.startswith("FAILED"), outcome)
         self.assertEqual(self.runs(), 1)
 
     def test_another_failure_is_not_retried(self):
         outcome, retries, err = self.run_with_log(
             test_reload_flake.run(test_reload_flake.reload(test_reload_flake.PIPELINE_ACCEPT_ERROR)),
-            FAKE_RUN_STATUS=json.dumps(test_reload_flake.status(test_reload_flake.failed(PARITY, "Expected 1 but was 2"))),
-            FAKE_RETRY_STATUS=json.dumps(completed((PARITY, "Passed"))))
+            FAKE_RUN_STATUS=json.dumps(test_reload_flake.status(test_reload_flake.failed(NAMED, "Expected 1 but was 2"))),
+            FAKE_RETRY_STATUS=json.dumps(completed((NAMED, "Passed"))))
         self.assertTrue(outcome.startswith("FAILED"), outcome)
         self.assertEqual(self.runs(), 1)
         self.assertNotIn("Domain reload", err)
@@ -732,7 +732,7 @@ class NamedTestTests(unittest.TestCase):
         # request never ran.
         outcome, retries, err = self.run_with_log(
             test_reload_flake.run(test_reload_flake.reload(test_reload_flake.PIPELINE_ACCEPT_ERROR)),
-            FAKE_RUN_STATUS=json.dumps(test_reload_flake.status(test_reload_flake.failed(PARITY))), FAKE_RETRY_EXIT="1",
+            FAKE_RUN_STATUS=json.dumps(test_reload_flake.status(test_reload_flake.failed(NAMED))), FAKE_RETRY_EXIT="1",
             after='retried_failure "the parity check failed"')
         self.assertTrue(outcome.startswith("FAILED"), outcome)
         self.assertEqual(self.after, "The retry for Unity's pipeline reload error did not finish: the parity check failed")

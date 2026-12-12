@@ -410,19 +410,6 @@ class RunPlayerTests(unittest.TestCase):
         self.assertIn("the stack sample failed", error)
         self.assert_gone(int(pid_file.read_text()))
 
-    def test_overrides_replace_session_fields_and_report_names_the_file_required(self):
-        copy = self.root / "session.json"
-        table = self.evidence / "level-source-check.md"
-        # The player is called with -batchmode -logFile <log> -rsReplaySession <session> <batch>.
-        self.make_app(f'cp "$5" "{copy}"\ntouch "{table}"\n')
-        with ExitStack() as stack:
-            stack.enter_context(mock.patch.object(compare, "OUTPUT", self.output))
-            stack.enter_context(redirect_stdout(io.StringIO()))
-            error = compare.run_player("IL2CPP", "level-source", self.evidence, self.plan, {},
-                                       overrides={"traceFolder": "/traces"}, report=table)
-        self.assertIsNone(error)
-        self.assertEqual(json.loads(copy.read_text())["traceFolder"], "/traces")
-
     def test_a_stale_report_and_logs_from_an_earlier_run_do_not_count(self):
         report = self.evidence / "IL2CPP.json"
         report.write_text("{}")
@@ -431,65 +418,6 @@ class RunPlayerTests(unittest.TestCase):
         self.make_app("exit 0\n")
         self.assertEqual(self.run_player(), "finished every batch but wrote no report")
         self.assertFalse(stale_log.exists())
-
-
-class LevelSourceTests(unittest.TestCase):
-    def setUp(self):
-        self.directory = tempfile.TemporaryDirectory()
-        self.addCleanup(self.directory.cleanup)
-        self.root = Path(self.directory.name)
-
-    def write_log(self, folder, name, text):
-        folder.mkdir(parents=True, exist_ok=True)
-        (folder / name).write_text(text)
-
-    def test_baked_level_failures_are_found_in_the_backend_logs(self):
-        self.write_log(self.root, "IL2CPP-00.log", "loading\n")
-        self.write_log(self.root, "IL2CPP-01.log", "ok\nLevelLoader: Level_05 did not load its baked level (x), so it loads its binary data instead.\n")
-        self.write_log(self.root, "IL2CPP-02.log", "LevelLoader: Level_15 stopped loading its baked level (y).\n")
-        self.write_log(self.root, "Mono2x-00.log", "did not load its baked level\n")
-        failures = compare.baked_level_failures(self.root, "IL2CPP")
-        self.assertEqual(len(failures), 2)
-        self.assertTrue(failures[0].startswith("IL2CPP-01.log:2: "))
-        self.assertTrue(failures[1].startswith("IL2CPP-02.log:1: "))
-
-    def level_source(self, player_log, player_error=None, table="| table |\n"):
-        evidence = self.root / "evidence"
-
-        def export(editor, folder, selection, env):
-            (folder / "plan.json").write_text(json.dumps({"batches": [{}, {}]}))
-
-        def run_player(backend, scope, folder, plan, env, overrides=None, report=None):
-            self.assertEqual(overrides, {"traceFolder": str(folder / "traces")})
-            self.write_log(folder, f"{backend}-01.log", player_log)
-            if table is not None:
-                report.write_text(table)
-            return player_error
-
-        with mock.patch.object(compare, "EVIDENCE", evidence), \
-                mock.patch.object(compare, "BACKENDS", ["IL2CPP"]), \
-                mock.patch.object(compare, "export_level_source_plan", export), \
-                mock.patch.object(compare, "run_player", run_player), \
-                mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": ""}), \
-                redirect_stdout(io.StringIO()):
-            errors = compare.level_source("^episode_1/", "Unity", {})
-        return errors, (evidence / "level-source" / "summary.md").read_text()
-
-    def test_a_clean_run_passes_and_shows_the_comparison(self):
-        errors, summary = self.level_source("all levels loaded\n")
-        self.assertEqual(errors, [])
-        self.assertIn("| table |", summary)
-        self.assertIn("2 batches", summary)
-
-    def test_a_baked_level_that_fell_back_fails_the_check(self):
-        errors, _ = self.level_source("LevelLoader: Level_05 did not load its baked level (z), so it loads its binary data instead.\n")
-        self.assertEqual(len(errors), 1)
-        self.assertIn("1 baked level(s) did not load", errors[0])
-
-    def test_a_failed_batch_fails_the_check(self):
-        errors, summary = self.level_source("", player_error="batch 2/2 exited with 1", table=None)
-        self.assertEqual(errors, ["level-source IL2CPP: batch 2/2 exited with 1"])
-        self.assertIn("No comparison was written.", summary)
 
 
 if __name__ == "__main__":
