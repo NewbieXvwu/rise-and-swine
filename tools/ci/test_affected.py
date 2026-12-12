@@ -67,6 +67,10 @@ class ToolTests(unittest.TestCase):
     def test_format_selftests_follow_namecheck(self):
         self.assertTrue(needed("format-selftests", "tools/namecheck/YamlChecks.cs"))
         self.assertTrue(needed("format-selftests", "tools/format/SourceProof/Program.cs"))
+        # The member-moves proof and its cases run in the SourceProof self-test.
+        self.assertTrue(needed("format-selftests", "tools/format/SourceProof/IlMoves.cs"))
+        self.assertTrue(needed("format-selftests", "tools/format/SourceProof/MoveSelfTest.cs"))
+        self.assertTrue(needed("format-selftests", "tools/format/compare_il.py"))
         self.assertTrue(needed("format-selftests", "tools/analysis/FindClassifier/Classifier.cs"))
         self.assertTrue(needed("format-selftests", "tools/analysis/GameApi/Inventory.cs"))
         self.assertFalse(needed("format-selftests", "docs/reports/find-inventory.md"))
