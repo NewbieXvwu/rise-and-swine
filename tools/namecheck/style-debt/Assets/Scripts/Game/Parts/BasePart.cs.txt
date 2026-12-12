@@ -1,6 +1,6 @@
-decompiler-local|11
+decompiler-local|6
 field-name|45
-magic-number|13
-missing-summary|10
+magic-number|2
+missing-summary|9
 property-name|4
 public-unity-field|30
