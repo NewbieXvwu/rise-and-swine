@@ -16,11 +16,16 @@ internal static class SelfTest
 
 	private static MemberRename R(string member, string newName, bool serialized = false, bool level = false) => new("Game", member, newName, serialized, level);
 
-	private const string Unity = "namespace UnityEngine { public class Object { } public class MonoBehaviour : Object { public void Invoke(string methodName, float time) { } } "
+	private const string Unity = "namespace UnityEngine { public class Object { } public class Component : Object { } public class Behaviour : Component { } "
+		+ "public class MonoBehaviour : Behaviour { public void Invoke(string methodName, float time) { } } "
 		+ "public sealed class SerializeField : System.Attribute { } "
 		+ "public static class JsonUtility { public static string ToJson(object o) => \"\"; public static T FromJson<T>(string s) => default; } }\n"
 		+ "namespace UnityEngine.Serialization { public sealed class FormerlySerializedAsAttribute : System.Attribute "
-		+ "{ public FormerlySerializedAsAttribute(string oldName) { } } }\n";
+		+ "{ public FormerlySerializedAsAttribute(string oldName) { } } }\n"
+		+ "namespace UnityEditor { public class SerializedObject { public SerializedObject(UnityEngine.Object obj) { } "
+		+ "public SerializedProperty FindProperty(string path) => null; } public class SerializedProperty "
+		+ "{ public SerializedProperty FindPropertyRelative(string path) => null; public SerializedProperty GetArrayElementAtIndex(int index) => null; "
+		+ "public SerializedProperty Copy() => null; public string stringValue; } }\n";
 
 	private static readonly NameGuards Private = new();
 	private static readonly NameGuards Public = new() { AllowPublic = true };
@@ -50,6 +55,71 @@ internal static class SelfTest
 				+ "public class X { public object animation; }",
 				"class T { void M(W w, X x) { w.CachedAnimation = x.animation; } }"),
 			null),
+		new("`this.` is dropped from a renamed field when nothing shadows it",
+			"public class W { private int x; void M() { this.x = 1; } }", "",
+			new[] { R("F:W.x", "m_x") },
+			("public class W { private int m_x; void M() { m_x = 1; } }", ""),
+			null, Private),
+		new("`this.` stays on a renamed field when a parameter has the new name",
+			"public class W { private int x; void M(int m_x) { this.x = m_x; } }", "",
+			new[] { R("F:W.x", "m_x") },
+			("public class W { private int m_x; void M(int m_x) { this.m_x = m_x; } }", ""),
+			null, Private),
+		new("`this.` stays when a local later in the block has the new name",
+			"public class W { private int x; void M() { this.x = 1; int m_x = 2; System.Console.WriteLine(m_x); } }", "",
+			new[] { R("F:W.x", "m_x") },
+			("public class W { private int m_x; void M() { this.m_x = 1; int m_x = 2; System.Console.WriteLine(m_x); } }", ""),
+			null, Private),
+		new("a serialized property path on another type does not refuse a field rename",
+			"public class W { private int m_x; int Use() => m_x; } public class V : UnityEngine.Object { }",
+			"class T { void M() { new UnityEditor.SerializedObject(new V()).FindProperty(\"m_x\"); } }",
+			new[] { R("F:W.m_x", "m_y") },
+			("public class W { private int m_y; int Use() => m_y; } public class V : UnityEngine.Object { }",
+				"class T { void M() { new UnityEditor.SerializedObject(new V()).FindProperty(\"m_x\"); } }"),
+			null, Private),
+		new("a serialized property path on the renamed type still refuses",
+			"public class W : UnityEngine.Object { private int m_x; int Use() => m_x; }",
+			"class T { void M() { new UnityEditor.SerializedObject(new W()).FindProperty(\"m_x\"); } }",
+			new[] { R("F:W.m_x", "m_y") }, null, "serialized property path", Private),
+		new("a serialized property path on an unbounded SerializedObject still refuses",
+			"public class W { private int m_x; int Use() => m_x; }",
+			"class T { void M(UnityEditor.SerializedObject serialized) { serialized.FindProperty(\"m_x\"); } }",
+			new[] { R("F:W.m_x", "m_y") }, null, "resolved on a type that cannot be told", Private),
+		new("a SerializedObject of a component added by Type.GetType is bounded",
+			"public class V : UnityEngine.MonoBehaviour { private int m_x; int Use() => m_x; } "
+				+ "public class W : UnityEngine.MonoBehaviour { private int m_x; int Use() => m_x; } "
+				+ "namespace UnityEngine { public class GameObject : Object { public T AddComponent<T>() where T : Component => default; "
+				+ "public Component AddComponent(System.Type type) => null; } }",
+			"class T { void M(UnityEngine.GameObject owner) { System.Type type = System.Type.GetType(\"V, Game\"); "
+				+ "UnityEngine.Component added = owner.AddComponent(type); var serialized = new UnityEditor.SerializedObject(added); "
+				+ "serialized.FindProperty(\"m_x\").stringValue = \"\"; } }",
+			new[] { R("F:W.m_x", "m_y") },
+			("public class V : UnityEngine.MonoBehaviour { private int m_x; int Use() => m_x; } "
+				+ "public class W : UnityEngine.MonoBehaviour { private int m_y; int Use() => m_y; } "
+				+ "namespace UnityEngine { public class GameObject : Object { public T AddComponent<T>() where T : Component => default; "
+				+ "public Component AddComponent(System.Type type) => null; } }",
+				"class T { void M(UnityEngine.GameObject owner) { System.Type type = System.Type.GetType(\"V, Game\"); "
+					+ "UnityEngine.Component added = owner.AddComponent(type); var serialized = new UnityEditor.SerializedObject(added); "
+					+ "serialized.FindProperty(\"m_x\").stringValue = \"\"; } }"),
+			null, Private),
+		new("a FindPropertyRelative path on another type does not refuse a field rename",
+			"public class Icon { private int m_x; } public class V : UnityEngine.Object { private Icon[] m_icons; } "
+				+ "public class W { private int m_x; int Use() => m_x; }",
+			"class T { void M() { UnityEditor.SerializedObject serialized = new UnityEditor.SerializedObject(new V()); "
+				+ "UnityEditor.SerializedProperty icons = serialized.FindProperty(\"m_icons\"); "
+				+ "UnityEditor.SerializedProperty first = icons.GetArrayElementAtIndex(0); first.FindPropertyRelative(\"m_x\"); } }",
+			new[] { R("F:W.m_x", "m_y") },
+			("public class Icon { private int m_x; } public class V : UnityEngine.Object { private Icon[] m_icons; } "
+				+ "public class W { private int m_y; int Use() => m_y; }",
+				"class T { void M() { UnityEditor.SerializedObject serialized = new UnityEditor.SerializedObject(new V()); "
+					+ "UnityEditor.SerializedProperty icons = serialized.FindProperty(\"m_icons\"); "
+					+ "UnityEditor.SerializedProperty first = icons.GetArrayElementAtIndex(0); first.FindPropertyRelative(\"m_x\"); } }"),
+			null, Private),
+		new("a FindPropertyRelative path on the renamed type still refuses",
+			"public class Icon { private int m_x; } public class V : UnityEngine.Object { private Icon[] m_icons; }",
+			"class T { void M() { UnityEditor.SerializedObject serialized = new UnityEditor.SerializedObject(new V()); "
+				+ "serialized.FindProperty(\"m_icons\").GetArrayElementAtIndex(0).FindPropertyRelative(\"m_x\"); } }",
+			new[] { R("F:Icon.m_x", "m_y") }, null, "names a field of Icon or a type derived from it", Private),
 		new("a field and a method",
 			"public class W { public int count; public int Get() => count; }",
 			"class T { int M(W w) => w.count + w.Get(); }",
@@ -584,6 +654,11 @@ internal static class SelfTest
 			("using UnityEngine.Serialization;\npublic class P : UnityEngine.MonoBehaviour\n{\n\t[FormerlySerializedAs(\"Speed\")]\n\t[UnityEngine.SerializeField]\n\tprivate int m_speed;\n"
 				+ "\tpublic int Speed => m_speed;\n\tprivate System.Action m_onDone;\n\tpublic System.Action OnDone => m_onDone;\n}\n",
 			"class T { int M(P p) { p.OnDone(); return p.Speed; } }"), null),
+		("a field whose this. is needless after the rename",
+			"using UnityEngine;\nusing UnityEngine.Serialization;\n\npublic class P : MonoBehaviour\n{\n\tpublic float speed;\n\n\tvoid Tick() { this.speed += 1f; }\n}\n",
+			"class T { }", new[] { G("F:P.speed", "m_speed", MemberRename.Private, serialized: true) }, Access,
+			("using UnityEngine;\nusing UnityEngine.Serialization;\n\npublic class P : MonoBehaviour\n{\n\t[FormerlySerializedAs(\"speed\")]\n\t[SerializeField]\n"
+				+ "\tprivate float m_speed;\n\n\tvoid Tick() { m_speed += 1f; }\n}\n", "class T { }"), null),
 		("a field used only in its type made [SerializeField] private and renamed",
 			"using UnityEngine;\nusing UnityEngine.Serialization;\n\npublic class P : MonoBehaviour\n{\n\tpublic float speed;\n\tinternal static int count;\n\n\tvoid Tick() { speed += count; }\n}\n",
 			"class T { }",

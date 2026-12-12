@@ -395,7 +395,14 @@ public static class AccessorRewriter
 				return;
 			}
 			if (target != name.Identifier.ValueText)
+			{
 				Edit(tree, name.Identifier.Span, target);
+				// A field renamed on its own type (a "private" or "property"
+				// entry) needs no `this.` unless the simple name would bind to
+				// a local or parameter (AGENTS.md, "Code style").
+				if (entry.Kind == 'F' && target == entry.FieldName && MemberRenamer.NeedlessThis(name, model, target) is { } prefix)
+					Edit(tree, prefix, "");
+			}
 			if (entry.Becomes is not (MemberRename.Getter or MemberRename.Setter))
 				return;
 			SyntaxNode expression = name.Parent is MemberAccessExpressionSyntax access && access.Name == name ? access
