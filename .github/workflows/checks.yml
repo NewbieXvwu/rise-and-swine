@@ -75,6 +75,10 @@ jobs:
         if: needs.plan.outputs.format-selftests == 'yes'
         run: dotnet run --project tools/format/DelegateRewrite/DelegateRewrite.csproj -c Release -- --self-test
 
+      - name: Static member move self-test
+        if: needs.plan.outputs.format-selftests == 'yes'
+        run: dotnet run --project tools/format/MoveStatics/MoveStatics.csproj -c Release -- --self-test
+
       - name: Syntax modernization self-test
         if: needs.plan.outputs.format-selftests == 'yes'
         run: dotnet run --project tools/format/ModernizeSyntax/ModernizeSyntax.csproj -c Release -- --self-test
