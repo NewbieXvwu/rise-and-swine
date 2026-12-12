@@ -506,7 +506,7 @@ namespace RiseAndSwine.Menus
 				OnPageChanged();
 			}
 			float buttonGap = Mathf.Clamp((float)Screen.width / 7f, (float)(80 * Screen.width) / 1024f, (float)(160 * Screen.height) / 768f);
-			Vector2 gridOrigin = new Vector2(((float)Screen.width - buttonGap * (float)(m_buttonGrid.horizontalCount - 1)) / 2f, (float)Screen.height * 0.75f);
+			Vector2 gridOrigin = new Vector2(((float)Screen.width - buttonGap * (float)(m_buttonGrid.HorizontalCount - 1)) / 2f, (float)Screen.height * 0.75f);
 			Vector2 buttonStep = new Vector2(buttonGap, (float)Screen.height * 0.22f);
 			int dragMargin = Screen.width / 4;
 			m_rightDragLimit = -WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width * m_pageCount - dragMargin), 0f, 0f)).x;

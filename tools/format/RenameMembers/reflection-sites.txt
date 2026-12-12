@@ -9,6 +9,20 @@
 # checked by namecheck, whose lookups RenameMembers reads; string constants
 # passed by callers are refused by RenameMembers' old-name rule. Adding a
 # line is a reviewed decision: prefer a string literal or nameof.
+# RenameMembers check-accessors still refuses a public field made private,
+# or a property added, where a listed call that filters by visibility
+# (BindingFlags.Public without NonPublic, no flags, or flags that are not a
+# constant) can see the difference; a reason that starts with
+# [shape-neutral] says why the call cannot, and exempts it. A reason that
+# starts with [field-names] marks a call that writes the names of the fields
+# it lists out (the replay's describe and get output and its event log use
+# them as JSON keys, and get finds a field by them). Those names are
+# diagnostic output that follows the current field names, as a debugger's
+# does, not stored data: no baseline, save or accepted guide holds one
+# (2026-12-11 game API shaping note). RenameMembers renames such a field and
+# lists the keys that change under "replay keys that change" in
+# check-accessors and apply; a script that reads an old name gets the
+# replay's error naming the type and the field.
 UrpMigration.Set(SerializedObject,string,int)	serialized.FindProperty(name)	URP asset property paths, string constants at the callers in UrpMigration
 UrpMigration.Set(SerializedObject,string,bool)	serialized.FindProperty(name)	URP asset property paths, string constants at the callers in UrpMigration
 PressActionAssetChecks.AnimationEventClash(GameObject,Type)	actionType.GetMethods()	lists every method of an action type to compare with the animation event names of the action's GameObject, which AnimationPlayback, Animation and Animator call by name; an Editor check, it calls nothing
@@ -36,15 +50,15 @@ LevelCompleteCutoverTests.LevelCompleteAndRewardViewNoLongerReadAnimation()	type
 PlaybackEnableOrderTests.SetField(object,string,object)	target.GetType().GetField(name)	test: RewardView private fields are set by literal names to reproduce the parent/child enable order
 PartTutorialCutoverTests.PartAndTutorialScriptsHaveNoAnimationFields()	type.GetFields()	test: checks no serialized Animation fields remain on part/tutorial consumers
 ButtonShakeCutoverTests.ConsumersHaveNoAnimationFields()	type.GetFields()	test: checks no serialized Animation fields remain on ButtonShake consumers
-SimAttempt.EventData(object)	data.GetType().GetFields()	every public field of every EventManager event, serialised by the field's own name
-SimIds.InstanceFields(Type)	current.GetFields()	every instance field of a game type, for describe and the generic get query
-SimWorld.EngineProperties(Component,Type)	type.GetProperties()	every public property of an engine physics component, for describe
+SimAttempt.EventData(object)	data.GetType().GetFields()	[field-names] every public field of every EventManager event, written to the replay's event log as a JSON key by the field's own name; diagnostic output (guides see no EventManager event's data), renamed with its field
+SimIds.InstanceFields(Type)	current.GetFields()	[field-names] every instance field of a game value, written as a JSON key by describe and get (SimIds.Fields) and found by a get path segment (SimWorld.Member, which fails with the type and the name when none matches); diagnostic output that follows the field names
+SimWorld.EngineProperties(Component,Type)	type.GetProperties()	[shape-neutral] every public property of an engine physics component, for describe; SimIds.IsEngineType ends the walk at the first game type, so no game type's properties are listed
 SimWorld.Member(object,string)	engine.GetProperty(name)	get(id, path) reads a public property of an engine type by the path segment; game-code properties are refused
 LegacyPartIdsTestSupport.CheckPartIds()	typeof(PartIds).GetFields()	test support: compares every PartIds field with the LegacyPartIds row of the same name
 StaticStateResetTests.Slots(HashSet<string>)	type.GetFields()	test: lists every static field of the game's own types to check that Play mode without a domain reload starts fresh; looks none up by name
 StaticStateResetTests.Adder(Type)	type.GetMethods()	test: lists a collection type's Add, Push or Enqueue methods (base class library types)
 StaticStateResetTests.TryOther(Type,object,out object)	type.GetFields()	test: lists a struct's fields to write a different value into one; looks none up by name
 StaticStateResetTests.Slot.Undo()	Fresh.GetType().GetMethods()	test: lists a collection type's Remove methods (base class library types) to take out the item the test added
-PartFieldSampleTestSupport.Walk(StringBuilder,string,object,Type,string,int)	declaring.GetFields()	test support: lists the serialized fields of the game types it samples to read their values; it renames nothing and finds no member by name
+PartFieldSampleTestSupport.Walk(StringBuilder,string,object,Type,string,int)	declaring.GetFields()	test support: lists the serialized fields of the game types it samples to read their values and writes their names into the part-field sample; PartSampleTests.PartFieldsMatch compares it with the recorded file, so a renamed field that holds a part fails that test until s_formerNames maps it (not [field-names]: the test catches it); it finds no member by name
 PressActionDispatch.Call.Reached()	type.GetMethods()	test support: lists a class's methods to find the override of the method a PressAction's Invoke calls, matched by metadata token, not by name
 ReplayedCall.SetMethod(Component,string)	target.GetType().GetMethod(method)	the old MethodCaller.SetMethod calls the run-time checks replay, whose method names are nameof constants at the callers in TestSupport

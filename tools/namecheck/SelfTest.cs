@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -41,6 +41,7 @@ internal static class SelfTest
 					failures.AddRange(PartFieldCases());
 					failures.AddRange(EventTopologyCases());
 					failures.AddRange(GameStateTableCases());
+					failures.AddRange(AssemblyNameStringCases());
 					var parityFailures = failures.Count;
 					CheckStyle(fixture, failures);
 					CheckPartReports(fixture + "-parts", failures);
@@ -653,6 +654,15 @@ internal static class SelfTest
 					File.Delete(path + ".meta");
 				}
 			}
+			// The split also rewrites the strings that name Assembly-CSharp
+			// and deletes their list (AssemblyNameStrings, 32), here by text:
+			// the fixture's sites are whole literals.
+			var assemblyNameList = Path.Combine(fixture, AssemblyNameStrings.ListPath);
+			var assemblyNameFiles = File.Exists(assemblyNameList)
+				? File.ReadAllLines(assemblyNameList).Where(line => !line.StartsWith('#') && line.Contains('|'))
+					.Select(line => Path.Combine(fixture, line[..line.LastIndexOf('|')])).Append(assemblyNameList).ToArray()
+				: Array.Empty<string>();
+			var restoreAssemblyNames = Restorer(assemblyNameFiles);
 			CheckClean(
 				fixture,
 				failures,
@@ -667,8 +677,17 @@ internal static class SelfTest
 					{
 						failures.Add($"GameCode across the split: {before.Count} file(s) before, {after.Count} after, {after.Except(before).Concat(before.Except(after)).Count()} different");
 					}
+					foreach (var path in assemblyNameFiles.Where(path => path != assemblyNameList))
+					{
+						File.WriteAllText(path, File.ReadAllText(path).Replace("Assembly-CSharp\"", "RiseAndSwine.Game\"", StringComparison.Ordinal));
+					}
+					File.Delete(assemblyNameList);
 				},
-				DeleteDefinitions);
+				() =>
+				{
+					DeleteDefinitions();
+					restoreAssemblyNames();
+				});
 			Check(
 				fixture,
 				failures,
@@ -941,7 +960,9 @@ internal static class SelfTest
 			var editTests = Path.Combine(sessionTests, "Edit");
 			const string playModeAsmdef = "{{\n\t\"name\": \"{0}\",\n\t\"optionalUnityReferences\": [\"TestAssemblies\"]\n}}\n";
 			const string editModeAsmdef = "{{\n\t\"name\": \"{0}\",\n\t\"includePlatforms\": [\"Editor\"],\n\t\"precompiledReferences\": [\"nunit.framework.dll\"]\n}}\n";
-			const string goalSupport = "\"RiseAndSwine.TestSupport.GoalAreaTestSupport+Runner, Assembly-CSharp\"";
+			// The assembly suffix would be an AssemblyNameStrings site of its
+			// own (check 32); TestSessions strips it either way.
+			const string goalSupport = "\"RiseAndSwine.TestSupport.GoalAreaTestSupport+Runner\"";
 			void WriteSessionTests(string smokeName, string smokeBody, string cleanBody, string editBody)
 			{
 				Directory.CreateDirectory(smokeTests);
@@ -987,7 +1008,7 @@ internal static class SelfTest
 				() => WriteSessionTests(TestSessions.SessionAssembly, smokeStarts,
 					"using NUnit.Framework;\nnamespace SelfTest\n{\n\tpublic sealed class SelfTestCleanTests\n\t{\n"
 					+ "\t\t[Test]\n\t\tpublic void Clean()\n\t\t{\n\t\t\tstring GoalAreaTestSupport = typeof(RiseAndSwine.PlayModeSmokeTests.PlayModeSmokeAutomationSetup).Name;\n"
-					+ "\t\t\tAssert.IsNotNull(GoalAreaTestSupport);\n\t\t\tAssert.IsNotNull(\"GoalAreaTestSupport, Assembly-CSharp\");\n\t\t}\n\t}\n}\n",
+					+ "\t\t\tAssert.IsNotNull(GoalAreaTestSupport);\n\t\t\tAssert.IsNotNull(\"GoalAreaTestSupport\");\n\t\t}\n\t}\n}\n",
 					editLoads),
 				() => Directory.Delete(sessionTests, true));
 			Check(
@@ -1007,6 +1028,18 @@ internal static class SelfTest
 					"public sealed class SelfTestCleanTests\n{\n}\n", editLoads),
 				() => Directory.Delete(sessionTests, true),
 				$"Assets/Tests/: no test in {TestSessions.SessionAssembly} starts the game");
+
+			// AssemblyNameStrings (32): a string that names Assembly-CSharp, which
+			// the list does not allow (AssemblyNameStringCases has the rest).
+			var assemblyNameProbe = Path.Combine(fixture, ProbeFolder, "SelfTestAssemblyNameProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"load Assembly-CSharp by a name the list does not allow",
+				() => File.WriteAllText(assemblyNameProbe, "public static class SelfTestAssemblyNameProbe\n{\n"
+					+ "\tpublic static System.Reflection.Assembly Load() => System.Reflection.Assembly.Load(\"Assembly-CSharp\");\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(assemblyNameProbe),
+				"NameCheckProbes/SelfTestAssemblyNameProbe.cs:3: \"Assembly-CSharp\" names Assembly-CSharp as an assembly (1 in the file, 0 allowed");
 
 			// SerializedPropertyPaths (23): the paths given to FindProperty and
 			// FindPropertyRelative, and compared with propertyPath.
@@ -1372,6 +1405,50 @@ internal static class SelfTest
 				() => WriteOverride("\t[FormerlySerializedAs(\"m_value\")]\n\t[SerializeField]\n\tprivate int m_renamed;\n", "m_value"),
 				RemoveOverride);
 
+			// An array's or List<T>'s path is "Array.size" or "Array.data[i]"
+			// and then the element's fields; any other step cannot resolve.
+			const string listFields = "\t[SerializeField]\n\tprivate System.Collections.Generic.List<SelfTestOverrideElement> m_items;\n"
+				+ "\t[System.Serializable]\n\tprivate sealed class SelfTestOverrideElement\n\t{\n\t\t[SerializeField]\n\t\tprivate int m_count;\n\t}\n";
+
+			CheckClean(
+				fixture,
+				failures,
+				"override a field of a list element in a baked level",
+				() => WriteOverride(listFields, "m_items.Array.data[0].m_count"),
+				RemoveOverride);
+
+			Check(
+				fixture,
+				failures,
+				"override a list element with a non-numeric index in a baked level",
+				() => WriteOverride(listFields, "m_items.Array.data[x]"),
+				RemoveOverride,
+				"m_items.Array.data[x]: data[x] after Array is no size or data[i] with a non-negative index");
+
+			Check(
+				fixture,
+				failures,
+				"override a list element with a negative index in a baked level",
+				() => WriteOverride(listFields, "m_items.Array.data[-1]"),
+				RemoveOverride,
+				"m_items.Array.data[-1]: data[-1] after Array is no size or data[i] with a non-negative index");
+
+			Check(
+				fixture,
+				failures,
+				"override a list's step other than size and data in a baked level",
+				() => WriteOverride(listFields, "m_items.Array.foo"),
+				RemoveOverride,
+				"m_items.Array.foo: foo after Array is no size or data[i] with a non-negative index");
+
+			Check(
+				fixture,
+				failures,
+				"override a field a list element does not have in a baked level",
+				() => WriteOverride(listFields, "m_items.Array.data[0].m_missing"),
+				RemoveOverride,
+				"m_items.Array.data[0].m_missing: SelfTestOverrideProbe+SelfTestOverrideElement has no serialized field m_missing");
+
 			// level-set-members.txt freezes what Rovio's binary level data set,
 			// so a rename or move of a member or type it lists changes it too.
 			Check(
@@ -1423,6 +1500,15 @@ internal static class SelfTest
 					+ "\tpublic static object Find(System.Type type, string name) => type.GetField(name);\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(reflectionProbe),
 				"type.GetField(name) in SelfTestReflectionProbe.Find(System.Type,string) finds or lists members by a name that is not a compile-time constant");
+			// TypeInfo's DeclaredFields lists members as GetFields() does.
+			Check(
+				fixture,
+				failures,
+				"list members through TypeInfo.DeclaredFields",
+				() => File.WriteAllText(reflectionProbe, "using System.Reflection;\npublic static class SelfTestReflectionProbe\n{\n"
+					+ "\tpublic static object List(System.Type type) => type.GetTypeInfo().DeclaredFields;\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(reflectionProbe),
+				"type.GetTypeInfo().DeclaredFields in SelfTestReflectionProbe.List(System.Type) finds or lists members");
 			CheckClean(
 				fixture,
 				failures,
@@ -2088,12 +2174,15 @@ internal static class SelfTest
 				Restorer(legacyLevelIds),
 				"a LegacyLevelIds row must be written as 4 literals");
 			var gameManager = Script(fixture, "GameManager.cs");
+			// LoadLevel moved to the split file with the H3g partial split, so
+			// its call of the index's writer is there now.
+			var gameManagerLevelFlow = Script(fixture, "GameManager.LevelFlow.cs");
 			Check(
 				fixture,
 				failures,
 				"write GameManager's current level outside its writers",
-				() => Replace(gameManager, "\t\t\tSetCurrentLevelIndex(index);\n", "\t\t\tm_currentLevel = index;\n"),
-				Restorer(gameManager),
+				() => Replace(gameManagerLevelFlow, "\t\t\tSetCurrentLevelIndex(index);\n", "\t\t\tm_currentLevel = index;\n"),
+				Restorer(gameManagerLevelFlow),
 				"GameManager.m_currentLevel is written here; only GameManager.SetCurrentLevelIndex writes it",
 				// The entry point no longer calls the index's writer.
 				"current-level-writers.txt: GameManager.LoadLevel(int)\tSetCurrentLevelName is not listed",
@@ -5632,6 +5721,151 @@ internal static class SelfTest
 		return failures;
 	}
 
+	// AssemblyNameStrings (32): the strings that name Assembly-CSharp as an
+	// assembly, found in code, and the list of them, which may only shrink
+	// and must be gone after the split. Read without the fixture: a few
+	// probe files and a small Git repository.
+	private static List<string> AssemblyNameStringCases()
+	{
+		var failures = new List<string>();
+		// Every line marked `// site` holds one site, and no other line does.
+		const string game = """
+			using System;
+			using System.Reflection;
+			using System.Runtime.CompilerServices;
+			using UnityEngine.Scripting.APIUpdating;
+			[assembly: InternalsVisibleTo("Assembly-CSharp")]
+			public static class Probe
+			{
+				// Type.GetType("Probe, Assembly-CSharp") in a comment names nothing.
+				private const string Qualified = "Probe, Assembly-CSharp"; // site
+				private const string Game = "Assembly-CSharp"; // site
+				private static readonly string Fragment = ", " + Game;
+				public static Type A() => Type.GetType(Qualified, true);
+				public static Type B() => Type.GetType("Probe" + ", Assembly-CSharp"); // site
+				public static Assembly C() => Assembly.Load("Assembly-CSharp"); // site
+				public static bool D(Type t) => t.Assembly.GetName().Name == "Assembly-CSharp"; // site
+				public static bool E(Type t) => t.AssemblyQualifiedName == "Probe, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"; // site
+				public static Type F(string name) => Type.GetType($"{name}, Assembly-CSharp"); // site
+				public static Type G() => Type.GetType("System.Collections.Generic.List`1[[Probe, Assembly-CSharp]], mscorlib"); // site
+				public static string H() => "Assembly-CSharp is not loaded";
+				public static string I() => "Cannot find " + "Assembly-CSharp";
+				public static string J(string name) => $"{name} is not in Assembly-CSharp";
+				public static Type K() => Type.GetType("Probe, Assembly-CSharp-Editor");
+				public static bool L(string name) => name switch { "Assembly-CSharp" => true, _ => false }; // site
+			#if UNITY_IOS
+				public static Assembly M() => Assembly.Load(@"Assembly-CSharp"); // site
+			#else
+				public static Assembly M() => null;
+			#endif
+				[MovedFrom(true, sourceAssembly: "Assembly-CSharp")]
+				private sealed class Moved { }
+			}
+			""";
+		// A test assembly, whose constants come from another of its files.
+		const string tests = """
+			using System;
+			public static class ProbeTests
+			{
+				private const string Support = "Ns.Support, Assembly-CSharp"; // site
+				public static Type A() => Type.GetType(Support, true);
+				public static Type B() => Type.GetType(ProbeNames.Type + ", Assembly-CSharp"); // site
+				public static string C() => ProbeNames.Where + "Assembly-CSharp";
+				public static Type D() => Type.GetType(ProbeNames.Qualified);
+			}
+			""";
+		const string names = """
+			public static class ProbeNames
+			{
+				public const string Type = "Ns.T";
+				public const string Where = "the game is in ";
+				public const string Qualified = Type + ", Assembly-CSharp"; // site
+			}
+			""";
+		static List<int> Marked(string text) => text.Split('\n').Select((line, index) => (line, index))
+			.Where(l => l.line.Contains("// site", StringComparison.Ordinal)).Select(l => l.index + 1).ToList();
+		var found = AssemblyNameStrings.Find(new[]
+		{
+			("Assembly-CSharp", "Assets/Scripts/Probe.cs", game),
+			("Probe.Tests", "Assets/Tests/ProbeTests.cs", tests),
+			("Probe.Tests", "Assets/Tests/ProbeNames.cs", names),
+		});
+		foreach (var (path, text) in new[] { ("Assets/Scripts/Probe.cs", game), ("Assets/Tests/ProbeTests.cs", tests), ("Assets/Tests/ProbeNames.cs", names) })
+		{
+			var lines = found.TryGetValue(path, out var sites) ? sites.Select(s => s.Line).ToList() : new List<int>();
+			if (!lines.SequenceEqual(Marked(text)))
+			{
+				failures.Add($"assembly name strings: {path}: expected sites on lines {string.Join(", ", Marked(text))}; found {string.Join(", ", lines)}");
+			}
+		}
+
+		var root = Path.Combine(Path.GetTempPath(), "namecheck-assembly-names-" + Guid.NewGuid().ToString("N"));
+		try
+		{
+			void Write(string relative, string text)
+			{
+				var path = Path.Combine(root, relative);
+				Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+				File.WriteAllText(path, text, new UTF8Encoding(false));
+			}
+			string Probe(int sites) => "public static class Probe\n{\n"
+				+ string.Concat(Enumerable.Range(0, sites).Select(i => $"\tpublic static System.Type T{i}() => System.Type.GetType(\"Probe{i}, Assembly-CSharp\");\n")) + "}\n";
+			var list = AssemblyNameStrings.ListPath;
+			const string header = "# path|count\n";
+			Write(".editorconfig", "[**/Vendored/**.cs]\ngenerated_code = true\n");
+			Write("Assets/Scripts/Probe.cs", Probe(2));
+			Write("Assets/Scripts/Vendored/Old.cs", "public static class Old { public const string Name = \"Old, Assembly-CSharp\"; }\n");
+			Write(list, header + "Assets/Scripts/Probe.cs|2\n");
+			RunGit(root, "init", "-q");
+			RunGit(root, "add", "-A");
+			RunGit(root, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "Probe");
+			void Expect(string name, params string[] expected)
+			{
+				var problems = new List<string>();
+				AssemblyNameStrings.Run(root, "HEAD", false, problems);
+				if (problems.Count != expected.Length || expected.Any(e => !problems.Any(p => p.Contains(e, StringComparison.Ordinal))))
+				{
+					failures.Add($"assembly name strings: {name}: expected only {string.Join(" | ", expected)}; got: {string.Join(" | ", problems)}");
+				}
+			}
+			Expect("the listed strings, and a vendored one");
+			Write("Assets/Scripts/Probe.cs", Probe(3));
+			Expect("add a string", "Assets/Scripts/Probe.cs:3: \"Probe0, Assembly-CSharp\" names Assembly-CSharp as an assembly (3 in the file, 2 allowed",
+				"Assets/Scripts/Probe.cs:4:", "Assets/Scripts/Probe.cs:5:");
+			Write(list, header + "Assets/Scripts/Probe.cs|3\n");
+			Expect("raise the list over the base's", $"{list}: the list grew for Assets/Scripts/Probe.cs (2 → 3); it may only shrink");
+			Write("Assets/Scripts/Probe.cs", Probe(1));
+			Write(list, header + "Assets/Scripts/Probe.cs|2\n");
+			Expect("keep a removed string in the list", $"{list}: Assets/Scripts/Probe.cs 2 → 1; update the list");
+			AssemblyNameStrings.Run(root, null, true, new List<string>());
+			if (!File.ReadAllLines(Path.Combine(root, list)).Contains("Assets/Scripts/Probe.cs|1"))
+			{
+				failures.Add("assembly name strings: --update-snapshots does not write the count of the file");
+			}
+			Expect("the updated list");
+
+			// After the split: the list must be gone, and no string is allowed.
+			Write("Assets/Scripts/Game/RiseAndSwine.Game.asmdef", "{ \"name\": \"RiseAndSwine.Game\" }\n");
+			Expect("keep the list after the split", $"{list}: the H4d split is done", "Assets/Scripts/Probe.cs:3: \"Probe0, Assembly-CSharp\" names Assembly-CSharp as an assembly (1 in the file, 0 allowed");
+			AssemblyNameStrings.Run(root, null, true, new List<string>());
+			if (File.Exists(Path.Combine(root, list)))
+			{
+				failures.Add("assembly name strings: --update-snapshots after the split does not delete the list");
+			}
+			Expect("name the assembly after the split", "Assets/Scripts/Probe.cs:3: \"Probe0, Assembly-CSharp\" names Assembly-CSharp as an assembly (1 in the file, 0 allowed");
+			Write("Assets/Scripts/Probe.cs", Probe(0));
+			Expect("no string and no list after the split");
+		}
+		finally
+		{
+			if (Directory.Exists(root))
+			{
+				Directory.Delete(root, true);
+			}
+		}
+		return failures;
+	}
+
 	// FormerNames.PartFieldRows (`--serialized-part-fields`) on a small
 	// tree: a field of the enum, one inherited from a base class, an array of
 	// a [Serializable] class holding it under a former name, a private
@@ -7035,6 +7269,17 @@ internal static class SelfTest
 		CopyFile(Path.Combine(root, PartTypeUses.ListPath), Path.Combine(fixture, PartTypeUses.ListPath));
 		CopyFile(Path.Combine(root, StaticStateChecks.ListPath), Path.Combine(fixture, StaticStateChecks.ListPath));
 		CopyFile(Path.Combine(root, HiddenMessages.KnownPath), Path.Combine(fixture, HiddenMessages.KnownPath));
+		// The fixture has the scripts and the test files the wall clock check
+		// allows, so keep the list's rows of the files it has; the split
+		// deletes the list.
+		if (File.Exists(Path.Combine(root, AssemblyNameStrings.ListPath)))
+		{
+			Directory.CreateDirectory(Path.Combine(fixture, "tools/namecheck"));
+			File.WriteAllLines(Path.Combine(fixture, AssemblyNameStrings.ListPath),
+				File.ReadAllLines(Path.Combine(root, AssemblyNameStrings.ListPath))
+					.Where(line => line.StartsWith('#')
+						|| File.Exists(Path.Combine(fixture, line[..line.LastIndexOf('|')]))));
+		}
 		// A contraption blueprint (ContraptionBlueprints needs at least one).
 		CopyFile(Path.Combine(root, FixtureBlueprint), Path.Combine(fixture, FixtureBlueprint));
 		// The build scripts whose player defines are snapshotted.

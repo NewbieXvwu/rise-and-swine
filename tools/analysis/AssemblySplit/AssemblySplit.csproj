@@ -20,6 +20,8 @@
     <Compile Include="../../format/SourceProof/CompileInputs.cs" Link="CompileInputs.cs" />
     <Compile Include="../../format/NamespacePass/Workspace.cs" Link="Workspace.cs" />
     <Compile Include="../../format/NamespacePass/Layout.cs" Link="Layout.cs" />
+    <!-- What a string naming Assembly-CSharp means, as the name checker's guard (check 32) reads it. -->
+    <Compile Include="../../namecheck/AssemblyNameText.cs" Link="AssemblyNameText.cs" />
   </ItemGroup>
 
 </Project>
