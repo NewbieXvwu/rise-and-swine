@@ -633,10 +633,10 @@ Other code that names it: `CakeRaceMode.EndRace`, `ComplexVisibilityManager.Chan
 | `BaseGameMode.Update` | [BaseGameMode.cs](../../Assets/Scripts/Game/Levels/BaseGameMode.cs) | yes | `Building` |
 | `Collectable.OnGoalEnter` | [Collectable.cs](../../Assets/Scripts/Game/Levels/Collectable.cs) | yes | `Completed` |
 | `GameMode.ReceiveUIEvent` | [GameMode.cs](../../Assets/Scripts/Game/Levels/GameMode.cs) | yes | `Building`, `PreviewWhileBuilding`, `PreviewWhileRunning`, `Running`, `Continue`, `PausedWhileRunning`, `PausedWhileBuilding` |
+| `LevelManager.gameState` | [LevelManager.Properties.cs](../../Assets/Scripts/Game/Levels/LevelManager.Properties.cs) | yes |  |
 | `LevelManager.HandleKeyReleased` | [LevelManager.cs](../../Assets/Scripts/Game/Levels/LevelManager.cs) | yes | `Building`, `PreviewWhileBuilding`, `Running`, `PausedWhileRunning`, `PausedWhileBuilding`, `TutorialBook` |
 | `LevelManager.OnApplicationFocus` | [LevelManager.cs](../../Assets/Scripts/Game/Levels/LevelManager.cs) | yes | `Building`, `Running` |
 | `LevelManager.Update` | [LevelManager.cs](../../Assets/Scripts/Game/Levels/LevelManager.cs) | yes | `Preview`, `PreviewMoving`, `Running`, `AutoBuilding`, `ShowingUnlockedParts`, `SuperAutoBuilding` |
-| `LevelManager.gameState` | [LevelManager.cs](../../Assets/Scripts/Game/Levels/LevelManager.cs) | yes |  |
 | `OneTimeCollectable.OnTriggerEnter` | [OneTimeCollectable.cs](../../Assets/Scripts/Game/Levels/OneTimeCollectable.cs) | yes | `Completed` |
 | `SecretStatue.CheckIfSeen` | [SecretStatue.cs](../../Assets/Scripts/Game/Levels/SecretStatue.cs) | yes | `Completed` |
 | `InGameMechanicGift.OnEnable` | [InGameMechanicGift.cs](../../Assets/Scripts/Game/Menus/InGameMechanicGift.cs) | yes | `MechanicGiftScreen` |
