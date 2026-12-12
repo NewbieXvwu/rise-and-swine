@@ -136,6 +136,7 @@ namespace RiseAndSwine.Ui
 					continue;
 				}
 				var sprite = character.textElement as TMP_SpriteCharacter;
+				// Only an icon tag this component replaced has a quad UV; other sprites keep theirs.
 				if (sprite == null || !quadUvs.TryGetValue(sprite.name, out Rect uv))
 				{
 					continue;

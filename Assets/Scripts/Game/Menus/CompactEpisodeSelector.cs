@@ -163,6 +163,7 @@ namespace RiseAndSwine.Menus
 				LevelInfo.DisplayContentLimitNotification();
 			}
 			Transform toggleTransform = base.transform.Find("RightButtons/SandboxToggle/SandBox_Toggle(Clone)");
+			// A missing toggle is reported as a missing playback below.
 			if (toggleTransform != null)
 			{
 				m_buttonToggleAnimation = toggleTransform.GetComponent<AnimationPlayback>();

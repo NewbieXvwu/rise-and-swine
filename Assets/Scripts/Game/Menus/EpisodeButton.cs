@@ -52,6 +52,7 @@ namespace RiseAndSwine.Menus
 				}
 			}
 			Transform background = transform.Find("Background");
+			// The Field of Dreams sandbox button has no Background to colour.
 			if (background != null)
 			{
 				materialInstance = background.GetComponent<Renderer>().material;
@@ -83,6 +84,7 @@ namespace RiseAndSwine.Menus
 				}
 			}
 			Transform starText = transform.Find("StarText");
+			// The sandbox buttons show their stars in their own button prefabs, not in a StarText.
 			if (starText != null)
 			{
 				starText.GetComponent<TextMeshPro>().text = string.Concat(new object[]
@@ -94,6 +96,7 @@ namespace RiseAndSwine.Menus
 				});
 			}
 			Transform episodeAnimation = transform.Find("EpisodeAnimation");
+			// Not every sandbox button has an episode animation.
 			if (episodeAnimation != null)
 			{
 				episodeAnimation.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder = 1;

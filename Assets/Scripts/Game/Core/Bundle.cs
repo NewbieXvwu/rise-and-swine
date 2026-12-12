@@ -69,6 +69,7 @@ namespace RiseAndSwine.Core
 				return;
 			}
 			BundleObject bundleObject;
+			// Unloading is best effort: a bundle this run did not register has nothing to unload.
 			if (Bundle.bundleObjects.TryGetValue(bundleId, out bundleObject) && bundleObject.IsAssetBundleInMemory)
 			{
 				bundleObject.UnloadBundle(unloadAllLoadedObjects);

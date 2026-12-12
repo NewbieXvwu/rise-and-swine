@@ -100,6 +100,7 @@ namespace RiseAndSwine.Core
 		public ConfigData GetConfig(string itemKey)
 		{
 			ConfigData configData;
+			// A missing key is null: optional sections are checked with HasConfig first, and the rest of the callers decide.
 			if (config != null && config.TryGetValue(itemKey, out configData))
 			{
 				return configData;

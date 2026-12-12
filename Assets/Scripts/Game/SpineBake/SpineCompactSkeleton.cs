@@ -669,6 +669,7 @@ namespace RiseAndSwine.SpineBake
 			{
 				if (!m_Bones.TryGetValue(setup.Path, out BoneState bone))
 				{
+					Debug.LogError("SpineCompactSkeleton: no bone for the setup path '" + setup.Path + "'; rebake it.");
 					continue;
 				}
 				bone.Position = setup.Position;
@@ -815,7 +816,12 @@ namespace RiseAndSwine.SpineBake
 		{
 			foreach (var pair in m_Overrides)
 			{
-				if (!m_Bones.TryGetValue(pair.Key, out BoneState bone) || bone.Transform == null) continue;
+				if (!m_Bones.TryGetValue(pair.Key, out BoneState bone))
+				{
+					Debug.LogError("SpineCompactSkeleton: no bone for the override path '" + pair.Key + "'; rebake it.");
+					continue;
+				}
+				if (bone.Transform == null) continue;
 				SpineCompactBoneOverride over = pair.Value;
 				// The original Override follower reads its own Transform (the game
 				// moves that driver); the bone Transform is only the fallback.

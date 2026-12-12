@@ -71,7 +71,12 @@ namespace RiseAndSwine.Rewards
 		private static object GetValue(Dictionary<string, object> data, string key)
 		{
 			object storedValue;
-			return data.TryGetValue(key, out storedValue) ? storedValue : null;
+			if (!data.TryGetValue(key, out storedValue))
+			{
+				Debug.LogError("LootCrateRewards: no '" + key + "' field");
+				return null;
+			}
+			return storedValue;
 		}
 
 		public static SlotRewards[] GetRandomRewards(LootCrateType type)

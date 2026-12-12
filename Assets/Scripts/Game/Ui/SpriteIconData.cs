@@ -19,6 +19,10 @@ namespace RiseAndSwine.Ui
 						GameObject instanceObject = Instantiate<GameObject>(prefab);
 						s_instance = instanceObject.GetComponent<SpriteIconData>();
 					}
+					else
+					{
+						Debug.LogError("SpriteIconData: no Utility/SpriteIconData prefab.");
+					}
 				}
 				return s_instance;
 			}
