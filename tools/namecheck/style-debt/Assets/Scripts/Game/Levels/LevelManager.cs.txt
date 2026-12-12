@@ -1,4 +1,4 @@
-event-owner|2
-magic-number|31
+magic-number|30
 missing-summary|5
 property-name|2
+silent-lookup|2

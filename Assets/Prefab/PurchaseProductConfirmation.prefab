@@ -354,10 +354,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 2609482183415233903}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -752,10 +748,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -1374441860462528405}
-  messageTargetObject: {fileID: 0}
-  targetComponent: MainMenu
-  methodToInvoke: OpenConfirmationPopup
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -5785,10 +5777,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -1804470087532261998}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0

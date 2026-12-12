@@ -137,10 +137,6 @@ MonoBehaviour:
     m_targetComponent:
     m_methodToInvoke:
     m_parameters: []
-  messageTargetObject: {fileID: 0}
-  targetComponent: SandboxSelector
-  methodToInvoke: LoadSandboxLevel
-  messageParameter: 0
   eventToSend:
     m_event:
       m_eventType: 0
@@ -1583,10 +1579,6 @@ MonoBehaviour:
     m_targetComponent:
     m_methodToInvoke:
     m_parameters: []
-  messageTargetObject: {fileID: 0}
-  targetComponent: SandboxSelector
-  methodToInvoke: LoadSandboxLevel
-  messageParameter: 0
   eventToSend:
     m_event:
       m_eventType: 0

@@ -143,7 +143,7 @@ namespace RiseAndSwine.TestSupport
 			// boot there was none, and the test profile stays bound with autosave
 			// off until the next test binds its own (TestProfile.Use): clearing it
 			// would leave the running game without progress.
-			s_enableAutoSave.SetValue(null, false);
+			TestProfile.Leave(s_previousProfile);
 			if (s_previousProgress != null)
 			{
 				s_progressData.SetValue(null, s_previousProgress);
@@ -151,7 +151,6 @@ namespace RiseAndSwine.TestSupport
 				s_enableAutoSave.SetValue(null, s_previousAutoSave);
 			}
 			s_previousProgress = null;
-			WPFPrefs.TestProfilePath = s_previousProfile;
 			InstallId.SetAutomationOverride(null);
 			HatchManager.SkipOnlineLoginForTests = s_previousSkipLogin;
 			AudioOutput.SilentMode = s_previousSilentMode;
@@ -235,7 +234,7 @@ namespace RiseAndSwine.TestSupport
 				sample.Append(manager.OneStarContraption.name).Append('\n');
 				foreach (BasePart part in manager.ContraptionProto.Parts)
 				{
-					sample.Append(part.m_partType)
+					sample.Append(LegacyPartIds.SaveName(part.Id).ToString())
 						.Append(' ').Append(part.m_coordX.ToString(CultureInfo.InvariantCulture))
 						.Append(',').Append(part.m_coordY.ToString(CultureInfo.InvariantCulture))
 						.Append('\n');

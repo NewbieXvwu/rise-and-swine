@@ -47,25 +47,20 @@ namespace RiseAndSwine.Parts
 		/// at run time, not the ID of the prefab it came from.
 		/// </summary>
 		/// <remarks>
-		/// The setter writes the part type, the serialized field Instantiate
-		/// copies, so a copy made after the rewrite starts with the rewritten
-		/// identity. An ID without a part type cannot be stored before I2-7 of
-		/// the resource IDs note: it logs an error and leaves the part as it was.
+		/// It is the serialized field Instantiate copies, so a copy made after
+		/// the rewrite starts with the rewritten identity. Since I2-7a of the
+		/// resource IDs note the prefabs store the ID itself; the legacy integer
+		/// only appears in contraption XML and level data, through LegacyPartIds.
 		/// </remarks>
 		public ResourceId Id
 		{
 			get
 			{
-				return LegacyPartIds.ToId(m_partType);
+				return m_partId;
 			}
 			protected set
 			{
-				if (!LegacyPartIds.TryToLegacy(value, out BasePart.PartType partType))
-				{
-					Debug.LogError($"{name}: '{value}' has no part type to store; the part stays {m_partType}.");
-					return;
-				}
-				m_partType = partType;
+				m_partId = value;
 			}
 		}
 
@@ -93,24 +88,6 @@ namespace RiseAndSwine.Parts
 				return id;
 			}
 			return PartIds.Sandbag;
-		}
-
-		/// <summary>
-		/// <see cref="BaseType(ResourceId)" /> for the callers that still hold a
-		/// part type until their I2-5 step of the resource IDs note: the menu
-		/// contraption, and the I2-1b per-value sample (PartSampleTestSupport).
-		/// </summary>
-		public static BasePart.PartType BaseType(BasePart.PartType type)
-		{
-			ResourceId id = LegacyPartIds.ToId(type);
-			// Unknown, and MAX after the error ToId logs, have no ID. Neither is a
-			// balloon or a sandbag, so each stays its own base type, as before.
-			if (id == ResourceId.None)
-			{
-				return type;
-			}
-			LegacyPartIds.TryToLegacy(BaseType(id), out BasePart.PartType baseType);
-			return baseType;
 		}
 
 		public AudioManager.AudioMaterial AudioMaterial
@@ -764,7 +741,7 @@ namespace RiseAndSwine.Parts
 					main.startDelayMultiplier = UnityEngine.Random.Range(0f, 2f);
 				}
 			}
-			if (WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_partType == m_partType && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_partTier == m_partTier)
+			if (WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.Id == Id && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_partTier == m_partTier)
 			{
 				GameObject gameObject2 = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_heartParticles);
 				gameObject2.transform.parent = transform;
@@ -1015,7 +992,10 @@ namespace RiseAndSwine.Parts
 
 		public BasePart.PartTier m_partTier;
 
-		public BasePart.PartType m_partType;
+		// The part's resource ID (Id), m_partType (the part enum's integer)
+		// before I2-7a of the resource IDs note.
+		[SerializeField]
+		private ResourceId m_partId;
 
 		public BasePart.AutoAlignType m_autoAlign;
 
@@ -1074,60 +1054,6 @@ namespace RiseAndSwine.Parts
 			Rare,
 			Epic,
 			Legendary
-		}
-
-		public enum PartType
-		{
-			Unknown = 0,
-			Balloon = 1,
-			Balloons2 = 2,
-			Balloons3 = 3,
-			Fan = 4,
-			WoodenFrame = 5,
-			Bellows = 6,
-			CartWheel = 7,
-			Basket = 8,
-			Sandbag = 9,
-			Pig = 10,
-			Sandbag2 = 11,
-			Sandbag3 = 12,
-			Propeller = 13,
-			Wings = 14,
-			Tailplane = 15,
-			Engine = 16,
-			Rocket = 17,
-			MetalFrame = 18,
-			SmallWheel = 19,
-			MetalWing = 20,
-			MetalTail = 21,
-			Rotor = 22,
-			MotorWheel = 23,
-			TNT = 24,
-			EngineSmall = 25,
-			EngineBig = 26,
-			NormalWheel = 27,
-			Spring = 28,
-			Umbrella = 29,
-			Rope = 30,
-			CokeBottle = 31,
-			KingPig = 32,
-			RedRocket = 33,
-			SodaBottle = 34,
-			PoweredUmbrella = 35,
-			Egg = 36,
-			JetEngine = 37,
-			ObsoleteWheel = 38,
-			SpringBoxingGlove = 39,
-			StickyWheel = 40,
-			GrapplingHook = 41,
-			Pumpkin = 42,
-			Kicker = 43,
-			Gearbox = 44,
-			GoldenPig = 45,
-			PointLight = 46,
-			SpotLight = 47,
-			TimeBomb = 48,
-			MAX = 49
 		}
 
 		public enum AutoAlignType
@@ -1189,5 +1115,59 @@ namespace RiseAndSwine.Parts
 			Extreme,
 			HighlyExtreme
 		}
+	}
+
+	public enum LegacyPartType
+	{
+		Unknown = 0,
+		Balloon = 1,
+		Balloons2 = 2,
+		Balloons3 = 3,
+		Fan = 4,
+		WoodenFrame = 5,
+		Bellows = 6,
+		CartWheel = 7,
+		Basket = 8,
+		Sandbag = 9,
+		Pig = 10,
+		Sandbag2 = 11,
+		Sandbag3 = 12,
+		Propeller = 13,
+		Wings = 14,
+		Tailplane = 15,
+		Engine = 16,
+		Rocket = 17,
+		MetalFrame = 18,
+		SmallWheel = 19,
+		MetalWing = 20,
+		MetalTail = 21,
+		Rotor = 22,
+		MotorWheel = 23,
+		TNT = 24,
+		EngineSmall = 25,
+		EngineBig = 26,
+		NormalWheel = 27,
+		Spring = 28,
+		Umbrella = 29,
+		Rope = 30,
+		CokeBottle = 31,
+		KingPig = 32,
+		RedRocket = 33,
+		SodaBottle = 34,
+		PoweredUmbrella = 35,
+		Egg = 36,
+		JetEngine = 37,
+		ObsoleteWheel = 38,
+		SpringBoxingGlove = 39,
+		StickyWheel = 40,
+		GrapplingHook = 41,
+		Pumpkin = 42,
+		Kicker = 43,
+		Gearbox = 44,
+		GoldenPig = 45,
+		PointLight = 46,
+		SpotLight = 47,
+		TimeBomb = 48,
+		MAX = 49
 	}
 }

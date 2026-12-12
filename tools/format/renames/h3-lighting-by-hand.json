@@ -1,0 +1,9 @@
+[
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.PointLightSource.size", "new": "m_size"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.PointLightSource.minColliderSize", "new": "m_minColliderSize"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.PointLightSource.onLightTurnOff", "new": "LightTurnedOff"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.PointLightSource.onLightTurnOn", "new": "LightTurnedOn"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.PointLightMask.radius", "new": "m_radius"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.PointLightMask.mesh", "new": "m_mesh"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.BeamLightMask.angle", "new": "m_angle"}
+]

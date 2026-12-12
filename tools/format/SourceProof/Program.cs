@@ -1,4 +1,4 @@
-﻿namespace SourceProof;
+namespace SourceProof;
 
 // Proves that a mechanical pass changed nothing but what it was allowed to.
 //
