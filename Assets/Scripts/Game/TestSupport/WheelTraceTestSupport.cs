@@ -143,7 +143,7 @@ namespace RiseAndSwine.TestSupport
 			}
 			finally
 			{
-				WPFPrefs.TestProfilePath = s_previousProfile;
+				TestProfile.Leave(s_previousProfile);
 				HatchManager.SkipOnlineLoginForTests = s_previousSkipLogin;
 				Time.captureDeltaTime = s_previousCaptureDeltaTime;
 				Time.captureFramerate = s_previousCaptureFramerate;
