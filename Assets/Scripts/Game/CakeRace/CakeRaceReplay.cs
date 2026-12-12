@@ -176,13 +176,16 @@ namespace RiseAndSwine.CakeRace
 			return name;
 		}
 
-		public int GetCollectedCakeCount()
+		public int CollectedCakeCount
 		{
-			if (collectTimes != null)
+			get
 			{
-				return collectTimes.Count;
+				if (collectTimes != null)
+				{
+					return collectTimes.Count;
+				}
+				return 0;
 			}
-			return 0;
 		}
 
 		public int GetCakeCollectTime(int index)
@@ -194,10 +197,7 @@ namespace RiseAndSwine.CakeRace
 			return -1;
 		}
 
-		public Dictionary<int, int> GetAllCakeCollectedTimes()
-		{
-			return collectTimes;
-		}
+		public Dictionary<int, int> AllCakeCollectedTimes => collectTimes;
 
 		public void SetPlayerName(string playerName)
 		{
@@ -237,7 +237,7 @@ namespace RiseAndSwine.CakeRace
 				return 0;
 			}
 			int totalScore = 0;
-			foreach (KeyValuePair<int, int> collectTimeEntry in replay.GetAllCakeCollectedTimes())
+			foreach (KeyValuePair<int, int> collectTimeEntry in replay.AllCakeCollectedTimes)
 			{
 				totalScore += CalculateCakeScore(collectTimeEntry.Key < 0, collectTimeEntry.Value, replay.PlayerLevel, replay.HasKingsFavoritePart);
 			}

@@ -141,13 +141,13 @@ namespace RiseAndSwine.CakeRace
 			int currentCup = GameProgress.GetInt(ProgressKeys.CakeRaceCurrentCup, (int)PlayFabLeaderboard.LowestCup(), GameProgress.Location.Local, null);
 			// Last season is paid out in the cup it was played in, so read it before
 			// the level-based re-rank below can overwrite the key.
-			PlayFabLeaderboard.Leaderboard rewardCup = CakeRaceMenu.GetCurrentLeaderboardCup();
+			PlayFabLeaderboard.Leaderboard rewardCup = CakeRaceMenu.CurrentLeaderboardCup;
 			bool seasonChanged = previousWeek > 0 && previousWeek != weekNumber;
 			if (seasonChanged && !CakeRaceMenu.IsTutorial)
 			{
 				Singleton<CakeRaceKingsFavorite>.Instance.ClearCurrentFavorite();
 				CakeRaceMode.ClearPersonalBestData();
-				int cupIndexFromPlayerLevel = CakeRaceMenu.GetCupIndexFromPlayerLevel();
+				int cupIndexFromPlayerLevel = CakeRaceMenu.CupIndexFromPlayerLevel;
 				if (currentCup != cupIndexFromPlayerLevel)
 				{
 					currentCup = cupIndexFromPlayerLevel;

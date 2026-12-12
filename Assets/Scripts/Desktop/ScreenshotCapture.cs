@@ -1808,7 +1808,7 @@ namespace RiseAndSwine.Desktop
 			{
 				int rank = (i < entries.Count - 1) ? i + 1 : 122;
 				entries[i].SetInfo("rs-capture-" + i, "Player " + (i + 1), 2000000 - i * 7531, rank);
-				entries[i].SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), rank), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), rank));
+				entries[i].SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.CurrentLeaderboardCup, rank), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.CurrentLeaderboardCup, rank));
 			}
 			if (cups)
 			{
