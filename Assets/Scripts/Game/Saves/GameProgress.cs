@@ -167,33 +167,29 @@ namespace RiseAndSwine.Saves
 			}
 		}
 
-		public static string GetInstallVersionString()
-		{
-			return GameProgress.GetString(ProgressKeys.InstallVersion, "1.8.0", GameProgress.Location.Local, null);
-		}
+		public static string InstallVersionString => GameProgress.GetString(ProgressKeys.InstallVersion, "1.8.0", GameProgress.Location.Local, null);
 
 		public static void SetFullVersionUnlocked(bool unlock)
 		{
 			GameProgress.m_data.SetBool(ProgressKeys.FullVersionUnlocked, unlock);
 		}
 
-		public static bool HasStarterPack()
+		public static bool StarterPack
 		{
-			return GameProgress.m_data.GetBool(ProgressKeys.StarterPack, false);
-		}
-
-		public static void SetStarterPack(bool unlock)
-		{
-			if (!GameProgress.GetPermanentBlueprint())
+			get => GameProgress.m_data.GetBool(ProgressKeys.StarterPack, false);
+			set
 			{
-				GameProgress.SetPermanentBlueprint(unlock);
+				if (!GameProgress.GetPermanentBlueprint())
+				{
+					GameProgress.SetPermanentBlueprint(value);
+				}
+				if (value && !GameProgress.GetSandboxUnlocked("S-F"))
+				{
+					GameProgress.SetSandboxUnlocked("S-F", value);
+					GameProgress.UnlockButton("EpisodeButtonSandbox");
+				}
+				GameProgress.m_data.SetBool(ProgressKeys.StarterPack, value);
 			}
-			if (unlock && !GameProgress.GetSandboxUnlocked("S-F"))
-			{
-				GameProgress.SetSandboxUnlocked("S-F", unlock);
-				GameProgress.UnlockButton("EpisodeButtonSandbox");
-			}
-			GameProgress.m_data.SetBool(ProgressKeys.StarterPack, unlock);
 		}
 
 		public static bool GetFullVersionUnlocked()
@@ -248,31 +244,21 @@ namespace RiseAndSwine.Saves
 			}
 		}
 
-		public static void SetDoubleRewardStartTime(int serverTime)
+		public static int DoubleRewardStartTime
 		{
-			GameProgress.m_data.SetInt(ProgressKeys.DoubleRewardStartTime, serverTime);
-		}
-
-		public static int GetDoubleRewardStartTime()
-		{
-			return GameProgress.m_data.GetInt(ProgressKeys.DoubleRewardStartTime, -1);
+			get => GameProgress.m_data.GetInt(ProgressKeys.DoubleRewardStartTime, -1);
+			set => GameProgress.m_data.SetInt(ProgressKeys.DoubleRewardStartTime, value);
 		}
 
 		// Cooldowns use the epoch clock so they survive restarting the game.
-		public static bool IsDoubleRewardCooldownActive()
-		{
-			return GameProgress.GetInt(ProgressKeys.DoubleRewardCooldownUntil, 0, GameProgress.Location.Local, null) > GameProgress.EpochNow();
-		}
+		public static bool IsDoubleRewardCooldownActive => GameProgress.GetInt(ProgressKeys.DoubleRewardCooldownUntil, 0, GameProgress.Location.Local, null) > GameProgress.EpochNow();
 
 		public static void StartDoubleRewardCooldown(int seconds)
 		{
 			GameProgress.SetInt(ProgressKeys.DoubleRewardCooldownUntil, GameProgress.EpochNow() + seconds, GameProgress.Location.Local);
 		}
 
-		public static bool IsExtraCoinsCooldownActive()
-		{
-			return GameProgress.GetInt(ProgressKeys.ExtraCoinsCooldownUntil, 0, GameProgress.Location.Local, null) > GameProgress.EpochNow();
-		}
+		public static bool IsExtraCoinsCooldownActive => GameProgress.GetInt(ProgressKeys.ExtraCoinsCooldownUntil, 0, GameProgress.Location.Local, null) > GameProgress.EpochNow();
 
 		public static void StartExtraCoinsCooldown(int seconds)
 		{
@@ -1151,10 +1137,7 @@ namespace RiseAndSwine.Saves
 			GameProgress.SetString(ProgressKeys.LastKnownVersion, Singleton<BuildCustomizationLoader>.Instance.ApplicationVersion, GameProgress.Location.Local);
 		}
 
-		public static string GetLastKnownVersionString()
-		{
-			return GameProgress.GetString(ProgressKeys.LastKnownVersion, "1.8.0", GameProgress.Location.Local, null);
-		}
+		public static string LastKnownVersionString => GameProgress.GetString(ProgressKeys.LastKnownVersion, "1.8.0", GameProgress.Location.Local, null);
 
 		public static int GetAllStars()
 		{
