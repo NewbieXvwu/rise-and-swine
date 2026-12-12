@@ -1729,7 +1729,7 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 114150325476550347, guid: b2564aec189fe398486d0af96db4455b, type: 3}
-      propertyPath: size
+      propertyPath: m_size
       value: 3
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -3794,7 +3794,7 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 114767158760483035, guid: 04a5bbd1e80d7d9541d98ac35412611f, type: 3}
-      propertyPath: size
+      propertyPath: m_size
       value: 3
       objectReference: {fileID: 0}
     m_RemovedComponents: []

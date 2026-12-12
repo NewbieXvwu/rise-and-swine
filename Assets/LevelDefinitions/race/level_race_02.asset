@@ -71,3 +71,4 @@ MonoBehaviour:
   - m_part:
       m_value: rs:wooden_frame
     m_stars: 180
+  m_ambient: 3

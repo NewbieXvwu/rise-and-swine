@@ -31,7 +31,7 @@ namespace RiseAndSwine.Menus
 
 		private void Awake()
 		{
-			MainMenu.isGameHallExitOpened = false;
+			isGameHallExitOpened = false;
 			shopButton = GameObject.Find("MainShopButton");
 			m_crossPromotionOverlay = Instantiate<GameObject>(m_crossPromotionOverlay);
 			m_crossPromotionOverlay.SetActive(false);
@@ -168,31 +168,6 @@ namespace RiseAndSwine.Menus
 				// The film button opened the Rovio YouTube channel.
 				filmButton.gameObject.SetActive(false);
 			}
-			Transform toonsLayout = mainMenuNode.transform.FindChildRecursively("ToonsTvLayout");
-			if (toonsLayout != null)
-			{
-				// Toons.TV and the Rovio YouTube channel are gone, so remove the
-				// button that opened the channel. Keep hiding Ruffle where the old
-				// code did, and relayout the row either way.
-				Transform toonsButton = toonsLayout.Find("ToonsButton");
-				if (toonsButton != null)
-				{
-					toonsButton.gameObject.SetActive(false);
-				}
-				if (!HatchManager.IsInitialized)
-				{
-					Transform ruffleButton = toonsLayout.Find("RuffleButton");
-					if (ruffleButton != null)
-					{
-						ruffleButton.gameObject.SetActive(false);
-					}
-				}
-				FlowLayout flowLayout = toonsLayout.GetComponent<FlowLayout>();
-				if (flowLayout != null)
-				{
-					flowLayout.Layout();
-				}
-			}
 #if UNITY_WEBGL && !UNITY_EDITOR
 			// Release builds filter ordinary logs. Report readiness only to the browser smoke test.
 			if (Application.absoluteURL.EndsWith("?ci-smoke", StringComparison.Ordinal))
@@ -210,14 +185,9 @@ namespace RiseAndSwine.Menus
 			creditsMenuInstance.SetActive(false);
 		}
 
-		public void OpenSandboxIAP()
-		{
-			Singleton<GameManager>.Instance.LoadSandboxLevelSelectionAndOpenIapMenu();
-		}
-
 		public void OpenLevelMenu()
 		{
-			if (MainMenu.isGameHallExitOpened)
+			if (isGameHallExitOpened)
 			{
 				return;
 			}
@@ -226,7 +196,7 @@ namespace RiseAndSwine.Menus
 
 		public void OpenCakeRaceMenu()
 		{
-			if (MainMenu.isGameHallExitOpened)
+			if (isGameHallExitOpened)
 			{
 				return;
 			}
@@ -316,7 +286,7 @@ namespace RiseAndSwine.Menus
 
 		public void CloseCredits()
 		{
-			if (MainMenu.isGameHallExitOpened)
+			if (isGameHallExitOpened)
 			{
 				return;
 			}
@@ -326,7 +296,7 @@ namespace RiseAndSwine.Menus
 
 		public void OpenCredits()
 		{
-			if (MainMenu.isGameHallExitOpened)
+			if (isGameHallExitOpened)
 			{
 				return;
 			}
@@ -343,7 +313,7 @@ namespace RiseAndSwine.Menus
 
 		public void SocialButtonpressed()
 		{
-			if (MainMenu.isGameHallExitOpened)
+			if (isGameHallExitOpened)
 			{
 				return;
 			}
@@ -375,34 +345,34 @@ namespace RiseAndSwine.Menus
 
 		public void LaunchFacebook()
 		{
-			if (MainMenu.isGameHallExitOpened)
+			if (isGameHallExitOpened)
 			{
 				return;
 			}
-			Singleton<URLManager>.Instance.OpenURL(URLManager.LinkType.Facebook);
+			Singleton<URLManager>.Instance.OpenUrl(URLManager.LinkType.Facebook);
 		}
 
 		public void LaunchYoutubeFilm()
 		{
-			if (MainMenu.isGameHallExitOpened)
+			if (isGameHallExitOpened)
 			{
 				return;
 			}
-			Singleton<URLManager>.Instance.OpenURL(URLManager.LinkType.Youtube);
+			Singleton<URLManager>.Instance.OpenUrl(URLManager.LinkType.Youtube);
 		}
 
 		public void LaunchTwitter()
 		{
-			if (MainMenu.isGameHallExitOpened)
+			if (isGameHallExitOpened)
 			{
 				return;
 			}
-			Singleton<URLManager>.Instance.OpenURL(URLManager.LinkType.Twitter);
+			Singleton<URLManager>.Instance.OpenUrl(URLManager.LinkType.Twitter);
 		}
 
 		public void ShowAboutScreen()
 		{
-			if (MainMenu.isGameHallExitOpened)
+			if (isGameHallExitOpened)
 			{
 				return;
 			}
@@ -412,7 +382,7 @@ namespace RiseAndSwine.Menus
 
 		public void OpenShop()
 		{
-			if (MainMenu.isGameHallExitOpened)
+			if (isGameHallExitOpened)
 			{
 				return;
 			}
@@ -429,7 +399,7 @@ namespace RiseAndSwine.Menus
 
 		public void OpenRovioProductsOverlay()
 		{
-			if (MainMenu.isGameHallExitOpened)
+			if (isGameHallExitOpened)
 			{
 				return;
 			}
@@ -438,13 +408,13 @@ namespace RiseAndSwine.Menus
 
 		public void OpenToons()
 		{
-			if (MainMenu.isGameHallExitOpened)
+			if (isGameHallExitOpened)
 			{
 				return;
 			}
 			// The button is hidden, but scene MethodCaller data still names this
 			// method, so keep it and send stale callers to the project page.
-			Singleton<URLManager>.Instance.OpenURL(URLManager.LinkType.Youtube);
+			Singleton<URLManager>.Instance.OpenUrl(URLManager.LinkType.Youtube);
 		}
 
 		public void OpenConfirmationPopup()
@@ -459,9 +429,9 @@ namespace RiseAndSwine.Menus
 
 		private void OnApplicationFocus(bool focus)
 		{
-			if (focus && MainMenu.isGameHallExitOpened)
+			if (focus && isGameHallExitOpened)
 			{
-				MainMenu.isGameHallExitOpened = false;
+				isGameHallExitOpened = false;
 			}
 		}
 
@@ -478,9 +448,6 @@ namespace RiseAndSwine.Menus
 
 		[SerializeField]
 		private GameObject m_ShopDialog;
-
-		[SerializeField]
-		private GameObject m_ToonsDialog;
 
 		[SerializeField]
 		private GameObject m_settingsPopup;
@@ -526,8 +493,6 @@ namespace RiseAndSwine.Menus
 		[SerializeField]
 		private GameObject m_iapButton;
 
-		public Transform toonsButton;
-
 		public Transform startLayout;
 
 		[SerializeField]
@@ -537,7 +502,7 @@ namespace RiseAndSwine.Menus
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			MainMenu.isGameHallExitOpened = false;
+			isGameHallExitOpened = false;
 		}
 
 		private static bool isGameHallExitOpened;

@@ -62,10 +62,10 @@ rules:
   from the audio check by that folder name, which the H3 layout keeps.
 - **Keys.** Snapshots (`expected/*.txt`), allowlists (`known-unresolved.txt`,
   `reflection-sites.txt`) and messages name a first-party type without its
-  namespace (`BasePart.PartType`, `LevelRewardData+SandboxUnlock`). Two types with the
+  namespace (`BasePart.PartTier`, `LevelRewardData+SandboxUnlock`). Two types with the
   same such name would merge there, so that is a problem.
   `known-legacy-animation-code.txt` names a file by its file name and the
-  top-level types it declares. `BasePart.PartType` is found by its name
+  top-level types it declares. `LegacyPartType` is found by its name
   without namespace; `LevelDataNameAttribute` is the attribute class that
   `ObjectDeserializer`'s `typeof(LevelDataNameAttribute)` binds to, so
   another class of that name does not take its place.
@@ -165,11 +165,13 @@ this check.
 ### 2. Removed call fields
 
 `MethodCaller` (`Button.methodToCall`, `AnimatedButton.methodToCall`),
-`PullButton.methodToCall` and `callObject`, and `DraggableButton`'s
-`messageTargetObject`, `targetComponent`, `methodToInvoke` and
-`messageParameter` stored a call by component and method name. They were
-removed when buttons got press actions (18; [typed method calls
-note](../../.agents/notes/proposed/architecture/2026-12-04-typed-method-calls.md)).
+`PullButton.methodToCall` and `callObject`, and the `messageTargetObject`,
+`targetComponent`, `methodToInvoke` and `messageParameter` of
+`DraggableButton` and `Button` stored a call by component and method name.
+They were removed when buttons got press actions (18; [typed method calls
+note](../../.agents/notes/proposed/architecture/2026-12-04-typed-method-calls.md));
+`Button`'s four, which no code had read since the decompile, went later, and
+their keys were removed from the assets with them.
 Unity drops a removed field's key the next time it saves the asset; until the
 assets are reserialized, these keys may stay, but only empty (an empty string
 or list, `{fileID: 0}`, or a mapping of such values). A key that still holds a
@@ -178,8 +180,9 @@ is not a serialized field fails as before (`... is not a serialized field`).
 The same holds for a prefab instance's override of one of these fields
 (`m_Modifications`, `propertyPath: methodToCall.m_methodToInvoke`, say): its
 target is resolved in the source prefab to the component's class, so an
-override of `Button`'s own `targetComponent` passes, and a target that cannot
-be resolved is held to the rule whenever the field has a removed name.
+override of a field with a removed name on another class passes, and a target
+that cannot be resolved is held to the rule whenever the field has a removed
+name.
 
 ### 3. (merged into 2)
 
@@ -221,8 +224,8 @@ snapshot:
 | `expected/xml-names.txt` | `Settings.xml` element/attribute names, and the entry tags `SettingsData.LoadXml` compares an element's `Name` with (`Int32`, `Single`, `Boolean`, `String`), and the tag `Save` writes, with the member whose type it names (`{KeyValuePair.Value.GetType().Name}`; `{}` for any other expression) |
 | `expected/wpf-names.txt` | `WPFPrefs` path/format names, and the XML shape `XmlSerializer` gives each `new XmlSerializer(typeof(T))` type as element paths with `@` before an attribute (`ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit@partType`). XmlSerializer's rules are mirrored: public members only, `[XmlIgnore]`, the names in `[XmlRoot]`/`[XmlElement]`/`[XmlAttribute]`/`[XmlArray]`/`[XmlArrayItem]`, otherwise the member name, and list items named after their type; members a type inherits from a base class of the game come first, as XmlSerializer writes them. An `XmlSerializer` created for a type parameter (`typeof(T)` in a generic factory) is reported, because the types it writes cannot be snapshotted. Dropping `[XmlAttribute]` turns `@partType` into `/partType` and fails |
 | `expected/event-enums.txt` | `EventProperty.EventType` (`event`) and `UIEvent.Type` (`ui-event`) members as `Name = number`, because prefabs store the numbers (see 4) |
-| `expected/part-types.txt` | `BasePart.PartType` members as `Name = number`, because contraption XML stores `partType` as the number |
-| `expected/frozen-enums.txt` | `BasePart.PartTier` (`part-tier`), `LootCrateType` (`loot-crate-type`) and `PlayerProgress.ExperienceType` (`experience-type`) members as `Name = number`. These enums stay closed to mods (resource IDs note, I2): their numbers are array indices, bit masks (`1 << (int)type`), arithmetic and integers in the configuration, so a renumbered member changes what they mean |
+| `expected/part-types.txt` | `LegacyPartType` members as `Name = number`, because contraption XML stores `partType` as the number |
+| `expected/frozen-enums.txt` | `BasePart.PartTier` (`part-tier`), `LevelManager.GameState` (`game-state`), `LootCrateType` (`loot-crate-type`) and `PlayerProgress.ExperienceType` (`experience-type`) members as `Name = number`. These enums stay closed to mods (resource IDs note, I2): their numbers are array indices, bit masks (`1 << (int)type`), arithmetic, integers in the configuration, or prefab event parameters (`InGameFlightMenu` stores `GameState` 22 and 6), so a renumbered member changes what they mean |
 
 Adding or removing a name changes the set and fails the check, so the snapshot
 diff is reviewed. Message and coroutine names must also have a method with that
@@ -248,7 +251,7 @@ of that class, a setter such as `GameManager.SetCurrentLevelName`, takes the
 arguments the class calls that method with), and the return values of a game method that builds the
 key (`LootCrateSlot.GetSlotIdentifier(index)` is `LootCrateSlot_{}`) or of a
 game property's getter (`PartBox.TutorialShownKey` is
-`IsPartTutorialShown_{BasePart.PartType}`, `GameManager.CurrentSceneName` adds
+`IsPartTutorialShown_{LegacyPartType}`, `GameManager.CurrentSceneName` adds
 the keys of the `UndefinedSandboxFile` fallback; an auto-property stays `{}`). The
 semantic model also follows `string.Concat` (also over a `new object[] { ... }`),
 a static field of any class with its initializer and every assignment
@@ -264,10 +267,17 @@ format or alignment that changes the text is kept as `{:D4}` / `{,5}`
 (interpolation, `string.Format` items, `ToString("0000")`). Literal text is kept,
 a value the checker cannot know (a level name, an index, a parameter) becomes
 `{}`, and an enum value becomes `{Type}`, because its `ToString()` is the member
-name. So `levelName + "_part_" + part.ToString()` is
-`{}_part_{BasePart.PartType}`, and every member of `BasePart.PartType` is listed
-as `enum BasePart.PartType: Name`: renaming a member changes the keys of that
-family and fails the check. A pattern that is only `{}` is not collected, and
+name. A part's save name, `LegacyPartIds.SaveName(...)` (resource IDs note,
+I2-5d), is `{LegacyPartType}`, because it is the `LegacyPartType` member
+name the part keys were built from. So
+`ProgressKeys.LevelSandboxParts(levelName, LegacyPartIds.SaveName(part))` is
+`{}_part_{LegacyPartType}` (and the family itself `{}_part_{SaveName}`), and
+every member of `LegacyPartType` is listed as `enum LegacyPartType: Name`:
+renaming a member changes the keys of that family and fails the check.
+`new SaveName(...)` may appear only in a save name table's `Of` and in
+`LegacyPartIds.SaveName`, whose text is a row of the frozen part table or,
+for a value without a row (`MAX`, the cheat menu's `part_MAX`), the member
+name. A pattern that is only `{}` is not collected, and
 method parameters are followed into the caller only for a game method with a
 save call in it: each call to it records the key with its arguments
 (`GameProgress.SetLevelCompleted(name)` is `{}_completed` with the caller's name), one level deep. The value argument of a set call is built the same way and kept
@@ -465,34 +475,57 @@ of string literals or is set outside such an initializer, `options` that are
 not `BuildOptions` members joined with `|`, and a call to
 `PlayerSettings.SetScriptingDefineSymbols` (or `...ForGroup`).
 
-### 16. Uses of `BasePart.PartType`
+### 16. The boundary of `LegacyPartType`
 
-I2 (`.agents/notes/proposed/architecture/2026-12-05-resource-ids.md`) moves
-the game from the part enum to `ResourceId` one subsystem at a time.
-`known-part-type-uses.txt` lists, per file, the references to
-`BasePart.PartType` in `Assets/Scripts`, `Assets/Editor` and `Assets/Tests`,
-as `path|count`, and may only shrink. Each file is read in every combination
-of the symbols its `#if` directives test (as the physics query check does), so
-Editor-only and platform code counts; a reference is counted once by its
-position.
-A reference is a name Roslyn binds to the enum type: `BasePart.PartType`,
-`PartType` inside `BasePart` and its subclasses, `nameof(BasePart.PartType)`,
-a `using` alias of it and the alias's uses. A value of the type that never names it (`m_partType`,
-`CustomPartInfo.PartType`) is not one, nor is another type called `PartType`.
+I2 (`.agents/notes/proposed/architecture/2026-12-05-resource-ids.md`) moved
+the game from the part enum to `ResourceId` one subsystem at a time; I2-6
+renamed what is left of the enum, the nested `BasePart.PartType`, to the
+top-level `LegacyPartType`. It stays only where old data or old code is read:
+the table between it and resource IDs, contraption XML, the types whose
+serialized fields still hold the integer (until I2-7b), the parsing of
+`PartOrder.bytes` and the app config, SimHost, the cheat menu (`part_MAX`),
+and the enum overloads of `AddSandboxParts` and `GetSandboxPartCount` that
+the cheat menu and the serialized part fields call. (I2-6b removed the enum
+overloads only the I2-1b and I2-4 samples called.)
+`known-part-type-uses.txt` is that boundary, a fixed allowlist: one
+`path|count|reason` line per file that may name the enum, with how many
+references it has and why. The references are counted in `Assets/Scripts`,
+`Assets/Editor` and `Assets/Tests`, which hold every `.cs` file of the
+project (`Packages/` has none); a file anywhere else is not read. Each file
+is read in every combination of the symbols its `#if` directives test (as
+the physics query check does), so Editor-only and platform code counts; a
+file that tests more than 8 symbols is read only with none, with all, and
+with each one alone and each one left out, so a reference that only two
+particular symbols together enable is missed. A reference is counted once by
+its position.
+A reference is a name Roslyn binds to the enum type: `LegacyPartType`,
+`nameof(LegacyPartType)`, a `using` alias of it and the alias's uses, and
+a documentation comment's `cref` (`<see cref="LegacyPartType"/>`), which
+names the type as well. A name spelled with Unicode escapes
+(`Legacy\u0050artType`) or, in a `cref`, a character reference
+(`Legacy&#80;artType`) is the same name. A value of the type that never
+names it (`m_partType`, `CustomPartInfo.PartType`) is not one, nor is
+another type called `LegacyPartType` or `PartType`.
 
+- A reference in a file the list does not name fails, at every reference:
+  the boundary does not grow.
 - A file with more references than the list allows fails, at every
-  reference, and so does a file the list does not name.
+  reference.
 - A file with fewer, or a deleted file the list still names, fails until the
-  list is updated with `--update-snapshots`.
+  list is updated with `--update-snapshots`, which only lowers counts and
+  drops files that no longer name the enum (following a file Git sees move);
+  it never adds a file, raises a count or changes a reason. A line without a
+  reason fails.
 - With a base (`tools/check.py` passes its merge base as `--style-base`), no
   file may allow more than the base's list did, under its old path when Git
   sees the file moved, so the list cannot be raised by hand either. The files
   that declare parts of one `partial` type share their allowance: a file may
   allow more as long as the group's total does not grow, so a class split
-  into partial files (H3g) takes its uses along (`PartialGroups.cs`).
+  into partial files (H3g) takes its uses along (`PartialGroups.cs`). A base
+  list from before I2-6 (`path|count`) is read without reasons.
 
-Four files are not counted, because they are the boundary the migration ends
-at: `Assets/Scripts/Game/Parts/LegacyPartIds.cs` (the table, 18),
+Four files are not counted, because the table needs the enum without limit:
+`Assets/Scripts/Game/Parts/LegacyPartIds.cs` (the table),
 `Assets/Scripts/Game/Parts/PartIds.cs` (the IDs taken from it),
 `Assets/Scripts/Game/TestSupport/LegacyPartIdsTestSupport.cs` (the table's
 Editor-only test support, which has to name the enum to check the table) and
@@ -505,9 +538,8 @@ declare, in every `#if` combination, exactly one top-level type,
 `RiseAndSwine.TestSupport.PartRegistryTestSupport`;
 a file that declares anything else at top level is reported and counted like
 any other, and a missing one is reported. A type with one of those names
-elsewhere exempts nothing. I2-6 turns the list into a fixed allowlist of
-the whole boundary (the frozen table, contraption reading and writing,
-serialized fields, the cheat menu).
+elsewhere exempts nothing. The enum's own declaration, at the end of
+`BasePart.cs`, is not a reference.
 
 ### 17. Contraption blueprints
 
@@ -515,7 +547,7 @@ Every `.bytes` file under `Assets/` whose root element is
 `<ContraptionDataset>` (the levels' `Assets/TextAsset/*_contraption*.bytes`
 and `Resources/menucontraptions`; test fixtures are skipped) is read with
 `XmlReader`, and every `ContraptionDatasetUnit`'s `partType` must be a member
-of `BasePart.PartType` other than `Unknown` and `MAX` (1 to 48 today). The game
+of `LegacyPartType` other than `Unknown` and `MAX` (1 to 48 today). The game
 casts the number without checking it: `GameMode` drops an undefined part and
 `LevelManager` and `MenuContraptionController` throw. A missing `partType`,
 which `XmlSerializer` reads as 0, fails too, and so does finding no blueprint
@@ -634,7 +666,7 @@ class, and initialized with rows of three literals,
 (bound with Roslyn, so `new(...)` counts), so no row reaches the lookups
 without being in the table. Then:
 
-- every member of `BasePart.PartType` except `Unknown` and `MAX` has exactly
+- every member of `LegacyPartType` except `Unknown` and `MAX` has exactly
   one row, with the member's own integer and name, and no row names another
   member or none;
 - every ID is a valid `rs:` resource ID, and no integer, name or ID repeats;
@@ -925,17 +957,175 @@ covers it on a small tree of its own.
 class that declares it, and calls only that one. A derived
 `private void OnDestroy()` therefore replaces a base class's `OnDestroy`,
 whatever its access, without a compiler warning: `ScrapButton` hid
-`SoftCurrencyButton`'s and never left `PlayerChangedEvent`. Reported: in a
-first-party game class that derives from `MonoBehaviour` or
-`ScriptableObject`, a non-static method that is not `override`, whose name is
-in the check's message list and which a first-party base class also declares
-as an instance method (any access, any parameters). Not reported: a method
-that calls `base.<same name>(...)`, as the decompiled parts do with `new`. The
-scripts are bound with corlib only, as the player build and with
-`UNITY_EDITOR`. Fix one with `protected virtual` on the base and
-`protected override` calling it; the cases kept on purpose are in
-`known-hidden-messages.txt` with the reason
+`SoftCurrencyButton`'s and never left `PlayerChangedEvent`.
+
+Reported: a non-static method that is not `override`, whose name is in
+`UnityMessages.Names`, in a class of a first-party script of the game's
+assemblies or of the modding API, the mod loader or the messages
+(`GameCode.OtherAssemblies`), when that class derives from
+`UnityEngine.Object` through any number of script classes and the Unity
+classes `StyleUnityApi.cs` declares (`UIBehaviour`, `Selectable`,
+`ScriptableRendererFeature`, ...), and a base class under `Assets/Scripts`
+declares an instance method of that name (any access, any parameters). A
+class whose base chain reaches a type neither the scripts nor the stubs
+declare is reported too when it would hide a method: add the type to the
+stubs. A method of a Unity base class is not looked for, since the stubs only
+model what the game calls.
+
+Not reported: a method that calls `base.<same name>(...)`, as the decompiled
+parts do with `new`. That test is syntactic: a call anywhere in the body
+counts, even on a path that does not always run, and a call in a branch the
+build's defines leave out does not, so a method that calls its base only under
+`#if UNITY_EDITOR` is reported as the player sees it. The scripts are bound
+with corlib and the stubs, as the player build and with `UNITY_EDITOR`.
+
+`UnityMessages.Names` is also the list `tools/format/RenameMembers`
+(`NameGuards`) refuses to rename. Fix a hidden method with `protected virtual`
+on the base and `protected override` calling it; the cases kept on purpose
+are in `known-hidden-messages.txt`, one `Namespace.Type.Method<TAB>reason`
+per line (nested types joined by `+`); a line without a tab and a non-empty
+reason, or naming a method that is not a Unity message, is a problem
 (`.agents/notes/implemented/process/2026-12-10-hidden-unity-message-methods.md`).
+
+### 26. Test profiles end with `TestProfile.Leave`
+
+The PlayMode drivers in `TestSupport` bind the running game to a test profile
+with `TestProfile.Use`, and the game keeps running after each test with that
+profile's progress. A type of the game code that calls `TestProfile.Use` must
+also call `TestProfile.Leave`, which stops `GameProgress` autosave before it
+puts the profile path back, and must not assign `TestProfilePath` itself.
+Otherwise the game keeps saving the test's progress after the test (today
+into the test's deleted folder, where the write fails). A type is a top-level type with its nested types, the parts of
+a partial type count as one, and every `#if` branch is read. The call is
+found by syntax: `TestProfile.Use(...)` written plainly or qualified, not
+through a `using static` or an alias. Code that moves only the save folder
+for one call (`SaveCompatTestSupport`, `ModLoaderTestSupport`) does not call
+`Use` and is not checked. The check does not see that `Leave` runs in the
+teardown, only that the type calls it.
+
+`Use` binds every save the game writes to the profile: `Progress.dat` and
+`Settings.xml` are rebound to its folder, the contraption files follow the
+save folder on every save, and `PlayerPrefs` (only the vanilla install ID) is
+an in-memory copy until `Leave`. So such a type must also leave the saving to
+the game: it calls `Save` on nothing but `GameProgress` (written
+`x.Save()` or `x?.Save()`); `PlayerPrefs` outside `InstallId` is already
+rejected by the save-key checks. A save object
+the driver saves itself may have been bound before `Use`;
+`BuildUiSampleTestSupport` saved back the `Settings.xml` it found, the
+everyday one when the game had booted without a test profile. A type that
+runs the game without calling `Use` at all is not seen.
+
+### 27. Level game states (`docs/architecture/game-states.md`)
+
+`GameStateTable.cs` generates `docs/architecture/game-states.md`, the state
+machine of `LevelManager.GameState` as the code implements it (H5 step 5,
+[note](../../.agents/notes/proposed/architecture/2026-12-11-levelmanager-transition-table.md)).
+Every call of `LevelManager.SetGameState` is a request; each is listed with
+the conditions it runs under and the source states those conditions allow.
+Only comparisons of the current state (`LevelManager.gameState`, a mode's
+current-state parameter, and locals assigned once from those in the same
+function with no request or `yield` in between) with constants are
+evaluated; any other condition allows every state. A method code only calls
+directly, that is not virtual, an interface method or a Unity message, is
+entered in the states its callers call it in. After an earlier request in
+the same block the source is what that request stores, after a `yield` any
+state. For each override of the mode's `SetGameState(current, requested)` the
+page lists, per requested state, the statements it runs in order with their
+conditions and what they may reach (calls of `UnityEngine.Random`,
+`Time.timeScale` and rigidbody flag writes, events sent, `GameProgress`
+writes, coroutines, state requests: a static call graph over every override
+and into lambdas, not following calls it cannot bind or the Unity messages
+that `Instantiate` and the like run), and the state it stores, following the
+assignments to its requested-state parameter (`Continue`). From these come
+the (source, stored) pairs of game code, the `GameStateChanged` receivers
+with the states they name, and every other member that reads the state or
+names one. Requests in Editor test drivers, the replay harness and the
+screenshot tool (`s_tooling`) are listed apart.
+
+The page is a static upper bound, not a record of play; it has no line
+numbers. A stale page fails with the states whose sections changed;
+regenerate it with:
+
+```sh
+python3 -I tools/check.py --write-game-states-doc
+```
+
+Like the event topology, the check runs outside `CheckAll`;
+`GameStateTableCases` in the self-test covers it on a small level of its own.
+
+### 29. Tests that start the game
+
+`TestSessions.cs`: the local Unity check runs each Play Mode test assembly in
+its own request, so in its own Play session, but the tests of one assembly
+share that session in the order of their full names. A test that boots the
+game leaves it running (`GameManager` and the other `DontDestroyOnLoad`
+singletons); the tests of `RiseAndSwine.PlayModeSmokeTests` are written for
+that, every other Play Mode test assembly expects an empty world.
+`GoalAreaPlaybackTests` booted the game from the animation test assembly,
+and once a namespace sorted it first (#489) the StarLevelTransition test
+loaded a real level and failed far from the cause. Reported: a top-level
+type in a Play Mode test assembly other than the smoke one that starts the
+game. A type starts the game when its code loads a scene
+(`SceneManager.LoadScene`/`LoadSceneAsync`,
+`EditorSceneManager.LoadScene(Async)InPlayMode`) or calls
+`DontDestroyOnLoad`, or names a type that does: by an identifier (in its own
+assembly, or anywhere under `Assets/Tests`; not the namespace parts of a
+qualified name) or by its full name in a string, as the tests reach
+Assembly-CSharp with `Type.GetType`. The types read are the top-level ones
+under `Assets/Tests` and in the game's `TestSupport` folders, in every file
+with and without `UNITY_EDITOR` and `UNITY_INCLUDE_TESTS`; game code is not
+followed, since every game type is a few calls from `LoadScene`. A test
+assembly is an `.asmdef` under `Assets/Tests` that references the test
+framework (`TestAssemblies` or `nunit.framework.dll`); it is a Play Mode one
+unless the Editor is its only platform. Edit Mode tests that start the game
+enter Play mode themselves, which starts from a new scene and a reloaded
+domain, so they are not checked. Without a smoke assembly, or with no test in
+it that starts the game, the check reports that it lost track. Fix one by
+moving the test into `RiseAndSwine.PlayModeSmokeTests`
+(`.agents/notes/implemented/testing/2026-12-11-test-order-independence.md`).
+
+### 30. Wall clock in tests
+
+Test code does not time its waits with the wall clock
+(`WallClockTestChecks.cs`). `Time.realtimeSinceStartup` and the unscaled
+times, `EditorApplication.timeSinceStartup` and `DateTime.Now` keep running
+while the Mac sleeps, which it does every few seconds with the lid closed on
+battery. `Thread.Sleep`, `Task.Delay`, a `Stopwatch` and
+`WaitForSecondsRealtime` race whatever else a loaded machine runs. A test that
+waits on them fails without a regression. A wait counts with `TestTimeout` (at
+most a second a frame), a fake clock (`ReplayFixture.RealTime`,
+`Time.captureDeltaTime`) or frames.
+
+Test code is every first-party file under `Assets/Tests` and in a
+`TestSupport` folder, read in every `#if` branch through `Sources`, so
+RenameMembers checks the text a rename would write. Roslyn binds the names
+against the runtime and a stub of the Unity clocks. Aliases (reported where
+they are used), `using static` and full names count; comments, strings,
+`nameof`, `typeof`, using directives and other types of the same name do not.
+`TestTimeout` itself is game code (`Game/Core`) and outside the check; a
+class of that name in test code is checked like any other. The reads that stay are listed in
+`WallClockTestChecks.Allowed` by file, `Type.Member` and API, each with a
+reason and the number of reads it has, counted one per occurrence. Another
+clock in an allowed method fails, as does a different number of reads or an
+entry that matches nothing any more.
+
+### 31. Singleton spelling (H3g-1)
+
+`SingletonSpellingChecks.cs` rejects `Singleton<T>.Instance` and
+`Singleton<T>.IsInstantiated()` wherever `T.Instance` (`T.IsInstantiated()`)
+binds to the same member: after the pass in `tools/format/SingletonSpelling`
+the long spelling must not come back. The rule is `SingletonSpelling.cs`, the
+same file the pass links, so the check rejects exactly what the pass rewrites
+and keeps exactly what it keeps (a hidden `Instance`, a type parameter, a type
+name that binds to a member there, `nameof`). It reads the first-party C#
+under `Assets/` in every `#if` branch, against the engine stub of the style
+check.
+
+It is off (`SingletonSpellingChecks.Enforced`) until the pass has run: the
+pass's own PR turns it on. `--singleton-spelling-report` prints every site
+with its verdict either way; on `main` at `0f5f860b` it finds the 1,343 sites
+the pass rewrites and keeps 2. The self-test runs the rule on its own small
+repository, on and off.
 
 ## Files to update deliberately
 
@@ -1014,6 +1204,10 @@ The style self-test's save key probe reports a literal key (positional and named
 
 Not yet covered (pre-existing, left for a later change): a static field of type `object` holding text passes as run-time data; `ToString()` of a nullable enum (`Crate?`) is not recognised as an enum name; and `null ?? x` passes when `x` does, although the key is then only `x`'s.
 
+### Silent lookups
+
+`silent-lookup` (`SilentLookups.cs`) counts a lookup by a name or key in the game's own scripts (`Assets/Scripts`, not `TestSupport`) whose miss runs no `Debug.Log*`/`Debug.Assert`, no `throw` and no comment saying why a miss is normal there (AGENTS.md: a lookup that fails logs an error). The lookups are those data drive: `Resources.Load`, `AssetBundle.LoadAsset`, `GameObject.Find`, `Transform.Find` and `Shader.Find` by name, and `TryGetValue` and a registry's `TryGet` by key. A miss is swallowed when the result is used through `?.` or a `??` that does not throw, when a `TryGetValue` result is dropped, or when the first `if` or `?:` that tests it (`== null`, `!= null`, `is null`, `!x`, a bare `x`, the `TryGetValue` call itself, also inside `&&` and `||`, directly or through the local the result is stored in) sends a miss into a branch that is silent; a missing `else` is silent, and so is the code after an `if (found) { ...; return; }` up to the next statement that leaves the block. Not counted: a result used before any test (a miss throws there), a test the rule cannot read (the result returned, passed on, switched on), a duplicate check whose found branch logs, and a cache or counter whose miss branch stores into the dictionary it read, and a miss inside a Try-pattern method (named `Try` and an upper-case letter, returning `bool`, not inside a lambda) whose miss path returns `false`: the method hands the miss to its caller. A comment on the `if`, in the miss branch, or on the statement or expression-bodied member with the `?.` acknowledges a normal miss. `GetComponent` is not counted: whether a prefab must have a component is not in the code. The first baseline measures 161 findings in 72 files; the self-test covers each kind of finding and each exemption, and code outside `Assets/Scripts`.
+
 ### Magic numbers
 
 `magic-number` counts a numeric literal that reaches run-time logic. The allow-list is `0`, `1`, `-1`, `2` and `0.5`; the sign is part of the value, so `-2` counts although `2` does not. A literal is exempt in a `const` declaration (including a local `const`), in a `static readonly` field initializer (but not inside a lambda there, which runs later), in an attribute argument, in an enum member value, and in an array or collection initializer that is a pure data table: every element is a literal, a sign, a cast or parentheses around one, or another pure table. One computed element makes the whole initializer run-time code, so its literals count. `100` is deliberately not on the allow-list: it is a domain value (a percent, a score, a scale), not a structural one. The style check's scope already includes Editor and test code, so magic numbers there count; vendored and generated files stay out. The first baseline measures 3,494 findings in 327 files. The self-test covers the allow-list, every exemption, a non-pure initializer and the Editor/test scope.
@@ -1087,7 +1281,7 @@ the expected problem:
     `[XmlAttribute]` in a new base class of `ContraptionDatasetUnit` (passing:
     moving one there unchanged), and creates an `XmlSerializer` for a type
     parameter;
-21. inserts a `BasePart.PartType` member, renames a `LootCrateType` member a
+21. inserts a `LegacyPartType` member, renames a `LootCrateType` member a
     save key family uses (and `expected/frozen-enums.txt` pins), changes the `part_unlocked_` key prefix, and changes
     the key `LootCrateSlot.GetSlotIdentifier` builds, the key `string.Concat`
     builds, a catalogue key another class reads, a key passed to a
@@ -1117,12 +1311,17 @@ the expected problem:
     builds, and renumbers `BasePart.PartTier.Legendary`;
 27. writes `partType="49"` (`MAX`) into a blueprint, drops a `partType`, and
     removes the fixture's only blueprint;
-28. names `BasePart.PartType` in a new file, also through a `using` alias, and
-    only under `#if UNITY_EDITOR` and in `nameof` (passing: another enum called
-    `PartType`), removes a use from `GameData` without updating
-    `known-part-type-uses.txt`, and, against a Git base committed in the
-    fixture, raises a count over the base's and deletes `GameData.cs` (passing:
-    `git mv` of `GameData.cs` with the list regenerated).
+28. names `LegacyPartType` outside its boundary in a new file, also through a
+    `using` alias, only under `#if UNITY_EDITOR` and in `nameof`, only
+    through Unicode escapes and a `cref` character reference, and in `cref`s
+    (passing:
+    other enums called `PartType` and `LegacyPartType`), removes a use from
+    `GameData` without updating `known-part-type-uses.txt`, and, against a Git
+    base committed in the fixture, raises a count over the base's, runs
+    `--update-snapshots` with a use outside the boundary and with more uses in
+    `GameData` (the list must not change, and both still fail), lists a file
+    without a reason, and deletes `GameData.cs` (passing: `git mv` of
+    `GameData.cs` with the list regenerated).
 29. adds a public method to `AnimationPlayback`, renames one of its
     serialized fields, bumps `ModdingApi.Version` without the snapshot, uses
     `UnityEngine.Rigidbody` (not in the stub) in a signature, declares a
@@ -1148,7 +1347,7 @@ the expected problem:
     addition with a minor bump, a removal with a major bump, a behaviour
     fix with a patch bump).
     `git mv` of `GameData.cs` with the list regenerated);
-30. inserts and renumbers a `BasePart.PartType` member, changes a
+30. inserts and renumbers a `LegacyPartType` member, changes a
     `LegacyPartIds` row's ID, gives two rows the same ID, deletes a row,
     writes an ID that is not a resource ID, gives `MAX` a row, computes a row
     with `nameof` and writes `s_rows` in the static constructor; against a Git
@@ -1172,6 +1371,23 @@ the expected problem:
     folder every exemption's class goes missing too; passing:
     the game's and desktop folders in `RiseAndSwine.Game` and
     `RiseAndSwine.Desktop`, with the same game code files as before).
+32. binds a test profile with `TestProfile.Use` and puts only its path back;
+    binds one by its qualified name and assigns `TestProfilePath` in a nested
+    type next to `TestProfile.Leave` (passing: `Use` in an `#if` branch of
+    one part of a partial class and `Leave` with `GameProgress.Save()` in
+    another file); binds one and saves a settings object, plainly and with
+    `?.`.
+33. reads the wall clock in a test through every API the check knows, each
+    one written out in the probe: by type, alias use, `using static` and full
+    name. Reads it in an Editor-only branch of a `TestSupport` file, and from
+    a `RiseAndSwine.TestSupport.TestTimeout` declared in a `TestSupport` file
+    (the real `TestTimeout` is game code in `Game/Core` and outside the
+    check). Reads the allowed
+    clock twice more on one line of an allowed method, which counts as two
+    reads. Swaps an allowed read for `Thread.Sleep`, which fails both as a new
+    clock and as a stale entry. Passing: clocks named only in comments,
+    strings, `nameof`, `typeof` and an unused alias directive; game time; a
+    test's own `Stopwatch` and `Sleep`; the wall clock read in game code.
 
 CI runs it on every pull request.
 
@@ -1214,7 +1430,7 @@ otherwise (`LegacyAnimationChecks.FilesToBind` gives the reasoning).
 - `ObjectDeserializer`'s binary container is parsed only far enough to find the
   UTF-8 payloads. Terrain and mesh binary data is not inspected.
 - Enum values stored as integers (`WPFPrefs` `partType`) cannot be checked by
-  name; `expected/part-types.txt` makes renumbering `BasePart.PartType` a
+  name; `expected/part-types.txt` makes renumbering `LegacyPartType` a
   reviewed change, and check 17 keeps the shipped blueprints inside it.
 - Outside save keys, runtime strings built from variables or interpolated
   strings are outside the snapshots. The game code should prefer `nameof`

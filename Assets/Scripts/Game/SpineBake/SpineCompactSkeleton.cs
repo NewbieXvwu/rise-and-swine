@@ -33,6 +33,69 @@ namespace RiseAndSwine.SpineBake
 	// work exactly as with the source skeleton.
 	public sealed class SpineCompactSkeleton
 	{
+		// Spine 3.4 converts between degrees and radians with 180/pi rounded to
+		// float. Mathf.Rad2Deg is one ULP higher, so the literal value stays.
+		private const float RadiansToDegrees = 57.2957764f;
+		private const float QuarterTurnDegrees = 90f;
+		private const float HalfTurnDegrees = 180f;
+		private const float FullTurnDegrees = 360f;
+
+		// PathConstraint.ComputeWorldPositions packs three values per bone
+		// position, six per Bezier curve (three x/y points), four per segment
+		// (two points) and eight for the two-curve world scratch. prevCurve
+		// marks the before-path and after-path cases with -2 and -3.
+		private const int PositionValues = 3;
+		private const int CurveValues = 6;
+		private const int CurveSegmentValues = 4;
+		private const int TwoCurveValues = 8;
+		private const int BeforePath = 2;
+		private const int AfterPath = 3;
+
+		// A flat run of x/y points: the second point starts at float 2, the
+		// third at 4, the fourth at 6, each y one float after its x.
+		private const int SecondPointX = 2;
+		private const int SecondPointY = 3;
+		private const int ThirdPointX = 4;
+		private const int ThirdPointY = 5;
+		private const int FourthPointX = 6;
+		private const int FourthPointY = 7;
+
+		// The Bezier arc-length integration: with t steps of 1/4 the first,
+		// second and third differences carry 3/4, 3/16 and 3/32, and the third
+		// difference enters the first as 1/6. The constant-speed pass samples
+		// in tenths, so its factors are 3/10, 3/100 and 6/1000.
+		private const float BezierFirstDifference = 0.75f;
+		private const float BezierSecondDifference = 0.1875f;
+		private const float BezierThirdDifference = 0.09375f;
+		private const float BezierThirdTerm = 0.166666672f;
+		private const float CubicWeight = 3f;
+		private const float CurveFirstDifference = 0.3f;
+		private const float CurveSecondDifference = 0.03f;
+		private const float CurveThirdDifference = 0.006f;
+		private const float CurveStep = 0.1f;
+		private const float MinimumCurvePercent = 0.0001f;
+		private const int LastSegment = 9;
+
+		// Timeline kinds and their key layouts: a transform key holds rotate,
+		// translate, scale and shear, and the curve catalog stores 19 values
+		// per key. The bone tracks are translate, rotate, scale and shear.
+		private const int TransformConstraintTrack = 0;
+		private const int PathPositionTrack = 1;
+		private const int PathSpacingTrack = 2;
+		private const int IkConstraintTrack = 4;
+		private const int RotateBoneTrack = 1;
+		private const int ScaleBoneTrack = 2;
+		private const int ShearBoneTrack = 3;
+		private const int TransformTrackValues = 4;
+		private const int ShearValueIndex = 3;
+		private const int CurveTableStride = 19;
+
+		// A region's offset array holds four corners, x then y.
+		private const int CornerCount = 4;
+
+		// A bone shorter than this has no direction to scale.
+		private const float MinimumBoneLength = 1E-05f;
+
 		private sealed class BoneState
 		{
 			public Transform Transform;
@@ -74,6 +137,9 @@ namespace RiseAndSwine.SpineBake
 
 		private sealed class ConstraintState
 		{
+			// PathConstraint.ComputeWorldPositions samples a curve in nine segments.
+			private const int SegmentCount = 10;
+
 			public SpineCompactConstraint Data;
 			public BoneState[] Bones;
 			public BoneState Target;
@@ -91,7 +157,7 @@ namespace RiseAndSwine.SpineBake
 			public float[] World = Array.Empty<float>();
 			public float[] Curves = Array.Empty<float>();
 			public float[] Lengths = Array.Empty<float>();
-			public readonly float[] Segments = new float[10];
+			public readonly float[] Segments = new float[SegmentCount];
 		}
 
 		/// <summary>One skin entry's attachment: a drawn attachment has a renderer, a path attachment has none.</summary>
@@ -104,6 +170,8 @@ namespace RiseAndSwine.SpineBake
 
 		private readonly struct SkinKey : IEquatable<SkinKey>
 		{
+			private const int HashMultiplier = 397;
+
 			public readonly int Slot;
 			public readonly string Key;
 
@@ -117,7 +185,7 @@ namespace RiseAndSwine.SpineBake
 
 			public override bool Equals(object obj) => obj is SkinKey other && Equals(other);
 
-			public override int GetHashCode() => Slot * 397 ^ StringComparer.Ordinal.GetHashCode(Key);
+			public override int GetHashCode() => Slot * HashMultiplier ^ StringComparer.Ordinal.GetHashCode(Key);
 		}
 
 		private sealed class SkinState
@@ -125,6 +193,7 @@ namespace RiseAndSwine.SpineBake
 			public string Name;
 			public readonly Dictionary<SkinKey, AttachmentEntry> Attachments = new Dictionary<SkinKey, AttachmentEntry>();
 
+			// A skin without that attachment: null, as Spine's Skin.GetAttachment.
 			public AttachmentEntry Get(int slot, string key) => Attachments.TryGetValue(new SkinKey(slot, key), out AttachmentEntry entry) ? entry : null;
 		}
 
@@ -263,6 +332,7 @@ namespace RiseAndSwine.SpineBake
 			}
 			foreach (BoneState bone in m_BoneOrder)
 			{
+				// The root bone has no parent.
 				bone.Parent = m_Bones.TryGetValue(bone.ParentPath, out BoneState parent) ? parent : null;
 				bone.Parent?.Children.Add(bone);
 			}
@@ -792,7 +862,7 @@ namespace RiseAndSwine.SpineBake
 				{
 					// The parent can rotate even when the animation did not touch this bone.
 					Vector3 eulerAngles = m_Root.rotation.eulerAngles;
-					bone.Transform.rotation = Quaternion.Euler(eulerAngles.x, eulerAngles.y, eulerAngles.z + SpineCompactMath.Atan2(bone.C, bone.A) * 57.2957764f * 1f);
+					bone.Transform.rotation = Quaternion.Euler(eulerAngles.x, eulerAngles.y, eulerAngles.z + SpineCompactMath.Atan2(bone.C, bone.A) * RadiansToDegrees * 1f);
 				}
 				else if (dirty)
 				{
@@ -827,7 +897,7 @@ namespace RiseAndSwine.SpineBake
 		private static void UpdateBoneMatrix(BoneState bone, float x, float y, float rotation, float scaleX, float scaleY, float shearX, float shearY)
 		{
 			bone.AppliedRotation = rotation;
-			float degrees = rotation + 90f + shearY;
+			float degrees = rotation + QuarterTurnDegrees + shearY;
 			float matrixA = SpineCompactMath.CosDeg(rotation + shearX) * scaleX;
 			float matrixB = SpineCompactMath.CosDeg(degrees) * scaleY;
 			float matrixC = SpineCompactMath.SinDeg(rotation + shearX) * scaleX;
@@ -948,18 +1018,18 @@ namespace RiseAndSwine.SpineBake
 			float deltaTargetY = targetY - parent.WorldY;
 			float localX = (deltaTargetX * parent.D - deltaTargetY * parent.B) * inverseDeterminant - bone.Position.x;
 			float localY = (deltaTargetY * parent.A - deltaTargetX * parent.C) * inverseDeterminant - bone.Position.y;
-			float rotationDelta = SpineCompactMath.Atan2(localY, localX) * 57.2957764f - bone.ShearX - bone.Rotation;
+			float rotationDelta = SpineCompactMath.Atan2(localY, localX) * RadiansToDegrees - bone.ShearX - bone.Rotation;
 			if (bone.Scale.x < 0f)
 			{
-				rotationDelta += 180f;
+				rotationDelta += HalfTurnDegrees;
 			}
-			if (rotationDelta > 180f)
+			if (rotationDelta > HalfTurnDegrees)
 			{
-				rotationDelta -= 360f;
+				rotationDelta -= FullTurnDegrees;
 			}
-			else if (rotationDelta < -180f)
+			else if (rotationDelta < -HalfTurnDegrees)
 			{
-				rotationDelta += 360f;
+				rotationDelta += FullTurnDegrees;
 			}
 			UpdateBoneMatrix(bone, bone.Position.x, bone.Position.y, bone.Rotation + rotationDelta * alpha, bone.Scale.x, bone.Scale.y, bone.ShearX, bone.ShearY);
 			// The follower writes the applied rotation, which IK changed.
@@ -988,9 +1058,9 @@ namespace RiseAndSwine.SpineBake
 					float b2 = bone.B;
 					float c2 = bone.C;
 					float d2 = bone.D;
-					float rotation = (float)Math.Atan2(c, a) - (float)Math.Atan2(c2, a2) + data.OffsetRotation * 0.0174532924f;
-					if (rotation > 3.14159274f) rotation -= 6.28318548f;
-					else if (rotation < -3.14159274f) rotation += 6.28318548f;
+					float rotation = (float)Math.Atan2(c, a) - (float)Math.Atan2(c2, a2) + data.OffsetRotation * Mathf.Deg2Rad;
+					if (rotation > Mathf.PI) rotation -= 2f * Mathf.PI;
+					else if (rotation < -Mathf.PI) rotation += 2f * Mathf.PI;
 					rotation *= rotateMix;
 					float cos = SpineCompactMath.Cos(rotation);
 					float sin = SpineCompactMath.Sin(rotation);
@@ -1011,12 +1081,12 @@ namespace RiseAndSwine.SpineBake
 				{
 					float length = (float)Math.Sqrt(bone.A * bone.A + bone.C * bone.C);
 					float targetLength = (float)Math.Sqrt(a * a + c * c);
-					float scale = length <= 1E-05f ? 0f : (length + (targetLength - length + data.OffsetScaleX) * scaleMix) / length;
+					float scale = length <= MinimumBoneLength ? 0f : (length + (targetLength - length + data.OffsetScaleX) * scaleMix) / length;
 					bone.A *= scale;
 					bone.C *= scale;
 					length = (float)Math.Sqrt(bone.B * bone.B + bone.D * bone.D);
 					targetLength = (float)Math.Sqrt(b * b + d * d);
-					scale = length <= 1E-05f ? 0f : (length + (targetLength - length + data.OffsetScaleY) * scaleMix) / length;
+					scale = length <= MinimumBoneLength ? 0f : (length + (targetLength - length + data.OffsetScaleY) * scaleMix) / length;
 					bone.B *= scale;
 					bone.D *= scale;
 				}
@@ -1026,9 +1096,9 @@ namespace RiseAndSwine.SpineBake
 					float d2 = bone.D;
 					float angle = SpineCompactMath.Atan2(d2, b2);
 					float delta = SpineCompactMath.Atan2(d, b) - SpineCompactMath.Atan2(c, a) - (angle - SpineCompactMath.Atan2(bone.C, bone.A));
-					if (delta > 3.14159274f) delta -= 6.28318548f;
-					else if (delta < -3.14159274f) delta += 6.28318548f;
-					delta = angle + (delta + data.OffsetShearY * 0.0174532924f) * shearMix;
+					if (delta > Mathf.PI) delta -= 2f * Mathf.PI;
+					else if (delta < -Mathf.PI) delta += 2f * Mathf.PI;
+					delta = angle + (delta + data.OffsetShearY * Mathf.Deg2Rad) * shearMix;
 					float length = (float)Math.Sqrt(b2 * b2 + d2 * d2);
 					bone.B = SpineCompactMath.Cos(delta) * length;
 					bone.D = SpineCompactMath.Sin(delta) * length;
@@ -1105,7 +1175,7 @@ namespace RiseAndSwine.SpineBake
 			float offsetRotation = data.OffsetRotation;
 			bool tip = rotateMode == 1 && offsetRotation == 0f;
 			int k = 0;
-			int p = 3;
+			int p = PositionValues;
 			while (k < boneCount)
 			{
 				BoneState bone = bones[k];
@@ -1146,7 +1216,7 @@ namespace RiseAndSwine.SpineBake
 					{
 						r = SpineCompactMath.Atan2(dy, dx);
 					}
-					r -= SpineCompactMath.Atan2(c, a) - offsetRotation * 0.0174532924f;
+					r -= SpineCompactMath.Atan2(c, a) - offsetRotation * Mathf.Deg2Rad;
 					float cos;
 					float sin;
 					if (tip)
@@ -1157,13 +1227,13 @@ namespace RiseAndSwine.SpineBake
 						boneX += (length * (cos * a - sin * c) - dx) * rotateMix;
 						boneY += (length * (sin * a + cos * c) - dy) * rotateMix;
 					}
-					if (r > 3.14159274f)
+					if (r > Mathf.PI)
 					{
-						r -= 6.28318548f;
+						r -= 2f * Mathf.PI;
 					}
-					else if (r < -3.14159274f)
+					else if (r < -Mathf.PI)
 					{
-						r += 6.28318548f;
+						r += 2f * Mathf.PI;
 					}
 					r *= rotateMix;
 					cos = SpineCompactMath.Cos(r);
@@ -1174,7 +1244,7 @@ namespace RiseAndSwine.SpineBake
 					bone.D = sin * b + cos * d;
 				}
 				k++;
-				p += 3;
+				p += PositionValues;
 			}
 		}
 
@@ -1184,10 +1254,10 @@ namespace RiseAndSwine.SpineBake
 			SpineCompactConstraint data = constraint.Data;
 			float position = constraint.Position;
 			float[] spaces = constraint.Spaces;
-			float[] output = Resize(ref constraint.Positions, spacesCount * 3 + 2);
+			float[] output = Resize(ref constraint.Positions, spacesCount * PositionValues + 2);
 			bool closed = data.PathClosed;
 			int verticesLength = data.PathVertices.Length;
-			int curveCount = verticesLength / 6;
+			int curveCount = verticesLength / CurveValues;
 			int prevCurve = -1;
 			float pathLength;
 			float[] world;
@@ -1207,7 +1277,7 @@ namespace RiseAndSwine.SpineBake
 						spaces[i] *= pathLength;
 					}
 				}
-				world = Resize(ref constraint.World, 8);
+				world = Resize(ref constraint.World, TwoCurveValues);
 				int j = 0;
 				int o = 0;
 				int curve = 0;
@@ -1227,26 +1297,26 @@ namespace RiseAndSwine.SpineBake
 					}
 					else if (p < 0f)
 					{
-						if (prevCurve != -2)
+						if (prevCurve != -BeforePath)
 						{
-							prevCurve = -2;
-							GetPathWorldVertices(constraint, 2, 4, world, 0);
+							prevCurve = -BeforePath;
+							GetPathWorldVertices(constraint, SecondPointX, CurveSegmentValues, world, 0);
 						}
 						AddBeforePosition(p, world, 0, output, o);
 						j++;
-						o += 3;
+						o += PositionValues;
 						continue;
 					}
 					else if (p > pathLength)
 					{
-						if (prevCurve != -3)
+						if (prevCurve != -AfterPath)
 						{
-							prevCurve = -3;
-							GetPathWorldVertices(constraint, verticesLength - 6, 4, world, 0);
+							prevCurve = -AfterPath;
+							GetPathWorldVertices(constraint, verticesLength - CurveValues, CurveSegmentValues, world, 0);
 						}
 						AddAfterPosition(p - pathLength, world, 0, output, o);
 						j++;
-						o += 3;
+						o += PositionValues;
 						continue;
 					}
 					float length;
@@ -1273,17 +1343,17 @@ namespace RiseAndSwine.SpineBake
 						prevCurve = curve;
 						if (closed && curve == curveCount)
 						{
-							GetPathWorldVertices(constraint, verticesLength - 4, 4, world, 0);
-							GetPathWorldVertices(constraint, 0, 4, world, 4);
+							GetPathWorldVertices(constraint, verticesLength - CurveSegmentValues, CurveSegmentValues, world, 0);
+							GetPathWorldVertices(constraint, 0, CurveSegmentValues, world, CurveSegmentValues);
 						}
 						else
 						{
-							GetPathWorldVertices(constraint, curve * 6 + 2, 8, world, 0);
+							GetPathWorldVertices(constraint, curve * CurveValues + SecondPointX, TwoCurveValues, world, 0);
 						}
 					}
-					AddCurvePosition(p, world[0], world[1], world[2], world[3], world[4], world[5], world[6], world[7], output, o, tangents || (j > 0 && space == 0f));
+					AddCurvePosition(p, world[0], world[1], world[SecondPointX], world[SecondPointY], world[ThirdPointX], world[ThirdPointY], world[FourthPointX], world[FourthPointY], output, o, tangents || (j > 0 && space == 0f));
 					j++;
-					o += 3;
+					o += PositionValues;
 				}
 				return output;
 			}
@@ -1291,15 +1361,15 @@ namespace RiseAndSwine.SpineBake
 			{
 				verticesLength += 2;
 				world = Resize(ref constraint.World, verticesLength);
-				GetPathWorldVertices(constraint, 2, verticesLength - 4, world, 0);
-				GetPathWorldVertices(constraint, 0, 2, world, verticesLength - 4);
+				GetPathWorldVertices(constraint, SecondPointX, verticesLength - CurveSegmentValues, world, 0);
+				GetPathWorldVertices(constraint, 0, 2, world, verticesLength - CurveSegmentValues);
 				world[verticesLength - 2] = world[0];
 				world[verticesLength - 1] = world[1];
 			}
 			else
 			{
 				curveCount--;
-				verticesLength -= 4;
+				verticesLength -= CurveSegmentValues;
 				world = Resize(ref constraint.World, verticesLength);
 				GetPathWorldVertices(constraint, 2, verticesLength, world, 0);
 			}
@@ -1309,22 +1379,22 @@ namespace RiseAndSwine.SpineBake
 			float y1 = world[1];
 			float cx1 = 0f, cy1 = 0f, cx2 = 0f, cy2 = 0f, x2 = 0f, y2 = 0f;
 			float tmpx, tmpy, dddfx, dddfy, ddfx, ddfy, dfx, dfy;
-			for (int i = 0, w = 2; i < curveCount; i++, w += 6)
+			for (int i = 0, w = SecondPointX; i < curveCount; i++, w += CurveValues)
 			{
 				cx1 = world[w];
 				cy1 = world[w + 1];
 				cx2 = world[w + 2];
-				cy2 = world[w + 3];
-				x2 = world[w + 4];
-				y2 = world[w + 5];
-				tmpx = (x1 - cx1 * 2f + cx2) * 0.1875f;
-				tmpy = (y1 - cy1 * 2f + cy2) * 0.1875f;
-				dddfx = ((cx1 - cx2) * 3f - x1 + x2) * 0.09375f;
-				dddfy = ((cy1 - cy2) * 3f - y1 + y2) * 0.09375f;
+				cy2 = world[w + SecondPointY];
+				x2 = world[w + ThirdPointX];
+				y2 = world[w + ThirdPointY];
+				tmpx = (x1 - cx1 * 2f + cx2) * BezierSecondDifference;
+				tmpy = (y1 - cy1 * 2f + cy2) * BezierSecondDifference;
+				dddfx = ((cx1 - cx2) * CubicWeight - x1 + x2) * BezierThirdDifference;
+				dddfy = ((cy1 - cy2) * CubicWeight - y1 + y2) * BezierThirdDifference;
 				ddfx = tmpx * 2f + dddfx;
 				ddfy = tmpy * 2f + dddfy;
-				dfx = (cx1 - x1) * 0.75f + tmpx + dddfx * 0.166666672f;
-				dfy = (cy1 - y1) * 0.75f + tmpy + dddfy * 0.166666672f;
+				dfx = (cx1 - x1) * BezierFirstDifference + tmpx + dddfx * BezierThirdTerm;
+				dfy = (cy1 - y1) * BezierFirstDifference + tmpy + dddfy * BezierThirdTerm;
 				pathLength += (float)Math.Sqrt(dfx * dfx + dfy * dfy);
 				dfx += ddfx;
 				dfy += ddfy;
@@ -1356,7 +1426,7 @@ namespace RiseAndSwine.SpineBake
 			float curveLength = 0f;
 			// The segment index carries over between spaces and restarts only
 			// when the curve changes, as in Spine.
-			for (int i = 0, o = 0, curve = 0, segment = 0; i < spacesCount; i++, o += 3)
+			for (int i = 0, o = 0, curve = 0, segment = 0; i < spacesCount; i++, o += PositionValues)
 			{
 				float space = spaces[i];
 				position += space;
@@ -1377,7 +1447,7 @@ namespace RiseAndSwine.SpineBake
 				}
 				else if (p > pathLength)
 				{
-					AddAfterPosition(p - pathLength, world, verticesLength - 4, output, o);
+					AddAfterPosition(p - pathLength, world, verticesLength - CurveSegmentValues, output, o);
 					continue;
 				}
 				float length;
@@ -1402,26 +1472,26 @@ namespace RiseAndSwine.SpineBake
 				if (curve != prevCurve)
 				{
 					prevCurve = curve;
-					int ii = curve * 6;
+					int ii = curve * CurveValues;
 					x1 = world[ii];
 					y1 = world[ii + 1];
 					cx1 = world[ii + 2];
-					cy1 = world[ii + 3];
-					cx2 = world[ii + 4];
-					cy2 = world[ii + 5];
-					x2 = world[ii + 6];
-					y2 = world[ii + 7];
-					tmpx = (x1 - cx1 * 2f + cx2) * 0.03f;
-					tmpy = (y1 - cy1 * 2f + cy2) * 0.03f;
-					dddfx = ((cx1 - cx2) * 3f - x1 + x2) * 0.006f;
-					dddfy = ((cy1 - cy2) * 3f - y1 + y2) * 0.006f;
+					cy1 = world[ii + SecondPointY];
+					cx2 = world[ii + ThirdPointX];
+					cy2 = world[ii + ThirdPointY];
+					x2 = world[ii + FourthPointX];
+					y2 = world[ii + FourthPointY];
+					tmpx = (x1 - cx1 * 2f + cx2) * CurveSecondDifference;
+					tmpy = (y1 - cy1 * 2f + cy2) * CurveSecondDifference;
+					dddfx = ((cx1 - cx2) * CubicWeight - x1 + x2) * CurveThirdDifference;
+					dddfy = ((cy1 - cy2) * CubicWeight - y1 + y2) * CurveThirdDifference;
 					ddfx = tmpx * 2f + dddfx;
 					ddfy = tmpy * 2f + dddfy;
-					dfx = (cx1 - x1) * 0.3f + tmpx + dddfx * 0.166666672f;
-					dfy = (cy1 - y1) * 0.3f + tmpy + dddfy * 0.166666672f;
+					dfx = (cx1 - x1) * CurveFirstDifference + tmpx + dddfx * BezierThirdTerm;
+					dfy = (cy1 - y1) * CurveFirstDifference + tmpy + dddfy * BezierThirdTerm;
 					curveLength = (float)Math.Sqrt(dfx * dfx + dfy * dfy);
 					segments[0] = curveLength;
-					for (ii = 1; ii < 8; ii++)
+					for (ii = 1; ii < LastSegment - 1; ii++)
 					{
 						dfx += ddfx;
 						dfy += ddfy;
@@ -1433,11 +1503,11 @@ namespace RiseAndSwine.SpineBake
 					dfx += ddfx;
 					dfy += ddfy;
 					curveLength += (float)Math.Sqrt(dfx * dfx + dfy * dfy);
-					segments[8] = curveLength;
+					segments[LastSegment - 1] = curveLength;
 					dfx += ddfx + dddfx;
 					dfy += ddfy + dddfy;
 					curveLength += (float)Math.Sqrt(dfx * dfx + dfy * dfy);
-					segments[9] = curveLength;
+					segments[LastSegment] = curveLength;
 					segment = 0;
 				}
 				p *= curveLength;
@@ -1459,7 +1529,7 @@ namespace RiseAndSwine.SpineBake
 					float prev = segments[segment - 1];
 					p = (float)segment + (p - prev) / (length - prev);
 				}
-				AddCurvePosition(p * 0.1f, x1, y1, cx1, cy1, cx2, cy2, x2, y2, output, o, tangents || (i > 0 && space == 0f));
+				AddCurvePosition(p * CurveStep, x1, y1, cx1, cy1, cx2, cy2, x2, y2, output, o, tangents || (i > 0 && space == 0f));
 			}
 			return output;
 		}
@@ -1493,8 +1563,8 @@ namespace RiseAndSwine.SpineBake
 		{
 			float x1 = temp[i];
 			float y1 = temp[i + 1];
-			float x2 = temp[i + 2] - x1;
-			float y2 = temp[i + 3] - y1;
+			float x2 = temp[i + SecondPointX] - x1;
+			float y2 = temp[i + SecondPointY] - y1;
 			float angle = SpineCompactMath.Atan2(y2, x2);
 			output[o] = x1 + p * SpineCompactMath.Cos(angle);
 			output[o + 1] = y1 + p * SpineCompactMath.Sin(angle);
@@ -1503,8 +1573,8 @@ namespace RiseAndSwine.SpineBake
 
 		private static void AddAfterPosition(float p, float[] temp, int i, float[] output, int o)
 		{
-			float x1 = temp[i + 2];
-			float y1 = temp[i + 3];
+			float x1 = temp[i + SecondPointX];
+			float y1 = temp[i + SecondPointY];
 			float x2 = x1 - temp[i];
 			float y2 = y1 - temp[i + 1];
 			float angle = SpineCompactMath.Atan2(y2, x2);
@@ -1515,14 +1585,14 @@ namespace RiseAndSwine.SpineBake
 
 		private static void AddCurvePosition(float p, float x1, float y1, float cx1, float cy1, float cx2, float cy2, float x2, float y2, float[] output, int o, bool tangents)
 		{
-			if (p == 0f) p = 0.0001f;
+			if (p == 0f) p = MinimumCurvePercent;
 			float p2 = p * p;
 			float p3 = p2 * p;
 			float q = 1f - p;
 			float q2 = q * q;
 			float q3 = q2 * q;
 			float qp = q * p;
-			float qp3 = qp * 3f;
+			float qp3 = qp * CubicWeight;
 			float qp3q = q * qp3;
 			float qp3p = qp3 * p;
 			float x = x1 * q3 + cx1 * qp3q + cx2 * qp3p + x2 * p3;
@@ -1558,7 +1628,7 @@ namespace RiseAndSwine.SpineBake
 				if (time < times[0]) continue;
 				float[] values = track.Values;
 				int last = times.Length - 1;
-				if (track.Kind == 4)
+				if (track.Kind == IkConstraintTrack)
 				{
 					// IkConstraintTimeline: the mix interpolates, the bend direction
 					// is the previous key's, never interpolated.
@@ -1575,44 +1645,44 @@ namespace RiseAndSwine.SpineBake
 					ik.Mix += (mix + (values[(index + 1) * 2] - mix) * curve - ik.Mix) * alpha;
 					ik.BendDirection = (int)values[index * 2 + 1];
 				}
-				else if (track.Kind == 0)
+				else if (track.Kind == TransformConstraintTrack)
 				{
 					ConstraintState transform = m_TransformConstraints[track.ConstraintIndex];
 					if (time >= times[last])
 					{
-						int n = last * 4;
+						int n = last * TransformTrackValues;
 						transform.RotateMix += (values[n] - transform.RotateMix) * alpha;
 						transform.TranslateMix += (values[n + 1] - transform.TranslateMix) * alpha;
 						transform.ScaleMix += (values[n + 2] - transform.ScaleMix) * alpha;
-						transform.ShearMix += (values[n + 3] - transform.ShearMix) * alpha;
+						transform.ShearMix += (values[n + ShearValueIndex] - transform.ShearMix) * alpha;
 						continue;
 					}
 					int index = Frame(times, time);
 					float curve = CurvePercent(track.CurveTypes[index], track.CurveOffsets[index], clip.CurveCatalog, Percent(times, index, time));
-					int from = index * 4;
-					int to = from + 4;
+					int from = index * TransformTrackValues;
+					int to = from + TransformTrackValues;
 					float rotate = values[from];
 					float translate = values[from + 1];
 					float scale = values[from + 2];
-					float shear = values[from + 3];
+					float shear = values[from + ShearValueIndex];
 					transform.RotateMix += (rotate + (values[to] - rotate) * curve - transform.RotateMix) * alpha;
 					transform.TranslateMix += (translate + (values[to + 1] - translate) * curve - transform.TranslateMix) * alpha;
 					transform.ScaleMix += (scale + (values[to + 2] - scale) * curve - transform.ScaleMix) * alpha;
-					transform.ShearMix += (shear + (values[to + 3] - shear) * curve - transform.ShearMix) * alpha;
+					transform.ShearMix += (shear + (values[to + ShearValueIndex] - shear) * curve - transform.ShearMix) * alpha;
 				}
-				else if (track.Kind == 1 || track.Kind == 2)
+				else if (track.Kind == PathPositionTrack || track.Kind == PathSpacingTrack)
 				{
 					ConstraintState path = m_PathConstraints[track.ConstraintIndex];
 					if (time >= times[last])
 					{
-						if (track.Kind == 1) path.Position += (values[last] - path.Position) * alpha;
+						if (track.Kind == PathPositionTrack) path.Position += (values[last] - path.Position) * alpha;
 						else path.Spacing += (values[last] - path.Spacing) * alpha;
 						continue;
 					}
 					int index = Frame(times, time);
 					float value = values[index];
 					float curve = CurvePercent(track.CurveTypes[index], track.CurveOffsets[index], clip.CurveCatalog, Percent(times, index, time));
-					if (track.Kind == 1) path.Position += (value + (values[index + 1] - value) * curve - path.Position) * alpha;
+					if (track.Kind == PathPositionTrack) path.Position += (value + (values[index + 1] - value) * curve - path.Position) * alpha;
 					else path.Spacing += (value + (values[index + 1] - value) * curve - path.Spacing) * alpha;
 				}
 				else
@@ -1638,6 +1708,7 @@ namespace RiseAndSwine.SpineBake
 		public bool GetBoneWorld(string path, out float a, out float b, out float c, out float d,
 			out float worldX, out float worldY, out float worldSignX, out float worldSignY)
 		{
+			// A path the skeleton has no bone for: false, which the caller handles.
 			if (m_Bones.TryGetValue(path, out BoneState bone))
 			{
 				a = bone.A;
@@ -1790,17 +1861,17 @@ namespace RiseAndSwine.SpineBake
 			float[] offsets = quad.Offsets;
 			float x1 = offsets[0] * boneA + offsets[1] * boneB + offsetX;
 			float y1 = offsets[0] * boneC + offsets[1] * boneD + offsetY;
-			float x2 = offsets[2] * boneA + offsets[3] * boneB + offsetX;
-			float y2 = offsets[2] * boneC + offsets[3] * boneD + offsetY;
-			float x3 = offsets[4] * boneA + offsets[5] * boneB + offsetX;
-			float y3 = offsets[4] * boneC + offsets[5] * boneD + offsetY;
-			float x4 = offsets[6] * boneA + offsets[7] * boneB + offsetX;
-			float y4 = offsets[6] * boneC + offsets[7] * boneD + offsetY;
+			float x2 = offsets[SecondPointX] * boneA + offsets[SecondPointY] * boneB + offsetX;
+			float y2 = offsets[SecondPointX] * boneC + offsets[SecondPointY] * boneD + offsetY;
+			float x3 = offsets[ThirdPointX] * boneA + offsets[ThirdPointY] * boneB + offsetX;
+			float y3 = offsets[ThirdPointX] * boneC + offsets[ThirdPointY] * boneD + offsetY;
+			float x4 = offsets[FourthPointX] * boneA + offsets[FourthPointY] * boneB + offsetX;
+			float y4 = offsets[FourthPointX] * boneC + offsets[FourthPointY] * boneD + offsetY;
 			m_Vertices.Add(new Vector3(x1, y1, 0f));
 			m_Vertices.Add(new Vector3(x4, y4, 0f));
 			m_Vertices.Add(new Vector3(x2, y2, 0f));
 			m_Vertices.Add(new Vector3(x3, y3, 0f));
-			for (int k = 0; k < 4; k++)
+			for (int k = 0; k < CornerCount; k++)
 			{
 				m_Uvs.Add(quad.UVs[k]);
 				m_VertexColors.Add(color);
@@ -1890,6 +1961,7 @@ namespace RiseAndSwine.SpineBake
 		private void AddLegacyQuad(SpineCompactGeometry quad, SpineBakedRenderer renderer, Color32 color)
 		{
 			Matrix4x4 toMesh;
+			// A renderer under no bone is placed by its own transform.
 			if (!string.IsNullOrEmpty(renderer.BonePath) && m_Bones.TryGetValue(renderer.BonePath, out BoneState slotBone))
 			{
 				toMesh = BoneMatrix(slotBone) * Matrix4x4.TRS(renderer.transform.localPosition, renderer.transform.localRotation, renderer.transform.localScale);
@@ -1898,7 +1970,7 @@ namespace RiseAndSwine.SpineBake
 			{
 				toMesh = m_Root.worldToLocalMatrix * renderer.transform.localToWorldMatrix;
 			}
-			for (int k = 0; k < 4; k++)
+			for (int k = 0; k < CornerCount; k++)
 			{
 				Vector3 vertex = toMesh.MultiplyPoint3x4(quad.Vertices[k]);
 				vertex.z = 0f;
@@ -1915,7 +1987,7 @@ namespace RiseAndSwine.SpineBake
 			triangles.Add(first + 2);
 			triangles.Add(first + 1);
 			triangles.Add(first + 2);
-			triangles.Add(first + 3);
+			triangles.Add(first + (CornerCount - 1));
 			triangles.Add(first + 1);
 		}
 
@@ -1926,7 +1998,7 @@ namespace RiseAndSwine.SpineBake
 		public static Color32 VertexColor(Color slot, Color attachment)
 		{
 			var color = new Color32(0, 0, 0, 0);
-			color.a = (byte)(255f * slot.a * attachment.a);
+			color.a = (byte)((float)byte.MaxValue * slot.a * attachment.a);
 			color.r = (byte)(slot.r * attachment.r * (float)color.a);
 			color.g = (byte)(slot.g * attachment.g * (float)color.a);
 			color.b = (byte)(slot.b * attachment.b * (float)color.a);
@@ -1983,7 +2055,7 @@ namespace RiseAndSwine.SpineBake
 			{
 				return;
 			}
-			if (track.Kind == 1)
+			if (track.Kind == RotateBoneTrack)
 			{
 				float[] times = track.Times;
 				int last = times.Length - 1;
@@ -1999,28 +2071,28 @@ namespace RiseAndSwine.SpineBake
 					float nextTime = times[index + 1];
 					float curve = CurvePercent(track.CurveTypes[index], track.CurveOffsets[index], clip.CurveCatalog, 1f - (time - nextTime) / (times[index] - nextTime));
 					delta = track.X[index + 1] - rotation;
-					while (delta > 180f)
+					while (delta > HalfTurnDegrees)
 					{
-						delta -= 360f;
+						delta -= FullTurnDegrees;
 					}
-					while (delta < -180f)
+					while (delta < -HalfTurnDegrees)
 					{
-						delta += 360f;
+						delta += FullTurnDegrees;
 					}
 					delta = track.DataRotation + (rotation + delta * curve) - bone.Rotation;
 				}
-				while (delta > 180f)
+				while (delta > HalfTurnDegrees)
 				{
-					delta -= 360f;
+					delta -= FullTurnDegrees;
 				}
-				while (delta < -180f)
+				while (delta < -HalfTurnDegrees)
 				{
-					delta += 360f;
+					delta += FullTurnDegrees;
 				}
 				bone.Rotation += delta * alpha;
 				bone.RotationDirty = true;
 			}
-			else if (track.Kind == 2)
+			else if (track.Kind == ScaleBoneTrack)
 			{
 				// ScaleTimeline blends the interpolated target in the same expression.
 				float[] times = track.Times;
@@ -2042,7 +2114,7 @@ namespace RiseAndSwine.SpineBake
 				}
 				bone.ScaleDirty = true;
 			}
-			else if (track.Kind == 3)
+			else if (track.Kind == ShearBoneTrack)
 			{
 				// ShearTimeline.Apply: each axis adds its own setup shear (DataX,
 				// DataY) to the parenthesised interpolation, in one expression.
@@ -2152,13 +2224,13 @@ namespace RiseAndSwine.SpineBake
 			{
 				float target = track.DataRotation + EvaluateAngle(track.Times, track.X, track.CurveTypes, track.CurveOffsets, clip.CurveCatalog, time);
 				float delta = target - state.Rotation;
-				while (delta > 180f)
+				while (delta > HalfTurnDegrees)
 				{
-					delta -= 360f;
+					delta -= FullTurnDegrees;
 				}
-				while (delta < -180f)
+				while (delta < -HalfTurnDegrees)
 				{
-					delta += 360f;
+					delta += FullTurnDegrees;
 				}
 				state.Rotation += delta * alpha;
 			}
@@ -2288,7 +2360,7 @@ namespace RiseAndSwine.SpineBake
 			int count = frames.Length;
 			if (lastTime > time)
 			{
-				ApplyEvents(clip, frames, lastTime, 2.14748365E+09f, fired);
+				ApplyEvents(clip, frames, lastTime, (float)int.MaxValue, fired);
 				lastTime = -1f;
 			}
 			else if (lastTime >= frames[count - 1])
@@ -2348,7 +2420,7 @@ namespace RiseAndSwine.SpineBake
 			{
 				return 0f;
 			}
-			int index = offset * 19;
+			int index = offset * CurveTableStride;
 			float curveType = catalog[index];
 			if (curveType == 0f)
 			{
@@ -2361,7 +2433,7 @@ namespace RiseAndSwine.SpineBake
 			index++;
 			float currentPercent = 0f;
 			int startIndex = index;
-			int endIndex = index + 18;
+			int endIndex = index + (CurveTableStride - 1);
 			while (index < endIndex)
 			{
 				currentPercent = catalog[index];
@@ -2397,13 +2469,13 @@ namespace RiseAndSwine.SpineBake
 			float percent = Percent(times, index, time);
 			float curve = CurvePercent(types[index], offsets[index], catalog, percent);
 			float delta = values[index + 1] - values[index];
-			while (delta > 180f)
+			while (delta > HalfTurnDegrees)
 			{
-				delta -= 360f;
+				delta -= FullTurnDegrees;
 			}
-			while (delta < -180f)
+			while (delta < -HalfTurnDegrees)
 			{
-				delta += 360f;
+				delta += FullTurnDegrees;
 			}
 			return values[index] + delta * curve;
 		}
@@ -2435,11 +2507,13 @@ namespace RiseAndSwine.SpineBake
 
 		private BoneState FindBone(string path)
 		{
+			// Null for a path without a bone: the callers decide what that means.
 			return m_Bones.TryGetValue(path, out BoneState bone) ? bone : null;
 		}
 
 		private Transform Find(string path)
 		{
+			// Null for a path without a transform: the callers decide what that means.
 			return m_Transforms.TryGetValue(path, out Transform transform) ? transform : null;
 		}
 

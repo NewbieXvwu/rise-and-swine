@@ -15,6 +15,54 @@ namespace RiseAndSwine.CakeRace
 	// used here because it shares its sequence with physics.
 	public static class OfflineCakeRace
 	{
+		// ISO 8601: Thursday is day 4 of the week, January 4 is always in week 1
+		// and a week has seven days.
+		private const int ThursdayIsoDay = 4;
+		private const int JanuaryFourthDay = 4;
+		private const int DaysPerWeek = 7;
+
+		// A week key packs the week-year and the week as year * 100 + week.
+		private const int WeekKeyYearScale = 100;
+
+		// A player level of 30 is the top of the 0..1 skill range; the handicap
+		// runs from -20 to 20 and moves the skill by at most 0.5.
+		private const float LevelSkillRange = 29f;
+		private const int MaxHandicap = 20;
+		private const float HandicapRange = 40f;
+		private const float BaseSkill = 0.25f;
+
+		// The baseline's finish fraction is jittered, shifted by skill and
+		// clamped, then stored in hundredths of a second.
+		private const float FinishJitter = 0.02f;
+		private const float SkillFinishFactor = 0.08f;
+		private const float MinFinishFraction = 0.02f;
+		private const float MaxFinishFraction = 0.9f;
+		private const float HundredthsPerSecond = 100f;
+		private const int TimeUnitsPerSecond = 100;
+
+		// Keep a baseline's cake unless enough others remain and the random skip
+		// fires; the cake's fraction is jittered by skill and clamped too.
+		private const int MinCakesBeforeSkip = 3;
+		private const double SkipChance = 0.12;
+		private const float CakeJitter = 0.05f;
+		private const float SkillCakeFactor = 0.12f;
+		private const float MinCakeFraction = 0.03f;
+		private const float MaxCakeFraction = 0.97f;
+
+		// FNV-1a's 32-bit basis and prime, and the multiplier the week key hash
+		// mixes each part with.
+		private const int FnvOffsetBasis = unchecked((int)2166136261);
+		private const int FnvPrime = 16777619;
+		private const int WeekHashPrime = 31;
+
+		// Opponent levels are clamped to the same 1..30 range as player levels.
+		private const int MaxOpponentLevel = 30;
+
+		// A level whose data has no baseline gets this fallback time limit and
+		// finish fraction.
+		private const int FallbackTimeLimitSeconds = 60;
+		private const float GenericFinishFraction = 0.36f;
+
 		// Without a domain reload, put back what the type initializer set.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
@@ -73,7 +121,7 @@ namespace RiseAndSwine.CakeRace
 			int week;
 			int weekYear;
 			OfflineCakeRace.GetIsoWeek(now, out week, out weekYear);
-			return weekYear * 100 + Math.Max(1, week);
+			return weekYear * WeekKeyYearScale + Math.Max(1, week);
 		}
 
 		private static DateTime LocalNow()
@@ -88,13 +136,13 @@ namespace RiseAndSwine.CakeRace
 		private static void GetIsoWeek(DateTime date, out int week, out int year)
 		{
 			date = date.Date;
-			int isoDay = (date.DayOfWeek == DayOfWeek.Sunday) ? 7 : (int)date.DayOfWeek;
-			DateTime thursday = date.AddDays(4 - isoDay);
+			int isoDay = (date.DayOfWeek == DayOfWeek.Sunday) ? DaysPerWeek : (int)date.DayOfWeek;
+			DateTime thursday = date.AddDays(ThursdayIsoDay - isoDay);
 			year = thursday.Year;
-			DateTime januaryFourth = new DateTime(year, 1, 4);
-			int januaryFourthIsoDay = (januaryFourth.DayOfWeek == DayOfWeek.Sunday) ? 7 : (int)januaryFourth.DayOfWeek;
-			DateTime firstThursday = januaryFourth.AddDays(4 - januaryFourthIsoDay);
-			week = 1 + (thursday - firstThursday).Days / 7;
+			DateTime januaryFourth = new DateTime(year, 1, JanuaryFourthDay);
+			int januaryFourthIsoDay = (januaryFourth.DayOfWeek == DayOfWeek.Sunday) ? DaysPerWeek : (int)januaryFourth.DayOfWeek;
+			DateTime firstThursday = januaryFourth.AddDays(ThursdayIsoDay - januaryFourthIsoDay);
+			week = 1 + (thursday - firstThursday).Days / DaysPerWeek;
 		}
 
 		public static CakeRaceReplay CreateReplay(CakeRaceInfo info, int playerLevel, int handicap)
@@ -126,13 +174,13 @@ namespace RiseAndSwine.CakeRace
 
 			int cakeCount = (info.CakeLocations != null) ? info.CakeLocations.Length : 0;
 			System.Random random = new System.Random(OfflineCakeRace.NextSeed(info.UniqueIdentifier));
-			float levelSkill = Mathf.Clamp01((float)(playerLevel - 1) / 29f);
-			float handicapSkill = Mathf.Clamp(handicap, -20, 20) / 40f;
-			float skill = Mathf.Clamp01(0.25f + 0.5f * levelSkill + handicapSkill);
+			float levelSkill = Mathf.Clamp01((float)(playerLevel - 1) / LevelSkillRange);
+			float handicapSkill = Mathf.Clamp(handicap, -MaxHandicap, MaxHandicap) / HandicapRange;
+			float skill = Mathf.Clamp01(BaseSkill + 0.5f * levelSkill + handicapSkill);
 
-			float finishFraction = baseline.Finish + OfflineCakeRace.Jitter(random, 0.02f) + (skill - 0.5f) * 0.08f;
-			finishFraction = Mathf.Clamp(finishFraction, 0.02f, 0.9f);
-			int finishTime = Mathf.RoundToInt(finishFraction * (float)timeLimit * 100f);
+			float finishFraction = baseline.Finish + OfflineCakeRace.Jitter(random, FinishJitter) + (skill - 0.5f) * SkillFinishFactor;
+			finishFraction = Mathf.Clamp(finishFraction, MinFinishFraction, MaxFinishFraction);
+			int finishTime = Mathf.RoundToInt(finishFraction * (float)timeLimit * HundredthsPerSecond);
 
 			Dictionary<int, int> sparseTimes = new Dictionary<int, int>();
 			int collected = 0;
@@ -146,16 +194,16 @@ namespace RiseAndSwine.CakeRace
 				// Keep most of the baseline's cakes, but vary the odd attempt
 				// so a retry does not look like the same run again. Only drop
 				// a cake when enough others remain.
-				if (baseline.Cakes.Count >= 3 && skipped == 0 && random.NextDouble() < 0.12)
+				if (baseline.Cakes.Count >= MinCakesBeforeSkip && skipped == 0 && random.NextDouble() < SkipChance)
 				{
 					skipped++;
 					continue;
 				}
-				float fraction = cake.Value + OfflineCakeRace.Jitter(random, 0.05f) + (skill - 0.5f) * 0.12f;
-				fraction = Mathf.Clamp(fraction, 0.03f, 0.97f);
-				int time = Mathf.RoundToInt(fraction * (float)timeLimit * 100f);
+				float fraction = cake.Value + OfflineCakeRace.Jitter(random, CakeJitter) + (skill - 0.5f) * SkillCakeFactor;
+				fraction = Mathf.Clamp(fraction, MinCakeFraction, MaxCakeFraction);
+				int time = Mathf.RoundToInt(fraction * (float)timeLimit * HundredthsPerSecond);
 				time = Math.Max(time, finishTime + 1);
-				time = Math.Min(time, timeLimit * 100 - 1);
+				time = Math.Min(time, timeLimit * TimeUnitsPerSecond - 1);
 				sparseTimes[cake.Key] = time;
 				collected++;
 			}
@@ -167,7 +215,7 @@ namespace RiseAndSwine.CakeRace
 				{
 					if (cake.Key >= 0 && cake.Key < cakeCount)
 					{
-						int time = Mathf.RoundToInt(cake.Value * (float)timeLimit * 100f);
+						int time = Mathf.RoundToInt(cake.Value * (float)timeLimit * HundredthsPerSecond);
 						sparseTimes[cake.Key] = Math.Max(time, finishTime + 1);
 						break;
 					}
@@ -182,7 +230,7 @@ namespace RiseAndSwine.CakeRace
 			Dictionary<int, int> collectTimes = OfflineCakeRace.Densify(sparseTimes);
 			collectTimes[-1] = finishTime;
 
-			int opponentLevel = Mathf.Clamp(playerLevel + random.Next(-1, 2), 1, 30);
+			int opponentLevel = Mathf.Clamp(playerLevel + random.Next(-1, 2), 1, MaxOpponentLevel);
 			CakeRaceReplay replay = new CakeRaceReplay(info.UniqueIdentifier, OfflineCakeRace.OpponentNameKey, opponentLevel, false, collectTimes);
 			replay.SetLocallyGenerated();
 			UnityEngine.Debug.Log("[OfflineCakeRace] Generated opponent for " + info.UniqueIdentifier + " with " + collectTimes.Count + " entries.");
@@ -221,19 +269,20 @@ namespace RiseAndSwine.CakeRace
 			int attempt;
 			if (!OfflineCakeRace.attempts.TryGetValue(key, out attempt))
 			{
+				// The first attempt at this race this week.
 				attempt = 0;
 			}
 			OfflineCakeRace.attempts[key] = attempt + 1;
 			unchecked
 			{
-				int hash = (int)2166136261;
+				int hash = FnvOffsetBasis;
 				for (int i = 0; i < uniqueIdentifier.Length; i++)
 				{
-					hash = (hash ^ (int)uniqueIdentifier[i]) * 16777619;
+					hash = (hash ^ (int)uniqueIdentifier[i]) * FnvPrime;
 				}
-				hash = hash * 31 + week;
-				hash = hash * 31 + weekYear;
-				hash = hash * 31 + attempt;
+				hash = hash * WeekHashPrime + week;
+				hash = hash * WeekHashPrime + weekYear;
+				hash = hash * WeekHashPrime + attempt;
 				return hash;
 			}
 		}
@@ -247,7 +296,7 @@ namespace RiseAndSwine.CakeRace
 				return baseline;
 			}
 			UnityEngine.Debug.LogError("[OfflineCakeRace] No offline baseline for " + uniqueIdentifier);
-			return OfflineCakeRace.GenericBaseline((timeLimit > 0) ? timeLimit : 60);
+			return OfflineCakeRace.GenericBaseline((timeLimit > 0) ? timeLimit : FallbackTimeLimitSeconds);
 		}
 
 		private static Dictionary<string, Baseline> LoadBaselines()
@@ -324,7 +373,7 @@ namespace RiseAndSwine.CakeRace
 				{ 3, 0.56f },
 				{ 4, 0.46f }
 			};
-			return new Baseline(timeLimit, 0.36f, cakes);
+			return new Baseline(timeLimit, GenericFinishFraction, cakes);
 		}
 
 		private sealed class Baseline

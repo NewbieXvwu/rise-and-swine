@@ -86,7 +86,8 @@ MonoBehaviour:
   audioMaterial: 1
   m_jointType: 0
   m_partTier: 1
-  m_partType: 5
+  m_partId:
+    m_value: rs:wooden_frame
   m_autoAlign: 0
   m_flipped: 0
   m_gridRotation: 0

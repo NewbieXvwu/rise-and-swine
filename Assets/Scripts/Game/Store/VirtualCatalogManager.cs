@@ -8,6 +8,9 @@ namespace RiseAndSwine.Store
 {
 	public class VirtualCatalogManager : Singleton<VirtualCatalogManager>
 	{
+		// The debug print indents each dictionary level by this many spaces.
+		private const int IndentWidth = 3;
+
 		// Without a domain reload, put back what the type initializer set.
 		[UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
@@ -119,6 +122,7 @@ namespace RiseAndSwine.Store
 		{
 			Dictionary<string, string> productRewards = GetProductRewards(itemName);
 			int result;
+			// -1 when the product has no such reward.
 			if (productRewards != null && productRewards.TryGetValue(customKey, out string reward) && int.TryParse(reward, out result))
 			{
 				return result;
@@ -171,7 +175,7 @@ namespace RiseAndSwine.Store
 			{
 				if (indentation > 0)
 				{
-					contents.Append(' ', indentation * 3);
+					contents.Append(' ', indentation * IndentWidth);
 				}
 				contents.Append(pair.Key + " : ");
 				if (pair.Value is Dictionary<string, object>)

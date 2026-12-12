@@ -1,0 +1,3 @@
+decompiler-local|4
+magic-number|10
+missing-summary|1

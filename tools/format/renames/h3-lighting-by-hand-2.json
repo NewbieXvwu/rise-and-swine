@@ -1,0 +1,7 @@
+[
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.LightManager.instance", "new": "s_instance"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.LightManager.mask", "new": "m_mask"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.PointLightContainer.instance", "new": "s_instance"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.PointLightContainer.root", "new": "m_root"},
+  {"assembly": "Assembly-CSharp", "member": "P:RiseAndSwine.Presentation.PointLightMask.Type", "new": "LightKind"}
+]
