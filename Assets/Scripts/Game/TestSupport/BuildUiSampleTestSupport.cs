@@ -3,7 +3,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
@@ -78,9 +77,13 @@ namespace RiseAndSwine.TestSupport
 		private static readonly FieldInfo s_settingsData = typeof(UserSettings).GetField("m_data", PrivateStatic);
 		private static readonly FieldInfo s_settingsEntries = typeof(SettingsData).GetField("m_data", AnyInstance);
 
-		// The part enum while it exists. Before I2-5c the build screen takes it,
-		// and its enum methods are the ones callers used, so they are preferred.
-		private static readonly Type s_partEnum = typeof(BasePart).GetNestedType("PartType");
+		// The part enum (LegacyPartType), found without naming it. Before I2-5c the build screen takes it,
+		// and before I2-5d the sandbox part counts. A method with both overloads
+		// (GameProgress.AddSandboxParts, which keeps the enum one for MAX) is
+		// called with the ID, as the game calls it since then.
+		private static readonly Type s_partEnum = typeof(LegacyPartIds.Row).GetProperty(nameof(LegacyPartIds.Row.LegacyType))?.PropertyType is { IsEnum: true } partEnum
+			? partEnum
+			: throw new InvalidOperationException("LegacyPartIds.Row.LegacyType is missing or not the part enum; update BuildUiSampleTestSupport");
 
 		private static readonly MethodInfo s_findPartButton = PartMethod(part => typeof(ConstructionUI).GetMethod(nameof(ConstructionUI.FindPartButton), new[] { part }));
 		private static readonly MethodInfo s_addUnlockedPart = PartMethod(part => typeof(ConstructionUI).GetMethod(nameof(ConstructionUI.AddUnlockedPart), new[] { part, typeof(int) }));
@@ -180,8 +183,6 @@ namespace RiseAndSwine.TestSupport
 				s_previousPlayer = null;
 				s_previousAttemptSeed = null;
 				s_previousRandom = default;
-				s_previousSettings = null;
-				s_previousSettingsEntries = null;
 				s_onSceneLoaded = null;
 				s_events = new List<string>();
 				s_listening = false;
@@ -202,8 +203,6 @@ namespace RiseAndSwine.TestSupport
 		private static string s_previousPlayer;
 		private static int? s_previousAttemptSeed;
 		private static UnityEngine.Random.State s_previousRandom;
-		private static SettingsData s_previousSettings;
-		private static List<KeyValuePair<string, object>> s_previousSettingsEntries;
 		private static UnityEngine.Events.UnityAction<Scene, LoadSceneMode> s_onSceneLoaded;
 		private static List<string> s_events = new List<string>();
 		private static readonly EventManager.OnEvent<CustomizePartUI.PartCustomizationEvent> s_onCustomized = OnCustomized;
@@ -258,8 +257,9 @@ namespace RiseAndSwine.TestSupport
 				AudioOutput.SilentMode = Environment.GetEnvironmentVariable("RS_REAL_AUDIO") != "1";
 				HatchManager.SkipOnlineLoginForTests = true;
 				InstallId.SetAutomationOverride(TestInstallId);
+				// Also gives the sample its own Settings.xml, which starts without
+				// any LastUsed_ key, as when the sample was recorded.
 				TestProfile.Use(profileDirectory);
-				IsolateSettings();
 				EventManager.Connect(s_onCustomized);
 				EventManager.Connect(s_onCountChanged);
 				EventManager.Connect(s_onRemoved);
@@ -302,7 +302,7 @@ namespace RiseAndSwine.TestSupport
 			}
 			// As AutoBuildSampleTestSupport.End: the running game must neither save
 			// into the deleted test profile nor load the everyday one.
-			s_enableAutoSave.SetValue(null, false);
+			TestProfile.Leave(s_previousProfile);
 			if (s_previousProgress != null)
 			{
 				s_progressData.SetValue(null, s_previousProgress);
@@ -310,79 +310,12 @@ namespace RiseAndSwine.TestSupport
 				s_enableAutoSave.SetValue(null, s_previousAutoSave);
 			}
 			s_previousProgress = null;
-			WPFPrefs.TestProfilePath = s_previousProfile;
 			InstallId.SetAutomationOverride(null);
 			HatchManager.SkipOnlineLoginForTests = s_previousSkipLogin;
 			AudioOutput.SilentMode = s_previousSilentMode;
 			EditorUtility.audioMasterMute = s_previousMute;
 			ReplayFixture.AttemptSeed = s_previousAttemptSeed;
 			UnityEngine.Random.state = s_previousRandom;
-			RestoreSettings();
-		}
-
-		// TestProfile.Use rebinds only GameProgress: UserSettings keeps the
-		// Settings.xml of whichever test booted the game first, and the skin
-		// presses write LastUsed_ keys into it. The sample starts without any
-		// LastUsed_ key, as when it was recorded, and End puts back every
-		// entry in its order, so no later test sees what the sample wrote.
-		// When the game boots during the sample, UserSettings loads the test
-		// profile's own file; End still removes the LastUsed_ keys, because
-		// the later tests keep that object.
-		private static void IsolateSettings()
-		{
-			var settings = (SettingsData)s_settingsData.GetValue(null);
-			if (settings == null)
-			{
-				return;
-			}
-			var entries = (Dictionary<string, object>)s_settingsEntries.GetValue(settings);
-			s_previousSettings = settings;
-			s_previousSettingsEntries = entries.ToList();
-			foreach (string key in entries.Keys.Where(IsLastUsedKey).ToList())
-			{
-				entries.Remove(key);
-			}
-		}
-
-		private static void RestoreSettings()
-		{
-			if (s_previousSettings != null)
-			{
-				var entries = (Dictionary<string, object>)s_settingsEntries.GetValue(s_previousSettings);
-				entries.Clear();
-				foreach (KeyValuePair<string, object> entry in s_previousSettingsEntries)
-				{
-					entries.Add(entry.Key, entry.Value);
-				}
-				Save(s_previousSettings);
-			}
-			var current = (SettingsData)s_settingsData.GetValue(null);
-			if (current != null && current != s_previousSettings)
-			{
-				var entries = (Dictionary<string, object>)s_settingsEntries.GetValue(current);
-				foreach (string key in entries.Keys.Where(IsLastUsedKey).ToList())
-				{
-					entries.Remove(key);
-				}
-				Save(current);
-			}
-			s_previousSettings = null;
-			s_previousSettingsEntries = null;
-		}
-
-		// The presses saved the file; save it back unless its folder is gone
-		// (an earlier test's deleted profile).
-		private static void Save(SettingsData settings)
-		{
-			if (Directory.Exists(Path.GetDirectoryName(settings.FileName)))
-			{
-				settings.Save();
-			}
-		}
-
-		private static bool IsLastUsedKey(string key)
-		{
-			return key.StartsWith("LastUsed_", StringComparison.Ordinal);
 		}
 
 		private static void OnCustomized(CustomizePartUI.PartCustomizationEvent data)
@@ -447,7 +380,7 @@ namespace RiseAndSwine.TestSupport
 
 		private static MethodInfo PartMethod(Func<Type, MethodInfo> find)
 		{
-			return (s_partEnum != null ? find(s_partEnum) : null) ?? find(typeof(ResourceId));
+			return find(typeof(ResourceId)) ?? find(s_partEnum);
 		}
 
 		// Calls method with part as its argument at partIndex, the enum or the
@@ -1050,10 +983,10 @@ namespace RiseAndSwine.TestSupport
 
 			private static IEnumerator WaitFor(Func<bool> condition, string stage, float timeout)
 			{
-				double deadline = Time.realtimeSinceStartupAsDouble + timeout;
+				var limit = new TestTimeout(timeout);
 				while (!condition())
 				{
-					if (Time.realtimeSinceStartupAsDouble >= deadline)
+					if (limit.Expired())
 					{
 						throw new TimeoutException($"Timed out after {timeout:0}s waiting for {stage}.");
 					}

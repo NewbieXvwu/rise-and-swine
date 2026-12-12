@@ -24,6 +24,10 @@ namespace RiseAndSwine.Presentation
 						instantiatedMask.name = "BackgroundMask";
 						BackgroundMask.instance = instantiatedMask.GetComponent<BackgroundMask>();
 					}
+					else
+					{
+						Debug.LogError("BackgroundMask: no prefab at Resources/UI/BackgroundMask; using an empty mask");
+					}
 				}
 				if (BackgroundMask.instance == null)
 				{
@@ -48,6 +52,15 @@ namespace RiseAndSwine.Presentation
 				return BackgroundMask.instance != null;
 			}
 		}
+
+#if UNITY_EDITOR
+		// Whether owner holds a layer, for the test that destroys a popup's owner
+		// with its layer up.
+		internal static bool HeldByForTests(object owner)
+		{
+			return BackgroundMask.depthPositions != null && BackgroundMask.depthPositions.list.Exists(data => data.owner == owner);
+		}
+#endif
 
 		public static void Show(bool show, object owner, string sortingLayerName = "", Transform target = null, Vector3 offset = default(Vector3), bool smoothFade = false)
 		{

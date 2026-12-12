@@ -138,6 +138,8 @@ private sealed class OwnedHandler<T> where T : Event
    B0 实际迁移的调用点：`GameMode`、`CakeRaceMode` 所在文件被在飞的 #415 改动，按"只改没有在飞 PR 的文件"推迟到它们空出来的批次，#49 的复现测试随它们一起做。B0 迁移的是这 6 处，每处都在 `Awake`/`Start`/`OnEnable`（或在 `Awake` 里构造）订阅、在同一对象的 `OnDestroy`/`OnDisable`（或 `OnDestroy` 里的 `Dispose`）退订，属主的寿命覆盖原来的订阅区间，行为不变：`RefreshLocalizer`、`SpriteLocalizer`、`MainMenu`、`DessertsCounter`、`TimeManager`、`PlayerLevelRequirement`。`RefreshLocalizer` 的属主是它包装的文本组件，这一处的"覆盖"是今天唯一使用者的性质，不是这个类本身的保证：唯一构造它的是 `DailyChallengeDialog.Awake`（文本是对话框的子物体 `TimeLeft/Text`），对话框在自己的 `OnDestroy` 里 `Dispose`，那时文本还活着（上面的实测：层级拆除期间所有 `OnDestroy` 跑完之前每个组件都还活着），所以订阅仍在 `Dispose` 这一刻结束。`PurchaseInfo` 虽然声明了 `m_offerTimeLocalizer` 并在 `OnDestroy` 里 `Dispose`，但从不给它赋值，那段代码是死的。以后的新使用者若先销毁文本、后 `Dispose`，订阅会比今天早结束，要单独审查。它们的事件（`LocalizationReloaded`、`PlayerChangedEvent`、`Dessert.DessertCollectedEvent`、`PlayerProgressEvent`）的处理函数都走不到 `DestroyImmediate`。
 
    B0 顺带发现一处真泄漏，留给 Store 批次单独审查：`ScrapButton` 声明了自己的私有 `OnDestroy`，Unity 只调用最派生类的那个，基类 `SoftCurrencyButton.OnDestroy` 里对 `PlayerChangedEvent` 的退订从不执行。给它加属主会改变行为（销毁后的按钮不再响应），不是机械迁移。
+
+   按目录的批次留下三处单独定，结论都是加属主 `this`，`Disconnect` 不动：`MusicManager` 的两处（全场景只有 `SingletonSpawner` 生成一个，`DontDestroyOnLoad`，会话内不销毁；唯一的差别是会话结束拆除时 `GameStateChanged(Undefined)` 不再送到已销毁的它，那次调用什么也不做）；`TextMeshLocale.Init`（`RefreshTranslation` 也会调用它，从未激活就被销毁的文本没有 `OnDestroy`，下一次切换语言时它抛 `MissingReferenceException`，排在后面的文本不再翻译）；`WorkshopMenu` 领奖协程里的 `LevelUpEvent`（只有 `CollectReward` 退订；领奖期间从设置面板的调试菜单进 `CheatsPanel`，`EnableCheats` 的构建走得到，之后的升级让死菜单在常驻的资源栏上显示猪鼻币，再抛异常，`PlayerProgress.CheckLevelUp` 剩下的 `AddExperience(pendingExperience)` 和后面的处理者都被跳过）。后两处是有意的行为改动：旧行为只会抛异常，没有可达的玩法依赖它。`WorkshopMenu` 离开时没有释放 `BackgroundMask` 的那一层，原来要等下一次升级时死菜单的调用才顺手释放；加了属主之后这次调用没了，那一层会留在 `BackgroundMask` 的静态栈里直到重启，之后每个弹窗关掉都留着约八成黑的遮罩（审阅指出）。所以同一个 PR 里 `WorkshopMenu` 记下领奖遮罩是否还在（`m_rewardMaskShown`），`OnDestroy` 时还在就释放。
 2. **B1 起：按目录分批**，每批只改一个子系统、只改没有其他在飞 PR 的文件，和 [H5 第 3 步](../../../../docs/plans/phase-h5.md)的其他工作按子系统交错。改法是机械的：Unity 类型里的 `EventManager.Connect(x)` 改成 `EventManager.Connect(this, x)`；`Disconnect` 不动，调用位置和先后不动（[H3g](2026-12-08-h3g-class-split.md) 定的规矩）。顺序建议：Ui、Menus → Rewards、Store、Online → CakeRace、Audio、Localization、Saves、Core → Levels → Parts、Construction。
 3. **证明。** `compare_il.py` 的差异只在含被迁移调用的方法里（每处多一条加载属主的指令，调用的重载换成双参数版本），PR 列出这些方法；严格回放逐位相同；PlayMode 冒烟通过。规则：对活着的属主，包装项与原委托调用同一个方法、在同一个位置，所以物理订阅者看到的事件序列不变；严格回放用来兜底。
 
@@ -149,7 +151,7 @@ namecheck 加风格规则 `event-owner`，进 `tools/namecheck/style-debt/` 的�
 - 硬错误 `event-owner-null`：`Connect(owner, …)` 的属主参数是常量 null（`null`、`default`、它们的强制转换）。
 - 不报告：纯 C# 类型和静态类里的单参数 `Connect`。它们是否有属主要看语义，规则判断不了；本篇上表把今天的 12 处逐一定了去向，新增的纯 C# 订阅由审查决定。
 
-[事件拓扑文档](../../../../docs/plans/phase-h5.md)（H5 1b）在迁移开始后多列一项"属主"，审查时一眼能看出哪些订阅还没有属主。
+[事件拓扑文档](../../implemented/process/2026-12-10-event-topology-doc.md)（`docs/events.md`，H5 1b）的接收者表有一列"Owner"（属主的类型），摘要把随属主结束的订阅和真正没有退订的分开列，审查时一眼能看出哪些订阅还没有属主。每个迁移批次合并后重新生成页面（`python3 -I tools/check.py --write-events-doc`）。
 
 ### 与其他笔记的关系（审计）
 
@@ -171,6 +173,7 @@ namecheck 加风格规则 `event-owner`，进 `tools/namecheck/style-debt/` 的�
 ## Acceptance criteria
 
 - B0：上面列出的测试全部通过（2026-12-10 在集成 Editor 上单独跑过 `OwnedEventTests`，3 个全过；之后为审阅补的 `CombinedDelegatesNeverReachOwnedEntries`、`Disconnect(null)` 和嵌套发送用例由合并队列的本地 Unity 检查跑；第一次跑时多播用例撞上上面的 Mono 缺陷，留下的一项又让下一个用例失败，所以测试类的 `[TearDown]` 现在清空探针事件的总线和计数、销毁剩下的属主，没失败的用例留下东西就判失败）；`compare_il.py` 对不带属主的 `Connect`、`Send`、`SendOnNextUpdate` 的 IL 相同（实测：`SendCoroutine` 只有编译器生成的状态机类名因方法序号从 `d__4` 变成 `d__6`，方法体相同），`Disconnect` 的变化在 PR 里说明，6 处迁移的方法各自只多一条 `ldarg` 并换成双参数重载；`OnDestroy` 期间判活的两点实测结论写回本篇的边界情况表；namecheck 规则的自测覆盖 MonoBehaviour、它的子类、ScriptableObject、Unity 类型里的 lambda、局部函数和静态字段初始化器、Unity 类型里嵌套的纯 C# 类型（不报）、纯 C# 和静态类型（不报）、绑定失败的调用（照报）、常量 null 属主（报错）；基线入账；PlayMode 冒烟、严格回放逐位相同（由合并队列的本地 Unity 检查跑）。
+- 剩下三处的两项有意改动各有一个 PlayMode 测试钉住（都在冒烟程序集）：`TextMeshLocaleTests`（检查本体 `TestSupport/TextMeshLocaleTestSupport.cs`，不启动游戏，会话里没有 `Localizer` 时自己建一个再删掉）在未激活物体上 `RefreshTranslation`、不激活就销毁，然后发 `LocalizationReloaded`：不抛异常，排在它后面的处理函数照常收到，死项离开总线。`PlayModeSmokeTests.WorkshopLeftWithItsRewardUpLetsGoOfTheMaskAndTheLevelUp` 要启动游戏：`WorkshopMenu` 的 `Awake`、`OnDestroy` 和领奖协程要用到配置、资源栏、机器动画和场景里的转换器，单独搭一个菜单要替身的东西太多。它进车间，用仅限 Editor 的 `ShowRewardForTests` 跑真的领奖协程（不经过合成），等协程连上 `LevelUpEvent` 后回主菜单，再发一次 `LevelUpEvent`：遮罩栈里不再有菜单的那一层（仅限 Editor 的 `BackgroundMask.HeldByForTests`），不抛异常，后面的处理函数照常收到，死项离开总线。旧代码上两个测试都会失败（遮罩那一层要等到这次升级才释放，死菜单的处理函数抛异常）；还没在 Unity 里跑过，由合并队列的本地 Unity 检查跑。
 - `GameMode`、`CakeRaceMode` 的批次：迁移后再加一个 PlayMode 测试复现 #49：跳过 `CleanUp` 销毁关卡，下一关的 `UIEvent.Play` 只被新游戏模式处理。
 - 每个批次：IL 差异只在 PR 列出的方法；严格回放逐位相同；PlayMode 冒烟通过；基线缩小且不新增；`DestroyImmediate` 可达性的结论写在 PR 里。
 - 完成：Unity 类型里的单参数 `Connect` 为 0，规则改为硬错误；本篇转 `implemented`。

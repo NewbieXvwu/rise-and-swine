@@ -28,7 +28,6 @@ using RiseAndSwine.Online;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Presentation;
 using RiseAndSwine.Saves;
-using RiseAndSwine.TestSupport;
 using RiseAndSwine.Ui;
 using Debug = UnityEngine.Debug;
 using Object = UnityEngine.Object;
@@ -68,7 +67,6 @@ namespace RiseAndSwine.Core
 			stepFailure = null;
 			stagingScene = default;
 			ProfilePath = null;
-			AttemptSeed = null;
 			Finished = false;
 			previousSilentMode = false;
 			Failure = null;
@@ -82,7 +80,6 @@ namespace RiseAndSwine.Core
 		private static Scene stagingScene;
 
 		internal static string ProfilePath { get; private set; }
-		internal static int? AttemptSeed { get; private set; }
 
 #if UNITY_EDITOR
 		// PHYSICS_REPLAY_EXPORT_PLAN names a file to copy a recording's session
@@ -94,10 +91,29 @@ namespace RiseAndSwine.Core
 		private const string ExportPlanVariable = "PHYSICS_REPLAY_EXPORT_PLAN";
 		internal static bool UseStagedEpisodeBundles => Environment.GetEnvironmentVariable(ExportPlanVariable) != null;
 
-		internal static T LoadEpisodeAsset<T>(string bundle, string name) where T : Object
+		// Game code does not reference the replay, so BundleDataObject asks
+		// ReplayFixture.EpisodeAsset, which is this method from the first domain
+		// load on: a domain load, not a Play session, because it is no state.
+		[InitializeOnLoadMethod]
+		private static void ProvideEpisodeAssets() => ReplayFixture.EpisodeAsset = EpisodeAsset;
+
+		// While a replay batch or the Editor's SimHost runs, an episode asset comes
+		// from the Asset Database instead of the bundle; null otherwise.
+		private static Object EpisodeAsset(string bundle, string name, Type type)
+		{
+			if ((ReadsEpisodeAssets || ProfilePath != null) && !UseStagedEpisodeBundles &&
+				bundle.StartsWith("Episode_", StringComparison.Ordinal))
+			{
+				return LoadEpisodeAsset(bundle, name, type);
+			}
+			return null;
+		}
+
+		// AssetDatabase.LoadAssetAtPath<T>(path) is (T)LoadAssetAtPath(path, typeof(T)).
+		private static Object LoadEpisodeAsset(string bundle, string name, Type type)
 		{
 			string path = $"Assets/BundledAssets/{bundle.ToLowerInvariant()}.unity3d/{name}";
-			var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+			var asset = AssetDatabase.LoadAssetAtPath(path, type);
 			Require(asset, $"Missing replay asset: {path}");
 			return asset;
 		}
@@ -712,9 +728,9 @@ namespace RiseAndSwine.Core
 
 		// Every attempt starts from the same fresh save, as a player starts a
 		// level with the save it has: in-level collection and statue writes
-		// must not carry into the next attempt. WPFPrefs prefers
-		// PhysicsReplay.ProfilePath over ReplayFixture.ProfilePath, so the
-		// attempt folder is set on both.
+		// must not carry into the next attempt. WPFPrefs saves to
+		// ReplayFixture.ProfilePath; ProfilePath follows it, because it also
+		// makes BundleDataObject read episode assets from the Asset Database.
 		private static void PrepareAttempt(string profileRoot)
 		{
 			string attemptProfile = Path.Combine(profileRoot, "attempt");
@@ -764,7 +780,7 @@ namespace RiseAndSwine.Core
 			// leaving Play mode there skips its finally, and without a domain
 			// reload they would reach the next session or test.
 			ReplayFixture.HudInput = null;
-			AttemptSeed = null;
+			ReplayFixture.AttemptSeed = null;
 		}
 
 		// Starts one batch of a prepared replay in the current Play session.
@@ -1163,7 +1179,7 @@ namespace RiseAndSwine.Core
 								// camera follows from that same frame. SimAttempt
 								// launches the SimHost's and the players' attempts the
 								// same way.
-								AttemptSeed = seed;
+								SetAttemptSeed(seed, "the launch of " + result.key);
 								bool launched = false;
 								ReplayFixture.HudInput = () =>
 								{
@@ -1181,7 +1197,7 @@ namespace RiseAndSwine.Core
 								finally
 								{
 									ReplayFixture.HudInput = null;
-									AttemptSeed = null;
+									ReplayFixture.AttemptSeed = null;
 								}
 								Require(launched, $"GuiManager.Update did not run the launch of {result.key}.");
 								// No fallback to setting Running: a Play the game refuses
@@ -1658,14 +1674,14 @@ namespace RiseAndSwine.Core
 			{
 				if (prefab != null && prefab.TryGetComponent(out BasePart part))
 				{
-					partsByType.TryAdd((int)part.m_partType, part);
+					partsByType.TryAdd(LegacyPartIds.ToInteger(part.Id), part);
 				}
 			}
 			foreach (var (partType, count) in s_retailSandboxParts)
 			{
 				Require(partsByType.TryGetValue(partType, out BasePart part),
 					$"Missing retail sandbox partType {partType.ToString(CultureInfo.InvariantCulture)} in GameData.");
-				GameProgress.AddSandboxParts(part.m_partType, count, false);
+				GameProgress.AddSandboxParts(part.Id, count, false);
 			}
 		}
 
@@ -1751,15 +1767,29 @@ namespace RiseAndSwine.Core
 
 		private static void EnterRunningWithSeed(LevelManager manager)
 		{
-			AttemptSeed = StrictSeed;
+			SetAttemptSeed(StrictSeed, "the light pool check's Running");
 			try
 			{
 				manager.SetGameState(LevelManager.GameState.Running);
 			}
 			finally
 			{
-				AttemptSeed = null;
+				ReplayFixture.AttemptSeed = null;
 			}
+		}
+
+		// Contraption takes ReplayFixture.AttemptSeed. The replay used to keep a
+		// seed of its own, and a fixture seed silently won over it. Its only
+		// other writers, SimAttempt (the SimHost) and the sample tests' support
+		// (Contraption, BalloonSandbag, BuildUi), run in Play sessions of their
+		// own and clear it when they leave, so a seed here means one of them
+		// leaked into the batch: fail on it rather than pick either seed.
+		private static void SetAttemptSeed(int seed, string site)
+		{
+			Require(ReplayFixture.AttemptSeed == null,
+				$"PhysicsReplay ({site}) would replace ReplayFixture.AttemptSeed {ReplayFixture.AttemptSeed} with {seed}: " +
+				"SimAttempt or a sample test's support set it and did not clear it before the replay batch.");
+			ReplayFixture.AttemptSeed = seed;
 		}
 
 		private static IEnumerator UnloadRetailLightPoolScene(Scene replayScene, Scene stagingScene)
@@ -1837,10 +1867,9 @@ namespace RiseAndSwine.Core
 			BasePart part = light.GetComponentInParent<BasePart>(true);
 			if (part != null)
 			{
-				// TODO(I2-3): format part labels with LegacyPartIds.SaveName once #331 lands.
 				return part is Pig
 					? "Pig"
-					: $"{part.m_partType}({part.m_coordX.ToString(CultureInfo.InvariantCulture)},{part.m_coordY.ToString(CultureInfo.InvariantCulture)})";
+					: $"{LegacyPartIds.SaveName(part.Id)}({part.m_coordX.ToString(CultureInfo.InvariantCulture)},{part.m_coordY.ToString(CultureInfo.InvariantCulture)})";
 			}
 			return light.name;
 		}
@@ -2019,7 +2048,7 @@ namespace RiseAndSwine.Core
 				int lightLayer = LayerMask.NameToLayer("Light");
 				foreach (var source in Object.FindObjectsByType<PointLightSource>())
 				{
-					if (source.gameObject.scene != scene || !source.canCollide)
+					if (source.gameObject.scene != scene || !source.CanCollide)
 					{
 						continue;
 					}
@@ -2030,7 +2059,7 @@ namespace RiseAndSwine.Core
 				if (pig)
 				{
 					var pigLight = pig.GetComponentInChildren<PointLightSource>(true);
-					Require(pigLight && pigLight.canCollide && HasInitializedLightCollider(pigLight, lightLayer),
+					Require(pigLight && pigLight.CanCollide && HasInitializedLightCollider(pigLight, lightLayer),
 						$"Dark level {scene.name} reached physics step 1 without an initialized light collider on {pig.name}.");
 				}
 				PointLightContainer container = Object.FindObjectsByType<PointLightContainer>()
@@ -2049,7 +2078,7 @@ namespace RiseAndSwine.Core
 				{
 					return false;
 				}
-				bool expectsEnabledCollider = source.lightType == PointLightMask.LightType.PointLight || source.canBeLit || source.isEnabled;
+				bool expectsEnabledCollider = source.LightType == PointLightMask.LightType.PointLight || source.CanBeLit || source.IsEnabled;
 				return trigger.GetComponents<SphereCollider>()
 					.Any(collider => collider && collider.isTrigger && (!expectsEnabledCollider || collider.enabled));
 			}

@@ -176,7 +176,7 @@ namespace RiseAndSwine.TestSupport
 			var names = new string[contraption.ContraptionDatasetList.Count];
 			for (int i = 0; i < names.Length; i++)
 			{
-				names[i] = ((BasePart.PartType)contraption.ContraptionDatasetList[i].partType).ToString();
+				names[i] = ((LegacyPartType)contraption.ContraptionDatasetList[i].partType).ToString();
 			}
 			return names;
 		}
@@ -342,8 +342,7 @@ namespace RiseAndSwine.TestSupport
 
 		public static int ProgressSandboxPartCount(string partTypeName)
 		{
-			BasePart.PartType part = (BasePart.PartType)Enum.Parse(typeof(BasePart.PartType), partTypeName);
-			return GameProgress.GetSandboxPartCount(part);
+			return GameProgress.GetSandboxPartCount(LegacyPartIds.FromSaveName(partTypeName));
 		}
 
 		public static bool ProgressRaceLevelUnlocked(string identifier)

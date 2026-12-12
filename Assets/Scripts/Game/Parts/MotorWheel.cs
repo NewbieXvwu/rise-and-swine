@@ -40,6 +40,10 @@ namespace RiseAndSwine.Parts
 			{
 				m_supportCollider = transform.Find("SupportCollider").GetComponent<Collider>();
 			}
+			else
+			{
+				Debug.LogError("MotorWheel: no SupportCollider child", this);
+			}
 		}
 
 		private void SpawnLoopingWheelSound()

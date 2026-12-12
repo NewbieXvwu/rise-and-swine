@@ -15,6 +15,9 @@ namespace RiseAndSwine.Construction
 {
 	public partial class Contraption
 	{
+		// The night vision goggles sit this far up the pig's face.
+		private const float NightVisionGogglesOffset = 0.02f;
+
 		public bool HasSuperMagnet
 		{
 			get
@@ -205,7 +208,7 @@ namespace RiseAndSwine.Construction
 					{
 						nightVisionGoggles = Instantiate<GameObject>(nightVisionGogglesPrefab);
 						nightVisionGoggles.transform.parent = part.transform.Find("PigVisualization/Face/MaskHolder");
-						nightVisionGoggles.transform.localPosition = Vector3.up * 0.02f;
+						nightVisionGoggles.transform.localPosition = Vector3.up * NightVisionGogglesOffset;
 						nightVisionGoggles.transform.localScale = Vector3.one;
 						PigHat pigHat = part.transform.GetComponentInChildren<PigHat>(true);
 						if (pigHat)

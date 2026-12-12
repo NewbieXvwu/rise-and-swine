@@ -2,6 +2,7 @@
 using RiseAndSwine.Core;
 using RiseAndSwine.Parts;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Levels
 {
@@ -11,62 +12,62 @@ namespace RiseAndSwine.Levels
 	{
 		private void Start()
 		{
-			if (!useTargetAltitude)
+			if (!m_useTargetAltitude)
 			{
-				targetAltitude = transform.position.y;
+				m_targetAltitude = transform.position.y;
 			}
-			ropeVisual = GetComponent<RopeVisualization>();
-			collected = false;
-			rope = GetComponent<SpringJoint>();
-			if (box.IsDisabled())
+			m_ropeVisual = GetComponent<RopeVisualization>();
+			m_collected = false;
+			m_rope = GetComponent<SpringJoint>();
+			if (m_box.IsDisabled())
 			{
 				Destroy(transform.parent.gameObject);
 				return;
 			}
-			partBox = (box as PartBox);
-			starBox = (box as StarBox);
-			if (partBox != null)
+			m_partBox = (m_box as PartBox);
+			m_starBox = (m_box as StarBox);
+			if (m_partBox != null)
 			{
-				partBox.onCollect += PartBoxCollected;
+				m_partBox.onCollect += PartBoxCollected;
 			}
-			else if (starBox != null)
+			else if (m_starBox != null)
 			{
-				starBox.onCollect += StarBoxCollected;
+				m_starBox.onCollect += StarBoxCollected;
 			}
 			SaveState();
-			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
+			EventManager.Connect(this, new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 		}
 
 		private void OnDestroy()
 		{
-			if (partBox != null)
+			if (m_partBox != null)
 			{
-				partBox.onCollect -= PartBoxCollected;
+				m_partBox.onCollect -= PartBoxCollected;
 			}
-			else if (starBox != null)
+			else if (m_starBox != null)
 			{
-				starBox.onCollect -= StarBoxCollected;
+				m_starBox.onCollect -= StarBoxCollected;
 			}
 			EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 		}
 
 		private void FixedUpdate()
 		{
-			if (collected || transform.position.y < targetAltitude)
+			if (m_collected || transform.position.y < m_targetAltitude)
 			{
-				CachedRigidbody.AddForce(Vector3.up * upForce);
+				CachedRigidbody.AddForce(Vector3.up * m_upForce);
 			}
 			else
 			{
-				float d = Mathf.Abs(transform.position.y - targetAltitude - 1f) / 1f;
-				CachedRigidbody.AddForce(Vector3.up * upForce * d);
+				float d = Mathf.Abs(transform.position.y - m_targetAltitude - 1f) / 1f;
+				CachedRigidbody.AddForce(Vector3.up * m_upForce * d);
 			}
 		}
 
 		private void PartBoxCollected(PartBox partbox)
 		{
-			collected = true;
-			if (popOnCollect)
+			m_collected = true;
+			if (m_popOnCollect)
 			{
 				Pop();
 			}
@@ -83,7 +84,7 @@ namespace RiseAndSwine.Levels
 
 		private void OnCollisionEnter(Collision collision)
 		{
-			if (collision.relativeVelocity.magnitude > breakForce)
+			if (collision.relativeVelocity.magnitude > m_breakForce)
 			{
 				Detach();
 				Pop();
@@ -109,86 +110,99 @@ namespace RiseAndSwine.Levels
 
 		private void Detach()
 		{
-			Destroy(rope);
-			ropeVisual.enabled = false;
+			Destroy(m_rope);
+			m_ropeVisual.enabled = false;
 		}
 
 		private void SaveState()
 		{
-			origPosition = transform.position;
-			origRotation = transform.rotation;
+			m_originalPosition = transform.position;
+			m_originalRotation = transform.rotation;
 			SaveSpringJointValues();
 		}
 
 		private void LoadState()
 		{
-			transform.position = origPosition;
-			transform.rotation = origRotation;
+			transform.position = m_originalPosition;
+			transform.rotation = m_originalRotation;
 			gameObject.SetActive(true);
-			ropeVisual.enabled = true;
-			collected = false;
+			m_ropeVisual.enabled = true;
+			m_collected = false;
 			LoadSpringJointValues();
 		}
 
 		private void SaveSpringJointValues()
 		{
-			springJointValues = new SpringJointValues();
-			springJointValues.autoConfigureConnectedAnchor = rope.autoConfigureConnectedAnchor;
-			springJointValues.anchor = rope.anchor;
-			springJointValues.breakForce = rope.breakForce;
-			springJointValues.breakTorque = rope.breakTorque;
-			springJointValues.connectedAnchor = rope.connectedAnchor;
-			springJointValues.connectedRigidbody = rope.connectedBody;
-			springJointValues.enableCollision = rope.enableCollision;
-			springJointValues.maxDistance = rope.maxDistance;
-			springJointValues.minDistance = rope.minDistance;
-			springJointValues.damper = rope.damper;
+			m_springJointValues = new SpringJointValues();
+			m_springJointValues.autoConfigureConnectedAnchor = m_rope.autoConfigureConnectedAnchor;
+			m_springJointValues.anchor = m_rope.anchor;
+			m_springJointValues.breakForce = m_rope.breakForce;
+			m_springJointValues.breakTorque = m_rope.breakTorque;
+			m_springJointValues.connectedAnchor = m_rope.connectedAnchor;
+			m_springJointValues.connectedRigidbody = m_rope.connectedBody;
+			m_springJointValues.enableCollision = m_rope.enableCollision;
+			m_springJointValues.maxDistance = m_rope.maxDistance;
+			m_springJointValues.minDistance = m_rope.minDistance;
+			m_springJointValues.damper = m_rope.damper;
 		}
 
 		private void LoadSpringJointValues()
 		{
-			if (rope == null)
+			if (m_rope == null)
 			{
-				rope = gameObject.AddJoint<SpringJoint>();
+				m_rope = gameObject.AddJoint<SpringJoint>();
 			}
-			rope.autoConfigureConnectedAnchor = springJointValues.autoConfigureConnectedAnchor;
-			rope.anchor = springJointValues.anchor;
-			rope.breakForce = springJointValues.breakForce;
-			rope.breakTorque = springJointValues.breakTorque;
-			rope.connectedAnchor = springJointValues.connectedAnchor;
-			rope.connectedBody = springJointValues.connectedRigidbody;
-			rope.enableCollision = springJointValues.enableCollision;
-			rope.maxDistance = springJointValues.maxDistance;
-			rope.minDistance = springJointValues.minDistance;
-			rope.damper = springJointValues.damper;
+			m_rope.autoConfigureConnectedAnchor = m_springJointValues.autoConfigureConnectedAnchor;
+			m_rope.anchor = m_springJointValues.anchor;
+			m_rope.breakForce = m_springJointValues.breakForce;
+			m_rope.breakTorque = m_springJointValues.breakTorque;
+			m_rope.connectedAnchor = m_springJointValues.connectedAnchor;
+			m_rope.connectedBody = m_springJointValues.connectedRigidbody;
+			m_rope.enableCollision = m_springJointValues.enableCollision;
+			m_rope.maxDistance = m_springJointValues.maxDistance;
+			m_rope.minDistance = m_springJointValues.minDistance;
+			m_rope.damper = m_springJointValues.damper;
 		}
 
-		public bool popOnCollect;
+		[FormerlySerializedAs("popOnCollect")]
+		[SerializeField]
+		private bool m_popOnCollect;
 
-		public bool useTargetAltitude;
+		[FormerlySerializedAs("useTargetAltitude")]
+		[LevelDataName("useTargetAltitude")]
+		[SerializeField]
+		private bool m_useTargetAltitude;
 
-		public float targetAltitude;
+		[FormerlySerializedAs("targetAltitude")]
+		[SerializeField]
+		private float m_targetAltitude;
 
-		public float upForce;
+		[FormerlySerializedAs("upForce")]
+		[SerializeField]
+		private float m_upForce;
 
-		public float breakForce;
+		[FormerlySerializedAs("breakForce")]
+		[SerializeField]
+		private float m_breakForce;
 
-		public OneTimeCollectable box;
+		[FormerlySerializedAs("box")]
+		[SerializeField]
+		private OneTimeCollectable m_box;
 
-		private SpringJoint rope;
+		private SpringJoint m_rope;
 
-		private RopeVisualization ropeVisual;
+		private RopeVisualization m_ropeVisual;
 
-		private bool collected;
+		private bool m_collected;
 
-		private PartBox partBox;
+		private PartBox m_partBox;
 
-		private StarBox starBox;
+		private StarBox m_starBox;
 
-		private SpringJointValues springJointValues;
+		private SpringJointValues m_springJointValues;
 
-		private Vector3 origPosition;
+		private Vector3 m_originalPosition;
 
-		private Quaternion origRotation;
+		private Quaternion m_originalRotation;
 	}
 }

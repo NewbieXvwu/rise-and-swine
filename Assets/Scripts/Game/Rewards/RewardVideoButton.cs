@@ -8,6 +8,9 @@ namespace RiseAndSwine.Rewards
 {
 	public class RewardVideoButton : WPFMonoBehaviour
 	{
+		// The button shrinks over the last this-many seconds of the level.
+		private const float ShrinkRange = 0.3f;
+
 		private void Awake()
 		{
 			if (!RewardVideoManager.AddTimeRewardOnLevelStart)
@@ -22,11 +25,11 @@ namespace RiseAndSwine.Rewards
 			if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Running && updateRunning)
 			{
 				float timeLeft = WPFMonoBehaviour.levelManager.TimeLimit - WPFMonoBehaviour.levelManager.TimeElapsed;
-				if (timeLeft < 0.3f)
+				if (timeLeft < ShrinkRange)
 				{
-					if (timeLeft > 1.401298E-45f)
+					if (timeLeft > float.Epsilon)
 					{
-						transform.localScale = new Vector3(timeLeft / 0.3f, timeLeft / 0.3f, 1f);
+						transform.localScale = new Vector3(timeLeft / ShrinkRange, timeLeft / ShrinkRange, 1f);
 					}
 					else
 					{
@@ -65,6 +68,7 @@ namespace RiseAndSwine.Rewards
 			Transform transform = gameObject.transform.Find("TimeRewardCount");
 			if (!transform)
 			{
+				Debug.LogError("RewardVideoButton: no TimeRewardCount child", this);
 				return;
 			}
 			Transform shadowTransform = transform.Find("TimeRewardCountShadow");
@@ -78,6 +82,10 @@ namespace RiseAndSwine.Rewards
 					component.text = text;
 					shadowText.text = text;
 				}
+			}
+			else
+			{
+				Debug.LogError("RewardVideoButton: no TimeRewardCount/TimeRewardCountShadow child", this);
 			}
 		}
 
@@ -180,7 +188,7 @@ namespace RiseAndSwine.Rewards
 			{
 				ShowTimer();
 			}
-			if (WPFMonoBehaviour.levelManager.TimeLimit <= 1.401298E-45f || WPFMonoBehaviour.levelManager.IsRaceLevel || RewardVideoManager.HadRewardAlready || WPFMonoBehaviour.levelManager.IsTimeChallengesCompleted())
+			if (WPFMonoBehaviour.levelManager.TimeLimit <= float.Epsilon || WPFMonoBehaviour.levelManager.IsRaceLevel || RewardVideoManager.HadRewardAlready || WPFMonoBehaviour.levelManager.IsTimeChallengesCompleted())
 			{
 				gameObject.SetActive(false);
 			}

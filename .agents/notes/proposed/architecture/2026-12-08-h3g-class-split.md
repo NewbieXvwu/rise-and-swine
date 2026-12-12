@@ -60,7 +60,7 @@ H3 把名字改成了统一风格，H3f 把文件放进了目录和 namespace，
 | 切片 | 改什么 | 证明 |
 |---|---|---|
 | P：`partial` 拆文件 | 方法、属性、事件、嵌套类型原样移到同目录的新 `partial` 文件，带新的随机 GUID `.meta`；字段不动 | `compare_il.py`（Editor 加 `--player-dag` 的 macOS、iOS IL2CPP 配置）在新的 `--partial-split` 模式下相同。这个模式接受的差异只有三种：每个类型里方法、属性、事件的元数据顺序（按签名比较集合）；编译器生成的名字里的序号（已有的 `--generated-names` 规范化）；Unity 生成的 MonoScript 表多出"新文件 → 主文件的顶层类型"的行，且只是这一个类型、不含嵌套类型；Editor 构建里，Unity 给声明在多个文件里的类型的每一行 MonoScript 记录都置标志 `0x01000000`（今天只有 `AnimationPlayback`，其余 864 行都是 0；播放器构建没有这张表），证明要求被拆类型的所有行都带这个标志。其余一律拒绝：字段（含后备字段）的顺序或集合、嵌套类型的顺序或所在文件、MonoScript 表里已有的行、方法体；`LevelManager` 的切片另外要求整关重烘焙逐字节不变；本机检查（严格回放、PlayMode 冒烟）照常 |
-| M：机械改写全局访问 | G1 单例写法、G2 WPF 访问器搬家，各一个机械提交，单独执行，不与其他源码工作并行 | G1：`compare_il.py` 逐字节相同。G2：`compare_il.py --member-moves <映射>` 相同：映射把旧成员（`WPFMonoBehaviour::get_levelManager`、字段 `s_levelManager`……）对到新成员，规范化后方法体逐条相同。严格回放、PlayMode 冒烟 |
+| M：机械改写全局访问 | G1 单例写法、G2 WPF 访问器搬家，各一个机械提交，单独执行，不与其他源码工作并行 | G1：`compare_il.py` 逐字节相同。G2：映射式的 `compare_il.py --member-moves <映射>`（映射把旧成员 `WPFMonoBehaviour::get_levelManager`、字段 `s_levelManager`…… 对到新成员，规范化后方法体逐条相同）已由 #554 换成计划式证明；计划只覆盖主人用实例字段持有辅助对象的形态、拒绝静态字段和访问器，G2 的静态访问器搬家仍要另加规则（计划格式见 `tools/format/README.md` 的 "Moving members into helpers (H5)"）。严格回放、PlayMode 冒烟 |
 | X：拆出类型 | 把一组内聚的私有状态和方法移进新的纯 C# 类 | `compare_il.py` 的差异只出现在 PR 列出的类型里；严格回放在 Editor 逐位相同（`local-unity-check.sh`）；每个 X 切片都跑一次 `macos-release.yml` 的 `strict_replay=true`（不按调用图挑选，见 Problem 里的事件例子），每个后端的玩家结果逐行与合并基点上同一后端的结果比较，哈希、步数、结果全部相同；只看"Editor 对已存基线、玩家对 Editor"不够（`compare_macos_players.py:239` 起的表就是这样比的），玩家对 Editor 本来就有差异时，新增的差异会被淹没；回放覆盖不到的路径（手动搭建、自动搭建、菜单）跑对应的 PlayMode 冒烟或 `TestSupport` 场景，渲染路径有变时做截图对比 |
 
 统计层不用：H3g 不换引擎、不换后端，严格回放的哈希一位不同就是回归；统计层只在有意改行为或换后端时用（[物理回放的两层](../../implemented/testing/2026-11-29-physics-replay-tests.md)）。X 切片如果做不到逐位相同，它就不是 H3g，而是行为改动，另写笔记。
@@ -71,16 +71,37 @@ H3 把名字改成了统一风格，H3f 把文件放进了目录和 namespace，
 
 | PR | 内容 | 依赖 |
 |---|---|---|
-| H3g-T `ci/partial-split-proof` | SourceProof 的 `il --partial-split` 和 `--member-moves`；`tools/format` 加一个按成员名把声明原样移进新 `partial` 文件的 Roslyn 工具（拒绝字段、自动属性、字段式事件、嵌套类型，拒绝跨目录，拒绝移动主文件或改它的 `.meta`，生成新文件的 `.meta`）；按文件记账的棘轮（`style-debt/`、`known-part-type-uses.txt`）允许在同一 `partial` 类型的文件之间转移额度，总数不增 | 无 |
+| H3g-T `ci/partial-split-proof` | SourceProof 的 `il --partial-split` 和 `--member-moves`；`tools/format` 加一个按成员名把声明原样移进新 `partial` 文件的 Roslyn 工具（拒绝字段、自动属性、字段式事件、嵌套类型，拒绝跨目录，拒绝移动主文件或改它的 `.meta`，生成新文件的 `.meta`）；按文件记账的棘轮（`style-debt/`、`known-part-type-uses.txt`）允许在同一 `partial` 类型的文件之间转移额度，总数不增。`--member-moves` 已单独实现（`ci/compare-il-member-moves`，规则和计划格式见 `tools/format/README.md` 的 "Moving members into helpers"），但只覆盖 X 的形态：主人用实例字段持有新的辅助对象，实例字段、整方法、嵌套类型搬进去，主人留转发；静态字段一律拒绝，所以 G2 那种静态访问器搬家要在用到时另加规则 | 无 |
 | H3g-1 `refactor/singleton-instance-spelling` | `Singleton<T>.Instance`、`Singleton<T>.IsInstantiated()` 改成 `T.…`（1,173 + 91 处中满足上面两个条件的）；namecheck 加一条规则：类型实参是具体类型、经 `Singleton<T>` 写法访问、而 `T.Instance` 绑定到同一成员的，报错 | H3g-T 不需要；全仓机械改写，单独跑 |
 | H3g-2 `refactor/scene-objects` | `SceneObjects`、`GameData.Current`；766 处属性调用改写，2 处直接读字段改成读新字段，`PartSampleTestSupport` 的 2 处反射改成新名字；`ResetStatics` 拆到两个新类型各自的重置方法（[静态状态](../../implemented/architecture/2026-12-07-static-state-without-domain-reload.md)要求每个类型自己重置）；全仓搜旧成员名的字符串（namecheck 的 `ReflectionSites` 和文本搜索）必须为 0；`wpf` 风格基线里的 `property-name` 随之清掉 | H3g-T；全仓机械改写，单独跑 |
 | H3g-3a/b/c `Contraption` P | 主文件留字段、自动属性、嵌套类型和生命周期（`Awake`、`StartContraption`、`StopContraption`、`Update`、`Clone`）。3a：`Contraption.Parts.cs`（计数、查找、零件状态查询，约 `:167-587`，421 行；其中 `:586` 的自动属性 `GameplayRandom` 留在主文件）和 `Contraption.Boosts.cs`（胶水、涡轮、磁铁、夜视的属性和方法，约 160 行）；3b：`Contraption.Power.cs`（激活、动力、引擎、齿轮箱，约 `:870-1154`，285 行）和 `Contraption.Connections.cs`（连通分量、绳子、关节表，约 `:1155-1477`、`:2197-2272`，399 行）；3c：`Contraption.Grid.cs`（网格编辑、自动对齐、翻转、校验，约 `:1478-1942`、`:2110-2196`，552 行）。行号以开工时重列的清单为准 | H3g-T |
+| H3g-ConstructionUI P | `ConstructionUI.Dragging.cs`（选中和拖动零件、删除修饰键、定制零件列表的回调，其中 `HandleDragging` 一个方法约 220 行）、`ConstructionUI.Grid.cs`（把零件放进网格格子、清掉碰撞的零件、格子坐标换算、移动整个装置的四个按钮）；主文件留字段、属性、生命周期、零件描述与解锁、HUD 定位、UI 事件、道具开关和音效。叠在 #415（I2-5f，含 #384）上：这两个 PR 在这个文件里只把零件枚举换成资源 ID | H3g-T |
 | H3g-5 `LevelManager` P | 主文件留 97 个字段、自动属性（如 `GameModeIndex`，`LevelManager.cs:35`）和生命周期；`LevelManager.Properties.cs`（其余有方法体的属性）、`LevelManager.Building.cs`（网格、建造区、零件计数）、`LevelManager.AutoBuild.cs`、`LevelManager.Desserts.cs`、`LevelManager.Preview.cs`（`Update` 分派出去的各状态更新；`Update` 本身留在主文件，H4 已定下指针事件和模式更新排最后） | H3g-T |
+| H3g-CakeRaceMenu P | `CakeRaceMenu.Weeks.cs`（赛季周、每周赛道、剩余天数）、`CakeRaceMenu.Rewards.cs`（奖杯、本地胜场、赛季结算与奖励）；第二片 `CakeRaceMenu.Race.cs`（开赛和回放一组：`StartRace`、`FindOpponent`、`OnReplayFetched`、`LoadOfflineReplay`、`LoadDefaultReplay`、`LoadCakeRaceLevel` 等，分开做以免一个 PR 超过约 1,500 行改动）；主文件留字段、静态开关、生命周期、联网与界面 | H3g-T |
 | H3g-6 `BasePart` P | 主文件留字段、自动属性、嵌套类型（`PartType`、`PartTier`、`JointType` 等枚举，`BasePart.cs:1070` 起）、Unity 消息和虚方法；`BasePart.Connections.cs`（方向、旋转、连接判断）、`BasePart.Effects.cs`（碰撞音效、碎裂效果、闪光）。`BasePart` 不做 X：它有 29 个直接子类，除 `Empty` 外都重写了虚方法，这个虚方法面就是 Harmony 和子类的约定 | H3g-T |
 | H3g-7 起 X（按需） | 候选：`Contraption` 的连通分量搜索（`m_connectedComponents`、`m_componentsConnectedByRope`、`m_connectionSearchState` 及其方法，都是私有、不序列化的状态）拆成 `ContraptionConnectivity`（已由 [Contraption 拆成三个自有对象](2026-12-11-contraption-composition.md) 接管并扩成网格、动力、关节三个对象）；`LevelManager` 的自动搭建拆成 `AutoBuilder`。每个候选在对应 P 切片合并后重新评估：拆完文件已经好读的，不再拆类型 | 对应的 P |
 | 之后（按需） | `ConstructionUI`、`PartListing`、`WorkshopMenu`、`CakeRaceMenu`、`LevelComplete`、`GameManager` 的 P 切片。都是界面或流程代码，P 的 IL 证明足够，可交给其他代理 | H3g-T |
+| H3g-LootWheel P | `LootWheel.Rewards.cs`（选奖、发奖、奖励动画、统计事件）、`LootWheel.Display.cs`（奖励图、价格、星星、勾、排序层）；主文件留字段、嵌套类型 `WheelSlot`/`WheelSlotType`、生命周期和转盘流程（`Initialize`、`Spin`、`OnSpinEnd`、`CalculateSpinPrice`）。纯界面代码，当时没有开着的 PR 改它，计划里其他类都被占着 | H3g-T |
+| H3g-IngameCamera P | `IngameCamera.Input.cs`（输入、平移、缩放意图、按键）、`IngameCamera.Position.cs`（各模式的相机位置、自动缩放、跟随、预览、边界）；主文件留字段、嵌套类型、生命周期和预览过渡。它在相机渲染路径上，但 P 切片的 IL 与拆分前相同（只差成员顺序），渲染结果不可能变，所以不做截图对比；截图留给会改 IL 的 X 切片 | H3g-T |
+| H3g-GuiManager P | `GuiManager.Input.cs`（指针、鼠标、触摸、双击、焦点与抓取）、`GuiManager.Layers.cs`（HUD 层、相机 Z、窗口尺寸、全屏）；主文件留字段、嵌套类型 `Pointer`/`FocusData`、静态的指针查询、生命周期和 `RayCast` 一组（它前面有 `#if UNITY_EDITOR` 分支，`SplitPartial` 不搬带预处理指令的成员）。当时没有开着的 PR 改它；更大的 `LevelLoader` 空着但没选：I3 删掉二进制关卡路径时它会大改，先拆没有意义 | H3g-T |
+| H3g-LevelComplete P | `LevelComplete.Stars.cs`（星星与动画：星效、星空面板、背景与控制面板滑入、孤猪、三星印章、镜头抖动、经验粒子、甜点按钮和 `Play`/`PlayLoop` 助手）、`LevelComplete.Rewards.cs`（奖励与解锁：竞速零件、奖励展示、首次通关、下一关按钮、各解锁动画和 `ResumeAnimations`）；主文件留字段、嵌套枚举 `CoinsCollected`/`NextButtonState`、自动属性、生命周期、按键与 `OpenObjectiveTutorial`、`Load*` 入口和统计桩。`LoadRaceLevel` 一段归 I3 删二进制关卡路径（#532）去改，所以 `Load*` 都留在主文件 | H3g-T |
 
 谁来做：H3g-T、H3g-1、H3g-2 和全部 X 切片由 Claude 做或批准，跨提供方审查（G2 改的是全局访问，X 改的是物理路径上的 IL）；P 切片是可证明的机械移动，其他代理可以接。
+
+### H3g-1 运行手册
+
+工具已备好、尚未应用：改写器 `tools/format/SingletonSpelling`（判定规则是 `tools/namecheck/SingletonSpelling.cs`，改写器和 namecheck 链接同一个文件，判定条件相同；两边绑定的输入不同（改写器用 Editor 的引用和定义，namecheck 用引擎桩、看全部 `#if` 分支），演练里结论逐处一致），namecheck 规则 `SingletonSpellingChecks`（第 31 项，`Enforced = false`，`--singleton-spelling-report` 随时可看清单）。
+
+在 `main` `0f5f860b` 上的演练：改写 1,343 处（`Instance` 1,253，`IsInstantiated()` 90），227 个文件，都在 `Assets/Scripts/Game`（1,298）和 `Assets/Scripts/Desktop`（45）；保留 2 处，都在 `ScreenshotCapture.cs:2420`，那里 `DailyChallenge` 绑定到同名方法；Editor 定义下没有落在未激活 `#if` 分支里的写法；`tools/retail-*` 两个探针不归 Unity 编译，不动。namecheck 规则在全部 `#if` 变体上给出同样的 1,343 处和 2 处保留，改写后为 0。`compare_il.py --player-dag 200000P` 不加任何规范化，36 个程序集在 Editor、macOS IL2CPP、iOS IL2CPP 三种配置下全部相同。按文件试合并，当时 18 个开着的 PR 会多出冲突，大户是 H3e-4 的键迁移（#390、#385 各 19 个文件，#381、#371）和 I2 的调用点迁移（#398、#396、#384、#378、#372），其次是 H2 局部变量（#397、#394、#324）和按钮动作（#389、#382、#370）。
+
+执行步骤：
+1. 等开着的源码 PR 尽量合完，宣布暂停其他源码工作（全仓机械改写，CLAUDE.md 的规定）。
+2. 从最新 `main` 开 `refactor/singleton-instance-spelling`；确认有该提交的编译输入快照（`snapshot_inputs.py find`），没有就先 `refresh`。
+3. `first_party_files.py` 列文件，跑改写器（先不带 `--write` 看保留清单和未激活分支提醒，有新的保留理由或未激活分支里的写法就先查清），再带 `--write` 跑；提交，这个提交只含改写。
+4. `compare_il.py --player-dag 200000P --base <父提交> --head <改写提交>`：必须 0 个程序集不同，不加 `--generated-names` 之类的规范化。
+5. 第二个提交把 `SingletonSpellingChecks.Enforced` 改成 `true`（自测显式传开关，不用改），`--singleton-spelling-report` 应为 0 处待改写；`tools/check.py` 通过。
+6. 合并后，在后续提交里把改写提交的哈希写进 `.git-blame-ignore-revs`。
+7. 其他分支合入 `main` 时遇到冲突，分步合并：先合改写提交的父提交（照常解决普通冲突），再 `git merge -X ours <改写提交>`（冲突块留分支的写法，其余块取改写），然后对分支改过的文件重跑改写器，最后合入 `main` 的其余部分。不能在合入已有后续提交的 `main` 时整文件取分支版本，那会丢掉后续提交对这些文件的改动。改写器只改长写法，对已改写的树重跑不产生改动。分支增删了 C# 文件时，改写器找到的快照不列这些文件，会拒绝或跳过，改为按 `--singleton-spelling-report` 的清单手改（规则打开后 namecheck 会拒绝遗漏）。
 
 ### 不在范围内
 
@@ -116,9 +137,9 @@ H3 把名字改成了统一风格，H3f 把文件放进了目录和 namespace，
 
 ## Acceptance criteria
 
-- H3g-T：工具自测覆盖接受（只移方法和有方法体的属性、只换这些成员的顺序、编译器生成名字的编号变化、MonoScript 表多出"新文件 → 主文件顶层类型"的行）和拒绝（字段换序、移动字段、移动自动属性或字段式事件、移动嵌套类型、MonoScript 表已有行变化、主文件改名或换 `.meta`、方法体变化、跨目录、新文件声明了新类型、`--member-moves` 映射外的差异）；对同一提交，新模式与现有 `compare_il.py` 结果相同；棘轮在 `partial` 组内转移额度通过，组内总数增加时失败。
+- H3g-T：工具自测覆盖接受（只移方法和有方法体的属性、只换这些成员的顺序、编译器生成名字的编号变化、MonoScript 表多出"新文件 → 主文件顶层类型"的行）和拒绝（字段换序、移动字段、移动自动属性或字段式事件、移动嵌套类型、MonoScript 表已有行变化、主文件改名或换 `.meta`、方法体变化、跨目录、新文件声明了新类型、`--member-moves` 计划外的差异）；对同一提交，新模式与现有 `compare_il.py` 结果相同；棘轮在 `partial` 组内转移额度通过，组内总数增加时失败。
 - H3g-1：`compare_il.py`（Editor 和两个 IL2CPP 配置，照常规范化）相同；namecheck 的新规则对改写后的仓库为 0，对 `Singleton<GameManager>.Instance` 的破坏用例报错，对 `Singleton<CoroutineRunner>.Instance` 和泛型代码里的 `Singleton<T>.Instance` 不报错。
-- H3g-2：`--member-moves` 证明相同，两处直接读字段的调用点在证明里仍是读字段；`WPFMonoBehaviour` 不再有静态成员；静态状态检查通过，新类型的重置方法恰好覆盖搬过去的字段；`PartSample` 的 PlayMode 测试通过；仓库里没有旧成员名的字符串。
+- H3g-2：`--member-moves` 的计划式证明相同（计划要先补上静态字段和访问器的规则，见 H3g-T 行），两处直接读字段的调用点在证明里仍是读字段；`WPFMonoBehaviour` 不再有静态成员；静态状态检查通过，新类型的重置方法恰好覆盖搬过去的字段；`PartSample` 的 PlayMode 测试通过；仓库里没有旧成员名的字符串。
 - 每个 P 切片：`--partial-split` 证明相同；主文件保留全部字段、自动属性、字段式事件和嵌套类型且顺序不变，文件名和 `.meta` 不变；`LevelManager` 切片整关重烘焙逐字节不变；`tools/check.py` 通过；本机检查（严格回放、PlayMode 冒烟、NameGuards、SaveCompat）通过。
 - 每个 X 切片：IL 差异只在列出的类型；严格回放在 Editor 逐位相同；macOS 回放播放器的每个后端逐行与合并基点上同一后端的结果相同（`compare_macos_players.py` 需要能读入基点的证据目录做这项比较，随第一个 X 切片之前的工具 PR 加上）；回放覆盖不到的路径有对应的冒烟或测试。
 - H3g 完成：上表 H3g-1 到 H3g-6 合并；`Contraption.cs`、`LevelManager.cs`、`BasePart.cs` 的主文件只剩字段、自动属性、嵌套类型和生命周期方法；X 候选各有"已拆"或"不拆，理由"的结论，写回本篇。

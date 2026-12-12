@@ -133,10 +133,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -3367013240568280140}
-  messageTargetObject: {fileID: 1526111235040955}
-  targetComponent: CrossPromotionOverlay
-  methodToInvoke: GotoNewsletter
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -469,10 +465,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 3193831706514665765}
-  messageTargetObject: {fileID: 1526111235040955}
-  targetComponent: CrossPromotionOverlay
-  methodToInvoke: GotoSeasons
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -661,10 +653,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -5889726496668581402}
-  messageTargetObject: {fileID: 1526111235040955}
-  targetComponent: CrossPromotionOverlay
-  methodToInvoke: GotoSpace
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -998,10 +986,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -5166851012765544032}
-  messageTargetObject: {fileID: 1526111235040955}
-  targetComponent: CrossPromotionOverlay
-  methodToInvoke: CloseDialog
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -1266,10 +1250,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 6311889150232474017}
-  messageTargetObject: {fileID: 1526111235040955}
-  targetComponent: CrossPromotionOverlay
-  methodToInvoke: GotoClassic
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -1458,10 +1438,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -6160054896879056076}
-  messageTargetObject: {fileID: 1526111235040955}
-  targetComponent: CrossPromotionOverlay
-  methodToInvoke: GotoAlex
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -1700,10 +1676,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -9126383971759578310}
-  messageTargetObject: {fileID: 1526111235040955}
-  targetComponent: CrossPromotionOverlay
-  methodToInvoke: GotoShop
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0

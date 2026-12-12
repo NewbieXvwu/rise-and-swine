@@ -115,6 +115,9 @@ RcasRendererFeature.Con	cleared	Read only while Enabled is on, and DesktopGraphi
 RcasRendererFeature.Available	domain	Set by Create and Dispose of the renderer feature asset, which outlives Play mode and is not created again without a domain reload; a reset would turn RCAS off.
 RcasRendererFeature.s_lastBaseCamera	cleared	FindLastBaseCamera rewrites it from beginContextRendering at the start of every frame, before AddRenderPasses compares cameras with it.
 
+[Assets/Scripts/Game/Replay/ReplayFixture.cs]
+ReplayFixture.EpisodeAsset	cache	PhysicsReplay.ProvideEpisodeAssets sets it to PhysicsReplay.EpisodeAsset when the Editor loads the domain ([InitializeOnLoadMethod]); that method is the same in every Play session.
+
 [Assets/Scripts/Game/Replay/SimHost.cs]
 SimHost.s_strict	const	The JSON load settings are built once and only passed to JToken.Parse, never changed.
 
@@ -146,6 +149,9 @@ WPFPrefs.m_crypto	const	The cipher derived from the fixed key; never written.
 
 [Assets/Scripts/Game/SpineBake/SpineCompactMath.cs]
 SpineCompactMath.s_sine	const	The sine table the static constructor fills; nothing writes it afterwards.
+
+[Assets/Scripts/Game/SpineBake/SpineCompactPlayback.cs]
+SpineCompactPlayback.RealTimeDelta	cleared	GameTime.ProvideSpineRealTime sets it at subsystem registration of every Play session, before any Update reads it; SpineBake cannot reference GameTime to reset it itself.
 
 [Assets/Scripts/Game/Store/AlienCustomizationManager.cs]
 AlienCustomizationManager.s_initialized	cache	Set when Initialize has built s_unlockOrder from the alien_part_craft_order config and the part prefabs, which do not change between Play sessions; the static constructor that calls it does not run again, so a reset would never rebuild it.
@@ -185,7 +191,7 @@ BuildUiSampleTestSupport.s_progressData	const	A reflection lookup of GameProgres
 BuildUiSampleTestSupport.s_currentPlayer	const	A reflection lookup of GameProgress.m_currentPlayer, which does not change while the domain lives.
 BuildUiSampleTestSupport.s_settingsData	const	A reflection lookup of UserSettings.m_data, which does not change while the domain lives.
 BuildUiSampleTestSupport.s_settingsEntries	const	A reflection lookup of SettingsData.m_data, which does not change while the domain lives.
-BuildUiSampleTestSupport.s_partEnum	const	A reflection lookup of BasePart.PartType, which does not change while the domain lives.
+BuildUiSampleTestSupport.s_partEnum	const	A reflection lookup of LegacyPartType, which does not change while the domain lives.
 BuildUiSampleTestSupport.s_findPartButton	const	A reflection lookup of ConstructionUI.FindPartButton, which does not change while the domain lives.
 BuildUiSampleTestSupport.s_addUnlockedPart	const	A reflection lookup of ConstructionUI.AddUnlockedPart, which does not change while the domain lives.
 BuildUiSampleTestSupport.s_findPartIndex	const	A reflection lookup of ConstructionUI.FindPartIndex, which does not change while the domain lives.
@@ -232,7 +238,7 @@ ContraptionSampleTestSupport.s_connectedComponents	const	A reflection lookup of 
 ContraptionSampleTestSupport.s_componentsConnectedByRope	const	A reflection lookup of ContraptionJoints.m_componentsConnectedByRope, which does not change while the domain lives.
 ContraptionSampleTestSupport.s_power	const	A reflection lookup of Contraption.m_power, which does not change while the domain lives.
 ContraptionSampleTestSupport.s_countFields	const	A fixed list of reflection lookups of ContraptionPower's count dictionaries, only enumerated.
-ContraptionSampleTestSupport.s_partEnum	const	A reflection lookup of BasePart.PartType, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_partEnum	const	A reflection lookup of LegacyPartType, which does not change while the domain lives.
 ContraptionSampleTestSupport.s_hasPart	const	A reflection lookup of Contraption.HasPart, which does not change while the domain lives.
 ContraptionSampleTestSupport.s_hasPartOfTier	const	A reflection lookup of Contraption.HasPart, which does not change while the domain lives.
 ContraptionSampleTestSupport.s_getPartCount	const	A reflection lookup of Contraption.GetPartCount, which does not change while the domain lives.
@@ -249,37 +255,84 @@ ContraptionSampleTestSupport.s_activatePartType	const	A reflection lookup of Con
 ContraptionSampleTestSupport.s_blueprints	const	A fixed list of blueprint paths that is only enumerated.
 ContraptionSampleTestSupport.s_extraBlueprint	const	The fixed extra blueprint, only enumerated.
 
+[Assets/Scripts/Game/TestSupport/LevelPartSampleTestSupport.cs]
+LevelPartSampleTestSupport.s_enableAutoSave	const	A reflection lookup of GameProgress.EnableAutoSave, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_progressData	const	A reflection lookup of GameProgress.m_data, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_currentPlayer	const	A reflection lookup of GameProgress.m_currentPlayer, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_saveNamespaces	const	A reflection lookup of WPFPrefs.SaveNamespaces, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_cameraTarget	const	A reflection lookup of Contraption.m_cameraTarget, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_partTypeCounts	const	A reflection lookup of LevelManager.m_partTypeCounts, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_raceParts	const	A reflection lookup of CakeRaceMode.parts, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_hasKingsFavoritePart	const	A reflection lookup of CakeRaceMode.HasKingsFavoritePart, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_cakeRaceInfo	const	A reflection lookup of CakeRaceMode.cakeRaceInfo, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_raceTrackIndex	const	A reflection lookup of CakeRaceMode.currentRaceTrackIndex, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_setFavorite	const	A reflection lookup of the CakeRaceKingsFavorite.CurrentFavorite setter, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_triggerEnter	const	A reflection lookup of Goal.OnTriggerEnter, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_dontUseStart	const	A reflection lookup of DontUsePartChallenge.Start, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_menuControllerUpdate	const	A reflection lookup of MenuContraptionController.Update, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_partCountPart	const	A reflection lookup of LevelManager.PartCount.PartType, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_extraTargetPart	const	A reflection lookup of Goal.m_extraTargetPart, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_partToTransport	const	A reflection lookup of TransportChallenge.partToTransport, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_forbiddenPart	const	A reflection lookup of DontUsePartChallenge.m_partType, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_partEnum	const	A reflection lookup of LegacyPartType, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_getPartTypeCount	const	A reflection lookup of LevelManager.GetPartTypeCount, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_getPartCount	const	A reflection lookup of GameMode.GetPartCount, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_notifyGoalReachedByPart	const	A reflection lookup of LevelManager.NotifyGoalReachedByPart, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_isPartTransported	const	A reflection lookup of LevelManager.IsPartTransported, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_addSandboxParts	const	A reflection lookup of GameProgress.AddSandboxParts, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_addLevelSandboxParts	const	A reflection lookup of GameProgress.AddSandboxParts, which does not change while the domain lives.
+LevelPartSampleTestSupport.s_goalBlueprint	const	The fixed goal blueprint, only enumerated.
+LevelPartSampleTestSupport.s_slotBlueprint	const	The fixed slot blueprint, only enumerated.
+LevelPartSampleTestSupport.s_goalSequences	const	The fixed goal sequences, only enumerated.
+LevelPartSampleTestSupport+RecordingGoal.CheckIfReached	const	A reflection lookup of Goal.CheckIfPartReachedGoal, which does not change while the domain lives.
+
 [Assets/Scripts/Game/TestSupport/LevelRegistryTestSupport.cs]
 LevelRegistryTestSupport.s_mainEpisodeBundles	const	The fixed table of the bundles the main episodes' buttons used before the definitions, only read.
 
 [Assets/Scripts/Game/TestSupport/PartFieldSampleTestSupport.cs]
-PartFieldSampleTestSupport.s_partType	const	The type of BasePart.m_partType, read once by reflection; it does not change while the domain lives.
+PartFieldSampleTestSupport.s_partType	const	The part enum, LegacyPartType, read once by reflection; it does not change while the domain lives.
 PartFieldSampleTestSupport.s_formerNames	const	A fixed table of former field names that is only read.
+
+[Assets/Scripts/Game/TestSupport/PartRegistryTestSupport.cs]
+PartRegistryTestSupport.s_partIdField	const	A reflection lookup of BasePart.m_partId, which does not change while the domain lives.
 
 [Assets/Scripts/Game/TestSupport/PartSampleTestSupport.cs]
 PartSampleTestSupport.s_restoredSlotValues	const	A fixed list of saved slot values that is only enumerated.
 PartSampleTestSupport.s_hintSlotValues	const	A fixed list of saved slot values that is only enumerated.
 PartSampleTestSupport.s_favoriteSeeds	const	A fixed list of seeds that is only enumerated.
-PartSampleTestSupport.s_partTypeField	const	A reflection lookup of BasePart.m_partType, which does not change while the domain lives.
-PartSampleTestSupport.s_partType	const	The type of BasePart.m_partType, read once from the lookup above.
-PartSampleTestSupport.s_baseType	const	A reflection lookup of BasePart.BaseType, which does not change while the domain lives.
-PartSampleTestSupport.s_gadgetOrderType	const	A reflection lookup of InGameFlightMenu.CombinedTypeForGadgetButtonOrdering, which does not change while the domain lives.
-PartSampleTestSupport.s_addSandboxParts	const	A reflection lookup of GameProgress.AddSandboxParts, which does not change while the domain lives.
-PartSampleTestSupport.s_addLevelSandboxParts	const	A reflection lookup of GameProgress.AddSandboxParts, which does not change while the domain lives.
-PartSampleTestSupport.s_setUnlockedSandboxParts	const	A reflection lookup of GameProgress.SetUnlockedSandboxPartCount, which does not change while the domain lives.
-PartSampleTestSupport.s_setLevelUnlockedSandboxParts	const	A reflection lookup of GameProgress.SetUnlockedSandboxPartCount, which does not change while the domain lives.
-PartSampleTestSupport.s_sandboxParts	const	A reflection lookup of GameProgress.GetSandboxPartCount, which does not change while the domain lives.
-PartSampleTestSupport.s_levelSandboxParts	const	A reflection lookup of GameProgress.GetSandboxPartCount, which does not change while the domain lives.
-PartSampleTestSupport.s_unlockedSandboxParts	const	A reflection lookup of GameProgress.GetUnlockedSandboxPartCount, which does not change while the domain lives.
-PartSampleTestSupport.s_levelUnlockedSandboxParts	const	A reflection lookup of GameProgress.GetUnlockedSandboxPartCount, which does not change while the domain lives.
-PartSampleTestSupport.s_setLastUsed	const	A reflection lookup of CustomizationManager.SetLastUsedPartIndex, which does not change while the domain lives.
-PartSampleTestSupport.s_getLastUsed	const	A reflection lookup of CustomizationManager.GetLastUsedPartIndex, which does not change while the domain lives.
+PartSampleTestSupport.s_partIdField	const	A reflection lookup of BasePart.m_partId, which does not change while the domain lives.
+PartSampleTestSupport.s_partType	const	The part enum, LegacyPartType, read once by reflection; it does not change while the domain lives.
+PartSampleTestSupport.s_addSandboxParts	const	The reflection lookups of the overloads of GameProgress.AddSandboxParts, which do not change while the domain lives.
+PartSampleTestSupport.s_addLevelSandboxParts	const	The reflection lookups of the overloads of GameProgress.AddSandboxParts, which do not change while the domain lives.
+PartSampleTestSupport.s_setUnlockedSandboxParts	const	The reflection lookups of the overloads of GameProgress.SetUnlockedSandboxPartCount, which do not change while the domain lives.
+PartSampleTestSupport.s_setLevelUnlockedSandboxParts	const	The reflection lookups of the overloads of GameProgress.SetUnlockedSandboxPartCount, which do not change while the domain lives.
+PartSampleTestSupport.s_sandboxParts	const	The reflection lookups of the overloads of GameProgress.GetSandboxPartCount, which do not change while the domain lives.
+PartSampleTestSupport.s_levelSandboxParts	const	The reflection lookups of the overloads of GameProgress.GetSandboxPartCount, which do not change while the domain lives.
+PartSampleTestSupport.s_unlockedSandboxParts	const	The reflection lookups of the overloads of GameProgress.GetUnlockedSandboxPartCount, which do not change while the domain lives.
+PartSampleTestSupport.s_levelUnlockedSandboxParts	const	The reflection lookups of the overloads of GameProgress.GetUnlockedSandboxPartCount, which do not change while the domain lives.
+PartSampleTestSupport.s_setLastUsed	const	The reflection lookups of the overloads of CustomizationManager.SetLastUsedPartIndex, which do not change while the domain lives.
+PartSampleTestSupport.s_getLastUsed	const	The reflection lookup of CustomizationManager.GetLastUsedPartIndex, which does not change while the domain lives.
 PartSampleTestSupport.s_partBoxType	const	A reflection lookup of PartBox.partType, which does not change while the domain lives.
+PartSampleTestSupport.s_saveNameOfValue	const	A reflection lookup of LegacyPartIds.SaveName by part type, which does not change while the domain lives.
+PartSampleTestSupport.s_setRaceLevelPart	const	The reflection lookups of the overloads of GameProgress.SetRaceLevelPartUnlocked, which do not change while the domain lives.
+PartSampleTestSupport.s_raceLevelPart	const	The reflection lookups of the overloads of GameProgress.GetRaceLevelPartUnlocked, which do not change while the domain lives.
+PartSampleTestSupport.s_customPartsOfTier	const	The reflection lookups of the overloads of CustomizationManager.GetCustomParts, which do not change while the domain lives.
+PartSampleTestSupport.s_customParts	const	The reflection lookups of the overloads of CustomizationManager.GetCustomParts, which do not change while the domain lives.
+PartSampleTestSupport.s_rewardGiven	const	The reflection lookups of the overloads of PredefinedRewards.GetRewardGiven, which do not change while the domain lives.
+PartSampleTestSupport.s_setRewardGiven	const	The reflection lookups of the overloads of PredefinedRewards.SetRewardGiven, which do not change while the domain lives.
+PartSampleTestSupport.s_rewardConfigurations	const	A fixed list of app configurations that is only enumerated.
 PartSampleTestSupport.s_sandbox	cleared	Only Edit-mode PartSampleTests use it, and their Run calls Begin and End in one synchronous try/finally, so it is null again before any Play mode starts.
 
 [Assets/Scripts/Game/TestSupport/PressActionDispatch.cs]
 PressActionDispatch.s_opCodes	cache	Every OpCode the runtime defines, keyed by value: computed from System.Reflection.Emit.OpCodes, which does not change.
 PressActionDispatch+Value.This	const	The marker for the action itself on Invoke's evaluation stack; its fields are set by its initializer and never written.
+
+[Assets/Scripts/Game/TestSupport/SimNameTestSupport.cs]
+SimNameTestSupport.s_partType	const	The part enum, LegacyPartType, read once by reflection; it does not change while the domain lives.
+SimNameTestSupport.s_undefinedParts	const	A fixed list of part numbers that is only enumerated.
+SimNameTestSupport.s_otherPartTexts	const	A fixed list of action texts that is only enumerated.
+SimNameTestSupport.s_partIdTexts	const	A fixed list of action texts that is only enumerated.
+SimNameTestSupport.s_partIdField	const	A reflection lookup of BasePart.m_partId, which does not change while the domain lives.
 
 [Assets/Scripts/Game/Ui/ArtScale.cs]
 ArtScale.OriginalSizes	const	The source texture sizes; only TryGetValue reads it.

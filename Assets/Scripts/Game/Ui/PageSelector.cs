@@ -380,6 +380,7 @@ namespace RiseAndSwine.Ui
 		private void RebuildPageDots()
 		{
 			Transform dotsRoot = base.transform.Find("PageDots");
+			// The first build has no dots to remove.
 			if (dotsRoot != null)
 			{
 				dotsRoot.name = "PageDots (stale)";

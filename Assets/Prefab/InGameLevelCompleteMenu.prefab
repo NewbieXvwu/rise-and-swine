@@ -2361,10 +2361,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 1
@@ -3766,10 +3762,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 6814812469717172275}
-  messageTargetObject: {fileID: 1979070796562217}
-  targetComponent: LevelComplete
-  methodToInvoke: LoadEndingCutscene
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -3947,10 +3939,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -9461,10 +9449,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -10140,10 +10124,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -8249304614654660071}
-  messageTargetObject: {fileID: 1979070796562217}
-  targetComponent: LevelComplete
-  methodToInvoke: LoadRaceLevel
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -11808,10 +11788,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 124698463829598633}
-  messageTargetObject: {fileID: 1979070796562217}
-  targetComponent: LevelComplete
-  methodToInvoke: OpenObjectiveTutorial
-  messageParameter: 3
   eventToSend:
     m_event:
       m_eventType: 0
@@ -15002,10 +14978,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 1
@@ -19052,10 +19024,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 1
@@ -27065,10 +27033,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -27241,10 +27205,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -3113726934532665729}
-  messageTargetObject: {fileID: 1979070796562217}
-  targetComponent: LevelComplete
-  methodToInvoke: OpenObjectiveTutorial
-  messageParameter: 1
   eventToSend:
     m_event:
       m_eventType: 0
@@ -29936,10 +29896,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1743808530457942703}
-  messageTargetObject: {fileID: 1979070796562217}
-  targetComponent: LevelComplete
-  methodToInvoke: OpenObjectiveTutorial
-  messageParameter: 2
   eventToSend:
     m_event:
       m_eventType: 0
@@ -30525,10 +30481,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -1657848856626413513}
-  messageTargetObject: {fileID: 0}
-  targetComponent: InGameFlightMenu
-  methodToInvoke: CompleteLevelWithThreeStars
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -32204,10 +32156,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 6384078785059366691}
-  messageTargetObject: {fileID: 1979070796562217}
-  targetComponent: LevelComplete
-  methodToInvoke: LoadSandboxLevelSelection
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -32384,10 +32332,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -36661,10 +36605,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -5693584457025844070}
-  messageTargetObject: {fileID: 0}
-  targetComponent: InGameFlightMenu
-  methodToInvoke: CompleteLevelWithThreeStars
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -40281,10 +40221,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 0}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -44088,10 +44024,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 3507419766634334652}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -44726,10 +44658,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: -6141271293266710527}
-  messageTargetObject: {fileID: 0}
-  targetComponent: 
-  methodToInvoke: 
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 1

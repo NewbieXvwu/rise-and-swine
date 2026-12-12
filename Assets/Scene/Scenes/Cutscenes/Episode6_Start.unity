@@ -703,10 +703,6 @@ MonoBehaviour:
     m_methodToInvoke: 
     m_parameters: []
   m_action: {fileID: 1115867435}
-  messageTargetObject: {fileID: 8}
-  targetComponent: ComicPlayer
-  methodToInvoke: Continue
-  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0

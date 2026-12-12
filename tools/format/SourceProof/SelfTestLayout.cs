@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -245,5 +245,4 @@ internal static partial class SelfTest
 			Directory.Delete(directory, recursive: true);
 		}
 	}
-
 }

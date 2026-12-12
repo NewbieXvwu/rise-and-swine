@@ -28,7 +28,7 @@ namespace RiseAndSwine.Parts
 			}
 		}
 
-		public IReadOnlyList<Pig.Expression> ExpressionEntries => m_expressions;
+		public IReadOnlyList<Expression> ExpressionEntries => m_expressions;
 
 		public float rolledDistance
 		{
@@ -174,7 +174,7 @@ namespace RiseAndSwine.Parts
 			m_faceRotation.SetTargetDirection(m_lookDirection + new Vector2(noiseX, noiseY));
 			m_blinkTimer -= Time.deltaTime;
 			bool blinked = false;
-			if (m_blinkTimer <= 0f && m_currentExpression == Pig.Expressions.Normal)
+			if (m_blinkTimer <= 0f && m_currentExpression == Expressions.Normal)
 			{
 				m_faceAnimation.Play("Blink");
 				if (m_playerIsDraggingPart)
@@ -204,7 +204,7 @@ namespace RiseAndSwine.Parts
 			m_currentSpeed = CachedRigidbody.linearVelocity.magnitude;
 			if (Mathf.Abs(m_currentSpeed - m_previousSpeed) > 5f && !m_isPlayingAnimation)
 			{
-				PlayAnimation(Pig.Expressions.Hit, 1f);
+				PlayAnimation(Expressions.Hit, 1f);
 				m_starsLoop.Play();
 				m_starsTimer = 4f;
 				m_previousSpeed = m_currentSpeed;
@@ -213,7 +213,7 @@ namespace RiseAndSwine.Parts
 			m_previousSpeed = m_currentSpeed;
 			if (!m_isPlayingAnimation)
 			{
-				Pig.Expressions selectedExpression = SelectExpression();
+				Expressions selectedExpression = SelectExpression();
 				if (!blinked)
 				{
 					SetExpression(selectedExpression);
@@ -293,36 +293,36 @@ namespace RiseAndSwine.Parts
 				LevelManager.CameraLimits currentCameraLimits = WPFMonoBehaviour.levelManager.CurrentCameraLimits;
 				if (pigPosition.y < currentCameraLimits.TopLeft.y - currentCameraLimits.Size.y || pigPosition.x > currentCameraLimits.TopLeft.x + currentCameraLimits.Size.x * 1.1f || pigPosition.x < currentCameraLimits.TopLeft.x - currentCameraLimits.Size.x * 0.1f)
 				{
-					EventManager.Send<Pig.PigOutOfBounds>(new Pig.PigOutOfBounds());
+					EventManager.Send<PigOutOfBounds>(new PigOutOfBounds());
 				}
 			}
 		}
 
-		private Pig.Expressions SelectExpression()
+		private Expressions SelectExpression()
 		{
 			Vector3 velocity = CachedRigidbody.linearVelocity;
-			Pig.Expressions expression = Pig.Expressions.Normal;
+			Expressions expression = Expressions.Normal;
 			if (Time.time > m_expressionSetTime + 1f)
 			{
 				float funSpeed = velocity.magnitude + 0.3f * Mathf.Abs(velocity.y);
 				if (funSpeed > m_speedFunThreshold)
 				{
-					expression = Pig.Expressions.Grin;
+					expression = Expressions.Grin;
 				}
 				if (funSpeed > 0.5f * (m_speedFunThreshold + m_speedFearThreshold))
 				{
-					expression = Pig.Expressions.FearfulGrin;
+					expression = Expressions.FearfulGrin;
 				}
 				if (funSpeed > m_speedFearThreshold)
 				{
-					expression = Pig.Expressions.Fear;
+					expression = Expressions.Fear;
 				}
 				if (Time.time - contraption.GetGroundTouchTime(ConnectedComponent) > 0.25f)
 				{
 					float fallSpeed = -velocity.y;
 					if (fallSpeed > m_fallFearThreshold)
 					{
-						expression = Pig.Expressions.Fear2;
+						expression = Expressions.Fear2;
 					}
 				}
 			}
@@ -373,12 +373,12 @@ namespace RiseAndSwine.Parts
 					{
 						if (UnityEngine.Random.Range(0f, 100f) < m_funLevel && m_expressionSetTime < Time.time - 3f)
 						{
-							PlayAnimation(Pig.Expressions.Laugh, 1.5f);
+							PlayAnimation(Expressions.Laugh, 1.5f);
 						}
 					}
 					else if (UnityEngine.Random.Range(0f, 100f) < m_fearLevel && m_expressionSetTime < Time.time - 3f)
 					{
-						PlayAnimation(Pig.Expressions.Fear, 1.5f);
+						PlayAnimation(Expressions.Fear, 1.5f);
 					}
 				}
 			}
@@ -394,7 +394,7 @@ namespace RiseAndSwine.Parts
 					m_randomLaughTime = Time.time + UnityEngine.Random.Range(5f, 9f);
 					if (m_expressionSetTime < Time.time - 3f)
 					{
-						PlayAnimation(Pig.Expressions.Laugh, 1.5f);
+						PlayAnimation(Expressions.Laugh, 1.5f);
 					}
 				}
 			}
@@ -498,7 +498,7 @@ namespace RiseAndSwine.Parts
 
 		private void ReceiveObjectiveAchieved(ObjectiveAchieved data)
 		{
-			PlayAnimation(Pig.Expressions.Laugh, 3f);
+			PlayAnimation(Expressions.Laugh, 3f);
 		}
 
 		public override void OnCollisionEnter(Collision collision)
@@ -510,34 +510,34 @@ namespace RiseAndSwine.Parts
 			}
 		}
 
-		public void SetExpression(Pig.Expressions exp)
+		public void SetExpression(Expressions exp)
 		{
 			if (m_currentExpression != exp)
 			{
 				switch (exp)
 				{
-					case Pig.Expressions.Normal:
+					case Expressions.Normal:
 						m_faceAnimation.Play("Normal");
 						break;
-					case Pig.Expressions.Laugh:
+					case Expressions.Laugh:
 						m_faceAnimation.Play("Laugh");
 						break;
-					case Pig.Expressions.Grin:
+					case Expressions.Grin:
 						m_faceAnimation.Play("Grin");
 						break;
-					case Pig.Expressions.Fear:
+					case Expressions.Fear:
 						m_faceAnimation.Play("Fear_1");
 						break;
-					case Pig.Expressions.Fear2:
+					case Expressions.Fear2:
 						m_faceAnimation.Play("Fear_2");
 						break;
-					case Pig.Expressions.Hit:
+					case Expressions.Hit:
 						m_faceAnimation.Play("Hit");
 						break;
-					case Pig.Expressions.Blink:
+					case Expressions.Blink:
 						m_faceAnimation.Play("Blink");
 						break;
-					case Pig.Expressions.FearfulGrin:
+					case Expressions.FearfulGrin:
 						m_faceAnimation.Play("FearfulGrin");
 						break;
 				}
@@ -621,17 +621,17 @@ namespace RiseAndSwine.Parts
 			}
 		}
 
-		public void PlayAnimation(Pig.Expressions exp, float time)
+		public void PlayAnimation(Expressions exp, float time)
 		{
 			StartCoroutine(AnimationCoroutine(exp, time));
 		}
 
-		private IEnumerator AnimationCoroutine(Pig.Expressions exp, float time)
+		private IEnumerator AnimationCoroutine(Expressions exp, float time)
 		{
 			m_isPlayingAnimation = true;
 			SetExpression(exp);
 			yield return new WaitForSeconds(time);
-			SetExpression(Pig.Expressions.Normal);
+			SetExpression(Expressions.Normal);
 			m_isPlayingAnimation = false;
 			yield break;
 		}
@@ -652,7 +652,7 @@ namespace RiseAndSwine.Parts
 		}
 
 		[SerializeField]
-		private Pig.Expression[] m_expressions;
+		private Expression[] m_expressions;
 
 		[FormerlySerializedAs("fallFearThreshold")]
 		[SerializeField]
@@ -668,7 +668,7 @@ namespace RiseAndSwine.Parts
 
 		[HideInInspector]
 		[SerializeField]
-		private Pig.Expressions m_currentExpression;
+		private Expressions m_currentExpression;
 
 		[SerializeField]
 		private float m_expressionSetTime;
@@ -799,7 +799,7 @@ namespace RiseAndSwine.Parts
 		[Serializable]
 		public class Expression
 		{
-			public Pig.Expressions type;
+			public Expressions type;
 
 			public Texture texture;
 

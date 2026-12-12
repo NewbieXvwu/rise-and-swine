@@ -4,6 +4,7 @@ using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
 using RiseAndSwine.Parts;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Presentation
 {
@@ -13,7 +14,7 @@ namespace RiseAndSwine.Presentation
 		{
 			get
 			{
-				return nvOn;
+				return m_nightVisionOn;
 			}
 		}
 
@@ -21,18 +22,18 @@ namespace RiseAndSwine.Presentation
 		{
 			get
 			{
-				return LightManager.instance;
+				return LightManager.s_instance;
 			}
 		}
 
 		private void Awake()
 		{
-			LightManager.instance = this;
-			nightVisionMask = Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/MaskQuadNightVision"));
-			nightVisionMask.transform.parent = WPFMonoBehaviour.ingameCamera.transform;
-			nightVisionMask.transform.localPosition = Vector3.forward * 0.5f;
-			nightVisionMask.SetActive(false);
-			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
+			LightManager.s_instance = this;
+			m_nightVisionMask = Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/MaskQuadNightVision"));
+			m_nightVisionMask.transform.parent = WPFMonoBehaviour.ingameCamera.transform;
+			m_nightVisionMask.transform.localPosition = Vector3.forward * 0.5f;
+			m_nightVisionMask.SetActive(false);
+			EventManager.Connect(this, new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 		}
 
 		private void OnDestroy()
@@ -42,32 +43,32 @@ namespace RiseAndSwine.Presentation
 
 		public void Init(LevelManager _levelManager)
 		{
-			levelManager = _levelManager;
-			mask = Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/MaskQuad"));
-			mask.transform.parent = WPFMonoBehaviour.ingameCamera.transform;
-			mask.transform.localPosition = Vector3.forward * 2.5f;
-			pointLightPrefab = Resources.Load<GameObject>("Prefabs/Lights/PointLight");
+			m_levelManager = _levelManager;
+			m_mask = Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/MaskQuad"));
+			m_mask.transform.parent = WPFMonoBehaviour.ingameCamera.transform;
+			m_mask.transform.localPosition = Vector3.forward * 2.5f;
+			m_pointLightPrefab = Resources.Load<GameObject>("Prefabs/Lights/PointLight");
 			GameObject gameObject = Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/PointLightContainer"));
 			if (gameObject != null)
 			{
 				gameObject.transform.position = WPFMonoBehaviour.ingameCamera.transform.position + Vector3.forward;
-				container = gameObject.GetComponent<PointLightContainer>();
-				if (container != null)
+				m_container = gameObject.GetComponent<PointLightContainer>();
+				if (m_container != null)
 				{
-					GameObject startLightObject = Instantiate<GameObject>(pointLightPrefab);
-					startPls = startLightObject.GetComponent<PointLightSource>();
-					if (startPls != null)
+					GameObject startLightObject = Instantiate<GameObject>(m_pointLightPrefab);
+					m_startLight = startLightObject.GetComponent<PointLightSource>();
+					if (m_startLight != null)
 					{
-						startPls.size = 1f + 0.5f * (float)Mathf.Max(levelManager.GridWidth, levelManager.GridHeight);
-						startPls.usesCurves = false;
+						m_startLight.Size = 1f + 0.5f * (float)Mathf.Max(m_levelManager.GridWidth, m_levelManager.GridHeight);
+						m_startLight.UsesCurves = false;
 					}
 					if (startLightObject != null)
 					{
 						startLightObject.name = "StartPointLight";
-						Vector3 vector = levelManager.StartingPosition;
-						vector += 0.5f * Vector3.up * (float)levelManager.GridHeight;
+						Vector3 vector = m_levelManager.StartingPosition;
+						vector += 0.5f * Vector3.up * (float)m_levelManager.GridHeight;
 						vector -= Vector3.up * 0.5f;
-						if (levelManager.GridWidth % 2 == 0)
+						if (m_levelManager.GridWidth % 2 == 0)
 						{
 							vector += Vector3.right * 0.5f;
 						}
@@ -75,78 +76,78 @@ namespace RiseAndSwine.Presentation
 					}
 				}
 			}
-			isInit = true;
+			m_initialized = true;
 		}
 
 		[ContextMenu("Toggle Nightvision")]
 		public void ToggleNightVision()
 		{
-			if (!isInit)
+			if (!m_initialized)
 			{
 				return;
 			}
-			nvOn = !nvOn;
-			nightVisionMask.SetActive(nvOn);
-			Renderer component = mask.GetComponent<Renderer>();
-			component.sharedMaterial = ((!nvOn) ? maskNormalMaterial : maskNVMaterial);
-			container.borderMaterial = ((!nvOn) ? lightBorderNormalMaterial : lightBorderNVMaterial);
+			m_nightVisionOn = !m_nightVisionOn;
+			m_nightVisionMask.SetActive(m_nightVisionOn);
+			Renderer component = m_mask.GetComponent<Renderer>();
+			component.sharedMaterial = ((!m_nightVisionOn) ? m_maskNormalMaterial : m_maskNightVisionMaterial);
+			m_container.BorderMaterial = ((!m_nightVisionOn) ? m_lightBorderNormalMaterial : m_lightBorderNightVisionMaterial);
 			UpdateLights(true);
 		}
 
 		private void OnGameStateChanged(GameStateChanged newState)
 		{
-			if (!isInit)
+			if (!m_initialized)
 			{
 				return;
 			}
 			if (newState.state == LevelManager.GameState.Building)
 			{
-				if (startPls)
+				if (m_startLight)
 				{
-					startPls.isEnabled = true;
+					m_startLight.IsEnabled = true;
 				}
-				if (disableNv && nvOn)
+				if (m_disableNightVision && m_nightVisionOn)
 				{
 					ToggleNightVision();
-					disableNv = false;
+					m_disableNightVision = false;
 				}
 			}
 			else if (newState.state == LevelManager.GameState.Running)
 			{
-				if (startPls)
+				if (m_startLight)
 				{
-					startPls.isEnabled = false;
+					m_startLight.IsEnabled = false;
 				}
-				GameObject gameObject = Instantiate<GameObject>(pointLightPrefab);
+				GameObject gameObject = Instantiate<GameObject>(m_pointLightPrefab);
 				PointLightSource component = gameObject.GetComponent<PointLightSource>();
 				if (component != null)
 				{
-					component.size = 2f;
-					component.canCollide = true;
-					component.canLitObjects = true;
-					component.usesCurves = false;
+					component.Size = 2f;
+					component.CanCollide = true;
+					component.CanLightObjects = true;
+					component.UsesCurves = false;
 				}
-				if (nvOn)
+				if (m_nightVisionOn)
 				{
-					disableNv = true;
+					m_disableNightVision = true;
 				}
 				if (gameObject != null)
 				{
-					gameObject.transform.parent = levelManager.ContraptionRunning.FindPig().transform;
+					gameObject.transform.parent = m_levelManager.ContraptionRunning.FindPig().transform;
 					gameObject.transform.localPosition = Vector3.zero;
 				}
-				BasePart basePart = levelManager.ContraptionRunning.FindPart(PartIds.GoldenPig);
+				BasePart basePart = m_levelManager.ContraptionRunning.FindPart(PartIds.GoldenPig);
 				if (basePart)
 				{
 					Transform transform = basePart.transform;
-					GameObject goldenPigLightObject = Instantiate<GameObject>(pointLightPrefab);
+					GameObject goldenPigLightObject = Instantiate<GameObject>(m_pointLightPrefab);
 					PointLightSource goldenPigLight = goldenPigLightObject.GetComponent<PointLightSource>();
 					if (goldenPigLight != null)
 					{
-						goldenPigLight.size = 2f;
-						goldenPigLight.canCollide = true;
-						goldenPigLight.canLitObjects = true;
-						goldenPigLight.usesCurves = false;
+						goldenPigLight.Size = 2f;
+						goldenPigLight.CanCollide = true;
+						goldenPigLight.CanLightObjects = true;
+						goldenPigLight.UsesCurves = false;
 					}
 					goldenPigLightObject.transform.parent = transform.Find("Graphics");
 					goldenPigLightObject.transform.localPosition = Vector3.zero;
@@ -175,24 +176,24 @@ namespace RiseAndSwine.Presentation
 				}
 				foreach (WPFMonoBehaviour wpfmonoBehaviour in list)
 				{
-					GameObject tntLightObject = Instantiate<GameObject>(pointLightPrefab);
+					GameObject tntLightObject = Instantiate<GameObject>(m_pointLightPrefab);
 					PointLightSource tntLight = tntLightObject.GetComponent<PointLightSource>();
-					tntLight.size = 4f;
-					tntLight.canCollide = true;
-					tntLight.canLitObjects = true;
-					tntLight.isEnabled = false;
+					tntLight.Size = 4f;
+					tntLight.CanCollide = true;
+					tntLight.CanLightObjects = true;
+					tntLight.IsEnabled = false;
 					tntLightObject.transform.parent = wpfmonoBehaviour.transform;
 					tntLightObject.transform.localPosition = Vector3.zero;
 				}
 				Rocket[] rockets = CreationKey.SortDescending(FindObjectsByType<Rocket>());
 				foreach (Rocket rocket in rockets)
 				{
-					GameObject rocketLightObject = Instantiate<GameObject>(pointLightPrefab);
+					GameObject rocketLightObject = Instantiate<GameObject>(m_pointLightPrefab);
 					PointLightSource rocketLight = rocketLightObject.GetComponent<PointLightSource>();
-					rocketLight.size = 2f;
-					rocketLight.canCollide = true;
-					rocketLight.canLitObjects = true;
-					rocketLight.isEnabled = false;
+					rocketLight.Size = 2f;
+					rocketLight.CanCollide = true;
+					rocketLight.CanLightObjects = true;
+					rocketLight.IsEnabled = false;
 					rocketLightObject.transform.parent = rocket.transform;
 					rocketLightObject.transform.localPosition = Vector3.zero;
 				}
@@ -211,11 +212,11 @@ namespace RiseAndSwine.Presentation
 				// Keep every pending WaitAndUpdate handle individually so flushing skips future
 				// coroutines while normal gameplay never collapses earlier crate or night-vision updates.
 				PendingLightUpdate pending = new PendingLightUpdate();
-				pendingLightUpdates.Add(pending);
+				m_pendingLightUpdates.Add(pending);
 				pending.Coroutine = StartCoroutine(WaitAndUpdate(pending));
 				return;
 			}
-			container.UpdateMeshes();
+			m_container.UpdateMeshes();
 		}
 
 		// Kept in every build, not behind #if UNITY_EDITOR: LinuxPlayerBuild ships the same player for
@@ -229,25 +230,25 @@ namespace RiseAndSwine.Presentation
 			public Coroutine Coroutine;
 		}
 
-		private readonly List<PendingLightUpdate> pendingLightUpdates = new List<PendingLightUpdate>();
+		private readonly List<PendingLightUpdate> m_pendingLightUpdates = new List<PendingLightUpdate>();
 
 		internal void FlushPendingLightUpdates()
 		{
-			for (int i = 0; i < pendingLightUpdates.Count; i++)
+			for (int i = 0; i < m_pendingLightUpdates.Count; i++)
 			{
-				if (pendingLightUpdates[i].Coroutine != null)
+				if (m_pendingLightUpdates[i].Coroutine != null)
 				{
-					StopCoroutine(pendingLightUpdates[i].Coroutine);
+					StopCoroutine(m_pendingLightUpdates[i].Coroutine);
 				}
 			}
-			pendingLightUpdates.Clear();
+			m_pendingLightUpdates.Clear();
 			UpdateLights(false);
 		}
 
 		private IEnumerator WaitAndUpdate(PendingLightUpdate pending)
 		{
 			yield return new WaitForEndOfFrame();
-			pendingLightUpdates.Remove(pending);
+			m_pendingLightUpdates.Remove(pending);
 			UpdateLights(false);
 		}
 
@@ -257,10 +258,10 @@ namespace RiseAndSwine.Presentation
 		// each pending update runs there, as in a player that draws every frame.
 		internal void RunPendingLightUpdates()
 		{
-			while (pendingLightUpdates.Count > 0)
+			while (m_pendingLightUpdates.Count > 0)
 			{
-				PendingLightUpdate pending = pendingLightUpdates[0];
-				pendingLightUpdates.RemoveAt(0);
+				PendingLightUpdate pending = m_pendingLightUpdates[0];
+				m_pendingLightUpdates.RemoveAt(0);
 				if (pending.Coroutine != null)
 				{
 					StopCoroutine(pending.Coroutine);
@@ -273,42 +274,46 @@ namespace RiseAndSwine.Presentation
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			LightManager.enabledLightPositions = null;
-			LightManager.instance = null;
+			LightManager.EnabledLightPositions = null;
+			LightManager.s_instance = null;
 		}
 
-		public static List<Vector3> enabledLightPositions;
+		public static List<Vector3> EnabledLightPositions;
 
-		private static LightManager instance;
+		private static LightManager s_instance;
 
+		[FormerlySerializedAs("maskNormalMaterial")]
 		[SerializeField]
-		private Material maskNormalMaterial;
+		private Material m_maskNormalMaterial;
 
+		[FormerlySerializedAs("maskNVMaterial")]
 		[SerializeField]
-		private Material maskNVMaterial;
+		private Material m_maskNightVisionMaterial;
 
+		[FormerlySerializedAs("lightBorderNormalMaterial")]
 		[SerializeField]
-		private Material lightBorderNormalMaterial;
+		private Material m_lightBorderNormalMaterial;
 
+		[FormerlySerializedAs("lightBorderNVMaterial")]
 		[SerializeField]
-		private Material lightBorderNVMaterial;
+		private Material m_lightBorderNightVisionMaterial;
 
-		private bool disableNv;
+		private bool m_disableNightVision;
 
-		private bool isInit;
+		private bool m_initialized;
 
-		private bool nvOn;
+		private bool m_nightVisionOn;
 
-		private PointLightContainer container;
+		private PointLightContainer m_container;
 
-		private GameObject pointLightPrefab;
+		private GameObject m_pointLightPrefab;
 
-		private LevelManager levelManager;
+		private LevelManager m_levelManager;
 
-		private PointLightSource startPls;
+		private PointLightSource m_startLight;
 
-		private GameObject mask;
+		private GameObject m_mask;
 
-		private GameObject nightVisionMask;
+		private GameObject m_nightVisionMask;
 	}
 }
