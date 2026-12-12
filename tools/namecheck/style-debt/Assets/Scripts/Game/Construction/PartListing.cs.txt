@@ -1,6 +1,4 @@
 field-name|52
-magic-number|8
-method-name|1
-missing-summary|1
+magic-number|4
 public-unity-field|2
 silent-lookup|5

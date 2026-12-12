@@ -252,8 +252,11 @@ arguments the class calls that method with), and the return values of a game met
 key (`LootCrateSlot.GetSlotIdentifier(index)` is `LootCrateSlot_{}`) or of a
 game property's getter (`PartBox.TutorialShownKey` is
 `IsPartTutorialShown_{LegacyPartType}`, `GameManager.CurrentSceneName` adds
-the keys of the `UndefinedSandboxFile` fallback; an auto-property stays `{}`). The
-semantic model also follows `string.Concat` (also over a `new object[] { ... }`),
+the keys of the `UndefinedSandboxFile` fallback; an auto-property stays `{}`).
+The parts of a partial type are one class: a field, a setter call or a key
+call that a pure partial split (H3g P slices) moves to another file gives the
+same patterns. The semantic model also follows `string.Concat` (also over a
+`new object[] { ... }`),
 a static field of any class with its initializer and every assignment
 (`CompactEpisodeSelector.CurrentEpisodeKey` before the key catalogues), a constructor parameter to the
 arguments of every `new`, `: base(...)` and `: this(...)` of that constructor
