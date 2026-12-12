@@ -486,6 +486,75 @@ def check_added(added, sources, head):
                          f"{', '.join(actual) or 'no assembly'} at {head}")
 
 
+def load_plan(path):
+    """A --member-moves plan as JSON; MoveStatics plans allow // and /* */ comments."""
+    with open(path, encoding="utf-8-sig") as f:
+        text = f.read()
+    out = []
+    i = 0
+    in_string = False
+    escaped = False
+    while i < len(text):
+        c = text[i]
+        if in_string:
+            out.append(c)
+            if escaped:
+                escaped = False
+            elif c == "\\":
+                escaped = True
+            elif c == '"':
+                in_string = False
+            i += 1
+        elif c == '"':
+            in_string = True
+            out.append(c)
+            i += 1
+        elif text.startswith("//", i):
+            newline = text.find("\n", i)
+            if newline < 0:
+                break
+            i = newline
+        elif text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            i = len(text) if end < 0 else end + 2
+        else:
+            out.append(c)
+            i += 1
+    return json.loads(_strip_trailing_commas("".join(out)))
+
+
+def _strip_trailing_commas(text):
+    """Drop a comma before a closing brace or bracket; json accepts neither."""
+    out = []
+    i = 0
+    in_string = False
+    escaped = False
+    while i < len(text):
+        c = text[i]
+        if in_string:
+            out.append(c)
+            if escaped:
+                escaped = False
+            elif c == "\\":
+                escaped = True
+            elif c == '"':
+                in_string = False
+            i += 1
+            continue
+        if c == '"':
+            in_string = True
+        elif c == ",":
+            j = i + 1
+            while j < len(text) and text[j].isspace():
+                j += 1
+            if j < len(text) and text[j] in "}]":
+                i += 1
+                continue
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
 def member_move_files(plan, base, added):
     """--added values for the helper files of a --member-moves plan that the base does not have."""
     listed = {value.partition("=")[0] for value in added}
@@ -1115,8 +1184,7 @@ def main():
         sys.exit("compare_il.py: --member-moves is a proof of its own (it pairs generated names itself)")
     moves_plan = None
     if args.member_moves:
-        with open(args.member_moves, encoding="utf-8") as f:
-            moves_plan = json.load(f)
+        moves_plan = load_plan(args.member_moves)
         args.added = args.added + member_move_files(moves_plan, args.base, args.added)
     if args.synthesize_split and args.head_inputs:
         sys.exit("compare_il.py: --synthesize-split builds the head from the base's inputs; drop --head-inputs")
