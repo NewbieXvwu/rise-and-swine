@@ -23,7 +23,7 @@ Windows (x64, Mono), Linux (x64), Android (arm64 APK, debug-signed) and Web buil
 3. Build the AssetBundles once, and again after changing anything under `Assets/BundledAssets`: **Assets › Build AssetBundles**. They go to `Assets/StreamingAssets/AssetBundles`, where the game loads them.
 4. Open `Assets/Scene/Scenes/UI/SplashScreen.unity` and press Play, or make a build with **File › Build Profiles**.
 
-The release builds run `MacReleaseBuild.Build` and `IosReleaseBuild.Build` (in `Assets/Editor/`) from the command line, and the Linux CI runs `LinuxPlayerBuild`, `WindowsPlayerBuild`, `AndroidPlayerBuild` and `WebPlayerBuild`; see `.github/workflows/`.
+The release builds run `RiseAndSwine.EditorTools.MacReleaseBuild.Build` and `IosReleaseBuild.Build` (in `Assets/Editor/`) from the command line, and the Linux CI runs `LinuxPlayerBuild`, `WindowsPlayerBuild`, `AndroidPlayerBuild` and `WebPlayerBuild`; see `.github/workflows/`.
 
 ## Contributing
 

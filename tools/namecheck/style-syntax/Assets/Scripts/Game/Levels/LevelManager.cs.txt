@@ -1,2 +1,1 @@
 anonymous-delegate|2
-block-getter|46

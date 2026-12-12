@@ -16,7 +16,7 @@ namespace RiseAndSwine.Online
 			{
 				return;
 			}
-			int currentLeaderboardCup = (int)CakeRaceMenu.GetCurrentLeaderboardCup();
+			int currentLeaderboardCup = (int)CakeRaceMenu.CurrentLeaderboardCup;
 			for (int i = 1; i <= m_cups.Length; i++)
 			{
 				EnableCup((PlayFabLeaderboard.Leaderboard)i, i == currentLeaderboardCup);

@@ -130,6 +130,14 @@ internal static class IlNamespaces
 
 	private const string MonoScriptType = "UnitySourceGeneratedAssemblyMonoScriptTypes_v1";
 
+	// Methods whose instructions this class rewrote and whose offsets it
+	// recomputed: their dumped size is the sum of their instructions, not the
+	// size the compiler wrote.
+	[ThreadStatic]
+	private static HashSet<MethodDefinition>? s_rewritten;
+
+	public static HashSet<MethodDefinition> Rewritten => s_rewritten ??= new HashSet<MethodDefinition>();
+
 	// Replaces the MonoScript table's arrays in the module by placeholders and
 	// returns the decoded table, mapped if a map is given.
 	public static List<string> MonoScript(ModuleDefinition module, Map? map, List<string> problems)
@@ -169,12 +177,30 @@ internal static class IlNamespaces
 			var length = newarr?.Previous;
 			if (store?.Operand is not FieldReference target || length == null || length.OpCode.Name is not ("ldc.i4" or "ldc.i4.s"))
 				continue;
+			// The allocation decides how much of the data the array gets: a
+			// length that is not the data's is not a table this proof reads.
+			var allocated = length.Operand switch { int n => n, sbyte n => n, _ => -1 };
+			if (allocated != data.InitialValue.Length)
+			{
+				problems.Add($"{MonoScriptType}.Get allocates {allocated} bytes for {target.Name}, whose data has {data.InitialValue.Length}");
+				continue;
+			}
 			arrays[target.Name] = data.InitialValue;
 			instructions[i].Operand = $"<monoscript {target.Name}>";
 			length.OpCode = OpCodes.Ldc_I4;
 			length.Operand = 0;
 			removed.Add(data);
 		}
+		// The lengths are written as ldc.i4 0, so a table that grew past 127
+		// bytes (ldc.i4.s before) does not move the offsets after it; the
+		// method's size is then the sum of its instructions (Rewritten).
+		var offset = 0;
+		foreach (var instruction in instructions)
+		{
+			instruction.Offset = offset;
+			offset += instruction.GetSize();
+		}
+		Rewritten.Add(get);
 		if (!arrays.TryGetValue("FilePathsData", out var paths) || !arrays.TryGetValue("TypesData", out var types))
 		{
 			problems.Add($"{MonoScriptType}.Get has no FilePathsData and TypesData arrays");
@@ -239,7 +265,7 @@ internal static class IlNamespaces
 		// Every length and count is now a 5-byte ldc.i4 on both sides, so
 		// the offsets follow the normalized code, not the short forms a
 		// small table was compiled with (the dump writes the size from them).
-		var offset = 0;
+		offset = 0;
 		foreach (var instruction in instructions)
 		{
 			instruction.Offset = offset;
@@ -272,10 +298,24 @@ internal static class IlNamespaces
 		var assembly = module.Assembly.Name.Name;
 		if (map != null)
 		{
-			foreach (var instruction in type.Methods.Where(m => m.HasBody).SelectMany(m => m.Body.Instructions))
+			foreach (var method in type.Methods.Where(m => m.HasBody))
 			{
-				if (instruction.OpCode == OpCodes.Ldstr && instruction.Operand is string text)
-					instruction.Operand = MapTypeString(text, map);
+				// A key is written for the new name only when it is the key of
+				// the type this method registers: a key is a flat string, so
+				// "Probe__Child" is not Probe's nested type just because it
+				// starts like Probe's key.
+				var registered = method.Body.Instructions.Select(i => i.OpCode == OpCodes.Ldtoken && i.Operand is TypeReference t ? TypeKeyName(t)
+					: i.OpCode == OpCodes.Ldstr && i.Operand is string s && s.Contains(", ", StringComparison.Ordinal) ? QualifiedKeyName(s) : null)
+					.FirstOrDefault(n => n != null);
+				var keys = registered != null ? KeyArguments(method) : new HashSet<Instruction>();
+				foreach (var instruction in method.Body.Instructions.Where(i => i.OpCode == OpCodes.Ldstr && i.Operand is string))
+				{
+					var text = (string)instruction.Operand;
+					if (text.Contains(", ", StringComparison.Ordinal))
+						instruction.Operand = MapTypeString(text, map);
+					else if (keys.Contains(instruction))
+						instruction.Operand = MapKey(text, assembly, registered!.Value.Outer, registered.Value.Nested, map);
+				}
 			}
 		}
 		string? Subject(MethodDefinition method)
@@ -323,6 +363,35 @@ internal static class IlNamespaces
 			code.Clear();
 			code.Add(Instruction.Create(OpCodes.Ret));
 		}
+		// An assembly with few types gets no chunks: Register calls each
+		// registration itself, between opening and disposing its scope. Those
+		// calls are put in name order in place; each is a call with no
+		// arguments and no result, so the order is all that changes.
+		foreach (var method in type.Methods.Where(m => m.HasBody && m.Name == "Register"))
+		{
+			var code = method.Body.Instructions;
+			var calls = code.Select((instruction, index) => (instruction, index))
+				.Where(c => c.instruction.OpCode == OpCodes.Call && c.instruction.Operand is MethodDefinition { Name: var callee }
+					&& callee.StartsWith("register ", StringComparison.Ordinal)).ToList();
+			if (calls.Count == 0)
+				continue;
+			// Only a straight run: nothing but the calls (and nops) in it, and
+			// no branch or exception boundary into it after its start. A
+			// branch to the second call would make the order decide which
+			// type registers on that path; then the calls stay in order.
+			var first = calls[0].index;
+			var last = calls[^1].index;
+			var run = code.Skip(first).Take(last - first + 1).ToHashSet();
+			var inside = run.Where(i => i != code[first]).ToHashSet();
+			var targets = code.SelectMany(i => i.Operand switch { Instruction t => new[] { t }, Instruction[] ts => ts, _ => Array.Empty<Instruction>() });
+			var boundaries = method.Body.ExceptionHandlers.SelectMany(h => new[] { h.TryStart, h.TryEnd, h.HandlerStart, h.HandlerEnd, h.FilterStart });
+			if (!run.All(i => i.OpCode == OpCodes.Nop || calls.Any(c => c.instruction == i))
+				|| targets.Concat(boundaries).Any(t => t != null && inside.Contains(t)))
+				continue;
+			var sorted = calls.Select(c => c.instruction.Operand).Cast<MethodDefinition>().OrderBy(m => m.Name, StringComparer.Ordinal).ToList();
+			for (var i = 0; i < calls.Count; i++)
+				calls[i].instruction.Operand = sorted[i];
+		}
 		chunks.Sort(StringComparer.Ordinal);
 		var methods = type.Methods.OrderBy(m => m.Name, StringComparer.Ordinal).ToList();
 		type.Methods.Clear();
@@ -331,11 +400,138 @@ internal static class IlNamespaces
 		return new List<string> { $"factory registrations ({chunks.Count}): {string.Join("; ", chunks)}" };
 	}
 
-	// A string that names a moved type, written for its new name: an
-	// assembly-qualified name ("CakeRaceHUD+TimerModePair, Assembly-CSharp")
-	// or a TypeManagerV2 key ("Assembly_CSharp____CakeRaceHUD__TimerModePair":
-	// the assembly with '_' for '-' and '.', four underscores, then the full
-	// name with "__" for each '.' and each nesting).
+	// The ldstr instructions whose string is the key argument of a
+	// TypeManagerV2.RegisterFactory or RegisterType call in the method (its
+	// first string parameter), found by following the evaluation stack
+	// through straight-line code. Any other string, such as one stored in a
+	// field, is not a key. A method with a branch, or an instruction this does
+	// not model, has none: its keys are then compared as written.
+	// The two registration methods Unity 6.7's generator calls, and where
+	// their key is: RegisterFactory(RuntimeTypeHandle, string key, IntPtr,
+	// int) and RegisterType(RuntimeTypeHandle, string key, int). Any other
+	// overload's strings are compared as written.
+	private static readonly Dictionary<string, string[]> s_registrations = new(StringComparer.Ordinal)
+	{
+		["RegisterFactory"] = new[] { "System.RuntimeTypeHandle", "System.String", "System.IntPtr", "System.Int32" },
+		["RegisterType"] = new[] { "System.RuntimeTypeHandle", "System.String", "System.Int32" },
+	};
+
+	private const int KeyParameter = 1;
+
+	private static HashSet<Instruction> KeyArguments(MethodDefinition method)
+	{
+		var keys = new HashSet<Instruction>();
+		// A string that anything other than one registration's key parameter
+		// takes (a dup, a field store, another argument) is compared as
+		// written, even where it is also a key.
+		var elsewhere = new HashSet<Instruction>();
+		var stack = new List<Instruction?>();
+		foreach (var instruction in method.Body.Instructions)
+		{
+			if (instruction.Operand is Instruction or Instruction[] || instruction.OpCode == OpCodes.Calli
+				|| method.Body.ExceptionHandlers.Count > 0)
+				return new HashSet<Instruction>();
+			int pops, pushes;
+			if (instruction.Operand is MethodReference called && instruction.OpCode.StackBehaviourPop == StackBehaviour.Varpop)
+			{
+				var isNew = instruction.OpCode == OpCodes.Newobj;
+				pops = called.Parameters.Count + (called.HasThis && !isNew ? 1 : 0);
+				pushes = isNew || called.ReturnType.MetadataType != MetadataType.Void ? 1 : 0;
+				if (pops > stack.Count)
+					return new HashSet<Instruction>();
+				var arguments = stack.Skip(stack.Count - pops).ToList();
+				Instruction? key = null;
+				if (called.DeclaringType.FullName == "UnityEngine.TypeManagerV2" && !called.HasThis
+					&& s_registrations.TryGetValue(called.Name, out var signature)
+					&& called.Parameters.Select(p => p.ParameterType.FullName).SequenceEqual(signature)
+					&& arguments[KeyParameter] is { OpCode.Code: Code.Ldstr } ldstr)
+				{
+					key = ldstr;
+					keys.Add(key);
+				}
+				foreach (var argument in arguments.Where(a => a != null && a != key))
+					elsewhere.Add(argument!);
+				stack.RemoveRange(stack.Count - pops, pops);
+				if (pushes > 0)
+					stack.Add(instruction);
+				continue;
+			}
+			else if (instruction.OpCode == OpCodes.Ret)
+			{
+				pops = stack.Count;
+				pushes = 0;
+			}
+			else if (Count(instruction.OpCode.StackBehaviourPop) is int p && Count(instruction.OpCode.StackBehaviourPush) is int q)
+			{
+				pops = p;
+				pushes = q;
+			}
+			else
+				return new HashSet<Instruction>();
+			if (pops > stack.Count)
+				return new HashSet<Instruction>();
+			foreach (var popped in stack.Skip(stack.Count - pops))
+			{
+				if (popped != null)
+					elsewhere.Add(popped);
+			}
+			stack.RemoveRange(stack.Count - pops, pops);
+			for (var i = 0; i < pushes; i++)
+				stack.Add(instruction);
+		}
+		keys.ExceptWith(elsewhere);
+		return keys;
+	}
+
+	private static int? Count(StackBehaviour behaviour) => behaviour switch
+	{
+		StackBehaviour.Pop0 or StackBehaviour.Push0 => 0,
+		StackBehaviour.Pop1 or StackBehaviour.Popi or StackBehaviour.Popref or StackBehaviour.Push1 or StackBehaviour.Pushi
+			or StackBehaviour.Pushi8 or StackBehaviour.Pushr4 or StackBehaviour.Pushr8 or StackBehaviour.Pushref => 1,
+		StackBehaviour.Pop1_pop1 or StackBehaviour.Popi_pop1 or StackBehaviour.Popi_popi or StackBehaviour.Popi_popi8
+			or StackBehaviour.Popi_popr4 or StackBehaviour.Popi_popr8 or StackBehaviour.Popref_pop1 or StackBehaviour.Popref_popi
+			or StackBehaviour.Push1_push1 => 2,
+		StackBehaviour.Popi_popi_popi or StackBehaviour.Popref_popi_popi or StackBehaviour.Popref_popi_popi8
+			or StackBehaviour.Popref_popi_popr4 or StackBehaviour.Popref_popi_popr8 or StackBehaviour.Popref_popi_popref => 3,
+		_ => null,
+	};
+
+	// The top-level type's full name and the nested rest ("/Inner") of a type
+	// a registration names by token or by "Outer+Inner, Assembly".
+	private static (string Outer, string Nested)? TypeKeyName(TypeReference type)
+	{
+		var rest = "";
+		while (type.DeclaringType != null)
+		{
+			rest = "/" + type.Name + rest;
+			type = type.DeclaringType;
+		}
+		return (type.FullName, rest);
+	}
+
+	private static (string Outer, string Nested)? QualifiedKeyName(string text)
+	{
+		var typeName = text[..text.IndexOf(", ", StringComparison.Ordinal)];
+		var plus = typeName.IndexOf('+');
+		return plus < 0 ? (typeName, "") : (typeName[..plus], "/" + typeName[(plus + 1)..].Replace('+', '/'));
+	}
+
+	// A TypeManagerV2 key ("Assembly_CSharp____CakeRaceHUD__TimerModePair":
+	// the assembly with '_' for '-' and "__" for '.', four underscores, then the
+	// full name with "__" for each '.' and each nesting), written for the new
+	// name when it is exactly the key of the registered type and that type
+	// moved.
+	private static string MapKey(string text, string assembly, string outer, string rest, Map map)
+	{
+		static string Key(string assembly, string fullName) =>
+			assembly.Replace("-", "_").Replace(".", "__") + "____" + fullName.Replace(".", "__").Replace("/", "__");
+		if (text != Key(assembly, outer + rest) || !map.Types.TryGetValue((assembly, outer), out var renamed))
+			return text;
+		return Key(assembly, renamed + rest);
+	}
+
+	// A string that names a moved type as Type.GetType reads it, written for
+	// its new name ("CakeRaceHUD+TimerModePair, Assembly-CSharp").
 	private static string MapTypeString(string text, Map map)
 	{
 		var comma = text.IndexOf(", ", StringComparison.Ordinal);
@@ -358,23 +554,7 @@ internal static class IlNamespaces
 			}
 			return text;
 		}
-		var separator = text.IndexOf("____", StringComparison.Ordinal);
-		if (separator < 0)
-			return text;
-		var prefix = text[..separator];
-		string? best = null, replacement = null;
-		foreach (var ((assembly, old), renamedType) in map.Types)
-		{
-			if (assembly.Replace('-', '_').Replace('.', '_') != prefix)
-				continue;
-			var key = prefix + "____" + old.Replace(".", "__");
-			if ((text == key || text.StartsWith(key + "__", StringComparison.Ordinal)) && (best == null || key.Length > best.Length))
-			{
-				best = key;
-				replacement = prefix + "____" + renamedType.Replace(".", "__");
-			}
-		}
-		return best == null ? text : replacement + text[best.Length..];
+		return text;
 	}
 
 	// Each run of dotted names in a name whose longest leading part is a moved

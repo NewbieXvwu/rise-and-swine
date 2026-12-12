@@ -24,9 +24,13 @@ namespace RiseAndSwine.Presentation
 		}
 
 		[HideInInspector]
-		public float m_velocity = DefaultVelocity;
+		[SerializeField]
+		private float m_velocity = DefaultVelocity;
+		public float Velocity { get => m_velocity; set => m_velocity = value; }
 
 		[HideInInspector]
-		public float m_limits = DefaultLimits;
+		[SerializeField]
+		private float m_limits = DefaultLimits;
+		public float Limits { get => m_limits; set => m_limits = value; }
 	}
 }

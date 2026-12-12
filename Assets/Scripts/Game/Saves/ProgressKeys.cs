@@ -164,7 +164,7 @@
 		public static string CakeRaceLastLoadedContraptionSlot(string levelName) => string.Format("cr_{0}_LastLoadedContraptionSlotIndex", levelName);
 
 		// Not a key by itself: the season part of CakeRaceSeasonWins and
-		// CakeRaceSeasonLosses (CakeRaceMode.GetCurrentSeasonID).
+		// CakeRaceSeasonLosses (CakeRaceMode.CurrentSeasonID).
 		public static string CakeRaceSeasonId(int week, int year) => string.Format("{0:0000}_{1:0000}", week, year);
 
 		// A cake race season's wins and losses, by CakeRaceSeasonId.

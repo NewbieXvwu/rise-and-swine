@@ -1,5 +1,6 @@
 ﻿using RiseAndSwine.Core;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Presentation
 {
@@ -10,21 +11,27 @@ namespace RiseAndSwine.Presentation
 		{
 			if (CachedRenderer)
 			{
-				renderQueue = CachedRenderer.sharedMaterial.renderQueue;
+				m_renderQueue = CachedRenderer.sharedMaterial.renderQueue;
 			}
 		}
 
 		private void Update()
 		{
-			if (CachedRenderer && setNow)
+			if (CachedRenderer && m_setNow)
 			{
-				CachedRenderer.sharedMaterial.renderQueue = renderQueue;
-				setNow = false;
+				CachedRenderer.sharedMaterial.renderQueue = m_renderQueue;
+				m_setNow = false;
 			}
 		}
 
-		public int renderQueue;
+		[FormerlySerializedAs("renderQueue")]
+		[SerializeField]
+		private int m_renderQueue;
+		public int Queue => m_renderQueue;
 
-		public bool setNow;
+		[FormerlySerializedAs("setNow")]
+		[SerializeField]
+		private bool m_setNow;
+		public bool SetNow => m_setNow;
 	}
 }

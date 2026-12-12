@@ -81,6 +81,18 @@ internal static class SelfTest
 			new() { [A] = "using Lib;\npublic class A { Camera c; }\n" }, "segment Camera");
 		Refused("a first-party file the layout leaves out", One("Game.X", A),
 			new() { [A] = "public class A { }\n", [B] = "public class B { }\n" }, "does not place");
+		// --partial: a layout that lists one file places it and leaves the
+		// other where and as it is, with a using where it names the moved type.
+		var partialResult = Run(One("Game.X", A), new() { [A] = "public class A { }\n", [B] = "public class B { A a; }\n" },
+			new Dictionary<string, string>(), partial: true);
+		var mixed = Run(One("Game.X", A), new() { [A] = "public class A { }\n", [B] = "public class B { A a; }\nnamespace N { public class C { A a; } }\n" },
+			new Dictionary<string, string>(), partial: true);
+		Check("--partial adds a using to a file it leaves that has types inside and outside a namespace", mixed.Problems.Count == 0
+			&& mixed.Outputs.GetValueOrDefault(B) == "using Game.X;\n\npublic class B { A a; }\nnamespace N { public class C { A a; } }\n",
+			string.Join("; ", mixed.Problems.Concat(mixed.Outputs.Select(o => o.Key + ": " + o.Value))));
+		Check("--partial places only the listed files", partialResult.Problems.Count == 0 && partialResult.Moves.Keys.SequenceEqual(new[] { A })
+			&& partialResult.Outputs.GetValueOrDefault(B) == "using Game.X;\n\npublic class B { A a; }\n",
+			string.Join("; ", partialResult.Problems.Concat(partialResult.Outputs.Select(o => o.Key + ": " + o.Value))));
 		Refused("an #if the namespace would cross", One("Game.X", A),
 			new() { [A] = "#if !NOPE\nusing Lib;\npublic class A { }\n#else\npublic class Other { }\n#endif\n" }, "would cross");
 		Refused("a partial type split over two namespaces", Layout.Parse("""
@@ -273,7 +285,8 @@ internal static class SelfTest
 		return failures;
 	}
 
-	private static Pass.Result Run(Layout layout, Dictionary<string, string> game, Dictionary<string, string> tests, IEnumerable<string>? thirdParty = null)
+	private static Pass.Result Run(Layout layout, Dictionary<string, string> game, Dictionary<string, string> tests, IEnumerable<string>? thirdParty = null,
+		bool partial = false)
 	{
 		var runtime = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
 			.Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
@@ -292,6 +305,6 @@ internal static class SelfTest
 			Configurations = new[] { new Configuration("editor", projects.ToDictionary(p => p.Name, _ => (IReadOnlyList<string>)Array.Empty<string>())) },
 		};
 		var editable = game.Keys.Concat(tests.Keys).Except(thirdParty ?? Array.Empty<string>()).ToHashSet(StringComparer.Ordinal);
-		return Pass.Run(workspace, layout, editable, new[] { "Assets/Scripts/" }, texts);
+		return Pass.Run(workspace, layout, editable, partial ? Array.Empty<string>() : new[] { "Assets/Scripts/" }, texts);
 	}
 }

@@ -3,21 +3,24 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Records the messages it receives for MessageDispatchTests.</summary>
-public abstract class MessageProbeBase : MonoBehaviour
+namespace RiseAndSwine.MessageTests
 {
-	public static readonly List<string> Log = new List<string>();
-
-	public string label;
-
-	public bool throws;
-
-	protected void Record(string entry)
+	/// <summary>Records the messages it receives for MessageDispatchTests.</summary>
+	public abstract class MessageProbeBase : MonoBehaviour
 	{
-		Log.Add(entry);
-		if (throws)
+		public static readonly List<string> Log = new List<string>();
+
+		public string label;
+
+		public bool throws;
+
+		protected void Record(string entry)
 		{
-			throw new InvalidOperationException($"MessageProbe {label}");
+			Log.Add(entry);
+			if (throws)
+			{
+				throw new InvalidOperationException($"MessageProbe {label}");
+			}
 		}
 	}
 }

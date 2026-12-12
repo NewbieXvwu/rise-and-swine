@@ -1,10 +1,13 @@
-#if UNITY_EDITOR
-/// <summary>Declares a private method with the same name as one in MessageProbe.</summary>
-public class MessageProbeDerived : MessageProbe
+namespace RiseAndSwine.MessageTests
 {
-	private void Shadowed()
+#if UNITY_EDITOR
+	/// <summary>Declares a private method with the same name as one in MessageProbe.</summary>
+	public class MessageProbeDerived : MessageProbe
 	{
-		Log.Add("derived.Shadowed");
+		private void Shadowed()
+		{
+			Log.Add("derived.Shadowed");
+		}
 	}
-}
 #endif
+}

@@ -155,7 +155,10 @@ internal static class PartTypeUses
 			.OrderBy(path => path, StringComparer.Ordinal)
 			.Select(path => Sources.Parse(Sources.Read(path), options, path));
 		var trees = model.SyntaxTrees.Concat(others).ToArray();
-		groups = PartialGroups.Of(trees.Select(tree => (CodeModel.Relative(root, tree.FilePath), tree)));
+		var files = trees.Select(tree => (File: CodeModel.Relative(root, tree.FilePath), Tree: tree)).ToArray();
+		// The style ratchet owns the plans and reports a problem in one; here a
+		// refused plan only leaves its helper file out of the group, as there.
+		groups = PartialGroups.Of(files, MovePlans.Helpers(root, files, null));
 		var compilation = CSharpCompilation.Create("PartTypeUses", trees,
 			new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
 			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));

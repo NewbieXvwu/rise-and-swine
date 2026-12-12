@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Store
 {
@@ -67,87 +68,96 @@ namespace RiseAndSwine.Store
 
 		private void UpdatePieces()
 		{
-			if (!hasChanged || pieces == null || pieceOffsets == null)
+			if (!hasChanged || m_pieces == null || m_pieceOffsets == null)
 			{
 				return;
 			}
 			float extraWidth = (width >= StretchStart) ? ((width - StretchStart) * StretchPerUnit) : 0f;
 			float extraHeight = (height >= StretchStart) ? ((height - StretchStart) * StretchPerUnit) : 0f;
-			if (pieces.Length > (int)Pieces.TopLeft && pieces[(int)Pieces.TopLeft] != null && pieceOffsets.Length > (int)Pieces.TopLeft)
+			if (m_pieces.Length > (int)Pieces.TopLeft && m_pieces[(int)Pieces.TopLeft] != null && m_pieceOffsets.Length > (int)Pieces.TopLeft)
 			{
-				pieces[(int)Pieces.TopLeft].localPosition = -Vector3.right * HalfWidth + Vector3.up * HalfHeight + pieceOffsets[(int)Pieces.TopLeft];
+				m_pieces[(int)Pieces.TopLeft].localPosition = -Vector3.right * HalfWidth + Vector3.up * HalfHeight + m_pieceOffsets[(int)Pieces.TopLeft];
 			}
-			if (pieces.Length > (int)Pieces.Top && pieces[(int)Pieces.Top] != null && pieceOffsets.Length > (int)Pieces.Top)
+			if (m_pieces.Length > (int)Pieces.Top && m_pieces[(int)Pieces.Top] != null && m_pieceOffsets.Length > (int)Pieces.Top)
 			{
-				pieces[(int)Pieces.Top].localPosition = Vector3.up * HalfHeight + pieceOffsets[(int)Pieces.Top];
+				m_pieces[(int)Pieces.Top].localPosition = Vector3.up * HalfHeight + m_pieceOffsets[(int)Pieces.Top];
 			}
-			if (pieces.Length > (int)Pieces.Top && pieces[(int)Pieces.Top] != null)
+			if (m_pieces.Length > (int)Pieces.Top && m_pieces[(int)Pieces.Top] != null)
 			{
-				pieces[(int)Pieces.Top].localScale = Vector3.up + Vector3.right * (HalfWidth + extraWidth);
+				m_pieces[(int)Pieces.Top].localScale = Vector3.up + Vector3.right * (HalfWidth + extraWidth);
 			}
-			if (pieces.Length > (int)Pieces.TopRight && pieces[(int)Pieces.TopRight] != null && pieceOffsets.Length > (int)Pieces.TopRight)
+			if (m_pieces.Length > (int)Pieces.TopRight && m_pieces[(int)Pieces.TopRight] != null && m_pieceOffsets.Length > (int)Pieces.TopRight)
 			{
-				pieces[(int)Pieces.TopRight].localPosition = Vector3.right * HalfWidth + Vector3.up * HalfHeight + pieceOffsets[(int)Pieces.TopRight];
+				m_pieces[(int)Pieces.TopRight].localPosition = Vector3.right * HalfWidth + Vector3.up * HalfHeight + m_pieceOffsets[(int)Pieces.TopRight];
 			}
-			if (pieces.Length > (int)Pieces.Right && pieces[(int)Pieces.Right] != null && pieceOffsets.Length > (int)Pieces.Right)
+			if (m_pieces.Length > (int)Pieces.Right && m_pieces[(int)Pieces.Right] != null && m_pieceOffsets.Length > (int)Pieces.Right)
 			{
-				pieces[(int)Pieces.Right].localPosition = Vector3.right * HalfWidth + pieceOffsets[(int)Pieces.Right];
+				m_pieces[(int)Pieces.Right].localPosition = Vector3.right * HalfWidth + m_pieceOffsets[(int)Pieces.Right];
 			}
-			if (pieces.Length > (int)Pieces.Right && pieces[(int)Pieces.Right] != null)
+			if (m_pieces.Length > (int)Pieces.Right && m_pieces[(int)Pieces.Right] != null)
 			{
-				pieces[(int)Pieces.Right].localScale = Vector3.up + Vector3.right * (HalfHeight + extraHeight);
+				m_pieces[(int)Pieces.Right].localScale = Vector3.up + Vector3.right * (HalfHeight + extraHeight);
 			}
-			if (pieces.Length > (int)Pieces.BottomRight && pieces[(int)Pieces.BottomRight] != null && pieceOffsets.Length > (int)Pieces.BottomRight)
+			if (m_pieces.Length > (int)Pieces.BottomRight && m_pieces[(int)Pieces.BottomRight] != null && m_pieceOffsets.Length > (int)Pieces.BottomRight)
 			{
-				pieces[(int)Pieces.BottomRight].localPosition = Vector3.right * HalfWidth - Vector3.up * HalfHeight + pieceOffsets[(int)Pieces.BottomRight];
+				m_pieces[(int)Pieces.BottomRight].localPosition = Vector3.right * HalfWidth - Vector3.up * HalfHeight + m_pieceOffsets[(int)Pieces.BottomRight];
 			}
-			if (pieces.Length > (int)Pieces.Bottom && pieces[(int)Pieces.Bottom] != null && pieceOffsets.Length > (int)Pieces.Bottom)
+			if (m_pieces.Length > (int)Pieces.Bottom && m_pieces[(int)Pieces.Bottom] != null && m_pieceOffsets.Length > (int)Pieces.Bottom)
 			{
-				pieces[(int)Pieces.Bottom].localPosition = -Vector3.up * HalfHeight + pieceOffsets[(int)Pieces.Bottom];
+				m_pieces[(int)Pieces.Bottom].localPosition = -Vector3.up * HalfHeight + m_pieceOffsets[(int)Pieces.Bottom];
 			}
-			if (pieces.Length > (int)Pieces.Bottom && pieces[(int)Pieces.Bottom] != null)
+			if (m_pieces.Length > (int)Pieces.Bottom && m_pieces[(int)Pieces.Bottom] != null)
 			{
-				pieces[(int)Pieces.Bottom].localScale = Vector3.up + Vector3.right * (HalfWidth + extraWidth);
+				m_pieces[(int)Pieces.Bottom].localScale = Vector3.up + Vector3.right * (HalfWidth + extraWidth);
 			}
-			if (pieces.Length > (int)Pieces.BottomLeft && pieces[(int)Pieces.BottomLeft] != null && pieceOffsets.Length > (int)Pieces.BottomLeft)
+			if (m_pieces.Length > (int)Pieces.BottomLeft && m_pieces[(int)Pieces.BottomLeft] != null && m_pieceOffsets.Length > (int)Pieces.BottomLeft)
 			{
-				pieces[(int)Pieces.BottomLeft].localPosition = -Vector3.right * HalfWidth - Vector3.up * HalfHeight + pieceOffsets[(int)Pieces.BottomLeft];
+				m_pieces[(int)Pieces.BottomLeft].localPosition = -Vector3.right * HalfWidth - Vector3.up * HalfHeight + m_pieceOffsets[(int)Pieces.BottomLeft];
 			}
-			if (pieces.Length > (int)Pieces.Left && pieces[(int)Pieces.Left] != null && pieceOffsets.Length > (int)Pieces.Left)
+			if (m_pieces.Length > (int)Pieces.Left && m_pieces[(int)Pieces.Left] != null && m_pieceOffsets.Length > (int)Pieces.Left)
 			{
-				pieces[(int)Pieces.Left].localPosition = -Vector3.right * HalfWidth + pieceOffsets[(int)Pieces.Left];
+				m_pieces[(int)Pieces.Left].localPosition = -Vector3.right * HalfWidth + m_pieceOffsets[(int)Pieces.Left];
 			}
-			if (pieces.Length > (int)Pieces.Left && pieces[(int)Pieces.Left] != null)
+			if (m_pieces.Length > (int)Pieces.Left && m_pieces[(int)Pieces.Left] != null)
 			{
-				pieces[(int)Pieces.Left].localScale = Vector3.up + Vector3.right * (HalfHeight + extraHeight);
+				m_pieces[(int)Pieces.Left].localScale = Vector3.up + Vector3.right * (HalfHeight + extraHeight);
 			}
-			if (pieces.Length > (int)Pieces.Center && pieces[(int)Pieces.Center] != null && pieceOffsets.Length > (int)Pieces.Center)
+			if (m_pieces.Length > (int)Pieces.Center && m_pieces[(int)Pieces.Center] != null && m_pieceOffsets.Length > (int)Pieces.Center)
 			{
-				pieces[(int)Pieces.Center].localPosition = Vector3.zero + pieceOffsets[(int)Pieces.Center];
+				m_pieces[(int)Pieces.Center].localPosition = Vector3.zero + m_pieceOffsets[(int)Pieces.Center];
 			}
-			if (pieces.Length > (int)Pieces.Center && pieces[(int)Pieces.Center] != null)
+			if (m_pieces.Length > (int)Pieces.Center && m_pieces[(int)Pieces.Center] != null)
 			{
-				pieces[(int)Pieces.Center].localScale = Vector3.right * (HalfWidth + extraWidth + CenterOverlap) + Vector3.up * (HalfHeight + extraHeight + CenterOverlap);
+				m_pieces[(int)Pieces.Center].localScale = Vector3.right * (HalfWidth + extraWidth + CenterOverlap) + Vector3.up * (HalfHeight + extraHeight + CenterOverlap);
 			}
-			if (masks == null)
+			if (m_masks == null)
 			{
 				return;
 			}
-			if (masks.Length > 0 && masks[0] != null)
+			if (m_masks.Length > 0 && m_masks[0] != null)
 			{
-				masks[0].localPosition = Vector3.right * (HalfWidth + MaskOffset) - Vector3.forward * MaskDepth;
+				m_masks[0].localPosition = Vector3.right * (HalfWidth + MaskOffset) - Vector3.forward * MaskDepth;
 			}
-			if (masks.Length > 1 && masks[1] != null)
+			if (m_masks.Length > 1 && m_masks[1] != null)
 			{
-				masks[1].localPosition = -Vector3.right * (HalfWidth + MaskOffset) - Vector3.forward * MaskDepth;
+				m_masks[1].localPosition = -Vector3.right * (HalfWidth + MaskOffset) - Vector3.forward * MaskDepth;
 			}
 		}
 
-		public Transform[] pieces;
+		[FormerlySerializedAs("pieces")]
+		[SerializeField]
+		private Transform[] m_pieces;
+		public Transform[] PieceTransforms => m_pieces;
 
-		public Vector3[] pieceOffsets;
+		[FormerlySerializedAs("pieceOffsets")]
+		[SerializeField]
+		private Vector3[] m_pieceOffsets;
+		public Vector3[] PieceOffsets => m_pieceOffsets;
 
-		public Transform[] masks;
+		[FormerlySerializedAs("masks")]
+		[SerializeField]
+		private Transform[] m_masks;
+		public Transform[] Masks => m_masks;
 
 		public float width = 2f;
 

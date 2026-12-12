@@ -47,90 +47,28 @@ namespace RiseAndSwine.Construction
 			}
 		}
 
-		public bool ConnectedToGearbox(BasePart part)
-		{
-			int componentIndex = part.ConnectedComponent;
-			return m_connectedComponents[componentIndex].hasGearbox;
-		}
+		public bool ConnectedToGearbox(BasePart part) => m_joints.ConnectedToGearbox(part);
 
-		public Gearbox GetGearbox(BasePart part)
-		{
-			int componentIndex = part.ConnectedComponent;
-			return m_connectedComponents[componentIndex].gearbox;
-		}
+		public Gearbox GetGearbox(BasePart part) => m_joints.GetGearbox(part);
 
 		public void SetCameraTarget(BasePart target)
 		{
 			m_cameraTarget = target;
 		}
 
-		public void ChangeOneShotPartAmount(ResourceId partId, BasePart.Direction direction, int change)
-		{
-			int[] countsByDirection;
-			if (m_oneShotPartAmount.TryGetValue(partId, out countsByDirection))
-			{
-				countsByDirection[(int)direction] += change;
-			}
-			else if (change > 0)
-			{
-				countsByDirection = new int[8];
-				countsByDirection[(int)direction] = change;
-				m_oneShotPartAmount[partId] = countsByDirection;
-			}
-		}
+		public void ChangeOneShotPartAmount(ResourceId partId, BasePart.Direction direction, int change) => m_power.ChangeOneShotPartAmount(partId, direction, change);
 
-		public void ChangePoweredPartAmount(ResourceId partId, BasePart.Direction direction, int change)
-		{
-			int[] countsByDirection;
-			if (m_poweredPartAmount.TryGetValue(partId, out countsByDirection))
-			{
-				countsByDirection[(int)direction] += change;
-			}
-			else if (change > 0)
-			{
-				countsByDirection = new int[8];
-				countsByDirection[(int)direction] = change;
-				m_poweredPartAmount[partId] = countsByDirection;
-			}
-		}
+		public void ChangePoweredPartAmount(ResourceId partId, BasePart.Direction direction, int change) => m_power.ChangePoweredPartAmount(partId, direction, change);
 
-		public void ChangePushablePartAmount(ResourceId partId, BasePart.Direction direction, int change)
-		{
-			int[] countsByDirection;
-			if (m_pushablePartAmount.TryGetValue(partId, out countsByDirection))
-			{
-				countsByDirection[(int)direction] += change;
-			}
-			else if (change > 0)
-			{
-				countsByDirection = new int[8];
-				countsByDirection[(int)direction] = change;
-				m_pushablePartAmount[partId] = countsByDirection;
-			}
-		}
+		public void ChangePushablePartAmount(ResourceId partId, BasePart.Direction direction, int change) => m_power.ChangePushablePartAmount(partId, direction, change);
 
-		public bool HasActiveParts(ResourceId partId, BasePart.Direction direction)
-		{
-			return HasOneShotParts(partId, direction) || HasPoweredParts(partId, direction) || HasPushableParts(partId, direction);
-		}
+		public bool HasActiveParts(ResourceId partId, BasePart.Direction direction) => m_power.HasActiveParts(partId, direction);
 
-		public bool HasOneShotParts(ResourceId partId, BasePart.Direction direction)
-		{
-			int[] countsByDirection;
-			return m_oneShotPartAmount.TryGetValue(partId, out countsByDirection) && countsByDirection[(int)direction] > 0;
-		}
+		public bool HasOneShotParts(ResourceId partId, BasePart.Direction direction) => m_power.HasOneShotParts(partId, direction);
 
-		public bool HasPoweredParts(ResourceId partId, BasePart.Direction direction)
-		{
-			int[] countsByDirection;
-			return m_poweredPartAmount.TryGetValue(partId, out countsByDirection) && countsByDirection[(int)direction] > 0;
-		}
+		public bool HasPoweredParts(ResourceId partId, BasePart.Direction direction) => m_power.HasPoweredParts(partId, direction);
 
-		public bool HasPushableParts(ResourceId partId, BasePart.Direction direction)
-		{
-			int[] countsByDirection;
-			return m_pushablePartAmount.TryGetValue(partId, out countsByDirection) && countsByDirection[(int)direction] > 0;
-		}
+		public bool HasPushableParts(ResourceId partId, BasePart.Direction direction) => m_power.HasPushableParts(partId, direction);
 
 		public List<PartPlacementInfo> PartPlacements
 		{
@@ -196,65 +134,11 @@ namespace RiseAndSwine.Construction
 			return m_broken;
 		}
 
-		public void SetGroundTouchTime(BasePart part)
-		{
-			int componentIndex = part.ConnectedComponent;
-			if (componentIndex >= 0 && componentIndex < m_connectedComponents.Count)
-			{
-				ConnectedComponent component = m_connectedComponents[componentIndex];
-				component.groundTouchTime = Time.time;
-				m_connectedComponents[componentIndex] = component;
-			}
-		}
+		public void SetGroundTouchTime(BasePart part) => m_joints.SetGroundTouchTime(part);
 
-		public float GetGroundTouchTime(int componentIndex)
-		{
-			if (componentIndex >= 0 && componentIndex < m_connectedComponents.Count)
-			{
-				return m_connectedComponents[componentIndex].groundTouchTime;
-			}
-			return 0f;
-		}
+		public float GetGroundTouchTime(int componentIndex) => m_joints.GetGroundTouchTime(componentIndex);
 
-		public float GetEnginePowerFactor(BasePart part)
-		{
-			int componentIndex = part.ConnectedComponent;
-			if (componentIndex >= 0 && componentIndex < m_connectedComponents.Count)
-			{
-				ConnectedComponent component = m_connectedComponents[componentIndex];
-				float powerRatio = 0f;
-				float effectivePowerConsumption = component.powerConsumption;
-				for (int i = 0; i < component.motorWheels.Count; i++)
-				{
-					MotorWheel motorWheel = component.motorWheels[i];
-					if (!motorWheel.HasContact)
-					{
-						const float airborneWheelPowerDiscount = 0.9f;
-						effectivePowerConsumption -= airborneWheelPowerDiscount * motorWheel.m_powerConsumption;
-					}
-				}
-				if (effectivePowerConsumption > 1f)
-				{
-					const float maxEnginePowerRatio = 10f;
-					powerRatio = Mathf.Min(component.enginePower / effectivePowerConsumption, maxEnginePowerRatio);
-				}
-				else if (component.enginePower > 0f)
-				{
-					powerRatio = 1f;
-				}
-				if (powerRatio > 1f)
-				{
-					const float surplusPowerExponent = 0.585f;
-					return FloatMath.Pow(powerRatio, surplusPowerExponent);
-				}
-				else
-				{
-					const float limitedPowerExponent = 0.75f;
-					return FloatMath.Pow(powerRatio, limitedPowerExponent);
-				}
-			}
-			return 0f;
-		}
+		public float GetEnginePowerFactor(BasePart part) => m_joints.GetEnginePowerFactor(part);
 
 		public void AddRuntimePart(BasePart part)
 		{
@@ -317,7 +201,7 @@ namespace RiseAndSwine.Construction
 				for (int i = 0; i < m_parts.Count; i++)
 				{
 					BasePart part = m_parts[i];
-					if (part && part.Id != PartIds.Rope && m_componentsConnectedByRope.Contains(part.ConnectedComponent) && part.Id != PartIds.Spring)
+					if (part && part.Id != PartIds.Rope && m_joints.ComponentsConnectedByRope.Contains(part.ConnectedComponent) && part.Id != PartIds.Spring)
 					{
 						Vector3 partPosition = part.transform.position;
 						Vector2 min = new Vector2(partPosition.x - 0.5f, partPosition.y - 0.5f);
@@ -335,95 +219,12 @@ namespace RiseAndSwine.Construction
 			return default(Rect);
 		}
 
-		public bool CanConnectTo(BasePart part1, BasePart part2, BasePart.Direction direction)
-		{
-			if (part1 != null && part2 != null)
-			{
-				if (!part1.CanConnectTo(direction))
-				{
-					return false;
-				}
-				if (!part2.CanConnectTo(BasePart.InverseDirection(direction)))
-				{
-					return false;
-				}
-				if (part2.m_jointConnectionType != BasePart.JointConnectionType.None && (part2.m_jointConnectionType == BasePart.JointConnectionType.Source || part1.m_jointConnectionType == BasePart.JointConnectionType.Source))
-				{
-					return true;
-				}
-				if ((direction == BasePart.Direction.Down || direction == BasePart.Direction.Up) && (part1.Id == PartIds.Wings || part1.Id == PartIds.MetalWing) && (part2.Id == PartIds.Wings || part2.Id == PartIds.MetalWing))
-				{
-					return true;
-				}
-			}
-			return false;
-		}
+		public bool CanConnectTo(BasePart part1, BasePart part2, BasePart.Direction direction) => m_grid.CanConnectTo(part1, part2, direction);
 
-		public bool CanConnectTo(BasePart part, BasePart.JointConnectionDirection direction)
-		{
-			if (direction == BasePart.JointConnectionDirection.Any)
-			{
-				return true;
-			}
-			if (direction == BasePart.JointConnectionDirection.LeftAndRight)
-			{
-				return CanConnectTo(part, BasePart.Direction.Left) || CanConnectTo(part, BasePart.Direction.Right);
-			}
-			if (direction == BasePart.JointConnectionDirection.UpAndDown)
-			{
-				return CanConnectTo(part, BasePart.Direction.Up) || CanConnectTo(part, BasePart.Direction.Down);
-			}
-			return CanConnectTo(part, BasePart.ConvertDirection(direction));
-		}
+		public bool CanConnectTo(BasePart part, BasePart.JointConnectionDirection direction) => m_grid.CanConnectTo(part, direction);
 
-		public bool CanConnectTo(BasePart part, BasePart.Direction direction)
-		{
-			int coordX = part.m_coordX;
-			int coordY = part.m_coordY;
-			switch (direction)
-			{
-				case BasePart.Direction.Right:
-					{
-						BasePart rightNeighbour = FindPartAt(coordX + 1, coordY);
-						return CanConnectTo(part, rightNeighbour, direction);
-					}
-				case BasePart.Direction.Up:
-					{
-						BasePart upperNeighbour = FindPartAt(coordX, coordY + 1);
-						return CanConnectTo(part, upperNeighbour, direction);
-					}
-				case BasePart.Direction.Left:
-					{
-						BasePart leftNeighbour = FindPartAt(coordX - 1, coordY);
-						return CanConnectTo(part, leftNeighbour, direction);
-					}
-				case BasePart.Direction.Down:
-					{
-						BasePart lowerNeighbour = FindPartAt(coordX, coordY - 1);
-						return CanConnectTo(part, lowerNeighbour, direction);
-					}
-				default:
-					return false;
-			}
-		}
+		public bool CanConnectTo(BasePart part, BasePart.Direction direction) => m_grid.CanConnectTo(part, direction);
 
-		public BasePart GetPartAt(BasePart part, BasePart.Direction direction)
-		{
-			int coordX = part.m_coordX;
-			int coordY = part.m_coordY;
-			switch (direction)
-			{
-				case BasePart.Direction.Right:
-					return FindPartAt(coordX + 1, coordY);
-				case BasePart.Direction.Up:
-					return FindPartAt(coordX, coordY + 1);
-				case BasePart.Direction.Left:
-					return FindPartAt(coordX - 1, coordY);
-				case BasePart.Direction.Down:
-					return FindPartAt(coordX, coordY - 1);
-				default:
-					return null;
-			}
-		}
+		public BasePart GetPartAt(BasePart part, BasePart.Direction direction) => m_grid.GetPartAt(part, direction);
 	}
 }

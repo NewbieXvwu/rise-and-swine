@@ -168,10 +168,11 @@ AutoBuildSampleTestSupport.s_currentPlayer	const	A reflection lookup of GameProg
 BalloonSandbagSampleTestSupport.s_enableAutoSave	const	A reflection lookup of GameProgress.EnableAutoSave, which does not change while the domain lives.
 BalloonSandbagSampleTestSupport.s_progressData	const	A reflection lookup of GameProgress.m_data, which does not change while the domain lives.
 BalloonSandbagSampleTestSupport.s_currentPlayer	const	A reflection lookup of GameProgress.m_currentPlayer, which does not change while the domain lives.
-BalloonSandbagSampleTestSupport.s_activateOnePartOfType	const	A reflection lookup of Contraption.ActivateOnePartOfType, which does not change while the domain lives.
+BalloonSandbagSampleTestSupport.s_power	const	A reflection lookup of Contraption.m_power, which does not change while the domain lives.
+BalloonSandbagSampleTestSupport.s_activateOnePartOfType	const	A reflection lookup of ContraptionPower.ActivateOnePartOfType, which does not change while the domain lives.
 BalloonSandbagSampleTestSupport.s_hasOneShotParts	const	A reflection lookup of Contraption.HasOneShotParts, which does not change while the domain lives.
 BalloonSandbagSampleTestSupport.s_hasActiveParts	const	A reflection lookup of Contraption.HasActiveParts, which does not change while the domain lives.
-BalloonSandbagSampleTestSupport.s_oneShotPartAmount	const	A reflection lookup of Contraption.m_oneShotPartAmount, which does not change while the domain lives.
+BalloonSandbagSampleTestSupport.s_oneShotPartAmount	const	A reflection lookup of ContraptionPower.m_oneShotPartAmount, which does not change while the domain lives.
 BalloonSandbagSampleTestSupport.s_balancerJoint	const	A reflection lookup of BalloonBalancer.m_joint, which does not change while the domain lives.
 BalloonSandbagSampleTestSupport.s_balancerCount	const	A reflection lookup of BalloonBalancer.m_balloonCount, which does not change while the domain lives.
 BalloonSandbagSampleTestSupport.s_blueprint	const	The fixed blueprint of the sample contraption, only enumerated.
@@ -223,10 +224,12 @@ ContraptionSampleTestSupport.s_currentPlayer	const	A reflection lookup of GamePr
 ContraptionSampleTestSupport.s_saveNamespaces	const	A reflection lookup of WPFPrefs.SaveNamespaces, which does not change while the domain lives.
 ContraptionSampleTestSupport.s_pig	const	A reflection lookup of Contraption.m_pig, which does not change while the domain lives.
 ContraptionSampleTestSupport.s_cameraTarget	const	A reflection lookup of Contraption.m_cameraTarget, which does not change while the domain lives.
-ContraptionSampleTestSupport.s_jointMap	const	A reflection lookup of Contraption.m_jointMap, which does not change while the domain lives.
-ContraptionSampleTestSupport.s_connectedComponents	const	A reflection lookup of Contraption.m_connectedComponents, which does not change while the domain lives.
-ContraptionSampleTestSupport.s_componentsConnectedByRope	const	A reflection lookup of Contraption.m_componentsConnectedByRope, which does not change while the domain lives.
-ContraptionSampleTestSupport.s_countFields	const	A fixed list of reflection lookups of Contraption's count dictionaries, only enumerated.
+ContraptionSampleTestSupport.s_joints	const	A reflection lookup of Contraption.m_joints, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_jointMap	const	A reflection lookup of ContraptionJoints.m_jointMap, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_connectedComponents	const	A reflection lookup of ContraptionJoints.m_connectedComponents, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_componentsConnectedByRope	const	A reflection lookup of ContraptionJoints.m_componentsConnectedByRope, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_power	const	A reflection lookup of Contraption.m_power, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_countFields	const	A fixed list of reflection lookups of ContraptionPower's count dictionaries, only enumerated.
 ContraptionSampleTestSupport.s_partEnum	const	A reflection lookup of LegacyPartType, which does not change while the domain lives.
 ContraptionSampleTestSupport.s_hasPart	const	A reflection lookup of Contraption.HasPart, which does not change while the domain lives.
 ContraptionSampleTestSupport.s_hasPartOfTier	const	A reflection lookup of Contraption.HasPart, which does not change while the domain lives.

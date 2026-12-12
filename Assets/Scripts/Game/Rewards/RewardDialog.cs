@@ -234,16 +234,16 @@ namespace RiseAndSwine.Rewards
 			string localeKey = string.Empty;
 			if (isBundle)
 			{
-				localeKey = BundleRewardInfo;
+				localeKey = m_bundleRewardInfo;
 			}
 			else
 			{
-				if (!RewardInfos.ContainsKey(prizeType))
+				if (!m_rewardInfos.ContainsKey(prizeType))
 				{
 					infoTxt.text = string.Empty;
 					return;
 				}
-				localeKey = RewardInfos[prizeType];
+				localeKey = m_rewardInfos[prizeType];
 			}
 			UpdateTextMeshLocale(infoTxt, localeKey, (!Singleton<Localizer>.Instance.CurrentLocale.Equals("ja-JP")) ? InfoRowCharacters : JapaneseInfoRowCharacters, string.Empty);
 		}
@@ -596,9 +596,9 @@ namespace RiseAndSwine.Rewards
 			}
 		}
 
-		public readonly string BundleRewardInfo = "IAP_BUNDLES_PAGE_TEXT";
+		private readonly string m_bundleRewardInfo = "IAP_BUNDLES_PAGE_TEXT";
 
-		public readonly Dictionary<PrizeType, string> RewardInfos = new Dictionary<PrizeType, string>
+		private readonly Dictionary<PrizeType, string> m_rewardInfos = new Dictionary<PrizeType, string>
 		{
 			{
 				PrizeType.SuperGlue,

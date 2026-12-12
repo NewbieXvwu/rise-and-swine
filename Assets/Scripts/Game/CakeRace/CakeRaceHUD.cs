@@ -120,13 +120,13 @@ namespace RiseAndSwine.CakeRace
 			}
 			m_cakeRaceMode.OpponentScore = 0;
 			m_raceMeters[1].SetScoreLabel(string.Format("{0:n0}", m_cakeRaceMode.OpponentScore));
-			bool[] collected = new bool[CakeRaceMode.OpponentReplay.GetCollectedCakeCount()];
+			bool[] collected = new bool[CakeRaceMode.OpponentReplay.CollectedCakeCount];
 			for (int i = 0; i < collected.Length; i++)
 			{
 				collected[i] = false;
 			}
 			int collectedCount = 0;
-			while (collectedCount < CakeRaceMode.OpponentReplay.GetCollectedCakeCount())
+			while (collectedCount < CakeRaceMode.OpponentReplay.CollectedCakeCount)
 			{
 				yield return null;
 				for (int j = 0; j < collected.Length; j++)

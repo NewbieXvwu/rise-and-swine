@@ -60,16 +60,20 @@ namespace RiseAndSwine.TestSupport
 		private static readonly FieldInfo s_progressData = typeof(GameProgress).GetField("m_data", PrivateStatic);
 		private static readonly FieldInfo s_currentPlayer = typeof(GameProgress).GetField("m_currentPlayer", PrivateStatic);
 
-		// The part argument is the enum before I2-5b and a ResourceId after it;
+		// ActivateOnePartOfType and the one-shot counts live in the
+		// ContraptionPower that Contraption.m_power holds; the method takes the
+		// contraption after the part and reads its parts and pig itself. The
+		// part argument is the enum before I2-5b and a ResourceId after it;
 		// PartArgument passes either.
-		private static readonly MethodInfo s_activateOnePartOfType = typeof(Contraption).GetMethod("ActivateOnePartOfType", PrivateInstance);
+		private static readonly FieldInfo s_power = typeof(Contraption).GetField("m_power", PrivateInstance);
+		private static readonly MethodInfo s_activateOnePartOfType = typeof(ContraptionPower).GetMethod("ActivateOnePartOfType", PrivateInstance);
 
 		// What the gadget buttons read: the one-shot counts by direction that
 		// balloons and sandbags add in Initialize and remove when they pop or
 		// drop, keyed like the part argument above.
 		private static readonly MethodInfo s_hasOneShotParts = typeof(Contraption).GetMethod("HasOneShotParts", BindingFlags.Instance | BindingFlags.Public);
 		private static readonly MethodInfo s_hasActiveParts = typeof(Contraption).GetMethod("HasActiveParts", BindingFlags.Instance | BindingFlags.Public);
-		private static readonly FieldInfo s_oneShotPartAmount = typeof(Contraption).GetField("m_oneShotPartAmount", PrivateInstance);
+		private static readonly FieldInfo s_oneShotPartAmount = typeof(ContraptionPower).GetField("m_oneShotPartAmount", PrivateInstance);
 		private static readonly FieldInfo s_balancerJoint = typeof(BalloonBalancer).GetField("m_joint", PrivateInstance);
 		private static readonly FieldInfo s_balancerCount = typeof(BalloonBalancer).GetField("m_balloonCount", PrivateInstance);
 
@@ -143,12 +147,13 @@ namespace RiseAndSwine.TestSupport
 		{
 			Require(s_enableAutoSave != null && s_progressData != null && s_currentPlayer != null,
 				"GameProgress.EnableAutoSave, m_data or m_currentPlayer was not found; the sample restores them");
-			Require(s_activateOnePartOfType != null && s_activateOnePartOfType.GetParameters().Length == 1,
-				"Contraption.ActivateOnePartOfType(part) was not found; update its lookup in BalloonSandbagSampleTestSupport");
+			Require(s_power != null && s_activateOnePartOfType != null
+				&& s_activateOnePartOfType.GetParameters().Skip(1).Select(parameter => parameter.ParameterType).SequenceEqual(new[] { typeof(Contraption) }),
+				"Contraption.m_power or ContraptionPower.ActivateOnePartOfType(part, contraption) was not found; update their lookups in BalloonSandbagSampleTestSupport");
 			Require(s_balancerJoint != null && s_balancerCount != null,
 				"BalloonBalancer.m_joint or m_balloonCount was not found; the sample reads them");
 			Require(s_hasOneShotParts != null && s_hasActiveParts != null && s_oneShotPartAmount != null,
-				"Contraption.HasOneShotParts, HasActiveParts or m_oneShotPartAmount was not found; update their lookups in BalloonSandbagSampleTestSupport");
+				"Contraption.HasOneShotParts, HasActiveParts or ContraptionPower.m_oneShotPartAmount was not found; update their lookups in BalloonSandbagSampleTestSupport");
 			End();
 			Finished = false;
 			Failure = null;
@@ -230,6 +235,12 @@ namespace RiseAndSwine.TestSupport
 			throw new InvalidOperationException(id + " is not in LegacyPartIds");
 		}
 
+		// What Contraption's ActivatePartType does for a balloon or a sandbag.
+		private static void ActivateOnePartOfType(Contraption running, ResourceId id)
+		{
+			s_activateOnePartOfType.Invoke(s_power.GetValue(running), new object[] { PartArgument(id), running });
+		}
+
 		private static object PartArgument(ResourceId id)
 		{
 			return PartArgument(s_activateOnePartOfType.GetParameters()[0].ParameterType, id);
@@ -250,7 +261,7 @@ namespace RiseAndSwine.TestSupport
 		private static void AppendOneShotParts(StringBuilder sample, Contraption running, string stage)
 		{
 			sample.Append("# one-shot parts ").Append(stage).Append(": part, count by direction, HasOneShotParts, HasActiveParts\n");
-			var amounts = (IDictionary)s_oneShotPartAmount.GetValue(running);
+			var amounts = (IDictionary)s_oneShotPartAmount.GetValue(s_power.GetValue(running));
 			Type keyType = s_oneShotPartAmount.FieldType.GetGenericArguments()[0];
 			Type partParameter = s_hasOneShotParts.GetParameters()[0].ParameterType;
 			var directions = (BasePart.Direction[])Enum.GetValues(typeof(BasePart.Direction));
@@ -398,7 +409,7 @@ namespace RiseAndSwine.TestSupport
 				for (int activation = 0; activation < MaxActivations; activation++)
 				{
 					var before = new List<BasePart>(running.Parts);
-					s_activateOnePartOfType.Invoke(running, new[] { PartArgument(PartIds.Balloon) });
+					ActivateOnePartOfType(running, PartIds.Balloon);
 					BasePart[] popped = before.Where(part => !running.Parts.Contains(part)).ToArray();
 					Require(popped.Length <= 1, $"One activation removed {popped.Length} parts.");
 					if (popped.Length == 0)
@@ -414,7 +425,7 @@ namespace RiseAndSwine.TestSupport
 				for (int activation = 0; activation < MaxActivations; activation++)
 				{
 					Sandbag[] attached = running.Parts.OfType<Sandbag>().Where(sandbag => sandbag.IsAttached()).ToArray();
-					s_activateOnePartOfType.Invoke(running, new[] { PartArgument(PartIds.Sandbag) });
+					ActivateOnePartOfType(running, PartIds.Sandbag);
 					Sandbag[] dropped = attached.Where(sandbag => !sandbag.IsAttached()).ToArray();
 					Require(dropped.Length <= 1, $"One activation dropped {dropped.Length} sandbags.");
 					if (dropped.Length == 0)

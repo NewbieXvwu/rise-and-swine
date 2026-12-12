@@ -1,12 +1,15 @@
 using RiseAndSwine.Messages;
 
-#if UNITY_EDITOR
-/// <summary>A receiver without a parameter, like TextMeshSpriteIcons.TextUpdated().</summary>
-public class MessageProbeNoArgument : MessageProbeBase, ITextUpdatedReceiver
+namespace RiseAndSwine.MessageTests
 {
-	public void TextUpdated()
+#if UNITY_EDITOR
+	/// <summary>A receiver without a parameter, like TextMeshSpriteIcons.TextUpdated().</summary>
+	public class MessageProbeNoArgument : MessageProbeBase, ITextUpdatedReceiver
 	{
-		Record(label);
+		public void TextUpdated()
+		{
+			Record(label);
+		}
 	}
-}
 #endif
+}

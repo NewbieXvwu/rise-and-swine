@@ -41,7 +41,7 @@ namespace RiseAndSwine.CakeRace
 			int cupOffset = -1;
 			if (!CakeRaceMenu.IsTutorial)
 			{
-				cupOffset = CakeRaceMenu.GetCurrentLeaderboardCup() - PlayFabLeaderboard.Leaderboard.CakeRaceCupF;
+				cupOffset = CakeRaceMenu.CurrentLeaderboardCup - PlayFabLeaderboard.Leaderboard.CakeRaceCupF;
 			}
 			for (int i = 0; i < cupIcons.Length; i++)
 			{
@@ -49,22 +49,25 @@ namespace RiseAndSwine.CakeRace
 			}
 		}
 
-		public static int GetCupIndexFromPlayerLevel()
+		public static int CupIndexFromPlayerLevel
 		{
-			int lowestCup = (int)PlayFabLeaderboard.LowestCup();
-			int level = Singleton<PlayerProgress>.Instance.Level;
-			if (Singleton<PlayerProgress>.IsInstantiated())
+			get
 			{
-				for (int i = (int)PlayFabLeaderboard.HighestCup(); i >= (int)PlayFabLeaderboard.LowestCup(); i--)
+				int lowestCup = (int)PlayFabLeaderboard.LowestCup();
+				int level = Singleton<PlayerProgress>.Instance.Level;
+				if (Singleton<PlayerProgress>.IsInstantiated())
 				{
-					string cupRequirementKey = i.ToString();
-					if (Singleton<GameConfigurationManager>.Instance.HasValue("cake_race_cup_requirements", cupRequirementKey) && level >= Singleton<GameConfigurationManager>.Instance.GetValue<int>("cake_race_cup_requirements", cupRequirementKey))
+					for (int i = (int)PlayFabLeaderboard.HighestCup(); i >= (int)PlayFabLeaderboard.LowestCup(); i--)
 					{
-						return i;
+						string cupRequirementKey = i.ToString();
+						if (Singleton<GameConfigurationManager>.Instance.HasValue("cake_race_cup_requirements", cupRequirementKey) && level >= Singleton<GameConfigurationManager>.Instance.GetValue<int>("cake_race_cup_requirements", cupRequirementKey))
+						{
+							return i;
+						}
 					}
 				}
+				return (int)PlayFabLeaderboard.LowestCup();
 			}
-			return (int)PlayFabLeaderboard.LowestCup();
 		}
 
 		// The tally is recorded under the local calendar week, so a week is complete
@@ -359,9 +362,6 @@ namespace RiseAndSwine.CakeRace
 			return crateType;
 		}
 
-		public static PlayFabLeaderboard.Leaderboard GetCurrentLeaderboardCup()
-		{
-			return (PlayFabLeaderboard.Leaderboard)GameProgress.GetInt(ProgressKeys.CakeRaceCurrentCup, (int)PlayFabLeaderboard.LowestCup(), GameProgress.Location.Local, null);
-		}
+		public static PlayFabLeaderboard.Leaderboard CurrentLeaderboardCup => (PlayFabLeaderboard.Leaderboard)GameProgress.GetInt(ProgressKeys.CakeRaceCurrentCup, (int)PlayFabLeaderboard.LowestCup(), GameProgress.Location.Local, null);
 	}
 }
