@@ -184,3 +184,6 @@ c0c48f3a5b272c70b54df7c795461359129cfa1a
 
 # Turn the Presentation, CakeRace and Localization queries and public fields into properties and private serialized fields (H5 4d)
 7e98171f980fffe57e046e7e7db17d8757d71bc0
+
+# Turn the DessertSelector public fields into private serialized fields and its query into a property (H5 4d)
+b09c1627ff4c37d4240730daf3cb53f511ed09f3
