@@ -627,6 +627,9 @@ internal static class MoveSelfTest
 			Check("a lookup the plan lists that names nothing moved is refused",
 				Compare(Base, Head, Edit(Plan, "\"owner\": \"N.Owner\",", "\"owner\": \"N.Owner\", \"lookups\": [ { \"method\": \"N.Owner::Stay\", \"string\": \"m_count\" } ],")),
 				accepted: false, reason: "names no moved member there");
+			Check("a lookup the plan lists for a method neither build has is refused",
+				Compare(Base, Head, Edit(Plan, "\"owner\": \"N.Owner\",", "\"owner\": \"N.Owner\", \"lookups\": [ { \"method\": \"N.Owner::Gone\", \"string\": \"m_count\" } ],")),
+				accepted: false, reason: "lookup N.Owner::Gone names no method in base or head");
 			Check("a [Serializable] helper held by a field Unity serializes is refused",
 				Compare("namespace UnityEngine { public class Object { } } "
 					+ "namespace U { public class Owner : UnityEngine.Object { private int m_hits; public void Hit() { m_hits++; } } }",
