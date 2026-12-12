@@ -72,12 +72,9 @@ namespace RiseAndSwine.Online
 			}
 		}
 
-		public static bool IsProductionBuild()
-		{
-			// The fork only ships the production PlayFab backend. The Skynest
-			// build switch that used to choose between production and dev is gone.
-			return true;
-		}
+		// The fork only ships the production PlayFab backend. The Skynest
+		// build switch that used to choose between production and dev is gone.
+		public static bool IsProductionBuild => true;
 
 		private void LoginAuto()
 		{

@@ -57,20 +57,23 @@ namespace RiseAndSwine.Localization
 			return LocaleToIndex(locale) != null;
 		}
 
-		public string GetDefaultSprite()
+		public string DefaultSprite
 		{
-			if (m_defaultSprite == null)
+			get
 			{
-				return gameObject.GetComponent<Sprite>().Id;
+				if (m_defaultSprite == null)
+				{
+					return gameObject.GetComponent<Sprite>().Id;
+				}
+				return m_defaultSprite;
 			}
-			return m_defaultSprite;
 		}
 
 		public string GetSprite(string locale)
 		{
 			if (locale == "en-EN")
 			{
-				return GetDefaultSprite();
+				return DefaultSprite;
 			}
 			int? entryIndex = LocaleToIndex(locale);
 			if (entryIndex != null)

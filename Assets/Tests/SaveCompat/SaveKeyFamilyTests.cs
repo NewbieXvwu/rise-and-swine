@@ -190,7 +190,7 @@ namespace RiseAndSwine.SaveCompatTests
 					})));
 				}
 			}
-			// CakeRaceMode.GetCurrentSeasonID.
+			// CakeRaceMode.CurrentSeasonID.
 			foreach (int week in s_numbers)
 			{
 				foreach (int year in s_numbers)

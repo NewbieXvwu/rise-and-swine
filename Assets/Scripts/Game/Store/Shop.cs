@@ -691,24 +691,32 @@ namespace RiseAndSwine.Store
 			yield break;
 		}
 
-		public GameObject m_SelectionBack;
+		[SerializeField]
+		private GameObject m_SelectionBack;
 
-		public GameObject m_BestValueRibbon;
+		[SerializeField]
+		private GameObject m_BestValueRibbon;
 
-		public GameObject m_MostPopularRibbon;
+		[SerializeField]
+		private GameObject m_MostPopularRibbon;
 
-		public GameObject m_ShopItems;
+		[SerializeField]
+		private GameObject m_ShopItems;
 
-		public GameObject m_ShopToolBar;
+		[SerializeField]
+		private GameObject m_ShopToolBar;
 
-		public GameObject m_scrollPivot;
-
-
-
-		public GameObject m_purchasedIndicator;
+		[SerializeField]
+		private GameObject m_scrollPivot;
 
 
-		public GameObject m_LockOverlay;
+
+		[SerializeField]
+		private GameObject m_purchasedIndicator;
+
+
+		[SerializeField]
+		private GameObject m_LockOverlay;
 
 
 		private ShopRibbon[] m_ribbons;

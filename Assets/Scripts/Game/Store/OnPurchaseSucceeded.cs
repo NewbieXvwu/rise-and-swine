@@ -30,16 +30,19 @@ namespace RiseAndSwine.Store
 					m_particles.transform.position = transform.position;
 					m_particles.Play();
 					Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinPurchase);
-					if (buildMenu != null)
+					if (m_buildMenu != null)
 					{
-						buildMenu.RefreshPowerUpCounts();
+						m_buildMenu.RefreshPowerUpCounts();
 					}
 					break;
 				}
 			}
 		}
 
-		public InGameBuildMenu buildMenu;
+		[FormerlySerializedAs("buildMenu")]
+		[SerializeField]
+		private InGameBuildMenu m_buildMenu;
+		public InGameBuildMenu BuildMenu { get => m_buildMenu; set => m_buildMenu = value; }
 
 		[FormerlySerializedAs("items")]
 		[SerializeField]

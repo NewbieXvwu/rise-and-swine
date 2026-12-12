@@ -1,0 +1,21 @@
+[
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.CloudGenerator.m_cloudSet", "new": "CloudSet", "becomes": "property" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.CloudGenerator.m_maxClouds", "new": "MaxClouds", "becomes": "property" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.CloudGenerator.m_cloudVelocity", "new": "CloudVelocity", "becomes": "property" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.CloudGenerator.m_cloudLimits", "new": "CloudLimits", "becomes": "property" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.CloudGenerator.m_farPlane", "new": "FarPlane", "becomes": "property" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.CloudGenerator.m_height", "new": "Height", "becomes": "property" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.CloudGenerator.useCustomParallax", "new": "UseCustomParallax", "becomes": "property", "field": "m_useCustomParallax", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.CloudMover.m_velocity", "new": "Velocity", "becomes": "property" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.CloudMover.m_limits", "new": "Limits", "becomes": "property" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.LightManager.EnabledLightPositions", "new": "EnabledLightPositions", "becomes": "property", "field": "s_enabledLightPositions" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.RenderQueue.renderQueue", "new": "Queue", "becomes": "property", "field": "m_renderQueue", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Presentation.RenderQueue.setNow", "new": "SetNow", "becomes": "property", "field": "m_setNow", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "M:RiseAndSwine.CakeRace.CakeRaceMenu.GetCurrentLeaderboardCup", "new": "CurrentLeaderboardCup", "becomes": "getter" },
+  { "assembly": "Assembly-CSharp", "member": "M:RiseAndSwine.CakeRace.CakeRaceMenu.GetCupIndexFromPlayerLevel", "new": "CupIndexFromPlayerLevel", "becomes": "getter" },
+  { "assembly": "Assembly-CSharp", "member": "M:RiseAndSwine.CakeRace.CakeRaceMode.GetCurrentSeasonID", "new": "CurrentSeasonID", "becomes": "getter" },
+  { "assembly": "Assembly-CSharp", "member": "M:RiseAndSwine.CakeRace.CakeRaceReplay.GetCollectedCakeCount", "new": "CollectedCakeCount", "becomes": "getter" },
+  { "assembly": "Assembly-CSharp", "member": "M:RiseAndSwine.CakeRace.CakeRaceReplay.GetAllCakeCollectedTimes", "new": "AllCakeCollectedTimes", "becomes": "getter" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Localization.Localizer.allowedLocales", "new": "m_allowedLocales", "becomes": "private", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "M:RiseAndSwine.Localization.SpriteLocalizer.GetDefaultSprite", "new": "DefaultSprite", "becomes": "getter" }
+]

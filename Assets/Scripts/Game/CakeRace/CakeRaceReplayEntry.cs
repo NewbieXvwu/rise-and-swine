@@ -77,7 +77,7 @@ namespace RiseAndSwine.CakeRace
 				return;
 			}
 			int score = CakeRaceReplay.TotalScore(replay);
-			int collectedCakeCount = replay.GetCollectedCakeCount();
+			int collectedCakeCount = replay.CollectedCakeCount;
 			if (replay.GetCakeCollectTime(-1) >= 0)
 			{
 				collectedCakeCount--;

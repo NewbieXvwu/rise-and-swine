@@ -169,6 +169,8 @@ d6ec63e69c1ed415186c8106f7b088674fd693c6
 # Drop the same-type qualifiers in the files no open pull request changes (H5 1a, second pass)
 afb123bf77eaf36363961796dd4df49fbe7bf843
 
+# Turn the Store, Rewards and Online queries and public fields into properties and private serialized fields (H5 4d)
+c0c48f3a5b272c70b54df7c795461359129cfa1a
 # Turn the Ui queries and public fields into properties and private serialized fields (H5 4d)
 04aa845e41dfc35ed987a28902290009bac85864
 # Move BasePart.PartType to the top-level enum LegacyPartType (I2-6)
@@ -177,3 +179,6 @@ afb123bf77eaf36363961796dd4df49fbe7bf843
 084127ea0e7b423a8cd4ffbe3227efad679d9cea
 # Rename four methods to PascalCase (H3)
 316942ee1b2e40815983361c4d61a777e51eca64
+
+# Turn the Presentation, CakeRace and Localization queries and public fields into properties and private serialized fields (H5 4d)
+7e98171f980fffe57e046e7e7db17d8757d71bc0

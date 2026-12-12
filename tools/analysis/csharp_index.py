@@ -147,6 +147,7 @@ class TypeDeclaration:
     body_end: int = 0
     parent: Optional[str] = None
     namespace: str = ""
+    partial: bool = False
     methods: List[Method] = field(default_factory=list)
 
 
@@ -441,10 +442,26 @@ def _statement_has(tokens: Sequence[Token], values: Iterable[str]) -> bool:
     return any(token.text in wanted for token in tokens)
 
 
+def _modifiers_before(tokens: Sequence[Token], index: int) -> set:
+    """The identifiers on the declaration line before token index.
+
+    Scanning stops at the end of the previous declaration or at a closing
+    attribute bracket, so a `partial` keyword belongs to the type that
+    follows it, not to one declared earlier.
+    """
+    modifiers = set()
+    i = index - 1
+    while i >= 0 and tokens[i].text not in (";", "{", "}", "]", "["):
+        if tokens[i].kind == "id":
+            modifiers.add(tokens[i].text)
+        i -= 1
+    return modifiers
+
+
 class CodeIndex:
     """Types, base lists, public methods and token ranges for game scripts."""
 
-    def __init__(self, root: str, files: Iterable[str]):
+    def __init__(self, root: str, files: Iterable[str], methods: bool = True):
         self.root = root
         self.files: List[str] = sorted(files)
         self.sources: Dict[str, Tokenized] = {}
@@ -462,8 +479,9 @@ class CodeIndex:
             self.sources[path] = tokenized
             self._collect_types(path, tokenized)
         self._resolve_parents()
-        for declaration in self.types:
-            declaration.methods = self._collect_methods(declaration)
+        if methods:
+            for declaration in self.types:
+                declaration.methods = self._collect_methods(declaration)
         for declaration in self.types:
             self.by_full.setdefault(declaration.full, declaration)
             self.by_simple.setdefault(declaration.simple, []).append(declaration)
@@ -548,6 +566,7 @@ class CodeIndex:
                     body_start=i,
                     body_end=close,
                     namespace=namespace,
+                    partial="partial" in _modifiers_before(tokens, index),
                 )
                 self.types.append(declaration)
                 index = i + 1
@@ -597,6 +616,40 @@ class CodeIndex:
             declaration.full = full_name(declaration)
             parent = parents.get(id(declaration))
             declaration.parent = parent.full if parent is not None else None
+
+    def partial_groups(self) -> Dict[str, List[str]]:
+        """Each file whose type is split across files, with its group's files.
+
+        Files that share any partial type are one group (a file with parts of
+        two types joins both groups), as in the name checker's PartialGroups.
+        Only groups with more than one file are returned.
+        """
+        parent: Dict[str, str] = {}
+
+        def find(file: str) -> str:
+            while parent[file] != file:
+                parent[file] = parent[parent[file]]
+                file = parent[file]
+            return file
+
+        owners: Dict[str, str] = {}
+        for declaration in self.types:
+            if not declaration.partial:
+                continue
+            parent.setdefault(declaration.path, declaration.path)
+            owner = owners.setdefault(declaration.full, declaration.path)
+            if owner != declaration.path:
+                parent[find(owner)] = find(declaration.path)
+
+        groups: Dict[str, List[str]] = {}
+        for file in parent:
+            groups.setdefault(find(file), []).append(file)
+        return {
+            file: sorted(members)
+            for members in groups.values()
+            if len(members) > 1
+            for file in members
+        }
 
     def _collect_methods(self, declaration: TypeDeclaration) -> List[Method]:
         tokenized = self.sources.get(declaration.path)
