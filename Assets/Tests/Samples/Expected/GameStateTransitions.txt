@@ -4,3 +4,18 @@
 # behaviour is meant, and say in the pull request which test made it.
 # python3 -I tools/check.py checks that every line is within the static upper
 # bound of docs/architecture/game-states.md.
+BaseGameMode AutoBuilding Building Building
+BaseGameMode Building CustomizingPart CustomizingPart
+BaseGameMode Building MechanicGiftScreen MechanicGiftScreen
+BaseGameMode Building Running Running
+BaseGameMode Building TutorialBook TutorialBook
+BaseGameMode Building Undefined Undefined
+BaseGameMode Completed Undefined Undefined
+BaseGameMode CustomizingPart Building Building
+BaseGameMode Preview PreviewMoving PreviewMoving
+BaseGameMode PreviewMoving Building Building
+BaseGameMode PreviewMoving ShowingUnlockedParts ShowingUnlockedParts
+BaseGameMode Running Completed Completed
+BaseGameMode ShowingUnlockedParts Building Building
+BaseGameMode TutorialBook Undefined Undefined
+BaseGameMode Undefined Preview Preview
