@@ -35,6 +35,7 @@ import unittest
 
 DIRECTORY = os.path.dirname(os.path.abspath(__file__))
 CHECK = os.path.join(DIRECTORY, "local-unity-check.sh")
+HELPER = os.path.join(DIRECTORY, "local-unity-check-worktree.sh")
 sys.path.insert(0, DIRECTORY)
 
 import test_reload_flake  # noqa: E402  (the log pieces of 12-11)
@@ -751,10 +752,28 @@ class EditorExitTests(unittest.TestCase):
             self.assertLess(time.monotonic(), deadline, "the holder never took the lock")
             time.sleep(0.05)
 
-    def shortcut(self, *prs):
-        result = subprocess.run(["bash", CHECK, "--shortcut-only", *prs, self.project], env=self.env,
+    def shortcut(self, *prs, **extra):
+        result = subprocess.run(["bash", CHECK, "--shortcut-only", *prs, self.project], env=dict(self.env, **extra),
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60)
         return result.returncode, result.stdout.strip().splitlines()
+
+    def merge_tree(self, base, head):
+        """The tree of merging head into base, in memory."""
+        return subprocess.run(["git", "-C", self.project, "merge-tree", "--write-tree", "--no-messages", base, head],
+                              env=self.env, check=True, capture_output=True, text=True).stdout.splitlines()[0]
+
+    def batch_tree(self, base, *heads):
+        """The tree of merging the heads into base as the check's batch does."""
+        script = f'source "{HELPER}"; project="{self.project}"; batch_merge_tree {base} {" ".join(heads)}'
+        return subprocess.run(["bash", "-c", script], env=self.env, check=True, capture_output=True,
+                              text=True).stdout.strip()
+
+    def read_tested_line(self, path):
+        """The fields of the one TESTED line in path, as a dict."""
+        with open(path, encoding="utf-8") as f:
+            lines = [line for line in f.read().splitlines() if line.startswith("TESTED ")]
+        self.assertEqual(len(lines), 1, lines)
+        return dict(field.split("=", 1) for field in lines[0].split()[1:])
 
     def posted(self):
         """(head, state, description) of every status posted."""
@@ -807,7 +826,7 @@ class EditorExitTests(unittest.TestCase):
     def test_shortcut_only_answers_from_a_tree_that_passed(self):
         # A passing check of PR 7 records its merge with main; the same
         # merge needs no Unity again, alone or with a member that needs none.
-        code, lines = self.check()
+        code, lines = self.check(FAKE_REPLAY="1")
         self.assertEqual(code, 0, "\n".join(lines))
         head = self.env["FAKE_HEAD"]
         os.remove(os.path.join(self.root, "requests.txt"))
@@ -840,6 +859,153 @@ class EditorExitTests(unittest.TestCase):
         self.assertEqual(code, 10, "\n".join(lines))
         self.assertEqual(lines[-1], "needs Unity: 7")
         self.assertEqual(len(self.posted()), posted)
+
+    # R1: every kind of pass writes one TESTED line to the file run-check.sh
+    # names in LOCAL_UNITY_CHECK_RESULT; a failure writes none.
+
+    def test_a_full_pass_writes_one_tested_line_for_its_tree_and_member(self):
+        result = os.path.join(self.root, "tested-full.txt")
+        head = self.env["FAKE_HEAD"]
+        code, lines = self.check(LOCAL_UNITY_CHECK_RESULT=result, FAKE_REPLAY="1")
+        self.assertEqual(code, 0, "\n".join(lines))
+        line = self.read_tested_line(result)
+        self.assertEqual(line["result"], "pass")
+        self.assertEqual(line["tree"], self.merge_tree(self.base, head))
+        self.assertEqual(line["base"], self.base)
+        self.assertRegex(line["key"], "^[0-9a-f]{16}$")
+        self.assertEqual(line["phases"], "editmode,playmode,strict-replay,smoke")
+        self.assertEqual(line["members"], f"7:{head}")
+        self.assert_worktree_back_on_main()
+
+    def test_a_batch_pass_writes_one_tested_line_with_every_member(self):
+        result = os.path.join(self.root, "tested-batch.txt")
+        head = self.env["FAKE_HEAD"]
+        docs = self.pull_request(8, {"docs/a.md": "a\n"})
+        code, lines = self.check_args("7", "8", LOCAL_UNITY_CHECK_RESULT=result, FAKE_REPLAY="1")
+        self.assertEqual(code, 0, "\n".join(lines))
+        line = self.read_tested_line(result)
+        self.assertEqual(line["tree"], self.batch_tree(self.base, head, docs))
+        self.assertEqual(line["base"], self.base)
+        self.assertEqual(line["phases"], "editmode,playmode,strict-replay,smoke")
+        self.assertEqual(line["members"], f"7:{head},8:{docs}")
+        # Only the merge that entered the tree is listed, in its order.
+        self.assertNotIn("main:", line["members"])
+        self.assert_worktree_back_on_main()
+
+    def test_a_main_check_writes_its_tree_and_no_members(self):
+        result = os.path.join(self.root, "tested-main.txt")
+        code, lines = self.check_args("main", LOCAL_UNITY_CHECK_RESULT=result, FAKE_REPLAY="1")
+        self.assertEqual(code, 0, "\n".join(lines))
+        line = self.read_tested_line(result)
+        self.assertEqual(line["tree"], self.git(self.project, "rev-parse", f"{self.base}^{{tree}}"))
+        self.assertEqual(line["base"], self.base)
+        self.assertEqual(line["phases"], "editmode,playmode,strict-replay,smoke")
+        self.assertEqual(line["members"], "")
+
+    def test_a_failure_writes_no_tested_line(self):
+        result = os.path.join(self.root, "tested-failure.txt")
+        code, lines = self.check(LOCAL_UNITY_CHECK_RESULT=result, FAKE_COMPILE_ERROR="1")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertFalse(os.path.exists(result), "a failure wrote a TESTED line")
+
+    def test_the_second_worktrees_half_writes_no_tested_line(self):
+        # The half inherits LOCAL_UNITY_CHECK_RESULT from this run; only the
+        # run that posts the statuses writes the line (the note's R1).
+        self.second_worktree()
+        result = os.path.join(self.root, "tested-partner.txt")
+        head = self.env["FAKE_HEAD"]
+        code, lines = self.check(LOCAL_UNITY_CHECK_RESULT=result)
+        self.assertEqual(code, 0, "\n".join(lines))
+        line = self.read_tested_line(result)
+        self.assertEqual(line["members"], f"7:{head}")
+        self.assertEqual(line["tree"], self.merge_tree(self.base, head))
+
+    def test_a_same_files_shortcut_writes_the_phases_its_record_covered(self):
+        # A passing check of PR 7 records its merge with main; the same merge
+        # is answered from that record, and its TESTED line carries the tree
+        # and phases that stood in for the run.
+        head = self.env["FAKE_HEAD"]
+        first = os.path.join(self.root, "tested-first.txt")
+        code, lines = self.check(LOCAL_UNITY_CHECK_RESULT=first, FAKE_REPLAY="1")
+        self.assertEqual(code, 0, "\n".join(lines))
+        recorded = self.read_tested_line(first)
+        os.remove(os.path.join(self.root, "requests.txt")) if os.path.exists(os.path.join(self.root, "requests.txt")) else None
+        second = os.path.join(self.root, "tested-shortcut.txt")
+        code, lines = self.check(LOCAL_UNITY_CHECK_RESULT=second)
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertIn("same files as a check that passed", lines[-1])
+        line = self.read_tested_line(second)
+        self.assertEqual(line["tree"], recorded["tree"])
+        self.assertEqual(line["base"], self.base)
+        self.assertEqual(line["phases"], recorded["phases"])
+        self.assertEqual(line["members"], f"7:{head}")
+        # Only the build target was read: no test ran.
+        requests = []
+        if os.path.exists(os.path.join(self.root, "requests.txt")):
+            with open(os.path.join(self.root, "requests.txt"), encoding="utf-8") as f:
+                requests = f.read().splitlines()
+        self.assertFalse([request for request in requests if request.startswith("command test run")],
+                         "the shortcut ran tests")
+
+    def test_shortcut_only_writes_one_tested_line_for_each_kind_of_pass(self):
+        # A PR that changes no file Unity reads: the pass covers no phase, and
+        # names the tree its merge would make.
+        docs = self.pull_request(8, {"docs/a.md": "a\n"})
+        none = os.path.join(self.root, "tested-none.txt")
+        code, lines = self.shortcut("8", LOCAL_UNITY_CHECK_RESULT=none)
+        self.assertEqual(code, 0, "\n".join(lines))
+        line = self.read_tested_line(none)
+        self.assertEqual(line["tree"], self.merge_tree(self.base, docs))
+        self.assertEqual(line["base"], self.base)
+        self.assertEqual(line["phases"], "none")
+        self.assertEqual(line["members"], f"8:{docs}")
+        self.assert_untouched()
+        # Two members that need no Unity: one pass, named by their batch tree.
+        tools = self.pull_request(11, {"tools/x.txt": "x\n"})
+        both = os.path.join(self.root, "tested-both.txt")
+        code, lines = self.shortcut("8", "11", LOCAL_UNITY_CHECK_RESULT=both)
+        self.assertEqual(code, 0, "\n".join(lines))
+        line = self.read_tested_line(both)
+        self.assertEqual(line["tree"], self.batch_tree(self.base, docs, tools))
+        self.assertEqual(line["phases"], "none")
+        self.assertEqual(line["members"], f"8:{docs},11:{tools}")
+        self.assert_untouched()
+
+    def test_a_batch_is_answered_from_its_tree_without_running_unity_again(self):
+        # R2: after a batch passed, its merged tree is a shortcut of its own,
+        # even though no member's own merge with main is that tree.
+        head = self.env["FAKE_HEAD"]
+        docs = self.pull_request(8, {"docs/a.md": "a\n"})
+        first = os.path.join(self.root, "tested-batch-first.txt")
+        code, lines = self.check_args("7", "8", LOCAL_UNITY_CHECK_RESULT=first, FAKE_REPLAY="1")
+        self.assertEqual(code, 0, "\n".join(lines))
+        recorded = self.read_tested_line(first)
+        self.assertEqual(recorded["tree"], self.batch_tree(self.base, head, docs))
+        os.remove(os.path.join(self.root, "requests.txt")) if os.path.exists(os.path.join(self.root, "requests.txt")) else None
+        self.git(self.project, "checkout", "-q", "--", ".")
+        second = os.path.join(self.root, "tested-batch-second.txt")
+        code, lines = self.shortcut("7", "8", LOCAL_UNITY_CHECK_RESULT=second)
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertIn("same files as a check that passed", "\n".join(lines))
+        line = self.read_tested_line(second)
+        self.assertEqual(line["tree"], recorded["tree"])
+        self.assertEqual(line["phases"], recorded["phases"])
+        self.assertEqual(line["members"], f"7:{head},8:{docs}")
+        self.assertFalse(os.path.exists(os.path.join(self.root, "requests.txt")), "the batch ran Unity again")
+        self.assert_untouched()
+
+    def test_a_pass_without_the_result_variable_writes_no_file(self):
+        result = os.path.join(self.root, "tested-unset.txt")
+        code, lines = self.check()
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertFalse(os.path.exists(result))
+        # This tree lists no physics replay test, so the record covers three
+        # phases, not the four a tree with one covers.
+        with open(os.path.join(self.project, "Logs", "local-unity-check", "passed-trees.txt"), encoding="utf-8") as f:
+            record = f.read()
+        self.assertIn(self.merge_tree(self.base, self.env["FAKE_HEAD"]), record)
+        self.assertIn("phases=editmode,playmode,smoke", record)
+        self.assertNotIn("strict-replay", record)
 
     def test_a_pr_whose_merge_changes_a_file_unity_reads_is_not_skipped(self):
         # GPT-6.2-Astra's review of #504: main moves docs/sample.txt into

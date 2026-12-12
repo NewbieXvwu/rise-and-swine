@@ -72,7 +72,7 @@ Status: proposed
 | 5 | 批次在任何记录之前就离开了 `queue.txt` | 行先通过 `add` 进日志，再由 `take` 取走；被杀后 `take` 没有 `done`，成员回到队首 |
 | 6 | `run-check.sh main` 没打印 `PR main exit` 就退出，被当成失败 | 没有结果行、exit 4、网络错误都是"没结果"：放回队首；同一 head（或同一 main tree）第二次没结果才发 attention（PR 移出，main 记 `mainfail`） |
 | 7 | 合并只信 PR head 上的 `local-unity-tests`，main 变了照样合并 | 不再读这个状态：合并的是按 `TESTED` 的 base 和 head 重建、tree 等于测过的 tree 的提交，租约钉住 base |
-| 8 | 同文件捷径在选测试阶段之前，可能跳过当前 base 需要的重烘或 parity | 队列侧：只有带 `TESTED` 行的通过才能合并（旧脚本、`own` 用旧脚本的 PR 不能），阶段写进日志。**判断本身要改仓库**（见验收 R2），这里没关 |
+| 8 | 同文件捷径在选测试阶段之前，可能跳过当前 base 需要的重烘或 parity | 队列侧：只有带 `TESTED` 行的通过才能合并（旧脚本、`own` 用旧脚本的 PR 不能），阶段写进日志。判断本身已由仓库侧改掉（R2）：先选阶段再查捷径，记录不含所需阶段的 tree 不再走捷径 |
 | 9 | `queue.txt` 去重和改写丢行；`gh pr view` 失败时停放的 PR 被丢掉 | 队列从不改写 `queue.txt`（移开再读）；停放状态在日志里，只在 GitHub 明确回答 MERGED/CLOSED 时移出，没回答就继续停放 |
 | 10 | 批次部分合并，main 停在没测过的 tree 上 | 一次推送整批，要么全到要么不动；有成员停放、等不到仓库检查、head 变了，整批都不推，其余成员回队首重查 |
 | 11 | `front()` 在队列只剩这一行时丢掉 PR | 没有 `front()`；回队首是 `done … front=…` 一行 |
@@ -142,8 +142,8 @@ Status: proposed
 
 安装 v2 之前，仓库要先合入这些（单独的 PR，由另一个提供商的模型审查）：
 
-- **R1** 只补 `TESTED` 结果文件：`local-unity-check.sh` 在每一种通过时把 `TESTED result=pass tree=<T> base=<B> key=… phases=… members=<pr>:<head>,…` 写进 `LOCAL_UNITY_CHECK_RESULT` 指向的文件（临时文件加改名）——完整检查、`main`、同文件捷径（tree 和记录里的阶段）、不改 Unity 文件的跳过（`phases=none`）、`--shortcut-only` 的通过。`T` 是真正合并出来的 tree，`B` 是这一轮读到的 main 提交；成员只列真正进了这个 tree 的 PR 和被测 head。`--part` 的通过不写。`main` 模式已经在 main 上（`tools/ci/local-unity-check.sh`），R1 不补入口。将来再有第二个 Editor 的那一半，它不能写这个文件。
-- **R2**（第 8 条）`passed-trees.txt` 记录阶段；先选阶段再查捷径；只有记录的阶段包含这次要的阶段才用捷径；整批的 tree 也查捷径（否则推送被拒、成员回队首后，同一批要完整重跑）。
+- **R1（已完成）** 每种通过都把一行 `TESTED result=pass tree=<T> base=<B> key=… phases=… members=<pr>:<head>,…` 追加进 `LOCAL_UNITY_CHECK_RESULT` 指向的文件：完整检查、`main`、同文件捷径（tree 和记录里的阶段）、不改 Unity 文件的跳过（`phases=none`）、`--shortcut-only` 的通过；`--part` 与失败不写。实现在 `tools/ci/local-unity-check.sh`（`local-unity-check-result.sh`）。
+- **R2（已完成）** `passed-trees.txt` 记录每次通过覆盖的阶段；先按改动选阶段再查捷径，记录的阶段不含所需阶段（旧记录没有阶段字段，只算覆盖完整检查的阶段）就不走捷径；整批的 tree 也查捷径。
 - **R3**（可选）准备阶段的失败（拿不到锁、重置 Editor、gh、fetch）用单独的退出码，不再只靠队列识别"没有结果行"。
 - 安装时还要等旧的 `merge-h2.sh` 子进程结束（它可能还在合并，会和 v2 的推送撞上）。
 - `CLAUDE.md` 的 "Never push to main" 在安装时加一句收窄的例外：只允许 `~/rs-logs/merge.sh push`，只允许推一个批次，且这个批次的 `TESTED` tree 已有检查通过，并且推送在队列的锁下进行。
@@ -154,7 +154,7 @@ Status: proposed
 - **GitHub 的善后变了。** 合并提交由本机生成（作者是维护者，不是 GitHub），`delete_branch_on_merge` 不再触发，改由 `merge.sh after` 删分支、给堆叠 PR 改 base。这一步失败时，main 是对的，但 PR 可能暂时还是 OPEN、分支还在、堆叠 PR 还指着旧分支（进 attention）。
 - **停下来的情况更多。** 日志写不进、日志行读不懂、重建的 tree 和测过的不一样、main 检查失败，都会停到有人处理为止。按"可用性其次"这是有意的。
 - **合并提交的作者是维护者**（本机 git 配置），不是 GitHub；提交者也是。接受：唯一用户，历史里看得出是队列合并的。
-- **队列不再读 `local-unity-tests` 状态**，手动跑的检查（不经队列）不能让队列合并；需要时把 PR 排进队列，捷径会让它很快通过（R2 之后）。
+- **队列不再读 `local-unity-tests` 状态**，手动跑的检查（不经队列）不能让队列合并；需要时把 PR 排进队列，捷径会让它很快通过（R2 已做）。
 - **一个批次只要有一个成员没准备好就整批不推**，其余成员要重查。R2 之前这是一次完整检查；草稿用 20 分钟的等待（仓库检查跑完）减少这种情况。
-- **还没解决的**：第 8 条的仓库部分（R2）；人手直接推 main 或在 GitHub 网页上合并，队列只能事后查 main，挡不住；读 head 和推送之间几秒的窗口；比 inbox 保留时间（10 分钟）还晚的追加；`own` 检查用的是 PR 自己的脚本，旧脚本没有 `TESTED` 行，这类 PR 要人手合并。
+- **还没解决的**：人手直接推 main 或在 GitHub 网页上合并，队列只能事后查 main，挡不住；读 head 和推送之间几秒的窗口；比 inbox 保留时间（10 分钟）还晚的追加；`own` 检查用的是 PR 自己的脚本，旧脚本没有 `TESTED` 行，这类 PR 要人手合并。
 - 相关笔记：[推测合并列车](../../rejected/process/2026-12-10-speculative-merge-train.md)（被否的方案，其中"一批通过只证明最终 tree""先删行后登记"两条在这里由一次推送和先写日志解决）；[并行测试组](../../implemented/process/2026-12-10-parallel-test-groups.md)（检查内部，与本提案无关，可同时存在）；[本机批量检查](../../implemented/process/2026-12-04-local-unity-check-batch.md)（批次语义不变）。
