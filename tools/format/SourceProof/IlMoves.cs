@@ -70,12 +70,21 @@ namespace SourceProof;
 // moved member (a lookup by name) is refused.
 internal static class IlMoves
 {
-	public sealed record Plan(string Assembly, string Owner, List<Helper> Helpers, List<Lookup> Lookups, List<OwnerField> OwnerFields);
+	public sealed record Plan(string Assembly, string Owner, List<Helper> Helpers, List<Lookup> Lookups, List<OwnerField> OwnerFields)
+	{
+		// Statics moved by the H3g-2 tool plan: a reset method split into one
+		// reset per target, and dead members the head deleted.
+		public List<Reset> Resets { get; init; } = new();
+
+		public List<string> Delete { get; init; } = new();
+	}
 
 	public sealed record Helper(string Type, string Field, string File, List<FieldMove> Fields, List<MethodMove> Methods, List<NestedMove> NestedTypes,
 		List<StaticMove>? Statics = null);
 
-	public sealed record StaticMove(string Kind, string Old, string New, string? Access);
+	public sealed record StaticMove(string Kind, string Old, string New, string? Access, bool EditorOnly = false);
+
+	public sealed record Reset(string Old, List<string> Targets);
 
 	public sealed record FieldMove(string Name, string? Access, bool Readonly, string? Property, bool Setter, string? PropertyAccess);
 
@@ -123,9 +132,15 @@ internal static class IlMoves
 
 	private static Plan LoadPlan(string path)
 	{
-		using var document = JsonDocument.Parse(File.ReadAllText(path));
+		using var document = JsonDocument.Parse(File.ReadAllText(path), new JsonDocumentOptions
+		{
+			CommentHandling = JsonCommentHandling.Skip,
+			AllowTrailingCommas = true,
+		});
 		var root = document.RootElement;
-		Keys(root, "plan", "assembly", "owner", "helpers", "lookups", "ownerFields");
+		// newTypes and moves belong to tools/format/MoveStatics, which reads the
+		// same plan; the proof reads owner, helpers, resets and delete.
+		Keys(root, "plan", "assembly", "owner", "helpers", "lookups", "ownerFields", "newTypes", "moves", "resets", "delete");
 		var helpers = new List<Helper>();
 		foreach (var h in Array(root, "helpers", "plan"))
 		{
@@ -135,12 +150,12 @@ internal static class IlMoves
 				Keys(h, where, "type", "file", "statics");
 				var moves = Array(h, "statics", where).Select(m =>
 				{
-					Keys(m, where, "kind", "old", "new", "access");
+					Keys(m, where, "kind", "old", "new", "access", "editorOnly");
 					var kind = Text(m, "kind", where);
 					var access = AccessText(m, "access", where);
 					if (kind is not ("field" or "property" or "method") || access is not (null or "private" or "internal" or "public"))
 						throw new ArgumentException($"{where}: unsupported static member kind or access");
-					return new StaticMove(kind, Text(m, "old", where), Text(m, "new", where), access);
+					return new StaticMove(kind, Text(m, "old", where), Text(m, "new", where), access, Flag(m, "editorOnly"));
 				}).ToList();
 				if (moves.Count == 0)
 					throw new ArgumentException($"{where}: no static members");
@@ -190,7 +205,29 @@ internal static class IlMoves
 		}).ToList();
 		if (helpers.Any(h => h.Statics != null) && (helpers.Any(h => h.Statics == null) || ownerFields.Count != 0))
 			throw new ArgumentException("static moves require a separate plan without ownerFields");
-		return new Plan(Text(root, "assembly", "plan"), Text(root, "owner", "plan"), helpers, lookups, ownerFields);
+		var resets = Array(root, "resets", "plan", optional: true).Select(r =>
+		{
+			Keys(r, "plan reset", "old", "targets");
+			var targets = Array(r, "targets", "plan reset").Select(t => t.ValueKind == JsonValueKind.String && t.GetString() is { Length: > 0 } name
+				? name : throw new ArgumentException("plan reset: a target is not a name")).ToList();
+			if (targets.Count == 0)
+				throw new ArgumentException("plan reset: no targets");
+			return new Reset(Text(r, "old", "plan reset"), targets);
+		}).ToList();
+		if (resets.Count > 0 && helpers[0].Statics == null)
+			throw new ArgumentException("plan reset: only a static move plan splits a reset");
+		foreach (var reset in resets)
+			foreach (var target in reset.Targets.Where(t => helpers.All(h => h.Type != t)))
+				throw new ArgumentException($"plan reset: {target} is not a target of the plan");
+		var delete = Array(root, "delete", "plan", optional: true).Select(d => d.ValueKind == JsonValueKind.String && d.GetString() is { Length: > 0 } id
+			? id : throw new ArgumentException("plan delete: a member is not a name")).ToList();
+		if (delete.Count > 0 && helpers[0].Statics == null)
+			throw new ArgumentException("plan delete: only a static move plan deletes members");
+		return new Plan(Text(root, "assembly", "plan"), Text(root, "owner", "plan"), helpers, lookups, ownerFields)
+		{
+			Resets = resets,
+			Delete = delete,
+		};
 	}
 
 	private static void Keys(JsonElement element, string where, params string[] allowed)
@@ -601,6 +638,8 @@ internal static class IlMoves
 		private readonly Dictionary<string, MovedMethod> m_methodsByKey = new(StringComparer.Ordinal);
 		private readonly Dictionary<MethodDefinition, MovedMethod> m_methods = new();
 		private readonly HashSet<string> m_nestedNames = new(StringComparer.Ordinal);
+		private readonly Dictionary<FieldDefinition, string> m_movedFieldTargets = new();
+		private readonly Dictionary<string, string> m_movedFieldNames = new(StringComparer.Ordinal);
 		private readonly HashSet<TypeDefinition> m_movedGenerated = new();
 		private readonly Dictionary<object, object> m_operands = new();
 		private readonly HashSet<string> m_touched = new(StringComparer.Ordinal);
@@ -668,7 +707,8 @@ internal static class IlMoves
 		public bool Normalized(MethodDefinition method)
 		{
 			if (m_plan.Helpers[0].Statics != null)
-				return false;
+				return m_plan.Resets.Any(r => method.Name == r.Old
+					&& (method.DeclaringType.FullName == m_plan.Owner || r.Targets.Contains(method.DeclaringType.FullName)));
 			var top = method.DeclaringType;
 			while (top.DeclaringType != null)
 				top = top.DeclaringType;
@@ -788,9 +828,11 @@ internal static class IlMoves
 					|| !existingProperties.SequenceEqual(target.Properties.Where(existingProperties.Contains)))
 					Problem($"{name}: existing target members changed order");
 			}
+			DeleteMembers();
+			SplitResets();
 			// Check callers after all moves: a private cache and its reader
 			// can move together, but a reader left on the owner loses access.
-			if (privateMembers.Count == 0)
+			if (privateMembers.Count == 0 || m_problems.Count > 0)
 				return;
 			foreach (var caller in m_module.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody))
 			foreach (var instruction in caller.Body.Instructions)
@@ -827,6 +869,34 @@ internal static class IlMoves
 		{
 			var old = move.Old;
 			var name = move.New;
+			if (move.EditorOnly)
+			{
+				// A manager member is compiled only for the Editor. It is missing
+				// from both builds of a player configuration, and from one only
+				// when the two revisions disagree on where it is compiled.
+				bool InBase(TypeDefinition type) => move.Kind switch
+				{
+					"field" => type.Fields.Any(f => f.Name == old),
+					"property" => type.Properties.Any(p => p.Name == old),
+					_ => type.Methods.Any(m => m.Name == old),
+				};
+				bool InHead(TypeDefinition type) => move.Kind switch
+				{
+					"field" => type.Fields.Any(f => f.Name == name),
+					"property" => type.Properties.Any(p => p.Name == name || p.Name == "get_" + name || p.Name == "set_" + name),
+					_ => type.Methods.Any(m => m.Name == name),
+				};
+				var inBase = InBase(owner);
+				var headTarget = m_head.GetType(target.FullName);
+				var inHead = headTarget != null && InHead(headTarget);
+				if (!inBase && !inHead)
+					return;
+				if (inBase != inHead)
+				{
+					Problem($"{owner}::{old}: an Editor-only member is in only one revision");
+					return;
+				}
+			}
 			void Transfer(MethodDefinition method, string newName)
 			{
 				if (!method.IsStatic || method.IsVirtual || method.IsAbstract || method.HasOverrides || method.IsConstructor || !method.HasBody || method.IsSynchronized
@@ -873,6 +943,9 @@ internal static class IlMoves
 				if (move.Access != null)
 					field.Attributes = (field.Attributes & ~FieldAttributes.FieldAccessMask) | FieldAccess(move.Access);
 				target.Fields.Add(field);
+				m_movedFieldTargets[field] = target.FullName;
+				m_movedFieldNames[old] = target.FullName;
+				m_movedFieldNames[name] = target.FullName;
 				if (field.IsPrivate)
 					privateMembers.Add(field);
 			}
@@ -892,6 +965,162 @@ internal static class IlMoves
 			else
 				Problem($"{owner}::{old}: expected a unique static {move.Kind} and an unused target name {target}::{name}");
 		}
+
+		// A member the head deleted with no use left: removed from the base, so
+		// the dumps do not report it as a difference.
+		private void DeleteMembers()
+		{
+			foreach (var id in m_plan.Delete)
+			{
+				var body = id.StartsWith("M:", StringComparison.Ordinal) ? id[2..] : "";
+				var open = body.IndexOf('(');
+				var close = body.LastIndexOf(')');
+				var full = open < 0 || close < open ? "" : body[..open];
+				var dot = full.LastIndexOf('.');
+				if (full.Length == 0 || dot < 0 || full[..dot] != m_plan.Owner)
+				{
+					Problem($"{id}: a deleted member is a method of {m_plan.Owner} named by its documentation ID");
+					continue;
+				}
+				var name = full[(dot + 1)..];
+				var parameters = body[(open + 1)..close];
+				var method = m_owner.Methods.FirstOrDefault(m => m.Name == name && Key(m) == name + "(" + parameters + ")");
+				if (method == null)
+				{
+					Problem($"{id}: not in the base");
+					continue;
+				}
+				if (m_headOwner.Methods.Any(m => m.Name == name && Key(m) == name + "(" + parameters + ")"))
+				{
+					Problem($"{id}: the head still has it");
+					continue;
+				}
+				if (Uses(m_module, method) || Uses(m_head, method))
+				{
+					Problem($"{id}: still used");
+					continue;
+				}
+				m_owner.Methods.Remove(method);
+			}
+		}
+
+		private static bool Uses(ModuleDefinition module, MethodDefinition method)
+		{
+			foreach (var caller in module.GetTypes().SelectMany(t => t.Methods).Where(m => m != method && m.HasBody))
+				foreach (var instruction in caller.Body.Instructions)
+					if (instruction.Operand is MethodReference reference
+						&& (reference.FullName == method.FullName || Resolve(reference) == method))
+						return true;
+			return false;
+		}
+
+		private static MethodDefinition? Resolve(MethodReference reference)
+		{
+			try
+			{
+				return reference.Resolve();
+			}
+			catch (AssemblyResolutionException)
+			{
+				return null;
+			}
+		}
+
+		// MoveStatics splits one [RuntimeInitializeOnLoadMethod] reset into one
+		// reset per target: each gets the null assignments to the fields that
+		// moved there, in their old order, with the old attribute.
+		private void SplitResets()
+		{
+			foreach (var reset in m_plan.Resets)
+			{
+				var ownerMethod = m_owner.Methods.FirstOrDefault(m => m.Name == reset.Old && m.IsStatic && !m.IsConstructor && !m.IsSpecialName);
+				if (ownerMethod == null)
+				{
+					Problem($"{m_plan.Owner}::{reset.Old}: no such static method");
+					continue;
+				}
+				if (!ownerMethod.HasBody || ownerMethod.Body.HasExceptionHandlers || ownerMethod.Body.HasVariables
+					|| ownerMethod.Parameters.Count != 0 || ownerMethod.GenericParameters.Count != 0
+					|| ownerMethod.ReturnType.FullName != "System.Void"
+					|| !ownerMethod.CustomAttributes.Any(a => a.AttributeType.Name == "RuntimeInitializeOnLoadMethodAttribute"))
+				{
+					Problem($"{ownerMethod}: a split reset is a parameterless void [RuntimeInitializeOnLoadMethod] method with no locals or handlers");
+					continue;
+				}
+				var groups = reset.Targets.ToDictionary(t => t, _ => new List<Instruction>(), StringComparer.Ordinal);
+				var value = new List<Instruction>();
+				var code = ownerMethod.Body.Instructions;
+				var ok = true;
+				for (var i = 0; i < code.Count && ok; i++)
+				{
+					var instruction = code[i];
+					if (instruction.OpCode == OpCodes.Ret && i == code.Count - 1 && value.Count == 0)
+						break;
+					if (instruction.OpCode == OpCodes.Ldnull)
+					{
+						value.Add(instruction);
+						continue;
+					}
+					if (instruction.OpCode == OpCodes.Stsfld && instruction.Operand is FieldReference field
+						&& FieldTarget(field) is { } target && groups.ContainsKey(target))
+					{
+						value.Add(instruction);
+						groups[target].AddRange(value);
+						value.Clear();
+						continue;
+					}
+					Problem($"{ownerMethod}: `{instruction}` is not a null assignment to a moved field; split the reset by hand");
+					ok = false;
+				}
+				if (!ok || value.Count > 0)
+				{
+					if (ok)
+						Problem($"{ownerMethod}: statements do not end before the return");
+					continue;
+				}
+				foreach (var targetName in reset.Targets)
+				{
+					var target = m_module.GetType(targetName);
+					var head = m_head.GetType(targetName);
+					var headMethod = head?.Methods.FirstOrDefault(m => m.Name == reset.Old && m.IsStatic && !m.IsConstructor);
+					if (target == null || headMethod == null)
+					{
+						Problem($"{targetName}::{reset.Old}: the target or its reset is missing");
+						ok = false;
+					}
+					else if (target.Methods.Any(m => m.Name == reset.Old))
+					{
+						Problem($"{targetName}::{reset.Old}: the target already has that method");
+						ok = false;
+					}
+				}
+				if (!ok)
+					continue;
+				foreach (var targetName in reset.Targets)
+				{
+					var target = m_module.GetType(targetName)!;
+					var head = m_head.GetType(targetName)!;
+					var headIndex = head.Methods.IndexOf(head.Methods.First(m => m.Name == reset.Old && m.IsStatic && !m.IsConstructor));
+					var created = new MethodDefinition(reset.Old, ownerMethod.Attributes, ownerMethod.ReturnType) { ImplAttributes = ownerMethod.ImplAttributes };
+					foreach (var attribute in ownerMethod.CustomAttributes)
+						created.CustomAttributes.Add(attribute);
+					created.Body.InitLocals = ownerMethod.Body.InitLocals;
+					created.Body.MaxStackSize = ownerMethod.Body.MaxStackSize;
+					foreach (var instruction in groups[targetName])
+						created.Body.Instructions.Add(instruction.OpCode == OpCodes.Ldnull
+							? Instruction.Create(OpCodes.Ldnull)
+							: Instruction.Create(OpCodes.Stsfld, (FieldReference)instruction.Operand!));
+					created.Body.Instructions.Add(Instruction.Create(OpCodes.Ret));
+					target.Methods.Insert(Math.Min(Math.Max(headIndex, 0), target.Methods.Count), created);
+				}
+				m_owner.Methods.Remove(ownerMethod);
+			}
+		}
+
+		private string? FieldTarget(FieldReference field) =>
+			field is FieldDefinition definition && m_movedFieldTargets.TryGetValue(definition, out var target) ? target
+			: m_movedFieldNames.TryGetValue(field.Name, out var byName) ? byName
+			: null;
 
 		// ---- The owner's assembly ----
 

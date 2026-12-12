@@ -24,9 +24,9 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `assembly_split.py` | H4d step S, the assembly split, as one command: the two asmdefs, `link.xml`, every C# literal and Editor eval string that names `Assembly-CSharp`, every asset's `m_EditorClassIdentifier`, the hand-decided follow-ups, the blame entry, the IL proof's allowlist and every check that runs before Unity has compiled the split. See "The assembly split (H4d)". |
 | `snapshot_inputs.py` | Makes, finds and prunes compile-input snapshots, so the tools never need the integration worktree. See "Inputs". |
 | `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass; `--partial-split` for H3g and `--member-moves PLAN` for H5 3c; each revision's own C# files are compiled, one the snapshot does not list into the assembly Unity compiles it into, and `--added PATH=ASSEMBLY` asserts which, see "New files"; `--split FROM=TO,...` with `--base-inputs`, `--head-inputs` and `--strings` for the H4d assembly split, `--synthesize-split PLAN` for its dry run; `--drop-attribute TYPE` leaves one attribute type out of both builds, for H3c; with `--player-dag`, the macOS player is also built with each define set a build script adds, such as the replay player's `RS_PLAYER_REPLAY`, unless `--no-player-define-sets`). |
-| `MoveStatics/` | H3g-2: moves static members to other types of the same namespace from a plan in `moves/`, points every use at them, splits the reset method, follows reflection by name, deletes dead members, and rebuilds every compilation before writing anything. H3g-2's IL proof is pending a static-member rule in the `--member-moves` plan proof, which this tool does not write. `--self-test` (CI runs it). See "Moving static members (H3g-2)". |
-| `moves/` | The H3g move plans, one per slice, kept as the input of each move commit; `h3g-2-scene-objects.json` is the input of the H3g-2 move, whose IL proof follows. |
-| `dump_differences.py` | Lists every member (method, field, property, event, or the type itself) whose IL dump differs in a `compare_il.py` work folder, for a change that is meant to leave a few differences; the H3g-2 proof that uses it is pending the static-member rule in the plan proof. |
+| `MoveStatics/` | H3g-2: moves static members to other types of the same namespace from a plan in `moves/`, points every use at them, splits the reset method, follows reflection by name, deletes dead members, and rebuilds every compilation before writing anything. `--self-test` (CI runs it). See "Moving static members (H3g-2)". |
+| `moves/` | The H3g move plans, one per slice, kept as the input of each move commit; `h3g-2-scene-objects.json` is the input of the H3g-2 move and of its `--member-moves` proof. |
+| `dump_differences.py` | Lists every member (method, field, property, event, or the type itself) whose IL dump differs in a `compare_il.py` work folder, for a change that is meant to leave a few differences. |
 | `il_accessor_proof.py` | Reads a `compare_il.py` run of an H3 hand commit and compares each changed method body after inlining trivial accessors and applying the hand renames (`renames/*-by-hand*.json`), so what is left is what the commit really changed. See "Renaming members". |
 | `SplitPartial/` | H3g: moves named member declarations of a type, verbatim, into a new `partial` file of the same type, refusing anything that would change the compiled type. `--self-test` (CI runs it). See "Splitting a class into partial files". |
 
@@ -1481,11 +1481,35 @@ It rejects constants, virtual, abstract, synchronized and interface methods,
 and methods that use compiler-generated closures, iterators or local functions.
 Keep these plans separate from owned helpers and `ownerFields`.
 
+A member compiled only for the Editor, such as `GameDataForTests`, gets
+`"editorOnly": true`: it is missing from both builds of a player configuration
+and is skipped there, while the Editor's build must have it. Comments (`//`)
+and trailing commas are allowed, and the MoveStatics keys `newTypes` and
+`moves` are ignored, so one plan can be both the move's input and its proof.
+
 `IlMoves` rehomes definitions in the base and redirects client operands,
 including the element method of each generic call. It compares the full IL
 dumps, including moved bodies and type attributes. A new target must be a
 static class with no extra attributes. Targets may appear in any plan order.
-Deleting a method or splitting a reset body requires separate work.
+
+`resets` describes a `[RuntimeInitializeOnLoadMethod(SubsystemRegistration)]`
+method that MoveStatics splits, because each target must reset its own private
+cache:
+
+```json
+"resets": [ { "old": "ResetStatics", "targets": [ "RiseAndSwine.Core.SceneObjects", "RiseAndSwine.Core.GameData" ] } ]
+```
+
+The base's method must be a parameterless void reset that assigns `null` to
+moved fields and nothing else. The proof removes it and gives each target a
+reset with that target's assignments, in their old order and with the old
+attribute; the head must have exactly those methods. Both are compared
+instruction by instruction (offsets and short forms ignored). Unity runs the
+two resets in no fixed order, so only the order inside each type is kept.
+
+`delete` lists the documentation IDs of members with no use left, as the
+MoveStatics plan does. The proof removes them from the base and checks that
+the head lacks them and that neither revision uses them.
 
 The proof refuses any string naming an old member or accessor in either
 revision of any compared assembly. Matching is ordinal and case-sensitive, so
@@ -1550,6 +1574,10 @@ the IL); `newTypes` are the static classes to create (file, summary, usings);
   member of the old type's base classes it called by simple name is
   qualified (`UnityEngine.Object.FindObjectsByType`), and uses of the other
   moved members are written by simple name;
+- moves a declaration that sits alone in an `#if` block with its `#if` and
+  `#endif` (an Editor-only member), and leaves no stray directive behind for
+  the member after the block; a block with several members or an `#else` is
+  refused;
 - writes every other use as `NewType.NewName`, by the symbol it binds to;
   `nameof` of a moved member is refused, since its text would change;
 - moves each statement of the old type's `[RuntimeInitializeOnLoadMethod]`
@@ -1584,13 +1612,10 @@ finds it); and reflection is followed only as `typeof(Old).GetField`,
 lists, string constants or interpolations, nor in `tools/`. The strings the
 tool lists are where a manual sweep starts.
 
-H3g-2's IL proof is pending a static-member rule in the `--member-moves`
-plan proof, which today moves members of one type into helper types the
-owner holds in a field and refuses static fields and accessors.
-`MoveStatics` does not write a proof mapping. Once the plan proof has the
-rule, the move is proved with
-`compare_il.py --player-dag 200000P --member-moves <plan>` and
-`dump_differences.py` lists what differs:
+The move is proved with the static rule of the plan proof:
+`compare_il.py --player-dag 200000P --member-moves <plan>` reads the same
+plan's `owner`, `helpers`, `resets` and `delete`. `dump_differences.py` lists
+whatever still differs (nothing when the plan explains every change):
 
 ```sh
 python3 -I tools/format/dump_differences.py /tmp/move-il

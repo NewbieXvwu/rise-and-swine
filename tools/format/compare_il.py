@@ -483,10 +483,77 @@ def check_added(added, sources, head):
                          f"{', '.join(actual) or 'no assembly'} at {head}")
 
 
+def load_plan(path):
+    """A --member-moves plan as JSON; MoveStatics plans allow // and /* */ comments."""
+    text = open(path, encoding="utf-8").read().lstrip("\ufeff")
+    out = []
+    i = 0
+    in_string = False
+    escaped = False
+    while i < len(text):
+        c = text[i]
+        if in_string:
+            out.append(c)
+            if escaped:
+                escaped = False
+            elif c == "\\":
+                escaped = True
+            elif c == '"':
+                in_string = False
+            i += 1
+        elif c == '"':
+            in_string = True
+            out.append(c)
+            i += 1
+        elif text.startswith("//", i):
+            newline = text.find("\n", i)
+            if newline < 0:
+                break
+            i = newline
+        elif text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            i = len(text) if end < 0 else end + 2
+        else:
+            out.append(c)
+            i += 1
+    return json.loads(_strip_trailing_commas("".join(out)))
+
+
+def _strip_trailing_commas(text):
+    """Drop a comma before a closing brace or bracket; json accepts neither."""
+    out = []
+    i = 0
+    in_string = False
+    escaped = False
+    while i < len(text):
+        c = text[i]
+        if in_string:
+            out.append(c)
+            if escaped:
+                escaped = False
+            elif c == "\\":
+                escaped = True
+            elif c == '"':
+                in_string = False
+            i += 1
+            continue
+        if c == '"':
+            in_string = True
+        elif c == ",":
+            j = i + 1
+            while j < len(text) and text[j].isspace():
+                j += 1
+            if j < len(text) and text[j] in "}]":
+                i += 1
+                continue
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
 def member_move_files(plan_path, base, added):
     """--added values for the helper files of a --member-moves plan that the base does not have."""
-    with open(plan_path, encoding="utf-8") as f:
-        plan = json.load(f)
+    plan = load_plan(plan_path)
     listed = {value.partition("=")[0] for value in added}
     values = []
     for helper in plan.get("helpers", []):
@@ -1215,8 +1282,7 @@ def main():
     failed = 0
     moves_owner = None
     if args.member_moves:
-        with open(args.member_moves, encoding="utf-8") as f:
-            moves_owner = json.load(f)["assembly"]
+        moves_owner = load_plan(args.member_moves)["assembly"]
     owner_proved = []
     for configuration, name, _, rsp_args, _ in jobs:
         search = []
