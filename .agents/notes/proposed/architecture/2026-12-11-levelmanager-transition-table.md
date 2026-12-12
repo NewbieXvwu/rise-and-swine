@@ -123,14 +123,18 @@ T0 找到的死代码，T2 已删（见下面"T2 的核查"）：
 ### 表的形式：从代码生成的静态表，加上从测试记录的观测表；都不当闸门
 
 1. **静态上界（T0，本 PR）。** `GameStateTable` 用 Roslyn 绑定每个 `LevelManager.SetGameState` 调用，收集它外层的 `if`/`switch`/三元/短路条件、它之前的提前返回、同一块里更早的请求和 `yield`，按"源状态"逐个求值；一个只被直接调用、非虚、非接口、非 Unity 消息的方法，入口状态取它所有调用点的并集（`UpdatePreview` 由此得到 `Preview`）。模式这一侧读 `switch (newState)`：每个分支按顺序列出语句、条件和静态调用图可达的副作用，并解释对 `newState` 参数的赋值，得到"存下的状态"。生成的页面没有行号，`tools/check.py` 发现它过期就失败并列出变了的状态，所以任何改动转移的 PR 都会在 diff 里显出来。
-2. **观测表（T1）。** 一个签入的文本表，每行是测试里真实发生过的（模式、源、请求、存下）四元组。PlayMode 测试遇到表里没有的四元组就失败；`tools/check.py` 检查每一行都在静态上界之内（不在就说明生成器漏了路径或请求是动态的）。
+2. **观测表（T1）。** 一个签入的文本表（`Assets/Tests/Samples/Expected/GameStateTransitions.txt`），每行是测试里真实发生过的（模式、源、请求、存下）四元组。PlayMode 测试遇到表里没有的四元组就失败；`tools/check.py` 检查每一行都在静态上界之内（名字检查器第 28 项：不在就说明生成器漏了路径）。
 
 `LevelManager.SetGameState` 不查表、不拒绝。理由：今天没有任何请求被拒绝，按表拒绝就是改行为；只记日志也不行，静态上界太宽（大部分 UI 事件从任何状态都能请求），观测表又太窄（没被测试走到的合法路径会在玩家手里报错）。
 
 ### 转移测试（T1）
 
-- **钩子。** `LevelManager` 加一个 `internal static` 委托字段，在 `SetGameState` 里**存状态之后、发 `GameStateChanged` 之前**调用，参数是（源、请求、存下）。这个位置让记录顺序与事件顺序一致：模式处理里的嵌套请求先记（它在外层存状态之前完成），接收方里的嵌套请求后记。字段在 `ResetStatics` 里清空（不重载域时的静态状态规则）。发布版里它始终为空，只多一次空检查，不碰物理、不调 `Random`、不改任何调用顺序。只订阅 `GameStateChanged` 不够：它看不到请求的是 `Continue` 还是 `Running`，而这两者一个跑 `Running` 分支（克隆、`Random`）、一个不跑。
-- **记录器。** `TestSupport` 里一个只读的记录器（Editor 专用，和现有 `*TestSupport` 一样经反射调用），任何情况下都不抛异常。`PlayModeSmoke` 程序集加一个 `[SetUpFixture]`，在冒烟测试和 I2 样本（`ContraptionSampleTests`、`BuildUiSampleTests`、`AutoBuildSampleTests`、`BalloonSandbagSampleTests`）期间装上它，最后与观测表比较。冒烟测试（`MainMenuToLevelCompleteAndSave`，它让预览自然超时，见[更快的 PlayMode 冒烟](../../implemented/testing/2026-12-10-faster-playmode-smoke.md)）另外钉死完整序列，因为它的脚本是确定的，序列能抓到"多发一次 `Building`"这类集合看不见的变化。严格回放经 `PhysicsReplay` 直接请求 `Building`/`Running`，记录时标为工具请求，不进游戏代码的表。
+- **钩子。** `LevelManager` 加一个 `internal static event StateStored`，在 `SetGameState` 里**存状态之后、发 `GameStateChanged` 之前**调用，参数是（模式、源、请求、存下）。这个位置让记录顺序与事件顺序一致：模式处理里的嵌套请求先记（它在外层存状态之前完成），接收方里的嵌套请求后记。事件在 `ResetStatics` 里清空（不重载域时的静态状态规则）。事件声明、调用和清空都在 `#if UNITY_EDITOR` 里：记录器本来就只在 Editor 里跑，播放器不需要它，于是 macOS、iOS、回放和截图播放器的 IL 逐字节不变（证明见下表），连一次空检查也不多。Editor 里它只在测试装上记录器时非空，不碰物理、不调 `Random`、不改任何调用顺序。只订阅 `GameStateChanged` 不够：它看不到请求的是 `Continue` 还是 `Running`，而这两者一个跑 `Running` 分支（克隆、`Random`）、一个不跑。
+- **记录器。** `TestSupport/GameStateRecorder.cs` 是一个只读的记录器（Editor 专用，和现有 `*TestSupport` 一样经反射调用），任何情况下都不抛异常：异常会让 `SetGameState` 跳过随后的 `GameStateChanged`，所以它把第一个问题记进 `Failure`，由测试报告。测试程序集里的 `GameStateTransitionLog` 在冒烟测试（`PlayModeSmokeTests` 的五个，都经 `Run`）和 I2 样本（`ContraptionSampleTests`、`BuildUiSampleTests`、`AutoBuildSampleTests`、`BalloonSandbagSampleTests`）开头装上它，驱动跑完后与观测表比较，表里没有的四元组让**这个测试**失败并列出它们。冒烟测试 `MainMenuToLevelCompleteAndSave`（它让预览自然超时，见[更快的 PlayMode 冒烟](../../implemented/testing/2026-12-10-faster-playmode-smoke.md)）另外钉死完整序列（`GameStateSequence.txt`），因为它的脚本是确定的，序列能抓到"多发一次 `Building`"这类集合看不见的变化。每个测试把看到的写进 `Library/Samples/GameStates/<测试>.txt`，再把这些文件的并集连同表头写成 `Library/Samples/GameStateTransitions.txt`（冒烟序列写成 `Library/Samples/GameStateSequence.txt`），所以一次完整运行之后，签入表就是把这两个文件拷过去；表里一行也没有时测试失败并给出这条指令，不会在没人播种时悄悄放过；签入文件不存在时报"缺文件"，与"未播种"分开。`[PrebuildSetup]`（测试运行器每次运行只调一次；一个测试类只能挂一个，所以三个样本测试挂 `GameStateRunStart`，冒烟和自动搭建测试由已经挂着的 `PlayModeSmokeAutomationSetup` 顺带做）在运行开始时清空 `Library/Samples/GameStates/`，所以并集恰好是这次运行看到的，不混进以前运行或已删测试留下的文件。
+- **记录窗口。** 测试只负责装上记录器（`Begin`）；真正记录的区间由驱动划定：驱动加载完第一个场景（`SplashScreen` 换走上一个测试的场景、主菜单出现）之后 `GameStateRecorder.Open()`，脚本结束时 `Close()`（各驱动 `Run` 里置 `Finished` 之前；冒烟主流程在按下结果页"下一关"之后立即关）。理由：驱动的第一个 `LoadScene` 会销毁上一个测试留下的 `LevelManager`，它的 `OnDestroy` 请求 `Undefined`，不开窗口就会记进这个测试，于是钉死的序列依赖测试顺序、单独跑时不同；脚本结束后下一关还在加载、1-1 还在拆，测试读结果之前过几帧就多记几行，序列和集合的结尾都不确定。窗口没开或没关时测试失败（"驱动没有开/关窗口"），新驱动漏写不会静默地什么也不记。窗口不依赖"PlayMode 运行从空场景开始"这类约定（测试顺序无关化在另一个 PR 里做），上一个测试留下什么都一样。
+- **比较不放进 `[SetUpFixture]`。** 原计划在程序集级 `[SetUpFixture]` 里装记录器、最后统一比较。改成每个测试自己开始和比较（`GameStateRunStart` 只删一个文件夹，不比较）：`OneTimeTearDown` 里的失败不归到任何一个测试，本地检查按测试结果计数，可能看不见它；每个测试自己比较，失败落在走出新转移的那个测试上，单独跑一个测试也成立。
+- **工具请求。** 记录器从调用栈取 `SetGameState` 的直接调用者（跳过记录器、事件委托和 `SetGameState` 自己），按这一帧调试信息里的源文件判定：文件在记录器的 `s_toolingFiles`（`TestSupport/`、`Replay/`、`PhysicsReplay.cs`、`ScreenshotCapture.cs`；以 `/` 结尾的是文件夹）里，这一行就加 `tool ` 前缀，不进集合比较，第 28 项只检查它的格式。`GameStateTable` 不再自带名单，而是用 Roslyn 从记录器源码里读这个字段（定义 `UNITY_EDITOR` 解析），两边用同一份名单、同一条规则（文件夹前缀或整路径相等），不可能一边说游戏、一边说工具；名单缺失或不是 `Assets/` 下的字符串字面量时第 27 项失败。lambda 和迭代器的帧带着写它的文件，不必再沿嵌套类型往外找。帧上没有项目内的源文件（没有调试信息、调用者在项目外，比如 Harmony 补丁）时记录器报失败，不猜；这种调用者以前按"不在游戏程序集里"算作工具，现在失败，因为它可能正是游戏行为。样本驱动直接请求 `Running`/`Building`/`AutoBuilding`，严格回放经 `SimAttempt` 请求 `Building`/`Running`，都按此标为工具请求。
+- **内联。** Editor 的代码优化是 Release 时，Mono 的 JIT 可能把很小的方法内联进调用者，栈上就看不到真正的直接调用者。危险的方向是一个请求状态的小游戏方法被内联进工具方法：栈显示工具文件，这个游戏转移就被当成工具藏掉。所以判为工具的帧还要过一道 IL 检查：逐条解码这个方法的 IL（操作码表取自 `System.Reflection.Emit.OpCodes`），它自己必须直接 `call`/`callvirt` `LevelManager.SetGameState`，否则报失败。判为游戏的帧不查：它能藏的只是工具请求，藏了也是作为游戏行出现在表里、交给第 28 项，方向是"多报"而不是"漏报"；也免得游戏方法之间的内联让测试无故失败。剩下看不见的只有一种：同一个工具方法既直接请求状态、又调用一个被内联的、也请求状态的游戏方法。
 - **不用 EditMode。** 转移要有加载好的关卡和游戏模式，只能在 PlayMode 里跑游戏代码。不需要 Unity 的那一半已经由 T0 的静态检查覆盖。
 - 新增四元组的处理：确认是有意的行为后把它加进观测表，PR 里写明来自哪个场景。
 
@@ -155,7 +159,7 @@ T0 找到的死代码，T2 已删（见下面"T2 的核查"）：
 | PR | 内容 | 时机 | 证明 |
 |---|---|---|---|
 | T0 | 本笔记、计划第 5 步、`GameStateTable` 生成器与自测、`docs/architecture/game-states.md`、过期检查 | 现在 | `tools/check.py`；生成器自测覆盖每条规则；不改游戏代码 |
-| T1 | 钩子、记录器、`[SetUpFixture]`、观测表、观测 ⊆ 静态的检查 | 第 3 步做完 `Levels/` 之后（避开 `LevelManager.cs` 上的 H3/H5 批次） | `compare_il.py` 在 Editor、macOS IL2CPP、iOS IL2CPP 和 `RS_PLAYER_REPLAY` 下只有 `SetGameState`、`ResetStatics` 和新字段不同；严格回放一致；PlayMode 冒烟和样本通过 |
+| T1 | 钩子、记录器、每个测试的比较、观测表、观测 ⊆ 静态的检查（第 28 项） | T0 之后；对 `LevelManager.cs` 只加两段 `#if UNITY_EDITOR` | `compare_il.py --player-dag 200000P --player-define-sets`：`Assembly-CSharp` 在 macOS IL2CPP、iOS IL2CPP、`RS_PLAYER_REPLAY`、`DEVELOPMENT_BUILD+RS_CAPTURE` 四个播放器配置下逐字节相同，只有 Editor 配置的 `Assembly-CSharp`（钩子、记录器）和 `RiseAndSwine.PlayModeSmokeTests` 不同；播放器 IL 不变，严格回放不受影响；PlayMode 冒烟和样本通过（观测表首次运行后播种） |
 | T2 | 删四个死状态，其余成员显式写出现值；更新 I4 的 `LevelPhase` 草案 | T1 之后（观测表先证明它们确实不出现） | IL 只有枚举元数据不同；严格回放一致；静态页面只少这四节和摘要里的对应项 |
 | T3（可选） | `Continue` 改写抽成一个纯函数，两个模式在原位置调用；生成器学会求值它 | T1 之后 | IL 只有两个 `Continue` 分支和新函数不同；严格回放一致；静态页面逐字节不变 |
 
@@ -175,15 +179,18 @@ T3 可选：它只去掉两段相同的 15 行，代价是生成器要多懂一�
 - **`SetGameState` 按表拒绝不在表里的转移** — 最强的理由是非法转移立刻显形，像 #49 那种死模式请求 `Running` 会被挡住。否掉：今天没有请求被拒绝，拒绝就是改行为；静态表太宽挡不住什么，观测表太窄会挡掉合法但没测到的路径。属主订阅从源头解决 #49 那一类问题。
 - **只在 PlayMode 里记录，不做静态生成** — 最强的理由是记录到的就是真实行为，没有上界那种"宽"的问题。否掉：记录只看到测试走过的路径，看不到"代码允许但没测到"的转移，也看不到副作用的顺序；生成的页面不要 Unity、每个 PR 都跑，改到转移的 diff 直接摆在审阅者面前。两者互补，所以都做。
 - **按计划原文手写一张表放进 `docs/`，附 `file:line`** — 最强的理由是零工具成本。否掉：46 个请求点散在 8 个文件里，条件要逐个读；手写的表和行号在第一个重构 PR 后就过期，而且没人知道它过期了。生成的页面不写行号，过期就失败。
+- **记录器按命名空间和类型判定工具请求（T1 第一版）** — 最强的理由是不依赖调试信息。否掉：它和 `GameStateTable` 按路径的名单是两份，只靠注释互指，新增工具文件只改一边时，游戏请求可能悄悄被标成工具；现在名单只在记录器里一份，生成器读它。
+- **开始记录时记下已有的 `LevelManager` 实例，忽略它们的请求** — 最强的理由是不用改驱动。否掉：只解决开头，解决不了结尾（脚本结束后新加载的关卡是新实例）；由驱动划窗口，两头都由脚本决定。
 - **只订阅 `GameStateChanged` 做记录，不加钩子** — 最强的理由是零游戏代码改动，`SimAttempt` 已经这样记录全部事件。否掉：事件里没有被请求的状态，分不出"`Continue` 回到 `Running`"（不克隆）和"直接请求 `Running`"（克隆、`Random`）。
-- **测试里用 Harmony 给 `SetGameState` 打补丁记录** — 最强的理由同样是不改游戏代码。否掉：IL2CPP 播放器上不能打补丁，macOS 回放播放器里就记不了；测试还要多依赖一个补丁库。一个只读的 `internal` 钩子成本更低，在所有配置上表现一样。
+- **测试里用 Harmony 给 `SetGameState` 打补丁记录** — 最强的理由同样是不改游戏代码。否掉：钩子只在 Editor 里编译，播放器 IL 本来就不变，Harmony 这一点优势已经没有；它还要让测试多依赖一个补丁库，补丁目标的签名一变就静默失效，而一个 `internal` 事件改名或改签名是编译错误。
+- **钩子留在播放器里（本笔记原先的写法：发布版只多一次空检查）** — 最强的理由是将来能在回放播放器里记录转移。否掉：今天没有任何播放器里的记录器，多出的空检查让播放器 IL 证明不再是"逐字节相同"，而要逐个解释差异；需要时再把 `#if` 放宽到 `RS_PLAYER_REPLAY`。
 - **状态对象（`OnEnter`/`OnUpdate`/`OnExit`）** — 见上节"状态对象：不做"。
 - **把两个模式的 `switch` 合并成基类模板方法** — 最强的理由是两段 `SetGameState` 有八成相同，合并后读者只看一处。否掉（至少现在）：差异落在 `Preview` 开头、`Building` 中间（`ResetCakes` 的位置）、`Running` 两处和 `ShowingUnlockedParts`，模板要在四五个精确位置开钩子，读起来不比两段并排更清楚；生成的页面已经把两个模式同一状态的语句并排列出，差异一眼可见。
 
 ## Acceptance criteria
 
 - T0：`docs/architecture/game-states.md` 与代码一致，`python3 -I tools/check.py` 通过；`GameStateTableCases` 覆盖无条件请求、状态条件、依源状态而定的请求、入口状态传播、提前返回、前一个请求之后、`yield` 之后、lambda 里的非常量请求、模式改写 `Continue`、接收方、可达 `UnityEngine.Random` 的副作用，以及页面的最新、过期、缺失三种情形。
-- T1：观测表签入；在冒烟和四组样本里记录到的四元组全部在表里，冒烟序列与签入的序列一致；观测表每一行都在静态上界内；IL 证明与严格回放如上表。
+- T1：观测表签入（本 PR 只签入表头；第一次完整 PlayMode 运行后从 `Library/Samples/` 播种，之前五个冒烟测试和四个样本测试按设计失败）；在冒烟和四组样本里记录到的四元组全部在表里，冒烟序列与签入的序列一致；观测表每一行都在静态上界内（第 28 项，`GameStateTableCases` 覆盖界内、不存储、没有请求、只有别的模式的请求、只被动态请求覆盖、游戏行和工具行的格式错误、缺文件，以及记录器名单的读取）；IL 证明如上表。
 - T2、T3：如上表；每个 PR 写明静态页面的变化，除此之外页面不变。
 
 ## Risks
@@ -191,5 +198,7 @@ T3 可选：它只去掉两段相同的 15 行，代价是生成器要多懂一�
 - **静态表是上界。** 看不懂的条件（大多数 UI 事件）一律放宽为任何状态，动态请求（`StateBeforeTutorial`、`CustomizePartWidget` 记下的状态）不进矩阵；它回答"代码允许什么"，不回答"玩家走得到什么"。后者靠 T1。
 - **"可能触及"不完整。** 调用图只跟随能对着名字检查器的 Unity 替身绑定的调用，不跟随 `Instantiate`、`SetActive` 等触发的 `Awake`/`OnEnable`，也不穿过事件总线（`ToolboxButton.OnPressed` 只显示"发 `UIEvent`"，嵌套的 `TutorialBook` 请求是读代码得出的）。它是绊线，不是证明；物理上的证明仍是严格回放。
 - **页面会因无关改动过期。** 条件文本或可达副作用变了，页面就要重生成。失败信息列出变了的状态和重生成命令；`tools/check.py` 多花约 10 秒。
-- **钩子的位置是契约。** 挪到发事件之后，嵌套请求的记录顺序就和事件顺序相反。T1 的记录器自测要覆盖一次嵌套请求。
+- **钩子的位置是契约。** 挪到发事件之后，嵌套请求的记录顺序就和事件顺序相反。T1 没有为嵌套请求单写记录器自测：要它就得在 Play 模式里搭一个带游戏模式的 `LevelManager`，而冒烟和样本是否走到嵌套请求，要等第一次记录才知道（怪行为 2 只是静态可达）；位置由 `SetGameState` 里的注释说明，审阅动到它的 PR 时要看住。
+- **工具判定靠调试信息里的源文件。** Editor 编译的程序集带可移植 PDB，Unity 自己的 Console 堆栈也靠它显示 `Assets/...:行号`；万一某个配置下帧上没有文件名，记录器报失败而不是猜，第一次播种运行就会暴露。
+- **调用栈取调用者。** Editor 的 Mono 若把 `SetGameState` 内联进调用者，它不在栈上，跳过规则照样找到调用者；栈里找不到任何调用者时记录器报失败，不猜。被内联的是调用者一侧时见上面的"内联"：工具帧有 IL 检查，剩下一种组合看不见。
 - **T2 依赖"没有数据存 `GameState`"。** 删除前再用 namecheck 和 `rg` 确认没有序列化字段、存档键或回放基线按数值存它。
