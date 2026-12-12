@@ -1,0 +1,23 @@
+[
+  { "assembly": "Assembly-CSharp", "member": "M:RiseAndSwine.Ui.PullButton.IsActivating", "new": "IsActivating", "becomes": "getter" },
+  { "assembly": "Assembly-CSharp", "member": "M:RiseAndSwine.Ui.SpriteIconData.GetTags", "new": "Tags", "becomes": "getter" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.ButtonGrid.horizontalCount", "new": "HorizontalCount", "becomes": "property", "field": "m_horizontalCount", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.ButtonGrid.buttonPrefab", "new": "m_buttonPrefab", "becomes": "private", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.ButtonGrid.offset", "new": "m_offset", "becomes": "private", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.ButtonList.m_spacing", "new": "m_spacing", "becomes": "private" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.ButtonList.m_refreshPlacementInEditor", "new": "m_refreshPlacementInEditor", "becomes": "private" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.ButtonLock.m_buttonId", "new": "m_buttonId", "becomes": "private" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.ButtonLock.m_unlockSound", "new": "m_unlockSound", "becomes": "private" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.ButtonLock.m_unlockParticles", "new": "m_unlockParticles", "becomes": "private" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.ButtonPulse.m_playAutomatically", "new": "m_playAutomatically", "becomes": "private" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.ButtonSwipe.m_directional", "new": "m_directional", "becomes": "private" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.ButtonSwipe.m_direction", "new": "m_direction", "becomes": "private" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.ButtonSwipe.m_thresholdDistance", "new": "m_thresholdDistance", "becomes": "private" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.ButtonSwipe.m_disableButtonRelease", "new": "m_disableButtonRelease", "becomes": "private" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.Panel.m_width", "new": "m_width", "becomes": "private" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.Panel.m_height", "new": "m_height", "becomes": "private" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.ScreenPlacement.m_anchor", "new": "m_anchor", "becomes": "private" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.ScreenPlacement.relativePosition", "new": "m_relativePosition", "becomes": "private", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.VisibilityCondition.condition", "new": "m_condition", "becomes": "private", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Ui.VisibilityCondition.not", "new": "m_not", "becomes": "private", "formerlySerializedAs": true }
+]

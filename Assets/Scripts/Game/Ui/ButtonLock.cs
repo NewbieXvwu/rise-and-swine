@@ -100,11 +100,14 @@ namespace RiseAndSwine.Ui
 			yield break;
 		}
 
-		public string m_buttonId = "undefined";
+		[SerializeField]
+		private string m_buttonId = "undefined";
 
-		public AudioSource m_unlockSound;
+		[SerializeField]
+		private AudioSource m_unlockSound;
 
-		public ParticleSystem m_unlockParticles;
+		[SerializeField]
+		private ParticleSystem m_unlockParticles;
 
 		private bool m_started;
 

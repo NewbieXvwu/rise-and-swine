@@ -1111,6 +1111,46 @@ with its verdict either way; on `main` at `0f5f860b` it finds the 1,343 sites
 the pass rewrites and keeps 2. The self-test runs the rule on its own small
 repository, on and off.
 
+### 32. Strings that name Assembly-CSharp
+
+`AssemblyNameStrings.cs`: the H4d split (step S of
+`.agents/notes/proposed/architecture/2026-12-05-assembly-split.md`) removes
+Assembly-CSharp and rewrites every C# string that names it
+(`tools/format/assembly_split.py`, with `tools/analysis/AssemblySplit sites`).
+A pull request open during the split that adds such a string merges cleanly
+afterwards and then finds nothing, without a compiler error:
+`Type.GetType("T, Assembly-CSharp")` returns null, or throws only when its
+test runs. Counted: in every first-party C# file under `Assets` (game code,
+Editor code, tests), a string literal or the text of an interpolated string
+that mentions the assembly, whose string names it as an assembly: the whole
+string, or a comma-separated part of an assembly-qualified type name or an
+assembly identity, inside generic brackets too (`"T, Assembly-CSharp"`,
+`", Assembly-CSharp"`, `"Assembly-CSharp"` for `Assembly.Load` or a
+`GetName().Name` comparison, `"T, Assembly-CSharp, Version=..."`). A literal
+that is part of a larger constant is judged by that constant
+(`"Ns.T" + ", Assembly-CSharp"` counts, `"Cannot find " + "Assembly-CSharp"`
+does not). Not counted: comments, messages that only mention the assembly,
+`Assembly-CSharp-Editor` and `-firstpass`, the uses of a constant declared
+elsewhere (the split rewrites the constant where it is spelled), and the
+arguments of `InternalsVisibleTo` (read by the compiler, so a stale one fails
+the build) and `MovedFrom` (an old assembly name kept on purpose). Each file
+is read in every combination of the symbols its `#if` directives test, and
+bound with the other files of its assembly and corlib only, to fold string
+constants. The rules that say what a string means (`AssemblyNameText.cs`) are
+the split's own: `AssemblySplit` links that file, its self-test checks that
+every string this check counts is one the split rewrites or refuses, and
+`assembly_split.py` refuses to split unless the list below counts exactly the
+literals it rewrites.
+
+`known-assembly-csharp-strings.txt` lists the strings per file
+(`path|count`); it may only shrink against the Git base, and a count above
+the code's is stale. Prefer `typeof(T)`, or `typeof(T).AssemblyQualifiedName`
+where a string is needed; a test assembly that cannot reference the game
+before the split reuses a constant its file already has, or waits for the
+split. The split deletes
+the list in its first commit; once an `.asmdef` named `RiseAndSwine.Game`
+exists, the list must be gone and no such string is allowed.
+
 ## Files to update deliberately
 
 - `level-set-members.txt`: see 12. What the deleted binary level data set,
@@ -1135,6 +1175,8 @@ repository, on and off.
 - `known-hidden-messages.txt`: see 25. A message method that hides its
   base's and does not call it, kept because calling the base would change the
   game, with the reason; it may only shrink.
+- `known-assembly-csharp-strings.txt`: see 32. Regenerated with the snapshots
+  below; it may only shrink, and the H4d split deletes it.
 - `static-state.txt`: see 21. A new mutable static member needs a reset or a
   reviewed line with a reason; prefer the reset.
 - `docs/events.md`: see 24. Generated; regenerate it, never edit it.
