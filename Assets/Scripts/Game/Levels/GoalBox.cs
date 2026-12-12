@@ -73,7 +73,7 @@ namespace RiseAndSwine.Levels
 			GetComponent<Collider>().enabled = false;
 			if (m_pls != null)
 			{
-				m_pls.isEnabled = false;
+				m_pls.IsEnabled = false;
 			}
 		}
 
