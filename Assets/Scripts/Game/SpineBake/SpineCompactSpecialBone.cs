@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.SpineBake
 {
@@ -15,8 +16,12 @@ namespace RiseAndSwine.SpineBake
 
 		public bool InheritScale = true;
 
-		public float ShearX;
+		[FormerlySerializedAs("ShearX")]
+		[SerializeField]
+		private float m_shearX;
 
-		public float ShearY;
+		[FormerlySerializedAs("ShearY")]
+		[SerializeField]
+		private float m_shearY;
 	}
 }

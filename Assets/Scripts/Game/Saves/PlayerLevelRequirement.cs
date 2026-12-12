@@ -35,10 +35,7 @@ namespace RiseAndSwine.Saves
 			return result;
 		}
 
-		public string GetConfigKey()
-		{
-			return levelRequirementKey;
-		}
+		public string ConfigKey => levelRequirementKey;
 
 		private void OnEnable()
 		{
@@ -76,13 +73,14 @@ namespace RiseAndSwine.Saves
 			{
 				TextMeshHelper.UpdateTextMeshes(levelLabel, levelRequirement.ToString(), false);
 			}
-			if (OnUnlock != null)
+			if (m_onUnlock != null)
 			{
-				OnUnlock(!doLock);
+				m_onUnlock(!doLock);
 			}
 		}
 
-		public Action<bool> OnUnlock;
+		private Action<bool> m_onUnlock;
+		public Action<bool> OnUnlock { get => m_onUnlock; set => m_onUnlock = value; }
 
 		[SerializeField]
 		private GameObject lockedContainer;

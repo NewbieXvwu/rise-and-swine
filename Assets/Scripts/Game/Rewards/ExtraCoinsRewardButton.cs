@@ -33,7 +33,7 @@ namespace RiseAndSwine.Rewards
 		{
 			// The button is a limited freebie, so it simply stays hidden until its
 			// cooldown has passed instead of showing an ad error.
-			if (m_rewardAmount <= 0 || GameProgress.IsExtraCoinsCooldownActive())
+			if (m_rewardAmount <= 0 || GameProgress.IsExtraCoinsCooldownActive)
 			{
 				gameObject.SetActive(false);
 				return;
@@ -43,7 +43,7 @@ namespace RiseAndSwine.Rewards
 
 		public void OnPress()
 		{
-			if (m_rewardAmount <= 0 || GameProgress.IsExtraCoinsCooldownActive())
+			if (m_rewardAmount <= 0 || GameProgress.IsExtraCoinsCooldownActive)
 			{
 				return;
 			}
