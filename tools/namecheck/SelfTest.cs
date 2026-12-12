@@ -38,6 +38,7 @@ internal static class SelfTest
 				{
 					failures = GameCodeParity(root);
 					failures.AddRange(FormerNameCases());
+					failures.AddRange(PartFieldCases());
 					failures.AddRange(EventTopologyCases());
 					failures.AddRange(GameStateTableCases());
 					var parityFailures = failures.Count;
@@ -158,6 +159,7 @@ internal static class SelfTest
 			}
 
 			var mask = Path.Combine(fixture, ProbeFolder, "SelfTestMask.cs");
+			CheckPartialSaveKey(fixture, failures);
 			CheckClean(
 				fixture,
 				failures,
@@ -285,6 +287,51 @@ internal static class SelfTest
 				() => File.AppendAllText(audioOutputFile, "\npublic class SelfTestSecondAudio : UnityEngine.MonoBehaviour\n{\n\tprivate UnityEngine.AudioSource m_source;\n\tprivate void Probe()\n\t{\n\t\tm_source.Play();\n\t}\n}\n"),
 				Restorer(audioOutputFile),
 				"AudioOutput.cs:", "AudioSource.Play bypasses AudioOutput");
+
+			// A test profile ends with TestProfile.Leave, which stops autosave;
+			// restoring only the path left the running game saving (GoalAreaTestSupport).
+			var profileProbe = Path.Combine(fixture, ProbeFolder, "SelfTestProfileProbe.cs");
+			var profileProbeEnd = Path.Combine(fixture, ProbeFolder, "SelfTestProfileProbeEnd.cs");
+			Check(
+				fixture,
+				failures,
+				"bind a test profile and put only its path back",
+				() => File.WriteAllText(profileProbe, "public class SelfTestProfileProbe\n{\n\tprivate string m_previous;\n\n\tpublic void Begin(string directory)\n\t{\n\t\tm_previous = WPFPrefs.TestProfilePath;\n\t\tTestProfile.Use(directory);\n\t}\n\n\tpublic void End()\n\t{\n\t\tWPFPrefs.TestProfilePath = m_previous;\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(profileProbe),
+				"NameCheckProbes/SelfTestProfileProbe.cs:8: SelfTestProfileProbe binds a test profile with TestProfile.Use but never calls TestProfile.Leave",
+				"NameCheckProbes/SelfTestProfileProbe.cs:13: SelfTestProfileProbe calls TestProfile.Use and assigns TestProfilePath itself");
+			Check(
+				fixture,
+				failures,
+				"bind a test profile by its qualified name and assign its path in a nested type next to TestProfile.Leave",
+				() => File.WriteAllText(profileProbe, "public class SelfTestProfileProbe\n{\n\tprivate string m_previous;\n\n\tpublic void Begin(string directory)\n\t{\n\t\tm_previous = WPFPrefs.TestProfilePath;\n\t\tglobal::RiseAndSwine.TestSupport.TestProfile.Use(directory);\n\t}\n\n\tpublic void End()\n\t{\n\t\tTestProfile.Leave(m_previous);\n\t}\n\n\tprivate sealed class Runner\n\t{\n\t\tprivate void Restore(string previous)\n\t\t{\n\t\t\tWPFPrefs.TestProfilePath = previous;\n\t\t}\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(profileProbe),
+				"NameCheckProbes/SelfTestProfileProbe.cs:20: SelfTestProfileProbe calls TestProfile.Use and assigns TestProfilePath itself");
+			// Saves stay with the game: BuildUiSampleTestSupport
+			// saved back the Settings.xml it found, the everyday one when the game
+			// had booted without a test profile.
+			Check(
+				fixture,
+				failures,
+				"bind a test profile and save a settings object itself",
+				() => File.WriteAllText(profileProbe, "public class SelfTestProfileProbe\n{\n\tprivate SettingsData m_settings;\n\n\tpublic void Begin(string directory)\n\t{\n\t\tTestProfile.Use(directory);\n\t\tGameProgress.Save();\n\t}\n\n\tpublic void End(string previous)\n\t{\n\t\tm_settings?.Save();\n\t\tTestProfile.Leave(previous);\n\t\tm_settings.Save();\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(profileProbe),
+				"NameCheckProbes/SelfTestProfileProbe.cs:13: SelfTestProfileProbe calls TestProfile.Use and saves a save object itself",
+				"NameCheckProbes/SelfTestProfileProbe.cs:15: SelfTestProfileProbe calls TestProfile.Use and saves a save object itself");
+			CheckClean(
+				fixture,
+				failures,
+				"bind a test profile in an #if branch of one part of a partial class and save progress and leave it in another file",
+				() =>
+				{
+					File.WriteAllText(profileProbe, "public partial class SelfTestProfileProbe\n{\n\tprivate string m_previous;\n\n#if UNITY_EDITOR\n\tpublic void Begin(string directory)\n\t{\n\t\tm_previous = WPFPrefs.TestProfilePath;\n\t\tTestProfile.Use(directory);\n\t}\n#endif\n}\n", new UTF8Encoding(false));
+					File.WriteAllText(profileProbeEnd, "public partial class SelfTestProfileProbe\n{\n\tpublic void End()\n\t{\n\t\tGameProgress.Save();\n\t\tTestProfile.Leave(m_previous);\n\t}\n}\n", new UTF8Encoding(false));
+				},
+				() =>
+				{
+					File.Delete(profileProbe);
+					File.Delete(profileProbeEnd);
+				});
 
 			// Test code reads no wall clock across a wait: every clock API the
 			// check knows, each spelled out here (not taken from the check's own
@@ -1809,8 +1856,8 @@ internal static class SelfTest
 				"rename a serialized field without FormerlySerializedAs",
 				() => Replace(
 					Script(fixture, "Button.cs"),
-					"private float mouseOverScale = 1.2f;",
-					"private float mouseOverScaleRenamed = 1.2f;"),
+					"private float mouseOverScale = MouseOverScale;",
+					"private float mouseOverScaleRenamed = MouseOverScale;"),
 				Restorer(Script(fixture, "Button.cs")),
 				"Button.mouseOverScale is not a serialized field");
 
@@ -5300,6 +5347,69 @@ internal static class SelfTest
 
 	private static string InNamespace(string ns, string code) => ns.Length == 0 ? code : $"namespace {ns}\n{{\n{code}}}\n";
 
+	// A save key built from a constant and a field declared in one part of a
+	// partial type and used in another is reported as it is when they are in
+	// one file: a pure partial split (H3g P slices) must not loosen a snapshot.
+	private static void CheckPartialSaveKey(string fixture, List<string> failures)
+	{
+		const string name = "build a save key from a partial type's constant and field";
+		if (!Mine(name))
+		{
+			return;
+		}
+		s_cleanChanges++;
+		var single = Path.Combine(fixture, ProbeFolder, "SelfTestPartialKey.cs");
+		var part = Path.Combine(fixture, ProbeFolder, "SelfTestPartialKey.More.cs");
+		try
+		{
+			File.WriteAllText(single,
+				"using RiseAndSwine.Saves;\n\npublic class SelfTestPartialKey\n{\n"
+				+ "\tprivate const string Prefix = \"self_test_\";\n"
+				+ "\tprivate string m_suffix = \"key\";\n\n"
+				+ "\tpublic string Key()\n\t{\n\t\treturn GameProgress.GetString(Prefix + m_suffix);\n\t}\n}\n",
+				new UTF8Encoding(false));
+			var oneFile = PartialSaveKeyPatterns(fixture);
+			// The same members in two parts: the constant and the field stay in
+			// the first, the key call moves to the second.
+			File.WriteAllText(single,
+				"public partial class SelfTestPartialKey\n{\n"
+				+ "\tprivate const string Prefix = \"self_test_\";\n"
+				+ "\tprivate string m_suffix = \"key\";\n}\n",
+				new UTF8Encoding(false));
+			File.WriteAllText(part,
+				"public partial class SelfTestPartialKey\n{\n"
+				+ "\tpublic string Key()\n\t{\n\t\treturn GameProgress.GetString(Prefix + m_suffix);\n\t}\n}\n",
+				new UTF8Encoding(false));
+			var split = PartialSaveKeyPatterns(fixture);
+			if (!oneFile.SequenceEqual(split, StringComparer.Ordinal) || oneFile.Count != 1 || oneFile[0] != "self_test_key")
+			{
+				failures.Add($"{name}: expected one file and a partial split to report self_test_key; got "
+					+ $"{string.Join(" | ", oneFile)} and {string.Join(" | ", split)}");
+			}
+		}
+		finally
+		{
+			File.Delete(single);
+			if (File.Exists(part))
+			{
+				File.Delete(part);
+			}
+		}
+	}
+
+	// The save key pattern of SelfTestPartialKey.Key, from the site listing.
+	private static List<string> PartialSaveKeyPatterns(string fixture)
+	{
+		if (!Program.SaveKeySites(fixture, out var lines))
+		{
+			return lines;
+		}
+		return lines
+			.Where(line => line.Contains("|SelfTestPartialKey.Key#0|GetString|", StringComparison.Ordinal))
+			.Select(line => line[(line.LastIndexOf('|') + 1)..])
+			.ToList();
+	}
+
 	private static void CheckClean(
 		string fixture,
 		List<string> failures,
@@ -5775,6 +5885,118 @@ internal static class SelfTest
 			if (!problems.Any(p => p.Contains("Assets/Lost.prefab", StringComparison.Ordinal) && p.Contains("script is missing", StringComparison.Ordinal)))
 			{
 				failures.Add($"former names: a missing script is not a problem: [{string.Join(", ", problems)}]");
+			}
+		}
+		finally
+		{
+			Directory.Delete(root, recursive: true);
+		}
+		return failures;
+	}
+
+	// FormerNames.PartFieldRows (`--serialized-part-fields`) on a small
+	// tree: a field of the enum, one inherited from a base class, an array of
+	// a [Serializable] class holding it under a former name, a private
+	// [SerializeField] one; and what Unity does not write inside its owner
+	// and the rows must leave out: a reference to another MonoBehaviour, a
+	// class without [Serializable], a private field without [SerializeField],
+	// a static one, a [SerializeReference] one; a [Serializable] class that
+	// holds itself stops the walk. A [SerializeReference] field whose value
+	// can hold the enum, as its own type or through a class that implements
+	// its interface, is a problem; one whose values cannot is not.
+	private static List<string> PartFieldCases()
+	{
+		var failures = new List<string>();
+		var root = Path.Combine(Path.GetTempPath(), "namecheck-part-fields-" + Guid.NewGuid().ToString("N"));
+		try
+		{
+			void Write(string relative, string text, string? guid = null)
+			{
+				var path = Path.Combine(root, relative);
+				Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+				File.WriteAllText(path, text);
+				if (guid != null)
+				{
+					File.WriteAllText(path + ".meta", $"fileFormatVersion: 2\nguid: {guid}\n");
+				}
+			}
+			Write("Assets/Scripts/LegacyPartType.cs", "namespace Game { public enum LegacyPartType { Unknown, Balloon } }\n");
+			Write("Assets/Scripts/Holder.cs", """
+				using System;
+				using System.Collections.Generic;
+				using UnityEngine;
+				using UnityEngine.Serialization;
+				namespace Game
+				{
+					[Serializable]
+					public class Count
+					{
+						[FormerlySerializedAs("type")]
+						public LegacyPartType PartType;
+						public Count Next;
+					}
+					public class Plain
+					{
+						public LegacyPartType Hidden;
+					}
+					public interface IThing
+					{
+					}
+					[Serializable]
+					public class Thing : IThing
+					{
+						public Count m_count;
+					}
+					public interface ISafe
+					{
+					}
+					[Serializable]
+					public class Safe : ISafe
+					{
+						public int m_number;
+						public Plain m_plain;
+					}
+					public class Goal : MonoBehaviour
+					{
+						public LegacyPartType m_extra;
+					}
+					public class Holder : Goal
+					{
+						public Count[] m_counts;
+						public List<Count> m_list;
+						[SerializeField]
+						private LegacyPartType m_own;
+						private LegacyPartType m_notSerialized;
+						public static LegacyPartType s_static;
+						public Plain m_plain;
+						public Goal m_reference;
+						[SerializeReference]
+						public Count m_managed;
+						[SerializeReference]
+						public List<IThing> m_things;
+						[SerializeReference]
+						public ISafe m_safe;
+					}
+				}
+				""", "5e1f7e57c0de4e5a9d0e0000000000d1");
+			var problems = new List<string>();
+			var model = FormerNames.LoadModel(root, problems);
+			var rows = FormerNames.PartFieldRows(root, model, problems);
+			var expected = new[]
+			{
+				"Assets/Scripts/Holder.cs m_counts[].PartType|type Count.PartType",
+				"Assets/Scripts/Holder.cs m_extra Goal.m_extra",
+				"Assets/Scripts/Holder.cs m_list[].PartType|type Count.PartType",
+				"Assets/Scripts/Holder.cs m_own Holder.m_own",
+			};
+			var expectedProblems = new[]
+			{
+				"Assets/Scripts/Holder.cs: Holder.m_managed is a [SerializeReference] field whose value can hold a LegacyPartType field, which the part ID rewrite does not reach",
+				"Assets/Scripts/Holder.cs: Holder.m_things is a [SerializeReference] field whose value can hold a LegacyPartType field, which the part ID rewrite does not reach",
+			};
+			if (!problems.SequenceEqual(expectedProblems) || !rows.SequenceEqual(expected))
+			{
+				failures.Add($"part fields: rows [{string.Join(", ", rows)}], problems [{string.Join(", ", problems)}]");
 			}
 		}
 		finally

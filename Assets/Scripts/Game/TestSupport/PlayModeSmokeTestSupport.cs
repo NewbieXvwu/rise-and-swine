@@ -271,15 +271,7 @@ namespace RiseAndSwine.TestSupport
 				BackgroundMask.Show(false, s_rewardMenu, "Popup", null, Vector3.back, true);
 				s_rewardMenu = null;
 			}
-			// The test must never reach the real profile, even if the game saves
-			// once more while the Play session is winding down.
-			var autoSave = typeof(GameProgress).GetProperty(
-				"EnableAutoSave", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
-			if (autoSave != null)
-			{
-				autoSave.SetValue(null, false);
-			}
-			WPFPrefs.TestProfilePath = s_previousTestProfile;
+			TestProfile.Leave(s_previousTestProfile);
 			HatchManager.SkipOnlineLoginForTests = s_previousSkipLogin;
 			AudioOutput.SilentMode = s_previousSilentMode;
 			EditorUtility.audioMasterMute = s_previousMute;
