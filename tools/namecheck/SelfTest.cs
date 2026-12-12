@@ -4546,6 +4546,21 @@ internal static class SelfTest
 			File.WriteAllText(plan, "{ \"owner\": \"Fixture.Missing\", \"helpers\": [ { \"file\": \"Assets/Other.cs\", \"type\": \"Fixture.Other\" } ] }");
 		});
 
+		// The move folder is shared: MoveStatics keeps its own plans there
+		// (main's h3g-2-scene-objects.json has comments and another schema),
+		// and a file that names neither an owner nor helpers is not ours.
+		Directory.CreateDirectory(Path.GetDirectoryName(plan)!);
+		File.WriteAllText(plan, "{ // another tool's plan\n  \"newTypes\": [],\n  \"moves\": []\n}\n");
+		problems.Clear();
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		if (problems.Count > 0)
+		{
+			failures.Add($"style member move: another tool's plan in the move folder should be left alone; got {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Git(root, "reset", "-q", "--hard");
+		StyleChecks.Git(root, "clean", "-qfd");
+
 		// Members moved into a helper object (H5 3c): the plan joins Other's
 		// file, which declares Fixture.Other, to Widget's file, so one
 		// magic-number finding moves from the owner's baseline to the helper's.
