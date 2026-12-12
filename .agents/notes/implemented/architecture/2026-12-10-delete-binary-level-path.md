@@ -34,7 +34,7 @@ Status: implemented
 
 - 删掉 `Episode_Race_Levels`、`Episode_Sandbox_Levels`、`Episode_Sandbox_Levels_2`：资产文件夹（只有 `.bytes`）、`Bundle.prefab` 的三条、`race.asset`/`sandbox.asset` 的 `m_defaultBundle`、四个沙盒关卡定义的 `m_bundle`、四个沙盒章节按钮的 `m_episodeBundleName`、`SandboxSelector` 两个没人读的常量。`CreateAssetBundles` 按资产上的包名建包，没有包名清单；`ReleaseBuildSteps.StageAssetBundles` 只复制 manifest 里的包；其它代码和资产不再提这三个名字。
 - `Loader` 遇到空包名本来就不等（D2）；`LevelComplete.LoadRaceLevel` 原来写死等竞速包，包不在 `Bundle.prefab` 里就会一直等下去，改成直接进关。
-- `EpisodeButton.IsAvailable(bundle)`：不需要包就可用，否则看 `Bundle.HasBundle`。`LevelRegistryTestSupport` 检查主线关卡的有效包名等于原表、`Bundle.prefab` 列着它，竞速和沙盒没有包名且按钮可用。
+- `EpisodeButton.IsAvailable(bundle)`：不需要包就可用，否则看 `Bundle.HasBundle`。`LevelRegistryTestSupport` 检查主线关卡的有效包名等于原表、`Bundle.prefab` 列着它，竞速和沙盒没有包名且按钮可用。这个检查从它建在内存里的定义取有效包名（关卡自己的，空则它所在章节的 `DefaultBundle`），不调 `LevelRegistry.BundleOf`：后者读 `GameManager.Initialize` 填的静态表，EditMode 检查不初始化游戏状态。
 
 ### 检查改向
 

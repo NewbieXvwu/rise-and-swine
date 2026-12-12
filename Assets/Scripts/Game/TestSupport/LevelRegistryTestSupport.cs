@@ -125,7 +125,11 @@ namespace RiseAndSwine.TestSupport
 						}
 						string expected = LegacyEpisodeIds.TryGetRow(episode.Id, out LegacyEpisodeIds.Row row) && row.Index != LegacyEpisodeIds.NoIndex
 							? s_mainEpisodeBundles[row.Index] : string.Empty;
-						string bundle = LevelRegistry.BundleOf(level);
+						// The rule of LevelRegistry.BundleOf, from the definitions
+						// this check built: BundleOf itself reads the registries
+						// GameManager.Initialize fills, and an edit mode check must
+						// not initialize the game's statics.
+						string bundle = level.Bundle.Length > 0 ? level.Bundle : episode.DefaultBundle;
 						if (level.Bundle.Length > 0 || bundle != expected)
 						{
 							errors.Add($"'{id}' loads the bundle '{bundle}' (its own '{level.Bundle}'), not '{expected}'");
