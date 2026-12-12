@@ -1,0 +1,148 @@
+{
+  "assembly": "Assembly-CSharp",
+  "owner": "RiseAndSwine.Construction.Contraption",
+  "ownerFields": [
+    {
+      "name": "m_currentGlue",
+      "access": "protected internal"
+    }
+  ],
+  "helpers": [
+    {
+      "type": "RiseAndSwine.Construction.ContraptionGrid",
+      "field": "m_grid",
+      "file": "Assets/Scripts/Game/Construction/ContraptionGrid.cs",
+      "fields": [
+        {
+          "name": "m_partMap",
+          "access": "private",
+          "readonly": true
+        },
+        {
+          "name": "m_lastValidation"
+        },
+        {
+          "name": "m_isValidationRequired",
+          "property": "IsValidationRequired",
+          "setter": true
+        }
+      ],
+      "methods": [
+        {
+          "member": "SetPartPos(System.Int32,System.Int32,RiseAndSwine.Parts.BasePart)",
+          "access": "internal"
+        },
+        {
+          "member": "MoveOnGrid(System.Int32,System.Int32)",
+          "forwarder": true,
+          "append": [
+            "this"
+          ],
+          "access": "internal"
+        },
+        {
+          "member": "CanMoveOnGrid(System.Int32,System.Int32)",
+          "forwarder": true,
+          "append": [
+            "this"
+          ],
+          "access": "internal"
+        },
+        {
+          "member": "FindPartAt(System.Int32,System.Int32)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "IsPartTypeAt(System.Int32,System.Int32,RiseAndSwine.Modding.ResourceId,RiseAndSwine.Parts.BasePart/GridRotation)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "GetPartAt(RiseAndSwine.Parts.BasePart,RiseAndSwine.Parts.BasePart/Direction)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "FindNeighbours(System.Int32,System.Int32)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "RefreshNeighbours(System.Int32,System.Int32)",
+          "forwarder": true,
+          "append": [
+            "this"
+          ],
+          "access": "internal"
+        },
+        {
+          "member": "RefreshNeighboursVisual(System.Int32,System.Int32)",
+          "forwarder": true,
+          "append": [
+            "this"
+          ],
+          "access": "internal"
+        },
+        {
+          "member": "IsChassisPart(System.Int32,System.Int32)",
+          "access": "internal"
+        },
+        {
+          "member": "IsConnectionSourceTo(System.Int32,System.Int32,RiseAndSwine.Parts.BasePart/Direction)",
+          "access": "internal"
+        },
+        {
+          "member": "CanConnectTo(RiseAndSwine.Parts.BasePart,RiseAndSwine.Parts.BasePart,RiseAndSwine.Parts.BasePart/Direction)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "CanConnectTo(RiseAndSwine.Parts.BasePart,RiseAndSwine.Parts.BasePart/JointConnectionDirection)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "CanConnectTo(RiseAndSwine.Parts.BasePart,RiseAndSwine.Parts.BasePart/Direction)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "AutoAlign(RiseAndSwine.Parts.BasePart)",
+          "forwarder": true,
+          "append": [
+            "this"
+          ],
+          "access": "internal"
+        },
+        {
+          "member": "Flip(RiseAndSwine.Parts.BasePart)",
+          "forwarder": true,
+          "append": [
+            "this"
+          ],
+          "access": "internal"
+        },
+        {
+          "member": "CanPlaceSpecificPartAt(System.Int32,System.Int32,RiseAndSwine.Parts.BasePart)",
+          "forwarder": true,
+          "access": "internal"
+        },
+        {
+          "member": "ValidateContraption()",
+          "forwarder": true,
+          "append": [
+            "this"
+          ],
+          "access": "internal"
+        }
+      ]
+    }
+  ],
+  "lookups": [
+    {
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__34_6",
+      "string": "IsPartTypeAt"
+    }
+  ]
+}

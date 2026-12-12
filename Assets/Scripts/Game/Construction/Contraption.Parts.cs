@@ -219,95 +219,12 @@ namespace RiseAndSwine.Construction
 			return default(Rect);
 		}
 
-		public bool CanConnectTo(BasePart part1, BasePart part2, BasePart.Direction direction)
-		{
-			if (part1 != null && part2 != null)
-			{
-				if (!part1.CanConnectTo(direction))
-				{
-					return false;
-				}
-				if (!part2.CanConnectTo(BasePart.InverseDirection(direction)))
-				{
-					return false;
-				}
-				if (part2.m_jointConnectionType != BasePart.JointConnectionType.None && (part2.m_jointConnectionType == BasePart.JointConnectionType.Source || part1.m_jointConnectionType == BasePart.JointConnectionType.Source))
-				{
-					return true;
-				}
-				if ((direction == BasePart.Direction.Down || direction == BasePart.Direction.Up) && (part1.Id == PartIds.Wings || part1.Id == PartIds.MetalWing) && (part2.Id == PartIds.Wings || part2.Id == PartIds.MetalWing))
-				{
-					return true;
-				}
-			}
-			return false;
-		}
+		public bool CanConnectTo(BasePart part1, BasePart part2, BasePart.Direction direction) => m_grid.CanConnectTo(part1, part2, direction);
 
-		public bool CanConnectTo(BasePart part, BasePart.JointConnectionDirection direction)
-		{
-			if (direction == BasePart.JointConnectionDirection.Any)
-			{
-				return true;
-			}
-			if (direction == BasePart.JointConnectionDirection.LeftAndRight)
-			{
-				return CanConnectTo(part, BasePart.Direction.Left) || CanConnectTo(part, BasePart.Direction.Right);
-			}
-			if (direction == BasePart.JointConnectionDirection.UpAndDown)
-			{
-				return CanConnectTo(part, BasePart.Direction.Up) || CanConnectTo(part, BasePart.Direction.Down);
-			}
-			return CanConnectTo(part, BasePart.ConvertDirection(direction));
-		}
+		public bool CanConnectTo(BasePart part, BasePart.JointConnectionDirection direction) => m_grid.CanConnectTo(part, direction);
 
-		public bool CanConnectTo(BasePart part, BasePart.Direction direction)
-		{
-			int coordX = part.m_coordX;
-			int coordY = part.m_coordY;
-			switch (direction)
-			{
-				case BasePart.Direction.Right:
-					{
-						BasePart rightNeighbour = FindPartAt(coordX + 1, coordY);
-						return CanConnectTo(part, rightNeighbour, direction);
-					}
-				case BasePart.Direction.Up:
-					{
-						BasePart upperNeighbour = FindPartAt(coordX, coordY + 1);
-						return CanConnectTo(part, upperNeighbour, direction);
-					}
-				case BasePart.Direction.Left:
-					{
-						BasePart leftNeighbour = FindPartAt(coordX - 1, coordY);
-						return CanConnectTo(part, leftNeighbour, direction);
-					}
-				case BasePart.Direction.Down:
-					{
-						BasePart lowerNeighbour = FindPartAt(coordX, coordY - 1);
-						return CanConnectTo(part, lowerNeighbour, direction);
-					}
-				default:
-					return false;
-			}
-		}
+		public bool CanConnectTo(BasePart part, BasePart.Direction direction) => m_grid.CanConnectTo(part, direction);
 
-		public BasePart GetPartAt(BasePart part, BasePart.Direction direction)
-		{
-			int coordX = part.m_coordX;
-			int coordY = part.m_coordY;
-			switch (direction)
-			{
-				case BasePart.Direction.Right:
-					return FindPartAt(coordX + 1, coordY);
-				case BasePart.Direction.Up:
-					return FindPartAt(coordX, coordY + 1);
-				case BasePart.Direction.Left:
-					return FindPartAt(coordX - 1, coordY);
-				case BasePart.Direction.Down:
-					return FindPartAt(coordX, coordY - 1);
-				default:
-					return null;
-			}
-		}
+		public BasePart GetPartAt(BasePart part, BasePart.Direction direction) => m_grid.GetPartAt(part, direction);
 	}
 }

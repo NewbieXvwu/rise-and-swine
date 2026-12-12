@@ -45,10 +45,10 @@ namespace RiseAndSwine.Construction
 				Vector3 localPosition = part.transform.localPosition;
 				int x = Mathf.RoundToInt(localPosition.x);
 				int y = Mathf.RoundToInt(localPosition.y);
-				SetPartPos(x, y, part);
+				m_grid.SetPartPos(x, y, part);
 				if (part.enclosedInto)
 				{
-					SetPartPos(x, y, part.enclosedInto);
+					m_grid.SetPartPos(x, y, part.enclosedInto);
 				}
 				part.gameObject.tag = "Contraption";
 				for (int i = 0; i < part.transform.childCount; i++)
@@ -71,8 +71,8 @@ namespace RiseAndSwine.Construction
 				part.EnsureRigidbody();
 				if (part.m_jointConnectionType != BasePart.JointConnectionType.None)
 				{
-					BasePart rightNeighbour = FindPartAt(coordX + 1, coordY);
-					BasePart lowerNeighbour = FindPartAt(coordX, coordY - 1);
+					BasePart rightNeighbour = m_grid.FindPartAt(coordX + 1, coordY);
+					BasePart lowerNeighbour = m_grid.FindPartAt(coordX, coordY - 1);
 					if (rightNeighbour != null)
 					{
 						rightNeighbour.contraption = this;
@@ -81,7 +81,7 @@ namespace RiseAndSwine.Construction
 					{
 						lowerNeighbour.contraption = this;
 					}
-					if (CanConnectTo(part, rightNeighbour, BasePart.Direction.Right))
+					if (m_grid.CanConnectTo(part, rightNeighbour, BasePart.Direction.Right))
 					{
 						if (part.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.Right || part.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.LeftAndRight)
 						{
@@ -96,7 +96,7 @@ namespace RiseAndSwine.Construction
 							m_joints.AddFixedJoint(part, rightNeighbour);
 						}
 					}
-					if (CanConnectTo(part, lowerNeighbour, BasePart.Direction.Down))
+					if (m_grid.CanConnectTo(part, lowerNeighbour, BasePart.Direction.Down))
 					{
 						if (part.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.Down || part.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.UpAndDown)
 						{
@@ -118,13 +118,13 @@ namespace RiseAndSwine.Construction
 						BasePart rightRopeAttachment;
 						if (customJointConnectionDirection == BasePart.JointConnectionDirection.LeftAndRight)
 						{
-							leftRopeAttachment = FindPartAt(coordX - 1, coordY);
-							rightRopeAttachment = FindPartAt(coordX + 1, coordY);
+							leftRopeAttachment = m_grid.FindPartAt(coordX - 1, coordY);
+							rightRopeAttachment = m_grid.FindPartAt(coordX + 1, coordY);
 						}
 						else
 						{
-							leftRopeAttachment = FindPartAt(coordX, coordY + 1);
-							rightRopeAttachment = FindPartAt(coordX, coordY - 1);
+							leftRopeAttachment = m_grid.FindPartAt(coordX, coordY + 1);
+							rightRopeAttachment = m_grid.FindPartAt(coordX, coordY - 1);
 						}
 						if (leftRopeAttachment && leftRopeAttachment.GetComponent<Rope>() && leftRopeAttachment.GetComponent<Rope>().m_gridRotation != part.m_gridRotation)
 						{
@@ -157,8 +157,8 @@ namespace RiseAndSwine.Construction
 				if (part.Id == PartIds.Spring)
 				{
 					BasePart.Direction direction = BasePart.ConvertDirection(part.GetCustomJointConnectionDirection());
-					BasePart springNeighbour = GetPartAt(part, direction);
-					if (!springNeighbour || !CanConnectTo(part, springNeighbour, direction))
+					BasePart springNeighbour = m_grid.GetPartAt(part, direction);
+					if (!springNeighbour || !m_grid.CanConnectTo(part, springNeighbour, direction))
 					{
 						part.GetComponent<Spring>().CreateSpringBody(direction);
 					}
@@ -175,7 +175,7 @@ namespace RiseAndSwine.Construction
 					{
 						for (int wingColumnOffset = -wingColumnDistance; wingColumnOffset <= wingColumnDistance; wingColumnOffset += wingColumnStride)
 						{
-							BasePart wingNeighbour = FindPartAt(coordX + wingColumnOffset, coordY + rowOffset);
+							BasePart wingNeighbour = m_grid.FindPartAt(coordX + wingColumnOffset, coordY + rowOffset);
 							if (wingNeighbour && (wingNeighbour.Id == PartIds.Wings || wingNeighbour.Id == PartIds.MetalWing))
 							{
 								wingNeighbour.EnsureRigidbody();
@@ -189,7 +189,7 @@ namespace RiseAndSwine.Construction
 						{
 							if (columnOffset != 0 || rowOffset != 0)
 							{
-								BasePart neighbouringPart = FindPartAt(coordX + columnOffset, coordY + rowOffset);
+								BasePart neighbouringPart = m_grid.FindPartAt(coordX + columnOffset, coordY + rowOffset);
 								if (neighbouringPart)
 								{
 									if (neighbouringPart.Id == PartIds.WoodenFrame || neighbouringPart.Id == PartIds.MetalFrame)
@@ -413,11 +413,11 @@ namespace RiseAndSwine.Construction
 
 		// Also internal, so that the helpers' methods that read it after other
 		// calls (ContraptionJoints.FindConnectedComponents, ContraptionPower's
-		// part queries and switching) read it at every step, as these bodies
-		// did before they moved.
+		// part queries and switching, ContraptionGrid's moves and validation)
+		// read it at every step, as these bodies did before they moved.
 		protected internal List<BasePart> m_parts = new List<BasePart>();
 
-		protected Dictionary<int, BasePart> m_partMap = new Dictionary<int, BasePart>();
+		private readonly ContraptionGrid m_grid = new ContraptionGrid();
 
 		protected Camera m_gameCamera;
 
@@ -445,9 +445,11 @@ namespace RiseAndSwine.Construction
 
 		private int m_staticPartCount;
 
+		// Also internal, so that ContraptionGrid's neighbour refresh reads it
+		// where these bodies did, after the neighbours' connection callbacks.
 		[SerializeField]
 		[HideInInspector]
-		private Glue.Type m_currentGlue;
+		protected internal Glue.Type m_currentGlue;
 
 		[SerializeField]
 		[HideInInspector]
@@ -466,10 +468,6 @@ namespace RiseAndSwine.Construction
 		private GameObject nightVisionGoggles;
 
 		private bool m_contraptionTouchingGround;
-
-		private bool m_lastValidation;
-
-		private bool m_isValidationRequired = true;
 
 		public class PartPlacementInfo
 		{
