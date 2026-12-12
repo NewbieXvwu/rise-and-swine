@@ -90,7 +90,8 @@ public static class MemberRenamer
 		var targets = new Dictionary<(string Assembly, string Id), MemberRename>();
 		foreach (var rename in renames)
 		{
-			var problem = MemberRenameMapping.Check(rename) ?? CheckTarget(before, rename, out var symbol)
+			var problem = (rename.Becomes != null ? $"it becomes a {rename.Becomes}, which is checked by check-accessors and made by hand" : null)
+				?? MemberRenameMapping.Check(rename) ?? CheckTarget(before, rename, out var symbol)
 				?? guards?.Check(rename, symbol!, before, repository);
 			if (problem != null)
 				problems.Add($"{rename.Member}: {problem}");
@@ -422,7 +423,7 @@ public static class MemberRenamer
 
 	// The names an identifier or a string token of inactive code holds: for an
 	// interpolated string, its text parts and the identifiers in its holes.
-	private static IEnumerable<string> InactiveNames(SyntaxToken token)
+	internal static IEnumerable<string> InactiveNames(SyntaxToken token)
 	{
 		switch (token.Kind())
 		{
@@ -437,7 +438,7 @@ public static class MemberRenamer
 		}
 	}
 
-	private static string Where(SyntaxToken token)
+	internal static string Where(SyntaxToken token)
 	{
 		var span = token.GetLocation().GetLineSpan();
 		return $"{span.Path}:{span.StartLinePosition.Line + 1}";
@@ -496,12 +497,12 @@ public static class MemberRenamer
 		return null;
 	}
 
-	private static IEnumerable<INamedTypeSymbol> Derived(IReadOnlyDictionary<string, CSharpCompilation> compilations, INamedTypeSymbol type) =>
+	internal static IEnumerable<INamedTypeSymbol> Derived(IReadOnlyDictionary<string, CSharpCompilation> compilations, INamedTypeSymbol type) =>
 		compilations.Values.SelectMany(c => NameGuards.AllTypes(c.Assembly.GlobalNamespace))
 			.Where(t => BaseChain(t).Skip(1).Any(b => SymbolEqualityComparer.Default.Equals(b.OriginalDefinition, type.OriginalDefinition)));
 
 	// Why a use of a renamed member makes its spelling observable, or null.
-	private static string? Observable(SimpleNameSyntax use, SemanticModel model)
+	internal static string? Observable(SimpleNameSyntax use, SemanticModel model)
 	{
 		// `new { x.Old }` and `(x.Old, y)` name the member and the element after it.
 		SyntaxNode expression = use.Parent is MemberAccessExpressionSyntax access && access.Name == use ? access : use;
@@ -573,7 +574,7 @@ public static class MemberRenamer
 		return visible.IsDefaultOrEmpty ? null : $"`{rename.New}` would collide with or shadow {visible[0].Kind.ToString().ToLowerInvariant()} {visible[0].ToDisplayString()}";
 	}
 
-	private static IEnumerable<INamedTypeSymbol> BaseChain(INamedTypeSymbol? type)
+	internal static IEnumerable<INamedTypeSymbol> BaseChain(INamedTypeSymbol? type)
 	{
 		for (var current = type; current != null; current = current.BaseType)
 			yield return current;

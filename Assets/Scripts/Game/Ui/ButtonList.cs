@@ -107,12 +107,14 @@ namespace RiseAndSwine.Ui
 			}
 		}
 
-		public float m_spacing = 1f;
+		[SerializeField]
+		private float m_spacing = 1f;
 
 		[SerializeField]
 		private List<GameObject> m_buttons;
 
-		public bool m_refreshPlacementInEditor;
+		[SerializeField]
+		private bool m_refreshPlacementInEditor;
 
 		private Vector2 m_spriteSize;
 

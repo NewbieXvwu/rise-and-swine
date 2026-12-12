@@ -43,6 +43,7 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 			Directory.CreateDirectory(m_profile);
 			try
 			{
+				GameStateTransitionLog.Begin();
 				s_begin.Invoke(null, new object[] { m_profile });
 				while (!(bool)s_finished.GetValue(null))
 				{
@@ -50,6 +51,7 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 				}
 				string failure = (string)s_failure.GetValue(null);
 				Assert.That(failure, Is.Null.Or.Empty, failure);
+				string transitions = GameStateTransitionLog.Finish(nameof(AutoBuildSampleTests) + "." + nameof(PigMechanicBuildsLevelOneInTheRecordedOrder), false);
 				string sample = (string)s_sample.GetValue(null);
 				string library = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Library", "Samples"));
 				Directory.CreateDirectory(library);
@@ -58,6 +60,7 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 				string expected = Path.Combine(Application.dataPath, "Tests", "Samples", "Expected", "AutoBuildLevel.txt");
 				Assert.That(File.Exists(expected), Is.True, "Missing sample " + expected + "; record it from the old code's output: " + actual);
 				Assert.That(sample, Is.EqualTo(File.ReadAllText(expected)), "The pig mechanic built level 1-1 differently; see " + actual);
+				Assert.That(transitions, Is.Null, transitions);
 			}
 			finally
 			{
@@ -75,6 +78,7 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 
 		private void Clean()
 		{
+			GameStateTransitionLog.Stop();
 			s_end?.Invoke(null, null);
 			if (m_profile != null && Directory.Exists(m_profile))
 			{

@@ -84,6 +84,13 @@ internal static class TokenProof
 	public static int Run(string baseRoot, string headRoot, List<string> files, string[] symbols, List<string> rsps, ISet<string> prefixes, bool allowDelegates,
 		List<Rename>? renames, List<MemberRename>? memberRenames = null)
 	{
+		// A member that becomes a property changes its declaration and its
+		// uses beyond a name; the IL proof covers those entries.
+		if (memberRenames?.FirstOrDefault(r => r.Becomes != null) is { } accessor)
+		{
+			Console.Error.WriteLine($"sourceproof: {accessor.Member} becomes a {accessor.Becomes}; the token proof does not cover such entries, compare_il.py does");
+			return 2;
+		}
 		var fallback = Options(symbols);
 		var byFile = OptionsByFile(rsps);
 		var stats = new Stats();

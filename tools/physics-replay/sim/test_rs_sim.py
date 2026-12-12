@@ -522,8 +522,10 @@ class GuideProcessTest(unittest.TestCase):
             self.frame += frames
             if self.frame >= 12:
                 self.ended = "goal"
+            # An EventManager event's data is keyed by the event's field names.
             return [{"frame": self.frame, "type": "Action", "data": {"issued": 1, "action": {"delay": 3}}},
-                    {"frame": self.frame, "type": "Collected", "data": {"x": 1}}]
+                    {"frame": self.frame, "type": "Collected", "data": {"x": 1}},
+                    {"frame": self.frame, "type": "GameStateChanged", "data": {"state": "Running", "prevState": "Building"}}]
 
     def serve(self, body, stats=None):
         with tempfile.TemporaryDirectory() as directory:
@@ -579,7 +581,9 @@ class GuideProcessTest(unittest.TestCase):
         # No clock or level timer, and frames counted from where it took over.
         self.assertIn("['frame', 'gameState', 'id', 'kind'] 0 2.0", output)
         self.assertNotIn("issued", output)
-        self.assertIn("1 [{'frame': 1, 'type': 'Action'}, {'frame': 1, 'type': 'Collected', 'data': {'x': 1}}]", output)
+        # Data only where the replay names the keys: no field name of the game reaches a guide.
+        self.assertIn("1 [{'frame': 1, 'type': 'Action'}, {'frame': 1, 'type': 'Collected', 'data': {'x': 1}}, "
+                      "{'frame': 1, 'type': 'GameStateChanged'}]", output)
 
     def test_output_reaches_the_log_before_each_request(self):
         # The grader kills the guide as soon as it ends, and Python writes a
@@ -600,6 +604,9 @@ class GuideProcessTest(unittest.TestCase):
     def test_the_guide_has_no_rich_api(self):
         error, _, _ = self.serve("def play(sim):\n    sim.describe()\n")
         self.assertIn("describe", error)
+        # get and describe are the paths that name a game field.
+        error, _, _ = self.serve("def play(sim):\n    sim.get('part:0,0:Pig', 'm_interactiveRadius')\n")
+        self.assertIn("AttributeError", error)
         error, _, _ = self.serve("def play(sim):\n    sim.step(0)\n")
         self.assertIn("positive number of frames", error)
 

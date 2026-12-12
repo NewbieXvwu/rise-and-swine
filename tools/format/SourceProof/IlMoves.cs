@@ -239,6 +239,11 @@ internal static class IlMoves
 		using var baseAssembly = AssemblyDefinition.ReadAssembly(basePath, Parameters(baseResolver));
 		using var headAssembly = AssemblyDefinition.ReadAssembly(headPath, Parameters(headResolver));
 		var problems = new List<string>();
+		// A lookup whose method is in neither build would list nothing and pass
+		// silently, hiding a stale name instead of standing for a checked one.
+		var named = Methods(baseAssembly.MainModule).Concat(Methods(headAssembly.MainModule)).ToHashSet(StringComparer.Ordinal);
+		problems.AddRange(plan.Lookups.Where(lookup => !named.Contains(lookup.Method))
+			.Select(lookup => $"lookup {lookup.Method} names no method in base or head"));
 		var mover = new Mover(plan, baseAssembly.MainModule, headAssembly.MainModule, problems);
 		var statics = plan.Helpers[0].Statics != null;
 		if (!statics)
@@ -480,11 +485,14 @@ internal static class IlMoves
 		// that moved is stale.
 		if (side == "head")
 		{
-			var methods = module.GetTypes().SelectMany(t => t.Methods).Select(m => $"{m.DeclaringType.FullName}::{m.Name}").ToHashSet(StringComparer.Ordinal);
+			var methods = Methods(module).ToHashSet(StringComparer.Ordinal);
 			foreach (var lookup in plan.Lookups.Where(l => methods.Contains(l.Method) && !found.Contains($"{l.Method} \"{l.Text}\"")))
 				problems.Add($"the plan lists the lookup {lookup.Method} \"{lookup.Text}\", which names no moved member there");
 		}
 	}
+
+	private static IEnumerable<string> Methods(ModuleDefinition module) =>
+		module.GetTypes().SelectMany(type => type.Methods).Select(method => $"{method.DeclaringType.FullName}::{method.Name}");
 
 	// A resolver that finds the reference assemblies Bee compiles against
 	// (`Name.ref.dll`, such as URP's), which the default resolver does not

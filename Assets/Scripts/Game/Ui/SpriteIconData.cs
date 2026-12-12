@@ -45,17 +45,20 @@ namespace RiseAndSwine.Ui
 			return null;
 		}
 
-		public List<string> GetTags()
+		public List<string> Tags
 		{
-			if (m_iconTags == null || m_iconTags.Count == 0)
+			get
 			{
-				m_iconTags = new List<string>();
-				foreach (SpriteIcon spriteIcon in icons)
+				if (m_iconTags == null || m_iconTags.Count == 0)
 				{
-					m_iconTags.Add(spriteIcon.Tag);
+					m_iconTags = new List<string>();
+					foreach (SpriteIcon spriteIcon in icons)
+					{
+						m_iconTags.Add(spriteIcon.Tag);
+					}
 				}
+				return m_iconTags;
 			}
-			return m_iconTags;
 		}
 
 		// Without a domain reload, put back what the type initializer set.
