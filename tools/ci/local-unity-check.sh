@@ -55,10 +55,10 @@
 # merged only some of its members, leaving main on a tree no check tested.
 #
 # The merge queue (~/rs-logs/run-check.sh) runs main's copy of this script,
-# not the PR's. A PR that changes this script, unity-test-run.sh,
-# reload_flake.py, unity_test_plan.py, explicit-tests.eval or affected.py
-# must be checked once with its own copy: from a worktree of the
-# PR's branch, holding the queue's lock as run-check.sh does, run
+# not the PR's. A PR that changes this script, local-unity-check-result.sh,
+# unity-test-run.sh, reload_flake.py, unity_test_plan.py, explicit-tests.eval
+# or affected.py must be checked once with its own copy: from a worktree of
+# the PR's branch, holding the queue's lock as run-check.sh does, run
 #   tools/ci/local-unity-check.sh <pr> <integration-worktree>
 # and record the result on the PR.
 set -euo pipefail
@@ -129,6 +129,11 @@ if [[ "$shortcut_only" == false ]] && ! python3 -I "$(dirname "$0")/editor_lock.
 fi
 results="$project/Logs/local-unity-check"
 mkdir -p "$results"
+
+# The TESTED result line and the phases a pass covers (the merge queue
+# journal note, R1 and R2).
+# shellcheck source=tools/ci/local-unity-check-result.sh
+source "$(dirname "$0")/local-unity-check-result.sh"
 
 # worktree_reset, merge_head, merge_conflicts_with, worktree_silence and
 # the trees that passed (head_passed, record_passed_tree).
@@ -224,12 +229,38 @@ changes=()
 # 1 when origin/main and the head were fetched for that PR: only then is
 # "its merge with main already passed" asked, never of a stale origin/main.
 fetched=()
+# The origin/main commit this whole run is about: what every merge is made
+# onto, what the passed-tree records are asked for, and what the TESTED line
+# names as `base`. Read once, so a main that moves during the run cannot make
+# the tree, the key and the base in that line describe different commits; the
+# merge queue compares the base with the main it read before the take.
+base_commit=""
+main_read=1
+if [[ "$part" == false ]]; then
+    if interruptibly git -C "$project" fetch -q origin main; then
+        base_commit="$(git -C "$project" rev-parse origin/main)"
+    elif [[ "$shortcut_only" == true ]]; then
+        # Nothing can be answered from a stale origin/main: every PR waits
+        # for the lock, where the check fetches it again.
+        main_read=0
+        echo "could not fetch origin/main: every PR needs Unity" >&2
+    else
+        echo "could not fetch origin/main" >&2
+        exit 1
+    fi
+fi
 for pr in ${prs[@]+"${prs[@]}"}; do
+    if [[ "$main_read" == 0 ]]; then
+        # No main to merge onto: the shortcut cannot answer anything.
+        heads+=("")
+        fetched+=(0)
+        changes+=("")
+        continue
+    fi
     if [[ "$pr" == main ]]; then
-        # origin/main itself: its "merge with main" is main's own tree.
-        interruptibly git -C "$project" fetch -q origin main || { echo "could not fetch origin/main" >&2; exit 1; }
-        head="$(git -C "$project" rev-parse origin/main)"
-        heads+=("$head")
+        # origin/main itself, as read above: its "merge with main" is main's
+        # own tree.
+        heads+=("$base_commit")
         fetched+=(1)
         changes+=("")
         continue
@@ -240,7 +271,7 @@ for pr in ${prs[@]+"${prs[@]}"}; do
     # Diff locally: GitHub refuses to list the files of a pull request that
     # changes more than 300. An empty list means "run everything" in
     # affected.py, which is the safe answer when the diff cannot be read.
-    if ! interruptibly git -C "$project" fetch -q origin main "refs/pull/$pr/head"; then
+    if ! interruptibly git -C "$project" fetch -q origin "refs/pull/$pr/head"; then
         changed=""
         fetched+=(0)
     else
@@ -250,10 +281,10 @@ for pr in ${prs[@]+"${prs[@]}"}; do
         # PR edits changes Assets/, though the PR's own diff shows only the
         # old path; GPT-6.2-Astra's review of #504). A PR that does not merge
         # cleanly shows its own diff; it fails as a conflict anyway.
-        if merged_tree="$(clean_merge_tree origin/main "$head")"; then
-            changed="$(git -C "$project" diff --name-only --no-renames origin/main "$merged_tree")" || changed=""
+        if merged_tree="$(clean_merge_tree "$base_commit" "$head")"; then
+            changed="$(git -C "$project" diff --name-only --no-renames "$base_commit" "$merged_tree")" || changed=""
         else
-            changed="$(git -C "$project" diff --name-only --no-renames "origin/main...$head")" || changed=""
+            changed="$(git -C "$project" diff --name-only --no-renames "$base_commit...$head")" || changed=""
         fi
     fi
     changes+=("$changed")
@@ -334,45 +365,107 @@ batch_heads=()
 # main did (batch_prs holds both).
 unity_prs=()
 passed_prs=()
-# In a batch, a member that changes no file Unity reads is left out only
-# when no member does: once one needs Unity, every member is merged into the
-# tested tree. A member's own merge with main can change no file Unity reads
-# and still do so on the batch (GPT-6.2-sol's review of #509: one member edits
+# The phases each member needs, chosen from its changes before any same-tree
+# shortcut is asked (R2), and the phases the whole invocation needs: a batch
+# that needs Unity runs every phase. A member that changes no file Unity
+# reads needs none, but in such a batch it is still merged into the tested
+# tree, because its own merge with main can change no file Unity reads and
+# still do so on the batch (GPT-6.2-sol's review of #509: one member edits
 # docs/x, another moves docs/x into Assets/, so the batch has the edited
 # Assets/x; or the other way round), and only the whole merge shows that.
-needs_unity=()
+needed=()
+batch_phases=none
 for i in ${prs[@]+"${!prs[@]}"}; do
-    if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" == 1 || "$(python3 -I "$(dirname "$0")/affected.py" unity <<<"${changes[$i]}")" != no ]]; then
-        needs_unity+=("${prs[$i]}")
-    fi
+    needed[$i]="$(needed_phases <<<"${changes[$i]}")"
+    [[ "${needed[$i]}" == none ]] || batch_phases="$FULL_PHASES"
 done
+# The key every record lookup below uses; the tree a full run records is
+# keyed again after its reset, when it has read the Editor's build target.
+check_key="$(checks_key "$(dirname "$0")")"
+# Set when the members' merge is not clean: the check must run to report it,
+# and no shortcut may stand in for that run.
+batch_tree_failed=false
+
+# Every member changes no file Unity reads: one pass, covering no phase,
+# names the tree its merge makes. The merge is made in memory, so the
+# shortcut still needs no Editor and no lock (--shortcut-only).
+if [[ ${#prs[@]} -gt 0 && "$batch_phases" == none ]]; then
+    members=()
+    for i in ${prs[@]+"${!prs[@]}"}; do
+        members+=("${prs[$i]}:${heads[$i]}")
+    done
+    if batch_tree="$(batch_merge_tree "$base_commit" ${heads[@]+"${heads[@]}"})"; then
+        write_tested none "$batch_tree" "$base_commit" "$check_key" ${members[@]+"${members[@]}"} ||
+            { echo "Could not write the TESTED result to $LOCAL_UNITY_CHECK_RESULT" >&2; exit 1; }
+        for i in ${prs[@]+"${!prs[@]}"}; do
+            status "${heads[$i]}" success "Skipped: the PR changes no file Unity reads"
+            if [[ "$batch" == true ]]; then
+                echo "#${prs[$i]} skipped: the PR changes no file Unity reads"
+            else
+                echo "Skipped: the PR changes no file Unity reads"
+            fi
+        done
+        exit 0
+    fi
+    # The members do not merge cleanly with main or with each other (one
+    # edits what another deletes). Run the check, which reports that as the
+    # merge's failure; skipping it would post success on a merge that fails.
+    echo "The members do not merge cleanly: running the check instead of skipping it" >&2
+    batch_phases="$FULL_PHASES"
+    batch_tree_failed=true
+fi
+
+# The whole merge has the same files as a tree that passed under this key,
+# and its record covers every phase this run needs: the result cannot
+# differ, so no Unity runs. A batch's tree is looked up too: after a push is
+# refused and its members go back to the queue, the same batch must not run
+# again (R2). This also answers --shortcut-only, without the lock.
+# Never for main itself (DeepSeek's review of #509): it selects every phase
+# (its change list is empty), and a record of the same tree may come from a
+# check that selected fewer (a PR alone that later merged).
+if [[ ${#prs[@]} -gt 0 && "${prs[0]}" != main && "$batch_phases" != none &&
+    "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 && "$batch_tree_failed" == false ]] &&
+    batch_passed_entry "$base_commit" "$check_key" "$batch_phases" ${heads[@]+"${heads[@]}"}; then
+    members=()
+    for i in ${prs[@]+"${!prs[@]}"}; do
+        members+=("${prs[$i]}:${heads[$i]}")
+    done
+    write_tested "$passed_phases" "$batch_tree" "$base_commit" "$check_key" ${members[@]+"${members[@]}"} ||
+        { echo "Could not write the TESTED result to $LOCAL_UNITY_CHECK_RESULT" >&2; exit 1; }
+    for i in ${prs[@]+"${!prs[@]}"}; do
+        status "${heads[$i]}" success "Same files as a check that passed: $passed_text"
+        if [[ "$batch" == false ]]; then
+            echo "Skipped: same files as a check that passed: $passed_text"
+        else
+            echo "#${prs[$i]}: same files as a check that passed ($passed_text); not run again"
+        fi
+    done
+    exit 0
+fi
+
+# The per-member shortcuts. When any member needs Unity, every member is
+# merged into the tested tree: a member whose own merge with main passed is
+# still merged, so the later members are tested on top of it as the merge
+# queue will merge them; only its own status comes from the record, so a
+# failure of the batch does not send it back to be run. Never for main
+# itself (DeepSeek's review of #509): it selects every phase (its change
+# list is empty), and a record of the same tree may come from a check that
+# selected fewer (a PR alone that later merged).
+passed_trees_for=()
+passed_phases_for=()
 for i in ${prs[@]+"${!prs[@]}"}; do
     pr="${prs[$i]}"
-    if [[ ${#needs_unity[@]} -eq 0 ]]; then
-        status "${heads[$i]}" success "Skipped: the PR changes no file Unity reads"
-        if [[ "$batch" == true ]]; then
-            echo "#$pr skipped: the PR changes no file Unity reads"
-        else
-            echo "Skipped: the PR changes no file Unity reads"
-        fi
-        continue
-    fi
-    # Its merge with main has the same files as a tree that passed: the
-    # result cannot differ. Alone, it is not run again. In a batch it is
-    # still merged, so the later members are tested on top of it as the
-    # merge queue will merge them; only its own status comes from the
-    # record, so a failure of the batch does not send it back to be run.
-    # Never for main itself (DeepSeek's review of #509): it selects every
-    # phase (its change list is empty), and a record of the same tree may
-    # come from a check that selected fewer (a PR alone that later merged).
-    if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 && "${fetched[$i]}" == 1 && "$pr" != main ]] && passed="$(head_passed "${heads[$i]}" "$(checks_key "$(dirname "$0")")")"; then
-        status "${heads[$i]}" success "Same files as a check that passed: $passed"
+    if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 && "${fetched[$i]}" == 1 && "$pr" != main && "$batch_tree_failed" == false ]] &&
+        head_passed_entry "${heads[$i]}" "$check_key" "${needed[$i]}" "$base_commit"; then
+        status "${heads[$i]}" success "Same files as a check that passed: $passed_text"
         if [[ "$batch" == false ]]; then
-            echo "Skipped: same files as a check that passed: $passed"
-            continue
+            echo "Skipped: same files as a check that passed: $passed_text"
+        else
+            echo "#$pr: same files as a check that passed ($passed_text); merged into the batch all the same"
         fi
-        echo "#$pr: same files as a check that passed ($passed); merged into the batch all the same"
         passed_prs+=("$pr")
+        passed_trees_for+=("$passed_tree_sha")
+        passed_phases_for+=("$passed_phases")
     else
         unity_prs+=("$pr")
     fi
@@ -386,6 +479,9 @@ retry="${retry% }"
 # that merge is the whole test, and it passed. Two such members were never
 # tested together, so they still run.
 if [[ ${#unity_prs[@]} -eq 0 && ${#passed_prs[@]} -eq 1 ]]; then
+    write_tested "${passed_phases_for[0]}" "${passed_trees_for[0]}" "$base_commit" "$check_key" \
+        "${batch_prs[0]}:${batch_heads[0]}" ||
+        { echo "Could not write the TESTED result to $LOCAL_UNITY_CHECK_RESULT" >&2; exit 1; }
     echo "PASSED batch: #${passed_prs[0]}"
     exit 0
 fi
@@ -521,14 +617,15 @@ elif [[ "$batch" == false ]]; then
     status "$head" pending "Running Unity compile and tests on the maintainer's Mac"
     # Test what merging would put on main, not the head alone: a PR that is
     # green on its own can still break main together with what merged since
-    # it branched (two PRs that each pass and fail together).
-    interruptibly git -C "$project" fetch --quiet origin main "$head" || fail "could not fetch #${check_prs[0]} or origin/main"
+    # it branched (two PRs that each pass and fail together). The base is the
+    # origin/main read once above, not the ref as it is now.
     if [[ "${check_prs[0]}" == main ]]; then
         # main as it was read above, whose commit gets the status, even if
         # origin/main moved since (GPT-6.2-sol's review of #509).
         worktree_reset "$head" || fail "could not reset the integration worktree to $head"
     else
-        worktree_reset || fail "could not reset the integration worktree to origin/main"
+        interruptibly git -C "$project" fetch -q origin "$head" || fail "could not fetch #${check_prs[0]}"
+        worktree_reset "$base_commit" || fail "could not reset the integration worktree to origin/main"
     fi
     merged=0
     merge_head "$head" || merged=$?
@@ -541,18 +638,18 @@ elif [[ "$batch" == false ]]; then
     worktree_silence || fail "could not turn on Disable Unity Audio in the integration worktree"
 else
     # A temporary merge commit per PR, in the given order, on a detached
-    # origin/main. A throwaway identity keeps the maintainer's config out of
-    # it. Nothing is pushed and no branch is created.
-    interruptibly git -C "$project" fetch --quiet origin main || fail "could not fetch origin/main"
+    # origin/main as it was read once above. A throwaway identity keeps the
+    # maintainer's config out of it. Nothing is pushed and no branch is
+    # created.
     for i in "${!batch_prs[@]}"; do
-        if ! interruptibly git -C "$project" fetch --quiet origin "${batch_heads[$i]}"; then
+        if ! interruptibly git -C "$project" fetch -q origin "${batch_heads[$i]}"; then
             fail "could not fetch #${batch_prs[$i]}"
         fi
     done
 
     # From the reset to worktree_silence only local git commands run, so the
     # Editor has no reason to read the checkout while its audio is on.
-    worktree_reset || fail "could not reset the integration worktree to origin/main"
+    worktree_reset "$base_commit" || fail "could not reset the integration worktree to origin/main"
 
     merged_prs=()
     merged_heads=()
@@ -571,7 +668,7 @@ else
         elif [[ "$merged" == 1 ]]; then
             batch_conflicts="$merge_conflicts"
             alone=0
-            merge_conflicts_with origin/main "$sha" || alone=$?
+            merge_conflicts_with "$base_commit" "$sha" || alone=$?
             if [[ "$alone" == 1 ]]; then
                 # Reported once the worktree is silenced, below.
                 main_conflict_prs+=("$pr")
@@ -925,11 +1022,32 @@ editor_plan="$(python3 -I "$(dirname "$0")/unity_test_plan.py" "${plan_args[@]}"
     fail "Could not plan the Edit Mode tests"
 : >"$results/editor.json"
 
+# The phases this run covers, for the TESTED line and the passed-tree record
+# (R1 and R2). A phase counts once one of its requests ran: a tree without a
+# physics replay test has no strict replay to cover, and its record must say
+# so. A passed shortcut reports the phases of the record that stood in for
+# the run instead (local-unity-check-result.sh).
+phase_editmode=0
+phase_playmode=0
+phase_strict=0
+phase_smoke=0
+
+# The comma list of those phases, "none" when no phase ran.
+run_phases() {
+    local phases=""
+    [[ "$phase_editmode" == 0 ]] || phases+="${phases:+,}editmode"
+    [[ "$phase_playmode" == 0 ]] || phases+="${phases:+,}playmode"
+    [[ "$phase_strict" == 0 ]] || phases+="${phases:+,}strict-replay"
+    [[ "$phase_smoke" == 0 ]] || phases+="${phases:+,}smoke"
+    echo "${phases:-none}"
+}
+
 # Runs the Edit Mode requests of one phase of the plan ("first" or "last").
 run_editor_phase() {
-    local kind phase type filter
+    local kind phase type filter ran=0
     while IFS=$'\t' read -r kind phase type filter <&3; do
         [[ "$kind" == run && "$phase" == "$1" ]] || continue
+        ran=1
         if [[ "$type" == - ]]; then
             run_group editor "all"
         else
@@ -937,6 +1055,9 @@ run_editor_phase() {
         fi
         editor_passed=$((editor_passed + group_passed))
     done 3<<<"$editor_plan"
+    if [[ "$ran" == 1 ]]; then
+        if [[ "$1" == first ]]; then phase_editmode=1; else phase_strict=1; fi
+    fi
 }
 
 # The second half: the slow physics replays (the plan's "last" phase, about
@@ -964,13 +1085,13 @@ verify_editor_plan() {
 # Mode results join this run's); fails the check when one of its tests
 # failed; returns 1 when it gave no usable result, for its half to run here.
 join_partner() {
-    local code=0 kind first second third fourth fifth sixth why mine
+    local code=0 kind first second third fourth fifth sixth seventh why mine
     step="the second worktree's half"
     wait "$partner_pid" || code=$?
     partner_pid=""
     spared_descendant=""
-    kind="" first="" second="" third="" fourth="" fifth="" sixth=""
-    [[ ! -s "$partner_result" ]] || IFS=$'\t' read -r kind first second third fourth fifth sixth <"$partner_result"
+    kind="" first="" second="" third="" fourth="" fifth="" sixth="" seventh=""
+    [[ ! -s "$partner_result" ]] || IFS=$'\t' read -r kind first second third fourth fifth sixth seventh <"$partner_result"
     mine="$(editor_identity || echo unknown)"
     case "$kind" in
         passed)
@@ -989,6 +1110,7 @@ join_partner() {
             # file may belong to its next holder by now.
             cat "$partner_result.editor.json" >>"$results/editor.json" || return 1
             editor_passed=$((editor_passed + second))
+            [[ "$seventh" != 1 ]] || phase_strict=1
             echo "Second worktree: $second editor tests passed"
             # Its requests that ran twice count in this check's summary; a
             # retry that did not pass the second time failed its half.
@@ -1108,6 +1230,7 @@ if [[ "$part" == false ]]; then
     if ! why="$(python3 -I "$(dirname "$0")/unity_test_plan.py" --verify "$results/playmode-tests.json" "$results/playmode.json")"; then
         fail "The Play Mode requests did not run and pass the listed tests: ${why:-see the log}"
     fi
+    phase_playmode=1
 fi
 
 if [[ "$part" == true ]]; then
@@ -1128,9 +1251,10 @@ if [[ "$part" == true ]]; then
     # Copied while this run still holds the worktree's lock.
     cp "$results/editor.json" "$part_result.editor.json"
     # With the requests it ran twice (with_one_reload_retry), which the other
-    # run's summary names as its own.
-    printf 'passed\t%s\t%s\t%s\t%s\t%s\t%s\n' "$tested_tree" "$editor_passed" "$build_target_answer" \
-        "$(editor_identity || echo unknown)" "$reload_retries" "$reload_retried" >"$part_result"
+    # run's summary names as its own, and the phases its half covered (it
+    # never writes a TESTED line itself).
+    printf 'passed\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$tested_tree" "$editor_passed" "$build_target_answer" \
+        "$(editor_identity || echo unknown)" "$reload_retries" "$reload_retried" "$phase_strict" >"$part_result"
     echo "Second worktree's half passed: $editor_passed editor tests"
     exit 0
 fi
@@ -1138,9 +1262,11 @@ if [[ -z "$partner" ]]; then
     run_second_half
     verify_editor_plan
     smoke_test
+    phase_smoke=1
 else
     # The smoke test while the second worktree runs its half.
     smoke_test
+    phase_smoke=1
     join_partner || run_second_half
     verify_editor_plan
 fi
@@ -1174,15 +1300,28 @@ if [[ "$batch" == true ]]; then
 else
     tested="#${check_prs[0]} alone on $(date '+%m-%d %H:%M')"
 fi
+# The phases this run covered (R2) and the key the tree passed under.
+pass_phases="$(run_phases)"
 # Not recorded when the Editor's build target is unknown: such a key would
-# match another check whose target was unknown too.
+# match another check whose target was unknown too. The TESTED line is
+# written either way: the queue needs the tree and the base, not the key.
 refresh_build_target 60
+pass_key="$(checks_key "$(dirname "$0")")"
+tested_members=()
+if [[ "${check_prs[0]:-}" != main ]]; then
+    for i in "${!check_prs[@]}"; do
+        tested_members+=("${check_prs[$i]}:${check_heads[$i]}")
+    done
+fi
 if [[ "$build_target_answer" == unknown ]]; then
     echo "The Editor's build target is unknown: the trees that passed are not recorded" >&2
 else
-    record_passed_tree "$tested_tree" "$(checks_key "$(dirname "$0")")" "$tested" ||
+    record_passed_tree "$tested_tree" "$pass_key" "$pass_phases" "$tested" ||
         echo "Could not record the tree that passed in $passed_trees" >&2
 fi
+# The one line the merge queue merges on (R1): only a pass writes it.
+write_tested "$pass_phases" "$tested_tree" "$base_commit" "$pass_key" ${tested_members[@]+"${tested_members[@]}"} ||
+    { echo "Could not write the TESTED result to $LOCAL_UNITY_CHECK_RESULT" >&2; exit 1; }
 
 # A request that ran twice (with_one_reload_retry in unity-test-run.sh) is
 # said first, where the 140 characters of a status description keep it; its

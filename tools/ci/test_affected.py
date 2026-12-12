@@ -29,6 +29,8 @@ class UnityTests(unittest.TestCase):
         self.assertTrue(needed("unity", "tools/ci/editor_lock.py"))
         self.assertTrue(needed("unity", "tools/ci/editor_reset.py"))
         self.assertTrue(needed("unity", "tools/ci/local-unity-check-worktree.sh"))
+        # The TESTED line and phase selection the check itself uses.
+        self.assertTrue(needed("unity", "tools/ci/local-unity-check-result.sh"))
         self.assertTrue(needed("unity", "tools/ci/unity_audio.py"))
         self.assertTrue(needed("unity", "tools/ci/staged_bundles.py"))
         # The plan of the Edit Mode test requests; its own tests are not.
