@@ -1759,9 +1759,12 @@ The plan says what moved; it is the only hand-written input:
   a reviewer checked, each as `{ "method": "Ns.Type::Method", "string": "m_name" }`
   (for example a test support that finds a field by name and whose head
   hunk is reviewed apart from the proof). Each must still be in that
-  method, and the method must be in the base or the head build: an entry
-  whose method is in neither is refused, so a stale name cannot stand in
-  for a checked one. The summary lists them.
+  method. A build checks an entry only where its declaring type is in the
+  base or the head: an Editor-only type is in neither player build, so the
+  entry does not apply there. Where the type is present, a lookup whose
+  method is in neither build is refused. `compare_il.py` refuses one whose
+  type is in no compared build at all, once at the end, so a stale lookup
+  cannot hide by never applying. The summary lists the lookups it found.
 - `ownerFields` (optional, at the top): owner fields that stay but that a
   moved method now reads through the appended owner (`"this"`), each as
   `{ "name": "m_parts", "access": "internal" }`, the access the head gives

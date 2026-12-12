@@ -761,10 +761,17 @@ internal static class MoveSelfTest
 					Edit(Head, "//EXTRA", "public object Probe() => typeof(Owner).GetField(\"m_count\", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);"),
 					Edit(Plan, "\"owner\": \"N.Owner\",", "\"owner\": \"N.Owner\", \"lookups\": [ { \"method\": \"N.Owner::Probe\", \"string\": \"m_count\" } ],")),
 				accepted: true, reason: "lookups by name the plan lists: N.Owner::Probe \"m_count\"");
+			Check("a lookup whose declaring type is in neither build does not apply to this assembly",
+				Compare(Edit(Base, "//EXTRA", "public object Probe() => typeof(Owner).GetField(\"m_count\", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);"),
+					Edit(Head, "//EXTRA", "public object Probe() => typeof(Owner).GetField(\"m_count\", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);"),
+					Edit(Plan, "\"owner\": \"N.Owner\",", "\"owner\": \"N.Owner\", \"lookups\": [ "
+						+ "{ \"method\": \"N.Owner::Probe\", \"string\": \"m_count\" }, "
+						+ "{ \"method\": \"N.EditorOnly::Probe\", \"string\": \"m_count\" } ],")),
+				accepted: true, reason: "lookups by name the plan lists: N.Owner::Probe \"m_count\"");
 			Check("a lookup the plan lists that names nothing moved is refused",
 				Compare(Base, Head, Edit(Plan, "\"owner\": \"N.Owner\",", "\"owner\": \"N.Owner\", \"lookups\": [ { \"method\": \"N.Owner::Stay\", \"string\": \"m_count\" } ],")),
 				accepted: false, reason: "names no moved member there");
-			Check("a lookup the plan lists for a method neither build has is refused",
+			Check("a lookup on a type present but a method in neither build is refused",
 				Compare(Base, Head, Edit(Plan, "\"owner\": \"N.Owner\",", "\"owner\": \"N.Owner\", \"lookups\": [ { \"method\": \"N.Owner::Gone\", \"string\": \"m_count\" } ],")),
 				accepted: false, reason: "lookup N.Owner::Gone names no method in base or head");
 			Check("a [Serializable] helper held by a field Unity serializes is refused",
