@@ -22,6 +22,17 @@ sys.dont_write_bytecode = True
 import compare_il  # noqa: E402
 
 
+class PlanLoadingTest(unittest.TestCase):
+    def test_comments_and_trailing_commas(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
+            f.write('// the plan\n{ "assembly": "A//B", /* inline */ "helpers": [], }')
+            path = f.name
+        try:
+            self.assertEqual(compare_il.load_plan(path)["assembly"], "A//B")
+        finally:
+            os.unlink(path)
+
+
 class LayoutRefusalsTest(unittest.TestCase):
     def test_new_part_file_and_meta(self):
         self.assertEqual(compare_il.layout_refusals([

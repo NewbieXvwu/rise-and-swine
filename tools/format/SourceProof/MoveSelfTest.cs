@@ -294,6 +294,36 @@ internal static class MoveSelfTest
 				}
 				""";
 			Check("static cache, property, method and caller", Compare(staticBase, staticHead, staticPlan), true);
+			var deletion = Edit(staticPlan, "\"helpers\"", "\"delete\":[\"M:Old.Ping()\"], \"helpers\"");
+			var ping = Edit(staticBase, "internal static", "public static int Ping() => 42; internal static");
+			Check("unused static method", Compare(ping, staticHead, deletion), true);
+			foreach (var expression in new[] { "typeof(Old).GetMethod(\"Ping\").Invoke(null,null)", "\"Ping`1\"" })
+			{
+				var probe = "class R { object Run() => " + expression + "; }";
+				Check(expression, Compare(ping + probe, staticHead + probe, deletion), false, "names the moved method");
+			}
+			var chained = Edit(ping, "internal static", "static int Caller() => Ping(); internal static");
+			Check("another deleted method calls Ping", Compare(chained, staticHead,
+				Edit(deletion, "\"M:Old.Ping()\"", "\"M:Old.Caller()\",\"M:Old.Ping()\"")), false, "still used");
+			foreach (var messageName in new[] { "Update", "OnEnable" })
+			{
+				string Component(string source) => Edit(source, "class Old", "class Old : UnityEngine.MonoBehaviour")
+					+ "namespace UnityEngine { public class MonoBehaviour : Object {} }";
+				Check("delete " + messageName, Compare(Component(Edit(ping, "static int Ping() => 42;", "void " + messageName + "() { cache = new object(); }")),
+					Component(staticHead), Edit(deletion, "Ping", messageName), engine: true), false, "Unity message");
+			}
+			Check("virtual deletion", Compare(Edit(ping, "static int Ping", "virtual int Ping"), staticHead, deletion), false, "ordinary static");
+			var optional = Edit(staticPlan, "\"helpers\"", "\"moves\":[], \"newTypes\":[], \"helpers\"");
+			Check("generator keys", Compare(staticBase, staticHead, optional), true);
+			Check("empty moves with changed body", Compare(staticBase, Edit(staticHead, "new object()", "null"), optional), false, Different);
+			Check("empty newTypes with extra field", Compare(staticBase, Edit(staticHead, "object saved", "object extra, saved"), optional), false, Different);
+			var editor = Edit(optional, "\"old\": \"Find\"", "\"editorOnly\": true, \"old\": \"Find\"");
+			Check("Editor body", Compare(staticBase, Edit(staticHead, "new object()", "null"), editor), false, Different);
+			var noFind = Edit(Edit(staticBase, "public static object Find() => new object();", ""), "Find()", "null");
+			var noLookup = Edit(Edit(staticHead, "public static object Lookup() => new object();", ""), "Lookup()", "null");
+			Check("player omission", Compare(noFind, noLookup, editor), true);
+			Check("head-only Editor hook", Compare(noFind, staticHead, editor), false, "only one revision");
+			Check("base-only Editor hook", Compare(staticBase, noLookup, editor), false, "only one revision");
 			const string genericPlan = """
 				{ "assembly":"Client", "owner":"Old", "helpers":[{"type":"Scene","file":"Assets/Scene.cs",
 				  "statics":[{"kind":"method","old":"Find","new":"Lookup"}]}] }
@@ -310,12 +340,37 @@ internal static class MoveSelfTest
 				class R { object F() => typeof(Old).GetField("cache", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); }
 				""";
 			Check("stale reflection owner", Compare(staticBase + reflect, staticHead + Edit(reflect, "cache", "saved"), staticPlan), false, "names the moved field");
+			var ignoreCase = Edit(Edit(reflect, "cache", "CACHE"), "BindingFlags.Static", "BindingFlags.Static | System.Reflection.BindingFlags.IgnoreCase");
+			Check("case-insensitive field lookup", Compare(staticBase + ignoreCase, staticHead + ignoreCase, staticPlan), false, "BindingFlags.IgnoreCase");
+			const string tag = "class R { bool F(string tag) => tag == \"MainCamera\"; }";
+			Check("Unity tag", Compare(Edit(staticBase, "current", "mainCamera") + tag, staticHead + tag,
+				Edit(staticPlan, "current", "mainCamera")), true);
+			const string fields = "class R { object F(object obj) => obj.GetType().GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public); }";
+			Check("instance enumeration", Compare(staticBase + fields, staticHead + fields, staticPlan), true);
+			var derived = Edit(Edit(fields, "class R", "class R : Old"), "obj.GetType()", "typeof(R)");
+			Check("derived type token", Compare(staticBase + derived, staticHead + derived, staticPlan), false, "reflection on the declaring type");
+			var unrelated = Edit(fields, "obj.GetType()", "typeof(R)");
+			Check("unrelated token", Compare(staticBase + unrelated, staticHead + unrelated, staticPlan), true);
+			var flattened = Edit(fields, "BindingFlags.Instance", "BindingFlags.Static | System.Reflection.BindingFlags.FlattenHierarchy");
+			Check("flattened statics", Compare(staticBase + flattened, staticHead + flattened, staticPlan), false, "reflection on the declaring type");
+			const string variable = "class R { object F(System.Type t, System.Reflection.BindingFlags flags) => t.GetField(\"CACHE\", flags); }";
+			Check("variable flags", Compare(staticBase + variable, staticHead + variable, staticPlan), false, "non-constant BindingFlags");
+			Check("static lookup exception", Compare(staticBase, staticHead, Edit(staticPlan, "\"helpers\"", "\"lookups\": [], \"helpers\"")),
+				false, "static moves do not allow lookups");
+			const string client = "class R { object F() => typeof(Old).GetMethods(); }";
+			Check("client enumeration", Compare(staticBase + client, staticHead + client, staticPlan), false, "reflection on the declaring type");
+			const string instance = "class R { object F(Old value) => value.GetType().GetMembers(); }";
+			Check("client runtime type", Compare(staticBase + instance, staticHead + instance, staticPlan), false, "reflection on the declaring type");
+			const string callback = "class R { object F() => new System.Func<object>(Old.Find).Method.DeclaringType; }";
+			Check("static delegate", Compare(staticBase + callback, staticHead + Edit(callback, "Old.Find", "Scene.Lookup"), staticPlan), false, "delegate");
 			const string escape = """
 				class R { object F(int Find) { var e = new System.ArgumentException("bad", nameof(Find)); return typeof(Old).GetMethod(e.ParamName); } }
 				""";
 			Check("escaped exception parameter", Compare(genericBase + escape, genericHead + escape, genericPlan), false, "names the moved method");
 			foreach (var expression in new[] { "System.Reflection.MethodBase.GetCurrentMethod()", "typeof(Old).GetMethods()",
-				"typeof(Old).GetFields()", "typeof(Old).GetProperties()", "typeof(Old).GetMembers()" })
+				"typeof(Old).GetFields()", "typeof(Old).GetProperties()", "typeof(Old).GetMembers()", "typeof(Old).GetMember(\"*\")",
+				"System.Reflection.RuntimeReflectionExtensions.GetRuntimeMethods(typeof(Old))",
+				"System.Reflection.IntrospectionExtensions.GetTypeInfo(typeof(Old)).DeclaredMethods" })
 				Check(expression, Compare(Edit(staticBase, "new object()", expression), Edit(staticHead, "new object()", expression), staticPlan),
 					false, "reflection on the declaring type");
 			foreach (var metadata in new[] { "[System.Obsolete(\"Find\")] class R {}", "class R { void F(string arg = \"Find\") {} }" })
@@ -357,6 +412,19 @@ internal static class MoveSelfTest
 				""");
 			Check("reverse target order", Compare("class Old { public static int a,b; } class C {}",
 				"class Old {} static class Other { public static int y; } static class Scene { public static int x; } class C {}", twoTargets), true);
+			var splitPlan = Edit(twoTargets, "\"helpers\"", "\"resets\":[{\"old\":\"Reset\",\"targets\":[\"Scene\",\"Other\"]}],\"helpers\"");
+			const string attr = "class RuntimeInitializeOnLoadMethodAttribute : System.Attribute {}";
+			const string resetBase = attr + "class Old { public static object a,b; [RuntimeInitializeOnLoadMethod] static void Reset() { a=null; b=null; } }";
+			const string resetHead = attr + "class Old {} static class Scene { public static object x; [RuntimeInitializeOnLoadMethod] static void Reset() { x=null; } }"
+				+ "static class Other { public static object y; [RuntimeInitializeOnLoadMethod] static void Reset() { y=null; } }";
+			Check("split reset", Compare(resetBase, resetHead, splitPlan), true);
+			Check("missing reset store", Compare(resetBase, Edit(resetHead, "y=null;", ""), splitPlan), false);
+			Check("extra reset work", Compare(resetBase, Edit(resetHead, "x=null;", "x=null; System.GC.Collect();"), splitPlan), false);
+			const string resetProbe = "class R { bool Run() => typeof(Old).GetMethod(\"Reset\", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!=null; }";
+			Check("old reset lookup", Compare(resetBase + resetProbe, resetHead + resetProbe, splitPlan), false, "names the moved method");
+			const string typeProbe = "class R { object Run() => System.Type.GetType(\"Old\").GetMethods(); }";
+			Check("old reset type lookup", Compare(resetBase + typeProbe, resetHead + typeProbe, splitPlan), false, "reset owner");
+			Check("target enumeration", Compare(resetBase, resetHead + Edit(client, "Old", "Other"), splitPlan), false, "reflection on the declaring type");
 			string Table(params string[] rows) => $$"""
 				class UnitySourceGeneratedAssemblyMonoScriptTypes_v1 {
 					struct Data { public byte[] FilePathsData, TypesData; public int TotalFiles, TotalTypes; }
