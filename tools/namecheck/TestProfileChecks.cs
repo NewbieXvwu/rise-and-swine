@@ -13,6 +13,16 @@ namespace NameCheck;
 /// driver that only restored the path (GoalAreaTestSupport,
 /// WheelTraceTestSupport) left autosave on.
 ///
+/// The type must also leave the saves to the game: it calls <c>Save</c> on
+/// nothing but <c>GameProgress</c>. Use binds Progress.dat and Settings.xml to
+/// the profile's folder and gives the game an in-memory copy of PlayerPrefs
+/// (which game code outside InstallId may not touch at all, a check of its
+/// own), so what the game saves while the test runs stays in the profile. A save
+/// object the driver saves itself may have been bound before Use:
+/// BuildUiSampleTestSupport kept the Settings.xml it found and saved it back
+/// at the end, which was the everyday one when the game had booted without a
+/// test profile.
+///
 /// Read from syntax in every #if branch of the game code (TestProfile is
 /// Editor-only test support). A type is a top-level type with its nested
 /// types, and the parts of a partial type count as one. A call is
@@ -25,6 +35,8 @@ internal static class TestProfileChecks
 {
 	private const string ProfileClass = "TestProfile";
 	private const string PathProperty = "TestProfilePath";
+	private const string SaveMethod = "Save";
+	private const string ProgressClass = "GameProgress";
 
 	public static void Run(string root, List<string> problems)
 	{
@@ -32,7 +44,8 @@ internal static class TestProfileChecks
 		foreach (string file in GameCode.Files(root, problems))
 		{
 			string text = Sources.Read(file);
-			if (!text.Contains(ProfileClass, StringComparison.Ordinal))
+			// Another part of a partial type may hold only the save.
+			if (!text.Contains(ProfileClass, StringComparison.Ordinal) && !text.Contains(SaveMethod, StringComparison.Ordinal))
 			{
 				continue;
 			}
@@ -71,6 +84,11 @@ internal static class TestProfileChecks
 				problems.Add($"{file}:{line}: {uses.Name} calls TestProfile.Use and assigns {PathProperty} itself; "
 					+ "put the profile back with TestProfile.Leave, which stops autosave first");
 			}
+			foreach (var (file, line) in uses.Saves)
+			{
+				problems.Add($"{file}:{line}: {uses.Name} calls TestProfile.Use and saves a save object itself; "
+					+ "leave saving to the game, which saves into the profile Use bound (GameProgress.Save() is allowed)");
+			}
 		}
 	}
 
@@ -89,6 +107,16 @@ internal static class TestProfileChecks
 						uses.CallsLeave = true;
 						break;
 				}
+			}
+			if (node is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax save }
+				&& save.Name.Identifier.ValueText == SaveMethod && !Names(save.Expression, ProgressClass))
+			{
+				uses.Saves.Add((relative, Line(node)));
+			}
+			else if (node is InvocationExpressionSyntax { Expression: MemberBindingExpressionSyntax binding }
+				&& binding.Name.Identifier.ValueText == SaveMethod)
+			{
+				uses.Saves.Add((relative, Line(node)));
 			}
 			else if (node is AssignmentExpressionSyntax assignment && Names(assignment.Left, PathProperty))
 			{
@@ -125,5 +153,6 @@ internal static class TestProfileChecks
 		public bool CallsLeave { get; set; }
 
 		public SortedSet<(string File, int Line)> PathAssignments { get; } = new();
-	}
+
+		public SortedSet<(string File, int Line)> Saves { get; } = new();	}
 }
