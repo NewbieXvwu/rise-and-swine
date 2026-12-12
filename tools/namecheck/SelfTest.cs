@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -2096,7 +2096,9 @@ internal static class SelfTest
 				() => Replace(legacyLevelIds, "new Row(\"rs:episode_1/level_05\", \"Level_05\", \"\", 1)", "new Row(\"rs:episode_1/level_05\", \"Level_05\", string.Empty, 1)"),
 				Restorer(legacyLevelIds),
 				"a LegacyLevelIds row must be written as 4 literals");
-			var gameManager = Script(fixture, "GameManager.cs");
+			// The level flow moved to a partial file in H3g-P; the writer stays
+			// in GameManager.cs.
+			var gameManager = Script(fixture, "GameManager.LevelFlow.cs");
 			Check(
 				fixture,
 				failures,
