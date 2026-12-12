@@ -12,6 +12,11 @@ namespace RiseAndSwine.Levels
 {
 	public class PartSecret : MonoBehaviour
 	{
+		// A secret is tapped this many times, and collecting it emits this
+		// many particles.
+		private const int DefaultSecretTapCount = 3;
+		private const int CollectParticleCount = 5;
+
 		private void Awake()
 		{
 			if (GameProgress.GetBool(ProgressKeys.PartSecretFound(key), false, GameProgress.Location.Local, null))
@@ -57,7 +62,7 @@ namespace RiseAndSwine.Levels
 			Ray ray = gameCamera.ScreenPointToRay(position);
 			int layerMask = 1 << LayerMask.NameToLayer("Default");
 			RaycastHit raycastHit;
-			if (GamePhysics.Raycast(ray, out raycastHit, 3.40282347E+38f, layerMask) && raycastHit.transform == transform)
+			if (GamePhysics.Raycast(ray, out raycastHit, float.MaxValue, layerMask) && raycastHit.transform == transform)
 			{
 				if (onTapAnimation)
 				{
@@ -86,7 +91,7 @@ namespace RiseAndSwine.Levels
 			}
 			if (collectEffect != null)
 			{
-				collectEffect.Emit(5);
+				collectEffect.Emit(CollectParticleCount);
 			}
 			MeshRenderer[] componentsInChildren = GetComponentsInChildren<MeshRenderer>();
 			if (componentsInChildren != null && componentsInChildren.Length > 0)
@@ -102,7 +107,7 @@ namespace RiseAndSwine.Levels
 
 		public string key = "Secret";
 
-		public int secretTapCount = 3;
+		public int secretTapCount = DefaultSecretTapCount;
 
 		public BasePart partToUnlock;
 

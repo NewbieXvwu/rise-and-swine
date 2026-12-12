@@ -112,13 +112,13 @@ namespace RiseAndSwine.Levels
 					CachedRenderer.enabled = false;
 				}
 				PointLightSource pointLightSource = pls;
-				pointLightSource.onLightTurnOff += new Action(delegate ()
+				pointLightSource.LightTurnedOff += new Action(delegate ()
 				{
 					Destroy(gameObject);
 				});
-				pls.isEnabled = true;
-				yield return new WaitForSeconds(pls.turnOnCurve[pls.turnOnCurve.length - 1].time);
-				pls.isEnabled = false;
+				pls.IsEnabled = true;
+				yield return new WaitForSeconds(pls.TurnOnCurve[pls.TurnOnCurve.length - 1].time);
+				pls.IsEnabled = false;
 			}
 			else
 			{

@@ -8,8 +8,7 @@ Assets/Tests/Animation/AnimationPlaybackLazyInitializationTests.cs|1
 Assets/Tests/Animation/AnimationPlaybackParityTests.cs|1
 Assets/Tests/Animation/AuthoredEventPlaybackTests.cs|1
 Assets/Tests/Animation/DisableAfterAnimationTests.cs|2
-Assets/Tests/Animation/GoalAreaPlaybackTests.cs|1
-Assets/Tests/Animation/LegacyBatch2SamplingTests.cs|5
+Assets/Tests/Animation/LegacyBatch2SamplingTests.cs|4
 Assets/Tests/Animation/MaskPlaybackTests.cs|1
 Assets/Tests/Animation/PartTutorialPlaybackTests.cs|1
 Assets/Tests/Animation/PlaybackEnableOrderTests.cs|1
@@ -50,6 +49,7 @@ Assets/Tests/PlayModeSmoke/CutoverScreenSmokeTests.cs|1
 Assets/Tests/PlayModeSmoke/Editor/PlayModeObjectLeakTests.cs|1
 Assets/Tests/PlayModeSmoke/Editor/StaticStateResetTests.cs|2
 Assets/Tests/PlayModeSmoke/Editor/WheelTeardownTests.cs|2
+Assets/Tests/PlayModeSmoke/GoalAreaPlaybackTests.cs|1
 Assets/Tests/PlayModeSmoke/LevelPartSampleTests.cs|1
 Assets/Tests/PlayModeSmoke/OwnedEventTests.cs|1
 Assets/Tests/PlayModeSmoke/PlayModeSmokeTests.cs|1

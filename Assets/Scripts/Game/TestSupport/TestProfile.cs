@@ -25,6 +25,19 @@ namespace RiseAndSwine.TestSupport
 			typeof(GameProgress).GetField("m_currentPlayer", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, null);
 			GameProgress.ChangePlayer(string.Empty);
 		}
+
+		/// <summary>Ends a test's use of its profile: stops autosave and puts back the profile path it replaced.</summary>
+		// The game keeps running after the test, still holding the test profile's
+		// progress. With autosave on it keeps saving it, today into the test's
+		// own folder, where the write fails once the test has deleted it; no test
+		// should rely on that failure to keep its progress out of other saves.
+		// The next test's Use, or the next boot, turns autosave back on. Every
+		// type that calls Use ends with this (tools/namecheck TestProfileChecks).
+		public static void Leave(string previousProfile)
+		{
+			GameProgress.StopAutoSaveForTests();
+			WPFPrefs.TestProfilePath = previousProfile;
+		}
 	}
 }
 #endif

@@ -987,6 +987,22 @@ per line (nested types joined by `+`); a line without a tab and a non-empty
 reason, or naming a method that is not a Unity message, is a problem
 (`.agents/notes/implemented/process/2026-12-10-hidden-unity-message-methods.md`).
 
+### 26. Test profiles end with `TestProfile.Leave`
+
+The PlayMode drivers in `TestSupport` bind the running game to a test profile
+with `TestProfile.Use`, and the game keeps running after each test with that
+profile's progress. A type of the game code that calls `TestProfile.Use` must
+also call `TestProfile.Leave`, which stops `GameProgress` autosave before it
+puts the profile path back, and must not assign `TestProfilePath` itself.
+Otherwise the game keeps saving the test's progress after the test (today
+into the test's deleted folder, where the write fails). A type is a top-level type with its nested types, the parts of
+a partial type count as one, and every `#if` branch is read. The call is
+found by syntax: `TestProfile.Use(...)` written plainly or qualified, not
+through a `using static` or an alias. Code that moves only the save folder
+for one call (`SaveCompatTestSupport`, `ModLoaderTestSupport`) does not call
+`Use` and is not checked. The check does not see that `Leave` runs in the
+teardown, only that the type calls it.
+
 ### 27. Level game states (`docs/architecture/game-states.md`)
 
 `GameStateTable.cs` generates `docs/architecture/game-states.md`, the state
@@ -1024,6 +1040,37 @@ python3 -I tools/check.py --write-game-states-doc
 
 Like the event topology, the check runs outside `CheckAll`;
 `GameStateTableCases` in the self-test covers it on a small level of its own.
+
+### 29. Tests that start the game
+
+`TestSessions.cs`: the local Unity check runs each Play Mode test assembly in
+its own request, so in its own Play session, but the tests of one assembly
+share that session in the order of their full names. A test that boots the
+game leaves it running (`GameManager` and the other `DontDestroyOnLoad`
+singletons); the tests of `RiseAndSwine.PlayModeSmokeTests` are written for
+that, every other Play Mode test assembly expects an empty world.
+`GoalAreaPlaybackTests` booted the game from the animation test assembly,
+and once a namespace sorted it first (#489) the StarLevelTransition test
+loaded a real level and failed far from the cause. Reported: a top-level
+type in a Play Mode test assembly other than the smoke one that starts the
+game. A type starts the game when its code loads a scene
+(`SceneManager.LoadScene`/`LoadSceneAsync`,
+`EditorSceneManager.LoadScene(Async)InPlayMode`) or calls
+`DontDestroyOnLoad`, or names a type that does: by an identifier (in its own
+assembly, or anywhere under `Assets/Tests`; not the namespace parts of a
+qualified name) or by its full name in a string, as the tests reach
+Assembly-CSharp with `Type.GetType`. The types read are the top-level ones
+under `Assets/Tests` and in the game's `TestSupport` folders, in every file
+with and without `UNITY_EDITOR` and `UNITY_INCLUDE_TESTS`; game code is not
+followed, since every game type is a few calls from `LoadScene`. A test
+assembly is an `.asmdef` under `Assets/Tests` that references the test
+framework (`TestAssemblies` or `nunit.framework.dll`); it is a Play Mode one
+unless the Editor is its only platform. Edit Mode tests that start the game
+enter Play mode themselves, which starts from a new scene and a reloaded
+domain, so they are not checked. Without a smoke assembly, or with no test in
+it that starts the game, the check reports that it lost track. Fix one by
+moving the test into `RiseAndSwine.PlayModeSmokeTests`
+(`.agents/notes/implemented/testing/2026-12-11-test-order-independence.md`).
 
 ### 30. Wall clock in tests
 
@@ -1354,8 +1401,11 @@ the expected problem:
     folder every exemption's class goes missing too; passing:
     the game's and desktop folders in `RiseAndSwine.Game` and
     `RiseAndSwine.Desktop`, with the same game code files as before).
-
-32. reads the wall clock in a test through every API the check knows, each
+32. binds a test profile with `TestProfile.Use` and puts only its path back;
+    binds one by its qualified name and assigns `TestProfilePath` in a nested
+    type next to `TestProfile.Leave` (passing: `Use` in an `#if` branch of
+    one part of a partial class and `Leave` in another file).
+33. reads the wall clock in a test through every API the check knows, each
     one written out in the probe: by type, alias use, `using static` and full
     name. Reads it in an Editor-only branch of a `TestSupport` file, and from
     a `RiseAndSwine.TestSupport.TestTimeout` declared in a `TestSupport` file

@@ -287,6 +287,40 @@ internal static class SelfTest
 				Restorer(audioOutputFile),
 				"AudioOutput.cs:", "AudioSource.Play bypasses AudioOutput");
 
+			// A test profile ends with TestProfile.Leave, which stops autosave;
+			// restoring only the path left the running game saving (GoalAreaTestSupport).
+			var profileProbe = Path.Combine(fixture, ProbeFolder, "SelfTestProfileProbe.cs");
+			var profileProbeEnd = Path.Combine(fixture, ProbeFolder, "SelfTestProfileProbeEnd.cs");
+			Check(
+				fixture,
+				failures,
+				"bind a test profile and put only its path back",
+				() => File.WriteAllText(profileProbe, "public class SelfTestProfileProbe\n{\n\tprivate string m_previous;\n\n\tpublic void Begin(string directory)\n\t{\n\t\tm_previous = WPFPrefs.TestProfilePath;\n\t\tTestProfile.Use(directory);\n\t}\n\n\tpublic void End()\n\t{\n\t\tWPFPrefs.TestProfilePath = m_previous;\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(profileProbe),
+				"NameCheckProbes/SelfTestProfileProbe.cs:8: SelfTestProfileProbe binds a test profile with TestProfile.Use but never calls TestProfile.Leave",
+				"NameCheckProbes/SelfTestProfileProbe.cs:13: SelfTestProfileProbe calls TestProfile.Use and assigns TestProfilePath itself");
+			Check(
+				fixture,
+				failures,
+				"bind a test profile by its qualified name and assign its path in a nested type next to TestProfile.Leave",
+				() => File.WriteAllText(profileProbe, "public class SelfTestProfileProbe\n{\n\tprivate string m_previous;\n\n\tpublic void Begin(string directory)\n\t{\n\t\tm_previous = WPFPrefs.TestProfilePath;\n\t\tglobal::RiseAndSwine.TestSupport.TestProfile.Use(directory);\n\t}\n\n\tpublic void End()\n\t{\n\t\tTestProfile.Leave(m_previous);\n\t}\n\n\tprivate sealed class Runner\n\t{\n\t\tprivate void Restore(string previous)\n\t\t{\n\t\t\tWPFPrefs.TestProfilePath = previous;\n\t\t}\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(profileProbe),
+				"NameCheckProbes/SelfTestProfileProbe.cs:20: SelfTestProfileProbe calls TestProfile.Use and assigns TestProfilePath itself");
+			CheckClean(
+				fixture,
+				failures,
+				"bind a test profile in an #if branch of one part of a partial class and leave it in another file",
+				() =>
+				{
+					File.WriteAllText(profileProbe, "public partial class SelfTestProfileProbe\n{\n\tprivate string m_previous;\n\n#if UNITY_EDITOR\n\tpublic void Begin(string directory)\n\t{\n\t\tm_previous = WPFPrefs.TestProfilePath;\n\t\tTestProfile.Use(directory);\n\t}\n#endif\n}\n", new UTF8Encoding(false));
+					File.WriteAllText(profileProbeEnd, "public partial class SelfTestProfileProbe\n{\n\tpublic void End()\n\t{\n\t\tTestProfile.Leave(m_previous);\n\t}\n}\n", new UTF8Encoding(false));
+				},
+				() =>
+				{
+					File.Delete(profileProbe);
+					File.Delete(profileProbeEnd);
+				});
+
 			// Test code reads no wall clock across a wait: every clock API the
 			// check knows, each spelled out here (not taken from the check's own
 			// tables), by type, alias use, using static and full name, under
@@ -904,6 +938,83 @@ internal static class SelfTest
 					Bad(0), Bad(1), Bad(2), Bad(3), Bad(4), Bad(5),
 					$"{HiddenMessages.KnownPath}:{next + 6}: {first.Split('\t')[0]} is listed twice");
 			}
+
+			// TestSessions (29): a Play Mode test that starts the game outside
+			// the smoke test assembly, whose tests share a running game.
+			var sessionTests = Path.Combine(fixture, "Assets/Tests/SelfTestSessions");
+			var smokeTests = Path.Combine(sessionTests, "Smoke");
+			var cleanTests = Path.Combine(sessionTests, "Clean");
+			var editTests = Path.Combine(sessionTests, "Edit");
+			const string playModeAsmdef = "{{\n\t\"name\": \"{0}\",\n\t\"optionalUnityReferences\": [\"TestAssemblies\"]\n}}\n";
+			const string editModeAsmdef = "{{\n\t\"name\": \"{0}\",\n\t\"includePlatforms\": [\"Editor\"],\n\t\"precompiledReferences\": [\"nunit.framework.dll\"]\n}}\n";
+			// The assembly suffix would be an AssemblyNameStrings site of its
+			// own (check 32); TestSessions strips it either way.
+			const string goalSupport = "\"RiseAndSwine.TestSupport.GoalAreaTestSupport+Runner\"";
+			void WriteSessionTests(string smokeName, string smokeBody, string cleanBody, string editBody)
+			{
+				Directory.CreateDirectory(smokeTests);
+				Directory.CreateDirectory(cleanTests);
+				Directory.CreateDirectory(editTests);
+				File.WriteAllText(Path.Combine(smokeTests, smokeName + ".asmdef"), string.Format(playModeAsmdef, smokeName), new UTF8Encoding(false));
+				File.WriteAllText(Path.Combine(smokeTests, "SelfTestSmokeTests.cs"), smokeBody, new UTF8Encoding(false));
+				File.WriteAllText(Path.Combine(cleanTests, "SelfTest.CleanTests.asmdef"), string.Format(playModeAsmdef, "SelfTest.CleanTests"), new UTF8Encoding(false));
+				File.WriteAllText(Path.Combine(cleanTests, "SelfTestCleanTests.cs"), cleanBody, new UTF8Encoding(false));
+				File.WriteAllText(Path.Combine(editTests, "SelfTest.EditTests.asmdef"), string.Format(editModeAsmdef, "SelfTest.EditTests"), new UTF8Encoding(false));
+				File.WriteAllText(Path.Combine(editTests, "SelfTestEditTests.cs"), editBody, new UTF8Encoding(false));
+			}
+			// As in the project, the namespace has a class of the same name.
+			var smokeStarts = "using System;\nusing NUnit.Framework;\nnamespace RiseAndSwine.PlayModeSmokeTests\n{\n\tpublic sealed class PlayModeSmokeTests\n\t{\n"
+				+ "\t\t[UnityEngine.TestTools.UnityTest]\n\t\tpublic System.Collections.IEnumerator Boots()\n\t\t{\n"
+				+ "\t\t\tType.GetType(" + goalSupport + ", true);\n\t\t\tyield return null;\n\t\t}\n\t}\n"
+				+ "\tpublic sealed class PlayModeSmokeAutomationSetup\n\t{\n\t}\n}\n";
+			var editLoads = "using NUnit.Framework;\npublic sealed class SelfTestEditTests\n{\n\t[Test]\n\tpublic void Loads()\n\t{\n"
+				+ "\t\tUnityEngine.SceneManagement.SceneManager.LoadScene(\"SplashScreen\");\n\t}\n}\n";
+			Check(
+				fixture,
+				failures,
+				"start the game in a Play Mode test assembly other than the smoke one: through a TestSupport type's name, a scene load, and a helper that keeps an object",
+				() => WriteSessionTests(TestSessions.SessionAssembly, smokeStarts,
+					"using System;\nusing NUnit.Framework;\nusing UnityEngine;\nnamespace SelfTest\n{\n"
+					+ "\tpublic sealed class SelfTestGoalTests\n\t{\n\t\tprivate const string Support = " + goalSupport + ";\n"
+					+ "\t\t[Test]\n\t\tpublic void Goal()\n\t\t{\n\t\t\tType.GetType(Support, true);\n\t\t}\n\t}\n"
+					+ "\tpublic sealed class SelfTestLoadTests\n\t{\n\t\t[TestCase(1)]\n\t\tpublic void Load(int level)\n\t\t{\n"
+					+ "\t\t\tUnityEngine.SceneManagement.SceneManager.LoadSceneAsync(level);\n\t\t}\n\t}\n"
+					+ "\tpublic sealed class SelfTestKeeper : MonoBehaviour\n\t{\n\t\tprivate void Awake()\n\t\t{\n\t\t\tDontDestroyOnLoad(gameObject);\n\t\t}\n\t}\n"
+					+ "\tpublic sealed class SelfTestKeeperTests\n\t{\n\t\t[NUnit.Framework.TestAttribute]\n\t\tpublic void Keep()\n\t\t{\n"
+					+ "\t\t\tnew GameObject().AddComponent<SelfTestKeeper>();\n\t\t}\n\t}\n}\n",
+					editLoads),
+				() => Directory.Delete(sessionTests, true),
+				"Assets/Tests/SelfTestSessions/Clean/SelfTestCleanTests.cs:6: SelfTestGoalTests starts the game (through GoalAreaTestSupport: ",
+				"Assets/Tests/SelfTestSessions/Clean/SelfTestCleanTests.cs:15: SelfTestLoadTests starts the game (SceneManager.LoadSceneAsync at Assets/Tests/SelfTestSessions/Clean/SelfTestCleanTests.cs:20) in the Play Mode test assembly SelfTest.CleanTests",
+				"Assets/Tests/SelfTestSessions/Clean/SelfTestCleanTests.cs:23: SelfTestKeeper starts the game (DontDestroyOnLoad at ",
+				"Assets/Tests/SelfTestSessions/Clean/SelfTestCleanTests.cs:30: SelfTestKeeperTests starts the game (through SelfTestKeeper: DontDestroyOnLoad at ");
+			CheckClean(
+				fixture,
+				failures,
+				"start the game only in the smoke assembly and in Edit Mode, and name the smoke namespace and a TestSupport type's simple name elsewhere",
+				() => WriteSessionTests(TestSessions.SessionAssembly, smokeStarts,
+					"using NUnit.Framework;\nnamespace SelfTest\n{\n\tpublic sealed class SelfTestCleanTests\n\t{\n"
+					+ "\t\t[Test]\n\t\tpublic void Clean()\n\t\t{\n\t\t\tstring GoalAreaTestSupport = typeof(RiseAndSwine.PlayModeSmokeTests.PlayModeSmokeAutomationSetup).Name;\n"
+					+ "\t\t\tAssert.IsNotNull(GoalAreaTestSupport);\n\t\t\tAssert.IsNotNull(\"GoalAreaTestSupport\");\n\t\t}\n\t}\n}\n",
+					editLoads),
+				() => Directory.Delete(sessionTests, true));
+			Check(
+				fixture,
+				failures,
+				"rename the smoke test assembly",
+				() => WriteSessionTests("RiseAndSwine.SmokeTests", smokeStarts, "public sealed class SelfTestCleanTests\n{\n}\n", editLoads),
+				() => Directory.Delete(sessionTests, true),
+				$"Assets/Tests/: no Play Mode test assembly is named {TestSessions.SessionAssembly}",
+				"Assets/Tests/SelfTestSessions/Smoke/SelfTestSmokeTests.cs:5: PlayModeSmokeTests starts the game (through GoalAreaTestSupport: ");
+			Check(
+				fixture,
+				failures,
+				"start the game in no smoke test",
+				() => WriteSessionTests(TestSessions.SessionAssembly,
+					"using NUnit.Framework;\nnamespace RiseAndSwine.PlayModeSmokeTests\n{\n\tpublic sealed class SelfTestSmokeTests\n\t{\n\t\t[Test]\n\t\tpublic void Quiet()\n\t\t{\n\t\t}\n\t}\n}\n",
+					"public sealed class SelfTestCleanTests\n{\n}\n", editLoads),
+				() => Directory.Delete(sessionTests, true),
+				$"Assets/Tests/: no test in {TestSessions.SessionAssembly} starts the game");
 
 			// AssemblyNameStrings (32): a string that names Assembly-CSharp, which
 			// the list does not allow (AssemblyNameStringCases has the rest).
@@ -1756,8 +1867,8 @@ internal static class SelfTest
 				"rename a serialized field without FormerlySerializedAs",
 				() => Replace(
 					Script(fixture, "Button.cs"),
-					"private float mouseOverScale = 1.2f;",
-					"private float mouseOverScaleRenamed = 1.2f;"),
+					"private float mouseOverScale = MouseOverScale;",
+					"private float mouseOverScaleRenamed = MouseOverScale;"),
 				Restorer(Script(fixture, "Button.cs")),
 				"Button.mouseOverScale is not a serialized field");
 

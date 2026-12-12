@@ -353,7 +353,9 @@ internal static class Program
 		PlayerBuildDefines.Run(root, config, problems, updateSnapshots);
 		ModdingApiChecks.Run(root, baseRef, updateSnapshots, problems);
 		StaticStateChecks.Run(root, problems);
+		TestProfileChecks.Run(root, problems);
 		HiddenMessages.Run(root, problems);
+		TestSessions.Run(root, problems);
 		AssemblyNameStrings.Run(root, baseRef, updateSnapshots, problems);
 		SingletonSpellingChecks.Run(root, problems);
 		return problems;
