@@ -35,7 +35,15 @@
       "string": "HasActiveParts"
     },
     {
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__34_7",
+      "string": "HasActiveParts"
+    },
+    {
       "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__33_8",
+      "string": "HasOneShotParts"
+    },
+    {
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__34_8",
       "string": "HasOneShotParts"
     },
     {
@@ -43,7 +51,15 @@
       "string": "HasPoweredParts"
     },
     {
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__34_9",
+      "string": "HasPoweredParts"
+    },
+    {
       "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__33_10",
+      "string": "HasPushableParts"
+    },
+    {
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__34_10",
       "string": "HasPushableParts"
     },
     {
@@ -51,11 +67,23 @@
       "string": "AnyPartsEnabled"
     },
     {
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__34_11",
+      "string": "AnyPartsEnabled"
+    },
+    {
       "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__33_12",
       "string": "AnyPartsEnabled"
     },
     {
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__34_12",
+      "string": "AnyPartsEnabled"
+    },
+    {
       "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__33_13",
+      "string": "ActivatePartType"
+    },
+    {
+      "method": "RiseAndSwine.TestSupport.ContraptionSampleTestSupport/<>c::<.cctor>b__34_13",
       "string": "ActivatePartType"
     }
   ],
