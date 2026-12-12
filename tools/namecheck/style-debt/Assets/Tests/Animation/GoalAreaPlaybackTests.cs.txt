@@ -1,2 +1,0 @@
-field-name|1
-global-type|1

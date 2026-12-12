@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using RiseAndSwine.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Presentation
 {
@@ -10,9 +11,9 @@ namespace RiseAndSwine.Presentation
 	{
 		private void Awake()
 		{
-			if (PointLightContainer.instance == null)
+			if (PointLightContainer.s_instance == null)
 			{
-				PointLightContainer.instance = this;
+				PointLightContainer.s_instance = this;
 				return;
 			}
 			Destroy(gameObject);
@@ -20,86 +21,86 @@ namespace RiseAndSwine.Presentation
 
 		private void Start()
 		{
-			root = transform;
+			m_root = transform;
 			UpdateMeshes();
 		}
 
 		private void Update()
 		{
-			for (int i = 0; i < lights.Count; i++)
+			for (int i = 0; i < m_lights.Count; i++)
 			{
-				if (lights[i].lightSource != null)
+				if (m_lights[i].LightSource != null)
 				{
-					lights[i].transform.position = new Vector3(lights[i].lightSource.position.x, lights[i].lightSource.position.y, lights[i].transform.position.z);
-					lights[i].transform.rotation = Quaternion.AngleAxis(lights[i].lightSource.rotation.eulerAngles.z, Vector3.forward);
+					m_lights[i].transform.position = new Vector3(m_lights[i].LightSource.position.x, m_lights[i].LightSource.position.y, m_lights[i].transform.position.z);
+					m_lights[i].transform.rotation = Quaternion.AngleAxis(m_lights[i].LightSource.rotation.eulerAngles.z, Vector3.forward);
 				}
-				lights[i].border.transform.position = lights[i].transform.position + Vector3.forward * 0.5f;
-				lights[i].border.transform.rotation = Quaternion.AngleAxis(lights[i].transform.rotation.eulerAngles.z, Vector3.forward);
-				if (lights[i].lightType == PointLightMask.LightType.PointLight)
+				m_lights[i].Border.transform.position = m_lights[i].transform.position + Vector3.forward * 0.5f;
+				m_lights[i].Border.transform.rotation = Quaternion.AngleAxis(m_lights[i].transform.rotation.eulerAngles.z, Vector3.forward);
+				if (m_lights[i].LightKind == PointLightMask.LightType.PointLight)
 				{
-					Vector3 localScale = lights[i].transform.localScale;
-					lights[i].border.transform.localScale = new Vector3(localScale.x + lights[i].borderWidth, localScale.y + lights[i].borderWidth, 1f);
+					Vector3 localScale = m_lights[i].transform.localScale;
+					m_lights[i].Border.transform.localScale = new Vector3(localScale.x + m_lights[i].BorderWidth, localScale.y + m_lights[i].BorderWidth, 1f);
 				}
 				else
 				{
-					lights[i].border.transform.localScale = lights[i].transform.localScale;
+					m_lights[i].Border.transform.localScale = m_lights[i].transform.localScale;
 				}
 			}
 		}
 
 		public void UpdateMeshes()
 		{
-			if (lightContainer == null)
+			if (m_lightContainer == null)
 			{
-				lightContainer = new GameObject("LightMeshes");
-				lightContainer.transform.parent = root;
-				lightContainer.transform.localPosition = Vector3.zero;
-				lightContainer.transform.localScale = Vector3.one;
-				lightContainer.transform.localRotation = Quaternion.identity;
+				m_lightContainer = new GameObject("LightMeshes");
+				m_lightContainer.transform.parent = m_root;
+				m_lightContainer.transform.localPosition = Vector3.zero;
+				m_lightContainer.transform.localScale = Vector3.one;
+				m_lightContainer.transform.localRotation = Quaternion.identity;
 			}
-			if (lightContainer.transform.childCount > 0)
+			if (m_lightContainer.transform.childCount > 0)
 			{
-				for (int i = 0; i < lightContainer.transform.childCount; i++)
+				for (int i = 0; i < m_lightContainer.transform.childCount; i++)
 				{
-					Destroy(lightContainer.transform.GetChild(i).gameObject);
+					Destroy(m_lightContainer.transform.GetChild(i).gameObject);
 				}
 			}
-			lights = new List<PointLightMask>();
-			lightSources = new List<PointLightSource>();
+			m_lights = new List<PointLightMask>();
+			m_lightSources = new List<PointLightSource>();
 			foreach (PointLightSource item in FindObjectsByType<PointLightSource>())
 			{
-				lightSources.Add(item);
+				m_lightSources.Add(item);
 			}
-			SortInCreationOrder(lightSources);
-			for (int k = 0; k < lightSources.Count; k++)
+			SortInCreationOrder(m_lightSources);
+			for (int k = 0; k < m_lightSources.Count; k++)
 			{
-				PointLightSource lightSource = lightSources[k];
+				PointLightSource lightSource = m_lightSources[k];
 				CreateLight(k, lightSource);
 			}
-			if (lightSkinMesh == null)
+			if (m_lightSkinMesh == null)
 			{
-				lightSkinMesh = new GameObject("LightSkinnedMesh");
-				lightSkinMesh.transform.parent = root;
-				lightSkinMesh.transform.localPosition = Vector3.zero;
-				lightSkinMesh.transform.localRotation = Quaternion.identity;
-				lightSmr = lightSkinMesh.AddComponent<SkinnedMeshRenderer>();
-				lightSmr.updateWhenOffscreen = true;
+				m_lightSkinMesh = new GameObject("LightSkinnedMesh");
+				m_lightSkinMesh.transform.parent = m_root;
+				m_lightSkinMesh.transform.localPosition = Vector3.zero;
+				m_lightSkinMesh.transform.localRotation = Quaternion.identity;
+				m_lightRenderer = m_lightSkinMesh.AddComponent<SkinnedMeshRenderer>();
+				m_lightRenderer.updateWhenOffscreen = true;
 			}
 			CollectMeshes();
 		}
 
 		private void CreateLight(int id, PointLightSource _lightSource)
 		{
-			Transform transform = lightContainer.transform;
+			Transform transform = m_lightContainer.transform;
 			GameObject gameObject;
-			if (_lightSource.lightType == PointLightMask.LightType.PointLight)
+			if (_lightSource.LightType == PointLightMask.LightType.PointLight)
 			{
-				gameObject = Instantiate<GameObject>(pointLightPrefab);
+				gameObject = Instantiate<GameObject>(m_pointLightPrefab);
 				gameObject.name = string.Format("PointLight{0:00}", id);
 			}
 			else
 			{
-				gameObject = Instantiate<GameObject>(beamLightPrefab);
+				gameObject = Instantiate<GameObject>(m_beamLightPrefab);
 				gameObject.name = string.Format("BeamLight{0:00}", id);
 			}
 			gameObject.transform.parent = transform;
@@ -107,63 +108,63 @@ namespace RiseAndSwine.Presentation
 			gameObject.transform.localScale = Vector3.one;
 			gameObject.transform.localRotation = Quaternion.identity;
 			PointLightMask component = gameObject.GetComponent<PointLightMask>();
-			component.border = Instantiate<GameObject>(borderPrefab);
-			component.border.transform.parent = transform;
-			component.border.transform.localPosition = new Vector3(0f, 0f, 0.1f);
-			component.border.transform.localScale = Vector3.one;
-			component.border.transform.localRotation = Quaternion.identity;
-			component.border.name = string.Format("Border{0:00}", id);
-			component.radius = _lightSource.size;
-			component.borderWidth = _lightSource.borderWidth;
-			component.lightSource = _lightSource.transform;
-			component.vertexCount = _lightSource.vertexCount;
-			_lightSource.lightTransform = component.transform;
-			component.lightType = _lightSource.lightType;
-			if (component.lightType == PointLightMask.LightType.BeamLight)
+			component.Border = Instantiate<GameObject>(m_borderPrefab);
+			component.Border.transform.parent = transform;
+			component.Border.transform.localPosition = new Vector3(0f, 0f, 0.1f);
+			component.Border.transform.localScale = Vector3.one;
+			component.Border.transform.localRotation = Quaternion.identity;
+			component.Border.name = string.Format("Border{0:00}", id);
+			component.Radius = _lightSource.Size;
+			component.BorderWidth = _lightSource.BorderWidth;
+			component.LightSource = _lightSource.transform;
+			component.VertexCount = _lightSource.VertexCount;
+			_lightSource.LightTransform = component.transform;
+			component.LightKind = _lightSource.LightType;
+			if (component.LightKind == PointLightMask.LightType.BeamLight)
 			{
 				BeamLightMask beamLightMask = component as BeamLightMask;
-				beamLightMask.angle = _lightSource.beamAngle;
-				beamLightMask.cutHeight = _lightSource.beamCut;
-				GameObject baseLightObject = Instantiate<GameObject>(pointLightPrefab);
+				beamLightMask.Angle = _lightSource.BeamAngle;
+				beamLightMask.CutHeight = _lightSource.BeamCut;
+				GameObject baseLightObject = Instantiate<GameObject>(m_pointLightPrefab);
 				baseLightObject.name = string.Format("BeamLightBase{0:00}", id);
 				baseLightObject.transform.parent = transform;
 				baseLightObject.transform.localPosition = Vector3.zero;
 				baseLightObject.transform.localScale = Vector3.one;
 				baseLightObject.transform.localRotation = Quaternion.identity;
 				PointLightMask baseLight = baseLightObject.GetComponent<PointLightMask>();
-				baseLight.border = Instantiate<GameObject>(borderPrefab);
-				baseLight.border.transform.parent = transform;
-				baseLight.border.transform.localPosition = new Vector3(0f, 0f, 0.1f);
-				baseLight.border.transform.localScale = Vector3.one;
-				baseLight.border.transform.localRotation = Quaternion.identity;
-				baseLight.border.name = string.Format("Border{0:00}", id);
-				baseLight.radius = 0.5f;
-				baseLight.borderWidth = 0.5f;
-				baseLight.lightSource = _lightSource.transform;
-				baseLight.vertexCount = _lightSource.vertexCount;
-				_lightSource.baseLightTransform = baseLight.transform;
-				baseLight.lightType = PointLightMask.LightType.PointLight;
+				baseLight.Border = Instantiate<GameObject>(m_borderPrefab);
+				baseLight.Border.transform.parent = transform;
+				baseLight.Border.transform.localPosition = new Vector3(0f, 0f, 0.1f);
+				baseLight.Border.transform.localScale = Vector3.one;
+				baseLight.Border.transform.localRotation = Quaternion.identity;
+				baseLight.Border.name = string.Format("Border{0:00}", id);
+				baseLight.Radius = 0.5f;
+				baseLight.BorderWidth = 0.5f;
+				baseLight.LightSource = _lightSource.transform;
+				baseLight.VertexCount = _lightSource.VertexCount;
+				_lightSource.BaseLightTransform = baseLight.transform;
+				baseLight.LightKind = PointLightMask.LightType.PointLight;
 				baseLight.UpdateMesh();
-				_lightSource.colliderSize = baseLight.radius + baseLight.borderWidth;
-				lights.Add(baseLight);
+				_lightSource.ColliderSize = baseLight.Radius + baseLight.BorderWidth;
+				m_lights.Add(baseLight);
 			}
 			component.UpdateMesh();
-			if (component.lightType == PointLightMask.LightType.BeamLight)
+			if (component.LightKind == PointLightMask.LightType.BeamLight)
 			{
 				BeamLightMask beamLightMask2 = (BeamLightMask)component;
-				_lightSource.colliderSize = beamLightMask2.colliderSize;
-				_lightSource.beamArcCenter = beamLightMask2.arcCenter;
+				_lightSource.ColliderSize = beamLightMask2.ColliderSize;
+				_lightSource.BeamArcCenter = beamLightMask2.ArcCenter;
 			}
 			else
 			{
-				_lightSource.colliderSize = _lightSource.size + _lightSource.borderWidth;
+				_lightSource.ColliderSize = _lightSource.Size + _lightSource.BorderWidth;
 			}
-			lights.Add(component);
+			m_lights.Add(component);
 		}
 
 		public void CollectMeshes()
 		{
-			int count = lights.Count;
+			int count = m_lights.Count;
 			Transform[] array = new Transform[count * 2];
 			List<BoneWeight> list = new List<BoneWeight>();
 			List<Matrix4x4> bindPoses = new List<Matrix4x4>();
@@ -175,11 +176,11 @@ namespace RiseAndSwine.Presentation
 			int lightIndex = 0;
 			for (int i = 0; i < count; i++)
 			{
-				PointLightMask pointLightMask = lights[i];
-				MeshFilter meshFilter = pointLightMask.meshFilter;
+				PointLightMask pointLightMask = m_lights[i];
+				MeshFilter meshFilter = pointLightMask.MeshFilter;
 				Transform transform = pointLightMask.transform;
 				array[lightIndex] = transform;
-				bindPoses.Add(array[lightIndex].worldToLocalMatrix * root.localToWorldMatrix);
+				bindPoses.Add(array[lightIndex].worldToLocalMatrix * m_root.localToWorldMatrix);
 				for (int j = 0; j < meshFilter.sharedMesh.vertexCount; j++)
 				{
 					vertices.Add(transform.localPosition + meshFilter.sharedMesh.vertices[j]);
@@ -199,13 +200,13 @@ namespace RiseAndSwine.Presentation
 			}
 			for (int l = 0; l < count; l++)
 			{
-				PointLightMask pointLightMask2 = lights[l];
-				if (!(pointLightMask2.border == null))
+				PointLightMask pointLightMask2 = m_lights[l];
+				if (!(pointLightMask2.Border == null))
 				{
-					MeshFilter component = pointLightMask2.border.GetComponent<MeshFilter>();
-					Transform borderTransform = pointLightMask2.border.transform;
+					MeshFilter component = pointLightMask2.Border.GetComponent<MeshFilter>();
+					Transform borderTransform = pointLightMask2.Border.transform;
 					array[lightIndex] = borderTransform;
-					bindPoses.Add(array[lightIndex].worldToLocalMatrix * root.localToWorldMatrix);
+					bindPoses.Add(array[lightIndex].worldToLocalMatrix * m_root.localToWorldMatrix);
 					for (int m = 0; m < component.sharedMesh.vertexCount; m++)
 					{
 						vertices.Add(borderTransform.localPosition + component.sharedMesh.vertices[m]);
@@ -237,23 +238,23 @@ namespace RiseAndSwine.Presentation
 			mesh.RecalculateBounds();
 			Material[] sharedMaterials = new Material[]
 			{
-				lightMaterial,
-				borderMaterial
+				m_lightMaterial,
+				m_borderMaterial
 			};
-			lightSmr.sharedMaterials = sharedMaterials;
-			lightSmr.bones = array;
-			lightSmr.sharedMesh = mesh;
-			lightSmr.shadowCastingMode = ShadowCastingMode.Off;
-			lightSmr.receiveShadows = false;
-			foreach (PointLightSource pointLightSource in lightSources)
+			m_lightRenderer.sharedMaterials = sharedMaterials;
+			m_lightRenderer.bones = array;
+			m_lightRenderer.sharedMesh = mesh;
+			m_lightRenderer.shadowCastingMode = ShadowCastingMode.Off;
+			m_lightRenderer.receiveShadows = false;
+			foreach (PointLightSource pointLightSource in m_lightSources)
 			{
-				if (pointLightSource.lightType == PointLightMask.LightType.PointLight)
+				if (pointLightSource.LightType == PointLightMask.LightType.PointLight)
 				{
-					pointLightSource.lightTransform.localScale = new Vector3(pointLightSource.size, pointLightSource.size, 1f);
+					pointLightSource.LightTransform.localScale = new Vector3(pointLightSource.Size, pointLightSource.Size, 1f);
 				}
 				else
 				{
-					pointLightSource.baseLightTransform.localScale = new Vector3(0.5f, 0.5f, 1f);
+					pointLightSource.BaseLightTransform.localScale = new Vector3(0.5f, 0.5f, 1f);
 				}
 				pointLightSource.Init();
 			}
@@ -288,37 +289,54 @@ namespace RiseAndSwine.Presentation
 			CreationKey.CompareDescending(((ICreationOrdered)a).CreationKey, ((ICreationOrdered)b).CreationKey);
 
 		// The lights of the pool, in its order; null until it is first built.
-		internal IReadOnlyList<PointLightSource> LightSources => lightSources;
+		internal IReadOnlyList<PointLightSource> LightSources => m_lightSources;
 
-		public Material lightMaterial;
+		// LightManager swaps it when night vision turns on or off.
+		public Material BorderMaterial
+		{
+			get => m_borderMaterial;
+			set => m_borderMaterial = value;
+		}
 
-		public Material borderMaterial;
+		[FormerlySerializedAs("lightMaterial")]
+		[SerializeField]
+		private Material m_lightMaterial;
 
-		public GameObject pointLightPrefab;
+		[FormerlySerializedAs("borderMaterial")]
+		[SerializeField]
+		private Material m_borderMaterial;
 
-		public GameObject beamLightPrefab;
+		[FormerlySerializedAs("pointLightPrefab")]
+		[SerializeField]
+		private GameObject m_pointLightPrefab;
 
-		public GameObject borderPrefab;
+		[FormerlySerializedAs("beamLightPrefab")]
+		[SerializeField]
+		private GameObject m_beamLightPrefab;
 
-		private GameObject lightContainer;
+		[FormerlySerializedAs("borderPrefab")]
+		[SerializeField]
+		private GameObject m_borderPrefab;
 
-		private GameObject lightSkinMesh;
+		private GameObject m_lightContainer;
 
-		private Transform root;
+		private GameObject m_lightSkinMesh;
 
-		private SkinnedMeshRenderer lightSmr;
+		private Transform m_root;
 
-		private List<PointLightMask> lights;
+		private SkinnedMeshRenderer m_lightRenderer;
 
-		private List<PointLightSource> lightSources;
+		private List<PointLightMask> m_lights;
+
+		private List<PointLightSource> m_lightSources;
 
 		// Without a domain reload, put back what the type initializer set.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			PointLightContainer.instance = null;
+			PointLightContainer.s_instance = null;
 		}
 
-		private static PointLightContainer instance;
+		private static PointLightContainer s_instance;
 	}
 }
