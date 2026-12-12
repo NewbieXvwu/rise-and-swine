@@ -5,14 +5,16 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace NameCheck;
 
 /// <summary>
-/// A baked level (Assets/Editor/LevelBake) stores the level's values in a
-/// record's prefab, so its components already have them when they initialize.
-/// The binary loader copies the template, places it, and only then sets the
-/// level's values (ObjectDeserializer), so the same components initialize with
-/// the template's values. Every read of a member the level data sets, in code
-/// Unity runs before that point, is a place where the two loaders can differ.
-/// They are listed in a reviewed snapshot (expected/level-init-reads.txt);
-/// the level baker note says why each one is safe or what it needs.
+/// A baked level (Assets/LevelBaked) stores the level's values in a record's
+/// prefab, so its components already have them when they initialize. Rovio's
+/// binary loader, which the game used until I3 step (d) deleted it, copied
+/// the template, placed it, and only then set the level's values, so the same
+/// components initialized with the template's values. Every read of a member
+/// the level data set (level-set-members.txt, frozen from that data), in code
+/// Unity runs before that point, is a place where a baked level can differ
+/// from the original game. They are listed in a reviewed snapshot
+/// (expected/level-init-reads.txt); the level baker note says why each one is
+/// safe or what it needs.
 ///
 /// Code that runs before the level's values: Awake, OnEnable, OnDisable (a
 /// value the data sets can disable a component), OnDestroy,
@@ -35,11 +37,8 @@ namespace NameCheck;
 /// receiver from Unity's API it does not model) is listed when it is the name
 /// of a member the data sets, marked "unbound".
 ///
-/// A property the level data sets runs its setter in the binary loader, and
-/// only in the bake for a baked level; the setters that do more than an auto
-/// property are listed too, with the fields they write on their object, also
-/// through the methods and setters they call there, which then count as set
-/// by the level data.
+/// The data set fields only, never a property, so no setter ran in the binary
+/// loader that a baked level skips.
 /// </summary>
 internal static class LevelInitReads
 {
@@ -112,8 +111,9 @@ namespace UnityEngine
 		typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypes,
 		genericsOptions: SymbolDisplayGenericsOptions.None);
 
-	public static void Run(string root, CodeModel model, Config config, ObjectDataCheck data, List<string> problems, bool updateSnapshots, TextWriter? report)
+	public static void Run(string root, CodeModel model, Config config, List<string> problems, bool updateSnapshots, TextWriter? report)
 	{
+		var data = LevelSetMembers.Load(root, model, problems);
 		// Every namespace the game declares is imported everywhere, so a
 		// reference to a type that moved into a namespace still binds when the
 		// file that uses it has no using for it yet (Unity resolves the moved
@@ -129,29 +129,10 @@ namespace UnityEngine
 			new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
 			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
-		// What the level data sets, by declaring type and name, plus the fields
-		// the setters of the properties it sets write.
-		var set = data.SetMembers.Values.Select(m => (Normalize(m.Declaring.NameWithoutNamespace), m.Name)).ToHashSet();
+		// What the level data set, by declaring type and name.
+		var set = data.Members.Select(m => (Normalize(m.Declaring.NameWithoutNamespace), m.Name)).ToHashSet();
 		var lines = new SortedDictionary<string, (string Path, int Line)>(StringComparer.Ordinal);
-		var walker = new Walker(compilation, set, data.SetMembers.Keys.Select(key => key.Name).ToHashSet(StringComparer.Ordinal));
-		foreach (var member in data.SetMembers.Values.Where(m => m.IsProperty).OrderBy(m => m.Declaring.FullName, StringComparer.Ordinal).ThenBy(m => m.Name, StringComparer.Ordinal))
-		{
-			var type = compilation.GetTypeByMetadataName(MetadataName(member.Declaring));
-			var property = type?.GetMembers(member.Name).OfType<IPropertySymbol>().FirstOrDefault();
-			var setter = property?.SetMethod;
-			if (setter == null || setter.DeclaringSyntaxReferences.Length == 0 || IsAuto(property!))
-			{
-				continue;
-			}
-			var effects = walker.SetterEffects(setter);
-			foreach (var field in effects.Fields)
-			{
-				set.Add((Normalize(field.ContainingType.ToDisplayString(TypeFormat)), field.Name));
-			}
-			var location = setter.Locations[0].GetLineSpan();
-			lines[$"set {Display(type!)}.{member.Name}: {(effects.Summary.Count == 0 ? "no effect" : string.Join(", ", effects.Summary))}"] =
-				(CodeModel.Relative(root, location.Path), location.StartLinePosition.Line + 1);
-		}
+		var walker = new Walker(compilation, set, data.Members.Select(m => m.Name).ToHashSet(StringComparer.Ordinal));
 
 		var types = EntryTypes(root, model, data, problems, out var exempt);
 		var table = new List<(string Type, string Source, string Members, string Entries, int Reads)>();
@@ -194,7 +175,7 @@ namespace UnityEngine
 					lines[$"read {Display(type)}.{name}: {hit.Member} ({hit.Receiver}) in {hit.Method}"] = (hit.Path, hit.Line);
 				}
 			}
-			var members = data.SetMembers.Values.Where(m => m.Components.Contains(modelType.FullName)).Select(m => m.Name).OrderBy(n => n, StringComparer.Ordinal).ToList();
+			var members = data.Members.Where(m => m.Components.Contains(modelType)).Select(m => m.Name).OrderBy(n => n, StringComparer.Ordinal).ToList();
 			table.Add((modelType.FullName, source, members.Count == 0 ? "-" : string.Join(", ", members), entries.Count == 0 ? "-" : string.Join(", ", entries), reads));
 		}
 
@@ -223,8 +204,8 @@ namespace UnityEngine
 		{
 			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 			var header = "# Generated by `dotnet run --project tools/namecheck -- --update-snapshots`.\n" +
-						 "# Initializer reads of members the level data sets, and the setters it runs (LevelInitReads).\n" +
-						 "# A baked level's components see these values earlier than the binary loader's; each is reviewed\n" +
+						 "# Initializer reads of members the level data set (LevelInitReads, level-set-members.txt).\n" +
+						 "# A baked level's components see these values earlier than the binary loader's did; each is reviewed\n" +
 						 "# in .agents/notes/implemented/architecture/2026-12-04-level-baker-pilot.md. Keep sorted.\n";
 			File.WriteAllText(path, header + string.Concat(lines.Keys.Select(line => line + "\n")), new System.Text.UTF8Encoding(false));
 			return;
@@ -247,11 +228,11 @@ namespace UnityEngine
 	}
 
 	// The game's component types a level can create: every MonoBehaviour on
-	// the templates of the level loaders (and the prefabs nested in them),
-	// and every component type the level data names (it adds the ones a
-	// template lacks). A script on a template that is no game type is a
+	// the templates of the baked levels' records (and the prefabs nested in
+	// them), and every component type the level data named (it added the ones
+	// a template lacked). A script on a template that is no game type is a
 	// problem unless it is an exempt package script (exempt).
-	private static Dictionary<ModelType, string> EntryTypes(string root, CodeModel model, ObjectDataCheck data, List<string> problems, out SortedSet<string> exempt)
+	private static Dictionary<ModelType, string> EntryTypes(string root, CodeModel model, LevelSetMembers data, List<string> problems, out SortedSet<string> exempt)
 	{
 		var types = new Dictionary<ModelType, string>();
 		var found = new SortedSet<string>(StringComparer.Ordinal);
@@ -300,19 +281,19 @@ namespace UnityEngine
 				}
 			}
 		}
-		var levels = Path.Combine(root, "Assets", "Resources", "levels");
-		var loaders = Directory.Exists(levels) ? Directory.EnumerateFiles(levels, "*_loader.prefab", SearchOption.AllDirectories) : Enumerable.Empty<string>();
-		foreach (var loader in loaders.OrderBy(p => p, StringComparer.Ordinal))
+		var baked = Path.Combine(root, "Assets", "LevelBaked");
+		var levels = Directory.Exists(baked) ? Directory.EnumerateFiles(baked, "*.prefab", SearchOption.AllDirectories) : Enumerable.Empty<string>();
+		foreach (var level in levels.OrderBy(p => p, StringComparer.Ordinal))
 		{
-			var list = UnityYaml.Read(loader).Select(d => d.Child("m_prefabs")).FirstOrDefault(n => n != null);
+			var list = UnityYaml.Read(level).Select(d => d.Child("m_records")).FirstOrDefault(n => n != null);
 			if (list == null)
 			{
-				problems.Add($"{CodeModel.Relative(root, loader)}: {Category}: no m_prefabs list");
+				problems.Add($"{CodeModel.Relative(root, level)}: {Category}: no m_records list");
 				continue;
 			}
 			foreach (var item in list.Items)
 			{
-				if (UnityYaml.ScriptGuid(item.Value) is not { } guid)
+				if (item.Child("Template")?.Value is not { } template || UnityYaml.ScriptGuid(template) is not { } guid)
 				{
 					continue;
 				}
@@ -322,11 +303,11 @@ namespace UnityEngine
 				}
 				else
 				{
-					problems.Add($"{CodeModel.Relative(root, loader)}: {Category}: template {guid} is no prefab under Assets, so the checker cannot read its components (line {item.Line})");
+					problems.Add($"{CodeModel.Relative(root, level)}: {Category}: template {guid} is no prefab under Assets, so the checker cannot read its components (line {item.Line})");
 				}
 			}
 		}
-		foreach (var type in data.NamedComponents.Keys)
+		foreach (var type in data.NamedComponents)
 		{
 			if (!types.ContainsKey(type))
 			{
@@ -351,10 +332,6 @@ namespace UnityEngine
 		}
 		return null;
 	}
-
-	private static bool IsAuto(IPropertySymbol property) =>
-		property.DeclaringSyntaxReferences.Select(r => r.GetSyntax()).OfType<PropertyDeclarationSyntax>()
-			.All(p => p.AccessorList != null && p.AccessorList.Accessors.All(a => a.Body == null && a.ExpressionBody == null));
 
 	private static string Normalize(string fullName) => fullName.Replace('+', '.');
 
@@ -385,56 +362,6 @@ namespace UnityEngine
 			var visited = new HashSet<(IMethodSymbol, bool)>(new MethodContextComparer());
 			Walk(type, entry, own: true, hits, visited, depth: 0);
 			return hits;
-		}
-
-		// The fields a setter writes on its own object, also through the
-		// methods and setters it calls on it, and what else it does.
-		public (List<IFieldSymbol> Fields, List<string> Summary) SetterEffects(IMethodSymbol setter)
-		{
-			var fields = new List<IFieldSymbol>();
-			var summary = new SortedSet<string>(StringComparer.Ordinal);
-			var visited = new HashSet<IMethodSymbol>(SymbolEqualityComparer.Default);
-			void Follow(IMethodSymbol method, int depth)
-			{
-				if (depth > 8 || !visited.Add(method.OriginalDefinition))
-				{
-					return;
-				}
-				foreach (var body in Bodies(method))
-				{
-					var semantic = Model(body.SyntaxTree);
-					foreach (var node in Nodes(body, semantic))
-					{
-						if (node is SimpleNameSyntax name && semantic.GetSymbolInfo(name).Symbol is { } symbol)
-						{
-							var (receiverIsThis, write, invoked) = Access(name);
-							if (symbol is IFieldSymbol field && !field.IsStatic && write && receiverIsThis)
-							{
-								fields.Add(field);
-								summary.Add("writes " + field.Name);
-							}
-							else if (symbol is IMethodSymbol called && invoked && called.DeclaringSyntaxReferences.Length > 0)
-							{
-								summary.Add("calls " + called.ContainingType.Name + "." + called.Name);
-								if (receiverIsThis && !called.IsStatic)
-								{
-									Follow(called, depth + 1);
-								}
-							}
-							else if (symbol is IPropertySymbol property && property.DeclaringSyntaxReferences.Length > 0 && write)
-							{
-								summary.Add("sets " + property.ContainingType.Name + "." + property.Name);
-								if (receiverIsThis && !property.IsStatic && property.SetMethod != null)
-								{
-									Follow(property.SetMethod, depth + 1);
-								}
-							}
-						}
-					}
-				}
-			}
-			Follow(setter, 0);
-			return (fields, summary.ToList());
 		}
 
 		// Every method in the game that overrides this one, directly or
@@ -785,5 +712,95 @@ namespace UnityEngine
 
 		public int GetHashCode((IMethodSymbol Method, bool Own) value) =>
 			HashCode.Combine(SymbolEqualityComparer.Default.GetHashCode(value.Method), value.Own);
+	}
+}
+
+/// <summary>
+/// level-set-members.txt: what Rovio's binary level data set on level
+/// components, frozen when I3 step (d) deleted it, resolved against the code.
+/// A line whose type or field the code no longer has is a problem: the list
+/// follows a rename.
+/// </summary>
+internal sealed class LevelSetMembers
+{
+	public const string ListPath = "tools/namecheck/level-set-members.txt";
+
+	public sealed class Member
+	{
+		public required ModelType Declaring { get; init; }
+		public required string Name { get; init; }
+		public HashSet<ModelType> Components { get; } = new();
+	}
+
+	public List<Member> Members { get; } = new();
+
+	/// <summary>The component types the data named; it added those a template lacked.</summary>
+	public HashSet<ModelType> NamedComponents { get; } = new();
+
+	public static LevelSetMembers Load(string root, CodeModel model, List<string> problems)
+	{
+		var result = new LevelSetMembers();
+		var path = Path.Combine(root, ListPath);
+		if (!File.Exists(path))
+		{
+			problems.Add($"{ListPath}: missing, so the initializer reads of level components cannot be checked");
+			return result;
+		}
+		int number = 0;
+		foreach (var raw in File.ReadLines(path))
+		{
+			number++;
+			if (raw.Length == 0 || raw.StartsWith('#'))
+			{
+				continue;
+			}
+			var parts = raw.Split('\t');
+			ModelType? Type(string name)
+			{
+				var type = model.ByNameWithoutNamespace(name);
+				if (type == null)
+				{
+					problems.Add($"{ListPath}: no type {name} in the code; rename or move it here with the type (line {number})");
+				}
+				return type;
+			}
+			if (parts.Length == 2 && parts[0] == "component")
+			{
+				if (Type(parts[1]) is { } component)
+				{
+					result.NamedComponents.Add(component);
+				}
+			}
+			else if (parts.Length == 4 && parts[0] == "member")
+			{
+				if (Type(parts[1]) is not { } declaring)
+				{
+					continue;
+				}
+				if (!declaring.Fields.Any(field => !field.IsStatic && field.Name == parts[2]))
+				{
+					problems.Add($"{ListPath}: {parts[1]} declares no field {parts[2]}; rename it here with the field (line {number})");
+					continue;
+				}
+				var member = new Member { Declaring = declaring, Name = parts[2] };
+				foreach (var name in parts[3].Split(','))
+				{
+					if (Type(name) is { } component)
+					{
+						member.Components.Add(component);
+					}
+				}
+				result.Members.Add(member);
+			}
+			else
+			{
+				problems.Add($"{ListPath}: not \"component<TAB>type\" or \"member<TAB>type<TAB>field<TAB>types\" (line {number})");
+			}
+		}
+		if (result.Members.Count == 0 || result.NamedComponents.Count == 0)
+		{
+			problems.Add($"{ListPath}: lists no member or no component, so the initializer reads check would find nothing");
+		}
+		return result;
 	}
 }

@@ -1,9 +1,13 @@
 <linker>
-    <!-- AssetBundle components and MethodCaller events can reference script methods by name. -->
+    <!-- AssetBundle components and code that finds members by name
+         (RenameMembers/reflection-sites.txt, SimHost) can reference script
+         members that stripping would remove. -->
     <assembly fullname="Assembly-CSharp" preserve="all"/>
-    <!-- Level data adds MentalTools' BezierCurve and BezierMesh by class name
-         and sets their fields by name; the e2d terrain was preserved with
-         Assembly-CSharp before it got its own assembly. -->
+    <!-- Kept whole as they were while Rovio's binary level data added
+         MentalTools' BezierCurve and BezierMesh by class name and set their
+         fields by name; the baked levels now carry them as serialized
+         components. The e2d terrain was preserved with Assembly-CSharp before
+         it got its own assembly. -->
     <assembly fullname="RiseAndSwine.ThirdParty.E2d" preserve="all"/>
     <assembly fullname="RiseAndSwine.ThirdParty.MentalTools" preserve="all"/>
 

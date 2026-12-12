@@ -26,48 +26,95 @@ namespace SourceProof;
 // everything else about the generated members still has to match. In any
 // other assembly, references to the member and its accessors are renamed.
 //
-// A member the base does not have is skipped when the head has no member of
-// the new name either: a member compiled only for the Editor is absent from
-// a player build.
+// A member the base does not have is skipped in a player build (--player)
+// when the head has no member of the new name either: a member compiled only
+// for the Editor is absent from a player. In the Editor build every mapped
+// member of the assembly must be there: RenameMembers read the mapping from
+// the Editor's compilations, so one that is not is a mistake in the mapping.
 internal static class IlRenames
 {
-	public sealed record Result(List<string> Base, List<string> Head, List<string> Problems, int Renamed, int Attributes);
+	public sealed record Result(List<string> Base, List<string> Head, List<string> Problems, int Renamed, int Attributes, string Accessors = "");
 
 	private const string FormerlySerializedAs = "UnityEngine.Serialization.FormerlySerializedAsAttribute";
+	// I3 step (d) deleted the attribute; the mapping files of the renames
+	// before it still ask for it, and their proofs run on those commits.
 	private const string LevelDataName = "RiseAndSwine.Core.LevelDataNameAttribute";
+	internal const string SerializeField = "UnityEngine.SerializeField";
 
 	private static readonly string[] PropertyAccessors = { "get_", "set_" };
 	private static readonly string[] EventAccessors = { "add_", "remove_", "raise_" };
 
-	public static Result Dump(string basePath, string headPath, List<string> search, bool localNames, IReadOnlyList<MemberRename> renames)
+	// Both builds are read and kept open: the base is renamed in memory and,
+	// for entries that make properties (IlAccessors), both are changed and
+	// their generated names paired before either is dumped. generatedNames
+	// pairs them for plain renames too (GeneratedNames).
+	public static Result Dump(string basePath, string headPath, List<string> search, bool localNames, IReadOnlyList<MemberRename> renames,
+		bool generatedNames = false, bool player = false)
 	{
 		var problems = new List<string>();
-		var (headAssembly, headNames, headIds) = Names(headPath, search);
-		var renamed = 0;
-		var baseDump = IlProof.Dump(basePath, search, localNames, module => renamed = Apply(module, renames, headNames, headIds, problems));
+		using var headResolver = Resolver(search);
+		using var head = Read(headPath, headResolver);
+		using var baseResolver = Resolver(search);
+		using var @base = Read(basePath, baseResolver);
+		var (headAssembly, headNames, headIds) = Names(head);
+		var accessors = renames.Where(r => r.Becomes != null).ToList();
+		// What the accessor entries rename: a method to its accessor's name,
+		// a field to its new name.
+		var plain = renames.Where(r => r.Becomes == null).Concat(IlAccessors.Renames(accessors)).ToList();
+		var accessorProof = new IlAccessors(accessors, problems, player);
+		accessorProof.Read(@base.MainModule, head.MainModule);
+		var gaining = accessorProof.GainingTypes;
+		var renamed = Apply(@base.MainModule, plain, headNames, headIds, problems, gaining, player);
+		accessorProof.Transform(@base.MainModule, head.MainModule);
 
-		// The requested attributes, by the ID of the head's member: type and argument.
-		var expected = new Dictionary<string, List<(string Type, string Argument)>>(StringComparer.Ordinal);
+		GeneratedNames.Map? baseNames = null, headNamesMap = null;
+		if (generatedNames || gaining.Count > 0)
+		{
+			// A property adds members before the ones after it, which renumbers
+			// the lambdas, closures and state machines of its type. Without
+			// --generated-names only those types' generated names are paired:
+			// everywhere else they must match as they are.
+			var baseBuild = GeneratedNames.Build(@base.MainModule);
+			var headBuild = GeneratedNames.Build(head.MainModule);
+			if (!generatedNames)
+			{
+				baseBuild = GeneratedNames.Only(baseBuild, gaining);
+				headBuild = GeneratedNames.Only(headBuild, gaining);
+			}
+			var pairing = GeneratedNames.Pair(baseBuild, headBuild);
+			problems.AddRange(pairing.Problems);
+			(baseNames, headNamesMap) = (pairing.Base, pairing.Head);
+		}
+
+		// The requested attributes, by the ID of the head's member: type and
+		// argument (null for none).
+		var expected = new Dictionary<string, List<(string Type, string? Argument)>>(StringComparer.Ordinal);
 		// Only members this assembly declares: another assembly may have a
 		// member with the same ID.
-		foreach (var rename in renames.Where(r => r.Assembly == headAssembly && headIds.Contains(r.NewMember)))
+		foreach (var rename in plain.Where(r => r.Assembly == headAssembly && headIds.Contains(r.NewMember)))
 		{
 			if (rename.FormerlySerializedAs)
 				Expect(expected, rename.NewMember, FormerlySerializedAs, rename.Old);
 			if (rename.LevelDataName)
 				Expect(expected, rename.NewMember, LevelDataName, rename.Old);
 		}
+		foreach (var id in accessorProof.SerializeFields)
+			Expect(expected, id, SerializeField, null);
 		var attributes = 0;
-		var headDump = IlProof.Dump(headPath, search, localNames, skipAttribute: (provider, attribute) =>
+		var baseDump = IlProof.DumpLoaded(@base, localNames, generatedMap: baseNames);
+		var headDump = IlProof.DumpLoaded(head, localNames, generatedMap: headNamesMap, skipAttribute: (provider, attribute) =>
 		{
 			if (expected.Count == 0 || provider is not (FieldDefinition or PropertyDefinition) || !expected.TryGetValue(Id((MemberReference)provider), out var wanted))
 				return false;
 			var type = attribute.AttributeType.FullName;
 			var inThisModule = attribute.AttributeType.Scope is ModuleDefinition;
-			if (type == LevelDataName ? !inThisModule : type != FormerlySerializedAs || inThisModule)
+			if (type == LevelDataName ? !inThisModule : type is not (FormerlySerializedAs or SerializeField) || inThisModule)
 				return false;
-			if (attribute.HasFields || attribute.HasProperties || attribute.ConstructorArguments.Count != 1
-				|| attribute.ConstructorArguments[0].Value is not string argument)
+			if (attribute.HasFields || attribute.HasProperties)
+				return false;
+			string? argument = null;
+			if (type == SerializeField ? attribute.ConstructorArguments.Count != 0
+				: attribute.ConstructorArguments.Count != 1 || (argument = attribute.ConstructorArguments[0].Value as string) == null)
 				return false;
 			var index = wanted.IndexOf((type, argument));
 			if (index < 0)
@@ -79,15 +126,26 @@ internal static class IlRenames
 		foreach (var (id, missing) in expected)
 		{
 			foreach (var (type, argument) in missing)
-				problems.Add($"{id}: the head has no [{type}(\"{argument}\")] the mapping asks for");
+				problems.Add($"{id}: the head has no [{type}{(argument == null ? "" : $"(\"{argument}\")")}] the mapping asks for");
 		}
-		return new Result(baseDump, headDump, problems, renamed, attributes);
+		return new Result(baseDump, headDump, problems, renamed, attributes, accessorProof.Summary);
 	}
 
-	private static void Expect(Dictionary<string, List<(string, string)>> expected, string id, string type, string argument)
+	private static DefaultAssemblyResolver Resolver(List<string> search)
+	{
+		var resolver = new DefaultAssemblyResolver();
+		foreach (var directory in search)
+			resolver.AddSearchDirectory(directory);
+		return resolver;
+	}
+
+	private static AssemblyDefinition Read(string path, IAssemblyResolver resolver) =>
+		AssemblyDefinition.ReadAssembly(path, new ReaderParameters { ReadSymbols = false, ReadingMode = ReadingMode.Immediate, AssemblyResolver = resolver });
+
+	private static void Expect(Dictionary<string, List<(string, string?)>> expected, string id, string type, string? argument)
 	{
 		if (!expected.TryGetValue(id, out var list))
-			expected[id] = list = new List<(string, string)>();
+			expected[id] = list = new List<(string, string?)>();
 		list.Add((type, argument));
 	}
 
@@ -159,12 +217,8 @@ internal static class IlRenames
 	}
 
 	// The head's assembly name, "Type" and "Type::member" names, and the IDs of its members.
-	private static (string Assembly, HashSet<string> Names, HashSet<string> Ids) Names(string path, List<string> search)
+	private static (string Assembly, HashSet<string> Names, HashSet<string> Ids) Names(AssemblyDefinition assembly)
 	{
-		using var resolver = new DefaultAssemblyResolver();
-		foreach (var directory in search)
-			resolver.AddSearchDirectory(directory);
-		using var assembly = AssemblyDefinition.ReadAssembly(path, new ReaderParameters { ReadSymbols = false, AssemblyResolver = resolver });
 		var names = new HashSet<string>(StringComparer.Ordinal);
 		var ids = new HashSet<string>(StringComparer.Ordinal);
 		foreach (var type in assembly.MainModule.GetTypes())
@@ -179,7 +233,7 @@ internal static class IlRenames
 		return (assembly.Name.Name, names, ids);
 	}
 
-	private static IEnumerable<IMemberDefinition> Members(TypeDefinition type) =>
+	internal static IEnumerable<IMemberDefinition> Members(TypeDefinition type) =>
 		type.Fields.Cast<IMemberDefinition>().Concat(type.Methods).Concat(type.Properties).Concat(type.Events);
 
 	// The assembly a type comes from, by name.
@@ -197,8 +251,13 @@ internal static class IlRenames
 	}
 
 	// Renames the base module in memory; returns the number of renamed names.
+	// In the types of anyPrefix (the full names of the types that gain a
+	// property), a generated name whose candidate the head lacks is renamed
+	// all the same when the head has no name with the old prefix left in that
+	// type: a property renumbers the generated names after it, and
+	// GeneratedNames pairs them by everything but that number.
 	private static int Apply(ModuleDefinition module, IReadOnlyList<MemberRename> renames, HashSet<string> headNames, HashSet<string> headIds,
-		List<string> problems)
+		List<string> problems, HashSet<string>? anyPrefix = null, bool player = false)
 	{
 		var assembly = module.Assembly.Name.Name;
 		var byId = new Dictionary<string, IMemberDefinition>(StringComparer.Ordinal);
@@ -255,6 +314,8 @@ internal static class IlRenames
 			{
 				if (headIds.Contains(rename.NewMember))
 					problems.Add($"{rename.Member}: no such member in the base assembly, but the head has {rename.NewMember}");
+				else if (!player)
+					problems.Add($"{rename.Member}: no such member in the base assembly, which is the Editor's build");
 				continue;
 			}
 			member.Name = rename.New;
@@ -277,7 +338,7 @@ internal static class IlRenames
 			}
 		}
 		foreach (var (type, oldPrefix, newPrefix) in prefixes)
-			count += RenameGenerated(type, oldPrefix, newPrefix, headNames);
+			count += RenameGenerated(type, oldPrefix, newPrefix, headNames, anyPrefix?.Contains(type.FullName) == true);
 		foreach (var (reference, definition) in local)
 			reference.Name = definition.Name;
 
@@ -327,29 +388,31 @@ internal static class IlRenames
 	}
 
 	// Generated names in the type and in its generated nested types.
-	private static int RenameGenerated(TypeDefinition type, string oldPrefix, string newPrefix, HashSet<string> headNames)
+	private static int RenameGenerated(TypeDefinition type, string oldPrefix, string newPrefix, HashSet<string> headNames, bool anyPrefix)
 	{
 		var count = 0;
+		var oldLeft = !anyPrefix || headNames.Any(n => n.StartsWith(type.FullName + "/" + oldPrefix, StringComparison.Ordinal)
+			|| n.StartsWith(type.FullName + "::" + oldPrefix, StringComparison.Ordinal));
 		foreach (var nested in type.NestedTypes)
 		{
 			if (nested.Name.StartsWith(oldPrefix, StringComparison.Ordinal))
 			{
 				var candidate = newPrefix + nested.Name[oldPrefix.Length..];
-				if (headNames.Contains(type.FullName + "/" + candidate) && !headNames.Contains(nested.FullName))
+				if ((headNames.Contains(type.FullName + "/" + candidate) || !oldLeft) && !headNames.Contains(nested.FullName))
 				{
 					nested.Name = candidate;
 					count++;
 				}
 			}
 			if (nested.Name.StartsWith('<'))
-				count += RenameGenerated(nested, oldPrefix, newPrefix, headNames);
+				count += RenameGenerated(nested, oldPrefix, newPrefix, headNames, anyPrefix);
 		}
 		foreach (var member in Members(type).ToList())
 		{
 			if (!member.Name.StartsWith(oldPrefix, StringComparison.Ordinal))
 				continue;
 			var candidate = newPrefix + member.Name[oldPrefix.Length..];
-			if (headNames.Contains(type.FullName + "::" + candidate) && !headNames.Contains(type.FullName + "::" + member.Name))
+			if ((headNames.Contains(type.FullName + "::" + candidate) || !oldLeft) && !headNames.Contains(type.FullName + "::" + member.Name))
 			{
 				member.Name = candidate;
 				count++;

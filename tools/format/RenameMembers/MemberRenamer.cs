@@ -21,10 +21,15 @@ public sealed record Project(
 //
 // Every identifier, cref and declaration bound to a renamed member changes;
 // comments, strings and inactive `#if` code do not. A `new` modifier that no
-// longer hides anything after the rename (CS0109) is removed with it. When
-// the mapping asks, `[FormerlySerializedAs("Old")]` or `[LevelDataName("Old")]`
-// goes on a line of its own above the declaration, with
-// `using UnityEngine.Serialization;` among the file's usings if it is missing.
+// longer hides anything after the rename (CS0109) is removed with it. A
+// `this.` before a renamed field is dropped when the new name is not shadowed
+// there by a local, parameter, range variable or local function, as AGENTS.md
+// asks ("No `this.` unless needed"); the binding comparison below refuses the
+// rename if the simple name would bind to something else after all. When the
+// mapping asks, `[FormerlySerializedAs("Old")]` goes on a line of its own
+// above the declaration, with `using UnityEngine.Serialization;` among the
+// file's usings if it is missing. (`[LevelDataName]` went with Rovio's binary
+// level data in I3 step (d); NameGuards refuses a mapping that asks for it.)
 //
 // A rename is refused when:
 // - the member is not declared in source of the named assembly, or is
@@ -89,7 +94,8 @@ public static class MemberRenamer
 		var targets = new Dictionary<(string Assembly, string Id), MemberRename>();
 		foreach (var rename in renames)
 		{
-			var problem = MemberRenameMapping.Check(rename) ?? CheckTarget(before, rename, out var symbol)
+			var problem = (rename.Becomes != null ? $"it becomes a {rename.Becomes}, which is checked by check-accessors and made by hand" : null)
+				?? MemberRenameMapping.Check(rename) ?? CheckTarget(before, rename, out var symbol)
 				?? guards?.Check(rename, symbol!, before, repository);
 			if (problem != null)
 				problems.Add($"{rename.Member}: {problem}");
@@ -112,6 +118,7 @@ public static class MemberRenamer
 		var edits = new Dictionary<SyntaxTree, Dictionary<int, (TextSpan Span, string Name)>>();
 		var declarations = new List<(SyntaxTree Tree, int Position, MemberRename Rename)>();
 		var uses = renames.ToDictionary(r => r, _ => 0);
+		var thisDrops = new Dictionary<MemberRename, int>();
 		var oldNames = renames.Select(r => r.Old).ToHashSet(StringComparer.Ordinal);
 		var anyNames = renames.SelectMany(r => new[] { r.Old, r.New }).ToHashSet(StringComparer.Ordinal);
 		foreach (var project in projects)
@@ -183,6 +190,7 @@ public static class MemberRenamer
 					var rename = Target(symbol);
 					if (rename == null)
 						continue;
+					TextSpan? thisSpan = null;
 					if (node is SimpleNameSyntax use)
 					{
 						var collision = UseCollision(use, model, rename);
@@ -191,6 +199,10 @@ public static class MemberRenamer
 							problems.Add($"{Where(identifier)}: {collision}");
 							continue;
 						}
+						// A field reached through `this.` keeps it only when
+						// the new name would bind to something in scope.
+						if (symbol is IFieldSymbol)
+							thisSpan = NeedlessThis(use, model, rename.New);
 					}
 					else
 					{
@@ -198,6 +210,11 @@ public static class MemberRenamer
 					}
 					if (!edits.TryGetValue(tree, out var treeEdits))
 						edits[tree] = treeEdits = new Dictionary<int, (TextSpan, string)>();
+					if (thisSpan is { } prefix)
+					{
+						treeEdits[prefix.Start] = (prefix, "");
+						thisDrops[rename] = thisDrops.GetValueOrDefault(rename) + 1;
+					}
 					treeEdits[identifier.SpanStart] = (identifier.Span, rename.New);
 					uses[rename]++;
 				}
@@ -205,6 +222,8 @@ public static class MemberRenamer
 		}
 		foreach (var (rename, count) in uses)
 			applied.Add($"{rename.Assembly} {rename.Member} → {rename.New}: {count} identifiers");
+		foreach (var (rename, count) in thisDrops)
+			applied.Add($"{rename.Assembly} {rename.Member} → {rename.New}: {count} `this.` dropped");
 		if (problems.Count > 0)
 			return new Result(outputs, problems, applied);
 
@@ -218,7 +237,7 @@ public static class MemberRenamer
 			lines[line] = lines.GetValueOrDefault(line, "") + text;
 		}
 		var usingAdded = new HashSet<(SyntaxTree, string)>();
-		foreach (var (tree, position, rename) in declarations.Where(d => d.Rename.FormerlySerializedAs || d.Rename.LevelDataName))
+		foreach (var (tree, position, rename) in declarations.Where(d => d.Rename.FormerlySerializedAs))
 		{
 			var text = tree.GetText();
 			var declaration = tree.GetRoot().FindToken(position).Parent!.AncestorsAndSelf().OfType<MemberDeclarationSyntax>().First();
@@ -231,22 +250,9 @@ public static class MemberRenamer
 				continue;
 			}
 			var end = text.ToString(TextSpan.FromBounds(line.End, line.EndIncludingLineBreak));
-			if (rename.FormerlySerializedAs)
-				Insert(tree, line.LineNumber, $"{indent}[FormerlySerializedAs(\"{rename.Old}\")]{end}");
-			if (rename.LevelDataName)
-				Insert(tree, line.LineNumber, $"{indent}[LevelDataName(\"{rename.Old}\")]{end}");
-			// Code inside RiseAndSwine.Core (or a namespace nested in it) sees
-			// LevelDataName without a using. This one goes first: two usings
-			// inserted at the same line keep the order of these calls.
-			if (rename.LevelDataName && !InCoreNamespace(declaration))
-				InsertUsing(tree, declaration, MemberRenameMapping.LevelDataNameNamespace, end);
-			if (rename.FormerlySerializedAs)
-				InsertUsing(tree, declaration, MemberRenameMapping.SerializationNamespace, end);
+			Insert(tree, line.LineNumber, $"{indent}[FormerlySerializedAs(\"{rename.Old}\")]{end}");
+			InsertUsing(tree, declaration, MemberRenameMapping.SerializationNamespace, end);
 		}
-
-		static bool InCoreNamespace(SyntaxNode node) =>
-			(string.Join(".", node.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().Reverse().Select(ns => ns.Name.ToString())) + ".")
-				.StartsWith(MemberRenameMapping.LevelDataNameNamespace + ".", StringComparison.Ordinal);
 
 		// Adds `using Namespace;` once per file when no using in scope of the
 		// declaration names it, before the first plain using that sorts after
@@ -339,7 +345,7 @@ public static class MemberRenamer
 				.Where(a => lines.Contains(a.GetLocation().GetLineSpan().StartLinePosition.Line)))
 			{
 				var bound = model.GetSymbolInfo(attribute).Symbol?.ContainingType.ToDisplayString();
-				if (bound is not ("UnityEngine.Serialization.FormerlySerializedAsAttribute" or "RiseAndSwine.Core.LevelDataNameAttribute"))
+				if (bound != "UnityEngine.Serialization.FormerlySerializedAsAttribute")
 					problems.Add($"{tree.FilePath}:{attribute.GetLocation().GetLineSpan().StartLinePosition.Line + 1}: the inserted attribute binds to {bound ?? "nothing"}");
 			}
 		}
@@ -434,7 +440,7 @@ public static class MemberRenamer
 
 	// The names an identifier or a string token of inactive code holds: for an
 	// interpolated string, its text parts and the identifiers in its holes.
-	private static IEnumerable<string> InactiveNames(SyntaxToken token)
+	internal static IEnumerable<string> InactiveNames(SyntaxToken token)
 	{
 		switch (token.Kind())
 		{
@@ -449,7 +455,7 @@ public static class MemberRenamer
 		}
 	}
 
-	private static string Where(SyntaxToken token)
+	internal static string Where(SyntaxToken token)
 	{
 		var span = token.GetLocation().GetLineSpan();
 		return $"{span.Path}:{span.StartLinePosition.Line + 1}";
@@ -508,12 +514,12 @@ public static class MemberRenamer
 		return null;
 	}
 
-	private static IEnumerable<INamedTypeSymbol> Derived(IReadOnlyDictionary<string, CSharpCompilation> compilations, INamedTypeSymbol type) =>
+	internal static IEnumerable<INamedTypeSymbol> Derived(IReadOnlyDictionary<string, CSharpCompilation> compilations, INamedTypeSymbol type) =>
 		compilations.Values.SelectMany(c => NameGuards.AllTypes(c.Assembly.GlobalNamespace))
 			.Where(t => BaseChain(t).Skip(1).Any(b => SymbolEqualityComparer.Default.Equals(b.OriginalDefinition, type.OriginalDefinition)));
 
 	// Why a use of a renamed member makes its spelling observable, or null.
-	private static string? Observable(SimpleNameSyntax use, SemanticModel model)
+	internal static string? Observable(SimpleNameSyntax use, SemanticModel model)
 	{
 		// `new { x.Old }` and `(x.Old, y)` name the member and the element after it.
 		SyntaxNode expression = use.Parent is MemberAccessExpressionSyntax access && access.Name == use ? access : use;
@@ -568,6 +574,46 @@ public static class MemberRenamer
 		return null;
 	}
 
+	// The span of a `this.` before a renamed field that a simple name needs no
+	// more, or null when the node is not the name of a member access through
+	// `this` or the new name would bind to something else. The accessor
+	// rewriter calls this too, for a field it renames.
+	internal static TextSpan? NeedlessThis(SimpleNameSyntax use, SemanticModel model, string name) =>
+		use.Parent is MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax self } access && access.Name == use
+			&& !Shadowed(use, model, name) ? TextSpan.FromBounds(self.SpanStart, access.OperatorToken.Span.End) : null;
+
+	// Whether a simple name with the new name would bind to something in scope
+	// at the use instead of the renamed field: a local, a parameter, a range
+	// variable or a local function. A local declared later in an enclosing
+	// block is in that block's declaration space too, so a use before it would
+	// not compile without `this.` (CS0841), even when lookup at the use does
+	// not show it yet.
+	private static bool Shadowed(SimpleNameSyntax use, SemanticModel model, string name)
+	{
+		if (model.LookupSymbols(use.SpanStart, name: name).Any(s => s is ILocalSymbol or IParameterSymbol or IRangeVariableSymbol
+			|| s is IMethodSymbol { MethodKind: MethodKind.LocalFunction }))
+			return true;
+		foreach (var block in use.Ancestors().OfType<BlockSyntax>())
+		{
+			if (block.Statements.Any(statement => Declares(statement, name)))
+				return true;
+		}
+		foreach (var section in use.Ancestors().OfType<SwitchSectionSyntax>())
+		{
+			if (section.Statements.Any(statement => Declares(statement, name)))
+				return true;
+		}
+		return false;
+	}
+
+	private static bool Declares(StatementSyntax statement, string name) => statement switch
+	{
+		LocalDeclarationStatementSyntax declaration => declaration.Declaration.Variables.Any(v => v.Identifier.ValueText == name
+			|| v.DescendantNodes(n => n != v.Initializer).OfType<SingleVariableDesignationSyntax>().Any(d => d.Identifier.ValueText == name)),
+		LocalFunctionStatementSyntax function => function.Identifier.ValueText == name,
+		_ => false,
+	};
+
 	// Where a simple name is used, the new name must not mean something else:
 	// `x.New` looks in x's type, a bare `New` in scope.
 	private static string? UseCollision(SimpleNameSyntax use, SemanticModel model, MemberRename rename)
@@ -585,7 +631,7 @@ public static class MemberRenamer
 		return visible.IsDefaultOrEmpty ? null : $"`{rename.New}` would collide with or shadow {visible[0].Kind.ToString().ToLowerInvariant()} {visible[0].ToDisplayString()}";
 	}
 
-	private static IEnumerable<INamedTypeSymbol> BaseChain(INamedTypeSymbol? type)
+	internal static IEnumerable<INamedTypeSymbol> BaseChain(INamedTypeSymbol? type)
 	{
 		for (var current = type; current != null; current = current.BaseType)
 			yield return current;

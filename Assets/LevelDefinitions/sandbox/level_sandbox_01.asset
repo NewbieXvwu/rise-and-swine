@@ -15,7 +15,7 @@ MonoBehaviour:
   m_id:
     m_value: rs:sandbox/level_sandbox_01
   m_content: Assets/Resources/levels/episode_1_sandbox/level_sandbox_01_loader.prefab
-  m_bundle: Episode_Sandbox_Levels_2
+  m_bundle: 
   m_starsToUnlock: 0
   m_starBoxCount: 20
   m_leaderboardId: 

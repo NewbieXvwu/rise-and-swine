@@ -7,8 +7,8 @@ namespace NameCheck;
 /// <summary>
 /// Every call in Assets that finds members by a name that is not a
 /// compile-time constant (`GetField(name)`, `SendMessage(name)`,
-/// `Invoke(name)`, `FindProperty(path)` ...) or lists them (`GetFields()`)
-/// must be listed, one line per call, in
+/// `Invoke(name)`, `FindProperty(path)` ...) or lists them (`GetFields()`,
+/// `TypeDescriptor.GetProperties(x)`, `typeInfo.DeclaredFields`) must be listed, one line per call, in
 /// tools/format/RenameMembers/reflection-sites.txt with where its names come
 /// from. tools/format/RenameMembers refuses every member rename such a call
 /// could reach unless it is listed, so an unlisted call would block all
@@ -44,6 +44,15 @@ internal static class ReflectionSites
 		"GetRuntimeMethods", "GetRuntimeEvents",
 	};
 
+	/// <summary>
+	/// TypeInfo's properties that list the members a type declares
+	/// (`type.GetTypeInfo().DeclaredFields`): sites like the list calls.
+	/// </summary>
+	public static readonly HashSet<string> ListProperties = new(StringComparer.Ordinal)
+	{
+		"DeclaredFields", "DeclaredProperties", "DeclaredMethods", "DeclaredMembers", "DeclaredEvents", "DeclaredNestedTypes",
+	};
+
 	/// <summary>Calls that take a name only when given a string.</summary>
 	public static readonly HashSet<string> MaybeNameCalls = new(StringComparer.Ordinal) { "Invoke", "StartCoroutine", "StopCoroutine" };
 
@@ -76,6 +85,19 @@ internal static class ReflectionSites
 		};
 		var argument = ListCalls.Contains(name) || call.ArgumentList.Arguments.Count == 0 ? "" : Compact(call.ArgumentList.Arguments[0].ToString());
 		return (MemberOf(call), $"{receiver}{name}({argument})");
+	}
+
+	/// <summary>How reflection-sites.txt names a list property: `type.GetTypeInfo().DeclaredFields`.</summary>
+	public static (string Member, string Call) Key(ExpressionSyntax access)
+	{
+		var text = access switch
+		{
+			MemberAccessExpressionSyntax member => Compact(member.Expression.ToString()) + "." + member.Name.Identifier.ValueText,
+			MemberBindingExpressionSyntax binding => (access.Parent is ConditionalAccessExpressionSyntax conditional ? Compact(conditional.Expression.ToString()) + "?." : "")
+				+ binding.Name.Identifier.ValueText,
+			_ => Compact(access.ToString()),
+		};
+		return (MemberOf(access), text);
 	}
 
 	public static string Compact(string text) => string.Join(" ", text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
@@ -225,10 +247,26 @@ internal static class ReflectionSites
 							GameCode.NamespaceOf(call));
 					}
 				}
+				foreach (var access in unit.DescendantNodes().OfType<ExpressionSyntax>().Where(IsListProperty))
+				{
+					if (!found.ContainsKey((relative, access.SpanStart)))
+					{
+						var (member, text) = Key(access);
+						found[(relative, access.SpanStart)] = new Site(relative, access.GetLocation().GetLineSpan().StartLinePosition.Line + 1, access.SpanStart, member,
+							text, GameCode.NamespaceOf(access));
+					}
+				}
 			}
 		}
 		return found.Values.OrderBy(s => s.File, StringComparer.Ordinal).ThenBy(s => s.Position).ToList();
 	}
+
+	private static bool IsListProperty(ExpressionSyntax node) => node switch
+	{
+		MemberAccessExpressionSyntax access => ListProperties.Contains(access.Name.Identifier.ValueText),
+		MemberBindingExpressionSyntax binding => ListProperties.Contains(binding.Name.Identifier.ValueText),
+		_ => false,
+	};
 
 	private static bool IsSite(InvocationExpressionSyntax call, HashSet<string> declared, HashSet<(string, string)> constants)
 	{

@@ -52,7 +52,7 @@ case "$1 $2 $3" in
     "command editor.playmode stop")
         [[ -f "$state/stuck" ]] || rm -f "$state/editor" ;;
     "command test run")
-        echo '{"status":"completed","summary":{"total":1,"passed":1,"failed":0,"skipped":0,"inconclusive":0},"results":[{"fullName":"PhysicsReplayTests.BakedLevelsMatchBytes","status":"Passed"}]}' >"$state/test"
+        echo '{"status":"completed","summary":{"total":1,"passed":1,"failed":0,"skipped":0,"inconclusive":0},"results":[{"fullName":"PhysicsReplayTests.Statistical","status":"Passed"}]}' >"$state/test"
         echo '{"result":"running"}' ;;
     *) exit 2 ;;
 esac
@@ -528,8 +528,8 @@ class EditorResetTests(unittest.TestCase):
                   f'source "{HELPER}"\n'
                   'target=(--project-path "$FAKE_PROJECT" --no-banner)\n'
                   'project="$FAKE_PROJECT"\n'
-                  'run_named_test PhysicsReplayTests.BakedLevelsMatchBytes; state="$test_state"\n'
-                  'named_test_passed "$state" PhysicsReplayTests.BakedLevelsMatchBytes && echo PASSED\n')
+                  'run_named_test PhysicsReplayTests.Statistical; state="$test_state"\n'
+                  'named_test_passed "$state" PhysicsReplayTests.Statistical && echo PASSED\n')
         result = subprocess.run([sys.executable, "-I", LOCK, "--", "bash", "-c", script], env=self.env,
                                 capture_output=True, text=True, timeout=60)
         self.assertEqual(result.stdout.strip(), "PASSED", result.stderr)

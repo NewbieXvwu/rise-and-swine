@@ -56,7 +56,7 @@ namespace RiseAndSwine.Ui
 			}
 			string replaced = originalText;
 			RuntimeSpriteDatabase instance = Singleton<RuntimeSpriteDatabase>.Instance;
-			foreach (string tag in SpriteIconData.Instance.GetTags())
+			foreach (string tag in SpriteIconData.Instance.Tags)
 			{
 				if (originalText.Contains(tag))
 				{
@@ -163,7 +163,7 @@ namespace RiseAndSwine.Ui
 			{
 				return false;
 			}
-			foreach (string value in SpriteIconData.Instance.GetTags())
+			foreach (string value in SpriteIconData.Instance.Tags)
 			{
 				if (originalText.Contains(value))
 				{
