@@ -66,8 +66,8 @@ namespace RiseAndSwine.CakeRace
 		{
 			if (m_dialog == null)
 			{
-				m_dialog = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_kingsFavoriteDialog).GetComponent<KingsFavoriteDialog>();
-				m_dialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * DialogDepth;
+				m_dialog = Instantiate<GameObject>(GameData.Current.m_kingsFavoriteDialog).GetComponent<KingsFavoriteDialog>();
+				m_dialog.transform.position = SceneObjects.HudCamera.transform.position + Vector3.forward * DialogDepth;
 			}
 			m_dialog.Open();
 		}

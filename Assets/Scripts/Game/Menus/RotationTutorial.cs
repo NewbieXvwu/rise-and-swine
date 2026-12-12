@@ -80,7 +80,7 @@ namespace RiseAndSwine.Menus
 			{
 				foreach (ResourceId acceptablePartId in m_acceptablePartsList)
 				{
-					if (WPFMonoBehaviour.levelManager.ContraptionProto.HasPart(acceptablePartId))
+					if (SceneObjects.LevelManager.ContraptionProto.HasPart(acceptablePartId))
 					{
 						m_startTimer -= Time.deltaTime;
 						if (m_startTimer <= 0f)
@@ -116,7 +116,7 @@ namespace RiseAndSwine.Menus
 				{
 					foreach (ResourceId acceptablePartId in m_acceptablePartsList)
 					{
-						if (WPFMonoBehaviour.levelManager.ContraptionProto.HasPart(acceptablePartId))
+						if (SceneObjects.LevelManager.ContraptionProto.HasPart(acceptablePartId))
 						{
 							m_startTimer -= Time.deltaTime;
 							if (m_startTimer <= 0f)
@@ -138,7 +138,7 @@ namespace RiseAndSwine.Menus
 		{
 			foreach (ResourceId acceptablePartId in m_acceptablePartsList)
 			{
-				m_targetPart = WPFMonoBehaviour.levelManager.ContraptionProto.FindPart(acceptablePartId);
+				m_targetPart = SceneObjects.LevelManager.ContraptionProto.FindPart(acceptablePartId);
 				if (m_targetPart != null)
 				{
 					break;
@@ -151,8 +151,8 @@ namespace RiseAndSwine.Menus
 			m_originalTargetPosition = m_targetPart.transform.position;
 			m_state = RotationTutorial.State.Playing;
 			m_timeline = new PointerTimeLine(m_pointer);
-			Vector3 screenPosition = WPFMonoBehaviour.ingameCamera.GetComponent<Camera>().WorldToScreenPoint(m_targetPart.transform.position + PointerStartOffset * Vector3.down);
-			Vector3 worldPosition = WPFMonoBehaviour.hudCamera.GetComponent<Camera>().ScreenToWorldPoint(screenPosition);
+			Vector3 screenPosition = SceneObjects.IngameCamera.GetComponent<Camera>().WorldToScreenPoint(m_targetPart.transform.position + PointerStartOffset * Vector3.down);
+			Vector3 worldPosition = SceneObjects.HudCamera.GetComponent<Camera>().ScreenToWorldPoint(screenPosition);
 			List<Vector3> pathPoints = new List<Vector3>();
 			pathPoints.Add(worldPosition);
 			m_timeline.AddEvent(new PointerTimeLine.Move(pathPoints, 0.5f));
@@ -183,11 +183,11 @@ namespace RiseAndSwine.Menus
 			Vector3 cameraPosition;
 			do
 			{
-				cameraPosition = WPFMonoBehaviour.ingameCamera.transform.position;
+				cameraPosition = SceneObjects.IngameCamera.transform.position;
 				yield return new WaitForSeconds(CameraSettlePollInterval);
 			}
-			while (Vector3.Distance(WPFMonoBehaviour.ingameCamera.transform.position, cameraPosition) >= CameraStillThreshold);
-			if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building)
+			while (Vector3.Distance(SceneObjects.IngameCamera.transform.position, cameraPosition) >= CameraStillThreshold);
+			if (SceneObjects.LevelManager.gameState == LevelManager.GameState.Building)
 			{
 				m_state = RotationTutorial.State.Waiting;
 				m_startTimer = 1f;

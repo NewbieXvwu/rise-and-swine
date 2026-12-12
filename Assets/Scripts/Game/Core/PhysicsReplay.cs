@@ -1296,7 +1296,7 @@ namespace RiseAndSwine.Core
 		private static void AddRetailSandboxParts()
 		{
 			var partsByType = new Dictionary<int, BasePart>();
-			foreach (GameObject prefab in WPFMonoBehaviour.gameData.m_parts)
+			foreach (GameObject prefab in GameData.Current.m_parts)
 			{
 				if (prefab != null && prefab.TryGetComponent(out BasePart part))
 				{

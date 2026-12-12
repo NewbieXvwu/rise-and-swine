@@ -131,9 +131,9 @@ namespace RiseAndSwine.Rewards
 		{
 			const float popupDepthFromHudCamera = 6f;
 			base.Open();
-			transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * popupDepthFromHudCamera;
+			transform.position = SceneObjects.HudCamera.transform.position + Vector3.forward * popupDepthFromHudCamera;
 			m_lootWheel.ForceReInit();
-			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.jokerLevelUnlocked);
+			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(GameData.Current.commonAudioCollection.jokerLevelUnlocked);
 		}
 
 		public void RefreshSpinButtonTranslation()

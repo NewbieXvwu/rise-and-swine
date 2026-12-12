@@ -50,11 +50,11 @@ namespace RiseAndSwine.Parts
 
 		public override void Initialize()
 		{
-			if (WPFMonoBehaviour.levelManager.ContraptionRunning == null)
+			if (SceneObjects.LevelManager.ContraptionRunning == null)
 			{
 				return;
 			}
-			m_jointsToBreak = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPartFixedJoints(this);
+			m_jointsToBreak = SceneObjects.LevelManager.ContraptionRunning.FindPartFixedJoints(this);
 			contraption.ChangeOneShotPartAmount(Id, EffectDirection(), 1);
 		}
 
@@ -63,7 +63,7 @@ namespace RiseAndSwine.Parts
 			if (!m_isTriggered)
 			{
 				m_isTriggered = true;
-				Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.kickerDetach, transform.position);
+				Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.kickerDetach, transform.position);
 				contraption.ChangeOneShotPartAmount(Id, EffectDirection(), -1);
 				for (int jointIndex = 0; jointIndex < m_jointsToBreak.Count; jointIndex++)
 				{

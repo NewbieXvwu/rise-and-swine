@@ -28,7 +28,7 @@ namespace RiseAndSwine.Ui
 		{
 			if (input.type == InputEvent.EventType.Press)
 			{
-				Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.inactiveButton);
+				Singleton<AudioManager>.Instance.Play2dEffect(GameData.Current.commonAudioCollection.inactiveButton);
 			}
 		}
 

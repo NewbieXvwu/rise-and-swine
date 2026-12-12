@@ -120,7 +120,7 @@ namespace RiseAndSwine.Parts
 
 		protected override void OnTouch()
 		{
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.toggleLamp, transform.position);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.toggleLamp, transform.position);
 			SetEnabled(!activated);
 		}
 

@@ -269,7 +269,7 @@ namespace RiseAndSwine.Parts
 
 		private void CheckStopped()
 		{
-			if (WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.Running)
+			if (SceneObjects.LevelManager.gameState != LevelManager.GameState.Running)
 			{
 				return;
 			}
@@ -290,7 +290,7 @@ namespace RiseAndSwine.Parts
 			}
 			if (m_checkCameraLimits)
 			{
-				LevelManager.CameraLimits currentCameraLimits = WPFMonoBehaviour.levelManager.CurrentCameraLimits;
+				LevelManager.CameraLimits currentCameraLimits = SceneObjects.LevelManager.CurrentCameraLimits;
 				if (pigPosition.y < currentCameraLimits.TopLeft.y - currentCameraLimits.Size.y || pigPosition.x > currentCameraLimits.TopLeft.x + currentCameraLimits.Size.x * 1.1f || pigPosition.x < currentCameraLimits.TopLeft.x - currentCameraLimits.Size.x * 0.1f)
 				{
 					EventManager.Send<PigOutOfBounds>(new PigOutOfBounds());
@@ -335,7 +335,7 @@ namespace RiseAndSwine.Parts
 
 		private void UpdateBuildModeAnimations()
 		{
-			if ((!Singleton<GameManager>.Instance.IsInGame() || WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.Building) && Singleton<GameManager>.Instance.GetGameState() != GameManager.GameState.KingPigFeeding)
+			if ((!Singleton<GameManager>.Instance.IsInGame() || SceneObjects.LevelManager.gameState != LevelManager.GameState.Building) && Singleton<GameManager>.Instance.GetGameState() != GameManager.GameState.KingPigFeeding)
 			{
 				m_randomBehaviorActive = false;
 				return;
@@ -346,7 +346,7 @@ namespace RiseAndSwine.Parts
 			if (m_partRemoved)
 			{
 				m_partRemoved = false;
-				GameData.PartReaction partReaction = WPFMonoBehaviour.gameData.GetPartReaction(m_removedPartId);
+				GameData.PartReaction partReaction = GameData.Current.GetPartReaction(m_removedPartId);
 				if (partReaction != null)
 				{
 					m_funLevel -= partReaction.fun;
@@ -361,7 +361,7 @@ namespace RiseAndSwine.Parts
 				if (m_partPlaced)
 				{
 					m_partPlaced = false;
-					GameData.PartReaction placedPartReaction = WPFMonoBehaviour.gameData.GetPartReaction(m_placedPartId);
+					GameData.PartReaction placedPartReaction = GameData.Current.GetPartReaction(m_placedPartId);
 					if (placedPartReaction != null)
 					{
 						m_funLevel += placedPartReaction.fun;
@@ -541,7 +541,7 @@ namespace RiseAndSwine.Parts
 						m_faceAnimation.Play("FearfulGrin");
 						break;
 				}
-				if (Singleton<GameManager>.Instance.IsInGame() && WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.Building)
+				if (Singleton<GameManager>.Instance.IsInGame() && SceneObjects.LevelManager != null && SceneObjects.LevelManager.gameState != LevelManager.GameState.Building)
 				{
 					AudioSource[] expressionSounds = m_expressions[(int)exp].Sound;
 					if (expressionSounds != null && expressionSounds.Length > 0)

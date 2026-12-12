@@ -24,13 +24,13 @@ namespace RiseAndSwine.Cameras
 				m_keyZoomDelta = 0f;
 				return;
 			}
-			if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Completed)
+			if (SceneObjects.LevelManager.gameState == LevelManager.GameState.Completed)
 			{
 				m_isStartingPan = false;
 				m_isPanning = false;
 				return;
 			}
-			if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Running)
+			if (SceneObjects.LevelManager.gameState == LevelManager.GameState.Running)
 			{
 				if (m_state == IngameCamera.CameraState.Wait)
 				{
@@ -45,11 +45,11 @@ namespace RiseAndSwine.Cameras
 				}
 				DoPanning();
 			}
-			if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.PreviewWhileBuilding || WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.PreviewWhileRunning)
+			if (SceneObjects.LevelManager.gameState == LevelManager.GameState.PreviewWhileBuilding || SceneObjects.LevelManager.gameState == LevelManager.GameState.PreviewWhileRunning)
 			{
 				DoPanning();
 			}
-			if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building)
+			if (SceneObjects.LevelManager.gameState == LevelManager.GameState.Building)
 			{
 				if (!Singleton<InputManager>.Instance.UsesTouchInput)
 				{
@@ -57,11 +57,11 @@ namespace RiseAndSwine.Cameras
 					// of it has accumulated: a resting finger on a trackpad still produces
 					// tiny deltas that used to throw the player out of the build view.
 					float zoomIntent = AccumulateZoomIntent(BuildingZoomIntent());
-					if (zoomIntent <= -1f && !WPFMonoBehaviour.levelManager.ConstructionUI.IsDragging())
+					if (zoomIntent <= -1f && !SceneObjects.LevelManager.ConstructionUI.IsDragging())
 					{
 						ResetZoomIntent();
-						WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.PreviewWhileBuilding);
-						Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.cameraZoomOut);
+						SceneObjects.LevelManager.SetGameState(LevelManager.GameState.PreviewWhileBuilding);
+						Singleton<AudioManager>.Instance.Play2dEffect(GameData.Current.commonAudioCollection.cameraZoomOut);
 					}
 				}
 				else if (Touch.activeTouches.Count == 2)
@@ -73,10 +73,10 @@ namespace RiseAndSwine.Cameras
 					float spreadDelta = currentSpread.magnitude - previousSpread.magnitude;
 					spreadDelta /= (float)Screen.height;
 					m_zoomGestureDistance += spreadDelta;
-					if (m_zoomGestureDistance < -0.25f && !WPFMonoBehaviour.levelManager.ConstructionUI.IsDragging())
+					if (m_zoomGestureDistance < -0.25f && !SceneObjects.LevelManager.ConstructionUI.IsDragging())
 					{
-						WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.PreviewWhileBuilding);
-						Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.cameraZoomOut);
+						SceneObjects.LevelManager.SetGameState(LevelManager.GameState.PreviewWhileBuilding);
+						Singleton<AudioManager>.Instance.Play2dEffect(GameData.Current.commonAudioCollection.cameraZoomOut);
 					}
 				}
 				else
@@ -84,7 +84,7 @@ namespace RiseAndSwine.Cameras
 					m_zoomGestureDistance = 0f;
 				}
 			}
-			if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.PreviewWhileBuilding)
+			if (SceneObjects.LevelManager.gameState == LevelManager.GameState.PreviewWhileBuilding)
 			{
 				if (!Singleton<InputManager>.Instance.UsesTouchInput)
 				{
@@ -95,8 +95,8 @@ namespace RiseAndSwine.Cameras
 						{
 							ResetZoomIntent();
 							StopTransitionToPreview();
-							WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.Building);
-							Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.cameraZoomIn);
+							SceneObjects.LevelManager.SetGameState(LevelManager.GameState.Building);
+							Singleton<AudioManager>.Instance.Play2dEffect(GameData.Current.commonAudioCollection.cameraZoomIn);
 						}
 					}
 					else
@@ -116,8 +116,8 @@ namespace RiseAndSwine.Cameras
 					if (m_zoomGestureDistance > 0.25f)
 					{
 						StopTransitionToPreview();
-						WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.Building);
-						Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.cameraZoomIn);
+						SceneObjects.LevelManager.SetGameState(LevelManager.GameState.Building);
+						Singleton<AudioManager>.Instance.Play2dEffect(GameData.Current.commonAudioCollection.cameraZoomIn);
 					}
 				}
 				else
@@ -135,7 +135,7 @@ namespace RiseAndSwine.Cameras
 			}
 			if (!Singleton<InputManager>.Instance.UsesTouchInput)
 			{
-				Vector3 mousePanDelta = WPFMonoBehaviour.ScreenToZ0(m_panStartPosition) - WPFMonoBehaviour.ScreenToZ0(InputManager.MousePosition);
+				Vector3 mousePanDelta = SceneObjects.ScreenToZ0(m_panStartPosition) - SceneObjects.ScreenToZ0(InputManager.MousePosition);
 				m_panStartPosition = InputManager.MousePosition;
 				CalculatePanningSpeed(mousePanDelta);
 				return mousePanDelta;
@@ -149,7 +149,7 @@ namespace RiseAndSwine.Cameras
 			{
 				return Vector3.zero;
 			}
-			Vector3 touchPanDelta = WPFMonoBehaviour.ScreenToZ0(m_panStartPosition) - WPFMonoBehaviour.ScreenToZ0(activeTouch.screenPosition);
+			Vector3 touchPanDelta = SceneObjects.ScreenToZ0(m_panStartPosition) - SceneObjects.ScreenToZ0(activeTouch.screenPosition);
 			m_panStartPosition = activeTouch.screenPosition;
 			CalculatePanningSpeed(touchPanDelta);
 			return touchPanDelta;
@@ -193,7 +193,7 @@ namespace RiseAndSwine.Cameras
 
 		private float GetZoomDelta()
 		{
-			if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Completed)
+			if (SceneObjects.LevelManager.gameState == LevelManager.GameState.Completed)
 			{
 				return 0f;
 			}

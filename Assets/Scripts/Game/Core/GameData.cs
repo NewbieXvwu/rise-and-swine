@@ -353,5 +353,38 @@ namespace RiseAndSwine.Core
 
 			public float fear;
 		}
+
+		public static GameData Current
+		{
+			get
+			{
+				if (s_current)
+				{
+					return s_current;
+				}
+				s_current = Singleton<GameManager>.Instance.gameData;
+				return s_current;
+			}
+		}
+
+#if UNITY_EDITOR
+		// PartSampleTestSupport swaps the GameData the scene reads for a copy
+		// whose sounds are stand-ins. The samples run only in the Editor, so
+		// the hook is compiled only there and the player IL does not change.
+		internal static GameData CurrentForTests
+		{
+			get => s_current;
+			set => s_current = value;
+		}
+#endif
+
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			s_current = null;
+		}
+
+		private static GameData s_current;
 	}
 }

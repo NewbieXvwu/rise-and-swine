@@ -78,7 +78,7 @@ namespace RiseAndSwine.Levels
 		{
 			if (!m_isPressed)
 			{
-				Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.pressureButtonRelease, transform);
+				Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.pressureButtonRelease, transform);
 			}
 			if (m_button)
 			{
@@ -92,7 +92,7 @@ namespace RiseAndSwine.Levels
 		{
 			if (!m_isPressed)
 			{
-				Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.pressureButtonClick, transform);
+				Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.pressureButtonClick, transform);
 			}
 			m_isPressed = true;
 			if (m_button)

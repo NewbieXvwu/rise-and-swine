@@ -278,15 +278,15 @@ namespace RiseAndSwine.Construction
 			switch (strength)
 			{
 				case BasePart.JointConnectionStrength.Weak:
-					return WPFMonoBehaviour.gameData.m_jointConnectionStrengthWeak;
+					return GameData.Current.m_jointConnectionStrengthWeak;
 				case BasePart.JointConnectionStrength.Normal:
-					return WPFMonoBehaviour.gameData.m_jointConnectionStrengthNormal;
+					return GameData.Current.m_jointConnectionStrengthNormal;
 				case BasePart.JointConnectionStrength.High:
-					return WPFMonoBehaviour.gameData.m_jointConnectionStrengthHigh;
+					return GameData.Current.m_jointConnectionStrengthHigh;
 				case BasePart.JointConnectionStrength.Extreme:
-					return WPFMonoBehaviour.gameData.m_jointConnectionStrengthExtreme;
+					return GameData.Current.m_jointConnectionStrengthExtreme;
 				case BasePart.JointConnectionStrength.HighlyExtreme:
-					return WPFMonoBehaviour.gameData.m_jointConnectionStrengthHighlyExtreme;
+					return GameData.Current.m_jointConnectionStrengthHighlyExtreme;
 				default:
 					return 0f;
 			}

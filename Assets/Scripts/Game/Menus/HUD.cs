@@ -8,17 +8,17 @@ namespace RiseAndSwine.Menus
 	{
 		private void Start()
 		{
-			if (WPFMonoBehaviour.gameData.m_blueprintPrefab)
+			if (GameData.Current.m_blueprintPrefab)
 			{
-				Transform transform = Instantiate<Transform>(WPFMonoBehaviour.gameData.m_blueprintPrefab, WPFMonoBehaviour.levelManager.StartingPosition, Quaternion.identity);
+				Transform transform = Instantiate<Transform>(GameData.Current.m_blueprintPrefab, SceneObjects.LevelManager.StartingPosition, Quaternion.identity);
 				transform.name = "BlueprintUI";
-				transform.parent = WPFMonoBehaviour.levelManager.transform;
-				if (WPFMonoBehaviour.levelManager.BlueprintTexture)
+				transform.parent = SceneObjects.LevelManager.transform;
+				if (SceneObjects.LevelManager.BlueprintTexture)
 				{
 					GUITextureAspectFix blueprint = transform.GetComponent<GUITextureAspectFix>();
 					if (blueprint == null)
 						blueprint = transform.gameObject.AddComponent<GUITextureAspectFix>();
-					blueprint.Texture = WPFMonoBehaviour.levelManager.BlueprintTexture;
+					blueprint.Texture = SceneObjects.LevelManager.BlueprintTexture;
 				}
 			}
 		}

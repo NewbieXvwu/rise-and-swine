@@ -21,7 +21,7 @@ namespace RiseAndSwine.TestSupport
 	{
 		public static void End()
 		{
-			LevelManager manager = WPFMonoBehaviour.levelManager;
+			LevelManager manager = SceneObjects.LevelManager;
 			if (manager != null && manager.gameState == LevelManager.GameState.Preview)
 			{
 				manager.PreviewTime = float.PositiveInfinity;

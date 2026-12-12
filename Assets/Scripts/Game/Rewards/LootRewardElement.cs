@@ -171,7 +171,7 @@ namespace RiseAndSwine.Rewards
 				waitTime -= GameTime.RealTimeDelta;
 				yield return null;
 			}
-			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.salvagePart);
+			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(GameData.Current.commonAudioCollection.salvagePart);
 			yield break;
 		}
 

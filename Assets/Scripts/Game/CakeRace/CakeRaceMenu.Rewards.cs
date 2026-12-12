@@ -183,7 +183,7 @@ namespace RiseAndSwine.CakeRace
 			{
 				seasonEndDialog.onClose += delegate ()
 				{
-					LootCrate.SpawnLootCrateOpeningDialog(crateType, 1, WPFMonoBehaviour.s_hudCamera, new Dialog.OnClose(OnDialogClosed), new LootCrate.AnalyticData(string.Format("{0}_reward", (PlayFabLeaderboard.Leaderboard)currentCupIndex), "0", LootCrate.AdWatched.NotApplicaple));
+					LootCrate.SpawnLootCrateOpeningDialog(crateType, 1, SceneObjects.CachedHudCamera, new Dialog.OnClose(OnDialogClosed), new LootCrate.AnalyticData(string.Format("{0}_reward", (PlayFabLeaderboard.Leaderboard)currentCupIndex), "0", LootCrate.AdWatched.NotApplicaple));
 				};
 			}
 			else

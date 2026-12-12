@@ -121,29 +121,29 @@ namespace RiseAndSwine.Menus
 
 		private void OnPartRemoved(PartRemovedEvent data)
 		{
-			if (data.partId == PartIds.Egg && !WPFMonoBehaviour.levelManager.CurrentGameMode.ContraptionProto.HasPart(PartIds.Egg, BasePart.PartTier.Legendary) && WPFMonoBehaviour.levelManager.CurrentGameMode.ContraptionProto.HasAlienGlue)
+			if (data.partId == PartIds.Egg && !SceneObjects.LevelManager.CurrentGameMode.ContraptionProto.HasPart(PartIds.Egg, BasePart.PartTier.Legendary) && SceneObjects.LevelManager.CurrentGameMode.ContraptionProto.HasAlienGlue)
 			{
-				WPFMonoBehaviour.levelManager.CurrentGameMode.ContraptionProto.RemoveSuperGlue();
+				SceneObjects.LevelManager.CurrentGameMode.ContraptionProto.RemoveSuperGlue();
 			}
 		}
 
 		private void OnPartPlaced(PartPlacedEvent data)
 		{
-			if (data.partId == PartIds.Egg && data.partTier == BasePart.PartTier.Legendary && !WPFMonoBehaviour.levelManager.CurrentGameMode.ContraptionProto.HasSuperGlue)
+			if (data.partId == PartIds.Egg && data.partTier == BasePart.PartTier.Legendary && !SceneObjects.LevelManager.CurrentGameMode.ContraptionProto.HasSuperGlue)
 			{
-				WPFMonoBehaviour.levelManager.CurrentGameMode.ContraptionProto.ApplySuperGlue(Glue.Type.Alien);
+				SceneObjects.LevelManager.CurrentGameMode.ContraptionProto.ApplySuperGlue(Glue.Type.Alien);
 			}
 		}
 
 		private void Start()
 		{
-			if (WPFMonoBehaviour.levelManager)
+			if (SceneObjects.LevelManager)
 			{
-				m_superGlueButton.SetAvailable(WPFMonoBehaviour.levelManager.SuperGlueAllowed);
-				m_superMagnetButton.SetAvailable(WPFMonoBehaviour.levelManager.SuperMagnetAllowed);
-				m_turboChargeButton.SetAvailable(WPFMonoBehaviour.levelManager.TurboChargeAllowed);
-				m_superBlueprintButton.SetAvailable(WPFMonoBehaviour.levelManager.SuperBlueprintsAllowed);
-				m_nightVisionButton.SetAvailable(WPFMonoBehaviour.levelManager.IsDarkLevel);
+				m_superGlueButton.SetAvailable(SceneObjects.LevelManager.SuperGlueAllowed);
+				m_superMagnetButton.SetAvailable(SceneObjects.LevelManager.SuperMagnetAllowed);
+				m_turboChargeButton.SetAvailable(SceneObjects.LevelManager.TurboChargeAllowed);
+				m_superBlueprintButton.SetAvailable(SceneObjects.LevelManager.SuperBlueprintsAllowed);
+				m_nightVisionButton.SetAvailable(SceneObjects.LevelManager.IsDarkLevel);
 			}
 		}
 
@@ -155,21 +155,21 @@ namespace RiseAndSwine.Menus
 
 		private void OnEnable()
 		{
-			if (WPFMonoBehaviour.levelManager.CurrentGameMode.ContraptionProto.HasPart(PartIds.Egg, BasePart.PartTier.Legendary))
+			if (SceneObjects.LevelManager.CurrentGameMode.ContraptionProto.HasPart(PartIds.Egg, BasePart.PartTier.Legendary))
 			{
-				WPFMonoBehaviour.levelManager.CurrentGameMode.ContraptionProto.ApplySuperGlue(Glue.Type.Alien);
+				SceneObjects.LevelManager.CurrentGameMode.ContraptionProto.ApplySuperGlue(Glue.Type.Alien);
 			}
 			UpdatePowerupCountLabel(m_superBlueprintButton, GameProgress.BluePrintCount());
 			UpdatePowerupCountLabel(m_superGlueButton, GameProgress.SuperGlueCount());
 			UpdatePowerupCountLabel(m_superMagnetButton, GameProgress.SuperMagnetCount());
 			UpdatePowerupCountLabel(m_turboChargeButton, GameProgress.TurboChargeCount());
 			UpdatePowerupCountLabel(m_nightVisionButton, GameProgress.NightVisionCount());
-			if (WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.ContraptionProto)
+			if (SceneObjects.LevelManager && SceneObjects.LevelManager.ContraptionProto)
 			{
-				m_superGlueButton.SetUsedState(WPFMonoBehaviour.levelManager.ContraptionProto.HasRegularGlue);
-				m_superMagnetButton.SetUsedState(WPFMonoBehaviour.levelManager.ContraptionProto.HasSuperMagnet);
-				m_turboChargeButton.SetUsedState(WPFMonoBehaviour.levelManager.ContraptionProto.HasTurboCharge);
-				m_nightVisionButton.SetUsedState(WPFMonoBehaviour.levelManager.ContraptionProto.HasNightVision);
+				m_superGlueButton.SetUsedState(SceneObjects.LevelManager.ContraptionProto.HasRegularGlue);
+				m_superMagnetButton.SetUsedState(SceneObjects.LevelManager.ContraptionProto.HasSuperMagnet);
+				m_turboChargeButton.SetUsedState(SceneObjects.LevelManager.ContraptionProto.HasTurboCharge);
+				m_nightVisionButton.SetUsedState(SceneObjects.LevelManager.ContraptionProto.HasNightVision);
 			}
 			else
 			{

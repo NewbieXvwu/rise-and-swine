@@ -19,7 +19,7 @@ namespace RiseAndSwine.CakeRace
 			for (int i = 0; i < CakeRaceMenu.WeeklyTrackIdentifiers.Length; i++)
 			{
 				CakeRaceInfo? cakeRaceInfo;
-				if (WPFMonoBehaviour.gameData.m_cakeRaceData.GetInfo(CakeRaceMenu.WeeklyTrackIdentifiers[i], out cakeRaceInfo))
+				if (GameData.Current.m_cakeRaceData.GetInfo(CakeRaceMenu.WeeklyTrackIdentifiers[i], out cakeRaceInfo))
 				{
 					if (cakeRaceInfo.Value.TutorialBookPrefab != null)
 					{

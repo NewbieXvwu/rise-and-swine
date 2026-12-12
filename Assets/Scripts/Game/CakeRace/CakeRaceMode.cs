@@ -741,14 +741,14 @@ namespace RiseAndSwine.CakeRace
 		private void ShowTimeBombParticles()
 		{
 			BasePart timeBombPart = ContraptionRunning.FindPart(PartIds.TimeBomb);
-			bool cameraLeftOfBomb = WPFMonoBehaviour.mainCamera.transform.position.x < timeBombPart.transform.position.x;
+			bool cameraLeftOfBomb = SceneObjects.MainCamera.transform.position.x < timeBombPart.transform.position.x;
 			const float bombParticleHudSideOffset = 19f;
 			const float bombParticleHudDepth = 5f;
 			const float bombParticleTiltDegrees = 45f;
 			Vector3 particleOffset = (!cameraLeftOfBomb) ? new Vector3(-bombParticleHudSideOffset, 0f, bombParticleHudDepth) : new Vector3(bombParticleHudSideOffset, 0f, bombParticleHudDepth);
 			Vector3 particleRotation = (!cameraLeftOfBomb) ? new Vector3(0f, 0f, -bombParticleTiltDegrees) : new Vector3(0f, 0f, bombParticleTiltDegrees);
 			GameObject particles = UnityEngine.Object.Instantiate(gameData.m_cakeRaceBombParticles);
-			particles.transform.position = WPFMonoBehaviour.hudCamera.transform.position + particleOffset;
+			particles.transform.position = SceneObjects.HudCamera.transform.position + particleOffset;
 			particles.transform.rotation = Quaternion.Euler(particleRotation);
 		}
 

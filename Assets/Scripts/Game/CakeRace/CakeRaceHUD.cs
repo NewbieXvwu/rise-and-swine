@@ -39,9 +39,9 @@ namespace RiseAndSwine.CakeRace
 
 		private void OnEnable()
 		{
-			if (WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode)
+			if (SceneObjects.LevelManager.CurrentGameMode is CakeRaceMode)
 			{
-				this.m_cakeRaceMode = (WPFMonoBehaviour.levelManager.CurrentGameMode as CakeRaceMode);
+				this.m_cakeRaceMode = (SceneObjects.LevelManager.CurrentGameMode as CakeRaceMode);
 				OnScoreUpdate(0);
 				CakeRaceMode mode = this.m_cakeRaceMode;
 				mode.ScoreUpdated += new Action<int>(OnScoreUpdate);

@@ -340,8 +340,8 @@ namespace RiseAndSwine.TestSupport
 				GameStateRecorder.Open();
 
 				Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel("Episode1LevelSelection", 0);
-				yield return WaitFor(() => { LevelPreviewWait.End(); return WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building; }, "the build screen of level 1-1", LoadTimeoutSeconds);
-				LevelManager manager = WPFMonoBehaviour.levelManager;
+				yield return WaitFor(() => { LevelPreviewWait.End(); return SceneObjects.LevelManager != null && SceneObjects.LevelManager.gameState == LevelManager.GameState.Building; }, "the build screen of level 1-1", LoadTimeoutSeconds);
+				LevelManager manager = SceneObjects.LevelManager;
 				manager.ConstructionUI.ClearContraption();
 
 				// Level 1-1 offers only frames and the pig, and BuildContraption skips
@@ -357,7 +357,7 @@ namespace RiseAndSwine.TestSupport
 				}
 				for (int index = 0; index < s_blueprint.Length; index++)
 				{
-					GameObject prefab = WPFMonoBehaviour.gameData.GetPart(s_blueprint[index].Part);
+					GameObject prefab = GameData.Current.GetPart(s_blueprint[index].Part);
 					Require(prefab != null, "GameData has no prefab for " + s_blueprint[index].Part);
 					manager.BuildPart(blueprint.ContraptionDatasetList[index], prefab.GetComponent<BasePart>());
 				}

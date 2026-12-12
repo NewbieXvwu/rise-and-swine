@@ -646,10 +646,10 @@ namespace RiseAndSwine.Desktop
 		private IEnumerator PartButtonTexts(string id, string episode)
 		{
 			Stage(id, "load");
-			yield return Load(() => Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel(episode, 0), () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+			yield return Load(() => Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel(episode, 0), () => SceneIs("LevelStub") && !Loader.isLoadingLevel && SceneObjects.LevelManager != null);
 			ScreenshotCapture.RemoveDailyLootCrates();
 			Stage(id, "preview");
-			yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
+			yield return WaitFor(() => SceneObjects.LevelManager != null && SceneObjects.LevelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
 			PartSelector selector = FindAnyObjectByType<PartSelector>();
 			PartCounter first = null;
 			foreach (PartCounter counter in FindObjectsByType<PartCounter>())
@@ -764,18 +764,18 @@ namespace RiseAndSwine.Desktop
 		private IEnumerator LevelState(string id, Action load, LevelManager.GameState reached, LevelManager.GameState? next)
 		{
 			Stage(id, "load");
-			yield return Load(load, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+			yield return Load(load, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && SceneObjects.LevelManager != null);
 			ScreenshotCapture.RemoveDailyLootCrates();
 			Stage(id, "state");
-			yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == reached, PreviewTimeoutFrames);
-			if (WPFMonoBehaviour.levelManager == null || WPFMonoBehaviour.levelManager.gameState != reached)
+			yield return WaitFor(() => SceneObjects.LevelManager != null && SceneObjects.LevelManager.gameState == reached, PreviewTimeoutFrames);
+			if (SceneObjects.LevelManager == null || SceneObjects.LevelManager.gameState != reached)
 			{
 				Fail(id, "state", "the level did not reach " + reached);
 				yield break;
 			}
 			if (next.HasValue)
 			{
-				WPFMonoBehaviour.levelManager.SetGameState(next.Value);
+				SceneObjects.LevelManager.SetGameState(next.Value);
 			}
 			UnityEngine.Random.InitState(Seed);
 			ScreenshotCapture.RestartParticles();
@@ -788,10 +788,10 @@ namespace RiseAndSwine.Desktop
 		private IEnumerator LevelCompleted(string id, Action load, int desserts = 0, int settleFrames = ScreenFrames * 3)
 		{
 			Stage(id, "load");
-			yield return Load(load, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+			yield return Load(load, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && SceneObjects.LevelManager != null);
 			ScreenshotCapture.RemoveDailyLootCrates();
-			yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
-			LevelManager levelManager = WPFMonoBehaviour.levelManager;
+			yield return WaitFor(() => SceneObjects.LevelManager != null && SceneObjects.LevelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
+			LevelManager levelManager = SceneObjects.LevelManager;
 			if (levelManager == null || levelManager.gameState != LevelManager.GameState.Building || levelManager.OneStarContraption == null)
 			{
 				Fail(id, "build", "no construction screen or no one-star blueprint");
@@ -828,16 +828,16 @@ namespace RiseAndSwine.Desktop
 		private IEnumerator BuildToolbox(string id, Action load)
 		{
 			Stage(id, "load");
-			yield return Load(load, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+			yield return Load(load, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && SceneObjects.LevelManager != null);
 			ScreenshotCapture.RemoveDailyLootCrates();
-			yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
-			if (WPFMonoBehaviour.levelManager == null || WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.Building)
+			yield return WaitFor(() => SceneObjects.LevelManager != null && SceneObjects.LevelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
+			if (SceneObjects.LevelManager == null || SceneObjects.LevelManager.gameState != LevelManager.GameState.Building)
 			{
 				Fail(id, "build", "the level did not reach the build screen");
 				yield break;
 			}
 			Stage(id, "toolbox");
-			WPFMonoBehaviour.levelManager.ShowPowerupTutorial = true;
+			SceneObjects.LevelManager.ShowPowerupTutorial = true;
 			ToolboxButton toolbox = FindAnyObjectByType<ToolboxButton>(FindObjectsInactive.Include);
 			if (toolbox == null)
 			{
@@ -860,10 +860,10 @@ namespace RiseAndSwine.Desktop
 		private IEnumerator RunHud(string id, Action load)
 		{
 			Stage(id, "load");
-			yield return Load(load, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+			yield return Load(load, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && SceneObjects.LevelManager != null);
 			ScreenshotCapture.RemoveDailyLootCrates();
-			yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
-			LevelManager levelManager = WPFMonoBehaviour.levelManager;
+			yield return WaitFor(() => SceneObjects.LevelManager != null && SceneObjects.LevelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
+			LevelManager levelManager = SceneObjects.LevelManager;
 			if (levelManager == null)
 			{
 				Fail(id, "build", "no level");
@@ -896,19 +896,19 @@ namespace RiseAndSwine.Desktop
 		private IEnumerator MechanicGift(string id, Action load)
 		{
 			Stage(id, "load");
-			yield return Load(load, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+			yield return Load(load, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && SceneObjects.LevelManager != null);
 			ScreenshotCapture.RemoveDailyLootCrates();
-			yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
-			if (WPFMonoBehaviour.levelManager == null)
+			yield return WaitFor(() => SceneObjects.LevelManager != null && SceneObjects.LevelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
+			if (SceneObjects.LevelManager == null)
 			{
 				Fail(id, "build", "no level");
 				yield break;
 			}
 			Stage(id, "gift");
-			WPFMonoBehaviour.levelManager.LevelAllowsSuperGlue = true;
-			WPFMonoBehaviour.levelManager.LevelAllowsSuperMagnet = false;
-			WPFMonoBehaviour.levelManager.LevelAllowsTurboCharge = false;
-			WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.MechanicGiftScreen);
+			SceneObjects.LevelManager.LevelAllowsSuperGlue = true;
+			SceneObjects.LevelManager.LevelAllowsSuperMagnet = false;
+			SceneObjects.LevelManager.LevelAllowsTurboCharge = false;
+			SceneObjects.LevelManager.SetGameState(LevelManager.GameState.MechanicGiftScreen);
 			UnityEngine.Random.InitState(Seed);
 			ScreenshotCapture.RestartParticles();
 			yield return Settle(ScreenFrames);
@@ -960,10 +960,10 @@ namespace RiseAndSwine.Desktop
 					CakeRaceMode.OpponentReplay = new CakeRace.CakeRaceReplay("capture", "Hogster", 42, false, new Dictionary<int, int>());
 					LevelManager.GameModeIndex = 1;
 					Singleton<GameManager>.Instance.LoadRaceLevel("R-1");
-				}, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+				}, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && SceneObjects.LevelManager != null);
 				ScreenshotCapture.RemoveDailyLootCrates();
-				yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode, PreviewTimeoutFrames);
-				LevelManager levelManager = WPFMonoBehaviour.levelManager;
+				yield return WaitFor(() => SceneObjects.LevelManager != null && SceneObjects.LevelManager.CurrentGameMode is CakeRaceMode, PreviewTimeoutFrames);
+				LevelManager levelManager = SceneObjects.LevelManager;
 				if (levelManager == null || !(levelManager.CurrentGameMode is CakeRaceMode))
 				{
 					Fail(id, "build", "R-1 did not load as a cake race");
@@ -1020,16 +1020,16 @@ namespace RiseAndSwine.Desktop
 					CakeRaceMode.OpponentReplay = new CakeRace.CakeRaceReplay("capture", "Hogster", 42, false, new Dictionary<int, int>());
 					LevelManager.GameModeIndex = 1;
 					Singleton<GameManager>.Instance.LoadRaceLevel("R-1");
-				}, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+				}, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && SceneObjects.LevelManager != null);
 				ScreenshotCapture.RemoveDailyLootCrates();
-				yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
-				if (WPFMonoBehaviour.levelManager == null || !(WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode))
+				yield return WaitFor(() => SceneObjects.LevelManager != null && SceneObjects.LevelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
+				if (SceneObjects.LevelManager == null || !(SceneObjects.LevelManager.CurrentGameMode is CakeRaceMode))
 				{
 					Fail(id, "build", "R-1 did not load as a cake race");
 					yield break;
 				}
 				Stage(id, "preview");
-				WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.PreviewWhileBuilding);
+				SceneObjects.LevelManager.SetGameState(LevelManager.GameState.PreviewWhileBuilding);
 				UnityEngine.Random.InitState(Seed);
 				ScreenshotCapture.RestartParticles();
 				yield return Settle(ScreenFrames);
@@ -1061,10 +1061,10 @@ namespace RiseAndSwine.Desktop
 					LevelManager.GameModeIndex = 1;
 					ScreenshotCapture.PinCakeRaceTrack("R-1");
 					Singleton<GameManager>.Instance.LoadRaceLevel("R-1");
-				}, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+				}, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && SceneObjects.LevelManager != null);
 				ScreenshotCapture.RemoveDailyLootCrates();
-				yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building && WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode, PreviewTimeoutFrames);
-				LevelManager levelManager = WPFMonoBehaviour.levelManager;
+				yield return WaitFor(() => SceneObjects.LevelManager != null && SceneObjects.LevelManager.gameState == LevelManager.GameState.Building && SceneObjects.LevelManager.CurrentGameMode is CakeRaceMode, PreviewTimeoutFrames);
+				LevelManager levelManager = SceneObjects.LevelManager;
 				if (levelManager == null || !(levelManager.CurrentGameMode is CakeRaceMode))
 				{
 					Fail(id, "build", "R-1 did not load as a cake race");
@@ -1168,7 +1168,7 @@ namespace RiseAndSwine.Desktop
 		private static void PinCakeRaceTrack(string level)
 		{
 			CakeRace.CakeRaceInfo? info;
-			if (WPFMonoBehaviour.gameData.m_cakeRaceData.GetInfo(level, 0, out info) && info.HasValue)
+			if (GameData.Current.m_cakeRaceData.GetInfo(level, 0, out info) && info.HasValue)
 			{
 				CakeRaceMode.CurrentCakeRaceInfo = info.Value;
 			}
@@ -1195,7 +1195,7 @@ namespace RiseAndSwine.Desktop
 			}
 			if (ScreenshotCapture.KingsFavoritePart() == null)
 			{
-				GameObject favoritePart = WPFMonoBehaviour.gameData.GetPart(PartIds.Pig);
+				GameObject favoritePart = GameData.Current.GetPart(PartIds.Pig);
 				BasePart favoriteComponent = favoritePart != null ? favoritePart.GetComponentInChildren<BasePart>(true) : null;
 				if (favoriteComponent != null)
 				{
@@ -1204,7 +1204,7 @@ namespace RiseAndSwine.Desktop
 			}
 			foreach (ContraptionDataset.ContraptionDatasetUnit unit in WPFPrefs.LoadContraptionDataset(levelManager.OneStarContraption).ContraptionDatasetList)
 			{
-				GameObject prefab = WPFMonoBehaviour.gameData.GetPart(LegacyPartIds.ToId(unit.partType));
+				GameObject prefab = GameData.Current.GetPart(LegacyPartIds.ToId(unit.partType));
 				if (prefab == null)
 				{
 					Debug.LogError("[capture] no prefab for part " + unit.partType);
@@ -1237,10 +1237,10 @@ namespace RiseAndSwine.Desktop
 		private IEnumerator RaceResult(string id)
 		{
 			Stage(id, "load");
-			yield return Load(() => Singleton<GameManager>.Instance.LoadRaceLevel("R-1"), () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+			yield return Load(() => Singleton<GameManager>.Instance.LoadRaceLevel("R-1"), () => SceneIs("LevelStub") && !Loader.isLoadingLevel && SceneObjects.LevelManager != null);
 			ScreenshotCapture.RemoveDailyLootCrates();
-			yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
-			LevelManager levelManager = WPFMonoBehaviour.levelManager;
+			yield return WaitFor(() => SceneObjects.LevelManager != null && SceneObjects.LevelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
+			LevelManager levelManager = SceneObjects.LevelManager;
 			if (levelManager == null || !levelManager.IsRaceLevel)
 			{
 				Fail(id, "build", "R-1 did not load as a race level");
@@ -1354,10 +1354,10 @@ namespace RiseAndSwine.Desktop
 					LevelManager.GameModeIndex = 1;
 					ScreenshotCapture.PinCakeRaceTrack("R-1");
 					Singleton<GameManager>.Instance.LoadRaceLevel("R-1");
-				}, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+				}, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && SceneObjects.LevelManager != null);
 				ScreenshotCapture.RemoveDailyLootCrates();
-				yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
-				LevelManager levelManager = WPFMonoBehaviour.levelManager;
+				yield return WaitFor(() => SceneObjects.LevelManager != null && SceneObjects.LevelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
+				LevelManager levelManager = SceneObjects.LevelManager;
 				if (levelManager == null || levelManager.gameState != LevelManager.GameState.Building || !(levelManager.CurrentGameMode is CakeRaceMode))
 				{
 					Fail(id, "build", "R-1 did not load as a cake race");
@@ -1450,8 +1450,8 @@ namespace RiseAndSwine.Desktop
 				Fail(id, "load", "no episode level has the scene " + sceneName);
 				yield break;
 			}
-			yield return Load(load, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
-			yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
+			yield return Load(load, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && SceneObjects.LevelManager != null);
+			yield return WaitFor(() => SceneObjects.LevelManager != null && SceneObjects.LevelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
 			Stage(id, "collect");
 			bool found;
 			if (statue)
@@ -1489,7 +1489,7 @@ namespace RiseAndSwine.Desktop
 		{
 			yield return LoadMainMenu();
 			Stage(id, "open");
-			UnlockRoadHogsParts dialog = Instantiate(WPFMonoBehaviour.gameData.m_unlockPartTierDialog).GetComponent<UnlockRoadHogsParts>();
+			UnlockRoadHogsParts dialog = Instantiate(GameData.Current.m_unlockPartTierDialog).GetComponent<UnlockRoadHogsParts>();
 			try
 			{
 				dialog.transform.position = Singleton<GuiManager>.Instance.FindCamera().transform.position + Vector3.forward * 10f;
@@ -1605,10 +1605,10 @@ namespace RiseAndSwine.Desktop
 			// main menu camera it sits too high and the reward labels fall off the
 			// bottom of the screen. Load the first episode level and leave it in
 			// the building state, where the game opens a crate.
-			yield return Load(() => Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel(LevelRegistry.MainEpisodes[0].SceneName(), 0), () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+			yield return Load(() => Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel(LevelRegistry.MainEpisodes[0].SceneName(), 0), () => SceneIs("LevelStub") && !Loader.isLoadingLevel && SceneObjects.LevelManager != null);
 			ScreenshotCapture.RemoveDailyLootCrates();
-			yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
-			if (WPFMonoBehaviour.levelManager == null || WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.Building)
+			yield return WaitFor(() => SceneObjects.LevelManager != null && SceneObjects.LevelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
+			if (SceneObjects.LevelManager == null || SceneObjects.LevelManager.gameState != LevelManager.GameState.Building)
 			{
 				Fail(id, "load", "the level did not reach the building state");
 				yield break;
@@ -1620,7 +1620,7 @@ namespace RiseAndSwine.Desktop
 			UnityEngine.Random.InitState(Seed);
 			// The spawner already places the dialog 2.5 units in front of the HUD
 			// camera, which is where the game shows it.
-			LootCrateOpenDialog dialog = LootCrate.SpawnLootCrateOpeningDialog(crateType, 1, WPFMonoBehaviour.hudCamera, null, new LootCrate.AnalyticData("capture", "0", LootCrate.AdWatched.NotApplicaple));
+			LootCrateOpenDialog dialog = LootCrate.SpawnLootCrateOpeningDialog(crateType, 1, SceneObjects.HudCamera, null, new LootCrate.AnalyticData("capture", "0", LootCrate.AdWatched.NotApplicaple));
 			// The reward column sits below the crate; lift the dialog so both
 			// reward labels are inside the viewport and the pixel comparison sees
 			// the whole text.
@@ -1631,9 +1631,9 @@ namespace RiseAndSwine.Desktop
 			}
 			try
 			{
-				if (lift && WPFMonoBehaviour.hudCamera != null)
+				if (lift && SceneObjects.HudCamera != null)
 				{
-					dialog.transform.position += Vector3.up * (WPFMonoBehaviour.hudCamera.orthographicSize * 0.12f);
+					dialog.transform.position += Vector3.up * (SceneObjects.HudCamera.orthographicSize * 0.12f);
 				}
 				ScreenshotCapture.RestartParticles();
 				yield return Settle(ScreenFrames);
@@ -1882,7 +1882,7 @@ namespace RiseAndSwine.Desktop
 		private IEnumerator CakeRaceLockedPopup(string id)
 		{
 			yield return LoadCakeRaceMenu();
-			GameObject popup = WPFMonoBehaviour.gameData.m_cakeRaceLockedPopup;
+			GameObject popup = GameData.Current.m_cakeRaceLockedPopup;
 			if (popup == null)
 			{
 				Fail(id, "menu", "no cake race locked popup in GameData");
@@ -1890,7 +1890,7 @@ namespace RiseAndSwine.Desktop
 			}
 			Stage(id, "open");
 			GameObject go = Instantiate(popup, Vector3.zero, Quaternion.identity);
-			go.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 5f;
+			go.transform.position = SceneObjects.HudCamera.transform.position + Vector3.forward * 5f;
 			CakeRaceLockedDialog dialog = go.GetComponent<CakeRaceLockedDialog>();
 			dialog.SetLevelRequirement(20);
 			dialog.Open();
@@ -1904,7 +1904,7 @@ namespace RiseAndSwine.Desktop
 		private IEnumerator CakeRaceUnlockedPopup(string id)
 		{
 			yield return LoadCakeRaceMenu();
-			GameObject popup = WPFMonoBehaviour.gameData.m_cakeRaceUnlockedPopup;
+			GameObject popup = GameData.Current.m_cakeRaceUnlockedPopup;
 			if (popup == null)
 			{
 				Fail(id, "menu", "no cake race unlocked popup in GameData");
@@ -1912,7 +1912,7 @@ namespace RiseAndSwine.Desktop
 			}
 			Stage(id, "open");
 			GameObject go = Instantiate(popup, Vector3.zero, Quaternion.identity);
-			go.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 5f;
+			go.transform.position = SceneObjects.HudCamera.transform.position + Vector3.forward * 5f;
 			go.GetComponent<CakeRaceUnlockedDialog>().Open();
 			UnityEngine.Random.InitState(Seed);
 			ScreenshotCapture.RestartParticles();
@@ -2115,7 +2115,7 @@ namespace RiseAndSwine.Desktop
 				}
 			}
 			ScreenshotCapture.RestartParticles();
-			Camera camera = WPFMonoBehaviour.hudCamera;
+			Camera camera = SceneObjects.HudCamera;
 			Stage(id, "framing");
 			if (camera == null)
 			{
@@ -2374,10 +2374,10 @@ namespace RiseAndSwine.Desktop
 		{
 			string runId = id + "/run";
 			Stage(Selected(id) ? id : runId, "load");
-			yield return Load(load, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+			yield return Load(load, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && SceneObjects.LevelManager != null);
 			ScreenshotCapture.RemoveDailyLootCrates();
 			Stage(m_stageShot, "preview");
-			yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
+			yield return WaitFor(() => SceneObjects.LevelManager != null && SceneObjects.LevelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
 			ScreenshotCapture.RemoveDailyLootCrates();
 			UnityEngine.Random.InitState(Seed);
 			ScreenshotCapture.RestartParticles();
@@ -2386,7 +2386,7 @@ namespace RiseAndSwine.Desktop
 			{
 				yield return Capture(id);
 			}
-			LevelManager levelManager = WPFMonoBehaviour.levelManager;
+			LevelManager levelManager = SceneObjects.LevelManager;
 			if (!run || !Selected(runId))
 			{
 				yield break;
@@ -2638,7 +2638,7 @@ namespace RiseAndSwine.Desktop
 		private void NoteRenderedState()
 		{
 			m_renderedScene = SceneManager.GetActiveScene().name;
-			m_renderedState = (WPFMonoBehaviour.levelManager != null) ? WPFMonoBehaviour.levelManager.gameState.ToString() : string.Empty;
+			m_renderedState = (SceneObjects.LevelManager != null) ? SceneObjects.LevelManager.gameState.ToString() : string.Empty;
 		}
 
 		// Which shot the harness is working towards and how far it got, for the
@@ -2771,7 +2771,7 @@ namespace RiseAndSwine.Desktop
 				{
 					menuOrder = PinMenuRenderOrder();
 				}
-				else if (WPFMonoBehaviour.levelManager != null)
+				else if (SceneObjects.LevelManager != null)
 				{
 					nudgedTies = PinLevelSortTies();
 				}

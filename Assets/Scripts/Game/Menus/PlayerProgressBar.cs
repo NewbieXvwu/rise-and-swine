@@ -375,12 +375,12 @@ namespace RiseAndSwine.Menus
 
 		public AudioSource[] GetHitSounds()
 		{
-			return WPFMonoBehaviour.gameData.commonAudioCollection.xpGain;
+			return GameData.Current.commonAudioCollection.xpGain;
 		}
 
 		public AudioSource[] GetFlySounds()
 		{
-			return WPFMonoBehaviour.gameData.commonAudioCollection.nutFly;
+			return GameData.Current.commonAudioCollection.nutFly;
 		}
 
 		// Without a domain reload, put back what the type initializer set.

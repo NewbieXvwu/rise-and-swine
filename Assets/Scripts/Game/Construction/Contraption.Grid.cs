@@ -51,7 +51,7 @@ namespace RiseAndSwine.Construction
 			{
 				int targetX = part.m_coordX + dx;
 				int targetY = part.m_coordY + dy;
-				if (targetX >= WPFMonoBehaviour.levelManager.GridXMin && targetX <= WPFMonoBehaviour.levelManager.GridXMax && targetY >= 0 && targetY < WPFMonoBehaviour.levelManager.GridHeight)
+				if (targetX >= SceneObjects.LevelManager.GridXMin && targetX <= SceneObjects.LevelManager.GridXMax && targetY >= 0 && targetY < SceneObjects.LevelManager.GridHeight)
 				{
 					SetPartPos(targetX, targetY, part);
 				}
@@ -68,7 +68,7 @@ namespace RiseAndSwine.Construction
 			{
 				int targetX = part.m_coordX + dx;
 				int targetY = part.m_coordY + dy;
-				if (targetX < WPFMonoBehaviour.levelManager.GridXMin || targetX > WPFMonoBehaviour.levelManager.GridXMax || targetY < 0 || targetY >= WPFMonoBehaviour.levelManager.GridHeight)
+				if (targetX < SceneObjects.LevelManager.GridXMin || targetX > SceneObjects.LevelManager.GridXMax || targetY < 0 || targetY >= SceneObjects.LevelManager.GridHeight)
 				{
 					return false;
 				}
@@ -579,11 +579,11 @@ namespace RiseAndSwine.Construction
 				}
 			}
 			while (connectedAnotherChassisPart);
-			if (WPFMonoBehaviour.levelManager.RequireConnectedContraption && !allChassisPartsConnected)
+			if (SceneObjects.LevelManager.RequireConnectedContraption && !allChassisPartsConnected)
 			{
 				return m_lastValidation = false;
 			}
-			if (!allPartsValid || !hasPig || (WPFMonoBehaviour.levelManager.EggRequired && !hasEgg) || (WPFMonoBehaviour.levelManager.PumpkinRequired && !hasPumpkin) || (WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode && !hasTimeBomb))
+			if (!allPartsValid || !hasPig || (SceneObjects.LevelManager.EggRequired && !hasEgg) || (SceneObjects.LevelManager.PumpkinRequired && !hasPumpkin) || (SceneObjects.LevelManager.CurrentGameMode is CakeRaceMode && !hasTimeBomb))
 			{
 				return m_lastValidation = false;
 			}

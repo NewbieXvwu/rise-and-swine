@@ -97,8 +97,8 @@ namespace RiseAndSwine.Levels
 			{
 				return;
 			}
-			WPFMonoBehaviour.levelManager.NotifyGoalReachedByPart(part.Id);
-			if (WPFMonoBehaviour.levelManager.PlayerHasRequiredObjects())
+			SceneObjects.LevelManager.NotifyGoalReachedByPart(part.Id);
+			if (SceneObjects.LevelManager.PlayerHasRequiredObjects())
 			{
 				PlayAnimation(m_flagObject);
 				if (m_goalAchievement)
@@ -109,7 +109,7 @@ namespace RiseAndSwine.Levels
 				{
 					m_goalParticles.Stop();
 				}
-				WPFMonoBehaviour.levelManager.NotifyGoalReached();
+				SceneObjects.LevelManager.NotifyGoalReached();
 				collected = true;
 				EventManager.Send(default(ObjectiveAchieved));
 				DisableGoal();

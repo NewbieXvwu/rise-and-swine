@@ -124,17 +124,17 @@ namespace RiseAndSwine.Rewards
 			UpdateViewExtents();
 			float hudCameraX = 0f;
 			float hudCameraY = 0f;
-			if (WPFMonoBehaviour.hudCamera)
+			if (SceneObjects.HudCamera)
 			{
-				hudCameraX = WPFMonoBehaviour.hudCamera.transform.position.x;
-				hudCameraY = WPFMonoBehaviour.hudCamera.transform.position.y;
+				hudCameraX = SceneObjects.HudCamera.transform.position.x;
+				hudCameraY = SceneObjects.HudCamera.transform.position.y;
 			}
-			Vector3 cameraPosition = WPFMonoBehaviour.mainCamera.transform.position;
+			Vector3 cameraPosition = SceneObjects.MainCamera.transform.position;
 			Vector2 directionToCrate = m_crate.transform.position - cameraPosition;
 			directionToCrate.Normalize();
 			float edgeDistance = Mathf.Min(Mathf.Abs(m_viewHalfWidth / directionToCrate.x), Mathf.Abs(m_viewHalfHeight / directionToCrate.y));
 			directionToCrate.Scale(new Vector3(edgeDistance + m_offset, edgeDistance + m_offset, 0f));
-			float orthographicSize = WPFMonoBehaviour.mainCamera.orthographicSize;
+			float orthographicSize = SceneObjects.MainCamera.orthographicSize;
 			float x = Mathf.Clamp(Mathf.Abs(m_crate.transform.position.x - cameraPosition.x), orthographicSize * (float)Screen.width / (float)Screen.height, MaxMeterDistance) - orthographicSize * (float)Screen.width / (float)Screen.height;
 			float y = Mathf.Clamp(Mathf.Abs(m_crate.transform.position.y - cameraPosition.y), orthographicSize, MaxMeterDistance) - orthographicSize;
 			Vector3 distanceBeyondView = new Vector3(x, y, 0f);

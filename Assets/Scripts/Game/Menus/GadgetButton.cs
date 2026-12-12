@@ -72,7 +72,7 @@ namespace RiseAndSwine.Menus
 			{
 				soundEffect = Singleton<GameManager>.Instance.gameData.commonAudioCollection.gadgetButtonClick;
 			}
-			m_levelManager = WPFMonoBehaviour.levelManager;
+			m_levelManager = SceneObjects.LevelManager;
 			m_colliders = GetComponentsInChildren<Collider>();
 			m_renderers = GetComponentsInChildren<Renderer>();
 			m_visibilityCondition = GetComponent<VisibilityCondition>();

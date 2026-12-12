@@ -48,7 +48,7 @@ namespace RiseAndSwine.Rewards
 
 		private void Awake()
 		{
-			if (!DailyChallengeShown && WPFMonoBehaviour.levelManager != null)
+			if (!DailyChallengeShown && SceneObjects.LevelManager != null)
 			{
 				Destroy(gameObject);
 				return;
@@ -69,7 +69,7 @@ namespace RiseAndSwine.Rewards
 		private void Start()
 		{
 			m_dialog = DailyChallengeDialog.Create();
-			m_dialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + new Vector3(0f, 0f, DialogDistanceFromCamera);
+			m_dialog.transform.position = SceneObjects.HudCamera.transform.position + new Vector3(0f, 0f, DialogDistanceFromCamera);
 			m_dialog.Close();
 			if (ShowingCutscene)
 			{
@@ -258,18 +258,18 @@ namespace RiseAndSwine.Rewards
 				}
 				return;
 			}
-			if (DailyChallengeShown && WPFMonoBehaviour.levelManager == null)
+			if (DailyChallengeShown && SceneObjects.LevelManager == null)
 			{
 				m_dialog.Open();
 			}
-			else if (DailyChallengeShown && WPFMonoBehaviour.levelManager != null)
+			else if (DailyChallengeShown && SceneObjects.LevelManager != null)
 			{
-				WPFMonoBehaviour.levelManager.InGameGUI.Hide();
+				SceneObjects.LevelManager.InGameGUI.Hide();
 				m_dialog.Open(delegate ()
 				{
-					if (WPFMonoBehaviour.levelManager)
+					if (SceneObjects.LevelManager)
 					{
-						WPFMonoBehaviour.levelManager.InGameGUI.Show();
+						SceneObjects.LevelManager.InGameGUI.Show();
 					}
 				});
 			}

@@ -9,7 +9,7 @@ namespace RiseAndSwine.Menus
 	{
 		private void OnEnable()
 		{
-			if (WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode)
+			if (SceneObjects.LevelManager != null && SceneObjects.LevelManager.CurrentGameMode is CakeRaceMode)
 			{
 				m_tutorialBook = Instantiate<GameObject>(m_cakeRaceTutorialBookPrefab);
 			}
@@ -23,9 +23,9 @@ namespace RiseAndSwine.Menus
 		private void OnDisable()
 		{
 			Destroy(m_tutorialBook);
-			if (WPFMonoBehaviour.levelManager.ShowPowerupTutorial)
+			if (SceneObjects.LevelManager.ShowPowerupTutorial)
 			{
-				WPFMonoBehaviour.levelManager.ShowPowerupTutorial = false;
+				SceneObjects.LevelManager.ShowPowerupTutorial = false;
 				GameProgress.SetBool(ProgressKeys.PowerupTutorialShown, true, GameProgress.Location.Local);
 			}
 			Resources.UnloadUnusedAssets();

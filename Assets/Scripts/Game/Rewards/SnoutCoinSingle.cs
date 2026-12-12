@@ -41,7 +41,7 @@ namespace RiseAndSwine.Rewards
 
 		private void Start()
 		{
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinHit, Vector3.zero);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.snoutCoinHit, Vector3.zero);
 		}
 
 		private void Update()

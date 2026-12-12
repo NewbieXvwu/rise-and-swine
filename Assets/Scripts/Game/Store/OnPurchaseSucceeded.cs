@@ -29,7 +29,7 @@ namespace RiseAndSwine.Store
 				{
 					m_particles.transform.position = transform.position;
 					m_particles.Play();
-					Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinPurchase);
+					Singleton<AudioManager>.Instance.Play2dEffect(GameData.Current.commonAudioCollection.snoutCoinPurchase);
 					if (buildMenu != null)
 					{
 						buildMenu.RefreshPowerUpCounts();

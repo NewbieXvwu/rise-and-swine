@@ -45,14 +45,14 @@ namespace RiseAndSwine.Menus
 		{
 			Singleton<KeyListener>.Instance.GrabFocus(this);
 			KeyListener.keyReleased += HandleKeyListenerkeyReleased;
-			if (WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.MechanicGiftScreen)
+			if (SceneObjects.LevelManager.gameState != LevelManager.GameState.MechanicGiftScreen)
 			{
 				return;
 			}
 			m_superGlueButton.SetActive(false);
 			m_turboChargeButton.SetActive(false);
 			m_superMagnetButton.SetActive(false);
-			if (!WPFMonoBehaviour.levelManager.LevelAllowsSuperGlue && !WPFMonoBehaviour.levelManager.LevelAllowsSuperMagnet && !WPFMonoBehaviour.levelManager.LevelAllowsTurboCharge)
+			if (!SceneObjects.LevelManager.LevelAllowsSuperGlue && !SceneObjects.LevelManager.LevelAllowsSuperMagnet && !SceneObjects.LevelManager.LevelAllowsTurboCharge)
 			{
 				SendClose();
 			}
@@ -82,7 +82,7 @@ namespace RiseAndSwine.Menus
 			switch (giftChoice)
 			{
 				default:
-					if (!WPFMonoBehaviour.levelManager.LevelAllowsSuperGlue)
+					if (!SceneObjects.LevelManager.LevelAllowsSuperGlue)
 					{
 						GiveGift();
 					}
@@ -93,7 +93,7 @@ namespace RiseAndSwine.Menus
 					}
 					break;
 				case 1:
-					if (!WPFMonoBehaviour.levelManager.LevelAllowsTurboCharge)
+					if (!SceneObjects.LevelManager.LevelAllowsTurboCharge)
 					{
 						GiveGift();
 					}
@@ -104,7 +104,7 @@ namespace RiseAndSwine.Menus
 					}
 					break;
 				case 2:
-					if (!WPFMonoBehaviour.levelManager.LevelAllowsSuperMagnet)
+					if (!SceneObjects.LevelManager.LevelAllowsSuperMagnet)
 					{
 						GiveGift();
 					}

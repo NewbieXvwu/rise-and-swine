@@ -287,7 +287,7 @@ namespace RiseAndSwine.Rewards
 				Singleton<TimeManager>.Instance.RemoveTimer(m_identifier);
 			}
 			GameProgress.DeleteKey(m_identifier, GameProgress.Location.Local);
-			LootCrate.SpawnLootCrateOpeningDialog(m_crateType, 1, WPFMonoBehaviour.s_hudCamera, null, new LootCrate.AnalyticData("Slot", m_unlockPrice.ToString(), LootCrate.AdWatched.NotApplicaple));
+			LootCrate.SpawnLootCrateOpeningDialog(m_crateType, 1, SceneObjects.CachedHudCamera, null, new LootCrate.AnalyticData("Slot", m_unlockPrice.ToString(), LootCrate.AdWatched.NotApplicaple));
 			ChangeState(State.Empty);
 			LootCrateSlots.InformCrateOpened(m_identifier, m_crateType);
 		}
@@ -397,7 +397,7 @@ namespace RiseAndSwine.Rewards
 				else if (GameProgress.UseSnoutCoins(snoutPrice))
 				{
 					m_unlockPrice = snoutPrice;
-					Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinUse);
+					Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(GameData.Current.commonAudioCollection.snoutCoinUse);
 					SnoutButton.Instance.UpdateAmount(false);
 					OnCrateUnlocked(0);
 					OpenCrate();

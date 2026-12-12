@@ -525,12 +525,12 @@ namespace RiseAndSwine.TestSupport
 				Stage("loot crate opening");
 				Singleton<GameManager>.Instance.LoadMainMenu(false);
 				yield return WaitFor(
-					() => SceneManager.GetActiveScene().name == "MainMenu" && !Loader.isLoadingLevel && WPFMonoBehaviour.hudCamera != null,
+					() => SceneManager.GetActiveScene().name == "MainMenu" && !Loader.isLoadingLevel && SceneObjects.HudCamera != null,
 					"the main menu for the loot crate", 30f);
 				yield return Settle(8);
 
 				LootCrateOpenDialog dialog = LootCrate.SpawnLootCrateOpeningDialog(
-					LootCrateType.Wood, 1, WPFMonoBehaviour.hudCamera, null,
+					LootCrateType.Wood, 1, SceneObjects.HudCamera, null,
 					new LootCrate.AnalyticData("smoke", "0", LootCrate.AdWatched.NotApplicaple));
 				Require(dialog != null, "LootCrate.SpawnLootCrateOpeningDialog returned no dialog.");
 				// The dialog hides its close button and its text until the crate
@@ -603,23 +603,23 @@ namespace RiseAndSwine.TestSupport
 					new Dictionary<int, int> { { 0, 120 }, { 1, 90 }, { 2, 60 } });
 				LevelManager.GameModeIndex = 1;
 				CakeRaceInfo? info;
-				if (WPFMonoBehaviour.gameData.m_cakeRaceData.GetInfo(RaceLevel, 0, out info) && info.HasValue)
+				if (GameData.Current.m_cakeRaceData.GetInfo(RaceLevel, 0, out info) && info.HasValue)
 				{
 					CakeRaceMode.CurrentCakeRaceInfo = info.Value;
 				}
 				Singleton<GameManager>.Instance.LoadRaceLevel(RaceLevel);
 				yield return WaitFor(
-					() => SceneManager.GetActiveScene().name == "LevelStub" && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null,
+					() => SceneManager.GetActiveScene().name == "LevelStub" && !Loader.isLoadingLevel && SceneObjects.LevelManager != null,
 					"the cake race level", 30f);
 				yield return WaitFor(
 					() =>
 					{
 						LevelPreviewWait.End();
-						return WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building &&
-							WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode;
+						return SceneObjects.LevelManager.gameState == LevelManager.GameState.Building &&
+							SceneObjects.LevelManager.CurrentGameMode is CakeRaceMode;
 					},
 					"the cake race build screen", 30f);
-				LevelManager manager = WPFMonoBehaviour.levelManager;
+				LevelManager manager = SceneObjects.LevelManager;
 				Require(manager != null && manager.CurrentGameMode is CakeRaceMode, "The race level did not load as a cake race.");
 
 				TextAsset blueprint = AssetDatabase.LoadAssetAtPath<TextAsset>(RaceBlueprint);
@@ -631,7 +631,7 @@ namespace RiseAndSwine.TestSupport
 				CakeRaceKingsFavorite favorite = Singleton<CakeRaceKingsFavorite>.Instance;
 				if (favorite != null && favorite.CurrentFavorite == null)
 				{
-					GameObject favoritePart = WPFMonoBehaviour.gameData.GetPart(PartIds.Pig);
+					GameObject favoritePart = GameData.Current.GetPart(PartIds.Pig);
 					BasePart favoriteComponent = favoritePart != null ? favoritePart.GetComponentInChildren<BasePart>(true) : null;
 					if (favoriteComponent != null)
 					{
@@ -642,7 +642,7 @@ namespace RiseAndSwine.TestSupport
 				}
 				foreach (ContraptionDataset.ContraptionDatasetUnit unit in WPFPrefs.LoadContraptionDataset(blueprint).ContraptionDatasetList)
 				{
-					GameObject prefab = WPFMonoBehaviour.gameData.GetPart(LegacyPartIds.ToId(unit.partType));
+					GameObject prefab = GameData.Current.GetPart(LegacyPartIds.ToId(unit.partType));
 					Require(prefab != null, "The race blueprint names a missing part " + unit.partType + ".");
 					manager.BuildPart(unit, prefab.GetComponent<BasePart>());
 					manager.ContraptionProto.RefreshNeighbours(unit.x, unit.y);
@@ -682,9 +682,9 @@ namespace RiseAndSwine.TestSupport
 				LevelManager.GameModeIndex = 0;
 				Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel(LevelSelectionScene, 0);
 				yield return WaitFor(
-					() => SceneManager.GetActiveScene().name == "LevelStub" && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null,
+					() => SceneManager.GetActiveScene().name == "LevelStub" && !Loader.isLoadingLevel && SceneObjects.LevelManager != null,
 					"level 1-1", 30f);
-				LevelManager manager = WPFMonoBehaviour.levelManager;
+				LevelManager manager = SceneObjects.LevelManager;
 				yield return WaitFor(
 					() =>
 					{

@@ -65,7 +65,7 @@ namespace RiseAndSwine.Levels
 			if (newState.state == LevelManager.GameState.Running && m_lastTrackedState == LevelManager.GameState.Building)
 			{
 				ResetRigidbody();
-				if (WPFMonoBehaviour.levelManager.HasGroundIce)
+				if (SceneObjects.LevelManager.HasGroundIce)
 				{
 					UpdateIceCollider();
 				}
@@ -367,7 +367,7 @@ namespace RiseAndSwine.Levels
 			AudioSource[] breakSounds = null;
 			if (m_isRock)
 			{
-				breakSounds = WPFMonoBehaviour.gameData.commonAudioCollection.collisionRockBreak;
+				breakSounds = GameData.Current.commonAudioCollection.collisionRockBreak;
 			}
 			if (breakSounds != null)
 			{
@@ -389,14 +389,14 @@ namespace RiseAndSwine.Levels
 				}
 				else
 				{
-					hitSounds = WPFMonoBehaviour.gameData.commonAudioCollection.collisionWoodHit;
-					damageSounds = WPFMonoBehaviour.gameData.commonAudioCollection.collisionWoodDamage;
+					hitSounds = GameData.Current.commonAudioCollection.collisionWoodHit;
+					damageSounds = GameData.Current.commonAudioCollection.collisionWoodDamage;
 				}
 			}
 			else
 			{
-				hitSounds = WPFMonoBehaviour.gameData.commonAudioCollection.collisionMetalHit;
-				damageSounds = WPFMonoBehaviour.gameData.commonAudioCollection.collisionMetalDamage;
+				hitSounds = GameData.Current.commonAudioCollection.collisionMetalHit;
+				damageSounds = GameData.Current.commonAudioCollection.collisionMetalDamage;
 			}
 			if (hitSounds != null && damageSounds != null)
 			{

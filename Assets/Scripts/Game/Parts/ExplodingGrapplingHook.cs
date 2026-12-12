@@ -88,7 +88,7 @@ namespace RiseAndSwine.Parts
 
 		private void Shoot()
 		{
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.alienLaserFire, transform);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.alienLaserFire, transform);
 			m_enabled = true;
 			m_currentProjectile = Instantiate<GameObject>(m_projectilePrefab).GetComponent<ExplodingGrapplingHookProjectile>();
 			m_particleEffect.Play();

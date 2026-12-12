@@ -127,7 +127,7 @@ namespace RiseAndSwine.Store
 			if (unlockedCount < 0 || useTier)
 			{
 				unlockedCount = 0;
-				List<CustomPartInfo> customParts = WPFMonoBehaviour.gameData.m_customParts;
+				List<CustomPartInfo> customParts = GameData.Current.m_customParts;
 				for (int i = 0; i < customParts.Count; i++)
 				{
 					if (customParts[i] != null && customParts[i].PartList != null && customParts[i].PartList.Count != 0)
@@ -164,17 +164,17 @@ namespace RiseAndSwine.Store
 			List<BasePart> parts = new List<BasePart>();
 			if (tier == BasePart.PartTier.Regular)
 			{
-				for (int i = 0; i < WPFMonoBehaviour.gameData.m_parts.Count; i++)
+				for (int i = 0; i < GameData.Current.m_parts.Count; i++)
 				{
 					if (flags == CustomizationManager.PartFlags.None)
 					{
-						parts.Add(WPFMonoBehaviour.gameData.m_parts[i].GetComponent<BasePart>());
+						parts.Add(GameData.Current.m_parts[i].GetComponent<BasePart>());
 					}
 				}
 			}
 			else
 			{
-				List<CustomPartInfo> customParts = WPFMonoBehaviour.gameData.m_customParts;
+				List<CustomPartInfo> customParts = GameData.Current.m_customParts;
 				for (int j = 0; j < customParts.Count; j++)
 				{
 					if (customParts[j] != null && customParts[j].PartList != null && customParts[j].PartList.Count != 0)
@@ -195,7 +195,7 @@ namespace RiseAndSwine.Store
 		public static List<BasePart> GetCustomParts(ResourceId part, BasePart.PartTier tier, bool onlyLocked = false)
 		{
 			List<BasePart> parts = new List<BasePart>();
-			List<CustomPartInfo> customParts = WPFMonoBehaviour.gameData.m_customParts;
+			List<CustomPartInfo> customParts = GameData.Current.m_customParts;
 			for (int i = 0; i < customParts.Count; i++)
 			{
 				if (customParts[i].Id == part)
@@ -223,7 +223,7 @@ namespace RiseAndSwine.Store
 		public static List<BasePart> GetCustomParts(ResourceId part, bool onlyLocked = false)
 		{
 			List<BasePart> parts = new List<BasePart>();
-			List<CustomPartInfo> customParts = WPFMonoBehaviour.gameData.m_customParts;
+			List<CustomPartInfo> customParts = GameData.Current.m_customParts;
 			for (int i = 0; i < customParts.Count; i++)
 			{
 				if (customParts[i].Id == part)
@@ -248,7 +248,7 @@ namespace RiseAndSwine.Store
 		public static int CustomizationCount(BasePart.PartTier tier, PartFlags flags = CustomizationManager.PartFlags.None)
 		{
 			int count = 0;
-			List<CustomPartInfo> customParts = WPFMonoBehaviour.gameData.m_customParts;
+			List<CustomPartInfo> customParts = GameData.Current.m_customParts;
 			for (int i = 0; i < customParts.Count; i++)
 			{
 				if (customParts[i] != null && customParts[i].PartList != null && customParts[i].PartList.Count != 0)

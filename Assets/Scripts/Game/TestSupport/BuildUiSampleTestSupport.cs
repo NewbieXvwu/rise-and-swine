@@ -520,7 +520,7 @@ namespace RiseAndSwine.TestSupport
 			private static void UnlockSkins(StringBuilder sample)
 			{
 				sample.Append("# unlocked skins\n");
-				foreach (CustomPartInfo customPart in WPFMonoBehaviour.gameData.m_customParts.Where(info => info.PartList != null && info.PartList.Count > 1).Take(SkinsUnlocked))
+				foreach (CustomPartInfo customPart in GameData.Current.m_customParts.Where(info => info.PartList != null && info.PartList.Count > 1).Take(SkinsUnlocked))
 				{
 					BasePart skin = customPart.PartList[1];
 					CustomizationManager.UnlockPart(skin, "sample");
@@ -530,9 +530,9 @@ namespace RiseAndSwine.TestSupport
 
 			private static IEnumerator LoadLevel(Action load, string label)
 			{
-				LevelManager previous = WPFMonoBehaviour.levelManager;
+				LevelManager previous = SceneObjects.LevelManager;
 				load();
-				yield return WaitFor(() => { LevelPreviewWait.End(); return WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager != previous && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building; }, "the build screen of " + label, LoadTimeoutSeconds);
+				yield return WaitFor(() => { LevelPreviewWait.End(); return SceneObjects.LevelManager != null && SceneObjects.LevelManager != previous && SceneObjects.LevelManager.gameState == LevelManager.GameState.Building; }, "the build screen of " + label, LoadTimeoutSeconds);
 				// The customize button's Start creates the part listing.
 				yield return null;
 				yield return null;
@@ -540,7 +540,7 @@ namespace RiseAndSwine.TestSupport
 
 			private static IEnumerator RecordLevel(StringBuilder sample, string label, bool press)
 			{
-				LevelManager manager = WPFMonoBehaviour.levelManager;
+				LevelManager manager = SceneObjects.LevelManager;
 				ConstructionUI constructionUI = manager.ConstructionUI;
 				sample.Append("## ").Append(label).Append('\n');
 				sample.Append("# level: race ").Append(manager.IsRaceLevel).Append(", sandbox ").Append(manager.IsSandbox).Append(", identifier ").Append(Singleton<GameManager>.Instance.CurrentLevelIdentifier).Append('\n');
@@ -627,7 +627,7 @@ namespace RiseAndSwine.TestSupport
 						.Append('\n');
 				}
 				sample.Append("# FindPartIndex by prefab: ID index\n");
-				foreach (GameObject prefab in WPFMonoBehaviour.gameData.m_parts)
+				foreach (GameObject prefab in GameData.Current.m_parts)
 				{
 					BasePart part = prefab.GetComponent<BasePart>();
 					sample.Append(Name(part.Id)).Append(' ').Append(Integer((int)s_findPartIndex.Invoke(constructionUI, new object[] { part }))).Append('\n');
@@ -843,7 +843,7 @@ namespace RiseAndSwine.TestSupport
 			// events sent.
 			private static IEnumerator RecordPlacements(StringBuilder sample)
 			{
-				LevelManager manager = WPFMonoBehaviour.levelManager;
+				LevelManager manager = SceneObjects.LevelManager;
 				ConstructionUI constructionUI = manager.ConstructionUI;
 				constructionUI.ClearContraption();
 				yield return null;
@@ -851,7 +851,7 @@ namespace RiseAndSwine.TestSupport
 				foreach ((ResourceId id, int x, int y) in s_placements)
 				{
 					ConstructionUI.PartDesc desc = constructionUI.FindPartDesc(id);
-					BasePart part = desc != null ? desc.part : WPFMonoBehaviour.gameData.GetPart(id).GetComponent<BasePart>();
+					BasePart part = desc != null ? desc.part : GameData.Current.GetPart(id).GetComponent<BasePart>();
 					s_events.Clear();
 					BasePart placed = constructionUI.SetPartAt(x, y, part, true);
 					sample.Append("# place ").Append(Name(id)).Append(" at ").Append(Integer(x)).Append(',').Append(Integer(y))
@@ -878,7 +878,7 @@ namespace RiseAndSwine.TestSupport
 			// the events it sent.
 			private static void RecordUnlockedParts(StringBuilder sample)
 			{
-				ConstructionUI constructionUI = WPFMonoBehaviour.levelManager.ConstructionUI;
+				ConstructionUI constructionUI = SceneObjects.LevelManager.ConstructionUI;
 				sample.Append("## AddUnlockedPart on 1-1: ID events, then the build menu\n");
 				foreach (ResourceId part in Parts())
 				{
@@ -895,7 +895,7 @@ namespace RiseAndSwine.TestSupport
 			// menu opens.
 			private static IEnumerator RecordFlight(StringBuilder sample, string path)
 			{
-				LevelManager manager = WPFMonoBehaviour.levelManager;
+				LevelManager manager = SceneObjects.LevelManager;
 				if (manager.gameState != LevelManager.GameState.Building)
 				{
 					manager.SetGameState(LevelManager.GameState.Building);
@@ -908,7 +908,7 @@ namespace RiseAndSwine.TestSupport
 				ContraptionDataset blueprint = WPFPrefs.LoadContraptionDataset(asset);
 				foreach (ContraptionDataset.ContraptionDatasetUnit unit in blueprint.ContraptionDatasetList)
 				{
-					GameObject prefab = WPFMonoBehaviour.gameData.GetPart(LegacyPartIds.ToId(unit.partType));
+					GameObject prefab = GameData.Current.GetPart(LegacyPartIds.ToId(unit.partType));
 					Require(prefab != null, "GameData has no prefab for part " + Integer(unit.partType) + " in " + path);
 					manager.BuildPart(unit, prefab.GetComponent<BasePart>());
 				}

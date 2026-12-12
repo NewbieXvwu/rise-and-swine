@@ -219,14 +219,14 @@ namespace RiseAndSwine.Parts
 				AudioSource effectSource;
 				if (m_ghostBalloon)
 				{
-					effectSource = WPFMonoBehaviour.gameData.commonAudioCollection.ghostBalloonPop[UnityEngine.Random.Range(0, WPFMonoBehaviour.gameData.commonAudioCollection.ghostBalloonPop.Length)];
+					effectSource = GameData.Current.commonAudioCollection.ghostBalloonPop[UnityEngine.Random.Range(0, GameData.Current.commonAudioCollection.ghostBalloonPop.Length)];
 				}
 				else
 				{
-					effectSource = WPFMonoBehaviour.gameData.commonAudioCollection.balloonPop;
+					effectSource = GameData.Current.commonAudioCollection.balloonPop;
 				}
 				Singleton<AudioManager>.Instance.SpawnOneShotEffect(effectSource, transform.position);
-				WPFMonoBehaviour.effectManager.CreateParticles(WPFMonoBehaviour.gameData.m_ballonParticles, transform.position, false);
+				SceneObjects.EffectManager.CreateParticles(GameData.Current.m_ballonParticles, transform.position, false);
 				contraption.ChangeOneShotPartAmount(BasePart.BaseType(Id), EffectDirection(), -1);
 				if (m_balancer)
 				{

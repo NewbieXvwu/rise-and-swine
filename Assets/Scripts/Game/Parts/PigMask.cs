@@ -25,7 +25,7 @@ namespace RiseAndSwine.Parts
 				m_mask = Instantiate<GameObject>(m_masks[UnityEngine.Random.Range(0, m_masks.Length)], transform.position, transform.rotation);
 				m_mask.transform.parent = transform;
 			}
-			if (m_mask != null && WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Running)
+			if (m_mask != null && SceneObjects.LevelManager && SceneObjects.LevelManager.gameState == LevelManager.GameState.Running)
 			{
 				StartCoroutine(FlyAway());
 			}
@@ -33,7 +33,7 @@ namespace RiseAndSwine.Parts
 
 		private IEnumerator FlyAway()
 		{
-			while (WPFMonoBehaviour.levelManager.TimeElapsed <= 0f)
+			while (SceneObjects.LevelManager.TimeElapsed <= 0f)
 			{
 				yield return new WaitForSeconds(PollSeconds);
 			}

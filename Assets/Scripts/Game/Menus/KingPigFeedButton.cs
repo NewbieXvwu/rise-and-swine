@@ -49,9 +49,9 @@ namespace RiseAndSwine.Menus
 
 		private bool HasDesserts()
 		{
-			for (int i = 0; i < WPFMonoBehaviour.gameData.m_desserts.Count; i++)
+			for (int i = 0; i < GameData.Current.m_desserts.Count; i++)
 			{
-				if (GameProgress.DessertCount(WPFMonoBehaviour.gameData.m_desserts[i].name) > 0)
+				if (GameProgress.DessertCount(GameData.Current.m_desserts[i].name) > 0)
 				{
 					return true;
 				}
@@ -62,9 +62,9 @@ namespace RiseAndSwine.Menus
 		public static int CurrentDessertCount()
 		{
 			int dessertCount = 0;
-			for (int i = 0; i < WPFMonoBehaviour.gameData.m_desserts.Count; i++)
+			for (int i = 0; i < GameData.Current.m_desserts.Count; i++)
 			{
-				dessertCount += GameProgress.DessertCount(WPFMonoBehaviour.gameData.m_desserts[i].name);
+				dessertCount += GameProgress.DessertCount(GameData.Current.m_desserts[i].name);
 			}
 			return dessertCount;
 		}

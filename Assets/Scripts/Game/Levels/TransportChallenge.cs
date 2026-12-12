@@ -16,7 +16,7 @@ namespace RiseAndSwine.Levels
 
 		public override bool IsCompleted()
 		{
-			return WPFMonoBehaviour.levelManager.IsPartTransported(PartToTransportId);
+			return SceneObjects.LevelManager.IsPartTransported(PartToTransportId);
 		}
 
 		/// <summary>

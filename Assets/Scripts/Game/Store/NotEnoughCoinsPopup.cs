@@ -51,7 +51,7 @@ namespace RiseAndSwine.Store
 				UnityEngine.Debug.LogError("NotEnoughCoinsPopup: popup prefab has no NotificationPopup");
 				return;
 			}
-			s_instance.m_popup.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * PopupDepth;
+			s_instance.m_popup.transform.position = SceneObjects.HudCamera.transform.position + Vector3.forward * PopupDepth;
 			s_instance.m_popup.SetText(MessageKey);
 			s_instance.m_popup.Open();
 		}

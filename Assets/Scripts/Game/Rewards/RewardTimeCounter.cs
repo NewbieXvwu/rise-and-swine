@@ -110,7 +110,7 @@ namespace RiseAndSwine.Rewards
 
 		public void UpdateTime()
 		{
-			if (!WPFMonoBehaviour.levelManager.TimeStarted)
+			if (!SceneObjects.LevelManager.TimeStarted)
 			{
 				return;
 			}

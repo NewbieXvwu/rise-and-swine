@@ -43,7 +43,7 @@ namespace RiseAndSwine.TestSupport
 		{
 			var steps = new Dictionary<Button, Replay>();
 			var problems = new List<string>();
-			GameData gameData = WPFMonoBehaviour.gameData;
+			GameData gameData = GameData.Current;
 			bool isOdyssey = Singleton<BuildCustomizationLoader>.Instance.IsOdyssey;
 
 			// Awake: EpisodeButton instantiates its ContentLock, which takes over

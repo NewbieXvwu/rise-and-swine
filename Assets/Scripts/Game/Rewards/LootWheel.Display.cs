@@ -132,7 +132,7 @@ namespace RiseAndSwine.Rewards
 			starRoot.Find("Star").gameObject.SetActive(enabled);
 			if (enabled)
 			{
-				Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.lootWheelStarExplosion);
+				Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(GameData.Current.commonAudioCollection.lootWheelStarExplosion);
 				m_onStarAnimationEnd += OnAnimationEnd;
 				SpineCompactPlayback starAnimation = starRoot.gameObject.GetComponentInChildren<SpineCompactPlayback>();
 				starAnimation.State.AddAnimation(0, m_starAnimationName, false, 0f);

@@ -37,10 +37,10 @@ namespace RiseAndSwine.Presentation
 							switch (enumerator.Current)
 							{
 								case Action.PlayByEffectManager:
-									WPFMonoBehaviour.effectManager.CreateParticles(m_particlesPrefab, point, false);
+									SceneObjects.EffectManager.CreateParticles(m_particlesPrefab, point, false);
 									break;
 								case Action.ShowEffectByEffectManager:
-									WPFMonoBehaviour.effectManager.ShowBreakEffect(m_particlesPrefab, point, Quaternion.identity);
+									SceneObjects.EffectManager.ShowBreakEffect(m_particlesPrefab, point, Quaternion.identity);
 									break;
 								case Action.PlayParticleSystem:
 									m_particlesPrefab.GetComponent<ParticleSystem>().Play();

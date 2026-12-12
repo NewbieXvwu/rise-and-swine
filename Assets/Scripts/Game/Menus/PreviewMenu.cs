@@ -24,19 +24,19 @@ namespace RiseAndSwine.Menus
 			int objectiveIndex = int.Parse(slot) - 2;
 			if (objectiveIndex >= 0 && objectiveIndex <= 1)
 			{
-				WPFMonoBehaviour.levelManager.LevelCompleteTutorialBookPagePrefab = m_challenges[objectiveIndex].m_tutorialBookPage;
+				SceneObjects.LevelManager.LevelCompleteTutorialBookPagePrefab = m_challenges[objectiveIndex].m_tutorialBookPage;
 				EventManager.Send(new UIEvent(UIEvent.Type.OpenTutorial));
 			}
 			else
 			{
-				WPFMonoBehaviour.levelManager.LevelCompleteTutorialBookPagePrefab = m_goal.TutorialPage;
+				SceneObjects.LevelManager.LevelCompleteTutorialBookPagePrefab = m_goal.TutorialPage;
 				EventManager.Send(new UIEvent(UIEvent.Type.OpenTutorial));
 			}
 		}
 
 		private void OnEnable()
 		{
-			if (WPFMonoBehaviour.levelManager.IsSandbox || WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode)
+			if (SceneObjects.LevelManager.IsSandbox || SceneObjects.LevelManager.CurrentGameMode is CakeRaceMode)
 			{
 				GameObject objectivePanel = transform.Find("ObjectivePanel").gameObject;
 				objectivePanel.SetActive(false);
@@ -47,7 +47,7 @@ namespace RiseAndSwine.Menus
 		private void Start()
 		{
 			GameObject objectivePanel = transform.Find("ObjectivePanel").gameObject;
-			if (WPFMonoBehaviour.levelManager.IsSandbox)
+			if (SceneObjects.LevelManager.IsSandbox)
 			{
 				objectivePanel.SetActive(false);
 				return;
@@ -105,12 +105,12 @@ namespace RiseAndSwine.Menus
 
 		public void UpdateChallenges()
 		{
-			if (WPFMonoBehaviour.levelManager.IsSandbox || WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode)
+			if (SceneObjects.LevelManager.IsSandbox || SceneObjects.LevelManager.CurrentGameMode is CakeRaceMode)
 			{
 				return;
 			}
 			GameObject objectivePanel = transform.Find("ObjectivePanel").gameObject;
-			m_challenges = WPFMonoBehaviour.levelManager.Challenges;
+			m_challenges = SceneObjects.LevelManager.Challenges;
 			m_objectiveTwo = objectivePanel.transform.Find("ObjectiveSlot2").GetComponent<ObjectiveSlot>();
 			m_objectiveThree = objectivePanel.transform.Find("ObjectiveSlot3").GetComponent<ObjectiveSlot>();
 			if (m_challenges.Count >= 1)

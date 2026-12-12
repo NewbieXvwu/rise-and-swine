@@ -351,11 +351,11 @@ namespace RiseAndSwine.Core
 			});
 			Button(Add("items", "Desserts", "甜点", "Adds a random handful of desserts", "随机添加若干甜点"), "Add some", "添加", delegate ()
 			{
-				int dessertCount = WPFMonoBehaviour.gameData.m_desserts.Count;
+				int dessertCount = GameData.Current.m_desserts.Count;
 				int dessertAmount = UnityEngine.Random.Range(1, dessertCount);
 				for (int dessertIndex = 0; dessertIndex < dessertAmount; dessertIndex++)
 				{
-					GameProgress.AddDesserts(WPFMonoBehaviour.gameData.m_desserts[UnityEngine.Random.Range(0, dessertCount)].name, UnityEngine.Random.Range(1, 6));
+					GameProgress.AddDesserts(GameData.Current.m_desserts[UnityEngine.Random.Range(0, dessertCount)].name, UnityEngine.Random.Range(1, 6));
 				}
 			});
 			Item rewardTimerItem = Add("items", "Reward timer", "奖励计时", "Reward time / reset time of the daily reward", "每日奖励的领取间隔 / 重置间隔");

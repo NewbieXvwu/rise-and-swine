@@ -62,21 +62,21 @@ namespace RiseAndSwine.Parts
 				{
 					if (partId == PartIds.EngineBig)
 					{
-						m_engineSound = WPFMonoBehaviour.gameData.commonAudioCollection.V8Engine;
+						m_engineSound = GameData.Current.commonAudioCollection.V8Engine;
 					}
 				}
 				else
 				{
-					m_engineSound = WPFMonoBehaviour.gameData.commonAudioCollection.engine;
+					m_engineSound = GameData.Current.commonAudioCollection.engine;
 				}
 			}
 			else if (HasTag("Alien"))
 			{
-				m_engineSound = WPFMonoBehaviour.gameData.commonAudioCollection.alienEngineLoop;
+				m_engineSound = GameData.Current.commonAudioCollection.alienEngineLoop;
 			}
 			else
 			{
-				m_engineSound = WPFMonoBehaviour.gameData.commonAudioCollection.electricEngine;
+				m_engineSound = GameData.Current.commonAudioCollection.electricEngine;
 			}
 		}
 

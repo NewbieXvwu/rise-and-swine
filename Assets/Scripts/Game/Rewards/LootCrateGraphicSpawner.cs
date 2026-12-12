@@ -12,7 +12,7 @@ namespace RiseAndSwine.Rewards
 			{
 				if (s_instance == null)
 				{
-					GameObject spawnerObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_lootCrateGraphicsSpawner);
+					GameObject spawnerObject = Instantiate<GameObject>(GameData.Current.m_lootCrateGraphicsSpawner);
 					s_instance = spawnerObject.GetComponent<LootCrateGraphicSpawner>();
 				}
 				return s_instance;

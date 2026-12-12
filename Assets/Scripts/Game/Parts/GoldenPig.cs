@@ -22,7 +22,7 @@ namespace RiseAndSwine.Parts
 			CachedRigidbody.angularDamping = 1f;
 			if (!m_loopingRollingSound)
 			{
-				m_loopingRollingSound = Singleton<AudioManager>.Instance.SpawnLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.goldenPigRoll, transform).GetComponent<AudioSource>();
+				m_loopingRollingSound = Singleton<AudioManager>.Instance.SpawnLoopingEffect(GameData.Current.commonAudioCollection.goldenPigRoll, transform).GetComponent<AudioSource>();
 			}
 			m_loopingRollingSound.volume = 0f;
 			AudioOutput.Play(m_loopingRollingSound);

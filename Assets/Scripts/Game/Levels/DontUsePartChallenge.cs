@@ -16,14 +16,14 @@ namespace RiseAndSwine.Levels
 
 		public override bool IsCompleted()
 		{
-			return !WPFMonoBehaviour.levelManager.ContraptionProto.HasPart(PartId);
+			return !SceneObjects.LevelManager.ContraptionProto.HasPart(PartId);
 		}
 
 		private void Start()
 		{
 			if (m_icons.Count >= 1)
 			{
-				m_icons[0].icon = WPFMonoBehaviour.gameData.GetPart(PartId).GetComponent<BasePart>().m_constructionIconSprite.gameObject;
+				m_icons[0].icon = GameData.Current.GetPart(PartId).GetComponent<BasePart>().m_constructionIconSprite.gameObject;
 			}
 		}
 

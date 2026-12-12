@@ -140,11 +140,11 @@ namespace RiseAndSwine.Construction
 
 		private void FlipPartUnderPointer()
 		{
-			if (m_disableFunctionality || m_draggedPartIndex != -1 || WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.Building)
+			if (m_disableFunctionality || m_draggedPartIndex != -1 || SceneObjects.LevelManager.gameState != LevelManager.GameState.Building)
 			{
 				return;
 			}
-			Vector3 relativePointer = WPFMonoBehaviour.ScreenToZ0(InputManager.MousePosition) - transform.position;
+			Vector3 relativePointer = SceneObjects.ScreenToZ0(InputManager.MousePosition) - transform.position;
 			int gridX = Mathf.RoundToInt(relativePointer.x);
 			int gridY = Mathf.RoundToInt(relativePointer.y);
 			ResolveLargePartAnchorCell(ref gridX, ref gridY);
@@ -165,7 +165,7 @@ namespace RiseAndSwine.Construction
 			{
 				AddMove();
 				m_rotationCounter++;
-				Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.rotatePart);
+				Singleton<AudioManager>.Instance.Play2dEffect(GameData.Current.commonAudioCollection.rotatePart);
 			}
 		}
 
@@ -200,12 +200,12 @@ namespace RiseAndSwine.Construction
 			int columnIndex = 0;
 			int rowIndex = 0;
 			int acceptedPartCount = 0;
-			foreach (GameObject partPrefab in WPFMonoBehaviour.gameData.m_parts)
+			foreach (GameObject partPrefab in GameData.Current.m_parts)
 			{
 				Transform partTransform = partPrefab.transform;
 				m_partPrefabs.Add(partTransform);
 				BasePart basePart = partPrefab.GetComponent<BasePart>();
-				int partTypeCount = WPFMonoBehaviour.levelManager.GetPartTypeCount(basePart.Id);
+				int partTypeCount = SceneObjects.LevelManager.GetPartTypeCount(basePart.Id);
 				if (partTypeCount != 0 || m_purchasableParts.Contains(partTransform))
 				{
 					Transform partInstance = Instantiate<Transform>(partTransform);
@@ -232,7 +232,7 @@ namespace RiseAndSwine.Construction
 								partDesc.useCount = 0;
 								partDesc.maxCount = partTypeCount;
 								partDesc.customPartIndex = 0;
-								if (WPFMonoBehaviour.levelManager.IsSandbox && !(WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode))
+								if (SceneObjects.LevelManager.IsSandbox && !(SceneObjects.LevelManager.CurrentGameMode is CakeRaceMode))
 								{
 									int unlockedSandboxPartCount = GameProgress.GetUnlockedSandboxPartCount(basePart.Id);
 									if (unlockedSandboxPartCount > 0)
@@ -258,7 +258,7 @@ namespace RiseAndSwine.Construction
 									}
 								}
 								m_partDescriptors.Add(partDesc);
-								WPFMonoBehaviour.levelManager.TotalAvailableParts += partTypeCount;
+								SceneObjects.LevelManager.TotalAvailableParts += partTypeCount;
 								columnIndex++;
 								if (columnIndex >= m_partsPerRow)
 								{
@@ -271,9 +271,9 @@ namespace RiseAndSwine.Construction
 					}
 				}
 			}
-			if (WPFMonoBehaviour.levelManager)
+			if (SceneObjects.LevelManager)
 			{
-				m_contraption = WPFMonoBehaviour.levelManager.ContraptionProto;
+				m_contraption = SceneObjects.LevelManager.ContraptionProto;
 			}
 			if (!m_contraption)
 			{
@@ -286,17 +286,17 @@ namespace RiseAndSwine.Construction
 					}
 				}.AddComponent<Contraption>();
 			}
-			m_gridCellPrefab = ((!WPFMonoBehaviour.levelManager.GridCellPrefab) ? m_gridCellPrefab : WPFMonoBehaviour.levelManager.GridCellPrefab.transform);
+			m_gridCellPrefab = ((!SceneObjects.LevelManager.GridCellPrefab) ? m_gridCellPrefab : SceneObjects.LevelManager.GridCellPrefab.transform);
 			if (m_gridCellPrefab)
 			{
 				GameObject gridRoot = new GameObject();
 				gridRoot.transform.parent = transform;
 				gridRoot.transform.localPosition = Vector3.zero;
-				for (int gridRow = 0; gridRow < WPFMonoBehaviour.levelManager.GridHeight; gridRow++)
+				for (int gridRow = 0; gridRow < SceneObjects.LevelManager.GridHeight; gridRow++)
 				{
-					for (int gridColumn = WPFMonoBehaviour.levelManager.GridXMin; gridColumn <= WPFMonoBehaviour.levelManager.GridXMax; gridColumn++)
+					for (int gridColumn = SceneObjects.LevelManager.GridXMin; gridColumn <= SceneObjects.LevelManager.GridXMax; gridColumn++)
 					{
-						if (WPFMonoBehaviour.levelManager.CanPlacePartAtGridCell(gridColumn, gridRow))
+						if (SceneObjects.LevelManager.CanPlacePartAtGridCell(gridColumn, gridRow))
 						{
 							Transform cell = Instantiate<Transform>(m_gridCellPrefab);
 							cell.transform.parent = gridRoot.transform;
@@ -325,7 +325,7 @@ namespace RiseAndSwine.Construction
 
 		public void SetCurrentContraption()
 		{
-			m_contraption = WPFMonoBehaviour.levelManager.ContraptionProto;
+			m_contraption = SceneObjects.LevelManager.ContraptionProto;
 		}
 
 		private void Update()
@@ -342,8 +342,8 @@ namespace RiseAndSwine.Construction
 				m_lastMoveTime = Time.time;
 				if (m_dragIcon)
 				{
-					Vector3 pointerWorld = WPFMonoBehaviour.hudCamera.GetComponent<Camera>().ScreenToWorldPoint(GuiManager.GetPointer().position);
-					pointerWorld.z = WPFMonoBehaviour.hudCamera.transform.position.z + 2f;
+					Vector3 pointerWorld = SceneObjects.HudCamera.GetComponent<Camera>().ScreenToWorldPoint(GuiManager.GetPointer().position);
+					pointerWorld.z = SceneObjects.HudCamera.transform.position.z + 2f;
 					pointerWorld += m_dragOffset;
 					pointerWorld += m_dragIconOffset;
 					m_dragIcon.transform.position = pointerWorld;
@@ -359,8 +359,8 @@ namespace RiseAndSwine.Construction
 
 		private void PositionClearAndPlayButtons()
 		{
-			SetHudPositionFromRelativeLevelPosition(clearButton, new Vector3((float)WPFMonoBehaviour.levelManager.GridXMin - 1f, 0.5f * (float)(WPFMonoBehaviour.levelManager.GridHeight - 1), 0f), new Vector3(-1.2f, 0f, 0f));
-			SetHudPositionFromRelativeLevelPosition(playButton, new Vector3((float)WPFMonoBehaviour.levelManager.GridXMax + 1f, 0.5f * (float)(WPFMonoBehaviour.levelManager.GridHeight - 1), 0f), new Vector3(1.2f, 0f, 0f));
+			SetHudPositionFromRelativeLevelPosition(clearButton, new Vector3((float)SceneObjects.LevelManager.GridXMin - 1f, 0.5f * (float)(SceneObjects.LevelManager.GridHeight - 1), 0f), new Vector3(-1.2f, 0f, 0f));
+			SetHudPositionFromRelativeLevelPosition(playButton, new Vector3((float)SceneObjects.LevelManager.GridXMax + 1f, 0.5f * (float)(SceneObjects.LevelManager.GridHeight - 1), 0f), new Vector3(1.2f, 0f, 0f));
 		}
 
 		public void CheckUnlockedParts()
@@ -376,7 +376,7 @@ namespace RiseAndSwine.Construction
 				Transform partInstance = Instantiate<Transform>(partPrefab);
 				BasePart basePart = partInstance.GetComponent<BasePart>();
 				partInstance.gameObject.SetActive(false);
-				int partTypeCount = WPFMonoBehaviour.levelManager.GetPartTypeCount(basePart.Id);
+				int partTypeCount = SceneObjects.LevelManager.GetPartTypeCount(basePart.Id);
 				if (partTypeCount == 0 && !m_purchasableParts.Contains(partPrefab))
 				{
 					Destroy(partInstance.gameObject);
@@ -401,10 +401,10 @@ namespace RiseAndSwine.Construction
 								partDesc.tex = mainTexture;
 								partDesc.coordX = columnIndex;
 								partDesc.coordY = rowIndex;
-								partDesc.useCount = WPFMonoBehaviour.levelManager.ContraptionProto.GetPartCount(basePart.Id);
+								partDesc.useCount = SceneObjects.LevelManager.ContraptionProto.GetPartCount(basePart.Id);
 								partDesc.maxCount = partTypeCount;
 								partDesc.customPartIndex = 0;
-								if (WPFMonoBehaviour.levelManager.IsSandbox)
+								if (SceneObjects.LevelManager.IsSandbox)
 								{
 									int unlockedSandboxPartCount = GameProgress.GetUnlockedSandboxPartCount(basePart.Id);
 									if (unlockedSandboxPartCount > 0)
@@ -421,7 +421,7 @@ namespace RiseAndSwine.Construction
 									if (unlockedSandboxPartCount > 0)
 									{
 										unlockedCount += unlockedSandboxPartCount;
-										WPFMonoBehaviour.levelManager.TotalAvailableParts += unlockedSandboxPartCount;
+										SceneObjects.LevelManager.TotalAvailableParts += unlockedSandboxPartCount;
 									}
 									unlockedSandboxPartCount = GameProgress.GetUnlockedSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, basePart.Id);
 									if (unlockedSandboxPartCount > 0)
@@ -438,7 +438,7 @@ namespace RiseAndSwine.Construction
 									if (unlockedSandboxPartCount > 0)
 									{
 										unlockedCount += unlockedSandboxPartCount;
-										WPFMonoBehaviour.levelManager.TotalAvailableParts += unlockedSandboxPartCount;
+										SceneObjects.LevelManager.TotalAvailableParts += unlockedSandboxPartCount;
 									}
 									columnIndex++;
 									if (columnIndex >= m_partsPerRow)
@@ -525,7 +525,7 @@ namespace RiseAndSwine.Construction
 		{
 			Vector3 levelPosition = transform.position + levelOffset;
 			Vector3 screenPosition = Camera.main.WorldToScreenPoint(levelPosition);
-			return WPFMonoBehaviour.hudCamera.GetComponent<Camera>().ScreenToWorldPoint(screenPosition);
+			return SceneObjects.HudCamera.GetComponent<Camera>().ScreenToWorldPoint(screenPosition);
 		}
 
 		private void SetHudPositionFromRelativeLevelPosition(GameObject obj, Vector3 levelOffset, Vector3 hudOffset)
@@ -534,7 +534,7 @@ namespace RiseAndSwine.Construction
 			float currentZ = currentPosition.z;
 			Vector3 levelPosition = transform.position + levelOffset;
 			Vector3 screenPosition = Camera.main.WorldToScreenPoint(levelPosition);
-			Vector3 hudPosition = WPFMonoBehaviour.hudCamera.GetComponent<Camera>().ScreenToWorldPoint(screenPosition);
+			Vector3 hudPosition = SceneObjects.HudCamera.GetComponent<Camera>().ScreenToWorldPoint(screenPosition);
 			hudPosition += hudOffset;
 			hudPosition.z = currentZ;
 			if (Vector3.SqrMagnitude(currentPosition - hudPosition) > 1E-06f)
@@ -622,15 +622,15 @@ namespace RiseAndSwine.Construction
 		{
 			if (Singleton<AudioManager>.IsInstantiated())
 			{
-				Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.placePart);
+				Singleton<AudioManager>.Instance.Play2dEffect(GameData.Current.commonAudioCollection.placePart);
 			}
 		}
 
 		public void PlayDragSound()
 		{
-			if (WPFMonoBehaviour.gameData.commonAudioCollection.dragPart != null && Singleton<AudioManager>.IsInstantiated())
+			if (GameData.Current.commonAudioCollection.dragPart != null && Singleton<AudioManager>.IsInstantiated())
 			{
-				Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.dragPart);
+				Singleton<AudioManager>.Instance.Play2dEffect(GameData.Current.commonAudioCollection.dragPart);
 			}
 		}
 
@@ -638,7 +638,7 @@ namespace RiseAndSwine.Construction
 		{
 			if (Singleton<AudioManager>.IsInstantiated())
 			{
-				Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.removePart);
+				Singleton<AudioManager>.Instance.Play2dEffect(GameData.Current.commonAudioCollection.removePart);
 			}
 		}
 

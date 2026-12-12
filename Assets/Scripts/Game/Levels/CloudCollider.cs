@@ -46,8 +46,8 @@ namespace RiseAndSwine.Levels
 			{
 				pig = (Pig)component;
 			}
-			WPFMonoBehaviour.levelManager.ContraptionRunning.FinishConnectedComponentSearch();
-			List<BasePart> parts = WPFMonoBehaviour.levelManager.ContraptionRunning.Parts;
+			SceneObjects.LevelManager.ContraptionRunning.FinishConnectedComponentSearch();
+			List<BasePart> parts = SceneObjects.LevelManager.ContraptionRunning.Parts;
 			for (int i = 0; i < parts.Count; i++)
 			{
 				BasePart basePart = parts[i];
@@ -67,8 +67,8 @@ namespace RiseAndSwine.Levels
 			}
 			if (particleEffect)
 			{
-				WPFMonoBehaviour.effectManager.CreateParticles(particleEffect, component.transform.position, true);
-				Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.pigFall, other.transform.position);
+				SceneObjects.EffectManager.CreateParticles(particleEffect, component.transform.position, true);
+				Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.pigFall, other.transform.position);
 				StartCoroutine(DelayedToBuilding(BackToBuildingDelay));
 			}
 		}

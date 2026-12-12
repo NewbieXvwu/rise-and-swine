@@ -25,11 +25,11 @@ namespace RiseAndSwine.Construction
 				SetMoveButtonStates();
 				return;
 			}
-			if (x == WPFMonoBehaviour.levelManager.GridXMin)
+			if (x == SceneObjects.LevelManager.GridXMin)
 			{
 				SetMoveButtonState(-1, 0);
 			}
-			if (x == WPFMonoBehaviour.levelManager.GridXMax)
+			if (x == SceneObjects.LevelManager.GridXMax)
 			{
 				SetMoveButtonState(1, 0);
 			}
@@ -37,7 +37,7 @@ namespace RiseAndSwine.Construction
 			{
 				SetMoveButtonState(0, -1);
 			}
-			if (y == WPFMonoBehaviour.levelManager.GridHeight - 1)
+			if (y == SceneObjects.LevelManager.GridHeight - 1)
 			{
 				SetMoveButtonState(0, 1);
 			}
@@ -123,7 +123,7 @@ namespace RiseAndSwine.Construction
 
 		private bool TryPlacePartAtGridCell(int coordX, int coordY, ConstructionUI.PartDesc partDesc)
 		{
-			if (WPFMonoBehaviour.levelManager.CanPlacePartAtGridCell(coordX, coordY) && m_contraption.CanPlaceSpecificPartAt(coordX, coordY, partDesc.part))
+			if (SceneObjects.LevelManager.CanPlacePartAtGridCell(coordX, coordY) && m_contraption.CanPlaceSpecificPartAt(coordX, coordY, partDesc.part))
 			{
 				partDesc.useCount++;
 				EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.Id, partDesc.CurrentCount));
@@ -162,7 +162,7 @@ namespace RiseAndSwine.Construction
 			Vector3 contraptionPosition = m_contraption.transform.position;
 			Vector3 gridWorldPosition = contraptionPosition + Vector3.right * (float)x + Vector3.up * (float)y;
 			Vector3 screenPosition = Camera.main.WorldToScreenPoint(gridWorldPosition);
-			return WPFMonoBehaviour.hudCamera.GetComponent<Camera>().ScreenToWorldPoint(screenPosition);
+			return SceneObjects.HudCamera.GetComponent<Camera>().ScreenToWorldPoint(screenPosition);
 		}
 
 		public Vector3 GridPositionToWorldPosition(int x, int y)

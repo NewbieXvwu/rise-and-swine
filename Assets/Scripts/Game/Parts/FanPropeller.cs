@@ -239,16 +239,16 @@ namespace RiseAndSwine.Parts
 			{
 				if (fanId != PartIds.Rotor)
 				{
-					m_loopingSoundPrefab = ((m_partTier != BasePart.PartTier.Legendary) ? WPFMonoBehaviour.gameData.commonAudioCollection.propeller : WPFMonoBehaviour.gameData.commonAudioCollection.alienFan);
+					m_loopingSoundPrefab = ((m_partTier != BasePart.PartTier.Legendary) ? GameData.Current.commonAudioCollection.propeller : GameData.Current.commonAudioCollection.alienFan);
 				}
 				else
 				{
-					m_loopingSoundPrefab = ((m_partTier != BasePart.PartTier.Legendary) ? WPFMonoBehaviour.gameData.commonAudioCollection.rotorLoop : WPFMonoBehaviour.gameData.commonAudioCollection.alienRotor);
+					m_loopingSoundPrefab = ((m_partTier != BasePart.PartTier.Legendary) ? GameData.Current.commonAudioCollection.rotorLoop : GameData.Current.commonAudioCollection.alienRotor);
 				}
 			}
 			else
 			{
-				m_loopingSoundPrefab = ((m_partTier != BasePart.PartTier.Legendary) ? WPFMonoBehaviour.gameData.commonAudioCollection.fan : WPFMonoBehaviour.gameData.commonAudioCollection.alienFan);
+				m_loopingSoundPrefab = ((m_partTier != BasePart.PartTier.Legendary) ? GameData.Current.commonAudioCollection.fan : GameData.Current.commonAudioCollection.alienFan);
 			}
 			m_loopingSound = audioManager.SpawnCombinedLoopingEffect(m_loopingSoundPrefab, gameObject.transform);
 		}

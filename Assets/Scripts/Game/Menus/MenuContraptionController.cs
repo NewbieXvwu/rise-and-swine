@@ -58,7 +58,7 @@ namespace RiseAndSwine.Menus
 						BasePart basePart = m_partsToRemove.Dequeue();
 						if (basePart)
 						{
-							WPFMonoBehaviour.effectManager.CreateParticles(m_gameData.m_dustParticles.GetComponent<ParticleSystem>(), basePart.transform.position, false);
+							SceneObjects.EffectManager.CreateParticles(m_gameData.m_dustParticles.GetComponent<ParticleSystem>(), basePart.transform.position, false);
 							basePart.transform.position += 1000f * Vector3.right;
 						}
 					}

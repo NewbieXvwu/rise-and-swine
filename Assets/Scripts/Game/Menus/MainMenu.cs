@@ -58,7 +58,7 @@ namespace RiseAndSwine.Menus
 		private void LoggedOut()
 		{
 			lockScreen.SetActive(true);
-			lockScreen.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 0.5f;
+			lockScreen.transform.position = SceneObjects.HudCamera.transform.position + Vector3.forward * 0.5f;
 		}
 
 		private void CheckRewardCallback(string rewardData)
@@ -204,8 +204,8 @@ namespace RiseAndSwine.Menus
 			{
 				if (cakeRaceLockedDialog == null)
 				{
-					GameObject lockedDialogObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_cakeRaceLockedPopup);
-					lockedDialogObject.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 2f;
+					GameObject lockedDialogObject = Instantiate<GameObject>(GameData.Current.m_cakeRaceLockedPopup);
+					lockedDialogObject.transform.position = SceneObjects.HudCamera.transform.position + Vector3.forward * 2f;
 					cakeRaceLockedDialog = lockedDialogObject.GetComponent<CakeRaceLockedDialog>();
 				}
 				cakeRaceLockedDialog.Open();
@@ -244,15 +244,15 @@ namespace RiseAndSwine.Menus
 			{
 				if (animationEventName == "LockBreak")
 				{
-					Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.jokerLevelUnlocked);
+					Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(GameData.Current.commonAudioCollection.jokerLevelUnlocked);
 				}
 			}
 		}
 
 		private void CreateCakeRaceButtonTutorial()
 		{
-			GameObject tutorialPointer = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_tutorialPointer);
-			GameObject clickPointer = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_tutorialPointerClick);
+			GameObject tutorialPointer = Instantiate<GameObject>(GameData.Current.m_tutorialPointer);
+			GameObject clickPointer = Instantiate<GameObject>(GameData.Current.m_tutorialPointerClick);
 			clickPointer.SetActive(false);
 			Tutorial.Pointer pointerPair = new Tutorial.Pointer(tutorialPointer, clickPointer);
 			Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(pointerPair);

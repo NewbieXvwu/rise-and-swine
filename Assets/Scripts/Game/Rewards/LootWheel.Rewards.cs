@@ -98,8 +98,8 @@ namespace RiseAndSwine.Rewards
 		{
 			for (int i = 0; i < amount; i++)
 			{
-				int dessertIndex = UnityEngine.Random.Range(0, WPFMonoBehaviour.gameData.m_desserts.Count - 1);
-				GameProgress.AddDesserts(WPFMonoBehaviour.gameData.m_desserts[dessertIndex].name, 1);
+				int dessertIndex = UnityEngine.Random.Range(0, GameData.Current.m_desserts.Count - 1);
+				GameProgress.AddDesserts(GameData.Current.m_desserts[dessertIndex].name, 1);
 			}
 		}
 
@@ -160,7 +160,7 @@ namespace RiseAndSwine.Rewards
 				}
 				showHorns = true;
 				backgroundType = ((reward != LootWheelRewards.RewardType.Part) ? LootWheelRewardingRoutine.BackgroundType.Regular : backgroundType);
-				Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.lootWheelJackPot);
+				Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(GameData.Current.commonAudioCollection.lootWheelJackPot);
 			}
 			else
 			{
