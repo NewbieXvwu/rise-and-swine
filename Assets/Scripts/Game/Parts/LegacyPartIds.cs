@@ -137,6 +137,7 @@ namespace RiseAndSwine.Parts
 		/// </summary>
 		public static bool TryToLegacy(ResourceId id, out LegacyPartType type)
 		{
+			// A mod's part has no row: false tells the caller, which decides.
 			if (s_byId.TryGetValue(id, out Row row))
 			{
 				type = row.LegacyType;

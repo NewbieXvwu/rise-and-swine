@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace RiseAndSwine.Store
 {
@@ -58,7 +59,12 @@ namespace RiseAndSwine.Store
 		private static object GetValue(Dictionary<string, object> data, string key)
 		{
 			object value;
-			return data.TryGetValue(key, out value) ? value : null;
+			if (!data.TryGetValue(key, out value))
+			{
+				Debug.LogError("VirtualProductInfo: no '" + key + "' field");
+				return null;
+			}
+			return value;
 		}
 
 		private static Dictionary<string, string> ToRewards(object value)

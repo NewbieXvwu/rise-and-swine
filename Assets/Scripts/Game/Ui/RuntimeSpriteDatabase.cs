@@ -61,7 +61,11 @@ namespace RiseAndSwine.Ui
 				Load();
 			}
 			SpriteData sprite;
-			m_data.TryGetValue(id, out sprite);
+			if (!m_data.TryGetValue(id, out sprite))
+			{
+				Debug.LogError("RuntimeSpriteDatabase: no sprite '" + id + "'");
+				return null;
+			}
 			return sprite;
 		}
 

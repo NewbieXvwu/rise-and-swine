@@ -354,20 +354,24 @@ namespace RiseAndSwine.Levels
 				Mesh sharedMesh2 = filter.sharedMesh;
 				CreateCollider(obj, sharedMesh2.vertices);
 			}
-			else if (obj.transform.Find(e2dConstants.COLLIDER_MESH_NAME))
+			else
 			{
-				GameObject colliderObject = obj.transform.Find(e2dConstants.COLLIDER_MESH_NAME).gameObject;
-				MeshCollider meshCollider = colliderObject.GetComponent<MeshCollider>();
-				Mesh unusedColliderMesh = meshCollider != null ? meshCollider.sharedMesh : null;
-				if (meshCollider != null)
+				// A terrain saved without a collider has no collider mesh to remove.
+				if (obj.transform.Find(e2dConstants.COLLIDER_MESH_NAME))
 				{
-					meshCollider.sharedMesh = null;
+					GameObject colliderObject = obj.transform.Find(e2dConstants.COLLIDER_MESH_NAME).gameObject;
+					MeshCollider meshCollider = colliderObject.GetComponent<MeshCollider>();
+					Mesh unusedColliderMesh = meshCollider != null ? meshCollider.sharedMesh : null;
+					if (meshCollider != null)
+					{
+						meshCollider.sharedMesh = null;
+					}
+					if (unusedColliderMesh != null)
+					{
+						DestroyImmediate(unusedColliderMesh);
+					}
+					Destroy(colliderObject);
 				}
-				if (unusedColliderMesh != null)
-				{
-					DestroyImmediate(unusedColliderMesh);
-				}
-				Destroy(colliderObject);
 			}
 		}
 

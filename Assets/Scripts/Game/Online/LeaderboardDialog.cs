@@ -36,6 +36,10 @@ namespace RiseAndSwine.Online
 					m_titleLabel = titleTransform.GetComponentsInChildren<TMP_Text>();
 					WorldText.DisableRichText(m_titleLabel);
 				}
+				else
+				{
+					Debug.LogError("LeaderboardDialog: no Title/Label child", this);
+				}
 			}
 			Transform containerTransform = dialogRoot.transform.Find("ListContainer");
 			m_leaderboardListScroller = containerTransform.GetComponent<VerticalScroller>();
@@ -44,10 +48,18 @@ namespace RiseAndSwine.Online
 			{
 				m_singleRanksGrid = singleRanksGridTransform.GetComponent<GridLayout>();
 			}
+			else
+			{
+				Debug.LogError("LeaderboardDialog: no ListContainer/SingleRankGrid child", this);
+			}
 			Transform gridTransform = dialogRoot.transform.Find("ListContainer/Top50Grid");
 			if (gridTransform != null)
 			{
 				m_top50Grid = gridTransform.GetComponent<GridLayout>();
+			}
+			else
+			{
+				Debug.LogError("LeaderboardDialog: no ListContainer/Top50Grid child", this);
 			}
 			if (m_leaderboardEntries == null)
 			{
@@ -84,6 +96,10 @@ namespace RiseAndSwine.Online
 				if (gridTransform != null)
 				{
 					m_replayGrid = gridTransform.GetComponent<GridLayout>();
+				}
+				else
+				{
+					Debug.LogError("LeaderboardDialog: no PlayerInfoContainer/ReplayGrid child", this);
 				}
 				m_playerInfo = containerTransform.gameObject.AddComponent<LeaderboardPlayerInfo>();
 				for (int replayIndex = 0; replayIndex < 7; replayIndex++)
