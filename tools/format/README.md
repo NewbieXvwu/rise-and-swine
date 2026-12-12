@@ -24,6 +24,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `assembly_split.py` | H4d step S, the assembly split, as one command: the two asmdefs, `link.xml`, every C# literal and Editor eval string that names `Assembly-CSharp`, every asset's `m_EditorClassIdentifier`, the hand-decided follow-ups, the blame entry, the IL proof's allowlist and every check that runs before Unity has compiled the split. See "The assembly split (H4d)". |
 | `snapshot_inputs.py` | Makes, finds and prunes compile-input snapshots, so the tools never need the integration worktree. See "Inputs". |
 | `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass; `--partial-split` and `--member-moves` for H3g; each revision's own C# files are compiled, one the snapshot does not list into the assembly Unity compiles it into, and `--added PATH=ASSEMBLY` asserts which, see "New files"; `--split FROM=TO,...` with `--base-inputs`, `--head-inputs` and `--strings` for the H4d assembly split, `--synthesize-split PLAN` for its dry run; `--drop-attribute TYPE` leaves one attribute type out of both builds, for H3c; with `--player-dag`, the macOS player is also built with each define set a build script adds, such as the replay player's `RS_PLAYER_REPLAY`, unless `--no-player-define-sets`). |
+| `il_accessor_proof.py` | Reads a `compare_il.py` run of an H3 hand commit and compares each changed method body after inlining trivial accessors and applying the hand renames (`renames/*-by-hand*.json`), so what is left is what the commit really changed. See "Renaming members". |
 | `SplitPartial/` | H3g: moves named member declarations of a type, verbatim, into a new `partial` file of the same type, refusing anything that would change the compiled type. `--self-test` (CI runs it). See "Splitting a class into partial files". |
 
 The formatter settings live in `/.editorconfig`. Its sections with
@@ -696,6 +697,20 @@ attribute or any other change is a difference. Each side's assemblies are
 compiled against that side's own builds of the assemblies they reference, so
 a call in one assembly that binds to something else after a rename in
 another shows up too.
+
+A hand commit after the tool output (fields made private behind a property,
+renames the tool refuses) is not IL-identical. Compare it without
+`--member-renames`, list its renames in `renames/<slice>-by-hand.json` (same
+format, never given to `apply`), and read what remains:
+
+```sh
+python3 -I tools/format/compare_il.py --player-dag 200000P --base <parent> --head <hand> --work /tmp/format-il-hand
+python3 -I tools/format/il_accessor_proof.py --work /tmp/format-il-hand --renames tools/format/renames/<slice>-by-hand.json
+```
+
+It prints every method body that still differs once calls to trivial
+accessors read as the field they wrap and the hand renames are applied; a
+field that became an event leaves its `+=`/`-=` sites, which the PR explains.
 
 ### What the reviewer checks
 
