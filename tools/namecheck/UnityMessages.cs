@@ -5,8 +5,10 @@ namespace NameCheck;
 /// Editor, EditorWindow or StateMachineBehaviour, and the
 /// ISerializationCallbackReceiver methods. One list for every tool that needs
 /// it: HiddenMessages (check 25) reports one that hides a base class's
-/// method, and tools/format/RenameMembers (NameGuards, which compiles these
-/// sources) refuses to rename one or to rename a method to one.
+/// method, tools/format/RenameMembers (NameGuards, which compiles these
+/// sources) refuses to rename one or to rename a method to one, and
+/// tools/format/SourceProof (IlMoves) refuses to move one into a helper
+/// without a forwarder.
 /// </summary>
 internal static class UnityMessages
 {

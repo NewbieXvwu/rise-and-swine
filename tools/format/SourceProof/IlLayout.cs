@@ -3,8 +3,8 @@ using Mono.Cecil;
 namespace SourceProof;
 
 // The IL comparison for a change of source layout (H3g): a class split into
-// `partial` files (--partial-split), or members moved to another type
-// (--member-moves, IlMoves).
+// `partial` files (--partial-split). Members moved to another type are
+// compared by IlMoves instead (--member-moves).
 //
 // Splitting a class into partial files changes nothing the runtime executes,
 // but the compiler emits a type's members in the order it reads their
@@ -32,8 +32,7 @@ namespace SourceProof;
 // - decodes both builds' MonoScript tables (Unity's table of each source
 //   file and the types it declares): every base file must list exactly the
 //   same types in the head, and a file only the head has may only list types
-//   the base declares (a partial part of an existing type); with
-//   --member-moves, also the types the moves add. Each type keeps its flags,
+//   the base declares (a partial part of an existing type). Each type keeps its flags,
 //   except that the generator sets 01000000 on a type declared in more than
 //   one file (in the game's Editor build, every other type has 00000000), so
 //   a type the head lists in several files has that bit set in every entry
@@ -45,7 +44,8 @@ internal static class IlLayout
 {
 	internal sealed class State
 	{
-		// Types only the head has (IlMoves), by Cecil full name.
+		// Types only the head has, by Cecil full name (a partial split
+		// normally adds none; the set is kept for the MonoScript check).
 		public HashSet<string> NewTypes { get; } = new(StringComparer.Ordinal);
 
 		public List<(string File, List<(string Flags, string Name)> Types)> MonoScript { get; set; } = new();
@@ -57,29 +57,17 @@ internal static class IlLayout
 		public HashSet<string> UnityObjects { get; set; } = new(StringComparer.Ordinal);
 	}
 
-	public static int Run(string basePath, string headPath, string? dumpDir, List<string> search, bool localNames, List<IlMoves.Move>? moves)
+	public static int Run(string basePath, string headPath, string? dumpDir, List<string> search, bool localNames)
 	{
 		var name = Path.GetFileName(basePath);
 		var problems = new List<string>();
 		var baseState = new State();
 		var headState = new State();
-		IlMoves.Plan? plan = null;
-		if (moves != null)
-		{
-			plan = IlMoves.Prepare(basePath, headPath, search, moves, problems);
-			baseState.NewTypes.UnionWith(plan.NewTypes);
-			headState.NewTypes.UnionWith(plan.NewTypes);
-		}
-		// The base is read twice, for the pairing and for the dump, and moved
-		// the same way each time; the moves' problems are reported once.
-		var pairing = GeneratedNames.Pair(
-			BuildNames(basePath, search, plan == null ? null : module => IlMoves.Apply(module, plan, problems)),
-			GeneratedNames.Build(headPath, search));
+		var pairing = GeneratedNames.Pair(BuildNames(basePath, search), GeneratedNames.Build(headPath, search));
 		problems.AddRange(pairing.Problems);
 		var baseOrder = new List<string>();
 		var headOrder = new List<string>();
-		Action<ModuleDefinition>? transform = plan == null ? null : module => IlMoves.Apply(module, plan, new List<string>());
-		var a = IlProof.Dump(basePath, search, localNames, transform, generatedMap: pairing.Base, problems: problems, order: baseOrder, layout: baseState);
+		var a = IlProof.Dump(basePath, search, localNames, generatedMap: pairing.Base, problems: problems, order: baseOrder, layout: baseState);
 		var b = IlProof.Dump(headPath, search, localNames, generatedMap: pairing.Head, problems: problems, order: headOrder, layout: headState);
 		CompareMonoScript(baseState.MonoScript, headState.MonoScript, baseState.NewTypes, problems, headState.UnityObjects);
 		var place = baseOrder.Zip(headOrder).Select((p, i) => (p.First, p.Second, i)).FirstOrDefault(p => p.First != p.Second);
@@ -106,24 +94,19 @@ internal static class IlLayout
 		var methods = a.Count(l => l.StartsWith("  method ", StringComparison.Ordinal));
 		var instructions = a.Count(l => l.StartsWith("      IL_", StringComparison.Ordinal));
 		var added = headState.MonoScript.Select(f => f.File).Except(baseState.MonoScript.Select(f => f.File)).Count();
-		var detail = plan == null ? "" : $", {plan.Applied} members moved"
-			+ (plan.NewTypes.Count == 0 ? "" : $", new types {string.Join(", ", plan.NewTypeDeclarations)}")
-			+ (plan.AccessChanges.Count == 0 ? "" : $", accessibility changed as mapped: {string.Join(", ", plan.AccessChanges)}");
 		Console.WriteLine($"{name}: identical as a layout change ({methods} methods, {instructions} instructions, {a.Count} dump lines, "
 			+ $"members compared as sets, fields in order, {pairing.Base.Types.Count + pairing.Base.Methods.Count} generated names paired, "
-			+ $"{added} new source files{detail})");
+			+ $"{added} new source files)");
 		return 0;
 	}
 
-	private static (List<GeneratedNames.Entry>, List<GeneratedNames.MethodEntry>) BuildNames(string path, List<string> search,
-		Action<ModuleDefinition>? transform)
+	private static (List<GeneratedNames.Entry>, List<GeneratedNames.MethodEntry>) BuildNames(string path, List<string> search)
 	{
 		using var resolver = new DefaultAssemblyResolver();
 		foreach (var directory in search)
 			resolver.AddSearchDirectory(directory);
 		var parameters = new ReaderParameters { ReadSymbols = false, ReadingMode = ReadingMode.Immediate, AssemblyResolver = resolver };
 		using var assembly = AssemblyDefinition.ReadAssembly(path, parameters);
-		transform?.Invoke(assembly.MainModule);
 		return GeneratedNames.Build(assembly.MainModule);
 	}
 
