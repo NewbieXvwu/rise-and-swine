@@ -1036,6 +1036,7 @@ the bound, a state the mode does not store, a request nothing makes, a request
 only another mode's code makes, a row only a dynamic request covers, malformed
 game and tool rows, empty lists, a missing file, and the recorder's list
 (tooling and not, not literals, outside `Assets/`, empty, missing).
+
 ### 29. Tests that start the game
 
 `TestSessions.cs`: the local Unity check runs each Play Mode test assembly in

@@ -249,6 +249,7 @@ GameStateRecorder.s_callsSetGameState	cache	Whether a method's IL calls LevelMan
 GameStateRecorder.s_opCodes	cache	The IL opcode table, built from System.Reflection.Emit.OpCodes.
 GameStateRecorder.s_projectFolder	cache	The project folder, from Application.dataPath, which does not change between Play sessions.
 GameStateRecorder.s_toolingFiles	const	The fixed list of tooling source files, only enumerated; tools/namecheck reads it from the source.
+
 [Assets/Scripts/Game/TestSupport/LevelPartSampleTestSupport.cs]
 LevelPartSampleTestSupport.s_enableAutoSave	const	A reflection lookup of GameProgress.EnableAutoSave, which does not change while the domain lives.
 LevelPartSampleTestSupport.s_progressData	const	A reflection lookup of GameProgress.m_data, which does not change while the domain lives.
