@@ -459,7 +459,8 @@ internal static class IlMoves
 				&& (plan.Resets.Any(r => r.Old == call.Name) || plan.Helpers.Any(h => h.Statics!.Any(m => m.Kind == "method" && m.Old == call.Name))))
 				problems.Add($"{method} ({side}): delegate to moved static method {call} changes declaring type");
 			if (instruction.OpCode.Code is not (Code.Call or Code.Callvirt)
-				|| call.DeclaringType.FullName is not ("System.Type" or "System.Reflection.TypeInfo" or "System.Reflection.RuntimeReflectionExtensions"))
+				|| call.DeclaringType.FullName is not ("System.Type" or "System.Reflection.TypeInfo" or "System.Reflection.RuntimeReflectionExtensions"
+					or "System.Reflection.IReflect" or "System.Reflection.TypeDelegator"))
 				continue;
 			var enumeration = call.Name is "GetFields" or "GetProperties" or "GetMethods" or "GetEvents" or "GetNestedTypes"
 				or "GetConstructors" or "GetMember" or "GetMembers" or "FindMembers" or "GetDefaultMembers"
@@ -502,16 +503,21 @@ internal static class IlMoves
 			var load = flow.Code[index];
 			if (load.OpCode == OpCodes.Ldtoken && load.Operand is TypeReference token)
 			{
-				if (plan.Helpers.Any(h => h.Type == token.FullName))
-					return true;
+				// typeof(T) names whatever T is at the call, where it can be
+				// the owner: treat it as unknown rather than unrelated.
+				if (token is GenericParameter)
+					return flags.HasFlag(BindingFlags.Static);
 				for (TypeReference? type = token; type != null; type = Mover.TryResolveType(type)?.BaseType)
-					if (type.FullName == plan.Owner)
+					if (type.FullName == plan.Owner || plan.Helpers.Any(h => h.Type == type.FullName))
 						return true;
 				return false;
 			}
+			// A cast to TypeInfo or IReflect, and GetTypeInfo through
+			// IReflectableType, keep the token or Type value underneath.
 			if (load.Operand is MethodReference { DeclaringType.FullName: "System.Type", Name: "GetTypeFromHandle" }
 				or MethodReference { DeclaringType.FullName: "System.Reflection.IntrospectionExtensions", Name: "GetTypeInfo" }
-				|| load.OpCode == OpCodes.Dup)
+				or MethodReference { DeclaringType.FullName: "System.Reflection.IReflectableType", Name: "GetTypeInfo" }
+				|| load.OpCode.Code is Code.Castclass or Code.Isinst or Code.Dup)
 				return Inputs(index);
 			if (Mover.Slot(load) is ('l', var local))
 			{

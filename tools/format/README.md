@@ -1568,18 +1568,22 @@ on an unmoved symbol with a different name, or rename a colliding parameter.
 
 A moved method or accessor must not call `MethodBase.GetCurrentMethod`.
 In every compared method, including clients, member lookups and enumerations
-on `Type`, `TypeInfo` and `RuntimeReflectionExtensions` must use constant
-`BindingFlags` without `IgnoreCase` when the overload takes flags.
+on `Type`, `TypeInfo`, `IReflect`, `TypeDelegator` and
+`RuntimeReflectionExtensions` must use constant `BindingFlags` without
+`IgnoreCase` when the overload takes flags.
 For enumeration (including `GetMember`, `FindMembers`, `GetDefaultMembers`,
 `Declared*` and plural `GetRuntime*` calls), the proof traces the receiver.
 The trace is one hop within the same method: a type token, a local's last
-assignment, `GetTypeFromHandle`, `GetTypeInfo`, `Object.GetType()` or a
-`Type`-typed result the flow can name (such as an array element). It does not
-follow `Type.GetType`, `Assembly.GetType`, `UnderlyingSystemType`, a
-`Type`-typed field, a `Type`-typed local from another method, a `Type`
+assignment, `GetTypeFromHandle`, `GetTypeInfo`, a cast to `TypeInfo` or
+`IReflect` (`castclass`/`isinst`), `Object.GetType()` or a `Type`-typed result
+the flow can name (such as an array element). It does not follow
+`Type.GetType`, `Assembly.GetType`, `UnderlyingSystemType`, a `Type`-typed
+parameter or field, a `Type`-typed local from another method, a `Type`
 returned by another method or property (`AsType()`), or a method-group
 delegate; review those by hand with the paragraph below.
-It refuses a type token for the owner, a derived type or a move target.
+It refuses a type token for the owner, a type derived from the owner, a move
+target or a type derived from a target. A type parameter (`typeof(T)`) is
+treated as unknown, so static enumeration through it is refused.
 For other runtime receivers it refuses static enumeration when the flags
 include `FlattenHierarchy` or the receiver's static type is the owner, a base
 class (including `object`) or an interface the owner implements. Overloads
