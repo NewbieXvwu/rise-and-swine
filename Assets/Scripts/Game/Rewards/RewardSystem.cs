@@ -9,6 +9,11 @@ namespace RiseAndSwine.Rewards
 {
 	public class RewardSystem : Singleton<RewardSystem>
 	{
+		// The daily reward runs for thirty days, and the cheat cycles four
+		// timer modes.
+		private const int RewardDays = 30;
+		private const int TimerModeCount = 4;
+
 		public List<DailyRewardBundle> Rewards
 		{
 			get
@@ -29,7 +34,7 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return 30;
+				return RewardDays;
 			}
 		}
 
@@ -142,7 +147,7 @@ namespace RiseAndSwine.Rewards
 		{
 			if (Singleton<BuildCustomizationLoader>.Instance.CheatsEnabled)
 			{
-				if (CurrentRewardStatus.TimerMode < 4)
+				if (CurrentRewardStatus.TimerMode < TimerModeCount)
 				{
 					CurrentRewardStatus.TimerMode = CurrentRewardStatus.TimerMode + 1;
 				}

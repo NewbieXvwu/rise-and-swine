@@ -41,7 +41,7 @@ namespace RiseAndSwine.AnimationTests
 					animation.AddClip(original, clipName);
 					animation.clip = original;
 					animation.Play();
-					new GameObject("SpriteDatabase").AddComponent(System.Type.GetType("RiseAndSwine.Ui.RuntimeSpriteDatabase, Assembly-CSharp", throwOnError: true));
+					GameObject database = NewSpriteDatabase();
 				parent.SetActive(true);
 					foreach (float time in new[] { 0.25f, 0.5f, 0.75f })
 					{
@@ -61,6 +61,7 @@ namespace RiseAndSwine.AnimationTests
 					Object.DestroyImmediate(converted);
 					Object.DestroyImmediate(legacy);
 					Object.DestroyImmediate(parent);
+					Object.DestroyImmediate(database);
 					yield return null;
 				}
 			}
@@ -198,15 +199,17 @@ namespace RiseAndSwine.AnimationTests
 		[UnityTest]
 		public IEnumerator ToolboxReopensOnThePlaybackStopFrame()
 		{
-			InitializeGameProgress();
+			string settingsPath = System.IO.Path.GetTempFileName();
+			object previousProgress = UseNewProgress(settingsPath);
 			Time.captureDeltaTime = 0.02f;
 			System.Type toolboxType = System.Type.GetType("RiseAndSwine.Construction.ToolboxButton, Assembly-CSharp", throwOnError: true);
 			var parent = new GameObject("On");
 			parent.SetActive(false);
 			GameObject instance = Instantiate("Assets/Prefab/InGameBuildMenu.prefab", parent.transform, "ToolBoxButton", out AnimationPlayback playback, keep: toolboxType);
+			GameObject database = null;
 			try
 			{
-				new GameObject("SpriteDatabase").AddComponent(System.Type.GetType("RiseAndSwine.Ui.RuntimeSpriteDatabase, Assembly-CSharp", throwOnError: true));
+				database = NewSpriteDatabase();
 				parent.SetActive(true);
 				Component toolbox = instance.GetComponentInChildren(toolboxType, true);
 				Assert.IsNotNull(toolbox, "ToolboxButton");
@@ -242,15 +245,40 @@ namespace RiseAndSwine.AnimationTests
 				Time.captureDeltaTime = 0f;
 				Object.DestroyImmediate(instance);
 				Object.DestroyImmediate(parent);
+				if (database != null)
+				{
+					Object.DestroyImmediate(database);
+				}
+				SetProgress(previousProgress);
+				System.IO.File.Delete(settingsPath);
 			}
 		}
 
-		private static void InitializeGameProgress()
+		// The tests of this assembly share one Play session: a sprite database
+		// (DontDestroyOnLoad in its Awake) or progress left behind would be found
+		// by the tests that sort after these ones, so each test removes its own.
+		private static GameObject NewSpriteDatabase()
+		{
+			var database = new GameObject("SpriteDatabase");
+			database.AddComponent(System.Type.GetType("RiseAndSwine.Ui.RuntimeSpriteDatabase, Assembly-CSharp", throwOnError: true));
+			return database;
+		}
+
+		// Points GameProgress at the progress of a new settings file, and
+		// returns the data it held before.
+		private static object UseNewProgress(string settingsPath)
 		{
 			System.Type settingsType = System.Type.GetType("RiseAndSwine.Saves.SettingsData, Assembly-CSharp", throwOnError: true);
-			object data = System.Activator.CreateInstance(settingsType, System.IO.Path.GetTempFileName(), false, string.Empty);
+			return SetProgress(System.Activator.CreateInstance(settingsType, settingsPath, false, string.Empty));
+		}
+
+		private static object SetProgress(object data)
+		{
 			System.Type progressType = System.Type.GetType("RiseAndSwine.Saves.GameProgress, Assembly-CSharp", throwOnError: true);
-			progressType.GetField("m_data", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).SetValue(null, data);
+			System.Reflection.FieldInfo field = progressType.GetField("m_data", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+			object previous = field.GetValue(null);
+			field.SetValue(null, data);
+			return previous;
 		}
 
 		private static GameObject Instantiate(string asset, Transform parent, string clipName, out AnimationPlayback playback, bool legacy = false, System.Type keep = null)
@@ -349,5 +377,6 @@ namespace RiseAndSwine.AnimationTests
 			}
 		}
 	}
+	#endif
+
 }
-#endif

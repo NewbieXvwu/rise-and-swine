@@ -75,6 +75,7 @@ H3 把名字改成了统一风格，H3f 把文件放进了目录和 namespace，
 | H3g-1 `refactor/singleton-instance-spelling` | `Singleton<T>.Instance`、`Singleton<T>.IsInstantiated()` 改成 `T.…`（1,173 + 91 处中满足上面两个条件的）；namecheck 加一条规则：类型实参是具体类型、经 `Singleton<T>` 写法访问、而 `T.Instance` 绑定到同一成员的，报错 | H3g-T 不需要；全仓机械改写，单独跑 |
 | H3g-2 `refactor/scene-objects` | `SceneObjects`、`GameData.Current`；766 处属性调用改写，2 处直接读字段改成读新字段，`PartSampleTestSupport` 的 2 处反射改成新名字；`ResetStatics` 拆到两个新类型各自的重置方法（[静态状态](../../implemented/architecture/2026-12-07-static-state-without-domain-reload.md)要求每个类型自己重置）；全仓搜旧成员名的字符串（namecheck 的 `ReflectionSites` 和文本搜索）必须为 0；`wpf` 风格基线里的 `property-name` 随之清掉 | H3g-T；全仓机械改写，单独跑 |
 | H3g-3a/b/c `Contraption` P | 主文件留字段、自动属性、嵌套类型和生命周期（`Awake`、`StartContraption`、`StopContraption`、`Update`、`Clone`）。3a：`Contraption.Parts.cs`（计数、查找、零件状态查询，约 `:167-587`，421 行；其中 `:586` 的自动属性 `GameplayRandom` 留在主文件）和 `Contraption.Boosts.cs`（胶水、涡轮、磁铁、夜视的属性和方法，约 160 行）；3b：`Contraption.Power.cs`（激活、动力、引擎、齿轮箱，约 `:870-1154`，285 行）和 `Contraption.Connections.cs`（连通分量、绳子、关节表，约 `:1155-1477`、`:2197-2272`，399 行）；3c：`Contraption.Grid.cs`（网格编辑、自动对齐、翻转、校验，约 `:1478-1942`、`:2110-2196`，552 行）。行号以开工时重列的清单为准 | H3g-T |
+| H3g-ConstructionUI P | `ConstructionUI.Dragging.cs`（选中和拖动零件、删除修饰键、定制零件列表的回调，其中 `HandleDragging` 一个方法约 220 行）、`ConstructionUI.Grid.cs`（把零件放进网格格子、清掉碰撞的零件、格子坐标换算、移动整个装置的四个按钮）；主文件留字段、属性、生命周期、零件描述与解锁、HUD 定位、UI 事件、道具开关和音效。叠在 #415（I2-5f，含 #384）上：这两个 PR 在这个文件里只把零件枚举换成资源 ID | H3g-T |
 | H3g-5 `LevelManager` P | 主文件留 97 个字段、自动属性（如 `GameModeIndex`，`LevelManager.cs:35`）和生命周期；`LevelManager.Properties.cs`（其余有方法体的属性）、`LevelManager.Building.cs`（网格、建造区、零件计数）、`LevelManager.AutoBuild.cs`、`LevelManager.Desserts.cs`、`LevelManager.Preview.cs`（`Update` 分派出去的各状态更新；`Update` 本身留在主文件，H4 已定下指针事件和模式更新排最后） | H3g-T |
 | H3g-CakeRaceMenu P | `CakeRaceMenu.Weeks.cs`（赛季周、每周赛道、剩余天数）、`CakeRaceMenu.Rewards.cs`（奖杯、本地胜场、赛季结算与奖励）；第二片 `CakeRaceMenu.Race.cs`（开赛和回放一组：`StartRace`、`FindOpponent`、`OnReplayFetched`、`LoadOfflineReplay`、`LoadDefaultReplay`、`LoadCakeRaceLevel` 等，分开做以免一个 PR 超过约 1,500 行改动）；主文件留字段、静态开关、生命周期、联网与界面 | H3g-T |
 | H3g-6 `BasePart` P | 主文件留字段、自动属性、嵌套类型（`PartType`、`PartTier`、`JointType` 等枚举，`BasePart.cs:1070` 起）、Unity 消息和虚方法；`BasePart.Connections.cs`（方向、旋转、连接判断）、`BasePart.Effects.cs`（碰撞音效、碎裂效果、闪光）。`BasePart` 不做 X：它有 29 个直接子类，除 `Empty` 外都重写了虚方法，这个虚方法面就是 Harmony 和子类的约定 | H3g-T |
@@ -82,8 +83,25 @@ H3 把名字改成了统一风格，H3f 把文件放进了目录和 namespace，
 | 之后（按需） | `ConstructionUI`、`PartListing`、`WorkshopMenu`、`CakeRaceMenu`、`LevelComplete`、`GameManager` 的 P 切片。都是界面或流程代码，P 的 IL 证明足够，可交给其他代理 | H3g-T |
 | H3g-LootWheel P | `LootWheel.Rewards.cs`（选奖、发奖、奖励动画、统计事件）、`LootWheel.Display.cs`（奖励图、价格、星星、勾、排序层）；主文件留字段、嵌套类型 `WheelSlot`/`WheelSlotType`、生命周期和转盘流程（`Initialize`、`Spin`、`OnSpinEnd`、`CalculateSpinPrice`）。纯界面代码，当时没有开着的 PR 改它，计划里其他类都被占着 | H3g-T |
 | H3g-IngameCamera P | `IngameCamera.Input.cs`（输入、平移、缩放意图、按键）、`IngameCamera.Position.cs`（各模式的相机位置、自动缩放、跟随、预览、边界）；主文件留字段、嵌套类型、生命周期和预览过渡。它在相机渲染路径上，但 P 切片的 IL 与拆分前相同（只差成员顺序），渲染结果不可能变，所以不做截图对比；截图留给会改 IL 的 X 切片 | H3g-T |
+| H3g-GuiManager P | `GuiManager.Input.cs`（指针、鼠标、触摸、双击、焦点与抓取）、`GuiManager.Layers.cs`（HUD 层、相机 Z、窗口尺寸、全屏）；主文件留字段、嵌套类型 `Pointer`/`FocusData`、静态的指针查询、生命周期和 `RayCast` 一组（它前面有 `#if UNITY_EDITOR` 分支，`SplitPartial` 不搬带预处理指令的成员）。当时没有开着的 PR 改它；更大的 `LevelLoader` 空着但没选：I3 删掉二进制关卡路径时它会大改，先拆没有意义 | H3g-T |
+| H3g-LevelComplete P | `LevelComplete.Stars.cs`（星星与动画：星效、星空面板、背景与控制面板滑入、孤猪、三星印章、镜头抖动、经验粒子、甜点按钮和 `Play`/`PlayLoop` 助手）、`LevelComplete.Rewards.cs`（奖励与解锁：竞速零件、奖励展示、首次通关、下一关按钮、各解锁动画和 `ResumeAnimations`）；主文件留字段、嵌套枚举 `CoinsCollected`/`NextButtonState`、自动属性、生命周期、按键与 `OpenObjectiveTutorial`、`Load*` 入口和统计桩。`LoadRaceLevel` 一段归 I3 删二进制关卡路径（#532）去改，所以 `Load*` 都留在主文件 | H3g-T |
 
 谁来做：H3g-T、H3g-1、H3g-2 和全部 X 切片由 Claude 做或批准，跨提供方审查（G2 改的是全局访问，X 改的是物理路径上的 IL）；P 切片是可证明的机械移动，其他代理可以接。
+
+### H3g-1 运行手册
+
+工具已备好、尚未应用：改写器 `tools/format/SingletonSpelling`（判定规则是 `tools/namecheck/SingletonSpelling.cs`，改写器和 namecheck 链接同一个文件，判定条件相同；两边绑定的输入不同（改写器用 Editor 的引用和定义，namecheck 用引擎桩、看全部 `#if` 分支），演练里结论逐处一致），namecheck 规则 `SingletonSpellingChecks`（第 31 项，`Enforced = false`，`--singleton-spelling-report` 随时可看清单）。
+
+在 `main` `0f5f860b` 上的演练：改写 1,343 处（`Instance` 1,253，`IsInstantiated()` 90），227 个文件，都在 `Assets/Scripts/Game`（1,298）和 `Assets/Scripts/Desktop`（45）；保留 2 处，都在 `ScreenshotCapture.cs:2420`，那里 `DailyChallenge` 绑定到同名方法；Editor 定义下没有落在未激活 `#if` 分支里的写法；`tools/retail-*` 两个探针不归 Unity 编译，不动。namecheck 规则在全部 `#if` 变体上给出同样的 1,343 处和 2 处保留，改写后为 0。`compare_il.py --player-dag 200000P` 不加任何规范化，36 个程序集在 Editor、macOS IL2CPP、iOS IL2CPP 三种配置下全部相同。按文件试合并，当时 18 个开着的 PR 会多出冲突，大户是 H3e-4 的键迁移（#390、#385 各 19 个文件，#381、#371）和 I2 的调用点迁移（#398、#396、#384、#378、#372），其次是 H2 局部变量（#397、#394、#324）和按钮动作（#389、#382、#370）。
+
+执行步骤：
+1. 等开着的源码 PR 尽量合完，宣布暂停其他源码工作（全仓机械改写，CLAUDE.md 的规定）。
+2. 从最新 `main` 开 `refactor/singleton-instance-spelling`；确认有该提交的编译输入快照（`snapshot_inputs.py find`），没有就先 `refresh`。
+3. `first_party_files.py` 列文件，跑改写器（先不带 `--write` 看保留清单和未激活分支提醒，有新的保留理由或未激活分支里的写法就先查清），再带 `--write` 跑；提交，这个提交只含改写。
+4. `compare_il.py --player-dag 200000P --base <父提交> --head <改写提交>`：必须 0 个程序集不同，不加 `--generated-names` 之类的规范化。
+5. 第二个提交把 `SingletonSpellingChecks.Enforced` 改成 `true`（自测显式传开关，不用改），`--singleton-spelling-report` 应为 0 处待改写；`tools/check.py` 通过。
+6. 合并后，在后续提交里把改写提交的哈希写进 `.git-blame-ignore-revs`。
+7. 其他分支合入 `main` 时遇到冲突，分步合并：先合改写提交的父提交（照常解决普通冲突），再 `git merge -X ours <改写提交>`（冲突块留分支的写法，其余块取改写），然后对分支改过的文件重跑改写器，最后合入 `main` 的其余部分。不能在合入已有后续提交的 `main` 时整文件取分支版本，那会丢掉后续提交对这些文件的改动。改写器只改长写法，对已改写的树重跑不产生改动。分支增删了 C# 文件时，改写器找到的快照不列这些文件，会拒绝或跳过，改为按 `--singleton-spelling-report` 的清单手改（规则打开后 namecheck 会拒绝遗漏）。
 
 ### 不在范围内
 

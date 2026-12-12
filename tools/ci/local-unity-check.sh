@@ -1162,6 +1162,12 @@ smoke_test() {
     unity_read 120 command console get --since "$cursor" --level error "${target[@]}" --format json || fail "Could not read the console"
     errors="$unity_output"
     unity_within 120 command editor.playmode stop "${target[@]}" >/dev/null
+    # Leave no game scene open: pressing Play in the Editor would boot the game
+    # from it, on the everyday save. The test runs do not depend on this (the
+    # test framework enters Play mode from a new empty scene of its own, which
+    # holds its test controller), but whoever uses the Editor next might.
+    editor_eval 'UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene, UnityEditor.SceneManagement.NewSceneMode.Single); return "ok";' >/dev/null ||
+        fail "Could not close the smoke test's scene"
     count="$(jq '.entries | length' <<<"$errors")"
     [[ "$level" == Building ]] || fail "Level 1-1 did not reach the construction screen (LevelManager: $level)"
     if [[ "$count" -gt 0 ]]; then

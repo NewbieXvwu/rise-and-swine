@@ -15,8 +15,8 @@ namespace RiseAndSwine.Tests.Parts
 	/// <summary>
 	/// The part registry (PartRegistry, resource IDs note I2-4) registers the
 	/// prefabs of GameData.m_parts in order under the frozen table's IDs, the
-	/// lookups by ID, and the old lookups by part type that now forward to
-	/// them, find what the old scans found, and the registry is built once,
+	/// lookups by ID, given a part type's ID, find what the old scans by part
+	/// type found, and the registry is built once,
 	/// lazily with an error when nothing built it, and again for other data.
 	/// The game code is in the predefined Assembly-CSharp, which an asmdef
 	/// test cannot reference, so the checks are called through reflection
@@ -80,7 +80,8 @@ namespace RiseAndSwine.Tests.Parts
 			PartRegistryTests.Check(s_support.GetMethod("CheckLookups"), PartRegistryTests.GameData(), secretPumpkin);
 		}
 
-		// MAX has no ID: each lookup logs that once and finds what the scan found.
+		// MAX has no ID: the table logs that, and each lookup with None finds
+		// what the scan found with MAX.
 		[Test]
 		public void MaxLogsAndFindsWhatTheScansFound()
 		{
@@ -105,17 +106,15 @@ namespace RiseAndSwine.Tests.Parts
 		}
 
 		// Build leaves out, with an error each, an empty entry, an entry
-		// without a part, a part type without an ID (Unknown, and MAX, which
-		// the table also reports) and a repeated ID, whose first prefab wins;
-		// without data it logs and throws.
+		// without a part, a part without an ID and a repeated ID, whose first
+		// prefab wins; a part with an ID the table does not have (a mod's)
+		// registers; without data it logs and throws.
 		[Test]
 		public void BuildSkipsBadEntriesAndKeepsTheFirstOfAnId()
 		{
 			LogAssert.Expect(LogType.Error, "PartRegistry: GameData.m_parts has an entry without a part.");
 			LogAssert.Expect(LogType.Error, "PartRegistry: GameData.m_parts has an entry without a part.");
-			LogAssert.Expect(LogType.Error, "PartRegistry: PartRegistryUnknown has the part type Unknown, which has no resource ID.");
-			LogAssert.Expect(LogType.Error, "LegacyPartIds: 49 is not a part integer.");
-			LogAssert.Expect(LogType.Error, "PartRegistry: PartRegistryMax has the part type MAX, which has no resource ID.");
+			LogAssert.Expect(LogType.Error, "PartRegistry: PartRegistryUnknown has no resource ID.");
 			LogAssert.Expect(LogType.Error, new Regex("^PartRegistry: PartRegistryDuplicate and .+ are both 'rs:balloon'; lookups find .+\\.$"));
 			LogAssert.Expect(LogType.Error, "PartRegistry: there is no GameData to build the parts from.");
 			PartRegistryTests.Check(s_support.GetMethod("CheckBuildSkips"), PartRegistryTests.GameData());

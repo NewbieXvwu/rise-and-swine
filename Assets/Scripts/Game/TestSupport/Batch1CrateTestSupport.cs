@@ -114,12 +114,7 @@ namespace RiseAndSwine.TestSupport
 				s_runner = null;
 			}
 			GameTime.Pause(false);
-			var autoSave = typeof(GameProgress).GetProperty("EnableAutoSave", BindingFlags.Static | BindingFlags.NonPublic);
-			if (autoSave != null)
-			{
-				autoSave.SetValue(null, false);
-			}
-			WPFPrefs.TestProfilePath = s_previousProfile;
+			TestProfile.Leave(s_previousProfile);
 			HatchManager.SkipOnlineLoginForTests = s_previousSkipLogin;
 			AudioOutput.SilentMode = s_previousSilentMode;
 			EditorUtility.audioMasterMute = s_previousMute;

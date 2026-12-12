@@ -45,13 +45,13 @@ internal static class SaveNameTables
 	private static readonly string[] PartSaveNameParameters =
 	[
 		"RiseAndSwine.Modding.ResourceId",
-		"RiseAndSwine.Parts.BasePart.PartType",
+		"RiseAndSwine.Parts.LegacyPartType",
 	];
 
 	/// <summary>
 	/// Whether a method is one of the two LegacyPartIds.SaveName methods,
 	/// matched by their whole signature, whose result is a part's save name:
-	/// the BasePart.PartType member name the part keys use. Another overload
+	/// the LegacyPartType member name the part keys use. Another overload
 	/// of the same name is neither a save name nor allowed to make one.
 	/// </summary>
 	public static bool IsPartSaveName(IMethodSymbol method) =>

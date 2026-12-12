@@ -380,7 +380,7 @@ namespace RiseAndSwine.TestSupport
 				left.Add($"{entries} entries and {owned} owned entries of the probe event");
 			}
 			HandlerField().SetValue(null, null);
-			OwnedCountField().SetValue(null, 0);
+			OwnedCountField<ProbeEvent>().SetValue(null, 0);
 			OwnedEventOwner[] owners = Object.FindObjectsByType<OwnedEventOwner>(FindObjectsInactive.Include);
 			if (owners.Length != 0)
 			{
@@ -491,26 +491,32 @@ namespace RiseAndSwine.TestSupport
 		// EventManager's count of the probe event's owned entries.
 		private static int OwnedEntries()
 		{
-			return (int)OwnedCountField().GetValue(null);
+			return OwnedEntries<ProbeEvent>();
+		}
+
+		// EventManager's count of an event's owned entries.
+		internal static int OwnedEntries<T>() where T : EventManager.Event
+		{
+			return (int)OwnedCountField<T>().GetValue(null);
 		}
 
 		private static FieldInfo HandlerField()
 		{
-			return ProbeManager().GetField("handler", BindingFlags.Public | BindingFlags.Static)
+			return Manager<ProbeEvent>().GetField("handler", BindingFlags.Public | BindingFlags.Static)
 				?? throw new InvalidOperationException("EventManager.EventTypeManager<T>.handler not found");
 		}
 
-		private static FieldInfo OwnedCountField()
+		private static FieldInfo OwnedCountField<T>() where T : EventManager.Event
 		{
-			return ProbeManager().GetField("OwnedCount", BindingFlags.Public | BindingFlags.Static)
+			return Manager<T>().GetField("OwnedCount", BindingFlags.Public | BindingFlags.Static)
 				?? throw new InvalidOperationException("EventManager.EventTypeManager<T>.OwnedCount not found");
 		}
 
-		private static Type ProbeManager()
+		private static Type Manager<T>() where T : EventManager.Event
 		{
 			Type manager = typeof(EventManager).GetNestedType("EventTypeManager`1", BindingFlags.NonPublic)
 				?? throw new InvalidOperationException("EventManager.EventTypeManager<T> not found");
-			return manager.MakeGenericType(typeof(ProbeEvent));
+			return manager.MakeGenericType(typeof(T));
 		}
 	}
 }

@@ -341,14 +341,14 @@ namespace RiseAndSwine.CakeRace
 						levelManager.ConstructionUI.SetEnabled(true, true);
 					}
 					ResetCakes();
-					if (GameProgress.GetString(ProgressKeys.ReplayLevel, string.Empty, GameProgress.Location.Local, null) == SceneManager.GetActiveScene().name && LightManager.enabledLightPositions != null && LightManager.enabledLightPositions.Count > 0)
+					if (GameProgress.GetString(ProgressKeys.ReplayLevel, string.Empty, GameProgress.Location.Local, null) == SceneManager.GetActiveScene().name && LightManager.EnabledLightPositions != null && LightManager.EnabledLightPositions.Count > 0)
 					{
 						PointLightSource[] pointLights = UnityEngine.Object.FindObjectsByType<PointLightSource>();
 						for (int i = 0; i < pointLights.Length; i++)
 						{
-							if (LightManager.enabledLightPositions.Contains(pointLights[i].transform.position))
+							if (LightManager.EnabledLightPositions.Contains(pointLights[i].transform.position))
 							{
-								pointLights[i].isEnabled = true;
+								pointLights[i].IsEnabled = true;
 							}
 						}
 						GameProgress.SetString(ProgressKeys.ReplayLevel, string.Empty, GameProgress.Location.Local);

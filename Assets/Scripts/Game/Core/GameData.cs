@@ -27,11 +27,6 @@ namespace RiseAndSwine.Core
 
 		public IReadOnlyList<LevelDefinition> Levels => m_levels;
 
-		public GameObject GetPart(BasePart.PartType type)
-		{
-			return GetPart(LegacyPartIds.ToId(type));
-		}
-
 		/// <summary>
 		/// The prefab of the part <paramref name="id" />, or null when no
 		/// prefab has it (Basket and JetEngine have none). The parts are
@@ -41,11 +36,6 @@ namespace RiseAndSwine.Core
 		public GameObject GetPart(ResourceId id)
 		{
 			return PartRegistry.For(this).TryGet(id, out PartDefinition part) ? part.Prefab : null;
-		}
-
-		public CustomPartInfo GetCustomPart(BasePart.PartType type)
-		{
-			return GetCustomPart(LegacyPartIds.ToId(type));
 		}
 
 		/// <summary>
@@ -65,11 +55,6 @@ namespace RiseAndSwine.Core
 				}
 			}
 			return null;
-		}
-
-		public int GetCustomPartIndex(BasePart.PartType type, string partName)
-		{
-			return GetCustomPartIndex(LegacyPartIds.ToId(type), partName);
 		}
 
 		/// <summary>
@@ -93,11 +78,6 @@ namespace RiseAndSwine.Core
 				}
 			}
 			return -1;
-		}
-
-		public BasePart GetCustomPart(BasePart.PartType type, int customIndex)
-		{
-			return GetCustomPart(LegacyPartIds.ToId(type), customIndex);
 		}
 
 		/// <summary>
@@ -161,12 +141,12 @@ namespace RiseAndSwine.Core
 					string text3 = array3[0].Trim();
 					if (text3 != string.Empty)
 					{
-						BasePart.PartType partType = PartNameToType(text3);
-						if (partType != BasePart.PartType.Unknown)
+						ResourceId partId = PartNameToId(text3);
+						if (partId != ResourceId.None)
 						{
 							float fun = float.Parse(array3[1], CultureInfo.InvariantCulture);
 							float fear = float.Parse(array3[2], CultureInfo.InvariantCulture);
-							m_partReactions[LegacyPartIds.ToId(partType)] = new PartReaction(fun, fear);
+							m_partReactions[partId] = new PartReaction(fun, fear);
 						}
 					}
 				}
@@ -174,15 +154,19 @@ namespace RiseAndSwine.Core
 			}
 		}
 
-		private BasePart.PartType PartNameToType(string name)
+		// The first prefab whose part has this member name (PartReactions.bytes
+		// names parts as the part enum did), or None. A part outside the frozen
+		// table (a mod's) has no such name, so it is passed over without the
+		// error SaveName would log for it.
+		private ResourceId PartNameToId(string name)
 		{
-			BasePart.PartType result = BasePart.PartType.Unknown;
+			ResourceId result = ResourceId.None;
 			foreach (GameObject gameObject in m_parts)
 			{
-				BasePart.PartType partType = gameObject.GetComponent<BasePart>().m_partType;
-				if (partType.ToString() == name)
+				ResourceId partId = gameObject.GetComponent<BasePart>().Id;
+				if (LegacyPartIds.TryToLegacy(partId, out _) && LegacyPartIds.SaveName(partId).ToString() == name)
 				{
-					result = partType;
+					result = partId;
 					break;
 				}
 			}

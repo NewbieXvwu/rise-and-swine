@@ -193,9 +193,23 @@ internal static class Program
 					StaticStateChecks.Run(root, staticProblems, lists: lists.Count > 0 ? lists : null);
 					staticProblems.ForEach(Console.WriteLine);
 					return staticProblems.Count == 0 ? 0 : 1;
+				case "--singleton-spelling-report":
+					// Prints every Singleton<T>.Instance and .IsInstantiated()
+					// site with its verdict, whether or not the rule is on
+					// (SingletonSpellingChecks, H3g-1).
+					var spellingProblems = new List<string>();
+					var spellingSites = SingletonSpellingChecks.Sites(root, spellingProblems);
+					foreach (var (file, site) in spellingSites.OrderBy(s => s.File, StringComparer.Ordinal).ThenBy(s => s.Site.Line))
+					{
+						Console.WriteLine($"{file}:{site.Line}\t{(site.Reason == null ? "short form: " + site.Shorter : "kept: " + site.Reason)}\t{site.Written}");
+					}
+					Console.WriteLine($"{spellingSites.Count(s => s.Site.Reason == null)} sites the rule rejects once it is on, {spellingSites.Count(s => s.Site.Reason != null)} kept"
+						+ $" ({(SingletonSpellingChecks.Enforced ? "on" : "off")}).");
+					spellingProblems.ForEach(Console.Error.WriteLine);
+					return spellingProblems.Count == 0 ? 0 : 1;
 				case "--help":
 				case "-h":
-					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test [--self-test-workers <n>] [--self-test-timeout <minutes>] [--self-test-part <i>/<n> --self-test-report <file>]] [--self-test-combine <report>...] [--update-snapshots] [--level-init-report] [--save-key-sites] [--static-state-report] [--static-state [<list>...]] [--former-names] [--write-events-doc] [--write-game-states-doc] [--write-style-baseline] [--style-base <ref>]");
+					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test [--self-test-workers <n>] [--self-test-timeout <minutes>] [--self-test-part <i>/<n> --self-test-report <file>]] [--self-test-combine <report>...] [--update-snapshots] [--level-init-report] [--save-key-sites] [--static-state-report] [--static-state [<list>...]] [--singleton-spelling-report] [--former-names] [--write-events-doc] [--write-game-states-doc] [--write-style-baseline] [--style-base <ref>]");
 					return 0;
 				default:
 					Console.Error.WriteLine($"namecheck: unknown argument: {args[i]}");
@@ -339,7 +353,10 @@ internal static class Program
 		PlayerBuildDefines.Run(root, config, problems, updateSnapshots);
 		ModdingApiChecks.Run(root, baseRef, updateSnapshots, problems);
 		StaticStateChecks.Run(root, problems);
+		TestProfileChecks.Run(root, problems);
 		HiddenMessages.Run(root, problems);
+		TestSessions.Run(root, problems);
+		SingletonSpellingChecks.Run(root, problems);
 		return problems;
 	}
 

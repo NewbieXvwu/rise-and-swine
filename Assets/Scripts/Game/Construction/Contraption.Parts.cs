@@ -64,11 +64,6 @@ namespace RiseAndSwine.Construction
 			m_cameraTarget = target;
 		}
 
-		public void SetBroken()
-		{
-			m_broken = true;
-		}
-
 		public void ChangeOneShotPartAmount(ResourceId partId, BasePart.Direction direction, int change)
 		{
 			int[] countsByDirection;
@@ -82,13 +77,6 @@ namespace RiseAndSwine.Construction
 				countsByDirection[(int)direction] = change;
 				m_oneShotPartAmount[partId] = countsByDirection;
 			}
-		}
-
-		private static byte[] GetBytesFromString(string str)
-		{
-			byte[] utf16Bytes = new byte[str.Length * 2];
-			Buffer.BlockCopy(str.ToCharArray(), 0, utf16Bytes, 0, utf16Bytes.Length);
-			return utf16Bytes;
 		}
 
 		public void ChangePoweredPartAmount(ResourceId partId, BasePart.Direction direction, int change)
@@ -271,11 +259,6 @@ namespace RiseAndSwine.Construction
 		public void AddRuntimePart(BasePart part)
 		{
 			m_parts.Add(part);
-		}
-
-		public int NumOfIntegralParts()
-		{
-			return m_integralParts.Count;
 		}
 
 		public int DynamicPartCount()

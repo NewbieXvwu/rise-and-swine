@@ -11,7 +11,7 @@ using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace RiseAndSwine.Ui
 {
-	public class GuiManager : Singleton<GuiManager>
+	public partial class GuiManager : Singleton<GuiManager>
 	{
 		// Pointers tracked at once (mouse or touches).
 		private const int MaxPointers = 4;
@@ -107,35 +107,6 @@ namespace RiseAndSwine.Ui
 			return Singleton<GuiManager>.instance.m_pointers[index];
 		}
 
-		// Called for every pointer every frame (RayCast); cache the tag lookup and
-		// redo it when the camera goes away or a new scene was loaded.
-		public Camera FindCamera()
-		{
-			if (m_hudCamera != null && m_hudCameraScene == GuiManager.s_sceneLoadCount && m_hudCamera.isActiveAndEnabled)
-			{
-				return m_hudCamera;
-			}
-			m_hudCamera = null;
-			m_hudCameraScene = GuiManager.s_sceneLoadCount;
-			GameObject cameraObject = GameObject.FindGameObjectWithTag("HUDCamera");
-			if (cameraObject)
-			{
-				m_hudCamera = cameraObject.GetComponent<Camera>();
-			}
-			return m_hudCamera;
-		}
-
-		// Camera.main (cached by Unity) or, in scenes without one, the HUD camera.
-		public static Camera MainOrHudCamera()
-		{
-			Camera mainCamera = Camera.main;
-			if (mainCamera != null)
-			{
-				return mainCamera;
-			}
-			return (!(Singleton<GuiManager>.instance != null)) ? null : Singleton<GuiManager>.instance.FindCamera();
-		}
-
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 		private static void RegisterSceneCounter()
 		{
@@ -147,33 +118,6 @@ namespace RiseAndSwine.Ui
 		private static void CountSceneLoad(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
 		{
 			GuiManager.s_sceneLoadCount++;
-		}
-
-		public void GrabPointer(object obj)
-		{
-			GuiManager.pointerGrabCount++;
-			m_pointerGrabList.Add(obj);
-		}
-
-		public void ReleasePointer(object obj)
-		{
-			GuiManager.pointerGrabCount--;
-			m_pointerGrabList.Remove(obj);
-		}
-
-		public void ResetFocus()
-		{
-			foreach (FocusData focusData in m_focusData)
-			{
-				if (focusData.mouseOver != null)
-				{
-					focusData.mouseOver.SendInput(new InputEvent(InputEvent.EventType.MouseLeave, InputManager.MousePosition));
-					focusData.mouseOver = null;
-				}
-				focusData.target = null;
-				focusData.fingerId = -1;
-				focusData.primary = false;
-			}
 		}
 
 		private void Awake()
@@ -256,103 +200,6 @@ namespace RiseAndSwine.Ui
 		// The widget a screen point hits, as a real pointer's UI raycast would.
 		internal Widget WidgetAtScreenPoint(Vector2 screenPosition) => RayCast(screenPosition);
 
-		private void MouseInput()
-		{
-			FocusData focusData = m_focusData[0];
-			focusData.primary = true;
-			var mouse = Mouse.current;
-			var primaryButton = mouse?.leftButton;
-			var secondaryButton = mouse?.rightButton;
-			bool pressed = primaryButton?.isPressed == true;
-			bool released = primaryButton?.wasReleasedThisFrame == true;
-			PointerInput(0, true, primaryButton?.wasPressedThisFrame == true, released, pressed, InputManager.MousePosition, 0, focusData, m_pointers[0]);
-			m_pointers[0].secondaryDown = secondaryButton?.wasPressedThisFrame == true;
-			m_pointers[0].secondaryUp = secondaryButton?.wasReleasedThisFrame == true;
-			m_pointers[0].secondaryDragging = secondaryButton?.isPressed == true;
-			if (pressed || released)
-			{
-				m_touchCount = 1;
-			}
-			else
-			{
-				m_touchCount = 0;
-			}
-		}
-
-		private void TouchInput()
-		{
-			m_touchCount = 0;
-			for (int pointerIndex = 0; pointerIndex < m_touchIds.Count; pointerIndex++)
-			{
-				int touchIndex = FindTouch(pointerIndex);
-				if (touchIndex != -1)
-				{
-					Touch touch = Touch.activeTouches[touchIndex];
-					m_touchIds[pointerIndex] = touch.touchId;
-					bool ended = touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled;
-					FocusData focusData = GetFocusData(touch.touchId);
-					if (pointerIndex == 0)
-					{
-						focusData.primary = true;
-					}
-					PointerInput(pointerIndex, true, touch.phase == TouchPhase.Began, ended, !ended, touch.screenPosition, touch.touchId, focusData, m_pointers[pointerIndex]);
-					m_touchCount++;
-				}
-				else
-				{
-					m_touchIds[pointerIndex] = -1;
-					PointerInput(pointerIndex, false, false, false, false, Vector3.zero, -1, null, m_pointers[pointerIndex]);
-				}
-			}
-		}
-
-		private FocusData GetFocusData(int fingerId)
-		{
-			for (int focusIndex = 0; focusIndex < m_focusData.Count; focusIndex++)
-			{
-				if (m_focusData[focusIndex].fingerId == fingerId)
-				{
-					return m_focusData[focusIndex];
-				}
-			}
-			for (int freeSlotIndex = 0; freeSlotIndex < m_focusData.Count; freeSlotIndex++)
-			{
-				if (m_focusData[freeSlotIndex].fingerId == -1)
-				{
-					m_focusData[freeSlotIndex].fingerId = fingerId;
-					return m_focusData[freeSlotIndex];
-				}
-			}
-			return new FocusData();
-		}
-
-		private int FindTouch(int touchIdIndex)
-		{
-			int matchIndex = -1;
-			for (int activeTouchIndex = 0; activeTouchIndex < Touch.activeTouches.Count; activeTouchIndex++)
-			{
-				Touch touch = Touch.activeTouches[activeTouchIndex];
-				if (m_touchIds[touchIdIndex] == -1 || m_touchIds[touchIdIndex] == touch.touchId)
-				{
-					bool claimed = false;
-					for (int earlierPointerIndex = 0; earlierPointerIndex < touchIdIndex; earlierPointerIndex++)
-					{
-						if (touch.touchId == m_touchIds[earlierPointerIndex])
-						{
-							claimed = true;
-							break;
-						}
-					}
-					if (!claimed)
-					{
-						matchIndex = activeTouchIndex;
-						break;
-					}
-				}
-			}
-			return matchIndex;
-		}
-
 		private void Update()
 		{
 			// The SimHost's run-bar presses, where pointer input reaches the widgets.
@@ -393,208 +240,6 @@ namespace RiseAndSwine.Ui
 			TrackWindowedSize();
 		}
 
-		private bool OverlayCapturesPointer(bool usesTouchInput)
-		{
-			if (!usesTouchInput)
-			{
-				return DesktopSettingsPanel.CapturesPointer(InputManager.MousePosition);
-			}
-			if (DesktopSettingsPanel.IsOpen)
-			{
-				return true;
-			}
-			for (int touchIndex = 0; touchIndex < Touch.activeTouches.Count; touchIndex++)
-			{
-				if (DesktopSettingsPanel.CapturesPointer(Touch.activeTouches[touchIndex].screenPosition))
-				{
-					return true;
-				}
-			}
-			return false;
-		}
-
-		private void ClearPointers()
-		{
-			m_touchCount = 0;
-			m_doubleClickActive = false;
-			for (int pointerIndex = 0; pointerIndex < m_pointers.Count; pointerIndex++)
-			{
-				Pointer pointer = m_pointers[pointerIndex];
-				pointer.touching = false;
-				pointer.down = false;
-				pointer.up = false;
-				pointer.dragging = false;
-				pointer.secondaryDown = false;
-				pointer.secondaryUp = false;
-				pointer.secondaryDragging = false;
-				pointer.doubleClick = false;
-				pointer.onWidget = false;
-				pointer.touchUsed = false;
-				pointer.widget = null;
-			}
-		}
-
-		// Remembers the size the player gave the (resizable) window, so that leaving
-		// full screen with F restores it. A size only counts once it has been stable
-		// for half a second, and never right after a full-screen switch, which
-		// filters out the intermediate sizes reported while macOS animates the window.
-		private void TrackWindowedSize()
-		{
-			bool fullScreen = Screen.fullScreen;
-			float unscaledTime = Time.unscaledTime;
-			if (fullScreen != m_lastFullScreen)
-			{
-				m_lastFullScreen = fullScreen;
-				m_fullScreenChangeTime = unscaledTime;
-			}
-			if (!DeviceInfo.IsDesktop || fullScreen || unscaledTime - m_fullScreenChangeTime < 1f)
-			{
-				m_windowedCandidateWidth = -1;
-				return;
-			}
-			int width = Screen.width;
-			int height = Screen.height;
-			if (width == m_originalResolutionWidth && height == m_originalResolutionHeight)
-			{
-				return;
-			}
-			if (width != m_windowedCandidateWidth || height != m_windowedCandidateHeight)
-			{
-				m_windowedCandidateWidth = width;
-				m_windowedCandidateHeight = height;
-				m_windowedCandidateTime = unscaledTime;
-				return;
-			}
-			if (unscaledTime - m_windowedCandidateTime >= 0.5f)
-			{
-				m_originalResolutionWidth = width;
-				m_originalResolutionHeight = height;
-			}
-		}
-
-		private void HandleDoubleClick()
-		{
-			if (m_touchCount == 1)
-			{
-				Pointer pointer = m_pointers[0];
-				if (pointer.secondaryDragging)
-				{
-					m_doubleClickActive = false;
-				}
-				else if (!m_doubleClickActive)
-				{
-					if (pointer.up)
-					{
-						m_doubleClickActive = true;
-						m_doubleClickStartTime = Time.time;
-						m_doubleClickPosition = pointer.position;
-					}
-				}
-				else if (pointer.up)
-				{
-					// 100 logical pixels, i.e. 200 physical pixels on a 2x Retina display.
-					float doubleClickDistance = DisplayMetrics.Scale(DoubleClickLogicalPixels);
-					if (Time.time - m_doubleClickStartTime < DoubleClickSeconds && (pointer.position - m_doubleClickPosition).sqrMagnitude < doubleClickDistance * doubleClickDistance)
-					{
-						m_doubleClickActive = false;
-						pointer.doubleClick = true;
-					}
-					else
-					{
-						m_doubleClickActive = true;
-						m_doubleClickStartTime = Time.time;
-						m_doubleClickPosition = pointer.position;
-					}
-				}
-			}
-			else if (m_touchCount > 1)
-			{
-				m_doubleClickActive = false;
-			}
-		}
-
-		private void PointerInput(int pointerIndex, bool touching, bool pointerDown, bool pointerUp, bool dragging, Vector3 position, int fingerId, FocusData focus, Pointer pointer)
-		{
-			Widget widget = RayCast(position);
-			pointer.touching = touching;
-			pointer.down = pointerDown;
-			pointer.up = pointerUp;
-			pointer.dragging = dragging;
-			pointer.position = position;
-			pointer.fingerId = fingerId;
-			pointer.onWidget = (widget != null);
-			pointer.widget = widget;
-			pointer.doubleClick = false;
-			if (widget && pointerDown)
-			{
-				pointer.touchUsed = true;
-			}
-			else if (pointerUp || !touching)
-			{
-				pointer.touchUsed = false;
-			}
-			if (widget != null && focus != null && !focus.primary && !widget.AllowMultitouch())
-			{
-				widget = null;
-			}
-			if (pointerDown)
-			{
-				if (widget)
-				{
-					focus.target = widget;
-					focus.target.SendInput(new InputEvent(InputEvent.EventType.Press, position));
-				}
-				else
-				{
-					focus.target = null;
-				}
-			}
-			if (pointerUp)
-			{
-				if (widget && widget == focus.target)
-				{
-					widget.SendInput(new InputEvent(InputEvent.EventType.Release, position));
-				}
-				focus.target = null;
-			}
-			if (touching)
-			{
-				if (widget != null && focus.mouseOver != widget && (focus.target == null || focus.target == widget))
-				{
-					if (focus.mouseOver != null)
-					{
-						focus.mouseOver.SendInput(new InputEvent(InputEvent.EventType.MouseLeave, position));
-					}
-					focus.mouseOver = widget;
-					widget.SendInput(new InputEvent(InputEvent.EventType.MouseEnter, position));
-					if (widget == focus.target && !pointerDown)
-					{
-						widget.SendInput(new InputEvent(InputEvent.EventType.MouseReturn, position));
-					}
-				}
-				if (focus.mouseOver != null && widget != focus.mouseOver)
-				{
-					focus.mouseOver.SendInput(new InputEvent(InputEvent.EventType.MouseLeave, position));
-					focus.mouseOver = null;
-				}
-			}
-			if (pointerUp)
-			{
-				if (focus.mouseOver != null)
-				{
-					focus.mouseOver.SendInput(new InputEvent(InputEvent.EventType.MouseLeave, InputManager.MousePosition));
-				}
-				focus.mouseOver = null;
-				focus.target = null;
-				focus.fingerId = -1;
-				focus.primary = false;
-			}
-			if (focus != null && focus.target != null)
-			{
-				focus.target.SendInput(new InputEvent(InputEvent.EventType.Drag, position));
-			}
-		}
-
 		private void OnEnable()
 		{
 			KeyListener.keyPressed += HandleKeyListenerkeyPressed;
@@ -606,49 +251,6 @@ namespace RiseAndSwine.Ui
 			KeyListener.keyPressed -= HandleKeyListenerkeyPressed;
 		}
 
-		public void AddLayer(HUDLayer layer)
-		{
-			float topLayerZ = GetTopLayerZ();
-			Vector3 position = layer.transform.position;
-			position.z = topLayerZ;
-			layer.transform.position = position;
-			m_layerBottomZ = position.z + 1f;
-			m_layers.Add(layer);
-			UpdateCameraZ();
-		}
-
-		public void RemoveLayer(HUDLayer layer)
-		{
-			m_layers.Remove(layer);
-			if (m_layers.Count > 0)
-			{
-				m_layerBottomZ = m_layers[m_layers.Count - 1].transform.position.z + 1f;
-			}
-			UpdateCameraZ();
-		}
-
-		private float GetTopLayerZ()
-		{
-			if (m_layers.Count > 0)
-			{
-				HUDLayer topLayer = m_layers[m_layers.Count - 1];
-				return topLayer.transform.position.z - topLayer.GetDepth() - 2f;
-			}
-			return 0f;
-		}
-
-		private void UpdateCameraZ()
-		{
-			float topLayerZ = GetTopLayerZ();
-			Camera camera = FindCamera();
-			if (camera)
-			{
-				Vector3 position = camera.transform.position;
-				position.z = topLayerZ;
-				camera.transform.position = position;
-			}
-		}
-
 		private void HandleKeyListenerkeyPressed(KeyCode obj)
 		{
 			// F (which also covers the macOS habit Ctrl+Cmd+F) and Alt+Enter toggle
@@ -657,21 +259,6 @@ namespace RiseAndSwine.Ui
 			if (DeviceInfo.IsDesktop && (obj == KeyCode.F || altEnter))
 			{
 				SetFullscreen();
-			}
-		}
-
-		public void SetFullscreen()
-		{
-			bool enterFullscreen = !Screen.fullScreen;
-			if (enterFullscreen)
-			{
-				// m_originalResolution* now tracks the windowed size, so full screen
-				// always uses the display's native resolution.
-				Screen.SetResolution(Screen.currentResolution.width, Screen.currentResolution.height, true);
-			}
-			else
-			{
-				Screen.SetResolution(m_originalResolutionWidth, m_originalResolutionHeight, false);
 			}
 		}
 

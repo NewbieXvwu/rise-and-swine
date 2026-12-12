@@ -70,7 +70,7 @@ namespace RiseAndSwine.Rewards
 			rewards = new List<ResourceId>();
 			Dictionary<string, string> values = Singleton<GameConfigurationManager>.Instance.GetValues("first_predefined_reward");
 			Dictionary<string, string> values2 = Singleton<GameConfigurationManager>.Instance.GetValues("predefined_rewards");
-			// The app config names the rewards as BasePart.PartType members,
+			// The app config names the rewards as LegacyPartType members,
 			// parsed as they always were (Enum.Parse also takes a number and a
 			// comma separated list), then turned into IDs. A value no table
 			// row has (MAX, an undefined number) has no ID: LegacyPartIds logs
@@ -78,11 +78,11 @@ namespace RiseAndSwine.Rewards
 			if (values.ContainsKey("reward"))
 			{
 				object obj;
-				if (!TryParse(typeof(BasePart.PartType), values["reward"], out obj))
+				if (!TryParse(typeof(LegacyPartType), values["reward"], out obj))
 				{
 					return;
 				}
-				firstReward = LegacyPartIds.ToId((BasePart.PartType)obj);
+				firstReward = LegacyPartIds.ToId((LegacyPartType)obj);
 			}
 			if (values2.ContainsKey("amount") && int.TryParse(values2["amount"], out rewardsAmount))
 			{
@@ -93,11 +93,11 @@ namespace RiseAndSwine.Rewards
 						return;
 					}
 					object obj2;
-					if (!TryParse(typeof(BasePart.PartType), values2["reward_" + i.ToString()], out obj2))
+					if (!TryParse(typeof(LegacyPartType), values2["reward_" + i.ToString()], out obj2))
 					{
 						return;
 					}
-					ResourceId part = LegacyPartIds.ToId((BasePart.PartType)obj2);
+					ResourceId part = LegacyPartIds.ToId((LegacyPartType)obj2);
 					if (!GetRewardGiven(part))
 					{
 						rewards.Add(part);

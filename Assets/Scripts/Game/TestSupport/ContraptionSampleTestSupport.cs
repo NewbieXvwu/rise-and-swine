@@ -75,9 +75,11 @@ namespace RiseAndSwine.TestSupport
 			("m_pushablePartAmount", typeof(Contraption).GetField("m_pushablePartAmount", AnyInstance)),
 		};
 
-		// The part enum while it exists. Before I2-5b Contraption takes it, and
+		// The part enum (LegacyPartType), found without naming it. Before I2-5b Contraption takes it, and
 		// its enum methods are the ones callers used, so they are preferred.
-		private static readonly Type s_partEnum = typeof(BasePart).GetNestedType("PartType");
+		private static readonly Type s_partEnum = typeof(LegacyPartIds.Row).GetProperty(nameof(LegacyPartIds.Row.LegacyType))?.PropertyType is { IsEnum: true } partEnum
+			? partEnum
+			: throw new InvalidOperationException("LegacyPartIds.Row.LegacyType is missing or not the part enum; update ContraptionSampleTestSupport");
 
 		private static readonly MethodInfo s_hasPart = PartMethod(part => typeof(Contraption).GetMethod(nameof(Contraption.HasPart), new[] { part }));
 		private static readonly MethodInfo s_hasPartOfTier = PartMethod(part => typeof(Contraption).GetMethod(nameof(Contraption.HasPart), new[] { part, typeof(BasePart.PartTier) }));
@@ -242,7 +244,7 @@ namespace RiseAndSwine.TestSupport
 			}
 			// As AutoBuildSampleTestSupport.End: the running game must neither save
 			// into the deleted test profile nor load the everyday one.
-			s_enableAutoSave.SetValue(null, false);
+			TestProfile.Leave(s_previousProfile);
 			if (s_previousProgress != null)
 			{
 				s_progressData.SetValue(null, s_previousProgress);
@@ -250,7 +252,6 @@ namespace RiseAndSwine.TestSupport
 				s_enableAutoSave.SetValue(null, s_previousAutoSave);
 			}
 			s_previousProgress = null;
-			WPFPrefs.TestProfilePath = s_previousProfile;
 			InstallId.SetAutomationOverride(null);
 			HatchManager.SkipOnlineLoginForTests = s_previousSkipLogin;
 			AudioOutput.SilentMode = s_previousSilentMode;
@@ -304,7 +305,7 @@ namespace RiseAndSwine.TestSupport
 
 		private static MethodInfo PartMethod(Func<Type, MethodInfo> find)
 		{
-			return (s_partEnum != null ? find(s_partEnum) : null) ?? find(typeof(ResourceId));
+			return find(s_partEnum) ?? find(typeof(ResourceId));
 		}
 
 		// Calls method with part as its argument at partIndex, the enum or the

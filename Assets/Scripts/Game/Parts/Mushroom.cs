@@ -10,7 +10,7 @@ namespace RiseAndSwine.Parts
 			activeSprite.SetActive(activated);
 			inactiveSprite.SetActive(!activated);
 			lightSource = GetComponent<PointLightSource>();
-			lightSource.isEnabled = activated;
+			lightSource.IsEnabled = activated;
 		}
 
 		public override bool HasOnOffToggle()
@@ -33,7 +33,7 @@ namespace RiseAndSwine.Parts
 			activated = true;
 			activeSprite.SetActive(activated);
 			inactiveSprite.SetActive(!activated);
-			lightSource.isEnabled = activated;
+			lightSource.IsEnabled = activated;
 			base.PostInitialize();
 		}
 

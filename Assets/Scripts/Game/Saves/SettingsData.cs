@@ -11,6 +11,9 @@ namespace RiseAndSwine.Saves
 {
 	public class SettingsData
 	{
+		// The save starts with a SHA-1 hash of the encrypted bytes.
+		private const int HashLength = 20;
+
 		public SettingsData(string fileName, bool useEncryption, string key)
 		{
 			m_fileName = fileName;
@@ -59,7 +62,7 @@ namespace RiseAndSwine.Saves
 			return Get(key, defaultValue);
 		}
 
-		public int AddToInt([SaveKey] string key, int delta, int minValue = -2147483648, int maxValue = 2147483647)
+		public int AddToInt([SaveKey] string key, int delta, int minValue = int.MinValue, int maxValue = int.MaxValue)
 		{
 			object storedValue;
 			// A key never set starts from zero.
@@ -228,19 +231,19 @@ namespace RiseAndSwine.Saves
 			byte[] clearTextBytes;
 			if (m_useEncryption)
 			{
-				if (fileBytes.Length < 20)
+				if (fileBytes.Length < HashLength)
 				{
 					throw new IOException("Corrupted data file: could not read hash");
 				}
-				byte[] storedHash = m_crypto.ComputeHash(fileBytes, 20, fileBytes.Length - 20);
-				for (int i = 0; i < 20; i++)
+				byte[] storedHash = m_crypto.ComputeHash(fileBytes, HashLength, fileBytes.Length - HashLength);
+				for (int i = 0; i < HashLength; i++)
 				{
 					if (storedHash[i] != fileBytes[i])
 					{
 						throw new IOException("Corrupted data file");
 					}
 				}
-				clearTextBytes = m_crypto.Decrypt(fileBytes, 20);
+				clearTextBytes = m_crypto.Decrypt(fileBytes, HashLength);
 			}
 			else
 			{

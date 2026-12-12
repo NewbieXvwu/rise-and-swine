@@ -10,6 +10,19 @@ namespace RiseAndSwine.Menus
 {
 	public class ScoreCounters : WPFMonoBehaviour
 	{
+		// The timer shows at most 99.999 seconds either way.
+		private const float MaxTimeLeft = 99.999f;
+
+		// The timer turns this red when time runs out.
+		private const float RedTimerTint = 0.4f;
+
+		// A time fraction converts through milliseconds to hundredths.
+		private const float MillisecondsPerSecond = 1000f;
+		private const int MillisecondsPerHundredth = 10;
+
+		// The timer refreshes this often.
+		private const float UpdateInterval = 0.03f;
+
 		private void Awake()
 		{
 			EventManager.Connect(this, new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangeEvent));
@@ -58,7 +71,7 @@ namespace RiseAndSwine.Menus
 
 		private void UpdateTime(float timeLeft)
 		{
-			timeLeft = Mathf.Clamp(timeLeft, -99.999f, 99.999f);
+			timeLeft = Mathf.Clamp(timeLeft, -MaxTimeLeft, MaxTimeLeft);
 			string timeSign = " ";
 			if (timeLeft < 0f)
 			{
@@ -66,7 +79,7 @@ namespace RiseAndSwine.Menus
 				timeSign = "+";
 				if (!m_isTimerRed)
 				{
-					WorldText.SetMaterialColor(m_timeText, new Color(1f, 0.4f, 0.4f));
+					WorldText.SetMaterialColor(m_timeText, new Color(1f, RedTimerTint, RedTimerTint));
 					m_isTimerRed = true;
 				}
 			}
@@ -76,7 +89,7 @@ namespace RiseAndSwine.Menus
 				m_isTimerRed = false;
 			}
 			int seconds = (int)timeLeft;
-			int hundredths = (int)((timeLeft - (float)seconds) * 1000f) / 10;
+			int hundredths = (int)((timeLeft - (float)seconds) * MillisecondsPerSecond) / MillisecondsPerHundredth;
 			string formattedTime = timeSign + seconds.ToString("D2") + "." + hundredths.ToString("D2");
 			m_timeText.text = formattedTime;
 			m_timeTextShadow.text = formattedTime;
@@ -87,7 +100,7 @@ namespace RiseAndSwine.Menus
 			if (m_running && m_timeCounter.activeSelf)
 			{
 				float time = Time.time;
-				if (time - m_lastTimeUpdate > 0.03f)
+				if (time - m_lastTimeUpdate > UpdateInterval)
 				{
 					if (m_rewardTimeCounter != null && m_rewardTimeCounter.IsActive())
 					{

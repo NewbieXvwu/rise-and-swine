@@ -90,8 +90,10 @@ namespace RiseAndSwine.TestSupport
 		private static readonly FieldInfo s_partToTransport = typeof(TransportChallenge).GetField(nameof(TransportChallenge.partToTransport));
 		private static readonly FieldInfo s_forbiddenPart = typeof(DontUsePartChallenge).GetField(nameof(DontUsePartChallenge.m_partType));
 
-		// The part enum while it exists. Before I2-5f these members take it.
-		private static readonly Type s_partEnum = typeof(BasePart).GetNestedType("PartType");
+		// The part enum (LegacyPartType), found without naming it. Before I2-5f these members take it.
+		private static readonly Type s_partEnum = typeof(LegacyPartIds.Row).GetProperty(nameof(LegacyPartIds.Row.LegacyType))?.PropertyType is { IsEnum: true } partEnum
+			? partEnum
+			: throw new InvalidOperationException("LegacyPartIds.Row.LegacyType is missing or not the part enum; update LevelPartSampleTestSupport");
 
 		private static readonly MethodInfo s_getPartTypeCount = PartMethod(part => typeof(LevelManager).GetMethod(nameof(LevelManager.GetPartTypeCount), new[] { part }));
 		private static readonly MethodInfo s_getPartCount = PartMethod(part => typeof(GameMode).GetMethod(nameof(GameMode.GetPartCount), new[] { part }));
@@ -308,7 +310,7 @@ namespace RiseAndSwine.TestSupport
 			s_previousRaceTrackIndex = null;
 			// As AutoBuildSampleTestSupport.End: the running game must neither save
 			// into the deleted test profile nor load the everyday one.
-			s_enableAutoSave.SetValue(null, false);
+			TestProfile.Leave(s_previousProfile);
 			if (s_previousProgress != null)
 			{
 				s_progressData.SetValue(null, s_previousProgress);
@@ -316,7 +318,6 @@ namespace RiseAndSwine.TestSupport
 				s_enableAutoSave.SetValue(null, s_previousAutoSave);
 			}
 			s_previousProgress = null;
-			WPFPrefs.TestProfilePath = s_previousProfile;
 			InstallId.SetAutomationOverride(null);
 			HatchManager.SkipOnlineLoginForTests = s_previousSkipLogin;
 			AudioOutput.SilentMode = s_previousSilentMode;
@@ -387,7 +388,7 @@ namespace RiseAndSwine.TestSupport
 
 		private static MethodInfo PartMethod(Func<Type, MethodInfo> find)
 		{
-			return (s_partEnum != null ? find(s_partEnum) : null) ?? find(typeof(ResourceId));
+			return find(s_partEnum) ?? find(typeof(ResourceId));
 		}
 
 		private static object CallPart(object target, MethodInfo method, int partIndex, ResourceId part, params object[] rest)

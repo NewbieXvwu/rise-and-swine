@@ -110,7 +110,7 @@ namespace RiseAndSwine.TestSupport
 				s_runner = null;
 			}
 			GameTime.Pause(false);
-			WPFPrefs.TestProfilePath = s_previousProfile;
+			TestProfile.Leave(s_previousProfile);
 			HatchManager.SkipOnlineLoginForTests = s_previousSkipLogin;
 			AudioOutput.SilentMode = s_previousSilentMode;
 			EditorUtility.audioMasterMute = s_previousMute;
