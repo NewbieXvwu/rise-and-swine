@@ -84,6 +84,7 @@ H3 把名字改成了统一风格，H3f 把文件放进了目录和 namespace，
 | H3g-LootWheel P | `LootWheel.Rewards.cs`（选奖、发奖、奖励动画、统计事件）、`LootWheel.Display.cs`（奖励图、价格、星星、勾、排序层）；主文件留字段、嵌套类型 `WheelSlot`/`WheelSlotType`、生命周期和转盘流程（`Initialize`、`Spin`、`OnSpinEnd`、`CalculateSpinPrice`）。纯界面代码，当时没有开着的 PR 改它，计划里其他类都被占着 | H3g-T |
 | H3g-IngameCamera P | `IngameCamera.Input.cs`（输入、平移、缩放意图、按键）、`IngameCamera.Position.cs`（各模式的相机位置、自动缩放、跟随、预览、边界）；主文件留字段、嵌套类型、生命周期和预览过渡。它在相机渲染路径上，但 P 切片的 IL 与拆分前相同（只差成员顺序），渲染结果不可能变，所以不做截图对比；截图留给会改 IL 的 X 切片 | H3g-T |
 | H3g-GuiManager P | `GuiManager.Input.cs`（指针、鼠标、触摸、双击、焦点与抓取）、`GuiManager.Layers.cs`（HUD 层、相机 Z、窗口尺寸、全屏）；主文件留字段、嵌套类型 `Pointer`/`FocusData`、静态的指针查询、生命周期和 `RayCast` 一组（它前面有 `#if UNITY_EDITOR` 分支，`SplitPartial` 不搬带预处理指令的成员）。当时没有开着的 PR 改它；更大的 `LevelLoader` 空着但没选：I3 删掉二进制关卡路径时它会大改，先拆没有意义 | H3g-T |
+| H3g-LevelComplete P | `LevelComplete.Stars.cs`（星星与动画：星效、星空面板、背景与控制面板滑入、孤猪、三星印章、镜头抖动、经验粒子、甜点按钮和 `Play`/`PlayLoop` 助手）、`LevelComplete.Rewards.cs`（奖励与解锁：竞速零件、奖励展示、首次通关、下一关按钮、各解锁动画和 `ResumeAnimations`）；主文件留字段、嵌套枚举 `CoinsCollected`/`NextButtonState`、自动属性、生命周期、按键与 `OpenObjectiveTutorial`、`Load*` 入口和统计桩。`LoadRaceLevel` 一段归 I3 删二进制关卡路径（#532）去改，所以 `Load*` 都留在主文件 | H3g-T |
 
 谁来做：H3g-T、H3g-1、H3g-2 和全部 X 切片由 Claude 做或批准，跨提供方审查（G2 改的是全局访问，X 改的是物理路径上的 IL）；P 切片是可证明的机械移动，其他代理可以接。
 
