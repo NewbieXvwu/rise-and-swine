@@ -72,21 +72,21 @@ namespace RiseAndSwine.Parts
 		}
 
 		/// <summary>
-		/// A new frozen registry of the prefabs of <paramref name="gameData" />,
+		/// A new frozen registry of the prefabs of <paramref name="data" />,
 		/// in list order. A prefab without a part, with a part type that has no
 		/// ID, or with the ID of an earlier prefab logs an error and is left
 		/// out, so a lookup finds the first prefab of a type, as the scan did.
-		/// Null <paramref name="gameData" /> logs an error and throws.
+		/// Null <paramref name="data" /> logs an error and throws.
 		/// </summary>
-		public static Registry<PartDefinition> Build(GameData gameData)
+		public static Registry<PartDefinition> Build(GameData data)
 		{
-			if (gameData == null)
+			if (data == null)
 			{
 				Debug.LogError($"{nameof(PartRegistry)}: there is no {nameof(GameData)} to build the parts from.");
-				throw new ArgumentNullException(nameof(gameData));
+				throw new ArgumentNullException(nameof(data));
 			}
 			Registry<PartDefinition> parts = new Registry<PartDefinition>();
-			foreach (GameObject prefab in gameData.m_parts)
+			foreach (GameObject prefab in data.m_parts)
 			{
 				BasePart part = prefab != null ? prefab.GetComponent<BasePart>() : null;
 				if (part == null)

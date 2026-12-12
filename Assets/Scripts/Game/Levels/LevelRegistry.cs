@@ -267,22 +267,22 @@ namespace RiseAndSwine.Levels
 		}
 
 		/// <summary>
-		/// New frozen registries of the definitions <paramref name="gameData" />
+		/// New frozen registries of the definitions <paramref name="data" />
 		/// lists, in its order. An empty entry or a second definition of an ID
-		/// logs an error and is left out; null <paramref name="gameData" /> logs
+		/// logs an error and is left out; null <paramref name="data" /> logs
 		/// an error and throws.
 		/// </summary>
-		public static (Registry<EpisodeDefinition> Episodes, Registry<LevelDefinition> Levels) Build(GameData gameData)
+		public static (Registry<EpisodeDefinition> Episodes, Registry<LevelDefinition> Levels) Build(GameData data)
 		{
-			if (gameData == null)
+			if (data == null)
 			{
 				Debug.LogError($"{nameof(LevelRegistry)}: there is no {nameof(GameData)} to build the levels from.");
-				throw new ArgumentNullException(nameof(gameData));
+				throw new ArgumentNullException(nameof(data));
 			}
 			Registry<EpisodeDefinition> episodes = new Registry<EpisodeDefinition>();
 			Registry<LevelDefinition> levels = new Registry<LevelDefinition>();
-			Register(episodes, gameData.Episodes);
-			Register(levels, gameData.Levels);
+			Register(episodes, data.Episodes);
+			Register(levels, data.Levels);
 			episodes.Freeze();
 			levels.Freeze();
 			return (episodes, levels);
