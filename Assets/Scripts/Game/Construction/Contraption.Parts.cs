@@ -56,73 +56,19 @@ namespace RiseAndSwine.Construction
 			m_cameraTarget = target;
 		}
 
-		public void ChangeOneShotPartAmount(ResourceId partId, BasePart.Direction direction, int change)
-		{
-			int[] countsByDirection;
-			if (m_oneShotPartAmount.TryGetValue(partId, out countsByDirection))
-			{
-				countsByDirection[(int)direction] += change;
-			}
-			else if (change > 0)
-			{
-				countsByDirection = new int[8];
-				countsByDirection[(int)direction] = change;
-				m_oneShotPartAmount[partId] = countsByDirection;
-			}
-		}
+		public void ChangeOneShotPartAmount(ResourceId partId, BasePart.Direction direction, int change) => m_power.ChangeOneShotPartAmount(partId, direction, change);
 
-		public void ChangePoweredPartAmount(ResourceId partId, BasePart.Direction direction, int change)
-		{
-			int[] countsByDirection;
-			if (m_poweredPartAmount.TryGetValue(partId, out countsByDirection))
-			{
-				countsByDirection[(int)direction] += change;
-			}
-			else if (change > 0)
-			{
-				countsByDirection = new int[8];
-				countsByDirection[(int)direction] = change;
-				m_poweredPartAmount[partId] = countsByDirection;
-			}
-		}
+		public void ChangePoweredPartAmount(ResourceId partId, BasePart.Direction direction, int change) => m_power.ChangePoweredPartAmount(partId, direction, change);
 
-		public void ChangePushablePartAmount(ResourceId partId, BasePart.Direction direction, int change)
-		{
-			int[] countsByDirection;
-			if (m_pushablePartAmount.TryGetValue(partId, out countsByDirection))
-			{
-				countsByDirection[(int)direction] += change;
-			}
-			else if (change > 0)
-			{
-				countsByDirection = new int[8];
-				countsByDirection[(int)direction] = change;
-				m_pushablePartAmount[partId] = countsByDirection;
-			}
-		}
+		public void ChangePushablePartAmount(ResourceId partId, BasePart.Direction direction, int change) => m_power.ChangePushablePartAmount(partId, direction, change);
 
-		public bool HasActiveParts(ResourceId partId, BasePart.Direction direction)
-		{
-			return HasOneShotParts(partId, direction) || HasPoweredParts(partId, direction) || HasPushableParts(partId, direction);
-		}
+		public bool HasActiveParts(ResourceId partId, BasePart.Direction direction) => m_power.HasActiveParts(partId, direction);
 
-		public bool HasOneShotParts(ResourceId partId, BasePart.Direction direction)
-		{
-			int[] countsByDirection;
-			return m_oneShotPartAmount.TryGetValue(partId, out countsByDirection) && countsByDirection[(int)direction] > 0;
-		}
+		public bool HasOneShotParts(ResourceId partId, BasePart.Direction direction) => m_power.HasOneShotParts(partId, direction);
 
-		public bool HasPoweredParts(ResourceId partId, BasePart.Direction direction)
-		{
-			int[] countsByDirection;
-			return m_poweredPartAmount.TryGetValue(partId, out countsByDirection) && countsByDirection[(int)direction] > 0;
-		}
+		public bool HasPoweredParts(ResourceId partId, BasePart.Direction direction) => m_power.HasPoweredParts(partId, direction);
 
-		public bool HasPushableParts(ResourceId partId, BasePart.Direction direction)
-		{
-			int[] countsByDirection;
-			return m_pushablePartAmount.TryGetValue(partId, out countsByDirection) && countsByDirection[(int)direction] > 0;
-		}
+		public bool HasPushableParts(ResourceId partId, BasePart.Direction direction) => m_power.HasPushableParts(partId, direction);
 
 		public List<PartPlacementInfo> PartPlacements
 		{

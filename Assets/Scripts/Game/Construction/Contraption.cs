@@ -228,8 +228,8 @@ namespace RiseAndSwine.Construction
 			m_joints.FindConnectedComponents(this);
 			m_joints.FindComponentsConnectedByRope(this);
 			CalculatePartPlacement();
-			InitializeEngines();
-			CountActiveParts();
+			m_power.InitializeEngines(this);
+			m_power.CountActiveParts(this);
 			if (m_currentGlue != Glue.Type.None)
 			{
 				m_joints.MakeUnbreakable();
@@ -240,7 +240,7 @@ namespace RiseAndSwine.Construction
 				part.PostInitialize();
 			}
 			int[] balloonCountsByDirection;
-			if (m_oneShotPartAmount.TryGetValue(PartIds.Balloon, out balloonCountsByDirection))
+			if (m_power.OneShotPartAmount.TryGetValue(PartIds.Balloon, out balloonCountsByDirection))
 			{
 				int balloonCount = balloonCountsByDirection[0];
 				if (balloonCount > 0)
@@ -312,8 +312,8 @@ namespace RiseAndSwine.Construction
 				// before the rope search, so they read the rope components of the
 				// previous search. Keep the two sequences apart.
 				m_joints.FindConnectedComponents(this);
-				InitializeEngines();
-				CountActiveParts();
+				m_power.InitializeEngines(this);
+				m_power.CountActiveParts(this);
 				m_joints.FindComponentsConnectedByRope(this);
 			}
 			m_jointDetached >>= 1;
@@ -411,8 +411,10 @@ namespace RiseAndSwine.Construction
 
 		public int m_jointDetached;
 
-		// Also internal, so that ContraptionJoints.FindConnectedComponents can
-		// read it at every step, as the body did before it moved.
+		// Also internal, so that the helpers' methods that read it after other
+		// calls (ContraptionJoints.FindConnectedComponents, ContraptionPower's
+		// part queries and switching) read it at every step, as these bodies
+		// did before they moved.
 		protected internal List<BasePart> m_parts = new List<BasePart>();
 
 		protected Dictionary<int, BasePart> m_partMap = new Dictionary<int, BasePart>();
@@ -433,11 +435,7 @@ namespace RiseAndSwine.Construction
 
 		private float m_stopTimer;
 
-		private Dictionary<ResourceId, int[]> m_oneShotPartAmount = new Dictionary<ResourceId, int[]>();
-
-		private Dictionary<ResourceId, int[]> m_poweredPartAmount = new Dictionary<ResourceId, int[]>();
-
-		private Dictionary<ResourceId, int[]> m_pushablePartAmount = new Dictionary<ResourceId, int[]>();
+		private readonly ContraptionPower m_power = new ContraptionPower();
 
 		private int m_droppedSandbagLayer;
 
