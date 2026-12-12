@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Ui
 {
@@ -78,18 +79,18 @@ namespace RiseAndSwine.Ui
 			{
 				float cameraWidth = DefaultCameraSize * (float)lastScreenWidth / (float)lastScreenHeight;
 				float pixelScale = (float)lastScreenHeight / DefaultScreenHeight;
-				float leftEdge = LeftEdgeFraction * (float)lastScreenWidth + ((relativePosition < 0f) ? 0f : leftInset);
+				float leftEdge = LeftEdgeFraction * (float)lastScreenWidth + ((m_relativePosition < 0f) ? 0f : leftInset);
 				Vector3 newPosition = transform.position;
-				newPosition.x = (leftEdge + pixelScale * relativePosition) / (0.5f * (float)lastScreenWidth) * cameraWidth + cameraX;
+				newPosition.x = (leftEdge + pixelScale * m_relativePosition) / (0.5f * (float)lastScreenWidth) * cameraWidth + cameraX;
 				transform.position = newPosition;
 			}
 			else if (m_anchor == Anchor.Right)
 			{
 				float cameraWidth = DefaultCameraSize * (float)lastScreenWidth / (float)lastScreenHeight;
 				float pixelScale = (float)lastScreenHeight / DefaultScreenHeight;
-				float rightEdge = 0.5f * (float)lastScreenWidth - ((relativePosition > 0f) ? 0f : rightInset);
+				float rightEdge = 0.5f * (float)lastScreenWidth - ((m_relativePosition > 0f) ? 0f : rightInset);
 				Vector3 newPosition = transform.position;
-				newPosition.x = (rightEdge + pixelScale * relativePosition) / (0.5f * (float)lastScreenWidth) * cameraWidth + cameraX;
+				newPosition.x = (rightEdge + pixelScale * m_relativePosition) / (0.5f * (float)lastScreenWidth) * cameraWidth + cameraX;
 				transform.position = newPosition;
 			}
 		}
@@ -106,17 +107,20 @@ namespace RiseAndSwine.Ui
 		{
 			if (m_anchor == Anchor.Left)
 			{
-				relativePosition = transform.position.x / DefaultViewHalfWidth * DefaultScreenHalfWidth + DefaultScreenHalfWidth;
+				m_relativePosition = transform.position.x / DefaultViewHalfWidth * DefaultScreenHalfWidth + DefaultScreenHalfWidth;
 			}
 			else if (m_anchor == Anchor.Right)
 			{
-				relativePosition = transform.position.x / DefaultViewHalfWidth * DefaultScreenHalfWidth - DefaultScreenHalfWidth;
+				m_relativePosition = transform.position.x / DefaultViewHalfWidth * DefaultScreenHalfWidth - DefaultScreenHalfWidth;
 			}
 		}
 
-		public Anchor m_anchor;
+		[SerializeField]
+		private Anchor m_anchor;
 
-		public float relativePosition;
+		[FormerlySerializedAs("relativePosition")]
+		[SerializeField]
+		private float m_relativePosition;
 
 		public const float DefaultScreenWidth = 1024f;
 

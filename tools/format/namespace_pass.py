@@ -70,9 +70,6 @@ BLAME_MESSAGE = "Ignore the namespace pass in git blame"
 # NamespacePass's (its audit lists the path literals there).
 TEXT_EXCLUDED_PREFIXES = ("docs/", ".agents/", "tools/format/", BASELINE + "/")
 TEXT_EXCLUDED_SUFFIXES = (".md", ".meta")
-# Written sorted by LevelBaker.WriteInputs (ordinal, after a two-line header);
-# a moved path is put where BakeAll would write it.
-SORTED_LISTS = {"tools/ci/level-bake-inputs.txt"}
 
 # C# that a script sends to the Editor (`unity command script eval`) names
 # game types the pass moves; the compiler never sees it. {Name} is a moved
@@ -252,11 +249,6 @@ def rewrite_paths(moves):
     changed = []
     for path, text in tracked_text_files():
         new = pattern.sub(lambda m: moved_path(moves, m), text)
-        if path in SORTED_LISTS and new != text:
-            lines = new.split("\n")
-            header = [line for line in lines if line.startswith("#")]
-            body = sorted((line for line in lines if line and not line.startswith("#")), key=lambda s: s.encode())
-            new = "\n".join(header + body) + "\n"
         if new != text:
             with open(os.path.join(ROOT, path), "w", encoding="utf-8", newline="") as f:
                 f.write(new)

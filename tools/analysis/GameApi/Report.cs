@@ -12,7 +12,7 @@ internal static class Report
 		(Bindings.UnityMessage, "a method Unity calls by name (`Awake`, `OnTriggerEnter`, ...): any access works, the name is fixed"),
 		(Bindings.Serialized, "a field Unity serializes: a rename needs `[FormerlySerializedAs]`; it becomes `[SerializeField] private` with a property"),
 		(Bindings.Serializer, "a member an XML or JSON serializer writes by name (save DTOs, `WPFPrefs`)"),
-		(Bindings.LevelData, "level data (`*_data.bytes`) sets it by name through `ObjectDeserializer`: a rename needs `[LevelDataName]`; `GetField` also finds non-public members, but not a base class's private ones"),
+		(Bindings.LevelData, "level data set it by name, frozen in `tools/namecheck/level-set-members.txt`: a baked level stores the value as a prefab override of a serialized field, so a rename needs `[FormerlySerializedAs]`"),
 		(Bindings.AssetYaml, "namecheck finds the name in prefab, scene or asset YAML without it being a serialized field of this type (a serialized property path, a field of a related type)"),
 		(Bindings.Animation, "an animation event or curve names it: no attribute keeps an old name"),
 		(Bindings.StringNames, "namecheck finds the name in its string-name and save-key checks"),
@@ -44,7 +44,7 @@ internal static class Report
 
 			**Reach** is how far the uses go: **Outside** is code that is not in `RiseAndSwine.Game` once H4d S and H5 step 2a are done (Desktop, the Editor assembly, tests, and the Replay, TestSupport and SpineBake infrastructure 2a moves out); **Game** another game folder; **Folder** another type in the same subsystem folder (for code 2a moves out, another file that moves with it: `Core/PhysicsReplay.cs` moves alone, so its uses of `Core` count as Outside); **Type** only its own top-level type (nested types included); **Unused** nothing in any assembly, nor a test string. An override or interface implementation reaches as far as the member it follows. Enum members are counted with their enum.
 
-			What it does not see: uses Roslyn does not bind to a symbol (`foreach` over `GetEnumerator`, deconstruction, implicit user-defined conversions, collection initializers' `Add`); calls through `dynamic`; and a member found only by a name built at run time where no reflection site's types are known (the `reflection-sites.txt` entries, for example `ObjectDeserializer`). The name bindings come from the name checker and the rename tool and match by name on the type's family (or by name alone for reflection and test strings), so they are upper bounds. Members only in `#if` branches the Editor does not compile are not listed; **Editor-only** counts what the Editor compiles and the macOS player does not.
+			What it does not see: uses Roslyn does not bind to a symbol (`foreach` over `GetEnumerator`, deconstruction, implicit user-defined conversions, collection initializers' `Add`); calls through `dynamic`; and a member found only by a name built at run time where no reflection site's types are known (the `reflection-sites.txt` entries, for example `AnimationPlayback.InvokeReceiver`). The name bindings come from the name checker and the rename tool and match by name on the type's family (or by name alone for reflection and test strings), so they are upper bounds. Members only in `#if` branches the Editor does not compile are not listed; **Editor-only** counts what the Editor compiles and the macOS player does not.
 
 
 			""");

@@ -189,6 +189,17 @@ namespace RiseAndSwine.Core
 			}
 		}
 
+#if UNITY_EDITOR
+		// PartSampleTestSupport swaps the GameData the scene reads for a copy
+		// whose sounds are stand-ins. The samples run only in the Editor, so
+		// the hook is compiled only there and the player IL does not change.
+		internal static GameData GameDataForTests
+		{
+			get => s_gameData;
+			set => s_gameData = value;
+		}
+#endif
+
 		public static Vector3 ScreenToZ0(Vector3 pos)
 		{
 			if (ingameCamera && ingameCamera.GetComponent<Camera>().orthographic)

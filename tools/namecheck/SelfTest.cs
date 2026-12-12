@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -41,6 +41,7 @@ internal static class SelfTest
 					failures.AddRange(PartFieldCases());
 					failures.AddRange(EventTopologyCases());
 					failures.AddRange(GameStateTableCases());
+					failures.AddRange(AssemblyNameStringCases());
 					var parityFailures = failures.Count;
 					CheckStyle(fixture, failures);
 					CheckPartReports(fixture + "-parts", failures);
@@ -159,6 +160,7 @@ internal static class SelfTest
 			}
 
 			var mask = Path.Combine(fixture, ProbeFolder, "SelfTestMask.cs");
+			CheckPartialSaveKey(fixture, failures);
 			CheckClean(
 				fixture,
 				failures,
@@ -652,6 +654,15 @@ internal static class SelfTest
 					File.Delete(path + ".meta");
 				}
 			}
+			// The split also rewrites the strings that name Assembly-CSharp
+			// and deletes their list (AssemblyNameStrings, 32), here by text:
+			// the fixture's sites are whole literals.
+			var assemblyNameList = Path.Combine(fixture, AssemblyNameStrings.ListPath);
+			var assemblyNameFiles = File.Exists(assemblyNameList)
+				? File.ReadAllLines(assemblyNameList).Where(line => !line.StartsWith('#') && line.Contains('|'))
+					.Select(line => Path.Combine(fixture, line[..line.LastIndexOf('|')])).Append(assemblyNameList).ToArray()
+				: Array.Empty<string>();
+			var restoreAssemblyNames = Restorer(assemblyNameFiles);
 			CheckClean(
 				fixture,
 				failures,
@@ -666,8 +677,17 @@ internal static class SelfTest
 					{
 						failures.Add($"GameCode across the split: {before.Count} file(s) before, {after.Count} after, {after.Except(before).Concat(before.Except(after)).Count()} different");
 					}
+					foreach (var path in assemblyNameFiles.Where(path => path != assemblyNameList))
+					{
+						File.WriteAllText(path, File.ReadAllText(path).Replace("Assembly-CSharp\"", "RiseAndSwine.Game\"", StringComparison.Ordinal));
+					}
+					File.Delete(assemblyNameList);
 				},
-				DeleteDefinitions);
+				() =>
+				{
+					DeleteDefinitions();
+					restoreAssemblyNames();
+				});
 			Check(
 				fixture,
 				failures,
@@ -940,7 +960,9 @@ internal static class SelfTest
 			var editTests = Path.Combine(sessionTests, "Edit");
 			const string playModeAsmdef = "{{\n\t\"name\": \"{0}\",\n\t\"optionalUnityReferences\": [\"TestAssemblies\"]\n}}\n";
 			const string editModeAsmdef = "{{\n\t\"name\": \"{0}\",\n\t\"includePlatforms\": [\"Editor\"],\n\t\"precompiledReferences\": [\"nunit.framework.dll\"]\n}}\n";
-			const string goalSupport = "\"RiseAndSwine.TestSupport.GoalAreaTestSupport+Runner, Assembly-CSharp\"";
+			// The assembly suffix would be an AssemblyNameStrings site of its
+			// own (check 32); TestSessions strips it either way.
+			const string goalSupport = "\"RiseAndSwine.TestSupport.GoalAreaTestSupport+Runner\"";
 			void WriteSessionTests(string smokeName, string smokeBody, string cleanBody, string editBody)
 			{
 				Directory.CreateDirectory(smokeTests);
@@ -986,7 +1008,7 @@ internal static class SelfTest
 				() => WriteSessionTests(TestSessions.SessionAssembly, smokeStarts,
 					"using NUnit.Framework;\nnamespace SelfTest\n{\n\tpublic sealed class SelfTestCleanTests\n\t{\n"
 					+ "\t\t[Test]\n\t\tpublic void Clean()\n\t\t{\n\t\t\tstring GoalAreaTestSupport = typeof(RiseAndSwine.PlayModeSmokeTests.PlayModeSmokeAutomationSetup).Name;\n"
-					+ "\t\t\tAssert.IsNotNull(GoalAreaTestSupport);\n\t\t\tAssert.IsNotNull(\"GoalAreaTestSupport, Assembly-CSharp\");\n\t\t}\n\t}\n}\n",
+					+ "\t\t\tAssert.IsNotNull(GoalAreaTestSupport);\n\t\t\tAssert.IsNotNull(\"GoalAreaTestSupport\");\n\t\t}\n\t}\n}\n",
 					editLoads),
 				() => Directory.Delete(sessionTests, true));
 			Check(
@@ -1006,6 +1028,18 @@ internal static class SelfTest
 					"public sealed class SelfTestCleanTests\n{\n}\n", editLoads),
 				() => Directory.Delete(sessionTests, true),
 				$"Assets/Tests/: no test in {TestSessions.SessionAssembly} starts the game");
+
+			// AssemblyNameStrings (32): a string that names Assembly-CSharp, which
+			// the list does not allow (AssemblyNameStringCases has the rest).
+			var assemblyNameProbe = Path.Combine(fixture, ProbeFolder, "SelfTestAssemblyNameProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"load Assembly-CSharp by a name the list does not allow",
+				() => File.WriteAllText(assemblyNameProbe, "public static class SelfTestAssemblyNameProbe\n{\n"
+					+ "\tpublic static System.Reflection.Assembly Load() => System.Reflection.Assembly.Load(\"Assembly-CSharp\");\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(assemblyNameProbe),
+				"NameCheckProbes/SelfTestAssemblyNameProbe.cs:3: \"Assembly-CSharp\" names Assembly-CSharp as an assembly (1 in the file, 0 allowed");
 
 			// SerializedPropertyPaths (23): the paths given to FindProperty and
 			// FindPropertyRelative, and compared with propertyPath.
@@ -1238,7 +1272,7 @@ internal static class SelfTest
 				"read a field the level data sets in a base class method called through base.X()",
 				() =>
 				{
-					Replace(wpfBehaviour, "public class WPFMonoBehaviour : MonoBehaviour\n{\n", "public class WPFMonoBehaviour : MonoBehaviour\n{\n\tprotected virtual void ProbeBase()\n\t{\n\t\t_ = WPFMonoBehaviour.levelManager.GetComponent<TimeChallenge>().TargetTime;\n\t}\n\n");
+					Replace(wpfBehaviour, "public class WPFMonoBehaviour : MonoBehaviour\n{\n", "public class WPFMonoBehaviour : MonoBehaviour\n{\n\tprotected virtual void ProbeBase()\n\t{\n\t\t_ = UnityEngine.Object.FindAnyObjectByType<RiseAndSwine.Levels.LevelManager>().GetComponent<TimeChallenge>().TargetTime;\n\t}\n\n");
 					Replace(levelManager, "\tprivate void Awake()\n\t{\n", "\tprotected override void ProbeBase()\n\t{\n\t\tbase.ProbeBase();\n\t}\n\n\tprivate void Awake()\n\t{\n\t\tProbeBase();\n");
 				},
 				Restorer(wpfBehaviour, levelManager),
@@ -1253,7 +1287,7 @@ internal static class SelfTest
 				() =>
 				{
 					Replace(basePartSource, "\tpublic virtual void Awake()\n", "\tpublic virtual void ProbeRead()\n\t{\n\t}\n\n\tpublic virtual void Awake()\n");
-					Replace(fanPropeller, "\tpublic override void Awake()\n", "\tpublic override void ProbeRead()\n\t{\n\t\t_ = WPFMonoBehaviour.levelManager.GetComponent<TimeChallenge>().TargetTime;\n\t}\n\n\tpublic override void Awake()\n");
+					Replace(fanPropeller, "\tpublic override void Awake()\n", "\tpublic override void ProbeRead()\n\t{\n\t\t_ = UnityEngine.Object.FindAnyObjectByType<RiseAndSwine.Levels.LevelManager>().GetComponent<TimeChallenge>().TargetTime;\n\t}\n\n\tpublic override void Awake()\n");
 					Replace(levelManager, "\tprivate void Awake()\n\t{\n", "\tprivate void Awake()\n\t{\n\t\tGetComponent<BasePart>().ProbeRead();\n");
 				},
 				Restorer(basePartSource, fanPropeller, levelManager),
@@ -1277,7 +1311,7 @@ internal static class SelfTest
 				Restorer(levelManager),
 				"level-init-reads: \"read LevelManager.Awake: LevelManager.m_constructionGridRows (own) in LevelManager.Awake\" is new");
 
-			// The fixture has no level loaders; these add one with one template.
+			// The fixture has no baked levels; these add one with one template.
 			Check(
 				fixture,
 				failures,
@@ -1298,7 +1332,7 @@ internal static class SelfTest
 			Check(
 				fixture,
 				failures,
-				"name a template that is no prefab under Assets in a level loader",
+				"name a template that is no prefab under Assets in a baked level",
 				() =>
 				{
 					WriteLevel(fixture, "a79441f348de89743a2939f4d699eac1");
@@ -1326,337 +1360,131 @@ internal static class SelfTest
 				},
 				"level-init-reads: SelfTestUnseenBase derives from UIBehaviour, which the checker cannot see");
 
-			Check(
-				fixture,
-				failures,
-				"rename a field used by a level",
-				() => Replace(levelManager, "m_constructionGridRows", "m_constructionGridRowsRenamed"),
-				Restorer(levelManager),
-				"LevelManager.m_constructionGridRows resolves to nothing in ObjectDeserializer");
+			// A baked level's overrides must reach a serialized field
+			// (BakedLevelOverrides): a probe on the level's one template, and an
+			// override of it in the baked level.
+			var overrideProbe = Path.Combine(fixture, ProbeFolder, "SelfTestOverrideProbe.cs");
+			void WriteOverride(string fields, string propertyPath)
+			{
+				File.WriteAllText(overrideProbe, "using UnityEngine;\nusing UnityEngine.Serialization;\n\npublic class SelfTestOverrideProbe : MonoBehaviour\n{\n"
+					+ fields + "}\n", new UTF8Encoding(false));
+				File.WriteAllText(overrideProbe + ".meta", "fileFormatVersion: 2\nguid: 5e1f7e57c0de4e5a9d0e000000000003\n");
+				WriteLevel(fixture, "5e1f7e57c0de4e5a9d0e000000000003");
+				File.AppendAllText(Path.Combine(fixture, "Assets/LevelBaked/selftest/selftest.prefab"),
+					"--- !u!1001 &200\nPrefabInstance:\n  m_ObjectHideFlags: 0\n  serializedVersion: 2\n  m_Modification:\n    serializedVersion: 3\n"
+					+ "    m_TransformParent: {fileID: 400}\n    m_Modifications:\n"
+					+ $"    - target: {{fileID: 11400, guid: {SelfTestTemplateGuid}, type: 3}}\n      propertyPath: {propertyPath}\n      value: 2\n      objectReference: {{fileID: 0}}\n"
+					+ $"    m_RemovedComponents: []\n  m_SourcePrefab: {{fileID: 100100000, guid: {SelfTestTemplateGuid}, type: 3}}\n");
+			}
+			void RemoveOverride()
+			{
+				File.Delete(overrideProbe);
+				File.Delete(overrideProbe + ".meta");
+				RemoveLevel(fixture);
+			}
 
 			CheckClean(
 				fixture,
 				failures,
-				"rename a field used by a level and keep its old name in [LevelDataName]",
+				"override a serialized field of a template in a baked level",
+				() => WriteOverride("\t[SerializeField]\n\tprivate int m_value;\n", "m_value"),
+				RemoveOverride);
+
+			Check(
+				fixture,
+				failures,
+				"rename a field a baked level overrides without its old name",
+				() => WriteOverride("\t[SerializeField]\n\tprivate int m_renamed;\n", "m_value"),
+				RemoveOverride,
+				"m_value: SelfTestOverrideProbe has no serialized field m_value: a baked level's override that reaches no serialized field");
+
+			CheckClean(
+				fixture,
+				failures,
+				"rename a field a baked level overrides and keep its old name with [FormerlySerializedAs]",
+				() => WriteOverride("\t[FormerlySerializedAs(\"m_value\")]\n\t[SerializeField]\n\tprivate int m_renamed;\n", "m_value"),
+				RemoveOverride);
+
+			// An array's or List<T>'s path is "Array.size" or "Array.data[i]"
+			// and then the element's fields; any other step cannot resolve.
+			const string listFields = "\t[SerializeField]\n\tprivate System.Collections.Generic.List<SelfTestOverrideElement> m_items;\n"
+				+ "\t[System.Serializable]\n\tprivate sealed class SelfTestOverrideElement\n\t{\n\t\t[SerializeField]\n\t\tprivate int m_count;\n\t}\n";
+
+			CheckClean(
+				fixture,
+				failures,
+				"override a field of a list element in a baked level",
+				() => WriteOverride(listFields, "m_items.Array.data[0].m_count"),
+				RemoveOverride);
+
+			Check(
+				fixture,
+				failures,
+				"override a list element with a non-numeric index in a baked level",
+				() => WriteOverride(listFields, "m_items.Array.data[x]"),
+				RemoveOverride,
+				"m_items.Array.data[x]: data[x] after Array is no size or data[i] with a non-negative index");
+
+			Check(
+				fixture,
+				failures,
+				"override a list element with a negative index in a baked level",
+				() => WriteOverride(listFields, "m_items.Array.data[-1]"),
+				RemoveOverride,
+				"m_items.Array.data[-1]: data[-1] after Array is no size or data[i] with a non-negative index");
+
+			Check(
+				fixture,
+				failures,
+				"override a list's step other than size and data in a baked level",
+				() => WriteOverride(listFields, "m_items.Array.foo"),
+				RemoveOverride,
+				"m_items.Array.foo: foo after Array is no size or data[i] with a non-negative index");
+
+			Check(
+				fixture,
+				failures,
+				"override a field a list element does not have in a baked level",
+				() => WriteOverride(listFields, "m_items.Array.data[0].m_missing"),
+				RemoveOverride,
+				"m_items.Array.data[0].m_missing: SelfTestOverrideProbe+SelfTestOverrideElement has no serialized field m_missing");
+
+			// level-set-members.txt freezes what Rovio's binary level data set,
+			// so a rename or move of a member or type it lists changes it too.
+			Check(
+				fixture,
+				failures,
+				"rename a field the level data set",
+				() => Replace(levelManager, "m_constructionGridRows", "m_constructionGridRowsRenamed"),
+				Restorer(levelManager),
+				"level-set-members.txt: LevelManager declares no field m_constructionGridRows; rename it here with the field");
+
+			CheckClean(
+				fixture,
+				failures,
+				"rename a field the level data set, and its line in level-set-members.txt",
 				() =>
 				{
 					Replace(levelManager, "m_constructionGridRows", "m_gridRows");
-					Replace(
-						levelManager,
-						"\tprivate List<int> m_gridRows",
-						"\t[LevelDataName(\"m_constructionGridRows\")]\n\tprivate List<int> m_gridRows");
+					Replace(Path.Combine(fixture, LevelSetMembers.ListPath), "\tm_constructionGridRows\t", "\tm_gridRows\t");
 				},
-				Restorer(levelManager));
-
-			// TimeChallenge.TargetTime is the level data's m_targetTime; the
-			// unmodified fixture passing shows the attribute is read.
-			var timeChallenge = Script(fixture, "TimeChallenge.cs");
-			Check(
-				fixture,
-				failures,
-				"drop [LevelDataName] from a renamed field a level uses",
-				() => Replace(timeChallenge, "\t[LevelDataName(\"m_targetTime\")]\n", ""),
-				Restorer(timeChallenge),
-				"TimeChallenge.m_targetTime resolves to nothing in ObjectDeserializer");
-
-			CheckClean(
-				fixture,
-				failures,
-				"keep a level's scalar name on a property with a setter",
-				() => Replace(timeChallenge, "\tpublic float TargetTime;\n", "\tpublic float TargetTime { get; set; }\n"),
-				Restorer(timeChallenge));
+				Restorer(levelManager, Path.Combine(fixture, LevelSetMembers.ListPath)));
 
 			Check(
 				fixture,
 				failures,
-				"keep a level's array name on a property, which ObjectDeserializer only reads into fields",
-				() =>
-				{
-					Replace(levelManager, "ConstructionGridRows => m_constructionGridRows;", "ConstructionGridRows => GridRows;");
-					Replace(
-						levelManager,
-						"\t[SerializeField]\n\tprivate List<int> m_constructionGridRows = new List<int>();",
-						"\t[LevelDataName(\"m_constructionGridRows\")]\n\tprivate List<int> GridRows { get; set; } = new List<int>();");
-				},
-				Restorer(levelManager),
-				"LevelManager.m_constructionGridRows resolves to nothing in ObjectDeserializer (array field not found)");
-
-			var aliasProbe = Path.Combine(fixture, ProbeFolder, "SelfTestAliasProbe.cs");
-			// The probe imports the attribute's namespace, wherever it is.
-			var levelDataNamespace = NamespacePrefix(Script(fixture, "LevelDataNameAttribute.cs")).TrimEnd('.');
-			void WriteAliasProbe(string body) => File.WriteAllText(
-				aliasProbe,
-				(levelDataNamespace.Length > 0 ? $"using {levelDataNamespace};\n" : "")
-				+ "using UnityEngine;\n\npublic class SelfTestAliasBase : MonoBehaviour\n{\n" + body + "}\n",
-				new UTF8Encoding(false));
-
-			CheckClean(
-				fixture,
-				failures,
-				"alias the name of a private base class field, which GetField does not see",
-				() => WriteAliasProbe("\tprivate float m_value;\n}\n\npublic class SelfTestAliasDerived : SelfTestAliasBase\n{\n\t[LevelDataName(\"m_value\")]\n\tpublic float Value;\n"),
-				() => File.Delete(aliasProbe));
+				"list a component type the code does not have in level-set-members.txt",
+				() => File.AppendAllText(Path.Combine(fixture, LevelSetMembers.ListPath), "component\tSelfTestNoSuchComponent\n"),
+				Restorer(Path.Combine(fixture, LevelSetMembers.ListPath)),
+				"level-set-members.txt: no type SelfTestNoSuchComponent in the code");
 
 			Check(
 				fixture,
 				failures,
-				"give [LevelDataName] an empty name",
-				() => WriteAliasProbe("\t[LevelDataName(\"\")]\n\tpublic float Value;\n"),
-				() => File.Delete(aliasProbe),
-				"SelfTestAliasBase.Value has an empty [LevelDataName]");
-
-			Check(
-				fixture,
-				failures,
-				"give a derived and a base class member the same [LevelDataName]",
-				() => WriteAliasProbe("\t[LevelDataName(\"m_old\")]\n\tpublic float Value;\n}\n\npublic class SelfTestAliasDerived : SelfTestAliasBase\n{\n\t[LevelDataName(\"m_old\")]\n\tpublic float Other;\n"),
-				() => File.Delete(aliasProbe),
-				"[LevelDataName(\"m_old\")] on SelfTestAliasBase.Value is also on SelfTestAliasDerived.Other; on SelfTestAliasDerived the name is ambiguous");
-
-			Check(
-				fixture,
-				failures,
-				"alias a name a derived class member has",
-				() => WriteAliasProbe("\t[LevelDataName(\"m_value\")]\n\tpublic float Value;\n}\n\npublic class SelfTestAliasDerived : SelfTestAliasBase\n{\n\tpublic float m_value;\n"),
-				() => File.Delete(aliasProbe),
-				"[LevelDataName(\"m_value\")] on SelfTestAliasBase.Value is shadowed on SelfTestAliasDerived by SelfTestAliasDerived.m_value");
-
-			Check(
-				fixture,
-				failures,
-				"alias a property ObjectDeserializer cannot write",
-				() => WriteAliasProbe("\t[LevelDataName(\"m_value\")]\n\tpublic float Value\n\t{\n\t\tget { return 0f; }\n\t}\n"),
-				() => File.Delete(aliasProbe),
-				"SelfTestAliasBase.Value has [LevelDataName] but no set accessor");
-
-			Check(
-				fixture,
-				failures,
-				"alias a static field",
-				() => WriteAliasProbe("\t[LevelDataName(\"m_value\")]\n\tpublic static float Value;\n"),
-				() => File.Delete(aliasProbe),
-				"SelfTestAliasBase.Value has [LevelDataName] but is static",
-				// and, being mutable, has no reset (StaticStateChecks)
-				"SelfTestAliasBase.Value is mutable static state");
-
-			Check(
-				fixture,
-				failures,
-				"write a [LevelDataName] that is not a string literal",
-				() => WriteAliasProbe("\tprivate const string Old = \"m_value\";\n\n\t[LevelDataName(Old)]\n\tpublic float Value;\n"),
-				() => File.Delete(aliasProbe),
-				"SelfTestAliasBase.Value has a [LevelDataName] whose name is not a string literal");
-
-			Check(
-				fixture,
-				failures,
-				"alias a name ObjectDeserializer ignores",
-				() => WriteAliasProbe("\t[LevelDataName(\"m_Name\")]\n\tpublic string Title;\n"),
-				() => File.Delete(aliasProbe),
-				"SelfTestAliasBase.Title has [LevelDataName(\"m_Name\")], a name ObjectDeserializer handles itself");
-
-			Check(
-				fixture,
-				failures,
-				"alias a level-data name the game has always dropped",
-				() => Replace(
-					levelManager,
-					"\tpublic List<int> ConstructionGridRows =>",
-					"\t[LevelDataName(\"m_currentContraptionIndex\")]\n\tpublic int CurrentContraption;\n\n\tpublic List<int> ConstructionGridRows =>"),
-				Restorer(levelManager),
-				"would set LevelManager.m_currentContraptionIndex, a level-data name the game has always ignored");
-
-			// ObjectDeserializer.KnownUnresolved matches the component's short
-			// name, so a namespace does not let an alias revive the value.
-			Check(
-				fixture,
-				failures,
-				"alias a dropped level-data name on a component moved into a namespace",
-				() =>
-				{
-					Replace(
-						levelManager,
-						"\tpublic List<int> ConstructionGridRows =>",
-						"\t[LevelDataName(\"m_currentContraptionIndex\")]\n\tpublic int CurrentContraption;\n\n\tpublic List<int> ConstructionGridRows =>");
-					// A LevelManager already in a namespace needs no other.
-					if (NamespacePrefix(levelManager).Length == 0)
-					{
-						File.WriteAllText(levelManager, "namespace SelfTest.Levels\n{\n" + File.ReadAllText(levelManager) + "\n}\n");
-					}
-				},
-				Restorer(levelManager),
-				"would set LevelManager.m_currentContraptionIndex, a level-data name the game has always ignored");
-
-			// The field TargetTime as virtual property in Challenge with the
-			// alias, overridden in TimeChallenge.
-			var challenge = Script(fixture, "Challenge.cs");
-			const string targetTimeField = "\t[LevelDataName(\"m_targetTime\")]\n\t[FormerlySerializedAs(\"m_targetTime\")]\n\tpublic float TargetTime;\n";
-			void MoveTargetTimeToChallenge(string baseDeclaration, string overrideDeclaration)
-			{
-				Replace(timeChallenge, targetTimeField, overrideDeclaration);
-				Replace(challenge, "public abstract class Challenge : WPFMonoBehaviour\n{\n", "public abstract class Challenge : WPFMonoBehaviour\n{\n" + baseDeclaration);
-			}
-
-			Check(
-				fixture,
-				failures,
-				"override a property whose alias the override does not repeat",
-				() => MoveTargetTimeToChallenge(
-					"\t[LevelDataName(\"m_targetTime\")]\n\tpublic virtual float TargetTime { get; set; }\n\n",
-					"\tpublic override float TargetTime { get; set; }\n"),
-				Restorer(timeChallenge, challenge),
-				"TimeChallenge.m_targetTime resolves to nothing in ObjectDeserializer",
-				"[LevelDataName(\"m_targetTime\")] on Challenge.TargetTime is lost on TimeChallenge, whose TimeChallenge.TargetTime hides it");
-
-			CheckClean(
-				fixture,
-				failures,
-				"repeat a property's alias on its override",
-				() => MoveTargetTimeToChallenge(
-					"\t[LevelDataName(\"m_targetTime\")]\n\tpublic virtual float TargetTime { get; set; }\n\n",
-					"\t[LevelDataName(\"m_targetTime\")]\n\tpublic override float TargetTime { get; set; }\n"),
-				Restorer(timeChallenge, challenge));
-
-			// Reflection compares the redeclared property's signature by type,
-			// not by spelling: System.Single and a using alias are float.
-			const string challengeTargetTime = "\t[LevelDataName(\"m_targetTime\")]\n\tpublic float TargetTime { get; set; }\n\n";
-			Check(
-				fixture,
-				failures,
-				"redeclare a property as System.Single without its alias",
-				() => MoveTargetTimeToChallenge(challengeTargetTime, "\tpublic new System.Single TargetTime { get; set; }\n"),
-				Restorer(timeChallenge, challenge),
-				"TimeChallenge.m_targetTime resolves to nothing in ObjectDeserializer",
-				"[LevelDataName(\"m_targetTime\")] on Challenge.TargetTime is lost on TimeChallenge");
-
-			Check(
-				fixture,
-				failures,
-				"redeclare a property through a using alias of its type without its alias",
-				() =>
-				{
-					MoveTargetTimeToChallenge(challengeTargetTime, "\tpublic new Seconds TargetTime { get; set; }\n");
-					File.WriteAllText(timeChallenge, "using Seconds = System.Single;\n" + File.ReadAllText(timeChallenge));
-				},
-				Restorer(timeChallenge, challenge),
-				"TimeChallenge.m_targetTime resolves to nothing in ObjectDeserializer",
-				"[LevelDataName(\"m_targetTime\")] on Challenge.TargetTime is lost on TimeChallenge");
-
-			CheckClean(
-				fixture,
-				failures,
-				"repeat a property's alias on a System.Single redeclaration",
-				() => MoveTargetTimeToChallenge(challengeTargetTime, "\t[LevelDataName(\"m_targetTime\")]\n\tpublic new System.Single TargetTime { get; set; }\n"),
-				Restorer(timeChallenge, challenge));
-
-			// Unity's types do not bind here: Image may be UnityEngine.UI.Image
-			// or UnityEngine.UIElements.Image, and reflection hides the base
-			// property only for the same type.
-			Check(
-				fixture,
-				failures,
-				"redeclare a property with an unresolved type the checker cannot compare",
-				() => MoveTargetTimeToChallenge(
-					"\t[LevelDataName(\"m_targetTime\")]\n\tpublic UnityEngine.UI.Image TargetTime { get; set; }\n\n",
-					"\t[LevelDataName(\"m_targetTime\")]\n\tpublic new UnityEngine.UIElements.Image TargetTime { get; set; }\n"),
-				Restorer(timeChallenge, challenge),
-				"cannot tell whether TimeChallenge.TargetTime hides Challenge.TargetTime");
-
-			Check(
-				fixture,
-				failures,
-				"redeclare a property with the same unresolved type written in another scope",
-				() => MoveTargetTimeToChallenge(
-					"\t[LevelDataName(\"m_targetTime\")]\n\tpublic Image TargetTime { get; set; }\n\n",
-					"\t[LevelDataName(\"m_targetTime\")]\n\tpublic new Image TargetTime { get; set; }\n"),
-				Restorer(timeChallenge, challenge),
-				"cannot tell whether TimeChallenge.TargetTime hides Challenge.TargetTime");
-
-			CheckClean(
-				fixture,
-				failures,
-				"redeclare a property with the same unresolved type written from global::",
-				() => MoveTargetTimeToChallenge(
-					"\t[LevelDataName(\"m_targetTime\")]\n\tpublic global::UnityEngine.UI.Image TargetTime { get; set; }\n\n",
-					"\t[LevelDataName(\"m_targetTime\")]\n\tpublic new global::UnityEngine.UI.Image TargetTime { get; set; }\n"),
-				Restorer(timeChallenge, challenge));
-
-			// A base class's private set accessor is not returned when the
-			// property is reflected from a derived class.
-			Check(
-				fixture,
-				failures,
-				"alias a base class property whose set accessor is private",
-				() => MoveTargetTimeToChallenge("\t[LevelDataName(\"m_targetTime\")]\n\tpublic float TargetTime { get; private set; }\n\n", ""),
-				Restorer(timeChallenge, challenge),
-				"TimeChallenge.m_targetTime resolves to nothing in ObjectDeserializer",
-				"[LevelDataName] on Challenge.TargetTime cannot be set on TimeChallenge: its set accessor is private to Challenge",
-				// and on every other Challenge that has no setter of its own
-				"its set accessor is private to Challenge");
-
-			CheckClean(
-				fixture,
-				failures,
-				"alias a base class property whose set accessor is protected",
-				() => MoveTargetTimeToChallenge("\t[LevelDataName(\"m_targetTime\")]\n\tpublic float TargetTime { get; protected set; }\n\n", ""),
-				Restorer(timeChallenge, challenge));
-
-			CheckClean(
-				fixture,
-				failures,
-				"alias a private protected base class field, which GetField returns for derived classes",
-				() => MoveTargetTimeToChallenge("\t[LevelDataName(\"m_targetTime\")]\n\tprivate protected float TargetTime;\n\n", ""),
-				Restorer(timeChallenge, challenge));
-
-			Check(
-				fixture,
-				failures,
-				"alias a private base class field, which GetField does not return for derived classes",
-				() => MoveTargetTimeToChallenge("\t[LevelDataName(\"m_targetTime\")]\n\tprivate float TargetTime;\n\n", ""),
-				Restorer(timeChallenge, challenge),
-				"TimeChallenge.m_targetTime resolves to nothing in ObjectDeserializer");
-
-			Check(
-				fixture,
-				failures,
-				"name a level value after a const, which is static",
-				() => Replace(timeChallenge, targetTimeField, "\tpublic const float m_targetTime = 4f;\n"),
-				Restorer(timeChallenge),
-				"TimeChallenge.m_targetTime resolves to nothing in ObjectDeserializer");
-
-			CheckClean(
-				fixture,
-				failures,
-				"write [LevelDataName] with global::",
-				() => Replace(timeChallenge, "[LevelDataName(\"m_targetTime\")]", $"[global::{NamespacePrefix(Script(fixture, "LevelDataNameAttribute.cs"))}LevelDataName(\"m_targetTime\")]"),
-				Restorer(timeChallenge));
-
-			var otherAttribute = Path.Combine(fixture, ProbeFolder, "SelfTestOtherAttribute.cs");
-			const string otherAttributeText = "namespace Other\n{\n\tpublic sealed class LevelDataNameAttribute : System.Attribute\n\t{\n\t\tpublic LevelDataNameAttribute(string name)\n\t\t{\n\t\t}\n\t}\n}\n";
-			// The real attribute is the one ObjectDeserializer reads; another
-			// class of the same name does not hide it or make it ambiguous.
-			CheckClean(
-				fixture,
-				failures,
-				"declare another attribute class named LevelDataNameAttribute next to the real one",
-				() => File.WriteAllText(otherAttribute, otherAttributeText, new UTF8Encoding(false)),
-				() => File.Delete(otherAttribute));
-			var restoreTimeChallenge = Restorer(timeChallenge);
-			Check(
-				fixture,
-				failures,
-				"write an attribute of another type named LevelDataName",
-				() =>
-				{
-					File.WriteAllText(otherAttribute, otherAttributeText, new UTF8Encoding(false));
-					Replace(timeChallenge, "[LevelDataName(\"m_targetTime\")]", "[Other.LevelDataName(\"m_targetTime\")]");
-				},
-				() =>
-				{
-					File.Delete(otherAttribute);
-					restoreTimeChallenge();
-				},
-				"TimeChallenge.m_targetTime resolves to nothing in ObjectDeserializer");
+				"empty level-set-members.txt",
+				() => File.WriteAllText(Path.Combine(fixture, LevelSetMembers.ListPath), "# nothing\n"),
+				Restorer(Path.Combine(fixture, LevelSetMembers.ListPath)),
+				"level-set-members.txt: lists no member or no component, so the initializer reads check would find nothing");
 
 			// reflection-sites.txt, written for the fixture's own calls.
 			var sitesList = Path.Combine(fixture, ReflectionSites.ListPath);
@@ -1672,6 +1500,15 @@ internal static class SelfTest
 					+ "\tpublic static object Find(System.Type type, string name) => type.GetField(name);\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(reflectionProbe),
 				"type.GetField(name) in SelfTestReflectionProbe.Find(System.Type,string) finds or lists members by a name that is not a compile-time constant");
+			// TypeInfo's DeclaredFields lists members as GetFields() does.
+			Check(
+				fixture,
+				failures,
+				"list members through TypeInfo.DeclaredFields",
+				() => File.WriteAllText(reflectionProbe, "using System.Reflection;\npublic static class SelfTestReflectionProbe\n{\n"
+					+ "\tpublic static object List(System.Type type) => type.GetTypeInfo().DeclaredFields;\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(reflectionProbe),
+				"type.GetTypeInfo().DeclaredFields in SelfTestReflectionProbe.List(System.Type) finds or lists members");
 			CheckClean(
 				fixture,
 				failures,
@@ -2099,13 +1936,13 @@ internal static class SelfTest
 			Check(
 				fixture,
 				failures,
-				"rename a component class a level uses",
+				"rename a component class the level data named",
 				() => Replace(
 					Script(fixture, "TimeChallenge.cs"),
 					"public class TimeChallenge :",
 					"public class TimeChallengeRenamed :"),
 				Restorer(Script(fixture, "TimeChallenge.cs")),
-				"TimeChallenge.(component) resolves to nothing in ObjectDeserializer");
+				"level-set-members.txt: no type TimeChallenge in the code");
 
 			var tooltip = Script(fixture, "TooltipInfo.cs");
 			Check(
@@ -2337,12 +2174,15 @@ internal static class SelfTest
 				Restorer(legacyLevelIds),
 				"a LegacyLevelIds row must be written as 4 literals");
 			var gameManager = Script(fixture, "GameManager.cs");
+			// LoadLevel moved to the split file with the H3g partial split, so
+			// its call of the index's writer is there now.
+			var gameManagerLevelFlow = Script(fixture, "GameManager.LevelFlow.cs");
 			Check(
 				fixture,
 				failures,
 				"write GameManager's current level outside its writers",
-				() => Replace(gameManager, "\t\t\tSetCurrentLevelIndex(index);\n", "\t\t\tm_currentLevel = index;\n"),
-				Restorer(gameManager),
+				() => Replace(gameManagerLevelFlow, "\t\t\tSetCurrentLevelIndex(index);\n", "\t\t\tm_currentLevel = index;\n"),
+				Restorer(gameManagerLevelFlow),
 				"GameManager.m_currentLevel is written here; only GameManager.SetCurrentLevelIndex writes it",
 				// The entry point no longer calls the index's writer.
 				"current-level-writers.txt: GameManager.LoadLevel(int)\tSetCurrentLevelName is not listed",
@@ -3098,15 +2938,13 @@ internal static class SelfTest
 
 	private static void CheckStyle(string root, List<string> failures)
 	{
-		var attribute = CSharpSyntaxTree.ParseText("internal sealed class LevelDataNameAttribute : System.Attribute { public LevelDataNameAttribute(string oldName) { } }",
-			path: Path.Combine(root, "FixtureAttributes.cs"));
 		var bad = """
 			using UnityEngine;
 			using System.Linq;
 			using OldName = UnityEngine.Serialization.FormerlySerializedAsAttribute;
 			public class Probe : MonoBehaviour
 			{
-				[OldName("old"), LevelDataName("old")] public int health;
+				[OldName("old")] public int health;
 				private static readonly float maximum = 1 + 2;
 				private const int HTTP = 1;
 				[Range(3, 5)] private float m_rated;
@@ -3261,7 +3099,7 @@ internal static class SelfTest
 			""";
 		var relative = "Assets/Probe.cs";
 		var tree = CSharpSyntaxTree.ParseText(bad, path: Path.Combine(root, relative));
-		var found = StyleChecks.Scan(root, [tree, attribute], [tree.FilePath]);
+		var found = StyleChecks.Scan(root, [tree], [tree.FilePath]);
 		var expected = new Dictionary<string, string[]>
 		{
 			["field-name"] = ["Probe.health", "Probe.maximum", "Probe.HTTP", "Probe.hudHUD"],
@@ -3270,7 +3108,6 @@ internal static class SelfTest
 			["public-unity-field"] = ["Probe.health"],
 			["missing-summary"] = ["Probe"],
 			["formerly-serialized-as"] = ["OldName(\"old\")"],
-			["level-data-name"] = ["LevelDataName(\"old\")"],
 			["type-name"] = ["Probe.lowerType"],
 			["property-name"] = ["Probe.lowerProperty"],
 			["event-name"] = ["Probe.lowerEvent"],
@@ -3316,7 +3153,7 @@ internal static class SelfTest
 		{
 			failures.Add("style baseline: expected new categories and increased counts to fail with every item");
 		}
-		var good = StyleChecks.Scan(root, [CSharpSyntaxTree.ParseText(clean, path: tree.FilePath), attribute], [tree.FilePath]);
+		var good = StyleChecks.Scan(root, [CSharpSyntaxTree.ParseText(clean, path: tree.FilePath)], [tree.FilePath]);
 		problems.Clear();
 		StyleChecks.Compare(good.ToLookup(hit => hit.Key), initial, "fixture baseline", problems, write: false);
 		s_cleanChanges++;
@@ -5419,6 +5256,69 @@ internal static class SelfTest
 
 	private static string InNamespace(string ns, string code) => ns.Length == 0 ? code : $"namespace {ns}\n{{\n{code}}}\n";
 
+	// A save key built from a constant and a field declared in one part of a
+	// partial type and used in another is reported as it is when they are in
+	// one file: a pure partial split (H3g P slices) must not loosen a snapshot.
+	private static void CheckPartialSaveKey(string fixture, List<string> failures)
+	{
+		const string name = "build a save key from a partial type's constant and field";
+		if (!Mine(name))
+		{
+			return;
+		}
+		s_cleanChanges++;
+		var single = Path.Combine(fixture, ProbeFolder, "SelfTestPartialKey.cs");
+		var part = Path.Combine(fixture, ProbeFolder, "SelfTestPartialKey.More.cs");
+		try
+		{
+			File.WriteAllText(single,
+				"using RiseAndSwine.Saves;\n\npublic class SelfTestPartialKey\n{\n"
+				+ "\tprivate const string Prefix = \"self_test_\";\n"
+				+ "\tprivate string m_suffix = \"key\";\n\n"
+				+ "\tpublic string Key()\n\t{\n\t\treturn GameProgress.GetString(Prefix + m_suffix);\n\t}\n}\n",
+				new UTF8Encoding(false));
+			var oneFile = PartialSaveKeyPatterns(fixture);
+			// The same members in two parts: the constant and the field stay in
+			// the first, the key call moves to the second.
+			File.WriteAllText(single,
+				"public partial class SelfTestPartialKey\n{\n"
+				+ "\tprivate const string Prefix = \"self_test_\";\n"
+				+ "\tprivate string m_suffix = \"key\";\n}\n",
+				new UTF8Encoding(false));
+			File.WriteAllText(part,
+				"public partial class SelfTestPartialKey\n{\n"
+				+ "\tpublic string Key()\n\t{\n\t\treturn GameProgress.GetString(Prefix + m_suffix);\n\t}\n}\n",
+				new UTF8Encoding(false));
+			var split = PartialSaveKeyPatterns(fixture);
+			if (!oneFile.SequenceEqual(split, StringComparer.Ordinal) || oneFile.Count != 1 || oneFile[0] != "self_test_key")
+			{
+				failures.Add($"{name}: expected one file and a partial split to report self_test_key; got "
+					+ $"{string.Join(" | ", oneFile)} and {string.Join(" | ", split)}");
+			}
+		}
+		finally
+		{
+			File.Delete(single);
+			if (File.Exists(part))
+			{
+				File.Delete(part);
+			}
+		}
+	}
+
+	// The save key pattern of SelfTestPartialKey.Key, from the site listing.
+	private static List<string> PartialSaveKeyPatterns(string fixture)
+	{
+		if (!Program.SaveKeySites(fixture, out var lines))
+		{
+			return lines;
+		}
+		return lines
+			.Where(line => line.Contains("|SelfTestPartialKey.Key#0|GetString|", StringComparison.Ordinal))
+			.Select(line => line[(line.LastIndexOf('|') + 1)..])
+			.ToList();
+	}
+
 	private static void CheckClean(
 		string fixture,
 		List<string> failures,
@@ -5903,6 +5803,151 @@ internal static class SelfTest
 		return failures;
 	}
 
+	// AssemblyNameStrings (32): the strings that name Assembly-CSharp as an
+	// assembly, found in code, and the list of them, which may only shrink
+	// and must be gone after the split. Read without the fixture: a few
+	// probe files and a small Git repository.
+	private static List<string> AssemblyNameStringCases()
+	{
+		var failures = new List<string>();
+		// Every line marked `// site` holds one site, and no other line does.
+		const string game = """
+			using System;
+			using System.Reflection;
+			using System.Runtime.CompilerServices;
+			using UnityEngine.Scripting.APIUpdating;
+			[assembly: InternalsVisibleTo("Assembly-CSharp")]
+			public static class Probe
+			{
+				// Type.GetType("Probe, Assembly-CSharp") in a comment names nothing.
+				private const string Qualified = "Probe, Assembly-CSharp"; // site
+				private const string Game = "Assembly-CSharp"; // site
+				private static readonly string Fragment = ", " + Game;
+				public static Type A() => Type.GetType(Qualified, true);
+				public static Type B() => Type.GetType("Probe" + ", Assembly-CSharp"); // site
+				public static Assembly C() => Assembly.Load("Assembly-CSharp"); // site
+				public static bool D(Type t) => t.Assembly.GetName().Name == "Assembly-CSharp"; // site
+				public static bool E(Type t) => t.AssemblyQualifiedName == "Probe, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"; // site
+				public static Type F(string name) => Type.GetType($"{name}, Assembly-CSharp"); // site
+				public static Type G() => Type.GetType("System.Collections.Generic.List`1[[Probe, Assembly-CSharp]], mscorlib"); // site
+				public static string H() => "Assembly-CSharp is not loaded";
+				public static string I() => "Cannot find " + "Assembly-CSharp";
+				public static string J(string name) => $"{name} is not in Assembly-CSharp";
+				public static Type K() => Type.GetType("Probe, Assembly-CSharp-Editor");
+				public static bool L(string name) => name switch { "Assembly-CSharp" => true, _ => false }; // site
+			#if UNITY_IOS
+				public static Assembly M() => Assembly.Load(@"Assembly-CSharp"); // site
+			#else
+				public static Assembly M() => null;
+			#endif
+				[MovedFrom(true, sourceAssembly: "Assembly-CSharp")]
+				private sealed class Moved { }
+			}
+			""";
+		// A test assembly, whose constants come from another of its files.
+		const string tests = """
+			using System;
+			public static class ProbeTests
+			{
+				private const string Support = "Ns.Support, Assembly-CSharp"; // site
+				public static Type A() => Type.GetType(Support, true);
+				public static Type B() => Type.GetType(ProbeNames.Type + ", Assembly-CSharp"); // site
+				public static string C() => ProbeNames.Where + "Assembly-CSharp";
+				public static Type D() => Type.GetType(ProbeNames.Qualified);
+			}
+			""";
+		const string names = """
+			public static class ProbeNames
+			{
+				public const string Type = "Ns.T";
+				public const string Where = "the game is in ";
+				public const string Qualified = Type + ", Assembly-CSharp"; // site
+			}
+			""";
+		static List<int> Marked(string text) => text.Split('\n').Select((line, index) => (line, index))
+			.Where(l => l.line.Contains("// site", StringComparison.Ordinal)).Select(l => l.index + 1).ToList();
+		var found = AssemblyNameStrings.Find(new[]
+		{
+			("Assembly-CSharp", "Assets/Scripts/Probe.cs", game),
+			("Probe.Tests", "Assets/Tests/ProbeTests.cs", tests),
+			("Probe.Tests", "Assets/Tests/ProbeNames.cs", names),
+		});
+		foreach (var (path, text) in new[] { ("Assets/Scripts/Probe.cs", game), ("Assets/Tests/ProbeTests.cs", tests), ("Assets/Tests/ProbeNames.cs", names) })
+		{
+			var lines = found.TryGetValue(path, out var sites) ? sites.Select(s => s.Line).ToList() : new List<int>();
+			if (!lines.SequenceEqual(Marked(text)))
+			{
+				failures.Add($"assembly name strings: {path}: expected sites on lines {string.Join(", ", Marked(text))}; found {string.Join(", ", lines)}");
+			}
+		}
+
+		var root = Path.Combine(Path.GetTempPath(), "namecheck-assembly-names-" + Guid.NewGuid().ToString("N"));
+		try
+		{
+			void Write(string relative, string text)
+			{
+				var path = Path.Combine(root, relative);
+				Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+				File.WriteAllText(path, text, new UTF8Encoding(false));
+			}
+			string Probe(int sites) => "public static class Probe\n{\n"
+				+ string.Concat(Enumerable.Range(0, sites).Select(i => $"\tpublic static System.Type T{i}() => System.Type.GetType(\"Probe{i}, Assembly-CSharp\");\n")) + "}\n";
+			var list = AssemblyNameStrings.ListPath;
+			const string header = "# path|count\n";
+			Write(".editorconfig", "[**/Vendored/**.cs]\ngenerated_code = true\n");
+			Write("Assets/Scripts/Probe.cs", Probe(2));
+			Write("Assets/Scripts/Vendored/Old.cs", "public static class Old { public const string Name = \"Old, Assembly-CSharp\"; }\n");
+			Write(list, header + "Assets/Scripts/Probe.cs|2\n");
+			RunGit(root, "init", "-q");
+			RunGit(root, "add", "-A");
+			RunGit(root, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "Probe");
+			void Expect(string name, params string[] expected)
+			{
+				var problems = new List<string>();
+				AssemblyNameStrings.Run(root, "HEAD", false, problems);
+				if (problems.Count != expected.Length || expected.Any(e => !problems.Any(p => p.Contains(e, StringComparison.Ordinal))))
+				{
+					failures.Add($"assembly name strings: {name}: expected only {string.Join(" | ", expected)}; got: {string.Join(" | ", problems)}");
+				}
+			}
+			Expect("the listed strings, and a vendored one");
+			Write("Assets/Scripts/Probe.cs", Probe(3));
+			Expect("add a string", "Assets/Scripts/Probe.cs:3: \"Probe0, Assembly-CSharp\" names Assembly-CSharp as an assembly (3 in the file, 2 allowed",
+				"Assets/Scripts/Probe.cs:4:", "Assets/Scripts/Probe.cs:5:");
+			Write(list, header + "Assets/Scripts/Probe.cs|3\n");
+			Expect("raise the list over the base's", $"{list}: the list grew for Assets/Scripts/Probe.cs (2 → 3); it may only shrink");
+			Write("Assets/Scripts/Probe.cs", Probe(1));
+			Write(list, header + "Assets/Scripts/Probe.cs|2\n");
+			Expect("keep a removed string in the list", $"{list}: Assets/Scripts/Probe.cs 2 → 1; update the list");
+			AssemblyNameStrings.Run(root, null, true, new List<string>());
+			if (!File.ReadAllLines(Path.Combine(root, list)).Contains("Assets/Scripts/Probe.cs|1"))
+			{
+				failures.Add("assembly name strings: --update-snapshots does not write the count of the file");
+			}
+			Expect("the updated list");
+
+			// After the split: the list must be gone, and no string is allowed.
+			Write("Assets/Scripts/Game/RiseAndSwine.Game.asmdef", "{ \"name\": \"RiseAndSwine.Game\" }\n");
+			Expect("keep the list after the split", $"{list}: the H4d split is done", "Assets/Scripts/Probe.cs:3: \"Probe0, Assembly-CSharp\" names Assembly-CSharp as an assembly (1 in the file, 0 allowed");
+			AssemblyNameStrings.Run(root, null, true, new List<string>());
+			if (File.Exists(Path.Combine(root, list)))
+			{
+				failures.Add("assembly name strings: --update-snapshots after the split does not delete the list");
+			}
+			Expect("name the assembly after the split", "Assets/Scripts/Probe.cs:3: \"Probe0, Assembly-CSharp\" names Assembly-CSharp as an assembly (1 in the file, 0 allowed");
+			Write("Assets/Scripts/Probe.cs", Probe(0));
+			Expect("no string and no list after the split");
+		}
+		finally
+		{
+			if (Directory.Exists(root))
+			{
+				Directory.Delete(root, true);
+			}
+		}
+		return failures;
+	}
+
 	// FormerNames.PartFieldRows (`--serialized-part-fields`) on a small
 	// tree: a field of the enum, one inherited from a base class, an array of
 	// a [Serializable] class holding it under a former name, a private
@@ -6348,7 +6393,75 @@ internal static class SelfTest
 			var levelPath = Path.Combine(root, "Assets/Scripts/Game/Levels/LevelManager.cs");
 			Directory.CreateDirectory(Path.GetDirectoryName(levelPath)!);
 			File.WriteAllText(levelPath, level);
+			// The tooling files come from the recorder's list (Editor-only
+			// code); a driver in one of them makes a tooling request.
+			const string recorder = """
+				#if UNITY_EDITOR
+				namespace RiseAndSwine.TestSupport
+				{
+					public static class GameStateRecorder
+					{
+						private static readonly string[] s_toolingFiles =
+						{
+							"Assets/Scripts/Game/TestSupport/",
+							"Assets/Scripts/Desktop/Capture.cs",
+						};
+					}
+				}
+				#endif
+				""";
+			var recorderPath = Path.Combine(root, GameStateTable.RecorderPath);
+			Directory.CreateDirectory(Path.GetDirectoryName(recorderPath)!);
+			File.WriteAllText(recorderPath, recorder);
+			File.WriteAllText(Path.Combine(root, "Assets/Scripts/Game/TestSupport/Driver.cs"), """
+				namespace RiseAndSwine.TestSupport
+				{
+					public static class Driver
+					{
+						public static void Drive(RiseAndSwine.Levels.LevelManager manager) { manager.SetGameState(RiseAndSwine.Levels.LevelManager.GameState.Running); }
+					}
+				}
+				""");
 			var problems = new List<string>();
+			var tooling = GameStateTable.ToolingFiles(root, problems);
+			foreach (var (file, expectedTooling) in new[]
+			{
+				("Assets/Scripts/Game/TestSupport/Driver.cs", true),
+				("Assets/Scripts/Desktop/Capture.cs", true),
+				("Assets/Scripts/Desktop/Capture.cs.txt", false),
+				("Assets/Scripts/Game/TestSupportExtra/Driver.cs", false),
+			})
+			{
+				if (tooling == null || GameStateTable.IsTooling(tooling, file) != expectedTooling)
+				{
+					failures.Add($"game states: {file} must {(expectedTooling ? "" : "not ")}be tooling by the recorder's list [{string.Join(", ", tooling ?? [])}]");
+				}
+			}
+			foreach (var (name, text, expectedProblem) in new[]
+			{
+				("a list that is not literals", recorder.Replace("\"Assets/Scripts/Desktop/Capture.cs\"", "Capture", StringComparison.Ordinal), "\"Capture\" is not a string literal path"),
+				("a path outside Assets", recorder.Replace("\"Assets/Scripts/Desktop/Capture.cs\"", "\"Capture.cs\"", StringComparison.Ordinal), "\"\"Capture.cs\"\" is not a string literal path"),
+				("an empty list", recorder.Replace("\"Assets/Scripts/Game/TestSupport/\",", "", StringComparison.Ordinal).Replace("\"Assets/Scripts/Desktop/Capture.cs\",", "", StringComparison.Ordinal), "expected an initializer"),
+				("no list", recorder.Replace("s_toolingFiles", "s_otherFiles", StringComparison.Ordinal), "expected one such field, found 0"),
+				("no recorder", null, ": missing"),
+			})
+			{
+				if (text == null)
+				{
+					File.Delete(recorderPath);
+				}
+				else
+				{
+					File.WriteAllText(recorderPath, text);
+				}
+				var listProblems = new List<string>();
+				if (GameStateTable.ToolingFiles(root, listProblems) != null || GameStateTable.Read(root, listProblems) != null
+					|| listProblems.Count != 2 || !listProblems.All(problem => problem.StartsWith(GameStateTable.RecorderPath, StringComparison.Ordinal) && problem.Contains(expectedProblem, StringComparison.Ordinal)))
+				{
+					failures.Add($"game states: {name} in the recorder must fail with \"{expectedProblem}\", got [{string.Join(", ", listProblems)}]");
+				}
+			}
+			File.WriteAllText(recorderPath, recorder);
 			var table = GameStateTable.Read(root, problems);
 			if (table == null || problems.Count > 0)
 			{
@@ -6370,10 +6483,16 @@ internal static class SelfTest
 				"LevelManager.Update #1: from `Building` asks `Running`",
 				"LevelManager.Update #2: from any but `Building`, `Running` asks `Paused` from `Undefined`, `Continue`, `Done`; `Continue` from `Paused`",
 				"LevelManager.UpdateRunning #0: from `Running` asks `Done`",
+				"Driver.Drive #0: from any asks `Running`",
 			};
 			if (!requests.SequenceEqual(expected))
 			{
 				failures.Add($"game states: expected the requests [{string.Join(" | ", expected)}], got [{string.Join(" | ", requests)}]");
+			}
+			var toolRequests = string.Join(", ", table.Requests.Where(request => request.Tooling).Select(request => request.Owner));
+			if (toolRequests != "Driver.Drive")
+			{
+				failures.Add($"game states: expected only Driver.Drive to be a tooling request, got [{toolRequests}]");
 			}
 			var mode = table.Modes.SingleOrDefault();
 			if (mode == null || mode.Name != "PlainMode")
@@ -6410,6 +6529,65 @@ internal static class SelfTest
 					failures.Add($"game states: the page does not contain \"{text}\":\n{page}");
 				}
 			}
+
+			// The observed rows (check 28): within the bound, outside it, a
+			// request only another mode makes, malformed (tooling rows too),
+			// and a missing list.
+			void Observe(string name, string rows, Func<GameStateTable.Table, GameStateTable.Table> narrow, params string[] expectedProblems)
+			{
+				foreach (var relative in GameStateTable.ObservedPaths)
+				{
+					var path = Path.Combine(root, relative);
+					Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+					File.WriteAllText(path, relative == GameStateTable.ObservedPaths[0] ? rows : "# Nothing yet.\n");
+				}
+				problems.Clear();
+				GameStateTable.CheckObserved(root, narrow(table), problems);
+				var matched = problems.Count == expectedProblems.Length
+					&& expectedProblems.All(expectedProblem => problems.Any(problem => problem.Contains(expectedProblem, StringComparison.Ordinal)));
+				if (!matched)
+				{
+					failures.Add($"game states: observed {name}: expected [{string.Join(", ", expectedProblems)}], got [{string.Join(", ", problems)}]");
+				}
+			}
+			GameStateTable.Table Same(GameStateTable.Table t) => t;
+			GameStateTable.Table Constant(GameStateTable.Table t) => t with { Requests = t.Requests.Where(request => request.Dynamic == null).ToList() };
+			Observe("rows within the bound", "# A comment.\n\nPlainMode Building Running Running\nPlainMode Paused Continue Running\ntool PlainMode Done Done Done\n", Same);
+			Observe("a state the mode does not store", "PlainMode Paused Continue Building\n", Same,
+				":1: \"PlainMode Paused Continue Building\": PlainMode does not store Building when Continue is requested from Paused");
+			Observe("a request nothing makes", "PlainMode Running Running Running\ntool PlainMode Running Running Running\n", Constant,
+				":1: \"PlainMode Running Running Running\": no game code request in PlainMode asks for Running from Running");
+			// Every constant request moved into the code of a second mode that
+			// stores what PlainMode stores: it asks only there.
+			GameStateTable.Table OtherModes(GameStateTable.Table t) => Constant(t) with
+			{
+				Requests = Constant(t).Requests.Select(request => request with { Mode = "OtherMode" }).ToList(),
+				Modes = t.Modes.Append(t.Modes[0] with { Name = "OtherMode" }).ToList(),
+			};
+			Observe("a request only another mode makes", "PlainMode Building Running Running\nOtherMode Building Running Running\n", OtherModes,
+				":1: \"PlainMode Building Running Running\": no game code request in PlainMode asks for Running from Building");
+			Observe("a request only a dynamic one covers", "PlainMode Running Running Running\n", Same);
+			Observe("malformed rows",
+				"OtherMode Building Running Running\nPlainMode Building Flying Running\nPlainMode Building\nPlainMode Building Running Running Running\n"
+				+ "tool PlainMode Building\ntool OtherMode Building Running Running\ntool PlainMode Done Done Nowhere\ntool PlainMode Building Running Running Running\n", Same,
+				":1: \"OtherMode Building Running Running\": OtherMode is not a game mode",
+				":2: \"PlainMode Building Flying Running\": Flying is not a LevelManager.GameState member",
+				":3: \"PlainMode Building\": expected a mode",
+				":4: \"PlainMode Building Running Running Running\": expected a mode",
+				":5: \"tool PlainMode Building\": expected a mode",
+				":6: \"tool OtherMode Building Running Running\": OtherMode is not a game mode",
+				":7: \"tool PlainMode Done Done Nowhere\": Nowhere is not a LevelManager.GameState member",
+				":8: \"tool PlainMode Building Running Running Running\": expected a mode");
+			Observe("empty lists", "# Nothing yet.\n", Same);
+			File.Delete(Path.Combine(root, GameStateTable.ObservedPaths[1]));
+			problems.Clear();
+			GameStateTable.CheckObserved(root, table, problems);
+			if (problems.Count != 1 || !problems[0].StartsWith(GameStateTable.ObservedPaths[1] + ": missing", StringComparison.Ordinal))
+			{
+				failures.Add($"game states: a missing sequence list must fail, got [{string.Join(", ", problems)}]");
+			}
+			File.WriteAllText(Path.Combine(root, GameStateTable.ObservedPaths[1]), "# Nothing yet.\n");
+			problems.Clear();
 
 			if (!GameStateTable.Write(root, problems))
 			{
@@ -7058,26 +7236,27 @@ internal static class SelfTest
 
 	private const string SelfTestTemplateGuid = "5e1f7e57c0de4e5a9d0e000000000001";
 
-	// A level loader in the fixture whose one template has a component with
-	// this script GUID.
+	// A baked level in the fixture whose one record's template has a
+	// component with this script GUID.
 	private static void WriteLevel(string fixture, string scriptGuid)
 	{
-		var levelLoaderGuid = File.ReadLines(Script(fixture, "LevelLoader.cs") + ".meta")
+		var bakedLevelGuid = File.ReadLines(Script(fixture, "BakedLevel.cs") + ".meta")
 			.First(line => line.StartsWith("guid: ", StringComparison.Ordinal))[6..].Trim();
 		var template = Path.Combine(fixture, "Assets/Prefab/SelfTestTemplate.prefab");
 		File.WriteAllText(template, Prefab("SelfTestTemplate", scriptGuid, ""));
 		File.WriteAllText(template + ".meta", $"fileFormatVersion: 2\nguid: {SelfTestTemplateGuid}\nPrefabImporter:\n  externalObjects: {{}}\n");
-		var loader = Path.Combine(fixture, "Assets/Resources/levels/selftest/selftest_loader.prefab");
-		Directory.CreateDirectory(Path.GetDirectoryName(loader)!);
-		File.WriteAllText(loader, Prefab("selftest_loader", levelLoaderGuid,
-			$"  m_sceneName: selftest\n  m_prefabs:\n  - {{fileID: 100, guid: {SelfTestTemplateGuid}, type: 3}}\n"));
+		var level = Path.Combine(fixture, "Assets/LevelBaked/selftest/selftest.prefab");
+		Directory.CreateDirectory(Path.GetDirectoryName(level)!);
+		File.WriteAllText(level, Prefab("selftest", bakedLevelGuid,
+			$"  m_sceneName: selftest\n  m_topLevelCount: 1\n  m_records:\n  - Name: SelfTestTemplate\n    ChildCount: 0\n"
+			+ $"    Template: {{fileID: 100, guid: {SelfTestTemplateGuid}, type: 3}}\n    Data: 0\n"));
 	}
 
 	private static void RemoveLevel(string fixture)
 	{
 		File.Delete(Path.Combine(fixture, "Assets/Prefab/SelfTestTemplate.prefab"));
 		File.Delete(Path.Combine(fixture, "Assets/Prefab/SelfTestTemplate.prefab.meta"));
-		Directory.Delete(Path.Combine(fixture, "Assets/Resources/levels"), true);
+		Directory.Delete(Path.Combine(fixture, "Assets/LevelBaked"), true);
 	}
 
 	// A prefab of one object with a Transform and one MonoBehaviour.
@@ -7103,9 +7282,6 @@ internal static class SelfTest
 		CopyFile(Path.Combine(root, ".editorconfig"), Path.Combine(fixture, ".editorconfig"));
 		// GameCode lists files with git ls-files, tracked or not ignored.
 		RunGit(fixture, "init", "-q");
-		CopyFile(
-			Path.Combine(root, "Assets/BundledAssets/episode_1_levels.unity3d/Level_05_data.bytes"),
-			Path.Combine(fixture, "Assets/BundledAssets/episode_1_levels.unity3d/Level_05_data.bytes"));
 		CopyFile(
 			Path.Combine(root, "Assets/Prefab/Shop.prefab"),
 			Path.Combine(fixture, "Assets/Prefab/Shop.prefab"));
@@ -7163,7 +7339,7 @@ internal static class SelfTest
 
 		foreach (var name in new[]
 				 {
-					 "unity-members.txt", "known-unresolved.txt", "package-scripts.txt",
+					 "level-set-members.txt", "known-unresolved.txt", "package-scripts.txt",
 					 "known-legacy-animation-code.txt", "known-legacy-animation-assets.txt",
 				 })
 		{
@@ -7175,6 +7351,17 @@ internal static class SelfTest
 		CopyFile(Path.Combine(root, PartTypeUses.ListPath), Path.Combine(fixture, PartTypeUses.ListPath));
 		CopyFile(Path.Combine(root, StaticStateChecks.ListPath), Path.Combine(fixture, StaticStateChecks.ListPath));
 		CopyFile(Path.Combine(root, HiddenMessages.KnownPath), Path.Combine(fixture, HiddenMessages.KnownPath));
+		// The fixture has the scripts and the test files the wall clock check
+		// allows, so keep the list's rows of the files it has; the split
+		// deletes the list.
+		if (File.Exists(Path.Combine(root, AssemblyNameStrings.ListPath)))
+		{
+			Directory.CreateDirectory(Path.Combine(fixture, "tools/namecheck"));
+			File.WriteAllLines(Path.Combine(fixture, AssemblyNameStrings.ListPath),
+				File.ReadAllLines(Path.Combine(root, AssemblyNameStrings.ListPath))
+					.Where(line => line.StartsWith('#')
+						|| File.Exists(Path.Combine(fixture, line[..line.LastIndexOf('|')]))));
+		}
 		// A contraption blueprint (ContraptionBlueprints needs at least one).
 		CopyFile(Path.Combine(root, FixtureBlueprint), Path.Combine(fixture, FixtureBlueprint));
 		// The build scripts whose player defines are snapshotted.

@@ -81,13 +81,15 @@ new script .meta an execution order, is refused. Its base may be a slice
 stacked on another split that has not merged yet: the base's part files the
 DAG does not list are compiled on both sides, as above.
 
---member-moves PLAN proves a slice that moves members of one type into helper
-types it holds (H5 3c, .agents/notes/proposed/architecture/2026-12-11-
-contraption-composition.md): SourceProof il --member-moves changes the base as
+--member-moves PLAN proves a slice that moves static members (H3g-2) or moves
+members into helpers the owner holds (H5 3c). SourceProof il --member-moves changes the base as
 the plan says and compares the head with it (IlMoves; the plan format is in
 tools/format/README.md, "Moving members into helpers"). A helper's file the
 base does not have is compiled into the head build of the plan's assembly, and
---added asserts it as for any new file.
+--added asserts it as for any new file. A plan lookup is checked only in a
+build that has its declaring type (an Editor-only type is in neither player
+build); one whose type is in no compared build is refused once, at the end, so
+a stale lookup cannot hide by never applying.
 
 The compile plan is the snapshot's: its response files, and the asmdefs of
 the base for which assemblies a player includes (with Unity's `||` define
@@ -484,10 +486,8 @@ def check_added(added, sources, head):
                          f"{', '.join(actual) or 'no assembly'} at {head}")
 
 
-def member_move_files(plan_path, base, added):
+def member_move_files(plan, base, added):
     """--added values for the helper files of a --member-moves plan that the base does not have."""
-    with open(plan_path, encoding="utf-8") as f:
-        plan = json.load(f)
     listed = {value.partition("=")[0] for value in added}
     values = []
     for helper in plan.get("helpers", []):
@@ -499,6 +499,23 @@ def member_move_files(plan_path, base, added):
             sys.exit(f"compare_il.py: --member-moves: {base} already has {path}; a helper's file must be new")
         values.append(f"{path}={plan['assembly']}")
     return values
+
+
+def unapplied_lookups(plan, applied):
+    """The plan's lookups that no compared build checked, each once.
+
+    IlMoves checks a lookup only in a build whose base or head has its
+    declaring type (an Editor-only type is in neither player build), and
+    compare_il.py collects the ones each build reported. An entry whose type
+    is in no compared build was checked nowhere: it is stale, and would
+    otherwise pass by never applying."""
+    missing, seen = [], set()
+    for lookup in plan.get("lookups", []):
+        entry = (lookup["method"], lookup["string"])
+        if lookup["method"] not in applied and entry not in seen:
+            seen.add(entry)
+            missing.append(lookup)
+    return missing
 
 
 def layout_refusals(changes, read=None):
@@ -1045,7 +1062,8 @@ def main():
                         help="ignore the compiler's ordinal in compiler-generated type, method and lambda cache names and the order it "
                              "puts in generated types, for a deleted method or an added field that renumbers them")
     parser.add_argument("--member-renames",
-                        help="member rename mapping (RenameMembers, H3/H4): the base is compared under the new names, the head may add the attributes it asks for")
+                        help="member rename mapping (RenameMembers, H3/H4): the base is compared under the new names, the head may add the attributes it asks for; "
+                             "entries with \"becomes\" turn methods into accessors and fields into trivial properties' backing fields (H5 step 4c, IlAccessors)")
     parser.add_argument("--namespace-map",
                         help="NamespacePass map (H3 folders and namespaces): the head compiles the moved files at their new "
                              "paths, and the base is compared under the new type names")
@@ -1071,7 +1089,7 @@ def main():
                         help="a class split into partial files (H3g): members are "
                              "compared as sets, fields in order, generated names paired, MonoScript tables decoded (IlLayout)")
     layout.add_argument("--member-moves", metavar="PLAN",
-                        help="a slice that moves members of one type into helper types it holds (H5 3c): SourceProof il "
+                        help="move static members (H3g-2) or members into owned helpers (H5 3c): SourceProof il "
                              "--member-moves with PLAN in every assembly; each helper file the base lacks is compiled into "
                              "the head build of the plan's assembly")
     parser.add_argument("--base", required=True)
@@ -1095,8 +1113,11 @@ def main():
         sys.exit("compare_il.py: --split is a proof of its own")
     if args.member_moves and args.local_names:
         sys.exit("compare_il.py: --member-moves is a proof of its own (it pairs generated names itself)")
+    moves_plan = None
     if args.member_moves:
-        args.added = args.added + member_move_files(args.member_moves, args.base, args.added)
+        with open(args.member_moves, encoding="utf-8") as f:
+            moves_plan = json.load(f)
+        args.added = args.added + member_move_files(moves_plan, args.base, args.added)
     if args.synthesize_split and args.head_inputs:
         sys.exit("compare_il.py: --synthesize-split builds the head from the base's inputs; drop --head-inputs")
     moves = load_moves(args.namespace_map)
@@ -1145,6 +1166,14 @@ def main():
                      if name not in planned and any(s.startswith("Assets/") for s in sources))
     if unknown:
         sys.exit(f"compare_il.py: a compared revision has files under Assets in assemblies the DAG compiles from none: {', '.join(unknown)}")
+    if args.member_renames:
+        # SourceProof compares each assembly with the entries of that
+        # assembly: an entry of an assembly no job builds would go unchecked.
+        with open(args.member_renames, encoding="utf-8-sig") as f:
+            mapped = {entry.get("assembly") for entry in json.load(f)}
+        unknown = sorted(str(a) for a in mapped - {job[1] for job in jobs if job[0] == "editor"})
+        if unknown:
+            sys.exit(f"compare_il.py: --member-renames names assemblies the Editor DAG does not compile: {', '.join(unknown)}")
     if args.synthesize_split:
         refused = synthesized_asmdef_refusals(args.base, args.head, split, args.synthesize_split)
         if refused:
@@ -1205,11 +1234,14 @@ def main():
         return compare_split(args, dotnet, work, split, jobs, head_jobs, base_project, head_project, search_of)
 
     failed = 0
-    moves_owner = None
-    if args.member_moves:
-        with open(args.member_moves, encoding="utf-8") as f:
-            moves_owner = json.load(f)["assembly"]
+    moves_owner = moves_plan["assembly"] if moves_plan is not None else None
     owner_proved = []
+    lookups_dir = os.path.join(work, "lookups")
+    applied = set()
+    reports = 0
+    if moves_plan is not None:
+        shutil.rmtree(lookups_dir, ignore_errors=True)
+        os.makedirs(lookups_dir)
     for configuration, name, _, rsp_args, _ in jobs:
         search = []
         for arg in rsp_args:
@@ -1218,14 +1250,22 @@ def main():
                 folder = os.path.dirname(value if os.path.isabs(value) else os.path.join(base_project, value))
                 if folder not in search:
                     search += [folder]
+        # IlMoves checks a plan's lookups only in a build that has their
+        # declaring type; each build reports the entries that applied, for the
+        # check after the loop that every entry applied in some build.
+        lookups_report = os.path.join(lookups_dir, f"{configuration}-{name}.txt") if moves_plan is not None else None
         result = subprocess.run(
             [dotnet, PROOF_DLL, "il", *[a for f in search for a in ("--search", f)],
              *(["--local-names"] if args.local_names else []),
              *(["--generated-names"] if args.generated_names else []),
              *(["--member-renames", os.path.abspath(args.member_renames)] if args.member_renames else []),
+             # A mapped member compiled only for the Editor is absent from a
+             # player; the Editor's build must have every one.
+             *(["--player"] if args.member_renames and configuration != "editor" else []),
              *(["--namespace-map", os.path.abspath(args.namespace_map)] if args.namespace_map else []),
              *(["--partial-split"] if args.partial_split else []),
              *(["--member-moves", os.path.abspath(args.member_moves)] if args.member_moves else []),
+             *(["--lookups-report", lookups_report] if lookups_report else []),
              *[a for attribute in args.drop_attribute for a in ("--drop-attribute", attribute)],
              # Only the game's assembly, where the paths are compared below;
              # every other assembly must stay identical.
@@ -1236,6 +1276,10 @@ def main():
             capture_output=True, text=True)
         print(f"{configuration}: {result.stdout.strip()}{result.stderr.strip()}", flush=True)
         failed += result.returncode != 0
+        if lookups_report is not None and os.path.isfile(lookups_report):
+            with open(lookups_report, encoding="utf-8") as f:
+                applied.update(line.strip() for line in f if line.strip())
+            reports += 1
         # The owner's assembly reports what moved; any other one only its uses.
         if name == moves_owner and result.returncode == 0 and " moved into " in result.stdout:
             owner_proved.append(configuration)
@@ -1255,6 +1299,16 @@ def main():
         if not owner_proved or missing:
             print(f"compare_il.py: --member-moves: no proof of the move in {moves_owner}"
                   + (f" ({', '.join(missing)})" if missing else ": no configuration builds it"))
+            return 1
+    if moves_plan is not None and reports == len(jobs):
+        # Every build reported. A lookup whose declaring type is in none of
+        # them was checked nowhere: refuse it once, so a stale entry cannot
+        # hide by never applying.
+        missing = unapplied_lookups(moves_plan, applied)
+        for lookup in missing:
+            print(f"compare_il.py: --member-moves: the lookup {lookup['method']} \"{lookup['string']}\" "
+                  "applies in no compared build: none has its declaring type")
+        if missing:
             return 1
     return 1 if failed else 0
 

@@ -79,9 +79,5 @@ namespace RiseAndSwine.Menus
 			}
 			Singleton<ShopManager>.Instance.OpenShopPage(onClose, "FieldOfDreams");
 		}
-
-		public static string SANDBOX_BUNDLE = "Episode_Sandbox_Levels";
-
-		public static string SANDBOX_BUNDLE_2 = "Episode_Sandbox_Levels_2";
 	}
 }
