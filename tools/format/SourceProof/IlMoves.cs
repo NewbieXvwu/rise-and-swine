@@ -80,7 +80,7 @@ internal static class IlMoves
 		// reset per target, and dead members the head deleted.
 		public List<Reset> Resets { get; init; } = new();
 
-		public List<string> Delete { get; init; } = new();
+		public List<Deleted> Delete { get; init; } = new();
 	}
 
 	public sealed record Helper(string Type, string Field, string File, List<FieldMove> Fields, List<MethodMove> Methods, List<NestedMove> NestedTypes,
@@ -89,6 +89,12 @@ internal static class IlMoves
 	public sealed record StaticMove(string Kind, string Old, string New, string? Access, bool EditorOnly = false);
 
 	public sealed record Reset(string Old, List<string> Targets);
+
+	// A static member the head deleted, named by the documentation ID the plan
+	// and MoveStatics share: `M:`, `F:`, `P:` or `E:`, with the owner's
+	// namespace, an optional method generic arity and optional parameters.
+	// `Id` is normalized so a parameterless method's `()` and its absence match.
+	public sealed record Deleted(string Id, char Kind, string Name, int Arity);
 
 	public sealed record FieldMove(string Name, string? Access, bool Readonly, string? Property, bool Setter, string? PropertyAccess);
 
@@ -209,6 +215,7 @@ internal static class IlMoves
 		}).ToList();
 		if (helpers.Any(h => h.Statics != null) && (helpers.Any(h => h.Statics == null) || ownerFields.Count != 0))
 			throw new ArgumentException("static moves require a separate plan without ownerFields");
+		var owner = Text(root, "owner", "plan");
 		var resets = Array(root, "resets", "plan", optional: true).Select(r =>
 		{
 			Keys(r, "plan reset", "old", "targets");
@@ -223,15 +230,7 @@ internal static class IlMoves
 		foreach (var reset in resets)
 			foreach (var target in reset.Targets.Where(t => helpers.All(h => h.Type != t)))
 				throw new ArgumentException($"plan reset: {target} is not a target of the plan");
-		var owner = Text(root, "owner", "plan");
-		var prefix = $"M:{owner}.";
-		var delete = Array(root, "delete", "plan", optional: true).Select(d =>
-		{
-			if (d.ValueKind != JsonValueKind.String || d.GetString() is not { } id || !id.StartsWith(prefix, StringComparison.Ordinal)
-				|| id.IndexOf('(') <= prefix.Length || !id.EndsWith(')'))
-				throw new ArgumentException($"plan delete: expected a method of {owner} named by its documentation ID");
-			return id[prefix.Length..];
-		}).ToList();
+		var delete = Array(root, "delete", "plan", optional: true).Select(d => DeletedMember(d, owner)).ToList();
 		if (delete.Count > 0 && helpers[0].Statics == null)
 			throw new ArgumentException("plan delete: only a static move plan deletes members");
 		return new Plan(Text(root, "assembly", "plan"), owner, helpers, lookups, ownerFields)
@@ -239,6 +238,46 @@ internal static class IlMoves
 			Resets = resets,
 			Delete = delete,
 		};
+	}
+
+	// The forms MoveStatics passes to DocumentationCommentId: a method with an
+	// optional parameter list and generic arity, a field, a property with an
+	// optional indexer parameter list, or an event. Roslyn accepts a
+	// parameterless method with or without `()`, so the proof does too.
+	private static Deleted DeletedMember(JsonElement element, string owner)
+	{
+		if (element.ValueKind != JsonValueKind.String || element.GetString() is not { Length: > 0 } id)
+			throw new ArgumentException("plan delete: an entry is not a documentation ID");
+		var kind = id[0];
+		if (kind is not ('M' or 'F' or 'P' or 'E') || id.Length < 3 || id[1] != ':')
+			throw new ArgumentException($"plan delete: {id} is not a member documentation ID (M:, F:, P: or E:)");
+		var prefix = $"{kind}:{owner.Replace('/', '.')}.";
+		if (!id.StartsWith(prefix, StringComparison.Ordinal))
+			throw new ArgumentException($"plan delete: {id} is not a member of {owner}");
+		var rest = id[prefix.Length..];
+		var open = rest.IndexOf('(');
+		if (open >= 0 && (!rest.EndsWith(')') || open == rest.Length - 1 || rest.IndexOf('(', open + 1) >= 0))
+			throw new ArgumentException($"plan delete: {id} does not end with its parameter list");
+		var plain = open < 0 ? rest : rest[..open];
+		var tick = plain.LastIndexOf("``", StringComparison.Ordinal);
+		var arity = 0;
+		var name = plain;
+		if (tick >= 0)
+		{
+			var digits = plain[(tick + 2)..];
+			if (digits.Length == 0 || !digits.All(c => c is >= '0' and <= '9') || !int.TryParse(digits, out arity) || arity <= 0)
+				throw new ArgumentException($"plan delete: {id} has no generic arity");
+			name = plain[..tick];
+		}
+		if (name.Length == 0)
+			throw new ArgumentException($"plan delete: {id} names no member");
+		if (kind != 'M' && arity != 0)
+			throw new ArgumentException($"plan delete: {id} is not a generic method");
+		if (kind is 'F' or 'E' && open >= 0)
+			throw new ArgumentException($"plan delete: {id} has a parameter list");
+		var empty = open >= 0 && open == rest.Length - 2;
+		var normalized = empty && kind is ('M' or 'P') ? id[..(prefix.Length + open)] : id;
+		return new Deleted(normalized, kind, name, arity);
 	}
 
 	private static void Keys(JsonElement element, string where, params string[] allowed)
@@ -355,17 +394,66 @@ internal static class IlMoves
 		return new Outcome(true, $"identical ({methods} methods, {a.Count} dump lines; {mover.Summary()}{listed})");
 	}
 
-	private static void CheckStaticReflection(Plan plan, MethodDefinition method, string side, List<string> problems)
+	// The members a delete plan removes, keyed the way IL operands name them:
+	// method documentation IDs, accessor names (an accessor's ID carries an
+	// indexer's parameters only on the getter, and a setter's added value
+	// parameter is not in the property's ID) and field IDs.
+	private sealed record DeletionTargets(HashSet<string> Methods, HashSet<string> Accessors, HashSet<string> Fields);
+
+	private static DeletionTargets CollectDeletions(Plan plan)
 	{
+		var owner = plan.Owner.Replace('/', '.');
+		var methods = new HashSet<string>(StringComparer.Ordinal);
+		var accessors = new HashSet<string>(StringComparer.Ordinal);
+		var fields = new HashSet<string>(StringComparer.Ordinal);
+		foreach (var deleted in plan.Delete)
+		{
+			switch (deleted.Kind)
+			{
+				case 'M':
+					methods.Add(deleted.Id);
+					break;
+				case 'F':
+					fields.Add(deleted.Id);
+					break;
+				case 'P':
+					accessors.Add("get_" + deleted.Name);
+					accessors.Add("set_" + deleted.Name);
+					fields.Add($"F:{owner}.<{deleted.Name}>k__BackingField");
+					break;
+				case 'E':
+					accessors.Add("add_" + deleted.Name);
+					accessors.Add("remove_" + deleted.Name);
+					accessors.Add("raise_" + deleted.Name);
+					fields.Add($"F:{owner}.{deleted.Name}");
+					break;
+			}
+		}
+		return new(methods, accessors, fields);
+	}
+
+	private static void CheckStaticReflection(Plan plan, DeletionTargets deleted, MethodDefinition method, string side, List<string> problems)
+	{
+		var owner = plan.Owner.Replace('/', '.');
 		Flow? flow = null;
 		foreach (var instruction in method.Body.Instructions)
 		{
+			// An accessor of a deleted property or event goes with it, so its
+			// reads of the deleted backing field disappear too. A deleted
+			// method's call to another deleted method is still refused below.
+			if (plan.Delete.Count != 0 && instruction.Operand is FieldReference field
+				&& !deleted.Accessors.Contains(method.Name)
+				&& (field.DeclaringType.FullName == plan.Owner || Mover.TryResolveType(field.DeclaringType)?.FullName == plan.Owner)
+				&& deleted.Fields.Contains(DocId(owner, field)))
+				problems.Add($"{field}: still used by {method} ({side})");
 			if (instruction.Operand is not MethodReference call)
 				continue;
+			var element = call.GetElementMethod();
+			var owned = call.DeclaringType.FullName == plan.Owner || Mover.TryResolve(call)?.DeclaringType.FullName == plan.Owner;
 			// Inspect the original IL before removing any bodies, including callers
 			// which the same plan also deletes. Client assemblies run this scan too.
-			if (plan.Delete.Count != 0 && call != method && plan.Delete.Contains(Key(call.GetElementMethod()))
-				&& (call.DeclaringType.FullName == plan.Owner || Mover.TryResolve(call)?.DeclaringType.FullName == plan.Owner))
+			if (plan.Delete.Count != 0 && element != method && owned
+				&& (deleted.Methods.Contains(DocId(owner, element)) || deleted.Accessors.Contains(element.Name)))
 				problems.Add($"{call}: still used by {method} ({side})");
 			if (instruction.OpCode == OpCodes.Ldftn && side == "base" && call.DeclaringType.FullName == plan.Owner
 				&& (plan.Resets.Any(r => r.Old == call.Name) || plan.Helpers.Any(h => h.Statics!.Any(m => m.Kind == "method" && m.Old == call.Name))))
@@ -481,9 +569,22 @@ internal static class IlMoves
 	// instance plan lists it under `lookups` (and each listed one must still be there).
 	private static void NamesInStrings(Plan plan, ModuleDefinition module, string side, List<string> problems, SortedSet<string> found)
 	{
+		var deletions = CollectDeletions(plan);
 		var names = new Dictionary<string, string>(StringComparer.Ordinal);
-		foreach (var key in plan.Delete)
-			names.TryAdd(key[..key.IndexOf('(')], "method");
+		foreach (var deleted in plan.Delete)
+		{
+			names.TryAdd(deleted.Name, deleted.Kind switch { 'M' => "method", 'F' => "field", 'P' => "property", 'E' => "event", _ => "member" });
+			if (deleted.Kind == 'P')
+			{
+				names.TryAdd("get_" + deleted.Name, "getter");
+				names.TryAdd("set_" + deleted.Name, "setter");
+			}
+			if (deleted.Kind == 'E')
+			{
+				names.TryAdd("add_" + deleted.Name, "adder");
+				names.TryAdd("remove_" + deleted.Name, "remover");
+			}
+		}
 		foreach (var reset in plan.Resets)
 			names.TryAdd(reset.Old, "method");
 		if (plan.Resets.Count != 0)
@@ -551,7 +652,7 @@ internal static class IlMoves
 				if (!method.HasBody)
 					continue;
 				if (statics)
-					CheckStaticReflection(plan, method, side, problems);
+					CheckStaticReflection(plan, deletions, method, side, problems);
 				foreach (var instruction in method.Body.Instructions.Where(i => i.OpCode == OpCodes.Ldstr))
 				{
 					var text = (string)instruction.Operand!;
@@ -625,6 +726,52 @@ internal static class IlMoves
 	internal static string Key(MethodReference method) =>
 		method.Name + "(" + string.Join(",", method.Parameters.Select(p => p.ParameterType.FullName)) + ")"
 		+ (method.CallingConvention == MethodCallingConvention.Default ? "" : " " + method.CallingConvention);
+
+	// The documentation ID of a member, the form the plan's `delete` uses and
+	// MoveStatics resolves. Roslyn writes generic arity as ``N, a method's
+	// parameter list without the arity, a by-reference type with @, an array as
+	// [] or [0:,0:], and a constructed generic type's arguments in braces.
+	private static string DocId(string owner, MethodReference method)
+	{
+		var definition = method.GetElementMethod();
+		var name = definition.Name + (definition.HasGenericParameters ? "``" + definition.GenericParameters.Count : "");
+		return "M:" + owner + "." + name
+			+ (definition.Parameters.Count == 0 ? "" : "(" + string.Join(",", definition.Parameters.Select(p => DocType(p.ParameterType))) + ")");
+	}
+
+	private static string DocId(string owner, FieldReference field) => "F:" + owner + "." + field.Name;
+
+	private static string DocId(string owner, PropertyDefinition property) =>
+		"P:" + owner + "." + property.Name
+		+ (property.HasParameters ? "(" + string.Join(",", property.Parameters.Select(p => DocType(p.ParameterType))) + ")" : "");
+
+	private static string DocId(string owner, EventDefinition @event) => "E:" + owner + "." + @event.Name;
+
+	private static string DocType(TypeReference type)
+	{
+		switch (type)
+		{
+			case ByReferenceType byReference:
+				return DocType(byReference.ElementType) + "@";
+			case PointerType pointer:
+				return DocType(pointer.ElementType) + "*";
+			case ArrayType array when array.Rank == 1:
+				return DocType(array.ElementType) + "[]";
+			case ArrayType array:
+				return DocType(array.ElementType) + "[" + string.Join(",", Enumerable.Repeat("0:", array.Rank)) + "]";
+			case GenericInstanceType instance:
+				var name = Regex.Replace(instance.ElementType.FullName.Replace('/', '.'), @"`[0-9]+", "");
+				return name + "{" + string.Join(",", instance.GenericArguments.Select(DocType)) + "}";
+			case GenericParameter parameter:
+				return (parameter.Type == GenericParameterType.Method ? "``" : "`") + parameter.Position;
+			case RequiredModifierType modifier:
+				return DocType(modifier.ElementType);
+			case OptionalModifierType modifier:
+				return DocType(modifier.ElementType);
+			default:
+				return type.FullName.Replace('/', '.');
+		}
+	}
 
 	private static readonly string[] StateMachineAttributes =
 	{
@@ -1010,36 +1157,188 @@ internal static class IlMoves
 		}
 
 		// A member the head deleted with no use left: removed from the base, so
-		// the dumps do not report it as a difference.
+		// the dumps do not report it as a difference. The plan names it with the
+		// documentation ID MoveStatics deletes it by.
 		private void DeleteMembers()
 		{
-			foreach (var key in m_plan.Delete)
+			var owner = m_plan.Owner.Replace('/', '.');
+			foreach (var deleted in m_plan.Delete)
 			{
-				var id = $"M:{m_plan.Owner}.{key}";
-				var method = m_owner!.Methods.FirstOrDefault(m => Key(m) == key);
-				if (method == null)
+				switch (deleted.Kind)
 				{
-					Problem($"{id}: not in the base");
-					continue;
+					case 'M':
+						DeleteMethod(owner, deleted);
+						break;
+					case 'F':
+						DeleteField(owner, deleted);
+						break;
+					case 'P':
+						DeleteProperty(owner, deleted);
+						break;
+					case 'E':
+						DeleteEvent(owner, deleted);
+						break;
 				}
-				if (m_headOwner!.Methods.Any(m => Key(m) == key))
-				{
-					Problem($"{id}: the head still has it");
-					continue;
-				}
-				if (NameCheck.UnityMessages.Names.Contains(method.Name) && IsUnityObject(m_owner))
-				{
-					Problem($"{id}: Unity message");
-					continue;
-				}
-				if (!method.IsStatic || method.IsVirtual || method.IsAbstract || method.HasOverrides || method.IsSpecialName
-					|| !method.HasBody || method.HasCustomAttributes || method == m_module.EntryPoint)
-				{
-					Problem($"{id}: only ordinary static methods without attributes can be deleted");
-					continue;
-				}
-				m_owner.Methods.Remove(method);
 			}
+		}
+
+		private void DeleteMethod(string owner, Deleted deleted)
+		{
+			var method = m_owner!.Methods.FirstOrDefault(m => DocId(owner, m) == deleted.Id);
+			if (method == null)
+			{
+				Problem($"{deleted.Id}: not in the base");
+				return;
+			}
+			if (m_headOwner!.Methods.Any(m => DocId(owner, m) == deleted.Id))
+			{
+				Problem($"{deleted.Id}: the head still has it");
+				return;
+			}
+			if (NameCheck.UnityMessages.Names.Contains(method.Name) && IsUnityObject(m_owner))
+			{
+				Problem($"{deleted.Id}: Unity message");
+				return;
+			}
+			if (!method.IsStatic || method.IsVirtual || method.IsAbstract || method.HasOverrides || method.IsSpecialName
+				|| !method.HasBody || method.HasCustomAttributes || method == m_module.EntryPoint
+				|| method.CallingConvention is not (MethodCallingConvention.Default or MethodCallingConvention.Generic))
+			{
+				Problem($"{deleted.Id}: only ordinary static methods without attributes can be deleted");
+				return;
+			}
+			m_owner.Methods.Remove(method);
+		}
+
+		private void DeleteField(string owner, Deleted deleted)
+		{
+			var field = m_owner!.Fields.FirstOrDefault(f => DocId(owner, f) == deleted.Id);
+			if (field == null)
+			{
+				Problem($"{deleted.Id}: not in the base");
+				return;
+			}
+			if (m_headOwner!.Fields.Any(f => DocId(owner, f) == deleted.Id))
+			{
+				Problem($"{deleted.Id}: the head still has it");
+				return;
+			}
+			if (!field.IsStatic)
+			{
+				Problem($"{deleted.Id}: only a static field can be deleted");
+				return;
+			}
+			if (StaticConstructorStores(field))
+			{
+				Problem($"{deleted.Id}: the field has an initializer; only a field with no initializer can be deleted");
+				return;
+			}
+			m_owner.Fields.Remove(field);
+		}
+
+		private void DeleteProperty(string owner, Deleted deleted)
+		{
+			var property = m_owner!.Properties.FirstOrDefault(p => DocId(owner, p) == deleted.Id);
+			if (property == null)
+			{
+				Problem($"{deleted.Id}: not in the base");
+				return;
+			}
+			if (m_headOwner!.Properties.Any(p => DocId(owner, p) == deleted.Id))
+			{
+				Problem($"{deleted.Id}: the head still has it");
+				return;
+			}
+			var accessors = new List<MethodDefinition>();
+			if (property.GetMethod != null)
+				accessors.Add(property.GetMethod);
+			if (property.SetMethod != null)
+				accessors.Add(property.SetMethod);
+			accessors.AddRange(property.OtherMethods);
+			if (accessors.Count == 0 || accessors.Any(m => !m.IsStatic))
+			{
+				Problem($"{deleted.Id}: only a static property can be deleted");
+				return;
+			}
+			if (accessors.Any(accessor => m_headOwner.Methods.Any(m => DocId(owner, m) == DocId(owner, accessor))))
+			{
+				Problem($"{deleted.Id}: the head still has an accessor");
+				return;
+			}
+			var backing = m_owner.Fields.FirstOrDefault(f => f.Name == "<" + property.Name + ">k__BackingField");
+			if (backing != null && m_headOwner.Fields.Any(f => f.Name == backing.Name))
+			{
+				Problem($"{deleted.Id}: the head still has its backing field");
+				return;
+			}
+			if (backing != null && StaticConstructorStores(backing))
+			{
+				Problem($"{deleted.Id}: the property has an initializer; only a property with no initializer can be deleted");
+				return;
+			}
+			m_owner.Properties.Remove(property);
+			foreach (var accessor in accessors)
+				m_owner.Methods.Remove(accessor);
+			if (backing != null)
+				m_owner.Fields.Remove(backing);
+		}
+
+		private void DeleteEvent(string owner, Deleted deleted)
+		{
+			var @event = m_owner!.Events.FirstOrDefault(e => DocId(owner, e) == deleted.Id);
+			if (@event == null)
+			{
+				Problem($"{deleted.Id}: not in the base");
+				return;
+			}
+			if (m_headOwner!.Events.Any(e => DocId(owner, e) == deleted.Id))
+			{
+				Problem($"{deleted.Id}: the head still has it");
+				return;
+			}
+			var accessors = new List<MethodDefinition>();
+			if (@event.AddMethod != null)
+				accessors.Add(@event.AddMethod);
+			if (@event.RemoveMethod != null)
+				accessors.Add(@event.RemoveMethod);
+			if (@event.InvokeMethod != null)
+				accessors.Add(@event.InvokeMethod);
+			accessors.AddRange(@event.OtherMethods);
+			if (accessors.Count == 0 || accessors.Any(m => !m.IsStatic))
+			{
+				Problem($"{deleted.Id}: only a static event can be deleted");
+				return;
+			}
+			if (accessors.Any(accessor => m_headOwner.Methods.Any(m => DocId(owner, m) == DocId(owner, accessor))))
+			{
+				Problem($"{deleted.Id}: the head still has an accessor");
+				return;
+			}
+			var backing = m_owner.Fields.FirstOrDefault(f => f.Name == @event.Name && f.IsStatic && f.FieldType.FullName == @event.EventType.FullName
+				&& f.CustomAttributes.Any(a => a.AttributeType.FullName == "System.Runtime.CompilerServices.CompilerGeneratedAttribute"));
+			if (backing != null && m_headOwner.Fields.Any(f => f.Name == backing.Name))
+			{
+				Problem($"{deleted.Id}: the head still has its backing field");
+				return;
+			}
+			if (backing != null && StaticConstructorStores(backing))
+			{
+				Problem($"{deleted.Id}: the event's backing field has an initializer");
+				return;
+			}
+			m_owner.Events.Remove(@event);
+			foreach (var accessor in accessors)
+				m_owner.Methods.Remove(accessor);
+			if (backing != null)
+				m_owner.Fields.Remove(backing);
+		}
+
+		private bool StaticConstructorStores(FieldReference field)
+		{
+			var constructor = m_owner!.Methods.FirstOrDefault(m => m.IsConstructor && m.IsStatic && m.HasBody);
+			return constructor != null && constructor.Body.Instructions.Any(instruction => instruction.OpCode == OpCodes.Stsfld
+				&& instruction.Operand is FieldReference stored
+				&& (stored == field || stored.DeclaringType.FullName == field.DeclaringType.FullName && stored.Name == field.Name));
 		}
 
 		// MoveStatics splits one [RuntimeInitializeOnLoadMethod] reset into one
@@ -1061,6 +1360,12 @@ internal static class IlMoves
 					|| !ownerMethod.CustomAttributes.Any(a => a.AttributeType.Name == "RuntimeInitializeOnLoadMethodAttribute"))
 				{
 					Problem($"{ownerMethod}: a split reset is a parameterless void [RuntimeInitializeOnLoadMethod] method with no locals or handlers");
+					continue;
+				}
+				var loadType = InitializeLoadType(ownerMethod);
+				if (loadType == null)
+				{
+					Problem($"{ownerMethod}: the [RuntimeInitializeOnLoadMethod] load type is not the default or one constant argument");
 					continue;
 				}
 				var groups = reset.Targets.ToDictionary(t => t, _ => new List<Instruction>(), StringComparer.Ordinal);
@@ -1109,6 +1414,11 @@ internal static class IlMoves
 						Problem($"{targetName}::{reset.Old}: the target already has that method");
 						ok = false;
 					}
+					else if (InitializeLoadType(headMethod) != loadType)
+					{
+						Problem($"{targetName}::{reset.Old}: the [RuntimeInitializeOnLoadMethod] load type differs from the original's");
+						ok = false;
+					}
 				}
 				if (!ok)
 					continue;
@@ -1131,6 +1441,20 @@ internal static class IlMoves
 				}
 				m_owner.Methods.Remove(ownerMethod);
 			}
+		}
+
+		// The load type the runtime sees: the parameterless attribute's default
+		// (AfterSceneLoad) or its one constant RuntimeInitializeLoadType argument.
+		private static int? InitializeLoadType(MethodDefinition method)
+		{
+			var attributes = method.CustomAttributes.Where(a => a.AttributeType.Name == "RuntimeInitializeOnLoadMethodAttribute").ToList();
+			if (attributes.Count != 1)
+				return null;
+			var attribute = attributes[0];
+			if (attribute.Constructor.Parameters.Count == 0)
+				return 0;
+			return attribute.Constructor.Parameters.Count == 1 && attribute.ConstructorArguments.Count == 1
+				&& attribute.ConstructorArguments[0].Value is int value ? value : null;
 		}
 
 		// ---- The owner's assembly ----

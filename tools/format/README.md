@@ -1522,11 +1522,18 @@ attribute; the head must have exactly those methods. Both are compared
 instruction by instruction (offsets and short forms ignored). Unity runs the
 two resets in no fixed order, so only the order inside each type is kept.
 
-`delete` takes documentation IDs of ordinary static methods with bodies,
-no attributes and no virtual or interface dispatch. Entry points, special
-methods and Unity messages on Unity objects are refused. Before removing
-any method, the proof checks IL operands in all compared assemblies, including
-other deleted bodies. Only self-recursion is allowed. The head must lack it.
+`delete` takes the documentation IDs `MoveStatics` resolves: a method with
+or without a parameter list (`M:Owner.Name` or `M:Owner.Name(System.Int32)`),
+a generic method (```M:Owner.Name``1(``0)``` or ```M:Owner.Name``1```), a field
+(`F:`), a property (`P:`) or an event (`E:`). A method must be ordinary, with
+a body, no attributes and no virtual or interface dispatch; entry points,
+special methods, Unity messages on Unity objects and vararg methods are
+refused. A deleted property or event takes its accessors and its
+compiler-generated backing field with it; a field, property or event with an
+initializer is refused rather than remove its `.cctor` work. Before removing
+any member, the proof checks IL operands in all compared assemblies, including
+other deleted bodies. A deleted method's call to another deleted method is
+still refused; only self-recursion is allowed. The head must lack the member.
 Animation events and serialized bindings live outside IL. Namecheck's
 `AnimationChecks` checks event receivers and script curves,
 `YamlChecks.CheckSerializedFields` checks serialized fields, and
@@ -1551,6 +1558,13 @@ on `Type`, `TypeInfo` and `RuntimeReflectionExtensions` must use constant
 `BindingFlags` without `IgnoreCase` when the overload takes flags.
 For enumeration (including `GetMember`, `FindMembers`, `GetDefaultMembers`,
 `Declared*` and plural `GetRuntime*` calls), the proof traces the receiver.
+The trace is one hop within the same method: a type token, a local's last
+assignment, `GetTypeFromHandle`, `GetTypeInfo`, `Object.GetType()` or a
+`Type`-typed result the flow can name (such as an array element). It does not
+follow `Type.GetType`, `Assembly.GetType`, `UnderlyingSystemType`, a
+`Type`-typed field, a `Type`-typed local from another method, a `Type`
+returned by another method or property (`AsType()`), or a method-group
+delegate; review those by hand with the paragraph below.
 It refuses a type token for the owner, a derived type or a move target.
 For other runtime receivers it refuses static enumeration when the flags
 include `FlattenHierarchy` or the receiver's static type is the owner, a base

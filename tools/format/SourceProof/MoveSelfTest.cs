@@ -1,4 +1,4 @@
-﻿using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis;
 
 namespace SourceProof;
 
@@ -313,6 +313,40 @@ internal static class MoveSelfTest
 					Component(staticHead), Edit(deletion, "Ping", messageName), engine: true), false, "Unity message");
 			}
 			Check("virtual deletion", Compare(Edit(ping, "static int Ping", "virtual int Ping"), staticHead, deletion), false, "ordinary static");
+			// The delete model takes the documentation IDs MoveStatics resolves:
+			// M: with or without parameter list, F:, P:, E: and generic methods.
+			IlMoves.Outcome Delete(string member, string id, string? use = null, bool inHead = false)
+			{
+				var before = Edit(staticBase, "internal static object cache;", "internal static object cache; " + member);
+				if (use != null)
+					before = Edit(before, "public object Use() => current;", "public object Use() => current; " + use);
+				var after = inHead
+					? Edit(staticHead, "public class Old { public object Use() => Scene.Current; }",
+						"public class Old { public object Use() => Scene.Current; " + member + " }")
+					: staticHead;
+				return Compare(before, after, Edit(staticPlan, "\"helpers\"", "\"delete\":[\"" + id + "\"], \"helpers\""));
+			}
+			Check("delete a parameterless method named without parentheses", Delete("public static int Dead() => 3;", "M:Old.Dead"), true);
+			Check("delete a parameterless method named with empty parentheses", Delete("public static int Dead() => 3;", "M:Old.Dead()"), true);
+			Check("delete a static field", Delete("public static int Counter;", "F:Old.Counter"), true);
+			Check("delete a static property", Delete("public static int Number { get; set; }", "P:Old.Number"), true);
+			Check("delete a static event", Delete("public static event System.Action Changed;", "E:Old.Changed"), true);
+			Check("delete a generic method", Delete("public static T Echo<T>(T value) => value;", "M:Old.Echo``1(``0)"), true);
+			Check("delete a parameterless generic method", Delete("public static T Produce<T>() => default;", "M:Old.Produce``1"), true);
+			Check("a deleted static field still read", Delete("public static int Counter;", "F:Old.Counter", use: "public int Read() => Counter;"), false, "still used");
+			Check("a deleted static property still read", Delete("public static int Number { get; set; }", "P:Old.Number", use: "public int Read() => Number;"), false, "still used");
+			Check("a deleted method still called", Delete("public static int Dead() => 3;", "M:Old.Dead", use: "public int Call() => Dead();"), false, "still used");
+			Check("a deleted generic method still called", Delete("public static T Echo<T>(T value) => value;", "M:Old.Echo``1(``0)", use: "public int Call() => Echo(1);"), false, "still used");
+			Check("a deleted event still raised", Delete("public static event System.Action Changed;", "E:Old.Changed", use: "public void Fire() => Changed?.Invoke();"), false, "still used");
+			Check("a deleted field the head keeps", Delete("public static int Counter;", "F:Old.Counter", inHead: true), false, "the head still has it");
+			Check("a deleted method the head keeps", Delete("public static int Dead() => 3;", "M:Old.Dead", inHead: true), false, "the head still has it");
+			Check("a deleted member that does not exist", Delete("public static int Dead() => 3;", "M:Old.Missing"), false, "not in the base");
+			Check("a deleted member of another owner", Compare(staticBase, staticHead,
+				Edit(staticPlan, "\"helpers\"", "\"delete\":[\"M:Other.Dead\"], \"helpers\"")), false, "is not a member of Old");
+			Check("a type documentation ID", Compare(staticBase, staticHead,
+				Edit(staticPlan, "\"helpers\"", "\"delete\":[\"T:Old\"], \"helpers\"")), false, "member documentation ID");
+			Check("a field documentation ID with a parameter list", Compare(staticBase, staticHead,
+				Edit(staticPlan, "\"helpers\"", "\"delete\":[\"F:Old.Counter()\"], \"helpers\"")), false, "has a parameter list");
 			var optional = Edit(staticPlan, "\"helpers\"", "\"moves\":[], \"newTypes\":[], \"helpers\"");
 			Check("generator keys", Compare(staticBase, staticHead, optional), true);
 			Check("empty moves with changed body", Compare(staticBase, Edit(staticHead, "new object()", "null"), optional), false, Different);
@@ -420,6 +454,17 @@ internal static class MoveSelfTest
 			Check("split reset", Compare(resetBase, resetHead, splitPlan), true);
 			Check("missing reset store", Compare(resetBase, Edit(resetHead, "y=null;", ""), splitPlan), false);
 			Check("extra reset work", Compare(resetBase, Edit(resetHead, "x=null;", "x=null; System.GC.Collect();"), splitPlan), false);
+			const string loadType = "enum RuntimeInitializeLoadType { AfterSceneLoad, BeforeSceneLoad } "
+				+ "class RuntimeInitializeOnLoadMethodAttribute : System.Attribute { public RuntimeInitializeOnLoadMethodAttribute() {} "
+				+ "public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType type) {} }";
+			var otherLoadBase = loadType + "class Old { public static object a,b; [RuntimeInitializeOnLoadMethod] static void Reset() { a=null; b=null; } }";
+			var otherLoadHead = loadType + "class Old {} static class Scene { public static object x; [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)] static void Reset() { x=null; } }"
+				+ "static class Other { public static object y; [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)] static void Reset() { y=null; } }";
+			Check("a split reset with another load type", Compare(otherLoadBase, otherLoadHead, splitPlan), false, "load type");
+			var sameLoadBase = loadType + "class Old { public static object a,b; [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Reset() { a=null; b=null; } }";
+			var sameLoadHead = loadType + "class Old {} static class Scene { public static object x; [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Reset() { x=null; } }"
+				+ "static class Other { public static object y; [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Reset() { y=null; } }";
+			Check("a split reset keeps the same explicit load type", Compare(sameLoadBase, sameLoadHead, splitPlan), true);
 			const string resetProbe = "class R { bool Run() => typeof(Old).GetMethod(\"Reset\", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!=null; }";
 			Check("old reset lookup", Compare(resetBase + resetProbe, resetHead + resetProbe, splitPlan), false, "names the moved method");
 			const string typeProbe = "class R { object Run() => System.Type.GetType(\"Old\").GetMethods(); }";
