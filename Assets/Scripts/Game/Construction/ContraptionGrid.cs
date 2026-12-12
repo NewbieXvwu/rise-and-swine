@@ -130,6 +130,7 @@ namespace RiseAndSwine.Construction
 					return null;
 			}
 		}
+
 		internal List<BasePart> FindNeighbours(int x, int y)
 		{
 			List<BasePart> neighbours = new List<BasePart>();
