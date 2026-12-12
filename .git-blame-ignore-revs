@@ -177,3 +177,6 @@ afb123bf77eaf36363961796dd4df49fbe7bf843
 084127ea0e7b423a8cd4ffbe3227efad679d9cea
 # Rename four methods to PascalCase (H3)
 316942ee1b2e40815983361c4d61a777e51eca64
+
+# Move WPFMonoBehaviour's static accessors into SceneObjects and GameData.Current (H3g-2)
+789ddc526923823c46a7a45a3f8325f3ee8b8352
