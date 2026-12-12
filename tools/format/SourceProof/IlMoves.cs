@@ -2,6 +2,7 @@
 using System.Text.RegularExpressions;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
+using BindingFlags = System.Reflection.BindingFlags;
 
 namespace SourceProof;
 
@@ -86,8 +87,7 @@ internal static class IlMoves
 
 	public sealed record NestedMove(string Name, string? Access);
 
-	// Owned helpers keep a reviewed string. Statics replace one literal in
-	// the same compiled method in both builds, before moving definitions.
+	// Only owned helpers can keep a reviewed string.
 	public sealed record Lookup(string Method, string Text);
 
 	// An owner field that stays, with the access the head gives it so that a
@@ -242,8 +242,8 @@ internal static class IlMoves
 	public static Outcome Compare(string basePath, string headPath, List<string> search, Plan plan, string? dumpDir = null,
 		ICollection<string>? appliedLookups = null)
 	{
-		using var baseResolver = Resolver(search);
-		using var headResolver = Resolver(search);
+		using var baseResolver = Resolver(basePath, search);
+		using var headResolver = Resolver(headPath, search);
 		using var baseAssembly = AssemblyDefinition.ReadAssembly(basePath, Parameters(baseResolver));
 		using var headAssembly = AssemblyDefinition.ReadAssembly(headPath, Parameters(headResolver));
 		var problems = new List<string>();
@@ -309,6 +309,120 @@ internal static class IlMoves
 		var methods = a.Count(l => l.StartsWith("  method ", StringComparison.Ordinal));
 		var listed = lookups.Count == 0 ? "" : "; lookups by name the plan lists: " + string.Join(", ", lookups);
 		return new Outcome(true, $"identical ({methods} methods, {a.Count} dump lines; {mover.Summary()}{listed})");
+	}
+
+	private static void CheckStaticReflection(Plan plan, MethodDefinition method, string side, List<string> problems)
+	{
+		Flow? flow = null;
+		foreach (var instruction in method.Body.Instructions)
+		{
+			if (instruction.Operand is not MethodReference call)
+				continue;
+			if (instruction.OpCode == OpCodes.Ldftn && side == "base" && call.DeclaringType.FullName == plan.Owner
+				&& plan.Helpers.Any(h => h.Statics!.Any(m => m.Kind == "method" && m.Old == call.Name)))
+				problems.Add($"{method} ({side}): delegate to moved static method {call} changes declaring type");
+			if (instruction.OpCode.Code is not (Code.Call or Code.Callvirt)
+				|| call.DeclaringType.FullName is not ("System.Type" or "System.Reflection.TypeInfo" or "System.Reflection.RuntimeReflectionExtensions"))
+				continue;
+			var enumeration = call.Name is "GetFields" or "GetProperties" or "GetMethods" or "GetEvents" or "GetNestedTypes"
+				or "GetConstructors" or "GetMember" or "GetMembers" or "FindMembers" or "GetDefaultMembers"
+				or "GetRuntimeFields" or "GetRuntimeProperties" or "GetRuntimeMethods" or "GetRuntimeEvents" or "GetDeclaredMethods"
+				|| call.Name.StartsWith("get_Declared", StringComparison.Ordinal);
+			var parameter = call.Parameters.FirstOrDefault(p => p.ParameterType.FullName == "System.Reflection.BindingFlags");
+			if (!enumeration && parameter == null)
+				continue;
+			flow ??= Flow.Analyze(method);
+			var index = flow.Index[instruction];
+			var flags = BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance;
+			if (parameter != null)
+			{
+				if (flow.Producer(index, parameter.Index + (call.HasThis ? 1 : 0)) is not { } arg
+					|| flow.Code[arg].OpCode.Code is not (>= Code.Ldc_I4_M1 and <= Code.Ldc_I4))
+				{
+					problems.Add($"{method} ({side}): non-constant BindingFlags via {call}");
+					continue;
+				}
+				flags = (BindingFlags)PathProof.IntConstant(flow.Code[arg]);
+				if (flags.HasFlag(BindingFlags.IgnoreCase))
+				{
+					problems.Add($"{method} ({side}): BindingFlags.IgnoreCase via {call}");
+					continue;
+				}
+			}
+			if (enumeration && ReflectsMovedType(plan, method, flow, index, flags))
+				problems.Add($"{method} ({side}): reflection on the declaring type via {call}");
+		}
+	}
+
+	private static bool ReflectsMovedType(Plan plan, MethodDefinition method, Flow flow, int call, BindingFlags flags)
+	{
+		var seen = new HashSet<int>();
+		List<int>[]? predecessors = null;
+		bool Receiver(int index)
+		{
+			if (!seen.Add(index))
+				return false;
+			var load = flow.Code[index];
+			if (load.OpCode == OpCodes.Ldtoken && load.Operand is TypeReference token)
+			{
+				if (plan.Helpers.Any(h => h.Type == token.FullName))
+					return true;
+				for (TypeReference? type = token; type != null; type = Mover.TryResolveType(type)?.BaseType)
+					if (type.FullName == plan.Owner)
+						return true;
+				return false;
+			}
+			if (load.Operand is MethodReference { DeclaringType.FullName: "System.Type", Name: "GetTypeFromHandle" }
+				or MethodReference { DeclaringType.FullName: "System.Reflection.IntrospectionExtensions", Name: "GetTypeInfo" }
+				|| load.OpCode == OpCodes.Dup)
+				return Inputs(index);
+			if (Mover.Slot(load) is ('l', var local))
+			{
+				// Stop each path at its last assignment. Release builds reuse local slots.
+				predecessors ??= Mover.Predecessors(flow);
+				var pending = new Stack<int>(predecessors[index]);
+				var visited = new HashSet<int>();
+				while (pending.TryPop(out var previous))
+				{
+					if (!visited.Add(previous))
+						continue;
+					if (Mover.Slot(flow.Code[previous]) == ('L', local))
+					{
+						if (Inputs(previous))
+							return true;
+					}
+					else
+						foreach (var next in predecessors[previous])
+							pending.Push(next);
+				}
+				return false;
+			}
+			if (!flags.HasFlag(BindingFlags.Static))
+				return false;
+			if (flags.HasFlag(BindingFlags.FlattenHierarchy))
+				return true;
+			if (load.Operand is MethodReference { DeclaringType.FullName: "System.Object", Name: "GetType" })
+				return flow.Producers(index, 0)?.Any(i => CanBeOwner(flow.Code[i].OpCode == OpCodes.Newobj
+					? ((MethodReference)flow.Code[i].Operand).DeclaringType : Mover.ResultType(flow, method, i))) ?? true;
+			// An array access such as assembly.GetTypes()[i] supplies a Type,
+			// not an object on which the client called GetType().
+			return Mover.ResultType(flow, method, index) is { } receiver && CanBeOwner(receiver);
+		}
+		bool Inputs(int index) => flow.Producers(index, 0)?.Any(Receiver) ?? true;
+		bool CanBeOwner(TypeReference? type)
+		{
+			if (type == null || type.FullName == "System.Object" || type.FullName == plan.Owner)
+				return true;
+			var module = method.Module;
+			var dot = plan.Owner.LastIndexOf('.');
+			var owner = module.GetType(plan.Owner) ?? (module.AssemblyReferences.FirstOrDefault(a => a.Name == plan.Assembly) is { } assembly
+				? Mover.TryResolveType(new TypeReference(dot < 0 ? "" : plan.Owner[..dot], plan.Owner[(dot + 1)..], module, assembly)) : null);
+			bool Matches(TypeReference candidate) => candidate.FullName == type.FullName
+				|| Mover.TryResolveType(candidate) is { } definition && (definition.Interfaces.Any(i => Matches(i.InterfaceType))
+					|| definition.BaseType != null && Matches(definition.BaseType));
+			return owner != null && Matches(owner);
+		}
+		return Inputs(call);
 	}
 
 	// Code that finds a member by its name (GetField, GetMethod, Invoke,
@@ -381,6 +495,8 @@ internal static class IlMoves
 					Metadata(parameter, where);
 				if (!method.HasBody)
 					continue;
+				if (statics)
+					CheckStaticReflection(plan, method, side, problems);
 				foreach (var instruction in method.Body.Instructions.Where(i => i.OpCode == OpCodes.Ldstr))
 				{
 					var text = (string)instruction.Operand!;
@@ -434,9 +550,11 @@ internal static class IlMoves
 		}
 	}
 
-	private static RegisteringResolver Resolver(List<string> search)
+	private static RegisteringResolver Resolver(string path, List<string> search)
 	{
 		var resolver = new RegisteringResolver();
+		// A client can inherit from the owner in another assembly of this build.
+		resolver.AddSearchDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
 		foreach (var directory in search)
 			resolver.AddSearchDirectory(directory);
 		return resolver;
@@ -746,13 +864,9 @@ internal static class IlMoves
 					return;
 				}
 				var code = method.Body.Instructions;
-				var loadsContext = code.Any(i => i.OpCode == OpCodes.Ldtoken && i.Operand is TypeReference t
-					&& (Local(t) == owner || Local(t) == target));
 				foreach (var reference in code.Select(i => i.Operand).OfType<MemberReference>())
 				{
-					if (reference is MethodReference call &&
-						(call is { DeclaringType.FullName: "System.Reflection.MethodBase", Name: "GetCurrentMethod" }
-						|| loadsContext && call is { DeclaringType.FullName: "System.Type", Name: "GetMethods" or "GetFields" or "GetProperties" or "GetMembers" }))
+					if (reference is MethodReference { DeclaringType.FullName: "System.Reflection.MethodBase", Name: "GetCurrentMethod" } call)
 					{
 						Problem($"{method}: reflection on the declaring type via {call}");
 						return;
@@ -1929,7 +2043,7 @@ internal static class IlMoves
 			return true;
 		}
 
-		private TypeReference? ResultType(Flow flow, MethodDefinition method, int index)
+		public static TypeReference? ResultType(Flow flow, MethodDefinition method, int index)
 		{
 			var instruction = flow.Code[index];
 			switch (instruction.OpCode.Code)
@@ -2183,7 +2297,7 @@ internal static class IlMoves
 		}
 
 		// 'l'/'a': a load of a local/argument; 'L'/'A': a store; and its number.
-		private static (char Kind, int Slot) Slot(Instruction instruction) => instruction.OpCode.Code switch
+		public static (char Kind, int Slot) Slot(Instruction instruction) => instruction.OpCode.Code switch
 		{
 			>= Code.Ldarg_0 and <= Code.Ldarg_3 => ('a', instruction.OpCode.Code - Code.Ldarg_0),
 			Code.Ldarg or Code.Ldarg_S => ('a', ((ParameterDefinition)instruction.Operand).Sequence),
@@ -2424,7 +2538,7 @@ internal static class IlMoves
 			module.Types.FirstOrDefault(t => t.Name == "<Module>") is { } global
 			&& global.Methods.Any(m => m.IsConstructor && m.IsStatic);
 
-		private static TypeDefinition? TryResolveType(TypeReference type)
+		public static TypeDefinition? TryResolveType(TypeReference type)
 		{
 			try
 			{
@@ -2449,7 +2563,7 @@ internal static class IlMoves
 		// The instructions control can come from along the method's ordinary
 		// flow: fall-through and branches. Methods with exception handlers are
 		// refused before this is called, so no handler edges are needed.
-		private static List<int>[] Predecessors(Flow flow)
+		public static List<int>[] Predecessors(Flow flow)
 		{
 			var code = flow.Code;
 			var predecessors = Enumerable.Range(0, code.Count).Select(_ => new List<int>()).ToArray();

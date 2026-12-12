@@ -1502,7 +1502,8 @@ static class with no extra attributes. Targets may appear in any plan order.
 Deleting a method or splitting a reset body requires separate work.
 
 The proof refuses any string naming an old member or accessor in either
-revision of any compared assembly. This includes qualified names, backtick
+revision of any compared assembly. Matching is ordinal and case-sensitive, so
+the Unity tag `MainCamera` does not name `mainCamera`. This includes qualified names, backtick
 arities, `ldstr` (including `nameof`), attribute arguments and parameter
 defaults. A string alone cannot identify the type used for reflection, and
 exception parameter names can be read back. First change the source in a
@@ -1510,8 +1511,19 @@ separate commit or PR. Replace reflection with direct access, use `nameof`
 on an unmoved symbol with a different name, or rename a colliding parameter.
 
 A moved method or accessor must not call `MethodBase.GetCurrentMethod`.
-The proof also refuses calls to `Type.GetMethods`, `GetFields`, `GetProperties`
-or `GetMembers` in a body that loads the owner or target type token.
+In every compared method, including clients, member lookups and enumerations
+on `Type`, `TypeInfo` and `RuntimeReflectionExtensions` must use constant
+`BindingFlags` without `IgnoreCase` when the overload takes flags.
+For enumeration (including `GetMember`, `FindMembers`, `GetDefaultMembers`,
+`Declared*` and plural `GetRuntime*` calls), the proof traces the receiver.
+It refuses a type token for the owner, a derived type or a move target.
+For other runtime receivers it refuses static enumeration when the flags
+include `FlattenHierarchy` or the receiver's static type is the owner, a base
+class (including `object`) or an interface the owner implements. Overloads
+without flags include static members. Instance-only enumeration on an
+arbitrary object is allowed.
+Taking a moved static method's address with `ldftn` is refused because a
+delegate exposes the change through `Method.DeclaringType`.
 Review computed names, resource contents and indirect reflection separately.
 
 Both types must have `beforefieldinit` throughout. An explicit static
