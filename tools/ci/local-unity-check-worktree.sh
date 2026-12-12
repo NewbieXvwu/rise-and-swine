@@ -174,7 +174,7 @@ clean_merge_tree() {
 }
 
 # The trees that passed a check, in $passed_trees, one per line:
-#   <tree> <checks key> <unix time> <what passed>
+#   <tree> <checks key> <unix time> phases=<comma list> <what passed>
 # Only trees a check ran end to end are recorded: a single PR's merge with
 # main, or a batch's whole merge. A check's result depends on the files of
 # the tree it tested (the Unity version is one of them) and on what the
@@ -182,9 +182,15 @@ clean_merge_tree() {
 # current origin/main is one of these trees under the same key would be
 # tested on exactly the same files, so its check posts the earlier result
 # instead of running Unity again: a branch that passed and then merged main,
-# when main has not moved since (catch-up.sh). The file lives in the
-# worktree's Logs/, which the reset keeps, and holds the newest
-# PASSED_TREES_KEEP entries.
+# when main has not moved since (catch-up.sh).
+#
+# The phases field says what that run covered (R2): a record stands in for a
+# check only when it covers every phase this one needs, so a tree recorded
+# by a run that left out an optional phase cannot shortcut a run that needs
+# it. A record from before the field was added has no phases= token; it is
+# read as covering LEGACY_PHASES, which has no optional phase in it.
+# The file lives in the worktree's Logs/, which the reset keeps, and holds
+# the newest PASSED_TREES_KEEP entries.
 PASSED_TREES_KEEP="${PASSED_TREES_KEEP:-500}"
 
 # The Unity Editor that has the worktree open, as it is: the version and
@@ -228,9 +234,9 @@ print(info.get("CFBundleVersion", ""), info.get("UnityBuildNumber", ""))' "$app/
 checks_key() {
     local scripts="$1" save="${RS_SAVE_BASELINE:-$HOME/rs-save-baseline}" file
     {
-        (cd "$scripts" && cat local-unity-check.sh local-unity-check-worktree.sh unity-test-run.sh \
-            reload_flake.py unity_test_plan.py explicit-tests.eval compiled-scripts.eval staged_bundles.py affected.py \
-            editor_reset.py unity_audio.py)
+        (cd "$scripts" && cat local-unity-check.sh local-unity-check-worktree.sh local-unity-check-result.sh \
+            unity-test-run.sh reload_flake.py unity_test_plan.py explicit-tests.eval compiled-scripts.eval \
+            staged_bundles.py affected.py editor_reset.py unity_audio.py)
         echo "macOS $(sw_vers -productVersion 2>/dev/null || true)"
         echo "Editor $(editor_identity || echo "unknown $(date +%s) $$ $RANDOM")"
         echo "target ${build_target_answer:-unknown}"
@@ -273,17 +279,65 @@ read_build_target() {
     [[ -n "$build_target_answer" ]] || build_target_answer="unknown"
 }
 
-# Prints what passed on tree $1 under checks key $2, the newest entry.
-passed_tree() {
-    [[ -f "$passed_trees" ]] || return 1
-    awk -v tree="$1" -v key="$2" '
-        $1 == tree && $2 == key { found = $0 }
-        END { if (found == "") exit 1; sub(/^[^ ]+ [^ ]+ [^ ]+ /, "", found); print found }' "$passed_trees"
+# Whether the phases $1 need are among the phases $2 covered. Both are
+# comma lists; a needed "none" is covered by anything, a recorded "none"
+# covers nothing (and so does an empty record).
+covers_phases() {
+    local required="$1" recorded="$2" phase
+    local -a wanted
+    [[ -n "$required" ]] || return 1
+    [[ "$required" != none ]] || return 0
+    [[ -n "$recorded" ]] || return 1
+    [[ ",$recorded," == *",none,"* ]] && return 1
+    IFS=, read -ra wanted <<<"$required"
+    for phase in "${wanted[@]}"; do
+        [[ ",$recorded," == *",$phase,"* ]] || return 1
+    done
 }
 
-# Records that tree $1 passed under checks key $2; $3 says what passed.
+# The newest record of tree $1 under checks key $2, into $passed_phases and
+# $passed_text. Returns 1 when there is none, or when that record was made by
+# a run that did not cover every phase $3 needs now (a later pass with fewer
+# phases is no pass for a check that needs one of them). The tree, key, time
+# and phases are the first four fields; an old record has no phases= field,
+# and its fourth field is the description.
+passed_tree_entry() {
+    local line field4 rest
+    passed_phases=""
+    passed_text=""
+    [[ -f "$passed_trees" ]] || return 1
+    line="$(awk -v tree="$1" -v key="$2" '
+        $1 == tree && $2 == key { found = $0 }
+        END { if (found == "") exit 1; print found }' "$passed_trees")" || return 1
+    read -r field4 rest <<<"${line#* * * }"
+    if [[ "$field4" == phases=* ]]; then
+        passed_phases="${field4#phases=}"
+        passed_text="$rest"
+    else
+        passed_phases="$LEGACY_PHASES"
+        passed_text="$field4${rest:+ $rest}"
+    fi
+    covers_phases "$3" "$passed_phases"
+}
+
+# Prints what passed on tree $1 under checks key $2, when it covers the
+# phases $3 (the newest such entry).
+passed_tree() {
+    passed_tree_entry "$1" "$2" "$3" || return 1
+    printf '%s\n' "$passed_text"
+}
+
+# Prints the phases recorded for tree $1 under checks key $2, when that
+# record covers the phases $3.
+passed_tree_phases() {
+    passed_tree_entry "$1" "$2" "$3" || return 1
+    printf '%s\n' "$passed_phases"
+}
+
+# Records that tree $1 passed under checks key $2, covering phases $3
+# ("none" for a pass that ran no phase); $4 says what passed.
 record_passed_tree() {
-    append_record "$passed_trees" "$1 $2 $(date +%s) $3"
+    append_record "$passed_trees" "$1 $2 $(date +%s) phases=$3 $4"
 }
 
 # Appends line $2 to record $1 and keeps its newest PASSED_TREES_KEEP lines,
@@ -306,9 +360,48 @@ with open(path, "a+", encoding="utf-8") as f:
 ' "$1" "$2" "$PASSED_TREES_KEEP"
 }
 
-# Prints what passed on the tree head $1 would be tested on, its merge with
-# origin/main; returns 1 when that tree did not pass under key $2.
-head_passed() {
+# The record of the tree head $1 would be tested on, its merge with main $4
+# (default origin/main), when it covers the phases $3 under checks key $2.
+# Sets passed_tree_sha, passed_phases and passed_text; returns 1 when that
+# tree did not pass, or its pass did not cover every phase needed now.
+head_passed_entry() {
     local tree
-    tree="$(clean_merge_tree origin/main "$1")" && passed_tree "$tree" "$2"
+    passed_tree_sha=""
+    tree="$(clean_merge_tree "${4:-origin/main}" "$1")" || return 1
+    passed_tree_sha="$tree"
+    passed_tree_entry "$tree" "$2" "$3"
+}
+
+# Prints what passed on the tree head $1 would be tested on, when it covers
+# the phases $3 under checks key $2; returns 1 otherwise.
+head_passed() {
+    head_passed_entry "$@" || return 1
+    printf '%s\n' "$passed_text"
+}
+
+# The tree of merging the commits $2... into $1 as a batch, one merge commit
+# per member in the given order (the merge local-unity-check.sh makes in its
+# worktree, made in memory); prints it. Returns 1 when a member does not
+# merge cleanly, in which case the check must run to report the conflict.
+batch_merge_tree() {
+    local commit="$1" sha tree
+    shift
+    for sha in "$@"; do
+        tree="$(git -C "$project" merge-tree --write-tree --no-messages "$commit" "$sha" 2>/dev/null)" || return 1
+        commit="$(git -C "$project" commit-tree "$tree" -p "$commit" -p "$sha" \
+            -m "local-unity-check batch merge")" || return 1
+    done
+    git -C "$project" rev-parse "$commit^{tree}"
+}
+
+# The record of the tree the batch $4... would be tested on, merged onto base
+# $1, when it covers the phases $3 under checks key $2. Sets batch_tree,
+# passed_phases and passed_text; returns 1 when the batch tree has no such
+# record (or does not merge cleanly).
+batch_passed_entry() {
+    local base="$1" key="$2" phases="$3"
+    shift 3
+    batch_tree=""
+    batch_tree="$(batch_merge_tree "$base" "$@")" || { batch_tree=""; return 1; }
+    passed_tree_entry "$batch_tree" "$key" "$phases"
 }
