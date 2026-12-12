@@ -84,7 +84,7 @@ internal static class IlMoves
 
 	// Owned helpers keep a reviewed string. Statics replace one literal in
 	// the same compiled method in both builds, before moving definitions.
-	public sealed record Lookup(string Method, string Text, string? New = null);
+	public sealed record Lookup(string Method, string Text);
 
 	// An owner field that stays, with the access the head gives it so that a
 	// moved method can read it through the appended owner.
@@ -176,13 +176,10 @@ internal static class IlMoves
 		foreach (var duplicate in helpers.SelectMany(h => h.Fields.Select(f => "field " + f.Name).Concat(h.Methods.Select(m => "method " + m.Member))
 			.Concat(h.NestedTypes.Select(n => "nested type " + n.Name)).Append(h.Statics == null ? "helper field " + h.Field : "target " + h.Type)).GroupBy(n => n).Where(g => g.Count() > 1))
 			throw new ArgumentException($"{path}: {duplicate.Key} is planned twice");
+		if (helpers.Any(h => h.Statics != null) && root.TryGetProperty("lookups", out _))
+			throw new ArgumentException("static moves do not allow lookups");
 		var lookups = Array(root, "lookups", "plan", optional: true).Select(l =>
 		{
-			if (helpers[0].Statics != null)
-			{
-				Keys(l, "plan lookup", "method", "old", "new");
-				return new Lookup(Text(l, "method", "plan lookup"), Text(l, "old", "plan lookup"), Text(l, "new", "plan lookup"));
-			}
 			Keys(l, "plan lookup", "method", "string");
 			return new Lookup(Text(l, "method", "plan lookup"), Text(l, "string", "plan lookup"));
 		}).ToList();
@@ -285,7 +282,7 @@ internal static class IlMoves
 	// SendMessage, Type.GetType of a nested type ...) would no longer find
 	// one that moved; the IL shows only the name as a string. Any string
 	// that names a moved member is refused, wherever it is used, unless the
-	// plan lists it under `lookups` (and each listed one must still be there).
+	// instance plan lists it under `lookups` (and each listed one must still be there).
 	private static void NamesInStrings(Plan plan, ModuleDefinition module, string side, List<string> problems, SortedSet<string> found)
 	{
 		var names = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -335,7 +332,6 @@ internal static class IlMoves
 		}
 		Metadata(module.Assembly, "assembly");
 		Metadata(module, "module");
-		var seen = new HashSet<Lookup>();
 		foreach (var type in module.GetTypes())
 		{
 			Metadata(type, type.FullName);
@@ -352,42 +348,18 @@ internal static class IlMoves
 					Metadata(parameter, where);
 				if (!method.HasBody)
 					continue;
-				Flow? flow = null;
 				foreach (var instruction in method.Body.Instructions.Where(i => i.OpCode == OpCodes.Ldstr))
 				{
 					var text = (string)instruction.Operand!;
-					if (!simple.Contains(Simple(text)) || ParameterName(flow ??= Flow.Analyze(method), instruction))
-						continue;
-					var lookup = plan.Lookups.FirstOrDefault(l => l.Method == where && l.Text == text);
-					if (lookup != null && !statics)
+					if (!statics && simple.Contains(Simple(text)) && plan.Lookups.Contains(new Lookup(where, text)))
 						found.Add($"{where} \"{text}\"");
-					else if (lookup != null && side == "base" && module.Assembly.Name.Name == plan.Assembly && seen.Add(lookup))
-					{
-						instruction.Operand = lookup.New!;
-						found.Add($"{where} \"{text}\" -> \"{lookup.New}\"");
-					}
 					else
 						Refuse(where, text);
 				}
 			}
 		}
 		if (statics)
-		{
-			if (module.Assembly.Name.Name == plan.Assembly && plan.Lookups.Count > 0)
-			{
-				var methods = module.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody).ToLookup(m => m.FullName);
-				foreach (var lookup in plan.Lookups)
-				{
-					if (methods[lookup.Method].Count() != 1)
-						problems.Add($"{side}: expected one lookup method {lookup.Method}");
-					else if (side == "base" && !seen.Contains(lookup))
-						problems.Add($"base: missing lookup {lookup.Method} \"{lookup.Text}\"");
-					else if (side == "head" && !methods[lookup.Method].Single().Body.Instructions.Any(i => i.OpCode == OpCodes.Ldstr && Equals(i.Operand, lookup.New)))
-						problems.Add($"head: missing lookup {lookup.Method} \"{lookup.New}\"");
-				}
-			}
 			return;
-		}
 		// A listed lookup in this assembly that is gone or names nothing
 		// that moved is stale.
 		if (side == "head")
@@ -424,24 +396,6 @@ internal static class IlMoves
 				throw;
 			}
 		}
-	}
-
-	private static bool ParameterName(Flow flow, Instruction load)
-	{
-		if (flow.Error != null || flow.Consumers(flow.Index[load]) is not [(var index, var slot)])
-			return false;
-		var call = flow.Code[index];
-		if (call.OpCode != OpCodes.Newobj || call.Operand is not MethodReference ctor ||
-			ctor.DeclaringType.Scope.Name is not ("mscorlib" or "System.Runtime" or "System.Private.CoreLib" or "netstandard"))
-			return false;
-		var parameters = ctor.Parameters;
-		return ctor.DeclaringType.FullName switch
-		{
-			"System.ArgumentException" => slot == 1 && parameters[1].ParameterType.MetadataType == MetadataType.String,
-			"System.ArgumentNullException" or "System.ArgumentOutOfRangeException" =>
-				slot == 0 && (parameters.Count != 2 || parameters[1].ParameterType.MetadataType == MetadataType.String),
-			_ => false,
-		};
 	}
 
 	private static RegisteringResolver Resolver(List<string> search)
@@ -755,8 +709,18 @@ internal static class IlMoves
 					Problem($"{method}: expected a unique static method with a body, no synchronized, virtual, abstract or interface implementation");
 					return;
 				}
-				foreach (var reference in method.Body.Instructions.Select(i => i.Operand).OfType<MemberReference>())
+				var code = method.Body.Instructions;
+				var loadsContext = code.Any(i => i.OpCode == OpCodes.Ldtoken && i.Operand is TypeReference t
+					&& (Local(t) == owner || Local(t) == target));
+				foreach (var reference in code.Select(i => i.Operand).OfType<MemberReference>())
 				{
+					if (reference is MethodReference call &&
+						(call is { DeclaringType.FullName: "System.Reflection.MethodBase", Name: "GetCurrentMethod" }
+						|| loadsContext && call is { DeclaringType.FullName: "System.Type", Name: "GetMethods" or "GetFields" or "GetProperties" or "GetMembers" }))
+					{
+						Problem($"{method}: reflection on the declaring type via {call}");
+						return;
+					}
 					var type = Local(reference.DeclaringType);
 					if (type != null && type.DeclaringType == owner && IsGenerated(type))
 					{

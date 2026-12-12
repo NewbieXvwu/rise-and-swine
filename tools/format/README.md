@@ -1178,25 +1178,18 @@ dumps, including moved bodies and type attributes. A new target must be a
 static class with no extra attributes. Targets may appear in any plan order.
 Deleting a method or splitting a reset body requires separate work.
 
-For a reviewed string change add a top-level `lookups` array. For example,
-for a method moved from Find to Lookup, one entry could be
+The proof refuses any string naming an old member or accessor in either
+revision of any compared assembly. This includes qualified names, backtick
+arities, `ldstr` (including `nameof`), attribute arguments and parameter
+defaults. A string alone cannot identify the type used for reflection, and
+exception parameter names can be read back. First change the source in a
+separate commit or PR. Replace reflection with direct access, use `nameof`
+on an unmoved symbol with a different name, or rename a colliding parameter.
 
-```json
-{ "method": "System.String R::F()", "old": "Find`1", "new": "Lookup`1" }
-```
-
-Use the full Cecil method name, including return and parameter types. The
-method must exist in both builds of the owner's assembly. Each entry rewrites
-one old literal in the base. The head must load the replacement at the same
-position. All other instructions, including any `typeof` token, still compare.
-Include only sites compiled in the configuration being compared.
-
-Both builds reject other strings naming moved members or accessors, including
-qualified and generic names, attribute arguments and parameter defaults.
-An exception constructor's `paramName` slot is exempt for `ArgumentException`,
-`ArgumentNullException` and `ArgumentOutOfRangeException` when it is the
-literal's sole consumer. Resource contents, computed names and reflection
-enumeration need separate review.
+A moved method or accessor must not call `MethodBase.GetCurrentMethod`.
+The proof also refuses calls to `Type.GetMethods`, `GetFields`, `GetProperties`
+or `GetMembers` in a body that loads the owner or target type token.
+Review computed names, resource contents and indirect reflection separately.
 
 Both types must have `beforefieldinit` throughout. An explicit static
 constructor can run on a method call, so moving the call can change timing.
@@ -1207,6 +1200,9 @@ fields. This preserves which field accesses require initialization. Only
 literal loads (numeric, string or null, including integer literals widened
 with `conv.i8` or `conv.u8`) stored directly to moved fields,
 then a return, are accepted. Calls and other work could expose timing.
+In two .NET console programs, reading `Old.a` on `Old : Base` and reading
+the relocated `Scene.a` both printed only `1`. Neither read ran the explicit
+static constructor on `Base`, so the proof checks the field's declaring type.
 The target must reproduce every instruction in order.
 
 ## New files

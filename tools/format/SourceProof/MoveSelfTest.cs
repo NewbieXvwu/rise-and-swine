@@ -301,30 +301,25 @@ internal static class MoveSelfTest
 			const string genericBase = "public class Old { public static T Find<T>(T x) => x; }";
 			const string genericHead = "public class Old {} public static class Scene { public static T Lookup<T>(T x) => x; }";
 			const string reader = "class R { string F() => \"Find`1\"; }";
-			var updated = Edit(reader, "Find", "Lookup");
-			var lookupPlan = Edit(genericPlan, "\"helpers\"", """
-				"lookups":[{"method":"System.String R::F()","old":"Find`1","new":"Lookup`1"}],"helpers"
-				""");
 			Check("generic string", Compare(genericBase + reader, genericHead + reader, genericPlan), false, "names the moved method");
 			Check("qualified generic string", Compare(genericBase + Edit(reader, "Find", "Outer`1+Find"), genericHead, genericPlan), false, "names the moved method");
 			Check("nested generic type string", Compare(Base + Edit(reader, "Find", "N.Owner+Link"), Head, Plan), false, "names the moved nested type");
-			Check("unreviewed generic update", Compare(genericBase + reader, genericHead + updated, genericPlan), false, "names the moved method");
-			Check("reviewed generic lookup", Compare(genericBase + reader, genericHead + updated, lookupPlan), true);
-			Check("stale lookup", Compare(genericBase + reader, genericHead + reader, lookupPlan), false, "head");
-			Check("missing old lookup", Compare(genericBase + updated, genericHead + updated, lookupPlan), false, "base");
-			Check("wrong lookup method", Compare(genericBase + reader, genericHead + updated, Edit(lookupPlan, "R::F()", "R::F(System.Int32)")), false);
-			Check("extra lookup edit", Compare(genericBase + reader, genericHead + Edit(updated, "\"Lookup`1\"", "\"Lookup`1\".Trim()"), lookupPlan), false, Different);
-			Check("missing lookup site", Compare(genericBase, genericHead, lookupPlan), false, "lookup method");
-			Check("unlisted occurrence", Compare(genericBase + reader + Edit(reader, "class R", "class S"),
-				genericHead + updated + Edit(reader, "class R", "class S"), lookupPlan), false, "S::F");
+			Check("misspelled generic update", Compare(genericBase + reader, genericHead + Edit(reader, "Find", "Lokup"), genericPlan), false, "names the moved method");
+			Check("old name in head", Compare(genericBase, genericHead + reader, genericPlan), false, "(head)");
+			const string reflect = """
+				class R { object F() => typeof(Old).GetField("cache", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); }
+				""";
+			Check("stale reflection owner", Compare(staticBase + reflect, staticHead + Edit(reflect, "cache", "saved"), staticPlan), false, "names the moved field");
+			const string escape = """
+				class R { object F(int Find) { var e = new System.ArgumentException("bad", nameof(Find)); return typeof(Old).GetMethod(e.ParamName); } }
+				""";
+			Check("escaped exception parameter", Compare(genericBase + escape, genericHead + escape, genericPlan), false, "names the moved method");
+			foreach (var expression in new[] { "System.Reflection.MethodBase.GetCurrentMethod()", "typeof(Old).GetMethods()",
+				"typeof(Old).GetFields()", "typeof(Old).GetProperties()", "typeof(Old).GetMembers()" })
+				Check(expression, Compare(Edit(staticBase, "new object()", expression), Edit(staticHead, "new object()", expression), staticPlan),
+					false, "reflection on the declaring type");
 			foreach (var metadata in new[] { "[System.Obsolete(\"Find\")] class R {}", "class R { void F(string arg = \"Find\") {} }" })
 				Check("metadata " + metadata, Compare(genericBase + metadata, genericHead + metadata, genericPlan), false, "names the moved method");
-			foreach (var ctor in new[] { "ArgumentNullException(nameof(Find))", "ArgumentException(\"bad\", nameof(Find))",
-				"ArgumentOutOfRangeException(nameof(Find), Find, \"bad\")" })
-			{
-				var validation = $"class R {{ void F(int Find) => throw new System.{ctor}; }}";
-				Check(ctor, Compare(genericBase + validation, genericHead + validation, genericPlan), true);
-			}
 			const string message = "class R { void F(int Find) => throw new System.ArgumentException(nameof(Find)); }";
 			Check("exception message", Compare(genericBase + message, genericHead + message, genericPlan), false, "names the moved method");
 			foreach (var body in new[] { "System.Func<int> Find() => () => 1;", "System.Collections.Generic.IEnumerable<int> Find() { yield return 1; }",
