@@ -108,8 +108,8 @@ internal static class SelfTest
 					Script(fixture, "EventSender.cs")));
 
 			// A component split into partial files (H3g P slices) is one type:
-			// WorkshopMenuAction's target is WorkshopMenu, and the part that
-			// sorts first has no base type.
+			// WorkshopMenuAction's target is WorkshopMenu, already split by its
+			// P slice, and one more part without a base type changes nothing.
 			var workshop = Script(fixture, "WorkshopMenu.cs");
 			var workshopPart = Path.Combine(Path.GetDirectoryName(workshop)!, "WorkshopMenu.Extra.cs");
 			var restoreWorkshop = Restorer(workshop);
@@ -119,7 +119,6 @@ internal static class SelfTest
 				"split a press action's target component into partial files",
 				() =>
 				{
-					Replace(workshop, "public class WorkshopMenu : MonoBehaviour", "public partial class WorkshopMenu : MonoBehaviour");
 					File.WriteAllText(workshopPart, "namespace " + NamespacePrefix(workshop).TrimEnd('.') + "\n{\n\tpublic partial class WorkshopMenu\n\t{\n\t\tprivate void SelfTestPart() { }\n\t}\n}\n", new UTF8Encoding(false));
 				},
 				() =>
@@ -147,7 +146,6 @@ internal static class SelfTest
 					$"call a method only {what} declares public",
 					() =>
 					{
-						Replace(workshop, "public class WorkshopMenu : MonoBehaviour", "public partial class WorkshopMenu : MonoBehaviour");
 						Replace(workshop, "public void GoBack()", "private void GoBack()");
 						File.WriteAllText(file, "namespace " + workshopNamespace + "\n{\n\t" + declaration + "\n\t{\n\t\tpublic void GoBack() { }\n\t}\n}\n", new UTF8Encoding(false));
 					},
