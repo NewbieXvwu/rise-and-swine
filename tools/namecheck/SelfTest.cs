@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -2121,12 +2121,15 @@ internal static class SelfTest
 				Restorer(legacyLevelIds),
 				"a LegacyLevelIds row must be written as 4 literals");
 			var gameManager = Script(fixture, "GameManager.cs");
+			// LoadLevel moved to the split file with the H3g partial split, so
+			// its call of the index's writer is there now.
+			var gameManagerLevelFlow = Script(fixture, "GameManager.LevelFlow.cs");
 			Check(
 				fixture,
 				failures,
 				"write GameManager's current level outside its writers",
-				() => Replace(gameManager, "\t\t\tSetCurrentLevelIndex(index);\n", "\t\t\tm_currentLevel = index;\n"),
-				Restorer(gameManager),
+				() => Replace(gameManagerLevelFlow, "\t\t\tSetCurrentLevelIndex(index);\n", "\t\t\tm_currentLevel = index;\n"),
+				Restorer(gameManagerLevelFlow),
 				"GameManager.m_currentLevel is written here; only GameManager.SetCurrentLevelIndex writes it",
 				// The entry point no longer calls the index's writer.
 				"current-level-writers.txt: GameManager.LoadLevel(int)\tSetCurrentLevelName is not listed",
