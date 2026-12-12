@@ -12,6 +12,7 @@ using RiseAndSwine.Store;
 using RiseAndSwine.Ui;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Menus
 {
@@ -153,7 +154,7 @@ namespace RiseAndSwine.Menus
 			SetIdle(false);
 			KingPig kingPig = m_kingPig.GetComponent<KingPig>();
 			kingPig.FollowMouse = true;
-			if (!IsEating())
+			if (!IsEating)
 			{
 				kingPig.SetExpression(Pig.Expressions.WaitForFood);
 			}
@@ -167,7 +168,7 @@ namespace RiseAndSwine.Menus
 		{
 			SetIdle(true);
 			m_kingPig.GetComponent<KingPig>().FollowMouse = false;
-			if (!IsEating())
+			if (!IsEating)
 			{
 				m_kingPig.GetComponent<KingPig>().SetExpression(Pig.Expressions.Normal);
 			}
@@ -399,10 +400,7 @@ namespace RiseAndSwine.Menus
 			return rewardPrizeType;
 		}
 
-		public bool IsEating()
-		{
-			return isEating;
-		}
+		public bool IsEating => isEating;
 
 		private void SetIdle(bool isEnabled)
 		{
@@ -481,7 +479,7 @@ namespace RiseAndSwine.Menus
 				}
 			}
 			PigExpressionSound pigExpressionSound = null;
-			foreach (PigExpressionSound candidateSound in expressionSounds)
+			foreach (PigExpressionSound candidateSound in m_expressionSounds)
 			{
 				if (candidateSound.Expression == expr)
 				{
@@ -499,7 +497,7 @@ namespace RiseAndSwine.Menus
 
 		public void MissDessert(Widget widget)
 		{
-			if (IsEating())
+			if (IsEating)
 			{
 				return;
 			}
@@ -509,7 +507,7 @@ namespace RiseAndSwine.Menus
 
 		public void EatDessert(Widget widget)
 		{
-			if (IsEating() || widget == null)
+			if (IsEating || widget == null)
 			{
 				return;
 			}
@@ -627,27 +625,38 @@ namespace RiseAndSwine.Menus
 			}
 		}
 
-		public GameObject m_dessertButtonPrefab;
+		[SerializeField]
+		private GameObject m_dessertButtonPrefab;
 
-		public GameData m_gameData;
+		[SerializeField]
+		private GameData m_gameData;
 
-		public GameObject m_Reward;
+		[SerializeField]
+		private GameObject m_Reward;
 
-		public GameObject m_FoodPrefab;
+		[SerializeField]
+		private GameObject m_FoodPrefab;
 
-		public GameObject m_menu;
+		[SerializeField]
+		private GameObject m_menu;
 
-		public GameObject m_BuyButton;
+		[SerializeField]
+		private GameObject m_BuyButton;
 
-		public float m_InitialScale = InitialScale;
+		[SerializeField]
+		private float m_InitialScale = InitialScale;
 
-		public float m_GrowStepMul = GrowStepMultiplier;
+		[SerializeField]
+		private float m_GrowStepMul = GrowStepMultiplier;
 
-		public float m_GrowStepAdd;
+		[SerializeField]
+		private float m_GrowStepAdd;
 
-		public float m_GrowLimit = GrowLimit;
+		[SerializeField]
+		private float m_GrowLimit = GrowLimit;
 
-		public float m_GrowDuration = 0.5f;
+		[SerializeField]
+		private float m_GrowDuration = 0.5f;
 
 		private float m_CurGrowScale = InitialScale;
 
@@ -666,27 +675,35 @@ namespace RiseAndSwine.Menus
 		private GameObject m_dessertInScene;
 
 		[Range(0f, 1f)]
-		public float m_PrizeProbability = DefaultPrizeProbability;
+		[SerializeField]
+		private float m_PrizeProbability = DefaultPrizeProbability;
 
 		[Range(0f, 1f)]
-		public float m_PrizeProbabilityDesktop = DefaultDesktopPrizeProbability;
+		[SerializeField]
+		private float m_PrizeProbabilityDesktop = DefaultDesktopPrizeProbability;
 
-		public List<FeedingPrize> m_FeedingPrizes = new List<FeedingPrize>();
+		[SerializeField]
+		private List<FeedingPrize> m_FeedingPrizes = new List<FeedingPrize>();
 
-		public List<FeedingPrize> m_FeedingPrizesChina = new List<FeedingPrize>();
+		[SerializeField]
+		private List<FeedingPrize> m_FeedingPrizesChina = new List<FeedingPrize>();
 
 		[SerializeField]
 		private List<FeedingPrize> m_FeedingPrizesOdyssey = new List<FeedingPrize>();
 
-		public GameObject[] m_JunkPrizes = new GameObject[0];
+		[SerializeField]
+		private GameObject[] m_JunkPrizes = new GameObject[0];
 
 		private float m_totalRangeWidth = DefaultTotalRangeWidth;
 
-		public float m_IdleTimeout = IdleTimeout;
+		[SerializeField]
+		private float m_IdleTimeout = IdleTimeout;
 
-		public float m_IdleAnimTimeoutMin = IdleAnimationTimeoutMin;
+		[SerializeField]
+		private float m_IdleAnimTimeoutMin = IdleAnimationTimeoutMin;
 
-		public float m_IdleAnimTimeoutMax = IdleAnimationTimeoutMax;
+		[SerializeField]
+		private float m_IdleAnimTimeoutMax = IdleAnimationTimeoutMax;
 
 		private float m_IdleTime;
 
@@ -696,7 +713,8 @@ namespace RiseAndSwine.Menus
 
 		private bool m_IsIdleEnabled = true;
 
-		public Pig.Expressions[] m_IdleExpressions = new Pig.Expressions[]
+		[SerializeField]
+		private Pig.Expressions[] m_IdleExpressions = new Pig.Expressions[]
 		{
 			Pig.Expressions.Blink,
 			Pig.Expressions.Panting,
@@ -704,9 +722,12 @@ namespace RiseAndSwine.Menus
 			Pig.Expressions.Snooze
 		};
 
-		public AudioSource m_GrowSoundFx;
+		[SerializeField]
+		private AudioSource m_GrowSoundFx;
 
-		public PigExpressionSound[] expressionSounds;
+		[FormerlySerializedAs("expressionSounds")]
+		[SerializeField]
+		private PigExpressionSound[] m_expressionSounds;
 
 		[HideInInspector]
 		public readonly float KingPigInitialWeight = DefaultKingPigWeight;

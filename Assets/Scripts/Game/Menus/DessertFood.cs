@@ -21,7 +21,7 @@ namespace RiseAndSwine.Menus
 
 		public void OnMouthTriggerEnter(Collider other)
 		{
-			if (m_DessertSelector && !m_DessertSelector.IsEating())
+			if (m_DessertSelector && !m_DessertSelector.IsEating)
 			{
 				m_DessertSelector.EatDessert(m_DessertButton);
 				gameObject.GetComponent<Collider>().enabled = false;
@@ -33,7 +33,7 @@ namespace RiseAndSwine.Menus
 		{
 			if (coll.collider.tag == "Ground")
 			{
-				if (coll.relativeVelocity.magnitude > MissImpactSpeed && m_DessertSelector && !m_DessertSelector.IsEating())
+				if (coll.relativeVelocity.magnitude > MissImpactSpeed && m_DessertSelector && !m_DessertSelector.IsEating)
 				{
 					m_DessertSelector.MissDessert(m_DessertButton);
 				}
