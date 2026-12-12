@@ -4,7 +4,7 @@
 Usage:
   python3 -I tools/format/compare_il.py [--inputs SNAPSHOT | --unity-project DIR] [--dag 200b0aE] \
       [--player-dag 200000P [--no-player-define-sets]] [--local-names] [--generated-names] [--member-renames JSON] [--namespace-map JSON] \
-      [--paths TYPE::METHOD ...] [--added PATH=ASSEMBLY ...] [--partial-split | --member-moves JSON] \
+      [--paths TYPE::METHOD ...] [--added PATH=ASSEMBLY ...] [--partial-split | --member-moves PLAN] \
       --base REV --head REV --work DIR
 
 For each assembly a Bee DAG (`200b0aE` is the Editor) compiles from files
@@ -80,6 +80,14 @@ head that deletes a C# file, changes or deletes a script's .meta, or gives a
 new script .meta an execution order, is refused. Its base may be a slice
 stacked on another split that has not merged yet: the base's part files the
 DAG does not list are compiled on both sides, as above.
+
+--member-moves PLAN proves a slice that moves members of one type into helper
+types it holds (H5 3c, .agents/notes/proposed/architecture/2026-12-11-
+contraption-composition.md): SourceProof il --member-moves changes the base as
+the plan says and compares the head with it (IlMoves; the plan format is in
+tools/format/README.md, "Moving members into helpers"). A helper's file the
+base does not have is compiled into the head build of the plan's assembly, and
+--added asserts it as for any new file.
 
 The compile plan is the snapshot's: its response files, and the asmdefs of
 the base for which assemblies a player includes (with Unity's `||` define
@@ -474,6 +482,23 @@ def check_added(added, sources, head):
             if actual != [assembly]:
                 sys.exit(f"compare_il.py: --added {path}={assembly}: Unity compiles it into "
                          f"{', '.join(actual) or 'no assembly'} at {head}")
+
+
+def member_move_files(plan_path, base, added):
+    """--added values for the helper files of a --member-moves plan that the base does not have."""
+    with open(plan_path, encoding="utf-8") as f:
+        plan = json.load(f)
+    listed = {value.partition("=")[0] for value in added}
+    values = []
+    for helper in plan.get("helpers", []):
+        path = helper.get("file", "")
+        if not path or path in listed:
+            continue
+        present = subprocess.run(["git", "cat-file", "-e", f"{base}:{path}"], cwd=ROOT, capture_output=True).returncode == 0
+        if present:
+            sys.exit(f"compare_il.py: --member-moves: {base} already has {path}; a helper's file must be new")
+        values.append(f"{path}={plan['assembly']}")
+    return values
 
 
 def layout_refusals(changes, read=None):
@@ -1046,9 +1071,10 @@ def main():
     layout.add_argument("--partial-split", action="store_true",
                         help="a class split into partial files (H3g): members are "
                              "compared as sets, fields in order, generated names paired, MonoScript tables decoded (IlLayout)")
-    layout.add_argument("--member-moves",
-                        help="member move mapping (H3g): the base's members are moved to their new types and names, then "
-                             "compared as --partial-split does (IlMoves)")
+    layout.add_argument("--member-moves", metavar="PLAN",
+                        help="a slice that moves members of one type into helper types it holds (H5 3c): SourceProof il "
+                             "--member-moves with PLAN in every assembly; each helper file the base lacks is compiled into "
+                             "the head build of the plan's assembly")
     parser.add_argument("--base", required=True)
     parser.add_argument("--head", required=True)
     parser.add_argument("--work", required=True, help="scratch folder outside the repository")
@@ -1068,6 +1094,10 @@ def main():
     if split and (args.namespace_map or args.member_renames or args.generated_names or args.local_names or args.paths
                   or args.added or args.drop_attribute or layout_change):
         sys.exit("compare_il.py: --split is a proof of its own")
+    if args.member_moves and args.local_names:
+        sys.exit("compare_il.py: --member-moves is a proof of its own (it pairs generated names itself)")
+    if args.member_moves:
+        args.added = args.added + member_move_files(args.member_moves, args.base, args.added)
     if args.synthesize_split and args.head_inputs:
         sys.exit("compare_il.py: --synthesize-split builds the head from the base's inputs; drop --head-inputs")
     moves = load_moves(args.namespace_map)
@@ -1184,6 +1214,11 @@ def main():
         return compare_split(args, dotnet, work, split, jobs, head_jobs, base_project, head_project, search_of)
 
     failed = 0
+    moves_owner = None
+    if args.member_moves:
+        with open(args.member_moves, encoding="utf-8") as f:
+            moves_owner = json.load(f)["assembly"]
+    owner_proved = []
     for configuration, name, _, rsp_args, _ in jobs:
         search = []
         for arg in rsp_args:
@@ -1213,6 +1248,9 @@ def main():
             capture_output=True, text=True)
         print(f"{configuration}: {result.stdout.strip()}{result.stderr.strip()}", flush=True)
         failed += result.returncode != 0
+        # The owner's assembly reports what moved; any other one only its uses.
+        if name == moves_owner and result.returncode == 0 and " moved into " in result.stdout:
+            owner_proved.append(configuration)
         for method in args.paths if name == game else []:
             result = subprocess.run(
                 [dotnet, PROOF_DLL, "paths", *[a for f in search for a in ("--search", f)], "--method", method,
@@ -1222,6 +1260,14 @@ def main():
             print(f"{configuration}: {result.stdout.strip()}{result.stderr.strip()}", flush=True)
             failed += result.returncode != 0
     print(f"{len(jobs)} assemblies compared, {failed} different.")
+    if moves_owner is not None:
+        # A plan whose assembly no build has would compare every assembly
+        # plainly, and prove nothing about the move.
+        missing = sorted({job[0] for job in jobs if job[1] == moves_owner} - set(owner_proved))
+        if not owner_proved or missing:
+            print(f"compare_il.py: --member-moves: no proof of the move in {moves_owner}"
+                  + (f" ({', '.join(missing)})" if missing else ": no configuration builds it"))
+            return 1
     return 1 if failed else 0
 
 

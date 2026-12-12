@@ -40,6 +40,9 @@ namespace SourceProof;
 // members of a mapping moved to other types (see IlMoves).
 // --drop-attribute leaves the custom attributes of a type (full name) out of
 // both builds, for a change that deletes them (H3c).
+// --member-moves compares a slice that moves members of one type into helper
+// types it holds (H5 3c): the base is changed in memory as the plan says,
+// with generated names paired (see IlMoves).
 // --split-names compares a build of the H4d assembly split: the split
 // assembly with its parts (several --head), or any other assembly with the
 // split assemblies' scopes merged, and --strings lists the string changes it
@@ -56,6 +59,11 @@ internal static class Program
 		{
 			return Run(args);
 		}
+		catch (IlMoves.PlanException e)
+		{
+			Console.Error.WriteLine($"sourceproof: plan error: {e.Message}");
+			return 2;
+		}
 		catch (Exception e)
 		{
 			Console.Error.WriteLine($"sourceproof: internal error: {e}");
@@ -68,7 +76,7 @@ internal static class Program
 		if (args.Length == 0)
 			return Usage();
 		if (args[0] == "self-test")
-			return SelfTest.Run();
+			return args.Length > 1 && args[1] == "member-moves" ? (MoveSelfTest.Run() == 0 ? 0 : 1) : SelfTest.Run();
 		string? baseArg = null, headArg = null, dump = null, defines = null;
 		var files = new List<string>();
 		var search = new List<string>();
@@ -82,7 +90,7 @@ internal static class Program
 		var localNames = false;
 		var generatedNames = false;
 		var partialSplit = false;
-		List<IlMoves.Move>? memberMoves = null;
+		IlMoves.Plan? memberMoves = null;
 		IlNamespaces.Map? namespaceMap = null;
 		string? method = null, headMethod = null;
 		var print = false;
@@ -151,6 +159,11 @@ internal static class Program
 				return TokenProof.Run(baseArg, headArg, files, symbols, rsps, prefixes, allowDelegates, renames, allowedMemberRenames);
 			case "keep-only":
 				return prefixes.Count == 0 ? Usage() : KeepOnly.Run(baseArg, headArg, files, (defines ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries), rsps, prefixes, keep);
+			case "il" when memberMoves != null:
+				if (localNames || generatedNames || memberRenames != null || namespaceMap != null || skipBodies.Count > 0 || dropAttributes.Count > 0
+					|| partialSplit || splitNames != null || heads.Count > 1 || strings != null || keepOldNames)
+					throw new ArgumentException("--member-moves is a proof of its own (it pairs generated names itself); run it without the other mappings");
+				return IlMoves.Run(baseArg, headArg, dump, search, memberMoves);
 			case "il" when splitNames != null:
 				if (localNames || generatedNames || memberRenames != null || namespaceMap != null || skipBodies.Count > 0 || dropAttributes.Count > 0
 					|| partialSplit || memberMoves != null)
@@ -160,7 +173,7 @@ internal static class Program
 				return Usage();
 			case "il":
 				return IlProof.Run(baseArg, headArg, dump, search, localNames, memberRenames, skipBodies, generatedNames, namespaceMap,
-					partialSplit, memberMoves, dropAttributes, player);
+					partialSplit, dropAttributes, player);
 			case "paths":
 				return method == null ? Usage() : PathProof.Run(baseArg, headArg, method, headMethod, search, print);
 			default:

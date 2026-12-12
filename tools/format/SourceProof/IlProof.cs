@@ -18,7 +18,7 @@ internal static class IlProof
 {
 	public static int Run(string basePath, string headPath, string? dumpDir, List<string> search, bool localNames = false,
 		List<FormatShared.MemberRename>? memberRenames = null, IReadOnlyCollection<string>? skipBodies = null,
-		bool generatedNames = false, IlNamespaces.Map? namespaceMap = null, bool partialSplit = false, List<IlMoves.Move>? memberMoves = null,
+		bool generatedNames = false, IlNamespaces.Map? namespaceMap = null, bool partialSplit = false,
 		IReadOnlyCollection<string>? dropAttributes = null, bool player = false)
 	{
 		List<string> a, b;
@@ -30,11 +30,11 @@ internal static class IlProof
 			? (_, attribute) => dropAttributes.Contains(attribute.AttributeType.FullName)
 			: null;
 		var renamed = "";
-		if (partialSplit || memberMoves != null)
+		if (partialSplit)
 		{
 			if (namespaceMap != null || memberRenames != null || generatedNames || skipBodies is { Count: > 0 } || drop != null)
-				throw new ArgumentException("--partial-split and --member-moves are proofs of their own; run them without the other mappings");
-			return IlLayout.Run(basePath, headPath, dumpDir, search, localNames, memberMoves);
+				throw new ArgumentException("--partial-split is a proof of its own; run it without the other mappings");
+			return IlLayout.Run(basePath, headPath, dumpDir, search, localNames);
 		}
 		if (namespaceMap != null && (memberRenames != null || generatedNames || skipBodies is { Count: > 0 }))
 			throw new ArgumentException("--namespace-map is a proof of its own; run it without the other mappings");
@@ -260,6 +260,34 @@ internal static class IlProof
 			s_generatedMap = null;
 		}
 	}
+
+	// Dumps an assembly read and changed in memory by the caller (IlMoves),
+	// with the generated names paired on the changed module. The bodies of
+	// the methods normalized selects are written without offsets, code size,
+	// max stack or short branch and macro forms (NormalizedBody); trailer is
+	// added at the end (the decoded MonoScript table).
+	internal static List<string> DumpLoaded(AssemblyDefinition assembly, GeneratedNames.Map? generatedMap,
+		Func<MethodDefinition, bool>? normalized, List<string> trailer)
+	{
+		s_generatedMap = generatedMap;
+		s_normalizedBodies = normalized;
+		try
+		{
+			var lines = DumpModule(assembly);
+			lines.AddRange(trailer);
+			return lines;
+		}
+		finally
+		{
+			s_generatedMap = null;
+			s_normalizedBodies = null;
+		}
+	}
+
+	// Set while IlMoves dumps a build: the methods whose bodies are written
+	// in the normalized form.
+	[ThreadStatic]
+	private static Func<MethodDefinition, bool>? s_normalizedBodies;
 
 	private static Dictionary<(string Type, string Field), string> LocalFields(ModuleDefinition module)
 	{
@@ -488,6 +516,11 @@ internal static class IlProof
 			return;
 		}
 		var body = method.Body;
+		if (s_normalizedBodies != null && s_normalizedBodies(method))
+		{
+			NormalizedBody(lines, body);
+			return;
+		}
 		// The namespace and layout proofs rewrite a few generated bodies (the
 		// MonoScript table's, the factory registrations'), so the size is
 		// that of the code dumped; for any other body it is the same number.
@@ -503,6 +536,89 @@ internal static class IlProof
 				+ $"handler={Label(handler.HandlerStart)}..{Label(handler.HandlerEnd)} filter={Label(handler.FilterStart)} "
 				+ $"catch={(handler.CatchType == null ? "-" : Name(handler.CatchType))}");
 		}
+	}
+
+	// A body IlMoves rewrote in memory: the instructions it inserted have no
+	// offsets, and the compiler picks the short form of a branch or of an
+	// argument, local or constant load by the distance or the number, which
+	// an inserted instruction can change. So instructions are numbered,
+	// branches name the number they go to, every macro is written in its
+	// long form (`ldarg.1` and `ldarg.s 1` are `ldarg 1`, `br.s` is `br`),
+	// and the code size and max stack, which follow from the instructions,
+	// are left out. Everything else is written as in a plain body, except
+	// initlocals in a body with no locals and no localloc: the flag only
+	// zeroes those, and the compiler sets it whenever a body outgrows the
+	// tiny header (64 bytes), which a field read through the helper can make
+	// it do.
+	private static void NormalizedBody(List<string> lines, MethodBody body)
+	{
+		var initLocals = body.HasVariables || body.Instructions.Any(i => i.OpCode.Code == Code.Localloc) ? body.InitLocals.ToString() : "-";
+		lines.Add($"    body normalized initlocals={initLocals}");
+		foreach (var local in body.Variables)
+			lines.Add($"      local {local.Index} {Name(local.VariableType)}");
+		var index = new Dictionary<Instruction, int>();
+		for (var i = 0; i < body.Instructions.Count; i++)
+			index[body.Instructions[i]] = i;
+		string Number(Instruction? instruction) => instruction == null ? "-" : index.TryGetValue(instruction, out var n) ? "#" + n : "#?";
+		for (var i = 0; i < body.Instructions.Count; i++)
+		{
+			var instruction = body.Instructions[i];
+			var (opcode, operand) = Normalized(instruction, body.Method);
+			var text = instruction.Operand switch
+			{
+				_ when operand != null => " " + operand,
+				Instruction target => " " + Number(target),
+				Instruction[] targets => " (" + string.Join(", ", targets.Select(Number)) + ")",
+				_ => Operand(instruction.Operand),
+			};
+			lines.Add($"      #{i} {opcode}{text}");
+		}
+		foreach (var handler in body.ExceptionHandlers)
+		{
+			lines.Add($"      handler {handler.HandlerType} try={Number(handler.TryStart)}..{Number(handler.TryEnd)} "
+				+ $"handler={Number(handler.HandlerStart)}..{Number(handler.HandlerEnd)} filter={Number(handler.FilterStart)} "
+				+ $"catch={(handler.CatchType == null ? "-" : Name(handler.CatchType))}");
+		}
+	}
+
+	// The long form of a macro instruction and its operand, or the opcode as
+	// it is and null.
+	private static (string OpCode, string? Operand) Normalized(Instruction instruction, MethodDefinition method)
+	{
+		static string Argument(object? operand) => operand is ParameterDefinition p ? p.Sequence.ToString(CultureInfo.InvariantCulture) : "?";
+		static string Local(object? operand) => operand is VariableDefinition v ? v.Index.ToString(CultureInfo.InvariantCulture) : "?";
+		var code = instruction.OpCode.Code;
+		switch (code)
+		{
+			case >= Code.Ldarg_0 and <= Code.Ldarg_3:
+				return ("ldarg", ((int)(code - Code.Ldarg_0)).ToString(CultureInfo.InvariantCulture));
+			case >= Code.Ldloc_0 and <= Code.Ldloc_3:
+				return ("ldloc", ((int)(code - Code.Ldloc_0)).ToString(CultureInfo.InvariantCulture));
+			case >= Code.Stloc_0 and <= Code.Stloc_3:
+				return ("stloc", ((int)(code - Code.Stloc_0)).ToString(CultureInfo.InvariantCulture));
+			case Code.Ldarg_S or Code.Ldarg:
+				return ("ldarg", Argument(instruction.Operand));
+			case Code.Ldarga_S or Code.Ldarga:
+				return ("ldarga", Argument(instruction.Operand));
+			case Code.Starg_S or Code.Starg:
+				return ("starg", Argument(instruction.Operand));
+			case Code.Ldloc_S or Code.Ldloc:
+				return ("ldloc", Local(instruction.Operand));
+			case Code.Ldloca_S or Code.Ldloca:
+				return ("ldloca", Local(instruction.Operand));
+			case Code.Stloc_S or Code.Stloc:
+				return ("stloc", Local(instruction.Operand));
+			case >= Code.Ldc_I4_M1 and <= Code.Ldc_I4_8:
+				return ("ldc.i4", ((int)(code - Code.Ldc_I4_0)).ToString(CultureInfo.InvariantCulture));
+			case Code.Ldc_I4_S:
+				return ("ldc.i4", ((sbyte)instruction.Operand).ToString(CultureInfo.InvariantCulture));
+			case Code.Ldc_I4:
+				return ("ldc.i4", ((int)instruction.Operand).ToString(CultureInfo.InvariantCulture));
+		}
+		var name = instruction.OpCode.Name;
+		if (instruction.OpCode.OperandType == OperandType.ShortInlineBrTarget)
+			return (name[..^2], null);
+		return (name, null);
 	}
 
 	private static string Label(Instruction? instruction) => instruction == null ? "-" : $"IL_{instruction.Offset:x4}";
