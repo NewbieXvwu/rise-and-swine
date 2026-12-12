@@ -158,6 +158,7 @@ internal static class SelfTest
 			}
 
 			var mask = Path.Combine(fixture, ProbeFolder, "SelfTestMask.cs");
+			CheckPartialSaveKey(fixture, failures);
 			CheckClean(
 				fixture,
 				failures,
@@ -1800,8 +1801,8 @@ internal static class SelfTest
 				"rename a serialized field without FormerlySerializedAs",
 				() => Replace(
 					Script(fixture, "Button.cs"),
-					"private float mouseOverScale = 1.2f;",
-					"private float mouseOverScaleRenamed = 1.2f;"),
+					"private float mouseOverScale = MouseOverScale;",
+					"private float mouseOverScaleRenamed = MouseOverScale;"),
 				Restorer(Script(fixture, "Button.cs")),
 				"Button.mouseOverScale is not a serialized field");
 
@@ -5290,6 +5291,69 @@ internal static class SelfTest
 	}
 
 	private static string InNamespace(string ns, string code) => ns.Length == 0 ? code : $"namespace {ns}\n{{\n{code}}}\n";
+
+	// A save key built from a constant and a field declared in one part of a
+	// partial type and used in another is reported as it is when they are in
+	// one file: a pure partial split (H3g P slices) must not loosen a snapshot.
+	private static void CheckPartialSaveKey(string fixture, List<string> failures)
+	{
+		const string name = "build a save key from a partial type's constant and field";
+		if (!Mine(name))
+		{
+			return;
+		}
+		s_cleanChanges++;
+		var single = Path.Combine(fixture, ProbeFolder, "SelfTestPartialKey.cs");
+		var part = Path.Combine(fixture, ProbeFolder, "SelfTestPartialKey.More.cs");
+		try
+		{
+			File.WriteAllText(single,
+				"using RiseAndSwine.Saves;\n\npublic class SelfTestPartialKey\n{\n"
+				+ "\tprivate const string Prefix = \"self_test_\";\n"
+				+ "\tprivate string m_suffix = \"key\";\n\n"
+				+ "\tpublic string Key()\n\t{\n\t\treturn GameProgress.GetString(Prefix + m_suffix);\n\t}\n}\n",
+				new UTF8Encoding(false));
+			var oneFile = PartialSaveKeyPatterns(fixture);
+			// The same members in two parts: the constant and the field stay in
+			// the first, the key call moves to the second.
+			File.WriteAllText(single,
+				"public partial class SelfTestPartialKey\n{\n"
+				+ "\tprivate const string Prefix = \"self_test_\";\n"
+				+ "\tprivate string m_suffix = \"key\";\n}\n",
+				new UTF8Encoding(false));
+			File.WriteAllText(part,
+				"public partial class SelfTestPartialKey\n{\n"
+				+ "\tpublic string Key()\n\t{\n\t\treturn GameProgress.GetString(Prefix + m_suffix);\n\t}\n}\n",
+				new UTF8Encoding(false));
+			var split = PartialSaveKeyPatterns(fixture);
+			if (!oneFile.SequenceEqual(split, StringComparer.Ordinal) || oneFile.Count != 1 || oneFile[0] != "self_test_key")
+			{
+				failures.Add($"{name}: expected one file and a partial split to report self_test_key; got "
+					+ $"{string.Join(" | ", oneFile)} and {string.Join(" | ", split)}");
+			}
+		}
+		finally
+		{
+			File.Delete(single);
+			if (File.Exists(part))
+			{
+				File.Delete(part);
+			}
+		}
+	}
+
+	// The save key pattern of SelfTestPartialKey.Key, from the site listing.
+	private static List<string> PartialSaveKeyPatterns(string fixture)
+	{
+		if (!Program.SaveKeySites(fixture, out var lines))
+		{
+			return lines;
+		}
+		return lines
+			.Where(line => line.Contains("|SelfTestPartialKey.Key#0|GetString|", StringComparison.Ordinal))
+			.Select(line => line[(line.LastIndexOf('|') + 1)..])
+			.ToList();
+	}
 
 	private static void CheckClean(
 		string fixture,
