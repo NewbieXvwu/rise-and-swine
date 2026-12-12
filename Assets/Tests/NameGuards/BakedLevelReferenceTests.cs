@@ -12,10 +12,10 @@ namespace RiseAndSwine.Tests.NameGuards
 	/// Every level loader refers to the baked prefab of its own level
 	/// (LevelLoader.m_bakedLevel), so the baked level reaches a player through
 	/// Resources with the loader, and the Editor and players load it the same
-	/// way. The baked levels must not be in an asset bundle: the bundle build
-	/// would copy the templates and assets they refer to into it, a second copy
-	/// of what the loaders already keep in the player. Nor may a baked level
-	/// refer to anything its loader does not already keep there. See
+	/// way. The baked levels must not be in an asset bundle, nor refer to
+	/// anything a bundle carries: the bundle build would copy what they refer
+	/// to into it, a second copy of what the baked levels already bring into
+	/// the player through the loaders. See
 	/// .agents/notes/proposed/architecture/2026-12-05-baked-levels-in-bundles.md.
 	/// Read through SerializedObject: the tests cannot reference Assembly-CSharp,
 	/// and reading an asset runs no game code.
@@ -45,7 +45,7 @@ namespace RiseAndSwine.Tests.NameGuards
 				}
 			}
 			Assert.GreaterOrEqual(loaders.Count, LoaderCount, "Expected every level loader under " + LoaderFolder + ".");
-			Assert.IsEmpty(problems, "Rebake with LevelBaker.BakeAll():\n" + string.Join("\n", problems));
+			Assert.IsEmpty(problems, string.Join("\n", problems));
 		}
 
 		// The check fails on a loader that refers to another level's baked
@@ -87,24 +87,33 @@ namespace RiseAndSwine.Tests.NameGuards
 			Assert.IsEmpty(problems, string.Join("\n", problems.Distinct()));
 		}
 
-		// What a baked level refers to is its own baked files (the prefab and
-		// its terrain sections) and what its loader's templates (m_prefabs) and
-		// the assets its data refers to (m_references) already bring into the
-		// player, so the reference adds only the level's own baked files: never
-		// another level's bake, nor a template or asset of its own.
+		// A baked level reaches the player through its loader in Resources, so
+		// everything it refers to is built into the player. An asset that an
+		// asset bundle also carries (as one of its assets or one they refer to)
+		// would then be two different objects at run time and two copies on
+		// disk, and another level's baked files would load with this level.
+		// Before I3 step (d) the loaders' own template lists bounded this
+		// (BakedLevelsReferOnlyToWhatTheirLoadersKeep); the loaders now keep
+		// only their baked level, so the bundles are what it is checked against.
 		[Test]
-		public void BakedLevelsReferOnlyToWhatTheirLoadersKeep()
+		public void BakedLevelsReferToNothingABundleCarries()
 		{
+			var bundled = new Dictionary<string, string>(StringComparer.Ordinal);
+			foreach (string bundle in AssetDatabase.GetAllAssetBundleNames())
+			{
+				foreach (string path in AssetDatabase.GetDependencies(AssetDatabase.GetAssetPathsFromAssetBundle(bundle), true))
+				{
+					bundled.TryAdd(path, bundle);
+				}
+			}
+			Assert.IsNotEmpty(bundled, "No asset bundle carries any asset; the check would compare the baked levels against nothing.");
 			List<string> problems = new List<string>();
-			// GetDependencies of several assets is the union of each one's, and
-			// the 277 loaders share most of their templates, so each template's
-			// recursive dependencies are read once.
-			Dictionary<string, string[]> dependencies = new Dictionary<string, string[]>(StringComparer.Ordinal);
 			foreach ((string path, SerializedObject loader) in Loaders())
 			{
 				Object baked = loader.FindProperty("m_bakedLevel").objectReferenceValue;
 				if (baked == null)
 				{
+					// EveryLoaderRefersToItsBakedLevel reports it.
 					continue;
 				}
 				string bakedPath = AssetDatabase.GetAssetPath(baked);
@@ -113,15 +122,6 @@ namespace RiseAndSwine.Tests.NameGuards
 				if (terrain != null)
 				{
 					own.Add(AssetDatabase.GetAssetPath(terrain));
-				}
-				var kept = new HashSet<string>(StringComparer.Ordinal);
-				foreach (string template in Paths(loader.FindProperty("m_prefabs")).Concat(Paths(loader.FindProperty("m_references"))))
-				{
-					if (!dependencies.TryGetValue(template, out string[] found))
-					{
-						dependencies[template] = found = AssetDatabase.GetDependencies(template, true);
-					}
-					kept.UnionWith(found);
 				}
 				foreach (string dependency in AssetDatabase.GetDependencies(bakedPath, true))
 				{
@@ -133,9 +133,9 @@ namespace RiseAndSwine.Tests.NameGuards
 					{
 						problems.Add(path + ": its baked level refers to " + dependency + ", which is not one of its own baked files.");
 					}
-					else if (!kept.Contains(dependency))
+					else if (bundled.TryGetValue(dependency, out string bundle))
 					{
-						problems.Add(path + ": its baked level refers to " + dependency + ", which the loader does not.");
+						problems.Add(path + ": its baked level refers to " + dependency + ", which the asset bundle " + bundle + " carries too.");
 					}
 				}
 			}
@@ -180,18 +180,6 @@ namespace RiseAndSwine.Tests.NameGuards
 				}
 			});
 			return loaders;
-		}
-
-		private static IEnumerable<string> Paths(SerializedProperty property)
-		{
-			for (int i = 0; i < property.arraySize; i++)
-			{
-				Object item = property.GetArrayElementAtIndex(i).objectReferenceValue;
-				if (item != null)
-				{
-					yield return AssetDatabase.GetAssetPath(item);
-				}
-			}
 		}
 
 		private static bool IsBaked(string path) => path.StartsWith(BakedFolder, StringComparison.Ordinal);

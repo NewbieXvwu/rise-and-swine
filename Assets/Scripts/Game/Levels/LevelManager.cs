@@ -1658,17 +1658,14 @@ namespace RiseAndSwine.Levels
 		private GameObject m_gridCellPrefab;
 
 		[FormerlySerializedAs("m_SuperGlueAllowed")]
-		[LevelDataName("m_SuperGlueAllowed")]
 		[SerializeField]
 		private bool m_superGlueAllowed = true;
 
 		[FormerlySerializedAs("m_SuperMagnetAllowed")]
-		[LevelDataName("m_SuperMagnetAllowed")]
 		[SerializeField]
 		private bool m_superMagnetAllowed = true;
 
 		[FormerlySerializedAs("m_TurboChargeAllowed")]
-		[LevelDataName("m_TurboChargeAllowed")]
 		[SerializeField]
 		private bool m_turboChargeAllowed = true;
 
@@ -1742,7 +1739,6 @@ namespace RiseAndSwine.Levels
 		private int m_collectedDessertsCount;
 
 		[FormerlySerializedAs("m_DessertsCount")]
-		[LevelDataName("m_DessertsCount")]
 		[SerializeField]
 		private int m_dessertsCount = -1;
 
@@ -1855,11 +1851,9 @@ namespace RiseAndSwine.Levels
 		public class CameraLimits
 		{
 			[FormerlySerializedAs("topLeft")]
-			[LevelDataName("topLeft")]
 			public Vector2 TopLeft;
 
 			[FormerlySerializedAs("size")]
-			[LevelDataName("size")]
 			public Vector2 Size;
 		}
 
@@ -1877,7 +1871,6 @@ namespace RiseAndSwine.Levels
 		public class PartCount
 		{
 			[FormerlySerializedAs("type")]
-			[LevelDataName("type")]
 			public LegacyPartType PartType;
 
 			/// <summary>
@@ -1901,7 +1894,6 @@ namespace RiseAndSwine.Levels
 			}
 
 			[FormerlySerializedAs("count")]
-			[LevelDataName("count")]
 			public int Count;
 		}
 

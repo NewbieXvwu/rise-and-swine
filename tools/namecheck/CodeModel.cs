@@ -26,8 +26,6 @@ internal sealed class ModelField
 	public bool HasSerializeReference { get; init; }
 	public bool HasNonSerialized { get; init; }
 	public List<string> FormerNames { get; } = new();
-	/// <summary>Old level-data names from [LevelDataName("...")], in order.</summary>
-	public List<string> LevelDataNames { get; } = new();
 	public string FilePath { get; init; } = "";
 	public int Line { get; init; }
 	public ModelType? DeclaringType { get; init; }
@@ -55,8 +53,6 @@ internal sealed class ModelProperty
 	public string? SetterAccess { get; init; }
 	/// <summary>The declared type, for binding; null for types the model builds by hand.</summary>
 	public TypeSyntax? TypeSyntax { get; init; }
-	/// <summary>Old level-data names from [LevelDataName("...")], in order.</summary>
-	public List<string> LevelDataNames { get; } = new();
 	public string FilePath { get; init; } = "";
 	public int Line { get; init; }
 	public ModelType? DeclaringType { get; init; }
@@ -116,8 +112,8 @@ internal sealed class ModelType
 /// <summary>
 /// A syntax-only model of the game's C# code. The game does not compile
 /// outside Unity, and most checks only need names and declared types; a
-/// corlib-only compilation binds [LevelDataName] and the symbols save keys
-/// are built from (Semantics).
+/// corlib-only compilation binds the symbols save keys are built from
+/// (Semantics).
 /// </summary>
 internal sealed class CodeModel
 {
@@ -126,10 +122,7 @@ internal sealed class CodeModel
 	private readonly Dictionary<string, List<ModelType>> _bySimpleName = new(StringComparer.Ordinal);
 	private readonly List<ModelType> _types = new();
 	private readonly Dictionary<string, string> _guidToScript = new(StringComparer.OrdinalIgnoreCase);
-	private readonly HashSet<string> _unityTypeNames = new(StringComparer.Ordinal);
-	private readonly Dictionary<string, HashSet<string>> _unityMembers = new(StringComparer.Ordinal);
 	private readonly HashSet<string> _unityComponents = new(StringComparer.Ordinal);
-	private readonly List<string> _levelDataNameProblems = new();
 	private readonly List<string> _formerNameProblems = new();
 	// The game's trees with a stand-in for Unity's attribute, to bind
 	// [FormerlySerializedAs] as the compiler does (aliases, constants, another
@@ -138,15 +131,11 @@ internal sealed class CodeModel
 	private CSharpCompilation? _formerNameCompilation;
 	private readonly Dictionary<SyntaxTree, SemanticModel> _formerNameModels = new();
 	private CSharpCompilation? _compilation;
-	private INamedTypeSymbol? _levelDataNameType;
 	private readonly Dictionary<SyntaxTree, SemanticModel> _semanticModels = new();
 
 	public IReadOnlyList<ModelType> Types => _types;
 
 	public IEnumerable<SyntaxTree> SyntaxTrees => _compilation?.SyntaxTrees ?? Enumerable.Empty<SyntaxTree>();
-	/// <summary>[LevelDataName] attributes the model could not read.</summary>
-	public IReadOnlyList<string> LevelDataNameProblems => _levelDataNameProblems;
-
 	/// <summary>[FormerlySerializedAs] attributes whose name is not a constant string.</summary>
 	public IReadOnlyList<string> FormerNameProblems => _formerNameProblems;
 
@@ -240,18 +229,14 @@ internal sealed class CodeModel
 			trees.Add(Sources.Parse(text, options, file));
 		}
 
-		// Only used to bind [LevelDataName]: the game does not compile without
-		// Unity, but an attribute name binds through namespaces, usings and
-		// aliases like the compiler does, and the attribute only needs corlib.
+		// The game does not compile without Unity, but names bind through
+		// namespaces, usings and aliases like the compiler binds them, and what
+		// the checks bind only needs corlib.
 		model._compilation = CSharpCompilation.Create(
 			"NameCheckGame",
 			trees,
 			new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
 			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
-		// The attribute ObjectDeserializer reads: the class its
-		// `typeof(LevelDataNameAttribute)` binds to, in whatever namespace either
-		// is, so both can move. Another type of the same name is not it.
-		model._levelDataNameType = LevelDataNameType(model._compilation, problems);
 		foreach (var tree in trees)
 		{
 			model.ParseCompilationUnit(root, tree.FilePath, tree.GetCompilationUnitRoot());
@@ -270,7 +255,6 @@ internal sealed class CodeModel
 				+ $"have the same name without their namespace, {group.Key}, which snapshots and allowlists use; rename one");
 		}
 		model.LoadScriptGuids(root);
-		model.LoadUnityMembers(root);
 		return model;
 	}
 
@@ -404,7 +388,6 @@ internal sealed class CodeModel
 						Line = LineOf(property),
 						DeclaringType = type,
 					};
-					ReadLevelDataNames(property.AttributeLists, $"{modelProperty.FilePath}: {type.FullName}.{modelProperty.Name}", modelProperty.LevelDataNames, isProperty: true);
 					type.Properties.Add(modelProperty);
 					break;
 				case IndexerDeclarationSyntax indexer:
@@ -424,7 +407,6 @@ internal sealed class CodeModel
 						Line = LineOf(indexer),
 						DeclaringType = type,
 					};
-					ReadLevelDataNames(indexer.AttributeLists, $"{modelIndexer.FilePath}: {type.FullName}.this[]", modelIndexer.LevelDataNames, isProperty: true);
 					type.Properties.Add(modelIndexer);
 					break;
 				case MethodDeclarationSyntax method:
@@ -676,7 +658,6 @@ internal sealed class CodeModel
 				DeclaringType = type,
 			};
 			field.FormerNames.AddRange(formerNames);
-			ReadLevelDataNames(syntax.AttributeLists, $"{file}: {type.FullName}.{field.Name}", field.LevelDataNames, isProperty: false);
 			type.Fields.Add(field);
 		}
 	}
@@ -717,72 +698,6 @@ internal sealed class CodeModel
 				_guidToScript[guid] = Relative(root, script);
 			}
 		}
-	}
-
-	private void LoadUnityMembers(string root)
-	{
-		var path = Path.Combine(root, "tools", "namecheck", "unity-members.txt");
-		if (!File.Exists(path))
-		{
-			return;
-		}
-
-		foreach (var raw in File.ReadLines(path))
-		{
-			var line = raw.Trim();
-			if (line.Length == 0 || line.StartsWith('#'))
-			{
-				continue;
-			}
-			var parts = line.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
-			if (parts.Length != 2)
-			{
-				continue;
-			}
-			var typeName = parts[0];
-			var member = parts[1];
-			if (!_unityMembers.TryGetValue(typeName, out var members))
-			{
-				members = new HashSet<string>(StringComparer.Ordinal);
-				_unityMembers[typeName] = members;
-			}
-			members.Add(member);
-			_unityTypeNames.Add(typeName);
-		}
-	}
-
-	private static INamedTypeSymbol? LevelDataNameType(CSharpCompilation compilation, List<string> problems)
-	{
-		var attribute = compilation.GetTypeByMetadataName("System.Attribute");
-		var deserializers = compilation.GetSymbolsWithName("ObjectDeserializer", SymbolFilter.Type).OfType<INamedTypeSymbol>()
-			.Where(t => t.ContainingType == null && t.TypeKind == TypeKind.Class).ToList();
-		if (deserializers.Count != 1)
-		{
-			problems.Add($"Assets/Scripts: expected one class ObjectDeserializer, found {deserializers.Count}; [LevelDataName] is read through it");
-			return null;
-		}
-		var found = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
-		foreach (var reference in deserializers[0].DeclaringSyntaxReferences)
-		{
-			var model = compilation.GetSemanticModel(reference.SyntaxTree);
-			foreach (var typeOf in reference.GetSyntax().DescendantNodes().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.TypeOfExpressionSyntax>())
-			{
-				if (model.GetTypeInfo(typeOf.Type).Type is INamedTypeSymbol type && type.Name == "LevelDataNameAttribute")
-				{
-					found.Add(type);
-				}
-			}
-		}
-		if (found.Count != 1 || !InheritsFrom(found.First(), attribute))
-		{
-			problems.Add(found.Count == 0
-				? "Assets/Scripts: ObjectDeserializer reads no attribute class LevelDataNameAttribute (typeof(LevelDataNameAttribute)); level-data aliases cannot be checked"
-				: found.Count > 1
-					? $"Assets/Scripts: ObjectDeserializer reads {found.Count} classes called LevelDataNameAttribute"
-					: $"Assets/Scripts: the LevelDataNameAttribute ObjectDeserializer reads ({found.First().ToDisplayString()}) is not an attribute class");
-			return null;
-		}
-		return found.First();
 	}
 
 	// An enum, or a type whose model base chain ends at a Unity object.
@@ -885,14 +800,7 @@ internal sealed class CodeModel
 
 	public bool IsUnityType(string typeName)
 	{
-		return _unityTypeNames.Contains(typeName) ||
-			   _unityTypeNames.Contains(typeName.Replace('+', '.')) ||
-			   _unityComponents.Contains(typeName);
-	}
-
-	public bool IsUnityMember(string typeName, string member)
-	{
-		return _unityMembers.TryGetValue(typeName, out var members) && members.Contains(member);
+		return _unityComponents.Contains(typeName);
 	}
 
 	public ModelType? ResolveTypeName(string typeName, ModelType? context = null)
@@ -973,175 +881,6 @@ internal sealed class CodeModel
 		}
 		return null;
 	}
-
-	/// <summary>
-	/// The instance fields GetFields(Instance|Public|NonPublic) returns for a
-	/// type: all of its own, and those of its base classes that are not
-	/// private (private protected and internal ones are returned). A const is
-	/// static.
-	/// </summary>
-	public IEnumerable<ModelField> VisibleFields(ModelType type)
-	{
-		foreach (var current in BaseChain(type).Prepend(type))
-		{
-			foreach (var field in current.Fields)
-			{
-				if (!field.IsStatic && !field.IsConst && (current == type || field.Access != "private"))
-				{
-					yield return field;
-				}
-			}
-		}
-	}
-
-	/// <summary>
-	/// The instance properties GetProperties(Instance|Public|NonPublic)
-	/// returns, with the same visibility as fields. Reflection hides a base
-	/// class property that a derived class overrides, or redeclares with the
-	/// same signature: only the most derived declaration is returned, with
-	/// only its own attributes and accessors. An override that declares only
-	/// get has no setter there, even when the base declares one. Unity's Mono
-	/// (mono/metadata/icall.c, property_equal) compares the accessors' method
-	/// signatures, so the types are compared as the compiler binds them
-	/// (float and System.Single are one type), and a redeclaration that shares
-	/// no accessor kind with the base property hides it by name alone.
-	/// </summary>
-	public IEnumerable<ModelProperty> VisibleProperties(ModelType type)
-	{
-		var seen = new List<ModelProperty>();
-		foreach (var current in BaseChain(type).Prepend(type))
-		{
-			foreach (var property in current.Properties)
-			{
-				if (property.IsStatic || property.IsIndexer || (current != type && property.Access == "private"))
-				{
-					continue;
-				}
-				// When the checker cannot tell (Hides is null), the base counts as
-				// hidden here and LevelDataNames reports the pair.
-				if (seen.Any(derived => derived.Name == property.Name && Hides(derived, property) != false))
-				{
-					continue;
-				}
-				seen.Add(property);
-				yield return property;
-			}
-		}
-	}
-
-	/// <summary>
-	/// The field ObjectDeserializer finds by an old name in [LevelDataName],
-	/// among the fields GetFields returns, after no field or property has
-	/// that name.
-	/// </summary>
-	public ModelField? FindLegacyField(ModelType type, string name)
-	{
-		Record(type, name);
-		return VisibleFields(type).FirstOrDefault(field => field.LevelDataNames.Contains(name, StringComparer.Ordinal));
-	}
-
-	/// <summary>The writable property found by an old name, after the fields.</summary>
-	public ModelProperty? FindLegacyProperty(ModelType type, string name)
-	{
-		Record(type, name);
-		return VisibleProperties(type).FirstOrDefault(property =>
-			HasSetterOn(property, type) && property.LevelDataNames.Contains(name, StringComparer.Ordinal));
-	}
-
-	/// <summary>
-	/// Whether PropertyInfo.CanWrite is true for the property reflected from
-	/// a type. A private set accessor of a base class property is not
-	/// returned there (GetSetMethod(true) is null), so SetValue fails and
-	/// ObjectDeserializer skips the property.
-	/// </summary>
-	public static bool HasSetterOn(ModelProperty property, ModelType reflected) =>
-		property.HasSetter && (ReferenceEquals(property.DeclaringType, reflected) || property.SetterAccess != "private");
-
-	/// <summary>
-	/// Whether a derived class property with the same name hides a base class
-	/// property from GetProperties: true, false, or null when the checker
-	/// cannot tell because a type does not bind without Unity's assemblies.
-	/// </summary>
-	public bool? Hides(ModelProperty derived, ModelProperty baseProperty)
-	{
-		if (derived.IsOverride)
-		{
-			return true;
-		}
-		var sharesAccessor = (derived.HasGetter && baseProperty.HasGetter) || (derived.HasSetter && baseProperty.HasSetter);
-		return sharesAccessor ? SameType(derived, baseProperty) : true;
-	}
-
-	/// <summary>
-	/// Two declared types compared by the symbols they bind to. Unity's types
-	/// do not bind without its assemblies (Image may be UnityEngine.UI.Image
-	/// or UnityEngine.UIElements.Image), so two unresolved types are the same
-	/// only when they are written the same way in the same scope (the same
-	/// usings and enclosing namespaces), and unknown otherwise. A type that
-	/// binds is never the same as one that does not.
-	/// </summary>
-	private bool? SameType(ModelProperty a, ModelProperty b)
-	{
-		var left = BindType(a.TypeSyntax);
-		var right = BindType(b.TypeSyntax);
-		if (left == null || right == null)
-		{
-			return NormalizeTypeName(a.TypeName) == NormalizeTypeName(b.TypeName);
-		}
-		var leftError = ContainsError(left);
-		var rightError = ContainsError(right);
-		if (leftError && rightError)
-		{
-			return WrittenInScope(a.TypeSyntax!) == WrittenInScope(b.TypeSyntax!) ? true : null;
-		}
-		if (leftError || rightError)
-		{
-			return false;
-		}
-		return SymbolEqualityComparer.Default.Equals(left, right);
-	}
-
-	/// <summary>
-	/// A type as written, with every using directive and namespace that
-	/// decides what it binds to; a type whose every name starts at
-	/// `global::` binds the same way anywhere.
-	/// </summary>
-	private static string WrittenInScope(TypeSyntax type)
-	{
-		var written = string.Concat(type.ToString().Where(c => !char.IsWhiteSpace(c)));
-		// Every whole name in the type: the type itself and each type argument.
-		var roots = type.DescendantNodesAndSelf().OfType<NameSyntax>()
-			.Where(n => n.Parent is not (QualifiedNameSyntax or AliasQualifiedNameSyntax));
-		if (roots.All(root => Leftmost(root) is AliasQualifiedNameSyntax { Alias.Identifier.ValueText: "global" }))
-		{
-			return written;
-		}
-		var scope = new List<string>();
-		foreach (var ancestor in type.Ancestors())
-		{
-			switch (ancestor)
-			{
-				case BaseNamespaceDeclarationSyntax ns:
-					scope.Add("namespace " + ns.Name);
-					scope.AddRange(ns.Usings.Select(u => u.ToString()));
-					break;
-				case CompilationUnitSyntax unit:
-					scope.AddRange(unit.Usings.Select(u => u.ToString()));
-					break;
-			}
-		}
-		return written + " | " + string.Join(" | ", scope);
-	}
-
-	private static NameSyntax Leftmost(NameSyntax name) => name is QualifiedNameSyntax qualified ? Leftmost(qualified.Left) : name;
-
-	private static bool ContainsError(ITypeSymbol type) => type switch
-	{
-		IErrorTypeSymbol => true,
-		IArrayTypeSymbol array => ContainsError(array.ElementType),
-		INamedTypeSymbol named => named.TypeArguments.Any(ContainsError),
-		_ => false,
-	};
 
 	/// <summary>
 	/// The game type a field holds (its element type with element), bound
@@ -1445,73 +1184,6 @@ internal sealed class CodeModel
 	}
 
 	private static int LineOf(SyntaxNode node) => node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
-
-	/// <summary>
-	/// The names in [LevelDataName("...")]. An attribute counts when the
-	/// compiler would bind it to the game's LevelDataNameAttribute, so
-	/// [global::LevelDataName] and a using alias count and an attribute of
-	/// another type with the same short name does not. The attribute is the
-	/// only place an alias is written, so it must be a string literal the
-	/// checker can read. On a property it must apply to the property:
-	/// [field: ...] would put it on the compiler's backing field, which
-	/// ObjectDeserializer would find under a name the code never shows.
-	/// </summary>
-	private void ReadLevelDataNames(
-		SyntaxList<AttributeListSyntax> lists,
-		string member,
-		List<string> names,
-		bool isProperty)
-	{
-		foreach (var list in lists)
-		{
-			foreach (var attribute in list.Attributes)
-			{
-				if (!IsLevelDataName(attribute))
-				{
-					continue;
-				}
-				var line = LineOf(attribute);
-				var target = list.Target?.Identifier.ValueText;
-				if (isProperty && target != null && target != "property")
-				{
-					_levelDataNameProblems.Add($"{member} has [{target}: LevelDataName]; put the attribute on the property itself (line {line})");
-					continue;
-				}
-				var arguments = attribute.ArgumentList?.Arguments;
-				if (arguments is not { Count: 1 } ||
-					arguments.Value[0].Expression is not LiteralExpressionSyntax literal ||
-					!literal.IsKind(SyntaxKind.StringLiteralExpression))
-				{
-					_levelDataNameProblems.Add($"{member} has a [LevelDataName] whose name is not a string literal (line {line})");
-					continue;
-				}
-				names.Add(literal.Token.ValueText);
-			}
-		}
-	}
-
-	private bool IsLevelDataName(AttributeSyntax attribute)
-	{
-		if (_compilation == null || _levelDataNameType == null)
-		{
-			return false;
-		}
-		// Binding every attribute would be slow; bind the ones whose written
-		// name could be it: its own name, or a using alias of the file.
-		var written = RightmostName(attribute.Name);
-		var unit = attribute.SyntaxTree.GetCompilationUnitRoot();
-		if (written is not ("LevelDataName" or "LevelDataNameAttribute") &&
-			!unit.DescendantNodes().OfType<UsingDirectiveSyntax>().Any(u => u.Alias?.Name.Identifier.ValueText == written))
-		{
-			return false;
-		}
-		var semantic = SemanticModelFor(attribute.SyntaxTree);
-		// A wrong argument leaves the constructor as a candidate; the caller
-		// reports the argument.
-		var info = semantic.GetSymbolInfo(attribute);
-		return (info.Symbol != null ? new[] { info.Symbol } : info.CandidateSymbols.AsEnumerable())
-			.Any(symbol => SymbolEqualityComparer.Default.Equals(symbol.ContainingType, _levelDataNameType));
-	}
 
 	// The names of the [FormerlySerializedAs] attributes in the lists: the
 	// ones that bind to Unity's attribute, through usings and aliases, with

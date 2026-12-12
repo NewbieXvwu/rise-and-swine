@@ -389,7 +389,6 @@ namespace RiseAndSwine.Presentation
 		private PointLightMask.LightType m_lightType;
 
 		[FormerlySerializedAs("size")]
-		[LevelDataName("size")]
 		[SerializeField]
 		private float m_size = 1f;
 
@@ -449,7 +448,6 @@ namespace RiseAndSwine.Presentation
 		private bool m_isEnabled;
 
 		[FormerlySerializedAs("minColliderSize")]
-		[LevelDataName("minColliderSize")]
 		[SerializeField]
 		private float m_minColliderSize = 0.2f;
 

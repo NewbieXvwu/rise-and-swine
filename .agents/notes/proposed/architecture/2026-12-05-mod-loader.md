@@ -199,7 +199,7 @@ Status: proposed
   - 入口是程序集里唯一一个非抽象的 `Mod` 子类（[I4 公开模组 API](2026-12-06-modding-public-api.md) 的抽象类，不是接口 `IMod`：往抽象类加带空实现的虚方法不破坏已有模组）。第一个场景之前只加载程序集、找出并校验这个类型；`OnRegister(ModContext)` 注册内容 → 注册表冻结 → `OnLoaded(ModContext)` 订阅事件，这几步在 I4 的服务就绪点 S（`SingletonSpawner.Initialize` 实例化完全部公共单例）按加载顺序同步运行，早于第一个关卡。
   - `ModContext` 没有 Harmony 属性：`RiseAndSwine.Modding` 要进所有 IL2CPP 播放器，不能引用只进 JIT 播放器的 `0Harmony`。要打补丁的模组自己 `new Harmony(ctx.Id)`，加载器只保证 `0Harmony` 能加载。
   - 程序集加载或类型校验失败：仍在第一个场景之前，存档目录还没定，这次会话被拦下。`OnRegister`、`OnLoaded` 或之后抛异常：按"模组档案"里"到达主菜单之后的失败"处理，该模组停用，档案是影响上限。
-  - `ComponentHelper.GetComponentTypeByName` 在第一次使用时缓存程序集列表（`ComponentHelper.cs`），所以代码模组必须在第一个场景前加载完；`ObjectDeserializer` 删除后这条约束消失。
+  - `ComponentHelper.GetComponentTypeByName` 在第一次使用时缓存程序集列表，曾要求代码模组在第一个场景前加载完；它和 `ObjectDeserializer` 已在 I3 第 (d) 步一起删掉（[删掉二进制关卡路径](../../implemented/architecture/2026-12-10-delete-binary-level-path.md)），这条约束已消失。
   - 每个模组的私有数据放在 `profiles/<name>/modsave/<id>/`，经 `ctx.DataDirectory` 只给路径，模组自己读写，不另设存储接口。
   - 第一次启用代码模组时提示它拥有游戏的全部权限（文件、网络），写明模组名和版本；程序集哈希变化时再问一次（哈希记在 `profile.json`）。不做沙箱、签名或证书。
   - `0Harmony`（MIT）只进桌面 JIT 播放器，不进 IL2CPP 播放器；在那之前不加入仓库。

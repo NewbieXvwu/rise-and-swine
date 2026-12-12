@@ -30,7 +30,7 @@ namespace RiseAndSwine.Menus
 				contentLock.transform.localPosition = new Vector3(0f, -0.5f, 0f);
 				contentLock.GetComponent<ContentLock>().Activate(false);
 			}
-			if (!Bundle.HasBundle(m_episodeBundleName) && m_contentNotAvailable)
+			if (!EpisodeButton.IsAvailable(m_episodeBundleName) && m_contentNotAvailable)
 			{
 				Button button = GetComponent<Button>();
 				if (button != null)
@@ -101,8 +101,19 @@ namespace RiseAndSwine.Menus
 		}
 
 		/// <summary>
+		/// Whether a button whose content is in this bundle can be pressed: it
+		/// needs no bundle (the race levels and the sandboxes, whose bundles
+		/// held only their binary level data), or its bundle is staged.
+		/// </summary>
+		public static bool IsAvailable(string bundle)
+		{
+			return string.IsNullOrEmpty(bundle) || Bundle.HasBundle(bundle);
+		}
+
+		/// <summary>
 		/// The bundle whose absence makes a button unavailable: its own, when
-		/// it names one (four sandbox buttons do), or its episode's default.
+		/// it names one, or its episode's default; none for an episode whose
+		/// levels need no bundle.
 		/// </summary>
 		public static string BundleName(GameManager.EpisodeType type, int episodeIndex, string ownBundle)
 		{

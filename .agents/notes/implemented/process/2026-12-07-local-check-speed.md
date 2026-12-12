@@ -13,6 +13,8 @@ Status: implemented
 
 ## Decision
 
+2026-12-10 起，全量重烘和 parity 两个阶段、`affected.py unity-inputs-key` 和 `passed-level-inputs.txt` 账本随 I3 第 (d) 步删除（[删掉二进制关卡路径](../architecture/2026-12-10-delete-binary-level-path.md)）；按合并树复用整次检查的账本 `passed-trees.txt` 照旧。
+
 四处各改一项，都在 `tools/ci/` 里，对 Unity 测的内容不减一项。
 
 **一次检查前换一个新 Editor。** `tools/ci/editor_reset.py --fresh-after-reloads N`：Editor 闲下来之后，如果它的日志（`RS_EDITOR_LOG`，每次启动都会轮转）里 `Domain Reload Profiling:` 的行数达到 N，就先 `EditorApplication.Exit(0)` 请它退出，`RS_EDITOR_QUIT_WAIT`（120 秒）内没退再 TERM/KILL，然后照常启动新的。`local-unity-check.sh` 在需要 Unity 时用 N=100 调它，所以每次完整检查之后的下一次检查都用新 Editor。新 Editor 在已有 Library 上 4 秒加载完，加上退出和首次编译，不到一分钟。
