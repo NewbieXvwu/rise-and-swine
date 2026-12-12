@@ -12,9 +12,10 @@ namespace RiseAndSwine.Levels
 	/// The original game chose the loop in <c>LevelManager.OnDataLoaded</c> by
 	/// probing the loaded level with <c>GameObject.Find</c> for the names of
 	/// eight background objects, with the dark level flag between them. That
-	/// rule's result is now each level definition's data, written by the
-	/// Editor's <c>LevelAmbientData</c>, which keeps the rule and checks every
-	/// definition against it (<c>LevelAmbientTests</c>).
+	/// rule's result is now each level definition's data, migrated once by the
+	/// Editor's <c>LevelAmbientData</c>. That tool and its test were deleted with
+	/// the binary level data (I3 step (d)); the values are pinned in namecheck's
+	/// <c>expected/level-definitions.txt</c>.
 	/// </remarks>
 	public static class LevelAmbients
 	{

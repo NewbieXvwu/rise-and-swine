@@ -66,6 +66,7 @@ internal static class Program
 		var root = FindRoot();
 		var selfTest = false;
 		var formerNames = false;
+		var serializedPartFields = false;
 		int? selfTestWorkers = null;
 		(int Index, int Count)? selfTestShard = null;
 		(int Index, int Count)? selfTestPart = null;
@@ -177,6 +178,12 @@ internal static class Program
 					// after every argument is read, so a later --root counts.
 					formerNames = true;
 					break;
+				case "--serialized-part-fields":
+					// The serialized paths that hold a LegacyPartType integer,
+					// for I2-7b's asset rewrite (FormerNames.PartFieldReport);
+					// run after every argument is read, so a later --root counts.
+					serializedPartFields = true;
+					break;
 				case "--static-state-report":
 					// Prints every mutable static member StaticStateChecks finds,
 					// with its initializer, resets, writes and whether its type
@@ -209,7 +216,7 @@ internal static class Program
 					return spellingProblems.Count == 0 ? 0 : 1;
 				case "--help":
 				case "-h":
-					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test [--self-test-workers <n>] [--self-test-timeout <minutes>] [--self-test-part <i>/<n> --self-test-report <file>]] [--self-test-combine <report>...] [--update-snapshots] [--level-init-report] [--save-key-sites] [--static-state-report] [--static-state [<list>...]] [--singleton-spelling-report] [--former-names] [--write-events-doc] [--write-game-states-doc] [--write-style-baseline] [--style-base <ref>]");
+					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test [--self-test-workers <n>] [--self-test-timeout <minutes>] [--self-test-part <i>/<n> --self-test-report <file>]] [--self-test-combine <report>...] [--update-snapshots] [--level-init-report] [--save-key-sites] [--static-state-report] [--static-state [<list>...]] [--singleton-spelling-report] [--former-names] [--serialized-part-fields] [--write-events-doc] [--write-game-states-doc] [--write-style-baseline] [--style-base <ref>]");
 					return 0;
 				default:
 					Console.Error.WriteLine($"namecheck: unknown argument: {args[i]}");
@@ -227,6 +234,10 @@ internal static class Program
 		if (formerNames)
 		{
 			return FormerNames.Report(root, Console.Out);
+		}
+		if (serializedPartFields)
+		{
+			return FormerNames.PartFieldReport(root, Console.Out, Console.Error);
 		}
 		if (selfTest)
 		{
@@ -320,13 +331,10 @@ internal static class Program
 			problems.Add("Assets/Scripts: no C# types found");
 		}
 
-		var objectData = new ObjectDataCheck(root, model, config, problems);
-		model.Check = "level data";
-		objectData.Run();
-		model.Check = "";
-		LevelInitReads.Run(root, model, config, objectData, problems, updateSnapshots || regenerateLevelInitReads, levelInitReport);
+		LevelInitReads.Run(root, model, config, problems, updateSnapshots || regenerateLevelInitReads, levelInitReport);
 		model.Check = "prefab, scene and asset YAML";
 		YamlChecks.Run(root, model, config, problems);
+		BakedLevelOverrides.Run(root, problems);
 		model.Check = "string names and save keys";
 		StringChecks.Run(root, model, config, problems, updateSnapshots);
 		PartTypeUses.Run(root, model, baseRef, updateSnapshots, problems);

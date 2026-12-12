@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using RiseAndSwine.Levels;
 using UnityEditor;
 using UnityEngine;
@@ -16,6 +17,10 @@ public static class BakedLevelChecks
 	// and its loader.
 	private const string Level = "Assets/LevelBaked/episode_6/episode_6_level_24.prefab";
 	private const string Loader = "Assets/Resources/levels/episode_6/episode_6_level_24_loader.prefab";
+
+	// Every level loader, and how many the game has.
+	private const string LoaderFolder = "Assets/Resources/levels";
+	private const int LoaderCount = 277;
 
 	// Another level's baked prefab, valid for its own loader.
 	private const string OtherLevel = "Assets/LevelBaked/episode_6/episode_6_level_23.prefab";
@@ -181,55 +186,100 @@ public static class BakedLevelChecks
 		}
 	}
 
-	// A loader prefab saved with m_dataSource: 1 selects its baked level: the
-	// value goes through Unity's own serialization (a copy of a pilot loader
-	// is written with 0, then with 1, and imported again from disk), with no
-	// Editor override, and its reference is a baked level that validates. The
-	// copy starts from Bytes itself, so the check does not depend on what the
-	// committed loader selects (an episode switch changes that).
-	public static string CheckSerializedSwitchSelectsBaked()
+	// A loader whose baked level is rejected before anything is made loads
+	// nothing: since the binary level data is deleted there is no other source
+	// to fall back to (LevelLoader.LoadBakedLevel). It wakes a copy of a
+	// loader that refers to another level's baked level, then one that refers
+	// to none, and checks that neither made an object or set Loaded. Each
+	// logs one error, which LevelBakeTests expects.
+	public static string CheckRejectedLevelLoadsNothing()
 	{
-		const string Copy = "Assets/Editor/LevelBake/SerializedSwitchCheck_loader.prefab";
-		LevelLoader.DataSource? overridden = LevelLoader.EditorDataSourceOverride;
-		LevelLoader.EditorDataSourceOverride = null;
+		GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Loader);
+		BakedLevel other = PrefabComponent<BakedLevel>(OtherLevel);
+		// Edit mode does not call Awake, so the check calls it as Unity would.
+		MethodInfo awake = typeof(LevelLoader).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic, null, Type.EmptyTypes, null);
+		if (prefab == null || other == null || awake == null)
+		{
+			return Loader + " or " + OtherLevel + " is missing, or LevelLoader has no Awake (update this check if it was renamed).";
+		}
+		var problems = new List<string>();
+		// Awake sets the ambient light of the open scene.
+		Color ambient = RenderSettings.ambientLight;
+		var holder = new GameObject("BakedLevelChecksInactiveRoot");
+		holder.SetActive(false);
 		try
 		{
-			if (!AssetDatabase.CopyAsset(Loader, Copy))
+			foreach ((string name, BakedLevel level) in new[] { ("another level's baked level", other), ("no baked level", (BakedLevel)null) })
 			{
-				return "Could not copy " + Loader + ".";
-			}
-			foreach (LevelLoader.DataSource value in new[] { LevelLoader.DataSource.Bytes, LevelLoader.DataSource.Baked })
-			{
-				var serialized = new SerializedObject(AssetDatabase.LoadAssetAtPath<GameObject>(Copy).GetComponent<LevelLoader>());
-				SerializedProperty source = serialized.FindProperty("m_dataSource");
-				if (source == null)
-				{
-					return Loader + " has no serialized m_dataSource.";
-				}
-				source.intValue = (int)value;
+				LevelLoader loader = UnityEngine.Object.Instantiate(prefab, holder.transform).GetComponent<LevelLoader>();
+				var serialized = new SerializedObject(loader);
+				serialized.FindProperty("m_bakedLevel").objectReferenceValue = level;
+				// The loader's own singletons are not part of the level.
+				serialized.FindProperty("m_singletonSpawner").objectReferenceValue = null;
 				serialized.ApplyModifiedPropertiesWithoutUndo();
-				// Only the copy: SaveAssets would also save any other asset the
-				// Editor has unsaved changes to.
-				AssetDatabase.SaveAssetIfDirty(serialized.targetObject);
-				AssetDatabase.ImportAsset(Copy, ImportAssetOptions.ForceUpdate);
-				LevelLoader saved = AssetDatabase.LoadAssetAtPath<GameObject>(Copy).GetComponent<LevelLoader>();
-				if (saved.ActiveDataSource != value)
+				int before = UnityEngine.Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include).Length;
+				awake.Invoke(loader, null);
+				int after = UnityEngine.Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include).Length;
+				if (loader.Loaded)
 				{
-					return "A loader saved with m_dataSource: " + (int)value + " loads from " + saved.ActiveDataSource + ".";
+					problems.Add("A loader that refers to " + name + " says it loaded its level.");
+				}
+				if (after != before)
+				{
+					problems.Add("A loader that refers to " + name + " made " + (after - before) + " objects.");
+				}
+				if (LevelLoader.IsLoadingLevel())
+				{
+					problems.Add("A loader that refers to " + name + " left the loading flag set.");
 				}
 			}
-			LevelLoader loader = AssetDatabase.LoadAssetAtPath<GameObject>(Copy).GetComponent<LevelLoader>();
-			if (loader.BakedLevel == null)
-			{
-				return "A switched copy of " + Loader + " refers to no baked level.";
-			}
-			return BakedLevelLoader.Validate(BakedLevelLoader.Table.Of(loader.BakedLevel), loader.SceneName);
 		}
 		finally
 		{
-			AssetDatabase.DeleteAsset(Copy);
-			LevelLoader.EditorDataSourceOverride = overridden;
+			UnityEngine.Object.DestroyImmediate(holder);
+			RenderSettings.ambientLight = ambient;
 		}
+		return problems.Count == 0 ? null : string.Join("\n", problems);
+	}
+
+	// Every level loader's baked level passes BakedLevelLoader.Validate for
+	// the loader's scene, as the game checks it before it makes the level.
+	// The baked prefabs are edited by hand now that no baker writes them, so
+	// an edit that breaks a table fails here rather than in a level.
+	public static string CheckEveryBakedLevelValidates()
+	{
+		var problems = new List<string>();
+		int loaders = 0;
+		try
+		{
+			foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { LoaderFolder }))
+			{
+				string path = AssetDatabase.GUIDToAssetPath(guid);
+				LevelLoader loader = PrefabComponent<LevelLoader>(path);
+				if (loader == null)
+				{
+					continue;
+				}
+				loaders++;
+				string problem = loader.BakedLevel == null
+					? "refers to no baked level"
+					: BakedLevelLoader.Validate(BakedLevelLoader.Table.Of(loader.BakedLevel), loader.SceneName);
+				if (problem != null)
+				{
+					problems.Add(path + ": " + problem);
+				}
+			}
+		}
+		finally
+		{
+			// The 277 baked levels and their templates were loaded only for this.
+			EditorUtility.UnloadUnusedAssetsImmediate();
+		}
+		if (loaders != LoaderCount)
+		{
+			problems.Add(loaders + " level loaders under " + LoaderFolder + ", not " + LoaderCount + ".");
+		}
+		return problems.Count == 0 ? null : string.Join("\n", problems);
 	}
 
 	private static int IndexOf<T>(IReadOnlyList<T> list, Func<T, bool> match)

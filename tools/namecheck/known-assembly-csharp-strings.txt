@@ -24,14 +24,12 @@ Assets/Tests/AppConfig/MonoOrderedTableTests.cs|1
 Assets/Tests/Audio/AudioOutputTests.cs|2
 Assets/Tests/BuildConfiguration/BuildConfigurationTests.cs|1
 Assets/Tests/CakeRaceReplay/CakeRaceReplayTests.cs|1
-Assets/Tests/LevelData/LevelDataNameTests.cs|2
 Assets/Tests/LevelData/TerrainColliderCookingTests.cs|2
 Assets/Tests/Messages/PullButtonActionTests.cs|1
 Assets/Tests/ModLoader/Editor/ModLoaderSessionPlayTests.cs|1
 Assets/Tests/ModLoader/Editor/ModLocalizationPlayTests.cs|1
 Assets/Tests/NameGuards/AnimationReferenceNullGuardTests.cs|1
 Assets/Tests/NameGuards/BakedLevelReferenceTests.cs|2
-Assets/Tests/NameGuards/ComponentLookupTests.cs|1
 Assets/Tests/NameGuards/LegacyPartIdsTests.cs|1
 Assets/Tests/NameGuards/SpineCompactReferencesTests.cs|4
 Assets/Tests/Parts/LevelRegistryTests.cs|1
@@ -39,7 +37,7 @@ Assets/Tests/Parts/PartEventTests.cs|1
 Assets/Tests/Parts/PartRegistryTests.cs|1
 Assets/Tests/Parts/SimNameTests.cs|1
 Assets/Tests/PhysicsReplay/LightPoolOrderTests.cs|1
-Assets/Tests/PhysicsReplay/PhysicsReplayTests.cs|13
+Assets/Tests/PhysicsReplay/PhysicsReplayTests.cs|12
 Assets/Tests/PlayModeSmoke/AutoBuildSampleTests.cs|1
 Assets/Tests/PlayModeSmoke/BalloonSandbagSampleTests.cs|1
 Assets/Tests/PlayModeSmoke/Batch1CrateTests.cs|1

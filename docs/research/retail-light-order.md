@@ -4,7 +4,7 @@ The Android HD 2.3.6 retail player built every dark-level light pool in **revers
 
 ## What the player did
 
-Each target is one cold process: load, first **Running**, an in-level retry (back to **Building**, then Play), then a full reload through the restart event and the same three steps again. Load pools were collected in **Preview**, before the probe touched the level. The record number is the zero-based index counted as the retail `LevelLoader.ReadObject` reads the payload; it matches the record index of the fork's baked record tables (`Assets/LevelBaked/**/*.bake.md`) for every light below. A light's record is the record whose object holds it; a light that `LightManager` attached to a level object is listed by that object's record.
+Each target is one cold process: load, first **Running**, an in-level retry (back to **Building**, then Play), then a full reload through the restart event and the same three steps again. Load pools were collected in **Preview**, before the probe touched the level. The record number is the zero-based index counted as the retail `LevelLoader.ReadObject` reads the payload; it is the index into the `m_records` table of the fork's baked level prefab (`Assets/LevelBaked/`, the `BakedLevel` record list that `BakedLevelLoader` creates in that order) for every light below. A light's record is the record whose object holds it; a light that `LightManager` attached to a level object is listed by that object's record.
 
 | Target | Loader lights (record, prefab) | `LevelManager` record | Contraption built | Lights it adds when Running |
 | --- | --- | --- | --- | --- |

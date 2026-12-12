@@ -1,4 +1,4 @@
-field-name|48
+field-name|45
 magic-number|18
 missing-summary|1
-silent-lookup|6
+silent-lookup|4
