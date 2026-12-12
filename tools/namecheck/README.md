@@ -987,6 +987,22 @@ per line (nested types joined by `+`); a line without a tab and a non-empty
 reason, or naming a method that is not a Unity message, is a problem
 (`.agents/notes/implemented/process/2026-12-10-hidden-unity-message-methods.md`).
 
+### 26. Test profiles end with `TestProfile.Leave`
+
+The PlayMode drivers in `TestSupport` bind the running game to a test profile
+with `TestProfile.Use`, and the game keeps running after each test with that
+profile's progress. A type of the game code that calls `TestProfile.Use` must
+also call `TestProfile.Leave`, which stops `GameProgress` autosave before it
+puts the profile path back, and must not assign `TestProfilePath` itself.
+Otherwise the game keeps saving the test's progress after the test (today
+into the test's deleted folder, where the write fails). A type is a top-level type with its nested types, the parts of
+a partial type count as one, and every `#if` branch is read. The call is
+found by syntax: `TestProfile.Use(...)` written plainly or qualified, not
+through a `using static` or an alias. Code that moves only the save folder
+for one call (`SaveCompatTestSupport`, `ModLoaderTestSupport`) does not call
+`Use` and is not checked. The check does not see that `Leave` runs in the
+teardown, only that the type calls it.
+
 ### 27. Level game states (`docs/architecture/game-states.md`)
 
 `GameStateTable.cs` generates `docs/architecture/game-states.md`, the state
@@ -1370,8 +1386,11 @@ the expected problem:
     folder every exemption's class goes missing too; passing:
     the game's and desktop folders in `RiseAndSwine.Game` and
     `RiseAndSwine.Desktop`, with the same game code files as before).
-
-32. reads the wall clock in a test through every API the check knows, each
+32. binds a test profile with `TestProfile.Use` and puts only its path back;
+    binds one by its qualified name and assigns `TestProfilePath` in a nested
+    type next to `TestProfile.Leave` (passing: `Use` in an `#if` branch of
+    one part of a partial class and `Leave` in another file).
+33. reads the wall clock in a test through every API the check knows, each
     one written out in the probe: by type, alias use, `using static` and full
     name. Reads it in an Editor-only branch of a `TestSupport` file, and from
     a `RiseAndSwine.TestSupport.TestTimeout` declared in a `TestSupport` file
