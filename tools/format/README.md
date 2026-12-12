@@ -1512,16 +1512,23 @@ on an unmoved symbol with a different name, or rename a colliding parameter.
 
 A moved method or accessor must not call `MethodBase.GetCurrentMethod`.
 In every compared method, including clients, member lookups and enumerations
-on `Type`, `TypeInfo` and `RuntimeReflectionExtensions` must use constant
-`BindingFlags` without `IgnoreCase` when the overload takes flags.
+on `Type`, `TypeInfo`, `IReflect`, `TypeDelegator` and
+`RuntimeReflectionExtensions` must use constant `BindingFlags` without
+`IgnoreCase` when the overload takes flags.
 For enumeration (including `GetMember`, `FindMembers`, `GetDefaultMembers`,
 `Declared*` and plural `GetRuntime*` calls), the proof traces the receiver.
-It refuses a type token for the owner, a derived type or a move target.
-For other runtime receivers it refuses static enumeration when the flags
-include `FlattenHierarchy` or the receiver's static type is the owner, a base
-class (including `object`) or an interface the owner implements. Overloads
-without flags include static members. Instance-only enumeration on an
-arbitrary object is allowed.
+It refuses a type token for the owner, a type derived from the owner, a move
+target or a type derived from a target. Casts to `TypeInfo` or `IReflect`
+(`castclass`/`isinst`) and `GetTypeInfo` keep the token, and a type parameter
+(`typeof(T)`) is treated as unknown, so static enumeration through it is
+refused. For other runtime receivers it refuses static enumeration when the
+flags include `FlattenHierarchy` or the receiver's static type is the owner,
+a base class (including `object`) or an interface the owner implements.
+Overloads without flags include static members. Instance-only enumeration on
+an arbitrary object is allowed. A `System.Type` value that is not a token (a
+parameter, a field, `Type.GetType`, `Type.GetTypeFromHandle` or
+`TypeInfo.AsType()`) is outside this one-hop boundary and reviewed
+separately.
 Taking a moved static method's address with `ldftn` is refused because a
 delegate exposes the change through `Method.DeclaringType`.
 Review computed names, resource contents and indirect reflection separately.

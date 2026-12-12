@@ -343,6 +343,55 @@ internal static class MoveSelfTest
 				"System.Reflection.IntrospectionExtensions.GetTypeInfo(typeof(Old)).DeclaredMethods" })
 				Check(expression, Compare(Edit(staticBase, "new object()", expression), Edit(staticHead, "new object()", expression), staticPlan),
 					false, "reflection on the declaring type");
+			const string typeInfoCast = """
+				class R { object F() => ((System.Reflection.TypeInfo)typeof(Old)).DeclaredMethods; }
+				""";
+			Check("TypeInfo cast token", Compare(staticBase + typeInfoCast, staticHead + typeInfoCast, staticPlan), false, "reflection on the declaring type");
+			const string typeInfoAs = """
+				class R { object F() { var info = typeof(Old) as System.Reflection.TypeInfo; return info.DeclaredFields; } }
+				""";
+			Check("TypeInfo as token", Compare(staticBase + typeInfoAs, staticHead + typeInfoAs, staticPlan), false, "reflection on the declaring type");
+			const string reflectCast = """
+				class R { object F() => ((System.Reflection.IReflect)typeof(Old)).GetMethods(
+					System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public); }
+				""";
+			Check("IReflect cast token", Compare(staticBase + reflectCast, staticHead + reflectCast, staticPlan), false, "reflection on the declaring type");
+			const string reflectVariable = """
+				class R { object F() { System.Reflection.IReflect r = typeof(Old); return r.GetMethods(
+					System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public); } }
+				""";
+			Check("IReflect variable", Compare(staticBase + reflectVariable, staticHead + reflectVariable, staticPlan), false, "reflection on the declaring type");
+			const string reflectable = """
+				class R { object F() => ((System.Reflection.IReflectableType)typeof(Old)).GetTypeInfo().DeclaredMethods; }
+				""";
+			Check("IReflectableType token", Compare(staticBase + reflectable, staticHead + reflectable, staticPlan), false, "reflection on the declaring type");
+			const string genericToken = """
+				class R { public object F<T>() { var t = typeof(T); return t.GetFields(
+					System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.FlattenHierarchy | System.Reflection.BindingFlags.Public); } }
+				class C { object G() => new R().F<Old>(); }
+				""";
+			Check("generic type token", Compare(staticBase + genericToken, staticHead + genericToken, staticPlan), false, "reflection on the declaring type");
+			const string genericStatic = """
+				class R { object F<T>() { var t = typeof(T); return t.GetFields(
+					System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public); } }
+				""";
+			Check("generic type token without flattening", Compare(staticBase + genericStatic, staticHead + genericStatic, staticPlan),
+				false, "reflection on the declaring type");
+			const string existingScene = "public class Scene { public int Value; } public class Derived : Scene { }";
+			const string derivedTarget = """
+				class R { object F() => typeof(Derived).GetMethods(
+					System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.FlattenHierarchy | System.Reflection.BindingFlags.Public); }
+				""";
+			Check("derived move target token", Compare(staticBase + existingScene + derivedTarget,
+				Edit(staticHead, "static class Scene {", "class Scene { public int Value;") + "public class Derived : Scene { }" + derivedTarget,
+				Edit(staticPlan, "\"file\": \"Assets/Scene.cs\", ", "")), false, "reflection on the declaring type");
+			// A System.Type value from a parameter is the documented one-hop
+			// boundary, not a token the proof can follow.
+			const string typeReceiver = """
+				class R { object F(System.Type type) => type.GetFields(
+					System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public); }
+				""";
+			Check("Type-typed receiver boundary", Compare(staticBase + typeReceiver, staticHead + typeReceiver, staticPlan), true);
 			foreach (var metadata in new[] { "[System.Obsolete(\"Find\")] class R {}", "class R { void F(string arg = \"Find\") {} }" })
 				Check("metadata " + metadata, Compare(genericBase + metadata, genericHead + metadata, genericPlan), false, "names the moved method");
 			const string message = "class R { void F(int Find) => throw new System.ArgumentException(nameof(Find)); }";
