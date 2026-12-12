@@ -1003,6 +1003,18 @@ for one call (`SaveCompatTestSupport`, `ModLoaderTestSupport`) does not call
 `Use` and is not checked. The check does not see that `Leave` runs in the
 teardown, only that the type calls it.
 
+`Use` binds every save the game writes to the profile: `Progress.dat` and
+`Settings.xml` are rebound to its folder, the contraption files follow the
+save folder on every save, and `PlayerPrefs` (only the vanilla install ID) is
+an in-memory copy until `Leave`. So such a type must also leave the saving to
+the game: it calls `Save` on nothing but `GameProgress` (written
+`x.Save()` or `x?.Save()`); `PlayerPrefs` outside `InstallId` is already
+rejected by the save-key checks. A save object
+the driver saves itself may have been bound before `Use`;
+`BuildUiSampleTestSupport` saved back the `Settings.xml` it found, the
+everyday one when the game had booted without a test profile. A type that
+runs the game without calling `Use` at all is not seen.
+
 ### 27. Level game states (`docs/architecture/game-states.md`)
 
 `GameStateTable.cs` generates `docs/architecture/game-states.md`, the state
@@ -1362,7 +1374,9 @@ the expected problem:
 32. binds a test profile with `TestProfile.Use` and puts only its path back;
     binds one by its qualified name and assigns `TestProfilePath` in a nested
     type next to `TestProfile.Leave` (passing: `Use` in an `#if` branch of
-    one part of a partial class and `Leave` in another file).
+    one part of a partial class and `Leave` with `GameProgress.Save()` in
+    another file); binds one and saves a settings object, plainly and with
+    `?.`.
 33. reads the wall clock in a test through every API the check knows, each
     one written out in the probe: by type, alias use, `using static` and full
     name. Reads it in an Editor-only branch of a `TestSupport` file, and from
