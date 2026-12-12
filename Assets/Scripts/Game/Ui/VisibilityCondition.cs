@@ -1,6 +1,7 @@
 ﻿using System;
 using RiseAndSwine.Core;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Ui
 {
@@ -13,7 +14,7 @@ namespace RiseAndSwine.Ui
 			m_transform = gameObject.transform;
 			if (Singleton<VisibilityConditionManager>.IsInstantiated())
 			{
-				Singleton<VisibilityConditionManager>.Instance.SubscribeToConditionChange(new VisibilityConditionManager.ConditionChange(SetEnabled), condition);
+				Singleton<VisibilityConditionManager>.Instance.SubscribeToConditionChange(new VisibilityConditionManager.ConditionChange(SetEnabled), m_condition);
 			}
 		}
 
@@ -21,7 +22,7 @@ namespace RiseAndSwine.Ui
 		{
 			if (Singleton<VisibilityConditionManager>.IsInstantiated())
 			{
-				Singleton<VisibilityConditionManager>.Instance.UnsubscribeToConditionChange(new VisibilityConditionManager.ConditionChange(SetEnabled), condition);
+				Singleton<VisibilityConditionManager>.Instance.UnsubscribeToConditionChange(new VisibilityConditionManager.ConditionChange(SetEnabled), m_condition);
 			}
 		}
 
@@ -29,18 +30,18 @@ namespace RiseAndSwine.Ui
 		{
 			if (Singleton<VisibilityConditionManager>.IsInstantiated())
 			{
-				SetEnabled(condition, Singleton<VisibilityConditionManager>.Instance.GetState(condition));
+				SetEnabled(m_condition, Singleton<VisibilityConditionManager>.Instance.GetState(m_condition));
 			}
 		}
 
 		private void SetEnabled(Condition condition, bool enabled)
 		{
-			if (condition != this.condition)
+			if (condition != this.m_condition)
 			{
 				return;
 			}
 			bool changed = false;
-			if (not)
+			if (m_not)
 			{
 				enabled = !enabled;
 			}
@@ -73,9 +74,13 @@ namespace RiseAndSwine.Ui
 			}
 		}
 
-		public Condition condition;
+		[FormerlySerializedAs("condition")]
+		[SerializeField]
+		private Condition m_condition;
 
-		public bool not;
+		[FormerlySerializedAs("not")]
+		[SerializeField]
+		private bool m_not;
 
 		[SerializeField]
 		private bool disableGameObject;

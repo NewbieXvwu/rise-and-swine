@@ -154,10 +154,7 @@ namespace RiseAndSwine.Ui
 			}
 		}
 
-		public bool IsActivating()
-		{
-			return isActivating;
-		}
+		public bool IsActivating => isActivating;
 
 		private IEnumerator ActivateSequence()
 		{

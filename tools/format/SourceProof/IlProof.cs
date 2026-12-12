@@ -19,7 +19,7 @@ internal static class IlProof
 	public static int Run(string basePath, string headPath, string? dumpDir, List<string> search, bool localNames = false,
 		List<FormatShared.MemberRename>? memberRenames = null, IReadOnlyCollection<string>? skipBodies = null,
 		bool generatedNames = false, IlNamespaces.Map? namespaceMap = null, bool partialSplit = false,
-		IReadOnlyCollection<string>? dropAttributes = null)
+		IReadOnlyCollection<string>? dropAttributes = null, bool player = false)
 	{
 		List<string> a, b;
 		if (dropAttributes is { Count: > 0 } && (namespaceMap != null || memberRenames != null))
@@ -40,8 +40,6 @@ internal static class IlProof
 			throw new ArgumentException("--namespace-map is a proof of its own; run it without the other mappings");
 		if (memberRenames != null && skipBodies is { Count: > 0 })
 			throw new ArgumentException("--member-renames and --skip-body are separate proofs; run them one at a time");
-		if (generatedNames && memberRenames != null)
-			throw new ArgumentException("--generated-names and --member-renames are separate proofs; run them one at a time");
 		if (namespaceMap != null)
 		{
 			var problems = new List<string>();
@@ -80,7 +78,7 @@ internal static class IlProof
 		}
 		else
 		{
-			var result = IlRenames.Dump(basePath, headPath, search, localNames, memberRenames);
+			var result = IlRenames.Dump(basePath, headPath, search, localNames, memberRenames, generatedNames, player);
 			if (result.Problems.Count > 0)
 			{
 				foreach (var problem in result.Problems)
@@ -88,7 +86,8 @@ internal static class IlProof
 				return 1;
 			}
 			(a, b) = (result.Base, result.Head);
-			renamed = $", {result.Renamed} names renamed by the mapping, {result.Attributes} requested attributes";
+			renamed = $", {result.Renamed} names renamed by the mapping, {result.Attributes} requested attributes"
+				+ (result.Accessors.Length > 0 ? ", " + result.Accessors : "");
 		}
 		if (dumpDir != null)
 		{
@@ -239,6 +238,26 @@ internal static class IlProof
 			s_thisAssembly = null;
 			s_monoScript = null;
 			s_layout = null;
+		}
+	}
+
+	// Dumps an assembly another proof has read and changed in memory
+	// (IlRenames keeps both builds open to pair them).
+	public static List<string> DumpLoaded(AssemblyDefinition assembly, bool localNames,
+		Func<ICustomAttributeProvider, CustomAttribute, bool>? skipAttribute = null, GeneratedNames.Map? generatedMap = null)
+	{
+		s_localFields = localNames ? LocalFields(assembly.MainModule) : null;
+		s_skipAttribute = skipAttribute;
+		s_generatedMap = generatedMap;
+		try
+		{
+			return DumpModule(assembly);
+		}
+		finally
+		{
+			s_localFields = null;
+			s_skipAttribute = null;
+			s_generatedMap = null;
 		}
 	}
 
