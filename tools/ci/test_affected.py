@@ -61,6 +61,23 @@ class ToolTests(unittest.TestCase):
         # but their rule is not narrowed.
         self.assertTrue(needed("format-selftests", "tools/namecheck/style-debt/categories.txt"))
 
+    def test_namecheck_selftest_follows_the_game_files_it_edits(self):
+        # The self-test edits these real game files by exact text. #579 (a
+        # named constant in Button.cs) and #583 (GameManager.LoadLevel moved
+        # to GameManager.LevelFlow.cs) broke it although no tools/namecheck
+        # file changed, so both must select it now.
+        self.assertTrue(needed("namecheck-selftest", "Assets/Scripts/Game/Ui/Button.cs"))
+        self.assertTrue(needed("namecheck-selftest", "Assets/Scripts/Game/Core/GameManager.LevelFlow.cs"))
+        self.assertTrue(needed("namecheck-selftest", "Assets/Scripts/Game/Ui/Button.cs.meta"))
+        self.assertTrue(needed("namecheck-selftest", "Assets/Prefab/PartButton.prefab"))
+        # A rename shows its old path as a deletion, which no longer
+        # resolves; the basename still has to match.
+        self.assertTrue(needed("namecheck-selftest", "Assets/Scripts/Game/OldButton/Button.cs"))
+        # A docs-only change and a game script the self-test does not name
+        # stay out.
+        self.assertFalse(needed("namecheck-selftest", "docs/plans/phase-h.md"))
+        self.assertFalse(needed("namecheck-selftest", "Assets/Scripts/Game/Ui/ButtonAnimation.cs"))
+
     def test_format_selftests_follow_namecheck(self):
         self.assertTrue(needed("format-selftests", "tools/namecheck/YamlChecks.cs"))
         self.assertTrue(needed("format-selftests", "tools/format/SourceProof/Program.cs"))

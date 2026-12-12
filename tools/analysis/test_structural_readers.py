@@ -125,6 +125,40 @@ public class TestDerivedTarget : TestTarget
 """
 
 
+PARTIAL = """
+namespace Fixture
+{
+    public partial class Widget
+    {
+        public void First()
+        {
+        }
+    }
+}
+"""
+
+PARTIAL_MORE = """
+namespace Fixture
+{
+    internal sealed partial class Widget
+    {
+        public void Second()
+        {
+        }
+    }
+}
+"""
+
+PARTIAL_OTHER = """
+namespace Elsewhere
+{
+    public partial class Widget
+    {
+    }
+}
+"""
+
+
 class Fixture:
     def __init__(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -132,6 +166,9 @@ class Fixture:
         scripts = os.path.join(self.root, "Assets", "Scripts")
         write(os.path.join(scripts, "TestTarget.cs"), TARGET)
         write(os.path.join(scripts, "TestCaller.cs"), CALLER)
+        write(os.path.join(scripts, "Widget.cs"), PARTIAL)
+        write(os.path.join(scripts, "Widget.More.cs"), PARTIAL_MORE)
+        write(os.path.join(scripts, "Widget.Other.cs"), PARTIAL_OTHER)
 
     def close(self):
         self.temp.cleanup()
@@ -192,6 +229,29 @@ class CSharpTests(unittest.TestCase):
             self.assertTrue(code.is_a(derived, "TestTarget"))
             caller = code.by_simple["TestCaller"][0]
             self.assertEqual(0, sum(1 for method in caller.methods if method.name == "SetMethod"))
+        finally:
+            fixture.close()
+
+    def test_partial_groups(self):
+        fixture = Fixture()
+        try:
+            code = csharp_index.CodeIndex(
+                fixture.root,
+                ["Assets/Scripts/TestTarget.cs", "Assets/Scripts/TestCaller.cs",
+                 "Assets/Scripts/Widget.cs", "Assets/Scripts/Widget.More.cs", "Assets/Scripts/Widget.Other.cs"],
+                methods=False)
+            widget = code.by_file["Assets/Scripts/Widget.cs"][0]
+            self.assertTrue(widget.partial)
+            self.assertEqual("Fixture.Widget", widget.full)
+            self.assertFalse(code.primary_type("Assets/Scripts/TestTarget.cs").partial)
+            groups = code.partial_groups()
+            members = ["Assets/Scripts/Widget.More.cs", "Assets/Scripts/Widget.cs"]
+            self.assertEqual(members, groups["Assets/Scripts/Widget.cs"])
+            self.assertEqual(members, groups["Assets/Scripts/Widget.More.cs"])
+            # The same simple name in another namespace is a different type
+            # and only one file, so it has no group.
+            self.assertNotIn("Assets/Scripts/Widget.Other.cs", groups)
+            self.assertFalse(code.by_file["Assets/Scripts/TestTarget.cs"][0].methods)
         finally:
             fixture.close()
 
