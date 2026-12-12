@@ -1,3 +1,2 @@
 field-name|4
-magic-number|4
-missing-summary|3
+missing-summary|2

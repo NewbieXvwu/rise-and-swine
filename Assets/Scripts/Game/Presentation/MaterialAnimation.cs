@@ -8,6 +8,11 @@ namespace RiseAndSwine.Presentation
 {
 	public class MaterialAnimation : MonoBehaviour
 	{
+		// A node needs a positive duration; this is the smallest one used, and
+		// the serialized default of a new node.
+		private const float MinimumNodeTime = 0.01f;
+		private const float DefaultNodeTime = 0.1f;
+
 		private void Awake()
 		{
 			m_renderer = GetComponent<Renderer>();
@@ -57,7 +62,7 @@ namespace RiseAndSwine.Presentation
 					float time = m_animationNodes[i].Time;
 					if (Mathf.Approximately(time, 0f) || time < 0f)
 					{
-						time = 0.01f;
+						time = MinimumNodeTime;
 					}
 					float waitTime = time;
 					while (waitTime > 0f)
@@ -136,7 +141,7 @@ namespace RiseAndSwine.Presentation
 
 			[FormerlySerializedAs("time")]
 			[SerializeField]
-			private float m_nodeTime = 0.1f;
+			private float m_nodeTime = DefaultNodeTime;
 		}
 	}
 }

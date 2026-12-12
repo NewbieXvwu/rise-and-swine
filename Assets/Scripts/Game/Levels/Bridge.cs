@@ -11,7 +11,7 @@ namespace RiseAndSwine.Levels
 	{
 		private void Awake()
 		{
-			EventManager.Connect<GameStateChanged>(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
+			EventManager.Connect<GameStateChanged>(this, new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 			if (!LevelLoader.IsLoadingLevel())
 			{
 				OnDataLoaded();
@@ -72,6 +72,7 @@ namespace RiseAndSwine.Levels
 				previousJoint = stepJoint;
 			}
 			Transform stepRopeParent = base.transform.Find("StepRopeParent");
+			// A rebuild removes the previous ropes, if there are any.
 			if (stepRopeParent != null)
 			{
 				DestroyImmediate(stepRopeParent.gameObject);
@@ -169,6 +170,7 @@ namespace RiseAndSwine.Levels
 				DestroyImmediate(stepParent.GetChild(childIndex).gameObject);
 			}
 			Transform stepRopeParent = base.transform.Find("StepRopeParent");
+			// Ropes are removed only if they were built.
 			if (stepRopeParent != null)
 			{
 				DestroyImmediate(stepRopeParent.gameObject);

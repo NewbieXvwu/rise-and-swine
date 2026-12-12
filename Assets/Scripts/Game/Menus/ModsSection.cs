@@ -341,7 +341,12 @@ namespace RiseAndSwine.Menus
 
 		private string T(string key)
 		{
-			return s_strings.TryGetValue(key, out string[] translations) ? translations[m_lang] : key;
+			if (!s_strings.TryGetValue(key, out string[] translations))
+			{
+				Debug.LogError("ModsSection: no text for '" + key + "'");
+				return key;
+			}
+			return translations[m_lang];
 		}
 
 		// en, zh-CN, zh-TW, ja-JP, fr-FR, de-DE, it-IT, es-ES (DesktopSettingsPanel's order).

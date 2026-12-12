@@ -103,11 +103,6 @@ namespace RiseAndSwine.Parts
 			return activated;
 		}
 
-		public override bool IsIntegralPart()
-		{
-			return false;
-		}
-
 		public override bool IsPowered()
 		{
 			return false;
@@ -132,7 +127,7 @@ namespace RiseAndSwine.Parts
 		public override void SetEnabled(bool enabled)
 		{
 			activated = enabled;
-			lightSource.isEnabled = activated;
+			lightSource.IsEnabled = activated;
 			contraption.UpdateEngineStates(ConnectedComponent);
 			m_lightConeTargetScale = ((!activated) ? 0.001f : 3f);
 		}

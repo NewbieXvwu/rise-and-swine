@@ -15,6 +15,16 @@ namespace RiseAndSwine.Menus
 {
 	public class RaceLevelButton : MonoBehaviour
 	{
+		// A level shows three stars, and three coin slots sit beside them. A
+		// best time is clamped to just under an hour and printed in
+		// hundredths of a second.
+		private const int StarCount = 3;
+		private const float MaxBestTimeSeconds = 3599.99f;
+		private const int MillisecondsPerCentisecond = 10;
+
+		// The road hogs dialog sits this far toward the camera.
+		private const float UnlockDialogDepth = 15f;
+
 		private void Start()
 		{
 			bool previousLevelCleared = false;
@@ -72,6 +82,7 @@ namespace RiseAndSwine.Menus
 			{
 				StartCoroutine(UnlockNowSequence());
 			}
+			// A button without a Lock child (R-1) cannot be locked.
 			if ((levelUnlocked && !contentLimited) || !transform.Find("Lock"))
 			{
 				Button button = GetComponent<Button>();
@@ -103,19 +114,19 @@ namespace RiseAndSwine.Menus
 				{
 					collectedCoins++;
 				}
-				for (int starIndex = 0; starIndex < 3; starIndex++)
+				for (int starIndex = 0; starIndex < StarCount; starIndex++)
 				{
 					bool starCollected = starIndex + 1 <= collectedStars;
 					bool useCoin = starIndex + 1 <= collectedCoins || Singleton<BuildCustomizationLoader>.Instance.IsOdyssey;
 					starObjects[starIndex].SetActive(starCollected && !useCoin);
-					starObjects[starIndex + 3].SetActive(starCollected && useCoin);
+					starObjects[starIndex + StarCount].SetActive(starCollected && useCoin);
 				}
 				string levelSceneName = LevelRegistry.GetRequiredByIdentifier(LevelRegistry.Race, m_raceLevelIdentifier).SceneName();
 				if (GameProgress.HasBestTime(levelSceneName))
 				{
-					float bestTimeSeconds = Mathf.Clamp(GameProgress.GetBestTime(levelSceneName), 0f, 3599.99f);
+					float bestTimeSeconds = Mathf.Clamp(GameProgress.GetBestTime(levelSceneName), 0f, MaxBestTimeSeconds);
 					TimeSpan timeSpan = TimeSpan.FromSeconds((double)bestTimeSeconds);
-					transform.Find("BestTime").GetComponent<TextMeshPro>().text = string.Format("{0:D2}:{1:D2}.{2:D2}", timeSpan.Minutes, timeSpan.Seconds, timeSpan.Milliseconds / 10);
+					transform.Find("BestTime").GetComponent<TextMeshPro>().text = string.Format("{0:D2}:{1:D2}.{2:D2}", timeSpan.Minutes, timeSpan.Seconds, timeSpan.Milliseconds / MillisecondsPerCentisecond);
 					transform.Find("BestTime").gameObject.SetActive(true);
 					transform.Find("TimeBG").gameObject.SetActive(true);
 				}
@@ -137,7 +148,7 @@ namespace RiseAndSwine.Menus
 				GameObject finger = transform.Find("Finger").gameObject;
 				finger.GetComponent<Renderer>().enabled = true;
 				GameObject dialogObject = Instantiate<GameObject>(gameData.m_roadHogsUnlockDialog);
-				dialogObject.transform.position = new Vector3(0f, 0f, -15f);
+				dialogObject.transform.position = new Vector3(0f, 0f, -UnlockDialogDepth);
 				GameObject confirmButton = Instantiate<GameObject>(gameData.m_genericButtonPrefab);
 				confirmButton.transform.parent = transform;
 				confirmButton.transform.localPosition = Vector3.zero + new Vector3(0f, 0f, -1f);

@@ -13,6 +13,9 @@ using UnityEngine;
 // save code goes through the editor-only SaveCompatTestSupport class.
 public static class SaveCompatFixture
 {
+	// The encrypted save starts with a SHA-1 hash of the ciphertext.
+	private const int HashLength = 20;
+
 	public const string ProgressKey = "56SA%FG42Dv5#4aG67f2";
 	public const string PlayerKey = "player-1z9dD2wS2,h";
 	public const string ContraptionKey = "3b91A049Ca7HvSjhxT35";
@@ -43,12 +46,12 @@ public static class SaveCompatFixture
 
 	public static void AssertSha1Prefix(byte[] fileBytes)
 	{
-		Assert.That(fileBytes.Length, Is.GreaterThan(20), "Encrypted save file is too short to contain a SHA1 prefix.");
-		var expected = new byte[20];
+		Assert.That(fileBytes.Length, Is.GreaterThan(HashLength), "Encrypted save file is too short to contain a SHA1 prefix.");
+		var expected = new byte[HashLength];
 		Array.Copy(fileBytes, expected, expected.Length);
 		using (SHA1 sha1 = SHA1.Create())
 		{
-			byte[] actual = sha1.ComputeHash(fileBytes, 20, fileBytes.Length - 20);
+			byte[] actual = sha1.ComputeHash(fileBytes, HashLength, fileBytes.Length - HashLength);
 			Assert.That(expected, Is.EqualTo(actual), "The SHA1 check prefix does not match the ciphertext.");
 		}
 	}

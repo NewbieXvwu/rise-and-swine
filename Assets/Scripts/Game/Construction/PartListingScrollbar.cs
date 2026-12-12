@@ -9,6 +9,9 @@ namespace RiseAndSwine.Construction
 {
 	public class PartListingScrollbar : MonoBehaviour
 	{
+		// A new-part marker sits this far in front of the part list.
+		private const float NewPartMarkerDepth = 0.5f;
+
 		private void OnEnable()
 		{
 			PartListing partListing = this.partListing;
@@ -82,7 +85,7 @@ namespace RiseAndSwine.Construction
 			}
 			GameObject gameObject = Instantiate<GameObject>(newPartMarkerPrefab);
 			gameObject.transform.parent = transform;
-			gameObject.transform.localPosition = new Vector3((relativePosition - 0.5f) * moveArea, 0f, -0.5f);
+			gameObject.transform.localPosition = new Vector3((relativePosition - 0.5f) * moveArea, 0f, -NewPartMarkerDepth);
 			Button component = gameObject.GetComponent<Button>();
 			int buttonId = newPartMarkers.Count;
 			component.SetAction(component.ActionOf<PartListingScrollbarAction>().Set(this, buttonId));

@@ -631,7 +631,7 @@ namespace RiseAndSwine.TestSupport
 				CakeRaceKingsFavorite favorite = Singleton<CakeRaceKingsFavorite>.Instance;
 				if (favorite != null && favorite.CurrentFavorite == null)
 				{
-					GameObject favoritePart = WPFMonoBehaviour.gameData.GetPart(BasePart.PartType.Pig);
+					GameObject favoritePart = WPFMonoBehaviour.gameData.GetPart(PartIds.Pig);
 					BasePart favoriteComponent = favoritePart != null ? favoritePart.GetComponentInChildren<BasePart>(true) : null;
 					if (favoriteComponent != null)
 					{
@@ -642,7 +642,7 @@ namespace RiseAndSwine.TestSupport
 				}
 				foreach (ContraptionDataset.ContraptionDatasetUnit unit in WPFPrefs.LoadContraptionDataset(blueprint).ContraptionDatasetList)
 				{
-					GameObject prefab = WPFMonoBehaviour.gameData.GetPart((BasePart.PartType)unit.partType);
+					GameObject prefab = WPFMonoBehaviour.gameData.GetPart(LegacyPartIds.ToId(unit.partType));
 					Require(prefab != null, "The race blueprint names a missing part " + unit.partType + ".");
 					manager.BuildPart(unit, prefab.GetComponent<BasePart>());
 					manager.ContraptionProto.RefreshNeighbours(unit.x, unit.y);

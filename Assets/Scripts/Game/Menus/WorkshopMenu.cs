@@ -79,6 +79,10 @@ namespace RiseAndSwine.Menus
 			{
 				partListingButton = partListTransform.GetComponent<CustomizePartWidget>();
 			}
+			else
+			{
+				Debug.LogError("WorkshopMenu: no LowerRightButtons/PartList child", this);
+			}
 			commonPrice = Singleton<GameConfigurationManager>.Instance.GetValue<int>(WorkshopMenu.CRAFT_PRICE_CONFIG_KEY, BasePart.PartTier.Common.ToString());
 			rarePrice = Singleton<GameConfigurationManager>.Instance.GetValue<int>(WorkshopMenu.CRAFT_PRICE_CONFIG_KEY, BasePart.PartTier.Rare.ToString());
 			epicPrice = Singleton<GameConfigurationManager>.Instance.GetValue<int>(WorkshopMenu.CRAFT_PRICE_CONFIG_KEY, BasePart.PartTier.Epic.ToString());
@@ -804,6 +808,15 @@ namespace RiseAndSwine.Menus
 			EventManager.Connect(this, new EventManager.OnEvent<LevelUpEvent>(OnPlayerLevelUp));
 			yield break;
 		}
+
+#if UNITY_EDITOR
+		// Shows a reward as crafting does, without the crafting, for the smoke test
+		// that leaves the Workshop while the reward is up.
+		internal void ShowRewardForTests(GameObject reward)
+		{
+			StartCoroutine(WaitForReward(reward, 0));
+		}
+#endif
 
 		private void OnPlayerLevelUp(LevelUpEvent data)
 		{

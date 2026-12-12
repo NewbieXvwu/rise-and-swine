@@ -1,4 +1,5 @@
 ﻿using RiseAndSwine.Core;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 
 namespace RiseAndSwine.Levels
@@ -15,17 +16,23 @@ namespace RiseAndSwine.Levels
 
 		public override bool IsCompleted()
 		{
-			return !WPFMonoBehaviour.levelManager.ContraptionProto.HasPart(LegacyPartIds.ToId(m_partType));
+			return !WPFMonoBehaviour.levelManager.ContraptionProto.HasPart(PartId);
 		}
 
 		private void Start()
 		{
 			if (m_icons.Count >= 1)
 			{
-				m_icons[0].icon = WPFMonoBehaviour.gameData.GetPart(m_partType).GetComponent<BasePart>().m_constructionIconSprite.gameObject;
+				m_icons[0].icon = WPFMonoBehaviour.gameData.GetPart(PartId).GetComponent<BasePart>().m_constructionIconSprite.gameObject;
 			}
 		}
 
-		public BasePart.PartType m_partType;
+		/// <summary>
+		/// The part the challenge forbids: <see cref="m_partType" />, the old
+		/// integer, until I2-7 of the resource IDs note moves the field itself.
+		/// </summary>
+		public ResourceId PartId => LegacyPartIds.ToId(m_partType);
+
+		public LegacyPartType m_partType;
 	}
 }

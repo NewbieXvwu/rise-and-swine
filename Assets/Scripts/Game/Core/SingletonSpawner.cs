@@ -39,6 +39,7 @@ namespace RiseAndSwine.Core
 			}
 			foreach (GameObject gameObject in m_commonSingletons)
 			{
+				// Find or make: a singleton that already exists is not spawned again.
 				if (!GameObject.Find(gameObject.name))
 				{
 					GameObject singletonInstance = Instantiate<GameObject>(gameObject);

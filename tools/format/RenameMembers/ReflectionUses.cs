@@ -30,6 +30,9 @@ public sealed class ReflectionUses
 
 	public Dictionary<string, string> Constants { get; } = new(StringComparer.Ordinal);
 	public Dictionary<string, string> Lookups { get; } = new(StringComparer.Ordinal);
+	// The constant names given to a call that finds members by name, without
+	// the attribute arguments Lookups also holds.
+	public Dictionary<string, string> CallLookups { get; } = new(StringComparer.Ordinal);
 	// Constant names given to a reflection call whose BindingFlags may hold
 	// IgnoreCase (a constant with it, or flags that are not a constant).
 	public Dictionary<string, string> CaseInsensitiveLookups { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -118,6 +121,7 @@ public sealed class ReflectionUses
 			if (argument.Value.ConstantValue is { HasValue: true, Value: string name })
 			{
 				Lookups.TryAdd(name, where);
+				CallLookups.TryAdd(name, where);
 				if (ignoreCase)
 					CaseInsensitiveLookups.TryAdd(name, where);
 			}

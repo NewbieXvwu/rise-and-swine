@@ -9,6 +9,16 @@ namespace RiseAndSwine.Ui
 {
 	public class Tooltip : MonoBehaviour
 	{
+		// A tooltip starts tiny and grows in its opening animation.
+		private const float HiddenScale = 0.001f;
+
+		// The arrow moves this far to stay inside the screen.
+		private const float ArrowShift = 7f;
+
+		// Kanji is wider than Latin text, so it wraps sooner.
+		private const int KanjiWrapLength = 13;
+		private const int LatinWrapLength = 24;
+
 		private void Awake()
 		{
 			arrow = transform.Find("Arrow");
@@ -26,8 +36,12 @@ namespace RiseAndSwine.Ui
 					locale = infoTransform.GetComponent<TextMeshLocale>();
 					infoText = infoTransform.GetComponent<TextMeshPro>();
 				}
+				else
+				{
+					Debug.LogError("Tooltip: no Popup/InfoText child", this);
+				}
 			}
-			transform.localScale = Vector3.one * 0.001f;
+			transform.localScale = Vector3.one * HiddenScale;
 			hudCamera = Singleton<GuiManager>.Instance.FindCamera();
 			m_playback = GetComponent<AnimationPlayback>();
 		}
@@ -60,9 +74,9 @@ namespace RiseAndSwine.Ui
 					{
 						Vector3 screenOffset = Vector3.right * (cameraRight.x - backgroundEdge.x);
 						background.localPosition = backgroundOriginalPosition + screenOffset;
-						if (arrow && screenOffset.x < -7f)
+						if (arrow && screenOffset.x < -ArrowShift)
 						{
-							arrow.localPosition = arrowOriginalPosition + (screenOffset + Vector3.right * 7f);
+							arrow.localPosition = arrowOriginalPosition + (screenOffset + Vector3.right * ArrowShift);
 						}
 					}
 				}
@@ -107,11 +121,11 @@ namespace RiseAndSwine.Ui
 			locale.RefreshTranslation(null);
 			if (TextMeshHelper.UsesKanjiCharacters())
 			{
-				TextMeshHelper.Wrap(infoText, 13, false);
+				TextMeshHelper.Wrap(infoText, KanjiWrapLength, false);
 			}
 			else
 			{
-				TextMeshHelper.Wrap(infoText, 24, false);
+				TextMeshHelper.Wrap(infoText, LatinWrapLength, false);
 			}
 		}
 

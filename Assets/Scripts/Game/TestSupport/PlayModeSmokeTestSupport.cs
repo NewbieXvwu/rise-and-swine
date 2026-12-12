@@ -14,6 +14,7 @@ using RiseAndSwine.Modding;
 using RiseAndSwine.ModLoader;
 using RiseAndSwine.Online;
 using RiseAndSwine.Parts;
+using RiseAndSwine.Presentation;
 using RiseAndSwine.Saves;
 using RiseAndSwine.SpineBake;
 using RiseAndSwine.Store;
@@ -45,6 +46,10 @@ namespace RiseAndSwine.TestSupport
 	// save, which is in the cake race tutorial, and again after the
 	// tutorial's wins, and checks the leaderboard button that the menu's
 	// OnEnable locks during the tutorial (CakeRaceMenuButtonActionCheck).
+	//
+	// The workshop reward run (BeginWorkshopReward) shows a crafting reward,
+	// leaves the Workshop while it is up and then sends a level-up, the case
+	// the owner-scoped event subscriptions note fixed in WorkshopMenu.
 	public static class PlayModeSmokeTestSupport
 	{
 		private const string ProgressKey = "56SA%FG42Dv5#4aG67f2";
@@ -75,6 +80,7 @@ namespace RiseAndSwine.TestSupport
 			s_legacySandboxErrors = 0;
 			s_legacySkullCountErrors = 0;
 			s_inLegacySandboxScene = false;
+			s_rewardMenu = null;
 		}
 
 		private static Runner s_runner;
@@ -134,6 +140,15 @@ namespace RiseAndSwine.TestSupport
 			Begin(profileDirectory, Flow.CakeRace);
 		}
 
+		public static void BeginWorkshopReward(string profileDirectory)
+		{
+			Begin(profileDirectory, Flow.WorkshopReward);
+		}
+
+		// The menu of the workshop reward run, kept past its destruction so End
+		// can take back its mask layer if the run failed before the menu did.
+		private static WorkshopMenu s_rewardMenu;
+
 		private static readonly List<string> s_unexpectedLogs = new List<string>();
 
 		private static int s_legacySandboxErrors;
@@ -184,7 +199,19 @@ namespace RiseAndSwine.TestSupport
 			{
 				return false;
 			}
-			string firstFrame = stackTrace.Split('\n').FirstOrDefault(frame => frame.StartsWith("RiseAndSwine.", StringComparison.Ordinal)) ?? string.Empty;
+			// A plain loop, not FirstOrDefault with a lambda: the compiler would
+			// cache that lambda in a static field, which reflection can replace,
+			// so compare_il.py --member-moves would have to assume any
+			// Func<string, bool> runs here, on every log of the Editor.
+			string firstFrame = string.Empty;
+			foreach (string frame in stackTrace.Split('\n'))
+			{
+				if (frame.StartsWith("RiseAndSwine.", StringComparison.Ordinal))
+				{
+					firstFrame = frame;
+					break;
+				}
+			}
 			switch (message)
 			{
 				case "MissingReferenceException: The object of type 'RiseAndSwine.Menus.CompactEpisodeSelector' has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object. Parameter name: obj":
@@ -239,6 +266,11 @@ namespace RiseAndSwine.TestSupport
 				UnityEngine.Object.Destroy(s_runner.gameObject);
 				s_runner = null;
 			}
+			if (!ReferenceEquals(s_rewardMenu, null))
+			{
+				BackgroundMask.Show(false, s_rewardMenu, "Popup", null, Vector3.back, true);
+				s_rewardMenu = null;
+			}
 			TestProfile.Leave(s_previousTestProfile);
 			HatchManager.SkipOnlineLoginForTests = s_previousSkipLogin;
 			AudioOutput.SilentMode = s_previousSilentMode;
@@ -252,6 +284,7 @@ namespace RiseAndSwine.TestSupport
 			Selections,
 			CakeRace,
 			EpisodeCutscene,
+			WorkshopReward,
 		}
 
 		private sealed class Runner : MonoBehaviour
@@ -325,6 +358,11 @@ namespace RiseAndSwine.TestSupport
 				if (flow == Flow.Workshop)
 				{
 					yield return DriveWorkshop();
+					yield break;
+				}
+				if (flow == Flow.WorkshopReward)
+				{
+					yield return DriveWorkshopReward();
 					yield break;
 				}
 				if (flow == Flow.Selections)
@@ -685,9 +723,74 @@ namespace RiseAndSwine.TestSupport
 
 				CutoverScreenSmokeTestSupport.CheckSceneSpineReferences();
 
+				yield return WaitForWorkshopIntro(InActiveScene<WorkshopMenu>().Single());
 				manager.LoadMainMenu(false);
 				yield return WaitFor(() => SceneManager.GetActiveScene().name == "MainMenu" && !Loader.isLoadingLevel,
 					"the main menu after leaving the Workshop", 30f);
+			}
+
+			// Leaving the Workshop with a crafting reward up (the settings panel's
+			// developer menu can load another scene then) used to leave the
+			// reward's mask layer held and its LevelUpEvent handler connected:
+			// the next level-up reached the dead menu, which threw out of
+			// PlayerProgress.CheckLevelUp before the handlers after it.
+			private static IEnumerator DriveWorkshopReward()
+			{
+				GameManager manager = Singleton<GameManager>.Instance;
+				manager.LoadWorkshop(false);
+				yield return WaitFor(() => SceneManager.GetActiveScene().name == "Workshop" && !Loader.isLoadingLevel,
+					"the Workshop", StepTimeout);
+				yield return null;
+
+				WorkshopMenu menu = InActiveScene<WorkshopMenu>().Single();
+				yield return WaitForWorkshopIntro(menu);
+				int owned = OwnedEventTestSupport.OwnedEntries<LevelUpEvent>();
+				s_rewardMenu = menu;
+				// Any object will do as the reward; it is made in the Workshop scene
+				// and goes with it.
+				menu.ShowRewardForTests(new GameObject("Smoke reward"));
+				// The reward connects its handler last, about nine seconds in.
+				yield return WaitFor(() => OwnedEventTestSupport.OwnedEntries<LevelUpEvent>() > owned,
+					"the reward to wait for a level-up", StepTimeout);
+				Require(BackgroundMask.HeldByForTests(menu), "The reward did not take a mask layer.");
+
+				manager.LoadMainMenu(false);
+				yield return WaitFor(() => SceneManager.GetActiveScene().name == "MainMenu" && !Loader.isLoadingLevel,
+					"the main menu after leaving the Workshop with the reward up", StepTimeout);
+				Require(menu == null, "The WorkshopMenu outlived the Workshop scene.");
+				Require(!BackgroundMask.HeldByForTests(menu), "Leaving the Workshop with the reward up left its mask layer held.");
+				s_rewardMenu = null;
+
+				bool reached = false;
+				EventManager.OnEvent<LevelUpEvent> later = data => reached = true;
+				EventManager.Connect(s_runner, later);
+				try
+				{
+					// No receiver here reads the level: the loot wheel, the only other
+					// one, is not open.
+					EventManager.Send(new LevelUpEvent(2));
+				}
+				finally
+				{
+					EventManager.Disconnect(later);
+				}
+				Require(reached, "The level-up after leaving the Workshop did not reach the handler connected after the reward's.");
+				Require(OwnedEventTestSupport.OwnedEntries<LevelUpEvent>() == owned,
+					"The dead WorkshopMenu's LevelUpEvent handler did not leave the bus on the next level-up.");
+			}
+
+			// Init starts from Start and ends about two seconds later, on the
+			// persistent CoroutineRunner, so it outlives the scene. A menu left
+			// while Init still runs touches the destroyed menu when the next
+			// Workshop scene's Awake clears the static isDestroyed flag it checks;
+			// wait for Init's last step, which clears introPlaying.
+			private static IEnumerator WaitForWorkshopIntro(WorkshopMenu menu)
+			{
+				System.Reflection.FieldInfo introPlaying = typeof(WorkshopMenu).GetField(
+					"introPlaying", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+				Require(introPlaying != null, "WorkshopMenu no longer has an introPlaying field.");
+				yield return WaitFor(() => !(bool)introPlaying.GetValue(menu),
+					"the Workshop intro to finish", StepTimeout);
 			}
 
 			private static IEnumerator CheckWorkshopLamps(SpineCompactPlayback machine)

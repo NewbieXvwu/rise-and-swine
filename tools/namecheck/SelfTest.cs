@@ -39,6 +39,7 @@ internal static class SelfTest
 					failures = GameCodeParity(root);
 					failures.AddRange(FormerNameCases());
 					failures.AddRange(EventTopologyCases());
+					failures.AddRange(GameStateTableCases());
 					var parityFailures = failures.Count;
 					CheckStyle(fixture, failures);
 					CheckPartReports(fixture + "-parts", failures);
@@ -103,6 +104,58 @@ internal static class SelfTest
 				Restorer(
 					Script(fixture, "UIEvent.cs"),
 					Script(fixture, "EventSender.cs")));
+
+			// A component split into partial files (H3g P slices) is one type:
+			// WorkshopMenuAction's target is WorkshopMenu, and the part that
+			// sorts first has no base type.
+			var workshop = Script(fixture, "WorkshopMenu.cs");
+			var workshopPart = Path.Combine(Path.GetDirectoryName(workshop)!, "WorkshopMenu.Extra.cs");
+			var restoreWorkshop = Restorer(workshop);
+			CheckClean(
+				fixture,
+				failures,
+				"split a press action's target component into partial files",
+				() =>
+				{
+					Replace(workshop, "public class WorkshopMenu : MonoBehaviour", "public partial class WorkshopMenu : MonoBehaviour");
+					File.WriteAllText(workshopPart, "namespace " + NamespacePrefix(workshop).TrimEnd('.') + "\n{\n\tpublic partial class WorkshopMenu\n\t{\n\t\tprivate void SelfTestPart() { }\n\t}\n}\n", new UTF8Encoding(false));
+				},
+				() =>
+				{
+					restoreWorkshop();
+					File.Delete(workshopPart);
+				});
+
+			// Only declarations of the same type merge: a generic type of the
+			// same name, or a part in another assembly, is another type, so the
+			// public GoBack only it has does not make the action's call public.
+			var workshopNamespace = NamespacePrefix(workshop).TrimEnd('.');
+			// The generic type's file sorts after WorkshopMenu.cs, so a lookup by
+			// the simple name still finds the component first; the part in
+			// another assembly goes to RiseAndSwine.Messages.
+			foreach (var (what, file, declaration) in new[]
+			{
+				("a generic type of the same name", Path.Combine(fixture, ProbeFolder, "SelfTestGenericWorkshopMenu.cs"), "public partial class WorkshopMenu<T>"),
+				("a part in another assembly", Path.Combine(fixture, "Assets/Scripts/Messages/WorkshopMenu.Other.cs"), "public partial class WorkshopMenu"),
+			})
+			{
+				Check(
+					fixture,
+					failures,
+					$"call a method only {what} declares public",
+					() =>
+					{
+						Replace(workshop, "public class WorkshopMenu : MonoBehaviour", "public partial class WorkshopMenu : MonoBehaviour");
+						Replace(workshop, "public void GoBack()", "private void GoBack()");
+						File.WriteAllText(file, "namespace " + workshopNamespace + "\n{\n\t" + declaration + "\n\t{\n\t\tpublic void GoBack() { }\n\t}\n}\n", new UTF8Encoding(false));
+					},
+					() =>
+					{
+						restoreWorkshop();
+						File.Delete(file);
+					},
+					"WorkshopMenuAction.Invoke calls WorkshopMenu.GoBack, which is not a public or internal method");
+			}
 
 			var mask = Path.Combine(fixture, ProbeFolder, "SelfTestMask.cs");
 			CheckClean(
@@ -277,6 +330,169 @@ internal static class SelfTest
 					File.Delete(profileProbe);
 					File.Delete(profileProbeEnd);
 				});
+
+			// Test code reads no wall clock across a wait: every clock API the
+			// check knows, each spelled out here (not taken from the check's own
+			// tables), by type, alias use, using static and full name, under
+			// Assets/Tests and in a TestSupport folder, in every #if branch.
+			var clockProbe = Path.Combine(fixture, "Assets/Tests/NameCheckProbes/SelfTestClockProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"read the wall clock in a test",
+				() =>
+				{
+					Directory.CreateDirectory(Path.GetDirectoryName(clockProbe)!);
+					File.WriteAllText(clockProbe, """
+						using System;
+						using System.Collections;
+						using System.Diagnostics;
+						using System.Threading;
+						using System.Threading.Tasks;
+						using UnityEditor;
+						using UnityEngine;
+						using Sw = System.Diagnostics.Stopwatch;
+						using static System.Threading.Thread;
+
+						public class SelfTestClockProbe
+						{
+							private IEnumerator Probe()
+							{
+								Thread.Sleep(10);
+								float a = Time.realtimeSinceStartup;
+								double b = UnityEngine.Time.realtimeSinceStartupAsDouble + Time.unscaledDeltaTime;
+								var watch = new Stopwatch();
+								DateTime now = DateTime.UtcNow;
+								yield return new WaitForSecondsRealtime(1f);
+								double c = EditorApplication.timeSinceStartup;
+								Sleep(1);
+								Task.Delay(1).Wait();
+								var aliased = Sw.StartNew();
+								double d = Time.unscaledTime + Time.unscaledTimeAsDouble + Time.fixedUnscaledTime + Time.fixedUnscaledTimeAsDouble + Time.fixedUnscaledDeltaTime;
+								DateTime e = DateTime.Now.Add(DateTime.Today.TimeOfDay);
+								DateTimeOffset f = DateTimeOffset.Now > DateTimeOffset.UtcNow ? DateTimeOffset.Now : default;
+								long g = Environment.TickCount + Environment.TickCount64;
+							}
+						}
+
+						""".Replace("\r\n", "\n"), new UTF8Encoding(false));
+				},
+				() => Directory.Delete(Path.GetDirectoryName(clockProbe)!, recursive: true),
+				"NameCheckProbes/SelfTestClockProbe.cs:15: Thread.Sleep reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:16: Time.realtimeSinceStartup reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:17: Time.realtimeSinceStartupAsDouble reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:17: Time.unscaledDeltaTime reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:18: Stopwatch reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:19: DateTime.UtcNow reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:20: WaitForSecondsRealtime reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:21: EditorApplication.timeSinceStartup reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:22: Thread.Sleep reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:23: Task.Delay reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:24: Stopwatch reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:25: Time.unscaledTime reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:25: Time.unscaledTimeAsDouble reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:25: Time.fixedUnscaledTime reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:25: Time.fixedUnscaledTimeAsDouble reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:25: Time.fixedUnscaledDeltaTime reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:26: DateTime.Now reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:26: DateTime.Today reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:27: DateTimeOffset.Now reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:27: DateTimeOffset.UtcNow reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:28: Environment.TickCount reads the wall clock in test code",
+				"NameCheckProbes/SelfTestClockProbe.cs:28: Environment.TickCount64 reads the wall clock in test code");
+			CheckClean(
+				fixture,
+				failures,
+				"mention clocks in a test only in comments, strings, nameof, typeof and using directives, use game time and own types called Stopwatch and Sleep, and read the wall clock in game code",
+				() =>
+				{
+					Directory.CreateDirectory(Path.GetDirectoryName(clockProbe)!);
+					File.WriteAllText(clockProbe, """
+						using System;
+						using UnityEngine;
+						using Unused = System.Diagnostics.Stopwatch;
+						namespace SelfTest.Clock
+						{
+							public class Stopwatch
+							{
+								public static Stopwatch StartNew() => new Stopwatch();
+							}
+
+							public class SelfTestClockProbe
+							{
+								// Thread.Sleep(10) and Time.realtimeSinceStartup in a comment are not code.
+								private string m_text = "DateTime.UtcNow";
+								private string m_name = nameof(System.Diagnostics.Stopwatch) + nameof(Time.realtimeSinceStartup);
+								private Type m_type = typeof(System.Diagnostics.Stopwatch);
+
+								private void Sleep(int milliseconds)
+								{
+								}
+
+								private float Probe()
+								{
+									Sleep(10);
+									var watch = Stopwatch.StartNew();
+									DateTime parsed = DateTime.Parse("2026-12-08");
+									return Time.deltaTime + Time.time + parsed.Second;
+								}
+							}
+						}
+
+						""".Replace("\r\n", "\n"), new UTF8Encoding(false));
+					File.WriteAllText(audioProbe, "using UnityEngine;\npublic class SelfTestAudioProbe\n{\n\tprivate float Probe()\n\t{\n\t\treturn Time.realtimeSinceStartup;\n\t}\n}\n", new UTF8Encoding(false));
+				},
+				() =>
+				{
+					Directory.Delete(Path.GetDirectoryName(clockProbe)!, recursive: true);
+					File.Delete(audioProbe);
+				});
+			var supportProbe = Path.Combine(fixture, ProbeFolder, "TestSupport", "SelfTestSupportProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"read the wall clock in an Editor-only branch of a TestSupport file",
+				() =>
+				{
+					Directory.CreateDirectory(Path.GetDirectoryName(supportProbe)!);
+					File.WriteAllText(supportProbe, "#if UNITY_EDITOR\nusing UnityEngine;\npublic class SelfTestSupportProbe\n{\n\tprivate double Probe()\n\t{\n\t\treturn Time.realtimeSinceStartupAsDouble;\n\t}\n}\n#endif\n", new UTF8Encoding(false));
+				},
+				() => Directory.Delete(Path.GetDirectoryName(supportProbe)!, recursive: true),
+				"NameCheckProbes/TestSupport/SelfTestSupportProbe.cs:7: Time.realtimeSinceStartupAsDouble reads the wall clock in test code");
+			// TestTimeout is game code now and has no exemption: a class of
+			// that name in a TestSupport file is test code like any other.
+			Check(
+				fixture,
+				failures,
+				"declare a RiseAndSwine.TestSupport.TestTimeout in a TestSupport file and read the wall clock in it",
+				() =>
+				{
+					Directory.CreateDirectory(Path.GetDirectoryName(supportProbe)!);
+					File.WriteAllText(supportProbe, "using UnityEngine;\nnamespace RiseAndSwine.TestSupport\n{\n\tpublic static partial class TestTimeout\n\t{\n\t\tpublic static double Now() => Time.realtimeSinceStartupAsDouble;\n\t}\n}\n", new UTF8Encoding(false));
+				},
+				() => Directory.Delete(Path.GetDirectoryName(supportProbe)!, recursive: true),
+				"NameCheckProbes/TestSupport/SelfTestSupportProbe.cs:6: Time.realtimeSinceStartupAsDouble reads the wall clock in test code");
+			// An allowed method is allowed its counted reads of its one API: two
+			// more reads on one line count as two, another clock is not allowed,
+			// and an entry that matches nothing is stale.
+			var cutover = Script(fixture, "CutoverScreenSmokeTestSupport.cs");
+			Check(
+				fixture,
+				failures,
+				"read the allowed clock twice more on one line of a method the wall clock check allows",
+				() => Replace(cutover, "private static void SeedNetworkOffline()\n\t\t{\n", "private static void SeedNetworkOffline()\n\t\t{\n\t\t\t_ = Time.realtimeSinceStartupAsDouble + Time.realtimeSinceStartupAsDouble;\n"),
+				Restorer(cutover),
+				"CutoverScreenSmokeTestSupport.SeedNetworkOffline may read it 1 time(s)",
+				"and reads it 3 time(s)");
+			var replayTests = Path.Combine(fixture, "Assets/Tests/PhysicsReplay/PhysicsReplayTests.cs");
+			Check(
+				fixture,
+				failures,
+				"swap the clock a method the wall clock check allows reads for Thread.Sleep",
+				() => Replace(replayTests, "double wall = Time.realtimeSinceStartupAsDouble;", "System.Threading.Thread.Sleep(1);\n\t\tdouble wall = 0d;"),
+				Restorer(replayTests),
+				"PhysicsReplayTests.cs:", "Thread.Sleep reads the wall clock in test code, which runs on",
+				"the wall clock check allows PhysicsReplayTests.ReplayHooksAreInert 1 read(s) of Time.realtimeSinceStartupAsDouble, and it has none");
 
 			// Vendored code (the .editorconfig's generated_code sections) is out
 			// of the audio check but inside the physics check, as before. The
@@ -714,6 +930,81 @@ internal static class SelfTest
 					Bad(0), Bad(1), Bad(2), Bad(3), Bad(4), Bad(5),
 					$"{HiddenMessages.KnownPath}:{next + 6}: {first.Split('\t')[0]} is listed twice");
 			}
+
+			// TestSessions (29): a Play Mode test that starts the game outside
+			// the smoke test assembly, whose tests share a running game.
+			var sessionTests = Path.Combine(fixture, "Assets/Tests/SelfTestSessions");
+			var smokeTests = Path.Combine(sessionTests, "Smoke");
+			var cleanTests = Path.Combine(sessionTests, "Clean");
+			var editTests = Path.Combine(sessionTests, "Edit");
+			const string playModeAsmdef = "{{\n\t\"name\": \"{0}\",\n\t\"optionalUnityReferences\": [\"TestAssemblies\"]\n}}\n";
+			const string editModeAsmdef = "{{\n\t\"name\": \"{0}\",\n\t\"includePlatforms\": [\"Editor\"],\n\t\"precompiledReferences\": [\"nunit.framework.dll\"]\n}}\n";
+			const string goalSupport = "\"RiseAndSwine.TestSupport.GoalAreaTestSupport+Runner, Assembly-CSharp\"";
+			void WriteSessionTests(string smokeName, string smokeBody, string cleanBody, string editBody)
+			{
+				Directory.CreateDirectory(smokeTests);
+				Directory.CreateDirectory(cleanTests);
+				Directory.CreateDirectory(editTests);
+				File.WriteAllText(Path.Combine(smokeTests, smokeName + ".asmdef"), string.Format(playModeAsmdef, smokeName), new UTF8Encoding(false));
+				File.WriteAllText(Path.Combine(smokeTests, "SelfTestSmokeTests.cs"), smokeBody, new UTF8Encoding(false));
+				File.WriteAllText(Path.Combine(cleanTests, "SelfTest.CleanTests.asmdef"), string.Format(playModeAsmdef, "SelfTest.CleanTests"), new UTF8Encoding(false));
+				File.WriteAllText(Path.Combine(cleanTests, "SelfTestCleanTests.cs"), cleanBody, new UTF8Encoding(false));
+				File.WriteAllText(Path.Combine(editTests, "SelfTest.EditTests.asmdef"), string.Format(editModeAsmdef, "SelfTest.EditTests"), new UTF8Encoding(false));
+				File.WriteAllText(Path.Combine(editTests, "SelfTestEditTests.cs"), editBody, new UTF8Encoding(false));
+			}
+			// As in the project, the namespace has a class of the same name.
+			var smokeStarts = "using System;\nusing NUnit.Framework;\nnamespace RiseAndSwine.PlayModeSmokeTests\n{\n\tpublic sealed class PlayModeSmokeTests\n\t{\n"
+				+ "\t\t[UnityEngine.TestTools.UnityTest]\n\t\tpublic System.Collections.IEnumerator Boots()\n\t\t{\n"
+				+ "\t\t\tType.GetType(" + goalSupport + ", true);\n\t\t\tyield return null;\n\t\t}\n\t}\n"
+				+ "\tpublic sealed class PlayModeSmokeAutomationSetup\n\t{\n\t}\n}\n";
+			var editLoads = "using NUnit.Framework;\npublic sealed class SelfTestEditTests\n{\n\t[Test]\n\tpublic void Loads()\n\t{\n"
+				+ "\t\tUnityEngine.SceneManagement.SceneManager.LoadScene(\"SplashScreen\");\n\t}\n}\n";
+			Check(
+				fixture,
+				failures,
+				"start the game in a Play Mode test assembly other than the smoke one: through a TestSupport type's name, a scene load, and a helper that keeps an object",
+				() => WriteSessionTests(TestSessions.SessionAssembly, smokeStarts,
+					"using System;\nusing NUnit.Framework;\nusing UnityEngine;\nnamespace SelfTest\n{\n"
+					+ "\tpublic sealed class SelfTestGoalTests\n\t{\n\t\tprivate const string Support = " + goalSupport + ";\n"
+					+ "\t\t[Test]\n\t\tpublic void Goal()\n\t\t{\n\t\t\tType.GetType(Support, true);\n\t\t}\n\t}\n"
+					+ "\tpublic sealed class SelfTestLoadTests\n\t{\n\t\t[TestCase(1)]\n\t\tpublic void Load(int level)\n\t\t{\n"
+					+ "\t\t\tUnityEngine.SceneManagement.SceneManager.LoadSceneAsync(level);\n\t\t}\n\t}\n"
+					+ "\tpublic sealed class SelfTestKeeper : MonoBehaviour\n\t{\n\t\tprivate void Awake()\n\t\t{\n\t\t\tDontDestroyOnLoad(gameObject);\n\t\t}\n\t}\n"
+					+ "\tpublic sealed class SelfTestKeeperTests\n\t{\n\t\t[NUnit.Framework.TestAttribute]\n\t\tpublic void Keep()\n\t\t{\n"
+					+ "\t\t\tnew GameObject().AddComponent<SelfTestKeeper>();\n\t\t}\n\t}\n}\n",
+					editLoads),
+				() => Directory.Delete(sessionTests, true),
+				"Assets/Tests/SelfTestSessions/Clean/SelfTestCleanTests.cs:6: SelfTestGoalTests starts the game (through GoalAreaTestSupport: ",
+				"Assets/Tests/SelfTestSessions/Clean/SelfTestCleanTests.cs:15: SelfTestLoadTests starts the game (SceneManager.LoadSceneAsync at Assets/Tests/SelfTestSessions/Clean/SelfTestCleanTests.cs:20) in the Play Mode test assembly SelfTest.CleanTests",
+				"Assets/Tests/SelfTestSessions/Clean/SelfTestCleanTests.cs:23: SelfTestKeeper starts the game (DontDestroyOnLoad at ",
+				"Assets/Tests/SelfTestSessions/Clean/SelfTestCleanTests.cs:30: SelfTestKeeperTests starts the game (through SelfTestKeeper: DontDestroyOnLoad at ");
+			CheckClean(
+				fixture,
+				failures,
+				"start the game only in the smoke assembly and in Edit Mode, and name the smoke namespace and a TestSupport type's simple name elsewhere",
+				() => WriteSessionTests(TestSessions.SessionAssembly, smokeStarts,
+					"using NUnit.Framework;\nnamespace SelfTest\n{\n\tpublic sealed class SelfTestCleanTests\n\t{\n"
+					+ "\t\t[Test]\n\t\tpublic void Clean()\n\t\t{\n\t\t\tstring GoalAreaTestSupport = typeof(RiseAndSwine.PlayModeSmokeTests.PlayModeSmokeAutomationSetup).Name;\n"
+					+ "\t\t\tAssert.IsNotNull(GoalAreaTestSupport);\n\t\t\tAssert.IsNotNull(\"GoalAreaTestSupport, Assembly-CSharp\");\n\t\t}\n\t}\n}\n",
+					editLoads),
+				() => Directory.Delete(sessionTests, true));
+			Check(
+				fixture,
+				failures,
+				"rename the smoke test assembly",
+				() => WriteSessionTests("RiseAndSwine.SmokeTests", smokeStarts, "public sealed class SelfTestCleanTests\n{\n}\n", editLoads),
+				() => Directory.Delete(sessionTests, true),
+				$"Assets/Tests/: no Play Mode test assembly is named {TestSessions.SessionAssembly}",
+				"Assets/Tests/SelfTestSessions/Smoke/SelfTestSmokeTests.cs:5: PlayModeSmokeTests starts the game (through GoalAreaTestSupport: ");
+			Check(
+				fixture,
+				failures,
+				"start the game in no smoke test",
+				() => WriteSessionTests(TestSessions.SessionAssembly,
+					"using NUnit.Framework;\nnamespace RiseAndSwine.PlayModeSmokeTests\n{\n\tpublic sealed class SelfTestSmokeTests\n\t{\n\t\t[Test]\n\t\tpublic void Quiet()\n\t\t{\n\t\t}\n\t}\n}\n",
+					"public sealed class SelfTestCleanTests\n{\n}\n", editLoads),
+				() => Directory.Delete(sessionTests, true),
+				$"Assets/Tests/: no test in {TestSessions.SessionAssembly} starts the game");
 
 			// SerializedPropertyPaths (23): the paths given to FindProperty and
 			// FindPropertyRelative, and compared with propertyPath.
@@ -1449,6 +1740,37 @@ internal static class SelfTest
 					"    m_targetObject: {fileID: 1967091340660273}\n    m_targetComponent: Button\n    m_methodToInvoke: Activate\n"),
 				Restorer(Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab")),
 				"Assets/Prefab/GenericButton.prefab: Button.methodToCall was removed with the typed method calls, but this asset still sets it");
+			Check(
+				fixture,
+				failures,
+				"set a Button's removed message string",
+				// Button's message strings were never read; an emptied key may
+				// stay until the assets are reserialized, a name may not.
+				() => Replace(
+					Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab"),
+					"  eventToSend:\n",
+					"  targetComponent: \n  methodToInvoke: OpenSandboxIAP\n  eventToSend:\n"),
+				Restorer(Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab")),
+				"Assets/Prefab/GenericButton.prefab: Button.methodToInvoke was removed with the typed method calls, but this asset still sets it");
+			Check(
+				fixture,
+				failures,
+				"set a removed message string on a Button subclass",
+				// The removed-field rule walks the base chain: a subclass
+				// component is held to Button's removed message strings too.
+				() =>
+				{
+					var kingPigFeedButton = Script(fixture, "KingPigFeedButton.cs");
+					var guid = File.ReadLines(kingPigFeedButton + ".meta")
+						.First(line => line.StartsWith("guid: ", StringComparison.Ordinal))["guid: ".Length..].Trim();
+					File.AppendAllText(
+						Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab"),
+						"--- !u!114 &500\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_GameObject: {fileID: 1967091340660273}\n"
+						+ $"  m_Enabled: 1\n  m_Script: {{fileID: 11500000, guid: {guid}, type: 3}}\n  methodToInvoke: Activate\n",
+						new UTF8Encoding(false));
+				},
+				Restorer(Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab")),
+				"Assets/Prefab/GenericButton.prefab: KingPigFeedButton.methodToInvoke was removed with the typed method calls, but this asset still sets it");
 
 			var uiEvent = Script(fixture, "UIEvent.cs");
 			var eventProperty = Script(fixture, "EventProperty.cs");
@@ -1523,8 +1845,8 @@ internal static class SelfTest
 				"rename a serialized field without FormerlySerializedAs",
 				() => Replace(
 					Script(fixture, "Button.cs"),
-					"private float mouseOverScale = 1.2f;",
-					"private float mouseOverScaleRenamed = 1.2f;"),
+					"private float mouseOverScale = MouseOverScale;",
+					"private float mouseOverScaleRenamed = MouseOverScale;"),
 				Restorer(Script(fixture, "Button.cs")),
 				"Button.mouseOverScale is not a serialized field");
 
@@ -1900,22 +2222,22 @@ internal static class SelfTest
 			Check(
 				fixture,
 				failures,
-				"insert a BasePart.PartType member",
+				"insert a LegacyPartType member",
 				() => Replace(basePart, "\t\tBalloon = 1,\n", "\t\tBalloon = 1,\n\t\tInserted = 50,\n"),
 				Restorer(basePart),
 				"part-types string \"Inserted = 50\" is new",
-				"gameprogress string \"enum BasePart.PartType: Inserted\" is new",
+				"gameprogress string \"enum LegacyPartType: Inserted\" is new",
 				// a new part integer needs a row in the frozen table
-				"BasePart.PartType.Inserted has no row in LegacyPartIds");
+				"LegacyPartType.Inserted has no row in LegacyPartIds");
 			Check(
 				fixture,
 				failures,
-				"renumber a BasePart.PartType member",
+				"renumber a LegacyPartType member",
 				() => Replace(basePart, "\t\tBalloons2 = 2,\n", "\t\tBalloons2 = 50,\n"),
 				Restorer(basePart),
 				"part-types string \"Balloons2 = 50\" is new",
 				"part-types.txt: \"Balloons2 = 2\" is listed but no longer used",
-				"LegacyPartIds row 2 Balloons2: BasePart.PartType.Balloons2 is 50");
+				"LegacyPartIds row 2 Balloons2: LegacyPartType.Balloons2 is 50");
 
 			var legacyPartIds = Script(fixture, "LegacyPartIds.cs");
 			Check(
@@ -1941,7 +2263,7 @@ internal static class SelfTest
 				"delete a LegacyPartIds row",
 				() => Replace(legacyPartIds, "new Row(2, \"Balloons2\", \"rs:balloons_2\"),\n", ""),
 				Restorer(legacyPartIds),
-				"BasePart.PartType.Balloons2 has no row in LegacyPartIds",
+				"LegacyPartType.Balloons2 has no row in LegacyPartIds",
 				"legacy-part-ids.txt: \"2 Balloons2 rs:balloons_2\" is not a row of LegacyPartIds");
 			Check(
 				fixture,
@@ -1955,16 +2277,16 @@ internal static class SelfTest
 			Check(
 				fixture,
 				failures,
-				"give BasePart.PartType.MAX a LegacyPartIds row",
+				"give LegacyPartType.MAX a LegacyPartIds row",
 				() => Replace(legacyPartIds, "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\n", "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\nnew Row(49, \"MAX\", \"rs:max\"),\n"),
 				Restorer(legacyPartIds),
-				"BasePart.PartType.MAX is not a part and has no row",
+				"LegacyPartType.MAX is not a part and has no row",
 				"LegacyPartIds row \"49 MAX rs:max\" is not in");
 			Check(
 				fixture,
 				failures,
 				"compute a LegacyPartIds row",
-				() => Replace(legacyPartIds, "new Row(4, \"Fan\", \"rs:fan\")", "new Row(4, nameof(BasePart.PartType.Fan), \"rs:fan\")"),
+				() => Replace(legacyPartIds, "new Row(4, \"Fan\", \"rs:fan\")", "new Row(4, nameof(LegacyPartType.Fan), \"rs:fan\")"),
 				Restorer(legacyPartIds),
 				"a LegacyPartIds row must be written as literals");
 			Check(
@@ -2079,17 +2401,17 @@ internal static class SelfTest
 				failures,
 				"declare a PartIds class in another namespace and file",
 				() => File.WriteAllText(boundaryProbe, (partIdsNamespace.Length == 0 ? "" : $"using {partIdsNamespace};\n") +
-					"namespace Elsewhere\n{\n\tinternal static class PartIds\n\t{\n\t}\n\tinternal static class Laundered\n\t{\n\t\tprivate static bool IsBalloon(BasePart.PartType type) => type == BasePart.PartType.Balloon;\n\t}\n}\n", new UTF8Encoding(false)),
+					"namespace Elsewhere\n{\n\tinternal static class PartIds\n\t{\n\t}\n\tinternal static class Laundered\n\t{\n\t\tprivate static bool IsBalloon(LegacyPartType type) => type == LegacyPartType.Balloon;\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(boundaryProbe),
-				"SelfTestBoundaryProbe.cs:", "references BasePart.PartType (2 in the file, 0 allowed");
+				"SelfTestBoundaryProbe.cs:", "references LegacyPartType outside its boundary (2 in the file)");
 			Check(
 				fixture,
 				failures,
 				"add a second top-level type to a boundary file",
 				() => File.AppendAllText(partIds, InNamespace(partIdsNamespace,
-					"internal static class Laundered\n{\n\tprivate static bool IsBalloon(BasePart.PartType type) => type == BasePart.PartType.Balloon;\n}\n")),
+					"internal static class Laundered\n{\n\tprivate static bool IsBalloon(LegacyPartType type) => type == LegacyPartType.Balloon;\n}\n")),
 				Restorer(partIds),
-				"a BasePart.PartType boundary file must declare " + (partIdsNamespace.Length == 0 ? "" : partIdsNamespace + ".") + "PartIds and no other top-level type",
+				"a LegacyPartType boundary file must declare " + (partIdsNamespace.Length == 0 ? "" : partIdsNamespace + ".") + "PartIds and no other top-level type",
 				"/PartIds.cs:");
 			if (partIdsNamespace.Length > 0)
 			{
@@ -2099,14 +2421,14 @@ internal static class SelfTest
 					"move a boundary type to another namespace",
 					() => Replace(partIds, "namespace " + partIdsNamespace + "\n", "namespace SelfTest.Elsewhere\n"),
 					Restorer(partIds),
-					"a BasePart.PartType boundary file must declare " + partIdsNamespace + ".PartIds and no other top-level type, but declares SelfTest.Elsewhere.PartIds",
+					"a LegacyPartType boundary file must declare " + partIdsNamespace + ".PartIds and no other top-level type, but declares SelfTest.Elsewhere.PartIds",
 					"/PartIds.cs:");
 			}
 			CheckClean(
 				fixture,
 				failures,
-				"nest a type that names BasePart.PartType in a boundary type",
-				() => Replace(partIds, "public static class PartIds\n{\n", "public static class PartIds\n{\n\tprivate static class Nested\n\t{\n\t\tprivate static readonly BasePart.PartType s_type;\n\t}\n"),
+				"nest a type that names LegacyPartType in a boundary type",
+				() => Replace(partIds, "public static class PartIds\n{\n", "public static class PartIds\n{\n\tprivate static class Nested\n\t{\n\t\tprivate static readonly LegacyPartType s_type;\n\t}\n"),
 				Restorer(partIds));
 
 			var lootCrateType = Script(fixture, "LootCrateType.cs");
@@ -2159,6 +2481,40 @@ internal static class SelfTest
 				() => Replace(crateNames, "SaveName.Parse<LootCrateType>(text, Of)", "SaveName.Parse<LootCrateType>(text, value => new SaveName(value.ToString()))"),
 				Restorer(crateNames),
 				"`new SaveName(value.ToString())` makes a SaveName outside a name table's Of");
+			// LegacyPartIds.SaveName may make a part's SaveName (I2-5d), and
+			// nothing else in the table may.
+			Check(
+				fixture,
+				failures,
+				"make a SaveName in LegacyPartIds outside its SaveName methods",
+				() => Replace(legacyPartIds, "\t\tpublic static SaveName SaveName(LegacyPartType type)\n",
+					"\t\tprivate static SaveName Laundered() => new SaveName(\"part\");\n\n\t\tpublic static SaveName SaveName(LegacyPartType type)\n"),
+				Restorer(legacyPartIds),
+				"`new SaveName(\"part\")` makes a SaveName outside a name table's Of or LegacyPartIds.SaveName");
+			// Another overload of the same name is not a part's save name: it
+			// may not make a SaveName, and its calls are not {LegacyPartType}.
+			Check(
+				fixture,
+				failures,
+				"add a LegacyPartIds.SaveName overload that takes text",
+				() => Replace(legacyPartIds, "\t\tpublic static SaveName SaveName(LegacyPartType type)\n",
+					"\t\tinternal static SaveName SaveName(string text) => new SaveName(text);\n\n\t\tpublic static SaveName SaveName(LegacyPartType type)\n"),
+				Restorer(legacyPartIds),
+				"`new SaveName(text)` makes a SaveName outside a name table's Of or LegacyPartIds.SaveName");
+			// A part key's call sites pass LegacyPartIds.SaveName, which the
+			// snapshot follows as {LegacyPartType}: changing a part family's
+			// text changes the family's own pattern and every call site's.
+			var partKeyFamilies = Script(fixture, "ProgressKeys.cs");
+			Check(
+				fixture,
+				failures,
+				"change the text of a part key family",
+				() => Replace(partKeyFamilies, "=> \"part_\" + part;", "=> \"parts_\" + part;"),
+				Restorer(partKeyFamilies),
+				"gameprogress string \"parts_{SaveName}\" is new",
+				"gameprogress string \"parts_{LegacyPartType}\" is new",
+				"gameprogress.txt: \"part_{SaveName}\" is listed but no longer used",
+				"gameprogress.txt: \"part_{LegacyPartType}\" is listed but no longer used");
 			var stateNamesTable = Script(fixture, "LootCrateSlotStateSaveNames.cs");
 			Check(
 				fixture,
@@ -2197,11 +2553,11 @@ internal static class SelfTest
 			Check(
 				fixture,
 				failures,
-				"change the prefix of a save key family",
-				() => Replace(gameProgress, "\"part_unlocked_\" + part.ToString()", "\"part_unlock_\" + part.ToString()"),
+				"build a part key outside its family",
+				() => Replace(gameProgress, "ProgressKeys.SandboxPartsUnlocked(LegacyPartIds.SaveName(part))", "\"part_unlock_\" + LegacyPartIds.SaveName(part)"),
 				Restorer(gameProgress),
-				"gameprogress string \"part_unlock_{BasePart.PartType}\" is new",
-				"gameprogress.txt: \"part_unlocked_{BasePart.PartType}\" is listed but no longer used");
+				"gameprogress string \"part_unlock_{LegacyPartType}\" is new",
+				"gameprogress.txt: \"part_unlocked_{LegacyPartType}\" is listed but no longer used");
 
 			// PartBox builds its tutorial key in a property getter.
 			var partBox = Script(fixture, "PartBox.cs");
@@ -2209,10 +2565,10 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"change the prefix of a save key a property getter builds",
-				() => Replace(partBox, "\"IsPartTutorialShown_\" + partType.ToString()", "\"IsPartTutorialSeen_\" + partType.ToString()"),
+				() => Replace(partBox, "ProgressKeys.PartTutorialShown(LegacyPartIds.SaveName(partType))", "\"IsPartTutorialSeen_\" + LegacyPartIds.SaveName(partType)"),
 				Restorer(partBox),
-				"gameprogress string \"IsPartTutorialSeen_{BasePart.PartType}\" is new",
-				"gameprogress.txt: \"IsPartTutorialShown_{BasePart.PartType}\" is listed but no longer used");
+				"gameprogress string \"IsPartTutorialSeen_{LegacyPartType}\" is new",
+				"gameprogress.txt: \"IsPartTutorialShown_{LegacyPartType}\" is listed but no longer used");
 
 			Check(
 				fixture,
@@ -2230,7 +2586,7 @@ internal static class SelfTest
 			Check(
 				fixture,
 				failures,
-				"store 49 (BasePart.PartType.MAX) as a blueprint part",
+				"store 49 (LegacyPartType.MAX) as a blueprint part",
 				() => Replace(blueprint, "partType=\"16\"", "partType=\"49\""),
 				Restorer(blueprint),
 				"c1.bytes:4: ", "partType=\"49\" is not a part");
@@ -2254,34 +2610,52 @@ internal static class SelfTest
 			Check(
 				fixture,
 				failures,
-				"name BasePart.PartType in a new file, also through an alias",
+				"name LegacyPartType in a new file, also through an alias",
 				() => File.WriteAllText(partTypeProbe, InNamespace(NamespacePrefix(basePart).TrimEnd('.'),
-					"using Kind = BasePart.PartType;\npublic class SelfTestPartTypeProbe\n{\n\tprivate BasePart.PartType m_type;\n\tprivate bool IsPig() => m_type == Kind.Pig;\n}\n"), new UTF8Encoding(false)),
+					"using Kind = LegacyPartType;\npublic class SelfTestPartTypeProbe\n{\n\tprivate LegacyPartType m_type;\n\tprivate bool IsPig() => m_type == Kind.Pig;\n}\n"), new UTF8Encoding(false)),
 				() => File.Delete(partTypeProbe),
-				"SelfTestPartTypeProbe.cs:", "references BasePart.PartType (3 in the file, 0 allowed by tools/namecheck/known-part-type-uses.txt)");
+				"SelfTestPartTypeProbe.cs:", "references LegacyPartType outside its boundary (3 in the file); only the files tools/namecheck/known-part-type-uses.txt lists may");
 			Check(
 				fixture,
 				failures,
-				"name BasePart.PartType only in Editor code and in nameof",
+				"name LegacyPartType only in Editor code and in nameof",
 				() => File.WriteAllText(partTypeProbe, InNamespace(NamespacePrefix(basePart).TrimEnd('.'),
-					"public class SelfTestPartTypeProbe\n{\n#if UNITY_EDITOR\n\tprivate BasePart.PartType m_type;\n#endif\n\tprivate string m_name = nameof(BasePart.PartType);\n}\n"), new UTF8Encoding(false)),
+					"public class SelfTestPartTypeProbe\n{\n#if UNITY_EDITOR\n\tprivate LegacyPartType m_type;\n#endif\n\tprivate string m_name = nameof(LegacyPartType);\n}\n"), new UTF8Encoding(false)),
 				() => File.Delete(partTypeProbe),
-				"SelfTestPartTypeProbe.cs:", "references BasePart.PartType (2 in the file, 0 allowed by tools/namecheck/known-part-type-uses.txt)");
+				"SelfTestPartTypeProbe.cs:", "references LegacyPartType outside its boundary (2 in the file)");
+			// Neither file spells the name, so the quick test for it in the
+			// file's text must not skip them.
+			Check(
+				fixture,
+				failures,
+				"name LegacyPartType through Unicode escapes and a character reference",
+				() => File.WriteAllText(partTypeProbe, InNamespace(NamespacePrefix(basePart).TrimEnd('.'),
+					"/// <summary>Takes a <see cref=\"Legacy&#80;artType\"/>.</summary>\npublic class SelfTestPartTypeProbe\n{\n\tprivate Legacy\\u0050artType m_type;\n\tprivate Legacy\\U00000050artType m_other;\n}\n"), new UTF8Encoding(false)),
+				() => File.Delete(partTypeProbe),
+				"SelfTestPartTypeProbe.cs:", "references LegacyPartType outside its boundary (3 in the file)");
+			Check(
+				fixture,
+				failures,
+				"name LegacyPartType in documentation crefs",
+				() => File.WriteAllText(partTypeProbe, InNamespace(NamespacePrefix(basePart).TrimEnd('.'),
+					"/// <summary>Takes a <see cref=\"LegacyPartType\"/> and a <see cref=\"LegacyPartType.Pig\"/>.</summary>\npublic class SelfTestPartTypeProbe\n{\n}\n"), new UTF8Encoding(false)),
+				() => File.Delete(partTypeProbe),
+				"SelfTestPartTypeProbe.cs:", "references LegacyPartType outside its boundary (2 in the file)");
 			CheckClean(
 				fixture,
 				failures,
-				"name another type PartType and use CustomPartInfo.PartType",
-				() => File.WriteAllText(partTypeProbe, "public class SelfTestPartTypeProbe\n{\n\tpublic enum PartType { Pig }\n\tprivate PartType m_type = PartType.Pig;\n}\n", new UTF8Encoding(false)),
+				"name other types PartType and LegacyPartType",
+				() => File.WriteAllText(partTypeProbe, "public class SelfTestPartTypeProbe\n{\n\tpublic enum PartType { Pig }\n\tpublic enum LegacyPartType { Pig }\n"
+					+ "\tprivate PartType m_type = PartType.Pig;\n\tprivate LegacyPartType m_other = LegacyPartType.Pig;\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(partTypeProbe));
-			var gameData = Script(fixture, "GameData.cs");
-			int gameDataUses = ListedPartTypeUses(fixture, gameData);
+			int gameProgressUses = ListedPartTypeUses(fixture, gameProgress);
 			Check(
 				fixture,
 				failures,
-				"remove a use of BasePart.PartType without shrinking the list",
-				() => Replace(gameData, "public GameObject GetPart(BasePart.PartType type)", "public GameObject GetPart(int type)"),
-				Restorer(gameData),
-				"known-part-type-uses.txt: Assets/Scripts/", $"GameData.cs {gameDataUses} → {gameDataUses - 1}; update the list");
+				"remove a use of LegacyPartType without shrinking the list",
+				() => Replace(gameProgress, "public static int GetSandboxPartCount(LegacyPartType part)", "public static int GetSandboxPartCount(int part)"),
+				Restorer(gameProgress),
+				"known-part-type-uses.txt: Assets/Scripts/", $"GameProgress.cs {gameProgressUses} → {gameProgressUses - 1}; update the list");
 			CheckPartTypeUsesAgainstBase(fixture, failures, partTypeProbe, NamespacePrefix(basePart).TrimEnd('.'));
 			CheckModdingApi(fixture, failures);
 			CheckThirdPartyFilesAgainstBase(fixture, failures);
@@ -2953,11 +3327,91 @@ internal static class SelfTest
 		CheckStyleUntracked(Path.Combine(root, "style-untracked"), failures);
 		CheckStyleLayout(Path.Combine(root, "style-layout"), failures);
 		CheckStyleLegacyBase(Path.Combine(root, "style-legacy"), failures);
+		CheckStylePartialSplit(Path.Combine(root, "style-partial"), failures);
 		CheckStyleSyntaxLedger(Path.Combine(root, "style-syntax"), failures);
 		CheckKnownSerializedPathsBase(Path.Combine(root, "serialized-paths-base"), failures);
 		CheckSaveKeySources(root, failures);
 		CheckSilentLookups(root, failures);
 		CheckEventOwners(root, failures);
+		CheckSingletonSpelling(Path.Combine(root, "singleton-spelling"), failures);
+	}
+
+	private static void CheckSingletonSpelling(string root, List<string> failures)
+	{
+		var scripts = Path.Combine(root, "Assets/Scripts");
+		Directory.CreateDirectory(Path.Combine(scripts, "Vendor"));
+		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Scripts/Vendor/**.cs]\ngenerated_code\t= true\n");
+		File.WriteAllText(Path.Combine(scripts, "Singleton.cs"), """
+			using UnityEngine;
+			namespace Core
+			{
+				public class Singleton<T> : MonoBehaviour where T : MonoBehaviour
+				{
+					public static T Instance => instance;
+					public static bool IsInstantiated() => instance != null;
+					protected static T instance;
+				}
+				public class GameManager : Singleton<GameManager>
+				{
+					public int Level;
+					private void Awake() { Singleton<GameManager>.instance = this; }
+				}
+				public class Runner : Singleton<Runner> { public new static Runner Instance => null; }
+			}
+			""");
+		var probe = Path.Combine(scripts, "Probe.cs");
+		File.WriteAllText(probe, """
+			using Core;
+			using UnityEngine;
+			public class Probe : MonoBehaviour
+			{
+				// Singleton<GameManager>.Instance in a comment is not code.
+				private string m_text = "Singleton<GameManager>.Instance";
+				private int Short() => GameManager.Instance.Level + (GameManager.IsInstantiated() ? 1 : 0);
+				private Runner Hidden() => Singleton<Runner>.Instance;
+				private T Generic<T>() where T : MonoBehaviour => Singleton<T>.Instance;
+				private string Name() => nameof(Singleton<GameManager>.Instance);
+				private int Long() => Singleton<GameManager>.Instance.Level;
+			#if UNITY_IOS
+				private bool Ios() => Core.Singleton<GameManager>.IsInstantiated();
+			#endif
+			}
+			""");
+		File.WriteAllText(Path.Combine(scripts, "Vendor/Vendored.cs"), "public class Vendored { private object M() => Core.Singleton<Core.GameManager>.Instance; }");
+		StyleChecks.Git(root, "init", "-q");
+		Commit(root, "Probe");
+
+		var problems = new List<string>();
+		SingletonSpellingChecks.Run(root, problems, enforced: true);
+		s_breakages++;
+		var expected = new[]
+		{
+			"Assets/Scripts/Probe.cs:11: write Singleton<GameManager>.Instance as GameManager.Instance",
+			"Assets/Scripts/Probe.cs:13: write Core.Singleton<GameManager>.IsInstantiated as GameManager.IsInstantiated",
+		};
+		if (problems.Count != expected.Length || !expected.All(needle => problems.Any(problem => problem.StartsWith(needle, StringComparison.Ordinal))))
+		{
+			failures.Add($"singleton spelling: expected exactly the long spellings on lines 11 and 13 (#if UNITY_IOS); got {string.Join(" | ", problems)}");
+		}
+
+		// Explicitly off, so the pass's PR only flips Enforced.
+		var off = new List<string>();
+		SingletonSpellingChecks.Run(root, off, enforced: false);
+		s_cleanChanges++;
+		if (off.Count != 0)
+		{
+			failures.Add($"singleton spelling: with the rule off nothing is an error; got {string.Join(" | ", off)}");
+		}
+
+		File.WriteAllText(probe, File.ReadAllText(probe).Replace("Singleton<GameManager>.Instance.Level", "GameManager.Instance.Level")
+			.Replace("Core.Singleton<GameManager>.IsInstantiated()", "GameManager.IsInstantiated()"));
+		var clean = new List<string>();
+		SingletonSpellingChecks.Run(root, clean, enforced: true);
+		s_cleanChanges++;
+		if (clean.Count != 0)
+		{
+			failures.Add($"singleton spelling: the short spellings and the sites the pass keeps must pass; got {string.Join(" | ", clean)}");
+		}
 	}
 
 	// Silent lookups (SilentLookups): each lookup whose miss runs no log, no
@@ -2973,8 +3427,13 @@ internal static class SelfTest
 			{
 				private Dictionary<string, int> m_map = new Dictionary<string, int>();
 				private Dictionary<string, int> m_cache = new Dictionary<string, int>();
-				private int Probe(string k, Texture2D fallback)
+				private int Probe(string k, Texture2D fallback, RectTransform panel)
 				{
+					Transform label = panel.Find("Label");
+					if (label != null)
+					{
+						label.name = "found";
+					}
 					GameObject go = GameObject.Find("A");
 					if (go != null)
 					{
@@ -3072,6 +3531,7 @@ internal static class SelfTest
 		var expected = new[]
 		{
 			"GameObject.Find, no else for a miss: GameObject.Find(\"A\")",
+			"Transform.Find, no else for a miss: panel.Find(\"Label\")",
 			"Transform.Find, silent miss branch: transform.Find(\"B\")",
 			"Resources.Load, used through ?.: Resources.Load<Texture2D>(\"C\")",
 			"Resources.Load, ?? default: Resources.Load<Texture2D>(\"D\")",
@@ -3997,6 +4457,73 @@ internal static class SelfTest
 		}
 	}
 
+	// A class split into partial files (H3g) takes its debt along: the files
+	// of one partial type share their allowance as long as their total does
+	// not grow, for the writer and for the check against the base; a file
+	// outside the group cannot take it.
+	private static void CheckStylePartialSplit(string root, List<string> failures)
+	{
+		Directory.CreateDirectory(Path.Combine(root, "Assets"));
+		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Vendor/**.cs]\ngenerated_code\t= true\n");
+		var widget = Path.Combine(root, "Assets/Widget.cs");
+		var part = Path.Combine(root, "Assets/Widget.Values.cs");
+		var other = Path.Combine(root, "Assets/Other.cs");
+		File.WriteAllText(widget, "namespace Fixture { internal class Widget { private int bad; private int Value() => 31; private int Next() => 32; } }");
+		File.WriteAllText(other, "namespace Fixture { internal class Other { } }");
+		StyleChecks.Git(root, "init", "-q");
+		var problems = new List<string>();
+		StyleChecks.Run(root, write: true, baseRef: null, problems, []);
+		Commit(root, "Before the split");
+
+		File.WriteAllText(widget, "namespace Fixture { internal partial class Widget { private int bad; private int Next() => 32; } }");
+		File.WriteAllText(part, "namespace Fixture { internal partial class Widget { private int Value() => 31; } }");
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", problems, []);
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		var rows = StyleRows(root);
+		if (problems.Count > 0 || !rows.Contains("Assets/Widget.Values.cs|magic-number|1\n", StringComparison.Ordinal)
+			|| !rows.Contains("Assets/Widget.cs|magic-number|1\n", StringComparison.Ordinal))
+		{
+			failures.Add($"style partial split: the writer should move the debt to the part file and the check accept it: {rows} {string.Join(" | ", problems)}");
+		}
+		Commit(root, "The split");
+		StyleChecks.Git(root, "reset", "-q", "--hard", "HEAD~1");
+
+		void Expect(string name, string needle, bool write, Action change)
+		{
+			change();
+			var found = new List<string>();
+			StyleChecks.Run(root, write, baseRef: "HEAD", found, []);
+			s_breakages++;
+			if (!found.Any(problem => problem.Contains(needle, StringComparison.Ordinal)))
+			{
+				failures.Add($"style partial split: {name} should report `{needle}`; got {string.Join(" | ", found)}");
+			}
+			StyleChecks.Git(root, "reset", "-q", "--hard");
+			StyleChecks.Git(root, "clean", "-qfd");
+		}
+		var baseline = Path.Combine(root, StyleChecks.BaselineDirectory, "Assets");
+		Expect("growth within the partial type", "together grew 2 → 3", write: false, () =>
+		{
+			File.WriteAllText(widget, "namespace Fixture { internal partial class Widget { private int bad; private int Next() => 32; } }");
+			File.WriteAllText(part, "namespace Fixture { internal partial class Widget { private int Value() => 31; private int More() => 33; } }");
+			File.WriteAllText(Path.Combine(baseline, "Widget.Values.cs.txt"), "magic-number|2\n");
+			File.WriteAllText(Path.Combine(baseline, "Widget.cs.txt"), "field-name|1\nmagic-number|1\n");
+		});
+		Expect("the writer with growth within the partial type", "(2 found, 0 allowed)", write: true, () =>
+		{
+			File.WriteAllText(widget, "namespace Fixture { internal partial class Widget { private int bad; private int Next() => 32; } }");
+			File.WriteAllText(part, "namespace Fixture { internal partial class Widget { private int Value() => 31; private int More() => 33; } }");
+		});
+		Expect("debt moved to a file of another type", "baseline grew for Assets/Other.cs|magic-number (0 → 1)", write: false, () =>
+		{
+			File.WriteAllText(widget, "namespace Fixture { internal class Widget { private int bad; private int Next() => 32; } }");
+			File.WriteAllText(other, "namespace Fixture { internal class Other { private int Value() => 31; } }");
+			File.WriteAllText(Path.Combine(baseline, "Widget.cs.txt"), "field-name|1\nmagic-number|1\n");
+			File.WriteAllText(Path.Combine(baseline, "Other.cs.txt"), "magic-number|1\n");
+		});
+	}
+
 	// known-serialized-paths.txt may only shrink against the merge base: a new
 	// unresolved call with a new line fails, the same line the base had passes.
 	private static void CheckKnownSerializedPathsBase(string root, List<string> failures)
@@ -4210,15 +4737,39 @@ internal static class SelfTest
 		static string Override(string target, string path, string value, string reference = "{fileID: 0}") =>
 			$"    - target: {target}\n      propertyPath: {path}\n      value: {value}\n      objectReference: {reference}\n";
 		const string Button = "{fileID: 114743877778466776, guid: GUID, type: 3}";
+		// A ButtonPulse added to the source prefab: its class has no removed
+		// call field, so a field of it with a removed name may be overridden.
+		const string Pulse = "{fileID: 500, guid: GUID, type: 3}";
+		var source = Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab");
+		var pulseGuid = File.ReadLines(Script(fixture, "ButtonPulse.cs") + ".meta")
+			.First(line => line.StartsWith("guid: ", StringComparison.Ordinal))["guid: ".Length..].Trim();
+		var restoreSource = Restorer(source);
 		try
 		{
 			CheckClean(
 				fixture,
 				failures,
-				"override a GenericButton's emptied MethodCaller and its own targetComponent",
-				() => File.WriteAllText(prefab, OverridePrefab(fixture,
-					Override(Button, "methodToCall.m_methodToInvoke", "") + Override(Button, "targetComponent", "Shop")), new UTF8Encoding(false)),
-				() => File.Delete(prefab));
+				"override a GenericButton's emptied removed fields and a field with a removed name of another class",
+				() =>
+				{
+					File.AppendAllText(source, "--- !u!114 &500\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_GameObject: {fileID: 1967091340660273}\n"
+						+ $"  m_Enabled: 1\n  m_Script: {{fileID: 11500000, guid: {pulseGuid}, type: 3}}\n", new UTF8Encoding(false));
+					File.WriteAllText(prefab, OverridePrefab(fixture,
+						Override(Button, "methodToCall.m_methodToInvoke", "") + Override(Button, "targetComponent", "")
+						+ Override(Pulse, "targetComponent", "Shop")), new UTF8Encoding(false));
+				},
+				() =>
+				{
+					File.Delete(prefab);
+					restoreSource();
+				});
+			Check(
+				fixture,
+				failures,
+				"override a Button's removed message string in a prefab instance",
+				() => File.WriteAllText(prefab, OverridePrefab(fixture, Override(Button, "methodToInvoke", "OpenSandboxIAP")), new UTF8Encoding(false)),
+				() => File.Delete(prefab),
+				"Assets/Prefab/SelfTestOverride.prefab: a prefab instance overrides Button.methodToInvoke, which was removed with the typed method calls");
 			Check(
 				fixture,
 				failures,
@@ -4238,6 +4789,7 @@ internal static class SelfTest
 		finally
 		{
 			File.Delete(prefab);
+			restoreSource();
 		}
 	}
 
@@ -4375,8 +4927,10 @@ internal static class SelfTest
 	}
 
 	// known-part-type-uses.txt against a Git base: raising a count over the
-	// base's fails even when the code has the uses it lists; a moved file
-	// keeps its allowance; a deleted file's row is stale.
+	// base's fails even when the code has the uses it lists; the boundary is
+	// fixed, so --update-snapshots neither adds a file nor raises a count, and
+	// every entry needs its reason; a moved file keeps its allowance; a
+	// deleted file's row is stale.
 	private static void CheckPartTypeUsesAgainstBase(string fixture, List<string> failures, string partTypeProbe, string partTypeNamespace)
 	{
 		if (!FirstWorker(PartTypeGroup))
@@ -4384,10 +4938,10 @@ internal static class SelfTest
 			return;
 		}
 		var list = Path.Combine(fixture, PartTypeUses.ListPath);
-		var gameData = Path.GetRelativePath(fixture, Script(fixture, "GameData.cs")).Replace('\\', '/');
-		const string moved = "Assets/Scripts/NameCheckMoved/GameData.cs";
+		var gameProgress = Path.GetRelativePath(fixture, Script(fixture, "GameProgress.cs")).Replace('\\', '/');
+		const string moved = "Assets/Scripts/NameCheckMoved/GameProgress.cs";
 		var restoreList = Restorer(list);
-		RunGit(fixture, "add", PartTypeUses.ListPath, gameData, gameData + ".meta");
+		RunGit(fixture, "add", PartTypeUses.ListPath, gameProgress, gameProgress + ".meta");
 		RunGit(fixture, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
 			"-c", "commit.gpgsign=false", "commit", "-qm", "Part type uses");
 		List<string> Run(bool update = false)
@@ -4406,20 +4960,46 @@ internal static class SelfTest
 		}
 		try
 		{
-			File.WriteAllText(partTypeProbe, InNamespace(partTypeNamespace, "public class SelfTestPartTypeProbe\n{\n\tprivate BasePart.PartType m_type;\n}\n"), new UTF8Encoding(false));
-			File.AppendAllText(list, ProbeFolder + "/SelfTestPartTypeProbe.cs|1\n");
+			File.WriteAllText(partTypeProbe, InNamespace(partTypeNamespace, "public class SelfTestPartTypeProbe\n{\n\tprivate LegacyPartType m_type;\n}\n"), new UTF8Encoding(false));
+			File.AppendAllText(list, ProbeFolder + "/SelfTestPartTypeProbe.cs|1|a probe\n");
 			Expect("raise the list over the base's", Run(),
-				$"{PartTypeUses.ListPath}: the list grew for {ProbeFolder}/SelfTestPartTypeProbe.cs (0 → 1); it may only shrink");
+				$"{PartTypeUses.ListPath}: the list grew for {ProbeFolder}/SelfTestPartTypeProbe.cs (0 → 1); the boundary does not grow");
 			File.Delete(partTypeProbe);
 			restoreList();
 
-			File.Delete(Path.Combine(fixture, gameData));
-			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameData} {ListedPartTypeUses(fixture, gameData)} → 0; update the list");
-			RunGit(fixture, "checkout", "-q", "--", gameData);
+			var listed = File.ReadAllText(list);
+			File.WriteAllText(partTypeProbe, InNamespace(partTypeNamespace, "public class SelfTestPartTypeProbe\n{\n\tprivate LegacyPartType m_type;\n}\n"), new UTF8Encoding(false));
+			Expect("update the list with a use outside the boundary", Run(update: true),
+				$"SelfTestPartTypeProbe.cs:{(partTypeNamespace.Length == 0 ? 3 : 5)}: references LegacyPartType outside its boundary (1 in the file)");
+			if (File.ReadAllText(list) != listed)
+			{
+				failures.Add("part type uses: --update-snapshots added a file outside the boundary to the list");
+			}
+			File.Delete(partTypeProbe);
+
+			var gameProgressUses = ListedPartTypeUses(fixture, gameProgress);
+			Replace(Path.Combine(fixture, gameProgress), "public static int GetSandboxPartCount(LegacyPartType part)", "public static int GetSandboxPartCount(LegacyPartType part, LegacyPartType extra = LegacyPartType.Pig)");
+			var raised = Run(update: true);
+			s_breakages++;
+			if (raised.Count == 0 || raised.Any(p => !p.Contains($"references LegacyPartType ({gameProgressUses + 2} in the file, {gameProgressUses} allowed by", StringComparison.Ordinal))
+				|| File.ReadAllText(list) != listed)
+			{
+				failures.Add($"part type uses: --update-snapshots with more uses in a listed file must keep its count and report them; got: {string.Join(" | ", raised)}");
+			}
+			RunGit(fixture, "checkout", "-q", "--", gameProgress);
+
+			File.AppendAllText(list, "Assets/Scripts/SelfTestNoReason.cs|1\n");
+			Expect("list a file without a reason", Run(),
+				$"{PartTypeUses.ListPath}: invalid or duplicate entry (path|count|reason): Assets/Scripts/SelfTestNoReason.cs|1");
+			restoreList();
+
+			File.Delete(Path.Combine(fixture, gameProgress));
+			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameProgress} {ListedPartTypeUses(fixture, gameProgress)} → 0; update the list");
+			RunGit(fixture, "checkout", "-q", "--", gameProgress);
 
 			Directory.CreateDirectory(Path.Combine(fixture, Path.GetDirectoryName(moved)!));
-			RunGit(fixture, "mv", gameData, moved);
-			RunGit(fixture, "mv", gameData + ".meta", moved + ".meta");
+			RunGit(fixture, "mv", gameProgress, moved);
+			RunGit(fixture, "mv", gameProgress + ".meta", moved + ".meta");
 			Run(update: true);
 			s_cleanChanges++;
 			if (Run() is { Count: > 0 } afterMove)
@@ -4430,13 +5010,71 @@ internal static class SelfTest
 		finally
 		{
 			File.Delete(partTypeProbe);
-			// Back to the commit: GameData.cs at its path, the list as it was.
+			// Back to the commit: GameProgress.cs at its path, the list as it was.
 			RunGit(fixture, "reset", "-q", "--hard");
 			var movedFolder = Path.Combine(fixture, Path.GetDirectoryName(moved)!);
 			if (Directory.Exists(movedFolder))
 			{
 				Directory.Delete(movedFolder, recursive: true);
 			}
+			restoreList();
+		}
+
+		// A class split into partial files (H3g) takes its uses along: the
+		// files of one partial type share their allowance while their total
+		// does not grow.
+		var split = Path.Combine(fixture, ProbeFolder, "SelfTestSplitProbe.cs");
+		var splitPart = Path.Combine(fixture, ProbeFolder, "SelfTestSplitProbe.Part.cs");
+		string Probe(string modifier, string prefix, int uses) => InNamespace(partTypeNamespace,
+			$"public {modifier}class SelfTestSplitProbe\n{{\n"
+			+ string.Concat(Enumerable.Range(0, uses).Select(i => $"\tprivate LegacyPartType m_{prefix}{i};\n")) + "}\n");
+		// The boundary is fixed: --update-snapshots never adds a file, so the
+		// split's own entries are written by hand, as a reviewer adds them to
+		// the baseline commit.
+		void SetSplitList(int splitCount, int partCount)
+		{
+			var lines = File.ReadAllLines(list)
+				.Where(line => !line.StartsWith(ProbeFolder + "/SelfTestSplitProbe", StringComparison.Ordinal))
+				.ToList();
+			lines.Add($"{ProbeFolder}/SelfTestSplitProbe.cs|{splitCount}|a partial split probe");
+			if (partCount > 0)
+			{
+				lines.Add($"{ProbeFolder}/SelfTestSplitProbe.Part.cs|{partCount}|a partial split probe");
+			}
+			File.WriteAllLines(list, lines, new UTF8Encoding(false));
+		}
+		try
+		{
+			File.WriteAllText(split, Probe("", "a", 2), new UTF8Encoding(false));
+			SetSplitList(2, 0);
+			RunGit(fixture, "add", PartTypeUses.ListPath, Path.GetRelativePath(fixture, split));
+			RunGit(fixture, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
+				"-c", "commit.gpgsign=false", "commit", "-qm", "Split probe");
+			File.WriteAllText(split, Probe("partial ", "a", 1), new UTF8Encoding(false));
+			File.WriteAllText(splitPart, Probe("partial ", "b", 1), new UTF8Encoding(false));
+			Run(update: true);
+			SetSplitList(1, 1);
+			s_cleanChanges++;
+			if (Run() is { Count: > 0 } afterSplit)
+			{
+				failures.Add($"part type uses: a partial split should move its allowance to the part: {string.Join(" | ", afterSplit)}");
+			}
+			File.WriteAllText(splitPart, Probe("partial ", "b", 2), new UTF8Encoding(false));
+			SetSplitList(1, 2);
+			Expect("grow the files of a partial type together", Run(),
+				$"{PartTypeUses.ListPath}: the list grew for {ProbeFolder}/SelfTestSplitProbe.Part.cs (0 → 2); the boundary does not grow (the files of its partial type");
+			File.WriteAllText(split, Probe("", "a", 1), new UTF8Encoding(false));
+			File.WriteAllText(splitPart, InNamespace(partTypeNamespace, "public class SelfTestOtherProbe\n{\n\tprivate LegacyPartType m_b0;\n}\n"),
+				new UTF8Encoding(false));
+			SetSplitList(1, 1);
+			Expect("move a use to a file of another type", Run(),
+				$"{PartTypeUses.ListPath}: the list grew for {ProbeFolder}/SelfTestSplitProbe.Part.cs (0 → 1); the boundary does not grow");
+		}
+		finally
+		{
+			File.Delete(split);
+			File.Delete(splitPart);
+			RunGit(fixture, "reset", "-q", "--hard", "HEAD~1");
 			restoreList();
 		}
 		s_groupsRun.Add(PartTypeGroup);
@@ -4543,7 +5181,7 @@ internal static class SelfTest
 			Replace(legacyPartIds, "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\n", "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\nnew Row(50, \"Extra\", \"rs:extra\"),\n");
 			Run(update: true);
 			Expect("delete a row from the table and the snapshot", Run(),
-				"BasePart.PartType.Basket has no row in LegacyPartIds",
+				"LegacyPartType.Basket has no row in LegacyPartIds",
 				$"{LegacyPartIdTable.SnapshotPath}: the row \"8 Basket rs:basket\" of HEAD was removed or changed");
 			restore();
 
@@ -5398,6 +6036,218 @@ internal static class SelfTest
 		return failures;
 	}
 
+	// GameStateTable on a small level: a request in every state, one under a
+	// state condition, one whose state depends on the source state, one in a
+	// method only its caller's switch section reaches, an early exit, a
+	// request after another, one after a yield, one in a lambda with a
+	// state that is not a constant, a mode that rewrites a state, a receiver
+	// and an effect that reaches UnityEngine.Random; then the page is current,
+	// stale and missing in turn.
+	private static List<string> GameStateTableCases()
+	{
+		var failures = new List<string>();
+		var root = Path.Combine(Path.GetTempPath(), "namecheck-game-states-" + Guid.NewGuid().ToString("N"));
+		try
+		{
+			const string level = """
+				using System;
+				using System.Collections;
+				using UnityEngine;
+				namespace RiseAndSwine.Levels
+				{
+					public class GameStateChanged { public LevelManager.GameState state; }
+					public sealed class LevelManager : MonoBehaviour
+					{
+						public enum GameState { Undefined, Building, Running, Paused, Continue, Done }
+						private GameState m_gameState;
+						private GameMode m_gameMode;
+						private bool m_ready;
+						public GameState gameState { get { return m_gameState; } private set { m_gameState = value; } }
+						public void SetGameState(GameState newState) { gameState = m_gameMode.SetGameState(gameState, newState); }
+						private void OnDestroy() { SetGameState(GameState.Undefined); }
+						public void Update()
+						{
+							switch (gameState)
+							{
+								case GameState.Running:
+									UpdateRunning();
+									break;
+							}
+							if (gameState == GameState.Building)
+							{
+								SetGameState(GameState.Running); // under a state condition
+							}
+							GameState toggle = gameState == GameState.Paused ? GameState.Continue : GameState.Paused;
+							if (gameState != GameState.Building && gameState != GameState.Running)
+							{
+								SetGameState(toggle);
+							}
+						}
+						private void UpdateRunning()
+						{
+							if (m_ready)
+							{
+								SetGameState(GameState.Done);
+							}
+						}
+						private void Escape()
+						{
+							if (gameState == GameState.Done)
+							{
+								return;
+							}
+							SetGameState(GameState.Building);
+							SetGameState(GameState.Paused);
+						}
+						private IEnumerator Ending()
+						{
+							SetGameState(GameState.Done);
+							yield return null;
+							SetGameState(GameState.Undefined);
+						}
+						private void Later(Action<Action> open)
+						{
+							GameState saved = gameState;
+							open(() => SetGameState(saved));
+						}
+					}
+					public abstract class GameMode
+					{
+						public abstract LevelManager.GameState SetGameState(LevelManager.GameState currentState, LevelManager.GameState newState);
+					}
+					public class PlainMode : GameMode
+					{
+						public override LevelManager.GameState SetGameState(LevelManager.GameState currentState, LevelManager.GameState newState)
+						{
+							switch (newState)
+							{
+								case LevelManager.GameState.Running:
+									Launch();
+									break;
+								case LevelManager.GameState.Continue:
+									if (currentState == LevelManager.GameState.Paused)
+									{
+										newState = LevelManager.GameState.Running;
+									}
+									else
+									{
+										newState = LevelManager.GameState.Building;
+									}
+									break;
+							}
+							return newState;
+						}
+						private void Launch() { UnityEngine.Random.Range(0, 1); }
+					}
+					public class Watcher : MonoBehaviour
+					{
+						private void OnStateChanged(GameStateChanged data)
+						{
+							if (data.state == LevelManager.GameState.Done)
+							{
+							}
+						}
+					}
+				}
+				""";
+			var levelPath = Path.Combine(root, "Assets/Scripts/Game/Levels/LevelManager.cs");
+			Directory.CreateDirectory(Path.GetDirectoryName(levelPath)!);
+			File.WriteAllText(levelPath, level);
+			var problems = new List<string>();
+			var table = GameStateTable.Read(root, problems);
+			if (table == null || problems.Count > 0)
+			{
+				failures.Add($"game states: the probe level cannot be read: [{string.Join(", ", problems)}]");
+				return failures;
+			}
+			var all = table.States.Aggregate(0UL, (mask, state) => mask | 1UL << state.Value);
+			var requests = table.Requests
+				.Select(request => $"{request.Owner} #{request.Ordinal}: from {GameStateTable.Set(table.States, request.From, all)} asks {GameStateTable.Requested(table.States, request, all)}")
+				.ToList();
+			var expected = new[]
+			{
+				"LevelManager.Ending #1: from any asks `Done`",
+				"LevelManager.Ending #2: from any asks `Undefined`",
+				"LevelManager.Escape #1: from any but `Done` asks `Building`",
+				"LevelManager.Escape #2: from `Building` asks `Paused`",
+				"LevelManager.Later #0: from any asks `saved` (not a constant)",
+				"LevelManager.OnDestroy #0: from any asks `Undefined`",
+				"LevelManager.Update #1: from `Building` asks `Running`",
+				"LevelManager.Update #2: from any but `Building`, `Running` asks `Paused` from `Undefined`, `Continue`, `Done`; `Continue` from `Paused`",
+				"LevelManager.UpdateRunning #0: from `Running` asks `Done`",
+			};
+			if (!requests.SequenceEqual(expected))
+			{
+				failures.Add($"game states: expected the requests [{string.Join(" | ", expected)}], got [{string.Join(" | ", requests)}]");
+			}
+			var mode = table.Modes.SingleOrDefault();
+			if (mode == null || mode.Name != "PlainMode")
+			{
+				failures.Add($"game states: expected the one mode PlainMode, got [{string.Join(", ", table.Modes.Select(m => m.Name))}]");
+				return failures;
+			}
+			const int running = 2, paused = 3, continued = 4, building = 1;
+			if (mode.Stored[continued][paused] != 1UL << running || mode.Stored[continued][running] != 1UL << building || mode.Stored[running][paused] != 1UL << running)
+			{
+				failures.Add("game states: PlainMode must store Continue as Running from Paused and as Building otherwise, and Running as itself");
+			}
+			var effects = mode.Cases.TryGetValue(running, out var list) ? string.Join(" | ", list.Select(effect => $"{effect.Statement}: {string.Join("; ", effect.Reaches)}")) : "";
+			if (effects != "Launch(): calls `UnityEngine.Random` (`PlainMode.Launch`)")
+			{
+				failures.Add($"game states: expected PlainMode's Running case to run Launch() and reach UnityEngine.Random, got [{effects}]");
+			}
+			var receivers = string.Join(", ", table.Receivers.Select(receiver => $"{receiver.Handler} {GameStateTable.Set(table.States, receiver.States, all)}"));
+			if (receivers != "Watcher.OnStateChanged `Done`")
+			{
+				failures.Add($"game states: expected the receiver Watcher.OnStateChanged naming Done, got [{receivers}]");
+			}
+			var page = GameStateTable.Render(table);
+			foreach (var text in new[]
+					 {
+						 "- Requested states no mode ever stores (1): `Continue`.",
+						 "- Requests in game code whose state is not a constant (1): `LevelManager.Later` (`saved`).",
+						 "| 1 `Building` |  | P | P | P |  |  |",
+						 "| 3 `Paused` |  | P | P |  |  |  |",
+					 })
+			{
+				if (!page.Contains(text, StringComparison.Ordinal))
+				{
+					failures.Add($"game states: the page does not contain \"{text}\":\n{page}");
+				}
+			}
+
+			if (!GameStateTable.Write(root, problems))
+			{
+				failures.Add($"game states: cannot write the page: [{string.Join(", ", problems)}]");
+				return failures;
+			}
+			void Expect(string name, string? expectedProblem)
+			{
+				problems.Clear();
+				GameStateTable.Check(root, problems);
+				var ok = expectedProblem == null
+					? problems.Count == 0
+					: problems.Count == 1 && problems[0].Contains(expectedProblem, StringComparison.Ordinal) && problems[0].Contains(GameStateTable.Regenerate, StringComparison.Ordinal);
+				if (!ok)
+				{
+					failures.Add($"game states: {name}: expected {expectedProblem ?? "no problem"}, got [{string.Join(", ", problems)}]");
+				}
+			}
+			Expect("a current page", null);
+			File.WriteAllText(levelPath, "// A line that moves every request.\n" + level);
+			Expect("every request moved", null);
+			File.WriteAllText(levelPath, level.Replace("SetGameState(GameState.Running); // under a state condition", "SetGameState(GameState.Done);", StringComparison.Ordinal));
+			Expect("a request that asks for another state", "docs/architecture/game-states.md: stale (states Running, Paused, Continue, Done)");
+			File.Delete(Path.Combine(root, GameStateTable.DocPath));
+			Expect("no page", "docs/architecture/game-states.md: missing");
+		}
+		finally
+		{
+			Directory.Delete(root, recursive: true);
+		}
+		return failures;
+	}
+
 	// GameCode ports tools/format/first_party_files.py; both must say the same
 	// about the same globs, .editorconfig files and file headers.
 	private static List<string> GameCodeParity(string root)
@@ -5992,10 +6842,10 @@ internal static class SelfTest
 		var relative = Path.GetRelativePath(fixture, Path.Combine(fixture, file)).Replace('\\', '/');
 		foreach (var line in File.ReadLines(Path.Combine(fixture, PartTypeUses.ListPath)))
 		{
-			var separator = line.LastIndexOf('|');
-			if (!line.StartsWith('#') && separator > 0 && line[..separator] == relative)
+			var columns = line.Split('|');
+			if (!line.StartsWith('#') && columns.Length == 3 && columns[0] == relative)
 			{
-				return int.Parse(line[(separator + 1)..], System.Globalization.CultureInfo.InvariantCulture);
+				return int.Parse(columns[1], System.Globalization.CultureInfo.InvariantCulture);
 			}
 		}
 		throw new InvalidOperationException($"self-test fixture: {PartTypeUses.ListPath} has no row for {relative}");
@@ -6047,6 +6897,12 @@ internal static class SelfTest
 	private static void BuildFixture(string root, string fixture)
 	{
 		CopyDirectory(Path.Combine(root, "Assets/Scripts"), Path.Combine(fixture, "Assets/Scripts"));
+		// The test files with reads the wall clock check allows; the rest of
+		// Assets/Tests stays out of the fixture.
+		foreach (var path in WallClockTestChecks.Allowed.Select(a => a.Path).Where(p => !p.StartsWith("Assets/Scripts/", StringComparison.Ordinal)).Distinct())
+		{
+			CopyFile(Path.Combine(root, path), Path.Combine(fixture, path));
+		}
 		Directory.CreateDirectory(Path.Combine(fixture, ProbeFolder));
 		// GameCode reads the vendored-code sections.
 		CopyFile(Path.Combine(root, ".editorconfig"), Path.Combine(fixture, ".editorconfig"));

@@ -94,10 +94,10 @@ namespace RiseAndSwine.Parts
 					Debug.LogError($"{nameof(PartRegistry)}: {nameof(GameData)}.{nameof(GameData.m_parts)} has an entry without a part.");
 					continue;
 				}
-				ResourceId id = LegacyPartIds.ToId(part.m_partType);
+				ResourceId id = part.Id;
 				if (!id.IsValid)
 				{
-					Debug.LogError($"{nameof(PartRegistry)}: {prefab.name} has the part type {part.m_partType}, which has no resource ID.");
+					Debug.LogError($"{nameof(PartRegistry)}: {prefab.name} has no resource ID.");
 					continue;
 				}
 				if (parts.TryGet(id, out PartDefinition first))

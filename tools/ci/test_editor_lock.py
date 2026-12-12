@@ -223,6 +223,53 @@ class EditorLockTests(unittest.TestCase):
         self.assertLess(time.monotonic() - started, 20)
         self.assertFalse(os.path.exists(self.legacy))
 
+    def test_each_integration_worktree_has_its_own_lock(self):
+        # The merge train's slots: rise-and-swine-int and rise-and-swine-int2
+        # are held at the same time; two holders of one never overlap.
+        int2 = ("--worktree", os.path.join(self.root, "rise-and-swine-int2"))
+        first = self.start(*self.work("first", 1.0))
+        self.wait_for_journal("start first")
+        other = self.start(*self.work("other", 0.2), options=int2)
+        self.wait_for_journal("end other")
+        self.assertIsNone(first.poll(), "the second worktree's holder waited for the first worktree's lock")
+        same = self.start(*self.work("same", 0.2), options=int2)
+        self.assertEqual(first.wait(timeout=30), 0)
+        self.assertEqual(other.wait(timeout=30), 0)
+        self.assertEqual(same.wait(timeout=30), 0)
+        spans = self.spans()
+        self.assertLess(spans["other"]["end"], spans["first"]["end"])
+        self.assertTrue(os.path.exists(os.path.join(self.root, "rs-local-check-int2.flock")))
+        # The old lock directory belongs to the first worktree alone.
+        self.assertFalse(os.path.exists(self.legacy))
+
+    def test_any_other_folder_takes_the_first_worktrees_lock(self):
+        lock = os.path.realpath(self.env["RS_EDITOR_LOCK_FILE"])
+        for name in ("rise-and-swine-int", "rise-and-swine-integration", "agent-checkout", "rise-and-swine-int2x"):
+            self.assertEqual(self.lock_for(name), lock, name)
+        self.assertEqual(self.lock_for("rise-and-swine-int2"), os.path.join(os.path.dirname(lock), "rs-local-check-int2.flock"))
+        self.assertEqual(self.lock_for("rise-and-swine-int3/"), os.path.join(os.path.dirname(lock), "rs-local-check-int3.flock"))
+
+    def lock_for(self, name):
+        with mock.patch.dict(os.environ, {"RS_EDITOR_LOCK_FILE": self.env["RS_EDITOR_LOCK_FILE"]}):
+            return editor_lock.lock_path(os.path.join(self.root, name))
+
+    def test_a_nested_check_checks_the_lock_its_ancestor_holds(self):
+        int1 = os.path.join(self.root, "rise-and-swine-int")
+        int2 = os.path.join(self.root, "rise-and-swine-int2")
+        check = f'"{self.PYTHON}" -I "{LOCK}"'
+        script = (f'{check} --check && echo plain; {check} --worktree "{int2}" --check && echo int2; '
+                  f'{check} --worktree "{int1}" --check || echo "not int"; '
+                  f'RS_EDITOR_LOCK_WORKTREE="{int1}" {check} --check || echo "not int by the variable"; '
+                  'echo "$RS_EDITOR_LOCK_WORKTREE"')
+        process = self.start("bash", "-c", script, options=("--worktree", int2))
+        out, err = process.communicate(timeout=30)
+        self.assertEqual(out.splitlines(), ["plain", "int2", "not int", "not int by the variable", os.path.realpath(int2)], err)
+        # Under the first worktree's lock, the variable is not passed on.
+        process = self.start("bash", "-c", f'{check} --worktree "{int2}" --check || echo "not int2"; echo "[$RS_EDITOR_LOCK_WORKTREE]"',
+                             env={"RS_EDITOR_LOCK_WORKTREE": int1})
+        out, err = process.communicate(timeout=30)
+        self.assertEqual(out.splitlines(), ["not int2", "[]"], err)
+
     def test_two_holders_never_overlap(self):
         first = self.start(*self.work("first", 1.0))
         self.wait_for_journal("start first")

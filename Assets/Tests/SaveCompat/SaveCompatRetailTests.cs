@@ -181,7 +181,7 @@ public sealed class SaveCompatRetailTests
 		Assert.That(
 			SaveCompatFixture.ReadContraptionPartTypeNames(sourceDirectory, manifest.ContraptionLevel),
 			Is.EqualTo(new[] { "Pig", "WoodenFrame", "CartWheel", "Balloon", "Engine" }),
-			"The retail contraption's partType integers no longer map to the expected BasePart.PartType members.");
+			"The retail contraption's partType integers no longer map to the expected LegacyPartType members.");
 
 		// Retail Unity 2017 wrote the XmlSerializer namespace declarations as
 		// xsi then xsd; current Mono writes xsd then xsi. The declaration order

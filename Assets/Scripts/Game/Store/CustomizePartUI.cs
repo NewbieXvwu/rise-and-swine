@@ -26,6 +26,10 @@ namespace RiseAndSwine.Store
 				{
 					customPartWidget.closeButton = closeTransform.GetComponent<Button>();
 				}
+				else
+				{
+					Debug.LogError("CustomizePartUI: the part listing has no Close child", cachedPartListing);
+				}
 			}
 			// In the old part integer order, as the loop over the enum's values
 			// was. That loop also visited Unknown and MAX, for which the listing
@@ -81,9 +85,7 @@ namespace RiseAndSwine.Store
 			{
 				CustomizationManager.SetPartNew(customPart, false);
 			}
-			// CustomizationManager keys the last used skin by part type until
-			// I2-5d of the resource IDs note.
-			CustomizationManager.SetLastUsedPartIndex((BasePart.PartType)partTypeIndex, partIndex);
+			CustomizationManager.SetLastUsedPartIndex(partId, partIndex);
 			EventManager.Send(new PartCustomizationEvent(partId, partIndex));
 			if (onButtonPressed != null)
 			{
