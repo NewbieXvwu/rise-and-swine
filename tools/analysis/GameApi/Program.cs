@@ -73,9 +73,15 @@ internal static class Program
 			throw new InvalidDataException($"namecheck does not pass ({problems.Count} problems, first: {problems[0]}); fix that first");
 		var dataProblems = new List<string>();
 		var model = NameCheck.CodeModel.Load(root, dataProblems);
-		var objectData = new NameCheck.ObjectDataCheck(root, model, NameCheck.Config.Load(root, dataProblems), dataProblems);
-		objectData.Run();
-		var levelComponents = objectData.NamedComponents.Keys.Select(t => t.FullName).ToHashSet(StringComparer.Ordinal);
+		// What data names, from the same sources the checks use: the level
+		// components and values Rovio's data set are a frozen list now that
+		// baked levels are the only levels (namecheck's LevelSetMembers), and
+		// a baked level stores each value as a prefab override of the field.
+		var levelSet = NameCheck.LevelSetMembers.Load(root, model, dataProblems);
+		if (dataProblems.Count > 0)
+			throw new InvalidDataException($"namecheck's level data list does not load ({dataProblems.Count} problems, first: {dataProblems[0]}); fix that first");
+		var levelComponents = levelSet.NamedComponents.Select(t => t.FullName).ToHashSet(StringComparer.Ordinal);
+		var levelDataMembers = levelSet.Members.Select(m => (m.Declaring.FullName, m.Name)).ToHashSet();
 
 		var workspace = Workspace.Load(root, snapshot, "200000P");
 		var texts = workspace.AllSources.ToDictionary(f => f, f => File.ReadAllText(Path.Combine(root, f), Encoding.UTF8), StringComparer.Ordinal);
@@ -87,6 +93,7 @@ internal static class Program
 			Guards = new NameGuards { Lookups = lookups, AllowPublic = true, ReflectionSites = NameCheck.ReflectionSites.Read(root) },
 			Uses = ReflectionUses.Find(editor, allTypes, root),
 			LevelComponents = levelComponents,
+			LevelDataMembers = levelDataMembers,
 			Root = root,
 		};
 		var entries = Inventory.Collect(editor, facts, Declared(player, root));

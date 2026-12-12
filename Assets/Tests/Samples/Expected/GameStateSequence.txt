@@ -1,0 +1,10 @@
+# Every LevelManager.SetGameState request PlayModeSmokeTests.MainMenuToLevelCompleteAndSave
+# makes from the main menu to the press of the results screen's continue button, in order:
+# mode, source state, requested state, stored state (GameStateTransitionLog).
+# "tool" marks a request from tooling.
+BaseGameMode Undefined Preview Preview
+BaseGameMode Preview PreviewMoving PreviewMoving
+BaseGameMode PreviewMoving Building Building
+BaseGameMode Building Running Running
+BaseGameMode Running Completed Completed
+BaseGameMode Completed Undefined Undefined

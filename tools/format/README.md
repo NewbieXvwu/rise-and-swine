@@ -16,7 +16,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `SingletonSpelling/` | H3g-1: `Singleton<T>.Instance` → `T.Instance` (and `IsInstantiated()`) where the short form binds to the same member, so the IL is the same; lists every site it leaves and why. The rule is `tools/namecheck/SingletonSpelling.cs`, shared with the name checker. `--self-test` (CI runs it). See "Singleton spelling (H3g-1)". |
 | `RenameLocals/` | H2: renames local variables from a mapping file with the semantic model, refusing anything unsafe; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming locals (H2)". |
 | `SourceProof paths` | H4: compares what one method does on every path in two builds, for control-flow rewrites whose IL differs. Evidence for the reviewer, not a proof. See "Control-flow rewrites (H4)". |
-| `RenameMembers/` | H3/H4: renames properties, fields, methods and events from a mapping file across every assembly Unity compiles, by the symbol each identifier binds to, refusing anything unsafe and any name the data stores (through `tools/namecheck`); inserts `[FormerlySerializedAs]`/`[LevelDataName]` when asked; `list` writes a mapping to start from; `strip-formerly-serialized-as` deletes every `[FormerlySerializedAs]` once `NameCheck --former-names` finds no old key and lists the same attributes, one by one by file, line and name (H3c; `--skip-data-check` is a dry run that cannot be combined with `--write`); `move-nested-type` moves a nested type to the top level under a new name (I2-6). `--self-test` (CI runs it). See "Renaming members" and "A nested type moved to the top level". |
+| `RenameMembers/` | H3/H4: renames properties, fields, methods and events from a mapping file across every assembly Unity compiles, by the symbol each identifier binds to, refusing anything unsafe and any name the data stores (through `tools/namecheck`); inserts `[FormerlySerializedAs]` when asked (refuses the deleted `[LevelDataName]`); `list` writes a mapping to start from; `check-accessors` checks a mapping that turns methods and fields into properties (H5 step 4c, see "Methods and fields that become properties (H5)"); `strip-formerly-serialized-as` deletes every `[FormerlySerializedAs]` once `NameCheck --former-names` finds no old key and lists the same attributes, one by one by file, line and name (H3c; `--skip-data-check` is a dry run that cannot be combined with `--write`); `move-nested-type` moves a nested type to the top level under a new name (I2-6). `--self-test` (CI runs it). See "Renaming members", "A nested type moved to the top level" and "Methods and fields that become properties (H5)". |
 | `renames/` | The H2 local and H3/H4 member mapping files, one per slice, kept as the input of each rename commit. |
 | `NamespacePass/` | H3 step 3: moves every first-party file to its folder and namespace from `namespaces/layout.json`, adds the usings, aliases and qualifications that keep every name bound as before, and proves it (bindings in every configuration, a text proof per file); `audit` lists every site where a namespace or a move can reach data. `--self-test` (CI runs it). See "Folders and namespaces". |
 | `namespaces/` | The layout of the namespace pass: the folder and namespace of every first-party file. |
@@ -24,6 +24,9 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `assembly_split.py` | H4d step S, the assembly split, as one command: the two asmdefs, `link.xml`, every C# literal and Editor eval string that names `Assembly-CSharp`, every asset's `m_EditorClassIdentifier`, the hand-decided follow-ups, the blame entry, the IL proof's allowlist and every check that runs before Unity has compiled the split. See "The assembly split (H4d)". |
 | `snapshot_inputs.py` | Makes, finds and prunes compile-input snapshots, so the tools never need the integration worktree. See "Inputs". |
 | `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass; `--partial-split` for H3g and `--member-moves PLAN` for H5 3c; each revision's own C# files are compiled, one the snapshot does not list into the assembly Unity compiles it into, and `--added PATH=ASSEMBLY` asserts which, see "New files"; `--split FROM=TO,...` with `--base-inputs`, `--head-inputs` and `--strings` for the H4d assembly split, `--synthesize-split PLAN` for its dry run; `--drop-attribute TYPE` leaves one attribute type out of both builds, for H3c; with `--player-dag`, the macOS player is also built with each define set a build script adds, such as the replay player's `RS_PLAYER_REPLAY`, unless `--no-player-define-sets`). |
+| `MoveStatics/` | H3g-2: moves static members to other types of the same namespace from a plan in `moves/`, points every use at them, splits the reset method, follows reflection by name, deletes dead members, and rebuilds every compilation before writing anything. H3g-2's IL proof is pending a static-member rule in the `--member-moves` plan proof, which this tool does not write. `--self-test` (CI runs it). See "Moving static members (H3g-2)". |
+| `moves/` | The H3g move plans, one per slice, kept as the input of each move commit; `h3g-2-scene-objects.json` is the input of the H3g-2 move, whose IL proof follows. |
+| `dump_differences.py` | Lists every member (method, field, property, event, or the type itself) whose IL dump differs in a `compare_il.py` work folder, for a change that is meant to leave a few differences; the H3g-2 proof that uses it is pending the static-member rule in the plan proof. |
 | `il_accessor_proof.py` | Reads a `compare_il.py` run of an H3 hand commit and compares each changed method body after inlining trivial accessors and applying the hand renames (`renames/*-by-hand*.json`), so what is left is what the commit really changed. See "Renaming members". |
 | `SplitPartial/` | H3g: moves named member declarations of a type, verbatim, into a new `partial` file of the same type, refusing anything that would change the compiled type. `--self-test` (CI runs it). See "Splitting a class into partial files". |
 
@@ -539,10 +542,12 @@ mapping format, with `"new"` empty. Copy the ones worth renaming into
   `[Serializable]` type), and refused for any other: the tool puts
   `[FormerlySerializedAs("old")]` on its own line above the declaration and
   adds `using UnityEngine.Serialization;` if the file lacks it.
-  `"levelDataName": true` is required when level data names the member (see
-  the `[LevelDataName]` note), and refused when none does: the tool adds
-  `[LevelDataName("old")]` the same way. `list` sets both where they are
-  needed; leave them as `list` prints them.
+  `"levelDataName": true` asked for `[LevelDataName("old")]` while Rovio's
+  binary level data named members; the data and the attribute are gone since
+  I3 step (d), so `apply` now refuses it and `list` never sets it; the flag
+  stays readable because the mapping files in `renames/` are the inputs of
+  the proofs of earlier commits, which still accept it. `list` sets `formerlySerializedAs` where it is needed; leave it
+  as `list` prints it.
 - An entry with a `"note"` is one the tool will refuse whatever the new name
   (a Unity message such as `Update`, a member data looks up, a member another
   string names ...); drop it. The note is ignored when the mapping is read.
@@ -561,7 +566,17 @@ $RM apply --root . --mapping tools/format/renames/<slice>.json --write  # edit
 
 Every Editor response file of the snapshot is a project, and a reference to
 another response file's assembly becomes a reference to that project, so
-the semantic model is Unity's for every file. `apply` renames the
+the semantic model is Unity's for every file. The checks that read the code
+(serializers, reflection, strings, the replay's field names below) also run
+on each player configuration `compare_il.py --player-dag 200000P
+--player-define-sets` proves: `tools/format/player_projects.py` names them
+(macOS and iOS IL2CPP, and the macOS player with each define set a build
+script adds), and the projects a player compiles are parsed again with its
+defines, so a serializer call under `#if !UNITY_EDITOR` counts too.
+`--player-dag` names the snapshot's macOS player DAG (default `200000P`);
+without one the tool stops, and `--editor-only` skips the players and says
+so. The names themselves in code a configuration does not compile are the
+inactive-branch rule below. `apply` renames the
 declaration and every identifier and cref bound to the member, never
 comments, strings or other symbols with the same name, inserts the requested
 attribute lines, and drops a `new` modifier that hides nothing after the
@@ -588,9 +603,13 @@ and refuses, with the reason:
   the types derived from an object's static type, every type argument given
   for a type parameter it is given (a generic factory such as
   `For<Report>()`), their base classes and their members' types) or with a
-  serializer's attribute;
+  serializer's attribute. `JToken`, `JObject` and `JArray`'s `FromObject`
+  and `ToObject` serialize; a serializer used as a method group
+  (`Func<object, string> f = JsonConvert.SerializeObject;`) writes whatever
+  its delegate is given, so a parameter of type `object` or `Type` makes the
+  types unknown and refuses every member;
 - a name namecheck finds the data looking up on the member's type, a base type
-  or a derived type: level data (unless `levelDataName`), prefab, scene and
+  or a derived type: prefab, scene and
   asset YAML (unless `formerlySerializedAs` on a field: `MethodCaller` and
   `PullButton` targets and animation event receivers are methods and have no
   such attribute), animation curves and events (they bind by the current
@@ -611,14 +630,19 @@ and refuses, with the reason:
   rename, unless that call is listed in `RenameMembers/reflection-sites.txt`
   with where its names come from (data namecheck checks, or constants at the
   callers). A line lists one call: the member that makes it, as declared
-  (`ObjectDeserializer.SetProperty(object,string,object)`), the call with
-  its receiver and its first argument
-  (`component.GetType().GetField(propertyData.name)`), the reason; a new
+  (`UrpMigration.Set(SerializedObject,string,int)`), the call with its
+  receiver and its first argument (`serialized.FindProperty(name)`), the
+  reason; a new
   call in a listed member is not covered. `tools/check.py` (namecheck) fails
   when a call in `Assets` is not listed or a line no longer matches one, so
   the PR that adds such a call has to list it or use a literal or `nameof`.
   `$RM sites --root .` prints every call the compiler shows and whether it
-  is listed. Adding a line is a reviewed decision: never add one to get a
+  is listed. Besides calls, `TypeInfo`'s `DeclaredFields`,
+  `DeclaredProperties`, `DeclaredMethods`, `DeclaredMembers`,
+  `DeclaredEvents` and `DeclaredNestedTypes` list members (a line names
+  them as `type.GetTypeInfo().DeclaredFields`), and so do
+  `TypeDescriptor.GetProperties` and `GetEvents` (public instance members of
+  the type or object they are given). Adding a line is a reviewed decision: never add one to get a
   rename through;
 - a new name a member of the type, its base types or any derived type
   already has, or that a local, parameter or member would collide with where
@@ -639,6 +663,11 @@ and refuses, with the reason:
   symbol than before other than the renamed member under its new name.
 
 Fix the mapping (another name, or drop the entry) and run it again.
+
+A field or auto-property the replay lists by name (a `[field-names]` line of
+`reflection-sites.txt`; for a property, its compiler-generated backing field)
+is renamed, and `apply` lists the replay keys that change when nothing is
+refused; see "Methods and fields that become properties (H5)" below.
 
 ### 3. Commit, prove, record
 
@@ -666,8 +695,9 @@ compiler-generated names that start with the method's name (lambdas, local
 functions, iterator and async state machines: `<Old>b__3_0`, `<Old>d__3`),
 which it renames only where the head has the new name and not the old one.
 The head is dumped as it is, except that each requested
-`[FormerlySerializedAs("old")]` or `[LevelDataName("old")]` on the renamed
-member is left out, and must be there. The IL must then be identical in every
+`[FormerlySerializedAs("old")]` (or, for a mapping from before I3 step (d),
+`[LevelDataName("old")]`) on the renamed member is left out, and must be
+there. The IL must then be identical in every
 assembly: a use the rename missed, another name, a missing or extra
 attribute or any other change is a difference. Each side's assemblies are
 compiled against that side's own builds of the assemblies they reference, so
@@ -692,12 +722,294 @@ field that became an event leaves its `+=`/`-=` sites, which the PR explains.
 
 - The mapping is the only hand-written input; every new name reads well
   where it is used and follows the naming rules above.
-- Every `formerlySerializedAs` and `levelDataName` is one the tool asked for.
+- Every `formerlySerializedAs` is one the tool asked for.
   The old names stay in the assets and levels until Unity reserializes them;
   the attributes are what reads them, so they are never dropped in this PR.
 - The output commit is exactly what `apply --write` produces from the mapping
   (rerun it on the parent and compare), and the PR body shows `apply` with no
   refusals, the token proof and the IL comparison.
+
+## Methods and fields that become properties (H5)
+
+H5 step 4d gives the game's API its C# shape (`docs/plans/phase-h5.md`;
+`.agents/notes/proposed/architecture/2026-12-11-game-api-shaping.md`): a
+query method becomes a property (`IsBroken()` -> `IsBroken`, `GetCount()`
+and `SetCount(v)` -> `Count`), a public field of a MonoBehaviour or
+ScriptableObject becomes a `[SerializeField] private` field behind a
+property, and a public field used only in its own type becomes
+`[SerializeField] private` with no property. None of these is a rename: the
+declaration and the uses change shape, so the token proof does not accept
+them. `check-accessors` checks a mapping on the sources before the change,
+`apply` writes the change, and the IL comparison proves it.
+
+### 1. The mapping
+
+The member rename format, with `"becomes"`:
+
+```json
+[
+  { "assembly": "Assembly-CSharp", "member": "M:RiseAndSwine.Construction.Contraption.IsBroken", "new": "IsBroken", "becomes": "getter" },
+  { "assembly": "Assembly-CSharp", "member": "M:Ns.Type.GetCount", "new": "Count", "becomes": "getter" },
+  { "assembly": "Assembly-CSharp", "member": "M:Ns.Type.SetCount(System.Int32)", "new": "Count", "becomes": "setter" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.BasePart.m_powerConsumption", "new": "PowerConsumption", "becomes": "property" },
+  { "assembly": "Assembly-CSharp", "member": "F:Ns.Type.speed", "new": "Speed", "becomes": "property", "field": "m_speed", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:Ns.Type.Height", "new": "Height", "becomes": "property", "field": "m_height", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:Ns.Type.offset", "new": "m_offset", "becomes": "private", "formerlySerializedAs": true }
+]
+```
+
+- `"getter"`: a method with no parameters that returns a value becomes the
+  get accessor of the property `new` (which may be the method's own name).
+- `"setter"`: a void method with one parameter, by value, becomes its set
+  accessor; the same type must map a getter to the same property.
+- `"property"`: the field stays as the private backing field of a new
+  property `new` whose accessors only read and write it. `"field"` also
+  renames the field, with `formerlySerializedAs` exactly as for a field
+  rename; without it the field keeps its name, which is what Unity's YAML
+  stores. When `"field"` renames it, the property
+  may take the field's old name (a PascalCase field: `Height` becomes
+  `m_height` and the property `Height`).
+- `"private"` (`--allow-access`): the field becomes private (with
+  `[SerializeField]` where Unity serialized it) and gets no property; `new`
+  is its name afterwards, its old name or a new one with
+  `formerlySerializedAs`. Every use must already be in its
+  type, so no use changes.
+
+A mapping holds either renames or such entries, never both: they are
+different commits with different proofs, and the mapping reader refuses a
+mixed one.
+
+### 2. Check and apply
+
+```sh
+$RM check-accessors --root . --allow-public [--allow-access] --mapping tools/format/renames/<slice>.json
+$RM apply --root . --allow-public [--allow-access] --mapping tools/format/renames/<slice>.json --write
+```
+
+Both read the player configurations too, as `apply` for renames does.
+
+On the sources before the change, `check-accessors` refuses, with the
+reason:
+
+- a method that is not ordinary, is generic, extern, partial, an extension
+  method or an explicit interface implementation; a getter with parameters,
+  without a value or returning by reference; a setter without exactly one
+  parameter by value and without a default, or returning a value; a setter
+  whose getter has another type, another `static`, `virtual`, `abstract`,
+  `override` or `sealed`, or is less accessible;
+- a method that overrides, is overridden by, implements or is implemented by
+  a method outside the game's sources, or one not mapped to the same kind of
+  accessor of the same property (a virtual getter and all its overrides
+  change together);
+- a property or accessor name (`X`, `get_X`, `set_X`, and the field's new
+  name) already used on the type, its base types or derived types (other
+  than by the field the entry renames, under its own name), or by a member
+  of an interface one of them implements (the new member could become that
+  member's implicit implementation on a type that implements it again);
+- a method used other than by a call (a method group, a delegate, `nameof`,
+  an expression tree), a setter call that is not a statement (or the body of
+  a lambda or `=>` member), or one made through `?.` (C# 9 has no `?.`
+  assignment), and a getter call whose value is thrown away (a statement,
+  or the body of a lambda or member that returns nothing: a property read
+  cannot stand alone);
+- a constant, volatile, fixed-size or struct field, or a field that code
+  outside its type passes by `ref`/`out`/`in` (also to an `in` parameter
+  without the keyword), takes the address of, or, when its type may be a
+  struct (a struct, or a type parameter not constrained to a class), uses
+  for more than reading it or one of its fields: a method call, a write, an
+  indexer, `?.`, `foreach`, `using`, `fixed` or `await` acts on the field in
+  place and on a copy through a property;
+- for `"private"`: a field used outside its type (and the types nested in
+  it), one that is private already, or an entry without `--allow-access`;
+- what NameGuards refuses: a method as a rename to the property's name would
+  be (data or a string that names it, a Unity message, reflection that can
+  reach its type, the batch's scope), and a method of a type a serializer can
+  write (XmlSerializer, Newtonsoft and System.Text.Json write public
+  properties, so the new property would be written) or named for a
+  serializer's convention (`ShouldSerializeX`, `XSpecified`); a field when a
+  serializer that writes public members reaches its type, a string names it
+  (reflection with `BindingFlags.Public` would stop finding it), and its new
+  name as a field rename would be; for
+  both, data or a constant string that names `X`, `get_X` or
+  `set_X`. A
+  serializer given a `Type` that is not `typeof(X)`, or a value typed
+  `object` (other than what an `XmlSerializer` made for a type is given),
+  may write any type: it refuses every entry;
+- reflection that lists members filtered by visibility (`BindingFlags.Public`
+  without `NonPublic` or the reverse, no flags, or flags that are not a
+  constant) and can reach the type, even at a line of
+  `reflection-sites.txt`: one that lists fields, for a public field that
+  becomes private; one that lists properties, for a type that gains a
+  property it can see. The replay's event dump (`SimAttempt.EventData`,
+  `GetFields(Instance | Public)` of every event) is such a call: its
+  `object` parameter is followed to its callers, which pass events, so a
+  public field of an event type stays public. A listed call whose reason
+  starts with `[shape-neutral]` says why it cannot see the difference and is
+  exempt (`SimWorld.EngineProperties` stops at the first game type);
+- any of the names in an inactive `#if` branch, or in a member access on a
+  `dynamic` value (bound by name at run time);
+- a getter's or setter's body with text in an inactive `#if` branch: the
+  compiler never checks that text, so the setter's parameter rename and the
+  caller-info checks cannot see it, and a player where the branch is active
+  could fail to compile or bind another name. Rewrite the accessor by hand
+  with that branch active.
+
+A field the replay lists by name is renamed, not refused. A line of
+`reflection-sites.txt` whose reason starts with `[field-names]` writes the
+names of the fields it lists: the replay's `describe` and `get` output
+(`SimIds.Fields`, for every instance field of the level's objects), the path
+segments `get` finds a field by (`SimWorld.Member`), and the event log, keyed
+by every public field of every event (`SimAttempt.EventData`). Those names are
+diagnostic output that follows the current field names, like a debugger's.
+They are not stored data: replay baselines hold hashes, and an accepted guide
+sees neither `get`, `describe` nor an EventManager event's data
+(`guide_api.py`). A script that asks `get` for an old name gets the replay's
+error naming the type and the field (`rs_sim.py selftest` exits 1). So that
+the change says so, `check-accessors` and `apply` (for renames too) end with
+"replay keys that change": one line for every accepted entry that renames a
+field such a line can list, with the site, in the Editor's compilations or a
+player's. An auto-property entry counts: the site lists its compiler-generated
+backing field, and `SimIds.FieldName` writes that field as the property's
+name, so renaming the property renames the key too; a property with a body has
+no backing field and changes no key. The list is printed only when nothing is
+refused, since a refused change writes no key. A call whose types cannot be
+told lists the fields of every type of its own assembly and the assemblies it
+references, so this covers every instance field of Assembly-CSharp and the
+assemblies it uses (Messages, Modding, the third-party ones); static fields
+and constants are not listed.
+Put the list in the PR body. The decision and the alternatives it replaced
+(the oldest `[FormerlySerializedAs]` name as a stable key, and refusing the
+rename) are in the game API note (`2026-12-11-game-api-shaping.md`, "回放字段名的取舍").
+
+`check-accessors` also says which fields need `[SerializeField]` (Unity
+serializes no delegate, so an `Action` field needs none, and a public field
+that has `[SerializeField]` already keeps the one it has) and which
+properties need a setter because code outside the type writes the field.
+When it refuses nothing, it also makes the change `apply` would make and
+runs namecheck on the result, so a mapping it passes passes `apply`. `apply`
+runs the same checks and, when nothing is refused, writes the change; with
+`--write` it writes the files, after namecheck passes on the result as for
+renames:
+
+- a getter: `public bool IsBroken() => e;` becomes `public bool IsBroken => e;`,
+  `{ return e; }` becomes `=> e` (namecheck's `block-getter` rule; Unity
+  compiles with `/optimize+`, where both are the same IL), a longer body
+  becomes `get { ... }` one level deeper, an abstract or interface method
+  `{ get; }`; its calls `x.IsBroken()` become `x.IsBroken`; overrides change
+  with it;
+- a setter goes into the getter's property as `set` (`set => e;` for one
+  expression), its parameter renamed to `value`, its comments above it, with
+  its own accessibility when that is narrower; `x.SetCount(v);` becomes
+  `x.Count = v;`, and `x.SetCount(x.GetCount() + 1)` becomes
+  `x.Count = x.Count + 1`, not `x.Count += 1` (`dup` instead of a second
+  load is a difference);
+- a `"property"` field becomes `[SerializeField] private` (only where Unity
+  serialized it; `[FormerlySerializedAs]` first when it is renamed), followed
+  on the next line by `public T Name => field;`, or
+  `{ get => field; set => field = value; }` when code outside the type writes
+  it, with the field's old accessibility; uses outside the type switch to
+  the property, uses inside it to the field's new name;
+- a `"private"` field changes the same way, with no property.
+
+`apply` refuses, to be written by hand: a method with attributes, a setter
+with a documentation comment above it, a getter and setter indented
+differently, a body with a brace that does not start its line or a string
+that spans lines, comments where text is removed, a declaration of more than
+one field, a bare call whose new name would mean a local or another member
+there (a method mapped to the same property is not another member), a setter body that already names `value` or spells its parameter
+(`nameof(v)`, `new { v }`, `(v, 1)`, an argument `[CallerArgumentExpression]`
+captures: the spelling would become `value`), a getter or setter whose body
+has text in an inactive `#if` branch (the compiler never checks it, so the
+parameter rename and the caller-info checks cannot see it: write it by hand
+with that branch active), a getter or setter whose body leaves a
+`[CallerMemberName]`, `[CallerFilePath]` or `[CallerLineNumber]` argument to
+the compiler, a changed file with any call that leaves a
+`[CallerLineNumber]` argument to it (lines move), and a result with a new
+error or warning, or in which an identifier with one of the entries' names
+(old, new, field, `get_X`, `set_X`) outside the rewritten text binds to
+something else than before, or, for a mapped member, to something else than
+what it became (a new property found before an outer type's member of the
+same name, for example). The identifiers inside the rewritten text are the
+change itself; a setter's moved body is left to the IL proof.
+
+### 3. Prove
+
+```sh
+python3 -I tools/format/compare_il.py --player-dag 200000P \
+    --member-renames tools/format/renames/<slice>.json \
+    --base <parent> --head <change> --work /tmp/format-il       # must end "0 different."
+```
+
+`SourceProof il --member-renames` (`IlAccessors`) changes both builds in
+memory so that only what the entries describe may differ:
+
+- a getter or setter: in the base, the method is renamed to `get_X`/`set_X`,
+  marked `specialname` with its accessor semantics, a setter's parameter
+  named `value`, and a property `X` of the getter's type is added with the
+  accessors; lambdas and state machines named after the method are renamed
+  with it. The head must then have exactly that: the same bodies and
+  attributes, and every call the same instruction to the accessor;
+- a field's property: in the head, the property must be trivial (no
+  parameters, attributes or `virtual`, the getter exactly `ldarg.0; ldfld F;
+  ret` or `ldsfld F; ret`, the setter exactly `ldarg.0; ldarg.1; stfld F; ret`
+  or `ldarg.0; stsfld F; ret`, F private and of the property's type, the
+  getter as accessible as the field was, the setter that or private), or the
+  proof fails. Each `call`/`callvirt` of such an accessor, in every
+  assembly, is then read as the `ldfld`/`stfld` it performs (the same size,
+  stack effect and NullReferenceException: `callvirt` checks the receiver
+  in the caller's frame, as `ldfld` does; only a `call` on null, which C#
+  never emits for a receiver that can be null, would throw one frame deeper),
+  and the property and accessors are left out of the head's dump;
+  `ldflda F; ldfld G` (reading a field of a struct field) is read as
+  `ldfld F; ldfld G` on both sides;
+- a field's property or `"private"`: the base field becomes private (a
+  struct's field only with `"private"`), and the head must give it
+  `[SerializeField]` exactly when Unity serialized it
+  (public, an instance field neither readonly nor `[NonSerialized]`, not a
+  delegate, in a UnityEngine.Object or `[Serializable]` type), and the
+  `[FormerlySerializedAs]` a renamed field asks for (a mapping from before I3
+  step (d) may still ask for `[LevelDataName]`, which the proof accepts);
+- a property adds members to its type, which renumbers the compiler's
+  generated names after it: the proof pairs the generated names of the types
+  that gain a property as `--generated-names` does (only those: everywhere
+  else they must match as they are), and compares a changed type's methods
+  and properties in the head's order when the members that are not mapped
+  accessors keep their order.
+
+Everything else must be identical in every assembly and configuration. A
+constant, a struct's field or a field whose address is used outside its type
+(a struct method called on it, `ref`) cannot be proven and stays a field.
+Every mapped member must be in the Editor's build of its assembly
+(`compare_il.py` also stops on a mapping that names an assembly it does not
+build); a player's build may lack one, which is then compiled only for the
+Editor (`SourceProof il --player`, which `compare_il.py` passes for the
+player configurations).
+`SourceProof self-test` and `RenameMembers --self-test` have the accepted and
+refused cases. A trial on `eaa18f41` (`Contraption.IsBroken()`,
+`Balloon.m_popped` and `BasePart.m_powerConsumption` turned into properties
+by hand, 3 entries, `check-accessors` with no refusal) compared 36 assemblies
+in the Editor, macOS IL2CPP and iOS IL2CPP configurations with 0 different;
+without the `Balloon.m_popped` entry it fails at `SimWorld`'s
+`callvirt get_Popped()`. On `da98154f`, `apply --write` of 42 entries (the
+`BasePart.IsEnabled()`/`SetEnabled` chain with its 15 overrides, 6 other
+getters, 6 `"property"` and 6 `"private"` fields keeping their names) changed
+44 files, and the comparison with `--player-define-sets` found 44 assemblies
+in 5 configurations, 0 different.
+
+### What the reviewer checks
+
+- `check-accessors` passed on the parent with the same mapping, and the PR
+  body shows it, `apply`'s summary and the IL comparison.
+- The change does nothing the mapping does not say: no new logic in an
+  accessor, no reordering of calls, no other member touched. A change
+  `apply` refused and someone wrote by hand gets the closest look.
+- Every `[SerializeField]` is one `check-accessors` asked for, every
+  `[shape-neutral]` line in `reflection-sites.txt` says why its call cannot
+  see a field made private or a property added, every call whose field
+  names are written out (or looked up by them) is a `[field-names]` line,
+  the "replay keys that change" of `check-accessors` and `apply` are in the
+  PR body, and `game-api.txt`
+  (namecheck check 33, once it exists) shows the members that changed shape.
 
 ## Control-flow rewrites (H4)
 
@@ -891,11 +1203,9 @@ It finds or makes the compile-input snapshot, builds the tools, runs
 `apply --write --commit-moves` with the IL2CPP configurations, and commits
 the rewrite together with the regenerated style baseline, the moved paths in
 the repository's tool inputs (every tracked text file except `docs/`,
-`.agents/`, `*.md` and `tools/format/`; `level-bake-inputs.txt` re-sorted as
-`LevelBaker` writes it), the C# that `local-unity-check.sh` sends to the
+`.agents/`, `*.md` and `tools/format/`), the C# that `local-unity-check.sh` sends to the
 Editor (`EVAL_SITES`), and the type names Unity keeps in assets: each moved
-MonoBehaviour's `m_EditorClassIdentifier` (which a re-save, such as a level
-rebake, rewrites) and the `typeName` of MethodCaller and EventSender
+MonoBehaviour's `m_EditorClassIdentifier` (which a re-save rewrites) and the `typeName` of MethodCaller and EventSender
 parameters, found with `tools/analysis/unity_yaml.py`; then it adds the
 rewrite to `.git-blame-ignore-revs`.
 It then checks, with the map's file moves applied to the old baseline, that
@@ -1143,31 +1453,143 @@ without the several-files flag and that flag on a type in one file, a nested
 type moved to a part file, and a part file that sorts before
 another type's file and moves the split type's definition ahead of it.
 
-### Member moves
+## Moving static members (H3g-2)
 
-`--member-moves MAPPING` proves that members moved to another type of the same
-assembly, and maybe got new names, kept their bodies (H3g-2 moves the
-`WPFMonoBehaviour` accessors to `SceneObjects`; the X slices move private
-state into new classes). The mapping is a JSON array of documentation IDs:
+`compare_il.py --member-moves PLAN` accepts a JSON plan with one source
+(`owner`) and one or more targets in the same assembly. For a new static
+class give its new file. Omit `file` for an existing class such as `GameData`.
 
 ```json
-[ { "assembly": "Assembly-CSharp", "old": "P:WPFMonoBehaviour.levelManager", "new": "P:RiseAndSwine.Core.SceneObjects.LevelManager" },
-  { "assembly": "Assembly-CSharp", "old": "F:WPFMonoBehaviour.s_levelManager", "new": "F:RiseAndSwine.Core.SceneObjects.s_levelManager" } ]
+{ "assembly": "Assembly-CSharp", "owner": "RiseAndSwine.Core.WPFMonoBehaviour",
+  "helpers": [
+    { "type": "RiseAndSwine.Core.SceneObjects", "file": "Assets/Scripts/Game/Core/SceneObjects.cs",
+      "statics": [
+        { "kind": "field", "old": "s_levelManager", "new": "s_levelManager", "access": "private" },
+        { "kind": "property", "old": "levelManager", "new": "LevelManager" },
+        { "kind": "method", "old": "ScreenToZ0", "new": "ScreenToZ0" }
+      ] }
+  ] }
 ```
 
-`IlMoves` moves each member in the base in memory (a property or event with
-its accessors and backing field), points every reference from any assembly at
-the new type and name, makes a type the base lacks and prints the head's
-declaration of it for the reviewer (its flags, base type and attributes are
-not compared), puts moved fields in the head's order while the others keep
-theirs, and compares as `--partial-split` does. It refuses a member of a
-generic type, an indexer, a method with compiler-generated code (lambdas,
-local functions, iterators), a new member the base already has and an old one
-the head still has; a body that changed, a use the move missed or a member
-that moved outside the mapping is a difference. A static member moved from or
-to a type with a static constructor (explicit, or static field initializers)
-is refused too: using the member could run that type's initializer before
-the move and another one, or none, after it.
+`old` and `new` are simple names. Use top-level non-generic classes and
+unambiguous methods. A property moves both accessors. List cache and backing
+fields separately. Optional `access` sets private, internal or public access
+(both accessors for a property). Otherwise the original flags must match.
+Both revisions must compile. The proof checks private uses after moving all
+members and refuses explicit non-public access for external references.
+It rejects constants, virtual, abstract, synchronized and interface methods,
+and methods that use compiler-generated closures, iterators or local functions.
+Keep these plans separate from owned helpers and `ownerFields`.
+
+`IlMoves` rehomes definitions in the base and redirects client operands,
+including the element method of each generic call. It compares the full IL
+dumps, including moved bodies and type attributes. A new target must be a
+static class with no extra attributes. Targets may appear in any plan order.
+Deleting a method or splitting a reset body requires separate work.
+
+The proof refuses any string naming an old member or accessor in either
+revision of any compared assembly. This includes qualified names, backtick
+arities, `ldstr` (including `nameof`), attribute arguments and parameter
+defaults. A string alone cannot identify the type used for reflection, and
+exception parameter names can be read back. First change the source in a
+separate commit or PR. Replace reflection with direct access, use `nameof`
+on an unmoved symbol with a different name, or rename a colliding parameter.
+
+A moved method or accessor must not call `MethodBase.GetCurrentMethod`.
+The proof also refuses calls to `Type.GetMethods`, `GetFields`, `GetProperties`
+or `GetMembers` in a body that loads the owner or target type token.
+Review computed names, resource contents and indirect reflection separately.
+
+Both types must have `beforefieldinit` throughout. An explicit static
+constructor can run on a method call, so moving the call can change timing.
+The destination must start without a `.cctor` and the source must end without
+one. A source `.cctor` may move intact to one target only when every non-const
+static field moves together and the target has no prior non-const static
+fields. This preserves which field accesses require initialization. Only
+literal loads (numeric, string or null, including integer literals widened
+with `conv.i8` or `conv.u8`) stored directly to moved fields,
+then a return, are accepted. Calls and other work could expose timing.
+In two .NET console programs, reading `Old.a` on `Old : Base` and reading
+the relocated `Scene.a` both printed only `1`. Neither read ran the explicit
+static constructor on `Base`, so the proof checks the field's declaring type.
+The target must reproduce every instruction in order.
+
+## Moving static members (H3g-2)
+
+`MoveStatics` moves static members from one type to others of the same
+namespace and assembly, from a plan such as `moves/h3g-2-scene-objects.json`:
+
+```sh
+dotnet build tools/format/MoveStatics/MoveStatics.csproj -c Release
+python3 -I tools/format/first_party_files.py > /tmp/first-party.txt
+dotnet tools/format/MoveStatics/bin/Release/net8.0/MoveStatics.dll --root . \
+    --plan tools/format/moves/h3g-2-scene-objects.json --files-from /tmp/first-party.txt \
+    [--write]
+```
+
+The plan's `moves` are documentation IDs, old and new, with an optional
+`access` (replacing the declaration's modifier, or added where it has none) and `locals` (renames of the moved member's locals, which are not in
+the IL); `newTypes` are the static classes to create (file, summary, usings);
+`delete` lists members with no use left. The tool:
+
+- moves each declaration with its comments and attributes into the new type
+  (a new file with a `.meta` of its own, or before the closing brace of an
+  existing type), renamed and with its new accessibility; inside it, a static
+  member of the old type's base classes it called by simple name is
+  qualified (`UnityEngine.Object.FindObjectsByType`), and uses of the other
+  moved members are written by simple name;
+- writes every other use as `NewType.NewName`, by the symbol it binds to;
+  `nameof` of a moved member is refused, since its text would change;
+- moves each statement of the old type's `[RuntimeInitializeOnLoadMethod]`
+  methods that assigns a moved field into the new type's reset method (made
+  from the old one, with its comment and attribute), and deletes an old reset
+  left empty;
+- rewrites `typeof(Old).GetField("old", ...)` to the new type and name, and
+  the `"Old.old"` label beside it, and lists every other string that names a
+  moved member;
+- refuses an instance member, a field declared with others, a new type in
+  another namespace (the simple name would not be in scope at every use), a
+  member that does not exist, the deletion of a member still in use in any
+  assembly, a move from or to a type with a static constructor or static
+  initializers and a moved field with an initializer (a use of the member
+  would run another type initializer, or none), and a reset method split
+  across several types when one of its statements reads anything (Unity runs
+  the new reset methods in no fixed order);
+- builds every assembly in reference order, each against the sources of the
+  ones it uses, so a use from another assembly is found and rewritten like
+  any other (a qualified one keeps its namespace);
+- before writing, builds every assembly again from the edited sources: no
+  errors, no old or deleted member left, each new member exactly as many uses
+  as the old one had (less the ones inside deleted members), and no use of a
+  deleted member anywhere. The self-test runs this path, and edits that break
+  each of these rules.
+
+Two limits: only the Editor's define set is compiled, so a use in a branch
+only a player compiles is neither rewritten nor counted (`compile-check.py`
+finds it); and reflection is followed only as `typeof(Old).GetField`,
+`GetProperty` or `GetMethod` with a string literal and a literal
+`"Old.name"` label in the call around it, not `Type.GetType("Old")`, member
+lists, string constants or interpolations, nor in `tools/`. The strings the
+tool lists are where a manual sweep starts.
+
+H3g-2's IL proof is pending a static-member rule in the `--member-moves`
+plan proof, which today moves members of one type into helper types the
+owner holds in a field and refuses static fields and accessors.
+`MoveStatics` does not write a proof mapping. Once the plan proof has the
+rule, the move is proved with
+`compare_il.py --player-dag 200000P --member-moves <plan>` and
+`dump_differences.py` lists what differs:
+
+```sh
+python3 -I tools/format/dump_differences.py /tmp/move-il
+```
+
+`compare_il.py` stops at the first difference of each assembly; the list
+names every differing member in every configuration, comparing each member's
+lines whole (a field, property or event by its own name). Only the differences
+the tool printed as `expected IL difference` may appear: the reset method
+that lost the statements of the fields that went elsewhere, a new reset
+method, a deleted member, and a method whose reflection by name was rewritten.
 
 ## New files
 
@@ -1337,7 +1759,12 @@ The plan says what moved; it is the only hand-written input:
   a reviewer checked, each as `{ "method": "Ns.Type::Method", "string": "m_name" }`
   (for example a test support that finds a field by name and whose head
   hunk is reviewed apart from the proof). Each must still be in that
-  method; the summary lists them.
+  method. A build checks an entry only where its declaring type is in the
+  base or the head: an Editor-only type is in neither player build, so the
+  entry does not apply there. Where the type is present, a lookup whose
+  method is in neither build is refused. `compare_il.py` refuses one whose
+  type is in no compared build at all, once at the end, so a stale lookup
+  cannot hide by never applying. The summary lists the lookups it found.
 - `ownerFields` (optional, at the top): owner fields that stay but that a
   moved method now reads through the appended owner (`"this"`), each as
   `{ "name": "m_parts", "access": "internal" }`, the access the head gives

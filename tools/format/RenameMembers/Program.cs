@@ -12,8 +12,9 @@ namespace RenameMembers;
 // with the semantic model of the exact Unity compilations (see MemberRenamer
 // for what it refuses).
 //
-//   RenameMembers list  --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] FILE...
-//   RenameMembers apply --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] --mapping JSON [--write]
+//   RenameMembers list  --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--player-dag DAG | --editor-only] [--allow-public] FILE...
+//   RenameMembers apply --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--player-dag DAG | --editor-only] [--allow-public] [--allow-access] --mapping JSON [--write]
+//   RenameMembers check-accessors --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--player-dag DAG | --editor-only] [--allow-public] [--allow-access] --mapping JSON
 //   RenameMembers sites --root REPO [--inputs SNAPSHOT | --unity-project DIR]
 //   RenameMembers strip-formerly-serialized-as --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--write | --skip-data-check]
 //   RenameMembers move-nested-type --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--unlisted PATH=ASSEMBLY ...] --type NS.OUTER+INNER --new NAME [--write]
@@ -21,8 +22,7 @@ namespace RenameMembers;
 //
 // `list` prints the members declared in the given files that a batch may
 // rename, as a JSON array in the mapping format with "new" empty, with
-// "formerlySerializedAs" and "levelDataName" set where Unity or level data
-// needs them, and a "note" (which the mapping reader ignores) on each member
+// "formerlySerializedAs" set where Unity needs it, and a "note" (which the mapping reader ignores) on each member
 // the tool would refuse whatever its new name. `apply` checks every rename in
 // the mapping and, with --write and only if none is refused, edits the files.
 // Before anything else both run tools/namecheck, which must pass, to learn
@@ -30,8 +30,9 @@ namespace RenameMembers;
 // renamed sources and refuses anything it reports that it did not before.
 // Without --allow-public, only private and internal members are renamed.
 // `sites` prints every call that finds members by a name that is not a
-// constant (ReflectionUses), the types it searches, and whether
-// reflection-sites.txt lists it. The compiler inputs come from a
+// constant or lists them (ReflectionUses), the types it searches, what it
+// returns (the kinds of member, and the visibility its BindingFlags search),
+// and whether reflection-sites.txt lists it. The compiler inputs come from a
 // compile-input snapshot (tools/format/snapshot_inputs.py): --inputs, or by
 // default the one for the checkout in the current directory. Every Editor
 // response file becomes a project; a reference to another response file's
@@ -40,6 +41,24 @@ namespace RenameMembers;
 // `strip-formerly-serialized-as` is the last step of H3c: it deletes every
 // [FormerlySerializedAs] (AttributeStripper), and refuses while NameCheck
 // --former-names still finds an old key in Unity's data.
+// `check-accessors` checks a mapping whose entries turn methods and fields
+// into properties, or make fields private (MemberRename.Becomes, H5 step 4c;
+// AccessorChecks), on the sources before the change; `apply` makes that
+// change (AccessorRewriter) when check-accessors refuses nothing, and runs
+// namecheck on the result as for renames. "private" entries need
+// --allow-access. check-accessors also runs that change and namecheck on
+// its result, as `apply` does, when it refuses nothing. Both, and `apply`
+// for renames, list the replay keys an accepted field or auto-property
+// rename changes ("replay keys that change"; NameGuards.FieldNamesOut), but
+// only when nothing is refused and so nothing would be written.
+// The guards that read the code (NameGuards: serializers, reflection,
+// strings) also run on every player configuration compare_il.py proves
+// (tools/format/player_projects.py: macOS and iOS IL2CPP and the macOS
+// player with each define set a build script adds), compiled from the
+// Editor's response files with the player's defines, so code under
+// `#if !UNITY_EDITOR` is seen too. --player-dag names the snapshot's macOS
+// player DAG (default 200000P); --editor-only skips the players and says
+// so.
 // `move-nested-type` moves a nested type to the top level of its namespace
 // under a new name and rewrites every use (NestedTypeMover). --unlisted adds a
 // C# file the snapshot's response file of ASSEMBLY does not compile yet, such
@@ -63,12 +82,14 @@ internal static class Program
 	{
 		if (args.Length == 1 && args[0] == "--self-test")
 			return SelfTest.Run();
-		if (args.Length == 0 || args[0] is not ("apply" or "list" or "sites" or "strip-formerly-serialized-as" or "move-nested-type"))
+		if (args.Length == 0 || args[0] is not ("apply" or "check-accessors" or "list" or "sites" or "strip-formerly-serialized-as" or "move-nested-type"))
 			return Usage();
-		string? root = null, unityProject = null, mapping = null, inputs = null, type = null, newName = null;
+		string? root = null, unityProject = null, mapping = null, inputs = null, playerDag = "200000P", type = null, newName = null;
+		var editorOnly = false;
 		var unlisted = new List<(string Path, string Assembly)>();
 		var write = false;
 		var allowPublic = false;
+		var allowAccess = false;
 		var skipDataCheck = false;
 		var files = new List<string>();
 		for (var i = 1; i < args.Length; i++)
@@ -82,6 +103,9 @@ internal static class Program
 				case "--inputs": inputs = Next(); break;
 				case "--write": write = true; break;
 				case "--allow-public": allowPublic = true; break;
+				case "--player-dag" when args[0] is "apply" or "check-accessors" or "list": playerDag = Next(); break;
+				case "--editor-only" when args[0] is "apply" or "check-accessors" or "list": editorOnly = true; break;
+				case "--allow-access" when args[0] is "apply" or "check-accessors": allowAccess = true; break;
 				case "--skip-data-check" when args[0] == "strip-formerly-serialized-as": skipDataCheck = true; break;
 				case "--type" when args[0] == "move-nested-type": type = Next(); break;
 				case "--new" when args[0] == "move-nested-type": newName = Next(); break;
@@ -103,7 +127,7 @@ internal static class Program
 			?? throw new InvalidDataException("no compile-input snapshot for this checkout: create one (tools/format/snapshot_inputs.py) or pass --unity-project");
 		if (args[0] == "move-nested-type")
 			return root == null || type == null || newName == null || mapping != null ? Usage() : MoveNestedType(root, Projects(root, unityProject, unlisted), type, newName, write);
-		if (root == null || (mapping == null) == (args[0] == "apply"))
+		if (root == null || (mapping == null) == (args[0] is "apply" or "check-accessors") || (write && args[0] == "check-accessors"))
 			return Usage();
 		if (args[0] == "strip-formerly-serialized-as")
 			return skipDataCheck && write ? Usage() : StripFormerlySerializedAs(root, Projects(root, unityProject), write, skipDataCheck);
@@ -115,23 +139,26 @@ internal static class Program
 		var baseline = NameCheck.Program.CheckAll(root, lookups: lookups);
 		if (baseline.Count > 0)
 			throw new InvalidDataException($"namecheck does not pass before the renames ({baseline.Count} problems, first: {baseline[0]}); fix that first");
-		var guards = new NameGuards { Lookups = lookups, AllowPublic = allowPublic, ReflectionSites = sites };
 		var projects = Projects(root, unityProject);
+		var players = editorOnly ? new() : Players(root, unityProject, playerDag, projects);
+		if (editorOnly)
+			Console.WriteLine("--editor-only: the guards read the Editor's compilations only, not code a player compiles under #if");
+		var guards = new NameGuards { Lookups = lookups, AllowPublic = allowPublic, AllowAccess = allowAccess, ReflectionSites = sites, Players = players };
 		if (args[0] == "list")
 			return List(root, projects, guards, files);
 
 		var renames = MemberRenameMapping.Load(mapping!);
-		var result = MemberRenamer.Apply(projects, renames, guards, root);
-		if (result.Problems.Count == 0)
-		{
-			// The data checks on the renamed sources, before anything is written.
-			NameCheck.Sources.Overlay = result.Outputs.ToDictionary(o => Path.GetFullPath(o.Key), o => o.Value);
-			var problems = NameCheck.Program.CheckAll(root);
-			NameCheck.Sources.Overlay = null;
-			result.Problems.AddRange(problems.Except(baseline).Select(p => "namecheck after the renames: " + p));
-		}
+		if (args[0] == "check-accessors")
+			return CheckAccessors(projects, renames, guards, root, baseline);
+		// A mapping holds renames or members that change shape, never both
+		// (MemberRenameMapping.Load).
+		var result = renames.Any(r => r.Becomes != null) ? AccessorRewriter.Apply(projects, renames, guards, root) : MemberRenamer.Apply(projects, renames, guards, root);
+		NamecheckAfter(root, result, baseline);
 		foreach (var line in result.Applied)
 			Console.WriteLine(line);
+		// Only a change that is written: a refused one writes no key.
+		if (result.Problems.Count == 0)
+			PrintReplayKeyChanges(guards.ReplayKeyChanges(renames, result.Problems, MemberRenamer.Compile(projects), root));
 		foreach (var problem in result.Problems)
 			Console.WriteLine("refused: " + problem);
 		Console.WriteLine($"{renames.Count} renames; {result.Outputs.Count} files changed; {result.Problems.Count} problems.");
@@ -148,6 +175,104 @@ internal static class Program
 		return 0;
 	}
 
+	// The data checks on the changed sources, before anything is written:
+	// what namecheck reports that it did not before is refused.
+	private static void NamecheckAfter(string root, MemberRenamer.Result result, List<string> baseline)
+	{
+		if (result.Problems.Count > 0)
+			return;
+		NameCheck.Sources.Overlay = result.Outputs.ToDictionary(o => Path.GetFullPath(o.Key), o => o.Value);
+		try
+		{
+			var problems = NameCheck.Program.CheckAll(root);
+			result.Problems.AddRange(problems.Except(baseline).Select(p => "namecheck after the renames: " + p));
+		}
+		finally
+		{
+			NameCheck.Sources.Overlay = null;
+		}
+	}
+
+	// The checks, and when they refuse nothing, the change `apply` would
+	// make and namecheck on it, as `apply` runs them: a mapping that passes
+	// here passes `apply` (without --write).
+	private static int CheckAccessors(List<Project> projects, List<MemberRename> entries, NameGuards guards, string root, List<string> baseline)
+	{
+		var result = AccessorChecks.Check(projects, entries, guards, root);
+		var problems = result.Problems;
+		if (problems.Count == 0)
+		{
+			var applied = AccessorRewriter.Apply(projects, entries, guards, root, result);
+			NamecheckAfter(root, applied, baseline);
+			problems = applied.Problems;
+		}
+		foreach (var note in result.Notes)
+			Console.WriteLine(note);
+		// Only a change that would be written: a refused one writes no key.
+		if (problems.Count == 0)
+			PrintReplayKeyChanges(guards.ReplayKeyChanges(entries, problems, result.Compilations, root));
+		foreach (var problem in problems)
+			Console.WriteLine("refused: " + problem);
+		Console.WriteLine($"{entries.Count} entries; {problems.Count} problems.");
+		return problems.Count > 0 ? 1 : 0;
+	}
+
+	// The replay keys the accepted field or auto-property renames change
+	// (NameGuards.FieldNamesOut): not refused, since they are diagnostic
+	// output that follows the field names, but shown so the change says so
+	// (the PR lists them), and only when nothing is refused.
+	private static void PrintReplayKeyChanges(List<string> changes)
+	{
+		if (changes.Count == 0)
+			return;
+		Console.WriteLine($"replay keys that change ({changes.Count}; describe, get paths and the event log follow the field names, reflection-sites.txt {NameGuards.FieldNamesOut}):");
+		foreach (var change in changes)
+			Console.WriteLine("  " + change);
+	}
+
+	// The player configurations of compare_il.py (player_projects.py): for
+	// each, the Editor projects a player compiles, parsed with its defines.
+	private static List<(string Name, IReadOnlyDictionary<string, CSharpCompilation> Compilations)> Players(string root, string unityProject, string dag,
+		List<Project> projects)
+	{
+		var start = new System.Diagnostics.ProcessStartInfo("python3")
+		{
+			WorkingDirectory = root,
+			RedirectStandardOutput = true,
+			RedirectStandardError = true,
+		};
+		foreach (var argument in new[] { "-I", "-B", "tools/format/player_projects.py", "--player-define-sets", "--player-dag", dag, "--project", unityProject })
+			start.ArgumentList.Add(argument);
+		using var process = System.Diagnostics.Process.Start(start)!;
+		var output = process.StandardOutput.ReadToEndAsync();
+		var error = process.StandardError.ReadToEnd();
+		process.WaitForExit();
+		if (process.ExitCode != 0)
+			throw new InvalidDataException($"no player configurations ({error.Trim()}); pass --editor-only to check the Editor's compilations alone");
+		var byName = projects.ToDictionary(p => p.Name);
+		var players = new List<(string, IReadOnlyDictionary<string, CSharpCompilation>)>();
+		using var document = JsonDocument.Parse(output.Result);
+		foreach (var configuration in document.RootElement.GetProperty("configurations").EnumerateArray())
+		{
+			var name = configuration.GetProperty("name").GetString()!;
+			var defines = configuration.GetProperty("defines").EnumerateArray().Select(d => d.GetString()!).ToList();
+			var included = configuration.GetProperty("assemblies").EnumerateArray().Select(a => a.GetString()!).ToHashSet(StringComparer.Ordinal);
+			var player = new List<Project>();
+			foreach (var project in projects.Where(p => included.Contains(p.Name)))
+			{
+				var missing = project.ProjectReferences.FirstOrDefault(r => !included.Contains(r));
+				if (missing != null)
+					throw new InvalidDataException($"the {name} player compiles {project.Name}, which references {missing}, which it does not compile");
+				var trees = project.Trees.Select(t => CSharpSyntaxTree.ParseText(t.GetText(), ((CSharpParseOptions)t.Options).WithPreprocessorSymbols(defines), t.FilePath))
+					.ToList();
+				player.Add(project with { Trees = trees });
+			}
+			players.Add((name, MemberRenamer.Compile(player)));
+		}
+		Console.Error.WriteLine($"Checking the code of {players.Count} player configurations too: {string.Join(", ", players.Select(p => p.Item1))}");
+		return players;
+	}
+
 	private static int Sites(string root, List<Project> projects, List<(string Member, string Call, string Reason)> listed)
 	{
 		var compilations = MemberRenamer.Compile(projects);
@@ -162,7 +287,12 @@ internal static class Program
 			var status = entry < 0 ? "NOT LISTED" : "listed: " + left[entry].Reason;
 			if (entry >= 0)
 				left.RemoveAt(entry);
-			Console.WriteLine($"{site.Member}\t{site.Call}\t{site.Where}\t{reach}\t{status}");
+			// What it returns: kinds, lists or one, and the visibility it searches.
+			var flags = site.Flags is not { } f ? "flags not a constant"
+				: (f & ReflectionUses.PublicFlag) != 0 && (f & ReflectionUses.NonPublicFlag) != 0 ? "public and non-public"
+				: (f & ReflectionUses.PublicFlag) != 0 ? "public only" : "non-public only";
+			var returns = $"{(site.Lists ? "lists" : "finds")} {site.Kinds}, {flags}";
+			Console.WriteLine($"{site.Member}\t{site.Call}\t{site.Where}\t{reach}\t{returns}\t{status}");
 		}
 		foreach (var stale in left)
 			Console.WriteLine($"stale entry in reflection-sites.txt: {stale.Member}\t{stale.Call}");
@@ -243,8 +373,11 @@ internal static class Program
 
 	private static int Usage()
 	{
-		Console.Error.WriteLine("usage: RenameMembers list  --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] FILE...");
-		Console.Error.WriteLine("       RenameMembers apply --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] --mapping JSON [--write]");
+		Console.Error.WriteLine("usage: RenameMembers list  --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--player-dag DAG | --editor-only] [--allow-public] FILE...");
+		Console.Error.WriteLine("       RenameMembers apply --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--player-dag DAG | --editor-only] [--allow-public] [--allow-access] "
+			+ "--mapping JSON [--write]");
+		Console.Error.WriteLine("       RenameMembers check-accessors --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--player-dag DAG | --editor-only] [--allow-public] "
+			+ "[--allow-access] --mapping JSON");
 		Console.Error.WriteLine("       RenameMembers sites --root REPO [--inputs SNAPSHOT | --unity-project DIR]");
 		Console.Error.WriteLine("       RenameMembers strip-formerly-serialized-as --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--write | --skip-data-check]");
 		Console.Error.WriteLine("       RenameMembers move-nested-type --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--unlisted PATH=ASSEMBLY ...] --type NS.OUTER+INNER --new NAME [--write]");
@@ -276,11 +409,10 @@ internal static class Program
 						|| (!guards.AllowPublic && symbol.DeclaredAccessibility is not (Accessibility.Private or Accessibility.Internal or Accessibility.ProtectedAndInternal)))
 						continue;
 					var serialized = symbol is IFieldSymbol field && NameGuards.IsUnitySerialized(field);
-					var level = symbol is IFieldSymbol or IPropertySymbol && guards.LevelDataNames(symbol, compilations);
-					var entry = new MemberRename(project.Name, symbol.GetDocumentationCommentId()!, "", serialized, level);
+					var entry = new MemberRename(project.Name, symbol.GetDocumentationCommentId()!, "", serialized);
 					var note = MemberRenamer.CheckMember(compilations, entry, out _)
 						?? guards.Check(entry with { New = entry.Old + "\u0001" }, symbol, compilations, root, probe: true);
-					entries.Add(new ListedMember(entry.Assembly, entry.Member, "", serialized, level, note));
+					entries.Add(new ListedMember(entry.Assembly, entry.Member, "", serialized, note));
 				}
 			}
 		}
@@ -295,7 +427,7 @@ internal static class Program
 	}
 
 	// A member as `list` prints it; Note says why it would be refused.
-	private sealed record ListedMember(string Assembly, string Member, string New, bool FormerlySerializedAs, bool LevelDataName, string? Note);
+	private sealed record ListedMember(string Assembly, string Member, string New, bool FormerlySerializedAs, string? Note);
 
 	// One project per Editor response file, with the sources read from the
 	// repository, and the unlisted files added to their assemblies'.

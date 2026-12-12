@@ -42,10 +42,6 @@ StaticState.s_resets	domain	The resets registered by initialized generic types a
 [Assets/Scripts/Game/Core/TimeFormatter.cs]
 TimeFormatter.sb	cleared	A scratch builder that both formatting methods empty with Remove(0, Length) before they append to it.
 
-[Assets/Scripts/Game/Levels/ObjectDeserializer.cs]
-ObjectDeserializer.KnownUnresolved	const	A fixed set of names that is only read with Contains.
-ObjectDeserializer.s_legacyNames	cache	The [LevelDataName] aliases of a type, read by reflection from code, which cannot change while the domain lives.
-
 [Assets/Scripts/Game/Localization/CjkFontFallback.cs]
 CjkFontFallback.s_originalNames	domain	The fallback names each font had before this class changed them; a font that stays loaded between Play sessions keeps the changed names, so clearing the record would make the next session take them for the original order.
 
@@ -61,10 +57,6 @@ MainMenu.s_optionsBubbleShowed	const	Nothing assigns it, so it is always false.
 
 [Assets/Scripts/Game/Menus/ModsSection.cs]
 ModsSection.s_strings	const	A fixed table of translations that is only read with TryGetValue.
-
-[Assets/Scripts/Game/Menus/SandboxSelector.cs]
-SandboxSelector.SANDBOX_BUNDLE	const	A bundle name that nothing assigns.
-SandboxSelector.SANDBOX_BUNDLE_2	const	A bundle name that nothing assigns.
 
 [Assets/Scripts/Game/Menus/WorkshopMenu.cs]
 WorkshopMenu.CRAFT_PRICE_CONFIG_KEY	const	A configuration key that nothing assigns.
@@ -252,6 +244,12 @@ ContraptionSampleTestSupport.s_anyPartsOfTierEnabled	const	A reflection lookup o
 ContraptionSampleTestSupport.s_activatePartType	const	A reflection lookup of Contraption.ActivatePartType, which does not change while the domain lives.
 ContraptionSampleTestSupport.s_blueprints	const	A fixed list of blueprint paths that is only enumerated.
 ContraptionSampleTestSupport.s_extraBlueprint	const	The fixed extra blueprint, only enumerated.
+
+[Assets/Scripts/Game/TestSupport/GameStateRecorder.cs]
+GameStateRecorder.s_callsSetGameState	cache	Whether a method's IL calls LevelManager.SetGameState, computed only from the compiled code.
+GameStateRecorder.s_opCodes	cache	The IL opcode table, built from System.Reflection.Emit.OpCodes.
+GameStateRecorder.s_projectFolder	cache	The project folder, from Application.dataPath, which does not change between Play sessions.
+GameStateRecorder.s_toolingFiles	const	The fixed list of tooling source files, only enumerated; tools/namecheck reads it from the source.
 
 [Assets/Scripts/Game/TestSupport/LevelPartSampleTestSupport.cs]
 LevelPartSampleTestSupport.s_enableAutoSave	const	A reflection lookup of GameProgress.EnableAutoSave, which does not change while the domain lives.

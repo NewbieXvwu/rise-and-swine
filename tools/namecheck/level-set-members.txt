@@ -1,0 +1,123 @@
+# What Rovio's binary level data set on level components, frozen when I3
+# step (d) deleted the data and its reader (ObjectDeserializer). LevelInitReads
+# checks every initializer of a level component against it: the binary loader
+# set these after the record's copy of its template woke, while a baked level's
+# components already have them when they wake.
+#
+# The list is what the original data set, so it does not change with the baked
+# levels; a rename or move of a member or type listed here changes this file
+# with it (the check fails on a line it cannot find). Types are named without
+# their namespace.
+#
+# component<TAB><type the data named, which it added where a template lacked it>
+# member<TAB><declaring type><TAB><field><TAB><the types the data named when it set it>
+component	ActivatedHingeDoor
+component	AncestorPig
+component	AreaAchievement
+component	BezierCurve
+component	BezierMesh
+component	Bridge
+component	CameraExportAction
+component	CameraPreview
+component	CollectBoxAchievement
+component	Collectable
+component	DontUsePartChallenge
+component	Fan
+component	LevelBalloon
+component	LevelManager
+component	LevelRigidbody
+component	PartBox
+component	PointLightSource
+component	PositionSerializer
+component	PressureButton
+component	RotationTutorial
+component	StarBox
+component	TimeChallenge
+component	UnmanagedSprite
+component	WindArea
+member	ActivatedHingeDoor	m_activatedAngle	ActivatedHingeDoor
+member	ActivatedHingeDoor	m_inverted	ActivatedHingeDoor
+member	ActivatedHingeDoor	m_pressureID	ActivatedHingeDoor
+member	ActivatedHingeDoor	m_torque	ActivatedHingeDoor
+member	AncestorPig	m_childObject	AncestorPig
+member	AncestorPig	m_childPrefab	AncestorPig
+member	AreaAchievement	achievementId	AreaAchievement
+member	BezierCurve	bezierCurve	BezierCurve
+member	BezierCurve	bezierPointCount	BezierCurve
+member	BezierCurve	loop	BezierCurve
+member	BezierMesh	borderPolygon	BezierMesh
+member	BezierMesh	borderWidth	BezierMesh
+member	BezierMesh	polygon	BezierMesh
+member	Bridge	stepBreakForces	Bridge
+member	Bridge	stepRopes	Bridge
+member	Bridge	steps	Bridge
+member	CameraPreview	m_animationTime	CameraPreview
+member	CameraPreview	m_controlPoints	CameraPreview
+member	CameraPreview	m_easing	CameraPreview
+member	CollectBoxAchievement	boxToCollect	CollectBoxAchievement
+member	DontUsePartChallenge	m_partType	DontUsePartChallenge
+member	ExportAction	m_forceEnd	Bridge,CameraExportAction,PositionSerializer
+member	Fan	alwaysOn	Fan
+member	Fan	delayedStart	Fan
+member	Fan	horizontalRamp	Fan
+member	Fan	offTime	Fan
+member	Fan	onTime	Fan
+member	Fan	spinupRamp	Fan
+member	Fan	startTime	Fan
+member	Fan	targetForce	Fan
+member	Fan	verticalRamp	Fan
+member	Goal	m_extraTargetPart	Collectable
+member	LevelBalloon	m_useTargetAltitude	LevelBalloon
+member	LevelManager	m_autoBuildUnlocked	LevelManager
+member	LevelManager	m_cameraLimits	LevelManager
+member	LevelManager	m_cameraOffset	LevelManager
+member	LevelManager	m_collectPartBoxesSandbox	LevelManager
+member	LevelManager	m_constructionGridRows	LevelManager
+member	LevelManager	m_constructionOffset	LevelManager
+member	LevelManager	m_darkLevel	LevelManager
+member	LevelManager	m_dessertsCount	LevelManager
+member	LevelManager	m_disablePigCollisions	LevelManager
+member	LevelManager	m_extraPartsForSecondStar	LevelManager
+member	LevelManager	m_gridCellPrefab	LevelManager
+member	LevelManager	m_gridForSecondStar	LevelManager
+member	LevelManager	m_oneStarContraption	LevelManager
+member	LevelManager	m_partTypeCounts	LevelManager
+member	LevelManager	m_partsToUnlockOnCompletion	LevelManager
+member	LevelManager	m_prebuiltContraption	LevelManager
+member	LevelManager	m_predictionOffset	LevelManager
+member	LevelManager	m_previewDragging	LevelManager
+member	LevelManager	m_previewMoveTime	LevelManager
+member	LevelManager	m_previewOffset	LevelManager
+member	LevelManager	m_previewTime	LevelManager
+member	LevelManager	m_previewWaitTime	LevelManager
+member	LevelManager	m_previewZoomOut	LevelManager
+member	LevelManager	m_raceLevel	LevelManager
+member	LevelManager	m_sandbox	LevelManager
+member	LevelManager	m_secondStarConstructionGridRows	LevelManager
+member	LevelManager	m_showOnlyEngineButton	LevelManager
+member	LevelManager	m_superGlueAllowed	LevelManager
+member	LevelManager	m_superMagnetAllowed	LevelManager
+member	LevelManager	m_threeStarContraption	LevelManager
+member	LevelManager	m_turboChargeAllowed	LevelManager
+member	LevelManager	m_tutorialBookPagePrefab	LevelManager
+member	LevelRigidbody	m_breakOnlyByBird	LevelRigidbody
+member	LevelRigidbody	m_breakOnlyByGoldenPig	LevelRigidbody
+member	LevelRigidbody	m_lockPosition	LevelRigidbody
+member	OneTimeCollectable	collected	StarBox
+member	PartBox	count	PartBox
+member	PartBox	partType	PartBox
+member	PartBox	tutoPage	PartBox
+member	PointLightSource	m_minColliderSize	PointLightSource
+member	PointLightSource	m_size	PointLightSource
+member	PositionSerializer	childLocalPositions	PositionSerializer
+member	PositionSerializer	prefab	PositionSerializer
+member	PositionSerializer	prefabCache	PositionSerializer
+member	PressureButton	m_oneTimer	PressureButton
+member	PressureButton	m_pressureID	PressureButton
+member	RotationTutorial	m_originalTargetRotation	RotationTutorial
+member	TimeChallenge	TargetTime	TimeChallenge
+member	UnmanagedSprite	m_textureHeight	UnmanagedSprite
+member	UnmanagedSprite	m_textureWidth	UnmanagedSprite
+member	WindArea	m_calculateParticleValues	WindArea
+member	WindArea	m_windPowerFactor	WindArea
+member	WindArea	m_windDirectionHandle	WindArea

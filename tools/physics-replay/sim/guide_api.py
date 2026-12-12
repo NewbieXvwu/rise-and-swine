@@ -19,8 +19,9 @@ That is all a guide can do. The grader alone holds the SimHost connection, the
 seed, the perturbation and the score; it answers with frames counted from
 where the guide takes over (after the start lag) and state records without
 the game clock, the level timer, the trajectory hash, the seed or the action
-delays, and there is no get, describe, screenshot or
-rewind. A rope is cut by touching it. Anything the guide prints goes to its
+delays, events with data only where the replay names the keys itself
+(OBSERVER_EVENTS), and there is no get, describe, screenshot or
+rewind: nothing a guide sees is keyed by a game field's name. A rope is cut by touching it. Anything the guide prints goes to its
 log, not to the grader.
 
 Authoring sessions use rs_sim.Sim in-process instead, with the full API.
@@ -101,8 +102,16 @@ class State:
 GUIDE_KINDS = ("frame", "part", "body", "collectable", "goal", "trigger", "challenge")
 GUIDE_FRAME_FIELDS = ("kind", "id", "frame", "gameState", "completed", "completionTime",
                       "movementStopped", "broken", "partsInGoal", "ended")
-# Events whose data names the seed, the issued frame or an action's delay.
-HARNESS_EVENTS = ("Launch", "Action", "ActionRejected")
+# Events the replay records itself, under keys it writes by hand (SimWorld's
+# observers and SimAttempt's End): a guide sees their data. It sees only the
+# type and frame of every other event: the harness's own (Launch, Action,
+# ActionRejected), whose data names the seed, the issued frame or an action's
+# delay, and the EventManager events, whose data SimAttempt.EventData writes
+# under the names of the event's fields. Those names are diagnostic output
+# that follows the game's code (a renamed field renames its key;
+# reflection-sites.txt [field-names]), so no accepted guide can depend on a
+# field's name.
+OBSERVER_EVENTS = ("End", "PartEnabled", "PartDetached", "JointBroken", "Collected", "PartInGoal")
 
 
 def guide_records(records, base=0):
@@ -118,8 +127,8 @@ def guide_records(records, base=0):
 
 
 def guide_events(events, base=0):
-    """Events as a guide may see them, with frames counted from `base`: the harness's own carry no data."""
-    return [{"frame": e["frame"] - base, "type": e["type"]} if e["type"] in HARNESS_EVENTS else dict(e, frame=e["frame"] - base)
+    """Events as a guide may see them, with frames counted from `base`: only the observers' carry data."""
+    return [dict(e, frame=e["frame"] - base) if e["type"] in OBSERVER_EVENTS else {"frame": e["frame"] - base, "type": e["type"]}
             for e in events]
 
 
