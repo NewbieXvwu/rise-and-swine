@@ -294,6 +294,47 @@ internal static class MoveSelfTest
 				}
 				""";
 			Check("static cache, property, method and caller", Compare(staticBase, staticHead, staticPlan), true);
+			const string genericPlan = """
+				{ "assembly":"Client", "owner":"Old", "helpers":[{"type":"Scene","file":"Assets/Scene.cs",
+				  "statics":[{"kind":"method","old":"Find","new":"Lookup"}]}] }
+				""";
+			const string genericBase = "public class Old { public static T Find<T>(T x) => x; }";
+			const string genericHead = "public class Old {} public static class Scene { public static T Lookup<T>(T x) => x; }";
+			const string reader = "class R { string F() => \"Find`1\"; }";
+			var updated = Edit(reader, "Find", "Lookup");
+			var lookupPlan = Edit(genericPlan, "\"helpers\"", """
+				"lookups":[{"method":"System.String R::F()","old":"Find`1","new":"Lookup`1"}],"helpers"
+				""");
+			Check("generic string", Compare(genericBase + reader, genericHead + reader, genericPlan), false, "names the moved method");
+			Check("qualified generic string", Compare(genericBase + Edit(reader, "Find", "Outer`1+Find"), genericHead, genericPlan), false, "names the moved method");
+			Check("nested generic type string", Compare(Base + Edit(reader, "Find", "N.Owner+Link"), Head, Plan), false, "names the moved nested type");
+			Check("unreviewed generic update", Compare(genericBase + reader, genericHead + updated, genericPlan), false, "names the moved method");
+			Check("reviewed generic lookup", Compare(genericBase + reader, genericHead + updated, lookupPlan), true);
+			Check("stale lookup", Compare(genericBase + reader, genericHead + reader, lookupPlan), false, "head");
+			Check("missing old lookup", Compare(genericBase + updated, genericHead + updated, lookupPlan), false, "base");
+			Check("wrong lookup method", Compare(genericBase + reader, genericHead + updated, Edit(lookupPlan, "R::F()", "R::F(System.Int32)")), false);
+			Check("extra lookup edit", Compare(genericBase + reader, genericHead + Edit(updated, "\"Lookup`1\"", "\"Lookup`1\".Trim()"), lookupPlan), false, Different);
+			Check("missing lookup site", Compare(genericBase, genericHead, lookupPlan), false, "lookup method");
+			Check("unlisted occurrence", Compare(genericBase + reader + Edit(reader, "class R", "class S"),
+				genericHead + updated + Edit(reader, "class R", "class S"), lookupPlan), false, "S::F");
+			foreach (var metadata in new[] { "[System.Obsolete(\"Find\")] class R {}", "class R { void F(string arg = \"Find\") {} }" })
+				Check("metadata " + metadata, Compare(genericBase + metadata, genericHead + metadata, genericPlan), false, "names the moved method");
+			foreach (var ctor in new[] { "ArgumentNullException(nameof(Find))", "ArgumentException(\"bad\", nameof(Find))",
+				"ArgumentOutOfRangeException(nameof(Find), Find, \"bad\")" })
+			{
+				var validation = $"class R {{ void F(int Find) => throw new System.{ctor}; }}";
+				Check(ctor, Compare(genericBase + validation, genericHead + validation, genericPlan), true);
+			}
+			const string message = "class R { void F(int Find) => throw new System.ArgumentException(nameof(Find)); }";
+			Check("exception message", Compare(genericBase + message, genericHead + message, genericPlan), false, "names the moved method");
+			foreach (var body in new[] { "System.Func<int> Find() => () => 1;", "System.Collections.Generic.IEnumerable<int> Find() { yield return 1; }",
+				"int Find() { int Local() => 1; return Local(); }" })
+				Check(body, Compare("class Old { static " + body + " }", "class Old {} static class Scene { static " + Edit(body, "Find", "Lookup") + " }",
+					genericPlan), false, "compiler-generated Old");
+			Check("struct owner", Compare(Edit(genericBase, "class", "struct"), Edit(genericHead, "class Old", "struct Old"), genericPlan), false, "value type");
+			Check("missing owner", Compare("", genericHead, genericPlan), false, "Old: not in the base");
+			Check("new target attribute", Compare(genericBase, Edit(genericHead, "public static class", "[System.Obsolete] public static class"), genericPlan), false, Different);
+			Check("non-static new target", Compare(genericBase, Edit(genericHead, "static class", "sealed class"), genericPlan), false, "static class");
 			Check("static property on an existing class", Compare(staticBase + "public class Scene { public int Value; }",
 				Edit(staticHead, "static class Scene {", "class Scene { public int Value;"), Edit(staticPlan, "\"file\": \"Assets/Scene.cs\", ", "")), true);
 			Check("edited static body", Compare(staticBase, Edit(staticHead, "new object()", "null"), staticPlan), false, Different);
@@ -313,6 +354,45 @@ internal static class MoveSelfTest
 			const string initBase = "class Old { public static int a = 1, b = 2; }";
 			const string initHead = "class Old {} static class Scene { public static int x = 1, y = 2; }";
 			Check("static initializers", Compare(initBase, initHead, initPlan), true);
+			foreach (var integer in new[] { "long", "ulong" })
+				Check(integer, Compare(Edit(Edit(initBase, "int", integer), "= 2", "= 5000000000"),
+					Edit(Edit(initHead, "int", integer), "= 2", "= 5000000000"), initPlan), true);
+			var twoTargets = Edit(initPlan, "}, { \"kind\": \"field\", \"old\": \"b\"", """
+				}]}, {"type":"Other","file":"Assets/Other.cs","statics":[{"kind":"field","old":"b"
+				""");
+			Check("reverse target order", Compare("class Old { public static int a,b; } class C {}",
+				"class Old {} static class Other { public static int y; } static class Scene { public static int x; } class C {}", twoTargets), true);
+			string Table(params string[] rows) => $$"""
+				class UnitySourceGeneratedAssemblyMonoScriptTypes_v1 {
+					struct Data { public byte[] FilePathsData, TypesData; public int TotalFiles, TotalTypes; }
+					static Data Get() => new Data {
+						FilePathsData = new byte[] { {{SelfTest.Table(rows, true)}} },
+						TypesData = new byte[] { {{SelfTest.Table(rows, false)}} },
+						TotalFiles = {{rows.Length}}, TotalTypes = {{rows.Length}}
+					};
+				}
+				""";
+			const string row = "Assets/Old.cs||Old";
+			Check("new MonoScript row", Compare(genericBase + Table(row), genericHead + Table(row, "Assets/Scene.cs||Scene"), genericPlan), true);
+			Check("wrong MonoScript row", Compare(genericBase + Table(row), genericHead + Table(row, "Assets/Scene.cs||Other"), genericPlan), false, Different);
+			{
+				var folder = Path.Combine(directory, "generic-library");
+				var before = Path.Combine(folder, "base");
+				var after = Path.Combine(folder, "head");
+				Directory.CreateDirectory(before);
+				Directory.CreateDirectory(after);
+				var oldLib = SelfTest.Compile(before, "Lib", genericBase, runtime, optimize: true);
+				var newLib = SelfTest.Compile(after, "Lib", genericHead, runtime, optimize: true);
+				SelfTest.Compile(before, "Client", "class C { int F() => Old.Find(1); }", runtime.Append(oldLib).ToList(), optimize: true);
+				SelfTest.Compile(after, "Client", "class C { int F() => Scene.Lookup(1); }", runtime.Append(newLib).ToList(), optimize: true);
+				var oldClient = Path.Combine(before, "Client.dll");
+				var newClient = Path.Combine(after, "Client.dll");
+				var file = Path.Combine(folder, "plan.json");
+				File.WriteAllText(file, Edit(genericPlan, "Client", "Lib"));
+				var search = new List<string> { before, Path.GetDirectoryName(typeof(object).Assembly.Location)! };
+				Check("external generic call", IlMoves.Compare(oldClient, newClient, search, IlMoves.Load(file)), true, "1 uses");
+				Check("stale external generic call", IlMoves.Compare(oldClient, oldClient, search, IlMoves.Load(file)), false, Different);
+			}
 			Check("reordered static initializers", Compare(initBase, Edit(initHead, "x = 1, y = 2", "y = 2, x = 1"), initPlan), false, Different);
 			Check("other static work", Compare(Edit(initBase, "b = 2", "b = 2, c = 3"), initHead, initPlan), false, "other work");
 			Check("explicit source constructor", Compare(Edit(initBase, "class Old {", "class Old { static Old() {}"), initHead, initPlan), false, "beforefieldinit");

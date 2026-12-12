@@ -1169,13 +1169,34 @@ fields separately. Optional `access` sets private, internal or public access
 Both revisions must compile. The proof checks private uses after moving all
 members and refuses explicit non-public access for external references.
 It rejects constants, virtual, abstract, synchronized and interface methods,
-and strings naming old members or accessors. Keep these plans separate from
-owned helpers, `ownerFields` and `lookups`.
+and methods that use compiler-generated closures, iterators or local functions.
+Keep these plans separate from owned helpers and `ownerFields`.
 
-`IlMoves` rehomes definitions in the base and redirects client references.
-It compares the full IL dumps, including moved bodies, in every configuration.
-Deleting a method, splitting a reset body or changing a reflection string
-requires separate work. None is a static move.
+`IlMoves` rehomes definitions in the base and redirects client operands,
+including the element method of each generic call. It compares the full IL
+dumps, including moved bodies and type attributes. A new target must be a
+static class with no extra attributes. Targets may appear in any plan order.
+Deleting a method or splitting a reset body requires separate work.
+
+For a reviewed string change add a top-level `lookups` array. For example,
+for a method moved from Find to Lookup, one entry could be
+
+```json
+{ "method": "System.String R::F()", "old": "Find`1", "new": "Lookup`1" }
+```
+
+Use the full Cecil method name, including return and parameter types. The
+method must exist in both builds of the owner's assembly. Each entry rewrites
+one old literal in the base. The head must load the replacement at the same
+position. All other instructions, including any `typeof` token, still compare.
+Include only sites compiled in the configuration being compared.
+
+Both builds reject other strings naming moved members or accessors, including
+qualified and generic names, attribute arguments and parameter defaults.
+An exception constructor's `paramName` slot is exempt for `ArgumentException`,
+`ArgumentNullException` and `ArgumentOutOfRangeException` when it is the
+literal's sole consumer. Resource contents, computed names and reflection
+enumeration need separate review.
 
 Both types must have `beforefieldinit` throughout. An explicit static
 constructor can run on a method call, so moving the call can change timing.
@@ -1183,7 +1204,8 @@ The destination must start without a `.cctor` and the source must end without
 one. A source `.cctor` may move intact to one target only when every non-const
 static field moves together and the target has no prior non-const static
 fields. This preserves which field accesses require initialization. Only
-literal loads (numeric, string or null) stored directly to moved fields,
+literal loads (numeric, string or null, including integer literals widened
+with `conv.i8` or `conv.u8`) stored directly to moved fields,
 then a return, are accepted. Calls and other work could expose timing.
 The target must reproduce every instruction in order.
 
