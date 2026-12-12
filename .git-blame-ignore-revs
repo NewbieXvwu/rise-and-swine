@@ -174,3 +174,6 @@ afb123bf77eaf36363961796dd4df49fbe7bf843
 084127ea0e7b423a8cd4ffbe3227efad679d9cea
 # Rename four methods to PascalCase (H3)
 316942ee1b2e40815983361c4d61a777e51eca64
+
+# Turn the Presentation, CakeRace and Localization queries and public fields into properties and private serialized fields (H5 4d)
+7e98171f980fffe57e046e7e7db17d8757d71bc0
