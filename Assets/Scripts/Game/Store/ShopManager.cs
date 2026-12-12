@@ -135,7 +135,7 @@ namespace RiseAndSwine.Store
 				NotifyPurchaseFailed(type);
 				return;
 			}
-			Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinUse);
+			Singleton<AudioManager>.Instance.Play2dEffect(GameData.Current.commonAudioCollection.snoutCoinUse);
 			if (onPurchaseSucceeded != null)
 			{
 				onPurchaseSucceeded(type);

@@ -16,7 +16,7 @@ namespace RiseAndSwine.Parts
 			this.rotation = rotation;
 			this.lifetime = lifetime;
 			flying = true;
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bottleCork, transform.position);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.bottleCork, transform.position);
 		}
 
 		private void Update()

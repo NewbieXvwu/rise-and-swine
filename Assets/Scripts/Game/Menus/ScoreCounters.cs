@@ -51,7 +51,7 @@ namespace RiseAndSwine.Menus
 
 		private void OnEnable()
 		{
-			if (WPFMonoBehaviour.levelManager && (WPFMonoBehaviour.levelManager.TimeLimit == 0f || WPFMonoBehaviour.levelManager.IsRaceLevel))
+			if (SceneObjects.LevelManager && (SceneObjects.LevelManager.TimeLimit == 0f || SceneObjects.LevelManager.IsRaceLevel))
 			{
 				m_timeCounter.SetActive(false);
 			}
@@ -60,11 +60,11 @@ namespace RiseAndSwine.Menus
 				m_timeCounter.SetActive(true);
 				if (m_rewardTimeCounter.IsActive())
 				{
-					UpdateTime(WPFMonoBehaviour.levelManager.OriginalTimeLimit);
+					UpdateTime(SceneObjects.LevelManager.OriginalTimeLimit);
 				}
 				else
 				{
-					UpdateTime(WPFMonoBehaviour.levelManager.OriginalTimeLimit - WPFMonoBehaviour.levelManager.TimeElapsed);
+					UpdateTime(SceneObjects.LevelManager.OriginalTimeLimit - SceneObjects.LevelManager.TimeElapsed);
 				}
 			}
 		}
@@ -108,7 +108,7 @@ namespace RiseAndSwine.Menus
 						return;
 					}
 					m_lastTimeUpdate = time;
-					UpdateTime(WPFMonoBehaviour.levelManager.TimeLimit - WPFMonoBehaviour.levelManager.TimeElapsed);
+					UpdateTime(SceneObjects.LevelManager.TimeLimit - SceneObjects.LevelManager.TimeElapsed);
 				}
 			}
 		}

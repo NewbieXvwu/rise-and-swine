@@ -54,7 +54,7 @@ namespace RiseAndSwine.CakeRace
 
 		private void OnEnable()
 		{
-			m_cakeRaceMode = (WPFMonoBehaviour.levelManager.CurrentGameMode as CakeRaceMode);
+			m_cakeRaceMode = (SceneObjects.LevelManager.CurrentGameMode as CakeRaceMode);
 			if (m_cakeRaceMode == null)
 			{
 				return;
@@ -105,32 +105,32 @@ namespace RiseAndSwine.CakeRace
 			switch (eventName)
 			{
 				case "refereePig_fall":
-					audioSource = WPFMonoBehaviour.gameData.commonAudioCollection.refereePigFall;
+					audioSource = GameData.Current.commonAudioCollection.refereePigFall;
 					break;
 				case "refereePig_flag":
-					audioSource = WPFMonoBehaviour.gameData.commonAudioCollection.refereePigFlag;
+					audioSource = GameData.Current.commonAudioCollection.refereePigFlag;
 					break;
 				case "refereePig_impact":
-					audioSource = WPFMonoBehaviour.gameData.commonAudioCollection.refereePigImpact;
+					audioSource = GameData.Current.commonAudioCollection.refereePigImpact;
 					break;
 				case "refereePig_whistle":
-					audioSource = WPFMonoBehaviour.gameData.commonAudioCollection.refereePigWhistle;
+					audioSource = GameData.Current.commonAudioCollection.refereePigWhistle;
 					break;
 				case "safe_drop":
-					audioSource = WPFMonoBehaviour.gameData.commonAudioCollection.safeDrop;
+					audioSource = GameData.Current.commonAudioCollection.safeDrop;
 					break;
 				case "you_win_pillow_appear":
-					audioSource = WPFMonoBehaviour.gameData.commonAudioCollection.youWinPillowAppear;
+					audioSource = GameData.Current.commonAudioCollection.youWinPillowAppear;
 					break;
 				case "refereePig_fall_impact":
-					audioSource = WPFMonoBehaviour.gameData.commonAudioCollection.refereePigFallImpact;
+					audioSource = GameData.Current.commonAudioCollection.refereePigFallImpact;
 					break;
 				case "Anticipation":
-					audioSource = WPFMonoBehaviour.gameData.commonAudioCollection.scoreAnticipation[0];
+					audioSource = GameData.Current.commonAudioCollection.scoreAnticipation[0];
 					break;
 				case "win_trumpet":
 					{
-						AudioSource[] winTrumpetClips = WPFMonoBehaviour.gameData.commonAudioCollection.winTrumpet;
+						AudioSource[] winTrumpetClips = GameData.Current.commonAudioCollection.winTrumpet;
 						audioSource = winTrumpetClips[UnityEngine.Random.Range(0, winTrumpetClips.Length)];
 						break;
 					}
@@ -139,7 +139,7 @@ namespace RiseAndSwine.CakeRace
 						GameObject confetti = Instantiate<GameObject>(m_confettiParticlesPrefab);
 						LayerHelper.SetSortingLayer(confetti, "Popup", true);
 						LayerHelper.SetLayer(confetti, base.gameObject.layer, true);
-						confetti.transform.position = WPFMonoBehaviour.hudCamera.ViewportToWorldPoint(new Vector3(FirstConfettiViewportX, 0f));
+						confetti.transform.position = SceneObjects.HudCamera.ViewportToWorldPoint(new Vector3(FirstConfettiViewportX, 0f));
 						break;
 					}
 				case "confetti2":
@@ -147,7 +147,7 @@ namespace RiseAndSwine.CakeRace
 						GameObject confetti = Instantiate<GameObject>(m_confettiParticlesPrefab);
 						LayerHelper.SetSortingLayer(confetti, "Popup", true);
 						LayerHelper.SetLayer(confetti, gameObject.layer, true);
-						confetti.transform.position = WPFMonoBehaviour.hudCamera.ViewportToWorldPoint(new Vector3(SecondConfettiViewportX, 0f));
+						confetti.transform.position = SceneObjects.HudCamera.ViewportToWorldPoint(new Vector3(SecondConfettiViewportX, 0f));
 						break;
 					}
 			}
@@ -180,8 +180,8 @@ namespace RiseAndSwine.CakeRace
 			yield return new WaitForSeconds(2f);
 			SetScoreLabels(m_cakeRaceMode.CurrentScore, m_cakeRaceMode.OpponentScore);
 			SetNameLabels("CAKE_RACE_YOU", CakeRaceMode.OpponentReplay.GetPlayerName(), true, CakeRaceMode.OpponentReplay.IsLocallyGenerated);
-			WPFMonoBehaviour.levelManager.StopAmbient();
-			Singleton<AudioManager>.Instance.SpawnLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.starLoops[(!winner) ? 0 : 1], transform);
+			SceneObjects.LevelManager.StopAmbient();
+			Singleton<AudioManager>.Instance.SpawnLoopingEffect(GameData.Current.commonAudioCollection.starLoops[(!winner) ? 0 : 1], transform);
 			m_bannerAnimation.State.SetAnimation(0, (!winner) ? m_bannerAnimationOpponentWins : m_bannerAnimationPlayerWins, false);
 			yield return null;
 			Localizer.LocaleParameters winLabelParams = Singleton<Localizer>.Instance.Resolve((!winner) ? m_bannerLoseLocalizationKey : m_bannerWinLocalizationKey, null);
@@ -242,7 +242,7 @@ namespace RiseAndSwine.CakeRace
 			Vector3 position = m_scoreSliderOverride.position;
 			position.x = scoreCenter + scoreRange / 2f * scoreOffset;
 			m_scoreSliderOverride.position = position;
-			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.scoreImpact);
+			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(GameData.Current.commonAudioCollection.scoreImpact);
 		}
 
 		private void SpawnReward()

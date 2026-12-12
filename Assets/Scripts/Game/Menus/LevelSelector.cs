@@ -89,7 +89,7 @@ namespace RiseAndSwine.Menus
 		{
 			get
 			{
-				return Mathf.Clamp(Mathf.RoundToInt(m_buttonGrid.transform.localPosition.x / -WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)Screen.width, 0f, 0f)).x), 1, m_pageCount);
+				return Mathf.Clamp(Mathf.RoundToInt(m_buttonGrid.transform.localPosition.x / -SceneObjects.HudCamera.ScreenToWorldPoint(new Vector3((float)Screen.width, 0f, 0f)).x), 1, m_pageCount);
 			}
 		}
 
@@ -438,7 +438,7 @@ namespace RiseAndSwine.Menus
 				{
 					Transform darkLayer = Instantiate<Transform>(secondPageComingSoon.transform.GetChild(0));
 					darkLayer.parent = secondPageComingSoon.transform;
-					Vector3 darkLayerPosition = Vector3.zero + Vector3.right * WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)Screen.width * 1.5f, 0f, 0f)).x;
+					Vector3 darkLayerPosition = Vector3.zero + Vector3.right * SceneObjects.HudCamera.ScreenToWorldPoint(new Vector3((float)Screen.width * 1.5f, 0f, 0f)).x;
 					darkLayerPosition.y = secondPageComingSoon.transform.GetChild(0).transform.localPosition.y;
 					darkLayer.transform.localPosition = darkLayerPosition;
 					m_extraDarkLayerRight = darkLayer.gameObject;
@@ -451,7 +451,7 @@ namespace RiseAndSwine.Menus
 				thirdPageComingSoon.transform.localPosition = Vector3.zero - Vector3.forward * 4f;
 				Transform thirdPageDarkLayer = Instantiate<Transform>(thirdPageComingSoon.transform.GetChild(0));
 				thirdPageDarkLayer.parent = thirdPageComingSoon.transform;
-				Vector3 thirdPageDarkLayerPosition = Vector3.zero + Vector3.right * WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)Screen.width * 1.5f, 0f, 0f)).x;
+				Vector3 thirdPageDarkLayerPosition = Vector3.zero + Vector3.right * SceneObjects.HudCamera.ScreenToWorldPoint(new Vector3((float)Screen.width * 1.5f, 0f, 0f)).x;
 				thirdPageDarkLayerPosition.y = thirdPageComingSoon.transform.GetChild(0).transform.localPosition.y;
 				thirdPageDarkLayer.transform.localPosition = thirdPageDarkLayerPosition;
 				m_extraDarkLayerRight = thirdPageDarkLayer.gameObject;
@@ -471,7 +471,7 @@ namespace RiseAndSwine.Menus
 
 		private void CreatePageDots()
 		{
-			Vector3 dotsPosition = -Vector3.up * WPFMonoBehaviour.hudCamera.orthographicSize / 1.25f;
+			Vector3 dotsPosition = -Vector3.up * SceneObjects.HudCamera.orthographicSize / 1.25f;
 			GameObject pageDotsObject = Instantiate<GameObject>(new GameObject(), dotsPosition, Quaternion.identity);
 			pageDotsObject.name = "PageDots";
 			pageDotsObject.transform.parent = transform;
@@ -509,10 +509,10 @@ namespace RiseAndSwine.Menus
 			Vector2 gridOrigin = new Vector2(((float)Screen.width - buttonGap * (float)(m_buttonGrid.HorizontalCount - 1)) / 2f, (float)Screen.height * 0.75f);
 			Vector2 buttonStep = new Vector2(buttonGap, (float)Screen.height * 0.22f);
 			int dragMargin = Screen.width / 4;
-			m_rightDragLimit = -WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width * m_pageCount - dragMargin), 0f, 0f)).x;
-			m_leftDragLimit = -WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)dragMargin, 0f, 0f)).x;
+			m_rightDragLimit = -SceneObjects.HudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width * m_pageCount - dragMargin), 0f, 0f)).x;
+			m_leftDragLimit = -SceneObjects.HudCamera.ScreenToWorldPoint(new Vector3((float)dragMargin, 0f, 0f)).x;
 			int pageOffset = Screen.width * m_page;
-			m_buttonGrid.transform.position = new Vector3(-WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width / 2 + pageOffset), 0f, 0f)).x, m_buttonGrid.transform.localPosition.y, m_buttonGrid.transform.localPosition.z);
+			m_buttonGrid.transform.position = new Vector3(-SceneObjects.HudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width / 2 + pageOffset), 0f, 0f)).x, m_buttonGrid.transform.localPosition.y, m_buttonGrid.transform.localPosition.z);
 			for (int buttonIndex = m_buttonGrid.transform.childCount - 1; buttonIndex >= 0; buttonIndex--)
 			{
 				int rowIndex = buttonIndex % m_levelsPerPage / 5;
@@ -521,7 +521,7 @@ namespace RiseAndSwine.Menus
 				int pageScrollX = Screen.width * childPage;
 				Button button = m_buttonGrid.transform.GetChild(buttonIndex).GetComponent<Button>();
 				Vector3 buttonScreenPosition = new Vector3(gridOrigin.x + (float)columnIndex * buttonStep.x + (float)pageScrollX - (float)pageOffset, gridOrigin.y - (float)rowIndex * buttonStep.y, 20f);
-				Vector3 buttonWorldPosition = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(buttonScreenPosition);
+				Vector3 buttonWorldPosition = SceneObjects.HudCamera.ScreenToWorldPoint(buttonScreenPosition);
 				if (!GameProgress.GetFullVersionUnlocked() && m_episodeLevelsGameDataIndex > 0 && childPage == 0 && rowIndex == 0)
 				{
 					buttonWorldPosition.z -= 10f;
@@ -542,7 +542,7 @@ namespace RiseAndSwine.Menus
 			if (m_extraDarkLayerRight)
 			{
 				Vector3 darkLayerPosition = m_extraDarkLayerRight.transform.localPosition;
-				darkLayerPosition.x = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)Screen.width * 1.5f, 0f, 0f)).x;
+				darkLayerPosition.x = SceneObjects.HudCamera.ScreenToWorldPoint(new Vector3((float)Screen.width * 1.5f, 0f, 0f)).x;
 				m_extraDarkLayerRight.transform.localPosition = darkLayerPosition;
 			}
 		}
@@ -561,7 +561,7 @@ namespace RiseAndSwine.Menus
 			float swipeDelta = m_trackpadSwipe.Update(out swipeEnded);
 			if (swipeDelta != 0f && !m_interacting && !m_isDialogOpen)
 			{
-				float swipeWorldDelta = swipeDelta * 2f * WPFMonoBehaviour.hudCamera.orthographicSize / (float)Screen.height;
+				float swipeWorldDelta = swipeDelta * 2f * SceneObjects.HudCamera.orthographicSize / (float)Screen.height;
 				m_buttonGrid.transform.localPosition = new Vector3(Mathf.Clamp(m_buttonGrid.transform.localPosition.x + swipeWorldDelta, m_rightDragLimit, m_leftDragLimit), m_buttonGrid.transform.localPosition.y, m_buttonGrid.transform.localPosition.z);
 				if (!Singleton<InputManager>.Instance.UsesTouchInput)
 				{
@@ -583,7 +583,7 @@ namespace RiseAndSwine.Menus
 			}
 			if (!m_interacting && !m_trackpadSwipe.Active)
 			{
-				Vector3 settledPosition = new Vector3(-WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width / 2 + Screen.width * m_page), 0f, 0f)).x, m_buttonGrid.transform.localPosition.y, m_buttonGrid.transform.localPosition.z);
+				Vector3 settledPosition = new Vector3(-SceneObjects.HudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width / 2 + Screen.width * m_page), 0f, 0f)).x, m_buttonGrid.transform.localPosition.y, m_buttonGrid.transform.localPosition.z);
 				m_buttonGrid.transform.position += (settledPosition - m_buttonGrid.transform.position) * Time.deltaTime * 4f;
 				float settleDistance = (settledPosition - m_buttonGrid.transform.position).magnitude;
 				if (settleDistance < 1f)
@@ -628,12 +628,12 @@ namespace RiseAndSwine.Menus
 			}
 			if (inputPointer.dragging && m_interacting)
 			{
-				Vector3 lastInputWorld = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(m_lastInputPos);
-				Vector3 currentInputWorld = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(inputPointer.position);
+				Vector3 lastInputWorld = SceneObjects.HudCamera.ScreenToWorldPoint(m_lastInputPos);
+				Vector3 currentInputWorld = SceneObjects.HudCamera.ScreenToWorldPoint(inputPointer.position);
 				m_lastInputPos = inputPointer.position;
 				float dragDeltaX = currentInputWorld.x - lastInputWorld.x;
 				m_buttonGrid.transform.localPosition = new Vector3(Mathf.Clamp(m_buttonGrid.transform.localPosition.x + dragDeltaX, m_rightDragLimit, m_leftDragLimit), m_buttonGrid.transform.localPosition.y, m_buttonGrid.transform.localPosition.z);
-				Vector3 initialInputWorld = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(m_initialInputPos);
+				Vector3 initialInputWorld = SceneObjects.HudCamera.ScreenToWorldPoint(m_initialInputPos);
 				if (!Singleton<InputManager>.Instance.UsesTouchInput && Mathf.Abs(currentInputWorld.x - initialInputWorld.x) > 0.2f)
 				{
 					m_rightScroll.SetActive(false);
@@ -800,10 +800,10 @@ namespace RiseAndSwine.Menus
 
 		private void AddLockedPanel(Button button)
 		{
-			if (WPFMonoBehaviour.gameData.m_lockedLevelRowPanel)
+			if (GameData.Current.m_lockedLevelRowPanel)
 			{
-				float columnWidth = Mathf.Abs((WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(Vector3.zero) - WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3(ButtonXGap, 0f, 0f))).x);
-				GameObject lockedPanel = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_lockedLevelRowPanel);
+				float columnWidth = Mathf.Abs((SceneObjects.HudCamera.ScreenToWorldPoint(Vector3.zero) - SceneObjects.HudCamera.ScreenToWorldPoint(new Vector3(ButtonXGap, 0f, 0f))).x);
+				GameObject lockedPanel = Instantiate<GameObject>(GameData.Current.m_lockedLevelRowPanel);
 				lockedPanel.transform.parent = button.transform;
 				lockedPanel.transform.localPosition = new Vector3(2f * columnWidth, 0f, 1f);
 				float buttonColliderWidth = button.GetComponent<BoxCollider>().size.x;

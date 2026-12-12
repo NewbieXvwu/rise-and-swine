@@ -40,7 +40,7 @@ namespace RiseAndSwine.Levels
 
 		private void Update()
 		{
-			if (WPFMonoBehaviour.mainCamera == null)
+			if (SceneObjects.MainCamera == null)
 			{
 				return;
 			}
@@ -59,7 +59,7 @@ namespace RiseAndSwine.Levels
 			{
 				return;
 			}
-			Ray ray = WPFMonoBehaviour.mainCamera.ScreenPointToRay(position);
+			Ray ray = SceneObjects.MainCamera.ScreenPointToRay(position);
 			int layerMask = 1 << LayerMask.NameToLayer("Default");
 			RaycastHit raycastHit;
 			if (GamePhysics.Raycast(ray, out raycastHit, float.MaxValue, layerMask) && raycastHit.transform == transform)
@@ -71,9 +71,9 @@ namespace RiseAndSwine.Levels
 		[ContextMenu("Pop")]
 		public void Pop()
 		{
-			AudioSource balloonPop = WPFMonoBehaviour.gameData.commonAudioCollection.balloonPop;
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(balloonPop, WPFMonoBehaviour.hudCamera.transform);
-			ParticleSystem component = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_ballonParticles).GetComponent<ParticleSystem>();
+			AudioSource balloonPop = GameData.Current.commonAudioCollection.balloonPop;
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(balloonPop, SceneObjects.HudCamera.transform);
+			ParticleSystem component = Instantiate<GameObject>(GameData.Current.m_ballonParticles).GetComponent<ParticleSystem>();
 			component.transform.position = transform.position;
 			LayerHelper.SetLayer(component.gameObject, gameObject.layer, true);
 			component.Play();

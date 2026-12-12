@@ -41,7 +41,7 @@ namespace RiseAndSwine.Construction
 
 		public void SetSelection(ConstructionUI.PartDesc targetObject)
 		{
-			if (WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.AutoBuilding)
+			if (SceneObjects.LevelManager.gameState != LevelManager.GameState.AutoBuilding)
 			{
 				m_partButtonScrollList.SetSelection(targetObject);
 			}
@@ -49,7 +49,7 @@ namespace RiseAndSwine.Construction
 
 		public void Select(Widget widget, object targetObject)
 		{
-			if (m_constructionUI && WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.AutoBuilding && WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.SuperAutoBuilding)
+			if (m_constructionUI && SceneObjects.LevelManager.gameState != LevelManager.GameState.AutoBuilding && SceneObjects.LevelManager.gameState != LevelManager.GameState.SuperAutoBuilding)
 			{
 				m_constructionUI.SelectPart((ConstructionUI.PartDesc)targetObject);
 			}
@@ -57,7 +57,7 @@ namespace RiseAndSwine.Construction
 
 		public void StartDrag(Widget widget, object targetObject)
 		{
-			if (m_constructionUI && WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.AutoBuilding && WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.SuperAutoBuilding)
+			if (m_constructionUI && SceneObjects.LevelManager.gameState != LevelManager.GameState.AutoBuilding && SceneObjects.LevelManager.gameState != LevelManager.GameState.SuperAutoBuilding)
 			{
 				m_constructionUI.StartDrag((ConstructionUI.PartDesc)targetObject);
 			}
@@ -82,7 +82,7 @@ namespace RiseAndSwine.Construction
 			{
 				partDesc.sortKey = m_partOrder[partDesc.part.Id];
 			}
-			m_partDescriptors.Sort(new PartSelector.PartDescOrder(WPFMonoBehaviour.gameData));
+			m_partDescriptors.Sort(new PartSelector.PartDescOrder(GameData.Current));
 			CreatePartList(false);
 		}
 
@@ -105,7 +105,7 @@ namespace RiseAndSwine.Construction
 				transform.Translate(new Vector3(0f, 0.5f, 0f));
 			}
 			ReadPartOrder();
-			if (!WPFMonoBehaviour.levelManager)
+			if (!SceneObjects.LevelManager)
 			{
 				CreateTestPartList();
 			}
@@ -127,7 +127,7 @@ namespace RiseAndSwine.Construction
 			{
 				if (partDesc.part.Id == data.customizedPart)
 				{
-					partDesc.part = WPFMonoBehaviour.gameData.GetCustomPart(partDesc.part.Id, data.customPartIndex);
+					partDesc.part = GameData.Current.GetCustomPart(partDesc.part.Id, data.customPartIndex);
 					GameObject gameObject = partDesc.part.m_constructionIconSprite.gameObject;
 					partDesc.part.customPartIndex = data.customPartIndex;
 					if (partDesc.currentPartIcon != null && gameObject != null)
@@ -231,7 +231,7 @@ namespace RiseAndSwine.Construction
 				int num2 = 0;
 				int num3 = GameProgress.GetAllStars() + GameProgress.GetRaceLevelUnlockedStars();
 				bool flag2 = false;
-				if (WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.IsRaceLevel && WPFMonoBehaviour.levelManager.CurrentGameMode is BaseGameMode)
+				if (SceneObjects.LevelManager && SceneObjects.LevelManager.IsRaceLevel && SceneObjects.LevelManager.CurrentGameMode is BaseGameMode)
 				{
 					string currentLevelIdentifier = Singleton<GameManager>.Instance.CurrentLevelIdentifier;
 					LevelDefinition raceLevel = LevelRegistry.FindByIdentifier(LevelRegistry.Race, currentLevelIdentifier);
@@ -248,8 +248,8 @@ namespace RiseAndSwine.Construction
 									num2 = unlockableTier.Stars;
 									if (m_unlockPartTierDialog == null)
 									{
-										m_unlockPartTierDialog = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_unlockPartTierDialog).GetComponent<UnlockRoadHogsParts>();
-										m_unlockPartTierDialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + new Vector3(0f, 0f, 10f);
+										m_unlockPartTierDialog = Instantiate<GameObject>(GameData.Current.m_unlockPartTierDialog).GetComponent<UnlockRoadHogsParts>();
+										m_unlockPartTierDialog.transform.position = SceneObjects.HudCamera.transform.position + new Vector3(0f, 0f, 10f);
 										m_unlockPartTierDialog.Close();
 										m_unlockPartTierDialog.onOpen += delegate ()
 										{
@@ -342,7 +342,7 @@ namespace RiseAndSwine.Construction
 				partDesc.maxCount = UnityEngine.Random.Range(0, 20);
 				m_partDescriptors.Add(partDesc);
 			}
-			m_partDescriptors.Sort(new PartSelector.PartDescOrder(WPFMonoBehaviour.gameData));
+			m_partDescriptors.Sort(new PartSelector.PartDescOrder(GameData.Current));
 			CreatePartList(true);
 		}
 
@@ -393,7 +393,7 @@ namespace RiseAndSwine.Construction
 								string.Format("{0}", num)
 							}
 						};
-						Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinUse);
+						Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(GameData.Current.commonAudioCollection.snoutCoinUse);
 						CreatePartList(false);
 						dialog.Close();
 					}

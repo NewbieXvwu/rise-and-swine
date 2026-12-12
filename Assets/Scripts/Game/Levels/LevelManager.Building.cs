@@ -80,10 +80,10 @@ namespace RiseAndSwine.Levels
 			m_gridXmin = newGridXMin;
 			m_gridXmax = newGridXMax;
 			m_levelStart = position;
-			if (WPFMonoBehaviour.gameData.m_constructionUIPrefab)
+			if (GameData.Current.m_constructionUIPrefab)
 			{
-				Transform constructionUI = Instantiate<Transform>(WPFMonoBehaviour.gameData.m_constructionUIPrefab);
-				constructionUI.gameObject.name = WPFMonoBehaviour.gameData.m_constructionUIPrefab.name;
+				Transform constructionUI = Instantiate<Transform>(GameData.Current.m_constructionUIPrefab);
+				constructionUI.gameObject.name = GameData.Current.m_constructionUIPrefab.name;
 				if (constructionUI)
 				{
 					m_constructionUI = constructionUI.GetComponent<ConstructionUI>();
@@ -106,7 +106,7 @@ namespace RiseAndSwine.Levels
 
 		public BasePart BuildPart(ContraptionDataset.ContraptionDatasetUnit cdu, BasePart partPrefab)
 		{
-			BasePart placedPart = WPFMonoBehaviour.levelManager.ConstructionUI.SetPartAt(cdu.x, cdu.y, partPrefab, false);
+			BasePart placedPart = SceneObjects.LevelManager.ConstructionUI.SetPartAt(cdu.x, cdu.y, partPrefab, false);
 			if (cdu.flipped)
 			{
 				placedPart.SetFlipped(true);

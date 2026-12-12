@@ -48,13 +48,13 @@ namespace RiseAndSwine.Parts
 
 		private void SpawnLoopingWheelSound()
 		{
-			m_loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.motorWheelLoop, transform).GetComponent<AudioSource>();
+			m_loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(GameData.Current.commonAudioCollection.motorWheelLoop, transform).GetComponent<AudioSource>();
 			m_loopingWheelSound.volume = 0f;
 		}
 
 		private void SpawnLoopingWheelOnIceSound()
 		{
-			m_loopingWheelBrushSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.motorWheelOnIceLoop, transform).GetComponent<AudioSource>();
+			m_loopingWheelBrushSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(GameData.Current.commonAudioCollection.motorWheelOnIceLoop, transform).GetComponent<AudioSource>();
 			m_loopingWheelBrushSound.volume = 0f;
 		}
 
@@ -146,7 +146,7 @@ namespace RiseAndSwine.Parts
 							AudioOutput.Stop(m_iceSurfaceStartSound);
 							Destroy(m_iceSurfaceStartSound);
 						}
-						m_iceSurfaceStartSound = Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.motorWheelOnIceStart, transform);
+						m_iceSurfaceStartSound = Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.motorWheelOnIceStart, transform);
 						if (m_iceSurfaceStartSound != null)
 						{
 							if (!m_lastGearboxState)

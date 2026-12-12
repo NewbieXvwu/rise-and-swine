@@ -67,12 +67,12 @@ namespace RiseAndSwine.Store
 
 		public override AudioSource[] GetHitSounds()
 		{
-			return WPFMonoBehaviour.gameData.commonAudioCollection.nutHit;
+			return GameData.Current.commonAudioCollection.nutHit;
 		}
 
 		public override AudioSource[] GetFlySounds()
 		{
-			return WPFMonoBehaviour.gameData.commonAudioCollection.nutFly;
+			return GameData.Current.commonAudioCollection.nutFly;
 		}
 
 		protected override AudioSource GetLoopSound()

@@ -411,7 +411,7 @@ namespace RiseAndSwine.Store
 
 		private void LayoutItems()
 		{
-			float pageWidth = 2f * WPFMonoBehaviour.hudCamera.orthographicSize * (float)Screen.width / (float)Screen.height;
+			float pageWidth = 2f * SceneObjects.HudCamera.orthographicSize * (float)Screen.width / (float)Screen.height;
 			for (int i = 0; i < m_pages.Length; i++)
 			{
 				Vector3 localPosition = m_pages[i].transform.localPosition;
@@ -600,7 +600,7 @@ namespace RiseAndSwine.Store
 			{
 				const float confirmationDepthFromHudCamera = 5f;
 				GameObject popup = Instantiate<GameObject>(dialogPrefab);
-				popup.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * confirmationDepthFromHudCamera;
+				popup.transform.position = SceneObjects.HudCamera.transform.position + Vector3.forward * confirmationDepthFromHudCamera;
 				m_confirmDialog = popup.GetComponent<PurchaseProductConfirmDialog>();
 				m_confirmDialog.Close();
 			}

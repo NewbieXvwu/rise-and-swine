@@ -118,15 +118,15 @@ namespace RiseAndSwine.Parts
 			m_timeBoostStarted = Time.time;
 			if (HasTag("Fart"))
 			{
-				Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bellowsFarts, transform.position);
+				Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.bellowsFarts, transform.position);
 			}
 			if (HasTag("Alien_part"))
 			{
-				Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.alienBellows, transform.position);
+				Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.alienBellows, transform.position);
 			}
 			else
 			{
-				Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bellowsPuff, transform.position);
+				Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.bellowsPuff, transform.position);
 			}
 			smokeEmitter.Emit(UnityEngine.Random.Range(1, 2));
 		}

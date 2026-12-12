@@ -284,13 +284,13 @@ namespace RiseAndSwine.Levels
 
 		private void FixedUpdate()
 		{
-			if (!WPFMonoBehaviour.levelManager || !WPFMonoBehaviour.levelManager.ContraptionRunning)
+			if (!SceneObjects.LevelManager || !SceneObjects.LevelManager.ContraptionRunning)
 			{
 				return;
 			}
 			if (!m_target)
 			{
-				m_target = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPig();
+				m_target = SceneObjects.LevelManager.ContraptionRunning.FindPig();
 			}
 			switch (m_state)
 			{
@@ -318,7 +318,7 @@ namespace RiseAndSwine.Levels
 		private void Sleeping()
 		{
 			float noiseAtPosition = GetNoiseAtPosition(transform.position);
-			float elapsed = (!WPFMonoBehaviour.levelManager) ? ElapsedWithoutLevel : WPFMonoBehaviour.levelManager.TimeElapsed;
+			float elapsed = (!SceneObjects.LevelManager) ? ElapsedWithoutLevel : SceneObjects.LevelManager.TimeElapsed;
 			if (elapsed > 1f)
 			{
 				if (noiseAtPosition > 0.5f)
@@ -358,7 +358,7 @@ namespace RiseAndSwine.Levels
 				SetState(State.Ready);
 				m_animation.Play("Blink");
 				SetAlarmOn(true);
-				Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.birdWakeUp);
+				Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(GameData.Current.commonAudioCollection.birdWakeUp);
 			}
 		}
 
@@ -557,7 +557,7 @@ namespace RiseAndSwine.Levels
 				m_shootDirection = aim;
 				CachedRigidbody.isKinematic = false;
 				SetState(State.Shoot);
-				Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.birdShot);
+				Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(GameData.Current.commonAudioCollection.birdShot);
 			}
 			m_slingshot.SetDrawPosition(transform.position - m_slingshotRestPosition - PadOffset * aim);
 		}
@@ -639,7 +639,7 @@ namespace RiseAndSwine.Levels
 			IgnoreCollisions(firstBird.GetComponent<Collider>());
 			firstBird.GetComponent<Bird>().StartAfterSplit(this);
 			firstBird.GetComponent<Bird>().SetAlarmOn(false);
-			WPFMonoBehaviour.levelManager.AddTemporaryDynamicObject(firstBird);
+			SceneObjects.LevelManager.AddTemporaryDynamicObject(firstBird);
 			GameObject secondBird = Instantiate<GameObject>(base.gameObject);
 			splitVelocity = CachedRigidbody.linearVelocity;
 			rotation = Quaternion.AngleAxis(-SplitAngle, Vector3.forward);
@@ -648,7 +648,7 @@ namespace RiseAndSwine.Levels
 			IgnoreCollisions(secondBird.GetComponent<Collider>());
 			secondBird.GetComponent<Bird>().StartAfterSplit(this);
 			secondBird.GetComponent<Bird>().SetAlarmOn(false);
-			WPFMonoBehaviour.levelManager.AddTemporaryDynamicObject(secondBird);
+			SceneObjects.LevelManager.AddTemporaryDynamicObject(secondBird);
 			firstBird.GetComponent<Bird>().IgnoreCollisions(secondBird.GetComponent<Collider>());
 		}
 

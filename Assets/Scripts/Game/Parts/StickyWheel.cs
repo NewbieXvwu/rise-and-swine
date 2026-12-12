@@ -70,7 +70,7 @@ namespace RiseAndSwine.Parts
 
 		private void SpawnSound()
 		{
-			m_loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.stickyWheelLoop, transform).GetComponent<AudioSource>();
+			m_loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(GameData.Current.commonAudioCollection.stickyWheelLoop, transform).GetComponent<AudioSource>();
 			m_loopingWheelSound.volume = 0f;
 		}
 

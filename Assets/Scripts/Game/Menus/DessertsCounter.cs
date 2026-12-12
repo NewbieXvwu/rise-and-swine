@@ -18,7 +18,7 @@ namespace RiseAndSwine.Menus
 
 		private void OnEnable()
 		{
-			gameObject.SetActive(WPFMonoBehaviour.levelManager.IsSandbox && GameProgress.GetBool(ProgressKeys.ChiefPigExploded, false, GameProgress.Location.Local, null));
+			gameObject.SetActive(SceneObjects.LevelManager.IsSandbox && GameProgress.GetBool(ProgressKeys.ChiefPigExploded, false, GameProgress.Location.Local, null));
 		}
 
 		private void OnDestroy()
@@ -36,8 +36,8 @@ namespace RiseAndSwine.Menus
 			if (needToUpdateCounter)
 			{
 				needToUpdateCounter = false;
-				text.text = WPFMonoBehaviour.levelManager.CollectedDessertsCount.ToString();
-				textShadow.text = WPFMonoBehaviour.levelManager.CollectedDessertsCount.ToString();
+				text.text = SceneObjects.LevelManager.CollectedDessertsCount.ToString();
+				textShadow.text = SceneObjects.LevelManager.CollectedDessertsCount.ToString();
 			}
 			if (playEffects)
 			{

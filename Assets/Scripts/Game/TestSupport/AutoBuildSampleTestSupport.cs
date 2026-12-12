@@ -225,8 +225,8 @@ namespace RiseAndSwine.TestSupport
 				GameStateRecorder.Open();
 
 				Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel("Episode1LevelSelection", 0);
-				yield return WaitFor(() => { LevelPreviewWait.End(); return WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building; }, "the build screen of level 1-1", LoadTimeoutSeconds);
-				LevelManager manager = WPFMonoBehaviour.levelManager;
+				yield return WaitFor(() => { LevelPreviewWait.End(); return SceneObjects.LevelManager != null && SceneObjects.LevelManager.gameState == LevelManager.GameState.Building; }, "the build screen of level 1-1", LoadTimeoutSeconds);
+				LevelManager manager = SceneObjects.LevelManager;
 				Require(manager.OneStarContraption != null, "Level 1-1 has no blueprint for the pig mechanic.");
 				Require(manager.ContraptionProto.Parts.Count == 0, "Level 1-1 started with parts on the grid.");
 

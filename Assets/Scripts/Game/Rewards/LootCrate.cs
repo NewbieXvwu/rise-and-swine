@@ -53,7 +53,7 @@ namespace RiseAndSwine.Rewards
 
 		protected override void OnGoalEnter(BasePart part)
 		{
-			if (collected || WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Completed)
+			if (collected || SceneObjects.LevelManager.gameState == LevelManager.GameState.Completed)
 			{
 				return;
 			}
@@ -65,7 +65,7 @@ namespace RiseAndSwine.Rewards
 			{
 				WorkshopMenu.FirstLootCrateCollected = true;
 			}
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bonusBoxCollected, transform.position);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.bonusBoxCollected, transform.position);
 			collected = true;
 			CoroutineRunner.Instance.StartCoroutine(BulletTime(true));
 			PlayerProgressBar.Instance.DelayUpdate();
@@ -107,7 +107,7 @@ namespace RiseAndSwine.Rewards
 			}
 			if (m_dialog != null)
 			{
-				m_dialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * FoundCrateDialogDistance;
+				m_dialog.transform.position = SceneObjects.HudCamera.transform.position + Vector3.forward * FoundCrateDialogDistance;
 				m_dialog.gameObject.SetActive(true);
 				m_dialog.onClose += ContinueGame;
 				m_dialog.AddLootCrate(m_crateType, 1, new AnalyticData(string.Format("daily_{0}", m_dailyIndex), "found", (!m_isAdRevealed) ? AdWatched.No : AdWatched.Yes), false, experience);

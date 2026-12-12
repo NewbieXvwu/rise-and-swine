@@ -29,7 +29,7 @@ namespace RiseAndSwine.Levels
 		{
 			get
 			{
-				return (m_dessertsCount < 0) ? WPFMonoBehaviour.gameData.m_LevelDessertsCount : m_dessertsCount;
+				return (m_dessertsCount < 0) ? GameData.Current.m_LevelDessertsCount : m_dessertsCount;
 			}
 		}
 

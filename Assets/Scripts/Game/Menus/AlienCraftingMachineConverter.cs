@@ -116,7 +116,7 @@ namespace RiseAndSwine.Menus
 		private void OnIntroEnd(SpineCompactAnimationState state, int trackIndex)
 		{
 			m_curtainAnimation.State.End -= OnIntroEnd;
-			AudioSource craftPart = WPFMonoBehaviour.gameData.commonAudioCollection.craftPart;
+			AudioSource craftPart = GameData.Current.commonAudioCollection.craftPart;
 			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(craftPart);
 			dustParticles.Play();
 			ConvertToAlien();
@@ -129,7 +129,7 @@ namespace RiseAndSwine.Menus
 				dustParticles.Stop();
 				m_curtainAnimation.State.End += OnOutroEnd;
 				m_curtainAnimation.State.SetAnimation(0, m_curtainOutroAnimationName, false);
-				Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.alienMachineReveal);
+				Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(GameData.Current.commonAudioCollection.alienMachineReveal);
 			}, craftPart.clip.length, false);
 		}
 

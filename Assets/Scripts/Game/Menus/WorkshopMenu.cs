@@ -67,7 +67,7 @@ namespace RiseAndSwine.Menus
 
 		private void Awake()
 		{
-			gameData = WPFMonoBehaviour.gameData;
+			gameData = GameData.Current;
 			AlienCraftingMachineConverter beginUpgradeConverter = alienConverter;
 			beginUpgradeConverter.OnBeginUpgrade += new Action(OnUpgradeMachineBegin);
 			AlienCraftingMachineConverter behindCurtainConverter = alienConverter;
@@ -338,7 +338,7 @@ namespace RiseAndSwine.Menus
 					{
 						if (GameProgress.UseSnoutCoins(coinCost))
 						{
-							Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinUse);
+							Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(GameData.Current.commonAudioCollection.snoutCoinUse);
 							GameProgress.AddScrap(missingScrapAmount);
 							SnoutButton.Instance.UpdateAmount(false);
 							AddScrap(0);

@@ -112,9 +112,9 @@ namespace RiseAndSwine.Menus
 
 		private void LevelCompletedForFirstTime()
 		{
-			if (WPFMonoBehaviour.levelManager)
+			if (SceneObjects.LevelManager)
 			{
-				foreach (LevelManager.PartCount partCount in WPFMonoBehaviour.levelManager.PartsToUnlockOnCompletion)
+				foreach (LevelManager.PartCount partCount in SceneObjects.LevelManager.PartsToUnlockOnCompletion)
 				{
 					// The key is built from the serialized enum, so a value without
 					// an ID (MAX, a number no member has) keeps its own key.
@@ -204,7 +204,7 @@ namespace RiseAndSwine.Menus
 		private IEnumerator ShowUnlockedLevel(float delay, string rewardBonusLevelName)
 		{
 			yield return new WaitForSeconds(delay);
-			Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.jokerLevelUnlocked);
+			Singleton<AudioManager>.Instance.Play2dEffect(GameData.Current.commonAudioCollection.jokerLevelUnlocked);
 			RewardView part = GameObject.Find("Rewards").transform.Find("UnlockPart").GetComponent<RewardView>();
 			part.Hide();
 			RewardView reward = GameObject.Find("Rewards").transform.Find(rewardBonusLevelName).GetComponent<RewardView>();
@@ -247,7 +247,7 @@ namespace RiseAndSwine.Menus
 		private IEnumerator ShowUnlockedSandbox(float delay)
 		{
 			yield return new WaitForSeconds(delay);
-			Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.sandboxLevelUnlocked);
+			Singleton<AudioManager>.Instance.Play2dEffect(GameData.Current.commonAudioCollection.sandboxLevelUnlocked);
 			RewardView part = GameObject.Find("Rewards").transform.Find("UnlockPart").GetComponent<RewardView>();
 			part.Hide();
 			RewardView reward = GameObject.Find("Rewards").transform.Find("SandboxUnlock").GetComponent<RewardView>();

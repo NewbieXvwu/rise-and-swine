@@ -29,7 +29,7 @@ namespace RiseAndSwine.Construction
 			}
 			if (input.type == InputEvent.EventType.Drag)
 			{
-				Vector3 vector = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(input.position);
+				Vector3 vector = SceneObjects.HudCamera.ScreenToWorldPoint(input.position);
 				vector = transform.parent.InverseTransformPoint(vector);
 				vector.z = -1f;
 				transform.localPosition = vector;

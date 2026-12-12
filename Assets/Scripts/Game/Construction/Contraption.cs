@@ -38,7 +38,7 @@ namespace RiseAndSwine.Construction
 			m_enginesAmount = 0;
 			if (m_hasTurboCharge)
 			{
-				m_enginePowerFactor = WPFMonoBehaviour.gameData.m_turboChargePowerFactor;
+				m_enginePowerFactor = GameData.Current.m_turboChargePowerFactor;
 			}
 			foreach (BasePart part in m_parts)
 			{
@@ -163,7 +163,7 @@ namespace RiseAndSwine.Construction
 						part.GetComponent<Spring>().CreateSpringBody(direction);
 					}
 				}
-				if (part.Id == PartIds.Pig && WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.DisablePigCollisions && part.m_enclosedInto != null)
+				if (part.Id == PartIds.Pig && SceneObjects.LevelManager && SceneObjects.LevelManager.DisablePigCollisions && part.m_enclosedInto != null)
 				{
 					part.gameObject.layer = LayerMask.NameToLayer("NonCollidingPart");
 				}
@@ -338,7 +338,7 @@ namespace RiseAndSwine.Construction
 					{
 						Vector3 screenPosition = pointer.position;
 						screenPosition.z = m_gameCamera.farClipPlane;
-						Vector3 worldTouchPosition = WPFMonoBehaviour.ScreenToZ0(screenPosition);
+						Vector3 worldTouchPosition = SceneObjects.ScreenToZ0(screenPosition);
 						foreach (BasePart part in m_parts)
 						{
 							if (part && part.IsInInteractiveRadius(worldTouchPosition) && !part.enclosedPart && part.gameObject.layer != m_droppedSandbagLayer)

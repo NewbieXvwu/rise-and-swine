@@ -28,7 +28,7 @@ namespace RiseAndSwine.Levels
 		{
 			get
 			{
-				return WPFMonoBehaviour.gameData;
+				return GameData.Current;
 			}
 		}
 
@@ -59,7 +59,7 @@ namespace RiseAndSwine.Levels
 			EventManager.Connect(new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
 			EventManager.Connect(new EventManager.OnEvent<Pig.PigOutOfBounds>(OnPigOutOfBounds));
 			levelManager = newLevelManager;
-			levelStart = WPFMonoBehaviour.FindSceneObjectOfType<LevelStart>();
+			levelStart = SceneObjects.FindFirst<LevelStart>();
 			Vector3 levelStartPosition = (!levelStart) ? Vector3.zero : levelStart.transform.position;
 			if (gameData.m_contraptionPrefab)
 			{
@@ -73,7 +73,7 @@ namespace RiseAndSwine.Levels
 			}
 			if (!ContraptionProto)
 			{
-				ContraptionProto = WPFMonoBehaviour.FindSceneObjectOfType<Contraption>();
+				ContraptionProto = SceneObjects.FindFirst<Contraption>();
 			}
 		}
 

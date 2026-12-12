@@ -45,7 +45,7 @@ namespace RiseAndSwine.Parts
 			}
 			audioManager = Singleton<AudioManager>.Instance;
 			EventManager.Connect(this, new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
-			fanSound = WPFMonoBehaviour.gameData.commonAudioCollection.environmentFanLoop;
+			fanSound = GameData.Current.commonAudioCollection.environmentFanLoop;
 			targetVolume = fanSound.volume;
 			InitValues();
 			yield break;
@@ -441,7 +441,7 @@ namespace RiseAndSwine.Parts
 		{
 			if (ContraptionInProximity())
 			{
-				Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.environmentFanStart, transform.position);
+				Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.environmentFanStart, transform.position);
 			}
 			yield return new WaitForSeconds(0.5f);
 			if (ContraptionInProximity())

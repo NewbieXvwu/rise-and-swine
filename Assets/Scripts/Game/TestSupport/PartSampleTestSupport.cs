@@ -279,7 +279,7 @@ namespace RiseAndSwine.TestSupport
 			var text = new StringBuilder();
 			int index = 0;
 			int unlocked = 0;
-			foreach (CustomPartInfo info in WPFMonoBehaviour.gameData.m_customParts)
+			foreach (CustomPartInfo info in GameData.Current.m_customParts)
 			{
 				if (info == null || info.PartList == null)
 				{
@@ -536,7 +536,7 @@ namespace RiseAndSwine.TestSupport
 			text.Append("== custom parts\n");
 			text.Append("# value name onlyLocked | the skins of each tier, then of every tier\n");
 			int index = 0;
-			foreach (CustomPartInfo info in WPFMonoBehaviour.gameData.m_customParts)
+			foreach (CustomPartInfo info in GameData.Current.m_customParts)
 			{
 				foreach (BasePart part in info?.PartList ?? new List<BasePart>())
 				{
@@ -1361,7 +1361,7 @@ namespace RiseAndSwine.TestSupport
 				FieldInfo audioField = Found(typeof(Singleton<AudioManager>).GetField("instance", PrivateStatic), "Singleton<AudioManager>.instance");
 				try
 				{
-					WPFMonoBehaviour.GameDataForTests = m_soundGameData;
+					GameData.CurrentForTests = m_soundGameData;
 					Audio = host.AddComponent<AudioManager>();
 					audioField.SetValue(null, Audio);
 					T part = host.AddComponent<T>();
@@ -1386,7 +1386,7 @@ namespace RiseAndSwine.TestSupport
 				finally
 				{
 					audioField.SetValue(null, null);
-					WPFMonoBehaviour.GameDataForTests = m_gameData;
+					GameData.CurrentForTests = m_gameData;
 					Audio = null;
 					UnityEngine.Object.DestroyImmediate(host);
 				}
@@ -1464,9 +1464,9 @@ namespace RiseAndSwine.TestSupport
 
 			private void SwapGameData(GameData value)
 			{
-				GameData previous = WPFMonoBehaviour.GameDataForTests;
-				WPFMonoBehaviour.GameDataForTests = value;
-				m_restore.Add(() => WPFMonoBehaviour.GameDataForTests = previous);
+				GameData previous = GameData.CurrentForTests;
+				GameData.CurrentForTests = value;
+				m_restore.Add(() => GameData.CurrentForTests = previous);
 			}
 		}
 	}

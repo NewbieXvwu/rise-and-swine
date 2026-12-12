@@ -12,17 +12,17 @@ namespace RiseAndSwine.Construction
 			m_lastTimeCheckCollisions = 0f;
 			m_collisions = new List<GameObject>(16);
 			// The effect is added once; a magnet that has it keeps it.
-			if (transform.Find(WPFMonoBehaviour.gameData.m_superMagnetEffect.name) == null)
+			if (transform.Find(GameData.Current.m_superMagnetEffect.name) == null)
 			{
-				GameObject gameObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_superMagnetEffect, transform.position, transform.rotation);
-				gameObject.name = WPFMonoBehaviour.gameData.m_superMagnetEffect.name;
+				GameObject gameObject = Instantiate<GameObject>(GameData.Current.m_superMagnetEffect, transform.position, transform.rotation);
+				gameObject.name = GameData.Current.m_superMagnetEffect.name;
 				gameObject.transform.parent = transform;
 			}
 		}
 
 		private void OnDestroy()
 		{
-			Transform transform = base.transform.Find(WPFMonoBehaviour.gameData.m_superMagnetEffect.name);
+			Transform transform = base.transform.Find(GameData.Current.m_superMagnetEffect.name);
 			// Only a magnet that got the effect has one to destroy.
 			if (transform)
 			{
@@ -32,7 +32,7 @@ namespace RiseAndSwine.Construction
 
 		private void Update()
 		{
-			if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Running && Time.time - m_lastTimeCheckCollisions > 0.5f)
+			if (SceneObjects.LevelManager.gameState == LevelManager.GameState.Running && Time.time - m_lastTimeCheckCollisions > 0.5f)
 			{
 				Collider[] array = GamePhysics.OverlapSphere(transform.position, m_radius);
 				foreach (Collider collider in array)
@@ -48,11 +48,11 @@ namespace RiseAndSwine.Construction
 
 		private void FixedUpdate()
 		{
-			if (WPFMonoBehaviour.levelManager == null)
+			if (SceneObjects.LevelManager == null)
 			{
 				return;
 			}
-			if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Running && m_collisions != null)
+			if (SceneObjects.LevelManager.gameState == LevelManager.GameState.Running && m_collisions != null)
 			{
 				for (int i = 0; i < m_collisions.Count; i++)
 				{

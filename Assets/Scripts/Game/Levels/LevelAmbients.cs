@@ -55,19 +55,19 @@ namespace RiseAndSwine.Levels
 				case LevelAmbient.None:
 					return null;
 				case LevelAmbient.Jungle:
-					return WPFMonoBehaviour.gameData.commonAudioCollection.AmbientJungle;
+					return GameData.Current.commonAudioCollection.AmbientJungle;
 				case LevelAmbient.Plateau:
-					return WPFMonoBehaviour.gameData.commonAudioCollection.AmbientPlateau;
+					return GameData.Current.commonAudioCollection.AmbientPlateau;
 				case LevelAmbient.Cave:
-					return WPFMonoBehaviour.gameData.commonAudioCollection.AmbientCave;
+					return GameData.Current.commonAudioCollection.AmbientCave;
 				case LevelAmbient.Night:
-					return WPFMonoBehaviour.gameData.commonAudioCollection.AmbientNight;
+					return GameData.Current.commonAudioCollection.AmbientNight;
 				case LevelAmbient.Morning:
-					return WPFMonoBehaviour.gameData.commonAudioCollection.AmbientMorning;
+					return GameData.Current.commonAudioCollection.AmbientMorning;
 				case LevelAmbient.Halloween:
-					return WPFMonoBehaviour.gameData.commonAudioCollection.AmbientHalloween;
+					return GameData.Current.commonAudioCollection.AmbientHalloween;
 				case LevelAmbient.Maya:
-					return WPFMonoBehaviour.gameData.commonAudioCollection.AmbientMaya;
+					return GameData.Current.commonAudioCollection.AmbientMaya;
 				default:
 					Debug.LogError($"{nameof(LevelAmbients)}: {(int)ambient} is not a {nameof(LevelAmbient)}, so the level plays no ambient sound.");
 					return null;

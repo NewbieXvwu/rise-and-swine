@@ -18,7 +18,7 @@ namespace RiseAndSwine.Menus
 			PartBox.onCollected += BoxCollected;
 			starsCounterText = transform.Find("AnimationNode/StarsCounter").GetComponent<TextMeshPro>();
 			starsCounterTextShadow = transform.Find("AnimationNode/StarsCounter/StarsCounterShadow").GetComponent<TextMeshPro>();
-			if (WPFMonoBehaviour.levelManager.IsSandbox)
+			if (SceneObjects.LevelManager.IsSandbox)
 			{
 				LevelDefinition sandbox = LevelRegistry.FindByIdentifier(LevelRegistry.Sandbox, Singleton<GameManager>.Instance.CurrentLevelIdentifier);
 				maxStars = ((sandbox == null) ? "20" : sandbox.StarBoxCount.ToString());
@@ -54,7 +54,7 @@ namespace RiseAndSwine.Menus
 
 		private void OnEnable()
 		{
-			gameObject.SetActive(WPFMonoBehaviour.levelManager.IsSandbox);
+			gameObject.SetActive(SceneObjects.LevelManager.IsSandbox);
 		}
 
 		private TextMeshPro starsCounterTextShadow;

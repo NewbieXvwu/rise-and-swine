@@ -490,7 +490,7 @@ namespace RiseAndSwine.TestSupport
 			private static string InventorySnapshot()
 			{
 				int desserts = 0;
-				foreach (GameObject dessert in WPFMonoBehaviour.gameData.m_desserts)
+				foreach (GameObject dessert in GameData.Current.m_desserts)
 				{
 					desserts += GameProgress.DessertCount(dessert.name);
 				}

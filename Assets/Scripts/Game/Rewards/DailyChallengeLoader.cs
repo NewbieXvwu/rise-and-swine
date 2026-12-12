@@ -199,7 +199,7 @@ namespace RiseAndSwine.Rewards
 			{
 				return;
 			}
-			GameObject cratePrefab = WPFMonoBehaviour.gameData.m_lootCrates[(int)Singleton<DailyChallenge>.Instance.TodaysLootCrate(m_challengeIndex)];
+			GameObject cratePrefab = GameData.Current.m_lootCrates[(int)Singleton<DailyChallenge>.Instance.TodaysLootCrate(m_challengeIndex)];
 			m_crateIcon = Instantiate<GameObject>(cratePrefab.transform.Find("Icon").gameObject);
 			m_crateIcon.gameObject.layer = m_lootCratePosition.gameObject.layer;
 			m_crateIcon.transform.parent = m_lootCratePosition;

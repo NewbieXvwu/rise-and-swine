@@ -58,10 +58,10 @@ namespace RiseAndSwine.Levels
 			if (!m_unlockedPartBackground)
 			{
 				m_unlockedPartBackground = new GameObject();
-				m_unlockedPartBackground.transform.position = new Vector3(WPFMonoBehaviour.hudCamera.transform.position.x, WPFMonoBehaviour.hudCamera.transform.position.y, WPFMonoBehaviour.hudCamera.transform.position.z + 2f);
-				float backgroundScale = WPFMonoBehaviour.hudCamera.orthographicSize * 0.15f;
+				m_unlockedPartBackground.transform.position = new Vector3(SceneObjects.HudCamera.transform.position.x, SceneObjects.HudCamera.transform.position.y, SceneObjects.HudCamera.transform.position.z + 2f);
+				float backgroundScale = SceneObjects.HudCamera.orthographicSize * 0.15f;
 				m_unlockedPartBackground.transform.localScale = new Vector3(backgroundScale, backgroundScale, backgroundScale);
-				GameObject background = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_partAppearBackground);
+				GameObject background = Instantiate<GameObject>(GameData.Current.m_partAppearBackground);
 				background.transform.parent = m_unlockedPartBackground.transform;
 				background.transform.localPosition = Vector3.zero;
 				background.transform.localScale = Vector3.one;
@@ -85,26 +85,26 @@ namespace RiseAndSwine.Levels
 					m_dragIcon = new GameObject();
 					float iconScale = Vector3.Distance(m_constructionUI.GridPositionToGuiPosition(0, 0), m_constructionUI.GridPositionToGuiPosition(1, 0));
 					m_dragIcon.transform.localScale = new Vector3(iconScale, iconScale, iconScale);
-					m_dragIcon.transform.position = new Vector3(WPFMonoBehaviour.hudCamera.transform.position.x, WPFMonoBehaviour.hudCamera.transform.position.y, WPFMonoBehaviour.hudCamera.transform.position.z + 1f);
+					m_dragIcon.transform.position = new Vector3(SceneObjects.HudCamera.transform.position.x, SceneObjects.HudCamera.transform.position.y, SceneObjects.HudCamera.transform.position.z + 1f);
 					GameObject icon = Instantiate<GameObject>(partDesc.part.m_constructionIconSprite.gameObject, new Vector3(1000f, 0f, 0f), Quaternion.identity);
 					icon.transform.parent = m_dragIcon.transform;
 					icon.transform.localScale = Vector3.one;
 					icon.transform.localPosition = Vector3.zero;
 					icon.AddComponent<AnimationPlayback>();
-					icon.GetComponent<AnimationPlayback>().AddClip(WPFMonoBehaviour.gameData.m_partAppearAnimation, "PartAppear");
+					icon.GetComponent<AnimationPlayback>().AddClip(GameData.Current.m_partAppearAnimation, "PartAppear");
 					icon.GetComponent<AnimationPlayback>().Play("PartAppear");
 				}
 				if (m_partShowTimer > 0.75f)
 				{
-					Vector3 iconStart = new Vector3(WPFMonoBehaviour.hudCamera.transform.position.x, WPFMonoBehaviour.hudCamera.transform.position.y, WPFMonoBehaviour.hudCamera.transform.position.z + 1f);
+					Vector3 iconStart = new Vector3(SceneObjects.HudCamera.transform.position.x, SceneObjects.HudCamera.transform.position.y, SceneObjects.HudCamera.transform.position.z + 1f);
 					GameObject partButton = m_constructionUI.FindPartButton(partDesc.part.Id);
 					if (partButton == null)
 					{
 						return;
 					}
 					Vector3 partButtonPosition = partButton.transform.position;
-					partButtonPosition.z = WPFMonoBehaviour.hudCamera.transform.position.z + 1f;
-					partButtonPosition.z = WPFMonoBehaviour.hudCamera.transform.position.z + 1f;
+					partButtonPosition.z = SceneObjects.HudCamera.transform.position.z + 1f;
+					partButtonPosition.z = SceneObjects.HudCamera.transform.position.z + 1f;
 					List<Vector3> spline = new List<Vector3>();
 					spline.Add(iconStart);
 					spline.Add(iconStart);

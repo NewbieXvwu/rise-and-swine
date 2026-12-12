@@ -53,15 +53,15 @@ namespace RiseAndSwine.Menus
 
 		protected virtual void Awake()
 		{
-			bool showPowerupTutorial = WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.ShowPowerupTutorial;
-			if (!showPowerupTutorial && WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.LevelCompleteTutorialBookPagePrefab != null)
+			bool showPowerupTutorial = SceneObjects.LevelManager && SceneObjects.LevelManager.ShowPowerupTutorial;
+			if (!showPowerupTutorial && SceneObjects.LevelManager && SceneObjects.LevelManager.LevelCompleteTutorialBookPagePrefab != null)
 			{
-				m_currentPage = m_pages.IndexOf(WPFMonoBehaviour.levelManager.LevelCompleteTutorialBookPagePrefab);
+				m_currentPage = m_pages.IndexOf(SceneObjects.LevelManager.LevelCompleteTutorialBookPagePrefab);
 				if (m_currentPage == -1)
 				{
 					m_currentPage = 0;
 				}
-				WPFMonoBehaviour.levelManager.LevelCompleteTutorialBookPagePrefab = null;
+				SceneObjects.LevelManager.LevelCompleteTutorialBookPagePrefab = null;
 				if (m_currentPage > m_pages.Count - 1)
 				{
 					m_currentPage = m_pages.Count - 1;
@@ -71,9 +71,9 @@ namespace RiseAndSwine.Menus
 					m_currentPage--;
 				}
 			}
-			else if (!showPowerupTutorial && WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.TutorialBookPage != null)
+			else if (!showPowerupTutorial && SceneObjects.LevelManager && SceneObjects.LevelManager.TutorialBookPage != null)
 			{
-				m_currentPage = m_pages.IndexOf(WPFMonoBehaviour.levelManager.TutorialBookPage);
+				m_currentPage = m_pages.IndexOf(SceneObjects.LevelManager.TutorialBookPage);
 				if (m_currentPage == -1)
 				{
 					m_currentPage = 0;
@@ -259,7 +259,7 @@ namespace RiseAndSwine.Menus
 				m_pageState = 0;
 				m_currentPage -= 2;
 				SetLeftPage(m_pages[m_currentPage]);
-				Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tutorialFlip);
+				Singleton<AudioManager>.Instance.Play2dEffect(GameData.Current.commonAudioCollection.tutorialFlip);
 			}
 			// No Resources.UnloadUnusedAssets() per page turn: it stalls the main
 			// thread right during the page animation. InGameTutorialMenu unloads once
@@ -292,7 +292,7 @@ namespace RiseAndSwine.Menus
 				m_pageState = 0;
 				m_currentPage += 2;
 				SetRightPage(m_pages[m_currentPage + 1]);
-				Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tutorialFlip);
+				Singleton<AudioManager>.Instance.Play2dEffect(GameData.Current.commonAudioCollection.tutorialFlip);
 			}
 			// No Resources.UnloadUnusedAssets() per page turn: it stalls the main
 			// thread right during the page animation. InGameTutorialMenu unloads once

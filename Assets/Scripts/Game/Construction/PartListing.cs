@@ -31,12 +31,12 @@ namespace RiseAndSwine.Construction
 			}
 			newPartTags = new List<GameObject>();
 			scrollbarTagsByIcon = new Dictionary<GameObject, GameObject>();
-			gameData = WPFMonoBehaviour.gameData;
+			gameData = GameData.Current;
 			toggleButton.SetActive(false);
 			emptyParts = new List<GameObject>();
 			darkMaterials = new Dictionary<string, Material>();
 			normalMaterials = new Dictionary<string, Material>();
-			transform.position = WPFMonoBehaviour.hudCamera.transform.position + new Vector3(0f, 0f, 6f);
+			transform.position = SceneObjects.HudCamera.transform.position + new Vector3(0f, 0f, 6f);
 			columnPositions = new List<float>();
 			PartListing.instance = this;
 			FillPartData();
@@ -89,7 +89,7 @@ namespace RiseAndSwine.Construction
 			{
 				return PartListing.instance;
 			}
-			PartListing.instance = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_partListing).GetComponent<PartListing>();
+			PartListing.instance = Instantiate<GameObject>(GameData.Current.m_partListing).GetComponent<PartListing>();
 			return PartListing.instance;
 		}
 
@@ -454,7 +454,7 @@ namespace RiseAndSwine.Construction
 
 		private bool IsKingsFavorite(BasePart part)
 		{
-			return (WPFMonoBehaviour.levelManager == null || WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode) && GameProgress.GetBool(ProgressKeys.CakeRaceUnlockShown, false, GameProgress.Location.Local, null) && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite != null && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.name == part.name;
+			return (SceneObjects.LevelManager == null || SceneObjects.LevelManager.CurrentGameMode is CakeRaceMode) && GameProgress.GetBool(ProgressKeys.CakeRaceUnlockShown, false, GameProgress.Location.Local, null) && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite != null && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.name == part.name;
 		}
 
 		private void Update()
@@ -471,8 +471,8 @@ namespace RiseAndSwine.Construction
 			}
 			if (pointer.dragging && interacting)
 			{
-				Vector3 previousPointerWorld = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(lastPointerScreenPosition);
-				Vector3 pointerWorld = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(pointer.position);
+				Vector3 previousPointerWorld = SceneObjects.HudCamera.ScreenToWorldPoint(lastPointerScreenPosition);
+				Vector3 pointerWorld = SceneObjects.HudCamera.ScreenToWorldPoint(pointer.position);
 				lastPointerScreenPosition = pointer.position;
 				scrollDeltaX = pointerWorld.x - previousPointerWorld.x;
 				lastMovement += Mathf.Abs(scrollDeltaX);
@@ -551,7 +551,7 @@ namespace RiseAndSwine.Construction
 		public void OpenShop()
 		{
 			gameObject.SetActive(false);
-			LevelManager levelManager = WPFMonoBehaviour.levelManager;
+			LevelManager levelManager = SceneObjects.LevelManager;
 			if (levelManager != null)
 			{
 				levelManager.InGameGUI.Hide();
@@ -711,7 +711,7 @@ namespace RiseAndSwine.Construction
 				parts.Add(part.m_partTier, new List<BasePart>());
 				parts[part.m_partTier].Add(part);
 				m_part = part;
-				CustomPartInfo customPart = WPFMonoBehaviour.gameData.GetCustomPart(part.Id);
+				CustomPartInfo customPart = GameData.Current.GetCustomPart(part.Id);
 				partInstances = new Dictionary<BasePart.PartTier, List<GameObject>>();
 				partInstances.Add(part.m_partTier, new List<GameObject>());
 				selectedIcon = null;
@@ -803,7 +803,7 @@ namespace RiseAndSwine.Construction
 			{
 				selectedIcon = icon;
 				int lastUsedPartIndex = CustomizationManager.GetLastUsedPartIndex(m_part.Id);
-				UpdateSelectionIcon(WPFMonoBehaviour.gameData.GetCustomPart(PartId, lastUsedPartIndex).name);
+				UpdateSelectionIcon(GameData.Current.GetCustomPart(PartId, lastUsedPartIndex).name);
 			}
 
 			public void UpdateSelectionIcon(string partName)
@@ -852,14 +852,14 @@ namespace RiseAndSwine.Construction
 							switch (tierInstances.Key)
 							{
 								case BasePart.PartTier.Common:
-									particlesPrefab = WPFMonoBehaviour.gameData.m_xpParticlesSmall;
+									particlesPrefab = GameData.Current.m_xpParticlesSmall;
 									break;
 								case BasePart.PartTier.Rare:
-									particlesPrefab = WPFMonoBehaviour.gameData.m_xpParticlesMedium;
+									particlesPrefab = GameData.Current.m_xpParticlesMedium;
 									break;
 								case BasePart.PartTier.Epic:
 								case BasePart.PartTier.Legendary:
-									particlesPrefab = WPFMonoBehaviour.gameData.m_xpParticlesLarge;
+									particlesPrefab = GameData.Current.m_xpParticlesLarge;
 									break;
 								default:
 									particlesPrefab = null;
@@ -909,19 +909,19 @@ namespace RiseAndSwine.Construction
 										{
 											if (tagName == "Alien_part")
 											{
-												Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.alienBeepBoop, WPFMonoBehaviour.mainCamera.transform.position);
+												Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.alienBeepBoop, SceneObjects.MainCamera.transform.position);
 											}
 										}
 										else
 										{
-											AudioSource[] alienLanguage = WPFMonoBehaviour.gameData.commonAudioCollection.alienLanguage;
+											AudioSource[] alienLanguage = GameData.Current.commonAudioCollection.alienLanguage;
 											AudioSource effectSource = alienLanguage[UnityEngine.Random.Range(0, alienLanguage.Length)];
-											Singleton<AudioManager>.Instance.SpawnOneShotEffect(effectSource, WPFMonoBehaviour.mainCamera.transform.position);
+											Singleton<AudioManager>.Instance.SpawnOneShotEffect(effectSource, SceneObjects.MainCamera.transform.position);
 										}
 									}
 									else
 									{
-										Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.jingleBell, WPFMonoBehaviour.mainCamera.transform.position);
+										Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.jingleBell, SceneObjects.MainCamera.transform.position);
 									}
 								}
 							}

@@ -18,7 +18,7 @@ namespace RiseAndSwine.Levels
 		public override bool IsCompleted()
 		{
 			const float hundredthsPerSecond = 100f;
-			float completionTime = Mathf.Floor(WPFMonoBehaviour.levelManager.CompletionTime * hundredthsPerSecond) / hundredthsPerSecond;
+			float completionTime = Mathf.Floor(SceneObjects.LevelManager.CompletionTime * hundredthsPerSecond) / hundredthsPerSecond;
 			return completionTime <= TargetTime;
 		}
 

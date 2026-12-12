@@ -132,14 +132,14 @@ namespace RiseAndSwine.Levels
 				if (episodeType == GameManager.EpisodeType.Race || episodeType == GameManager.EpisodeType.Sandbox)
 				{
 					string currentLevelIdentifier = Singleton<GameManager>.Instance.CurrentLevelIdentifier;
-					hasCakeRaceTrack = (WPFMonoBehaviour.gameData.m_cakeRaceData.GetTrackCount(currentLevelIdentifier) > 0);
+					hasCakeRaceTrack = (GameData.Current.m_cakeRaceData.GetTrackCount(currentLevelIdentifier) > 0);
 				}
 			}
 			else
 			{
 				int currentEpisodeIndex = Singleton<GameManager>.Instance.CurrentEpisodeIndex;
 				int currentLevel = Singleton<GameManager>.Instance.CurrentLevel;
-				hasCakeRaceTrack = (WPFMonoBehaviour.gameData.m_cakeRaceData.GetTrackCount(currentEpisodeIndex, currentLevel) > 0);
+				hasCakeRaceTrack = (GameData.Current.m_cakeRaceData.GetTrackCount(currentEpisodeIndex, currentLevel) > 0);
 			}
 			if (gameModeIndex != 1)
 			{
@@ -167,7 +167,7 @@ namespace RiseAndSwine.Levels
 				GameObject guiInstance = Instantiate<GameObject>(m_inGameGuiPrefab);
 				guiInstance.name = m_inGameGuiPrefab.name;
 				m_inGameGui = guiInstance.GetComponent<InGameGUI>();
-				Vector3 hudPosition = WPFMonoBehaviour.hudCamera.transform.position;
+				Vector3 hudPosition = SceneObjects.HudCamera.transform.position;
 				m_inGameGui.transform.position = new Vector3(hudPosition.x, hudPosition.y, m_inGameGui.transform.position.z);
 			}
 			m_gameMode.InitGameMode();
@@ -430,7 +430,7 @@ namespace RiseAndSwine.Levels
 		public void OnDrawGizmosSelected()
 		{
 			const float radiansPerDegree = 0.0174532924f;
-			LevelStart levelStart = WPFMonoBehaviour.FindSceneObjectOfType<LevelStart>();
+			LevelStart levelStart = SceneObjects.FindFirst<LevelStart>();
 			Transform goalPosition = GoalPosition;
 			if (levelStart && goalPosition)
 			{
@@ -516,8 +516,8 @@ namespace RiseAndSwine.Levels
 
 		public void PlayVictorySound()
 		{
-			m_audioManager.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.clearBuildGrid);
-			m_audioManager.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.victory);
+			m_audioManager.Play2dEffect(GameData.Current.commonAudioCollection.clearBuildGrid);
+			m_audioManager.Play2dEffect(GameData.Current.commonAudioCollection.victory);
 		}
 
 		private void OnApplicationFocus(bool focus)

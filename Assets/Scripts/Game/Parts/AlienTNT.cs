@@ -31,11 +31,11 @@ namespace RiseAndSwine.Parts
 					tnt.Explode();
 				}
 			}
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, transform.position);
-			WPFMonoBehaviour.effectManager.CreateParticles(smokeCloud, transform.position - Vector3.forward * 5f, true);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.tntExplosion, transform.position);
+			SceneObjects.EffectManager.CreateParticles(smokeCloud, transform.position - Vector3.forward * 5f, true);
 			if (extraEffect)
 			{
-				WPFMonoBehaviour.effectManager.CreateParticles(extraEffect, transform.position - Vector3.forward * 4f, true);
+				SceneObjects.EffectManager.CreateParticles(extraEffect, transform.position - Vector3.forward * 4f, true);
 			}
 			StartCoroutine(ShineLight());
 		}

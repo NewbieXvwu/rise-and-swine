@@ -145,7 +145,7 @@ namespace RiseAndSwine.Rewards
 		private IEnumerator PlayTickSounds(float rate)
 		{
 			float current = 0f;
-			AudioSource[] spinClicks = WPFMonoBehaviour.gameData.commonAudioCollection.lootWheelTickSounds;
+			AudioSource[] spinClicks = GameData.Current.commonAudioCollection.lootWheelTickSounds;
 			while (m_spinning)
 			{
 				current += m_currentSpinVelocity * Time.deltaTime;

@@ -49,8 +49,8 @@ namespace RiseAndSwine.Levels
 			m_autoBuildTimer += Time.deltaTime;
 			if (m_autoBuildPhase == 0)
 			{
-				Vector3 gridCorner = m_constructionUI.RelativeLevelPositionToHudPosition(new Vector3((float)WPFMonoBehaviour.levelManager.GridXMax + 0.5f, -0.5f, 0f));
-				Vector3 offscreenStart = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)Screen.width, 0f, 0f));
+				Vector3 gridCorner = m_constructionUI.RelativeLevelPositionToHudPosition(new Vector3((float)SceneObjects.LevelManager.GridXMax + 0.5f, -0.5f, 0f));
+				Vector3 offscreenStart = SceneObjects.HudCamera.ScreenToWorldPoint(new Vector3((float)Screen.width, 0f, 0f));
 				offscreenStart.x += mechanicOffscreenOffset;
 				offscreenStart.y = gridCorner.y;
 				offscreenStart.z = gridCorner.z;
@@ -63,9 +63,9 @@ namespace RiseAndSwine.Levels
 					if (m_mechanicDustTimer > mechanicDustIntervalSeconds)
 					{
 						m_mechanicDustTimer = 0f;
-						Vector3 mechanicScreen = WPFMonoBehaviour.hudCamera.WorldToScreenPoint(mechanic.transform.position + Vector3.down);
+						Vector3 mechanicScreen = SceneObjects.HudCamera.WorldToScreenPoint(mechanic.transform.position + Vector3.down);
 						Vector3 mechanicWorld = Camera.main.ScreenToWorldPoint(mechanicScreen);
-						WPFMonoBehaviour.effectManager.CreateParticles(WPFMonoBehaviour.gameData.m_dustParticles, mechanicWorld, false);
+						SceneObjects.EffectManager.CreateParticles(GameData.Current.m_dustParticles, mechanicWorld, false);
 					}
 				}
 				else if (m_autoBuildTimer > ((!m_fastBuilding) ? mechanicArrivalPhaseSeconds : m_mechanicAnimationTimerOverride))
@@ -105,9 +105,9 @@ namespace RiseAndSwine.Levels
 					ContraptionDataset.ContraptionDatasetUnit datasetUnit = m_autoBuildData.ContraptionDatasetList[m_autoBuildIndex];
 					GameObject partButton = GameObject.Find("PartSelector").GetComponent<PartSelector>().FindPartButton(m_autoBuildPart);
 					Vector3 partButtonPosition = partButton.transform.position;
-					partButtonPosition.z = WPFMonoBehaviour.hudCamera.transform.position.z + 1f;
+					partButtonPosition.z = SceneObjects.HudCamera.transform.position.z + 1f;
 					Vector3 partIconPosition = m_constructionUI.RelativeLevelPositionToHudPosition(new Vector3((float)datasetUnit.x, (float)datasetUnit.y, 0f));
-					partIconPosition.z = WPFMonoBehaviour.hudCamera.transform.position.z + 1f;
+					partIconPosition.z = SceneObjects.HudCamera.transform.position.z + 1f;
 					List<Vector3> spline = new List<Vector3>();
 					spline.Add(partButtonPosition);
 					spline.Add(new Vector3(0.4f * partButtonPosition.x + 0.6f * partIconPosition.x, 0.2f * partButtonPosition.y + 0.8f * partIconPosition.y, partButtonPosition.z));
@@ -124,7 +124,7 @@ namespace RiseAndSwine.Levels
 					ContraptionProto.RefreshNeighbours(placedPart.m_coordX, placedPart.m_coordY);
 					Vector3 worldPosition = m_constructionUI.GridPositionToWorldPosition(datasetUnit.x, datasetUnit.y);
 					worldPosition.z += -1f;
-					WPFMonoBehaviour.effectManager.CreateParticles(WPFMonoBehaviour.gameData.m_constructionParticles, worldPosition, false);
+					SceneObjects.EffectManager.CreateParticles(GameData.Current.m_constructionParticles, worldPosition, false);
 					m_autoBuildIndex++;
 					m_autoBuildPart = null;
 					m_autoBuildTimer = 0f;
@@ -132,8 +132,8 @@ namespace RiseAndSwine.Levels
 			}
 			else if (m_autoBuildPhase == 2)
 			{
-				Vector3 gridCorner = m_constructionUI.RelativeLevelPositionToHudPosition(new Vector3((float)WPFMonoBehaviour.levelManager.GridXMax + 0.5f, -0.5f, 0f));
-				Vector3 offscreenStart = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)Screen.width, 0f, 0f));
+				Vector3 gridCorner = m_constructionUI.RelativeLevelPositionToHudPosition(new Vector3((float)SceneObjects.LevelManager.GridXMax + 0.5f, -0.5f, 0f));
+				Vector3 offscreenStart = SceneObjects.HudCamera.ScreenToWorldPoint(new Vector3((float)Screen.width, 0f, 0f));
 				offscreenStart.x += mechanicOffscreenOffset;
 				offscreenStart.y = gridCorner.y;
 				offscreenStart.z = gridCorner.z;
@@ -146,9 +146,9 @@ namespace RiseAndSwine.Levels
 					if (m_mechanicDustTimer > mechanicDustIntervalSeconds)
 					{
 						m_mechanicDustTimer = 0f;
-						Vector3 mechanicScreen = WPFMonoBehaviour.hudCamera.WorldToScreenPoint(mechanic.transform.position + Vector3.down);
+						Vector3 mechanicScreen = SceneObjects.HudCamera.WorldToScreenPoint(mechanic.transform.position + Vector3.down);
 						Vector3 mechanicWorld = Camera.main.ScreenToWorldPoint(mechanicScreen);
-						WPFMonoBehaviour.effectManager.CreateParticles(WPFMonoBehaviour.gameData.m_dustParticles, mechanicWorld, false);
+						SceneObjects.EffectManager.CreateParticles(GameData.Current.m_dustParticles, mechanicWorld, false);
 					}
 				}
 				else

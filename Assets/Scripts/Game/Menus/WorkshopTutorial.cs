@@ -108,7 +108,7 @@ namespace RiseAndSwine.Menus
 					pointer.Show(false);
 					if (!GameProgress.GetBool(ProgressKeys.WorkshopVisited, false, GameProgress.Location.Local, null))
 					{
-						GameObject introductionObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_workshopIntroduction);
+						GameObject introductionObject = Instantiate<GameObject>(GameData.Current.m_workshopIntroduction);
 						introductionObject.transform.position = new Vector3(0f, 0f, -IntroductionDepth);
 					}
 					else

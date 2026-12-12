@@ -34,7 +34,7 @@ namespace RiseAndSwine.Levels
 				Instantiate<ParticleSystem>(collectedEffect, transform.position, transform.rotation);
 			}
 			AudioManager instance = Singleton<AudioManager>.Instance;
-			instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.dessertCollected);
+			instance.Play2dEffect(GameData.Current.commonAudioCollection.dessertCollected);
 			collected = true;
 			DisableGoal(true);
 			EventManager.Send(default(ObjectiveAchieved));

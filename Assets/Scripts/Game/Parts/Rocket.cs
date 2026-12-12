@@ -303,8 +303,8 @@ namespace RiseAndSwine.Parts
 				}
 			}
 			const float explosionSmokeDepthOffset = 12f;
-			WPFMonoBehaviour.effectManager.CreateParticles(m_smokeCloud, transform.position - Vector3.forward * explosionSmokeDepthOffset, true);
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, transform.position);
+			SceneObjects.EffectManager.CreateParticles(m_smokeCloud, transform.position - Vector3.forward * explosionSmokeDepthOffset, true);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.tntExplosion, transform.position);
 			CachedRenderer.enabled = false;
 			StartCoroutine(ShineExplosionLight());
 		}

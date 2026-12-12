@@ -85,7 +85,7 @@ namespace RiseAndSwine.Rewards
 				return;
 			}
 			GameProgress.StartFreeCrateCooldown(CooldownSeconds);
-			LootCrate.SpawnLootCrateOpeningDialog(m_reward, 1, WPFMonoBehaviour.hudCamera, null, new LootCrate.AnalyticData("Advertisement", "0", LootCrate.AdWatched.NotApplicaple));
+			LootCrate.SpawnLootCrateOpeningDialog(m_reward, 1, SceneObjects.HudCamera, null, new LootCrate.AnalyticData("Advertisement", "0", LootCrate.AdWatched.NotApplicaple));
 			Activate(false);
 		}
 

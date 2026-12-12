@@ -27,9 +27,9 @@ namespace RiseAndSwine.Cameras
 		{
 			get
 			{
-				if (Application.isPlaying && WPFMonoBehaviour.levelManager.CustomPreview != null)
+				if (Application.isPlaying && SceneObjects.LevelManager.CustomPreview != null)
 				{
-					return WPFMonoBehaviour.levelManager.CustomPreview;
+					return SceneObjects.LevelManager.CustomPreview;
 				}
 				return m_controlPoints;
 			}
@@ -54,16 +54,16 @@ namespace RiseAndSwine.Cameras
 				const float hdBuildZoomPadding = 0.35f;
 				m_controlPoints[m_controlPoints.Count - 1].Zoom += hdBuildZoomPadding;
 			}
-			int partSelectorRows = WPFMonoBehaviour.levelManager.ConstructionUI.PartSelectorRowCount();
+			int partSelectorRows = SceneObjects.LevelManager.ConstructionUI.PartSelectorRowCount();
 			const int tallGridLastRowThreshold = 6;
-			if (partSelectorRows > 1 && WPFMonoBehaviour.levelManager.ConstructionGridRows.Count - 1 >= tallGridLastRowThreshold)
+			if (partSelectorRows > 1 && SceneObjects.LevelManager.ConstructionGridRows.Count - 1 >= tallGridLastRowThreshold)
 			{
 				const float tallGridVerticalOffset = -0.5f;
 				const float tallGridZoomPadding = 0.5f;
 				m_controlPoints[m_controlPoints.Count - 1].Position += tallGridVerticalOffset * Vector2.up;
 				m_controlPoints[m_controlPoints.Count - 1].Zoom += tallGridZoomPadding;
 			}
-			WPFMonoBehaviour.levelManager.ConstructionUI.SetPartSelectorMaxRowCount(partSelectorRows);
+			SceneObjects.LevelManager.ConstructionUI.SetPartSelectorMaxRowCount(partSelectorRows);
 		}
 
 		public void UpdateCameraPreview(ref Vector3 cameraPosition, ref float cameraOrtoSize)

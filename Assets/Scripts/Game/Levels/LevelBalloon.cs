@@ -103,8 +103,8 @@ namespace RiseAndSwine.Levels
 		[ContextMenu("Pop")]
 		private void Pop()
 		{
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.balloonPop, transform.position);
-			WPFMonoBehaviour.effectManager.CreateParticles(WPFMonoBehaviour.gameData.m_ballonParticles, transform.position, false);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.balloonPop, transform.position);
+			SceneObjects.EffectManager.CreateParticles(GameData.Current.m_ballonParticles, transform.position, false);
 			gameObject.SetActive(false);
 		}
 

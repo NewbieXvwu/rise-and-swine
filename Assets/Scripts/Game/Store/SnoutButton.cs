@@ -34,12 +34,12 @@ namespace RiseAndSwine.Store
 
 		public override AudioSource[] GetHitSounds()
 		{
-			return WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinHit;
+			return GameData.Current.commonAudioCollection.snoutCoinHit;
 		}
 
 		public override AudioSource[] GetFlySounds()
 		{
-			return WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinFly;
+			return GameData.Current.commonAudioCollection.snoutCoinFly;
 		}
 
 		protected override AudioSource GetLoopSound()
@@ -62,11 +62,11 @@ namespace RiseAndSwine.Store
 
 		private void PlayPurchaseSound()
 		{
-			if (WPFMonoBehaviour.gameData == null || WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinPurchase == null)
+			if (GameData.Current == null || GameData.Current.commonAudioCollection.snoutCoinPurchase == null)
 			{
 				return;
 			}
-			Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinPurchase);
+			Singleton<AudioManager>.Instance.Play2dEffect(GameData.Current.commonAudioCollection.snoutCoinPurchase);
 		}
 
 		public override void AddParticles(GameObject target, int amount, float delay = 0f, float burstRate = 0f, System.Random random = null)

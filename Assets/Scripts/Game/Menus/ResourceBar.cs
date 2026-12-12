@@ -15,7 +15,7 @@ namespace RiseAndSwine.Menus
 			{
 				if (instance == null)
 				{
-					Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_resourceBar);
+					Instantiate<GameObject>(GameData.Current.m_resourceBar);
 				}
 				return instance;
 			}
@@ -84,9 +84,9 @@ namespace RiseAndSwine.Menus
 
 		private void UpdateLayout()
 		{
-			if (WPFMonoBehaviour.hudCamera)
+			if (SceneObjects.HudCamera)
 			{
-				transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.up * WPFMonoBehaviour.hudCamera.orthographicSize + Vector3.forward * 1f;
+				transform.position = SceneObjects.HudCamera.transform.position + Vector3.up * SceneObjects.HudCamera.orthographicSize + Vector3.forward * 1f;
 			}
 			float offset = 0f;
 			if (leftItems != null)

@@ -131,7 +131,7 @@ namespace RiseAndSwine.CakeRace
 					if (CakeRaceMenu.IsWeeklyTrack(currentWeeklyTrackIndex, replay.UniqueIdentifier, false))
 					{
 						CakeRaceInfo? cakeRaceInfo;
-						if (WPFMonoBehaviour.gameData.m_cakeRaceData.GetInfo(replay.UniqueIdentifier, out cakeRaceInfo))
+						if (GameData.Current.m_cakeRaceData.GetInfo(replay.UniqueIdentifier, out cakeRaceInfo))
 						{
 							CakeRaceMode.OpponentReplay = replay;
 							SetInfoLabel("Opponent found");
@@ -172,7 +172,7 @@ namespace RiseAndSwine.CakeRace
 					return;
 				}
 				CakeRaceInfo? info;
-				if (!WPFMonoBehaviour.gameData.m_cakeRaceData.GetInfo(tracks[trackIndex], out info))
+				if (!GameData.Current.m_cakeRaceData.GetInfo(tracks[trackIndex], out info))
 				{
 					SetInfoLabel("Error 404 for track " + tracks[trackIndex]);
 					return;
@@ -211,7 +211,7 @@ namespace RiseAndSwine.CakeRace
 			useLocalOpponent = false;
 			CakeRaceMenu.UseDefaultReplay = false;
 			CakeRaceInfo? cakeRaceInfo;
-			if (WPFMonoBehaviour.gameData.m_cakeRaceData.GetInfo(CakeRaceMenu.WeeklyTrackIdentifiers[GetWeeklyTrackIndex()], out cakeRaceInfo))
+			if (GameData.Current.m_cakeRaceData.GetInfo(CakeRaceMenu.WeeklyTrackIdentifiers[GetWeeklyTrackIndex()], out cakeRaceInfo))
 			{
 				CakeRaceMode.OpponentReplay = new CakeRaceReplay(cakeRaceInfo.Value.Replay);
 				CakeRaceMode.OpponentReplay.SetPlayerLevel(Singleton<PlayerProgress>.Instance.Level);

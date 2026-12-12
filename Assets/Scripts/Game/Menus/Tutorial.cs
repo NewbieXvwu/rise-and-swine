@@ -121,9 +121,9 @@ namespace RiseAndSwine.Menus
 			{
 				return;
 			}
-			if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building)
+			if (SceneObjects.LevelManager.gameState == LevelManager.GameState.Building)
 			{
-				if ((m_state == Tutorial.State.OpenBook || m_state == Tutorial.State.DragPart || m_state == Tutorial.State.Initial) && WPFMonoBehaviour.levelManager.ContraptionProto.FindPig() != null && !m_contraptionStarted)
+				if ((m_state == Tutorial.State.OpenBook || m_state == Tutorial.State.DragPart || m_state == Tutorial.State.Initial) && SceneObjects.LevelManager.ContraptionProto.FindPig() != null && !m_contraptionStarted)
 				{
 					m_pointer.Show(false);
 					m_state = Tutorial.State.StartContraption;
@@ -131,14 +131,14 @@ namespace RiseAndSwine.Menus
 					m_timeline = m_startContraptionTimeline;
 					m_timeline.Start();
 				}
-				if (!m_playing && (m_state == Tutorial.State.DragPart || m_state == Tutorial.State.Initial) && WPFMonoBehaviour.levelManager.ContraptionProto.Parts.Count == 0 && m_constructionUI && !m_constructionUI.IsDragging())
+				if (!m_playing && (m_state == Tutorial.State.DragPart || m_state == Tutorial.State.Initial) && SceneObjects.LevelManager.ContraptionProto.Parts.Count == 0 && m_constructionUI && !m_constructionUI.IsDragging())
 				{
 					m_playing = true;
 					m_state = Tutorial.State.DragPart;
 					m_timeline = m_dragPartTimeline;
 					m_timeline.Start();
 				}
-				if (m_state == Tutorial.State.StartContraption && WPFMonoBehaviour.levelManager.ContraptionProto.FindPig() == null)
+				if (m_state == Tutorial.State.StartContraption && SceneObjects.LevelManager.ContraptionProto.FindPig() == null)
 				{
 					m_state = Tutorial.State.Initial;
 					m_playing = false;
@@ -179,7 +179,7 @@ namespace RiseAndSwine.Menus
 				m_playing = false;
 				m_pointer.Show(false);
 			}
-			if (m_state == Tutorial.State.StartEngine && WPFMonoBehaviour.levelManager.ContraptionRunning && WPFMonoBehaviour.levelManager.ContraptionRunning.SomePoweredPartsEnabled())
+			if (m_state == Tutorial.State.StartEngine && SceneObjects.LevelManager.ContraptionRunning && SceneObjects.LevelManager.ContraptionRunning.SomePoweredPartsEnabled())
 			{
 				m_playing = false;
 				m_pointer.Show(false);
@@ -189,9 +189,9 @@ namespace RiseAndSwine.Menus
 		private void SetupTutorial()
 		{
 			m_playing = true;
-			InGameGUI inGameGUI = WPFMonoBehaviour.levelManager.InGameGUI;
+			InGameGUI inGameGUI = SceneObjects.LevelManager.InGameGUI;
 			m_partselector = inGameGUI.BuildMenu.PartSelector;
-			m_constructionUI = WPFMonoBehaviour.levelManager.ConstructionUI;
+			m_constructionUI = SceneObjects.LevelManager.ConstructionUI;
 			GameObject tutorialButton = inGameGUI.BuildMenu.TutorialButton;
 			GameObject playButton = inGameGUI.BuildMenu.PlayButton;
 			if (m_constructionUI == null)
@@ -269,7 +269,7 @@ namespace RiseAndSwine.Menus
 				m_timeline = m_tutorialTimeline;
 				m_timeline.Start();
 			}
-			else if (WPFMonoBehaviour.levelManager.ContraptionProto.Parts.Count == 0)
+			else if (SceneObjects.LevelManager.ContraptionProto.Parts.Count == 0)
 			{
 				m_state = Tutorial.State.DragPart;
 				m_timeline = m_dragPartTimeline;
@@ -324,11 +324,11 @@ namespace RiseAndSwine.Menus
 			Vector3 cameraPosition;
 			do
 			{
-				cameraPosition = WPFMonoBehaviour.ingameCamera.transform.position;
+				cameraPosition = SceneObjects.IngameCamera.transform.position;
 				yield return new WaitForSeconds(CameraSettlePollInterval);
 			}
-			while (Vector3.Distance(WPFMonoBehaviour.ingameCamera.transform.position, cameraPosition) >= CameraStillThreshold);
-			if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building)
+			while (Vector3.Distance(SceneObjects.IngameCamera.transform.position, cameraPosition) >= CameraStillThreshold);
+			if (SceneObjects.LevelManager.gameState == LevelManager.GameState.Building)
 			{
 				SetupTutorial();
 			}
@@ -338,7 +338,7 @@ namespace RiseAndSwine.Menus
 		private IEnumerator StartEngineTutorial()
 		{
 			yield return new WaitForSeconds(0.5f);
-			if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Running)
+			if (SceneObjects.LevelManager.gameState == LevelManager.GameState.Running)
 			{
 				m_startEnginesTimeLine = new PointerTimeLine(m_pointer);
 				GameObject enginesButton = GameObject.Find("300_EnginesButton");

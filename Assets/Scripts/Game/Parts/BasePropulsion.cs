@@ -8,7 +8,7 @@ namespace RiseAndSwine.Parts
 	{
 		public override bool ValidatePart()
 		{
-			if (!WPFMonoBehaviour.levelManager.RequireConnectedContraption)
+			if (!SceneObjects.LevelManager.RequireConnectedContraption)
 			{
 				return true;
 			}

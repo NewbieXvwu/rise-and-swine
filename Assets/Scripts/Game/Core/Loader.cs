@@ -95,7 +95,7 @@ namespace RiseAndSwine.Core
 
 		private void RepositionToNearplane()
 		{
-			Camera hudCamera = WPFMonoBehaviour.hudCamera;
+			Camera hudCamera = SceneObjects.HudCamera;
 			if (hudCamera)
 			{
 				float z = hudCamera.transform.position.z + hudCamera.nearClipPlane * 2f;

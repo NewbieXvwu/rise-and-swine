@@ -170,12 +170,15 @@ internal static class MovePlans
 			{
 				// The folder is shared with the other move tools (MoveStatics
 				// keeps its H3g plans here, with comments): parse those plans
-				// tolerantly, and leave a file that names neither an owner nor
-				// helpers to the tool that owns it.
+				// tolerantly, and leave a plan that belongs to MoveStatics (it
+				// names "moves" or "newTypes") or that names neither an owner
+				// nor helpers to the tool that owns it.
 				using var document = JsonDocument.Parse(File.ReadAllText(path),
 					new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
 				var plan = document.RootElement;
-				if (plan.ValueKind == JsonValueKind.Object && !plan.TryGetProperty("owner", out _) && !plan.TryGetProperty("helpers", out _))
+				if (plan.ValueKind == JsonValueKind.Object
+					&& (plan.TryGetProperty("moves", out _) || plan.TryGetProperty("newTypes", out _)
+						|| (!plan.TryGetProperty("owner", out _) && !plan.TryGetProperty("helpers", out _))))
 				{
 					continue;
 				}

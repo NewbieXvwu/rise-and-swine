@@ -42,12 +42,12 @@ namespace RiseAndSwine.Menus
 			int num = int.Parse(slot) - 2;
 			if (num >= 0 && num <= 1)
 			{
-				WPFMonoBehaviour.levelManager.LevelCompleteTutorialBookPagePrefab = m_challenges[num].m_tutorialBookPage;
+				SceneObjects.LevelManager.LevelCompleteTutorialBookPagePrefab = m_challenges[num].m_tutorialBookPage;
 				EventManager.Send(new UIEvent(UIEvent.Type.OpenTutorial));
 			}
 			else
 			{
-				WPFMonoBehaviour.levelManager.LevelCompleteTutorialBookPagePrefab = m_goal.TutorialPage;
+				SceneObjects.LevelManager.LevelCompleteTutorialBookPagePrefab = m_goal.TutorialPage;
 				EventManager.Send(new UIEvent(UIEvent.Type.OpenTutorial));
 			}
 		}
@@ -103,11 +103,11 @@ namespace RiseAndSwine.Menus
 			GameObject bestTimeStamp = transform.Find("StarPanel/NewBestTimeStamp").gameObject;
 			bestTimeStamp.SetActive(false);
 			GameObject resultTime = transform.Find("StarPanel/ResultTime").gameObject;
-			if (!WPFMonoBehaviour.levelManager || WPFMonoBehaviour.levelManager.IsRaceLevel)
+			if (!SceneObjects.LevelManager || SceneObjects.LevelManager.IsRaceLevel)
 			{
 				Transform transform = base.transform.Find("Rewards/Pig");
 				transform.Translate(0f, -1.4f, 0f);
-				float num = (!WPFMonoBehaviour.levelManager) ? 124.56f : WPFMonoBehaviour.levelManager.TimeElapsed;
+				float num = (!SceneObjects.LevelManager) ? 124.56f : SceneObjects.LevelManager.TimeElapsed;
 				string text = RaceTimeCounter.FormatTime(num);
 				resultTime.GetComponent<TextMeshPro>().text = text;
 				resultTime.transform.Find("ResultTimeShadow").GetComponent<TextMeshPro>().text = text;
@@ -221,7 +221,7 @@ namespace RiseAndSwine.Menus
 			int newStarsThisRun = 0;
 			if (levelCompletedPreviously)
 			{
-				StartCoroutine(PlayOldStarEffects(m_objectiveOne, m_starOne, firstStarTime, true, WPFMonoBehaviour.gameData.commonAudioCollection.starEffects[starSoundIndex], "StarAppearing"));
+				StartCoroutine(PlayOldStarEffects(m_objectiveOne, m_starOne, firstStarTime, true, GameData.Current.commonAudioCollection.starEffects[starSoundIndex], "StarAppearing"));
 				starSoundIndex++;
 				previousStars = "1";
 			}
@@ -229,7 +229,7 @@ namespace RiseAndSwine.Menus
 			{
 				LevelCompletedForFirstTime();
 				firstStarTime += 0.2f;
-				StartCoroutine(PlayStarEffects(m_objectiveOne, m_starOne, null, firstStarTime, WPFMonoBehaviour.gameData.commonAudioCollection.starEffects[starSoundIndex], "StarAppearing"));
+				StartCoroutine(PlayStarEffects(m_objectiveOne, m_starOne, null, firstStarTime, GameData.Current.commonAudioCollection.starEffects[starSoundIndex], "StarAppearing"));
 				starSoundIndex++;
 				GameProgress.SetLevelCompleted(Singleton<GameManager>.Instance.CurrentSceneName);
 				newStars = "1";
@@ -291,7 +291,7 @@ namespace RiseAndSwine.Menus
 				AudioSource starAudio = null;
 				if (challenge1Completed)
 				{
-					starAudio = WPFMonoBehaviour.gameData.commonAudioCollection.starEffects[starSoundIndex];
+					starAudio = GameData.Current.commonAudioCollection.starEffects[starSoundIndex];
 					starSoundIndex++;
 				}
 				StartCoroutine(PlayOldStarEffects(m_objectiveTwo, m_starTwo, secondStarTime, challenge1Completed, starAudio, "StarAppearing2"));
@@ -332,7 +332,7 @@ namespace RiseAndSwine.Menus
 						}
 					}
 				}
-				StartCoroutine(PlayStarEffects(m_objectiveTwo, m_starTwo, m_challenges[0], secondStarTime, WPFMonoBehaviour.gameData.commonAudioCollection.starEffects[starSoundIndex], "StarAppearing2"));
+				StartCoroutine(PlayStarEffects(m_objectiveTwo, m_starTwo, m_challenges[0], secondStarTime, GameData.Current.commonAudioCollection.starEffects[starSoundIndex], "StarAppearing2"));
 				starSoundIndex++;
 				GameProgress.SetChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, m_challenges[0].ChallengeNumber, true, snoutCoinsCollected2);
 				newStars += ",2";
@@ -389,7 +389,7 @@ namespace RiseAndSwine.Menus
 				AudioSource starAudio2 = null;
 				if (challenge2Completed)
 				{
-					starAudio2 = WPFMonoBehaviour.gameData.commonAudioCollection.starEffects[starSoundIndex];
+					starAudio2 = GameData.Current.commonAudioCollection.starEffects[starSoundIndex];
 					starSoundIndex++;
 				}
 				StartCoroutine(PlayOldStarEffects(m_objectiveThree, m_starThree, thirdStarTime, challenge2Completed, starAudio2, "StarAppearing3"));
@@ -430,7 +430,7 @@ namespace RiseAndSwine.Menus
 						}
 					}
 				}
-				StartCoroutine(PlayStarEffects(m_objectiveThree, m_starThree, m_challenges[1], thirdStarTime, WPFMonoBehaviour.gameData.commonAudioCollection.starEffects[starSoundIndex], "StarAppearing3"));
+				StartCoroutine(PlayStarEffects(m_objectiveThree, m_starThree, m_challenges[1], thirdStarTime, GameData.Current.commonAudioCollection.starEffects[starSoundIndex], "StarAppearing3"));
 				starSoundIndex++;
 				GameProgress.SetChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, m_challenges[1].ChallengeNumber, true, snoutCoinsCollected4);
 				newStars += ",3";
@@ -489,7 +489,7 @@ namespace RiseAndSwine.Menus
 			GameProgress.SetInt(ProgressKeys.LevelStars(Singleton<GameManager>.Instance.CurrentSceneName), totalStars, GameProgress.Location.Local);
 			bool isRowThreeStarred = Singleton<GameManager>.Instance.CurrentStarLevelUnlocked();
 			m_jokerLevelUnlocked = (isRowThreeStarred && !wasRowThreeStarred);
-			StartCoroutine(StartMusic(thirdStarTime + 1f, WPFMonoBehaviour.gameData.commonAudioCollection.starLoops[totalStars - 1]));
+			StartCoroutine(StartMusic(thirdStarTime + 1f, GameData.Current.commonAudioCollection.starLoops[totalStars - 1]));
 			StartCoroutine(ShowBackground(1.5f, thirdStarTime - 1.5f));
 			ResourceId newRacePart = GetNewRacePart(newStarsThisRun);
 			if (newRacePart != ResourceId.None)
@@ -500,17 +500,17 @@ namespace RiseAndSwine.Menus
 			{
 				StartCoroutine(ShowLonelyPig(thirdStarTime + 1f, totalStars, true));
 			}
-			if (WPFMonoBehaviour.levelManager != null)
+			if (SceneObjects.LevelManager != null)
 			{
 				GameObject gameObject = GameObject.FindGameObjectWithTag("Goal");
 				bool flag = gameObject != null && gameObject.transform.Find("Dessert") != null;
 				if (flag)
 				{
-					string saveId = WPFMonoBehaviour.gameData.m_BonusDessert.GetComponent<Dessert>().saveId;
+					string saveId = GameData.Current.m_BonusDessert.GetComponent<Dessert>().saveId;
 					GameProgress.AddDesserts(saveId, 1);
-					WPFMonoBehaviour.levelManager.CollectedDessertsCount++;
+					SceneObjects.LevelManager.CollectedDessertsCount++;
 				}
-				if (WPFMonoBehaviour.levelManager.LevelDessertsCount > 0)
+				if (SceneObjects.LevelManager.LevelDessertsCount > 0)
 				{
 					ShowDessertButton();
 				}
@@ -521,7 +521,7 @@ namespace RiseAndSwine.Menus
 			}, thirdStarTime + 1.5f, false));
 			StartCoroutine(ShowControls(thirdStarTime + 1.5f));
 			StartCoroutine(ShowEpisodeThreeStarred(thirdStarTime + 2f));
-			if (WPFMonoBehaviour.levelManager)
+			if (SceneObjects.LevelManager)
 			{
 				LevelComplete.SendLevelCompleteEvent(previousStars, newStars);
 			}

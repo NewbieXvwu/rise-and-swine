@@ -195,13 +195,13 @@ namespace RiseAndSwine.Levels
 			}
 			if (useBlueprint)
 			{
-				if (levelManager.gameState == LevelManager.GameState.Building && WPFMonoBehaviour.ingameCamera.IsShowingBuildGrid(queuedBlueprintCameraTolerance))
+				if (levelManager.gameState == LevelManager.GameState.Building && SceneObjects.IngameCamera.IsShowingBuildGrid(queuedBlueprintCameraTolerance))
 				{
 					useBlueprint = false;
 					EventManager.Send(new UIEvent(UIEvent.Type.Blueprint));
 				}
 			}
-			else if (useSuperBlueprint && levelManager.gameState == LevelManager.GameState.Building && WPFMonoBehaviour.ingameCamera.IsShowingBuildGrid(queuedBlueprintCameraTolerance))
+			else if (useSuperBlueprint && levelManager.gameState == LevelManager.GameState.Building && SceneObjects.IngameCamera.IsShowingBuildGrid(queuedBlueprintCameraTolerance))
 			{
 				useSuperBlueprint = false;
 				EventManager.Send(new UIEvent(UIEvent.Type.SuperBlueprint));
@@ -490,7 +490,7 @@ namespace RiseAndSwine.Levels
 					break;
 				case UIEvent.Type.SuperBlueprint:
 					const float superBlueprintCameraTolerance = 1f;
-					if (levelManager.SuperBlueprintsAllowed && levelManager.ThreeStarContraptions.Count > 0 && levelManager.gameState == LevelManager.GameState.Building && WPFMonoBehaviour.ingameCamera.IsShowingBuildGrid(superBlueprintCameraTolerance))
+					if (levelManager.SuperBlueprintsAllowed && levelManager.ThreeStarContraptions.Count > 0 && levelManager.gameState == LevelManager.GameState.Building && SceneObjects.IngameCamera.IsShowingBuildGrid(superBlueprintCameraTolerance))
 					{
 						bool autoBuildAvailable = GameProgress.GetBool(ProgressKeys.AutoBuildAvailable(Singleton<GameManager>.Instance.CurrentSceneName), false, GameProgress.Location.Local, null);
 						int blueprintCount = GameProgress.BluePrintCount();

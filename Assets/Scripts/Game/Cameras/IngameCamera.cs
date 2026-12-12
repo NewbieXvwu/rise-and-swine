@@ -41,7 +41,7 @@ namespace RiseAndSwine.Cameras
 		{
 			m_camera = GetComponent<Camera>();
 			m_camera.orthographic = true;
-			m_cameraLimits = WPFMonoBehaviour.levelManager.CurrentCameraLimits;
+			m_cameraLimits = SceneObjects.LevelManager.CurrentCameraLimits;
 			m_cameraMaxZoom = Mathf.Min(Mathf.Min(m_cameraLimits.Size.x, m_cameraLimits.Size.y) / 2f, 20f);
 			m_cameraMinZoom = 7f;
 			if (Singleton<BuildCustomizationLoader>.Instance.IsHDVersion)
@@ -57,12 +57,12 @@ namespace RiseAndSwine.Cameras
 			}
 			m_camera.orthographicSize = m_cameraMinZoom;
 			m_cameraPreview = GetComponent<CameraPreview>();
-			if (m_cameraPreview == null && WPFMonoBehaviour.levelManager.GoalPosition != null)
+			if (m_cameraPreview == null && SceneObjects.LevelManager.GoalPosition != null)
 			{
 				m_cameraPreview = gameObject.AddComponent<CameraPreview>();
 				CameraPreview.CameraControlPoint goalPoint = new CameraPreview.CameraControlPoint();
-				goalPoint.Position = WPFMonoBehaviour.levelManager.GoalPosition.transform.position + WPFMonoBehaviour.levelManager.PreviewOffset;
-				goalPoint.Zoom = WPFMonoBehaviour.levelManager.PreviewOffset.z / 2f;
+				goalPoint.Position = SceneObjects.LevelManager.GoalPosition.transform.position + SceneObjects.LevelManager.PreviewOffset;
+				goalPoint.Zoom = SceneObjects.LevelManager.PreviewOffset.z / 2f;
 				m_cameraPreview.ControlPoints.Add(goalPoint);
 				m_cameraPreview.ControlPoints.Add(goalPoint);
 				CameraPreview.CameraControlPoint overviewPoint = new CameraPreview.CameraControlPoint();
@@ -70,11 +70,11 @@ namespace RiseAndSwine.Cameras
 				overviewPoint.Zoom = m_cameraMaxZoom;
 				m_cameraPreview.ControlPoints.Add(overviewPoint);
 				CameraPreview.CameraControlPoint constructionPoint = new CameraPreview.CameraControlPoint();
-				constructionPoint.Position = WPFMonoBehaviour.levelManager.StartingPosition + WPFMonoBehaviour.levelManager.ConstructionOffset;
-				constructionPoint.Zoom = WPFMonoBehaviour.levelManager.ConstructionOffset.z;
+				constructionPoint.Position = SceneObjects.LevelManager.StartingPosition + SceneObjects.LevelManager.ConstructionOffset;
+				constructionPoint.Zoom = SceneObjects.LevelManager.ConstructionOffset.z;
 				m_cameraPreview.ControlPoints.Add(constructionPoint);
 				m_cameraPreview.ControlPoints.Add(constructionPoint);
-				m_cameraPreview.AnimationTime = WPFMonoBehaviour.levelManager.PreviewMoveTime;
+				m_cameraPreview.AnimationTime = SceneObjects.LevelManager.PreviewMoveTime;
 				if (m_cameraPreview.AnimationTime < 1f)
 				{
 					m_cameraPreview.AnimationTime = 1f;
@@ -82,7 +82,7 @@ namespace RiseAndSwine.Cameras
 			}
 			if (m_cameraPreview != null)
 			{
-				WPFMonoBehaviour.levelManager.PreviewMoveTime = m_cameraPreview.AnimationTime;
+				SceneObjects.LevelManager.PreviewMoveTime = m_cameraPreview.AnimationTime;
 			}
 			m_cameraBuildZoom = m_cameraPreview.ControlPoints[m_cameraPreview.ControlPoints.Count - 1].Zoom;
 			gameObject.SetActive(true);

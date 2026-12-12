@@ -68,7 +68,7 @@ namespace RiseAndSwine.Parts
 
 		private void Inactive()
 		{
-			if (WPFMonoBehaviour.levelManager == null || WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.Running || WPFMonoBehaviour.levelManager.TimeElapsed <= 0f)
+			if (SceneObjects.LevelManager == null || SceneObjects.LevelManager.gameState != LevelManager.GameState.Running || SceneObjects.LevelManager.TimeElapsed <= 0f)
 			{
 				return;
 			}
