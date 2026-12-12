@@ -1300,7 +1300,7 @@ namespace RiseAndSwine.TestSupport
 
 					GameData gameData = AssetDatabase.LoadAssetAtPath<GameData>(GameDataPath);
 					Require(gameData != null, GameDataPath + " was not found");
-					Swap(Found(typeof(WPFMonoBehaviour).GetField("s_gameData", PrivateStatic), "WPFMonoBehaviour.s_gameData"), gameData);
+					SwapGameData(gameData);
 					m_gameData = gameData;
 					var progress = new SettingsData(Path.Combine(profile, "Progress.dat"), true, ProgressKey);
 					progress.Load();
@@ -1358,11 +1358,10 @@ namespace RiseAndSwine.TestSupport
 			public string WithPart<T>(int value, BasePart.PartTier tier, bool alien, Func<T, AudioSource> action) where T : BasePart
 			{
 				var host = new GameObject("Part sample") { hideFlags = HideFlags.HideAndDontSave };
-				FieldInfo gameDataField = Found(typeof(WPFMonoBehaviour).GetField("s_gameData", PrivateStatic), "WPFMonoBehaviour.s_gameData");
 				FieldInfo audioField = Found(typeof(Singleton<AudioManager>).GetField("instance", PrivateStatic), "Singleton<AudioManager>.instance");
 				try
 				{
-					gameDataField.SetValue(null, m_soundGameData);
+					WPFMonoBehaviour.GameDataForTests = m_soundGameData;
 					Audio = host.AddComponent<AudioManager>();
 					audioField.SetValue(null, Audio);
 					T part = host.AddComponent<T>();
@@ -1387,7 +1386,7 @@ namespace RiseAndSwine.TestSupport
 				finally
 				{
 					audioField.SetValue(null, null);
-					gameDataField.SetValue(null, m_gameData);
+					WPFMonoBehaviour.GameDataForTests = m_gameData;
 					Audio = null;
 					UnityEngine.Object.DestroyImmediate(host);
 				}
@@ -1461,6 +1460,13 @@ namespace RiseAndSwine.TestSupport
 				object previous = field.GetValue(null);
 				field.SetValue(null, value);
 				m_restore.Add(() => field.SetValue(null, previous));
+			}
+
+			private void SwapGameData(GameData value)
+			{
+				GameData previous = WPFMonoBehaviour.GameDataForTests;
+				WPFMonoBehaviour.GameDataForTests = value;
+				m_restore.Add(() => WPFMonoBehaviour.GameDataForTests = previous);
 			}
 		}
 	}
