@@ -4381,10 +4381,13 @@ internal static class SelfTest
 		});
 
 		// The move folder is shared: MoveStatics keeps its own plans there
-		// (main's h3g-2-scene-objects.json has comments and another schema),
-		// and a file that names neither an owner nor helpers is not ours.
+		// (h3g-2-scene-objects.json has comments, "moves"/"newTypes" and a
+		// helper of an existing type with no file), and a plan that has
+		// "moves" or "newTypes" is not ours.
 		Directory.CreateDirectory(Path.GetDirectoryName(plan)!);
-		File.WriteAllText(plan, "{ // another tool's plan\n  \"newTypes\": [],\n  \"moves\": []\n}\n");
+		File.WriteAllText(plan, "{ // another tool's plan\n  \"owner\": \"Fixture.Widget\",\n"
+			+ "  \"helpers\": [ { \"type\": \"Fixture.SceneObjects\", \"statics\": [] } ],\n"
+			+ "  \"newTypes\": [],\n  \"moves\": []\n}\n");
 		problems.Clear();
 		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
 		s_cleanChanges++;
