@@ -45,7 +45,7 @@ namespace NameCheck;
 ///
 /// Not covered here: AssetBundles are built from these sources (rebuild them
 /// after the reserialization); animation curves bind the current names and
-/// ignore the attribute (AnimationChecks); level data uses [LevelDataName].
+/// ignore the attribute (AnimationChecks).
 /// </summary>
 internal static class FormerNames
 {
@@ -135,6 +135,164 @@ internal static class FormerNames
 			}
 		}
 		return problems.Count > 0 || result.Hits.Count > 0 || result.Unresolved.Count > 0 ? 1 : 0;
+	}
+
+	/// <summary>
+	/// The serialized paths that hold a `LegacyPartType` integer
+	/// (`--serialized-part-fields`), the input of I2-7b's asset rewrite
+	/// (tools/analysis/part_id_assets.py): one row per script (a .cs file under
+	/// Assets with a GUID) and path, `script path` then the path from the
+	/// script's type to the field, then the field's declaring type and name.
+	/// A path segment is a field's name and its former names joined by `|`,
+	/// with `[]` after a segment whose field is an array or List&lt;T&gt;;
+	/// fields of base classes count, as Unity serializes them. Rows are sorted;
+	/// problems go to the error output and fail the run. A [SerializeReference]
+	/// field whose value can hold a part field is such a problem: Unity writes
+	/// its value in the file's references block, which the rewrite does not read.
+	/// </summary>
+	public static int PartFieldReport(string root, TextWriter output, TextWriter error)
+	{
+		var problems = new List<string>();
+		var model = LoadModel(root, problems);
+		var rows = PartFieldRows(root, model, problems);
+		problems.ForEach(problem => error.WriteLine($"namecheck: {problem}"));
+		rows.ForEach(output.WriteLine);
+		return problems.Count == 0 ? 0 : 1;
+	}
+
+	public static List<string> PartFieldRows(string root, CodeModel model, List<string> problems)
+	{
+		var rows = new List<string>();
+		if (model.SymbolCompilation is not { } compilation)
+		{
+			problems.Add("Assets: no C# to model");
+			return rows;
+		}
+		var enums = SourceTypes(compilation.Assembly.GlobalNamespace)
+			.Where(t => t.TypeKind == TypeKind.Enum && t.Name == PartTypeUses.EnumName).ToList();
+		if (enums.Count != 1)
+		{
+			problems.Add($"Assets/Scripts: {enums.Count} enums named {PartTypeUses.EnumName}, expected one");
+			return rows;
+		}
+		var partType = enums[0];
+		var sourceTypes = SourceTypes(compilation.Assembly.GlobalNamespace).ToList();
+		var managed = new SortedSet<string>(StringComparer.Ordinal);
+		foreach (var (_, script) in model.GuidToScript.OrderBy(pair => pair.Value, StringComparer.Ordinal))
+		{
+			var type = model.TypeForScript(script);
+			if (type == null || compilation.GetTypeByMetadataName(type.FullName) is not { } symbol)
+			{
+				continue;
+			}
+			var relative = CodeModel.Relative(root, Path.IsPathRooted(script) ? script : Path.Combine(root, script));
+			Walk(symbol, "", new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default));
+
+			void Walk(INamedTypeSymbol owner, string prefix, HashSet<ITypeSymbol> open)
+			{
+				if (!open.Add(owner))
+				{
+					return; // A type that holds itself: Unity stops there too.
+				}
+				for (var current = owner; current != null && Declared(current); current = current.BaseType)
+				{
+					foreach (var field in current.GetMembers().OfType<IFieldSymbol>().Where(Serialized))
+					{
+						if (Has(field, "SerializeReference"))
+						{
+							if (HoldsPart(field, partType, sourceTypes, new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default)))
+							{
+								managed.Add($"{relative}: {OwnerName(field.ContainingType)}.{field.Name} is a [SerializeReference] field whose value can hold a {PartTypeUses.EnumName} field, which the part ID rewrite does not reach");
+							}
+							continue;
+						}
+						var many = !SymbolEqualityComparer.Default.Equals(ValueType(field.Type), field.Type);
+						var segment = prefix + string.Join("|", FormerNamesOf(field).Prepend(field.Name)) + (many ? "[]" : "");
+						var value = ValueType(field.Type);
+						if (SymbolEqualityComparer.Default.Equals(value, partType))
+						{
+							rows.Add($"{relative} {segment} {OwnerName(field.ContainingType)}.{field.Name}");
+						}
+						else if (value is INamedTypeSymbol named && Inline(named))
+						{
+							Walk(named, segment + ".", open);
+						}
+					}
+				}
+				open.Remove(owner);
+			}
+		}
+		problems.AddRange(managed);
+		rows.Sort(StringComparer.Ordinal);
+		return rows;
+	}
+
+	// Whether a value Unity writes for this field can hold a part field: its
+	// type's own fields, or for a managed reference ([SerializeReference]) the
+	// fields of any type of this code it may hold, a class that derives from
+	// it or implements it; and what those hold in turn.
+	private static bool HoldsPart(IFieldSymbol field, INamedTypeSymbol partType, List<INamedTypeSymbol> sourceTypes, HashSet<ITypeSymbol> seen)
+	{
+		var value = ValueType(field.Type);
+		if (SymbolEqualityComparer.Default.Equals(value, partType))
+		{
+			return true;
+		}
+		var candidates = Has(field, "SerializeReference")
+			? sourceTypes.Where(type => Inline(type) && Assignable(type, value))
+			: value is INamedTypeSymbol named && Inline(named) ? new[] { named } : Enumerable.Empty<INamedTypeSymbol>();
+		foreach (var candidate in candidates)
+		{
+			if (!seen.Add(candidate))
+			{
+				continue;
+			}
+			for (var current = candidate; current != null && Declared(current); current = current.BaseType)
+			{
+				if (current.GetMembers().OfType<IFieldSymbol>().Where(Serialized).Any(inner => HoldsPart(inner, partType, sourceTypes, seen)))
+				{
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	// Whether a managed reference of type `to` may hold a value of `type`.
+	private static bool Assignable(INamedTypeSymbol type, ITypeSymbol to)
+	{
+		if (to.SpecialType == SpecialType.System_Object || type.AllInterfaces.Contains(to, SymbolEqualityComparer.Default))
+		{
+			return true;
+		}
+		for (var current = type; current != null; current = current.BaseType)
+		{
+			if (SymbolEqualityComparer.Default.Equals(current, to))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	// A value Unity writes inside its owner: a [Serializable] class or struct
+	// of this code that is no UnityEngine.Object (its base classes end at
+	// object, not at an engine type, which the model leaves unresolved). Any
+	// other declared type is written as a reference ({fileID: ...}).
+	private static bool Inline(INamedTypeSymbol type)
+	{
+		if (!Declared(type) || !type.IsSerializable)
+		{
+			return false;
+		}
+		for (var current = type.BaseType; current != null; current = current.BaseType)
+		{
+			if (current.TypeKind == TypeKind.Error)
+			{
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/// <summary>
@@ -272,7 +430,11 @@ internal static class FormerNames
 	private static bool Declared(ITypeSymbol type) =>
 		type is INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct } named && named.Locations.Any(l => l.IsInSource);
 
-	public static Result Find(string root, CodeModel model, List<string> problems)
+	/// <summary>
+	/// Reads every Unity YAML file under Assets, or only those whose relative
+	/// path include accepts.
+	/// </summary>
+	public static Result Find(string root, CodeModel model, List<string> problems, Func<string, bool>? include = null)
 	{
 		var result = new Result();
 		problems.AddRange(model.FormerNameProblems);
@@ -289,7 +451,7 @@ internal static class FormerNames
 		var files = new List<string>();
 		foreach (var path in Directory.EnumerateFiles(assets, "*", SearchOption.AllDirectories).OrderBy(p => p, StringComparer.Ordinal))
 		{
-			if (path.EndsWith(".meta", StringComparison.Ordinal))
+			if (path.EndsWith(".meta", StringComparison.Ordinal) || (include != null && !include(CodeModel.Relative(root, path))))
 			{
 				continue;
 			}

@@ -16,7 +16,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `SingletonSpelling/` | H3g-1: `Singleton<T>.Instance` → `T.Instance` (and `IsInstantiated()`) where the short form binds to the same member, so the IL is the same; lists every site it leaves and why. The rule is `tools/namecheck/SingletonSpelling.cs`, shared with the name checker. `--self-test` (CI runs it). See "Singleton spelling (H3g-1)". |
 | `RenameLocals/` | H2: renames local variables from a mapping file with the semantic model, refusing anything unsafe; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming locals (H2)". |
 | `SourceProof paths` | H4: compares what one method does on every path in two builds, for control-flow rewrites whose IL differs. Evidence for the reviewer, not a proof. See "Control-flow rewrites (H4)". |
-| `RenameMembers/` | H3/H4: renames properties, fields, methods and events from a mapping file across every assembly Unity compiles, by the symbol each identifier binds to, refusing anything unsafe and any name the data stores (through `tools/namecheck`); inserts `[FormerlySerializedAs]`/`[LevelDataName]` when asked; `list` writes a mapping to start from; `strip-formerly-serialized-as` deletes every `[FormerlySerializedAs]` once `NameCheck --former-names` finds no old key and lists the same attributes, one by one by file, line and name (H3c; `--skip-data-check` is a dry run that cannot be combined with `--write`); `move-nested-type` moves a nested type to the top level under a new name (I2-6). `--self-test` (CI runs it). See "Renaming members" and "A nested type moved to the top level". |
+| `RenameMembers/` | H3/H4: renames properties, fields, methods and events from a mapping file across every assembly Unity compiles, by the symbol each identifier binds to, refusing anything unsafe and any name the data stores (through `tools/namecheck`); inserts `[FormerlySerializedAs]` when asked (refuses the deleted `[LevelDataName]`); `list` writes a mapping to start from; `strip-formerly-serialized-as` deletes every `[FormerlySerializedAs]` once `NameCheck --former-names` finds no old key and lists the same attributes, one by one by file, line and name (H3c; `--skip-data-check` is a dry run that cannot be combined with `--write`); `move-nested-type` moves a nested type to the top level under a new name (I2-6). `--self-test` (CI runs it). See "Renaming members" and "A nested type moved to the top level". |
 | `renames/` | The H2 local and H3/H4 member mapping files, one per slice, kept as the input of each rename commit. |
 | `NamespacePass/` | H3 step 3: moves every first-party file to its folder and namespace from `namespaces/layout.json`, adds the usings, aliases and qualifications that keep every name bound as before, and proves it (bindings in every configuration, a text proof per file); `audit` lists every site where a namespace or a move can reach data. `--self-test` (CI runs it). See "Folders and namespaces". |
 | `namespaces/` | The layout of the namespace pass: the folder and namespace of every first-party file. |
@@ -539,10 +539,12 @@ mapping format, with `"new"` empty. Copy the ones worth renaming into
   `[Serializable]` type), and refused for any other: the tool puts
   `[FormerlySerializedAs("old")]` on its own line above the declaration and
   adds `using UnityEngine.Serialization;` if the file lacks it.
-  `"levelDataName": true` is required when level data names the member (see
-  the `[LevelDataName]` note), and refused when none does: the tool adds
-  `[LevelDataName("old")]` the same way. `list` sets both where they are
-  needed; leave them as `list` prints them.
+  `"levelDataName": true` asked for `[LevelDataName("old")]` while Rovio's
+  binary level data named members; the data and the attribute are gone since
+  I3 step (d), so `apply` now refuses it and `list` never sets it; the flag
+  stays readable because the mapping files in `renames/` are the inputs of
+  the proofs of earlier commits, which still accept it. `list` sets `formerlySerializedAs` where it is needed; leave it
+  as `list` prints it.
 - An entry with a `"note"` is one the tool will refuse whatever the new name
   (a Unity message such as `Update`, a member data looks up, a member another
   string names ...); drop it. The note is ignored when the mapping is read.
@@ -590,7 +592,7 @@ and refuses, with the reason:
   `For<Report>()`), their base classes and their members' types) or with a
   serializer's attribute;
 - a name namecheck finds the data looking up on the member's type, a base type
-  or a derived type: level data (unless `levelDataName`), prefab, scene and
+  or a derived type: prefab, scene and
   asset YAML (unless `formerlySerializedAs` on a field: `MethodCaller` and
   `PullButton` targets and animation event receivers are methods and have no
   such attribute), animation curves and events (they bind by the current
@@ -611,9 +613,9 @@ and refuses, with the reason:
   rename, unless that call is listed in `RenameMembers/reflection-sites.txt`
   with where its names come from (data namecheck checks, or constants at the
   callers). A line lists one call: the member that makes it, as declared
-  (`ObjectDeserializer.SetProperty(object,string,object)`), the call with
-  its receiver and its first argument
-  (`component.GetType().GetField(propertyData.name)`), the reason; a new
+  (`UrpMigration.Set(SerializedObject,string,int)`), the call with its
+  receiver and its first argument (`serialized.FindProperty(name)`), the
+  reason; a new
   call in a listed member is not covered. `tools/check.py` (namecheck) fails
   when a call in `Assets` is not listed or a line no longer matches one, so
   the PR that adds such a call has to list it or use a literal or `nameof`.
@@ -666,8 +668,9 @@ compiler-generated names that start with the method's name (lambdas, local
 functions, iterator and async state machines: `<Old>b__3_0`, `<Old>d__3`),
 which it renames only where the head has the new name and not the old one.
 The head is dumped as it is, except that each requested
-`[FormerlySerializedAs("old")]` or `[LevelDataName("old")]` on the renamed
-member is left out, and must be there. The IL must then be identical in every
+`[FormerlySerializedAs("old")]` (or, for a mapping from before I3 step (d),
+`[LevelDataName("old")]`) on the renamed member is left out, and must be
+there. The IL must then be identical in every
 assembly: a use the rename missed, another name, a missing or extra
 attribute or any other change is a difference. Each side's assemblies are
 compiled against that side's own builds of the assemblies they reference, so
@@ -692,7 +695,7 @@ field that became an event leaves its `+=`/`-=` sites, which the PR explains.
 
 - The mapping is the only hand-written input; every new name reads well
   where it is used and follows the naming rules above.
-- Every `formerlySerializedAs` and `levelDataName` is one the tool asked for.
+- Every `formerlySerializedAs` is one the tool asked for.
   The old names stay in the assets and levels until Unity reserializes them;
   the attributes are what reads them, so they are never dropped in this PR.
 - The output commit is exactly what `apply --write` produces from the mapping
@@ -895,11 +898,9 @@ It finds or makes the compile-input snapshot, builds the tools, runs
 `apply --write --commit-moves` with the IL2CPP configurations, and commits
 the rewrite together with the regenerated style baseline, the moved paths in
 the repository's tool inputs (every tracked text file except `docs/`,
-`.agents/`, `*.md` and `tools/format/`; `level-bake-inputs.txt` re-sorted as
-`LevelBaker` writes it), the C# that `local-unity-check.sh` sends to the
+`.agents/`, `*.md` and `tools/format/`), the C# that `local-unity-check.sh` sends to the
 Editor (`EVAL_SITES`), and the type names Unity keeps in assets: each moved
-MonoBehaviour's `m_EditorClassIdentifier` (which a re-save, such as a level
-rebake, rewrites) and the `typeName` of MethodCaller and EventSender
+MonoBehaviour's `m_EditorClassIdentifier` (which a re-save rewrites) and the `typeName` of MethodCaller and EventSender
 parameters, found with `tools/analysis/unity_yaml.py`; then it adds the
 rewrite to `.git-blame-ignore-revs`.
 It then checks, with the map's file moves applied to the old baseline, that

@@ -106,7 +106,8 @@ internal sealed class Code
 	public HashSet<string> CreatedPrefixes { get; } = new(StringComparer.Ordinal);
 	// Component types code adds with AddComponent.
 	public HashSet<INamedTypeSymbol> AddedAtRunTime { get; } = new(SymbolEqualityComparer.Default);
-	// AddComponent calls whose type is only known at run time (ObjectDeserializer).
+	// AddComponent calls whose type is only known at run time (ObjectDeserializer
+	// did this until I3 step (d) deleted it).
 	public SortedSet<string> AddedByRunTimeType { get; } = new(StringComparer.Ordinal);
 	// Fields and properties set through reflection (FieldInfo/PropertyInfo.SetValue):
 	// such a field can hold any object, whatever a prefab or scene put in it.

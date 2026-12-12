@@ -11,28 +11,24 @@ using Object = UnityEngine.Object;
 
 namespace RiseAndSwine.Levels
 {
-	// Loads a level from its baked prefab (BakedLevel) instead of its binary data,
-	// for a LevelLoader set to LevelLoader.DataSource.Baked. LevelLoader calls it
-	// with the loading flag set, as it reads its binary data.
+	// Loads a level from its baked prefab (BakedLevel), for its LevelLoader,
+	// which calls it with the loading flag set, as the binary loader set it
+	// while it read Rovio's binary level data.
 	//
 	// A baked level that no longer fits what it was baked from must not load as a
 	// different level. The table and the terrain data are checked before anything
 	// is created (Validate), and every record with prefab overrides after it is
-	// made. A level that fails before its first object loads its binary data
-	// instead (LevelLoader), while both exist. One that fails after it stops with
-	// an error, and the new root objects of the active scene are destroyed;
-	// objects its code moved under an existing object or into
-	// DontDestroyOnLoad survive, and so does what that code did to the rest of
-	// the game (singletons, event subscriptions). Loading the binary data on top
-	// would add a second level's worth of it, so the game stops there anyway. That is why everything that can be checked is checked before the
-	// first object is created. Whether the baked level is still what the level
-	// data and the templates would bake to is the rebake check's job
-	// (LevelBakeTests), which runs on every pull request that changes either.
+	// made. A level that fails before its first object loads nothing. One that
+	// fails after it stops with an error, and the new root objects of the active
+	// scene are destroyed; objects its code moved under an existing object or
+	// into DontDestroyOnLoad survive, and so does what that code did to the rest
+	// of the game (singletons, event subscriptions). That is why everything that
+	// can be checked is checked before the first object is created.
 	//
 	// The physics only stays the same if every object goes through what the
-	// binary loader does to it, so this repeats LevelLoader's steps record by
-	// record, in its order (never the whole prefab at once). Groups and records
-	// without prefab overrides are made by LevelLoader's own code from the table
+	// binary loader did to it, so this repeats its steps record by record, in
+	// its order (never the whole prefab at once). Groups and records without
+	// prefab overrides are made by LevelLoader's own code from the table
 	// (terrain from the level data's terrain sections), exactly as from the
 	// binary data. A record with prefab overrides is copied from its baked
 	// object, which has the level's values but the template's place and engine
@@ -583,81 +579,7 @@ namespace RiseAndSwine.Levels
 			Write(components[index], value.Member, value.Value);
 		}
 
-		// The engine value ObjectDeserializer sets for this name, if it is one.
-		public static bool TryGetMember(Component component, string name, out BakedLevel.EngineMember member)
-		{
-			switch (component)
-			{
-				case Transform _ when name == "m_LocalPosition":
-					member = BakedLevel.EngineMember.LocalPosition;
-					return true;
-				case Transform _ when name == "m_LocalRotation":
-					member = BakedLevel.EngineMember.LocalRotation;
-					return true;
-				case Transform _ when name == "m_LocalScale":
-					member = BakedLevel.EngineMember.LocalScale;
-					return true;
-				case BoxCollider _ when name == "m_Center":
-					member = BakedLevel.EngineMember.BoxColliderCenter;
-					return true;
-				case BoxCollider _ when name == "m_Size":
-					member = BakedLevel.EngineMember.BoxColliderSize;
-					return true;
-				case Rigidbody _ when name == "isKinematic":
-					member = BakedLevel.EngineMember.RigidbodyIsKinematic;
-					return true;
-				case Camera _ when name == "m_BackGroundColor":
-					member = BakedLevel.EngineMember.CameraBackgroundColor;
-					return true;
-				case Camera _ when name == "orthographic size":
-					member = BakedLevel.EngineMember.CameraOrthographicSize;
-					return true;
-				case Behaviour _ when name == "m_Enabled":
-					member = BakedLevel.EngineMember.BehaviourEnabled;
-					return true;
-				case ParticleSystem _ when name == "InitialModule.startLifetime":
-					member = BakedLevel.EngineMember.ParticleStartLifetime;
-					return true;
-				case ParticleSystem _ when name == "InitialModule.startSpeed":
-					member = BakedLevel.EngineMember.ParticleStartSpeed;
-					return true;
-			}
-			member = default;
-			return false;
-		}
-
-		public static Vector4 Read(Component component, BakedLevel.EngineMember member)
-		{
-			switch (member)
-			{
-				case BakedLevel.EngineMember.LocalPosition:
-					return ((Transform)component).localPosition;
-				case BakedLevel.EngineMember.LocalRotation:
-					Quaternion rotation = ((Transform)component).localRotation;
-					return new Vector4(rotation.x, rotation.y, rotation.z, rotation.w);
-				case BakedLevel.EngineMember.LocalScale:
-					return ((Transform)component).localScale;
-				case BakedLevel.EngineMember.BoxColliderCenter:
-					return ((BoxCollider)component).center;
-				case BakedLevel.EngineMember.BoxColliderSize:
-					return ((BoxCollider)component).size;
-				case BakedLevel.EngineMember.RigidbodyIsKinematic:
-					return new Vector4(((Rigidbody)component).isKinematic ? 1f : 0f, 0f);
-				case BakedLevel.EngineMember.BehaviourEnabled:
-					return new Vector4(((Behaviour)component).enabled ? 1f : 0f, 0f);
-				case BakedLevel.EngineMember.CameraBackgroundColor:
-					return ((Camera)component).backgroundColor;
-				case BakedLevel.EngineMember.CameraOrthographicSize:
-					return new Vector4(((Camera)component).orthographicSize, 0f);
-				case BakedLevel.EngineMember.ParticleStartLifetime:
-					return new Vector4(((ParticleSystem)component).main.startLifetimeMultiplier, 0f);
-				case BakedLevel.EngineMember.ParticleStartSpeed:
-					return new Vector4(((ParticleSystem)component).main.startSpeedMultiplier, 0f);
-			}
-			throw new ArgumentOutOfRangeException(nameof(member));
-		}
-
-		public static void Write(Component component, BakedLevel.EngineMember member, Vector4 value)
+		private static void Write(Component component, BakedLevel.EngineMember member, Vector4 value)
 		{
 			switch (member)
 			{
@@ -700,23 +622,5 @@ namespace RiseAndSwine.Levels
 			throw new ArgumentOutOfRangeException(nameof(member));
 		}
 
-		// The value ObjectDeserializer passes to the engine, in EngineValue's form.
-		public static Vector4 Encode(object value)
-		{
-			switch (value)
-			{
-				case Vector3 v:
-					return v;
-				case Quaternion q:
-					return new Vector4(q.x, q.y, q.z, q.w);
-				case Color c:
-					return c;
-				case float f:
-					return new Vector4(f, 0f);
-				case bool b:
-					return new Vector4(b ? 1f : 0f, 0f);
-			}
-			throw new ArgumentException("BakedLevelLoader: no engine value form for " + (value == null ? "null" : value.GetType().Name));
-		}
 	}
 }

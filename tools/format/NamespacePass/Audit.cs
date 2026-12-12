@@ -8,8 +8,8 @@ namespace NamespacePass;
 
 // Every site where a namespace or a file move can reach data or behaviour,
 // found by structure: the semantic model of every assembly and configuration
-// for code, Unity YAML for prefabs, scenes, assets and clips, the level data
-// reader for .bytes, XML for UXML and link.xml, and exact paths in the other
+// for code, Unity YAML for prefabs, scenes, assets and clips, XML for UXML
+// and link.xml, and exact paths in the other
 // tracked text files. Prints one Markdown table row per site group:
 // what, where, and the verdict (safe, code change first, data migration,
 // review, or tool: what the pass itself rewrites).
@@ -42,7 +42,6 @@ public static class Audit
 					string.Join(", ", duplicate.Select(t => t.ToDisplayString()))));
 		}
 		Yaml(workspace.Root, layout, moved, shortNames, sites);
-		LevelData(workspace.Root, shortNames, sites);
 		Xml(workspace.Root, moved, sites);
 		Paths(workspace.Root, layout, sites);
 
@@ -421,24 +420,6 @@ public static class Audit
 		var buffer = new byte[16];
 		var read = stream.Read(buffer, 0, buffer.Length);
 		return System.Text.Encoding.ASCII.GetString(buffer, 0, read).StartsWith("%YAML", StringComparison.Ordinal);
-	}
-
-	// ---- Level data ----
-
-	private static void LevelData(string root, Dictionary<string, (string Assembly, string Name)> shortNames, List<Site> sites)
-	{
-		var names = ObjectDataCheck.ComponentNames(root);
-		foreach (var group in names.GroupBy(n => n.Component.Contains('.') ? n.Component[(n.Component.LastIndexOf('.') + 1)..] : n.Component))
-		{
-			if (!shortNames.ContainsKey(group.Key))
-				continue;
-			var qualified = group.Select(g => g.Component).Where(c => c.Contains('.')).Distinct().ToList();
-			sites.Add(new Site("level data component", $"{group.Key} in {group.Select(g => g.File).Distinct().Count()} .bytes files",
-				"safe if Unity matches the class name without its namespace (prerequisite P4)",
-				"ObjectDeserializer strips everything before the last '.', then GetComponent(name) and ComponentHelper (Type.Name)"
-				+ (qualified.Count > 0 ? $"; stored as {string.Join(", ", qualified)}" : "")));
-		}
-		sites.Add(new Site("level data component", $"{names.Count} component entries in level data", "see rows above", "only component class names and member names are stored; no namespace or assembly"));
 	}
 
 	// ---- XML: UXML, link.xml ----

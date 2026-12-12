@@ -47,17 +47,6 @@ on:
         description: Baseline to compare with, an earlier statistical run ID or a report path; empty compares with the Editor report, for information
         type: string
         default: ''
-      # The level source check in the IL2CPP replay player (tools/physics-replay/README.md,
-      # "Level source check in the player"): every selected level loaded from
-      # its binary data and from its baked level, compared byte for byte.
-      level_source_replay:
-        description: Compare binary and baked levels in the IL2CPP replay player
-        type: boolean
-        default: false
-      level_source_levels:
-        description: Levels of the level source check (a regex over loader paths); empty is the pilot levels and episode 1
-        type: string
-        default: ''
 
 permissions:
   contents: read
@@ -74,7 +63,7 @@ concurrency:
 jobs:
   changes:
     name: Unity inputs changed
-    if: ${{ !inputs.strict_replay && !inputs.statistical_replay && !inputs.level_source_replay }}
+    if: ${{ !inputs.strict_replay && !inputs.statistical_replay }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -92,13 +81,12 @@ jobs:
   build:
     name: Build macOS arm64
     needs: changes
-    if: ${{ !cancelled() && (inputs.strict_replay || inputs.statistical_replay || inputs.level_source_replay || needs.changes.outputs.run == 'true') }}
+    if: ${{ !cancelled() && (inputs.strict_replay || inputs.statistical_replay || needs.changes.outputs.run == 'true') }}
     runs-on: macos-26
     # Three replay players (three 40 min build watchdogs) and the Editor and
     # player campaigns (up to 120 min) take longer; the statistical player
-    # (one 40 min build watchdog) and its plan a little, and the level source
-    # check's player, plan and runs (up to 60 min) a little more.
-    timeout-minutes: ${{ inputs.strict_replay && 290 || inputs.statistical_replay && 120 || inputs.level_source_replay && 150 || 90 }}
+    # (one 40 min build watchdog) and its plan a little.
+    timeout-minutes: ${{ inputs.strict_replay && 290 || inputs.statistical_replay && 120 || 90 }}
     outputs:
       shards: ${{ steps.shards.outputs.list }}
     concurrency:
@@ -110,9 +98,9 @@ jobs:
       # license still to run; both together would not, and a timed-out job
       # can leave the license activated. Fail before anything is installed.
       - name: Allow one replay mode per run
-        if: ${{ (inputs.strict_replay && inputs.statistical_replay) || (inputs.level_source_replay && (inputs.strict_replay || inputs.statistical_replay)) }}
+        if: ${{ inputs.strict_replay && inputs.statistical_replay }}
         run: |
-          echo "::error::Dispatch strict_replay, statistical_replay and level_source_replay in separate runs."
+          echo "::error::Dispatch strict_replay and statistical_replay in separate runs."
           exit 1
 
       - uses: actions/checkout@v7.0.1
@@ -187,7 +175,7 @@ jobs:
         run: bash .github/scripts/unity-macos.sh activate
 
       - name: Build the app
-        if: ${{ !inputs.strict_replay && !inputs.statistical_replay && !inputs.level_source_replay }}
+        if: ${{ !inputs.strict_replay && !inputs.statistical_replay }}
         run: bash .github/scripts/unity-macos.sh build
 
       # Each backend builds in its own Editor process under a stall
@@ -238,26 +226,6 @@ jobs:
           PHYSICS_REPLAY_SEEDS: ${{ inputs.statistical_seeds }}
         run: python3 -I tools/physics-replay/player_statistical.py plan "$RUNNER_TEMP/statistical-replay/evidence/plan.json"
 
-      - name: Build the level source replay player
-        if: inputs.level_source_replay
-        timeout-minutes: 60
-        env:
-          RS_REPLAY_OUTPUT: ${{ runner.temp }}/level-source-replay
-          RS_REPLAY_BACKENDS: IL2CPP
-        run: bash .github/scripts/unity-macos.sh build replay
-
-      # The Editor only exports the plan; the player runs every batch, binary
-      # then baked, and compares the two. A difference fails the step.
-      - name: Compare binary and baked levels in the replay player
-        if: inputs.level_source_replay
-        timeout-minutes: 75
-        env:
-          RS_REPLAY_OUTPUT: ${{ runner.temp }}/level-source-replay
-          RS_REPLAY_BACKENDS: IL2CPP
-          RS_REPLAY_BUDGET_MINUTES: 60
-          LEVELS: ${{ inputs.level_source_levels }}
-        run: python3 -I tools/physics-replay/compare_macos_players.py level-source "$LEVELS"
-
       - name: Return the Unity license
         if: always()
         env:
@@ -282,7 +250,7 @@ jobs:
           echo "list=[$(seq -s , 0 $((SHARDS - 1)))]" >>"$GITHUB_OUTPUT"
 
       - name: Package the macOS app
-        if: ${{ !inputs.strict_replay && !inputs.statistical_replay && !inputs.level_source_replay }}
+        if: ${{ !inputs.strict_replay && !inputs.statistical_replay }}
         shell: bash
         run: |
           mkdir -p dist
@@ -296,7 +264,7 @@ jobs:
           ditto -c -k --sequesterRsrc --keepParent "$app" dist/rise-and-swine-macos-arm64.zip
 
       - uses: actions/upload-artifact@v7.0.2
-        if: ${{ !inputs.strict_replay && !inputs.statistical_replay && !inputs.level_source_replay }}
+        if: ${{ !inputs.strict_replay && !inputs.statistical_replay }}
         with:
           name: macos-arm64
           path: dist/rise-and-swine-macos-arm64.zip
@@ -308,12 +276,6 @@ jobs:
         with:
           name: macos-strict-replay
           path: ${{ runner.temp }}/strict-replay/evidence
-
-      - uses: actions/upload-artifact@v7.0.2
-        if: ${{ always() && inputs.level_source_replay }}
-        with:
-          name: macos-level-source-replay
-          path: ${{ runner.temp }}/level-source-replay/evidence
 
       - uses: actions/upload-artifact@v7.0.2
         if: inputs.statistical_replay
@@ -458,7 +420,7 @@ jobs:
     name: Publish GitHub Release
     needs: build
     # Manual runs on other branches only build (the app stays a workflow artifact).
-    if: github.ref == 'refs/heads/main' && !inputs.strict_replay && !inputs.statistical_replay && !inputs.level_source_replay
+    if: github.ref == 'refs/heads/main' && !inputs.strict_replay && !inputs.statistical_replay
     runs-on: ubuntu-latest
     permissions:
       contents: write

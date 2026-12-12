@@ -8,8 +8,8 @@ namespace NameCheck;
 /// order, unlock and reward its levels: each episode's levels, kind, label,
 /// default bundle, total level count, star level transition and music, and
 /// each level's content, bundle, stars to unlock, star boxes, leaderboard,
-/// unlockable parts and ambient loop (phase H5 step 2b; LevelAmbientTests
-/// checks the loop against the original rule, which needs Unity). Since the
+/// unlockable parts and ambient loop (phase H5 step 2b; the Editor rule check
+/// was deleted with the binary data, so the snapshot is the guard). Since the
 /// episode prefabs they were migrated from are gone, nothing else records
 /// those values, so they are read from the
 /// YAML and pinned in `expected/level-definitions.txt`: a value that drifts
