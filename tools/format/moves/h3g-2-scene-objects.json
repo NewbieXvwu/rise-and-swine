@@ -1,7 +1,49 @@
 // H3g-2 (the H3g class-split note): the static accessors of WPFMonoBehaviour
-// move out of the base class. Input of tools/format/MoveStatics; the IL proof
-// is pending a static-member rule in compare_il.py --member-moves.
+// move out of the base class. MoveStatics reads newTypes, moves and delete;
+// compare_il.py --member-moves reads assembly, owner, helpers, resets and
+// delete from the same file.
 {
+  "assembly": "Assembly-CSharp",
+  "owner": "RiseAndSwine.Core.WPFMonoBehaviour",
+  "helpers": [
+    {
+      "type": "RiseAndSwine.Core.SceneObjects",
+      "file": "Assets/Scripts/Game/Core/SceneObjects.cs",
+      "statics": [
+        { "kind": "property", "old": "ingameCamera", "new": "IngameCamera" },
+        { "kind": "property", "old": "levelSelector", "new": "LevelSelector" },
+        { "kind": "property", "old": "hudCamera", "new": "HudCamera" },
+        { "kind": "property", "old": "mainCamera", "new": "MainCamera" },
+        { "kind": "property", "old": "levelManager", "new": "LevelManager" },
+        { "kind": "property", "old": "effectManager", "new": "EffectManager" },
+        { "kind": "field", "old": "s_ingameCamera", "new": "s_ingameCamera", "access": "private" },
+        { "kind": "field", "old": "s_hudCamera", "new": "CachedHudCamera", "access": "internal" },
+        { "kind": "field", "old": "s_mainCamera", "new": "s_mainCamera", "access": "private" },
+        { "kind": "field", "old": "s_levelManager", "new": "s_levelManager", "access": "private" },
+        { "kind": "field", "old": "s_effectManager", "new": "s_effectManager", "access": "private" },
+        { "kind": "field", "old": "s_levelSelector", "new": "s_levelSelector", "access": "private" },
+        { "kind": "method", "old": "ScreenToZ0", "new": "ScreenToZ0" },
+        { "kind": "method", "old": "FindSceneObjectOfType", "new": "FindFirst" }
+      ]
+    },
+    {
+      "type": "RiseAndSwine.Core.GameData",
+      "statics": [
+        { "kind": "property", "old": "gameData", "new": "Current" },
+        { "kind": "field", "old": "s_gameData", "new": "s_current", "access": "private" },
+        { "kind": "property", "old": "GameDataForTests", "new": "CurrentForTests", "editorOnly": true }
+      ]
+    }
+  ],
+  // GameData clears its own private cache: SceneObjects.ResetStatics must not
+  // reach it. Both resets are [RuntimeInitializeOnLoadMethod] methods, so
+  // Unity runs them in the same phase as the old one; each statement is a null
+  // assignment to its own type's fields, so neither order can read the other.
+  "resets": [
+    { "old": "ResetStatics", "targets": [ "RiseAndSwine.Core.SceneObjects", "RiseAndSwine.Core.GameData" ] }
+  ],
+  // No caller anywhere.
+  "delete": [ "M:RiseAndSwine.Core.WPFMonoBehaviour.ClipAgainstViewport(UnityEngine.Vector3,UnityEngine.Vector3)" ],
   "newTypes": [
     {
       "name": "RiseAndSwine.Core.SceneObjects",
@@ -28,8 +70,9 @@
     { "assembly": "Assembly-CSharp", "old": "F:RiseAndSwine.Core.WPFMonoBehaviour.s_levelManager", "new": "F:RiseAndSwine.Core.SceneObjects.s_levelManager", "access": "private" },
     { "assembly": "Assembly-CSharp", "old": "F:RiseAndSwine.Core.WPFMonoBehaviour.s_gameData", "new": "F:RiseAndSwine.Core.GameData.s_current", "access": "private" },
     { "assembly": "Assembly-CSharp", "old": "F:RiseAndSwine.Core.WPFMonoBehaviour.s_effectManager", "new": "F:RiseAndSwine.Core.SceneObjects.s_effectManager", "access": "private" },
-    { "assembly": "Assembly-CSharp", "old": "F:RiseAndSwine.Core.WPFMonoBehaviour.s_levelSelector", "new": "F:RiseAndSwine.Core.SceneObjects.s_levelSelector", "access": "private" }
-  ],
-  // No caller anywhere.
-  "delete": [ "M:RiseAndSwine.Core.WPFMonoBehaviour.ClipAgainstViewport(UnityEngine.Vector3,UnityEngine.Vector3)" ]
+    { "assembly": "Assembly-CSharp", "old": "F:RiseAndSwine.Core.WPFMonoBehaviour.s_levelSelector", "new": "F:RiseAndSwine.Core.SceneObjects.s_levelSelector", "access": "private" },
+    // Editor only: the samples swap the GameData by this hook, and a player
+    // build compiles neither accessor.
+    { "assembly": "Assembly-CSharp", "old": "P:RiseAndSwine.Core.WPFMonoBehaviour.GameDataForTests", "new": "P:RiseAndSwine.Core.GameData.CurrentForTests", "editorOnly": true }
+  ]
 }
