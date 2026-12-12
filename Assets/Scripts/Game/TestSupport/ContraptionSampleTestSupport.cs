@@ -244,7 +244,7 @@ namespace RiseAndSwine.TestSupport
 			}
 			// As AutoBuildSampleTestSupport.End: the running game must neither save
 			// into the deleted test profile nor load the everyday one.
-			s_enableAutoSave.SetValue(null, false);
+			TestProfile.Leave(s_previousProfile);
 			if (s_previousProgress != null)
 			{
 				s_progressData.SetValue(null, s_previousProgress);
@@ -252,7 +252,6 @@ namespace RiseAndSwine.TestSupport
 				s_enableAutoSave.SetValue(null, s_previousAutoSave);
 			}
 			s_previousProgress = null;
-			WPFPrefs.TestProfilePath = s_previousProfile;
 			InstallId.SetAutomationOverride(null);
 			HatchManager.SkipOnlineLoginForTests = s_previousSkipLogin;
 			AudioOutput.SilentMode = s_previousSilentMode;
