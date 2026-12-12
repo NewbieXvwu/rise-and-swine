@@ -26,9 +26,10 @@ public sealed record Project(
 // there by a local, parameter, range variable or local function, as AGENTS.md
 // asks ("No `this.` unless needed"); the binding comparison below refuses the
 // rename if the simple name would bind to something else after all. When the
-// mapping asks, `[FormerlySerializedAs("Old")]` or `[LevelDataName("Old")]`
-// goes on a line of its own above the declaration, with
-// `using UnityEngine.Serialization;` among the file's usings if it is missing.
+// mapping asks, `[FormerlySerializedAs("Old")]` goes on a line of its own
+// above the declaration, with `using UnityEngine.Serialization;` among the
+// file's usings if it is missing. (`[LevelDataName]` went with Rovio's binary
+// level data in I3 step (d); NameGuards refuses a mapping that asks for it.)
 //
 // A rename is refused when:
 // - the member is not declared in source of the named assembly, or is
@@ -236,7 +237,7 @@ public static class MemberRenamer
 			lines[line] = lines.GetValueOrDefault(line, "") + text;
 		}
 		var usingAdded = new HashSet<(SyntaxTree, string)>();
-		foreach (var (tree, position, rename) in declarations.Where(d => d.Rename.FormerlySerializedAs || d.Rename.LevelDataName))
+		foreach (var (tree, position, rename) in declarations.Where(d => d.Rename.FormerlySerializedAs))
 		{
 			var text = tree.GetText();
 			var declaration = tree.GetRoot().FindToken(position).Parent!.AncestorsAndSelf().OfType<MemberDeclarationSyntax>().First();
@@ -249,22 +250,9 @@ public static class MemberRenamer
 				continue;
 			}
 			var end = text.ToString(TextSpan.FromBounds(line.End, line.EndIncludingLineBreak));
-			if (rename.FormerlySerializedAs)
-				Insert(tree, line.LineNumber, $"{indent}[FormerlySerializedAs(\"{rename.Old}\")]{end}");
-			if (rename.LevelDataName)
-				Insert(tree, line.LineNumber, $"{indent}[LevelDataName(\"{rename.Old}\")]{end}");
-			// Code inside RiseAndSwine.Core (or a namespace nested in it) sees
-			// LevelDataName without a using. This one goes first: two usings
-			// inserted at the same line keep the order of these calls.
-			if (rename.LevelDataName && !InCoreNamespace(declaration))
-				InsertUsing(tree, declaration, MemberRenameMapping.LevelDataNameNamespace, end);
-			if (rename.FormerlySerializedAs)
-				InsertUsing(tree, declaration, MemberRenameMapping.SerializationNamespace, end);
+			Insert(tree, line.LineNumber, $"{indent}[FormerlySerializedAs(\"{rename.Old}\")]{end}");
+			InsertUsing(tree, declaration, MemberRenameMapping.SerializationNamespace, end);
 		}
-
-		static bool InCoreNamespace(SyntaxNode node) =>
-			(string.Join(".", node.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().Reverse().Select(ns => ns.Name.ToString())) + ".")
-				.StartsWith(MemberRenameMapping.LevelDataNameNamespace + ".", StringComparison.Ordinal);
 
 		// Adds `using Namespace;` once per file when no using in scope of the
 		// declaration names it, before the first plain using that sorts after
@@ -357,7 +345,7 @@ public static class MemberRenamer
 				.Where(a => lines.Contains(a.GetLocation().GetLineSpan().StartLinePosition.Line)))
 			{
 				var bound = model.GetSymbolInfo(attribute).Symbol?.ContainingType.ToDisplayString();
-				if (bound is not ("UnityEngine.Serialization.FormerlySerializedAsAttribute" or "RiseAndSwine.Core.LevelDataNameAttribute"))
+				if (bound != "UnityEngine.Serialization.FormerlySerializedAsAttribute")
 					problems.Add($"{tree.FilePath}:{attribute.GetLocation().GetLineSpan().StartLinePosition.Line + 1}: the inserted attribute binds to {bound ?? "nothing"}");
 			}
 		}

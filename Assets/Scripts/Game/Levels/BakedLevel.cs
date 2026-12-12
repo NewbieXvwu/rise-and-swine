@@ -6,11 +6,13 @@ using Object = UnityEngine.Object;
 namespace RiseAndSwine.Levels
 {
 	/// <summary>A level baked from its binary level data.</summary>
-	// The root of a level prefab made by the Editor level baker
-	// (Assets/Editor/LevelBake) from a level's binary data. Records lists every
-	// record of that data in the binary loader's order (an index here is
-	// DynamicObject.LoaderRecord), and BakedLevelLoader creates them one at a time
-	// in that order:
+	// The root of a level prefab that the Editor level baker made from a level's
+	// binary data, which this fork shipped until every level loaded from its
+	// bake (I3 step (d) deleted the data, its reader and the baker). The baked
+	// prefabs are now the levels' only source: edit them in Unity like any
+	// other prefab. Records lists every record of that data in the binary
+	// loader's order (an index here is DynamicObject.LoaderRecord), and
+	// BakedLevelLoader creates them one at a time in that order:
 	//
 	// - a group, empty, as LevelLoader creates it;
 	// - a record without prefab overrides, as a copy of its template that
@@ -49,18 +51,6 @@ namespace RiseAndSwine.Levels
 		// The assets the terrain sections refer to by index: the level loader's
 		// references, in its order.
 		public IReadOnlyList<Object> References => m_references;
-
-		// The baker fills a new prefab with these.
-		public void Initialize(string sceneName, int topLevelCount, List<Record> records, List<Override> overrides, TextAsset terrain, List<TerrainSection> terrainSections, List<Object> references)
-		{
-			m_terrainSections = terrainSections;
-			m_sceneName = sceneName;
-			m_topLevelCount = topLevelCount;
-			m_records = records;
-			m_overrides = overrides;
-			m_terrain = terrain;
-			m_references = references;
-		}
 
 		[SerializeField]
 		private string m_sceneName;
@@ -132,8 +122,7 @@ namespace RiseAndSwine.Levels
 			// No final place is kept: placing a record goes through native
 			// rotation math whose last bit differs between machines (Apple
 			// Silicon and x64 Linux), so a place baked on one is not where
-			// another's loader puts it. The parity tests load each level both
-			// ways on the same machine instead (PhysicsReplayTests).
+			// another's loader puts it.
 		}
 
 		/// <summary>Where a terrain record's data is in the level's binary data, with a hash to check it against.</summary>
@@ -184,7 +173,8 @@ namespace RiseAndSwine.Levels
 		}
 
 		/// <summary>Which engine value an EngineValue sets.</summary>
-		// The engine values level data sets (ObjectDeserializer's engine cases).
+		// The engine values the binary level data set, which the binary loader
+		// assigned to Unity's own components after the copy woke.
 		// The baked prefab stores the numbers: never renumber them.
 		public enum EngineMember
 		{

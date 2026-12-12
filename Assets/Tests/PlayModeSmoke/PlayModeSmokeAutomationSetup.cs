@@ -14,12 +14,18 @@ namespace RiseAndSwine.PlayModeSmokeTests
 	{
 		private const string PrevAutomationKey = "RiseAndSwine.PlayModeSmoke.PrevAutomation";
 
-		/// <summary>Sets the automation SessionState flag before PlayMode tests boot.</summary>
+		/// <summary>
+		/// Sets the automation SessionState flag before PlayMode tests boot, and
+		/// forgets the game state transitions earlier runs saw.
+		/// </summary>
+		// A test class takes one prebuild setup, so the smoke and auto-build
+		// tests forget here what GameStateRunStart forgets for the samples.
 		public void Setup()
 		{
 #if UNITY_EDITOR
 			ModEditorAutomationSession.BeginAutomation(PrevAutomationKey);
 #endif
+			RiseAndSwine.Tests.PlayModeSmoke.GameStateTransitionLog.StartRun();
 		}
 
 		/// <summary>Restores the automation SessionState flag after PlayMode tests finish.</summary>

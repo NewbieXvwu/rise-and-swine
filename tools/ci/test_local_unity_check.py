@@ -531,34 +531,6 @@ class WorktreeTests(unittest.TestCase):
         self.assertEqual(self.passed_trees("wc -l <\"$passed_trees\" | tr -d ' '")[1], "3")
         self.assertEqual(self.passed_trees("passed_tree tree5 key; passed_tree tree1 key || echo gone")[1], "run 5\ngone")
 
-    def level_inputs(self, script):
-        ledger = os.path.join(self.root, "Logs", "passed-level-inputs.txt")
-        os.makedirs(os.path.dirname(ledger), exist_ok=True)
-        return self.bash(f'passed_level_inputs="{ledger}"; {script}')
-
-    def test_level_inputs_are_found_for_the_checks_that_ran(self):
-        self.level_inputs('record_passed_level_inputs lk1 key1 bake,parity "batch #1 #2"; '
-                          'record_passed_level_inputs lk2 key1 bake "#3 alone"')
-        self.assertEqual(self.level_inputs("passed_level_inputs lk1 key1 parity")[:2], (0, "batch #1 #2"))
-        self.assertEqual(self.level_inputs("passed_level_inputs lk1 key1 bake")[:2], (0, "batch #1 #2"))
-        self.assertEqual(self.level_inputs("passed_level_inputs lk2 key1 bake")[:2], (0, "#3 alone"))
-        # Only the rebake ran on lk2; another key, another checks key or no
-        # key at all is no pass.
-        self.assertEqual(self.level_inputs("passed_level_inputs lk2 key1 parity")[0], 1)
-        self.assertEqual(self.level_inputs("passed_level_inputs lk3 key1 bake")[0], 1)
-        self.assertEqual(self.level_inputs("passed_level_inputs lk1 key2 parity")[0], 1)
-        self.assertEqual(self.level_inputs('passed_level_inputs "" key1 parity')[0], 1)
-
-    def test_a_check_that_ran_no_level_check_records_nothing(self):
-        self.level_inputs('record_passed_level_inputs lk1 key1 "" "#1 alone"; record_passed_level_inputs "" key1 bake "#2 alone"')
-        self.assertEqual(self.level_inputs("test -e \"$passed_level_inputs\" && echo there || echo none")[1], "none")
-
-    def test_the_level_inputs_record_keeps_the_newest_entries(self):
-        code, _, err = self.level_inputs(
-            'PASSED_TREES_KEEP=3; for i in 1 2 3 4 5; do record_passed_level_inputs lk$i key bake "run $i"; done')
-        self.assertEqual(code, 0, err)
-        self.assertEqual(self.level_inputs("passed_level_inputs lk5 key bake; passed_level_inputs lk1 key bake || echo gone")[1], "run 5\ngone")
-
     def test_a_batch_status_keeps_the_retry_note_within_140_characters(self):
         note = "1 request(s) retried once after Unity's pipeline reload error"
         short = f"{note}; compiled, retried: X"

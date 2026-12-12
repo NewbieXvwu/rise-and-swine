@@ -67,7 +67,6 @@ internal static class Bindings
 	// namecheck's check names (Program.CheckAll) as binding names.
 	public static string OfCheck(string check) => check switch
 	{
-		NameGuards.LevelData => LevelData,
 		NameGuards.Yaml => AssetYaml,
 		NameGuards.Animation => Animation,
 		"string names and save keys" => StringNames,
@@ -83,6 +82,11 @@ internal sealed class Facts
 	public required ReflectionUses Uses { get; init; }
 	// The game's component types level data names (namecheck's naming).
 	public required IReadOnlySet<string> LevelComponents { get; init; }
+	// The level values Rovio's data set, by declaring type and field, from
+	// namecheck's frozen list (level-set-members.txt): a baked level stores
+	// each one as a prefab override of the serialized field, so the binding
+	// still holds after I3 step (d) deleted the binary reader.
+	public required IReadOnlySet<(string Type, string Name)> LevelDataMembers { get; init; }
 	// The repository root, for paths in reasons.
 	public required string Root { get; init; }
 }
@@ -474,12 +478,19 @@ internal static class Inventory
 			if (binding != Bindings.AssetYaml || !entry.Bindings.Contains(Bindings.Serialized))
 				entry.Bindings.Add(binding);
 		}
+		// A baked level stores the level value as a prefab override of the
+		// serialized field, so a member Rovio's data set keeps the level-data
+		// binding even though the reader is gone: namecheck's frozen list is
+		// the same set LevelInitReads checks initializers against.
+		if (symbol.ContainingType is { } containing && facts.LevelDataMembers.Contains((MetadataName(containing), symbol.Name)))
+			entry.Bindings.Add(Bindings.LevelData);
 		if (facts.Uses.CallLookups.ContainsKey(symbol.Name))
 			entry.Bindings.Add(Bindings.Reflection);
 		// The calls whose names are not constants are not counted: each is
 		// listed in reflection-sites.txt with where its names come from, and
-		// those that reach game members by data (ObjectDeserializer,
-		// AnimationPlayback) are what level-data and animation say. A test
+		// those that reach game members by data (AnimationPlayback) are what
+		// the animation binding says; level values are prefab overrides now,
+		// so level-set-members.txt supplies the level-data binding. A test
 		// reaches a member by a string only with its type's name too.
 		if (testStrings.ContainsKey(symbol.Name) && NamedBy(symbol.ContainingType, testStrings) != null)
 			entry.Bindings.Add(Bindings.TestString);

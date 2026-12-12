@@ -10,7 +10,7 @@ Status: proposed
 - 删除特性靠手工或正则：特性和别的特性写在同一个列表里、上面有文档注释、写在声明同一行的情况都有，`using UnityEngine.Serialization;` 删不删要看文件里还用不用这个命名空间。
 - 删除特性会改 IL（特性在元数据里），现有的 `compare_il.py` 会报差异，证明不了"除了这些特性什么都没变"。
 
-`[LevelDataName]` 不在这一步：它随 `ObjectDeserializer` 在 I3 之后一起删（[关卡字段别名](../../implemented/architecture/2026-12-01-level-data-name-aliases.md)）。
+`[LevelDataName]` 不在这一步：它已随 `ObjectDeserializer` 在 I3 第 (d) 步删掉（[关卡字段别名](../../implemented/architecture/2026-12-01-level-data-name-aliases.md)，[删掉二进制关卡路径](../../implemented/architecture/2026-12-10-delete-binary-level-path.md)）。
 
 ## Proposal
 
@@ -23,7 +23,7 @@ Status: proposed
   - MonoBehaviour 文档：`m_Script` 必须是模型里的脚本，`package-scripts.txt` 里的包脚本只计数跳过；GUID 哪里都找不到就是脚本丢了，报问题（故意坏掉的测试 fixture 除外）。键按现名或旧名对到该类型（含基类）的序列化字段，再进入字段值：数组和 `List<T>` 装的是 `T`，其他类型（含泛型类型）装的是它自己。`m_Name` 这类 Unity 自己的键只在文档根上跳过。**对不上任何字段的键是问题**（`known-unresolved.txt` 里列出的除外），所以旧键无论因为什么没被认出，最后都会落到这条上；引擎和库类型的值是 Unity 的键，不读；值的类型是解析不出的类型参数时也是问题。`[SerializeReference]` 的值按 `references.RefIds` 里记的具体类型读 `data`，本仓库定义的程序集（预定义的 `Assembly-CSharp*` 加上 `Assets` 下每个 asmdef）里模型不认识的类型报问题。键不是字段的现名而是它的某个旧名，就是一处命中。
   - PrefabInstance 的 `m_Modifications`：按 `target` 的 GUID（来自 `.meta`）找到源 prefab 里的对象，经过 stripped 对象（`m_CorrespondingSourceObject`）和源 prefab 里嵌套的 prefab 实例（嵌套实例里对象的 fileID 是实例的 fileID 与对象在那个 prefab 里的 fileID 的异或，带符号和清掉符号位两种都试）解析到真正的组件，再沿去掉引号的 `propertyPath`（`a.b.Array.data[2].c`，带方括号时 Unity 加单引号）逐段对字段。目标或某一段解析不出来都算未解析，对不上任何字段的段也一样，有一个就不通过。
   - 输出一张 Markdown 表；有命中、未解析或任何问题时退出码为 1，有问题或未解析的覆盖项时摘要写"无法判断"，不写 0。`NAMECHECK_VERBOSE=1` 时逐条列出位置。参数读完才运行，`--root` 写在后面也生效。
-  - 不覆盖：AssetBundle 是这些源文件构建出来的，重建即可；动画曲线绑定现名、不认这个特性（`AnimationChecks` 管）；关卡数据用 `[LevelDataName]`。
+  - 不覆盖：AssetBundle 是这些源文件构建出来的，重建即可；动画曲线绑定现名、不认这个特性（`AnimationChecks` 管）；二进制关卡数据和 `[LevelDataName]` 已删，烘焙关卡的覆盖值按序列化字段名存，在本工具的范围内。
 - **`RenameMembers strip-formerly-serialized-as`**（`tools/format/RenameMembers/AttributeStripper.cs`）：用快照里 Unity 的编译输入建所有程序集的语义模型，删除绑定到 `UnityEngine.Serialization.FormerlySerializedAsAttribute` 的特性。只含这类特性的列表连同它那一行删掉，列表上方的注释（列表在最前时就是文档注释）挪到后面的内容上，写在声明同一行的列表保留缩进；和别的特性同列表时只删它和它的逗号；之后编译器报 CS8019（未使用）的 `using UnityEngine.Serialization;` 一起删。非活动 `#if` 分支里的特性绑定不到，报出来，什么都不写。它先跑 `FormerNames`，数据里还有旧键就拒绝；`--skip-data-check` 只做演练，不能和 `--write` 一起用。
 - **`SourceProof il --drop-attribute TYPE` / `compare_il.py --drop-attribute TYPE`**：两边都不输出这种特性，其余逐字节比较。删除提交的 IL 证明就是"去掉这一种特性后全部相同"。
 
@@ -58,7 +58,7 @@ Status: proposed
    ```
    扩展名单子是 12-09 树里实际有的序列化资产类型，执行前按 `FormerNames.SerializedExtensions` 再核对一次。然后从这个分支开 PR（needs-review）。这是机械提交：单独一个提交，合并后把它的哈希加进 `.git-blame-ignore-revs`。`ProjectSettings/AudioManager.asset` 的 `m_DisableAudio` 是检查脚本设的，不提交。
 3. **验证数据**：在这个分支上 `NameCheck --former-names` 必须是 0 个旧键、0 个解析不出的覆盖项；`tools/check.py` 通过。
-4. **重建 bundle 并跑本地检查**：资产变了，`local-unity-check.sh` 按身份键重新暂存 bundle（T0）；`affected.py level-bake` 会触发整关重烘焙，烘焙器写出的 prefab 必须和重新序列化的逐字节相同；PlayMode 冒烟、物理回放严格哈希、`tools/screenshots` 的截图对比（`capture.py --editor`）都不变。合并这个 PR。
+4. **重建 bundle 并跑本地检查**：资产变了，`local-unity-check.sh` 按身份键重新暂存 bundle（T0）；烘焙器已删，烘焙关卡跟其它 prefab 一样由 Unity 重新序列化，之后每条覆盖仍要能解析（namecheck 的 `BakedLevelOverrides`），每关仍要过 `LevelBakeTests.EveryBakedLevelValidates`；PlayMode 冒烟、物理回放严格哈希、`tools/screenshots` 的截图对比（`capture.py --editor`）都不变。合并这个 PR。
 5. **删除特性**（下一个 PR，基于刚合并的 `main`）：
    ```sh
    dotnet run --project tools/format/RenameMembers/RenameMembers.csproj -c Release -- strip-formerly-serialized-as --root . --write

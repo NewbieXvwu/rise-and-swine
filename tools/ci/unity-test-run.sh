@@ -26,9 +26,10 @@ UNITY_TEST_FAST_POLLS="${UNITY_TEST_FAST_POLLS:-10}"
 UNITY_TEST_FAST_POLL_SECONDS="${UNITY_TEST_FAST_POLL_SECONDS:-1}"
 # The longest a request is waited for, whatever the polls take: what the
 # tests themselves allow, plus five minutes. A request runs with
-# `--timeout 3600`; a named test is waited for as long as the slowest one
-# allows itself, the parity check's [Timeout] of 2 hours (the full rebake
-# allows 30 minutes). The 12-07 logs show 759 s for the parity check and
+# `--timeout 3600`; a named test is waited for up to a [Timeout] of 2 hours.
+# That was the level parity check's, the slowest test a check ran by name;
+# I3 step (d) deleted it with the binary level data, and no check runs a test
+# by name now (Statistical, 12 hours, is run by hand). The 12-07 logs show
 # 276 s for the slowest group. These only catch an Editor that lives on and
 # does not answer: one that has exited ends the wait at once. A request
 # still running then fails the check with the last status, as before.

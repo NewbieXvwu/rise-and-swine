@@ -15,9 +15,8 @@ and the checker only needs declared names and types. The audio-output and
 legacy-text guards are the exceptions: both compile the scripts with a minimal
 `UnityEngine` stub so Roslyn binds `AudioSource`/`AudioListener` and `TextMesh`.
 The modding API snapshot (19) binds the modding assembly the same way.
-Save keys (5) and `[LevelDataName]` use a compilation of the scripts with
-corlib only, where game symbols bind and Unity's are error types.
-The binary and YAML readers live in the same app so there is one type model.
+Save keys (5) use a compilation of the scripts with corlib only, where game
+symbols bind and Unity's are error types.
 
 ## Folders and namespaces
 
@@ -66,9 +65,7 @@ rules:
   same such name would merge there, so that is a problem.
   `known-legacy-animation-code.txt` names a file by its file name and the
   top-level types it declares. `LegacyPartType` is found by its name
-  without namespace; `LevelDataNameAttribute` is the attribute class that
-  `ObjectDeserializer`'s `typeof(LevelDataNameAttribute)` binds to, so
-  another class of that name does not take its place.
+  without namespace.
 - **Self-test.** The fixture is a Git repository; it finds a script by its
   file name and writes its probes to `Assets/Scripts/NameCheckProbes/`; edits
   of existing files also match one indentation level deeper, as inside a
@@ -79,88 +76,20 @@ rules:
 
 ## What is checked
 
-### 1. `ObjectDeserializer` level data
+### 1. Baked levels
 
-`Assets/BundledAssets/**/*_data.bytes` (277 files) contain `LevelLoader` binary
-streams. Some objects have a `PrefabOverrides` payload: a length-prefixed UTF-8
-copy of the text format `ObjectDeserializer.ObjectReader` reads. The checker
-finds those payloads, parses them with the same indentation and property rules
-as `ObjectDeserializer`, and verifies every name assigned with
-`GetField`/`GetProperty`:
-
-- the component class exists and is a `Component` (`ObjectDeserializer` also
-  logs an error at run time when it cannot resolve one; no level needs a
-  known exception for this);
-- scalar, string, enum, object-reference and bounds names resolve;
-- generic/struct blocks recurse into the declared field type;
-- arrays recurse into their element type, including `List<T>` and `T[]`;
-- `AnimationCurve` recurses into its keyframes;
-- the hand-written aliases are mirrored: `time`/`inSlope`/`outSlope` on
-  `Keyframe`, `m_IsKinematic`, `orthographic size`, `m_BackGroundColor`,
-  `m_Center`/`m_Size`, and Transform's `m_Local*`;
-- the deserializer's hard-coded ignore list is exempt (`m_Name`, `m_Script`,
-  `m_GameObject`, `m_Mass`, ...);
-- a value of a type `ObjectDeserializer` does not read, and an object-level
-  block that is neither a component nor a child object, are reported: the
-  reader logs an error and ignores them, and no shipped level has one;
-- a renamed member is found by its old name in `[LevelDataName("...")]`, in
-  `ObjectDeserializer`'s order: current field, current property, aliased
-  field, aliased property with a setter. `Generic`/struct, array and
-  `AnimationCurve` blocks, including the elements inside them, only go to
-  fields. The aliases are read from the same syntax model, but only this
-  check uses them; the Unity YAML check (6) reads `[FormerlySerializedAs]`.
-
-An attribute counts when Roslyn binds it to the game's
-`LevelDataNameAttribute` (a compilation of the scripts with only corlib
-referenced is enough for that), so `[global::LevelDataName]` and a `using`
-alias count and `[Other.LevelDataName]` does not. Every `[LevelDataName]`
-must be a string literal and is rejected when it is
-empty or repeated, names the member itself, is on a static or `const` member,
-an indexer or a property without a `set`/`init` accessor (or targets a
-property's backing field with `[field: ...]`), names something the
-deserializer handles itself (its ignore list, `m_Enabled`), or would set a
-name in `known-unresolved.txt`, which the game has always dropped. On every
-class and struct, the members `GetFields`/`GetProperties` return there are
-checked together: its own and those of its base classes that are not
-`private` (`private protected` ones are returned), no `const`, and for
-properties only the most derived declaration: an override, or a redeclaration
-with the same type, hides the base property together with its attributes.
-Types are compared by the symbol Roslyn binds them to (`System.Single` and a
-`using` alias of it are `float`). Unity's types do not bind without its
-assemblies: two of them count as the same only when written the same way in
-the same scope (the same usings and namespaces) or both from `global::`, and
-when the checker cannot tell whether a redeclaration with an alias hides the
-base property (`UnityEngine.UI.Image` and `UnityEngine.UIElements.Image`, or
-`Image` under different usings) it reports the pair. As in Mono's
-`property_equal`, a redeclaration that shares no accessor kind with the base
-property hides it by name alone. A base property's `private set` is not
-returned on a derived type, so the property is read-only there. An alias
-another member's current name shadows is dead, because the current name is
-found first; an alias two members share is ambiguous; an alias on a base
-property that an override or redeclaration hides without repeating it is lost
-on that type; an alias on a base property whose set accessor is private cannot
-be set on a derived type.
-`known-unresolved.txt` is matched by the component's short name, as
-`ObjectDeserializer` matches it, so moving a class into a namespace keeps the
-rule. Members Unity
-declares (`Component.name`, `Behaviour.enabled`) are not in the model; the
-EditMode test `Assets/Tests/LevelData/LevelDataNameTests.cs` checks aliases
-against them with Unity's reflection, and loads every shipped level's
-`TimeChallenge` limit through the alias.
-
-The reflection rules are mirrored too: a private field declared in a base
-class is not found by `GetField(Instance|Public|NonPublic)`, but public and
-protected inherited members are. `ObjectDeserializer` silently continues when
-a name does not resolve; those existing mismatches are recorded in
-`known-unresolved.txt` instead of being "fixed" in the checker.
-
-`String` has a quirk: its branch reads and discards one extra line. The data
-contains a dummy line after every string, and the checker skips the same line.
-This is why the format must be mirrored rather than parsed as a generic tree.
-
-Other `.bytes` files (localization XML, `guisystem` tables, menu-contraption
-XML, JSON config) are not `ObjectDeserializer` payloads and are not parsed by
-this check.
+Rovio's binary level data (`Assets/BundledAssets/**/*_data.bytes`), its
+reader `ObjectDeserializer` and the `[LevelDataName]` aliases were deleted in
+I3 step (d), once every level loaded from its baked prefab
+(`Assets/LevelBaked`). A baked level is Unity YAML: its records are nested
+prefab instances whose level values are prefab overrides keyed by field name.
+`BakedLevelOverrides` resolves every override in `Assets/LevelBaked` to the
+object it overrides and walks its property path with `FormerNames` (by a
+field's name or a `[FormerlySerializedAs]` name); a target or segment it
+cannot resolve, or a key of a baked level's own components that is no
+serialized field, is a problem, so a renamed field cannot drop a level's
+value silently. What the binary data set is kept for the initializer reads
+check (`level-set-members.txt`, check 12).
 
 ### 2. Removed call fields
 
@@ -399,16 +328,15 @@ way (this file is linked into it), and finds no call this check misses.
 
 ### 12. Level initializers and baked levels
 
-A baked level (`Assets/Editor/LevelBake`) stores a record's level values in
-its prefab, so the record's components already have them in `Awake`; the
-binary loader sets them with `ObjectDeserializer` after the copy of the
-template woke. `LevelInitReads` lists every read of a member the level data
-sets (the members check 1 resolves, and the fields the setters of such
-properties write) in code Unity runs before the binary loader sets them:
-`Awake`, `OnEnable`, `OnDisable` (a value the data sets can disable a
+A baked level (`Assets/LevelBaked`) stores a record's level values in its
+prefab, so the record's components already have them in `Awake`; Rovio's
+binary loader, which the game used until I3 step (d) deleted it, set them
+after the copy of the template woke. `LevelInitReads` lists every read of a
+member the level data set in code Unity runs before the binary loader set
+them: `Awake`, `OnEnable`, `OnDisable` (a value the data sets can disable a
 component), `OnDestroy`, `OnAfterDeserialize` and `OnTransformParentChanged`
-of every component on a level loader's templates (and the prefabs nested in
-them) or named by the level data, as the most derived declaration Unity
+of every component on a baked level's record templates (and the prefabs
+nested in them) or named by the level data, as the most derived declaration Unity
 calls, followed into the game's methods, property accessors and
 constructors: a `base.X()` call into the base class's body, a virtual call on
 the component itself into the override its type runs, and one on another
@@ -419,7 +347,7 @@ nor is a branch that needs `LevelLoader.IsLoadingLevel()` to be false (both
 loaders set the flag). A script on a template that is no game type is a
 problem, unless it is a package script listed in
 `LevelInitReads.ExemptPackageScripts` with the reason its initializers cannot
-see a level's values (URP's `UniversalAdditionalCameraData`); so are a loader
+see a level's values (URP's `UniversalAdditionalCameraData`); so are a record
 template that is no prefab under `Assets`, a component whose base class the
 checker cannot see, and an initializer declared without source. A read
 is `own` (through `this`), `other` (through another reference: another
@@ -432,6 +360,13 @@ namespace still binds). The list is the snapshot
 so moving a component into one changes no line; a new read fails until it is
 reviewed for baked levels. `--level-init-report` prints the components, the
 members the data sets on each, their initializers and the reads as Markdown.
+
+What the level data set comes from `level-set-members.txt`: the members and
+component types the binary data named, written from it before it was
+deleted, with the types the data set each member on. The data is gone, so the
+list does not change with the baked levels; a line whose type or field the
+code no longer has is a problem, so a rename or move changes it too. An empty
+list is a problem, since the check would find nothing.
 
 ### 13. Audio output
 
@@ -554,7 +489,7 @@ of `LegacyPartType` other than `Unknown` and `MAX` (1 to 48 today). The game
 casts the number without checking it: `GameMode` drops an undefined part and
 `LevelManager` and `MenuContraptionController` throw. A missing `partType`,
 which `XmlSerializer` reads as 0, fails too, and so does finding no blueprint
-at all. Level data and other binary `.bytes` are skipped by their first byte.
+at all. Other binary `.bytes` are skipped by their first byte.
 
 ### 18. Typed button actions (`PressAction`)
 
@@ -660,7 +595,7 @@ version bumped by hand. After an intended API change, run
 ### 20. The frozen part table
 
 `LegacyPartIds` (`Assets/Scripts/Game/Parts`) maps the part integers and
-names that contraption XML, level data, assets and save keys store to the
+names that contraption XML, baked levels, assets and save keys store to the
 parts' resource IDs (resource IDs note, I2-3). Its rows are read from the
 source: `s_rows` must be `private static readonly`, written nowhere else in the
 class, and initialized with rows of three literals,
@@ -1061,7 +996,12 @@ assignments to its requested-state parameter (`Continue`). From these come
 the (source, stored) pairs of game code, the `GameStateChanged` receivers
 with the states they name, and every other member that reads the state or
 names one. Requests in Editor test drivers, the replay harness and the
-screenshot tool (`s_tooling`) are listed apart.
+screenshot tool are listed apart. Which files those are is read from the
+PlayMode recorder's own list, `s_toolingFiles` in
+`Assets/Scripts/Game/TestSupport/GameStateRecorder.cs` (parsed with
+`UNITY_EDITOR` defined; a folder ends with `/`), so the recorder and check 28
+use one list; a missing recorder or a list that is not string literal paths
+under `Assets/` fails.
 
 The page is a static upper bound, not a record of play; it has no line
 numbers. A stale page fails with the states whose sections changed;
@@ -1074,6 +1014,28 @@ python3 -I tools/check.py --write-game-states-doc
 Like the event topology, the check runs outside `CheckAll`;
 `GameStateTableCases` in the self-test covers it on a small level of its own.
 
+### 28. Observed game state transitions within the static bound
+
+The PlayMode smoke and sample tests record every `LevelManager.SetGameState`
+request (the Editor-only `LevelManager.StateStored` hook and
+`TestSupport/GameStateRecorder.cs`) and compare what they saw with
+`Assets/Tests/Samples/Expected/GameStateTransitions.txt`, one
+`mode source requested stored` row per line, and the smoke test's sequence of
+requests with `GameStateSequence.txt` (`GameStateTransitionLog` in
+`Assets/Tests/PlayModeSmoke`). `GameStateTable.CheckObserved` checks every row
+of both files against the static table of 27: a game code request must be
+able to run in that mode from the source state and ask for the requested state
+(a request whose state is not a constant asks for any), and the mode must
+store that state for it. A row outside the bound means the generator missed a
+path. A row marked `tool` (a request whose caller is in one of the
+recorder's `s_toolingFiles`) must be well formed but is not checked against
+the bound; comments and blank lines are skipped. A missing file, an unknown
+mode or state and a row without exactly four fields (after `tool `) fail. It
+runs with 27, outside `CheckAll`; `GameStateTableCases` covers rows within
+the bound, a state the mode does not store, a request nothing makes, a request
+only another mode's code makes, a row only a dynamic request covers, malformed
+game and tool rows, empty lists, a missing file, and the recorder's list
+(tooling and not, not literals, outside `Assets/`, empty, missing).
 ### 29. Tests that start the game
 
 `TestSessions.cs`: the local Unity check runs each Play Mode test assembly in
@@ -1150,19 +1112,16 @@ repository, on and off.
 
 ## Files to update deliberately
 
-- `unity-members.txt`: Unity engine members that the data genuinely uses.
-  Roslyn cannot see `UnityEngine.dll`. Add a line only when the member really
-  exists on the Unity type; never use this file to hide a stale data name.
-  ObjectDeserializer's hand-written special cases are already exempt and do not
-  belong here.
+- `level-set-members.txt`: see 12. What the deleted binary level data set,
+  frozen; it changes only with a rename or move of what it lists.
 - `known-serialized-paths.txt`: see 23. A path the check cannot resolve that
   a reviewer found right, with the reason; it may only shrink.
 - `unity-serialized-fields.txt`: see 23. Fields of Unity classes that no
   asset shows, copied from YAML Unity wrote (say where from); a line the
   assets show again is redundant and fails.
-- `known-unresolved.txt`: data names that resolve to nothing today, with a
-  reason. These are existing behaviour and often real bugs. Remove a line when
-  the data or code is fixed. A new unresolved name fails.
+- `known-unresolved.txt`: YAML keys that resolve to no field the checker can
+  see today, with a reason. Remove a line when the asset or code changes. A
+  new unresolved key fails.
 - `package-scripts.txt`: package scripts that prefabs, scenes and assets use,
   by GUID. Add a line only after finding the GUID in a package's `.meta`
   (`Library/PackageCache`), never to hide a deleted script.
@@ -1199,7 +1158,7 @@ The baseline in `style-debt/` stores counts by path and category, for the naming
 dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --write-style-baseline
 ```
 
-The writer compares with the merge base of `origin/main` (or `HEAD` without it); use `--style-base <ref>` if that is not the intended comparison. The base must have a baseline. `[FormerlySerializedAs]` and `[LevelDataName]` totals are reported separately and carry no allowance: H3 adds them to keep old data readable. Turn that report into a hard zero check during the reserialization/alias cleanup after the relevant data has migrated. The check runs separately from `CheckAll`, which `RenameMembers` uses to verify names stored in data. The small style self-test does not repeat the full asset checks.
+The writer compares with the merge base of `origin/main` (or `HEAD` without it); use `--style-base <ref>` if that is not the intended comparison. The base must have a baseline. `[FormerlySerializedAs]` totals are reported separately and carry no allowance: H3 adds them to keep old data readable. Turn that report into a hard zero check during the reserialization/alias cleanup after the relevant data has migrated. The check runs separately from `CheckAll`, which `RenameMembers` uses to verify names stored in data. The small style self-test does not repeat the full asset checks.
 
 ### Old syntax forms (`style-syntax/`)
 
@@ -1243,33 +1202,23 @@ Not yet covered (pre-existing, left for a later change): a static field of type 
 dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --self-test
 ```
 
-It copies the game scripts, one level, `Shop.prefab`, `InGameFlightMenu.prefab`,
+It copies the game scripts, `level-set-members.txt`, `Shop.prefab`, `InGameFlightMenu.prefab`,
 `PartButton.prefab`, `Workshop.unity` and the level and episode definition
 assets to a temporary directory and
 asserts that the copy passes. It then checks that harmless changes still
 pass: moving `UIEvent` into a namespace, declaring a `ulong` enum with the
 high bit set, mentioning `Physics` queries only in comments, strings and
 `Physics2D` calls, mentioning `TextMesh` only in a comment and a string, and
-the `[LevelDataName]` cases marked as passing in 1. Then it applies one
+renaming a field the level data set together with its line in
+`level-set-members.txt`. Then it applies one
 deliberate breakage at a time and asserts
 the expected problem:
 
-1. renames `LevelManager.m_constructionGridRows`, which a level uses (with
-   `[LevelDataName("m_constructionGridRows")]` the same rename passes, and as
-   a property it fails, because arrays only go to fields), and drops
-   `[LevelDataName("m_targetTime")]` from `TimeChallenge.TargetTime`; then
-   gives `[LevelDataName]` an empty name, one alias to a base and a derived
-   member, an alias a derived member's name shadows, an alias on a property
-   without a setter, on a static field, written as a constant, equal to
-   `m_Name`, and equal to the dropped `m_currentContraptionIndex` (also with
-   `LevelManager` in a namespace); overrides `TargetTime` as a property
-   without repeating the alias of `Challenge`'s virtual declaration; moves it
-   to a private field of `Challenge`; names the data's member as a `const`;
-   and writes `[Other.LevelDataName]` for another attribute type. Passing:
-   the override repeating the alias, a `private protected` field in
-   `Challenge`, `[global::LevelDataName]`,
-   `TargetTime` as a property with a setter, and an alias of a private base
-   field's name, which `GetField` does not see;
+1. renames `LevelManager.m_constructionGridRows`, which the level data set,
+   without its line in `level-set-members.txt`; lists a component type the
+   code does not have there; empties the list; and renames a field a baked
+   level overrides without `[FormerlySerializedAs]` (passing: with it, and the
+   override before the rename);
 2. sets a removed `MethodCaller` key of `GenericButton.prefab` to a call;
 3. stores an undefined `UIEvent.Type` in a button's UI event;
 4. renumbers `EventProperty.EventType.UI`, which prefabs store as 1;
@@ -1295,7 +1244,8 @@ the expected problem:
 15. queries through an alias of `UnityEngine.Physics`;
 16. queries `Physics.defaultPhysicsScene`;
 17. queries `Physics` inside `#if UNITY_EDITOR && !UNITY_IOS`;
-18. renames the `TimeChallenge` class, a component the level data names;
+18. renames the `TimeChallenge` class, a component the level data named
+    (`level-set-members.txt`);
 19. makes the method a press action calls private;
 20. renames a contraption `[XmlAttribute]`, drops one, renames the public
     `ContraptionDatasetList` property `XmlSerializer` writes, and adds an
@@ -1448,8 +1398,9 @@ otherwise (`LegacyAnimationChecks.FilesToBind` gives the reasoning).
 - Only `Assets/Scripts/**/*.cs` is modelled. Package scripts have no source
   here, so their serialized fields are not checked; their GUIDs are listed in
   `package-scripts.txt` (all URP and SRP core scripts today).
-- `ObjectDeserializer`'s binary container is parsed only far enough to find the
-  UTF-8 payloads. Terrain and mesh binary data is not inspected.
+- A baked level's terrain sections (`Assets/LevelBaked/**/*_terrain.bytes`)
+  are binary and not inspected; `BakedLevelLoader.Validate` checks them in
+  Unity (`LevelBakeTests.EveryBakedLevelValidates`).
 - Enum values stored as integers (`WPFPrefs` `partType`) cannot be checked by
   name; `expected/part-types.txt` makes renumbering `LegacyPartType` a
   reviewed change, and check 17 keeps the shipped blueprints inside it.

@@ -26,29 +26,10 @@
 UrpMigration.Set(SerializedObject,string,int)	serialized.FindProperty(name)	URP asset property paths, string constants at the callers in UrpMigration
 UrpMigration.Set(SerializedObject,string,bool)	serialized.FindProperty(name)	URP asset property paths, string constants at the callers in UrpMigration
 PressActionAssetChecks.AnimationEventClash(GameObject,Type)	actionType.GetMethods()	lists every method of an action type to compare with the animation event names of the action's GameObject, which AnimationPlayback, Animation and Animator call by name; an Editor check, it calls nothing
-ObjectDeserializer.ReadComponent(object,int,ObjectDeserializer.ObjectReader)	component.GetType().GetField(propertyData.name)	level data field names; namecheck reads every name in the shipped levels
-ObjectDeserializer.SetProperty(object,string,object)	obj.GetType().GetField(name)	level data field and property names; namecheck reads every name in the shipped levels
-ObjectDeserializer.SetProperty(object,string,object)	obj.GetType().GetProperty(name)	level data field and property names; namecheck reads every name in the shipped levels
-ObjectDeserializer.LegacyNames..ctor(Type)	type.GetFields()	[LevelDataName] aliases of level data members; namecheck models the same attribute
-ObjectDeserializer.LegacyNames..ctor(Type)	type.GetProperties()	[LevelDataName] aliases of level data members; namecheck models the same attribute
-ObjectDeserializer.ReadAnimationCurve(object,string,int,ObjectDeserializer.ObjectReader)	component.GetType().GetField(fieldName)	level data field names; namecheck reads every name in the shipped levels
-ObjectDeserializer.ReadArray(object,string,int,ObjectDeserializer.ObjectReader)	component.GetType().GetField(fieldName)	level data field names; namecheck reads every name in the shipped levels
-ObjectDeserializer.PrintObjectInfo(object)	obj.GetType().GetProperties()	a debug dump of every member; prints names, looks none up
-ObjectDeserializer.PrintObjectInfo(object)	obj.GetType().GetFields()	a debug dump of every member; prints names, looks none up
-ObjectDeserializer.PrintObjectInfo(object)	obj.GetType().GetMembers()	a debug dump of every member; prints names, looks none up
-ObjectDeserializer.PrintObjectInfo(object)	obj.GetType().GetMethods()	a debug dump of every member; prints names, looks none up
 AppConfigTestSupport.AppendSlotThresholds(StringBuilder,object)	SlotType().GetField(fieldName)	test support: field names are string constants at the callers
 AppConfigTests.Invoke(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
 BuildConfigurationTests.Read(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
 CakeRaceReplayTests.Call(string,params object[])	SupportType.GetMethod(method)	test: TestSupport method names are string constants at the callers
-LevelDataNameTests.AliasesAreNotShadowedOrAmbiguous()	type.GetFields()	test: [LevelDataName] aliases against reflection; names from the attributes
-LevelDataNameTests.AliasesAreNotShadowedOrAmbiguous()	type.GetProperties()	test: [LevelDataName] aliases against reflection; names from the attributes
-LevelDataNameTests.DeclaredAliasesReachDerivedTypes()	declaring.GetFields()	test: [LevelDataName] aliases against reflection; names from the attributes
-LevelDataNameTests.DeclaredAliasesReachDerivedTypes()	declaring.GetProperties()	test: [LevelDataName] aliases against reflection; names from the attributes
-LevelDataNameTests.FindAlias(Type,string,PropertyInfo)	type.GetFields()	test: [LevelDataName] aliases against reflection; names from the attributes
-LevelDataNameTests.FindAlias(Type,string,PropertyInfo)	type.GetProperties()	test: [LevelDataName] aliases against reflection; names from the attributes
-LevelDataNameTests.ResolvesDirectly(Type,string)	type.GetField(name)	test: level data names against reflection; names from the attributes and levels
-LevelDataNameTests.ResolvesDirectly(Type,string)	type.GetProperty(name)	test: level data names against reflection; names from the attributes and levels
 AnimationNameTests.InstanceMethods(Type)	current.GetMethods()	test: animation event receivers by the names in clips (namecheck checks the same names)
 PlayModeSmokeTests.Property(string)	SupportType.GetProperty(name)	test: TestSupport property names are string constants at the callers
 PlayModeSmokeTests.Invoke(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
@@ -73,8 +54,6 @@ SimAttempt.EventData(object)	data.GetType().GetFields()	[field-names] every publ
 SimIds.InstanceFields(Type)	current.GetFields()	[field-names] every instance field of a game value, written as a JSON key by describe and get (SimIds.Fields) and found by a get path segment (SimWorld.Member, which fails with the type and the name when none matches); diagnostic output that follows the field names
 SimWorld.EngineProperties(Component,Type)	type.GetProperties()	[shape-neutral] every public property of an engine physics component, for describe; SimIds.IsEngineType ends the walk at the first game type, so no game type's properties are listed
 SimWorld.Member(object,string)	engine.GetProperty(name)	get(id, path) reads a public property of an engine type by the path segment; game-code properties are refused
-LevelBaker.Session.CopyFromTemplate(Component,params string[])	template.FindProperty(path)	Unity serialized property paths of the engine values level data sets (Transform, BoxCollider, Rigidbody, Behaviour, Camera, ParticleSystem), string constants at the callers in LevelBaker
-LevelBakeReport.DeepEqual(object,object,Transform,Transform,int)	a.GetType().GetFields()	the level baker compares two copies of a value field by field; looks no name up
 LegacyPartIdsTestSupport.CheckPartIds()	typeof(PartIds).GetFields()	test support: compares every PartIds field with the LegacyPartIds row of the same name
 StaticStateResetTests.Slots(HashSet<string>)	type.GetFields()	test: lists every static field of the game's own types to check that Play mode without a domain reload starts fresh; looks none up by name
 StaticStateResetTests.Adder(Type)	type.GetMethods()	test: lists a collection type's Add, Push or Enqueue methods (base class library types)
