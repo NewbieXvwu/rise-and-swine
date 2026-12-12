@@ -1405,6 +1405,50 @@ internal static class SelfTest
 				() => WriteOverride("\t[FormerlySerializedAs(\"m_value\")]\n\t[SerializeField]\n\tprivate int m_renamed;\n", "m_value"),
 				RemoveOverride);
 
+			// An array's or List<T>'s path is "Array.size" or "Array.data[i]"
+			// and then the element's fields; any other step cannot resolve.
+			const string listFields = "\t[SerializeField]\n\tprivate System.Collections.Generic.List<SelfTestOverrideElement> m_items;\n"
+				+ "\t[System.Serializable]\n\tprivate sealed class SelfTestOverrideElement\n\t{\n\t\t[SerializeField]\n\t\tprivate int m_count;\n\t}\n";
+
+			CheckClean(
+				fixture,
+				failures,
+				"override a field of a list element in a baked level",
+				() => WriteOverride(listFields, "m_items.Array.data[0].m_count"),
+				RemoveOverride);
+
+			Check(
+				fixture,
+				failures,
+				"override a list element with a non-numeric index in a baked level",
+				() => WriteOverride(listFields, "m_items.Array.data[x]"),
+				RemoveOverride,
+				"m_items.Array.data[x]: data[x] after Array is no size or data[i] with a non-negative index");
+
+			Check(
+				fixture,
+				failures,
+				"override a list element with a negative index in a baked level",
+				() => WriteOverride(listFields, "m_items.Array.data[-1]"),
+				RemoveOverride,
+				"m_items.Array.data[-1]: data[-1] after Array is no size or data[i] with a non-negative index");
+
+			Check(
+				fixture,
+				failures,
+				"override a list's step other than size and data in a baked level",
+				() => WriteOverride(listFields, "m_items.Array.foo"),
+				RemoveOverride,
+				"m_items.Array.foo: foo after Array is no size or data[i] with a non-negative index");
+
+			Check(
+				fixture,
+				failures,
+				"override a field a list element does not have in a baked level",
+				() => WriteOverride(listFields, "m_items.Array.data[0].m_missing"),
+				RemoveOverride,
+				"m_items.Array.data[0].m_missing: SelfTestOverrideProbe+SelfTestOverrideElement has no serialized field m_missing");
+
 			// level-set-members.txt freezes what Rovio's binary level data set,
 			// so a rename or move of a member or type it lists changes it too.
 			Check(

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -80,6 +81,10 @@ internal static class FormerNames
 		"m_PrefabInternal", "m_GameObject", "m_Enabled", "m_EditorHideFlags", "m_Script", "m_Name", "m_EditorClassIdentifier",
 		"serializedVersion",
 	};
+
+	// Unity writes a list's or array's elements as "Array.data[i]", with a
+	// non-negative integer index.
+	private static readonly Regex ArrayData = new(@"^data\[[0-9]+\]$", RegexOptions.CultureInvariant);
 
 	public static int Report(string root, TextWriter output)
 	{
@@ -421,9 +426,15 @@ internal static class FormerNames
 	private static ITypeSymbol ValueType(ITypeSymbol type) => type switch
 	{
 		IArrayTypeSymbol array => array.ElementType,
-		INamedTypeSymbol { IsGenericType: true } named when named.OriginalDefinition.ToDisplayString() == "System.Collections.Generic.List<T>" => named.TypeArguments[0],
+		INamedTypeSymbol named when IsCollection(named) => named.TypeArguments[0],
 		_ => type,
 	};
+
+	// A serialized array or List<T>, the types Unity writes "Array" paths for.
+	private static bool IsCollection(ITypeSymbol type) =>
+		type is IArrayTypeSymbol
+		|| type is INamedTypeSymbol { IsGenericType: true } named
+			&& named.OriginalDefinition.ToDisplayString() == "System.Collections.Generic.List<T>";
 
 	// A type whose fields this code declares (not an engine or library type,
 	// not an enum).
@@ -634,9 +645,10 @@ internal static class FormerNames
 			}
 		}
 
-		// A propertyPath: field names, with "Array" "size" and "Array" "data[i]"
-		// for list elements. A segment that is no field of a type the code
-		// declares is unresolved.
+		// A propertyPath: field names, with "Array.size" and "Array.data[i]"
+		// for an array's or List<T>'s size and elements, then the element's
+		// fields. A segment that is no field of a type the code declares, or
+		// an Array step Unity would not write, is unresolved.
 		void WalkPath(string relative, int line, INamedTypeSymbol owner, string path)
 		{
 			var segments = path.Split('.');
@@ -644,11 +656,6 @@ internal static class FormerNames
 			for (var i = 0; i < segments.Length; i++)
 			{
 				var segment = segments[i];
-				if (segment == "Array")
-				{
-					i++; // "size" or "data[i]": the value type is already current.
-					continue;
-				}
 				if (i == 0 && HeaderKeys.Contains(segment))
 				{
 					return;
@@ -656,6 +663,41 @@ internal static class FormerNames
 				if (type is ITypeParameterSymbol)
 				{
 					result.Unresolved.Add($"{relative}:{line}: {path}: a value of a type the model cannot resolve");
+					return;
+				}
+				if (segment == "Array")
+				{
+					if (!IsCollection(type!))
+					{
+						result.Unresolved.Add($"{relative}:{line}: {path}: Array steps into {type!.ToDisplayString()}, which is not an array or List<T>");
+						return;
+					}
+					if (i + 1 == segments.Length)
+					{
+						result.Unresolved.Add($"{relative}:{line}: {path}: Array has no size or data[i] after it");
+						return;
+					}
+					var next = segments[++i];
+					if (next == "size")
+					{
+						if (i + 1 < segments.Length)
+						{
+							result.Unresolved.Add($"{relative}:{line}: {path}: Array.size ends the path");
+							return;
+						}
+						continue;
+					}
+					if (!ArrayData.IsMatch(next))
+					{
+						result.Unresolved.Add($"{relative}:{line}: {path}: {next} after Array is no size or data[i] with a non-negative index");
+						return;
+					}
+					type = ValueType(type!);
+					continue;
+				}
+				if (IsCollection(type!))
+				{
+					result.Unresolved.Add($"{relative}:{line}: {path}: {segment} steps into {type!.ToDisplayString()}, whose elements are Array.data[i]");
 					return;
 				}
 				if (!Declared(type!))
@@ -672,7 +714,7 @@ internal static class FormerNames
 				{
 					result.Hits.Add(new Hit(relative, line, OwnerName(field.ContainingType), FieldName(field), segment, Override: true));
 				}
-				type = ValueType(field.Type);
+				type = field.Type;
 			}
 		}
 
