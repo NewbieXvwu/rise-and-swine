@@ -59,6 +59,8 @@ case "$1 $2" in
             esac
             shift 2
         done
+        # A status GitHub would refuse (FAKE_STATUS_FAIL names its state).
+        [[ "${FAKE_STATUS_FAIL:-}" != "$state" ]] || exit 1
         printf '%s %s %s\n' "$sha" "$state" "$description" >>"$FAKE_DIR/statuses.txt" ;;
     *) echo "gh stand-in: $*" >&2; exit 2 ;;
 esac
@@ -280,10 +282,24 @@ esac
 
 # git, slow to fetch with FAKE_SLOW_FETCH, failing to with FAKE_FAIL_FETCH.
 FAKE_GIT = r"""#!/usr/bin/env bash
-# origin/main moving between a check's two fetches (FAKE_MAIN_MOVES_TO, in
-# the origin FAKE_ORIGIN).
-if [[ -n "$FAKE_MAIN_MOVES_TO" && " $* " == *" fetch --quiet origin main "* ]]; then
+# origin/main moving while a check runs (FAKE_MAIN_MOVES_TO, in the origin
+# FAKE_ORIGIN), after the fetch whose refspec FAKE_MAIN_MOVES_ON names
+# (default main) has run: the check has already read the main it had. The
+# trigger is found in the arguments, so -q and --quiet both count.
+move=0
+fetch=0
+for arg in "$@"; do
+    if [[ "$arg" == fetch ]]; then
+        fetch=1
+    elif [[ "$fetch" == 1 && "$arg" == "${FAKE_MAIN_MOVES_ON:-main}" ]]; then
+        move=1
+    fi
+done
+if [[ -n "$FAKE_MAIN_MOVES_TO" && "$move" == 1 ]]; then
+    "$FAKE_REAL_GIT" "$@" || exit $?
     "$FAKE_REAL_GIT" -C "$FAKE_ORIGIN" update-ref refs/heads/main "$FAKE_MAIN_MOVES_TO"
+    : >"$FAKE_DIR/main-moved"
+    exit 0
 fi
 # The second worktree reporting another tree than it checked out.
 if [[ -n "$FAKE_TREE2" && "$*" == "-C $FAKE_INT2 rev-parse HEAD^{tree}" ]]; then echo "$FAKE_TREE2"; exit 0; fi
@@ -789,6 +805,12 @@ class EditorExitTests(unittest.TestCase):
         self.assertEqual(self.git(self.project, "rev-parse", "HEAD"), self.base)
         self.assertEqual(self.git(self.project, "status", "--porcelain"), "")
 
+    def assert_no_tests_ran(self):
+        """The worktree was not written and no test request was made."""
+        self.assertEqual(self.git(self.project, "rev-parse", "HEAD"), self.base)
+        self.assertEqual(self.git(self.project, "status", "--porcelain"), "")
+        self.assertFalse([r for r in self.requests() if r.startswith("command test run")])
+
     def test_shortcut_only_posts_a_pr_that_changes_no_file_unity_reads_without_the_lock(self):
         docs = self.pull_request(8, {"docs/a.md": "a\n"})
         self.hold_lock()
@@ -822,6 +844,23 @@ class EditorExitTests(unittest.TestCase):
         code, lines = self.shortcut("8", "11")
         self.assertEqual(code, 0, "\n".join(lines))
         self.assertEqual([head for head, _, _ in self.posted()], [docs, docs_too])
+
+    def test_a_docs_only_batch_reports_its_conflict_without_running_unity(self):
+        # P2 of the #595 review: two PRs that change no file Unity reads and
+        # edit the same doc conflict with each other. The batch names the
+        # member that cannot enter its tree "run alone" and still skips
+        # Unity: before #595 it skipped both without checking.
+        first = self.pull_request(8, {"docs/a.md": "first\n"})
+        self.pull_request(11, {"docs/a.md": "second\n"})
+        result = os.path.join(self.root, "tested-docs-conflict.txt")
+        code, lines = self.check_args("8", "11", LOCAL_UNITY_CHECK_RESULT=result)
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertIn("#11 conflicts with the batch in docs/a.md, run alone", lines)
+        self.assertEqual(self.posted(), [(first, "success", "Skipped: the PR changes no file Unity reads")])
+        line = self.read_tested_line(result)
+        self.assertEqual(line["tree"], self.merge_tree(self.base, first))
+        self.assertEqual(line["members"], f"8:{first}")
+        self.assert_no_tests_ran()
 
     def test_shortcut_only_answers_from_a_tree_that_passed(self):
         # A passing check of PR 7 records its merge with main; the same
@@ -907,6 +946,24 @@ class EditorExitTests(unittest.TestCase):
         code, lines = self.check(LOCAL_UNITY_CHECK_RESULT=result, FAKE_COMPILE_ERROR="1")
         self.assertEqual(code, 1, "\n".join(lines))
         self.assertFalse(os.path.exists(result), "a failure wrote a TESTED line")
+
+    def test_a_failed_success_post_leaves_no_tested_line(self):
+        # P3 of the #595 review: the queue takes the TESTED line only with a
+        # passing exit code, so the line follows the statuses. A gh failure
+        # leaves neither a pass line nor a success status.
+        result = os.path.join(self.root, "tested-status-failed.txt")
+        code, lines = self.check(LOCAL_UNITY_CHECK_RESULT=result, FAKE_STATUS_FAIL="success")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertFalse(os.path.exists(result), "a failed success post wrote a TESTED line")
+        self.assertEqual([state for state, _ in self.statuses()], ["pending"])
+
+    def test_a_failed_status_post_on_a_skipped_pr_leaves_no_tested_line(self):
+        self.pull_request(8, {"docs/a.md": "a\n"})
+        result = os.path.join(self.root, "tested-skip-status-failed.txt")
+        code, lines = self.shortcut("8", LOCAL_UNITY_CHECK_RESULT=result, FAKE_STATUS_FAIL="success")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertFalse(os.path.exists(result), "a failed success post wrote a TESTED line")
+        self.assertEqual(self.posted(), [])
 
     def test_the_second_worktrees_half_writes_no_tested_line(self):
         # The half inherits LOCAL_UNITY_CHECK_RESULT from this run; only the
@@ -1422,16 +1479,61 @@ class EditorExitTests(unittest.TestCase):
         self.assertNotIn((int2, "C.ReplayTest"), self.ran())
 
     def test_a_main_check_posts_on_the_commit_it_tested_when_main_moves(self):
-        # GPT-6.2-sol's review of #509: main moved between the two fetches;
+        # GPT-6.2-sol's review of #509: main moved after the check read it;
         # the pass was recorded for the new tree, the status put on the old
         # commit. Now both are the commit read first.
         moved = self.pull_request(15, {"Assets/M.cs": "m\n"})
-        code, lines = self.check_args("main", FAKE_MAIN_MOVES_TO=moved, FAKE_ORIGIN=self.origin)
+        result = os.path.join(self.root, "tested-main-moved.txt")
+        code, lines = self.check_args("main", FAKE_MAIN_MOVES_TO=moved, FAKE_ORIGIN=self.origin,
+                                      LOCAL_UNITY_CHECK_RESULT=result)
         self.assertEqual(code, 0, "\n".join(lines))
+        self.assertTrue(os.path.exists(os.path.join(self.root, "main-moved")), "the hook never moved main")
+        self.assertEqual(self.git(self.origin, "rev-parse", "main"), moved)
         with open(os.path.join(self.root, "statuses.txt"), encoding="utf-8") as f:
             self.assertTrue(all(line.startswith(self.base + " ") for line in f.read().splitlines()))
+        line = self.read_tested_line(result)
+        self.assertEqual(line["base"], self.base)
+        self.assertEqual(line["tree"], self.git(self.project, "rev-parse", self.base + "^{tree}"))
         with open(os.path.join(self.project, "Logs", "local-unity-check", "passed-trees.txt"), encoding="utf-8") as f:
-            self.assertEqual(f.read().split()[0], self.git(self.project, "rev-parse", self.base + "^{tree}"))
+            self.assertEqual(f.read().split()[0], line["tree"])
+
+    def test_a_pr_check_keeps_the_main_it_read_when_main_moves(self):
+        # The commit read first is the TESTED line's base, even when main
+        # moves while the PR's head is fetched: the merge and the record stay
+        # on the base the queue read before the take.
+        moved = self.pull_request(15, {"Assets/M.cs": "m\n"})
+        head = self.env["FAKE_HEAD"]
+        result = os.path.join(self.root, "tested-pr-moved.txt")
+        code, lines = self.check(LOCAL_UNITY_CHECK_RESULT=result, FAKE_MAIN_MOVES_ON="refs/pull/7/head",
+                                 FAKE_MAIN_MOVES_TO=moved, FAKE_ORIGIN=self.origin)
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertTrue(os.path.exists(os.path.join(self.root, "main-moved")), "the hook never moved main")
+        self.assertEqual(self.git(self.origin, "rev-parse", "main"), moved)
+        line = self.read_tested_line(result)
+        self.assertEqual(line["base"], self.base)
+        self.assertEqual(line["tree"], self.merge_tree(self.base, head))
+        self.assertEqual(line["members"], f"7:{head}")
+        self.assertEqual(self.posted()[-1][:2], (head, "success"))
+        self.assert_worktree_back_on_main()
+
+    def test_a_single_pr_whose_main_fetch_fails_posts_the_reason(self):
+        # P3 of the #595 review: the pinned base made this exit 1 without a
+        # status; a lone PR fails with the fetch as its reason, as before.
+        code, lines = self.check(FAKE_FAIL_FETCH="1")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertEqual(lines[-1], "FAILED: could not fetch origin/main")
+        self.assertEqual(self.statuses(), [["failure", "could not fetch origin/main"]])
+        self.assert_no_tests_ran()
+
+    def test_a_batch_whose_main_fetch_fails_is_reported_as_a_batch_failure(self):
+        # A batch's fetch failure is no PR's test result: exit 2 with the
+        # members to run alone, as a failed batch, and no status.
+        self.pull_request(8, {"docs/a.md": "a\n"})
+        code, lines = self.check_args("7", "8", FAKE_FAIL_FETCH="1")
+        self.assertEqual(code, 2, "\n".join(lines))
+        self.assertEqual(lines[-1], "BATCH FAILED, run alone: #7 #8")
+        self.assertEqual(self.posted(), [])
+        self.assert_no_tests_ran()
 
     def test_main_itself_is_checked_with_its_status_on_its_head(self):
         code, lines = self.check_args("main")
