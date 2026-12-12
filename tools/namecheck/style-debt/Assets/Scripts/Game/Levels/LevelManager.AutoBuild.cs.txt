@@ -1,1 +1,2 @@
+magic-number|8
 missing-summary|1

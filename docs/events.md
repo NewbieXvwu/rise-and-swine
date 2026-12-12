@@ -93,7 +93,7 @@ Sent by:
 | `ConstructionUI.AddUnlockedPart` | [ConstructionUI.cs](../Assets/Scripts/Game/Construction/ConstructionUI.cs) |
 | `BaseGameMode.InitGameMode` | [BaseGameMode.cs](../Assets/Scripts/Game/Levels/BaseGameMode.cs) |
 | `GameMode.LoadContraptionFromSlot` | [GameMode.cs](../Assets/Scripts/Game/Levels/GameMode.cs) |
-| `LevelManager.UpdateAutoBuild` | [LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs) |
+| `LevelManager.UpdateAutoBuild` | [LevelManager.AutoBuild.cs](../Assets/Scripts/Game/Levels/LevelManager.AutoBuild.cs) |
 | `PartEventTestSupport.CheckEventsDeliverTheirPart` via `PartEventTestSupport.RoundTrip` | [PartEventTestSupport.cs](../Assets/Scripts/Game/TestSupport/PartEventTestSupport.cs) |
 
 Received by:
@@ -375,7 +375,7 @@ Received by:
 
 | Handler | Connected by | Owner | Connected in | Disconnected by |
 |---|---|---|---|---|
-| `LevelManager.ReceiveDessertCollected` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) | `LevelManager.OnEnable` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) | `LevelManager` | OnEnable | `LevelManager.OnDisable` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) |
+| `LevelManager.ReceiveDessertCollected` ([LevelManager.Desserts.cs](../Assets/Scripts/Game/Levels/LevelManager.Desserts.cs)) | `LevelManager.OnEnable` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) | `LevelManager` | OnEnable | `LevelManager.OnDisable` ([LevelManager.cs](../Assets/Scripts/Game/Levels/LevelManager.cs)) |
 | `DessertsCounter.ReceiveDessertCollected` ([DessertsCounter.cs](../Assets/Scripts/Game/Menus/DessertsCounter.cs)) | `DessertsCounter.Start` ([DessertsCounter.cs](../Assets/Scripts/Game/Menus/DessertsCounter.cs)) | `DessertsCounter` | Start | `DessertsCounter.OnDestroy` ([DessertsCounter.cs](../Assets/Scripts/Game/Menus/DessertsCounter.cs)) |
 
 ### `GameLevelLoaded`

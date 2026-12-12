@@ -14,7 +14,7 @@ This page is generated from the code under `Assets/Scripts` (tests under `Assets
 
 ## Summary
 
-- 20 states; 46 requests in game code in 9 files; 31 in Editor, replay and capture tooling in 8 files.
+- 20 states; 46 requests in game code in 11 files; 31 in Editor, replay and capture tooling in 8 files.
 - Game modes: `BaseGameMode` (B, [BaseGameMode.cs](../../Assets/Scripts/Game/Levels/BaseGameMode.cs)), `CakeRaceMode` (C, [CakeRaceMode.cs](../../Assets/Scripts/Game/CakeRace/CakeRaceMode.cs)).
 - States no game code requests (0): none.
 - Requested states no mode ever stores (1): `Continue`.
@@ -112,10 +112,10 @@ Requested by:
 | `GameMode.ReceiveUIEvent` (9th) | [GameMode.cs](../../Assets/Scripts/Game/Levels/GameMode.cs) | any | any but `PreviewWhileRunning` | not `HandleUIEvent(data)`; `data.type` is `UIEvent.Type.BackFromPreview` |
 | `GameMode.ReceiveUIEvent` (10th) | [GameMode.cs](../../Assets/Scripts/Game/Levels/GameMode.cs) | any | any but `PausedWhileRunning` | not `HandleUIEvent(data)`; `data.type` is `UIEvent.Type.ContinueFromPause` |
 | `GameMode.ReceiveUIEvent` (12th) | [GameMode.cs](../../Assets/Scripts/Game/Levels/GameMode.cs) | any | any | not `HandleUIEvent(data)`; `data.type` is `UIEvent.Type.QuestModeBuild` |
+| `LevelManager.UpdateAutoBuild` | [LevelManager.AutoBuild.cs](../../Assets/Scripts/Game/Levels/LevelManager.AutoBuild.cs) | any | `AutoBuilding`, `SuperAutoBuilding` | not `m_autoBuildPhase == 0`; not `m_autoBuildPhase == 1`; `m_autoBuildPhase == 2`; not `m_autoBuildTimer <= ((!m_fastBuilding) ? mechanicTravelSeconds : m_mechanicAnimationTimerOverride)` |
+| `LevelManager.UpdateShowUnlockedParts` | [LevelManager.Preview.cs](../../Assets/Scripts/Game/Levels/LevelManager.Preview.cs) | any | `ShowingUnlockedParts` | not `m_unlockedPartIndex == -1`; not `m_partShowTimer < 1.25f && m_unlockedPartIndex < m_unlockedParts.Count`; `m_unlockedPartIndex >= m_unlockedParts.Count` |
 | `LevelManager.CameraPreviewDone` (2nd) | [LevelManager.cs](../../Assets/Scripts/Game/Levels/LevelManager.cs) | any | any | not `m_sandbox && m_constructionUI.UnlockedParts.Count > 0` |
 | `LevelManager.HandleKeyReleased` | [LevelManager.cs](../../Assets/Scripts/Game/Levels/LevelManager.cs) | any | `PreviewWhileBuilding` | `obj == KeyCode.Escape`; not `gameState == LevelManager.GameState.Building \|\| gameState == LevelManager.GameState.Running`; not `gameState == LevelManager.GameState.PausedWhileBuilding \|\| gameState == LevelManager.GameState.PausedWhileRunning`; not `gameState == LevelManager.GameState.TutorialBook`; `gameState == LevelManager.GameState.PreviewWhileBuilding` |
-| `LevelManager.UpdateAutoBuild` | [LevelManager.cs](../../Assets/Scripts/Game/Levels/LevelManager.cs) | any | `AutoBuilding`, `SuperAutoBuilding` | not `m_autoBuildPhase == 0`; not `m_autoBuildPhase == 1`; `m_autoBuildPhase == 2`; not `m_autoBuildTimer <= ((!m_fastBuilding) ? mechanicTravelSeconds : m_mechanicAnimationTimerOverride)` |
-| `LevelManager.UpdateShowUnlockedParts` | [LevelManager.cs](../../Assets/Scripts/Game/Levels/LevelManager.cs) | any | `ShowingUnlockedParts` | not `m_unlockedPartIndex == -1`; not `m_partShowTimer < 1.25f && m_unlockedPartIndex < m_unlockedParts.Count`; `m_unlockedPartIndex >= m_unlockedParts.Count` |
 
 `BaseGameMode` runs, in order:
 
@@ -195,7 +195,7 @@ Requested by:
 
 | Request | File | Mode | From | Conditions |
 |---|---|---|---|---|
-| `LevelManager.UpdatePreview` | [LevelManager.cs](../../Assets/Scripts/Game/Levels/LevelManager.cs) | any | `Preview` | `m_previewTime > m_previewWaitTime \|\| inputPressed` |
+| `LevelManager.UpdatePreview` | [LevelManager.Preview.cs](../../Assets/Scripts/Game/Levels/LevelManager.Preview.cs) | any | `Preview` | `m_previewTime > m_previewWaitTime \|\| inputPressed` |
 
 `BaseGameMode` runs, in order:
 
