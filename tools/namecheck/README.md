@@ -252,8 +252,11 @@ arguments the class calls that method with), and the return values of a game met
 key (`LootCrateSlot.GetSlotIdentifier(index)` is `LootCrateSlot_{}`) or of a
 game property's getter (`PartBox.TutorialShownKey` is
 `IsPartTutorialShown_{LegacyPartType}`, `GameManager.CurrentSceneName` adds
-the keys of the `UndefinedSandboxFile` fallback; an auto-property stays `{}`). The
-semantic model also follows `string.Concat` (also over a `new object[] { ... }`),
+the keys of the `UndefinedSandboxFile` fallback; an auto-property stays `{}`).
+The parts of a partial type are one class: a field, a setter call or a key
+call that a pure partial split (H3g P slices) moves to another file gives the
+same patterns. The semantic model also follows `string.Concat` (also over a
+`new object[] { ... }`),
 a static field of any class with its initializer and every assignment
 (`CompactEpisodeSelector.CurrentEpisodeKey` before the key catalogues), a constructor parameter to the
 arguments of every `new`, `: base(...)` and `: this(...)` of that constructor
@@ -845,6 +848,24 @@ unresolved modification the summary says "cannot tell" and the exit code is
 attributes are exactly the ones this lists (`FormerNames.Attributes`, file,
 line and name). `FormerNameCases` in the self-test covers it on a small
 project of its own.
+
+### Serialized part fields (`--serialized-part-fields`, I2-7b)
+
+Not part of the normal run: `--serialized-part-fields` prints, for every
+script under `Assets` (a .cs file with a GUID), each serialized path from the
+script's type to a field of `LegacyPartType`, with the same model and rules
+as `--former-names`: base classes' fields count, and the walk enters only
+values Unity writes inside their owner (a `[Serializable]` class or struct of
+this code that is no `UnityEngine.Object`; references, `[SerializeReference]`
+values and a type already on the path are not entered). A row is
+`<script path> <path> <declaring type>.<field>`; a path segment lists the
+field's name and its former names joined by `|`, with `[]` for an array or
+`List<T>`. `tools/analysis/part_id_assets.py` reads it to find the part
+integers it rewrites. A `[SerializeReference]` field whose value can hold a
+`LegacyPartType` field (its type, or a `[Serializable]` class of this code
+that derives from it or implements it, at any depth) is a problem: Unity
+writes managed references in the file's `references` block, which the
+rewrite does not read. `PartFieldCases` in the self-test covers it.
 
 ### 23. Serialized property paths
 

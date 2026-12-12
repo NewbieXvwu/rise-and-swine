@@ -394,55 +394,114 @@ internal sealed class SaveKeys
 	}
 
 	// The initializer and every plain assignment of a field of the type the
-	// expression is in (LootCrateSlot.identifier is set from a helper).
-	private static List<ExpressionSyntax>? FieldValues(ExpressionSyntax expression, string name)
+	// expression is in (LootCrateSlot.identifier is set from a helper). The
+	// parts of a partial type are one type, so the field and its assignments
+	// may be in any part (H3g P slices).
+	private List<ExpressionSyntax>? FieldValues(ExpressionSyntax expression, string name)
 	{
-		var type = expression.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault();
+		var part = expression.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault();
+		if (part == null)
+		{
+			return null;
+		}
+		var parts = PartsOf(part).ToList();
 		// A serialized field's value comes from the prefab, not its initializer.
-		var field = type?.Members.OfType<FieldDeclarationSyntax>()
+		var field = parts.SelectMany(type => type.Members.OfType<FieldDeclarationSyntax>())
 			.Where(f => !f.Modifiers.Any(SyntaxKind.ConstKeyword) &&
 						(f.Modifiers.Any(SyntaxKind.StaticKeyword) ||
 						 (!f.Modifiers.Any(SyntaxKind.PublicKeyword) &&
 						  !f.AttributeLists.SelectMany(l => l.Attributes).Any(a => CodeModel.IsAttribute(a, "SerializeField")))))
 			.SelectMany(f => f.Declaration.Variables)
 			.FirstOrDefault(v => v.Identifier.ValueText == name);
-		if (type == null || field == null)
+		if (field == null)
 		{
 			return null;
 		}
+		// Bind the field when the model can, so an assignment to a same-named
+		// local is not the field's; the syntax match below is the fallback for
+		// a declaration the model cannot bind (a Unity type's, say).
+		var boundField = Bound(expression) as IFieldSymbol;
 		var values = new List<ExpressionSyntax>();
 		if (field.Initializer != null)
 		{
 			values.Add(field.Initializer.Value);
 		}
-		values.AddRange(type.DescendantNodes().OfType<AssignmentExpressionSyntax>()
-			.Where(a => a.IsKind(SyntaxKind.SimpleAssignmentExpression) && FieldName(a.Left) == name &&
-						(a.Left is not IdentifierNameSyntax left || LocalValues(left) == null))
-			.SelectMany(a => SetterArguments(type, a.Right) ?? new List<ExpressionSyntax> { a.Right }));
+		foreach (var assignment in parts.SelectMany(type => type.DescendantNodes().OfType<AssignmentExpressionSyntax>()))
+		{
+			if (!assignment.IsKind(SyntaxKind.SimpleAssignmentExpression))
+			{
+				continue;
+			}
+			var matches = boundField != null && Bound(assignment.Left) is { } assigned
+				? SymbolEqualityComparer.Default.Equals(assigned.OriginalDefinition, boundField.OriginalDefinition)
+				: FieldName(assignment.Left) == name && (assignment.Left is not IdentifierNameSyntax left || LocalValues(left) == null);
+			if (matches)
+			{
+				values.AddRange(SetterArguments(part, assignment.Right) ?? new List<ExpressionSyntax> { assignment.Right });
+			}
+		}
 		return values;
 	}
 
 	// A field set from a parameter of a private method of its own type (a
 	// setter such as GameManager.SetCurrentLevelName) takes the arguments
-	// that method is called with in the type.
-	private static List<ExpressionSyntax>? SetterArguments(TypeDeclarationSyntax type, ExpressionSyntax value)
+	// that method is called with, wherever the call is in the type's parts.
+	private List<ExpressionSyntax>? SetterArguments(TypeDeclarationSyntax part, ExpressionSyntax value)
 	{
-		if (value is not IdentifierNameSyntax identifier ||
-			identifier.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault() is not { } method ||
-			!method.Modifiers.Any(SyntaxKind.PrivateKeyword) ||
-			method.ParameterList.Parameters.IndexOf(p => p.Identifier.ValueText == identifier.Identifier.ValueText) is var index && index < 0)
+		if (value is not IdentifierNameSyntax identifier)
 		{
 			return null;
 		}
-		return type.DescendantNodes().OfType<InvocationExpressionSyntax>()
-			.Where(call => call.Expression switch
+		// The parameter's symbol names the setter however the call is
+		// qualified; binding it also knows the merged type's parts.
+		if (Bound(identifier) is IParameterSymbol parameter &&
+			parameter.ContainingSymbol is IMethodSymbol { MethodKind: MethodKind.Ordinary, DeclaredAccessibility: Accessibility.Private } method &&
+			Semantics(part)?.GetDeclaredSymbol(part) is INamedTypeSymbol owner &&
+			SymbolEqualityComparer.Default.Equals(method.ContainingType.OriginalDefinition, owner.OriginalDefinition))
+		{
+			var arguments = new List<ExpressionSyntax>();
+			foreach (var call in _roots.SelectMany(root => root.DescendantNodes().OfType<InvocationExpressionSyntax>()))
 			{
-				IdentifierNameSyntax callee => callee.Identifier.ValueText == method.Identifier.ValueText,
-				MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax, Name: var callee } => callee.Identifier.ValueText == method.Identifier.ValueText,
-				_ => false,
-			} && call.ArgumentList.Arguments.Count == method.ParameterList.Parameters.Count)
-			.Select(call => call.ArgumentList.Arguments[index].Expression)
-			.ToList();
+				if (SymbolEqualityComparer.Default.Equals(Bound(call)?.OriginalDefinition, method.OriginalDefinition) &&
+					ArgumentFor(call.ArgumentList.Arguments, parameter.OriginalDefinition) is { } argument)
+				{
+					arguments.Add(argument.Expression);
+				}
+			}
+			return arguments;
+		}
+		if (identifier.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault() is not { } syntaxMethod ||
+			!syntaxMethod.Modifiers.Any(SyntaxKind.PrivateKeyword) ||
+			syntaxMethod.ParameterList.Parameters.IndexOf(p => p.Identifier.ValueText == identifier.Identifier.ValueText) is var index && index < 0)
+		{
+			return null;
+		}
+		var values = new List<ExpressionSyntax>();
+		foreach (var type in PartsOf(part))
+		{
+			values.AddRange(type.DescendantNodes().OfType<InvocationExpressionSyntax>()
+				.Where(call => call.Expression switch
+				{
+					IdentifierNameSyntax callee => callee.Identifier.ValueText == syntaxMethod.Identifier.ValueText,
+					MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax, Name: var callee } => callee.Identifier.ValueText == syntaxMethod.Identifier.ValueText,
+					_ => false,
+				} && call.ArgumentList.Arguments.Count == syntaxMethod.ParameterList.Parameters.Count)
+				.Select(call => call.ArgumentList.Arguments[index].Expression));
+		}
+		return values;
+	}
+
+	// The declarations of the partial type `part` belongs to, which the
+	// semantic model merges. A type it cannot bind has only that declaration.
+	private IEnumerable<TypeDeclarationSyntax> PartsOf(TypeDeclarationSyntax part)
+	{
+		if (Semantics(part)?.GetDeclaredSymbol(part) is INamedTypeSymbol type)
+		{
+			return type.DeclaringSyntaxReferences
+				.Select(reference => reference.GetSyntax())
+				.OfType<TypeDeclarationSyntax>();
+		}
+		return new[] { part };
 	}
 
 	// string.Format with {n} and {n:format} items and {{ }} escapes.
