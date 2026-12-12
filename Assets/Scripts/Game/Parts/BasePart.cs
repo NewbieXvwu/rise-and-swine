@@ -14,7 +14,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Parts
 {
-	public class BasePart : WPFMonoBehaviour
+	public partial class BasePart : WPFMonoBehaviour
 	{
 		public bool VisibleOnPartListBeforeUnlocking
 		{
@@ -250,282 +250,10 @@ namespace RiseAndSwine.Parts
 			return tags != null && tags.Contains(tag);
 		}
 
-		public bool IsFlipped()
-		{
-			return m_flipped;
-		}
-
-		public void SetFlipped(bool flipped)
-		{
-			m_flipped = flipped;
-			if (m_flipped)
-			{
-				transform.localRotation = Quaternion.AngleAxis(180f, Vector3.up);
-			}
-			else
-			{
-				transform.localRotation = Quaternion.identity;
-			}
-			OnFlipped();
-		}
-
-		public static BasePart.Direction ConvertDirection(BasePart.JointConnectionDirection direction)
-		{
-			return (BasePart.Direction)(direction - 1);
-		}
-
-		public static bool IsDirection(BasePart.JointConnectionDirection direction)
-		{
-			return direction == BasePart.JointConnectionDirection.Left || direction == BasePart.JointConnectionDirection.Right || direction == BasePart.JointConnectionDirection.Up || direction == BasePart.JointConnectionDirection.Down;
-		}
-
-		public BasePart.JointConnectionDirection GetJointConnectionDirection()
-		{
-			return GlobalJointConnectionDirection(m_jointConnectionDirection);
-		}
-
-		public BasePart.JointConnectionDirection GetCustomJointConnectionDirection()
-		{
-			return GlobalJointConnectionDirection(m_customJointConnectionDirection);
-		}
-
-		public JointConnectionDirection GlobalJointConnectionDirection(JointConnectionDirection localDirection)
-		{
-			if (localDirection == BasePart.JointConnectionDirection.Any || localDirection == BasePart.JointConnectionDirection.None)
-			{
-				return localDirection;
-			}
-			JointConnectionDirection jointConnectionDirection = localDirection;
-			if (localDirection == BasePart.JointConnectionDirection.LeftAndRight)
-			{
-				if (m_gridRotation == BasePart.GridRotation.Deg_90 || m_gridRotation == BasePart.GridRotation.Deg_270)
-				{
-					jointConnectionDirection = BasePart.JointConnectionDirection.UpAndDown;
-				}
-			}
-			else if (localDirection == BasePart.JointConnectionDirection.UpAndDown)
-			{
-				if (m_gridRotation == BasePart.GridRotation.Deg_90 || m_gridRotation == BasePart.GridRotation.Deg_270)
-				{
-					jointConnectionDirection = BasePart.JointConnectionDirection.LeftAndRight;
-				}
-			}
-			else
-			{
-				const int cardinalDirectionCount = 4;
-				jointConnectionDirection = (JointConnectionDirection)(((int)(localDirection - 1) + (int)m_gridRotation) % cardinalDirectionCount + 1);
-			}
-			if (m_flipped)
-			{
-				if (jointConnectionDirection == BasePart.JointConnectionDirection.Left)
-				{
-					return BasePart.JointConnectionDirection.Right;
-				}
-				if (jointConnectionDirection == BasePart.JointConnectionDirection.Right)
-				{
-					return BasePart.JointConnectionDirection.Left;
-				}
-			}
-			return jointConnectionDirection;
-		}
-
-		public static BasePart.Direction InverseDirection(BasePart.Direction direction)
-		{
-			switch (direction)
-			{
-				case BasePart.Direction.Right:
-					return BasePart.Direction.Left;
-				case BasePart.Direction.Up:
-					return BasePart.Direction.Down;
-				case BasePart.Direction.Left:
-					return BasePart.Direction.Right;
-				case BasePart.Direction.Down:
-					return BasePart.Direction.Up;
-				default:
-					return BasePart.Direction.Right;
-			}
-		}
-
-		public bool CanConnectTo(BasePart.Direction direction)
-		{
-			switch (GetJointConnectionDirection())
-			{
-				case BasePart.JointConnectionDirection.Any:
-					return true;
-				case BasePart.JointConnectionDirection.Right:
-					return direction == BasePart.Direction.Right;
-				case BasePart.JointConnectionDirection.Up:
-					return direction == BasePart.Direction.Up;
-				case BasePart.JointConnectionDirection.Left:
-					return direction == BasePart.Direction.Left;
-				case BasePart.JointConnectionDirection.Down:
-					return direction == BasePart.Direction.Down;
-				case BasePart.JointConnectionDirection.LeftAndRight:
-					return direction == BasePart.Direction.Left || direction == BasePart.Direction.Right;
-				case BasePart.JointConnectionDirection.UpAndDown:
-					return direction == BasePart.Direction.Up || direction == BasePart.Direction.Down;
-				case BasePart.JointConnectionDirection.None:
-					return false;
-				default:
-					return false;
-			}
-		}
-
-		public bool CanCustomConnectTo(BasePart.Direction direction)
-		{
-			switch (GetCustomJointConnectionDirection())
-			{
-				case BasePart.JointConnectionDirection.Any:
-					return true;
-				case BasePart.JointConnectionDirection.Right:
-					return direction == BasePart.Direction.Right;
-				case BasePart.JointConnectionDirection.Up:
-					return direction == BasePart.Direction.Up;
-				case BasePart.JointConnectionDirection.Left:
-					return direction == BasePart.Direction.Left;
-				case BasePart.JointConnectionDirection.Down:
-					return direction == BasePart.Direction.Down;
-				case BasePart.JointConnectionDirection.LeftAndRight:
-					return direction == BasePart.Direction.Left || direction == BasePart.Direction.Right;
-				case BasePart.JointConnectionDirection.UpAndDown:
-					return direction == BasePart.Direction.Up || direction == BasePart.Direction.Down;
-				case BasePart.JointConnectionDirection.None:
-					return false;
-				default:
-					return false;
-			}
-		}
-
-		public static Direction Rotate(Direction direction, GridRotation rotation)
-		{
-			const int cardinalDirectionCount = 4;
-			return (Direction)(((int)direction + (int)rotation) % cardinalDirectionCount);
-		}
-
-		public static Direction RotateWithEightDirections(Direction direction, GridRotation rotation)
-		{
-			const int directionCountWithDiagonals = 8;
-			return (Direction)(((int)direction + (int)rotation) % directionCountWithDiagonals);
-		}
-
-		public static GridRotation RotationTo(JointConnectionDirection source, JointConnectionDirection target)
-		{
-			if (source == BasePart.JointConnectionDirection.Any || target == BasePart.JointConnectionDirection.Any || source == BasePart.JointConnectionDirection.None || target == BasePart.JointConnectionDirection.None)
-			{
-				return BasePart.GridRotation.Deg_0;
-			}
-			if (source == BasePart.JointConnectionDirection.LeftAndRight)
-			{
-				if (target == BasePart.JointConnectionDirection.UpAndDown || target == BasePart.JointConnectionDirection.Up || target == BasePart.JointConnectionDirection.Down)
-				{
-					return BasePart.GridRotation.Deg_90;
-				}
-				return BasePart.GridRotation.Deg_0;
-			}
-			else
-			{
-				if (source != BasePart.JointConnectionDirection.UpAndDown)
-				{
-					const int cardinalDirectionCount = 4;
-					int num = target - source;
-					return (GridRotation)((num + cardinalDirectionCount) % cardinalDirectionCount);
-				}
-				if (target == BasePart.JointConnectionDirection.LeftAndRight || target == BasePart.JointConnectionDirection.Left || target == BasePart.JointConnectionDirection.Right)
-				{
-					return BasePart.GridRotation.Deg_90;
-				}
-				return BasePart.GridRotation.Deg_0;
-			}
-		}
-
-		public float GetRotationAngle(BasePart.GridRotation rotation)
-		{
-			switch (rotation)
-			{
-				case BasePart.GridRotation.Deg_0:
-					return 0f;
-				case BasePart.GridRotation.Deg_90:
-					return 90f;
-				case BasePart.GridRotation.Deg_180:
-					return 180f;
-				case BasePart.GridRotation.Deg_270:
-					return 270f;
-				case BasePart.GridRotation.Deg_45:
-					return 45f;
-				case BasePart.GridRotation.Deg_135:
-					return 135f;
-				case BasePart.GridRotation.Deg_225:
-					return 225f;
-				case BasePart.GridRotation.Deg_315:
-					return 315f;
-				default:
-					return 0f;
-			}
-		}
-
 		public virtual void SetRotation(BasePart.GridRotation rotation)
 		{
 			m_gridRotation = rotation;
 			transform.localRotation = Quaternion.AngleAxis(GetRotationAngle(rotation), Vector3.forward);
-		}
-
-		public void RotateClockwise()
-		{
-			switch (m_gridRotation)
-			{
-				case BasePart.GridRotation.Deg_0:
-					if (!m_eightWay)
-					{
-						SetRotation(BasePart.GridRotation.Deg_270);
-					}
-					else
-					{
-						SetRotation(BasePart.GridRotation.Deg_315);
-					}
-					break;
-				case BasePart.GridRotation.Deg_90:
-					if (!m_eightWay)
-					{
-						SetRotation(BasePart.GridRotation.Deg_0);
-					}
-					else
-					{
-						SetRotation(BasePart.GridRotation.Deg_45);
-					}
-					break;
-				case BasePart.GridRotation.Deg_180:
-					if (!m_eightWay)
-					{
-						SetRotation(BasePart.GridRotation.Deg_90);
-					}
-					else
-					{
-						SetRotation(BasePart.GridRotation.Deg_135);
-					}
-					break;
-				case BasePart.GridRotation.Deg_270:
-					if (!m_eightWay)
-					{
-						SetRotation(BasePart.GridRotation.Deg_180);
-					}
-					else
-					{
-						SetRotation(BasePart.GridRotation.Deg_225);
-					}
-					break;
-				case BasePart.GridRotation.Deg_45:
-					SetRotation(BasePart.GridRotation.Deg_0);
-					break;
-				case BasePart.GridRotation.Deg_135:
-					SetRotation(BasePart.GridRotation.Deg_90);
-					break;
-				case BasePart.GridRotation.Deg_225:
-					SetRotation(BasePart.GridRotation.Deg_180);
-					break;
-				case BasePart.GridRotation.Deg_315:
-					SetRotation(BasePart.GridRotation.Deg_270);
-					break;
-			}
 		}
 
 		public virtual bool IsInInteractiveRadius(Vector3 position)
@@ -628,100 +356,6 @@ namespace RiseAndSwine.Parts
 			UpdateSoundEffect();
 		}
 
-		public void PlayCollisionAudio(BasePart collisionPart, Collision collisionData)
-		{
-			const float minRelativeSpeedForAudio = 2.5f;
-			if (collisionData.relativeVelocity.magnitude < minRelativeSpeedForAudio)
-			{
-				return;
-			}
-			AudioSource[] array = null;
-			AudioSource[] array2 = null;
-			AudioManager.AudioMaterial audioMaterial = collisionPart.AudioMaterial;
-			if (audioMaterial != AudioManager.AudioMaterial.Metal)
-			{
-				if (audioMaterial != AudioManager.AudioMaterial.Wood)
-				{
-					array = null;
-					array2 = null;
-				}
-				else
-				{
-					array = WPFMonoBehaviour.gameData.commonAudioCollection.collisionWoodHit;
-					array2 = WPFMonoBehaviour.gameData.commonAudioCollection.collisionWoodDamage;
-				}
-			}
-			else
-			{
-				array = WPFMonoBehaviour.gameData.commonAudioCollection.collisionMetalHit;
-				array2 = WPFMonoBehaviour.gameData.commonAudioCollection.collisionMetalDamage;
-			}
-			float num = 1f;
-			if (this is GoldenPig)
-			{
-				array = WPFMonoBehaviour.gameData.commonAudioCollection.goldenPigHit;
-				array2 = array;
-				const float goldenPigImpactSpeedMultiplier = 1.5f;
-				num = goldenPigImpactSpeedMultiplier;
-			}
-			if (array != null && array2 != null)
-			{
-				float num2 = 0f;
-				Vector3 soundPosition = Vector3.zero;
-				for (int i = 0; i < collisionData.contactCount; i++)
-				{
-					ContactPoint contactPoint = collisionData.GetContact(i);
-					float num3 = Vector3.Dot(collisionData.relativeVelocity, contactPoint.normal);
-					if (num3 > num2)
-					{
-						num2 = num3 * num;
-						soundPosition = contactPoint.point;
-					}
-				}
-				const float damageSoundImpactSpeed = 8f;
-				const float hitSoundImpactSpeed = 2.5f;
-				if (num2 > damageSoundImpactSpeed)
-				{
-					Singleton<AudioManager>.Instance.SpawnOneShotEffect(array2, soundPosition);
-				}
-				else if (num2 > hitSoundImpactSpeed)
-				{
-					AudioSource audioSource = Singleton<AudioManager>.Instance.SpawnOneShotEffect(array, soundPosition);
-					if (audioSource)
-					{
-						const float hitVolumeSpeedOffset = 2f;
-						const float hitVolumeSpeedRange = 8f;
-						audioSource.volume = (num2 - hitVolumeSpeedOffset) / hitVolumeSpeedRange;
-					}
-				}
-			}
-		}
-
-		public void PlayBreakAudio(BasePart breakingPart)
-		{
-			AudioManager.AudioMaterial audioMaterial = breakingPart.AudioMaterial;
-			AudioSource[] array;
-			if (audioMaterial != AudioManager.AudioMaterial.Metal)
-			{
-				if (audioMaterial != AudioManager.AudioMaterial.Wood)
-				{
-					array = null;
-				}
-				else
-				{
-					array = WPFMonoBehaviour.gameData.commonAudioCollection.collisionWoodDestroy;
-				}
-			}
-			else
-			{
-				array = WPFMonoBehaviour.gameData.commonAudioCollection.collisionMetalBreak;
-			}
-			if (array != null)
-			{
-				Singleton<AudioManager>.Instance.SpawnOneShotEffect(array, breakingPart.transform.position);
-			}
-		}
-
 		public virtual void PostInitialize()
 		{
 			AddShineEffect();
@@ -747,31 +381,6 @@ namespace RiseAndSwine.Parts
 				gameObject2.transform.parent = transform;
 				gameObject2.transform.localPosition = Vector3.back;
 				gameObject2.transform.localRotation = Quaternion.identity;
-			}
-		}
-
-		private void AddShineEffect()
-		{
-			if (WPFMonoBehaviour.levelManager != null && HasTag("Gold"))
-			{
-				SpriteShineEffect.AddOneTimeShine(gameObject);
-			}
-		}
-
-		public static Vector3 GetDirectionVector(BasePart.Direction direction)
-		{
-			switch (direction)
-			{
-				case BasePart.Direction.Right:
-					return Vector3.right;
-				case BasePart.Direction.Up:
-					return Vector3.up;
-				case BasePart.Direction.Left:
-					return -Vector3.right;
-				case BasePart.Direction.Down:
-					return -Vector3.up;
-				default:
-					return Vector3.up;
 			}
 		}
 
@@ -860,21 +469,6 @@ namespace RiseAndSwine.Parts
 		{
 		}
 
-		public void HandleJointBreak(float breakForce, bool playEffects = true)
-		{
-			// Contraption shifts the flags before processing this detach on its next pass.
-			const int deferredJointDetachFlag = 2;
-			contraption.m_jointDetached |= deferredJointDetachFlag;
-			if (playEffects)
-			{
-				PlayBreakAudio(this);
-				Vector3 position = transform.position;
-				Vector3 normalized = CachedRigidbody.linearVelocity.normalized;
-				GameObject sprite = (Id != PartIds.WoodenFrame && Id != PartIds.Pig) ? WPFMonoBehaviour.gameData.m_snapSprite : WPFMonoBehaviour.gameData.m_krakSprite;
-				WPFMonoBehaviour.effectManager.ShowBreakEffect(sprite, position - 2f * normalized + new Vector3(0f, 0f, -10f), Quaternion.AngleAxis(UnityEngine.Random.Range(-30f, 30f), Vector3.forward));
-			}
-		}
-
 		public virtual void OnBreak()
 		{
 		}
@@ -912,19 +506,6 @@ namespace RiseAndSwine.Parts
 				{
 					m_slidingSound.volume = 0f;
 				}
-			}
-		}
-
-		private void SpawnSlidingSound()
-		{
-			if (m_slidingSound)
-			{
-				AudioOutput.Stop(m_slidingSound);
-			}
-			m_slidingSound = Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.partSlideOnIceLoop, transform);
-			if (m_slidingSound)
-			{
-				m_slidingSound.volume = 0f;
 			}
 		}
 

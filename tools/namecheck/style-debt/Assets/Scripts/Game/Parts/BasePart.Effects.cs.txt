@@ -1,0 +1,2 @@
+decompiler-local|4
+magic-number|3
