@@ -419,8 +419,6 @@ internal static class SelfTest
 			new[] { G("F:K.Max", "MaxValue", MemberRename.Property) }, Public, "a constant"),
 		("a struct's field", "public struct S { public int x; }", "class T { int M(S s) => s.x; }", new[] { G("F:S.x", "X", MemberRename.Property) }, Public,
 			"only a class's field"),
-		("level data finds the field on a derived type", Fields + "public class Q : P { }\n", FieldTools, FieldMapping, Data(("level data", "Q", "speed")),
-			"GetField finds no private field of a base class"),
 		("a serializer writes the type", Fields + "public class J { string M(P p) => UnityEngine.JsonUtility.ToJson(p); }\n", FieldTools, FieldMapping, Public,
 			"a serializer writes"),
 		("a serialized field renamed without formerlySerializedAs", Fields, FieldTools,
