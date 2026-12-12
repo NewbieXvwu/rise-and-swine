@@ -1418,7 +1418,9 @@ The plan says what moved; it is the only hand-written input:
   a reviewer checked, each as `{ "method": "Ns.Type::Method", "string": "m_name" }`
   (for example a test support that finds a field by name and whose head
   hunk is reviewed apart from the proof). Each must still be in that
-  method; the summary lists them.
+  method, and the method must be in the base or the head build: an entry
+  whose method is in neither is refused, so a stale name cannot stand in
+  for a checked one. The summary lists them.
 - `ownerFields` (optional, at the top): owner fields that stay but that a
   moved method now reads through the appended owner (`"this"`), each as
   `{ "name": "m_parts", "access": "internal" }`, the access the head gives
