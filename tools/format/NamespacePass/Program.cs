@@ -9,7 +9,7 @@ namespace NamespacePass;
 // layout file (tools/format/namespaces/layout.json), and proves that no name
 // binds to anything else (see Pass).
 //
-//   NamespacePass apply --root REPO --layout JSON [--inputs SNAPSHOT] [--player-dag 200000P] [--map OUT.json] [--allow-third-party] [--write [--commit-moves MESSAGE]]
+//   NamespacePass apply --root REPO --layout JSON [--inputs SNAPSHOT] [--player-dag 200000P] [--map OUT.json] [--allow-third-party] [--partial] [--write [--commit-moves MESSAGE]]
 //   NamespacePass audit --root REPO --layout JSON [--inputs SNAPSHOT]
 //   NamespacePass --self-test
 //
@@ -22,6 +22,10 @@ namespace NamespacePass;
 // old and new full name of every moved type and the old and new path of every
 // moved file, which compare_il.py --namespace-map reads. --player-dag also
 // checks the macOS and iOS IL2CPP configurations, like compare_il.py.
+// --partial places only the files the layout lists and leaves every other
+// file where and as it is (a later pass over part of a tree, such as the test
+// and Editor code H3f left without a namespace); without it the layout must
+// place every first-party file under Assets/Scripts.
 // --allow-third-party lets a dry run edit third-party files that need a using
 // or an alias, and prints each as a BLOCKER: the real run must not need it. The
 // compiler inputs come from a compile-input snapshot (snapshot_inputs.py):
@@ -55,6 +59,7 @@ internal static class Program
 		string? root = null, layoutPath = null, inputs = null, playerDag = null, map = null, commitMoves = null;
 		var write = false;
 		var allowThirdParty = false;
+		var partial = false;
 		for (var i = 1; i < args.Length; i++)
 		{
 			string Next() => i + 1 < args.Length ? args[++i] : throw new InvalidDataException($"{args[i]} needs a value");
@@ -67,6 +72,7 @@ internal static class Program
 				case "--map": map = Next(); break;
 				case "--write": write = true; break;
 				case "--allow-third-party": allowThirdParty = true; break;
+				case "--partial": partial = true; break;
 				case "--commit-moves": commitMoves = Next(); break;
 				default: return Usage();
 			}
@@ -92,7 +98,7 @@ internal static class Program
 			return Audit.Run(workspace, layout, editable, texts);
 
 		var watch = Stopwatch.StartNew();
-		var result = Pass.Run(workspace, layout, editable, Scopes, texts, allowThirdParty);
+		var result = Pass.Run(workspace, layout, editable, partial ? Array.Empty<string>() : Scopes, texts, allowThirdParty);
 		foreach (var note in result.Notes)
 			Console.WriteLine("note: " + note);
 		foreach (var problem in result.Problems)
@@ -151,7 +157,7 @@ internal static class Program
 
 	private static int Usage()
 	{
-		Console.Error.WriteLine("usage: NamespacePass apply --root REPO --layout JSON [--inputs SNAPSHOT] [--player-dag 200000P] [--map OUT.json] [--allow-third-party] [--write [--commit-moves MESSAGE]]");
+		Console.Error.WriteLine("usage: NamespacePass apply --root REPO --layout JSON [--inputs SNAPSHOT] [--player-dag 200000P] [--map OUT.json] [--allow-third-party] [--partial] [--write [--commit-moves MESSAGE]]");
 		Console.Error.WriteLine("       NamespacePass audit --root REPO --layout JSON [--inputs SNAPSHOT]");
 		Console.Error.WriteLine("       NamespacePass --self-test");
 		return 2;

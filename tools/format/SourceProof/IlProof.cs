@@ -524,7 +524,8 @@ internal static class IlProof
 		// The namespace and layout proofs rewrite a few generated bodies (the
 		// MonoScript table's, the factory registrations'), so the size is
 		// that of the code dumped; for any other body it is the same number.
-		var size = s_monoScript != null || s_layout != null ? body.Instructions.Sum(i => i.GetSize()) : body.CodeSize;
+		var size = IlNamespaces.Rewritten.Contains(method) || s_monoScript != null || s_layout != null
+			? body.Instructions.Sum(i => i.GetSize()) : body.CodeSize;
 		lines.Add($"    body maxstack={body.MaxStackSize} initlocals={body.InitLocals} size={size}");
 		foreach (var local in body.Variables)
 			lines.Add($"      local {local.Index} {Name(local.VariableType)}");

@@ -10,120 +10,123 @@ using RiseAndSwine.Modding;
 using UnityEditor;
 using UnityEngine;
 
-/// <summary>Checks that no animation field was left pointing at a deleted component.</summary>
-// A conversion deletes an Animation component. A typed serialized field that
-// pointed at it is then written as fileID: 0; the game compiles and the field
-// silently stops working. Sweep every prefab and scene YAML for Animation or
-// AnimationPlayback fields whose value is exactly null.
-public sealed class AnimationReferenceNullGuardTests : NameGuardTest
+namespace RiseAndSwine.Tests.NameGuards
 {
-	// Compared once against pre-A2 f24cde47 (dc273c77^1): no current
-	// Animation/AnimationPlayback field is null there and non-null here.
-	// Add an entry only when the original game data really has this field
-	// null, with a short reason in the comment above it.
-	private static readonly HashSet<string> AllowedNullFields = new HashSet<string>(StringComparer.Ordinal)
+	/// <summary>Checks that no animation field was left pointing at a deleted component.</summary>
+	// A conversion deletes an Animation component. A typed serialized field that
+	// pointed at it is then written as fileID: 0; the game compiles and the field
+	// silently stops working. Sweep every prefab and scene YAML for Animation or
+	// AnimationPlayback fields whose value is exactly null.
+	public sealed class AnimationReferenceNullGuardTests : NameGuardTest
 	{
-	};
-
-	private static readonly Dictionary<string, Type> ScriptTypes = new Dictionary<string, Type>(StringComparer.Ordinal);
-
-	[Test]
-	public void AnimationTypedFieldsAreNotNull()
-	{
-		var failures = new List<string>();
-		Type handlerType = Type.GetType("RiseAndSwine.Presentation.AnimationHandler, Assembly-CSharp", true);
-		var handlerPrefabs = new HashSet<string>(StringComparer.Ordinal);
-		foreach (string path in NameGuardAssets.Paths(".prefab").Concat(NameGuardAssets.Paths(".unity")))
+		// Compared once against pre-A2 f24cde47 (dc273c77^1): no current
+		// Animation/AnimationPlayback field is null there and non-null here.
+		// Add an entry only when the original game data really has this field
+		// null, with a short reason in the comment above it.
+		private static readonly HashSet<string> AllowedNullFields = new HashSet<string>(StringComparer.Ordinal)
 		{
-			string text = File.ReadAllText(path);
-			foreach (Match block in Regex.Matches(text, @"(?ms)^--- !u!114 &(\d+)\n(.*?)(?=^--- !u!|\z)"))
+		};
+
+		private static readonly Dictionary<string, Type> ScriptTypes = new Dictionary<string, Type>(StringComparer.Ordinal);
+
+		[Test]
+		public void AnimationTypedFieldsAreNotNull()
+		{
+			var failures = new List<string>();
+			Type handlerType = Type.GetType("RiseAndSwine.Presentation.AnimationHandler, Assembly-CSharp", true);
+			var handlerPrefabs = new HashSet<string>(StringComparer.Ordinal);
+			foreach (string path in NameGuardAssets.Paths(".prefab").Concat(NameGuardAssets.Paths(".unity")))
 			{
-				Match script = Regex.Match(block.Groups[2].Value, @"m_Script: \{fileID: 11500000, guid: ([0-9a-f]+)");
-				if (!script.Success)
+				string text = File.ReadAllText(path);
+				foreach (Match block in Regex.Matches(text, @"(?ms)^--- !u!114 &(\d+)\n(.*?)(?=^--- !u!|\z)"))
 				{
-					continue;
-				}
-				Type type = ScriptType(script.Groups[1].Value);
-				if (type == null)
-				{
-					continue;
-				}
-				if (type == handlerType && path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase))
-				{
-					handlerPrefabs.Add(path);
-				}
-				foreach (FieldInfo field in type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
-				{
-					if (field.FieldType != typeof(Animation) && field.FieldType != typeof(AnimationPlayback))
+					Match script = Regex.Match(block.Groups[2].Value, @"m_Script: \{fileID: 11500000, guid: ([0-9a-f]+)");
+					if (!script.Success)
 					{
 						continue;
 					}
-					Match value = Regex.Match(block.Groups[2].Value, @"^  " + Regex.Escape(field.Name) + @": \{fileID: 0\}\s*$", RegexOptions.Multiline);
-					if (!value.Success)
+					Type type = ScriptType(script.Groups[1].Value);
+					if (type == null)
 					{
 						continue;
 					}
-					string key = path + "|" + block.Groups[1].Value + "|" + field.Name;
-					if (!AllowedNullFields.Contains(key))
+					if (type == handlerType && path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase))
 					{
-						int line = text.Substring(0, block.Groups[2].Index + value.Index).Count(c => c == '\n') + 1;
-						failures.Add(path + ":" + line + " " + type.Name + "." + field.Name);
+						handlerPrefabs.Add(path);
+					}
+					foreach (FieldInfo field in type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+					{
+						if (field.FieldType != typeof(Animation) && field.FieldType != typeof(AnimationPlayback))
+						{
+							continue;
+						}
+						Match value = Regex.Match(block.Groups[2].Value, @"^  " + Regex.Escape(field.Name) + @": \{fileID: 0\}\s*$", RegexOptions.Multiline);
+						if (!value.Success)
+						{
+							continue;
+						}
+						string key = path + "|" + block.Groups[1].Value + "|" + field.Name;
+						if (!AllowedNullFields.Contains(key))
+						{
+							int line = text.Substring(0, block.Groups[2].Index + value.Index).Count(c => c == '\n') + 1;
+							failures.Add(path + ":" + line + " " + type.Name + "." + field.Name);
+						}
 					}
 				}
 			}
-		}
-		NameGuardAssets.ForEachPrefab(handlerPrefabs, (path, prefab) =>
-		{
-			foreach (Component handler in prefab.GetComponentsInChildren(handlerType, true))
+			NameGuardAssets.ForEachPrefab(handlerPrefabs, (path, prefab) =>
 			{
-				using var serialized = new SerializedObject(handler);
-				// A renamed or removed field must fail here by name, not as a
-				// NullReferenceException (#242 removed AnimationInfo.animation).
-				SerializedProperty states = serialized.FindProperty("m_states");
-				if (states == null)
+				foreach (Component handler in prefab.GetComponentsInChildren(handlerType, true))
 				{
-					failures.Add($"{path}: AnimationHandler has no serialized m_states");
-					continue;
-				}
-				for (int state = 0; state < states.arraySize; state++)
-				{
-					SerializedProperty entries = states.GetArrayElementAtIndex(state).FindPropertyRelative("animations");
-					if (entries == null)
+					using var serialized = new SerializedObject(handler);
+					// A renamed or removed field must fail here by name, not as a
+					// NullReferenceException (#242 removed AnimationInfo.animation).
+					SerializedProperty states = serialized.FindProperty("m_states");
+					if (states == null)
 					{
-						failures.Add($"{path}: AnimationHandler.AnimationState has no serialized animations");
-						break;
+						failures.Add($"{path}: AnimationHandler has no serialized m_states");
+						continue;
 					}
-					for (int animation = 0; animation < entries.arraySize; animation++)
+					for (int state = 0; state < states.arraySize; state++)
 					{
-						SerializedProperty entry = entries.GetArrayElementAtIndex(animation);
-						SerializedProperty playbackProperty = entry.FindPropertyRelative("playback");
-						if (playbackProperty == null)
+						SerializedProperty entries = states.GetArrayElementAtIndex(state).FindPropertyRelative("animations");
+						if (entries == null)
 						{
-							failures.Add($"{path}: AnimationHandler.AnimationInfo has no serialized playback");
+							failures.Add($"{path}: AnimationHandler.AnimationState has no serialized animations");
 							break;
 						}
-						var playback = playbackProperty.objectReferenceValue as AnimationPlayback;
-						if (!playback)
+						for (int animation = 0; animation < entries.arraySize; animation++)
 						{
-							failures.Add($"{path}: {NameGuardAssets.HierarchyPath(handler.transform)} {entry.propertyPath} has no resolvable playback");
+							SerializedProperty entry = entries.GetArrayElementAtIndex(animation);
+							SerializedProperty playbackProperty = entry.FindPropertyRelative("playback");
+							if (playbackProperty == null)
+							{
+								failures.Add($"{path}: AnimationHandler.AnimationInfo has no serialized playback");
+								break;
+							}
+							var playback = playbackProperty.objectReferenceValue as AnimationPlayback;
+							if (!playback)
+							{
+								failures.Add($"{path}: {NameGuardAssets.HierarchyPath(handler.transform)} {entry.propertyPath} has no resolvable playback");
+							}
 						}
 					}
 				}
-			}
-		});
-		Assert.IsEmpty(failures, "Animation-typed serialized fields became null:\n" + string.Join("\n", failures));
-	}
+			});
+			Assert.IsEmpty(failures, "Animation-typed serialized fields became null:\n" + string.Join("\n", failures));
+		}
 
-	private static Type ScriptType(string guid)
-	{
-		if (ScriptTypes.TryGetValue(guid, out Type type))
+		private static Type ScriptType(string guid)
 		{
+			if (ScriptTypes.TryGetValue(guid, out Type type))
+			{
+				return type;
+			}
+			string path = AssetDatabase.GUIDToAssetPath(guid);
+			MonoScript script = string.IsNullOrEmpty(path) ? null : AssetDatabase.LoadAssetAtPath<MonoScript>(path);
+			ScriptTypes[guid] = type = script ? script.GetClass() : null;
 			return type;
 		}
-		string path = AssetDatabase.GUIDToAssetPath(guid);
-		MonoScript script = string.IsNullOrEmpty(path) ? null : AssetDatabase.LoadAssetAtPath<MonoScript>(path);
-		ScriptTypes[guid] = type = script ? script.GetClass() : null;
-		return type;
 	}
 }
 #endif

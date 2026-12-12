@@ -2,24 +2,27 @@
 using RiseAndSwine.Messages;
 using UnityEngine;
 
-/// <summary>A receiver with a parameter, like TextMeshHelper.TextUpdated(GameObject).</summary>
-public class MessageProbe : MessageProbeBase, ITextObjectUpdatedReceiver
+namespace RiseAndSwine.MessageTests
 {
-	public bool logArgument;
-
-	public void TextUpdated(GameObject textObject)
+	/// <summary>A receiver with a parameter, like TextMeshHelper.TextUpdated(GameObject).</summary>
+	public class MessageProbe : MessageProbeBase, ITextObjectUpdatedReceiver
 	{
-		Record(logArgument ? $"{label}({(textObject == null ? "null" : textObject.name)})" : label);
-	}
+		public bool logArgument;
 
-	private void Shadowed()
-	{
-		Log.Add("base.Shadowed");
-	}
+		public void TextUpdated(GameObject textObject)
+		{
+			Record(logArgument ? $"{label}({(textObject == null ? "null" : textObject.name)})" : label);
+		}
 
-	private void OnlyInBase()
-	{
-		Log.Add("base.OnlyInBase");
+		private void Shadowed()
+		{
+			Log.Add("base.Shadowed");
+		}
+
+		private void OnlyInBase()
+		{
+			Log.Add("base.OnlyInBase");
+		}
 	}
 }
 #endif

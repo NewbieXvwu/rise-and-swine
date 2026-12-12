@@ -30,7 +30,7 @@ public sealed class RewriteException : Exception
 //   goes after the usings.
 //
 // It refuses what it cannot wrap safely: a file-scoped namespace, a file
-// with both a namespace and types outside it, and an `#if` that the
+// to wrap with both a namespace and types outside it, and an `#if` that the
 // namespace's braces would cross (a region that starts among the usings and
 // ends among the types).
 public static class Rewriter
@@ -60,7 +60,9 @@ public static class Rewriter
 		if (namespaces.OfType<FileScopedNamespaceDeclarationSyntax>().Any())
 			throw new RewriteException("has a file-scoped namespace, which Unity's C# 9 cannot compile");
 		var types = root.Members.Where(m => m is not BaseNamespaceDeclarationSyntax).ToList();
-		if (namespaces.Count > 0 && types.Count > 0)
+		// Such a file cannot be wrapped; one the layout leaves where it is may
+		// still get usings, which apply to both parts.
+		if (namespaces.Count > 0 && types.Count > 0 && request.Namespace != null)
 			throw new RewriteException("declares types both inside and outside a namespace");
 		if (namespaces.Count > 1)
 			throw new RewriteException("has more than one namespace declaration");
