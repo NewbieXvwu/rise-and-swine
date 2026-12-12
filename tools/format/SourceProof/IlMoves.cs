@@ -67,7 +67,11 @@ namespace SourceProof;
 // takes the owner ("this") instead and reads the field live, where and as
 // often as the original did; the plan's ownerFields may give that field
 // another non-public access so the helper can reach it. A string that names a
-// moved member (a lookup by name) is refused.
+// moved member (a lookup by name) is refused unless the plan lists it. A
+// listed lookup is checked only in a build that has its declaring type: an
+// Editor-only test support is in neither a player's base nor its head, so its
+// entries say nothing about that build. compare_il.py refuses one that no
+// compared build has the type of (see --lookups-report).
 internal static class IlMoves
 {
 	public sealed record Plan(string Assembly, string Owner, List<Helper> Helpers, List<Lookup> Lookups, List<OwnerField> OwnerFields)
@@ -260,27 +264,51 @@ internal static class IlMoves
 		element.TryGetProperty(key, out var value) && (value.ValueKind is JsonValueKind.True or JsonValueKind.False
 			? value.GetBoolean() : throw new ArgumentException($"\"{key}\" is not true or false"));
 
-	public static int Run(string basePath, string headPath, string? dumpDir, List<string> search, Plan plan)
+	public static int Run(string basePath, string headPath, string? dumpDir, List<string> search, Plan plan, string? lookupsReport = null)
 	{
-		var outcome = Compare(basePath, headPath, search, plan, dumpDir);
+		var appliedLookups = new SortedSet<string>(StringComparer.Ordinal);
+		var outcome = Compare(basePath, headPath, search, plan, dumpDir, appliedLookups);
+		if (lookupsReport != null)
+			File.WriteAllLines(lookupsReport, appliedLookups);
 		Console.WriteLine($"{Path.GetFileName(basePath)}: {outcome.Message}");
 		return outcome.Identical ? 0 : 1;
 	}
 
 	public sealed record Outcome(bool Identical, string Message);
 
-	public static Outcome Compare(string basePath, string headPath, List<string> search, Plan plan, string? dumpDir = null)
+	public static Outcome Compare(string basePath, string headPath, List<string> search, Plan plan, string? dumpDir = null,
+		ICollection<string>? appliedLookups = null)
 	{
 		using var baseResolver = Resolver(basePath, search);
 		using var headResolver = Resolver(headPath, search);
 		using var baseAssembly = AssemblyDefinition.ReadAssembly(basePath, Parameters(baseResolver));
 		using var headAssembly = AssemblyDefinition.ReadAssembly(headPath, Parameters(headResolver));
 		var problems = new List<string>();
-		// A lookup whose method is in neither build would list nothing and pass
-		// silently, hiding a stale name instead of standing for a checked one.
+		// A lookup names a method through its declaring type. An Editor-only
+		// type is in neither a player build's base nor its head, and the entry
+		// says nothing about that build: skip it there rather than refusing a
+		// plan that is right for the Editor. A type present with its method in
+		// neither build is still refused, and compare_il.py refuses an entry
+		// whose type is in no compared build at all (the report lists the ones
+		// that applied, so a stale entry cannot hide by never applying).
+		var baseTypes = baseAssembly.MainModule.GetTypes().Select(type => type.FullName).ToHashSet(StringComparer.Ordinal);
+		var headTypes = headAssembly.MainModule.GetTypes().Select(type => type.FullName).ToHashSet(StringComparer.Ordinal);
 		var named = Methods(baseAssembly.MainModule).Concat(Methods(headAssembly.MainModule)).ToHashSet(StringComparer.Ordinal);
-		problems.AddRange(plan.Lookups.Where(lookup => !named.Contains(lookup.Method))
-			.Select(lookup => $"lookup {lookup.Method} names no method in base or head"));
+		foreach (var lookup in plan.Lookups)
+		{
+			var separator = lookup.Method.LastIndexOf("::", StringComparison.Ordinal);
+			if (separator <= 0 || separator == lookup.Method.Length - 2)
+			{
+				problems.Add($"lookup {lookup.Method} is not Type::Method");
+				continue;
+			}
+			var declaringType = lookup.Method[..separator];
+			if (!baseTypes.Contains(declaringType) && !headTypes.Contains(declaringType))
+				continue;
+			appliedLookups?.Add(lookup.Method);
+			if (!named.Contains(lookup.Method))
+				problems.Add($"lookup {lookup.Method} names no method in base or head");
+		}
 		var mover = new Mover(plan, baseAssembly.MainModule, headAssembly.MainModule, problems);
 		var statics = plan.Helpers[0].Statics != null;
 		if (!statics)

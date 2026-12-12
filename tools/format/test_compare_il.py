@@ -144,6 +144,24 @@ class PlanRulesTest(unittest.TestCase):
                 compare_il.ROOT = old
 
 
+class MemberMoveLookupsTest(unittest.TestCase):
+    def test_a_lookup_whose_type_no_build_has_is_reported_once(self):
+        # IlMoves checks a lookup only where its declaring type is; one whose
+        # type is in no compared build applied nowhere.
+        plan = {"lookups": [
+            {"method": "N.Owner::Probe", "string": "m_count"},
+            {"method": "N.EditorOnly::Probe", "string": "m_jointMap"},
+            {"method": "N.EditorOnly::Probe", "string": "m_jointMap"},
+        ]}
+        self.assertEqual(compare_il.unapplied_lookups(plan, {"N.Owner::Probe"}),
+                         [{"method": "N.EditorOnly::Probe", "string": "m_jointMap"}])
+
+    def test_a_lookup_whose_type_a_build_has_applied(self):
+        plan = {"lookups": [{"method": "N.Owner::Probe", "string": "m_count"}]}
+        self.assertEqual(compare_il.unapplied_lookups(plan, {"N.Owner::Probe"}), [])
+        self.assertEqual(compare_il.unapplied_lookups({}, set()), [])
+
+
 class GitPathsTest(unittest.TestCase):
     def test_non_ascii_paths_are_not_quoted(self):
         import subprocess
