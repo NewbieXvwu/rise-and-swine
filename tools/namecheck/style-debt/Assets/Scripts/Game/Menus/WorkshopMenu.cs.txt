@@ -1,4 +1,4 @@
 field-name|59
-magic-number|38
-missing-summary|3
+magic-number|8
+missing-summary|2
 public-unity-field|3
