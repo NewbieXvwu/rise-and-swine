@@ -10,9 +10,9 @@ that subsystem anyway, and each site is reviewed with evidence. The hazards say 
 
 **An empty hazard list is not a proof that a site is safe to migrate.** The tool does not see everything:
 
-- changes to the hierarchy in another type that it cannot tie to a site are not repeated on every site; they are listed by folder under "Changes the tool cannot bound" (310 changes in 99 types), and any of them may reach any site;
+- changes to the hierarchy in another type that it cannot tie to a site are not repeated on every site; they are listed by folder under "Changes the tool cannot bound" (311 changes in 98 types), and any of them may reach any site;
 - the bounds it ties changes with (the component the changed object carries, the prefabs and scenes it can come from) follow only the common data flows;
-- components added by a type known only at run time (8 calls) and fields set through reflection (87 calls) are listed at the end, not on the sites they may affect;
+- components added by a type known only at run time (6 calls) and fields set through reflection (67 calls) are listed at the end, not on the sites they may affect;
 - code outside `Assets/Scripts` (packages, Editor scripts) is not read.
 
 Read 2447 prefabs and 33 scenes: 27017 GameObjects, 277 files with nested prefab instances, 0 objects whose name or place could not be read.
@@ -21,9 +21,9 @@ Read 2447 prefabs and 33 scenes: 27017 GameObjects, 277 files with nested prefab
 
 | | Sites | With a hazard | No hazard found |
 |---|---:|---:|---:|
-| `Transform.Find` | 423 | 356 | 67 |
+| `Transform.Find` | 422 | 355 | 67 |
 | `GameObject.Find` | 52 | 52 | 0 |
-| **All** | **475** | **408** | **67** |
+| **All** | **474** | **407** | **67** |
 
 ## By folder
 
@@ -37,27 +37,27 @@ Unbounded changes: the changes in the folder's own code listed under "Changes th
 | Cameras | 0 | 0 | 0 | 1 |
 | Construction | 35 | 35 | 0 | 28 |
 | Core | 3 | 3 | 0 | 4 |
-| Levels | 39 | 32 | 7 | 30 |
+| Levels | 38 | 31 | 7 | 28 |
 | Menus | 167 | 140 | 27 | 62 |
 | Online | 43 | 28 | 15 | 13 |
 | Parts | 73 | 73 | 0 | 101 |
-| Presentation | 1 | 1 | 0 | 6 |
+| Presentation | 1 | 1 | 0 | 10 |
 | Rewards | 43 | 39 | 4 | 18 |
 | Store | 12 | 10 | 2 | 6 |
-| TestSupport | 20 | 20 | 0 | 17 |
+| TestSupport | 20 | 20 | 0 | 16 |
 | Ui | 23 | 18 | 5 | 4 |
 
 ## Hazards, counted once per site that has it
 
 | Hazard | Sites | `Transform.Find` | `GameObject.Find` | Only hazard |
 |---|---:|---:|---:|---:|
-| receiver is not the script's own transform | 189 | 189 | 0 | 128 |
+| receiver is not the script's own transform | 188 | 188 | 0 | 128 |
 | script added at run time | 104 | 99 | 5 | 46 |
 | type changes the hierarchy at run time | 75 | 36 | 39 | 9 |
 | another type can change the target | 66 | 63 | 3 | 35 |
-| non-literal path | 37 | 35 | 2 | 7 |
+| non-literal path | 36 | 34 | 2 | 7 |
 | script on a prefab: the searched scene is not known | 36 | 0 | 36 | 5 |
-| not in a component | 29 | 26 | 3 | 1 |
+| not in a component | 28 | 25 | 3 | 1 |
 | target missing in some users | 28 | 28 | 0 | 4 |
 | Editor-only code | 20 | 18 | 2 | 0 |
 | test support code | 20 | 18 | 2 | 0 |
@@ -93,7 +93,7 @@ An empty Hazards cell means the tool found none, not that there is none.
 | `CakeRace/CakeRaceReplayEntry.cs:34:27` | `CakeRaceReplayEntry.Awake` | transform.Find | `KingsFavorite/KingsFavoriteActive` | Transform | 1 in 1 | name given at run time (code creates or names objects `KingsFavorite`) |
 | `CakeRace/CakeRaceReplayEntry.cs:43:27` | `CakeRaceReplayEntry.Awake` | transform.Find | `CakeGrid` | Transform | 1 in 1 |  |
 | `CakeRace/CakeRaceReplayEntry.cs:50:38` | `CakeRaceReplayEntry.Awake` | `found`.Find | non-literal: `cakeName` | Transform | 1 in 1 | non-literal path (argument `cakeName`); receiver is not the script's own transform (`found`) |
-| `Construction/ConstructionUI.cs:311:38` | `ConstructionUI.Awake` | GameObject.Find | `InGameGUI` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/ConstructionUI.prefab`); type changes the hierarchy at run time (ConstructionUI destroys an object with BasePart at `Construction/ConstructionUI.cs:1019:7`; ConstructionUI destroys an object with BasePart at `Construction/ConstructionUI.cs:1146:5`; ConstructionUI destroys an object with BasePart at `Construction/ConstructionUI.cs:1249:4`; and 1 more) |
+| `Construction/ConstructionUI.cs:311:38` | `ConstructionUI.Awake` | GameObject.Find | `InGameGUI` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/ConstructionUI.prefab`); type changes the hierarchy at run time (ConstructionUI destroys an object with BasePart at `Construction/ConstructionUI.Dragging.cs:265:6`; ConstructionUI destroys an object with BasePart at `Construction/ConstructionUI.Dragging.cs:380:7`; ConstructionUI destroys an object with BasePart at `Construction/ConstructionUI.Grid.cs:155:5`; and 1 more) |
 | `Construction/ConstructionUI.cs:314:39` | `ConstructionUI.Awake` | `ingameGui.transform`.Find, inner link of `Construction/ConstructionUI.cs:314:63` | `InGameBuildMenu` | receiver of Find | 1 in 1 | receiver is not the script's own transform (`ingameGui.transform`) |
 | `Construction/ConstructionUI.cs:314:63` | `ConstructionUI.Awake` | chained Find, replaces `Construction/ConstructionUI.cs:314:39` | `InGameBuildMenu/ClearButton` | GameObject | 1 in 1 | receiver is not the script's own transform (`ingameGui.transform`) |
 | `Construction/ConstructionUI.cs:315:38` | `ConstructionUI.Awake` | `ingameGui.transform`.Find, inner link of `Construction/ConstructionUI.cs:315:62` | `InGameBuildMenu` | receiver of Find | 1 in 1 | receiver is not the script's own transform (`ingameGui.transform`) |
@@ -106,17 +106,17 @@ An empty Hazards cell means the tool found none, not that there is none.
 | `Construction/ConstructionUI.cs:320:44` | `ConstructionUI.Awake` | `moveButtons.transform`.Find | `MoveDownButton` | GameObject | 1 in 1 | receiver is not the script's own transform (`moveButtons.transform`) |
 | `Construction/ConstructionUI.cs:321:42` | `ConstructionUI.Awake` | `ingameGui.transform`.Find, inner link of `Construction/ConstructionUI.cs:321:66` | `InGameBuildMenu` | receiver of Find | 1 in 1 | receiver is not the script's own transform (`ingameGui.transform`) |
 | `Construction/ConstructionUI.cs:321:66` | `ConstructionUI.Awake` | chained Find, replaces `Construction/ConstructionUI.cs:321:42` | `InGameBuildMenu/PartSelector` | GetComponent<PartSelector> | 1 in 1 | receiver is not the script's own transform (`ingameGui.transform`) |
-| `Construction/Contraption.Boosts.cs:153:46` | `Contraption.AddTurboChargeEffect` | `part.transform`.Find | non-literal: `WPFMonoBehaviour.gameData.m_turboChargeEffect.name` | Transform | 1 in 1 | non-literal path (argument `WPFMonoBehaviour.gameData.m_turboChargeEffect.name`); script added at run time (AddComponent of Contraption); receiver is not the script's own transform (`part.transform`) |
-| `Construction/Contraption.Boosts.cs:169:49` | `Contraption.ResetTurboCharge` | `part.transform`.Find | non-literal: `WPFMonoBehaviour.gameData.m_turboChargeEffect.name` | Transform | 1 in 1 | non-literal path (argument `WPFMonoBehaviour.gameData.m_turboChargeEffect.name`); script added at run time (AddComponent of Contraption); receiver is not the script's own transform (`part.transform`) |
-| `Construction/Contraption.Boosts.cs:207:60` | `Contraption.ApplyNightVisionGoggles` | `part.transform`.Find | `PigVisualization/Face/MaskHolder` | Transform | 1 in 1 | script added at run time (AddComponent of Contraption); receiver is not the script's own transform (`part.transform`) |
-| `Construction/PartListing.cs:264:27` | `PartListing.ToggleScope` | `toggleButton.transform`.Find | `Scoped` | GameObject | 1 in 1 | receiver is not the script's own transform (`toggleButton.transform`) |
-| `Construction/PartListing.cs:265:27` | `PartListing.ToggleScope` | `toggleButton.transform`.Find | `Extended` | GameObject | 1 in 1 | receiver is not the script's own transform (`toggleButton.transform`) |
-| `Construction/PartListing.cs:492:36` | `PartListing.CreatePartIcons` | `iconBackground.transform`.Find | `QuestionMark` | GameObject | 1 in 1 | receiver is not the script's own transform (`iconBackground.transform`) |
-| `Construction/PartListing.cs:601:37` | `PartListing.ClearNewTags` | `go.transform`.Find | `NewContentTag` | Transform | 1 in 1 | receiver is not the script's own transform (`go.transform`) |
-| `Construction/PartListing.cs:619:37` | `PartListing.ClearKingsFavoriteTag` | `go.transform`.Find | `NewContentTag` | Transform | 1 in 1 | receiver is not the script's own transform (`go.transform`) |
-| `Construction/PartListing.cs:715:41` | `PartListing.AddNewContentTag` | `parent.transform`.Find | `NewContentTag` | Transform | 1 in 1 | receiver is not the script's own transform (`parent.transform`) |
-| `Construction/PartListing.cs:730:41` | `PartListing.AddNewContentTag` | `parent.transform`.Find | `NewContentTag` | Transform | 1 in 1 | receiver is not the script's own transform (`parent.transform`) |
-| `Construction/PartListing.cs:746:41` | `PartListing.AddKingsFavoriteTag` | `parent.transform`.Find | `NewContentTag` | Transform | 1 in 1 | receiver is not the script's own transform (`parent.transform`) |
+| `Construction/Contraption.Boosts.cs:156:46` | `Contraption.AddTurboChargeEffect` | `part.transform`.Find | non-literal: `WPFMonoBehaviour.gameData.m_turboChargeEffect.name` | Transform | 1 in 1 | non-literal path (argument `WPFMonoBehaviour.gameData.m_turboChargeEffect.name`); script added at run time (AddComponent of Contraption); receiver is not the script's own transform (`part.transform`) |
+| `Construction/Contraption.Boosts.cs:172:49` | `Contraption.ResetTurboCharge` | `part.transform`.Find | non-literal: `WPFMonoBehaviour.gameData.m_turboChargeEffect.name` | Transform | 1 in 1 | non-literal path (argument `WPFMonoBehaviour.gameData.m_turboChargeEffect.name`); script added at run time (AddComponent of Contraption); receiver is not the script's own transform (`part.transform`) |
+| `Construction/Contraption.Boosts.cs:210:60` | `Contraption.ApplyNightVisionGoggles` | `part.transform`.Find | `PigVisualization/Face/MaskHolder` | Transform | 1 in 1 | script added at run time (AddComponent of Contraption); receiver is not the script's own transform (`part.transform`) |
+| `Construction/PartListing.Entries.cs:220:36` | `PartListing.CreatePartIcons` | `iconBackground.transform`.Find | `QuestionMark` | GameObject | 1 in 1 | receiver is not the script's own transform (`iconBackground.transform`) |
+| `Construction/PartListing.cs:181:27` | `PartListing.ToggleScope` | `toggleButton.transform`.Find | `Scoped` | GameObject | 1 in 1 | receiver is not the script's own transform (`toggleButton.transform`) |
+| `Construction/PartListing.cs:182:27` | `PartListing.ToggleScope` | `toggleButton.transform`.Find | `Extended` | GameObject | 1 in 1 | receiver is not the script's own transform (`toggleButton.transform`) |
+| `Construction/PartListing.cs:264:37` | `PartListing.ClearNewTags` | `go.transform`.Find | `NewContentTag` | Transform | 1 in 1 | receiver is not the script's own transform (`go.transform`) |
+| `Construction/PartListing.cs:282:37` | `PartListing.ClearKingsFavoriteTag` | `go.transform`.Find | `NewContentTag` | Transform | 1 in 1 | receiver is not the script's own transform (`go.transform`) |
+| `Construction/PartListing.cs:378:41` | `PartListing.AddNewContentTag` | `parent.transform`.Find | `NewContentTag` | Transform | 1 in 1 | receiver is not the script's own transform (`parent.transform`) |
+| `Construction/PartListing.cs:393:41` | `PartListing.AddNewContentTag` | `parent.transform`.Find | `NewContentTag` | Transform | 1 in 1 | receiver is not the script's own transform (`parent.transform`) |
+| `Construction/PartListing.cs:409:41` | `PartListing.AddKingsFavoriteTag` | `parent.transform`.Find | `NewContentTag` | Transform | 1 in 1 | receiver is not the script's own transform (`parent.transform`) |
 | `Construction/PartSelector.cs:96:39` | `PartSelector.Awake` | transform.Find | `ScrollList` | GetComponent<ExtendedScrollList> | 1 in 1 | type changes the hierarchy at run time (PartSelector destroys an object of any type from anywhere at `Construction/PartSelector.cs:140:7`) |
 | `Construction/PartSelector.cs:286:50` | `PartSelector.CreatePartList` | `gameObject2.transform`.Find | `PartCount` | Transform | 1 in 1 | receiver is not the script's own transform (`gameObject2.transform`) |
 | `Construction/PartSelector.cs:293:51` | `PartSelector.CreatePartList` | `gameObject2.transform`.Find | `Starlimit` | Transform | 1 in 1 | receiver is not the script's own transform (`gameObject2.transform`) |
@@ -139,9 +139,9 @@ An empty Hazards cell means the tool found none, not that there is none.
 | `Levels/AncestorPig.cs:21:38` | `AncestorPig.Start` | `graphics.transform`.Find | `PupilMover` | GameObject | 21 in 9 | receiver is not the script's own transform (`graphics.transform`) |
 | `Levels/AncestorPig.cs:214:28` | `AncestorPig.DestroyChildren` | transform.Find | `ChildPos` | GameObject | 21 in 9 | type changes the hierarchy at run time (AncestorPig re-parents an object of any type from anywhere at `Levels/AncestorPig.cs:209:5`; AncestorPig destroys an object of any type from anywhere at `Levels/AncestorPig.cs:210:5`; AncestorPig re-parents an object of any type from anywhere at `Levels/AncestorPig.cs:221:6`; and 3 more); another type can change the target (Bridge destroys an object of any type in a prefab or scene with Bridge at `Levels/Bridge.cs:176:5`; Bridge destroys an object of any type in a prefab or scene with Bridge at `Levels/Bridge.cs:78:5`; Bridge re-parents an object of any type in a prefab or scene with Bridge at `Levels/Bridge.cs:83:5`) |
 | `Levels/AncestorPig.cs:254:29` | `AncestorPig.CreateChild` | transform.Find | `ChildPos` | GameObject | 21 in 9 | type changes the hierarchy at run time (AncestorPig re-parents an object of any type from anywhere at `Levels/AncestorPig.cs:209:5`; AncestorPig destroys an object of any type from anywhere at `Levels/AncestorPig.cs:210:5`; AncestorPig re-parents an object of any type from anywhere at `Levels/AncestorPig.cs:221:6`; and 3 more); another type can change the target (Bridge destroys an object of any type in a prefab or scene with Bridge at `Levels/Bridge.cs:176:5`; Bridge destroys an object of any type in a prefab or scene with Bridge at `Levels/Bridge.cs:78:5`; Bridge re-parents an object of any type in a prefab or scene with Bridge at `Levels/Bridge.cs:83:5`) |
-| `Levels/BakedLevelLoader.cs:229:40` | `BakedLevelLoader.ValidateTerrain` | `template.transform`.Find | `_fill` | Transform |  | not in a component (it is not a Unity component); receiver is not the script's own transform (`template.transform`) |
-| `Levels/BakedLevelLoader.cs:230:41` | `BakedLevelLoader.ValidateTerrain` | `template.transform`.Find | `_curve` | Transform |  | not in a component (it is not a Unity component); receiver is not the script's own transform (`template.transform`) |
-| `Levels/BakedLevelLoader.cs:273:44` | `BakedLevelLoader.ValidateTerrain` | `template.transform`.Find | non-literal: `e2dConstants.COLLIDER_MESH_NAME` | Transform |  | non-literal path (argument `e2dConstants.COLLIDER_MESH_NAME`); not in a component (it is not a Unity component); receiver is not the script's own transform (`template.transform`) |
+| `Levels/BakedLevelLoader.cs:225:40` | `BakedLevelLoader.ValidateTerrain` | `template.transform`.Find | `_fill` | Transform |  | not in a component (it is not a Unity component); receiver is not the script's own transform (`template.transform`) |
+| `Levels/BakedLevelLoader.cs:226:41` | `BakedLevelLoader.ValidateTerrain` | `template.transform`.Find | `_curve` | Transform |  | not in a component (it is not a Unity component); receiver is not the script's own transform (`template.transform`) |
+| `Levels/BakedLevelLoader.cs:269:44` | `BakedLevelLoader.ValidateTerrain` | `template.transform`.Find | non-literal: `e2dConstants.COLLIDER_MESH_NAME` | Transform |  | non-literal path (argument `e2dConstants.COLLIDER_MESH_NAME`); not in a component (it is not a Unity component); receiver is not the script's own transform (`template.transform`) |
 | `Levels/BaseGameMode.cs:119:46` | `BaseGameMode.PlaceDesserts` | GameObject.Find | `DessertPlaces` | GameObject |  | not in a component (it is not a Unity component) |
 | `Levels/BaseGameMode.cs:538:77` | `BaseGameMode.HandleUIEvent` | `rotatedSuperBuildSelection.transform`.Find | `AmountText` | Transform |  | not in a component (it is not a Unity component); receiver is not the script's own transform (`rotatedSuperBuildSelection.transform`) |
 | `Levels/BaseGameMode.cs:539:79` | `BaseGameMode.HandleUIEvent` | `rotatedSuperBuildSelection.transform`.Find | `AmountTextShadow` | Transform |  | not in a component (it is not a Unity component); receiver is not the script's own transform (`rotatedSuperBuildSelection.transform`) |
@@ -156,17 +156,16 @@ An empty Hazards cell means the tool found none, not that there is none.
 | `Levels/Bridge.cs:74:46` | `Bridge.OnDataLoaded` | transform.Find | `StepRopeParent` | Transform | 25 in 13 | target missing in every user (`Assets/LevelBaked/episode_6/episode_6_level_12.prefab`, `Assets/LevelBaked/episode_6/episode_6_level_24.prefab`, `Assets/LevelBaked/episode_6/episode_6_level_4.prefab` and 10 more); name given at run time (code creates or names objects `StepRopeParent`); type changes the hierarchy at run time (Bridge destroys an object of any type from anywhere at `Levels/Bridge.cs:170:5`; Bridge destroys an object of any type from anywhere at `Levels/Bridge.cs:48:6`) |
 | `Levels/Bridge.cs:172:46` | `Bridge.ClearAllSteps` | transform.Find | `StepRopeParent` | Transform | 25 in 13 | target missing in every user (`Assets/LevelBaked/episode_6/episode_6_level_12.prefab`, `Assets/LevelBaked/episode_6/episode_6_level_24.prefab`, `Assets/LevelBaked/episode_6/episode_6_level_4.prefab` and 10 more); name given at run time (code creates or names objects `StepRopeParent`); type changes the hierarchy at run time (Bridge destroys an object of any type from anywhere at `Levels/Bridge.cs:170:5`; Bridge destroys an object of any type from anywhere at `Levels/Bridge.cs:48:6`) |
 | `Levels/Bridge.cs:184:28` | `Bridge.StartActions` | transform.Find | `StepParent` | Transform | 25 in 13 | name given at run time (code creates or names objects `StepParent`); type changes the hierarchy at run time (Bridge destroys an object of any type from anywhere at `Levels/Bridge.cs:170:5`; Bridge destroys an object of any type in a prefab or scene with Bridge at `Levels/Bridge.cs:176:5`; Bridge destroys an object of any type from anywhere at `Levels/Bridge.cs:48:6`; and 2 more) |
-| `Levels/LevelLoader.cs:603:36` | `LevelLoader.ReadTerrain` | `obj.transform`.Find | `_fill` | GameObject | 277 in 277 | receiver is not the script's own transform (`obj.transform`) |
-| `Levels/LevelLoader.cs:616:37` | `LevelLoader.ReadTerrain` | `obj.transform`.Find | `_curve` | GameObject | 277 in 277 | receiver is not the script's own transform (`obj.transform`) |
-| `Levels/LevelLoader.cs:662:27` | `LevelLoader.ReadTerrain` | `obj.transform`.Find | non-literal: `e2dConstants.COLLIDER_MESH_NAME` | Transform | 277 in 277 | non-literal path (argument `e2dConstants.COLLIDER_MESH_NAME`); receiver is not the script's own transform (`obj.transform`) |
-| `Levels/LevelLoader.cs:664:47` | `LevelLoader.ReadTerrain` | `obj.transform`.Find | non-literal: `e2dConstants.COLLIDER_MESH_NAME` | GameObject | 277 in 277 | non-literal path (argument `e2dConstants.COLLIDER_MESH_NAME`); receiver is not the script's own transform (`obj.transform`) |
-| `Levels/LevelLoader.cs:854:40` | `LevelLoader.CreateCollider` | `obj.transform`.Find | non-literal: `e2dConstants.COLLIDER_MESH_NAME` | Transform | 277 in 277 | non-literal path (argument `e2dConstants.COLLIDER_MESH_NAME`); receiver is not the script's own transform (`obj.transform`) |
-| `Levels/LevelManager.cs:707:20` | `LevelManager.OnDataLoaded` | GameObject.Find | `LevelStub` | GameObject | 278 in 278 | script added at run time (AddComponent of LevelManager); script on a prefab: the searched scene is not known (`Assets/LevelBaked/episode_1/level_05.prefab`, `Assets/LevelBaked/episode_1/level_14.prefab`, `Assets/LevelBaked/episode_1/level_15.prefab` and 275 more); type changes the hierarchy at run time (LevelManager renames an object it has just created at `Levels/LevelManager.cs:1062:5`; LevelManager renames an object it has just created at `Levels/LevelManager.cs:1124:5`; LevelManager renames an object it has just created at `Levels/LevelManager.cs:717:5`) |
-| `Levels/LevelManager.cs:1045:60` | `LevelManager.LoadDessertsPlacement` | `dessertPlacesRoot.transform`.Find | non-literal: `placementParts[0]` | Transform | 278 in 278 | non-literal path (argument `placementParts[0]`); script added at run time (AddComponent of LevelManager); receiver is not the script's own transform (`dessertPlacesRoot.transform`) |
-| `Levels/LevelManager.cs:1391:39` | `LevelManager.UpdateAutoBuild` | GameObject.Find | `PigMechanic` | GameObject | 278 in 278 | script added at run time (AddComponent of LevelManager); script on a prefab: the searched scene is not known (`Assets/LevelBaked/episode_1/level_05.prefab`, `Assets/LevelBaked/episode_1/level_14.prefab`, `Assets/LevelBaked/episode_1/level_15.prefab` and 275 more); type changes the hierarchy at run time (LevelManager renames an object it has just created at `Levels/LevelManager.cs:1062:5`; LevelManager renames an object it has just created at `Levels/LevelManager.cs:1124:5`; LevelManager renames an object it has just created at `Levels/LevelManager.cs:717:5`) |
-| `Levels/LevelManager.cs:1437:41` | `LevelManager.UpdateAutoBuild` | GameObject.Find | `PartSelector` | GetComponent<PartSelector> | 278 in 278 | script added at run time (AddComponent of LevelManager); script on a prefab: the searched scene is not known (`Assets/LevelBaked/episode_1/level_05.prefab`, `Assets/LevelBaked/episode_1/level_14.prefab`, `Assets/LevelBaked/episode_1/level_15.prefab` and 275 more); type changes the hierarchy at run time (LevelManager renames an object it has just created at `Levels/LevelManager.cs:1062:5`; LevelManager renames an object it has just created at `Levels/LevelManager.cs:1124:5`; LevelManager renames an object it has just created at `Levels/LevelManager.cs:717:5`) |
-| `Levels/LevelManager.cs:1474:39` | `LevelManager.UpdateAutoBuild` | GameObject.Find | `PigMechanic` | GameObject | 278 in 278 | script added at run time (AddComponent of LevelManager); script on a prefab: the searched scene is not known (`Assets/LevelBaked/episode_1/level_05.prefab`, `Assets/LevelBaked/episode_1/level_14.prefab`, `Assets/LevelBaked/episode_1/level_15.prefab` and 275 more); type changes the hierarchy at run time (LevelManager renames an object it has just created at `Levels/LevelManager.cs:1062:5`; LevelManager renames an object it has just created at `Levels/LevelManager.cs:1124:5`; LevelManager renames an object it has just created at `Levels/LevelManager.cs:717:5`) |
-| `Levels/ObjectDeserializer.cs:111:45` | `ObjectDeserializer.ReadObject` | `obj.transform`.Find | non-literal: `propertyData.name` | GameObject |  | non-literal path (argument `propertyData.name`); not in a component (it is not a Unity component); receiver is not the script's own transform (`obj.transform`) |
+| `Levels/LevelLoader.cs:298:36` | `LevelLoader.ReadTerrain` | `obj.transform`.Find | `_fill` | GameObject | 277 in 277 | receiver is not the script's own transform (`obj.transform`) |
+| `Levels/LevelLoader.cs:311:37` | `LevelLoader.ReadTerrain` | `obj.transform`.Find | `_curve` | GameObject | 277 in 277 | receiver is not the script's own transform (`obj.transform`) |
+| `Levels/LevelLoader.cs:357:27` | `LevelLoader.ReadTerrain` | `obj.transform`.Find | non-literal: `e2dConstants.COLLIDER_MESH_NAME` | Transform | 277 in 277 | non-literal path (argument `e2dConstants.COLLIDER_MESH_NAME`); receiver is not the script's own transform (`obj.transform`) |
+| `Levels/LevelLoader.cs:359:47` | `LevelLoader.ReadTerrain` | `obj.transform`.Find | non-literal: `e2dConstants.COLLIDER_MESH_NAME` | GameObject | 277 in 277 | non-literal path (argument `e2dConstants.COLLIDER_MESH_NAME`); receiver is not the script's own transform (`obj.transform`) |
+| `Levels/LevelLoader.cs:540:40` | `LevelLoader.CreateCollider` | `obj.transform`.Find | non-literal: `e2dConstants.COLLIDER_MESH_NAME` | Transform | 277 in 277 | non-literal path (argument `e2dConstants.COLLIDER_MESH_NAME`); receiver is not the script's own transform (`obj.transform`) |
+| `Levels/LevelManager.cs:721:20` | `LevelManager.OnDataLoaded` | GameObject.Find | `LevelStub` | GameObject | 278 in 278 | script added at run time (AddComponent of LevelManager); script on a prefab: the searched scene is not known (`Assets/LevelBaked/episode_1/level_05.prefab`, `Assets/LevelBaked/episode_1/level_14.prefab`, `Assets/LevelBaked/episode_1/level_15.prefab` and 275 more); type changes the hierarchy at run time (LevelManager renames an object it has just created at `Levels/LevelManager.cs:1083:5`; LevelManager renames an object it has just created at `Levels/LevelManager.cs:1145:5`; LevelManager renames an object it has just created at `Levels/LevelManager.cs:731:5`) |
+| `Levels/LevelManager.cs:1066:60` | `LevelManager.LoadDessertsPlacement` | `dessertPlacesRoot.transform`.Find | non-literal: `placementParts[0]` | Transform | 278 in 278 | non-literal path (argument `placementParts[0]`); script added at run time (AddComponent of LevelManager); receiver is not the script's own transform (`dessertPlacesRoot.transform`) |
+| `Levels/LevelManager.cs:1412:39` | `LevelManager.UpdateAutoBuild` | GameObject.Find | `PigMechanic` | GameObject | 278 in 278 | script added at run time (AddComponent of LevelManager); script on a prefab: the searched scene is not known (`Assets/LevelBaked/episode_1/level_05.prefab`, `Assets/LevelBaked/episode_1/level_14.prefab`, `Assets/LevelBaked/episode_1/level_15.prefab` and 275 more); type changes the hierarchy at run time (LevelManager renames an object it has just created at `Levels/LevelManager.cs:1083:5`; LevelManager renames an object it has just created at `Levels/LevelManager.cs:1145:5`; LevelManager renames an object it has just created at `Levels/LevelManager.cs:731:5`) |
+| `Levels/LevelManager.cs:1458:41` | `LevelManager.UpdateAutoBuild` | GameObject.Find | `PartSelector` | GetComponent<PartSelector> | 278 in 278 | script added at run time (AddComponent of LevelManager); script on a prefab: the searched scene is not known (`Assets/LevelBaked/episode_1/level_05.prefab`, `Assets/LevelBaked/episode_1/level_14.prefab`, `Assets/LevelBaked/episode_1/level_15.prefab` and 275 more); type changes the hierarchy at run time (LevelManager renames an object it has just created at `Levels/LevelManager.cs:1083:5`; LevelManager renames an object it has just created at `Levels/LevelManager.cs:1145:5`; LevelManager renames an object it has just created at `Levels/LevelManager.cs:731:5`) |
+| `Levels/LevelManager.cs:1495:39` | `LevelManager.UpdateAutoBuild` | GameObject.Find | `PigMechanic` | GameObject | 278 in 278 | script added at run time (AddComponent of LevelManager); script on a prefab: the searched scene is not known (`Assets/LevelBaked/episode_1/level_05.prefab`, `Assets/LevelBaked/episode_1/level_14.prefab`, `Assets/LevelBaked/episode_1/level_15.prefab` and 275 more); type changes the hierarchy at run time (LevelManager renames an object it has just created at `Levels/LevelManager.cs:1083:5`; LevelManager renames an object it has just created at `Levels/LevelManager.cs:1145:5`; LevelManager renames an object it has just created at `Levels/LevelManager.cs:731:5`) |
 | `Levels/OneTimeCollectable.cs:252:41` | `OneTimeCollectable.MakeGhostBox` | transform.Find | `Glow` | Transform | 91 in 37 | script added at run time (AddComponent of PartBox); target missing in some users (68 of 91: `Assets/LevelBaked/episode_6/episode_6_level_17.prefab`, `Assets/LevelBaked/episode_6/episode_6_level_18.prefab`, `Assets/LevelBaked/episode_6/episode_6_level_19.prefab` and 26 more); another type can change the target (Bridge destroys an object of any type in a prefab or scene with Bridge at `Levels/Bridge.cs:176:5`; Bridge destroys an object of any type in a prefab or scene with Bridge at `Levels/Bridge.cs:78:5`; Bridge re-parents an object of any type in a prefab or scene with Bridge at `Levels/Bridge.cs:83:5`) |
 | `Levels/PressureButton.cs:18:26` | `PressureButton.OnDataLoaded` | transform.Find | `Button` | GameObject | 47 in 21 | another type can change the target (Bridge destroys an object of any type in a prefab or scene with Bridge at `Levels/Bridge.cs:176:5`; Bridge destroys an object of any type in a prefab or scene with Bridge at `Levels/Bridge.cs:78:5`; Bridge re-parents an object of any type in a prefab or scene with Bridge at `Levels/Bridge.cs:83:5`) |
 | `Levels/Slingshot.cs:44:22` | `Slingshot.Awake` | transform.Find | `Pad` | GameObject | 1 in 1 |  |
@@ -189,62 +188,62 @@ An empty Hazards cell means the tool found none, not that there is none.
 | `Menus/EpisodeButton.cs:85:35` | `EpisodeButton.Awake` | transform.Find | `StarText` | Transform | 16 in 16 | target missing in some users (9 of 16: `Assets/Prefab/EpisodeButtonFODSandbox.prefab`, `Assets/Prefab/EpisodeButtonForestSandbox.prefab`, `Assets/Prefab/EpisodeButtonJungleSandbox.prefab` and 6 more) |
 | `Menus/EpisodeButton.cs:96:43` | `EpisodeButton.Awake` | transform.Find | `EpisodeAnimation` | Transform | 16 in 16 | target missing in some users (5 of 16: `Assets/Prefab/EpisodeButtonForestSandbox.prefab`, `Assets/Prefab/EpisodeButtonJungleSandbox.prefab`, `Assets/Prefab/EpisodeButtonMMSandbox.prefab` and 2 more); another type can change the target (SandboxLevelButton re-parents an object of any type in a prefab or scene with SandboxLevelButton at `Menus/SandboxLevelButton.cs:74:5`) |
 | `Menus/GadgetButton.cs:89:31` | `GadgetButton.OnEnable` | transform.Find | `Gadget` | GameObject | 68 in 1 |  |
+| `Menus/LevelComplete.Rewards.cs:81:34` | `LevelComplete.ShowRewards` | transform.Find, inner link of `Menus/LevelComplete.Rewards.cs:81:50` | `Rewards` | receiver of Find | 1 in 1 | another type can change the target (ObjectiveSlot re-parents an object of any type in a prefab or scene with ObjectiveSlot at `Menus/ObjectiveSlot.cs:95:5`) |
+| `Menus/LevelComplete.Rewards.cs:81:50` | `LevelComplete.ShowRewards` | chained Find, replaces `Menus/LevelComplete.Rewards.cs:81:34`, inner link of `Menus/LevelComplete.Rewards.cs:81:62` | non-literal: `text2` | receiver of Find | 1 in 1 | non-literal path (argument `text2`) |
+| `Menus/LevelComplete.Rewards.cs:81:62` | `LevelComplete.ShowRewards` | chained Find, replaces `Menus/LevelComplete.Rewards.cs:81:50`, inner link of `Menus/LevelComplete.Rewards.cs:81:75` | non-literal: `"Open"` | receiver of Find | 1 in 1 | non-literal path (an earlier link of the chain is not constant) |
+| `Menus/LevelComplete.Rewards.cs:81:75` | `LevelComplete.ShowRewards` | chained Find, replaces `Menus/LevelComplete.Rewards.cs:81:62` | non-literal: `"JokerLevelButton"` | GetComponent<Button> | 1 in 1 | non-literal path (an earlier link of the chain is not constant) |
+| `Menus/LevelComplete.Rewards.cs:83:25` | `LevelComplete.ShowRewards` | `component.transform`.Find | `LevelNumber` | GetComponent<TextMeshPro> | 1 in 1 | receiver is not the script's own transform (`component.transform`) |
+| `Menus/LevelComplete.Rewards.cs:106:35` | `LevelComplete.ShowRewards` | transform.Find | `Rewards/SandboxUnlock/Open/Sandbox` | GetComponent<Button> | 1 in 1 | another type can change the target (ObjectiveSlot re-parents an object of any type in a prefab or scene with ObjectiveSlot at `Menus/ObjectiveSlot.cs:95:5`) |
+| `Menus/LevelComplete.Rewards.cs:158:53` | `LevelComplete.SetNextLevelButtons` | `m_controlsPanel.transform`.Find | non-literal: `"ButtonList/" + names[i]` | Transform | 1 in 1 | non-literal path (argument `"ButtonList/" + names[i]`); receiver is not the script's own transform (`m_controlsPanel.transform`) |
+| `Menus/LevelComplete.Rewards.cs:208:33` | `LevelComplete.ShowUnlockedLevel` | GameObject.Find | `Rewards` | Transform | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:162:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:173:8`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:182:9`; and 3 more) |
+| `Menus/LevelComplete.Rewards.cs:208:59` | `LevelComplete.ShowUnlockedLevel` | `GameObject.Find("Rewards").transform`.Find | `UnlockPart` | GetComponent<RewardView> | 1 in 1 | lookup under a GameObject.Find result (a scene-wide lookup) |
+| `Menus/LevelComplete.Rewards.cs:210:35` | `LevelComplete.ShowUnlockedLevel` | GameObject.Find | `Rewards` | Transform | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:162:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:173:8`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:182:9`; and 3 more) |
+| `Menus/LevelComplete.Rewards.cs:210:61` | `LevelComplete.ShowUnlockedLevel` | `GameObject.Find("Rewards").transform`.Find | non-literal: `rewardBonusLevelName` | GetComponent<RewardView> | 1 in 1 | non-literal path (argument `rewardBonusLevelName`); lookup under a GameObject.Find result (a scene-wide lookup) |
+| `Menus/LevelComplete.Rewards.cs:214:21` | `LevelComplete.ShowUnlockedLevel` | GameObject.Find | `Rewards` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:162:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:173:8`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:182:9`; and 3 more) |
+| `Menus/LevelComplete.Rewards.cs:217:77` | `LevelComplete.ShowUnlockedLevel` | `reward.transform.FindChildRecursively("JokerLevelButton").transform`.Find | `Lock` | Transform | 1 in 1 | receiver is not the script's own transform (`reward.transform.FindChildRecursively("JokerLevelButton").transform`) |
+| `Menus/LevelComplete.Rewards.cs:219:57` | `LevelComplete.ShowUnlockedLevel` | GameObject.Find | non-literal: `rewardBonusLevelName` | Transform | 1 in 1 | non-literal path (argument `rewardBonusLevelName`) |
+| `Menus/LevelComplete.Rewards.cs:219:94` | `LevelComplete.ShowUnlockedLevel` | `GameObject.Find(rewardBonusLevelName).transform`.Find | `Open` | Transform.GetComponentsInChildren | 1 in 1 | lookup under a GameObject.Find result (a scene-wide lookup) |
+| `Menus/LevelComplete.Rewards.cs:224:24` | `LevelComplete.ShowUnlockedLevel` | GameObject.Find | `PigLevelCompleteBL` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:162:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:173:8`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:182:9`; and 3 more) |
+| `Menus/LevelComplete.Rewards.cs:225:24` | `LevelComplete.ShowUnlockedLevel` | GameObject.Find | `Pig_ShadowBL` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:162:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:173:8`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:182:9`; and 3 more) |
+| `Menus/LevelComplete.Rewards.cs:251:33` | `LevelComplete.ShowUnlockedSandbox` | GameObject.Find | `Rewards` | Transform | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:162:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:173:8`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:182:9`; and 3 more) |
+| `Menus/LevelComplete.Rewards.cs:251:59` | `LevelComplete.ShowUnlockedSandbox` | `GameObject.Find("Rewards").transform`.Find | `UnlockPart` | GetComponent<RewardView> | 1 in 1 | lookup under a GameObject.Find result (a scene-wide lookup) |
+| `Menus/LevelComplete.Rewards.cs:253:35` | `LevelComplete.ShowUnlockedSandbox` | GameObject.Find | `Rewards` | Transform | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:162:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:173:8`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:182:9`; and 3 more) |
+| `Menus/LevelComplete.Rewards.cs:253:61` | `LevelComplete.ShowUnlockedSandbox` | `GameObject.Find("Rewards").transform`.Find | `SandboxUnlock` | GetComponent<RewardView> | 1 in 1 | lookup under a GameObject.Find result (a scene-wide lookup) |
+| `Menus/LevelComplete.Rewards.cs:257:21` | `LevelComplete.ShowUnlockedSandbox` | GameObject.Find | `Rewards` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:162:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:173:8`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:182:9`; and 3 more) |
+| `Menus/LevelComplete.Rewards.cs:260:20` | `LevelComplete.ShowUnlockedSandbox` | GameObject.Find | `Sandbox` | Transform | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:162:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:173:8`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:182:9`; and 3 more) |
+| `Menus/LevelComplete.Rewards.cs:260:46` | `LevelComplete.ShowUnlockedSandbox` | `GameObject.Find("Sandbox").transform`.Find | `Lock` | Transform | 1 in 1 | lookup under a GameObject.Find result (a scene-wide lookup) |
+| `Menus/LevelComplete.Rewards.cs:262:57` | `LevelComplete.ShowUnlockedSandbox` | GameObject.Find | `SandboxUnlock` | Transform | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:162:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:173:8`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:182:9`; and 3 more) |
+| `Menus/LevelComplete.Rewards.cs:262:89` | `LevelComplete.ShowUnlockedSandbox` | `GameObject.Find("SandboxUnlock").transform`.Find | `Open` | Transform.GetComponentsInChildren | 1 in 1 | lookup under a GameObject.Find result (a scene-wide lookup) |
+| `Menus/LevelComplete.Rewards.cs:267:24` | `LevelComplete.ShowUnlockedSandbox` | GameObject.Find | `PigLevelCompleteSB` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:162:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:173:8`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:182:9`; and 3 more) |
+| `Menus/LevelComplete.Rewards.cs:268:24` | `LevelComplete.ShowUnlockedSandbox` | GameObject.Find | `Pig_ShadowSB` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:162:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:173:8`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:182:9`; and 3 more) |
+| `Menus/LevelComplete.Rewards.cs:275:35` | `LevelComplete.ShowUnlockedPart` | GameObject.Find | `Rewards` | Transform | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:162:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:173:8`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:182:9`; and 3 more) |
+| `Menus/LevelComplete.Rewards.cs:275:61` | `LevelComplete.ShowUnlockedPart` | `GameObject.Find("Rewards").transform`.Find | `UnlockPart` | GetComponent<RewardView> | 1 in 1 | lookup under a GameObject.Find result (a scene-wide lookup) |
+| `Menus/LevelComplete.Rewards.cs:278:20` | `LevelComplete.ShowUnlockedPart` | GameObject.Find | `Rewards` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:162:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:173:8`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:182:9`; and 3 more) |
+| `Menus/LevelComplete.Rewards.cs:279:24` | `LevelComplete.ShowUnlockedPart` | GameObject.Find | `PigLevelComplete` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:162:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:173:8`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:182:9`; and 3 more) |
+| `Menus/LevelComplete.Rewards.cs:280:24` | `LevelComplete.ShowUnlockedPart` | GameObject.Find | `Pig_Shadow` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:162:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:173:8`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:182:9`; and 3 more) |
+| `Menus/LevelComplete.Rewards.cs:287:35` | `LevelComplete.ShowUnlockedRaceLevelPart` | GameObject.Find | `Rewards` | Transform | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:162:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:173:8`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:182:9`; and 3 more) |
+| `Menus/LevelComplete.Rewards.cs:287:61` | `LevelComplete.ShowUnlockedRaceLevelPart` | `GameObject.Find("Rewards").transform`.Find | `UnlockRaceLevelPart` | GetComponent<RewardView> | 1 in 1 | lookup under a GameObject.Find result (a scene-wide lookup) |
+| `Menus/LevelComplete.Rewards.cs:294:22` | `LevelComplete.ShowUnlockedRaceLevelPart` | `reward.transform`.Find | `Open/RaceLevelButton/LevelNumber` | GetComponent<TextMeshPro> | 1 in 1 | receiver is not the script's own transform (`reward.transform`) |
+| `Menus/LevelComplete.Rewards.cs:295:44` | `LevelComplete.ShowUnlockedRaceLevelPart` | `reward.transform`.Find | `Open/RaceLevelButton` | GetComponent<Button> | 1 in 1 | receiver is not the script's own transform (`reward.transform`) |
+| `Menus/LevelComplete.Rewards.cs:297:20` | `LevelComplete.ShowUnlockedRaceLevelPart` | GameObject.Find | `Rewards` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:162:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:173:8`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:182:9`; and 3 more) |
+| `Menus/LevelComplete.Rewards.cs:298:24` | `LevelComplete.ShowUnlockedRaceLevelPart` | GameObject.Find | `PigLevelComplete` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:162:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:173:8`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:182:9`; and 3 more) |
+| `Menus/LevelComplete.Rewards.cs:299:24` | `LevelComplete.ShowUnlockedRaceLevelPart` | GameObject.Find | `Pig_Shadow` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:162:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:173:8`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:182:9`; and 3 more) |
+| `Menus/LevelComplete.Stars.cs:34:34` | `LevelComplete.ShowLonelyPig` | transform.Find | `Rewards/Pig/LonePig` | Transform | 1 in 1 | another type can change the target (ObjectiveSlot re-parents an object of any type in a prefab or scene with ObjectiveSlot at `Menus/ObjectiveSlot.cs:95:5`) |
+| `Menus/LevelComplete.Stars.cs:35:29` | `LevelComplete.ShowLonelyPig` | transform.Find | `Rewards/Pig/LonePig/LonePig1Star` | Transform | 1 in 1 | another type can change the target (ObjectiveSlot re-parents an object of any type in a prefab or scene with ObjectiveSlot at `Menus/ObjectiveSlot.cs:95:5`) |
+| `Menus/LevelComplete.Stars.cs:36:30` | `LevelComplete.ShowLonelyPig` | transform.Find | `Rewards/Pig/LonePig/LonePig2Star` | Transform | 1 in 1 | another type can change the target (ObjectiveSlot re-parents an object of any type in a prefab or scene with ObjectiveSlot at `Menus/ObjectiveSlot.cs:95:5`) |
+| `Menus/LevelComplete.Stars.cs:37:30` | `LevelComplete.ShowLonelyPig` | transform.Find | `Rewards/Pig/LonePig/LonePig3Star` | Transform | 1 in 1 | another type can change the target (ObjectiveSlot re-parents an object of any type in a prefab or scene with ObjectiveSlot at `Menus/ObjectiveSlot.cs:95:5`) |
+| `Menus/LevelComplete.Stars.cs:38:36` | `LevelComplete.ShowLonelyPig` | transform.Find | `Rewards/Pig/LonelyPigParticles` | Transform.GetComponentsInChildren | 1 in 1 | another type can change the target (ObjectiveSlot re-parents an object of any type in a prefab or scene with ObjectiveSlot at `Menus/ObjectiveSlot.cs:95:5`) |
+| `Menus/LevelComplete.Stars.cs:45:20` | `LevelComplete.ShowLonelyPig` | transform.Find | `Rewards` | Transform | 1 in 1 | another type can change the target (ObjectiveSlot re-parents an object of any type in a prefab or scene with ObjectiveSlot at `Menus/ObjectiveSlot.cs:95:5`) |
+| `Menus/LevelComplete.Stars.cs:85:37` | `LevelComplete.ShowDessertButton` | `transform`.Find | `DessertReward` | Transform | 1 in 1 | receiver is not the script's own transform (`transform`) |
+| `Menus/LevelComplete.Stars.cs:87:15` | `LevelComplete.ShowDessertButton` | `transform2`.Find | `Icon/Text` | GetComponent<TextMeshPro> | 1 in 1 | receiver is not the script's own transform (`transform2`) |
+| `Menus/LevelComplete.Stars.cs:88:15` | `LevelComplete.ShowDessertButton` | `transform2`.Find | `Icon/Shadow` | GetComponent<TextMeshPro> | 1 in 1 | receiver is not the script's own transform (`transform2`) |
+| `Menus/LevelComplete.Stars.cs:198:31` | `LevelComplete.ShakeCamera` | GameObject.Find | `CameraSystem` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:162:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:173:8`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.Rewards.cs:182:9`; and 3 more) |
 | `Menus/LevelComplete.cs:103:41` | `LevelComplete.Start` | transform.Find | `StarPanel/NewBestTimeStamp` | GameObject | 1 in 1 | another type can change the target (ObjectiveSlot re-parents an object of any type in a prefab or scene with ObjectiveSlot at `Menus/ObjectiveSlot.cs:95:5`) |
 | `Menus/LevelComplete.cs:105:38` | `LevelComplete.Start` | transform.Find | `StarPanel/ResultTime` | GameObject | 1 in 1 | another type can change the target (ObjectiveSlot re-parents an object of any type in a prefab or scene with ObjectiveSlot at `Menus/ObjectiveSlot.cs:95:5`) |
 | `Menus/LevelComplete.cs:108:42` | `LevelComplete.Start` | transform.Find | `Rewards/Pig` | Transform | 1 in 1 | another type can change the target (ObjectiveSlot re-parents an object of any type in a prefab or scene with ObjectiveSlot at `Menus/ObjectiveSlot.cs:95:5`) |
 | `Menus/LevelComplete.cs:113:26` | `LevelComplete.Start` | `resultTime.transform`.Find | `ResultTimeShadow` | GetComponent<TextMeshPro> | 1 in 1 | receiver is not the script's own transform (`resultTime.transform`) |
 | `Menus/LevelComplete.cs:132:26` | `LevelComplete.Start` | `resultTime.transform`.Find | `ResultTimeShadow` | GetComponent<Renderer> | 1 in 1 | receiver is not the script's own transform (`resultTime.transform`) |
 | `Menus/LevelComplete.cs:506:60` | `LevelComplete.Start` | `gameObject.transform`.Find | `Dessert` | Transform | 1 in 1 | receiver is not the script's own transform (`gameObject.transform`) |
-| `Menus/LevelComplete.cs:639:34` | `LevelComplete.ShowRewards` | transform.Find, inner link of `Menus/LevelComplete.cs:639:50` | `Rewards` | receiver of Find | 1 in 1 | another type can change the target (ObjectiveSlot re-parents an object of any type in a prefab or scene with ObjectiveSlot at `Menus/ObjectiveSlot.cs:95:5`) |
-| `Menus/LevelComplete.cs:639:50` | `LevelComplete.ShowRewards` | chained Find, replaces `Menus/LevelComplete.cs:639:34`, inner link of `Menus/LevelComplete.cs:639:62` | non-literal: `text2` | receiver of Find | 1 in 1 | non-literal path (argument `text2`) |
-| `Menus/LevelComplete.cs:639:62` | `LevelComplete.ShowRewards` | chained Find, replaces `Menus/LevelComplete.cs:639:50`, inner link of `Menus/LevelComplete.cs:639:75` | non-literal: `"Open"` | receiver of Find | 1 in 1 | non-literal path (an earlier link of the chain is not constant) |
-| `Menus/LevelComplete.cs:639:75` | `LevelComplete.ShowRewards` | chained Find, replaces `Menus/LevelComplete.cs:639:62` | non-literal: `"JokerLevelButton"` | GetComponent<Button> | 1 in 1 | non-literal path (an earlier link of the chain is not constant) |
-| `Menus/LevelComplete.cs:641:25` | `LevelComplete.ShowRewards` | `component.transform`.Find | `LevelNumber` | GetComponent<TextMeshPro> | 1 in 1 | receiver is not the script's own transform (`component.transform`) |
-| `Menus/LevelComplete.cs:664:35` | `LevelComplete.ShowRewards` | transform.Find | `Rewards/SandboxUnlock/Open/Sandbox` | GetComponent<Button> | 1 in 1 | another type can change the target (ObjectiveSlot re-parents an object of any type in a prefab or scene with ObjectiveSlot at `Menus/ObjectiveSlot.cs:95:5`) |
-| `Menus/LevelComplete.cs:720:53` | `LevelComplete.SetNextLevelButtons` | `m_controlsPanel.transform`.Find | non-literal: `"ButtonList/" + names[i]` | Transform | 1 in 1 | non-literal path (argument `"ButtonList/" + names[i]`); receiver is not the script's own transform (`m_controlsPanel.transform`) |
-| `Menus/LevelComplete.cs:770:33` | `LevelComplete.ShowUnlockedLevel` | GameObject.Find | `Rewards` | Transform | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:104:4`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:724:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:735:8`; and 3 more) |
-| `Menus/LevelComplete.cs:770:59` | `LevelComplete.ShowUnlockedLevel` | `GameObject.Find("Rewards").transform`.Find | `UnlockPart` | GetComponent<RewardView> | 1 in 1 | lookup under a GameObject.Find result (a scene-wide lookup) |
-| `Menus/LevelComplete.cs:772:35` | `LevelComplete.ShowUnlockedLevel` | GameObject.Find | `Rewards` | Transform | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:104:4`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:724:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:735:8`; and 3 more) |
-| `Menus/LevelComplete.cs:772:61` | `LevelComplete.ShowUnlockedLevel` | `GameObject.Find("Rewards").transform`.Find | non-literal: `rewardBonusLevelName` | GetComponent<RewardView> | 1 in 1 | non-literal path (argument `rewardBonusLevelName`); lookup under a GameObject.Find result (a scene-wide lookup) |
-| `Menus/LevelComplete.cs:776:21` | `LevelComplete.ShowUnlockedLevel` | GameObject.Find | `Rewards` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:104:4`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:724:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:735:8`; and 3 more) |
-| `Menus/LevelComplete.cs:779:77` | `LevelComplete.ShowUnlockedLevel` | `reward.transform.FindChildRecursively("JokerLevelButton").transform`.Find | `Lock` | Transform | 1 in 1 | receiver is not the script's own transform (`reward.transform.FindChildRecursively("JokerLevelButton").transform`) |
-| `Menus/LevelComplete.cs:781:57` | `LevelComplete.ShowUnlockedLevel` | GameObject.Find | non-literal: `rewardBonusLevelName` | Transform | 1 in 1 | non-literal path (argument `rewardBonusLevelName`) |
-| `Menus/LevelComplete.cs:781:94` | `LevelComplete.ShowUnlockedLevel` | `GameObject.Find(rewardBonusLevelName).transform`.Find | `Open` | Transform.GetComponentsInChildren | 1 in 1 | lookup under a GameObject.Find result (a scene-wide lookup) |
-| `Menus/LevelComplete.cs:786:24` | `LevelComplete.ShowUnlockedLevel` | GameObject.Find | `PigLevelCompleteBL` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:104:4`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:724:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:735:8`; and 3 more) |
-| `Menus/LevelComplete.cs:787:24` | `LevelComplete.ShowUnlockedLevel` | GameObject.Find | `Pig_ShadowBL` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:104:4`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:724:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:735:8`; and 3 more) |
-| `Menus/LevelComplete.cs:812:34` | `LevelComplete.ShowLonelyPig` | transform.Find | `Rewards/Pig/LonePig` | Transform | 1 in 1 | another type can change the target (ObjectiveSlot re-parents an object of any type in a prefab or scene with ObjectiveSlot at `Menus/ObjectiveSlot.cs:95:5`) |
-| `Menus/LevelComplete.cs:813:29` | `LevelComplete.ShowLonelyPig` | transform.Find | `Rewards/Pig/LonePig/LonePig1Star` | Transform | 1 in 1 | another type can change the target (ObjectiveSlot re-parents an object of any type in a prefab or scene with ObjectiveSlot at `Menus/ObjectiveSlot.cs:95:5`) |
-| `Menus/LevelComplete.cs:814:30` | `LevelComplete.ShowLonelyPig` | transform.Find | `Rewards/Pig/LonePig/LonePig2Star` | Transform | 1 in 1 | another type can change the target (ObjectiveSlot re-parents an object of any type in a prefab or scene with ObjectiveSlot at `Menus/ObjectiveSlot.cs:95:5`) |
-| `Menus/LevelComplete.cs:815:30` | `LevelComplete.ShowLonelyPig` | transform.Find | `Rewards/Pig/LonePig/LonePig3Star` | Transform | 1 in 1 | another type can change the target (ObjectiveSlot re-parents an object of any type in a prefab or scene with ObjectiveSlot at `Menus/ObjectiveSlot.cs:95:5`) |
-| `Menus/LevelComplete.cs:816:36` | `LevelComplete.ShowLonelyPig` | transform.Find | `Rewards/Pig/LonelyPigParticles` | Transform.GetComponentsInChildren | 1 in 1 | another type can change the target (ObjectiveSlot re-parents an object of any type in a prefab or scene with ObjectiveSlot at `Menus/ObjectiveSlot.cs:95:5`) |
-| `Menus/LevelComplete.cs:823:20` | `LevelComplete.ShowLonelyPig` | transform.Find | `Rewards` | Transform | 1 in 1 | another type can change the target (ObjectiveSlot re-parents an object of any type in a prefab or scene with ObjectiveSlot at `Menus/ObjectiveSlot.cs:95:5`) |
-| `Menus/LevelComplete.cs:863:37` | `LevelComplete.ShowDessertButton` | `transform`.Find | `DessertReward` | Transform | 1 in 1 | receiver is not the script's own transform (`transform`) |
-| `Menus/LevelComplete.cs:865:15` | `LevelComplete.ShowDessertButton` | `transform2`.Find | `Icon/Text` | GetComponent<TextMeshPro> | 1 in 1 | receiver is not the script's own transform (`transform2`) |
-| `Menus/LevelComplete.cs:866:15` | `LevelComplete.ShowDessertButton` | `transform2`.Find | `Icon/Shadow` | GetComponent<TextMeshPro> | 1 in 1 | receiver is not the script's own transform (`transform2`) |
-| `Menus/LevelComplete.cs:873:33` | `LevelComplete.ShowUnlockedSandbox` | GameObject.Find | `Rewards` | Transform | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:104:4`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:724:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:735:8`; and 3 more) |
-| `Menus/LevelComplete.cs:873:59` | `LevelComplete.ShowUnlockedSandbox` | `GameObject.Find("Rewards").transform`.Find | `UnlockPart` | GetComponent<RewardView> | 1 in 1 | lookup under a GameObject.Find result (a scene-wide lookup) |
-| `Menus/LevelComplete.cs:875:35` | `LevelComplete.ShowUnlockedSandbox` | GameObject.Find | `Rewards` | Transform | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:104:4`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:724:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:735:8`; and 3 more) |
-| `Menus/LevelComplete.cs:875:61` | `LevelComplete.ShowUnlockedSandbox` | `GameObject.Find("Rewards").transform`.Find | `SandboxUnlock` | GetComponent<RewardView> | 1 in 1 | lookup under a GameObject.Find result (a scene-wide lookup) |
-| `Menus/LevelComplete.cs:879:21` | `LevelComplete.ShowUnlockedSandbox` | GameObject.Find | `Rewards` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:104:4`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:724:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:735:8`; and 3 more) |
-| `Menus/LevelComplete.cs:882:20` | `LevelComplete.ShowUnlockedSandbox` | GameObject.Find | `Sandbox` | Transform | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:104:4`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:724:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:735:8`; and 3 more) |
-| `Menus/LevelComplete.cs:882:46` | `LevelComplete.ShowUnlockedSandbox` | `GameObject.Find("Sandbox").transform`.Find | `Lock` | Transform | 1 in 1 | lookup under a GameObject.Find result (a scene-wide lookup) |
-| `Menus/LevelComplete.cs:884:57` | `LevelComplete.ShowUnlockedSandbox` | GameObject.Find | `SandboxUnlock` | Transform | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:104:4`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:724:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:735:8`; and 3 more) |
-| `Menus/LevelComplete.cs:884:89` | `LevelComplete.ShowUnlockedSandbox` | `GameObject.Find("SandboxUnlock").transform`.Find | `Open` | Transform.GetComponentsInChildren | 1 in 1 | lookup under a GameObject.Find result (a scene-wide lookup) |
-| `Menus/LevelComplete.cs:889:24` | `LevelComplete.ShowUnlockedSandbox` | GameObject.Find | `PigLevelCompleteSB` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:104:4`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:724:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:735:8`; and 3 more) |
-| `Menus/LevelComplete.cs:890:24` | `LevelComplete.ShowUnlockedSandbox` | GameObject.Find | `Pig_ShadowSB` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:104:4`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:724:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:735:8`; and 3 more) |
-| `Menus/LevelComplete.cs:897:35` | `LevelComplete.ShowUnlockedPart` | GameObject.Find | `Rewards` | Transform | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:104:4`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:724:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:735:8`; and 3 more) |
-| `Menus/LevelComplete.cs:897:61` | `LevelComplete.ShowUnlockedPart` | `GameObject.Find("Rewards").transform`.Find | `UnlockPart` | GetComponent<RewardView> | 1 in 1 | lookup under a GameObject.Find result (a scene-wide lookup) |
-| `Menus/LevelComplete.cs:900:20` | `LevelComplete.ShowUnlockedPart` | GameObject.Find | `Rewards` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:104:4`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:724:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:735:8`; and 3 more) |
-| `Menus/LevelComplete.cs:901:24` | `LevelComplete.ShowUnlockedPart` | GameObject.Find | `PigLevelComplete` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:104:4`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:724:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:735:8`; and 3 more) |
-| `Menus/LevelComplete.cs:902:24` | `LevelComplete.ShowUnlockedPart` | GameObject.Find | `Pig_Shadow` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:104:4`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:724:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:735:8`; and 3 more) |
-| `Menus/LevelComplete.cs:909:35` | `LevelComplete.ShowUnlockedRaceLevelPart` | GameObject.Find | `Rewards` | Transform | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:104:4`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:724:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:735:8`; and 3 more) |
-| `Menus/LevelComplete.cs:909:61` | `LevelComplete.ShowUnlockedRaceLevelPart` | `GameObject.Find("Rewards").transform`.Find | `UnlockRaceLevelPart` | GetComponent<RewardView> | 1 in 1 | lookup under a GameObject.Find result (a scene-wide lookup) |
-| `Menus/LevelComplete.cs:916:22` | `LevelComplete.ShowUnlockedRaceLevelPart` | `reward.transform`.Find | `Open/RaceLevelButton/LevelNumber` | GetComponent<TextMeshPro> | 1 in 1 | receiver is not the script's own transform (`reward.transform`) |
-| `Menus/LevelComplete.cs:917:44` | `LevelComplete.ShowUnlockedRaceLevelPart` | `reward.transform`.Find | `Open/RaceLevelButton` | GetComponent<Button> | 1 in 1 | receiver is not the script's own transform (`reward.transform`) |
-| `Menus/LevelComplete.cs:919:20` | `LevelComplete.ShowUnlockedRaceLevelPart` | GameObject.Find | `Rewards` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:104:4`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:724:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:735:8`; and 3 more) |
-| `Menus/LevelComplete.cs:920:24` | `LevelComplete.ShowUnlockedRaceLevelPart` | GameObject.Find | `PigLevelComplete` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:104:4`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:724:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:735:8`; and 3 more) |
-| `Menus/LevelComplete.cs:921:24` | `LevelComplete.ShowUnlockedRaceLevelPart` | GameObject.Find | `Pig_Shadow` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:104:4`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:724:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:735:8`; and 3 more) |
-| `Menus/LevelComplete.cs:1032:31` | `LevelComplete.ShakeCamera` | GameObject.Find | `CameraSystem` | GameObject | 1 in 1 | script on a prefab: the searched scene is not known (`Assets/Prefab/InGameLevelCompleteMenu.prefab`); type changes the hierarchy at run time (LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:104:4`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:724:6`; LevelComplete deactivates an object of any type from anywhere at `Menus/LevelComplete.cs:735:8`; and 3 more) |
 | `Menus/LevelSelector.cs:188:29` | `LevelSelector.Awake` | transform.Find | `ButtonGrid` | GetComponent<ButtonGrid> | 6 in 6 |  |
 | `Menus/LevelSelector.cs:748:21` | `LevelSelector.UnlockLevel` | `button.transform`.Find | `LevelNumber` | GetComponent<TextMeshPro> | 6 in 6 | receiver is not the script's own transform (`button.transform`) |
 | `Menus/LevelSelector.cs:749:21` | `LevelSelector.UnlockLevel` | `button.transform`.Find | `Lock` | GameObject | 6 in 6 | receiver is not the script's own transform (`button.transform`) |
@@ -278,22 +277,22 @@ An empty Hazards cell means the tool found none, not that there is none.
 | `Menus/PreviewMenu.cs:112:42` | `PreviewMenu.UpdateChallenges` | transform.Find | `ObjectivePanel` | GameObject | 1 in 1 | another type can change the target (ObjectiveSlot re-parents an object of any type in a prefab or scene with ObjectiveSlot at `Menus/ObjectiveSlot.cs:95:5`) |
 | `Menus/PreviewMenu.cs:114:46` | `PreviewMenu.UpdateChallenges` | `objectivePanel.transform`.Find | `ObjectiveSlot2` | GetComponent<ObjectiveSlot> | 1 in 1 | receiver is not the script's own transform (`objectivePanel.transform`) |
 | `Menus/PreviewMenu.cs:115:48` | `PreviewMenu.UpdateChallenges` | `objectivePanel.transform`.Find | `ObjectiveSlot3` | GetComponent<ObjectiveSlot> | 1 in 1 | receiver is not the script's own transform (`objectivePanel.transform`) |
-| `Menus/RaceLevelButton.cs:76:57` | `RaceLevelButton.Start` | transform.Find | `Lock` | Transform | 8 in 1 | target missing in some users (1 of 8: `Assets/Scene/Scenes/UI/LevelSelection/RaceLevelSelection.unity`) |
-| `Menus/RaceLevelButton.cs:87:23` | `RaceLevelButton.Start` | `button.transform`.Find | `StarSet/Star1` | GameObject | 8 in 1 | receiver is not the script's own transform (`button.transform`) |
-| `Menus/RaceLevelButton.cs:88:23` | `RaceLevelButton.Start` | `button.transform`.Find | `StarSet/Star2` | GameObject | 8 in 1 | receiver is not the script's own transform (`button.transform`) |
-| `Menus/RaceLevelButton.cs:89:23` | `RaceLevelButton.Start` | `button.transform`.Find | `StarSet/Star3` | GameObject | 8 in 1 | receiver is not the script's own transform (`button.transform`) |
-| `Menus/RaceLevelButton.cs:90:23` | `RaceLevelButton.Start` | `button.transform`.Find | `CoinSet/Star1` | GameObject | 8 in 1 | receiver is not the script's own transform (`button.transform`) |
-| `Menus/RaceLevelButton.cs:91:23` | `RaceLevelButton.Start` | `button.transform`.Find | `CoinSet/Star2` | GameObject | 8 in 1 | receiver is not the script's own transform (`button.transform`) |
-| `Menus/RaceLevelButton.cs:92:23` | `RaceLevelButton.Start` | `button.transform`.Find | `CoinSet/Star3` | GameObject | 8 in 1 | receiver is not the script's own transform (`button.transform`) |
-| `Menus/RaceLevelButton.cs:119:16` | `RaceLevelButton.Start` | transform.Find | `BestTime` | GetComponent<TextMeshPro> | 8 in 1 |  |
-| `Menus/RaceLevelButton.cs:120:16` | `RaceLevelButton.Start` | transform.Find | `BestTime` | GameObject | 8 in 1 |  |
-| `Menus/RaceLevelButton.cs:121:16` | `RaceLevelButton.Start` | transform.Find | `TimeBG` | GameObject | 8 in 1 |  |
-| `Menus/RaceLevelButton.cs:126:15` | `RaceLevelButton.Start` | transform.Find | `StarSet` | GameObject | 8 in 1 |  |
-| `Menus/RaceLevelButton.cs:127:15` | `RaceLevelButton.Start` | transform.Find | `CoinSet` | GameObject | 8 in 1 |  |
-| `Menus/RaceLevelButton.cs:128:15` | `RaceLevelButton.Start` | transform.Find | `BestTime` | GameObject | 8 in 1 |  |
-| `Menus/RaceLevelButton.cs:129:15` | `RaceLevelButton.Start` | transform.Find | `TimeBG` | GameObject | 8 in 1 |  |
-| `Menus/RaceLevelButton.cs:138:35` | `RaceLevelButton.AddRoadHogsUnlockDialog` | transform.Find | `Finger` | GameObject | 8 in 1 | target missing in some users (1 of 8: `Assets/Scene/Scenes/UI/LevelSelection/RaceLevelSelection.unity`) |
-| `Menus/RaceLevelButton.cs:187:14` | `RaceLevelButton.UnlockNowSequence` | transform.Find | `Lock` | GetComponent<ButtonLock> | 8 in 1 | target missing in some users (1 of 8: `Assets/Scene/Scenes/UI/LevelSelection/RaceLevelSelection.unity`) |
+| `Menus/RaceLevelButton.cs:86:57` | `RaceLevelButton.Start` | transform.Find | `Lock` | Transform | 8 in 1 | target missing in some users (1 of 8: `Assets/Scene/Scenes/UI/LevelSelection/RaceLevelSelection.unity`) |
+| `Menus/RaceLevelButton.cs:97:23` | `RaceLevelButton.Start` | `button.transform`.Find | `StarSet/Star1` | GameObject | 8 in 1 | receiver is not the script's own transform (`button.transform`) |
+| `Menus/RaceLevelButton.cs:98:23` | `RaceLevelButton.Start` | `button.transform`.Find | `StarSet/Star2` | GameObject | 8 in 1 | receiver is not the script's own transform (`button.transform`) |
+| `Menus/RaceLevelButton.cs:99:23` | `RaceLevelButton.Start` | `button.transform`.Find | `StarSet/Star3` | GameObject | 8 in 1 | receiver is not the script's own transform (`button.transform`) |
+| `Menus/RaceLevelButton.cs:100:23` | `RaceLevelButton.Start` | `button.transform`.Find | `CoinSet/Star1` | GameObject | 8 in 1 | receiver is not the script's own transform (`button.transform`) |
+| `Menus/RaceLevelButton.cs:101:23` | `RaceLevelButton.Start` | `button.transform`.Find | `CoinSet/Star2` | GameObject | 8 in 1 | receiver is not the script's own transform (`button.transform`) |
+| `Menus/RaceLevelButton.cs:102:23` | `RaceLevelButton.Start` | `button.transform`.Find | `CoinSet/Star3` | GameObject | 8 in 1 | receiver is not the script's own transform (`button.transform`) |
+| `Menus/RaceLevelButton.cs:129:16` | `RaceLevelButton.Start` | transform.Find | `BestTime` | GetComponent<TextMeshPro> | 8 in 1 |  |
+| `Menus/RaceLevelButton.cs:130:16` | `RaceLevelButton.Start` | transform.Find | `BestTime` | GameObject | 8 in 1 |  |
+| `Menus/RaceLevelButton.cs:131:16` | `RaceLevelButton.Start` | transform.Find | `TimeBG` | GameObject | 8 in 1 |  |
+| `Menus/RaceLevelButton.cs:136:15` | `RaceLevelButton.Start` | transform.Find | `StarSet` | GameObject | 8 in 1 |  |
+| `Menus/RaceLevelButton.cs:137:15` | `RaceLevelButton.Start` | transform.Find | `CoinSet` | GameObject | 8 in 1 |  |
+| `Menus/RaceLevelButton.cs:138:15` | `RaceLevelButton.Start` | transform.Find | `BestTime` | GameObject | 8 in 1 |  |
+| `Menus/RaceLevelButton.cs:139:15` | `RaceLevelButton.Start` | transform.Find | `TimeBG` | GameObject | 8 in 1 |  |
+| `Menus/RaceLevelButton.cs:148:35` | `RaceLevelButton.AddRoadHogsUnlockDialog` | transform.Find | `Finger` | GameObject | 8 in 1 | target missing in some users (1 of 8: `Assets/Scene/Scenes/UI/LevelSelection/RaceLevelSelection.unity`) |
+| `Menus/RaceLevelButton.cs:197:14` | `RaceLevelButton.UnlockNowSequence` | transform.Find | `Lock` | GetComponent<ButtonLock> | 8 in 1 | target missing in some users (1 of 8: `Assets/Scene/Scenes/UI/LevelSelection/RaceLevelSelection.unity`) |
 | `Menus/RaceTimeCounter.cs:37:30` | `RaceTimeCounter.Awake` | transform.Find | `TimeCounter` | GameObject | 1 in 1 |  |
 | `Menus/RaceTimeCounter.cs:40:47` | `RaceTimeCounter.Awake` | `m_timeCounter.transform`.Find | `TimeCounterShadow` | GetComponent<TextMeshPro> | 1 in 1 | receiver is not the script's own transform (`m_timeCounter.transform`) |
 | `Menus/RaceTimeCounter.cs:41:35` | `RaceTimeCounter.Awake` | transform.Find | `TargetTime` | GameObject | 1 in 1 |  |
@@ -350,8 +349,8 @@ An empty Hazards cell means the tool found none, not that there is none.
 | `Online/LeaderboardCupInfo.cs:72:53` | `LeaderboardCupInfo.AnimEnableCup` | `m_cups[cupIndex]`.Find | `BarYou` | Transform | 0 in 0 | script added at run time (AddComponent of LeaderboardCupInfo); receiver is not the script's own transform (`m_cups[cupIndex]`) |
 | `Online/LeaderboardCupInfo.cs:73:40` | `LeaderboardCupInfo.AnimEnableCup` | `m_cups[cupIndex]`.Find | `Shine` | Transform | 0 in 0 | script added at run time (AddComponent of LeaderboardCupInfo); receiver is not the script's own transform (`m_cups[cupIndex]`) |
 | `Online/LeaderboardCupInfo.cs:96:41` | `LeaderboardCupInfo.AnimEnableCup` | `m_cups[cupIndex]`.Find | `CupIcon` | GameObject | 0 in 0 | script added at run time (AddComponent of LeaderboardCupInfo); receiver is not the script's own transform (`m_cups[cupIndex]`) |
-| `Online/LeaderboardCupInfo.cs:121:44` | `LeaderboardCupInfo.EnableCup` | `m_cups[cupIndex]`.Find | `BarYou` | Transform | 0 in 0 | script added at run time (AddComponent of LeaderboardCupInfo); receiver is not the script's own transform (`m_cups[cupIndex]`) |
-| `Online/LeaderboardCupInfo.cs:122:49` | `LeaderboardCupInfo.EnableCup` | `m_cups[cupIndex]`.Find | `Shine` | Transform | 0 in 0 | script added at run time (AddComponent of LeaderboardCupInfo); receiver is not the script's own transform (`m_cups[cupIndex]`) |
+| `Online/LeaderboardCupInfo.cs:125:44` | `LeaderboardCupInfo.EnableCup` | `m_cups[cupIndex]`.Find | `BarYou` | Transform | 0 in 0 | script added at run time (AddComponent of LeaderboardCupInfo); receiver is not the script's own transform (`m_cups[cupIndex]`) |
+| `Online/LeaderboardCupInfo.cs:126:49` | `LeaderboardCupInfo.EnableCup` | `m_cups[cupIndex]`.Find | `Shine` | Transform | 0 in 0 | script added at run time (AddComponent of LeaderboardCupInfo); receiver is not the script's own transform (`m_cups[cupIndex]`) |
 | `Online/LeaderboardDialog.cs:33:53` | `LeaderboardDialog.OnEnable` | `dialogRoot.transform`.Find | `Title/Label` | Transform | 1 in 1 | receiver is not the script's own transform (`dialogRoot.transform`) |
 | `Online/LeaderboardDialog.cs:40:56` | `LeaderboardDialog.OnEnable` | `dialogRoot.transform`.Find | `ListContainer` | Transform | 1 in 1 | receiver is not the script's own transform (`dialogRoot.transform`) |
 | `Online/LeaderboardDialog.cs:42:62` | `LeaderboardDialog.OnEnable` | `dialogRoot.transform`.Find | `ListContainer/SingleRankGrid` | Transform | 1 in 1 | receiver is not the script's own transform (`dialogRoot.transform`) |
@@ -359,24 +358,24 @@ An empty Hazards cell means the tool found none, not that there is none.
 | `Online/LeaderboardDialog.cs:81:47` | `LeaderboardDialog.OnEnable` | `dialogRoot.transform`.Find | `PlayerInfoContainer` | Transform | 1 in 1 | receiver is not the script's own transform (`dialogRoot.transform`) |
 | `Online/LeaderboardDialog.cs:83:40` | `LeaderboardDialog.OnEnable` | `containerTransform`.Find | `ReplayGrid` | Transform | 1 in 1 | receiver is not the script's own transform (`containerTransform`) |
 | `Online/LeaderboardDialog.cs:108:47` | `LeaderboardDialog.OnEnable` | `dialogRoot.transform`.Find | `CupInfoContainer` | Transform | 1 in 1 | receiver is not the script's own transform (`dialogRoot.transform`) |
-| `Online/LeaderboardEntry.cs:19:41` | `LeaderboardEntry.Awake` | transform.Find | `PlayerLabel` | Transform | 2 in 2 |  |
-| `Online/LeaderboardEntry.cs:29:31` | `LeaderboardEntry.Awake` | transform.Find | `ScoreLabel` | Transform | 2 in 2 |  |
-| `Online/LeaderboardEntry.cs:38:31` | `LeaderboardEntry.Awake` | transform.Find | `RankLabel` | Transform | 2 in 2 |  |
-| `Online/LeaderboardEntry.cs:47:31` | `LeaderboardEntry.Awake` | transform.Find | `Background` | Transform | 2 in 2 |  |
-| `Online/LeaderboardEntry.cs:56:31` | `LeaderboardEntry.Awake` | transform.Find | `BackgroundYou` | Transform | 2 in 2 |  |
-| `Online/LeaderboardEntry.cs:65:31` | `LeaderboardEntry.Awake` | transform.Find | `BackgroundYou/InfoButton` | Transform | 2 in 2 |  |
-| `Online/LeaderboardEntry.cs:74:42` | `LeaderboardEntry.Awake` | transform.Find | `CoinPrize` | Transform | 2 in 2 |  |
-| `Online/LeaderboardEntry.cs:75:37` | `LeaderboardEntry.Awake` | `m_coinPrizeContainer`.Find | `Amount` | Transform | 2 in 2 | receiver is not the script's own transform (`m_coinPrizeContainer`) |
+| `Online/LeaderboardEntry.cs:28:41` | `LeaderboardEntry.Awake` | transform.Find | `PlayerLabel` | Transform | 2 in 2 |  |
+| `Online/LeaderboardEntry.cs:38:31` | `LeaderboardEntry.Awake` | transform.Find | `ScoreLabel` | Transform | 2 in 2 |  |
+| `Online/LeaderboardEntry.cs:47:31` | `LeaderboardEntry.Awake` | transform.Find | `RankLabel` | Transform | 2 in 2 |  |
+| `Online/LeaderboardEntry.cs:56:31` | `LeaderboardEntry.Awake` | transform.Find | `Background` | Transform | 2 in 2 |  |
+| `Online/LeaderboardEntry.cs:65:31` | `LeaderboardEntry.Awake` | transform.Find | `BackgroundYou` | Transform | 2 in 2 |  |
+| `Online/LeaderboardEntry.cs:74:31` | `LeaderboardEntry.Awake` | transform.Find | `BackgroundYou/InfoButton` | Transform | 2 in 2 |  |
+| `Online/LeaderboardEntry.cs:83:42` | `LeaderboardEntry.Awake` | transform.Find | `CoinPrize` | Transform | 2 in 2 |  |
+| `Online/LeaderboardEntry.cs:84:37` | `LeaderboardEntry.Awake` | `m_coinPrizeContainer`.Find | `Amount` | Transform | 2 in 2 | receiver is not the script's own transform (`m_coinPrizeContainer`) |
 | `Online/LeaderboardPlayerInfo.cs:28:41` | `LeaderboardPlayerInfo.Init` | transform.Find | `RankScore/RankLabel` | Transform | 0 in 0 | script added at run time (AddComponent of LeaderboardPlayerInfo); no prefab or scene uses the script |
-| `Online/LeaderboardPlayerInfo.cs:43:32` | `LeaderboardPlayerInfo.Init` | transform.Find | non-literal: `"RankScore/RankIcons/" + array[i]` | Transform | 0 in 0 | non-literal path (argument `"RankScore/RankIcons/" + array[i]`); script added at run time (AddComponent of LeaderboardPlayerInfo) |
-| `Online/LeaderboardPlayerInfo.cs:49:31` | `LeaderboardPlayerInfo.Init` | transform.Find | `RankScore/ScorePanel/ScoreLabel` | Transform | 0 in 0 | script added at run time (AddComponent of LeaderboardPlayerInfo); no prefab or scene uses the script |
-| `Online/LeaderboardPlayerInfo.cs:54:31` | `LeaderboardPlayerInfo.Init` | transform.Find | `RankScore/Reward/CoinPrize/Amount` | Transform | 0 in 0 | script added at run time (AddComponent of LeaderboardPlayerInfo); no prefab or scene uses the script |
-| `Online/LeaderboardPlayerInfo.cs:59:44` | `LeaderboardPlayerInfo.Init` | transform.Find | `RankScore/Reward/CratePrize` | Transform | 0 in 0 | script added at run time (AddComponent of LeaderboardPlayerInfo); no prefab or scene uses the script |
-| `Online/LeaderboardPlayerInfo.cs:60:32` | `LeaderboardPlayerInfo.Init` | transform.Find | `Trophies` | Transform | 0 in 0 | script added at run time (AddComponent of LeaderboardPlayerInfo); no prefab or scene uses the script |
-| `Online/LeaderboardPlayerInfo.cs:63:28` | `LeaderboardPlayerInfo.Init` | `m_trophies`.Find | `CoinsWonPanel/CoinsLabel` | Transform | 0 in 0 | script added at run time (AddComponent of LeaderboardPlayerInfo); receiver is not the script's own transform (`m_trophies`) |
-| `Online/LeaderboardPlayerInfo.cs:68:28` | `LeaderboardPlayerInfo.Init` | `m_trophies`.Find | `RankPanel/RankLabel` | Transform | 0 in 0 | script added at run time (AddComponent of LeaderboardPlayerInfo); receiver is not the script's own transform (`m_trophies`) |
-| `Online/LeaderboardPlayerInfo.cs:77:29` | `LeaderboardPlayerInfo.Init` | `m_trophies`.Find | non-literal: `string.Format("Trophies/{0}", j)` | Transform | 0 in 0 | non-literal path (argument `string.Format("Trophies/{0}", j)`); script added at run time (AddComponent of LeaderboardPlayerInfo); receiver is not the script's own transform (`m_trophies`) |
-| `Online/LeaderboardPlayerInfo.cs:82:29` | `LeaderboardPlayerInfo.Init` | `m_trophies`.Find | non-literal: `string.Format("Trophies/{0}Amount", j)` | Transform | 0 in 0 | non-literal path (argument `string.Format("Trophies/{0}Amount", j)`); script added at run time (AddComponent of LeaderboardPlayerInfo); receiver is not the script's own transform (`m_trophies`) |
+| `Online/LeaderboardPlayerInfo.cs:47:32` | `LeaderboardPlayerInfo.Init` | transform.Find | non-literal: `"RankScore/RankIcons/" + array[i]` | Transform | 0 in 0 | non-literal path (argument `"RankScore/RankIcons/" + array[i]`); script added at run time (AddComponent of LeaderboardPlayerInfo) |
+| `Online/LeaderboardPlayerInfo.cs:57:31` | `LeaderboardPlayerInfo.Init` | transform.Find | `RankScore/ScorePanel/ScoreLabel` | Transform | 0 in 0 | script added at run time (AddComponent of LeaderboardPlayerInfo); no prefab or scene uses the script |
+| `Online/LeaderboardPlayerInfo.cs:66:31` | `LeaderboardPlayerInfo.Init` | transform.Find | `RankScore/Reward/CoinPrize/Amount` | Transform | 0 in 0 | script added at run time (AddComponent of LeaderboardPlayerInfo); no prefab or scene uses the script |
+| `Online/LeaderboardPlayerInfo.cs:75:44` | `LeaderboardPlayerInfo.Init` | transform.Find | `RankScore/Reward/CratePrize` | Transform | 0 in 0 | script added at run time (AddComponent of LeaderboardPlayerInfo); no prefab or scene uses the script |
+| `Online/LeaderboardPlayerInfo.cs:76:32` | `LeaderboardPlayerInfo.Init` | transform.Find | `Trophies` | Transform | 0 in 0 | script added at run time (AddComponent of LeaderboardPlayerInfo); no prefab or scene uses the script |
+| `Online/LeaderboardPlayerInfo.cs:79:28` | `LeaderboardPlayerInfo.Init` | `m_trophies`.Find | `CoinsWonPanel/CoinsLabel` | Transform | 0 in 0 | script added at run time (AddComponent of LeaderboardPlayerInfo); receiver is not the script's own transform (`m_trophies`) |
+| `Online/LeaderboardPlayerInfo.cs:88:28` | `LeaderboardPlayerInfo.Init` | `m_trophies`.Find | `RankPanel/RankLabel` | Transform | 0 in 0 | script added at run time (AddComponent of LeaderboardPlayerInfo); receiver is not the script's own transform (`m_trophies`) |
+| `Online/LeaderboardPlayerInfo.cs:101:29` | `LeaderboardPlayerInfo.Init` | `m_trophies`.Find | non-literal: `string.Format("Trophies/{0}", j)` | Transform | 0 in 0 | non-literal path (argument `string.Format("Trophies/{0}", j)`); script added at run time (AddComponent of LeaderboardPlayerInfo); receiver is not the script's own transform (`m_trophies`) |
+| `Online/LeaderboardPlayerInfo.cs:110:29` | `LeaderboardPlayerInfo.Init` | `m_trophies`.Find | non-literal: `string.Format("Trophies/{0}Amount", j)` | Transform | 0 in 0 | non-literal path (argument `string.Format("Trophies/{0}Amount", j)`); script added at run time (AddComponent of LeaderboardPlayerInfo); receiver is not the script's own transform (`m_trophies`) |
 | `Online/LeaderboardSeasonEndDialog.cs:25:47` | `LeaderboardSeasonEndDialog.Awake` | `dialogRoot.transform`.Find | `TitleRibbon/TitleLabel` | Transform | 1 in 1 | receiver is not the script's own transform (`dialogRoot.transform`) |
 | `Online/LeaderboardSeasonEndDialog.cs:34:37` | `LeaderboardSeasonEndDialog.Awake` | `dialogRoot.transform`.Find | `RewardContainer/RankLabel` | Transform | 1 in 1 | receiver is not the script's own transform (`dialogRoot.transform`) |
 | `Online/LeaderboardSeasonEndDialog.cs:43:37` | `LeaderboardSeasonEndDialog.Awake` | `dialogRoot.transform`.Find | `RewardContainer/RewardLabel` | Transform | 1 in 1 | receiver is not the script's own transform (`dialogRoot.transform`) |
@@ -453,7 +452,7 @@ An empty Hazards cell means the tool found none, not that there is none.
 | `Parts/Wings.cs:31:42` | `Wings.OnFlipped` | transform.Find | `WingSprite` | Transform | 9 in 9 | script added at run time (AddComponent of Wings) |
 | `Parts/Wings.cs:48:14` | `Wings.ChangeVisualConnections` | transform.Find | `TopFrameSprite` | GameObject | 9 in 9 | script added at run time (AddComponent of Wings) |
 | `Parts/Wings.cs:49:14` | `Wings.ChangeVisualConnections` | transform.Find | `BottomFrameSprite` | GameObject | 9 in 9 | script added at run time (AddComponent of Wings) |
-| `Presentation/LightManager.cs:151:56` | `LightManager.OnGameStateChanged` | `transform`.Find | `Graphics` | Transform | 1 in 1 | receiver is not the script's own transform (`transform`) |
+| `Presentation/LightManager.cs:152:56` | `LightManager.OnGameStateChanged` | `transform`.Find | `Graphics` | Transform | 1 in 1 | receiver is not the script's own transform (`transform`) |
 | `Rewards/CrateCompassIndicator.cs:38:24` | `CrateCompassIndicator.Awake` | transform.Find | `CrateCompassArrow/DistanceMeter` | GetComponent<LineRenderer> | 1 in 1 |  |
 | `Rewards/DailyChallengeDialog.cs:54:49` | `DailyChallengeDialog.Awake` | transform.Find | `TimeLeft/Text` | GetComponent<TextMeshPro> | 1 in 1 |  |
 | `Rewards/DailyChallengeLoader.cs:203:64` | `DailyChallengeLoader.UpdateLootCrateImage` | `cratePrefab.transform`.Find | `Icon` | GameObject | 3 in 1 | receiver is not the script's own transform (`cratePrefab.transform`) |
@@ -509,9 +508,9 @@ An empty Hazards cell means the tool found none, not that there is none.
 | `Store/Shop.cs:427:46` | `Shop.OnPageChanged` | `m_ShopToolBar.transform`.Find | `Pages` | Transform | 1 in 1 | receiver is not the script's own transform (`m_ShopToolBar.transform`) |
 | `Store/SoftCurrencyButton.cs:91:28` | `SoftCurrencyButton.Awake` | transform.Find | `SoftCurrencyIcon/Shiny` | Transform | 4 in 3 |  |
 | `Store/SoftCurrencyButton.cs:92:25` | `SoftCurrencyButton.Awake` | transform.Find | `PlusIcon` | Transform | 4 in 3 |  |
-| `TestSupport/BuildUiSampleTestSupport.cs:660:41` | `BuildUiSampleTestSupport+Runner.AppendSelector` | `button.transform`.Find | `PartCount` | Transform |  | test support code (test harness code, not game code); Editor-only code (only compiled with UNITY_EDITOR); not in a component (the type is only compiled in the Editor); receiver is not the script's own transform (`button.transform`) |
-| `TestSupport/BuildUiSampleTestSupport.cs:661:45` | `BuildUiSampleTestSupport+Runner.AppendSelector` | `button.transform`.Find | `Starlimit` | Transform |  | test support code (test harness code, not game code); Editor-only code (only compiled with UNITY_EDITOR); not in a component (the type is only compiled in the Editor); receiver is not the script's own transform (`button.transform`) |
-| `TestSupport/CutoverScreenSmokeTestSupport.cs:487:44` | `CutoverScreenSmokeTestSupport+Runner.CakeRaceMenuScreen` | GameObject.Find | `CakeRaceLock` | GameObject |  | test support code (test harness code, not game code); Editor-only code (only compiled with UNITY_EDITOR); not in a component (the type is only compiled in the Editor) |
+| `TestSupport/BuildUiSampleTestSupport.cs:594:41` | `BuildUiSampleTestSupport+Runner.AppendSelector` | `button.transform`.Find | `PartCount` | Transform |  | test support code (test harness code, not game code); Editor-only code (only compiled with UNITY_EDITOR); not in a component (the type is only compiled in the Editor); receiver is not the script's own transform (`button.transform`) |
+| `TestSupport/BuildUiSampleTestSupport.cs:595:45` | `BuildUiSampleTestSupport+Runner.AppendSelector` | `button.transform`.Find | `Starlimit` | Transform |  | test support code (test harness code, not game code); Editor-only code (only compiled with UNITY_EDITOR); not in a component (the type is only compiled in the Editor); receiver is not the script's own transform (`button.transform`) |
+| `TestSupport/CutoverScreenSmokeTestSupport.cs:482:44` | `CutoverScreenSmokeTestSupport+Runner.CakeRaceMenuScreen` | GameObject.Find | `CakeRaceLock` | GameObject |  | test support code (test harness code, not game code); Editor-only code (only compiled with UNITY_EDITOR); not in a component (the type is only compiled in the Editor) |
 | `TestSupport/LevelButtonActionCheck.cs:35:40` | `LevelButtonActionCheck.Check` | `selector.transform`.Find | `ButtonGrid` | Transform |  | test support code (test harness code, not game code); Editor-only code (only compiled with UNITY_EDITOR); not in a component (it is not a Unity component); receiver is not the script's own transform (`selector.transform`) |
 | `TestSupport/LevelCompleteButtonActionCheck.cs:67:38` | `LevelCompleteButtonActionCheck.Check` | `screen.transform`.Find, inner link of `TestSupport/LevelCompleteButtonActionCheck.cs:67:54` | `Rewards` | receiver of Find |  | test support code (test harness code, not game code); Editor-only code (only compiled with UNITY_EDITOR); not in a component (it is not a Unity component); receiver is not the script's own transform (`screen.transform`) |
 | `TestSupport/LevelCompleteButtonActionCheck.cs:67:54` | `LevelCompleteButtonActionCheck.Check` | chained Find, replaces `TestSupport/LevelCompleteButtonActionCheck.cs:67:38`, inner link of `TestSupport/LevelCompleteButtonActionCheck.cs:67:67` | non-literal: `reward` | receiver of Find |  | test support code (test harness code, not game code); Editor-only code (only compiled with UNITY_EDITOR); non-literal path (argument `reward`); not in a component (it is not a Unity component); receiver is not the script's own transform (`screen.transform`) |
@@ -524,7 +523,7 @@ An empty Hazards cell means the tool found none, not that there is none.
 | `TestSupport/LevelCompleteButtonActionCheck.cs:94:38` | `LevelCompleteButtonActionCheck.Check` | `screen.transform`.Find | `Rewards/SandboxUnlock/Open/Sandbox` | GetComponent<Button> |  | test support code (test harness code, not game code); Editor-only code (only compiled with UNITY_EDITOR); not in a component (it is not a Unity component); receiver is not the script's own transform (`screen.transform`) |
 | `TestSupport/LevelCompleteButtonActionCheck.cs:102:57` | `LevelCompleteButtonActionCheck.Check` | `screen.ControlsPanel.transform`.Find | `ButtonList/CutsceneButton` | Transform |  | test support code (test harness code, not game code); Editor-only code (only compiled with UNITY_EDITOR); not in a component (it is not a Unity component); receiver is not the script's own transform (`screen.ControlsPanel.transform`) |
 | `TestSupport/LightPoolOrderTestSupport.cs:514:35` | `LightPoolOrderTestSupport.RunWithLightManager` | `copy.transform`.Find | `Pig` | Transform |  | test support code (test harness code, not game code); Editor-only code (only compiled with UNITY_EDITOR); not in a component (it is not a Unity component); receiver is not the script's own transform (`copy.transform`) |
-| `TestSupport/PlayModeSmokeTestSupport.cs:718:82` | `PlayModeSmokeTestSupport+Runner.CheckWorkshopLamps` | `machine.transform`.Find | non-literal: `meter + "Lamp" + index` | Transform |  | test support code (test harness code, not game code); Editor-only code (only compiled with UNITY_EDITOR); non-literal path (argument `meter + "Lamp" + index`); not in a component (the type is only compiled in the Editor); receiver is not the script's own transform (`machine.transform`) |
+| `TestSupport/PlayModeSmokeTestSupport.cs:811:82` | `PlayModeSmokeTestSupport+Runner.CheckWorkshopLamps` | `machine.transform`.Find | non-literal: `meter + "Lamp" + index` | Transform |  | test support code (test harness code, not game code); Editor-only code (only compiled with UNITY_EDITOR); non-literal path (argument `meter + "Lamp" + index`); not in a component (the type is only compiled in the Editor); receiver is not the script's own transform (`machine.transform`) |
 | `TestSupport/SelectionButtonActionCheck.cs:260:40` | `SelectionButtonActionCheck.ReplayRaceLevelButton` | `race.transform`.Find | non-literal: `gameData.m_genericButtonPrefab.name + "(Clone)"` | Transform |  | test support code (test harness code, not game code); Editor-only code (only compiled with UNITY_EDITOR); non-literal path (argument `gameData.m_genericButtonPrefab.name + "(Clone)"`); not in a component (it is not a Unity component); receiver is not the script's own transform (`race.transform`) |
 | `TestSupport/SelectionButtonActionCheck.cs:283:63` | `SelectionButtonActionCheck.ReplayRaceLevelButton` | `race.transform`.Find | `Lock` | Transform |  | test support code (test harness code, not game code); Editor-only code (only compiled with UNITY_EDITOR); not in a component (it is not a Unity component); receiver is not the script's own transform (`race.transform`) |
 | `TestSupport/WheelTraceTestSupport.cs:407:33` | `WheelTraceTestSupport+Recorder.Begin` | `root.transform`.Find | `SkeletonUtility-Root/root` | Transform |  | test support code (test harness code, not game code); Editor-only code (only compiled with UNITY_EDITOR); not in a component (the type is only compiled in the Editor); receiver is not the script's own transform (`root.transform`) |
@@ -606,12 +605,12 @@ code has just created are left out, except when it moves one ahead of its siblin
 
 | Where | Type | Change |
 |---|---|---|
-| `Construction/ConstructionUI.cs:1019:7` | `ConstructionUI` | ConstructionUI destroys an object with BasePart |
-| `Construction/ConstructionUI.cs:1146:5` | `ConstructionUI` | ConstructionUI destroys an object with BasePart |
-| `Construction/ConstructionUI.cs:1249:4` | `ConstructionUI` | ConstructionUI destroys an object with BasePart |
-| `Construction/ConstructionUI.cs:904:6` | `ConstructionUI` | ConstructionUI destroys an object with BasePart |
-| `Construction/Contraption.Boosts.cs:157:5` | `Contraption` | Contraption renames an object it has just created |
-| `Construction/Contraption.Boosts.cs:172:7` | `Contraption` | Contraption destroys an object of any type from anywhere |
+| `Construction/ConstructionUI.Dragging.cs:265:6` | `ConstructionUI` | ConstructionUI destroys an object with BasePart |
+| `Construction/ConstructionUI.Dragging.cs:380:7` | `ConstructionUI` | ConstructionUI destroys an object with BasePart |
+| `Construction/ConstructionUI.Grid.cs:155:5` | `ConstructionUI` | ConstructionUI destroys an object with BasePart |
+| `Construction/ConstructionUI.Grid.cs:258:4` | `ConstructionUI` | ConstructionUI destroys an object with BasePart |
+| `Construction/Contraption.Boosts.cs:160:5` | `Contraption` | Contraption renames an object it has just created |
+| `Construction/Contraption.Boosts.cs:175:7` | `Contraption` | Contraption destroys an object of any type from anywhere |
 | `Construction/Contraption.Grid.cs:349:6` | `Contraption` | Contraption destroys an object with BasePart |
 | `Construction/Contraption.cs:274:6` | `Contraption` | Contraption destroys an object with BasePart |
 | `Construction/Contraption.cs:374:4` | `Contraption` | Contraption deactivates its own object |
@@ -621,16 +620,16 @@ code has just created are left out, except when it moves one ahead of its siblin
 | `Construction/Glue.cs:171:10` | `Glue` | Glue destroys a child of an object with Glue |
 | `Construction/Glue.cs:177:10` | `Glue` | Glue destroys a child of an object with Glue |
 | `Construction/Glue.cs:67:9` | `Glue` | Glue destroys a child of an object with BasePart |
-| `Construction/PartListing.cs:1252:6` | `PartData` | PartData renames an object it has just created |
-| `Construction/PartListing.cs:158:5` | `PartListing` | PartListing renames an object it has just created |
-| `Construction/PartListing.cs:492:11` | `PartListing` | PartListing deactivates an object of any type from anywhere |
-| `Construction/PartListing.cs:535:7` | `PartListing` | PartListing deactivates an object of any type from anywhere |
-| `Construction/PartListing.cs:592:5` | `PartListing` | PartListing destroys an object of any type from anywhere |
-| `Construction/PartListing.cs:609:7` | `PartListing` | PartListing re-parents an object of any type from anywhere |
-| `Construction/PartListing.cs:610:7` | `PartListing` | PartListing destroys an object of any type from anywhere |
-| `Construction/PartListing.cs:627:7` | `PartListing` | PartListing re-parents an object of any type from anywhere |
-| `Construction/PartListing.cs:628:7` | `PartListing` | PartListing destroys an object of any type from anywhere |
-| `Construction/PartListingScrollbar.cs:101:5` | `PartListingScrollbar` | PartListingScrollbar destroys an object of any type from anywhere |
+| `Construction/PartListing.cs:797:6` | `PartData` | PartData renames an object it has just created |
+| `Construction/PartListing.Entries.cs:220:11` | `PartListing` | PartListing deactivates an object of any type from anywhere |
+| `Construction/PartListing.Entries.cs:263:7` | `PartListing` | PartListing deactivates an object of any type from anywhere |
+| `Construction/PartListing.Entries.cs:39:5` | `PartListing` | PartListing renames an object it has just created |
+| `Construction/PartListing.cs:255:5` | `PartListing` | PartListing destroys an object of any type from anywhere |
+| `Construction/PartListing.cs:272:7` | `PartListing` | PartListing re-parents an object of any type from anywhere |
+| `Construction/PartListing.cs:273:7` | `PartListing` | PartListing destroys an object of any type from anywhere |
+| `Construction/PartListing.cs:290:7` | `PartListing` | PartListing re-parents an object of any type from anywhere |
+| `Construction/PartListing.cs:291:7` | `PartListing` | PartListing destroys an object of any type from anywhere |
+| `Construction/PartListingScrollbar.cs:104:5` | `PartListingScrollbar` | PartListingScrollbar destroys an object of any type from anywhere |
 | `Construction/PartSelector.cs:140:7` | `PartSelector` | PartSelector destroys an object of any type from anywhere |
 | `Construction/SuperMagnet.cs:18:5` | `SuperMagnet` | SuperMagnet renames an object it has just created |
 | `Construction/SuperMagnet.cs:29:5` | `SuperMagnet` | SuperMagnet destroys an object of any type from anywhere |
@@ -654,7 +653,7 @@ code has just created are left out, except when it moves one ahead of its siblin
 | `Levels/AncestorPig.cs:222:6` | `AncestorPig` | AncestorPig destroys an object of any type from anywhere |
 | `Levels/AncestorPig.cs:257:5` | `AncestorPig` | AncestorPig renames an object of any type from anywhere |
 | `Levels/AncestorPig.cs:258:5` | `AncestorPig` | AncestorPig re-parents an object of any type from anywhere |
-| `Levels/BakedLevelLoader.cs:133:8` | `BakedLevelLoader` | BakedLevelLoader destroys an object of any type from anywhere |
+| `Levels/BakedLevelLoader.cs:129:8` | `BakedLevelLoader` | BakedLevelLoader destroys an object of any type from anywhere |
 | `Levels/BaseGameMode.cs:162:7` | `BaseGameMode` | BaseGameMode renames an object it has just created |
 | `Levels/Bird.cs:249:4` | `Bird` | Bird deactivates an object of any type from anywhere |
 | `Levels/Bridge.cs:170:5` | `Bridge` | Bridge destroys an object of any type from anywhere |
@@ -664,18 +663,16 @@ code has just created are left out, except when it moves one ahead of its siblin
 | `Levels/GameMode.cs:496:4` | `GameMode` | GameMode destroys an object of any type from anywhere |
 | `Levels/GoalBox.cs:89:5` | `GoalBox` | GoalBox deactivates an object of any type from anywhere |
 | `Levels/LevelBalloon.cs:24:5` | `LevelBalloon` | LevelBalloon destroys an object of any type from anywhere |
-| `Levels/LevelLoader.cs:394:4` | `LevelLoader` | LevelLoader renames an object of any type from anywhere |
-| `Levels/LevelLoader.cs:397:5` | `LevelLoader` | LevelLoader re-parents an object of any type from anywhere |
-| `Levels/LevelLoader.cs:479:4` | `LevelLoader` | LevelLoader renames an object it has just created |
-| `Levels/LevelLoader.cs:679:6` | `LevelLoader` | LevelLoader destroys an object of any type from anywhere |
-| `Levels/LevelLoader.cs:683:6` | `LevelLoader` | LevelLoader destroys an object of any type from anywhere |
-| `Levels/LevelManager.cs:1062:5` | `LevelManager` | LevelManager renames an object it has just created |
-| `Levels/LevelManager.cs:1124:5` | `LevelManager` | LevelManager renames an object it has just created |
-| `Levels/LevelManager.cs:717:5` | `LevelManager` | LevelManager renames an object it has just created |
+| `Levels/LevelLoader.cs:153:4` | `LevelLoader` | LevelLoader renames an object it has just created |
+| `Levels/LevelLoader.cs:220:4` | `LevelLoader` | LevelLoader renames an object it has just created |
+| `Levels/LevelLoader.cs:370:5` | `LevelLoader` | LevelLoader destroys an object of any type from anywhere |
+| `Levels/LevelManager.cs:1083:5` | `LevelManager` | LevelManager renames an object it has just created |
+| `Levels/LevelManager.cs:1145:5` | `LevelManager` | LevelManager renames an object it has just created |
+| `Levels/LevelManager.cs:731:5` | `LevelManager` | LevelManager renames an object it has just created |
 | `Levels/LevelRigidbody.cs:203:4` | `LevelRigidbody` | LevelRigidbody re-parents an object of any type in a prefab or scene with LevelRigidbody |
 | `Levels/LevelRigidbody.cs:341:6` | `LevelRigidbody` | LevelRigidbody re-parents an object of any type in a prefab or scene with LevelRigidbody |
-| `Levels/BakedLevelLoader.cs:513:5` | `Loading` | Loading renames an object it has just created |
-| `Levels/BakedLevelLoader.cs:516:5` | `Loading` | Loading renames an object it has just created |
+| `Levels/BakedLevelLoader.cs:509:5` | `Loading` | Loading renames an object it has just created |
+| `Levels/BakedLevelLoader.cs:512:5` | `Loading` | Loading renames an object it has just created |
 | `Levels/OneTimeCollectable.cs:168:5` | `OneTimeCollectable` | OneTimeCollectable deactivates an object of any type from anywhere |
 | `Levels/OneTimeCollectable.cs:255:5` | `OneTimeCollectable` | OneTimeCollectable deactivates an object of any type in a prefab or scene with OneTimeCollectable |
 
@@ -696,12 +693,12 @@ code has just created are left out, except when it moves one ahead of its siblin
 | `Menus/CreditsScroller.cs:58:6` | `CreditsScroller` | CreditsScroller destroys an object of any type from anywhere |
 | `Menus/DessertSelector.cs:282:8` | `DessertSelector` | DessertSelector destroys an object of any type from anywhere |
 | `Menus/InGameGUI.cs:99:4` | `InGameGUI` | InGameGUI renames an object it has just created |
+| `Menus/LevelComplete.Rewards.cs:162:6` | `LevelComplete` | LevelComplete deactivates an object of any type from anywhere |
+| `Menus/LevelComplete.Rewards.cs:173:8` | `LevelComplete` | LevelComplete deactivates an object of any type from anywhere |
+| `Menus/LevelComplete.Rewards.cs:182:9` | `LevelComplete` | LevelComplete deactivates an object of any type from anywhere |
+| `Menus/LevelComplete.Rewards.cs:193:9` | `LevelComplete` | LevelComplete deactivates an object of any type from anywhere |
+| `Menus/LevelComplete.Stars.cs:84:4` | `LevelComplete` | LevelComplete deactivates an object of any type from anywhere |
 | `Menus/LevelComplete.cs:104:4` | `LevelComplete` | LevelComplete deactivates an object of any type from anywhere |
-| `Menus/LevelComplete.cs:724:6` | `LevelComplete` | LevelComplete deactivates an object of any type from anywhere |
-| `Menus/LevelComplete.cs:735:8` | `LevelComplete` | LevelComplete deactivates an object of any type from anywhere |
-| `Menus/LevelComplete.cs:744:9` | `LevelComplete` | LevelComplete deactivates an object of any type from anywhere |
-| `Menus/LevelComplete.cs:755:9` | `LevelComplete` | LevelComplete deactivates an object of any type from anywhere |
-| `Menus/LevelComplete.cs:862:4` | `LevelComplete` | LevelComplete deactivates an object of any type from anywhere |
 | `Menus/LevelSelector.cs:484:5` | `LevelSelector` | LevelSelector renames an object it has just created |
 | `Menus/LevelSelector.cs:749:4` | `LevelSelector` | LevelSelector deactivates an object of any type from anywhere |
 | `Menus/LevelSelector.cs:791:5` | `LevelSelector` | LevelSelector deactivates an object of any type from anywhere |
@@ -722,8 +719,8 @@ code has just created are left out, except when it moves one ahead of its siblin
 | `Menus/MainMenu.cs:141:5` | `MainMenu` | MainMenu deactivates an object of any type from anywhere |
 | `Menus/MainMenu.cs:169:5` | `MainMenu` | MainMenu deactivates an object of any type from anywhere |
 | `Menus/ObjectiveSlot.cs:84:8` | `ObjectiveSlot` | ObjectiveSlot deactivates an object of any type from anywhere |
-| `Menus/RaceLevelButton.cs:111:6` | `RaceLevelButton` | RaceLevelButton deactivates an object of any type from anywhere |
-| `Menus/RaceLevelButton.cs:112:6` | `RaceLevelButton` | RaceLevelButton deactivates an object of any type from anywhere |
+| `Menus/RaceLevelButton.cs:121:6` | `RaceLevelButton` | RaceLevelButton deactivates an object of any type from anywhere |
+| `Menus/RaceLevelButton.cs:122:6` | `RaceLevelButton` | RaceLevelButton deactivates an object of any type from anywhere |
 | `Menus/SandboxLevelButton.cs:259:5` | `SandboxLevelButton` | SandboxLevelButton deactivates an object of any type from anywhere |
 | `Menus/ScoreCounters.cs:56:5` | `ScoreCounters` | ScoreCounters deactivates an object of any type from anywhere |
 | `Menus/TutorialBook.cs:139:5` | `TutorialBook` | TutorialBook deactivates an object of any type from anywhere |
@@ -751,17 +748,17 @@ code has just created are left out, except when it moves one ahead of its siblin
 | Where | Type | Change |
 |---|---|---|
 | `Online/CrossPromotionOverlay.cs:23:5` | `CrossPromotionOverlay` | CrossPromotionOverlay deactivates an object of any type from anywhere |
-| `Online/LeaderboardCupInfo.cs:105:6` | `LeaderboardCupInfo` | LeaderboardCupInfo deactivates an object of any type from anywhere |
-| `Online/LeaderboardCupInfo.cs:125:6` | `LeaderboardCupInfo` | LeaderboardCupInfo deactivates an object of any type from anywhere |
+| `Online/LeaderboardCupInfo.cs:109:6` | `LeaderboardCupInfo` | LeaderboardCupInfo deactivates an object of any type from anywhere |
 | `Online/LeaderboardCupInfo.cs:129:6` | `LeaderboardCupInfo` | LeaderboardCupInfo deactivates an object of any type from anywhere |
+| `Online/LeaderboardCupInfo.cs:137:6` | `LeaderboardCupInfo` | LeaderboardCupInfo deactivates an object of any type from anywhere |
 | `Online/LeaderboardCupInfo.cs:86:6` | `LeaderboardCupInfo` | LeaderboardCupInfo deactivates an object of any type from anywhere |
 | `Online/LeaderboardDialog.cs:65:6` | `LeaderboardDialog` | LeaderboardDialog reorders an object it has just created |
 | `Online/LeaderboardDialog.cs:66:6` | `LeaderboardDialog` | LeaderboardDialog renames an object it has just created |
 | `Online/LeaderboardDialog.cs:94:6` | `LeaderboardDialog` | LeaderboardDialog reorders an object it has just created |
 | `Online/LeaderboardDialog.cs:95:6` | `LeaderboardDialog` | LeaderboardDialog renames an object it has just created |
-| `Online/LeaderboardPlayerInfo.cs:136:5` | `LeaderboardPlayerInfo` | LeaderboardPlayerInfo deactivates an object of any type from anywhere |
-| `Online/LeaderboardPlayerInfo.cs:152:5` | `LeaderboardPlayerInfo` | LeaderboardPlayerInfo deactivates an object of any type from anywhere |
-| `Online/LeaderboardPlayerInfo.cs:96:4` | `LeaderboardPlayerInfo` | LeaderboardPlayerInfo deactivates an object of any type in a prefab or scene with LeaderboardPlayerInfo |
+| `Online/LeaderboardPlayerInfo.cs:128:4` | `LeaderboardPlayerInfo` | LeaderboardPlayerInfo deactivates an object of any type in a prefab or scene with LeaderboardPlayerInfo |
+| `Online/LeaderboardPlayerInfo.cs:168:5` | `LeaderboardPlayerInfo` | LeaderboardPlayerInfo deactivates an object of any type from anywhere |
+| `Online/LeaderboardPlayerInfo.cs:184:5` | `LeaderboardPlayerInfo` | LeaderboardPlayerInfo deactivates an object of any type from anywhere |
 | `Online/OnlineNotice.cs:21:4` | `OnlineNotice` | OnlineNotice renames an object it has just created |
 
 ### Parts
@@ -875,10 +872,14 @@ code has just created are left out, except when it moves one ahead of its siblin
 | Where | Type | Change |
 |---|---|---|
 | `Presentation/MeshCombine.cs:158:6` | `MeshCombine` | MeshCombine destroys an object of any type from anywhere |
-| `Presentation/PointLightContainer.cs:103:5` | `PointLightContainer` | PointLightContainer renames an object it has just created |
-| `Presentation/PointLightContainer.cs:128:5` | `PointLightContainer` | PointLightContainer renames an object it has just created |
-| `Presentation/PointLightContainer.cs:64:6` | `PointLightContainer` | PointLightContainer destroys an object of any type from anywhere |
-| `Presentation/PointLightContainer.cs:98:5` | `PointLightContainer` | PointLightContainer renames an object it has just created |
+| `Presentation/PointLightContainer.cs:104:5` | `PointLightContainer` | PointLightContainer renames an object it has just created |
+| `Presentation/PointLightContainer.cs:112:4` | `PointLightContainer` | PointLightContainer re-parents an object of any type from anywhere |
+| `Presentation/PointLightContainer.cs:116:4` | `PointLightContainer` | PointLightContainer renames an object of any type from anywhere |
+| `Presentation/PointLightContainer.cs:129:5` | `PointLightContainer` | PointLightContainer renames an object it has just created |
+| `Presentation/PointLightContainer.cs:136:5` | `PointLightContainer` | PointLightContainer re-parents an object of any type from anywhere |
+| `Presentation/PointLightContainer.cs:140:5` | `PointLightContainer` | PointLightContainer renames an object of any type from anywhere |
+| `Presentation/PointLightContainer.cs:65:6` | `PointLightContainer` | PointLightContainer destroys an object of any type from anywhere |
+| `Presentation/PointLightContainer.cs:99:5` | `PointLightContainer` | PointLightContainer renames an object it has just created |
 | `Presentation/PositionAnimator.cs:58:9` | `PositionAnimator` | PositionAnimator deactivates an object of any type from anywhere |
 
 ### Rewards
@@ -919,7 +920,6 @@ code has just created are left out, except when it moves one ahead of its siblin
 
 | Where | Type | Change |
 |---|---|---|
-| `TestSupport/LevelDataTestSupport.cs:38:5` | `LevelDataTestSupport` | LevelDataTestSupport destroys an object of any type from anywhere |
 | `TestSupport/LightPoolOrderTestSupport.cs:342:4` | `LightPoolOrderTestSupport` | LightPoolOrderTestSupport deactivates an object of any type from anywhere |
 | `TestSupport/LightPoolOrderTestSupport.cs:512:4` | `LightPoolOrderTestSupport` | LightPoolOrderTestSupport deactivates an object of any type from anywhere |
 | `TestSupport/LightPoolOrderTestSupport.cs:578:4` | `LightPoolOrderTestSupport` | LightPoolOrderTestSupport deactivates an object of any type from anywhere |
@@ -933,7 +933,7 @@ code has just created are left out, except when it moves one ahead of its siblin
 | `TestSupport/OwnedEventTestSupport.cs:393:5` | `OwnedEventTestSupport` | OwnedEventTestSupport destroys an object with OwnedEventOwner |
 | `TestSupport/PartRegistryTestSupport.cs:237:6` | `PartRegistryTestSupport` | PartRegistryTestSupport destroys an object of any type from anywhere |
 | `TestSupport/PartRegistryTestSupport.cs:332:5` | `PartRegistryTestSupport` | PartRegistryTestSupport destroys an object of any type from anywhere |
-| `TestSupport/BuildUiSampleTestSupport.cs:1021:7` | `Runner` | Runner destroys an object of any type from anywhere |
+| `TestSupport/BuildUiSampleTestSupport.cs:955:7` | `Runner` | Runner destroys an object of any type from anywhere |
 | `TestSupport/PartSampleTestSupport.cs:1424:8` | `Sandbox` | Sandbox destroys an object of any type from anywhere |
 | `TestSupport/SimNameTestSupport.cs:104:5` | `SimNameTestSupport` | SimNameTestSupport destroys an object of any type from anywhere |
 
@@ -951,9 +951,7 @@ code has just created are left out, except when it moves one ahead of its siblin
 These can add any script to any object, so the hazard "script added at run time" can be missing from any site.
 
 - `Assets/Scripts/Assembly-CSharp/MentalTools/MentalHelper.cs:13:12`
-- `Core/ComponentHelper.cs:42:50`
 - `Levels/LevelRigidbody.cs:226:30`
-- `Levels/ObjectDeserializer.cs:87:64`
 - `TestSupport/LightPoolOrderTestSupport.cs:344:4`
 - `TestSupport/LightPoolOrderTestSupport.cs:346:4`
 - `TestSupport/LightPoolOrderTestSupport.cs:589:4`
@@ -964,59 +962,40 @@ These can add any script to any object, so the hazard "script added at run time"
 A field set this way can hold any object, so the tool's bound "a serialized field names an object of its own prefab or
 scene" does not hold for the fields these calls can reach.
 
-- `Assets/Scripts/Desktop/ScreenshotCapture.cs:1010:6`
-- `Assets/Scripts/Desktop/ScreenshotCapture.cs:1126:6`
-- `Assets/Scripts/Desktop/ScreenshotCapture.cs:1127:6`
-- `Assets/Scripts/Desktop/ScreenshotCapture.cs:1148:5`
-- `Assets/Scripts/Desktop/ScreenshotCapture.cs:1149:5`
-- `Assets/Scripts/Desktop/ScreenshotCapture.cs:1247:5`
-- `Assets/Scripts/Desktop/ScreenshotCapture.cs:1759:5`
-- `Levels/ObjectDeserializer.cs:196:8`
-- `Levels/ObjectDeserializer.cs:351:5`
-- `Levels/ObjectDeserializer.cs:367:6`
-- `Levels/ObjectDeserializer.cs:374:6`
-- `Levels/ObjectDeserializer.cs:379:6`
-- `Levels/ObjectDeserializer.cs:397:6`
-- `Levels/ObjectDeserializer.cs:403:6`
-- `Levels/ObjectDeserializer.cs:713:5`
-- `Levels/ObjectDeserializer.cs:786:5`
-- `Levels/ObjectDeserializer.cs:787:5`
-- `Levels/ObjectDeserializer.cs:805:5`
-- `TestSupport/AutoBuildSampleTestSupport.cs:146:4`
+- `Assets/Scripts/Desktop/ScreenshotCapture.cs:1109:6`
+- `Assets/Scripts/Desktop/ScreenshotCapture.cs:1110:6`
+- `Assets/Scripts/Desktop/ScreenshotCapture.cs:1131:5`
+- `Assets/Scripts/Desktop/ScreenshotCapture.cs:1132:5`
+- `Assets/Scripts/Desktop/ScreenshotCapture.cs:1230:5`
+- `Assets/Scripts/Desktop/ScreenshotCapture.cs:1742:5`
+- `Assets/Scripts/Desktop/ScreenshotCapture.cs:993:6`
 - `TestSupport/AutoBuildSampleTestSupport.cs:149:5`
 - `TestSupport/AutoBuildSampleTestSupport.cs:150:5`
 - `TestSupport/AutoBuildSampleTestSupport.cs:151:5`
-- `TestSupport/BalloonSandbagSampleTestSupport.cs:204:4`
 - `TestSupport/BalloonSandbagSampleTestSupport.cs:207:5`
 - `TestSupport/BalloonSandbagSampleTestSupport.cs:208:5`
 - `TestSupport/BalloonSandbagSampleTestSupport.cs:209:5`
-- `TestSupport/Batch1CrateTestSupport.cs:120:5`
-- `TestSupport/BuildUiSampleTestSupport.cs:309:4`
-- `TestSupport/BuildUiSampleTestSupport.cs:312:5`
-- `TestSupport/BuildUiSampleTestSupport.cs:313:5`
-- `TestSupport/BuildUiSampleTestSupport.cs:314:5`
-- `TestSupport/ContraptionSampleTestSupport.cs:247:4`
+- `TestSupport/BuildUiSampleTestSupport.cs:308:5`
+- `TestSupport/BuildUiSampleTestSupport.cs:309:5`
+- `TestSupport/BuildUiSampleTestSupport.cs:310:5`
 - `TestSupport/ContraptionSampleTestSupport.cs:250:5`
 - `TestSupport/ContraptionSampleTestSupport.cs:251:5`
 - `TestSupport/ContraptionSampleTestSupport.cs:252:5`
-- `TestSupport/CutoverScreenSmokeTestSupport.cs:136:5`
-- `TestSupport/CutoverScreenSmokeTestSupport.cs:173:4`
-- `TestSupport/CutoverScreenSmokeTestSupport.cs:174:4`
-- `TestSupport/CutoverScreenSmokeTestSupport.cs:187:5`
-- `TestSupport/CutoverScreenSmokeTestSupport.cs:191:5`
-- `TestSupport/CutoverScreenSmokeTestSupport.cs:643:7`
-- `TestSupport/CutoverScreenSmokeTestSupport.cs:664:5`
-- `TestSupport/CutoverScreenSmokeTestSupport.cs:665:5`
+- `TestSupport/CutoverScreenSmokeTestSupport.cs:168:4`
+- `TestSupport/CutoverScreenSmokeTestSupport.cs:169:4`
+- `TestSupport/CutoverScreenSmokeTestSupport.cs:182:5`
+- `TestSupport/CutoverScreenSmokeTestSupport.cs:186:5`
+- `TestSupport/CutoverScreenSmokeTestSupport.cs:638:7`
+- `TestSupport/CutoverScreenSmokeTestSupport.cs:659:5`
+- `TestSupport/CutoverScreenSmokeTestSupport.cs:660:5`
 - `TestSupport/LevelPartSampleTestSupport.cs:303:4`
 - `TestSupport/LevelPartSampleTestSupport.cs:306:5`
-- `TestSupport/LevelPartSampleTestSupport.cs:313:4`
 - `TestSupport/LevelPartSampleTestSupport.cs:316:5`
 - `TestSupport/LevelPartSampleTestSupport.cs:317:5`
 - `TestSupport/LevelPartSampleTestSupport.cs:318:5`
-- `TestSupport/LevelPartSampleTestSupport.cs:373:5`
-- `TestSupport/LevelPartSampleTestSupport.cs:377:4`
-- `TestSupport/LevelPartSampleTestSupport.cs:934:6`
-- `TestSupport/ModLoaderTestSupport.cs:251:5`
+- `TestSupport/LevelPartSampleTestSupport.cs:372:5`
+- `TestSupport/LevelPartSampleTestSupport.cs:376:4`
+- `TestSupport/LevelPartSampleTestSupport.cs:933:6`
 - `TestSupport/OwnedEventTestSupport.cs:382:4`
 - `TestSupport/OwnedEventTestSupport.cs:383:4`
 - `TestSupport/PartRegistryTestSupport.cs:257:4`
@@ -1040,7 +1019,6 @@ scene" does not hold for the fields these calls can reach.
 - `TestSupport/PartSampleTestSupport.cs:795:5`
 - `TestSupport/PartSampleTestSupport.cs:796:5`
 - `TestSupport/PartSampleTestSupport.cs:797:5`
-- `TestSupport/PlayModeSmokeTestSupport.cs:260:5`
 - `TestSupport/PullButtonActionCheck.cs:41:5`
 - `TestSupport/PullButtonActionCheck.cs:59:5`
 - `TestSupport/SaveCompatTestSupport.cs:195:4`
@@ -1049,5 +1027,5 @@ scene" does not hold for the fields these calls can reach.
 - `TestSupport/SaveCompatTestSupport.cs:226:5`
 - `TestSupport/SaveCompatTestSupport.cs:234:5`
 - `TestSupport/SimNameTestSupport.cs:90:6`
-- `TestSupport/TestProfile.cs:25:4`
+- `TestSupport/TestProfile.cs:54:4`
 - `TestSupport/WheelTraceTestSupport.cs:186:5`
