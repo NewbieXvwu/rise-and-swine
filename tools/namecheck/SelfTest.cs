@@ -1272,7 +1272,7 @@ internal static class SelfTest
 				"read a field the level data sets in a base class method called through base.X()",
 				() =>
 				{
-					Replace(wpfBehaviour, "public class WPFMonoBehaviour : MonoBehaviour\n{\n", "public class WPFMonoBehaviour : MonoBehaviour\n{\n\tprotected virtual void ProbeBase()\n\t{\n\t\t_ = WPFMonoBehaviour.levelManager.GetComponent<TimeChallenge>().TargetTime;\n\t}\n\n");
+					Replace(wpfBehaviour, "public class WPFMonoBehaviour : MonoBehaviour\n{\n", "public class WPFMonoBehaviour : MonoBehaviour\n{\n\tprotected virtual void ProbeBase()\n\t{\n\t\t_ = UnityEngine.Object.FindAnyObjectByType<RiseAndSwine.Levels.LevelManager>().GetComponent<TimeChallenge>().TargetTime;\n\t}\n\n");
 					Replace(levelManager, "\tprivate void Awake()\n\t{\n", "\tprotected override void ProbeBase()\n\t{\n\t\tbase.ProbeBase();\n\t}\n\n\tprivate void Awake()\n\t{\n\t\tProbeBase();\n");
 				},
 				Restorer(wpfBehaviour, levelManager),
@@ -1287,7 +1287,7 @@ internal static class SelfTest
 				() =>
 				{
 					Replace(basePartSource, "\tpublic virtual void Awake()\n", "\tpublic virtual void ProbeRead()\n\t{\n\t}\n\n\tpublic virtual void Awake()\n");
-					Replace(fanPropeller, "\tpublic override void Awake()\n", "\tpublic override void ProbeRead()\n\t{\n\t\t_ = WPFMonoBehaviour.levelManager.GetComponent<TimeChallenge>().TargetTime;\n\t}\n\n\tpublic override void Awake()\n");
+					Replace(fanPropeller, "\tpublic override void Awake()\n", "\tpublic override void ProbeRead()\n\t{\n\t\t_ = UnityEngine.Object.FindAnyObjectByType<RiseAndSwine.Levels.LevelManager>().GetComponent<TimeChallenge>().TargetTime;\n\t}\n\n\tpublic override void Awake()\n");
 					Replace(levelManager, "\tprivate void Awake()\n\t{\n", "\tprivate void Awake()\n\t{\n\t\tGetComponent<BasePart>().ProbeRead();\n");
 				},
 				Restorer(basePartSource, fanPropeller, levelManager),
@@ -6258,7 +6258,75 @@ internal static class SelfTest
 			var levelPath = Path.Combine(root, "Assets/Scripts/Game/Levels/LevelManager.cs");
 			Directory.CreateDirectory(Path.GetDirectoryName(levelPath)!);
 			File.WriteAllText(levelPath, level);
+			// The tooling files come from the recorder's list (Editor-only
+			// code); a driver in one of them makes a tooling request.
+			const string recorder = """
+				#if UNITY_EDITOR
+				namespace RiseAndSwine.TestSupport
+				{
+					public static class GameStateRecorder
+					{
+						private static readonly string[] s_toolingFiles =
+						{
+							"Assets/Scripts/Game/TestSupport/",
+							"Assets/Scripts/Desktop/Capture.cs",
+						};
+					}
+				}
+				#endif
+				""";
+			var recorderPath = Path.Combine(root, GameStateTable.RecorderPath);
+			Directory.CreateDirectory(Path.GetDirectoryName(recorderPath)!);
+			File.WriteAllText(recorderPath, recorder);
+			File.WriteAllText(Path.Combine(root, "Assets/Scripts/Game/TestSupport/Driver.cs"), """
+				namespace RiseAndSwine.TestSupport
+				{
+					public static class Driver
+					{
+						public static void Drive(RiseAndSwine.Levels.LevelManager manager) { manager.SetGameState(RiseAndSwine.Levels.LevelManager.GameState.Running); }
+					}
+				}
+				""");
 			var problems = new List<string>();
+			var tooling = GameStateTable.ToolingFiles(root, problems);
+			foreach (var (file, expectedTooling) in new[]
+			{
+				("Assets/Scripts/Game/TestSupport/Driver.cs", true),
+				("Assets/Scripts/Desktop/Capture.cs", true),
+				("Assets/Scripts/Desktop/Capture.cs.txt", false),
+				("Assets/Scripts/Game/TestSupportExtra/Driver.cs", false),
+			})
+			{
+				if (tooling == null || GameStateTable.IsTooling(tooling, file) != expectedTooling)
+				{
+					failures.Add($"game states: {file} must {(expectedTooling ? "" : "not ")}be tooling by the recorder's list [{string.Join(", ", tooling ?? [])}]");
+				}
+			}
+			foreach (var (name, text, expectedProblem) in new[]
+			{
+				("a list that is not literals", recorder.Replace("\"Assets/Scripts/Desktop/Capture.cs\"", "Capture", StringComparison.Ordinal), "\"Capture\" is not a string literal path"),
+				("a path outside Assets", recorder.Replace("\"Assets/Scripts/Desktop/Capture.cs\"", "\"Capture.cs\"", StringComparison.Ordinal), "\"\"Capture.cs\"\" is not a string literal path"),
+				("an empty list", recorder.Replace("\"Assets/Scripts/Game/TestSupport/\",", "", StringComparison.Ordinal).Replace("\"Assets/Scripts/Desktop/Capture.cs\",", "", StringComparison.Ordinal), "expected an initializer"),
+				("no list", recorder.Replace("s_toolingFiles", "s_otherFiles", StringComparison.Ordinal), "expected one such field, found 0"),
+				("no recorder", null, ": missing"),
+			})
+			{
+				if (text == null)
+				{
+					File.Delete(recorderPath);
+				}
+				else
+				{
+					File.WriteAllText(recorderPath, text);
+				}
+				var listProblems = new List<string>();
+				if (GameStateTable.ToolingFiles(root, listProblems) != null || GameStateTable.Read(root, listProblems) != null
+					|| listProblems.Count != 2 || !listProblems.All(problem => problem.StartsWith(GameStateTable.RecorderPath, StringComparison.Ordinal) && problem.Contains(expectedProblem, StringComparison.Ordinal)))
+				{
+					failures.Add($"game states: {name} in the recorder must fail with \"{expectedProblem}\", got [{string.Join(", ", listProblems)}]");
+				}
+			}
+			File.WriteAllText(recorderPath, recorder);
 			var table = GameStateTable.Read(root, problems);
 			if (table == null || problems.Count > 0)
 			{
@@ -6280,10 +6348,16 @@ internal static class SelfTest
 				"LevelManager.Update #1: from `Building` asks `Running`",
 				"LevelManager.Update #2: from any but `Building`, `Running` asks `Paused` from `Undefined`, `Continue`, `Done`; `Continue` from `Paused`",
 				"LevelManager.UpdateRunning #0: from `Running` asks `Done`",
+				"Driver.Drive #0: from any asks `Running`",
 			};
 			if (!requests.SequenceEqual(expected))
 			{
 				failures.Add($"game states: expected the requests [{string.Join(" | ", expected)}], got [{string.Join(" | ", requests)}]");
+			}
+			var toolRequests = string.Join(", ", table.Requests.Where(request => request.Tooling).Select(request => request.Owner));
+			if (toolRequests != "Driver.Drive")
+			{
+				failures.Add($"game states: expected only Driver.Drive to be a tooling request, got [{toolRequests}]");
 			}
 			var mode = table.Modes.SingleOrDefault();
 			if (mode == null || mode.Name != "PlainMode")
@@ -6320,6 +6394,65 @@ internal static class SelfTest
 					failures.Add($"game states: the page does not contain \"{text}\":\n{page}");
 				}
 			}
+
+			// The observed rows (check 28): within the bound, outside it, a
+			// request only another mode makes, malformed (tooling rows too),
+			// and a missing list.
+			void Observe(string name, string rows, Func<GameStateTable.Table, GameStateTable.Table> narrow, params string[] expectedProblems)
+			{
+				foreach (var relative in GameStateTable.ObservedPaths)
+				{
+					var path = Path.Combine(root, relative);
+					Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+					File.WriteAllText(path, relative == GameStateTable.ObservedPaths[0] ? rows : "# Nothing yet.\n");
+				}
+				problems.Clear();
+				GameStateTable.CheckObserved(root, narrow(table), problems);
+				var matched = problems.Count == expectedProblems.Length
+					&& expectedProblems.All(expectedProblem => problems.Any(problem => problem.Contains(expectedProblem, StringComparison.Ordinal)));
+				if (!matched)
+				{
+					failures.Add($"game states: observed {name}: expected [{string.Join(", ", expectedProblems)}], got [{string.Join(", ", problems)}]");
+				}
+			}
+			GameStateTable.Table Same(GameStateTable.Table t) => t;
+			GameStateTable.Table Constant(GameStateTable.Table t) => t with { Requests = t.Requests.Where(request => request.Dynamic == null).ToList() };
+			Observe("rows within the bound", "# A comment.\n\nPlainMode Building Running Running\nPlainMode Paused Continue Running\ntool PlainMode Done Done Done\n", Same);
+			Observe("a state the mode does not store", "PlainMode Paused Continue Building\n", Same,
+				":1: \"PlainMode Paused Continue Building\": PlainMode does not store Building when Continue is requested from Paused");
+			Observe("a request nothing makes", "PlainMode Running Running Running\ntool PlainMode Running Running Running\n", Constant,
+				":1: \"PlainMode Running Running Running\": no game code request in PlainMode asks for Running from Running");
+			// Every constant request moved into the code of a second mode that
+			// stores what PlainMode stores: it asks only there.
+			GameStateTable.Table OtherModes(GameStateTable.Table t) => Constant(t) with
+			{
+				Requests = Constant(t).Requests.Select(request => request with { Mode = "OtherMode" }).ToList(),
+				Modes = t.Modes.Append(t.Modes[0] with { Name = "OtherMode" }).ToList(),
+			};
+			Observe("a request only another mode makes", "PlainMode Building Running Running\nOtherMode Building Running Running\n", OtherModes,
+				":1: \"PlainMode Building Running Running\": no game code request in PlainMode asks for Running from Building");
+			Observe("a request only a dynamic one covers", "PlainMode Running Running Running\n", Same);
+			Observe("malformed rows",
+				"OtherMode Building Running Running\nPlainMode Building Flying Running\nPlainMode Building\nPlainMode Building Running Running Running\n"
+				+ "tool PlainMode Building\ntool OtherMode Building Running Running\ntool PlainMode Done Done Nowhere\ntool PlainMode Building Running Running Running\n", Same,
+				":1: \"OtherMode Building Running Running\": OtherMode is not a game mode",
+				":2: \"PlainMode Building Flying Running\": Flying is not a LevelManager.GameState member",
+				":3: \"PlainMode Building\": expected a mode",
+				":4: \"PlainMode Building Running Running Running\": expected a mode",
+				":5: \"tool PlainMode Building\": expected a mode",
+				":6: \"tool OtherMode Building Running Running\": OtherMode is not a game mode",
+				":7: \"tool PlainMode Done Done Nowhere\": Nowhere is not a LevelManager.GameState member",
+				":8: \"tool PlainMode Building Running Running Running\": expected a mode");
+			Observe("empty lists", "# Nothing yet.\n", Same);
+			File.Delete(Path.Combine(root, GameStateTable.ObservedPaths[1]));
+			problems.Clear();
+			GameStateTable.CheckObserved(root, table, problems);
+			if (problems.Count != 1 || !problems[0].StartsWith(GameStateTable.ObservedPaths[1] + ": missing", StringComparison.Ordinal))
+			{
+				failures.Add($"game states: a missing sequence list must fail, got [{string.Join(", ", problems)}]");
+			}
+			File.WriteAllText(Path.Combine(root, GameStateTable.ObservedPaths[1]), "# Nothing yet.\n");
+			problems.Clear();
 
 			if (!GameStateTable.Write(root, problems))
 			{

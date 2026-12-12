@@ -30,15 +30,15 @@ internal static class GameStateTable
 	internal const string DocPath = "docs/architecture/game-states.md";
 	internal const string Regenerate = "python3 -I tools/check.py --write-game-states-doc";
 
-	// Editor test drivers, the replay harness and the desktop screenshot tool:
-	// their requests are listed apart, because play never runs them.
-	private static readonly string[] s_tooling =
-	[
-		"Assets/Scripts/Game/TestSupport/",
-		"Assets/Scripts/Game/Replay/",
-		"Assets/Scripts/Game/Core/PhysicsReplay.cs",
-		"Assets/Scripts/Desktop/ScreenshotCapture.cs",
-	];
+	// The files whose requests are tooling (the Editor test drivers, the
+	// replay harness, the desktop screenshot tool) are listed apart, because
+	// play never runs them. The list is the PlayMode recorder's
+	// s_toolingFiles, read from its source: the recorder marks the requests
+	// whose caller is in those files "tool", so it and check 28 cannot
+	// disagree about which request is play.
+	internal const string RecorderPath = "Assets/Scripts/Game/TestSupport/GameStateRecorder.cs";
+	private const string RecorderClass = "GameStateRecorder";
+	private const string ToolingField = "s_toolingFiles";
 
 	// Unity calls these by name; a method of a MonoBehaviour named so may run
 	// in any state whatever calls it from code.
@@ -78,14 +78,28 @@ internal static class GameStateTable
 	internal sealed record Table(IReadOnlyList<State> States, IReadOnlyList<Request> Requests, IReadOnlyList<Mode> Modes,
 		IReadOnlyList<Receiver> Receivers, IReadOnlyList<Reader> Readers);
 
-	/// <summary>Fails when the page is not what the code generates.</summary>
+	// The transitions the PlayMode tests saw (GameStateTransitionLog in
+	// Assets/Tests/PlayModeSmoke), and the smoke test's sequence of requests.
+	internal static readonly string[] ObservedPaths =
+	[
+		"Assets/Tests/Samples/Expected/GameStateTransitions.txt",
+		"Assets/Tests/Samples/Expected/GameStateSequence.txt",
+	];
+
+	// GameStateRecorder's mark on a request from tooling.
+	private const string ToolPrefix = "tool ";
+
+	/// <summary>Fails when the page is not what the code generates, or when
+	/// the PlayMode tests saw a transition outside the page's upper bound.</summary>
 	public static void Check(string root, List<string> problems)
 	{
-		var text = Generate(root, problems);
-		if (text == null)
+		var table = Read(root, problems);
+		if (table == null)
 		{
 			return;
 		}
+		CheckObserved(root, table, problems);
+		var text = Render(table);
 		var path = Path.Combine(root, DocPath);
 		if (!File.Exists(path))
 		{
@@ -94,6 +108,138 @@ internal static class GameStateTable
 		else if (File.ReadAllText(path) is var committed && committed != text)
 		{
 			problems.Add($"{DocPath}: stale ({Changes(committed, text)}); regenerate it with {Regenerate}");
+		}
+	}
+
+	/// <summary>
+	/// GameStateRecorder.s_toolingFiles, read from the recorder's source with
+	/// UNITY_EDITOR defined (the recorder is Editor-only): paths from the
+	/// project folder, a folder ending with '/'. Null, with a problem, when
+	/// the field is missing or is not a list of string literals.
+	/// </summary>
+	internal static IReadOnlyList<string>? ToolingFiles(string root, List<string> problems)
+	{
+		var path = Path.Combine(root, RecorderPath);
+		var where = $"{RecorderPath}: {RecorderClass}.{ToolingField}";
+		if (!File.Exists(path))
+		{
+			problems.Add($"{RecorderPath}: missing; {DocPath} reads the files whose requests are tooling from its {ToolingField}");
+			return null;
+		}
+		var options = new CSharpParseOptions(LanguageVersion.Latest).WithPreprocessorSymbols("UNITY_EDITOR");
+		var tree = Sources.Parse(Sources.Read(path), options, path);
+		var fields = tree.GetRoot().DescendantNodes().OfType<VariableDeclaratorSyntax>()
+			.Where(variable => variable.Identifier.ValueText == ToolingField
+				&& variable.Parent?.Parent is FieldDeclarationSyntax { Parent: ClassDeclarationSyntax { Identifier.ValueText: RecorderClass } })
+			.ToList();
+		if (fields.Count != 1)
+		{
+			problems.Add($"{where}: expected one such field, found {fields.Count}");
+			return null;
+		}
+		IEnumerable<CSharpSyntaxNode>? elements = fields[0].Initializer?.Value switch
+		{
+			InitializerExpressionSyntax list => list.Expressions,
+			ArrayCreationExpressionSyntax { Initializer: { } list } => list.Expressions,
+			ImplicitArrayCreationExpressionSyntax creation => creation.Initializer.Expressions,
+			CollectionExpressionSyntax collection => collection.Elements.Select(element => element is ExpressionElementSyntax item ? (CSharpSyntaxNode)item.Expression : element),
+			_ => null,
+		};
+		var files = new List<string>();
+		foreach (var element in elements ?? [])
+		{
+			if (element is not LiteralExpressionSyntax literal || !literal.IsKind(SyntaxKind.StringLiteralExpression)
+				|| literal.Token.ValueText is not { } file || !file.StartsWith("Assets/", StringComparison.Ordinal) || file.Contains('\\'))
+			{
+				problems.Add($"{where}: \"{element}\" is not a string literal path from the project folder (Assets/...)");
+				return null;
+			}
+			files.Add(file);
+		}
+		if (files.Count == 0)
+		{
+			problems.Add($"{where}: expected an initializer listing at least one file or folder");
+			return null;
+		}
+		return files;
+	}
+
+	/// <summary>Whether a file (a path from the project folder) is one of the
+	/// tooling files: the rule GameStateRecorder.IsTooling applies to its
+	/// callers' files.</summary>
+	internal static bool IsTooling(IReadOnlyList<string> tooling, string file)
+	{
+		return tooling.Any(entry => entry.EndsWith('/') ? file.StartsWith(entry, StringComparison.Ordinal) : file == entry);
+	}
+
+	/// <summary>
+	/// Every row the PlayMode tests recorded (mode, source, requested,
+	/// stored) must be one the static table allows: a game code request that
+	/// can run in that mode from the source state and ask for the requested
+	/// state (or one whose state is not a constant), and a mode that stores
+	/// that state for that request. A row outside it means the generator
+	/// missed a path. A row from tooling must be well formed too, but is not
+	/// in the table, so its transition is not checked.
+	/// </summary>
+	internal static void CheckObserved(string root, Table table, List<string> problems)
+	{
+		var states = table.States.ToDictionary(state => state.Name, state => state.Value, StringComparer.Ordinal);
+		var modes = table.Modes.ToDictionary(mode => mode.Name, StringComparer.Ordinal);
+		foreach (var relative in ObservedPaths)
+		{
+			var path = Path.Combine(root, relative);
+			if (!File.Exists(path))
+			{
+				problems.Add($"{relative}: missing; it lists the game state transitions the PlayMode tests saw (empty until they first run)");
+				continue;
+			}
+			var lines = File.ReadAllLines(path);
+			for (var i = 0; i < lines.Length; i++)
+			{
+				var line = lines[i];
+				if (line.Length == 0 || line.StartsWith('#'))
+				{
+					continue;
+				}
+				var tool = line.StartsWith(ToolPrefix, StringComparison.Ordinal);
+				var where = $"{relative}:{i + 1}: \"{line}\"";
+				var fields = (tool ? line[ToolPrefix.Length..] : line).Split(' ');
+				if (fields.Length != 4)
+				{
+					problems.Add($"{where}: expected a mode, a source state, a requested state and a stored state");
+					continue;
+				}
+				if (!modes.TryGetValue(fields[0], out var mode))
+				{
+					problems.Add($"{where}: {fields[0]} is not a game mode (known: {string.Join(", ", modes.Keys)})");
+					continue;
+				}
+				var unknown = fields.Skip(1).Where(name => !states.ContainsKey(name)).ToList();
+				if (unknown.Count > 0)
+				{
+					problems.Add($"{where}: {string.Join(", ", unknown)} is not a LevelManager.GameState member");
+					continue;
+				}
+				if (tool)
+				{
+					continue;
+				}
+				int source = states[fields[1]], requested = states[fields[2]], stored = states[fields[3]];
+				var asks = table.Requests.Any(request => !request.Tooling
+					&& (request.Mode == null || request.Mode == mode.Name)
+					&& (request.From & Bit(source)) != 0
+					&& (request.Dynamic != null || (request.Requested[source] & Bit(requested)) != 0));
+				if (!asks)
+				{
+					problems.Add($"{where}: no game code request in {mode.Name} asks for {fields[2]} from {fields[1]} in {DocPath}; "
+						+ "the generator (tools/namecheck/GameStateTable.cs) missed a path");
+				}
+				else if ((mode.Stored[requested][source] & Bit(stored)) == 0)
+				{
+					problems.Add($"{where}: {mode.Name} does not store {fields[3]} when {fields[2]} is requested from {fields[1]} in {DocPath}; "
+						+ "the generator (tools/namecheck/GameStateTable.cs) missed a path");
+				}
+			}
 		}
 	}
 
@@ -147,6 +293,11 @@ internal static class GameStateTable
 
 	internal static Table? Read(string root, List<string> problems)
 	{
+		var tooling = ToolingFiles(root, problems);
+		if (tooling == null)
+		{
+			return null;
+		}
 		var scripts = Path.Combine(root, "Assets", "Scripts");
 		var options = new CSharpParseOptions(LanguageVersion.Latest);
 		var texts = Directory.Exists(scripts)
@@ -163,7 +314,7 @@ internal static class GameStateTable
 			trees.Append(CSharpSyntaxTree.ParseText(StyleUnityApi.Source, options, "<StyleUnityApi>")),
 			new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
 			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
-		var analysis = Analysis.Create(root, compilation, trees, problems);
+		var analysis = Analysis.Create(root, compilation, trees, tooling, problems);
 		if (analysis == null)
 		{
 			return null;
@@ -204,6 +355,7 @@ internal static class GameStateTable
 		public required string Root;
 		public required CSharpCompilation Compilation;
 		public required IReadOnlyList<SyntaxTree> Trees;
+		public required IReadOnlyList<string> Tooling;
 		public required List<string> Problems;
 		public required INamedTypeSymbol StateEnum;
 		public required INamedTypeSymbol LevelManager;
@@ -223,7 +375,8 @@ internal static class GameStateTable
 		private readonly Dictionary<IMethodSymbol, (List<IMethodSymbol> Callees, List<(string Effect, string Where)> Effects)> m_bodies = new(SymbolEqualityComparer.Default);
 		private Dictionary<string, List<(SyntaxTree Tree, SimpleNameSyntax Name)>>? m_names;
 
-		public static Analysis? Create(string root, CSharpCompilation compilation, IReadOnlyList<SyntaxTree> trees, List<string> problems)
+		public static Analysis? Create(string root, CSharpCompilation compilation, IReadOnlyList<SyntaxTree> trees, IReadOnlyList<string> tooling,
+			List<string> problems)
 		{
 			var managers = compilation.GetSymbolsWithName("LevelManager", SymbolFilter.Type).OfType<INamedTypeSymbol>()
 				.Where(type => type.GetTypeMembers("GameState").Any(nested => nested.TypeKind == TypeKind.Enum)).ToList();
@@ -260,6 +413,7 @@ internal static class GameStateTable
 				Root = root,
 				Compilation = compilation,
 				Trees = trees,
+				Tooling = tooling,
 				Problems = problems,
 				StateEnum = stateEnum,
 				LevelManager = manager,
@@ -458,7 +612,7 @@ internal static class GameStateTable
 					var mode = ModeOf(model.GetEnclosingSymbol(call.SpanStart)?.ContainingType);
 					var line = call.GetLocation().GetLineSpan().StartLinePosition;
 					found.Add(($"{file}:{line.Line}:{line.Character}", new Request(file, owner, Text(argument), site.Guards, site.Basis, site.From,
-						requested, dynamic, mode, s_tooling.Any(prefix => file.StartsWith(prefix, StringComparison.Ordinal)))));
+						requested, dynamic, mode, IsTooling(Tooling, file))));
 				}
 			}
 			return found;
