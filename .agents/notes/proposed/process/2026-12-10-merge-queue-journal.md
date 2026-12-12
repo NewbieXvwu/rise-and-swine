@@ -124,6 +124,12 @@ Status: proposed
 - 锁内 `fetch origin/main` 失败不再是"exit 1 且没有状态"：单个 PR 在它的 head 上发失败状态并写明原因，批次 exit 2 并打印 `BATCH FAILED, run alone`（和钉住 base 之前一样）。
 - 测试的 main-moves 钩子按 argv 认 fetch 的目标（`-q` 和 `--quiet` 两种拼写都算），并断言它真的移动了 main；另加一个 PR 模式用例，确认 main 在检查中途移动时 `TESTED` 的 `base` 仍是先读到的那个提交。
 
+### 2026-12-12 #597 审查的跟进
+
+- 跳过路径不再按每个成员自己的 diff 选阶段：先把真正会进入测试 tree 的成员在内存里合并，再用这棵树相对钉住的 base 的 diff（`git diff --name-only --no-renames`）交给 `affected.py` 选阶段。main 把 `docs/x.cs` 改名进 `Assets/` 后，另一个成员对旧路径的修改会在合并树里落到 `Assets/x.cs`；只看成员 diff 会得到 `phases=none` 并跳过 Unity。任何一个文件 Unity 读、或 diff 读不出来，都退回完整检查。
+- 失去 Editor 锁后不再把发不出去的状态当成成功：`status` 直接失败退出，写 `TESTED` 前再查一次锁，所以不会留下没有真实状态的通过行。
+- 冲突成员的状态被 GitHub 拒绝时立即失败：不再给其余成员发成功、也不写只含其余成员的 `TESTED` 行。
+
 ### 草稿与测试
 
 `~/rs-logs/queue-hardening/v2/`（没有安装）：
