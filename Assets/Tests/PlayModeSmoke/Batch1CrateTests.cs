@@ -6,52 +6,55 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-/// <summary>Opens and closes loot crates in the real scenes.</summary>
-// End-to-end loot crate runs with the batch 1 baked rigs (reward elements and
-// close button), driven by Batch1CrateTestSupport in the real scenes: the menu
-// popup closed with its button and with Esc, and an in-level crate opened with
-// time stopped. The test assembly cannot reference Assembly-CSharp, so the
-// driver is started and polled through reflection.
-[PrebuildSetup(typeof(RiseAndSwine.PlayModeSmokeTests.PlayModeSmokeAutomationSetup))]
-[PostBuildCleanup(typeof(RiseAndSwine.PlayModeSmokeTests.PlayModeSmokeAutomationSetup))]
-public sealed class Batch1CrateTests
+namespace RiseAndSwine.Tests.PlayModeSmoke
 {
-	private static readonly Type Support = Type.GetType("RiseAndSwine.TestSupport.Batch1CrateTestSupport, Assembly-CSharp", true);
-
-	[UnityTest]
-	[Timeout(180_000)]
-	public IEnumerator PopupCrateClosesWithItsButton() => Run("close");
-
-	[UnityTest]
-	[Timeout(180_000)]
-	public IEnumerator PopupCrateClosesWithEscape() => Run("escape");
-
-	[UnityTest]
-	[Timeout(180_000)]
-	public IEnumerator InLevelCrateOpensWithTimeStopped() => Run("level");
-
-	private static IEnumerator Run(string mode)
+	/// <summary>Opens and closes loot crates in the real scenes.</summary>
+	// End-to-end loot crate runs with the batch 1 baked rigs (reward elements and
+	// close button), driven by Batch1CrateTestSupport in the real scenes: the menu
+	// popup closed with its button and with Esc, and an in-level crate opened with
+	// time stopped. The test assembly cannot reference Assembly-CSharp, so the
+	// driver is started and polled through reflection.
+	[PrebuildSetup(typeof(RiseAndSwine.PlayModeSmokeTests.PlayModeSmokeAutomationSetup))]
+	[PostBuildCleanup(typeof(RiseAndSwine.PlayModeSmokeTests.PlayModeSmokeAutomationSetup))]
+	public sealed class Batch1CrateTests
 	{
-		string profile = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Library", "Batch1Crate", Guid.NewGuid().ToString("N")));
-		Directory.CreateDirectory(profile);
-		Support.GetMethod("Begin", BindingFlags.Public | BindingFlags.Static).Invoke(null, new object[] { profile, mode });
-		try
+		private static readonly Type Support = Type.GetType("RiseAndSwine.TestSupport.Batch1CrateTestSupport, Assembly-CSharp", true);
+
+		[UnityTest]
+		[Timeout(180_000)]
+		public IEnumerator PopupCrateClosesWithItsButton() => Run("close");
+
+		[UnityTest]
+		[Timeout(180_000)]
+		public IEnumerator PopupCrateClosesWithEscape() => Run("escape");
+
+		[UnityTest]
+		[Timeout(180_000)]
+		public IEnumerator InLevelCrateOpensWithTimeStopped() => Run("level");
+
+		private static IEnumerator Run(string mode)
 		{
-			while (!(bool)Support.GetProperty("Finished").GetValue(null))
+			string profile = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Library", "Batch1Crate", Guid.NewGuid().ToString("N")));
+			Directory.CreateDirectory(profile);
+			Support.GetMethod("Begin", BindingFlags.Public | BindingFlags.Static).Invoke(null, new object[] { profile, mode });
+			try
 			{
-				yield return null;
+				while (!(bool)Support.GetProperty("Finished").GetValue(null))
+				{
+					yield return null;
+				}
+				string failure = (string)Support.GetProperty("Failure").GetValue(null);
+				string report = (string)Support.GetProperty("Report").GetValue(null);
+				Debug.Log("Batch 1 crate (" + mode + "):\n" + report);
+				Assert.That(failure, Is.Null.Or.Empty, failure + "\n" + report);
 			}
-			string failure = (string)Support.GetProperty("Failure").GetValue(null);
-			string report = (string)Support.GetProperty("Report").GetValue(null);
-			Debug.Log("Batch 1 crate (" + mode + "):\n" + report);
-			Assert.That(failure, Is.Null.Or.Empty, failure + "\n" + report);
-		}
-		finally
-		{
-			Support.GetMethod("End", BindingFlags.Public | BindingFlags.Static).Invoke(null, null);
-			if (Directory.Exists(profile))
+			finally
 			{
-				Directory.Delete(profile, true);
+				Support.GetMethod("End", BindingFlags.Public | BindingFlags.Static).Invoke(null, null);
+				if (Directory.Exists(profile))
+				{
+					Directory.Delete(profile, true);
+				}
 			}
 		}
 	}

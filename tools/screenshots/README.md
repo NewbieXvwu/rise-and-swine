@@ -179,7 +179,7 @@ Two ways to take a frame:
 python3 -I tools/screenshots/capture.py --editor --project-path . --out ~/rs-screenshots/urp-a
 
 # Player:
-unity command script eval 'return CaptureBuild.BuildTo(System.IO.Path.GetFullPath("Builds/capture"));' --project-path "$PWD" --timeout 3600
+unity command script eval 'return RiseAndSwine.EditorTools.CaptureBuild.BuildTo(System.IO.Path.GetFullPath("Builds/capture"));' --project-path "$PWD" --timeout 3600
 python3 -I tools/screenshots/capture.py --app "Builds/capture/Rise and Swine Capture.app" --out ~/rs-screenshots/player
 
 # Options: --sizes 1920x1080 --filter '^level/Episode1' --extra "-rs-capture-msaa 0 -rs-capture-rcas 0"

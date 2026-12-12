@@ -1,2 +1,1 @@
 field-name|4
-global-type|2

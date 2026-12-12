@@ -85,7 +85,7 @@ case "${1:-}" in
     build)
         patch_llabs_header "$unity_app/Contents/Resources/Scripting/il2cpp/libil2cpp/codegen/il2cpp-codegen-oldintrinsics.h"
         case "${2:-mac}" in
-            mac) target=StandaloneOSX method=MacReleaseBuild.Build ;;
+            mac) target=StandaloneOSX method=RiseAndSwine.EditorTools.MacReleaseBuild.Build ;;
             replay)
                 # One Editor process per backend, its log in the evidence
                 # directory under a stall watchdog, and the IL2CPP

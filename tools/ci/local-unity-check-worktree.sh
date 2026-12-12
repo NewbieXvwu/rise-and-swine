@@ -379,18 +379,28 @@ head_passed() {
     printf '%s\n' "$passed_text"
 }
 
-# The tree of merging the commits $2... into $1 as a batch, one merge commit
-# per member in the given order (the merge local-unity-check.sh makes in its
-# worktree, made in memory); prints it. Returns 1 when a member does not
-# merge cleanly, in which case the check must run to report the conflict.
-batch_merge_tree() {
+# The commit of merging the commits $2... into $1 as a batch, one merge
+# commit per member in the given order (the merge local-unity-check.sh makes
+# in its worktree, made in memory); prints its id. A throwaway identity like
+# merge_head's, so a checkout without one in its config can still answer the
+# shortcuts. Returns 1 when a member does not merge cleanly, in which case
+# the check must run to report the conflict.
+batch_merge_commit() {
     local commit="$1" sha tree
     shift
     for sha in "$@"; do
         tree="$(git -C "$project" merge-tree --write-tree --no-messages "$commit" "$sha" 2>/dev/null)" || return 1
-        commit="$(git -C "$project" commit-tree "$tree" -p "$commit" -p "$sha" \
-            -m "local-unity-check batch merge")" || return 1
+        commit="$(git -C "$project" -c user.name="local-unity-check" \
+            -c user.email="local-unity-check@localhost" -c commit.gpgsign=false \
+            commit-tree "$tree" -p "$commit" -p "$sha" -m "local-unity-check batch merge")" || return 1
     done
+    printf '%s\n' "$commit"
+}
+
+# The tree of that batch merge, as above, or 1 when it does not merge.
+batch_merge_tree() {
+    local commit
+    commit="$(batch_merge_commit "$@")" || return 1
     git -C "$project" rev-parse "$commit^{tree}"
 }
 
