@@ -22,6 +22,7 @@ requests (pull_request()) for the --shortcut-only tests, which run while
 another process holds the lock.
 """
 
+import fcntl
 import json
 import os
 import random
@@ -59,6 +60,8 @@ case "$1 $2" in
             esac
             shift 2
         done
+        # A status GitHub would refuse (FAKE_STATUS_FAIL names its state).
+        [[ "${FAKE_STATUS_FAIL:-}" != "$state" ]] || exit 1
         printf '%s %s %s\n' "$sha" "$state" "$description" >>"$FAKE_DIR/statuses.txt" ;;
     *) echo "gh stand-in: $*" >&2; exit 2 ;;
 esac
@@ -280,10 +283,33 @@ esac
 
 # git, slow to fetch with FAKE_SLOW_FETCH, failing to with FAKE_FAIL_FETCH.
 FAKE_GIT = r"""#!/usr/bin/env bash
-# origin/main moving between a check's two fetches (FAKE_MAIN_MOVES_TO, in
-# the origin FAKE_ORIGIN).
-if [[ -n "$FAKE_MAIN_MOVES_TO" && " $* " == *" fetch --quiet origin main "* ]]; then
+# The check's lock owner changes while it builds the docs batch's tree
+# (FAKE_LOSE_LOCK): the test holds the lock itself, gives it up when
+# commit-tree starts, takes it with another process, and lets the command
+# go. What the check does with the lost lock is the test's subject (P2 of
+# #597's review).
+if [[ -n "$FAKE_LOSE_LOCK" && " $* " == *" commit-tree "* && ! -f "$FAKE_DIR/commit-tree" ]]; then
+    : >"$FAKE_DIR/commit-tree"
+    while [[ ! -f "$FAKE_DIR/lock-changed" ]]; do sleep 0.05; done
+fi
+# origin/main moving while a check runs (FAKE_MAIN_MOVES_TO, in the origin
+# FAKE_ORIGIN), after the fetch whose refspec FAKE_MAIN_MOVES_ON names
+# (default main) has run: the check has already read the main it had. The
+# trigger is found in the arguments, so -q and --quiet both count.
+move=0
+fetch=0
+for arg in "$@"; do
+    if [[ "$arg" == fetch ]]; then
+        fetch=1
+    elif [[ "$fetch" == 1 && "$arg" == "${FAKE_MAIN_MOVES_ON:-main}" ]]; then
+        move=1
+    fi
+done
+if [[ -n "$FAKE_MAIN_MOVES_TO" && "$move" == 1 ]]; then
+    "$FAKE_REAL_GIT" "$@" || exit $?
     "$FAKE_REAL_GIT" -C "$FAKE_ORIGIN" update-ref refs/heads/main "$FAKE_MAIN_MOVES_TO"
+    : >"$FAKE_DIR/main-moved"
+    exit 0
 fi
 # The second worktree reporting another tree than it checked out.
 if [[ -n "$FAKE_TREE2" && "$*" == "-C $FAKE_INT2 rev-parse HEAD^{tree}" ]]; then echo "$FAKE_TREE2"; exit 0; fi
@@ -737,6 +763,44 @@ class EditorExitTests(unittest.TestCase):
         self.env[f"FAKE_HEAD_{number}"] = head
         return head
 
+    def commit_pr(self, number, branch, files, start):
+        """Pull request `number` on origin, on `branch` from `start`, writing
+        `files` ({path: text}); returns its head."""
+        self.git(self.source, "checkout", "-q", "-b", branch, start)
+        for name, text in files.items():
+            self.write(self.source, name, text)
+        self.git(self.source, "add", "-A")
+        self.git(self.source, "commit", "-q", "-m", branch)
+        head = self.git(self.source, "rev-parse", "HEAD")
+        self.git(self.origin, "fetch", "-q", self.source, f"{branch}:refs/pull/{number}/head")
+        self.env[f"FAKE_HEAD_{number}"] = head
+        return head
+
+    def docs_rename_batch(self):
+        """The P0 fixture of the #597 review: main moves docs/x.cs into
+        Assets/ and adds docs/a. PR 8, on that main, changes docs/a. PR 9,
+        cut before the move, adds the same docs/a and edits docs/x.cs: alone
+        it conflicts with main on docs/a, so its own diff is docs-only, but
+        merged after #8 the add/add conflict is gone and its edit follows the
+        rename into Assets/x.cs. PR 10, on the new main, changes docs/a once
+        more and conflicts with #8, to be reported and left out."""
+        self.git(self.source, "checkout", "-q", "-b", "withdoc", self.base)
+        self.write(self.source, "docs/x.cs", "class X { }\n")
+        self.git(self.source, "add", "-A")
+        self.git(self.source, "commit", "-q", "-m", "the doc")
+        old = self.git(self.source, "rev-parse", "HEAD")
+        self.git(self.source, "checkout", "-q", "-b", "moved", old)
+        self.git(self.source, "mv", "docs/x.cs", "Assets/x.cs")
+        self.write(self.source, "docs/a", "main\n")
+        self.git(self.source, "add", "-A")
+        self.git(self.source, "commit", "-q", "-m", "move the doc into Assets/")
+        main = self.git(self.source, "rev-parse", "HEAD")
+        self.git(self.origin, "fetch", "-q", self.source, f"+{main}:refs/heads/main")
+        eight = self.commit_pr(8, "pr8", {"docs/a": "resolved\n"}, main)
+        nine = self.commit_pr(9, "pr9", {"docs/a": "resolved\n", "docs/x.cs": "class X { }\n// edited\n"}, old)
+        ten = self.commit_pr(10, "pr10", {"docs/a": "third\n"}, main)
+        return eight, nine, ten
+
     def hold_lock(self):
         """Another check holding the integration Editor's lock."""
         holder = subprocess.Popen([sys.executable, "-I", os.path.join(DIRECTORY, "editor_lock.py"), "--",
@@ -789,6 +853,12 @@ class EditorExitTests(unittest.TestCase):
         self.assertEqual(self.git(self.project, "rev-parse", "HEAD"), self.base)
         self.assertEqual(self.git(self.project, "status", "--porcelain"), "")
 
+    def assert_no_tests_ran(self):
+        """The worktree was not written and no test request was made."""
+        self.assertEqual(self.git(self.project, "rev-parse", "HEAD"), self.base)
+        self.assertEqual(self.git(self.project, "status", "--porcelain"), "")
+        self.assertFalse([r for r in self.requests() if r.startswith("command test run")])
+
     def test_shortcut_only_posts_a_pr_that_changes_no_file_unity_reads_without_the_lock(self):
         docs = self.pull_request(8, {"docs/a.md": "a\n"})
         self.hold_lock()
@@ -822,6 +892,23 @@ class EditorExitTests(unittest.TestCase):
         code, lines = self.shortcut("8", "11")
         self.assertEqual(code, 0, "\n".join(lines))
         self.assertEqual([head for head, _, _ in self.posted()], [docs, docs_too])
+
+    def test_a_docs_only_batch_reports_its_conflict_without_running_unity(self):
+        # P2 of the #595 review: two PRs that change no file Unity reads and
+        # edit the same doc conflict with each other. The batch names the
+        # member that cannot enter its tree "run alone" and still skips
+        # Unity: before #595 it skipped both without checking.
+        first = self.pull_request(8, {"docs/a.md": "first\n"})
+        self.pull_request(11, {"docs/a.md": "second\n"})
+        result = os.path.join(self.root, "tested-docs-conflict.txt")
+        code, lines = self.check_args("8", "11", LOCAL_UNITY_CHECK_RESULT=result)
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertIn("#11 conflicts with the batch in docs/a.md, run alone", lines)
+        self.assertEqual(self.posted(), [(first, "success", "Skipped: the PR changes no file Unity reads")])
+        line = self.read_tested_line(result)
+        self.assertEqual(line["tree"], self.merge_tree(self.base, first))
+        self.assertEqual(line["members"], f"8:{first}")
+        self.assert_no_tests_ran()
 
     def test_shortcut_only_answers_from_a_tree_that_passed(self):
         # A passing check of PR 7 records its merge with main; the same
@@ -907,6 +994,24 @@ class EditorExitTests(unittest.TestCase):
         code, lines = self.check(LOCAL_UNITY_CHECK_RESULT=result, FAKE_COMPILE_ERROR="1")
         self.assertEqual(code, 1, "\n".join(lines))
         self.assertFalse(os.path.exists(result), "a failure wrote a TESTED line")
+
+    def test_a_failed_success_post_leaves_no_tested_line(self):
+        # P3 of the #595 review: the queue takes the TESTED line only with a
+        # passing exit code, so the line follows the statuses. A gh failure
+        # leaves neither a pass line nor a success status.
+        result = os.path.join(self.root, "tested-status-failed.txt")
+        code, lines = self.check(LOCAL_UNITY_CHECK_RESULT=result, FAKE_STATUS_FAIL="success")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertFalse(os.path.exists(result), "a failed success post wrote a TESTED line")
+        self.assertEqual([state for state, _ in self.statuses()], ["pending"])
+
+    def test_a_failed_status_post_on_a_skipped_pr_leaves_no_tested_line(self):
+        self.pull_request(8, {"docs/a.md": "a\n"})
+        result = os.path.join(self.root, "tested-skip-status-failed.txt")
+        code, lines = self.shortcut("8", LOCAL_UNITY_CHECK_RESULT=result, FAKE_STATUS_FAIL="success")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertFalse(os.path.exists(result), "a failed success post wrote a TESTED line")
+        self.assertEqual(self.posted(), [])
 
     def test_the_second_worktrees_half_writes_no_tested_line(self):
         # The half inherits LOCAL_UNITY_CHECK_RESULT from this run; only the
@@ -1069,6 +1174,144 @@ class EditorExitTests(unittest.TestCase):
                 code, lines = self.shortcut(*order)
                 self.assertEqual((code, lines[-1]), (10, "needs Unity: " + " ".join(order)), lines)
                 self.assertEqual(len(self.posted()), posted, "nothing skipped in the batch")
+
+    def test_a_docs_only_batch_whose_merge_changes_assets_needs_unity(self):
+        # P0 of the #597 review, without the member that conflicts with the
+        # batch: every member's own diff is docs-only, but the merge of #8 and
+        # #9 follows main's rename and changes Assets/x.cs. The shortcut must
+        # classify the tree it would accept, not the members' diffs.
+        eight, nine, _ = self.docs_rename_batch()
+        result = os.path.join(self.root, "tested-rename-batch.txt")
+        code, lines = self.shortcut("8", "9")
+        self.assertEqual((code, lines[-1]), (10, "needs Unity: 8 9"), lines)
+        self.assertEqual(self.posted(), [])
+        self.assert_untouched()
+        code, lines = self.check_args("8", "9", LOCAL_UNITY_CHECK_RESULT=result, FAKE_REPLAY="1")
+        self.assertEqual(code, 0, "\n".join(lines))
+        line = self.read_tested_line(result)
+        tree = self.batch_tree(self.base, eight, nine)
+        self.assertEqual(line["tree"], tree)
+        self.assertEqual(line["phases"], "editmode,playmode,strict-replay,smoke")
+        self.assertEqual(line["members"], f"8:{eight},9:{nine}")
+        # What the shortcut missed in the members' own diffs: the tree has
+        # main's Assets/x.cs, with #9's edit carried into it.
+        changed = self.git(self.project, "diff", "--name-only", "--no-renames", self.base, tree).splitlines()
+        self.assertIn("Assets/x.cs", changed)
+        self.assertIn("docs/a", changed)
+        self.assertEqual([(head, state) for head, state, _ in self.posted()], [(eight, "success"), (nine, "success")])
+        self.assertFalse([description for _, _, description in self.posted() if description.startswith("Skipped")])
+
+    def test_a_docs_only_batch_reports_the_member_that_conflicts_with_it_and_runs_unity(self):
+        # The same P0 with #10, on the new main, changing docs/a once more: it
+        # conflicts with #8 in the batch but merges with main alone, so it is
+        # reported "run alone" and the accepted tree of #8 and #9 still runs
+        # Unity because of Assets/x.cs.
+        eight, nine, ten = self.docs_rename_batch()
+        result = os.path.join(self.root, "tested-rename-batch-10.txt")
+        code, lines = self.check_args("8", "9", "10", LOCAL_UNITY_CHECK_RESULT=result, FAKE_REPLAY="1")
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertIn("#10 conflicts with the batch in docs/a, run alone", lines)
+        line = self.read_tested_line(result)
+        self.assertEqual(line["tree"], self.batch_tree(self.base, eight, nine))
+        self.assertEqual(line["phases"], "editmode,playmode,strict-replay,smoke")
+        self.assertEqual(line["members"], f"8:{eight},9:{nine}")
+        self.assertEqual([(head, state) for head, state, _ in self.posted()], [(eight, "success"), (nine, "success")])
+        self.assertFalse([head for head, _, _ in self.posted() if head == ten])
+
+    def test_a_docs_only_batch_where_every_member_conflicts_with_main_skips_unity(self):
+        # Every member is reported as a conflict with main and none enters
+        # the tree: the accepted tree is the base itself (an empty diff), and
+        # the shortcut still reports the batch empty without an Editor. An
+        # empty diff must not be mistaken for a diff that cannot be read.
+        self.git(self.source, "checkout", "-q", "-b", "docsmain", self.base)
+        self.write(self.source, "docs/a", "base\n")
+        self.git(self.source, "add", "-A")
+        self.git(self.source, "commit", "-q", "-m", "docs/a")
+        doc = self.git(self.source, "rev-parse", "HEAD")
+        self.git(self.source, "checkout", "-q", "-b", "docsmain2", doc)
+        self.write(self.source, "docs/a", "main\n")
+        self.git(self.source, "add", "-A")
+        self.git(self.source, "commit", "-q", "-m", "main changed docs/a")
+        main = self.git(self.source, "rev-parse", "HEAD")
+        self.git(self.origin, "fetch", "-q", self.source, f"+{main}:refs/heads/main")
+        self.commit_pr(8, "pr8", {"docs/a": "eight\n"}, self.base)
+        self.commit_pr(11, "pr11", {"docs/a": "eleven\n"}, self.base)
+        result = os.path.join(self.root, "tested-all-conflict.txt")
+        code, lines = self.check_args("8", "11", LOCAL_UNITY_CHECK_RESULT=result)
+        self.assertEqual(code, 3, "\n".join(lines))
+        self.assertEqual(lines[-1], "BATCH EMPTY, run alone:")
+        self.assertEqual([state for _, state, _ in self.posted()], ["failure", "failure"])
+        self.assertFalse(os.path.exists(result), "a batch that merged nothing wrote a TESTED line")
+        # The shortcut did not check out the base or touch the Editor: the
+        # worktree is as the setUp left it and no recompile or test ran.
+        self.assertEqual(self.git(self.project, "rev-parse", "HEAD"), self.base)
+        self.assertEqual(self.git(self.project, "status", "--porcelain"), "")
+        self.assertFalse([r for r in self.requests() if r.startswith(("recompile", "command test run"))])
+
+    def test_a_check_that_lost_its_lock_writes_no_tested_line(self):
+        # P2 of the #597 review: the check's shell outlives its lock (its
+        # wrapper died, another check took it). Nothing may be posted and no
+        # TESTED line may be written: the check used to treat the missing
+        # post as success and journal a pass for the members it kept.
+        self.pull_request(8, {"docs/a.md": "first\n"})
+        self.pull_request(11, {"docs/a.md": "second\n"})
+        lock = self.env["RS_EDITOR_LOCK_FILE"]
+        fd = os.open(lock, os.O_RDWR | os.O_CREAT, 0o644)
+        self.addCleanup(os.close, fd)
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        os.ftruncate(fd, 0)
+        os.write(fd, f"{os.getpid()}\n".encode())
+        result = os.path.join(self.root, "tested-lock-lost.txt")
+        env = dict(self.env, RS_EDITOR_LOCK_HELD=f"{lock}:{os.getpid()}", FAKE_LOSE_LOCK="1",
+                   LOCAL_UNITY_CHECK_RESULT=result)
+        check = subprocess.Popen(["bash", CHECK, "8", "11", self.project], env=env,
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        self.addCleanup(check.wait)
+        self.addCleanup(check.kill)
+        deadline = time.monotonic() + 60
+        while not os.path.exists(os.path.join(self.root, "commit-tree")):
+            self.assertLess(time.monotonic(), deadline, "the check never built the docs batch's tree")
+            self.assertIsNone(check.poll(), "the check ended before its lock was lost")
+            time.sleep(0.05)
+        # Another check takes the lock while this one is in commit-tree.
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        holder = subprocess.Popen([sys.executable, "-I", os.path.join(DIRECTORY, "editor_lock.py"), "--",
+                                   "sleep", "60"], env=self.env, start_new_session=True)
+        self.addCleanup(holder.wait)
+        self.addCleanup(lambda: os.killpg(holder.pid, signal.SIGTERM))
+        while True:
+            with open(lock, encoding="utf-8") as f:
+                held = f.read().strip()
+            self.assertLess(time.monotonic(), deadline, "nobody took the lock")
+            if held.isdigit() and int(held) != os.getpid():
+                break
+            time.sleep(0.05)
+        with open(os.path.join(self.root, "lock-changed"), "w", encoding="utf-8") as f:
+            f.write("changed\n")
+        out, _ = check.communicate(timeout=60)
+        self.assertNotEqual(check.returncode, 0, out)
+        self.assertFalse(os.path.exists(result), "a check without its lock wrote a TESTED line")
+        self.assertEqual(self.posted(), [])
+        self.assertIn("no longer holds the integration Editor's lock", out)
+
+    def test_a_conflict_status_that_cannot_be_posted_fails_without_a_tested_line(self):
+        # P3 of the #597 review: #8 conflicts with main and #9 merges cleanly.
+        # GitHub rejects #8's failure status; posting success for #9 and
+        # journaling a pass for it alone would certify a batch whose member
+        # could not be reported.
+        main = self.pull_request(15, {"Assets/A.cs": "main\n"})
+        self.git(self.origin, "fetch", "-q", self.source, f"+{main}:refs/heads/main")
+        self.pull_request(8, {"Assets/A.cs": "pr\n"})
+        self.pull_request(9, {"Assets/C.cs": "c\n"})
+        result = os.path.join(self.root, "tested-rejected-conflict.txt")
+        code, lines = self.check_args("8", "9", LOCAL_UNITY_CHECK_RESULT=result, FAKE_STATUS_FAIL="failure")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("#8 conflicts with main in Assets/A.cs; its status could not be posted", "\n".join(lines))
+        self.assertFalse(os.path.exists(result), "a rejected status post wrote a TESTED line")
+        self.assertEqual(self.posted(), [])
+        self.assertEqual(self.git(self.project, "rev-parse", "HEAD"), main)
+        self.assertFalse([r for r in self.requests() if r.startswith("command test run")],
+                         "a rejected status post still ran the tests")
 
     # The second integration worktree (LOCAL_UNITY_CHECK_PARTNER): the slow
     # physics replays run there, the rest here; statuses once, after both.
@@ -1422,16 +1665,61 @@ class EditorExitTests(unittest.TestCase):
         self.assertNotIn((int2, "C.ReplayTest"), self.ran())
 
     def test_a_main_check_posts_on_the_commit_it_tested_when_main_moves(self):
-        # GPT-6.2-sol's review of #509: main moved between the two fetches;
+        # GPT-6.2-sol's review of #509: main moved after the check read it;
         # the pass was recorded for the new tree, the status put on the old
         # commit. Now both are the commit read first.
         moved = self.pull_request(15, {"Assets/M.cs": "m\n"})
-        code, lines = self.check_args("main", FAKE_MAIN_MOVES_TO=moved, FAKE_ORIGIN=self.origin)
+        result = os.path.join(self.root, "tested-main-moved.txt")
+        code, lines = self.check_args("main", FAKE_MAIN_MOVES_TO=moved, FAKE_ORIGIN=self.origin,
+                                      LOCAL_UNITY_CHECK_RESULT=result)
         self.assertEqual(code, 0, "\n".join(lines))
+        self.assertTrue(os.path.exists(os.path.join(self.root, "main-moved")), "the hook never moved main")
+        self.assertEqual(self.git(self.origin, "rev-parse", "main"), moved)
         with open(os.path.join(self.root, "statuses.txt"), encoding="utf-8") as f:
             self.assertTrue(all(line.startswith(self.base + " ") for line in f.read().splitlines()))
+        line = self.read_tested_line(result)
+        self.assertEqual(line["base"], self.base)
+        self.assertEqual(line["tree"], self.git(self.project, "rev-parse", self.base + "^{tree}"))
         with open(os.path.join(self.project, "Logs", "local-unity-check", "passed-trees.txt"), encoding="utf-8") as f:
-            self.assertEqual(f.read().split()[0], self.git(self.project, "rev-parse", self.base + "^{tree}"))
+            self.assertEqual(f.read().split()[0], line["tree"])
+
+    def test_a_pr_check_keeps_the_main_it_read_when_main_moves(self):
+        # The commit read first is the TESTED line's base, even when main
+        # moves while the PR's head is fetched: the merge and the record stay
+        # on the base the queue read before the take.
+        moved = self.pull_request(15, {"Assets/M.cs": "m\n"})
+        head = self.env["FAKE_HEAD"]
+        result = os.path.join(self.root, "tested-pr-moved.txt")
+        code, lines = self.check(LOCAL_UNITY_CHECK_RESULT=result, FAKE_MAIN_MOVES_ON="refs/pull/7/head",
+                                 FAKE_MAIN_MOVES_TO=moved, FAKE_ORIGIN=self.origin)
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertTrue(os.path.exists(os.path.join(self.root, "main-moved")), "the hook never moved main")
+        self.assertEqual(self.git(self.origin, "rev-parse", "main"), moved)
+        line = self.read_tested_line(result)
+        self.assertEqual(line["base"], self.base)
+        self.assertEqual(line["tree"], self.merge_tree(self.base, head))
+        self.assertEqual(line["members"], f"7:{head}")
+        self.assertEqual(self.posted()[-1][:2], (head, "success"))
+        self.assert_worktree_back_on_main()
+
+    def test_a_single_pr_whose_main_fetch_fails_posts_the_reason(self):
+        # P3 of the #595 review: the pinned base made this exit 1 without a
+        # status; a lone PR fails with the fetch as its reason, as before.
+        code, lines = self.check(FAKE_FAIL_FETCH="1")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertEqual(lines[-1], "FAILED: could not fetch origin/main")
+        self.assertEqual(self.statuses(), [["failure", "could not fetch origin/main"]])
+        self.assert_no_tests_ran()
+
+    def test_a_batch_whose_main_fetch_fails_is_reported_as_a_batch_failure(self):
+        # A batch's fetch failure is no PR's test result: exit 2 with the
+        # members to run alone, as a failed batch, and no status.
+        self.pull_request(8, {"docs/a.md": "a\n"})
+        code, lines = self.check_args("7", "8", FAKE_FAIL_FETCH="1")
+        self.assertEqual(code, 2, "\n".join(lines))
+        self.assertEqual(lines[-1], "BATCH FAILED, run alone: #7 #8")
+        self.assertEqual(self.posted(), [])
+        self.assert_no_tests_ran()
 
     def test_main_itself_is_checked_with_its_status_on_its_head(self):
         code, lines = self.check_args("main")

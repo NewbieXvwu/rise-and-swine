@@ -1136,7 +1136,7 @@ internal static partial class SelfTest
 				using System.Collections;
 				using System.Collections.Generic;
 				using System.Runtime.CompilerServices;
-				namespace UnityEngine { public static class TypeManagerV2 { public static void RegisterFactory(RuntimeTypeHandle t, string key, IntPtr f, bool b) { } } }
+				namespace UnityEngine { public static class TypeManagerV2 { public static void RegisterFactory(RuntimeTypeHandle t, string key, IntPtr f, int b) { } public static void RegisterType(RuntimeTypeHandle t, string label, string key, int b) { } } }
 				namespace {{widgetNs}} { public class Widget : IEnumerable<Widget.Item> { public class Item { }
 					public IEnumerator<Item> GetEnumerator() { yield break; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); } }
 				namespace {{helperNs}} { [AttributeUsage(AttributeTargets.All)] public class Helper : Attribute { public Helper(Type t) { }
@@ -1161,9 +1161,9 @@ internal static partial class SelfTest
 				internal static unsafe class Client__SFR
 				{
 					private static object {{hashes[0]}}() => new {{widgetNs}}.Widget();
-					private static void {{hashes[1]}}() => UnityEngine.TypeManagerV2.RegisterFactory(typeof({{widgetNs}}.Widget).TypeHandle, "{{key}}", (IntPtr)(delegate*<object>)&{{hashes[0]}}, false);
+					private static void {{hashes[1]}}() => UnityEngine.TypeManagerV2.RegisterFactory(typeof({{widgetNs}}.Widget).TypeHandle, "{{key}}", (IntPtr)(delegate*<object>)&{{hashes[0]}}, 0);
 					private static object {{hashes[2]}}() => new Caller();
-					private static void {{hashes[3]}}() => UnityEngine.TypeManagerV2.RegisterFactory(typeof(Caller).TypeHandle, "Client____Caller", (IntPtr)(delegate*<object>)&{{hashes[2]}}, false);
+					private static void {{hashes[3]}}() => UnityEngine.TypeManagerV2.RegisterFactory(typeof(Caller).TypeHandle, "Client____Caller", (IntPtr)(delegate*<object>)&{{hashes[2]}}, 0);
 					private static void Register_0() { {{(hashes[1].CompareTo(hashes[3]) < 0 ? hashes[1] + "(); " + hashes[3] + "();" : hashes[3] + "(); " + hashes[1] + "();")}} }
 				}
 				""";
@@ -1181,6 +1181,128 @@ internal static partial class SelfTest
 			Check("a MonoScript table that names another nested type", Difference("table", before, After(table: "Other")), same: false);
 			Check("a factory key for another type", Difference("key", before, After(key: "Client____Game__Ui__Other")), same: false);
 			Check("a type name string for another namespace", Difference("string", before, After(typeString: "Game.Other.Widget, Client")), same: false);
+
+			// A namespace long enough to take the TypesData array past 127 bytes:
+			// its length was ldc.i4.s and is now ldc.i4, which moves the offsets
+			// after it.
+			const string longNs = "Game.Ui.Widgets.With.A.Namespace.Long.Enough.To.Grow.The.Types.Table";
+			var longMapPath = Path.Combine(directory, "long-map.json");
+			File.WriteAllText(longMapPath, $$"""
+				{ "types": [ { "assembly": "Client", "old": "Widget", "new": "{{longNs}}.Widget" },
+				             { "assembly": "Client", "old": "Old.Helper", "new": "Game.Core.Helper" } ],
+				  "files": [ { "old": "Assets/Scripts/Assembly-CSharp/Widget.cs", "new": "Assets/Scripts/Game/Ui/Widget.cs" } ] }
+				""");
+			var longMap = IlNamespaces.Load(longMapPath);
+			var longTable = new[] { "Assets/Scripts/Assembly-CSharp/Caller.cs||Caller", $"Assets/Scripts/Game/Ui/Widget.cs|{longNs}|Widget;{longNs}.Widget|Item" };
+			var longAfter = Program(longNs, "Game.Core", "/tmp/tree/Assets/Scripts/Game/Ui/Widget.cs", longTable, "Client____" + longNs.Replace(".", "__") + "__Widget",
+				longNs + ".Widget, Client", "w.GetEnumerator()", "12", new[] { "FZZZZ", "FYYYY", "FCCCC", "FDDDD" });
+			{
+				var folder = Path.Combine(directory, "long");
+				Directory.CreateDirectory(Path.Combine(folder, "base"));
+				Directory.CreateDirectory(Path.Combine(folder, "head"));
+				Compile(Path.Combine(folder, "base"), "Client", before, runtime, unsafeCode: true);
+				Compile(Path.Combine(folder, "head"), "Client", longAfter, runtime, unsafeCode: true);
+				var problems = new List<string>();
+				var a = IlProof.Dump(Path.Combine(folder, "base", "Client.dll"), search, namespaceMap: longMap, problems: problems);
+				var b = IlProof.Dump(Path.Combine(folder, "head", "Client.dll"), search, namespaceMap: longMap, mapBase: false, problems: problems);
+				Check("a MonoScript table that grew past 127 bytes", problems.Count > 0 ? string.Join("; ", problems) : IlProof.FirstDifference(a, b), same: true);
+				// The same head with TypesData allocated shorter than its data:
+				// the array gets only the first 127 bytes (GPT on #489).
+				var truncated = Path.Combine(folder, "truncated");
+				Directory.CreateDirectory(truncated);
+				using (var module = Mono.Cecil.ModuleDefinition.ReadModule(Path.Combine(folder, "head", "Client.dll")))
+				{
+					var get = module.Types.Single(t => t.Name == "UnitySourceGeneratedAssemblyMonoScriptTypes_v1").Methods.Single(m => m.Name == "Get");
+					var code = get.Body.Instructions;
+					var store = code.First(i => i.OpCode == Mono.Cecil.Cil.OpCodes.Stfld && ((Mono.Cecil.FieldReference)i.Operand).Name == "TypesData");
+					var length = code.Take(code.IndexOf(store)).Last(i => i.OpCode == Mono.Cecil.Cil.OpCodes.Newarr).Previous;
+					length.OpCode = Mono.Cecil.Cil.OpCodes.Ldc_I4;
+					length.Operand = 127;
+					module.Write(Path.Combine(truncated, "Client.dll"));
+				}
+				var truncatedProblems = new List<string>();
+				IlProof.Dump(Path.Combine(truncated, "Client.dll"), search, namespaceMap: longMap, mapBase: false, problems: truncatedProblems);
+				Check("a MonoScript table allocated shorter than its data", truncatedProblems.Count > 0 ? string.Join("; ", truncatedProblems) : null, same: false);
+			}
+
+			// An assembly whose name has a dot (a test assembly): its keys write
+			// the dot as "__", and with few types the generator calls each
+			// registration from Register itself, in type name order, which a
+			// namespace changes.
+			var dottedMapPath = Path.Combine(directory, "dotted-map.json");
+			File.WriteAllText(dottedMapPath, """
+				{ "types": [ { "assembly": "My.Client", "old": "Probe", "new": "My.Tests.Probe" } ], "files": [] }
+				""");
+			var dottedMap = IlNamespaces.Load(dottedMapPath);
+			string Dotted(string probeNs, string probeKey, bool probeFirst, string other = "Other", string? register = null, string? audit = null, string? rp = null) => $$"""
+				using System;
+				namespace UnityEngine { public static class TypeManagerV2 { public static void RegisterFactory(RuntimeTypeHandle t, string key, IntPtr f, int b) { } public static void RegisterType(RuntimeTypeHandle t, string label, string key, int b) { } } }
+				namespace {{probeNs}} { public class Probe { } }
+				public class {{other}} { }
+				internal static unsafe class My__Client__SFR
+				{
+					public static bool Both;
+					public static string AuditKey;
+					private static object FP() => new {{probeNs}}.Probe();
+					private static void RP() { {{rp ?? ((audit == null ? "" : "AuditKey = \"" + audit + "\"; ") + "UnityEngine.TypeManagerV2.RegisterFactory(typeof(" + probeNs + ".Probe).TypeHandle, \"" + probeKey + "\", (IntPtr)(delegate*<object>)&FP, 0);")}} }
+					private static object FO() => new {{other}}();
+					private static void RO() => UnityEngine.TypeManagerV2.RegisterFactory(typeof({{other}}).TypeHandle, "My__Client____{{other}}", (IntPtr)(delegate*<object>)&FO, 0);
+					internal static void Register() { {{register ?? (probeFirst ? "RP(); RO();" : "RO(); RP();")}} }
+				}
+				""".Replace("namespace  { public class Probe { } }", "public class Probe { }").Replace(" .Probe", " Probe").Replace("(.Probe)", "(Probe)");
+			string? DottedDifference(string name, string before, string after)
+			{
+				var folder = Path.Combine(directory, name);
+				Directory.CreateDirectory(Path.Combine(folder, "base"));
+				Directory.CreateDirectory(Path.Combine(folder, "head"));
+				Compile(Path.Combine(folder, "base"), "My.Client", before, runtime, unsafeCode: true);
+				Compile(Path.Combine(folder, "head"), "My.Client", after, runtime, unsafeCode: true);
+				var problems = new List<string>();
+				var a = IlProof.Dump(Path.Combine(folder, "base", "My.Client.dll"), search, namespaceMap: dottedMap, problems: problems);
+				var b = IlProof.Dump(Path.Combine(folder, "head", "My.Client.dll"), search, namespaceMap: dottedMap, mapBase: false, problems: problems);
+				return problems.Count > 0 ? string.Join("; ", problems) : IlProof.FirstDifference(a, b);
+			}
+			var dottedBefore = Dotted("", "My__Client____Probe", probeFirst: false);
+			Check("a dotted assembly's keys and its registrations called from Register in another order",
+				DottedDifference("dotted", dottedBefore, Dotted("My.Tests", "My__Client____My__Tests__Probe", probeFirst: true)), same: true);
+			Check("a dotted assembly's key for another type",
+				DottedDifference("dotted-key", dottedBefore, Dotted("My.Tests", "My__Client____My__Tests__Other", probeFirst: true)), same: false);
+			// GPT's counterexamples on #489. A branch into the run of calls
+			// makes their order decide which type a path registers: the calls
+			// stay in order there.
+			Check("registrations a branch enters in the middle, in another order",
+				DottedDifference("dotted-branch", Dotted("", "My__Client____Probe", probeFirst: false, register: "if (Both) RO(); RP();"),
+					Dotted("My.Tests", "My__Client____My__Tests__Probe", probeFirst: true, register: "if (Both) RP(); RO();")), same: false);
+			// Only the string passed as the key is a key: one the registration
+			// stores in a field must stay as it was (GPT on #489).
+			var auditBefore = Dotted("", "My__Client____Probe", probeFirst: false, audit: "My__Client____Probe");
+			Check("a key-shaped string stored in a field, written for the new name",
+				DottedDifference("dotted-audit-moved", auditBefore,
+					Dotted("My.Tests", "My__Client____My__Tests__Probe", probeFirst: true, audit: "My__Client____My__Tests__Probe")), same: false);
+			Check("a key-shaped string stored in a field, kept as it was",
+				DottedDifference("dotted-audit-kept", auditBefore,
+					Dotted("My.Tests", "My__Client____My__Tests__Probe", probeFirst: true, audit: "My__Client____Probe")), same: true);
+			// A key string that a dup also hands to a field store is compared as
+			// written, and so is any string of a registration overload other
+			// than Unity's two (GPT's third pass on #489).
+			string Dup(string ns, string key) => $"UnityEngine.TypeManagerV2.RegisterFactory(typeof({ns}Probe).TypeHandle, AuditKey = \"{key}\", (IntPtr)(delegate*<object>)&FP, 0);";
+			Check("a key that a dup also stores in a field, written for the new name",
+				DottedDifference("dotted-dup", Dotted("", "My__Client____Probe", probeFirst: false, rp: Dup("", "My__Client____Probe")),
+					Dotted("My.Tests", "My__Client____My__Tests__Probe", probeFirst: true, rp: Dup("My.Tests.", "My__Client____My__Tests__Probe"))), same: false);
+			string TwoStrings(string ns, string label, string key) => $"UnityEngine.TypeManagerV2.RegisterType(typeof({ns}Probe).TypeHandle, \"{label}\", \"{key}\", 0);";
+			Check("another overload's first string written for the new name",
+				DottedDifference("dotted-overload", Dotted("", "My__Client____Probe", probeFirst: false, rp: TwoStrings("", "My__Client____Probe", "probe")),
+					Dotted("My.Tests", "My__Client____My__Tests__Probe", probeFirst: true,
+						rp: TwoStrings("My.Tests.", "My__Client____My__Tests__Probe", "probe"))), same: false);
+			// A key is a flat string: an unmoved type whose name starts like a
+			// moved type's key keeps its key.
+			var childBefore = Dotted("", "My__Client____Probe", probeFirst: false, other: "Probe__Child");
+			Check("an unmoved type whose key starts like a moved type's",
+				DottedDifference("dotted-child", childBefore, Dotted("My.Tests", "My__Client____My__Tests__Probe", probeFirst: true, other: "Probe__Child")), same: true);
+			Check("an unmoved type's key written as if it had moved",
+				DottedDifference("dotted-child-moved", childBefore,
+					Dotted("My.Tests", "My__Client____My__Tests__Probe", probeFirst: true, other: "Probe__Child")
+						.Replace("\"My__Client____Probe__Child\"", "\"My__Client____My__Tests__Probe__Child\"")), same: false);
 			return failures;
 		}
 		finally

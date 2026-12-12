@@ -194,7 +194,7 @@ internal static class RenderingChecks
 		{
 			if (!data.TryGetValue(gameObject, out var urp))
 			{
-				problems.Add($"{relative}:{camera.Line}: camera {camera.FileId} has no UniversalAdditionalCameraData (run UrpMigration.Run())");
+				problems.Add($"{relative}:{camera.Line}: camera {camera.FileId} has no UniversalAdditionalCameraData (run RiseAndSwine.EditorTools.UrpMigration.Run())");
 				continue;
 			}
 			var overlay = camera.ClearFlags is ClearDepthOnly or ClearNothing;

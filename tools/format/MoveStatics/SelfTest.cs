@@ -80,6 +80,16 @@ internal static class SelfTest
 
 				public static int Stays() => 1;
 
+				#if EDITOR
+				public static Data EditorData
+				{
+					get => s_editorData;
+					set => s_editorData = value;
+				}
+				#endif
+
+				public static int AfterEditor() => 4;
+
 				public static int Dead() => 3;
 
 				public static T Find<T>() where T : Object => FindAnyObjectByType<T>();
@@ -97,6 +107,8 @@ internal static class SelfTest
 				protected static Manager s_manager;
 
 				protected static Data s_data;
+
+				protected static Data s_editorData;
 			}
 		}
 		""";
@@ -130,6 +142,8 @@ internal static class SelfTest
 					var e = Base.s_manager;
 					var f = Label(typeof(Base).GetField("s_data", BindingFlags.Static | BindingFlags.NonPublic), "Base.s_data");
 					var g = "s_manager";
+					var h = Base.EditorData;
+					var i = AfterEditor();
 					return Far(1f) + Stays();
 				}
 
@@ -159,7 +173,10 @@ internal static class SelfTest
 		    { "assembly": "Game", "old": "P:Game.Core.Base.data", "new": "P:Game.Core.Data.Current" },
 		    { "assembly": "Game", "old": "F:Game.Core.Base.s_data", "new": "F:Game.Core.Data.s_current", "access": "private" },
 		    { "assembly": "Game", "old": "M:Game.Core.Base.Far(System.Single)", "new": "M:Game.Core.Scene.Far(System.Single)", "locals": { "camera2": "camera", "result2": "far" } },
-		    { "assembly": "Game", "old": "M:Game.Core.Base.Find``1", "new": "M:Game.Core.Scene.FindFirst``1" }
+		    { "assembly": "Game", "old": "M:Game.Core.Base.Find``1", "new": "M:Game.Core.Scene.FindFirst``1" },
+		    { "assembly": "Game", "old": "P:Game.Core.Base.EditorData", "new": "P:Game.Core.Data.CurrentForTests", "editorOnly": true },
+		    { "assembly": "Game", "old": "F:Game.Core.Base.s_editorData", "new": "F:Game.Core.Data.s_editorCurrent", "access": "private" },
+		    { "assembly": "Game", "old": "M:Game.Core.Base.AfterEditor", "new": "M:Game.Core.Scene.AfterEditor" }
 		  ],
 		  "delete": [ "M:Game.Core.Base.Dead" ]
 		}
@@ -195,6 +212,8 @@ internal static class SelfTest
 		{
 			Expect(user.Contains(line, StringComparison.Ordinal), $"User.cs: {line}");
 		}
+		Expect(user.Contains("var h = Data.CurrentForTests;", StringComparison.Ordinal) && user.Contains("var i = Scene.AfterEditor();", StringComparison.Ordinal),
+			"an Editor-only property and the member after its block move and their uses are rewritten");
 		Expect(result.Outputs.TryGetValue("Client/Client.cs", out var client) && client.Contains("public static object Use() => Game.Core.Scene.Manager;", StringComparison.Ordinal)
 			&& client.Contains("Game.Core.Base.Stays()", StringComparison.Ordinal), "another assembly's qualified use is rewritten with its namespace");
 		Expect(result.Notes.Any(n => n.Contains("\"s_manager\"", StringComparison.Ordinal)), "a string naming a moved member is listed for review");
@@ -213,12 +232,19 @@ internal static class SelfTest
 			Expect(scene.Contains(text, StringComparison.Ordinal), $"Scene.cs: {text.Split('\n').Last(l => l.Trim().Length > 0).Trim()}");
 		}
 		var data = result.Outputs["Game/Data.cs"];
+		Expect(data.Contains("#if EDITOR", StringComparison.Ordinal) && data.Contains("#endif", StringComparison.Ordinal)
+			&& data.IndexOf("#if EDITOR", StringComparison.Ordinal) < data.IndexOf("public static Data CurrentForTests", StringComparison.Ordinal)
+			&& data.IndexOf("public static Data CurrentForTests", StringComparison.Ordinal) < data.IndexOf("#endif", StringComparison.Ordinal)
+			&& !data.Contains("EditorData", StringComparison.Ordinal), "Data.cs: the Editor-only property keeps its #if block");
 		foreach (var text in new[] { "public static Data Current", "if (s_current)", "s_current = UnityEngine.Object.FindAnyObjectByType<Data>();",
-			"private static void ResetStatics()\n\t\t{\n\t\t\ts_current = null;\n\t\t}", "\t\tprivate static Data s_current;\n\t}\n}" })
+			"private static void ResetStatics()\n\t\t{\n\t\t\ts_current = null;\n\t\t}", "\t\tprivate static Data s_current;" })
 		{
 			Expect(data.Contains(text, StringComparison.Ordinal), $"Data.cs: {text.Split('\n').First(l => l.Trim().Length > 0).Trim()}");
 		}
 		var base_ = result.Outputs["Game/Base.cs"];
+		Expect(!base_.Contains("#if", StringComparison.Ordinal) && !base_.Contains("#endif", StringComparison.Ordinal)
+			&& !scene.Contains("#endif", StringComparison.Ordinal) && scene.Contains("public static int AfterEditor() => 4;", StringComparison.Ordinal),
+			"the #if block leaves with the property and the next member carries no stray #endif");
 		Expect(!base_.Contains("ResetStatics", StringComparison.Ordinal) && !base_.Contains("s_manager", StringComparison.Ordinal)
 			&& base_.Contains("public static int Stays() => 1;", StringComparison.Ordinal) && !base_.Contains("Dead", StringComparison.Ordinal)
 			&& base_.Contains("public int Instance() => 2;", StringComparison.Ordinal),
@@ -295,7 +321,7 @@ internal static class SelfTest
 	{
 		var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
 			.Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
-		var parse = new CSharpParseOptions(LanguageVersion.Latest);
+		var parse = new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: new[] { "EDITOR" });
 		var options = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary);
 		List<string> In(string folder) => sources.Keys.Where(k => k.StartsWith(folder, StringComparison.Ordinal)).OrderBy(k => k, StringComparer.Ordinal).ToList();
 		return new Workspace

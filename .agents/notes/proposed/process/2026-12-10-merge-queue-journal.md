@@ -118,6 +118,18 @@ Status: proposed
 | P3 `after` 在分支已经被人删掉时假报 `kept` | `ls-remote` 明确没有这个分支时写"already gone" | `p3_after_gone` |
 | P3 `queue-view.txt` 看不到停放中的 PR | 视图在 pending 后加一行 `parked: …` | `p3_queue_view_parked` |
 
+### 2026-12-12 #595 审查的跟进
+
+- 全体成员都不改 Unity 读的文件、但互相冲突时，仍然不跑 Unity：能合进内存那棵树的人按跳过发成功，冲突的人用 `merge_conflicts_with` 报 "run alone"；只和 main 冲突的人记失败。不是冲突的合并失败仍退回完整检查，因为这时 tree 并不知道。
+- 锁内 `fetch origin/main` 失败不再是"exit 1 且没有状态"：单个 PR 在它的 head 上发失败状态并写明原因，批次 exit 2 并打印 `BATCH FAILED, run alone`（和钉住 base 之前一样）。
+- 测试的 main-moves 钩子按 argv 认 fetch 的目标（`-q` 和 `--quiet` 两种拼写都算），并断言它真的移动了 main；另加一个 PR 模式用例，确认 main 在检查中途移动时 `TESTED` 的 `base` 仍是先读到的那个提交。
+
+### 2026-12-12 #597 审查的跟进
+
+- 跳过路径不再按每个成员自己的 diff 选阶段：先把真正会进入测试 tree 的成员在内存里合并，再用这棵树相对钉住的 base 的 diff（`git diff --name-only --no-renames`）交给 `affected.py` 选阶段。main 把 `docs/x.cs` 改名进 `Assets/` 后，另一个成员对旧路径的修改会在合并树里落到 `Assets/x.cs`；只看成员 diff 会得到 `phases=none` 并跳过 Unity。任何一个文件 Unity 读、或 diff 读不出来，都退回完整检查。
+- 失去 Editor 锁后不再把发不出去的状态当成成功：`status` 直接失败退出，写 `TESTED` 前再查一次锁，所以不会留下没有真实状态的通过行。
+- 冲突成员的状态被 GitHub 拒绝时立即失败：不再给其余成员发成功、也不写只含其余成员的 `TESTED` 行。
+
 ### 草稿与测试
 
 `~/rs-logs/queue-hardening/v2/`（没有安装）：
@@ -142,7 +154,7 @@ Status: proposed
 
 安装 v2 之前，仓库要先合入这些（单独的 PR，由另一个提供商的模型审查）：
 
-- **R1（已完成）** 每种通过都把一行 `TESTED result=pass tree=<T> base=<B> key=… phases=… members=<pr>:<head>,…` 追加进 `LOCAL_UNITY_CHECK_RESULT` 指向的文件：完整检查、`main`、同文件捷径（tree 和记录里的阶段）、不改 Unity 文件的跳过（`phases=none`）、`--shortcut-only` 的通过；`--part` 与失败不写。实现在 `tools/ci/local-unity-check.sh`（`local-unity-check-result.sh`）。
+- **R1（已完成）** 每种通过都把一行 `TESTED result=pass tree=<T> base=<B> key=… phases=… members=<pr>:<head>,…` 追加进 `LOCAL_UNITY_CHECK_RESULT` 指向的文件：完整检查、`main`、同文件捷径（tree 和记录里的阶段）、不改 Unity 文件的跳过（`phases=none`）、`--shortcut-only` 的通过；`--part` 与失败不写。状态都发成功之后才写这一行：v2 只在 exit 0 时读它，`gh` 失败不能留下"有通过行但 exit 1"的组合。实现在 `tools/ci/local-unity-check.sh`（`local-unity-check-result.sh`）。
 - **R2（已完成）** `passed-trees.txt` 记录每次通过覆盖的阶段；先按改动选阶段再查捷径，记录的阶段不含所需阶段（旧记录没有阶段字段，只算覆盖完整检查的阶段）就不走捷径；整批的 tree 也查捷径。
 - **R3**（可选）准备阶段的失败（拿不到锁、重置 Editor、gh、fetch）用单独的退出码，不再只靠队列识别"没有结果行"。
 - 安装时还要等旧的 `merge-h2.sh` 子进程结束（它可能还在合并，会和 v2 的推送撞上）。

@@ -90,8 +90,8 @@ internal static class Program
 			Console.WriteLine("Nothing was written.");
 			return 1;
 		}
-		// The H3g-2 IL proof is pending a static-member rule in the
-		// --member-moves plan proof; it will plug in here, reading this plan.
+		// The IL proof reads the same plan (its owner, helpers, resets and
+		// delete), so nothing is generated here for it.
 		if (!write)
 		{
 			Console.WriteLine("Dry run: nothing was written (--write writes).");

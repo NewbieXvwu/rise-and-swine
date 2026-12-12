@@ -10,9 +10,9 @@ namespace MoveStatics;
 // One project: a compilation and its trees by repository-relative path.
 internal sealed record Project(string Name, CSharpCompilation Compilation, Dictionary<string, SyntaxTree> Trees);
 
-// The plan (tools/format/moves/*.json): a JSON object, not a proof mapping.
-// The H3g-2 IL proof is pending a static-member rule in the --member-moves
-// plan proof; this tool writes no mapping for it.
+// The plan (tools/format/moves/*.json). The same file is also the input of
+// the --member-moves IL proof, which reads owner, helpers, resets and delete;
+// this tool reads newTypes, moves and delete and writes no mapping.
 internal sealed class Plan
 {
 	public List<NewType> NewTypes { get; set; } = new();
@@ -296,7 +296,13 @@ internal static class Mover
 				{
 					var symbol = moves.Keys.First(s => s.DeclaringSyntaxReferences[0].GetSyntax() is var n && (n == declaration || n.Parent?.Parent == declaration));
 					var entry = moves[symbol];
-					var text = Declaration((MemberDeclarationSyntax)declaration, symbol, entry, model, moves, result, file);
+					var member = (MemberDeclarationSyntax)declaration;
+					if (member.GetLeadingTrivia().Any(t => t.GetStructure() is IfDirectiveTriviaSyntax) && ConditionalEnd(member) == null)
+					{
+						result.Problems.Add($"{file}:{member.GetLocation().GetLineSpan().StartLinePosition.Line + 1}: {entry.Old}: inside conditional directives that cannot move with it; move it by hand");
+						continue;
+					}
+					var text = Declaration(member, symbol, entry, model, moves, result, file);
 					var order = declaration switch { PropertyDeclarationSyntax => 0, MethodDeclarationSyntax => 1, _ => 3 };
 					added[entry.NewTypeName].Add((order, text));
 					Change(file, Removal(declaration), "");
@@ -402,6 +408,27 @@ internal static class Mover
 		return builder.ToString();
 	}
 
+	// The #endif of the one conditional block a moved declaration sits alone
+	// in: #if is in the declaration's leading trivia and #endif in the next
+	// token's, so both move with it and both leave the source with it.
+	private static EndIfDirectiveTriviaSyntax? ConditionalEnd(MemberDeclarationSyntax declaration)
+	{
+		var directives = declaration.GetLeadingTrivia().Select(t => t.GetStructure()).OfType<DirectiveTriviaSyntax>().ToList();
+		var ifDirective = directives.OfType<IfDirectiveTriviaSyntax>().LastOrDefault();
+		if (ifDirective == null)
+			return null;
+		// An #else or #elif branch holds code that would move out with the block.
+		var related = ifDirective.GetRelatedDirectives().ToList();
+		var endIf = related.OfType<EndIfDirectiveTriviaSyntax>().SingleOrDefault();
+		if (endIf == null || related.Any(d => d is ElifDirectiveTriviaSyntax or ElseDirectiveTriviaSyntax) || endIf.SpanStart < declaration.Span.End)
+			return null;
+		// The block may hold comments and directives, but only this declaration.
+		var block = TextSpan.FromBounds(ifDirective.FullSpan.Start, endIf.FullSpan.End);
+		var members = declaration.SyntaxTree.GetRoot().DescendantNodes(block).OfType<MemberDeclarationSyntax>()
+			.Where(m => block.Contains(m.Span)).ToList();
+		return members.Count == 1 && members[0] == declaration ? endIf : null;
+	}
+
 	// A declaration's text without blank lines before it, ending in one newline.
 	private static string Trimmed(string text)
 	{
@@ -436,8 +463,21 @@ internal static class Mover
 	}
 
 	// The span to delete for a member or statement: its full span, so its
-	// leading trivia (comments, indentation) goes with it.
-	private static TextSpan Removal(SyntaxNode node) => node.FullSpan;
+	// leading trivia (comments, indentation) goes with it. A member that moves
+	// in its #if block takes the block's #endif with it, and the member after
+	// that block leaves the #endif where it is.
+	private static TextSpan Removal(SyntaxNode node)
+	{
+		var span = node.FullSpan;
+		if (node is not MemberDeclarationSyntax member)
+			return span;
+		var previousEnd = member.GetLeadingTrivia().Select(t => t.GetStructure()).OfType<EndIfDirectiveTriviaSyntax>().LastOrDefault();
+		if (previousEnd != null)
+			span = TextSpan.FromBounds(previousEnd.FullSpan.End, span.End);
+		if (ConditionalEnd(member) is { } endIf)
+			span = TextSpan.FromBounds(span.Start, Math.Max(span.End, endIf.FullSpan.End));
+		return span;
+	}
 
 	private sealed record Reset(MethodDeclarationSyntax Method, ExpressionStatementSyntax Statement, ISymbol Field);
 
@@ -580,7 +620,17 @@ internal static class Mover
 			else
 				edits.Add(new TextChange(TextSpan.FromBounds(access[0].SpanStart, access[^1].Span.End), entry.Access));
 		}
-		return Rewrite(declaration, model, moves, entry.NewTypeName, result, file, entry.Locals, symbol.ContainingType, edits);
+		var text = Rewrite(declaration, model, moves, entry.NewTypeName, result, file, entry.Locals, symbol.ContainingType, edits);
+		// A declaration right after an #if block carries that block's #endif in
+		// its leading trivia; the block stays in the source, so leave it there.
+		if (declaration.GetLeadingTrivia().Select(t => t.GetStructure()).OfType<EndIfDirectiveTriviaSyntax>().LastOrDefault() is { } previousEnd)
+			text = text[(previousEnd.FullSpan.End - declaration.FullSpan.Start)..];
+		if (ConditionalEnd(declaration) is { } endIf)
+		{
+			var directive = endIf.ToFullString();
+			text += directive.EndsWith("\n", StringComparison.Ordinal) ? directive : directive + "\n";
+		}
+		return text;
 	}
 
 	// typeof(Old).GetField("oldName", ...) and the "Old.oldName" label beside it.

@@ -88,7 +88,7 @@ def capture_editor(project, out, size, pattern, extra, timeout):
 
     clear_run(out)
     started = time.time()
-    code = "return CaptureInEditor.Start(%s, %s, %s, %s);" % (quote(out), quote(size), quote(pattern or ""), quote(extra or ""))
+    code = "return RiseAndSwine.EditorTools.CaptureInEditor.Start(%s, %s, %s, %s);" % (quote(out), quote(size), quote(pattern or ""), quote(extra or ""))
     rc, stdout, stderr = unity(project, "command", "script", "eval", code, timeout=300)
     if rc != 0 or "started" not in stdout:
         sys.exit("Could not start the capture in the Editor:\n%s\n%s" % (stdout, stderr))

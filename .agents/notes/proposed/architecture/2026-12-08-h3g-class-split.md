@@ -60,7 +60,7 @@ H3 把名字改成了统一风格，H3f 把文件放进了目录和 namespace，
 | 切片 | 改什么 | 证明 |
 |---|---|---|
 | P：`partial` 拆文件 | 方法、属性、事件、嵌套类型原样移到同目录的新 `partial` 文件，带新的随机 GUID `.meta`；字段不动 | `compare_il.py`（Editor 加 `--player-dag` 的 macOS、iOS IL2CPP 配置）在新的 `--partial-split` 模式下相同。这个模式接受的差异只有三种：每个类型里方法、属性、事件的元数据顺序（按签名比较集合）；编译器生成的名字里的序号（已有的 `--generated-names` 规范化）；Unity 生成的 MonoScript 表多出"新文件 → 主文件的顶层类型"的行，且只是这一个类型、不含嵌套类型；Editor 构建里，Unity 给声明在多个文件里的类型的每一行 MonoScript 记录都置标志 `0x01000000`（今天只有 `AnimationPlayback`，其余 864 行都是 0；播放器构建没有这张表），证明要求被拆类型的所有行都带这个标志。其余一律拒绝：字段（含后备字段）的顺序或集合、嵌套类型的顺序或所在文件、MonoScript 表里已有的行、方法体；`LevelManager` 的切片另外要求整关重烘焙逐字节不变；本机检查（严格回放、PlayMode 冒烟）照常 |
-| M：机械改写全局访问 | G1 单例写法、G2 WPF 访问器搬家，各一个机械提交，单独执行，不与其他源码工作并行 | G1：`compare_il.py` 逐字节相同。G2 用 `compare_il.py --member-moves` 的 `statics` 计划逐条比较静态成员和调用方的 IL。旧成员名字符串按大小写精确匹配，因为忽略大小写会把 Unity 标签 `MainCamera` 当成属性 `mainCamera`。工具在所有程序集里拒绝带 `IgnoreCase` 或标志值不明的反射查找和枚举。枚举时追踪接收类型，拒绝原类型、派生类和目标类型的类型令牌。其他接收者只在枚举静态成员且指定 `FlattenHierarchy` 或静态类型可接收原类型时拒绝，因为只查实例成员的调用读不到搬走的静态成员。工具还拒绝指向搬迁方法的委托，因为调用方能读取 `Method.DeclaringType`。拆分重置方法和删方法另做。严格回放、PlayMode 冒烟 |
+| M：机械改写全局访问 | G1 单例写法、G2 WPF 访问器搬家，各一个机械提交，单独执行，不与其他源码工作并行 | G1：`compare_il.py` 逐字节相同。G2 用 `compare_il.py --member-moves` 的 `statics` 计划逐条比较静态成员和调用方的 IL。旧成员名字符串按大小写精确匹配，因为忽略大小写会把 Unity 标签 `MainCamera` 当成属性 `mainCamera`。工具在所有程序集里拒绝带 `IgnoreCase` 或标志值不明的反射查找和枚举。枚举时追踪接收类型，拒绝原类型、派生类和目标类型的类型令牌。其他接收者只在枚举静态成员且指定 `FlattenHierarchy` 或静态类型可接收原类型时拒绝，因为只查实例成员的调用读不到搬走的静态成员。工具还拒绝指向搬迁方法的委托，因为调用方能读取 `Method.DeclaringType`。拆分重置方法和删方法也查反射。严格回放、PlayMode 冒烟 |
 | X：拆出类型 | 把一组内聚的私有状态和方法移进新的纯 C# 类 | `compare_il.py` 的差异只出现在 PR 列出的类型里；严格回放在 Editor 逐位相同（`local-unity-check.sh`）；每个 X 切片都跑一次 `macos-release.yml` 的 `strict_replay=true`（不按调用图挑选，见 Problem 里的事件例子），每个后端的玩家结果逐行与合并基点上同一后端的结果比较，哈希、步数、结果全部相同；只看"Editor 对已存基线、玩家对 Editor"不够（`compare_macos_players.py:239` 起的表就是这样比的），玩家对 Editor 本来就有差异时，新增的差异会被淹没；回放覆盖不到的路径（手动搭建、自动搭建、菜单）跑对应的 PlayMode 冒烟或 `TestSupport` 场景，渲染路径有变时做截图对比 |
 
 统计层不用：H3g 不换引擎、不换后端，严格回放的哈希一位不同就是回归；统计层只在有意改行为或换后端时用（[物理回放的两层](../../implemented/testing/2026-11-29-physics-replay-tests.md)）。X 切片如果做不到逐位相同，它就不是 H3g，而是行为改动，另写笔记。
@@ -107,7 +107,9 @@ H3 把名字改成了统一风格，H3f 把文件放进了目录和 namespace，
 
 ### H3g-2 运行手册
 
-工具已备好、尚未应用：`tools/format/MoveStatics` 按计划 `tools/format/moves/h3g-2-scene-objects.json` 搬静态成员、改写全部用法、拆重置方法、跟进按名字的反射、删掉没有调用的成员，写之前用改写后的源码重建全部编译并核对用法数。H3g-2 的 IL 证明尚未就绪：`--member-moves` 的计划式证明只覆盖主人用实例字段持有辅助对象的形态，拒绝静态字段和访问器，要先补上静态成员的规则（后续任务，见 H3g-T 行）；`MoveStatics` 不写证明映射。`tools/format/dump_differences.py` 列出两份 IL 转储里所有不同的成员（`compare_il.py` 每个程序集只报第一处），等证明补好后用。
+`MoveStatics` 和 `--member-moves` 共用计划。前者按 `moves`、`newTypes` 改源码，后者按 `helpers` 对照编译产物，因为生成器也会出错。`editorOnly` 只在两边都缺席时跳过该成员。Unity 调用各个重置方法的次序未定，所以 `resets` 只接受给搬走的字段赋空值，按目标类保留原顺序和特性；每个目标的重置方法必须与原方法带同一 `[RuntimeInitializeOnLoadMethod]` 装载类型（不写参数就是默认值），否则拒绝。
+
+`delete` 接受 `MoveStatics` 能解析的成员文档 ID：`M:`（带不带参数表，含泛型方法）、`F:`、`P:`、`E:`；方法仍须无特性、非虚、非接口实现、非 vararg，字段、属性和事件的初始化器一律拒绝。证明先查全部程序集再删成员，因为先删调用方会漏掉它对下一个待删成员的引用。Unity 消息、接口实现和反射调用都能绕过直接调用检查。`MoveSelfTest` 用 `Update`、`OnEnable`、按名查找 `Ping` 和拆分后查找原类的 `Reset` 覆盖这些入口。动画事件和序列化绑定由 namecheck 查资源。
 
 在 `main` `9a763303` 上的演练：搬 16 个成员（7 个属性、7 个缓存字段、`ScreenToZ0`、`FindSceneObjectOfType`），删 1 个（`ClipAgainstViewport`），改写 952 处用法（`levelManager` 417、`gameData` 334、`hudCamera` 96、`effectManager` 20、`ScreenToZ0` 13、`ingameCamera` 13、`mainCamera` 12、`levelSelector` 7、`FindSceneObjectOfType` 3，缓存字段 37，其中 `CakeRaceMenu.cs:586`、`LootCrateSlot.cs:243` 读的是 `SceneObjects.CachedHudCamera` 字段）和 2 处反射（`PartSampleTestSupport.cs:904,962` 改成 `typeof(GameData).GetField("s_current")`），改 159 个文件、新建 `SceneObjects.cs`。`WPFMonoBehaviour`、`SceneObjects`、`GameData` 都没有静态构造函数和静态字段初始化器，`MoveStatics` 接受。`compile-check.py`：48 个程序集编译无错。`compare_il.py --player-dag 200000P --member-moves` 的旧扁平映射演练（本 PR 已删去那条证明）曾得到：除 `Assembly-CSharp` 外 33 个程序集相同；`dump_differences.py` 在 `Assembly-CSharp` 里列出且只列出预期的差异——Editor 5 个（`SceneObjects.ResetStatics` 少了一条 `s_gameData` 的赋值、新的 `GameData.ResetStatics`、删掉的 `ClipAgainstViewport`、`PartSampleTestSupport` 的两处反射），两个 IL2CPP 配置各 3 个（不含只在测试里编译的 `PartSampleTestSupport`）；计划式证明补上静态规则后要按这些预期差异重跑。`tools/check.py` 只要求重写 `WPFMonoBehaviour.cs` 的风格基线（债减少：`decompiler-local` 8→2、`field-name` 11→4、`property-name` 7→0），新文件没有债；namecheck 自测在把两条 level-init 探针改成不经访问器（`FindAnyObjectByType<LevelManager>()`，已在本 PR 里改好，改写前后都成立）之后通过。按文件试合并，当时 16 个开着的 PR 会多出冲突，多数只有 1–2 个文件：I2-5f #415（8 个文件）、I2-5g #398（4）、按钮动作 #416、#414、#413、#389、#382、#370，H3e #405、#390、#385，I2-5d #384，H3 #411，H2 #397、#394、#324（`WPFMonoBehaviour.cs` 本身：它改 `ScreenToZ0` 的局部变量名，合并后计划里的 `locals` 要跟着核对）。
 
@@ -115,7 +117,7 @@ H3 把名字改成了统一风格，H3f 把文件放进了目录和 namespace，
 1. 等相关 PR 合完，暂停其他源码工作；从最新 `main` 开 `refactor/scene-objects`，确认有该提交的编译输入快照。
 2. 不带 `--write` 跑 `MoveStatics`，核对：0 个问题，`note:` 列出的字符串（今天 0 条）逐条看过，`expected IL difference` 只有上面几类；带 `--write` 再跑一次。
 3. 重写风格基线（`--write-style-baseline`），`tools/check.py` 通过；提交，这个提交只含这次移动和基线。
-4. 等 `--member-moves` 的计划式证明补上静态成员规则后，用 `compare_il.py --player-dag 200000P --member-moves <计划> --base <父提交> --head <移动提交>` 证明，再跑 `dump_differences.py`：列出的成员必须正好是第 2 步打印的预期差异，多一个就停下查。
+4. 用 `compare_il.py --player-dag 200000P --player-define-sets --member-moves <计划> --base <父提交> --head <移动提交>` 比较，所有程序集都应相同。
 5. 本机检查（严格回放、PlayMode 冒烟，含 `PartSample` 测试）通过后合并；合并后把提交哈希写进 `.git-blame-ignore-revs`。
 6. 其他分支合入 `main` 时遇到冲突：冲突文件取分支自己的版本，再对这些文件跑一次 `MoveStatics`（旧成员已不存在时，改用 `--plan` 里的新名字手工替换剩下的旧用法，编译错误会指出每一处）。
 

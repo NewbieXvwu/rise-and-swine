@@ -1,0 +1,172 @@
+{
+  "namespaces": [
+    {
+      "namespace": "RiseAndSwine.AnimationEditorTests",
+      "folder": "Assets/Tests/AnimationEditor",
+      "files": [
+        "Assets/Tests/AnimationEditor/AnimationPlaybackConverterParityTests.cs",
+        "Assets/Tests/AnimationEditor/AuthoredAnimationAssetTests.cs",
+        "Assets/Tests/AnimationEditor/ButtonPulseCutoverTests.cs",
+        "Assets/Tests/AnimationEditor/ClipLessAnimationCleanupTests.cs",
+        "Assets/Tests/AnimationEditor/GoalAreaCutoverTests.cs",
+        "Assets/Tests/AnimationEditor/LegacyBatch1CutoverTests.cs",
+        "Assets/Tests/AnimationEditor/LegacyBatch2CutoverTests.cs",
+        "Assets/Tests/AnimationEditor/LegacyBatch3CutoverTests.cs",
+        "Assets/Tests/AnimationEditor/LegacyBatch4CutoverTests.cs",
+        "Assets/Tests/AnimationEditor/LevelCompleteCutoverTests.cs",
+        "Assets/Tests/AnimationEditor/LoadingIndicatorCutoverTests.cs",
+        "Assets/Tests/AnimationEditor/MainMenuAnimationCutoverTests.cs",
+        "Assets/Tests/AnimationEditor/NeatLayoutEditModeTests.cs",
+        "Assets/Tests/AnimationEditor/OceanAnimationCutoverTests.cs",
+        "Assets/Tests/AnimationEditor/PartTutorialCutoverTests.cs",
+        "Assets/Tests/AnimationEditor/VisualLoopCutoverTests.cs"
+      ]
+    },
+    {
+      "namespace": "RiseAndSwine.AnimationTests",
+      "folder": "Assets/Tests/Animation",
+      "files": [
+        "Assets/Tests/Animation/AnimationPlaybackApiSemanticsTests.cs",
+        "Assets/Tests/Animation/AnimationPlaybackLazyInitializationTests.cs",
+        "Assets/Tests/Animation/AuthoredEventPlaybackTests.cs",
+        "Assets/Tests/Animation/BirdSampleBaseline.cs",
+        "Assets/Tests/Animation/BirdSampleTests.cs",
+        "Assets/Tests/Animation/LegacyBatch2SamplingTests.cs",
+        "Assets/Tests/Animation/LegacyBatch3SamplingTests.cs",
+        "Assets/Tests/Animation/LegacyBatch4SamplingTests.cs",
+        "Assets/Tests/Animation/MaskPlaybackTests.cs",
+        "Assets/Tests/Animation/MaterialCurvePlaybackTests.cs",
+        "Assets/Tests/Animation/PartTutorialPlaybackTests.cs",
+        "Assets/Tests/Animation/PlaybackEnableOrderTests.cs",
+        "Assets/Tests/Animation/SandboxToggleParityTests.cs",
+        "Assets/Tests/Animation/ToonsEyesPlaybackTests.cs"
+      ]
+    },
+    {
+      "namespace": "RiseAndSwine.Tests",
+      "folder": "Assets/Tests/AppConfig",
+      "files": [
+        "Assets/Tests/AppConfig/AppConfigTests.cs",
+        "Assets/Tests/AppConfig/MonoOrderedTableTests.cs"
+      ]
+    },
+    {
+      "namespace": "RiseAndSwine.Tests",
+      "folder": "Assets/Tests/BuildConfiguration",
+      "files": [
+        "Assets/Tests/BuildConfiguration/BuildConfigurationTests.cs"
+      ]
+    },
+    {
+      "namespace": "RiseAndSwine.Tests",
+      "folder": "Assets/Tests/CakeRaceReplay",
+      "files": [
+        "Assets/Tests/CakeRaceReplay/CakeRaceReplayTests.cs"
+      ]
+    },
+    {
+      "namespace": "RiseAndSwine.EditorTools",
+      "folder": "Assets/Editor",
+      "files": [
+        "Assets/Editor/CaptureBuild.cs",
+        "Assets/Editor/CaptureInEditor.cs",
+        "Assets/Editor/CreateAssetBundles.cs",
+        "Assets/Editor/MacReleaseBuild.cs",
+        "Assets/Editor/UrpMigration.cs"
+      ]
+    },
+    {
+      "namespace": "RiseAndSwine.Tests",
+      "folder": "Assets/Tests/LevelBake",
+      "files": [
+        "Assets/Tests/LevelBake/LevelBakeTests.cs"
+      ]
+    },
+    {
+      "namespace": "RiseAndSwine.LevelDataTests",
+      "folder": "Assets/Tests/LevelData",
+      "files": [
+        "Assets/Tests/LevelData/LevelDataNameTests.cs",
+        "Assets/Tests/LevelData/TerrainColliderCookingTests.cs"
+      ]
+    },
+    {
+      "namespace": "RiseAndSwine.MessageTests",
+      "folder": "Assets/Tests/Messages",
+      "files": [
+        "Assets/Tests/Messages/MessageDispatchTests.cs",
+        "Assets/Tests/Messages/MessageProbe.cs",
+        "Assets/Tests/Messages/MessageProbeBase.cs",
+        "Assets/Tests/Messages/MessageProbeDerived.cs",
+        "Assets/Tests/Messages/MessageProbeNoArgument.cs"
+      ]
+    },
+    {
+      "namespace": "RiseAndSwine.SaveCompatTests",
+      "folder": "Assets/Tests/SaveCompat",
+      "files": [
+        "Assets/Tests/SaveCompat/SaveCompatContraptionTests.cs",
+        "Assets/Tests/SaveCompat/SaveCompatSettingsTests.cs"
+      ]
+    },
+    {
+      "namespace": "RiseAndSwine.Tests.NameGuards",
+      "folder": "Assets/Tests/NameGuards",
+      "files": [
+        "Assets/Tests/NameGuards/AnimationBindingConsistencyTests.cs",
+        "Assets/Tests/NameGuards/AnimationNameTests.cs",
+        "Assets/Tests/NameGuards/AnimationReferenceNullGuardTests.cs",
+        "Assets/Tests/NameGuards/ComponentLookupTests.cs",
+        "Assets/Tests/NameGuards/MeshColliderCookingOptionsTests.cs",
+        "Assets/Tests/NameGuards/NameGuardAssets.cs",
+        "Assets/Tests/NameGuards/ScriptBindingTests.cs"
+      ]
+    },
+    {
+      "namespace": "RiseAndSwine.Tests.NameGuards.Probes",
+      "folder": "Assets/Tests/NameGuards/Probes",
+      "files": [
+        "Assets/Tests/NameGuards/Probes/AnimationProbe.cs"
+      ]
+    },
+    {
+      "namespace": "RiseAndSwine.Tests.PlayModeSmoke",
+      "folder": "Assets/Tests/PlayModeSmoke",
+      "files": [
+        "Assets/Tests/PlayModeSmoke/Batch1CrateTests.cs",
+        "Assets/Tests/PlayModeSmoke/CutoverScreenSmokeTests.cs",
+        "Assets/Tests/PlayModeSmoke/SpineCompactPlaybackBatchTests.cs",
+        "Assets/Tests/PlayModeSmoke/WheelTraceTests.cs",
+        "Assets/Tests/PlayModeSmoke/WorldTextLocaleTests.cs"
+      ]
+    },
+    {
+      "namespace": "RiseAndSwine.Tests.PlayModeSmoke",
+      "folder": "Assets/Tests/PlayModeSmoke/Editor",
+      "files": [
+        "Assets/Tests/PlayModeSmoke/Editor/WheelTeardownTests.cs"
+      ]
+    },
+    {
+      "namespace": "RiseAndSwine.Tests.Rendering",
+      "folder": "Assets/Tests/Rendering",
+      "files": [
+        "Assets/Tests/Rendering/ShaderPipelineTests.cs"
+      ]
+    },
+    {
+      "namespace": "RiseAndSwine.Tests",
+      "folder": "Assets/Tests/WorldText",
+      "files": [
+        "Assets/Tests/WorldText/WorldTextLayoutTests.cs"
+      ]
+    },
+    {
+      "namespace": "RiseAndSwine.Tests",
+      "folder": "Assets/Tests/WorldText/Probes",
+      "files": [
+        "Assets/Tests/WorldText/Probes/WorldTextConverterTestHolder.cs"
+      ]
+    }
+  ]
+}

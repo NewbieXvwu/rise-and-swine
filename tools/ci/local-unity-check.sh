@@ -214,6 +214,35 @@ if [[ "$part" == false ]]; then
     read_output gh repo view --json nameWithOwner --jq .nameWithOwner
     repo="$command_output"
 fi
+
+status() {
+    # Without the lock, only the shortcuts post, and they do not depend on
+    # the Editor or the worktree. A check that has lost its lock has no
+    # result to report: it must not treat the missing post as success and go
+    # on to write a TESTED line (P2 of #597's review). Fail as the lost lock
+    # does everywhere else; the exit handler leaves the worktree to its
+    # holder.
+    [[ "$shortcut_only" == true ]] || still_locked || exit 1
+    # GitHub rejects a description longer than 140 characters.
+    local description="$3"
+    if [[ ${#description} -gt 140 ]]; then
+        description="${description:0:137}..."
+    fi
+    interruptibly gh api -X POST "repos/$repo/statuses/$1" -f state="$2" -f context=local-unity-tests \
+        -f description="$description" >/dev/null
+}
+
+# Writes the TESTED line the merge queue reads. Only a check that still holds
+# the Editor's lock may write one: a check whose lock passed on has no result
+# for the queue (P2 of #597's review), and a lost lock must abort before the
+# line is journaled. The shortcuts may write it without a lock (they need no
+# Editor).
+write_pass() {
+    [[ "$shortcut_only" == true ]] || still_locked || exit 1
+    write_tested "$@" ||
+        { echo "Could not write the TESTED result to $LOCAL_UNITY_CHECK_RESULT" >&2; exit 1; }
+}
+
 # The Editor's build target is part of the checks key (checks_key): for the
 # shortcuts below, asked here under the lock, or taken from the last check's
 # answer without it (--shortcut-only sends the Editor nothing); asked again
@@ -244,8 +273,27 @@ if [[ "$part" == false ]]; then
         # for the lock, where the check fetches it again.
         main_read=0
         echo "could not fetch origin/main: every PR needs Unity" >&2
-    else
+    elif [[ "$batch" == true ]]; then
+        # What a batch's own main fetch did before the base was pinned: the
+        # failure is no PR's test result, and the caller runs the members
+        # alone. Not exit 1: the queue treats that as a failure of the batch.
+        for pr in ${prs[@]+"${prs[@]}"}; do
+            retry+="#$pr "
+        done
+        retry="${retry% }"
+        echo "FAILED: could not fetch origin/main" >&2
+        echo "BATCH FAILED, run alone: $retry" >&2
+        exit 2
+    elif [[ "${prs[0]:-}" == main ]]; then
+        # main's own check has no head to report on when its fetch fails.
         echo "could not fetch origin/main" >&2
+        exit 1
+    else
+        # A single PR's failure, on the head it would have checked (whose
+        # ref is read here because the loop below does not run).
+        read_output gh pr view "${prs[0]}" --json headRefOid --jq .headRefOid
+        status "$command_output" failure "could not fetch origin/main"
+        echo "FAILED: could not fetch origin/main" >&2
         exit 1
     fi
 fi
@@ -289,19 +337,6 @@ for pr in ${prs[@]+"${prs[@]}"}; do
     fi
     changes+=("$changed")
 done
-
-status() {
-    # Without the lock, only the shortcuts post, and they do not depend on
-    # the Editor or the worktree.
-    [[ "$shortcut_only" == true ]] || still_locked || return 0
-    # GitHub rejects a description longer than 140 characters.
-    local description="$3"
-    if [[ ${#description} -gt 140 ]]; then
-        description="${description:0:137}..."
-    fi
-    interruptibly gh api -X POST "repos/$repo/statuses/$1" -f state="$2" -f context=local-unity-tests \
-        -f description="$description" >/dev/null
-}
 
 # What the check is doing, for the message when the Editor exits under it.
 step="the check"
@@ -386,33 +421,176 @@ check_key="$(checks_key "$(dirname "$0")")"
 # and no shortcut may stand in for that run.
 batch_tree_failed=false
 
+# The phases a docs shortcut's accepted tree needs, from the files between
+# the pinned base $1 and that tree $2 (needed_phases). The members' own
+# diffs are not enough: main can rename a docs file into Assets/ and another
+# member's edit of the old path follows the rename into the merged tree
+# (P0 of #597's review). An unreadable diff means every phase, as in
+# affected.py.
+tree_needed_phases() {
+    local changes
+    if ! changes="$(git -C "$project" diff --name-only --no-renames "$1" "$2")"; then
+        echo "Could not list the files between $1 and $2: running the full check" >&2
+        echo "$FULL_PHASES"
+        return
+    fi
+    # A tree equal to the base changes no file: an empty list here is a fact,
+    # not the missing list affected.py refuses to trust.
+    [[ -n "$changes" ]] || { echo none; return; }
+    needed_phases <<<"$changes"
+}
+
 # Every member changes no file Unity reads: one pass, covering no phase,
 # names the tree its merge makes. The merge is made in memory, so the
-# shortcut still needs no Editor and no lock (--shortcut-only).
+# shortcut still needs no Editor and no lock (--shortcut-only). The tree it
+# would accept is classified against the pinned base before anything is
+# posted: whichever docs shortcut this is, a Unity file in that tree sends
+# the batch to the full path instead.
 if [[ ${#prs[@]} -gt 0 && "$batch_phases" == none ]]; then
-    members=()
-    for i in ${prs[@]+"${!prs[@]}"}; do
-        members+=("${prs[$i]}:${heads[$i]}")
-    done
     if batch_tree="$(batch_merge_tree "$base_commit" ${heads[@]+"${heads[@]}"})"; then
-        write_tested none "$batch_tree" "$base_commit" "$check_key" ${members[@]+"${members[@]}"} ||
-            { echo "Could not write the TESTED result to $LOCAL_UNITY_CHECK_RESULT" >&2; exit 1; }
+        if [[ "$(tree_needed_phases "$base_commit" "$batch_tree")" == none ]]; then
+            # The statuses first: the queue takes the TESTED line only with a
+            # passing exit code, so a gh failure must not leave one behind.
+            for i in ${prs[@]+"${!prs[@]}"}; do
+                status "${heads[$i]}" success "Skipped: the PR changes no file Unity reads"
+                if [[ "$batch" == true ]]; then
+                    echo "#${prs[$i]} skipped: the PR changes no file Unity reads"
+                else
+                    echo "Skipped: the PR changes no file Unity reads"
+                fi
+            done
+            members=()
+            for i in ${prs[@]+"${!prs[@]}"}; do
+                members+=("${prs[$i]}:${heads[$i]}")
+            done
+            write_pass none "$batch_tree" "$base_commit" "$check_key" ${members[@]+"${members[@]}"}
+            exit 0
+        fi
+        echo "The merged tree changes files Unity reads: running the check instead of skipping it" >&2
+        batch_phases="$FULL_PHASES"
+    elif [[ "$batch" == false ]]; then
+        # A lone PR: its merge with main is the whole batch. Report the
+        # conflict or other merge failure on its head as a run does, and
+        # still start no Unity.
+        conflict=0
+        merge_conflicts_with "$base_commit" "${heads[0]}" || conflict=$?
+        case "$conflict" in
+            1)
+                status "${heads[0]}" failure "Conflicts with main, merge main into the branch: $merge_conflicts"
+                echo "FAILED: Conflicts with main, merge main into the branch: $merge_conflicts" >&2
+                exit 1
+                ;;
+            2)
+                status "${heads[0]}" failure "Could not merge onto main (not a conflict): $merge_error"
+                echo "FAILED: Could not merge onto main (not a conflict): $merge_error" >&2
+                exit 1
+                ;;
+        esac
+        # The in-memory batch failed for a reason merge_conflicts_with does
+        # not name (no commit-tree identity, say): run the check, as before.
+        echo "The PR's merge could not be made in memory: running the check instead of skipping it" >&2
+        batch_phases="$FULL_PHASES"
+        batch_tree_failed=true
+    else
+        # The members do not merge cleanly with main or with each other (one
+        # edits what another deletes). Merge the prefix in memory to find each
+        # member that cannot enter the tree, and continue with the ones that
+        # can; the accepted tree is classified before the docs shortcut is
+        # taken, so a dropped conflict does not make it docs-only.
+        docs_commit="$base_commit"
+        docs_merged_prs=()
+        docs_merged_heads=()
+        docs_main_prs=()
+        docs_main_heads=()
+        docs_main_files=()
+        docs_batch_notes=()
+        docs_retry=""
+        docs_merge_failed=false
         for i in ${prs[@]+"${!prs[@]}"}; do
-            status "${heads[$i]}" success "Skipped: the PR changes no file Unity reads"
-            if [[ "$batch" == true ]]; then
-                echo "#${prs[$i]} skipped: the PR changes no file Unity reads"
+            pr="${prs[$i]}"
+            sha="${heads[$i]}"
+            conflict=0
+            merge_conflicts_with "$docs_commit" "$sha" || conflict=$?
+            if [[ "$conflict" == 0 ]]; then
+                if docs_commit="$(batch_merge_commit "$docs_commit" "$sha")"; then
+                    docs_merged_prs+=("$pr")
+                    docs_merged_heads+=("$sha")
+                else
+                    docs_merge_failed=true
+                    break
+                fi
+            elif [[ "$conflict" == 1 ]]; then
+                # The next merge_conflicts_with reads the PR against main
+                # alone and overwrites the files of the batch conflict.
+                batch_files="$merge_conflicts"
+                alone=0
+                merge_conflicts_with "$base_commit" "$sha" || alone=$?
+                if [[ "$alone" == 1 ]]; then
+                    docs_main_prs+=("$pr")
+                    docs_main_heads+=("$sha")
+                    docs_main_files+=("$merge_conflicts")
+                else
+                    # Said only if this stays the docs shortcut: the full path
+                    # below merges and reports the members itself.
+                    docs_batch_notes+=("#$pr conflicts with the batch in $batch_files, run alone")
+                    docs_retry+="#$pr "
+                fi
             else
-                echo "Skipped: the PR changes no file Unity reads"
+                # Not a conflict: the tree is not known, so no shortcut can
+                # stand in for the check that would report it.
+                docs_merge_failed=true
+                break
             fi
         done
-        exit 0
+        if [[ "$docs_merge_failed" == true ]]; then
+            echo "The members do not merge cleanly in memory: running the check instead of skipping it" >&2
+            batch_phases="$FULL_PHASES"
+            batch_tree_failed=true
+        else
+            # The accepted members' tree, classified before any status is
+            # posted: the members' own diffs can all be docs-only while the
+            # merge of them follows a rename main made into Assets/ (P0 of
+            # #597's review). A Unity file, or a diff that cannot be read,
+            # sends the batch to the full path below.
+            batch_tree="$(git -C "$project" rev-parse "$docs_commit^{tree}")"
+            if [[ "$(tree_needed_phases "$base_commit" "$batch_tree")" != none ]]; then
+                echo "The merged tree changes files Unity reads: running the check instead of skipping it" >&2
+                batch_phases="$FULL_PHASES"
+            else
+                for note in ${docs_batch_notes[@]+"${docs_batch_notes[@]}"}; do
+                    echo "$note" >&2
+                done
+                # A conflict with main alone is that PR's failure, as in a
+                # batch run. A status that cannot be posted fails the check:
+                # the TESTED line must not certify a tree whose members could
+                # not all be reported (P3 of #597's review).
+                for i in "${!docs_main_prs[@]}"; do
+                    pr="${docs_main_prs[$i]}"
+                    if status "${docs_main_heads[$i]}" failure "Conflicts with main, merge main into the branch: ${docs_main_files[$i]}"; then
+                        echo "#$pr conflicts with main in ${docs_main_files[$i]}: merge main into the branch" >&2
+                    else
+                        echo "#$pr conflicts with main in ${docs_main_files[$i]}; its status could not be posted: nothing is posted and the check fails" >&2
+                        exit 1
+                    fi
+                done
+                if [[ ${#docs_merged_prs[@]} -eq 0 ]]; then
+                    docs_retry="${docs_retry% }"
+                    echo "BATCH EMPTY, run alone: $docs_retry" >&2
+                    exit 3
+                fi
+                for i in "${!docs_merged_prs[@]}"; do
+                    status "${docs_merged_heads[$i]}" success "Skipped: the PR changes no file Unity reads"
+                    echo "#${docs_merged_prs[$i]} skipped: the PR changes no file Unity reads"
+                done
+                members=()
+                for i in "${!docs_merged_prs[@]}"; do
+                    members+=("${docs_merged_prs[$i]}:${docs_merged_heads[$i]}")
+                done
+                write_pass none "$batch_tree" "$base_commit" "$check_key" ${members[@]+"${members[@]}"}
+                exit 0
+            fi
+        fi
     fi
-    # The members do not merge cleanly with main or with each other (one
-    # edits what another deletes). Run the check, which reports that as the
-    # merge's failure; skipping it would post success on a merge that fails.
-    echo "The members do not merge cleanly: running the check instead of skipping it" >&2
-    batch_phases="$FULL_PHASES"
-    batch_tree_failed=true
 fi
 
 # The whole merge has the same files as a tree that passed under this key,
@@ -426,12 +604,6 @@ fi
 if [[ ${#prs[@]} -gt 0 && "${prs[0]}" != main && "$batch_phases" != none &&
     "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 && "$batch_tree_failed" == false ]] &&
     batch_passed_entry "$base_commit" "$check_key" "$batch_phases" ${heads[@]+"${heads[@]}"}; then
-    members=()
-    for i in ${prs[@]+"${!prs[@]}"}; do
-        members+=("${prs[$i]}:${heads[$i]}")
-    done
-    write_tested "$passed_phases" "$batch_tree" "$base_commit" "$check_key" ${members[@]+"${members[@]}"} ||
-        { echo "Could not write the TESTED result to $LOCAL_UNITY_CHECK_RESULT" >&2; exit 1; }
     for i in ${prs[@]+"${!prs[@]}"}; do
         status "${heads[$i]}" success "Same files as a check that passed: $passed_text"
         if [[ "$batch" == false ]]; then
@@ -440,6 +612,11 @@ if [[ ${#prs[@]} -gt 0 && "${prs[0]}" != main && "$batch_phases" != none &&
             echo "#${prs[$i]}: same files as a check that passed ($passed_text); not run again"
         fi
     done
+    members=()
+    for i in ${prs[@]+"${!prs[@]}"}; do
+        members+=("${prs[$i]}:${heads[$i]}")
+    done
+    write_pass "$passed_phases" "$batch_tree" "$base_commit" "$check_key" ${members[@]+"${members[@]}"}
     exit 0
 fi
 
@@ -479,9 +656,8 @@ retry="${retry% }"
 # that merge is the whole test, and it passed. Two such members were never
 # tested together, so they still run.
 if [[ ${#unity_prs[@]} -eq 0 && ${#passed_prs[@]} -eq 1 ]]; then
-    write_tested "${passed_phases_for[0]}" "${passed_trees_for[0]}" "$base_commit" "$check_key" \
-        "${batch_prs[0]}:${batch_heads[0]}" ||
-        { echo "Could not write the TESTED result to $LOCAL_UNITY_CHECK_RESULT" >&2; exit 1; }
+    write_pass "${passed_phases_for[0]}" "${passed_trees_for[0]}" "$base_commit" "$check_key" \
+        "${batch_prs[0]}:${batch_heads[0]}"
     echo "PASSED batch: #${passed_prs[0]}"
     exit 0
 fi
@@ -692,8 +868,9 @@ else
 
     # A conflict with main alone belongs to that PR, whatever else is in the
     # batch, and a solo run could only fail the same way: its failure is
-    # posted now and it is not run alone. If the post fails, a solo run
-    # posts it.
+    # posted now and it is not run alone. A status that cannot be posted
+    # fails the check: the TESTED line must not certify the remaining members
+    # while one could not be reported (P3 of #597's review).
     for i in "${!main_conflict_prs[@]}"; do
         pr="${main_conflict_prs[$i]}"
         if status "${main_conflict_heads[$i]}" failure "Conflicts with main, merge main into the branch: ${main_conflict_files[$i]}"; then
@@ -703,7 +880,8 @@ else
             retry="${retry# }"
             retry="${retry% }"
         else
-            echo "#$pr conflicts with main in ${main_conflict_files[$i]}; its status could not be posted, run alone" >&2
+            echo "#$pr conflicts with main in ${main_conflict_files[$i]}; its status could not be posted: nothing is posted and the check fails" >&2
+            exit 1
         fi
     done
 
@@ -1319,16 +1497,15 @@ else
     record_passed_tree "$tested_tree" "$pass_key" "$pass_phases" "$tested" ||
         echo "Could not record the tree that passed in $passed_trees" >&2
 fi
-# The one line the merge queue merges on (R1): only a pass writes it.
-write_tested "$pass_phases" "$tested_tree" "$base_commit" "$pass_key" ${tested_members[@]+"${tested_members[@]}"} ||
-    { echo "Could not write the TESTED result to $LOCAL_UNITY_CHECK_RESULT" >&2; exit 1; }
-
 # A request that ran twice (with_one_reload_retry in unity-test-run.sh) is
 # said first, where the 140 characters of a status description keep it; its
 # tests are named last.
 retry_note="$(reload_retry_note)"
 [[ -z "$retry_note" ]] || summary="$retry_note; $summary, retried: $reload_retried"
 
+# The statuses first. The one line the merge queue merges on (R1) is written
+# only after every one of them is posted: the queue takes the line with a
+# passing exit code, so a gh failure must not leave a pass line behind.
 if [[ "$batch" == true ]]; then
     for i in "${!check_prs[@]}"; do
         others=""
@@ -1339,9 +1516,14 @@ if [[ "$batch" == true ]]; then
         done
         status "${check_heads[$i]}" success "$(batch_description "$others" "$summary" "$retry_note")"
     done
+else
+    status "$head" success "$summary"
+fi
+write_pass "$pass_phases" "$tested_tree" "$base_commit" "$pass_key" ${tested_members[@]+"${tested_members[@]}"}
+
+if [[ "$batch" == true ]]; then
     echo "$summary"
     echo "PASSED batch: ${merged_label% }"
 else
-    status "$head" success "$summary"
     echo "$summary"
 fi
