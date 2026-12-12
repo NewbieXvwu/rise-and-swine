@@ -270,6 +270,68 @@ internal static class MoveSelfTest
 			Check("fields, methods, forwarders, a static, a property, closures, a lambda, an iterator, a nested type and another type's uses move",
 				Compare(Base, Head, Plan), accepted: true);
 
+			const string staticPlan = """
+				{ "assembly": "Client", "owner": "Old", "helpers": [
+				  { "type": "Scene", "file": "Assets/Scene.cs", "statics": [
+				    { "kind": "field", "old": "cache", "new": "saved", "access": "private" },
+				    { "kind": "property", "old": "current", "new": "Current" },
+				    { "kind": "method", "old": "Find", "new": "Lookup" } ] } ] }
+				""";
+			const string staticBase = """
+				public class Old {
+					internal static object cache;
+					public static object current { get { if (cache == null) cache = Find(); return cache; } }
+					public static object Find() => new object();
+					public object Use() => current;
+				}
+				""";
+			const string staticHead = """
+				public class Old { public object Use() => Scene.Current; }
+				public static class Scene {
+					private static object saved;
+					public static object Current { get { if (saved == null) saved = Lookup(); return saved; } }
+					public static object Lookup() => new object();
+				}
+				""";
+			Check("static cache, property, method and caller", Compare(staticBase, staticHead, staticPlan), true);
+			Check("static property on an existing class", Compare(staticBase + "public class Scene { public int Value; }",
+				Edit(staticHead, "static class Scene {", "class Scene { public int Value;"), Edit(staticPlan, "\"file\": \"Assets/Scene.cs\", ", "")), true);
+			Check("edited static body", Compare(staticBase, Edit(staticHead, "new object()", "null"), staticPlan), false, Different);
+			Check("edited static caller", Compare(staticBase, Edit(staticHead, "Scene.Current", "Scene.Lookup()"), staticPlan), false, Different);
+			Check("inaccessible cache", Compare(Edit(staticBase, "=> current", "=> cache"), staticHead, staticPlan), false, "access");
+			Check("static reflection", Compare(staticBase + "class R { object F() => typeof(Old).GetProperty(\"current\"); }",
+				staticHead, staticPlan), false, "names the moved property");
+			Check("static interface implementation", Compare("interface I { static abstract object Find(); } " +
+				Edit(staticBase, "class Old", "class Old : I"), staticHead, staticPlan), false, "interface implementation");
+			Check("static abstract interface member", Compare("interface Old { static abstract object Find(); }", staticHead, staticPlan), false, "interface");
+			Check("static virtual interface member", Compare("interface Old { static virtual object Find() => null; }", staticHead, staticPlan), false, "interface");
+			const string initPlan = """
+				{ "assembly": "Client", "owner": "Old", "helpers": [
+				  { "type": "Scene", "file": "Assets/Scene.cs", "statics": [
+				    { "kind": "field", "old": "a", "new": "x" }, { "kind": "field", "old": "b", "new": "y" } ] } ] }
+				""";
+			const string initBase = "class Old { public static int a = 1, b = 2; }";
+			const string initHead = "class Old {} static class Scene { public static int x = 1, y = 2; }";
+			Check("static initializers", Compare(initBase, initHead, initPlan), true);
+			Check("reordered static initializers", Compare(initBase, Edit(initHead, "x = 1, y = 2", "y = 2, x = 1"), initPlan), false, Different);
+			Check("other static work", Compare(Edit(initBase, "b = 2", "b = 2, c = 3"), initHead, initPlan), false, "other work");
+			Check("explicit source constructor", Compare(Edit(initBase, "class Old {", "class Old { static Old() {}"), initHead, initPlan), false, "beforefieldinit");
+			Check("explicit target constructor", Compare(initBase, Edit(initHead, "Scene {", "Scene { static Scene() {}"), initPlan), false, "beforefieldinit");
+			{
+				var folder = Path.Combine(directory, "static-library");
+				foreach (var side in new[] { "base", "head" })
+				{
+					var path = Path.Combine(folder, side);
+					Directory.CreateDirectory(path);
+					var lib = SelfTest.Compile(path, "Lib", side == "base" ? staticBase : staticHead, runtime, optimize: true);
+					var call = side == "base" ? "Old.current ?? Old.Find()" : "Scene.Current ?? Scene.Lookup()";
+					SelfTest.Compile(path, "Client", $"class C {{ object Read() => {call}; }}", runtime.Append(lib).ToList(), optimize: true);
+				}
+				File.WriteAllText(Path.Combine(folder, "plan.json"), Edit(staticPlan, "Client", "Lib"));
+				Check("external static calls", IlMoves.Compare(Path.Combine(folder, "base", "Client.dll"), Path.Combine(folder, "head", "Client.dll"),
+					new() { Path.Combine(folder, "base"), Path.GetDirectoryName(typeof(object).Assembly.Location)! }, IlMoves.Load(Path.Combine(folder, "plan.json"))), true);
+			}
+
 			// Only a field moves: the owner reads and writes it through the
 			// helper, and creates the helper where the head declares it.
 			const string fieldPlan = """

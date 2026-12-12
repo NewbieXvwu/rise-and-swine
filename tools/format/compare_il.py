@@ -81,9 +81,8 @@ new script .meta an execution order, is refused. Its base may be a slice
 stacked on another split that has not merged yet: the base's part files the
 DAG does not list are compiled on both sides, as above.
 
---member-moves PLAN proves a slice that moves members of one type into helper
-types it holds (H5 3c, .agents/notes/proposed/architecture/2026-12-11-
-contraption-composition.md): SourceProof il --member-moves changes the base as
+--member-moves PLAN proves a slice that moves static members (H3g-2) or moves
+members into helpers the owner holds (H5 3c). SourceProof il --member-moves changes the base as
 the plan says and compares the head with it (IlMoves; the plan format is in
 tools/format/README.md, "Moving members into helpers"). A helper's file the
 base does not have is compiled into the head build of the plan's assembly, and
@@ -1071,7 +1070,7 @@ def main():
                         help="a class split into partial files (H3g): members are "
                              "compared as sets, fields in order, generated names paired, MonoScript tables decoded (IlLayout)")
     layout.add_argument("--member-moves", metavar="PLAN",
-                        help="a slice that moves members of one type into helper types it holds (H5 3c): SourceProof il "
+                        help="move static members (H3g-2) or members into owned helpers (H5 3c): SourceProof il "
                              "--member-moves with PLAN in every assembly; each helper file the base lacks is compiled into "
                              "the head build of the plan's assembly")
     parser.add_argument("--base", required=True)
