@@ -71,7 +71,10 @@ internal static class IlMoves
 {
 	public sealed record Plan(string Assembly, string Owner, List<Helper> Helpers, List<Lookup> Lookups, List<OwnerField> OwnerFields);
 
-	public sealed record Helper(string Type, string Field, string File, List<FieldMove> Fields, List<MethodMove> Methods, List<NestedMove> NestedTypes);
+	public sealed record Helper(string Type, string Field, string File, List<FieldMove> Fields, List<MethodMove> Methods, List<NestedMove> NestedTypes,
+		List<StaticMove>? Statics = null);
+
+	public sealed record StaticMove(string Kind, string Old, string New, string? Access);
 
 	public sealed record FieldMove(string Name, string? Access, bool Readonly, string? Property, bool Setter, string? PropertyAccess);
 
@@ -79,8 +82,8 @@ internal static class IlMoves
 
 	public sealed record NestedMove(string Name, string? Access);
 
-	// A string that names a moved member, in `Type::Method`, which the
-	// reviewer checked: the lookup by that name still finds what it should.
+	// Owned helpers keep a reviewed string. Statics replace one literal in
+	// the same compiled method in both builds, before moving definitions.
 	public sealed record Lookup(string Method, string Text);
 
 	// An owner field that stays, with the access the head gives it so that a
@@ -127,6 +130,23 @@ internal static class IlMoves
 		foreach (var h in Array(root, "helpers", "plan"))
 		{
 			var where = "helper " + (h.TryGetProperty("type", out var t) ? t.ToString() : "?");
+			if (h.TryGetProperty("statics", out _))
+			{
+				Keys(h, where, "type", "file", "statics");
+				var moves = Array(h, "statics", where).Select(m =>
+				{
+					Keys(m, where, "kind", "old", "new", "access");
+					var kind = Text(m, "kind", where);
+					var access = AccessText(m, "access", where);
+					if (kind is not ("field" or "property" or "method") || access is not (null or "private" or "internal" or "public"))
+						throw new ArgumentException($"{where}: unsupported static member kind or access");
+					return new StaticMove(kind, Text(m, "old", where), Text(m, "new", where), access);
+				}).ToList();
+				if (moves.Count == 0)
+					throw new ArgumentException($"{where}: no static members");
+				helpers.Add(new Helper(Text(h, "type", where), "", OptionalText(h, "file") ?? "", new(), new(), new(), moves));
+				continue;
+			}
 			Keys(h, where, "type", "field", "file", "fields", "methods", "nestedTypes");
 			var fields = Array(h, "fields", where, optional: true).Select(f =>
 			{
@@ -154,8 +174,10 @@ internal static class IlMoves
 		if (helpers.Count == 0)
 			throw new ArgumentException($"{path}: the plan moves nothing");
 		foreach (var duplicate in helpers.SelectMany(h => h.Fields.Select(f => "field " + f.Name).Concat(h.Methods.Select(m => "method " + m.Member))
-			.Concat(h.NestedTypes.Select(n => "nested type " + n.Name)).Append("helper field " + h.Field)).GroupBy(n => n).Where(g => g.Count() > 1))
+			.Concat(h.NestedTypes.Select(n => "nested type " + n.Name)).Append(h.Statics == null ? "helper field " + h.Field : "target " + h.Type)).GroupBy(n => n).Where(g => g.Count() > 1))
 			throw new ArgumentException($"{path}: {duplicate.Key} is planned twice");
+		if (helpers.Any(h => h.Statics != null) && root.TryGetProperty("lookups", out _))
+			throw new ArgumentException("static moves do not allow lookups");
 		var lookups = Array(root, "lookups", "plan", optional: true).Select(l =>
 		{
 			Keys(l, "plan lookup", "method", "string");
@@ -166,6 +188,8 @@ internal static class IlMoves
 			Keys(f, "plan owner field", "name", "access");
 			return new OwnerField(Text(f, "name", "plan owner field"), AccessText(f, "access", "plan owner field") ?? throw new ArgumentException("plan owner field: no \"access\""));
 		}).ToList();
+		if (helpers.Any(h => h.Statics != null) && (helpers.Any(h => h.Statics == null) || ownerFields.Count != 0))
+			throw new ArgumentException("static moves require a separate plan without ownerFields");
 		return new Plan(Text(root, "assembly", "plan"), Text(root, "owner", "plan"), helpers, lookups, ownerFields);
 	}
 
@@ -221,10 +245,14 @@ internal static class IlMoves
 		problems.AddRange(plan.Lookups.Where(lookup => !named.Contains(lookup.Method))
 			.Select(lookup => $"lookup {lookup.Method} names no method in base or head"));
 		var mover = new Mover(plan, baseAssembly.MainModule, headAssembly.MainModule, problems);
-		mover.Apply();
+		var statics = plan.Helpers[0].Statics != null;
+		if (!statics)
+			mover.Apply();
 		var lookups = new SortedSet<string>(StringComparer.Ordinal);
 		NamesInStrings(plan, baseAssembly.MainModule, "base", problems, lookups);
 		NamesInStrings(plan, headAssembly.MainModule, "head", problems, lookups);
+		if (statics)
+			mover.Apply();
 		var baseTrailer = new List<string>();
 		var headTrailer = new List<string>();
 		if (mover.DeclaresOwner && problems.Count == 0)
@@ -259,12 +287,22 @@ internal static class IlMoves
 	// SendMessage, Type.GetType of a nested type ...) would no longer find
 	// one that moved; the IL shows only the name as a string. Any string
 	// that names a moved member is refused, wherever it is used, unless the
-	// plan lists it under `lookups` (and each listed one must still be there).
+	// instance plan lists it under `lookups` (and each listed one must still be there).
 	private static void NamesInStrings(Plan plan, ModuleDefinition module, string side, List<string> problems, SortedSet<string> found)
 	{
 		var names = new Dictionary<string, string>(StringComparer.Ordinal);
 		foreach (var helper in plan.Helpers)
 		{
+			if (helper.Statics != null)
+				foreach (var move in helper.Statics)
+				{
+					names.TryAdd(move.Old, move.Kind);
+					if (move.Kind == "property")
+					{
+						names.TryAdd("get_" + move.Old, "getter");
+						names.TryAdd("set_" + move.Old, "setter");
+					}
+				}
 			foreach (var field in helper.Fields)
 				names.TryAdd(field.Name, "field");
 			foreach (var method in helper.Methods)
@@ -272,24 +310,61 @@ internal static class IlMoves
 			foreach (var nested in helper.NestedTypes)
 				names.TryAdd(nested.Name, "nested type");
 		}
-		foreach (var method in module.GetTypes().Where(t => t.Name != "UnitySourceGeneratedAssemblyMonoScriptTypes_v1").SelectMany(t => t.Methods).Where(m => m.HasBody))
+		var statics = plan.Helpers[0].Statics != null;
+		static string Simple(string text) => Regex.Replace(text[(text.LastIndexOfAny(['.', '+', '/']) + 1)..], @"`+[0-9]+\z", "");
+		var simple = names.ToLookup(p => Simple(p.Key), StringComparer.Ordinal);
+		void Refuse(string where, string text)
 		{
-			foreach (var text in method.Body.Instructions.Where(i => i.OpCode == OpCodes.Ldstr).Select(i => (string)i.Operand))
-			{
-				foreach (var (name, kind) in names)
+			foreach (var (name, kind) in simple[Simple(text)])
+				problems.Add($"{where} ({side}): the string \"{text}\" names the moved {kind} {name}; a lookup by that name would no longer find it on {plan.Owner} "
+					+ (statics ? "(static move)" : "(list it under \"lookups\" once checked)"));
+		}
+		void Metadata(ICustomAttributeProvider provider, string where)
+		{
+			foreach (var attribute in provider.CustomAttributes)
+				foreach (var text in attribute.ConstructorArguments.Concat(attribute.Fields.Select(f => f.Argument))
+					.Concat(attribute.Properties.Select(p => p.Argument)).SelectMany(IlSplit.Strings))
+					Refuse(where + " [" + attribute.AttributeType.Name + "]", text);
+			if (provider is IConstantProvider { HasConstant: true, Constant: string value })
+				Refuse(where, value);
+			if (provider is IGenericParameterProvider generic)
+				foreach (var parameter in generic.GenericParameters)
 				{
-					if (text != name && !text.EndsWith("." + name, StringComparison.Ordinal) && !text.EndsWith("+" + name, StringComparison.Ordinal)
-						&& !text.EndsWith("/" + name, StringComparison.Ordinal))
-						continue;
-					var where = $"{method.DeclaringType.FullName}::{method.Name}";
-					if (plan.Lookups.Any(l => l.Method == where && l.Text == text))
+					Metadata(parameter, where);
+					foreach (var constraint in parameter.Constraints)
+						Metadata(constraint, where);
+				}
+		}
+		Metadata(module.Assembly, "assembly");
+		Metadata(module, "module");
+		foreach (var type in module.GetTypes())
+		{
+			Metadata(type, type.FullName);
+			foreach (var member in type.Fields.Cast<IMemberDefinition>().Concat(type.Properties).Concat(type.Events))
+				Metadata(member, member.FullName);
+			foreach (var implementation in type.Interfaces)
+				Metadata(implementation, type.FullName);
+			foreach (var method in type.Methods)
+			{
+				var where = statics ? method.FullName : $"{type.FullName}::{method.Name}";
+				Metadata(method, where);
+				Metadata(method.MethodReturnType, where);
+				foreach (var parameter in method.Parameters)
+					Metadata(parameter, where);
+				if (!method.HasBody)
+					continue;
+				foreach (var instruction in method.Body.Instructions.Where(i => i.OpCode == OpCodes.Ldstr))
+				{
+					var text = (string)instruction.Operand!;
+					if (!statics && simple.Contains(Simple(text)) && plan.Lookups.Contains(new Lookup(where, text)))
 						found.Add($"{where} \"{text}\"");
 					else
-						problems.Add($"{where} ({side}): the string \"{text}\" names the moved {kind} {name}; a lookup by that name would no longer find it on {plan.Owner} "
-							+ "(list it under \"lookups\" once checked)");
+						Refuse(where, text);
 				}
 			}
 		}
+		if (statics)
+			return;
 		// A listed lookup in this assembly that is gone or names nothing
 		// that moved is stale.
 		if (side == "head")
@@ -446,7 +521,9 @@ internal static class IlMoves
 
 		public void Apply()
 		{
-			if (DeclaresOwner)
+			if (m_plan.Helpers[0].Statics != null)
+				MoveStatics();
+			else if (DeclaresOwner)
 				ApplyDefinitions();
 			else
 				ApplyReferences();
@@ -456,6 +533,8 @@ internal static class IlMoves
 		{
 			if (!DeclaresOwner)
 				return $"{m_rewritten} uses of moved members rewritten";
+			if (m_plan.Helpers[0].Statics != null)
+				return $"{m_helpers.Sum(h => h.Plan.Statics!.Count)} static members moved into {string.Join(", ", m_helpers.Select(h => h.Plan.Type))}";
 			var fields = m_fields.Count;
 			var methods = m_methods.Values.Count(m => m.Plan != null);
 			var forwarders = m_methods.Values.Count(m => m.Forwarder != null);
@@ -470,12 +549,234 @@ internal static class IlMoves
 		// and the helpers, and the ones the rewrite changed elsewhere.
 		public bool Normalized(MethodDefinition method)
 		{
+			if (m_plan.Helpers[0].Statics != null)
+				return false;
 			var top = method.DeclaringType;
 			while (top.DeclaringType != null)
 				top = top.DeclaringType;
 			if (top.FullName == m_plan.Owner || m_helpers.Any(h => h.Plan.Type == top.FullName))
 				return true;
 			return m_touched.Contains(method.DeclaringType.FullName + "::" + Key(method));
+		}
+
+		// Local IL operands point at the definitions themselves. In a client
+		// assembly change the MemberRefs instead, including the element method
+		// of a generic call. The owner check rejects ambiguous names.
+		private void MoveStatics()
+		{
+			if (!DeclaresOwner)
+			{
+				var references = m_module.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody)
+					.SelectMany(m => m.Body.Instructions).Select(i => i.Operand).OfType<MemberReference>()
+					.Select(r => r is MethodReference method ? method.GetElementMethod() : r)
+					.Where(r => IsOwner(r.DeclaringType)).Distinct().ToList();
+				foreach (var helper in m_helpers)
+				foreach (var move in helper.Plan.Statics!)
+				{
+					foreach (var member in references.Where(r => IsOwner(r.DeclaringType)))
+					{
+						var prefix = move.Kind == "property" && member.Name.StartsWith("get_", StringComparison.Ordinal) ? "get_"
+							: move.Kind == "property" ? "set_" : "";
+						if ((member is FieldReference) != (move.Kind == "field") || member.Name != prefix + move.Old)
+							continue;
+						if (move.Access is "private" or "internal")
+							Problem($"{member}: another assembly needs public access");
+						member.DeclaringType = new TypeReference(helper.Namespace, helper.Name, m_module, member.DeclaringType.Scope);
+						member.Name = prefix + move.New;
+						m_rewritten++;
+					}
+				}
+				return;
+			}
+
+			m_owner = m_module.GetType(m_plan.Owner);
+			m_headOwner = m_head.GetType(m_plan.Owner);
+			if (m_owner == null || m_headOwner == null)
+			{
+				Problem($"{m_plan.Owner}: not in the {(m_owner == null ? "base" : "head")}");
+				return;
+			}
+			if (new[] { m_owner, m_headOwner }.Any(t => t.HasGenericParameters || t.IsNested || t.IsInterface || t.IsValueType))
+			{
+				Problem($"{m_plan.Owner}: expected a non-generic top-level class, not an interface or value type");
+				return;
+			}
+			var initializer = m_owner.Methods.FirstOrDefault(m => m.Name == ".cctor");
+			var privateMembers = new HashSet<MemberReference>();
+			foreach (var helper in m_helpers.OrderBy(h => m_head.Types.IndexOf(m_head.GetType(h.Plan.Type))))
+			{
+				var name = helper.Plan.Type;
+				var head = helper.Head = m_head.GetType(name);
+				var target = m_module.GetType(name);
+				if (head == null || head.IsNested || head.HasGenericParameters || head.IsInterface || head.IsValueType || name == m_plan.Owner)
+				{
+					Problem($"{name}: expected a different non-generic top-level target class");
+					return;
+				}
+				if (!m_owner.IsBeforeFieldInit || !m_headOwner.IsBeforeFieldInit || !head.IsBeforeFieldInit
+					|| target?.IsBeforeFieldInit == false || target?.Methods.Any(m => m.Name == ".cctor") == true
+					|| m_headOwner.Methods.Any(m => m.Name == ".cctor") || (initializer == null && head.Methods.Any(m => m.Name == ".cctor")))
+				{
+					Problem($"{name}: static constructor timing changes (beforefieldinit required, no other .cctor work)");
+					return;
+				}
+				if (target == null)
+				{
+					if (!head.IsAbstract || !head.IsSealed || helper.Plan.File.Length == 0)
+					{
+						Problem($"{name}: a new target must be a static class with a planned file");
+						return;
+					}
+					target = new TypeDefinition(helper.Namespace, helper.Name, TypeAttributes.Abstract | TypeAttributes.Sealed |
+						TypeAttributes.BeforeFieldInit | (head.Attributes & TypeAttributes.VisibilityMask), CoreType("Object", false));
+					m_module.Types.Insert(Math.Min(m_module.Types.Count, m_head.Types.IndexOf(head)), target);
+				}
+				else if (helper.Plan.File.Length > 0)
+				{
+					Problem($"{name}: an existing target has no new file");
+					return;
+				}
+				if (initializer != null && (m_helpers.Count != 1 || target.Fields.Any(f => f.IsStatic && !f.IsLiteral)))
+				{
+					Problem($"{name}: .cctor would have different triggering fields");
+					return;
+				}
+				var existingFields = target.Fields.ToList();
+				var existingMethods = target.Methods.ToList();
+				var existingProperties = target.Properties.ToList();
+				foreach (var move in helper.Plan.Statics!)
+				{
+					MoveStaticMember(m_owner, target, move, privateMembers);
+					if (m_problems.Count > 0)
+						return;
+				}
+				if (initializer != null)
+				{
+					if (m_owner.Fields.Any(f => f.IsStatic && !f.IsLiteral) || !OnlyStaticInitializers(initializer, target))
+					{
+						Problem($"{m_owner}: .cctor has other work or a static field stays behind");
+						return;
+					}
+					m_owner.Methods.Remove(initializer);
+					target.Methods.Add(initializer);
+				}
+				// Insert the moved members at the head's positions without
+				// allowing unrelated members to change relative order.
+				Reorder(target.Fields, head.Fields.Select(f => f.Name).ToList(), f => f.Name);
+				Reorder(target.Methods, head.Methods.Select(Key).ToList(), Key);
+				Reorder(target.Properties, head.Properties.Select(p => p.Name).ToList(), p => p.Name);
+				if (!existingFields.SequenceEqual(target.Fields.Where(existingFields.Contains))
+					|| !existingMethods.SequenceEqual(target.Methods.Where(existingMethods.Contains))
+					|| !existingProperties.SequenceEqual(target.Properties.Where(existingProperties.Contains)))
+					Problem($"{name}: existing target members changed order");
+			}
+			// Check callers after all moves: a private cache and its reader
+			// can move together, but a reader left on the owner loses access.
+			if (privateMembers.Count == 0)
+				return;
+			foreach (var caller in m_module.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody))
+			foreach (var instruction in caller.Body.Instructions)
+			{
+				if (instruction.Operand is not MemberReference reference)
+					continue;
+				var member = reference is MethodReference method ? method.GetElementMethod() : reference;
+				if (privateMembers.Contains(member) && TopOf(caller.DeclaringType) != member.DeclaringType)
+					Problem($"{caller} loses access to private {member}");
+			}
+		}
+
+		// Keep the entire instruction stream, including store order. Each
+		// initializer must be a literal followed by a store to a moved field.
+		private static bool OnlyStaticInitializers(MethodDefinition method, TypeDefinition target)
+		{
+			var code = method.Body.Instructions;
+			if (method.Body.HasExceptionHandlers || code.Count < 3 || code[^1].OpCode != OpCodes.Ret)
+				return false;
+			for (var i = 0; i < code.Count - 1; i++)
+			{
+				var load = code[i].OpCode.Code;
+				if (load is not (>= Code.Ldc_I4_M1 and <= Code.Ldc_R8 or Code.Ldstr or Code.Ldnull))
+					return false;
+				if (load is >= Code.Ldc_I4_M1 and <= Code.Ldc_I4 && code[i + 1].OpCode.Code is Code.Conv_I8 or Code.Conv_U8)
+					i++;
+				if (code[++i].OpCode != OpCodes.Stsfld || code[i].Operand is not FieldDefinition field || field.DeclaringType != target)
+					return false;
+			}
+			return true;
+		}
+
+		private void MoveStaticMember(TypeDefinition owner, TypeDefinition target, StaticMove move, HashSet<MemberReference> privateMembers)
+		{
+			var old = move.Old;
+			var name = move.New;
+			void Transfer(MethodDefinition method, string newName)
+			{
+				if (!method.IsStatic || method.IsVirtual || method.IsAbstract || method.HasOverrides || method.IsConstructor || !method.HasBody || method.IsSynchronized
+					|| target.Methods.Any(m => m.Name == newName))
+				{
+					Problem($"{method}: expected a unique static method with a body, no synchronized, virtual, abstract or interface implementation");
+					return;
+				}
+				var code = method.Body.Instructions;
+				var loadsContext = code.Any(i => i.OpCode == OpCodes.Ldtoken && i.Operand is TypeReference t
+					&& (Local(t) == owner || Local(t) == target));
+				foreach (var reference in code.Select(i => i.Operand).OfType<MemberReference>())
+				{
+					if (reference is MethodReference call &&
+						(call is { DeclaringType.FullName: "System.Reflection.MethodBase", Name: "GetCurrentMethod" }
+						|| loadsContext && call is { DeclaringType.FullName: "System.Type", Name: "GetMethods" or "GetFields" or "GetProperties" or "GetMembers" }))
+					{
+						Problem($"{method}: reflection on the declaring type via {call}");
+						return;
+					}
+					var type = Local(reference.DeclaringType);
+					if (type != null && type.DeclaringType == owner && IsGenerated(type))
+					{
+						Problem($"{method}: cannot move compiler-generated {type}");
+						return;
+					}
+					if (type == owner && reference.Name.StartsWith($"<{method.Name}>", StringComparison.Ordinal))
+					{
+						Problem($"{method}: cannot move compiler-generated {owner}::{reference.Name}");
+						return;
+					}
+				}
+				_ = method.SemanticsAttributes;
+				owner.Methods.Remove(method);
+				method.Name = newName;
+				if (move.Access != null)
+					method.Attributes = (method.Attributes & ~MethodAttributes.MemberAccessMask) | MethodAccess(move.Access);
+				target.Methods.Add(method);
+				if (method.IsPrivate)
+					privateMembers.Add(method);
+			}
+
+			if (move.Kind == "field" && owner.Fields.FirstOrDefault(f => f.Name == old) is { IsStatic: true, IsLiteral: false } field
+				&& !target.Fields.Any(f => f.Name == name))
+			{
+				owner.Fields.Remove(field);
+				field.Name = name;
+				if (move.Access != null)
+					field.Attributes = (field.Attributes & ~FieldAttributes.FieldAccessMask) | FieldAccess(move.Access);
+				target.Fields.Add(field);
+				if (field.IsPrivate)
+					privateMembers.Add(field);
+			}
+			else if (move.Kind == "property" && owner.Properties.FirstOrDefault(p => p.Name == old) is { HasParameters: false } property
+				&& !target.Properties.Any(p => p.Name == name))
+			{
+				if (property.GetMethod != null)
+					Transfer(property.GetMethod, "get_" + name);
+				if (property.SetMethod != null)
+					Transfer(property.SetMethod, "set_" + name);
+				owner.Properties.Remove(property);
+				property.Name = name;
+				target.Properties.Add(property);
+			}
+			else if (move.Kind == "method" && owner.Methods.Where(m => m.Name == old).ToArray() is [var method] && !method.IsSpecialName)
+				Transfer(method, name);
+			else
+				Problem($"{owner}::{old}: expected a unique static {move.Kind} and an unused target name {target}::{name}");
 		}
 
 		// ---- The owner's assembly ----
@@ -1457,7 +1758,7 @@ internal static class IlMoves
 				Problem($"the base's MonoScript table has no row for {ownerEntry}");
 			foreach (var helper in m_helpers.Where(h => baseTable.Any(row => ParseRow(row).Path == h.Plan.File)))
 				Problem($"the base's MonoScript table already has a row for {helper.Plan.File}");
-			foreach (var helper in m_helpers)
+			foreach (var helper in m_helpers.Where(h => h.Plan.File.Length > 0))
 			{
 				var entries = new List<string> { $"00000000 {helper.Namespace}|{helper.Name}" };
 				foreach (var nested in helper.Head!.NestedTypes.Where(t => m_nestedNames.Contains(t.Name) && helper.Plan.NestedTypes.Any(n => n.Name == t.Name)))

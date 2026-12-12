@@ -1064,6 +1064,34 @@ internal static partial class SelfTest
 	// type names, Unity's MonoScript table and factory registrations are
 	// compared decoded and sorted, and caller paths and lines are not
 	// compared; anything else that changes is still a difference.
+	internal static string Table(string[] entries, bool paths)
+	{
+		var bytes = new List<byte>();
+		foreach (var entry in entries)
+		{
+			var parts = entry.Split('|', 2);
+			var types = parts[1].Split(';');
+			if (paths)
+			{
+				var path = Encoding.UTF8.GetBytes("\\tmp\\tree\\" + parts[0].Replace('/', '\\'));
+				bytes.AddRange(BitConverter.GetBytes(types.Length).Reverse());
+				bytes.AddRange(BitConverter.GetBytes(path.Length).Reverse());
+				bytes.AddRange(path);
+			}
+			else
+			{
+				foreach (var type in types)
+				{
+					var text = Encoding.UTF8.GetBytes(type);
+					bytes.AddRange(new byte[4]);
+					bytes.Add((byte)text.Length);
+					bytes.AddRange(text);
+				}
+			}
+		}
+		return string.Join(", ", bytes);
+	}
+
 	private static int NamespaceCases()
 	{
 		var directory = Path.Combine(Path.GetTempPath(), "sourceproof-selftest-" + Guid.NewGuid().ToString("N"));
@@ -1140,33 +1168,6 @@ internal static partial class SelfTest
 				}
 				""";
 			// "path|types;..." entries of a MonoScript table, encoded as the generator does.
-			string Table(string[] entries, bool paths)
-			{
-				var bytes = new List<byte>();
-				foreach (var entry in entries)
-				{
-					var parts = entry.Split('|', 2);
-					var types = parts[1].Split(';');
-					if (paths)
-					{
-						var path = Encoding.UTF8.GetBytes("\\tmp\\tree\\" + parts[0].Replace('/', '\\'));
-						bytes.AddRange(BitConverter.GetBytes(types.Length).Reverse());
-						bytes.AddRange(BitConverter.GetBytes(path.Length).Reverse());
-						bytes.AddRange(path);
-					}
-					else
-					{
-						foreach (var type in types)
-						{
-							var text = Encoding.UTF8.GetBytes(type);
-							bytes.AddRange(new byte[4]);
-							bytes.Add((byte)text.Length);
-							bytes.AddRange(text);
-						}
-					}
-				}
-				return string.Join(", ", bytes);
-			}
 			var oldTable = new[] { "Assets/Scripts/Assembly-CSharp/Caller.cs||Caller", "Assets/Scripts/Assembly-CSharp/Widget.cs||Widget;Widget|Item" };
 			var newTable = new[] { "Assets/Scripts/Assembly-CSharp/Caller.cs||Caller", "Assets/Scripts/Game/Ui/Widget.cs|Game.Ui|Widget;Game.Ui.Widget|Item" };
 			var before = Program("Glob", "Old", "/tmp/tree/Assets/Scripts/Assembly-CSharp/Widget.cs", oldTable, "Client____Widget", "Widget, Client",
