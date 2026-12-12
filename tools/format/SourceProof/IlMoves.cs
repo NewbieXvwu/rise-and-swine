@@ -82,8 +82,7 @@ internal static class IlMoves
 
 	public sealed record NestedMove(string Name, string? Access);
 
-	// Owned helpers keep a reviewed string. Statics replace one literal in
-	// the same compiled method in both builds, before moving definitions.
+	// Only owned helpers can keep a reviewed string.
 	public sealed record Lookup(string Method, string Text);
 
 	// An owner field that stays, with the access the head gives it so that a
@@ -278,6 +277,34 @@ internal static class IlMoves
 		return new Outcome(true, $"identical ({methods} methods, {a.Count} dump lines; {mover.Summary()}{listed})");
 	}
 
+	private static void CheckStaticReflection(Plan plan, MethodDefinition method, string side, List<string> problems)
+	{
+		// Object.GetType erases the receiver's static type. Treat it as a
+		// possible owner or target, even when the token is in another method.
+		var loadsContext = false;
+		MethodReference? enumeration = null;
+		foreach (var instruction in method.Body.Instructions)
+		{
+			if (instruction.OpCode == OpCodes.Ldtoken && instruction.Operand is TypeReference type
+				&& (type.FullName == plan.Owner || plan.Helpers.Any(h => h.Type == type.FullName)))
+				loadsContext = true;
+			if (instruction.Operand is not MethodReference call)
+				continue;
+			if (instruction.OpCode == OpCodes.Ldftn && side == "base" && call.DeclaringType.FullName == plan.Owner
+				&& plan.Helpers.Any(h => h.Statics!.Any(m => m.Kind == "method" && m.Old == call.Name)))
+				problems.Add($"{method} ({side}): delegate to moved static method {call} changes declaring type");
+			if (call is { DeclaringType.FullName: "System.Object", Name: "GetType" })
+				loadsContext = true;
+			// Type enumerations return arrays of reflection metadata. This
+			// excludes typeof's GetTypeFromHandle and single-name lookups.
+			if (call.DeclaringType.FullName is "System.Reflection.TypeInfo" or "System.Reflection.RuntimeReflectionExtensions"
+				|| call.DeclaringType.FullName == "System.Type" && call.ReturnType is ArrayType { ElementType.Namespace: "System.Reflection" })
+				enumeration = call;
+		}
+		if (loadsContext && enumeration != null)
+			problems.Add($"{method} ({side}): reflection on the declaring type via {enumeration}");
+	}
+
 	// Code that finds a member by its name (GetField, GetMethod, Invoke,
 	// SendMessage, Type.GetType of a nested type ...) would no longer find
 	// one that moved; the IL shows only the name as a string. Any string
@@ -307,7 +334,7 @@ internal static class IlMoves
 		}
 		var statics = plan.Helpers[0].Statics != null;
 		static string Simple(string text) => Regex.Replace(text[(text.LastIndexOfAny(['.', '+', '/']) + 1)..], @"`+[0-9]+\z", "");
-		var simple = names.ToLookup(p => Simple(p.Key), StringComparer.Ordinal);
+		var simple = names.ToLookup(p => Simple(p.Key), statics ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
 		void Refuse(string where, string text)
 		{
 			foreach (var (name, kind) in simple[Simple(text)])
@@ -348,6 +375,8 @@ internal static class IlMoves
 					Metadata(parameter, where);
 				if (!method.HasBody)
 					continue;
+				if (statics)
+					CheckStaticReflection(plan, method, side, problems);
 				foreach (var instruction in method.Body.Instructions.Where(i => i.OpCode == OpCodes.Ldstr))
 				{
 					var text = (string)instruction.Operand!;
@@ -710,13 +739,9 @@ internal static class IlMoves
 					return;
 				}
 				var code = method.Body.Instructions;
-				var loadsContext = code.Any(i => i.OpCode == OpCodes.Ldtoken && i.Operand is TypeReference t
-					&& (Local(t) == owner || Local(t) == target));
 				foreach (var reference in code.Select(i => i.Operand).OfType<MemberReference>())
 				{
-					if (reference is MethodReference call &&
-						(call is { DeclaringType.FullName: "System.Reflection.MethodBase", Name: "GetCurrentMethod" }
-						|| loadsContext && call is { DeclaringType.FullName: "System.Type", Name: "GetMethods" or "GetFields" or "GetProperties" or "GetMembers" }))
+					if (reference is MethodReference { DeclaringType.FullName: "System.Reflection.MethodBase", Name: "GetCurrentMethod" } call)
 					{
 						Problem($"{method}: reflection on the declaring type via {call}");
 						return;

@@ -1179,7 +1179,8 @@ static class with no extra attributes. Targets may appear in any plan order.
 Deleting a method or splitting a reset body requires separate work.
 
 The proof refuses any string naming an old member or accessor in either
-revision of any compared assembly. This includes qualified names, backtick
+revision of any compared assembly. It uses ordinal case-insensitive comparison
+because a caller can set `BindingFlags.IgnoreCase`. This includes qualified names, backtick
 arities, `ldstr` (including `nameof`), attribute arguments and parameter
 defaults. A string alone cannot identify the type used for reflection, and
 exception parameter names can be read back. First change the source in a
@@ -1187,8 +1188,14 @@ separate commit or PR. Replace reflection with direct access, use `nameof`
 on an unmoved symbol with a different name, or rename a colliding parameter.
 
 A moved method or accessor must not call `MethodBase.GetCurrentMethod`.
-The proof also refuses calls to `Type.GetMethods`, `GetFields`, `GetProperties`
-or `GetMembers` in a body that loads the owner or target type token.
+In every compared method, including clients, the proof refuses member
+enumeration when the same body loads an owner or target type token or calls
+`object.GetType()`. It checks `Type` calls returning arrays of reflection
+metadata (including `GetMember`, `FindMembers` and `GetDefaultMembers`) and
+all calls on `TypeInfo` and `RuntimeReflectionExtensions`. This can also flag
+unrelated receivers because the check does not trace the value on the stack.
+Taking a moved static method's address with `ldftn` is refused because a
+delegate exposes the change through `Method.DeclaringType`.
 Review computed names, resource contents and indirect reflection separately.
 
 Both types must have `beforefieldinit` throughout. An explicit static

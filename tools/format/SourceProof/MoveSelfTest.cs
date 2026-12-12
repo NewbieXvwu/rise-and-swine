@@ -310,12 +310,24 @@ internal static class MoveSelfTest
 				class R { object F() => typeof(Old).GetField("cache", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); }
 				""";
 			Check("stale reflection owner", Compare(staticBase + reflect, staticHead + Edit(reflect, "cache", "saved"), staticPlan), false, "names the moved field");
+			var ignoreCase = Edit(Edit(reflect, "cache", "CACHE"), "BindingFlags.Static", "BindingFlags.Static | System.Reflection.BindingFlags.IgnoreCase");
+			Check("case-insensitive field lookup", Compare(staticBase + ignoreCase, staticHead + ignoreCase, staticPlan), false, "names the moved field cache");
+			Check("static lookup exception", Compare(staticBase, staticHead, Edit(staticPlan, "\"helpers\"", "\"lookups\": [], \"helpers\"")),
+				false, "static moves do not allow lookups");
+			const string client = "class R { object F() => typeof(Old).GetMethods(); }";
+			Check("client enumeration", Compare(staticBase + client, staticHead + client, staticPlan), false, "reflection on the declaring type");
+			const string instance = "class R { object F(Old value) => value.GetType().GetMembers(); }";
+			Check("client runtime type", Compare(staticBase + instance, staticHead + instance, staticPlan), false, "reflection on the declaring type");
+			const string callback = "class R { object F() => new System.Func<object>(Old.Find).Method.DeclaringType; }";
+			Check("static delegate", Compare(staticBase + callback, staticHead + Edit(callback, "Old.Find", "Scene.Lookup"), staticPlan), false, "delegate");
 			const string escape = """
 				class R { object F(int Find) { var e = new System.ArgumentException("bad", nameof(Find)); return typeof(Old).GetMethod(e.ParamName); } }
 				""";
 			Check("escaped exception parameter", Compare(genericBase + escape, genericHead + escape, genericPlan), false, "names the moved method");
 			foreach (var expression in new[] { "System.Reflection.MethodBase.GetCurrentMethod()", "typeof(Old).GetMethods()",
-				"typeof(Old).GetFields()", "typeof(Old).GetProperties()", "typeof(Old).GetMembers()" })
+				"typeof(Old).GetFields()", "typeof(Old).GetProperties()", "typeof(Old).GetMembers()", "typeof(Old).GetMember(\"*\")",
+				"System.Reflection.RuntimeReflectionExtensions.GetRuntimeMethods(typeof(Old))",
+				"System.Reflection.IntrospectionExtensions.GetTypeInfo(typeof(Old)).DeclaredMethods" })
 				Check(expression, Compare(Edit(staticBase, "new object()", expression), Edit(staticHead, "new object()", expression), staticPlan),
 					false, "reflection on the declaring type");
 			foreach (var metadata in new[] { "[System.Obsolete(\"Find\")] class R {}", "class R { void F(string arg = \"Find\") {} }" })
