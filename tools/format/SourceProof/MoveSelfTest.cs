@@ -311,7 +311,20 @@ internal static class MoveSelfTest
 				""";
 			Check("stale reflection owner", Compare(staticBase + reflect, staticHead + Edit(reflect, "cache", "saved"), staticPlan), false, "names the moved field");
 			var ignoreCase = Edit(Edit(reflect, "cache", "CACHE"), "BindingFlags.Static", "BindingFlags.Static | System.Reflection.BindingFlags.IgnoreCase");
-			Check("case-insensitive field lookup", Compare(staticBase + ignoreCase, staticHead + ignoreCase, staticPlan), false, "names the moved field cache");
+			Check("case-insensitive field lookup", Compare(staticBase + ignoreCase, staticHead + ignoreCase, staticPlan), false, "BindingFlags.IgnoreCase");
+			const string tag = "class R { bool F(string tag) => tag == \"MainCamera\"; }";
+			Check("Unity tag", Compare(Edit(staticBase, "current", "mainCamera") + tag, staticHead + tag,
+				Edit(staticPlan, "current", "mainCamera")), true);
+			const string fields = "class R { object F(object obj) => obj.GetType().GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public); }";
+			Check("instance enumeration", Compare(staticBase + fields, staticHead + fields, staticPlan), true);
+			var derived = Edit(Edit(fields, "class R", "class R : Old"), "obj.GetType()", "typeof(R)");
+			Check("derived type token", Compare(staticBase + derived, staticHead + derived, staticPlan), false, "reflection on the declaring type");
+			var unrelated = Edit(fields, "obj.GetType()", "typeof(R)");
+			Check("unrelated token", Compare(staticBase + unrelated, staticHead + unrelated, staticPlan), true);
+			var flattened = Edit(fields, "BindingFlags.Instance", "BindingFlags.Static | System.Reflection.BindingFlags.FlattenHierarchy");
+			Check("flattened statics", Compare(staticBase + flattened, staticHead + flattened, staticPlan), false, "reflection on the declaring type");
+			const string variable = "class R { object F(System.Type t, System.Reflection.BindingFlags flags) => t.GetField(\"CACHE\", flags); }";
+			Check("variable flags", Compare(staticBase + variable, staticHead + variable, staticPlan), false, "non-constant BindingFlags");
 			Check("static lookup exception", Compare(staticBase, staticHead, Edit(staticPlan, "\"helpers\"", "\"lookups\": [], \"helpers\"")),
 				false, "static moves do not allow lookups");
 			const string client = "class R { object F() => typeof(Old).GetMethods(); }";

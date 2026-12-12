@@ -723,7 +723,7 @@ internal static class PathProof
 		_ => ((VariableDefinition)instruction.Operand).Index,
 	};
 
-	private static int IntConstant(Instruction instruction) => instruction.OpCode.Code switch
+	internal static int IntConstant(Instruction instruction) => instruction.OpCode.Code switch
 	{
 		Code.Ldc_I4_M1 => -1,
 		Code.Ldc_I4_0 => 0, Code.Ldc_I4_1 => 1, Code.Ldc_I4_2 => 2, Code.Ldc_I4_3 => 3, Code.Ldc_I4_4 => 4,
