@@ -187,3 +187,6 @@ c0c48f3a5b272c70b54df7c795461359129cfa1a
 
 # Turn the Saves queries and the SpineBake serialized fields into properties and private serialized fields (H5 4d)
 5627d8bb4766c012e108aa28ce5960e8901f9135
+
+# Move WPFMonoBehaviour's static accessors into SceneObjects and GameData.Current (H3g-2)
+049c7716d75ed966a13a718787eed9a2116181b4
