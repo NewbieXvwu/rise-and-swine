@@ -4360,6 +4360,88 @@ internal static class SelfTest
 			File.WriteAllText(Path.Combine(baseline, "Widget.cs.txt"), "field-name|1\nmagic-number|1\n");
 			File.WriteAllText(Path.Combine(baseline, "Other.cs.txt"), "magic-number|1\n");
 		});
+		var plan = Path.Combine(root, MovePlans.Folder, "fixture.json");
+		Expect("a move plan whose helper file is missing", "the helper file Assets/Missing.cs does not exist", write: false, () =>
+		{
+			Directory.CreateDirectory(Path.GetDirectoryName(plan)!);
+			File.WriteAllText(plan, "{ \"owner\": \"Fixture.Widget\", \"helpers\": [ { \"file\": \"Assets/Missing.cs\", \"type\": \"Fixture.Missing\" } ] }");
+		});
+		Expect("a move plan whose helper has no type", "the helper Assets/Other.cs has no \"type\"", write: false, () =>
+		{
+			Directory.CreateDirectory(Path.GetDirectoryName(plan)!);
+			File.WriteAllText(plan, "{ \"owner\": \"Fixture.Widget\", \"helpers\": [ { \"file\": \"Assets/Other.cs\" } ] }");
+		});
+		Expect("a move plan whose helper file does not declare its type", "Assets/Other.cs does not declare the helper type Fixture.Missing", write: false, () =>
+		{
+			Directory.CreateDirectory(Path.GetDirectoryName(plan)!);
+			File.WriteAllText(plan, "{ \"owner\": \"Fixture.Widget\", \"helpers\": [ { \"file\": \"Assets/Other.cs\", \"type\": \"Fixture.Missing\" } ] }");
+		});
+		Expect("a move plan whose owner type no file declares", "no checked file declares the plan's owner type Fixture.Missing", write: false, () =>
+		{
+			Directory.CreateDirectory(Path.GetDirectoryName(plan)!);
+			File.WriteAllText(plan, "{ \"owner\": \"Fixture.Missing\", \"helpers\": [ { \"file\": \"Assets/Other.cs\", \"type\": \"Fixture.Other\" } ] }");
+		});
+
+		// The move folder is shared: MoveStatics keeps its own plans there
+		// (main's h3g-2-scene-objects.json has comments and another schema),
+		// and a file that names neither an owner nor helpers is not ours.
+		Directory.CreateDirectory(Path.GetDirectoryName(plan)!);
+		File.WriteAllText(plan, "{ // another tool's plan\n  \"newTypes\": [],\n  \"moves\": []\n}\n");
+		problems.Clear();
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		if (problems.Count > 0)
+		{
+			failures.Add($"style member move: another tool's plan in the move folder should be left alone; got {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Git(root, "reset", "-q", "--hard");
+		StyleChecks.Git(root, "clean", "-qfd");
+
+		// Members moved into a helper object (H5 3c): the plan joins Other's
+		// file, which declares Fixture.Other, to Widget's file, so one
+		// magic-number finding moves from the owner's baseline to the helper's.
+		// Without the plan the same state is the `debt moved to a file of
+		// another type` case above, which must fail.
+		File.WriteAllText(widget, "namespace Fixture { internal class Widget { private int bad; private int Next() => 32; } }");
+		File.WriteAllText(other, "namespace Fixture { internal class Other { private int Value() => 31; } }");
+		Directory.CreateDirectory(Path.GetDirectoryName(plan)!);
+		File.WriteAllText(plan, "{ \"owner\": \"Fixture.Widget\", \"helpers\": [ { \"file\": \"Assets/Other.cs\", \"type\": \"Fixture.Other\" } ] }");
+		File.WriteAllText(Path.Combine(baseline, "Widget.cs.txt"), "field-name|1\nmagic-number|1\n");
+		File.WriteAllText(Path.Combine(baseline, "Other.cs.txt"), "magic-number|1\n");
+		problems.Clear();
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		rows = StyleRows(root);
+		if (problems.Count > 0 || !rows.Contains("Assets/Widget.cs|magic-number|1\n", StringComparison.Ordinal)
+			|| !rows.Contains("Assets/Other.cs|magic-number|1\n", StringComparison.Ordinal)
+			|| rows.Contains("Assets/Widget.cs|magic-number|2\n", StringComparison.Ordinal))
+		{
+			failures.Add($"style member move: the plan should move one finding to the helper's file and the check accept it: {rows} {string.Join(" | ", problems)}");
+		}
+		problems.Clear();
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		rows = StyleRows(root);
+		if (problems.Count > 0 || !rows.Contains("Assets/Widget.cs|magic-number|1\n", StringComparison.Ordinal)
+			|| !rows.Contains("Assets/Other.cs|magic-number|1\n", StringComparison.Ordinal)
+			|| rows.Contains("Assets/Widget.cs|magic-number|2\n", StringComparison.Ordinal))
+		{
+			failures.Add($"style member move: the writer should write the moved baseline: {rows} {string.Join(" | ", problems)}");
+		}
+
+		// One more finding in the helper's file makes the group's total larger
+		// than the base's: the plan moves an allowance, it does not add one.
+		File.WriteAllText(other, "namespace Fixture { internal class Other { private int Value() => 31; private int More() => 33; } }");
+		File.WriteAllText(Path.Combine(baseline, "Other.cs.txt"), "magic-number|2\n");
+		problems.Clear();
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_breakages++;
+		if (!problems.Any(problem => problem.Contains("together grew 2 → 3", StringComparison.Ordinal)))
+		{
+			failures.Add($"style member move: a group total that grows should fail; got {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Git(root, "reset", "-q", "--hard");
+		StyleChecks.Git(root, "clean", "-qfd");
 	}
 
 	// known-serialized-paths.txt may only shrink against the merge base: a new

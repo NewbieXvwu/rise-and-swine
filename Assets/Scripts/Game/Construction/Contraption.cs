@@ -33,7 +33,7 @@ namespace RiseAndSwine.Construction
 			m_broken = false;
 			m_stopTimer = 0f;
 			m_parts = new List<BasePart>(GetComponentsInChildren<BasePart>());
-			m_ropes.Clear();
+			m_joints.Ropes.Clear();
 			m_powerConsumption = 0f;
 			m_enginesAmount = 0;
 			if (m_hasTurboCharge)
@@ -85,30 +85,30 @@ namespace RiseAndSwine.Construction
 					{
 						if (part.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.Right || part.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.LeftAndRight)
 						{
-							AddCustomConnectionBetweenParts(part, rightNeighbour);
+							m_joints.AddCustomConnectionBetweenParts(part, rightNeighbour);
 						}
 						else if (rightNeighbour.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.Left || rightNeighbour.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.LeftAndRight)
 						{
-							AddCustomConnectionBetweenParts(rightNeighbour, part);
+							m_joints.AddCustomConnectionBetweenParts(rightNeighbour, part);
 						}
 						else
 						{
-							AddFixedJoint(part, rightNeighbour);
+							m_joints.AddFixedJoint(part, rightNeighbour);
 						}
 					}
 					if (CanConnectTo(part, lowerNeighbour, BasePart.Direction.Down))
 					{
 						if (part.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.Down || part.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.UpAndDown)
 						{
-							AddCustomConnectionBetweenParts(part, lowerNeighbour);
+							m_joints.AddCustomConnectionBetweenParts(part, lowerNeighbour);
 						}
 						else if (lowerNeighbour.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.Up || lowerNeighbour.GetCustomJointConnectionDirection() == BasePart.JointConnectionDirection.UpAndDown)
 						{
-							AddCustomConnectionBetweenParts(lowerNeighbour, part);
+							m_joints.AddCustomConnectionBetweenParts(lowerNeighbour, part);
 						}
 						else
 						{
-							AddFixedJoint(part, lowerNeighbour);
+							m_joints.AddFixedJoint(part, lowerNeighbour);
 						}
 					}
 					if (part.Id == PartIds.Rope)
@@ -151,7 +151,7 @@ namespace RiseAndSwine.Construction
 							rightRopeAttachment.EnsureRigidbody();
 						}
 						part.GetComponent<Rope>().Create(leftRopeAttachment, rightRopeAttachment);
-						m_ropes.Add(part.GetComponent<Rope>());
+						m_joints.Ropes.Add(part.GetComponent<Rope>());
 					}
 				}
 				if (part.Id == PartIds.Spring)
@@ -197,7 +197,7 @@ namespace RiseAndSwine.Construction
 										neighbouringPart.EnsureRigidbody();
 										if (rowOffset == 0)
 										{
-											AddFixedJoint(part, neighbouringPart);
+											m_joints.AddFixedJoint(part, neighbouringPart);
 										}
 										else
 										{
@@ -225,14 +225,14 @@ namespace RiseAndSwine.Construction
 				part.enabled = true;
 				part.Initialize();
 			}
-			FindConnectedComponents();
-			FindComponentsConnectedByRope();
+			m_joints.FindConnectedComponents(this);
+			m_joints.FindComponentsConnectedByRope(this);
 			CalculatePartPlacement();
 			InitializeEngines();
 			CountActiveParts();
 			if (m_currentGlue != Glue.Type.None)
 			{
-				MakeUnbreakable();
+				m_joints.MakeUnbreakable();
 			}
 			for (int partIndex = 0; partIndex < m_parts.Count; partIndex++)
 			{
@@ -286,9 +286,9 @@ namespace RiseAndSwine.Construction
 			if ((m_jointDetached & 1) != 0)
 			{
 				m_broken = true;
-				for (int jointIndex = m_jointMap.Count - 1; jointIndex >= 0; jointIndex--)
+				for (int jointIndex = m_joints.Connections.Count - 1; jointIndex >= 0; jointIndex--)
 				{
-					JointConnection connection = m_jointMap[jointIndex];
+					ContraptionJoints.JointConnection connection = m_joints.Connections[jointIndex];
 					if (connection.joint == null || connection.partA == null || connection.partB == null)
 					{
 						if (connection.partA != null && connection.partA.enclosedInto != null && connection.partA.enclosedInto == connection.partB)
@@ -305,13 +305,16 @@ namespace RiseAndSwine.Construction
 							connection.partB.m_enclosedInto = null;
 							connection.partB.OnDetach();
 						}
-						m_jointMap.RemoveAt(jointIndex);
+						m_joints.Connections.RemoveAt(jointIndex);
 					}
 				}
-				FindConnectedComponents();
+				// Not StartContraption's order: here the engines are initialized
+				// before the rope search, so they read the rope components of the
+				// previous search. Keep the two sequences apart.
+				m_joints.FindConnectedComponents(this);
 				InitializeEngines();
 				CountActiveParts();
-				FindComponentsConnectedByRope();
+				m_joints.FindComponentsConnectedByRope(this);
 			}
 			m_jointDetached >>= 1;
 			if (m_pig != null)
@@ -408,7 +411,9 @@ namespace RiseAndSwine.Construction
 
 		public int m_jointDetached;
 
-		protected List<BasePart> m_parts = new List<BasePart>();
+		// Also internal, so that ContraptionJoints.FindConnectedComponents can
+		// read it at every step, as the body did before it moved.
+		protected internal List<BasePart> m_parts = new List<BasePart>();
 
 		protected Dictionary<int, BasePart> m_partMap = new Dictionary<int, BasePart>();
 
@@ -416,21 +421,17 @@ namespace RiseAndSwine.Construction
 
 		protected bool m_running;
 
-		protected List<JointConnection> m_jointMap = new List<JointConnection>();
+		private readonly ContraptionJoints m_joints = new ContraptionJoints();
 
-		private float m_enginePowerFactor = 1f;
+		// Also internal, so that ContraptionJoints.FindConnectedComponents can read it
+		// where the body did before it moved.
+		protected internal float m_enginePowerFactor = 1f;
 
 		private ContraptionDataset m_contraptionDataSet;
-
-		private List<Rope> m_ropes = new List<Rope>();
 
 		private float m_powerConsumption;
 
 		private float m_stopTimer;
-
-		private List<ConnectedComponent> m_connectedComponents = new List<ConnectedComponent>();
-
-		private List<int> m_componentsConnectedByRope = new List<int>();
 
 		private Dictionary<ResourceId, int[]> m_oneShotPartAmount = new Dictionary<ResourceId, int[]>();
 
@@ -445,8 +446,6 @@ namespace RiseAndSwine.Construction
 		private List<PartPlacementInfo> m_partPlacements = new List<PartPlacementInfo>();
 
 		private int m_staticPartCount;
-
-		private ConnectionSearchState m_connectionSearchState = new ConnectionSearchState();
 
 		[SerializeField]
 		[HideInInspector]
@@ -473,34 +472,6 @@ namespace RiseAndSwine.Construction
 		private bool m_lastValidation;
 
 		private bool m_isValidationRequired = true;
-
-		protected struct JointConnection
-		{
-			public BasePart partA;
-
-			public BasePart partB;
-
-			public Joint joint;
-		}
-
-		private struct ConnectedComponent
-		{
-			public bool hasEngine;
-
-			public bool hasGearbox;
-
-			public Gearbox gearbox;
-
-			public float enginePower;
-
-			public float powerConsumption;
-
-			public List<MotorWheel> motorWheels;
-
-			public int partCount;
-
-			public float groundTouchTime;
-		}
 
 		public class PartPlacementInfo
 		{
@@ -539,13 +510,6 @@ namespace RiseAndSwine.Construction
 				}
 				return 0;
 			}
-		}
-
-		private class ConnectionSearchState
-		{
-			public Queue<int> components = new Queue<int>();
-
-			public HashSet<int> visited = new HashSet<int>();
 		}
 	}
 }
