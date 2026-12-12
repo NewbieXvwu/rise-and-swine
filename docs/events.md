@@ -618,11 +618,11 @@ Sent by:
 
 | Sender | File |
 |---|---|
-| `WorkshopMenu.AddScrap` | [WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs) |
-| `WorkshopMenu.CraftSelectedPart` | [WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs) |
-| `WorkshopMenu.OnMachineAnimationEnd` | [WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs) |
-| `WorkshopMenu.RemoveScrap` | [WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs) |
-| `WorkshopMenu.ResetScrap` | [WorkshopMenu.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.cs) |
+| `WorkshopMenu.OnMachineAnimationEnd` | [WorkshopMenu.Animation.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.Animation.cs) |
+| `WorkshopMenu.AddScrap` | [WorkshopMenu.Crafting.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.Crafting.cs) |
+| `WorkshopMenu.CraftSelectedPart` | [WorkshopMenu.Crafting.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.Crafting.cs) |
+| `WorkshopMenu.RemoveScrap` | [WorkshopMenu.Crafting.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.Crafting.cs) |
+| `WorkshopMenu.ResetScrap` | [WorkshopMenu.Crafting.cs](../Assets/Scripts/Game/Menus/WorkshopMenu.Crafting.cs) |
 
 Received by:
 
