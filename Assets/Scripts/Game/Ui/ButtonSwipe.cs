@@ -44,13 +44,17 @@ namespace RiseAndSwine.Ui
 			}
 		}
 
-		public bool m_directional = true;
+		[SerializeField]
+		private bool m_directional = true;
 
-		public Vector3 m_direction;
+		[SerializeField]
+		private Vector3 m_direction;
 
-		public float m_thresholdDistance = DefaultThresholdDistance;
+		[SerializeField]
+		private float m_thresholdDistance = DefaultThresholdDistance;
 
-		public bool m_disableButtonRelease;
+		[SerializeField]
+		private bool m_disableButtonRelease;
 
 		private Button m_button;
 
