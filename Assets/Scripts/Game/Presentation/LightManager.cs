@@ -30,7 +30,7 @@ namespace RiseAndSwine.Presentation
 		{
 			LightManager.s_instance = this;
 			m_nightVisionMask = Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/MaskQuadNightVision"));
-			m_nightVisionMask.transform.parent = WPFMonoBehaviour.ingameCamera.transform;
+			m_nightVisionMask.transform.parent = SceneObjects.IngameCamera.transform;
 			m_nightVisionMask.transform.localPosition = Vector3.forward * 0.5f;
 			m_nightVisionMask.SetActive(false);
 			EventManager.Connect(this, new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
@@ -45,13 +45,13 @@ namespace RiseAndSwine.Presentation
 		{
 			m_levelManager = _levelManager;
 			m_mask = Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/MaskQuad"));
-			m_mask.transform.parent = WPFMonoBehaviour.ingameCamera.transform;
+			m_mask.transform.parent = SceneObjects.IngameCamera.transform;
 			m_mask.transform.localPosition = Vector3.forward * 2.5f;
 			m_pointLightPrefab = Resources.Load<GameObject>("Prefabs/Lights/PointLight");
 			GameObject gameObject = Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/PointLightContainer"));
 			if (gameObject != null)
 			{
-				gameObject.transform.position = WPFMonoBehaviour.ingameCamera.transform.position + Vector3.forward;
+				gameObject.transform.position = SceneObjects.IngameCamera.transform.position + Vector3.forward;
 				m_container = gameObject.GetComponent<PointLightContainer>();
 				if (m_container != null)
 				{

@@ -168,7 +168,7 @@ namespace RiseAndSwine.Menus
 						GameProgress.SetButtonUnlockState("SandboxLevelButton_" + levelIdentifier, GameProgress.ButtonUnlockState.Locked);
 						Singleton<GameManager>.Instance.ReloadCurrentLevel(true);
 						ReportUnlockSandbox(cost, levelIdentifier);
-						DontDestroyOnLoad(Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinUse));
+						DontDestroyOnLoad(Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(GameData.Current.commonAudioCollection.snoutCoinUse));
 					}
 					else if (!requirements())
 					{
@@ -226,7 +226,7 @@ namespace RiseAndSwine.Menus
 		private void DelayedPurchaseSound(LevelLoadedEvent data)
 		{
 			EventManager.Disconnect(new EventManager.OnEvent<LevelLoadedEvent>(DelayedPurchaseSound));
-			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinUse);
+			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(GameData.Current.commonAudioCollection.snoutCoinUse);
 		}
 
 		private void ReportUnlockSandbox(int cost, string levelIdentifier)

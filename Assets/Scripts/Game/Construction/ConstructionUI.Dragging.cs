@@ -33,7 +33,7 @@ namespace RiseAndSwine.Construction
 
 		public void StartDrag(ConstructionUI.PartDesc partDesc)
 		{
-			if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building)
+			if (SceneObjects.LevelManager.gameState == LevelManager.GameState.Building)
 			{
 				int draggedPartIndex = -1;
 				for (int partIndex = 0; partIndex < m_partDescriptors.Count; partIndex++)
@@ -127,7 +127,7 @@ namespace RiseAndSwine.Construction
 				BasePart customPart = null;
 				if (m_draggingFromContraption)
 				{
-					customPart = WPFMonoBehaviour.gameData.GetCustomPart(m_partDescriptors[element].part.Id, m_draggedPartCustomizationIndex);
+					customPart = GameData.Current.GetCustomPart(m_partDescriptors[element].part.Id, m_draggedPartCustomizationIndex);
 				}
 				if (customPart != null)
 				{
@@ -173,17 +173,17 @@ namespace RiseAndSwine.Construction
 
 		private void HandleDragging()
 		{
-			if (WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.Building)
+			if (SceneObjects.LevelManager.gameState != LevelManager.GameState.Building)
 			{
 				m_modifierDeleteActive = false;
 				return;
 			}
 			GuiManager.Pointer pointer = ApplyDeleteModifier(GuiManager.GetPointer());
 			int constructionUiRows = m_partDescriptors.Count / m_partsPerRow + ((m_partDescriptors.Count % m_partsPerRow != 0) ? 1 : 0);
-			WPFMonoBehaviour.levelManager.ConstructionUiRows = constructionUiRows;
+			SceneObjects.LevelManager.ConstructionUiRows = constructionUiRows;
 			if (pointer.down && !pointer.onWidget && m_draggedPartIndex == -1 && !m_dragStarted)
 			{
-				Vector3 pointerLevel = WPFMonoBehaviour.ScreenToZ0(pointer.position);
+				Vector3 pointerLevel = SceneObjects.ScreenToZ0(pointer.position);
 				Vector3 pointerOffset = pointerLevel - transform.position;
 				int gridX = Mathf.RoundToInt(pointerOffset.x);
 				int gridY = Mathf.RoundToInt(pointerOffset.y);
@@ -206,7 +206,7 @@ namespace RiseAndSwine.Construction
 			{
 				if (m_dragStarted && m_draggedPartIndex == -1)
 				{
-					Vector3 pressLevel = WPFMonoBehaviour.ScreenToZ0(m_dragStartPosition);
+					Vector3 pressLevel = SceneObjects.ScreenToZ0(m_dragStartPosition);
 					Vector3 pressOffset = pressLevel - transform.position;
 					int pressGridX = Mathf.RoundToInt(pressOffset.x);
 					int pressGridY = Mathf.RoundToInt(pressOffset.y);
@@ -222,7 +222,7 @@ namespace RiseAndSwine.Construction
 						{
 							AddMove();
 							m_rotationCounter++;
-							Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.rotatePart);
+							Singleton<AudioManager>.Instance.Play2dEffect(GameData.Current.commonAudioCollection.rotatePart);
 						}
 					}
 				}
@@ -235,7 +235,7 @@ namespace RiseAndSwine.Construction
 			}
 			if (m_dragStarted && m_draggedPartIndex == -1 && Vector3.Distance(pointer.position, m_dragStartPosition) >= dragThreshold)
 			{
-				Vector3 dragStartLevel = WPFMonoBehaviour.ScreenToZ0(m_dragStartPosition);
+				Vector3 dragStartLevel = SceneObjects.ScreenToZ0(m_dragStartPosition);
 				Vector3 dragStartOffset = dragStartLevel - transform.position;
 				int dragStartGridX = Mathf.RoundToInt(dragStartOffset.x);
 				int dragStartGridY = Mathf.RoundToInt(dragStartOffset.y);
@@ -270,8 +270,8 @@ namespace RiseAndSwine.Construction
 			if (m_draggedPartIndex != -1)
 			{
 				ConstructionUI.PartDesc partDesc = m_partDescriptors[m_draggedPartIndex];
-				Vector3 iconWorldPosition = WPFMonoBehaviour.hudCamera.GetComponent<Camera>().ScreenToWorldPoint(pointer.position) + m_dragOffset;
-				Vector3 iconScreenPosition = WPFMonoBehaviour.hudCamera.GetComponent<Camera>().WorldToScreenPoint(iconWorldPosition);
+				Vector3 iconWorldPosition = SceneObjects.HudCamera.GetComponent<Camera>().ScreenToWorldPoint(pointer.position) + m_dragOffset;
+				Vector3 iconScreenPosition = SceneObjects.HudCamera.GetComponent<Camera>().WorldToScreenPoint(iconWorldPosition);
 				Vector3 dragWorldPosition = Camera.main.ScreenToWorldPoint(iconScreenPosition);
 				EventManager.Send<DraggingPartEvent>(new DraggingPartEvent(partDesc.part.Id, dragWorldPosition));
 				Vector3 gridOffset = dragWorldPosition - transform.position;
@@ -299,14 +299,14 @@ namespace RiseAndSwine.Construction
 				{
 					partDesc.customPartIndex = m_draggedPartCustomizationIndex;
 					AddMove();
-					if (WPFMonoBehaviour.levelManager.CanPlacePartAtGridCell(gridX, gridY) && m_contraption.CanPlaceSpecificPartAt(gridX, gridY, partDesc.part))
+					if (SceneObjects.LevelManager.CanPlacePartAtGridCell(gridX, gridY) && m_contraption.CanPlaceSpecificPartAt(gridX, gridY, partDesc.part))
 					{
 						partDesc.useCount++;
 						EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.Id, partDesc.CurrentCount));
 						BasePart partToPlace = partDesc.part;
 						if (m_draggingFromContraption)
 						{
-							partToPlace = WPFMonoBehaviour.gameData.GetCustomPart(partToPlace.Id, m_draggedPartCustomizationIndex);
+							partToPlace = GameData.Current.GetCustomPart(partToPlace.Id, m_draggedPartCustomizationIndex);
 						}
 						BasePart placedPart = SetPartAt(gridX, gridY, partToPlace, true);
 						RefreshMoveButtonsAfterPartChange(gridX, gridY);
@@ -323,7 +323,7 @@ namespace RiseAndSwine.Construction
 			else if (m_selectedPartIndex != -1 && m_draggedPartIndex == -1)
 			{
 				ConstructionUI.PartDesc selectedPartDesc = m_partDescriptors[m_selectedPartIndex];
-				Vector3 pointerLevel = WPFMonoBehaviour.ScreenToZ0(pointer.position);
+				Vector3 pointerLevel = SceneObjects.ScreenToZ0(pointer.position);
 				Vector3 pointerOffset = pointerLevel - transform.position;
 				int gridX = Mathf.RoundToInt(pointerOffset.x);
 				int gridY = Mathf.RoundToInt(pointerOffset.y);
@@ -351,7 +351,7 @@ namespace RiseAndSwine.Construction
 			}
 			if (m_draggedPartIndex == -1 && (pointer.secondaryDown || (pointer.secondaryDragging && pointer.position != m_rightDragStartPosition && !pointer.dragging)))
 			{
-				Vector3 secondaryLevel = WPFMonoBehaviour.ScreenToZ0(pointer.position);
+				Vector3 secondaryLevel = SceneObjects.ScreenToZ0(pointer.position);
 				Vector3 secondaryOffset = secondaryLevel - transform.position;
 				int gridX = Mathf.RoundToInt(secondaryOffset.x);
 				int gridY = Mathf.RoundToInt(secondaryOffset.y);

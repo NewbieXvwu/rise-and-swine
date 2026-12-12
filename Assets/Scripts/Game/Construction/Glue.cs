@@ -62,7 +62,7 @@ namespace RiseAndSwine.Construction
 						for (int i = basePart.transform.childCount - 1; i >= 0; i--)
 						{
 							GameObject gameObject = basePart.transform.GetChild(i).gameObject;
-							if (gameObject.name.StartsWith(WPFMonoBehaviour.gameData.m_glueSprite.name) || gameObject.name.StartsWith(WPFMonoBehaviour.gameData.m_alienGlueSprite.name))
+							if (gameObject.name.StartsWith(GameData.Current.m_glueSprite.name) || gameObject.name.StartsWith(GameData.Current.m_alienGlueSprite.name))
 							{
 								DestroyImmediate(gameObject);
 							}
@@ -92,7 +92,7 @@ namespace RiseAndSwine.Construction
 
 		private static void AddSuperGlueSprite(Glue glue, Direction dir, Type type)
 		{
-			GameObject gameObject = (type != Type.Alien ? WPFMonoBehaviour.gameData.m_glueSprite : WPFMonoBehaviour.gameData.m_alienGlueSprite);
+			GameObject gameObject = (type != Type.Alien ? GameData.Current.m_glueSprite : GameData.Current.m_alienGlueSprite);
 			Vector3 localPosition = new Vector3(((dir != Direction.Left) ? ((dir != Direction.Right) ? 0f : 0.5f) : (-0.5f)), ((dir != Direction.Down) ? ((dir != Direction.Up) ? 0f : 0.5f) : (-0.5f)), -0.01f);
 			Quaternion localRotation = Quaternion.AngleAxis((dir != Direction.Up && dir != Direction.Down) ? 0f : 90f, Vector3.back);
 			Transform transform = Instantiate<GameObject>(gameObject).transform;
@@ -149,7 +149,7 @@ namespace RiseAndSwine.Construction
 				for (int i = glue.transform.childCount - 1; i >= 0; i--)
 				{
 					GameObject gameObject = glue.transform.GetChild(i).gameObject;
-					if (gameObject.name.StartsWith(WPFMonoBehaviour.gameData.m_glueSprite.name) || gameObject.name.StartsWith(WPFMonoBehaviour.gameData.m_alienGlueSprite.name))
+					if (gameObject.name.StartsWith(GameData.Current.m_glueSprite.name) || gameObject.name.StartsWith(GameData.Current.m_alienGlueSprite.name))
 					{
 						switch (dir)
 						{

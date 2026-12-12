@@ -78,8 +78,8 @@ namespace RiseAndSwine.Parts
 						tnt.Explode();
 					}
 				}
-				Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, transform.position);
-				WPFMonoBehaviour.effectManager.CreateParticles(smokeCloudPrefab, transform.position - Vector3.forward * 12f, true);
+				Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.tntExplosion, transform.position);
+				SceneObjects.EffectManager.CreateParticles(smokeCloudPrefab, transform.position - Vector3.forward * 12f, true);
 				contraption.RemovePart(this);
 				List<Joint> fixedJoints = contraption.FindPartFixedJoints(this);
 				if (fixedJoints.Count > 0)
@@ -153,7 +153,7 @@ namespace RiseAndSwine.Parts
 		private void Update()
 		{
 			Vector3 bombPosition = transform.position;
-			LevelManager.CameraLimits currentCameraLimits = WPFMonoBehaviour.levelManager.CurrentCameraLimits;
+			LevelManager.CameraLimits currentCameraLimits = SceneObjects.LevelManager.CurrentCameraLimits;
 			if (bombPosition.x > currentCameraLimits.TopLeft.x + currentCameraLimits.Size.x * 1.1f || bombPosition.x < currentCameraLimits.TopLeft.x - currentCameraLimits.Size.x * 0.1f)
 			{
 				EventManager.Send<TimeBomb.BombOutOfBounds>(new TimeBomb.BombOutOfBounds());

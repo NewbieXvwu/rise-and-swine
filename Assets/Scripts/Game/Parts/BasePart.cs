@@ -537,7 +537,7 @@ namespace RiseAndSwine.Parts
 
 		public void ProcessTouch()
 		{
-			if (!WPFMonoBehaviour.levelManager || WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Running)
+			if (!SceneObjects.LevelManager || SceneObjects.LevelManager.gameState == LevelManager.GameState.Running)
 			{
 				OnTouch();
 				OnTouch(false, Vector3.zero);
@@ -546,7 +546,7 @@ namespace RiseAndSwine.Parts
 
 		public void ProcessTouch(Vector3 touchPosition)
 		{
-			if (!WPFMonoBehaviour.levelManager || WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Running)
+			if (!SceneObjects.LevelManager || SceneObjects.LevelManager.gameState == LevelManager.GameState.Running)
 			{
 				OnTouch();
 				OnTouch(true, touchPosition);
@@ -589,7 +589,7 @@ namespace RiseAndSwine.Parts
 					if (contactPoint.otherCollider.CompareTag("Untagged") && CachedRigidbody)
 					{
 						BasePart.m_lastCollisionParticleTime = Time.time;
-						WPFMonoBehaviour.effectManager.CreateParticles(WPFMonoBehaviour.gameData.m_dustParticles, transform.position - Vector3.forward, false);
+						SceneObjects.EffectManager.CreateParticles(GameData.Current.m_dustParticles, transform.position - Vector3.forward, false);
 						float num2 = Vector3.Dot(CachedRigidbody.GetPointVelocity(contactPoint.point), contactPoint.normal);
 						if (m_breakVelocity > 0f && num2 > m_breakVelocity && !m_broken)
 						{
@@ -647,19 +647,19 @@ namespace RiseAndSwine.Parts
 				}
 				else
 				{
-					array = WPFMonoBehaviour.gameData.commonAudioCollection.collisionWoodHit;
-					array2 = WPFMonoBehaviour.gameData.commonAudioCollection.collisionWoodDamage;
+					array = GameData.Current.commonAudioCollection.collisionWoodHit;
+					array2 = GameData.Current.commonAudioCollection.collisionWoodDamage;
 				}
 			}
 			else
 			{
-				array = WPFMonoBehaviour.gameData.commonAudioCollection.collisionMetalHit;
-				array2 = WPFMonoBehaviour.gameData.commonAudioCollection.collisionMetalDamage;
+				array = GameData.Current.commonAudioCollection.collisionMetalHit;
+				array2 = GameData.Current.commonAudioCollection.collisionMetalDamage;
 			}
 			float num = 1f;
 			if (this is GoldenPig)
 			{
-				array = WPFMonoBehaviour.gameData.commonAudioCollection.goldenPigHit;
+				array = GameData.Current.commonAudioCollection.goldenPigHit;
 				array2 = array;
 				const float goldenPigImpactSpeedMultiplier = 1.5f;
 				num = goldenPigImpactSpeedMultiplier;
@@ -709,12 +709,12 @@ namespace RiseAndSwine.Parts
 				}
 				else
 				{
-					array = WPFMonoBehaviour.gameData.commonAudioCollection.collisionWoodDestroy;
+					array = GameData.Current.commonAudioCollection.collisionWoodDestroy;
 				}
 			}
 			else
 			{
-				array = WPFMonoBehaviour.gameData.commonAudioCollection.collisionMetalBreak;
+				array = GameData.Current.commonAudioCollection.collisionMetalBreak;
 			}
 			if (array != null)
 			{
@@ -733,7 +733,7 @@ namespace RiseAndSwine.Parts
 			{
 				if (tags[i] == "Alien_part")
 				{
-					GameObject gameObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_alienPartParticles);
+					GameObject gameObject = Instantiate<GameObject>(GameData.Current.m_alienPartParticles);
 					gameObject.transform.parent = transform;
 					gameObject.transform.localPosition = Vector3.back * 0.1f;
 					gameObject.transform.localRotation = Quaternion.identity;
@@ -741,9 +741,9 @@ namespace RiseAndSwine.Parts
 					main.startDelayMultiplier = UnityEngine.Random.Range(0f, 2f);
 				}
 			}
-			if (WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.Id == Id && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_partTier == m_partTier)
+			if (SceneObjects.LevelManager != null && SceneObjects.LevelManager.CurrentGameMode is CakeRaceMode && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.Id == Id && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.m_partTier == m_partTier)
 			{
-				GameObject gameObject2 = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_heartParticles);
+				GameObject gameObject2 = Instantiate<GameObject>(GameData.Current.m_heartParticles);
 				gameObject2.transform.parent = transform;
 				gameObject2.transform.localPosition = Vector3.back;
 				gameObject2.transform.localRotation = Quaternion.identity;
@@ -752,7 +752,7 @@ namespace RiseAndSwine.Parts
 
 		private void AddShineEffect()
 		{
-			if (WPFMonoBehaviour.levelManager != null && HasTag("Gold"))
+			if (SceneObjects.LevelManager != null && HasTag("Gold"))
 			{
 				SpriteShineEffect.AddOneTimeShine(gameObject);
 			}
@@ -870,8 +870,8 @@ namespace RiseAndSwine.Parts
 				PlayBreakAudio(this);
 				Vector3 position = transform.position;
 				Vector3 normalized = CachedRigidbody.linearVelocity.normalized;
-				GameObject sprite = (Id != PartIds.WoodenFrame && Id != PartIds.Pig) ? WPFMonoBehaviour.gameData.m_snapSprite : WPFMonoBehaviour.gameData.m_krakSprite;
-				WPFMonoBehaviour.effectManager.ShowBreakEffect(sprite, position - 2f * normalized + new Vector3(0f, 0f, -10f), Quaternion.AngleAxis(UnityEngine.Random.Range(-30f, 30f), Vector3.forward));
+				GameObject sprite = (Id != PartIds.WoodenFrame && Id != PartIds.Pig) ? GameData.Current.m_snapSprite : GameData.Current.m_krakSprite;
+				SceneObjects.EffectManager.ShowBreakEffect(sprite, position - 2f * normalized + new Vector3(0f, 0f, -10f), Quaternion.AngleAxis(UnityEngine.Random.Range(-30f, 30f), Vector3.forward));
 			}
 		}
 
@@ -921,7 +921,7 @@ namespace RiseAndSwine.Parts
 			{
 				AudioOutput.Stop(m_slidingSound);
 			}
-			m_slidingSound = Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.partSlideOnIceLoop, transform);
+			m_slidingSound = Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.partSlideOnIceLoop, transform);
 			if (m_slidingSound)
 			{
 				m_slidingSound.volume = 0f;

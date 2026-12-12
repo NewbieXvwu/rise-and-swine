@@ -22,9 +22,9 @@ namespace RiseAndSwine.Rewards
 
 		private void Update()
 		{
-			if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Running && updateRunning)
+			if (SceneObjects.LevelManager.gameState == LevelManager.GameState.Running && updateRunning)
 			{
-				float timeLeft = WPFMonoBehaviour.levelManager.TimeLimit - WPFMonoBehaviour.levelManager.TimeElapsed;
+				float timeLeft = SceneObjects.LevelManager.TimeLimit - SceneObjects.LevelManager.TimeElapsed;
 				if (timeLeft < ShrinkRange)
 				{
 					if (timeLeft > float.Epsilon)
@@ -43,7 +43,7 @@ namespace RiseAndSwine.Rewards
 
 		private void AddTime()
 		{
-			WPFMonoBehaviour.levelManager.AddToTimeLimit((float)RewardVideoManager.TimeToReward);
+			SceneObjects.LevelManager.AddToTimeLimit((float)RewardVideoManager.TimeToReward);
 			RewardVideoManager.AddTimeRewardOnLevelStart = false;
 			RewardVideoManager.HadRewardAlready = true;
 			ShowTimer();
@@ -116,7 +116,7 @@ namespace RiseAndSwine.Rewards
 
 		public bool IsAllowedToShow()
 		{
-			return WPFMonoBehaviour.levelManager.TimeLimit > 0f && !WPFMonoBehaviour.levelManager.IsRaceLevel && !RewardVideoManager.HadRewardAlready && !WPFMonoBehaviour.levelManager.IsTimeChallengesCompleted();
+			return SceneObjects.LevelManager.TimeLimit > 0f && !SceneObjects.LevelManager.IsRaceLevel && !RewardVideoManager.HadRewardAlready && !SceneObjects.LevelManager.IsTimeChallengesCompleted();
 		}
 
 		private void OnDestroy()
@@ -135,14 +135,14 @@ namespace RiseAndSwine.Rewards
 
 		public void StartRewardVideo()
 		{
-			if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Completed)
+			if (SceneObjects.LevelManager.gameState == LevelManager.GameState.Completed)
 			{
 				if (!gameObject.activeInHierarchy)
 				{
 					return;
 				}
 				RewardVideoManager.HadRewardAlready = true;
-				if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Completed)
+				if (SceneObjects.LevelManager.gameState == LevelManager.GameState.Completed)
 				{
 					AddRewardOnRetryLevel();
 					EventManager.Send(new UIEvent(UIEvent.Type.ReplayLevel));
@@ -188,7 +188,7 @@ namespace RiseAndSwine.Rewards
 			{
 				ShowTimer();
 			}
-			if (WPFMonoBehaviour.levelManager.TimeLimit <= float.Epsilon || WPFMonoBehaviour.levelManager.IsRaceLevel || RewardVideoManager.HadRewardAlready || WPFMonoBehaviour.levelManager.IsTimeChallengesCompleted())
+			if (SceneObjects.LevelManager.TimeLimit <= float.Epsilon || SceneObjects.LevelManager.IsRaceLevel || RewardVideoManager.HadRewardAlready || SceneObjects.LevelManager.IsTimeChallengesCompleted())
 			{
 				gameObject.SetActive(false);
 			}

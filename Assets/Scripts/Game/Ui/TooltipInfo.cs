@@ -27,7 +27,7 @@ namespace RiseAndSwine.Ui
 		{
 			if (tooltip == null)
 			{
-				GameObject gameObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_tooltipPrefab);
+				GameObject gameObject = Instantiate<GameObject>(GameData.Current.m_tooltipPrefab);
 				gameObject.transform.position = transform.position;
 				tooltip = gameObject.GetComponent<Tooltip>();
 				tooltip.SetLocaleKey(tooltipLocaleKey);

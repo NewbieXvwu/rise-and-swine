@@ -553,9 +553,9 @@ namespace RiseAndSwine.TestSupport
 
 			private static IEnumerator LoadLevel(Action load, string label)
 			{
-				LevelManager previous = WPFMonoBehaviour.levelManager;
+				LevelManager previous = SceneObjects.LevelManager;
 				load();
-				yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager != previous && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, "the build screen of " + label, LoadTimeoutSeconds);
+				yield return WaitFor(() => SceneObjects.LevelManager != null && SceneObjects.LevelManager != previous && SceneObjects.LevelManager.gameState == LevelManager.GameState.Building, "the build screen of " + label, LoadTimeoutSeconds);
 				yield return null;
 			}
 
@@ -612,7 +612,7 @@ namespace RiseAndSwine.TestSupport
 			// What the level and its game mode count for every part.
 			private static void AppendPartCounts(StringBuilder sample)
 			{
-				LevelManager manager = WPFMonoBehaviour.levelManager;
+				LevelManager manager = SceneObjects.LevelManager;
 				GameMode mode = manager.CurrentGameMode;
 				sample.Append("# part counts: ID level game mode\n");
 				foreach (ResourceId part in Parts())
@@ -628,7 +628,7 @@ namespace RiseAndSwine.TestSupport
 			// On level 1-1 with the goal blueprint started.
 			private static IEnumerator RecordGoals(StringBuilder sample)
 			{
-				LevelManager manager = WPFMonoBehaviour.levelManager;
+				LevelManager manager = SceneObjects.LevelManager;
 				BuildBlueprint(sample, s_goalBlueprint);
 				yield return null;
 
@@ -816,7 +816,7 @@ namespace RiseAndSwine.TestSupport
 			// switching back.
 			private static IEnumerator RecordSlots(StringBuilder sample)
 			{
-				LevelManager manager = WPFMonoBehaviour.levelManager;
+				LevelManager manager = SceneObjects.LevelManager;
 				GameMode mode = manager.CurrentGameMode;
 				Require(mode.CurrentContraptionIndex == 0, "The sandbox did not start on its first slot: " + mode.CurrentContraptionIndex);
 				string firstSlot = mode.GetCurrentContraptionName();
@@ -877,7 +877,7 @@ namespace RiseAndSwine.TestSupport
 			// is placed directly from its prefab.
 			private static void BuildBlueprint(StringBuilder sample, IEnumerable<(ResourceId Part, int X, int Y)> blueprint)
 			{
-				LevelManager manager = WPFMonoBehaviour.levelManager;
+				LevelManager manager = SceneObjects.LevelManager;
 				var data = new ContraptionDataset();
 				foreach ((ResourceId part, int x, int y) in blueprint)
 				{
@@ -885,7 +885,7 @@ namespace RiseAndSwine.TestSupport
 				}
 				foreach (ContraptionDataset.ContraptionDatasetUnit unit in data.ContraptionDatasetList)
 				{
-					GameObject prefab = WPFMonoBehaviour.gameData.GetPart(LegacyPartIds.ToId(unit.partType));
+					GameObject prefab = GameData.Current.GetPart(LegacyPartIds.ToId(unit.partType));
 					Require(prefab != null, "GameData has no prefab for the part " + unit.partType);
 					manager.BuildPart(unit, prefab.GetComponent<BasePart>());
 				}
@@ -907,19 +907,19 @@ namespace RiseAndSwine.TestSupport
 				{
 					s_previousFavorite = favorite.CurrentFavorite;
 				}
-				Require(WPFMonoBehaviour.gameData.m_cakeRaceData.GetInfo(RaceLevel, 0, out CakeRaceInfo? info) && info.HasValue, "The cake race data has no first track for " + RaceLevel);
+				Require(GameData.Current.m_cakeRaceData.GetInfo(RaceLevel, 0, out CakeRaceInfo? info) && info.HasValue, "The cake race data has no first track for " + RaceLevel);
 				var offered = new HashSet<ResourceId>(info.Value.CustomParts.Select(count => ToId(s_partCountPart.GetValue(count))));
 				// The first skin of the first part with skins the track does not
 				// offer, then the first skin of the first part with skins it does.
-				CustomPartInfo outside = WPFMonoBehaviour.gameData.m_customParts.First(custom => custom.PartList != null && custom.PartList.Count > 0 && !offered.Contains(custom.Id) && WPFMonoBehaviour.gameData.GetPart(custom.Id) != null);
-				CustomPartInfo inside = WPFMonoBehaviour.gameData.m_customParts.First(custom => custom.PartList != null && custom.PartList.Count > 0 && offered.Contains(custom.Id) && custom.Id != PartIds.Pig);
+				CustomPartInfo outside = GameData.Current.m_customParts.First(custom => custom.PartList != null && custom.PartList.Count > 0 && !offered.Contains(custom.Id) && GameData.Current.GetPart(custom.Id) != null);
+				CustomPartInfo inside = GameData.Current.m_customParts.First(custom => custom.PartList != null && custom.PartList.Count > 0 && offered.Contains(custom.Id) && custom.Id != PartIds.Pig);
 
 				CakeRaceMode.OpponentReplay = new CakeRaceReplay("sample", "Hogster", OpponentLevel, false, new Dictionary<int, int> { { 0, 120 }, { 1, 90 }, { 2, 60 } });
 				LevelManager.GameModeIndex = 1;
 				CakeRaceMode.CurrentCakeRaceInfo = info.Value;
 				s_setFavorite.Invoke(favorite, new object[] { outside.PartList[0] });
 				yield return LoadLevel(() => Singleton<GameManager>.Instance.LoadRaceLevel(RaceLevel), "the cake race " + RaceLevel);
-				LevelManager manager = WPFMonoBehaviour.levelManager;
+				LevelManager manager = SceneObjects.LevelManager;
 				Require(manager.CurrentGameMode is CakeRaceMode, "The race level did not load as a cake race");
 				var mode = (CakeRaceMode)manager.CurrentGameMode;
 				sample.Append("## cake race ").Append(RaceLevel).Append('\n');
@@ -942,7 +942,7 @@ namespace RiseAndSwine.TestSupport
 					// The favourite's own skin, then its plain part: a placed part gets
 					// hearts when its part and tier are the favourite's, and only the
 					// skin is the favourite itself.
-					foreach (BasePart placed in new[] { favoritePart, WPFMonoBehaviour.gameData.GetPart(favoritePart.Id).GetComponent<BasePart>() })
+					foreach (BasePart placed in new[] { favoritePart, GameData.Current.GetPart(favoritePart.Id).GetComponent<BasePart>() })
 					{
 						var blueprint = new (ResourceId, int, int)[] { (PartIds.Pig, 0, 0), (PartIds.WoodenFrame, 0, 0), (PartIds.WoodenFrame, 1, 0) };
 						BuildBlueprint(sample, blueprint);
@@ -967,7 +967,7 @@ namespace RiseAndSwine.TestSupport
 			// The heart particles a part got when it was placed.
 			private static int Hearts(BasePart part)
 			{
-				string hearts = WPFMonoBehaviour.gameData.m_heartParticles.name;
+				string hearts = GameData.Current.m_heartParticles.name;
 				int count = 0;
 				foreach (Transform child in part.transform)
 				{

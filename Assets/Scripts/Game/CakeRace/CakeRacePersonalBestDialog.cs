@@ -10,7 +10,7 @@ namespace RiseAndSwine.CakeRace
 	{
 		private void Start()
 		{
-			if (!(WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode))
+			if (!(SceneObjects.LevelManager.CurrentGameMode is CakeRaceMode))
 			{
 				gameObject.SetActive(false);
 			}
@@ -18,11 +18,11 @@ namespace RiseAndSwine.CakeRace
 
 		private void OnEnable()
 		{
-			if (!(WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode))
+			if (!(SceneObjects.LevelManager.CurrentGameMode is CakeRaceMode))
 			{
 				return;
 			}
-			SetScore((WPFMonoBehaviour.levelManager.CurrentGameMode as CakeRaceMode).PersonalBest());
+			SetScore((SceneObjects.LevelManager.CurrentGameMode as CakeRaceMode).PersonalBest());
 		}
 
 		private void SetScore(CakeRaceReplay replay)
@@ -49,7 +49,7 @@ namespace RiseAndSwine.CakeRace
 
 		private void OnUIEvent(UIEvent data)
 		{
-			if (!(WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode))
+			if (!(SceneObjects.LevelManager.CurrentGameMode is CakeRaceMode))
 			{
 				return;
 			}
@@ -61,7 +61,7 @@ namespace RiseAndSwine.CakeRace
 					gameObject.SetActive(false);
 					break;
 				case UIEvent.Type.Preview:
-					SetScore((WPFMonoBehaviour.levelManager.CurrentGameMode as CakeRaceMode).PersonalBest());
+					SetScore((SceneObjects.LevelManager.CurrentGameMode as CakeRaceMode).PersonalBest());
 					gameObject.SetActive(true);
 					break;
 			}

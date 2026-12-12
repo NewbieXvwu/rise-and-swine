@@ -181,7 +181,7 @@ namespace RiseAndSwine.Menus
 		private void DelayedPurchaseSound(LevelLoadedEvent data)
 		{
 			EventManager.Disconnect(new EventManager.OnEvent<LevelLoadedEvent>(DelayedPurchaseSound));
-			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinUse);
+			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(GameData.Current.commonAudioCollection.snoutCoinUse);
 		}
 
 		[SerializeField]

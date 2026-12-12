@@ -15,7 +15,7 @@ namespace RiseAndSwine.Levels
 
 		public override bool IsCompleted()
 		{
-			return WPFMonoBehaviour.levelManager.ContraptionRunning && !WPFMonoBehaviour.levelManager.ContraptionRunning.IsBroken();
+			return SceneObjects.LevelManager.ContraptionRunning && !SceneObjects.LevelManager.ContraptionRunning.IsBroken();
 		}
 	}
 }

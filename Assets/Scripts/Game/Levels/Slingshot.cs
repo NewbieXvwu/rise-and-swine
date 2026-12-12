@@ -109,7 +109,7 @@ namespace RiseAndSwine.Levels
 		public void StartShot()
 		{
 			m_state = State.InUse;
-			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.slingshotStretched);
+			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(GameData.Current.commonAudioCollection.slingshotStretched);
 		}
 
 		public void EndShot()

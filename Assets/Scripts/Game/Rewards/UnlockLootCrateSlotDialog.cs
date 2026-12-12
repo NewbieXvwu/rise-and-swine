@@ -46,7 +46,7 @@ namespace RiseAndSwine.Rewards
 		protected override void OnEnable()
 		{
 			base.OnEnable();
-			transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * PopupDepth;
+			transform.position = SceneObjects.HudCamera.transform.position + Vector3.forward * PopupDepth;
 			if (!BeginOpeningTutorialShown && m_cakeRaceTutorial != null && m_unlockNowControls != null)
 			{
 				m_cakeRaceTutorial.OpenCrateTutorial(m_unlockNowControls.transform);

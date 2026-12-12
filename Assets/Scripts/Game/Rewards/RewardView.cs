@@ -46,7 +46,7 @@ namespace RiseAndSwine.Rewards
 					m_animationTimerStarted = false;
 					if (m_animationNode)
 					{
-						Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.sandboxLevelUnlocked);
+						Singleton<AudioManager>.Instance.Play2dEffect(GameData.Current.commonAudioCollection.sandboxLevelUnlocked);
 						AnimationPlayback playback = m_animationNode.GetComponent<AnimationPlayback>();
 						if (playback)
 						{

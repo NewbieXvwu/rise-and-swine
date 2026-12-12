@@ -81,9 +81,9 @@ namespace RiseAndSwine.Menus
 		private void ShowDessertButton()
 		{
 			Transform transform = base.transform.FindChildRecursively("KingPigFeedButton");
-			transform.gameObject.SetActive(WPFMonoBehaviour.levelManager.CollectedDessertsCount > 0);
+			transform.gameObject.SetActive(SceneObjects.LevelManager.CollectedDessertsCount > 0);
 			Transform transform2 = transform.Find("DessertReward");
-			string text = "+" + WPFMonoBehaviour.levelManager.CollectedDessertsCount.ToString();
+			string text = "+" + SceneObjects.LevelManager.CollectedDessertsCount.ToString();
 			transform2.Find("Icon/Text").GetComponent<TextMeshPro>().text = text;
 			transform2.Find("Icon/Shadow").GetComponent<TextMeshPro>().text = text;
 		}
@@ -104,7 +104,7 @@ namespace RiseAndSwine.Menus
 		private IEnumerator ShowBackground(float delay1, float delay2)
 		{
 			yield return new WaitForSeconds(delay1);
-			if (!WPFMonoBehaviour.levelManager || WPFMonoBehaviour.levelManager.IsRaceLevel)
+			if (!SceneObjects.LevelManager || SceneObjects.LevelManager.IsRaceLevel)
 			{
 				m_backgroundPosition.y = m_backgroundPosition.y - 1.6f;
 			}
@@ -115,7 +115,7 @@ namespace RiseAndSwine.Menus
 				m_background.transform.position = Vector3.Slerp(m_backgroundHidePosition, m_backgroundPosition, t);
 				yield return 0;
 			}
-			if (!WPFMonoBehaviour.levelManager || WPFMonoBehaviour.levelManager.IsRaceLevel)
+			if (!SceneObjects.LevelManager || SceneObjects.LevelManager.IsRaceLevel)
 			{
 				m_backgroundPosition.y = m_backgroundPosition.y + 1.6f;
 			}
@@ -260,7 +260,7 @@ namespace RiseAndSwine.Menus
 		private IEnumerator StartMusic(float delay, AudioSource music)
 		{
 			yield return new WaitForSeconds(delay);
-			WPFMonoBehaviour.levelManager.StopAmbient();
+			SceneObjects.LevelManager.StopAmbient();
 			m_music = Singleton<AudioManager>.Instance.SpawnLoopingEffect(music, transform);
 			yield break;
 		}

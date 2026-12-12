@@ -35,9 +35,9 @@ namespace RiseAndSwine.Rewards
 
 		public static LootCrateOpenDialog CreateLootCrateOpenDialog()
 		{
-			if (s_instance == null && WPFMonoBehaviour.gameData.m_lootcrateOpenDialog != null)
+			if (s_instance == null && GameData.Current.m_lootcrateOpenDialog != null)
 			{
-				GameObject dialogObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_lootcrateOpenDialog, Vector3.zero, Quaternion.identity);
+				GameObject dialogObject = Instantiate<GameObject>(GameData.Current.m_lootcrateOpenDialog, Vector3.zero, Quaternion.identity);
 				s_instance = dialogObject.GetComponent<LootCrateOpenDialog>();
 			}
 			return s_instance;
@@ -51,10 +51,10 @@ namespace RiseAndSwine.Rewards
 
 		public void PrepareOpening()
 		{
-			if (WPFMonoBehaviour.levelManager)
+			if (SceneObjects.LevelManager)
 			{
 				m_levelLootCrateOpened = true;
-				WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.LootCrateOpening);
+				SceneObjects.LevelManager.SetGameState(LevelManager.GameState.LootCrateOpening);
 			}
 		}
 
@@ -214,14 +214,14 @@ namespace RiseAndSwine.Rewards
 							case LootCrateRewards.Reward.Dessert:
 								if (slotReward.GoldenCupcake)
 								{
-									GameObject goldenCupcake = WPFMonoBehaviour.gameData.m_desserts[WPFMonoBehaviour.gameData.m_desserts.Count - 1];
+									GameObject goldenCupcake = GameData.Current.m_desserts[GameData.Current.m_desserts.Count - 1];
 									Dessert goldenDessert = goldenCupcake.GetComponent<Dessert>();
 									GameProgress.AddDesserts(goldenDessert.saveId, 1);
 									crateButton.SetIcon(iconIndex, m_dessertIcons[1], string.Empty, 0, false, true);
 								}
 								else
 								{
-									GameObject dessertObject = WPFMonoBehaviour.gameData.m_desserts[UnityEngine.Random.Range(0, WPFMonoBehaviour.gameData.m_desserts.Count - 1)];
+									GameObject dessertObject = GameData.Current.m_desserts[UnityEngine.Random.Range(0, GameData.Current.m_desserts.Count - 1)];
 									Dessert dessert = dessertObject.GetComponent<Dessert>();
 									GameProgress.AddDesserts(dessert.saveId, slotReward.Desserts);
 									crateButton.SetIcon(iconIndex, m_dessertIcons[0], slotReward.Desserts.ToString(), 0, false, true);
@@ -313,9 +313,9 @@ namespace RiseAndSwine.Rewards
 				}
 				m_lootCrateRewardQueue.Dequeue();
 			}
-			if (m_levelLootCrateOpened && WPFMonoBehaviour.levelManager != null)
+			if (m_levelLootCrateOpened && SceneObjects.LevelManager != null)
 			{
-				WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.Continue);
+				SceneObjects.LevelManager.SetGameState(LevelManager.GameState.Continue);
 			}
 			m_levelLootCrateOpened = false;
 			gameObject.SetActive(false);

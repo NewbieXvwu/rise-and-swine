@@ -83,7 +83,7 @@ namespace RiseAndSwine.Levels
 					return false;
 				}
 				Transform placeTransform = dessertPlacesRoot.transform.Find(placementParts[0]);
-				GameObject dessertPrefab = WPFMonoBehaviour.gameData.m_desserts.Find((GameObject dessert) => dessert != null && dessert.GetComponent<Dessert>().saveId == placementParts[1]);
+				GameObject dessertPrefab = GameData.Current.m_desserts.Find((GameObject dessert) => dessert != null && dessert.GetComponent<Dessert>().saveId == placementParts[1]);
 				if (!(placeTransform != null) || !(dessertPrefab != null))
 				{
 					m_usedDessertPlaces.Clear();

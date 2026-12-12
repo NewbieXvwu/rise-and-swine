@@ -23,7 +23,7 @@ namespace RiseAndSwine.Levels
 			BasePart basePart = FindPart(col);
 			if (basePart && (!(tag == "Goal") || !(col.transform.tag == "Sharp")))
 			{
-				WPFMonoBehaviour.levelManager.ContraptionRunning.FinishConnectedComponentSearch();
+				SceneObjects.LevelManager.ContraptionRunning.FinishConnectedComponentSearch();
 				CheckIfPartReachedGoal(basePart, col, PartIds.Pig);
 				ResourceId extraTargetPartId = ExtraTargetPartId;
 				if (extraTargetPartId != ResourceId.None)
@@ -35,7 +35,7 @@ namespace RiseAndSwine.Levels
 
 		protected bool CheckIfPartReachedGoal(BasePart part, Collider collider, ResourceId targetId)
 		{
-			BasePart basePart = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPart(targetId);
+			BasePart basePart = SceneObjects.LevelManager.ContraptionRunning.FindPart(targetId);
 			if (!basePart)
 			{
 				return false;
@@ -43,18 +43,18 @@ namespace RiseAndSwine.Levels
 			bool flag;
 			if (targetId == PartIds.Pig)
 			{
-				flag = WPFMonoBehaviour.levelManager.ContraptionRunning.IsConnectedToPig(part, collider);
+				flag = SceneObjects.LevelManager.ContraptionRunning.IsConnectedToPig(part, collider);
 			}
 			else
 			{
-				flag = WPFMonoBehaviour.levelManager.ContraptionRunning.IsConnectedTo(part, collider, basePart);
+				flag = SceneObjects.LevelManager.ContraptionRunning.IsConnectedTo(part, collider, basePart);
 			}
 			if (flag)
 			{
 				OnGoalEnter(basePart);
 				return true;
 			}
-			List<BasePart> parts = WPFMonoBehaviour.levelManager.ContraptionRunning.Parts;
+			List<BasePart> parts = SceneObjects.LevelManager.ContraptionRunning.Parts;
 			for (int i = 0; i < parts.Count; i++)
 			{
 				BasePart basePart2 = parts[i];

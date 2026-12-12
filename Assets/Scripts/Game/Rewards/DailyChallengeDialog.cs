@@ -32,9 +32,9 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				if (WPFMonoBehaviour.hudCamera)
+				if (SceneObjects.HudCamera)
 				{
-					return WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * CameraDistance;
+					return SceneObjects.HudCamera.transform.position + Vector3.forward * CameraDistance;
 				}
 				return Vector3.zero;
 			}
@@ -102,7 +102,7 @@ namespace RiseAndSwine.Rewards
 			{
 				return s_instance;
 			}
-			GameObject dialogObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_dailyChallengeDialog);
+			GameObject dialogObject = Instantiate<GameObject>(GameData.Current.m_dailyChallengeDialog);
 			dialogObject.transform.position = DefaultPosition;
 			return s_instance;
 		}
@@ -143,7 +143,7 @@ namespace RiseAndSwine.Rewards
 			if (Singleton<GameManager>.Instance.IsInGame() && levelIndex == Singleton<GameManager>.Instance.CurrentLevel && episodeIndex == Singleton<GameManager>.Instance.CurrentEpisodeIndex)
 			{
 				Close();
-				WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.Continue);
+				SceneObjects.LevelManager.SetGameState(LevelManager.GameState.Continue);
 				return;
 			}
 			int page = (levelIndex <= LevelsPerPage - 1) ? 1 : ((levelIndex <= 2 * LevelsPerPage - 1) ? 2 : LastPage);
@@ -163,22 +163,22 @@ namespace RiseAndSwine.Rewards
 				m_onSceneWasLoaded += new Action(delegate ()
 				{
 					gameObject.SetActive(false);
-					if (!WPFMonoBehaviour.levelSelector)
+					if (!SceneObjects.LevelSelector)
 					{
 						return;
 					}
-					if (WPFMonoBehaviour.levelSelector.CurrentPage > page)
+					if (SceneObjects.LevelSelector.CurrentPage > page)
 					{
-						for (int i = 0; i < WPFMonoBehaviour.levelSelector.CurrentPage - page; i++)
+						for (int i = 0; i < SceneObjects.LevelSelector.CurrentPage - page; i++)
 						{
-							WPFMonoBehaviour.levelSelector.PreviousPage();
+							SceneObjects.LevelSelector.PreviousPage();
 						}
 					}
-					else if (WPFMonoBehaviour.levelSelector.CurrentPage < page)
+					else if (SceneObjects.LevelSelector.CurrentPage < page)
 					{
-						for (int j = 0; j < page - WPFMonoBehaviour.levelSelector.CurrentPage; j++)
+						for (int j = 0; j < page - SceneObjects.LevelSelector.CurrentPage; j++)
 						{
-							WPFMonoBehaviour.levelSelector.NextPage();
+							SceneObjects.LevelSelector.NextPage();
 						}
 					}
 				});
@@ -281,7 +281,7 @@ namespace RiseAndSwine.Rewards
 
 		public void OpenLootCrateShop()
 		{
-			if (WPFMonoBehaviour.levelManager == null && CompactEpisodeSelector.Instance != null)
+			if (SceneObjects.LevelManager == null && CompactEpisodeSelector.Instance != null)
 			{
 				CompactEpisodeSelector.Instance.gameObject.SetActive(false);
 				gameObject.SetActive(false);

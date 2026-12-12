@@ -46,10 +46,10 @@ namespace RiseAndSwine.Store
 						for (int k = 0; k < partTierInstances.Count; k++)
 						{
 							bool isEnabled = j == 0;
-							int customPartIndex = WPFMonoBehaviour.gameData.GetCustomPartIndex(row.Id, partTierInstances[k].name);
+							int customPartIndex = GameData.Current.GetCustomPartIndex(row.Id, partTierInstances[k].name);
 							if (j > 0)
 							{
-								isEnabled = CustomizationManager.IsPartUnlocked(WPFMonoBehaviour.gameData.GetCustomPart(row.Id, customPartIndex));
+								isEnabled = CustomizationManager.IsPartUnlocked(GameData.Current.GetCustomPart(row.Id, customPartIndex));
 							}
 							BoxCollider boxCollider = partTierInstances[k].GetComponent<BoxCollider>();
 							if (boxCollider != null)
@@ -73,7 +73,7 @@ namespace RiseAndSwine.Store
 				return;
 			}
 			ResourceId partId = LegacyPartIds.ToId(partTypeIndex);
-			BasePart customPart = WPFMonoBehaviour.gameData.GetCustomPart(partId, partIndex);
+			BasePart customPart = GameData.Current.GetCustomPart(partId, partIndex);
 			cachedPartListing.UpdateSelectionIcon(partId, customPart.name);
 			cachedPartListing.PlaySelectionAudio(partId, customPart.name);
 			if (!CustomizationManager.IsPartUsed(customPart))

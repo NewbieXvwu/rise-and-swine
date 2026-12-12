@@ -22,7 +22,7 @@ namespace RiseAndSwine.Construction
 		{
 			get
 			{
-				return WPFMonoBehaviour.hudCamera.orthographicSize * (float)Screen.width / (float)Screen.height - sideMargin;
+				return SceneObjects.HudCamera.orthographicSize * (float)Screen.width / (float)Screen.height - sideMargin;
 			}
 		}
 
@@ -77,7 +77,7 @@ namespace RiseAndSwine.Construction
 			float scrollWorld;
 			if (TrackpadInput.IsPreciseScroll)
 			{
-				scrollWorld = TrackpadInput.LinesToPixels(scrollAmount) * 2f * WPFMonoBehaviour.hudCamera.orthographicSize / (float)Screen.height;
+				scrollWorld = TrackpadInput.LinesToPixels(scrollAmount) * 2f * SceneObjects.HudCamera.orthographicSize / (float)Screen.height;
 			}
 			else
 			{
@@ -93,7 +93,7 @@ namespace RiseAndSwine.Construction
 
 		private bool IsPointerWithinListHeight(Vector3 pointerPos)
 		{
-			Vector3 localPointer = transform.InverseTransformPoint(WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(pointerPos));
+			Vector3 localPointer = transform.InverseTransformPoint(SceneObjects.HudCamera.ScreenToWorldPoint(pointerPos));
 			return localPointer.y < 6.5f && localPointer.y > -6f;
 		}
 

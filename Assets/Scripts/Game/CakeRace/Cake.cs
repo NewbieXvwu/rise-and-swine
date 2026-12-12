@@ -45,7 +45,7 @@ namespace RiseAndSwine.CakeRace
 
 		public override void Collect()
 		{
-			if (WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.Running || collected)
+			if (SceneObjects.LevelManager.gameState != LevelManager.GameState.Running || collected)
 			{
 				return;
 			}
@@ -54,7 +54,7 @@ namespace RiseAndSwine.CakeRace
 				Instantiate<ParticleSystem>(collectedEffect, transform.position, transform.rotation);
 			}
 			AudioManager audioManager = Singleton<AudioManager>.Instance;
-			audioManager.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bonusBoxCollected);
+			audioManager.Play2dEffect(GameData.Current.commonAudioCollection.bonusBoxCollected);
 			collected = true;
 			DisableGoal(true);
 			EventManager.Send(default(ObjectiveAchieved));

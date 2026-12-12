@@ -85,7 +85,7 @@ namespace RiseAndSwine.Rewards
 			LayerHelper.SetSortingLayer(particle, "Popup", true);
 			LayerHelper.SetLayer(particle, base.gameObject.layer, true);
 			LayerHelper.SetOrderInLayer(particle, 1, true);
-			Vector3 worldPosition = WPFMonoBehaviour.hudCamera.ViewportToWorldPoint(screenPosition);
+			Vector3 worldPosition = SceneObjects.HudCamera.ViewportToWorldPoint(screenPosition);
 			particle.transform.position = worldPosition;
 			particle.transform.parent = parent;
 			Vector3 particleLocalPosition = particle.transform.localPosition;
@@ -194,7 +194,7 @@ namespace RiseAndSwine.Rewards
 		private void ShowAnimation()
 		{
 			m_rewardAnimation.State.ClearTracks();
-			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.lootWheelPrizeFly);
+			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(GameData.Current.commonAudioCollection.lootWheelPrizeFly);
 			m_rewardAnimation.State.AddAnimation(0, m_rewardAnimationName, false, 0f);
 			m_rewardAnimation.State.End += OnAnimationEnd;
 		}
@@ -210,7 +210,7 @@ namespace RiseAndSwine.Rewards
 			{
 				m_rewardParticleSystem.transform.position = m_icon.transform.position;
 				m_rewardParticleSystem.Play();
-				Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bonusBoxCollected);
+				Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(GameData.Current.commonAudioCollection.bonusBoxCollected);
 				ParticleSystem.MainModule main = m_rewardParticleSystem.main;
 				StartCoroutine(CoroutineRunner.DelayActionSequence(delegate
 				{
@@ -236,7 +236,7 @@ namespace RiseAndSwine.Rewards
 						{
 							if (eventName == "jump")
 							{
-								AudioSource[] rewardBounce = WPFMonoBehaviour.gameData.commonAudioCollection.rewardBounce;
+								AudioSource[] rewardBounce = GameData.Current.commonAudioCollection.rewardBounce;
 								Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(rewardBounce[UnityEngine.Random.Range(0, rewardBounce.Length)]);
 							}
 						}
@@ -252,7 +252,7 @@ namespace RiseAndSwine.Rewards
 				}
 				else
 				{
-					AudioSource[] cratePillowHit = WPFMonoBehaviour.gameData.commonAudioCollection.cratePillowHit;
+					AudioSource[] cratePillowHit = GameData.Current.commonAudioCollection.cratePillowHit;
 					Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(cratePillowHit[UnityEngine.Random.Range(0, cratePillowHit.Length)]);
 				}
 			}
@@ -285,7 +285,7 @@ namespace RiseAndSwine.Rewards
 				m_hornRenderers[k].enabled = true;
 			}
 			yield return new WaitForSeconds(1f);
-			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.winTrumpet[0]);
+			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(GameData.Current.commonAudioCollection.winTrumpet[0]);
 			yield break;
 		}
 

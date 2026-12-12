@@ -67,7 +67,7 @@ namespace RiseAndSwine.Levels
 
 		protected override void OnGoalEnter(BasePart part)
 		{
-			if (collected || WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Completed)
+			if (collected || SceneObjects.LevelManager.gameState == LevelManager.GameState.Completed)
 			{
 				return;
 			}
@@ -76,7 +76,7 @@ namespace RiseAndSwine.Levels
 				Instantiate<ParticleSystem>(collectedEffect, transform.position, collectedEffect.transform.rotation);
 			}
 			AudioManager instance = Singleton<AudioManager>.Instance;
-			instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bonusBoxCollected, transform.position);
+			instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.bonusBoxCollected, transform.position);
 			collected = true;
 			EventManager.Send(default(ObjectiveAchieved));
 			DisableGoal(true);

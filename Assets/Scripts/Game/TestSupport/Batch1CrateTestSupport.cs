@@ -193,11 +193,11 @@ namespace RiseAndSwine.TestSupport
 				if (Mode == "level")
 				{
 					Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel("Episode1LevelSelection", 0);
-					yield return WaitFor(() => { LevelPreviewWait.End(); return WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building; }, "the build screen", SceneLoadTimeout);
+					yield return WaitFor(() => { LevelPreviewWait.End(); return SceneObjects.LevelManager != null && SceneObjects.LevelManager.gameState == LevelManager.GameState.Building; }, "the build screen", SceneLoadTimeout);
 					// A crate is collected by a running contraption: build level
 					// 1-1's shipped contraption and press the build screen's play
 					// button, as the PlayMode smoke test does.
-					LevelManager manager = WPFMonoBehaviour.levelManager;
+					LevelManager manager = SceneObjects.LevelManager;
 					TextAsset blueprint = manager.OneStarContraption;
 					Require(blueprint != null, "Level 1-1 has no shipped contraption.");
 					manager.ConstructionUI.ClearContraption();
@@ -221,14 +221,14 @@ namespace RiseAndSwine.TestSupport
 					Require(dialog != null, "LootCrate.SpawnLootCrateOpeningDialog returned no dialog in the level.");
 					GameTime.Pause(true);
 					dialog.PrepareOpening();
-					dialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * DialogDistance;
+					dialog.transform.position = SceneObjects.HudCamera.transform.position + Vector3.forward * DialogDistance;
 					dialog.gameObject.SetActive(true);
 					dialog.AddLootCrate(crateType, 1, data, false, 0);
 					Require(Time.timeScale == 0f, "Time did not stop for the in-level crate.");
 				}
 				else
 				{
-					dialog = LootCrate.SpawnLootCrateOpeningDialog(crateType, 1, WPFMonoBehaviour.hudCamera, null, data);
+					dialog = LootCrate.SpawnLootCrateOpeningDialog(crateType, 1, SceneObjects.HudCamera, null, data);
 					Require(dialog != null, "LootCrate.SpawnLootCrateOpeningDialog returned no dialog.");
 				}
 				LootCrateButton crate = dialog.GetComponentInChildren<LootCrateButton>(true);
@@ -357,7 +357,7 @@ namespace RiseAndSwine.TestSupport
 				if (Mode == "level")
 				{
 					yield return null;
-					Require(WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Running, "Closing the dialog left the level in " + WPFMonoBehaviour.levelManager.gameState + ", not Running.");
+					Require(SceneObjects.LevelManager.gameState == LevelManager.GameState.Running, "Closing the dialog left the level in " + SceneObjects.LevelManager.gameState + ", not Running.");
 				}
 				Report = m_report.ToString();
 			}

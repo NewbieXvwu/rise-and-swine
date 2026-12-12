@@ -46,7 +46,7 @@ namespace RiseAndSwine.Menus
 
 		private void Start()
 		{
-			m_timeLimits = WPFMonoBehaviour.levelManager.TimeLimits;
+			m_timeLimits = SceneObjects.LevelManager.TimeLimits;
 			UpdateTargetTime();
 		}
 
@@ -71,12 +71,12 @@ namespace RiseAndSwine.Menus
 		{
 			float targetSeconds = -1f;
 			int colorIndex = 2;
-			if (WPFMonoBehaviour.levelManager.TimeElapsed <= m_timeLimits[0])
+			if (SceneObjects.LevelManager.TimeElapsed <= m_timeLimits[0])
 			{
 				targetSeconds = m_timeLimits[0];
 				colorIndex = 0;
 			}
-			else if (WPFMonoBehaviour.levelManager.TimeElapsed <= m_timeLimits[1])
+			else if (SceneObjects.LevelManager.TimeElapsed <= m_timeLimits[1])
 			{
 				targetSeconds = m_timeLimits[1];
 				colorIndex = 1;
@@ -124,7 +124,7 @@ namespace RiseAndSwine.Menus
 
 		private void OnEnable()
 		{
-			if (!WPFMonoBehaviour.levelManager.IsRaceLevel || !(WPFMonoBehaviour.levelManager.CurrentGameMode is BaseGameMode))
+			if (!SceneObjects.LevelManager.IsRaceLevel || !(SceneObjects.LevelManager.CurrentGameMode is BaseGameMode))
 			{
 				gameObject.SetActive(false);
 			}
@@ -132,7 +132,7 @@ namespace RiseAndSwine.Menus
 
 		private void UpdateTime()
 		{
-			float elapsed = WPFMonoBehaviour.levelManager.TimeElapsed;
+			float elapsed = SceneObjects.LevelManager.TimeElapsed;
 			string formattedTime = RaceTimeCounter.FormatTime(elapsed);
 			m_timeText.text = formattedTime;
 			m_timeTextShadow.text = formattedTime;

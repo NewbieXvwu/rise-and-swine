@@ -32,7 +32,7 @@ namespace RiseAndSwine.Levels
 
 		private void CheckIfSeen(Collider c)
 		{
-			if (disabled || WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Completed)
+			if (disabled || SceneObjects.LevelManager.gameState == LevelManager.GameState.Completed)
 			{
 				return;
 			}
@@ -91,7 +91,7 @@ namespace RiseAndSwine.Levels
 				Instantiate<ParticleSystem>(collectedEffect, transform.position, transform.rotation);
 			}
 			AudioManager instance = Singleton<AudioManager>.Instance;
-			instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.secretStatueFound);
+			instance.Play2dEffect(GameData.Current.commonAudioCollection.secretStatueFound);
 			Singleton<PlayerProgress>.Instance.AddExperience(PlayerProgress.ExperienceType.HiddenStatueFound);
 			if (GameProgress.SecretStatueCount() == GameProgress.MaxStatueCount())
 			{
@@ -112,7 +112,7 @@ namespace RiseAndSwine.Levels
 		private IEnumerator ShowPopup()
 		{
 			yield return new WaitForSeconds(0.5f);
-			Instantiate<GameObject>(statuePopup.gameObject, WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 50f, Quaternion.identity);
+			Instantiate<GameObject>(statuePopup.gameObject, SceneObjects.HudCamera.transform.position + Vector3.forward * 50f, Quaternion.identity);
 			yield break;
 		}
 

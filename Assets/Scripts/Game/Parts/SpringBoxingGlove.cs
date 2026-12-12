@@ -127,19 +127,19 @@ namespace RiseAndSwine.Parts
 			CheckRotations();
 			m_gloveObject.SetActive(true);
 			InitializeBoxingGlove();
-			if (WPFMonoBehaviour.levelManager.ContraptionRunning == null)
+			if (SceneObjects.LevelManager.ContraptionRunning == null)
 			{
 				return;
 			}
 			BasePart.Direction direction = EffectDirection();
 			int xOffset = (direction != BasePart.Direction.Left) ? ((direction != BasePart.Direction.Right) ? 0 : 1) : -1;
 			int yOffset = (direction != BasePart.Direction.Down) ? ((direction != BasePart.Direction.Up) ? 0 : 1) : -1;
-			m_partInPunchDirection = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPartAt(m_coordX + xOffset, m_coordY + yOffset);
+			m_partInPunchDirection = SceneObjects.LevelManager.ContraptionRunning.FindPartAt(m_coordX + xOffset, m_coordY + yOffset);
 			if (m_partInPunchDirection)
 			{
-				m_fixedJointsToBreak = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPartFixedJoints(m_partInPunchDirection);
+				m_fixedJointsToBreak = SceneObjects.LevelManager.ContraptionRunning.FindPartFixedJoints(m_partInPunchDirection);
 			}
-			m_canPunch = (!WPFMonoBehaviour.levelManager.ContraptionRunning.HasSuperGlue || m_fixedJointsToBreak == null || m_fixedJointsToBreak.Count <= 0 || !m_fixedJointsToBreak[0] || m_partInPunchDirection.Id == PartIds.Tnt);
+			m_canPunch = (!SceneObjects.LevelManager.ContraptionRunning.HasSuperGlue || m_fixedJointsToBreak == null || m_fixedJointsToBreak.Count <= 0 || !m_fixedJointsToBreak[0] || m_partInPunchDirection.Id == PartIds.Tnt);
 		}
 
 		private void CheckRotations()
@@ -276,11 +276,11 @@ namespace RiseAndSwine.Parts
 			m_punchStartTime = Time.time;
 			if (HasTag("Alien_part"))
 			{
-				Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.alienPunch, transform.position);
+				Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.alienPunch, transform.position);
 			}
 			else
 			{
-				Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.springBoxingGloveShoot, transform.position);
+				Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.springBoxingGloveShoot, transform.position);
 			}
 			ConfigurableJoint joint = m_gloveObject.GetComponent<ConfigurableJoint>();
 			joint.targetPosition = new Vector3(m_targetDeviationX * ((contraption.GameplayRandom.Value() >= 0.5f) ? 1f : -1f), m_targetDistanceY, 0f);
@@ -328,7 +328,7 @@ namespace RiseAndSwine.Parts
 			{
 				m_state = State.Winding;
 				m_rewindStartTime = Time.time;
-				Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.springBoxingGloveWinding, transform.position);
+				Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.springBoxingGloveWinding, transform.position);
 				ConfigurableJoint joint = m_gloveObject.GetComponent<ConfigurableJoint>();
 				joint.targetPosition = Vector3.zero;
 				JointDrive yDrive = joint.yDrive;

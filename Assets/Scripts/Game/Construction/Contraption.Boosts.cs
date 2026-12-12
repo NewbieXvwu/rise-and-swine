@@ -31,7 +31,7 @@ namespace RiseAndSwine.Construction
 					m_hasSuperMagnet = value;
 					if (m_hasSuperMagnet)
 					{
-						Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.SuperMagnetApplied);
+						Singleton<AudioManager>.Instance.Play2dEffect(GameData.Current.commonAudioCollection.SuperMagnetApplied);
 					}
 					foreach (BasePart part in m_parts)
 					{
@@ -65,7 +65,7 @@ namespace RiseAndSwine.Construction
 					m_hasNightVision = value;
 					if (m_hasNightVision)
 					{
-						Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.toggleNightVision);
+						Singleton<AudioManager>.Instance.Play2dEffect(GameData.Current.commonAudioCollection.toggleNightVision);
 					}
 					ApplyNightVisionGoggles();
 				}
@@ -139,7 +139,7 @@ namespace RiseAndSwine.Construction
 		{
 			if (m_currentGlue == Glue.Type.None)
 			{
-				Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.SuperGlueApplied);
+				Singleton<AudioManager>.Instance.Play2dEffect(GameData.Current.commonAudioCollection.SuperGlueApplied);
 			}
 			m_currentGlue = type;
 			Glue.ShowSuperGlue(this, type);
@@ -153,11 +153,11 @@ namespace RiseAndSwine.Construction
 
 		private void AddTurboChargeEffect(GameObject part)
 		{
-			Transform existingEffect = part.transform.Find(WPFMonoBehaviour.gameData.m_turboChargeEffect.name);
+			Transform existingEffect = part.transform.Find(GameData.Current.m_turboChargeEffect.name);
 			if (existingEffect == null)
 			{
-				GameObject effectObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_turboChargeEffect, part.transform.position, Quaternion.identity);
-				effectObject.name = WPFMonoBehaviour.gameData.m_turboChargeEffect.name;
+				GameObject effectObject = Instantiate<GameObject>(GameData.Current.m_turboChargeEffect, part.transform.position, Quaternion.identity);
+				effectObject.name = GameData.Current.m_turboChargeEffect.name;
 				effectObject.transform.parent = part.transform;
 			}
 		}
@@ -169,7 +169,7 @@ namespace RiseAndSwine.Construction
 			{
 				if (part.IsEngine())
 				{
-					Transform effectTransform = part.transform.Find(WPFMonoBehaviour.gameData.m_turboChargeEffect.name);
+					Transform effectTransform = part.transform.Find(GameData.Current.m_turboChargeEffect.name);
 					if (effectTransform)
 					{
 						Destroy(effectTransform.gameObject);
@@ -180,11 +180,11 @@ namespace RiseAndSwine.Construction
 
 		private void ApplyTurboCharge()
 		{
-			if (m_enginePowerFactor != WPFMonoBehaviour.gameData.m_turboChargePowerFactor)
+			if (m_enginePowerFactor != GameData.Current.m_turboChargePowerFactor)
 			{
-				Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.TurboChargeApplied);
+				Singleton<AudioManager>.Instance.Play2dEffect(GameData.Current.commonAudioCollection.TurboChargeApplied);
 			}
-			m_enginePowerFactor = WPFMonoBehaviour.gameData.m_turboChargePowerFactor;
+			m_enginePowerFactor = GameData.Current.m_turboChargePowerFactor;
 			foreach (BasePart part in m_parts)
 			{
 				if (part.IsEngine())

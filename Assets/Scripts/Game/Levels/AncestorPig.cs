@@ -101,7 +101,7 @@ namespace RiseAndSwine.Levels
 			if (newState.state == LevelManager.GameState.Running)
 			{
 				Recreate();
-				m_pig = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPart(PartIds.Pig).gameObject;
+				m_pig = SceneObjects.LevelManager.ContraptionRunning.FindPart(PartIds.Pig).gameObject;
 			}
 		}
 
@@ -190,7 +190,7 @@ namespace RiseAndSwine.Levels
 			}
 			if (graphics.activeInHierarchy)
 			{
-				Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.ancientPigDisappear, transform.position);
+				Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.ancientPigDisappear, transform.position);
 			}
 			graphics.SetActive(false);
 			GetComponent<Collider>().enabled = false;

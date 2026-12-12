@@ -278,9 +278,9 @@ namespace RiseAndSwine.Presentation
 		private void ReleaseTextureMemory(bool release)
 		{
 			SetEmptyAtlases(release);
-			if (loadingScreen != null && WPFMonoBehaviour.hudCamera != null)
+			if (loadingScreen != null && SceneObjects.HudCamera != null)
 			{
-				loadingScreen.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward;
+				loadingScreen.transform.position = SceneObjects.HudCamera.transform.position + Vector3.forward;
 				loadingScreen.SetActive(release);
 			}
 			Resources.UnloadUnusedAssets();

@@ -554,7 +554,7 @@ namespace RiseAndSwine.Core
 			{
 				GameProgress.SetBool(ProgressKeys.CakeRaceUnlockShown, false, GameProgress.Location.Local);
 				GameObject unlockPopup = Instantiate<GameObject>(gameData.m_cakeRaceUnlockedPopup);
-				unlockPopup.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 2f;
+				unlockPopup.transform.position = SceneObjects.HudCamera.transform.position + Vector3.forward * 2f;
 			}
 		}
 

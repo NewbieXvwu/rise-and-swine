@@ -119,7 +119,7 @@ namespace RiseAndSwine.Rewards
 
 		private void OnLevelLoaded(GameLevelLoaded data)
 		{
-			LevelManager levelManager = WPFMonoBehaviour.levelManager;
+			LevelManager levelManager = SceneObjects.LevelManager;
 			if (levelManager != null && levelManager.CurrentGameMode is BaseGameMode && !levelManager.IsSandbox && !levelManager.IsRaceLevel)
 			{
 				int index = 0;
@@ -129,7 +129,7 @@ namespace RiseAndSwine.Rewards
 					Vector3 position;
 					if (daily != null && daily.GetPosition(m_dailyChallenges[index].PositionIndex, out position))
 					{
-						GameObject cratePrefab = WPFMonoBehaviour.gameData.m_lootCrates[(int)TodaysLootCrate(index)];
+						GameObject cratePrefab = GameData.Current.m_lootCrates[(int)TodaysLootCrate(index)];
 						GameObject crateObject = Instantiate<GameObject>(cratePrefab, position, Quaternion.identity);
 						LootCrate crate = crateObject.GetComponent<LootCrate>();
 						LootCrate collectCrate = crate;

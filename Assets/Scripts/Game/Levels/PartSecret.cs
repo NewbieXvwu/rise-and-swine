@@ -29,7 +29,7 @@ namespace RiseAndSwine.Levels
 		{
 			if (gameCamera == null)
 			{
-				gameCamera = WPFMonoBehaviour.mainCamera;
+				gameCamera = SceneObjects.MainCamera;
 			}
 		}
 

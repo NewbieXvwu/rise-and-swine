@@ -36,7 +36,7 @@ namespace RiseAndSwine.Levels
 				Instantiate<ParticleSystem>(collectedEffect, transform.position, transform.rotation);
 			}
 			AudioManager instance = Singleton<AudioManager>.Instance;
-			instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bonusBoxCollected);
+			instance.Play2dEffect(GameData.Current.commonAudioCollection.bonusBoxCollected);
 			Singleton<PlayerProgress>.Instance.AddExperience(PlayerProgress.ExperienceType.HiddenSkullFound);
 			if (GameProgress.SecretSkullCount() == GameProgress.MaxSkullCount())
 			{
@@ -79,7 +79,7 @@ namespace RiseAndSwine.Levels
 		private IEnumerator ShowPopup()
 		{
 			yield return new WaitForSeconds(0.5f);
-			Instantiate<GameObject>(m_skullPopup.gameObject, WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * PopupDepth, Quaternion.identity);
+			Instantiate<GameObject>(m_skullPopup.gameObject, SceneObjects.HudCamera.transform.position + Vector3.forward * PopupDepth, Quaternion.identity);
 			yield break;
 		}
 

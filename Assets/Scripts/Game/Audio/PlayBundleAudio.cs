@@ -16,7 +16,7 @@ namespace RiseAndSwine.Audio
 
 		public void Play2dEffect()
 		{
-			AudioSource loadedAudioSource = WPFMonoBehaviour.gameData.commonAudioCollection.GetLoadedAudioSource(m_bundleAudio);
+			AudioSource loadedAudioSource = GameData.Current.commonAudioCollection.GetLoadedAudioSource(m_bundleAudio);
 			if (loadedAudioSource != null)
 			{
 				Singleton<AudioManager>.Instance.Play2dEffect(loadedAudioSource);

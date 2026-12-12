@@ -46,22 +46,22 @@ namespace RiseAndSwine.Parts
 					{
 						if (wheelId == PartIds.ObsoleteWheel)
 						{
-							m_loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.woodenWheelLoop, transform).GetComponent<AudioSource>();
+							m_loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(GameData.Current.commonAudioCollection.woodenWheelLoop, transform).GetComponent<AudioSource>();
 						}
 					}
 					else
 					{
-						m_loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.normalWheelLoop, transform).GetComponent<AudioSource>();
+						m_loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(GameData.Current.commonAudioCollection.normalWheelLoop, transform).GetComponent<AudioSource>();
 					}
 				}
 				else
 				{
-					m_loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.smallWheelLoop, transform).GetComponent<AudioSource>();
+					m_loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(GameData.Current.commonAudioCollection.smallWheelLoop, transform).GetComponent<AudioSource>();
 				}
 			}
 			else
 			{
-				m_loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.woodenWheelLoop, transform).GetComponent<AudioSource>();
+				m_loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(GameData.Current.commonAudioCollection.woodenWheelLoop, transform).GetComponent<AudioSource>();
 			}
 			m_loopingWheelSound.volume = 0f;
 		}

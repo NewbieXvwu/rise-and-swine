@@ -134,7 +134,7 @@ namespace RiseAndSwine.CakeRace
 			OfflineCakeRace.LeaveOfflineMode();
 			TextMeshHelper.UpdateTextMeshes(daysLeftLabel, string.Empty, false);
 			TextMeshHelper.UpdateTextMeshes(winsLabel, string.Empty, false);
-			WPFMonoBehaviour.mainCamera.backgroundColor = skyColor;
+			SceneObjects.MainCamera.backgroundColor = skyColor;
 			KeyListener.keyReleased += HandleKeyReleased;
 			// The season list must exist before CheckAccess: its callback can run
 			// synchronously from the cached network result and the offline path

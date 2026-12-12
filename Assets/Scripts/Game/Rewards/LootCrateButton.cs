@@ -36,7 +36,7 @@ namespace RiseAndSwine.Rewards
 
 		private void Awake()
 		{
-			m_gameData = WPFMonoBehaviour.gameData;
+			m_gameData = GameData.Current;
 			rewardElements = new List<LootRewardElement>();
 			SpineCompactLootCrate marker = GetComponentInChildren<SpineCompactLootCrate>(true);
 			m_skeletonAnimation = marker != null
@@ -363,7 +363,7 @@ namespace RiseAndSwine.Rewards
 							AudioSource laughSource = Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(m_openLaugh[UnityEngine.Random.Range(0, m_openLaugh.Length)]);
 							if (laughSource != null)
 							{
-								laughSource.transform.position = WPFMonoBehaviour.hudCamera.transform.position;
+								laughSource.transform.position = SceneObjects.HudCamera.transform.position;
 							}
 						}
 					}
@@ -373,7 +373,7 @@ namespace RiseAndSwine.Rewards
 						AudioSource pillowHitSource = Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(pillowHitClips[UnityEngine.Random.Range(0, pillowHitClips.Length)]);
 						if (pillowHitSource != null)
 						{
-							pillowHitSource.transform.position = WPFMonoBehaviour.hudCamera.transform.position;
+							pillowHitSource.transform.position = SceneObjects.HudCamera.transform.position;
 						}
 						if (PlayerProgressBar.Instance && m_pillow && GainedXP > 0)
 						{
@@ -387,7 +387,7 @@ namespace RiseAndSwine.Rewards
 					AudioSource pillowDropSource = Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(pillowDropClips[UnityEngine.Random.Range(0, pillowDropClips.Length)]);
 					if (pillowDropSource != null)
 					{
-						pillowDropSource.transform.position = WPFMonoBehaviour.hudCamera.transform.position;
+						pillowDropSource.transform.position = SceneObjects.HudCamera.transform.position;
 					}
 				}
 			}

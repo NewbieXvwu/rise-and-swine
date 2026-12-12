@@ -43,7 +43,7 @@ namespace RiseAndSwine.Levels
 		{
 			if (m_contraptionTransform == null)
 			{
-				BasePart basePart = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPart(PartIds.Pig);
+				BasePart basePart = SceneObjects.LevelManager.ContraptionRunning.FindPart(PartIds.Pig);
 				if (basePart)
 				{
 					m_contraptionTransform = basePart.transform;

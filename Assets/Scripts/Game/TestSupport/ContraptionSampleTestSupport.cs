@@ -422,7 +422,7 @@ namespace RiseAndSwine.TestSupport
 				GameStateRecorder.Open();
 
 				Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel("Episode1LevelSelection", 0);
-				yield return WaitFor(() => { LevelPreviewWait.End(); return WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building; }, "the build screen of level 1-1", LoadTimeoutSeconds);
+				yield return WaitFor(() => { LevelPreviewWait.End(); return SceneObjects.LevelManager != null && SceneObjects.LevelManager.gameState == LevelManager.GameState.Building; }, "the build screen of level 1-1", LoadTimeoutSeconds);
 
 				var sample = new StringBuilder();
 				foreach (string path in s_blueprints)
@@ -444,7 +444,7 @@ namespace RiseAndSwine.TestSupport
 
 			private static IEnumerator Record(StringBuilder sample, string label, ContraptionDataset blueprint)
 			{
-				LevelManager manager = WPFMonoBehaviour.levelManager;
+				LevelManager manager = SceneObjects.LevelManager;
 				if (manager.gameState != LevelManager.GameState.Building)
 				{
 					manager.SetGameState(LevelManager.GameState.Building);
@@ -460,7 +460,7 @@ namespace RiseAndSwine.TestSupport
 				foreach (ContraptionDataset.ContraptionDatasetUnit unit in blueprint.ContraptionDatasetList)
 				{
 					ResourceId id = LegacyPartIds.ToId(unit.partType);
-					GameObject prefab = WPFMonoBehaviour.gameData.GetPart(id);
+					GameObject prefab = GameData.Current.GetPart(id);
 					Require(prefab != null, "GameData has no prefab for " + Name(id) + " in " + label);
 					manager.BuildPart(unit, prefab.GetComponent<BasePart>());
 				}

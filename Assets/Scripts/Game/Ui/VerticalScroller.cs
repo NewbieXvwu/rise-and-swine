@@ -44,7 +44,7 @@ namespace RiseAndSwine.Ui
 
 		private void Awake()
 		{
-			m_hudCamera = WPFMonoBehaviour.hudCamera;
+			m_hudCamera = SceneObjects.HudCamera;
 			if (m_lowerBound > m_upperBound)
 			{
 				m_lowerBound = m_upperBound;

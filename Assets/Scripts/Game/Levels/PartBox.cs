@@ -38,7 +38,7 @@ namespace RiseAndSwine.Levels
 		public void OnDataLoaded()
 		{
 			ResourceId id = Id;
-			foreach (GameObject gameObject in WPFMonoBehaviour.gameData.m_parts)
+			foreach (GameObject gameObject in GameData.Current.m_parts)
 			{
 				BasePart component = gameObject.GetComponent<BasePart>();
 				if (component.Id == id)
@@ -157,7 +157,7 @@ namespace RiseAndSwine.Levels
 			base.OnUIEvent(data);
 			if (showTutorial && data.type == UIEvent.Type.Building)
 			{
-				WPFMonoBehaviour.levelManager.LevelCompleteTutorialBookPagePrefab = tutoPage;
+				SceneObjects.LevelManager.LevelCompleteTutorialBookPagePrefab = tutoPage;
 				EventManager.Send(new UIEvent(UIEvent.Type.OpenTutorial));
 				GameProgress.SetBool(TutorialShownKey, true, GameProgress.Location.Local);
 				showTutorial = false;

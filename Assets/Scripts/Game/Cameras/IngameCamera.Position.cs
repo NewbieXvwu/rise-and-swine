@@ -18,9 +18,9 @@ namespace RiseAndSwine.Cameras
 		private void UpdatePosition()
 		{
 			LevelManager.GameState gameState = LevelManager.GameState.Building;
-			if (WPFMonoBehaviour.levelManager)
+			if (SceneObjects.LevelManager)
 			{
-				gameState = WPFMonoBehaviour.levelManager.gameState;
+				gameState = SceneObjects.LevelManager.gameState;
 			}
 			m_currentPosition = transform.position;
 			m_currentFov = m_camera.orthographicSize;
@@ -42,7 +42,7 @@ namespace RiseAndSwine.Cameras
 					m_cameraPreview.UpdateCameraPreview(ref m_currentPosition, ref m_currentFov);
 					if (m_cameraPreview.Done)
 					{
-						WPFMonoBehaviour.levelManager.CameraPreviewDone();
+						SceneObjects.LevelManager.CameraPreviewDone();
 					}
 					break;
 				case LevelManager.GameState.PreviewWhileBuilding:
@@ -58,7 +58,7 @@ namespace RiseAndSwine.Cameras
 					UpdateGameCamera(ref m_currentPosition, ref m_currentFov);
 					break;
 				case LevelManager.GameState.Running:
-					if (!WPFMonoBehaviour.levelManager.ContraptionRunning.m_cameraTarget || GameTime.DeltaTime == 0f)
+					if (!SceneObjects.LevelManager.ContraptionRunning.m_cameraTarget || GameTime.DeltaTime == 0f)
 					{
 						return;
 					}
@@ -169,7 +169,7 @@ namespace RiseAndSwine.Cameras
 			{
 				return;
 			}
-			Rect contraptionBounds = WPFMonoBehaviour.levelManager.ContraptionRunning.BoundingBox();
+			Rect contraptionBounds = SceneObjects.LevelManager.ContraptionRunning.BoundingBox();
 			Rect boundsWithBirds = contraptionBounds;
 			bool boundsGrew = false;
 			AddBirdsToBoundingBox(ref boundsWithBirds);
@@ -220,7 +220,7 @@ namespace RiseAndSwine.Cameras
 
 		private void UpdateCameraFollow(ref Vector3 currentPos, ref float currentFOV)
 		{
-			if (WPFMonoBehaviour.levelManager.ContraptionRunning == null)
+			if (SceneObjects.LevelManager.ContraptionRunning == null)
 			{
 				return;
 			}
@@ -237,7 +237,7 @@ namespace RiseAndSwine.Cameras
 				float zoomInDeficit = m_cameraMinZoom - currentFOV;
 				currentFOV += 3.5f * zoomInDeficit * GameTime.DeltaTime;
 			}
-			Vector3 targetPosition = WPFMonoBehaviour.levelManager.ContraptionRunning.m_cameraTarget.transform.position;
+			Vector3 targetPosition = SceneObjects.LevelManager.ContraptionRunning.m_cameraTarget.transform.position;
 			float horizontalOffset = (currentPos.x - targetPosition.x) / (currentFOV * ((float)Screen.width / (float)Screen.height));
 			float verticalOffset = (currentPos.y - targetPosition.y) / currentFOV;
 			if ((Mathf.Abs(horizontalOffset) > 1f || Mathf.Abs(verticalOffset) > 1f) && !m_returningToDefaultPosition)
@@ -260,7 +260,7 @@ namespace RiseAndSwine.Cameras
 			}
 			else
 			{
-				followDelta = targetPosition + Vector3.ClampMagnitude(CameraTargetBody(WPFMonoBehaviour.levelManager.ContraptionRunning.m_cameraTarget).linearVelocity * 1.5f, 20f) - (currentPos - m_panPosition);
+				followDelta = targetPosition + Vector3.ClampMagnitude(CameraTargetBody(SceneObjects.LevelManager.ContraptionRunning.m_cameraTarget).linearVelocity * 1.5f, 20f) - (currentPos - m_panPosition);
 			}
 			currentPos += followDelta * GameTime.DeltaTime;
 			if (m_isPanning || m_panningSpeed > 10f || trackpadPanned)
@@ -303,7 +303,7 @@ namespace RiseAndSwine.Cameras
 				float appliedZoomDelta = currentFOV - previousFov;
 				if (appliedZoomDelta < 0f)
 				{
-					Vector3 zoomPivot = WPFMonoBehaviour.ScreenToZ0(InputManager.MousePosition) - currentPos;
+					Vector3 zoomPivot = SceneObjects.ScreenToZ0(InputManager.MousePosition) - currentPos;
 					zoomPivot.z = 0f;
 					Vector3 zoomPan = -0.15f * appliedZoomDelta * zoomPivot;
 					Vector3 zoomedAndClampedPosition = currentPos + zoomPan;
@@ -424,7 +424,7 @@ namespace RiseAndSwine.Cameras
 				float appliedZoomDelta = currentFOV - previousFov;
 				if (appliedZoomDelta < 0f)
 				{
-					Vector3 zoomPivot = WPFMonoBehaviour.ScreenToZ0(InputManager.MousePosition) - currentPos;
+					Vector3 zoomPivot = SceneObjects.ScreenToZ0(InputManager.MousePosition) - currentPos;
 					zoomPivot.z = 0f;
 					Vector3 zoomPan = -0.15f * appliedZoomDelta * zoomPivot;
 					Vector3 zoomedPosition = currentPos + zoomPan;
@@ -437,8 +437,8 @@ namespace RiseAndSwine.Cameras
 			}
 			if (GuiManager.GetPointer().doubleClick && !GuiManager.GetPointer().onWidget)
 			{
-				WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.Building);
-				Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.cameraZoomIn);
+				SceneObjects.LevelManager.SetGameState(LevelManager.GameState.Building);
+				Singleton<AudioManager>.Instance.Play2dEffect(GameData.Current.commonAudioCollection.cameraZoomIn);
 			}
 		}
 

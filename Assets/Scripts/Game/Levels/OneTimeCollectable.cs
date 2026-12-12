@@ -74,16 +74,16 @@ namespace RiseAndSwine.Levels
 
 		private void OnTriggerEnter(Collider col)
 		{
-			if (disabled || WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Completed)
+			if (disabled || SceneObjects.LevelManager.gameState == LevelManager.GameState.Completed)
 			{
 				return;
 			}
 			BasePart basePart = FindPart(col);
-			if (basePart && WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.ContraptionRunning)
+			if (basePart && SceneObjects.LevelManager && SceneObjects.LevelManager.ContraptionRunning)
 			{
-				WPFMonoBehaviour.levelManager.ContraptionRunning.FinishConnectedComponentSearch();
-				BasePart basePart2 = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPig();
-				if (WPFMonoBehaviour.levelManager.ContraptionRunning.IsConnectedToPig(basePart, col))
+				SceneObjects.LevelManager.ContraptionRunning.FinishConnectedComponentSearch();
+				BasePart basePart2 = SceneObjects.LevelManager.ContraptionRunning.FindPig();
+				if (SceneObjects.LevelManager.ContraptionRunning.IsConnectedToPig(basePart, col))
 				{
 					Collect();
 				}
@@ -93,7 +93,7 @@ namespace RiseAndSwine.Levels
 				}
 				else
 				{
-					List<BasePart> parts = WPFMonoBehaviour.levelManager.ContraptionRunning.Parts;
+					List<BasePart> parts = SceneObjects.LevelManager.ContraptionRunning.Parts;
 					for (int i = 0; i < parts.Count; i++)
 					{
 						BasePart basePart3 = parts[i];
@@ -181,7 +181,7 @@ namespace RiseAndSwine.Levels
 				Instantiate<ParticleSystem>(collectedEffect, transform.position, transform.rotation);
 			}
 			AudioManager instance = Singleton<AudioManager>.Instance;
-			instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bonusBoxCollected);
+			instance.Play2dEffect(GameData.Current.commonAudioCollection.bonusBoxCollected);
 			collected = true;
 			DisableGoal(true);
 			EventManager.Send<ObjectiveAchieved>(default(ObjectiveAchieved));

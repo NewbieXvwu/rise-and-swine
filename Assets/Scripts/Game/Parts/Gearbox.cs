@@ -47,7 +47,7 @@ namespace RiseAndSwine.Parts
 
 		protected override void OnTouch()
 		{
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.gearboxSwitch, transform.position);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.gearboxSwitch, transform.position);
 			activated = !activated;
 			activeSprite.SetActive(activated);
 			inactiveSprite.SetActive(!activated);

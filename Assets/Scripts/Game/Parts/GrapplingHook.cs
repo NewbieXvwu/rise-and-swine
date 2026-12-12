@@ -155,15 +155,15 @@ namespace RiseAndSwine.Parts
 			m_hook = m_hookObject.GetComponent<Hook>();
 			m_hookObject.SetActive(true);
 			InitializeGrapplingHook();
-			if (WPFMonoBehaviour.levelManager.ContraptionRunning == null)
+			if (SceneObjects.LevelManager.ContraptionRunning == null)
 			{
 				return;
 			}
 			BasePart.Direction direction = EffectDirection();
 			int xOffset = (direction != BasePart.Direction.Left) ? ((direction != BasePart.Direction.Right) ? 0 : 1) : -1;
 			int yOffset = (direction != BasePart.Direction.Down) ? ((direction != BasePart.Direction.Up) ? 0 : 1) : -1;
-			BasePart neighbour = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPartAt(m_coordX + xOffset, m_coordY + yOffset);
-			m_canFire = (!WPFMonoBehaviour.levelManager.ContraptionRunning.HasSuperGlue || !m_fixedJointsToBreak[0] || neighbour.Id == PartIds.Tnt);
+			BasePart neighbour = SceneObjects.LevelManager.ContraptionRunning.FindPartAt(m_coordX + xOffset, m_coordY + yOffset);
+			m_canFire = (!SceneObjects.LevelManager.ContraptionRunning.HasSuperGlue || !m_fixedJointsToBreak[0] || neighbour.Id == PartIds.Tnt);
 		}
 
 		private void InitializeGrapplingHook()
@@ -218,7 +218,7 @@ namespace RiseAndSwine.Parts
 			m_state = State.Shoot;
 			m_enabled = true;
 			m_springVisualization.SetActive(true);
-			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookLaunch, transform.position);
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.grapplingHookLaunch, transform.position);
 			m_shotStartTime = Time.time;
 			Vector3 launchDirection = transform.TransformDirection(m_direction);
 			m_hookObject.transform.parent = transform;
@@ -237,7 +237,7 @@ namespace RiseAndSwine.Parts
 			}
 			else if (m_state == State.Shoot || m_state == State.Winding || m_state == State.Idle)
 			{
-				Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookMiss, transform.position);
+				Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.grapplingHookMiss, transform.position);
 				m_state = State.Rewind;
 				m_rewindStartTime = Time.time;
 			}
@@ -268,7 +268,7 @@ namespace RiseAndSwine.Parts
 				case State.WindedUp:
 					if (!m_visualization.activeSelf && Time.time - m_plungerTimer > m_plungerResetTimer)
 					{
-						PlaySound(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookReset);
+						PlaySound(GameData.Current.commonAudioCollection.grapplingHookReset);
 						m_visualization.SetActive(true);
 					}
 					break;
@@ -277,15 +277,15 @@ namespace RiseAndSwine.Parts
 					{
 						m_state = State.Winding;
 						m_hookDistance = HookDistance();
-						Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookAttach, m_hookObject.transform.position);
-						m_loopingReelSound = Singleton<AudioManager>.Instance.SpawnLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookReeling, transform);
+						Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.grapplingHookAttach, m_hookObject.transform.position);
+						m_loopingReelSound = Singleton<AudioManager>.Instance.SpawnLoopingEffect(GameData.Current.commonAudioCollection.grapplingHookReeling, transform);
 						SoftJointLimit jointLimit = m_joint.linearLimit;
 						jointLimit.limit = m_hookDistance;
 						m_joint.linearLimit = jointLimit;
 					}
 					else if ((m_hook.GetAttachType() == Hook.AttachType.None && HookDistance() > m_maxHookDistance) || Time.time - m_shotStartTime > m_ShootTime)
 					{
-						Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookMiss, transform.position);
+						Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.grapplingHookMiss, transform.position);
 						m_rewindStartTime = Time.time;
 						m_state = State.Rewind;
 					}
@@ -313,7 +313,7 @@ namespace RiseAndSwine.Parts
 						{
 							if ((double)hookDistance > DetachDistanceFactor * (double)m_maxHookDistance)
 							{
-								PlaySound(WPFMonoBehaviour.gameData.commonAudioCollection.grapplingHookDetach);
+								PlaySound(GameData.Current.commonAudioCollection.grapplingHookDetach);
 								m_state = State.Rewind;
 							}
 							else

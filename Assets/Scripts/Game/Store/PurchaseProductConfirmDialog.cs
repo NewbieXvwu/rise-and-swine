@@ -66,18 +66,18 @@ namespace RiseAndSwine.Store
 		protected override void Awake()
 		{
 			defaultScale = new Vector2(itemIcon.ScaleX, itemIcon.ScaleY);
-			if (WPFMonoBehaviour.levelManager != null)
+			if (SceneObjects.LevelManager != null)
 			{
-				WPFMonoBehaviour.levelManager.ConstructionUI.DisableFunctionality = true;
+				SceneObjects.LevelManager.ConstructionUI.DisableFunctionality = true;
 			}
 			base.Awake();
 		}
 
 		protected virtual void OnDestroy()
 		{
-			if (WPFMonoBehaviour.levelManager != null)
+			if (SceneObjects.LevelManager != null)
 			{
-				WPFMonoBehaviour.levelManager.ConstructionUI.DisableFunctionality = false;
+				SceneObjects.LevelManager.ConstructionUI.DisableFunctionality = false;
 			}
 		}
 

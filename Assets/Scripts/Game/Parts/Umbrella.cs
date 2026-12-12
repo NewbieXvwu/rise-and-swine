@@ -168,11 +168,11 @@ namespace RiseAndSwine.Parts
 					m_enabled = false;
 					if (m_open)
 					{
-						Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.umbrellaOpen, transform.position);
+						Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.umbrellaOpen, transform.position);
 					}
 					else
 					{
-						Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.umbrellaClose, transform.position);
+						Singleton<AudioManager>.Instance.SpawnOneShotEffect(GameData.Current.commonAudioCollection.umbrellaClose, transform.position);
 					}
 				}
 			}

@@ -75,8 +75,8 @@ namespace RiseAndSwine.Rewards
 				{
 					if (m_unlockCrateSlotDialog != null && GameProgress.UseSnoutCoins(m_unlockCrateSlotDialog.SnoutCoinPrice))
 					{
-						Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinUse);
-						LootCrate.SpawnLootCrateOpeningDialog(overflowType, 1, WPFMonoBehaviour.hudCamera, null, new LootCrate.AnalyticData("CakeRaceOverflowUnlock", m_unlockCrateSlotDialog.SnoutCoinPrice.ToString(), LootCrate.AdWatched.NotApplicaple));
+						Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(GameData.Current.commonAudioCollection.snoutCoinUse);
+						LootCrate.SpawnLootCrateOpeningDialog(overflowType, 1, SceneObjects.HudCamera, null, new LootCrate.AnalyticData("CakeRaceOverflowUnlock", m_unlockCrateSlotDialog.SnoutCoinPrice.ToString(), LootCrate.AdWatched.NotApplicaple));
 						SendLootCrateUnlockedFlurryEvent(overflowType, m_unlockCrateSlotDialog.SnoutCoinPrice, "overflow");
 					}
 				});
@@ -104,7 +104,7 @@ namespace RiseAndSwine.Rewards
 
 		public static GameObject GetCratePrefab(LootCrateType crateType)
 		{
-			GameObject[] crateIcons = WPFMonoBehaviour.gameData.m_lootCrateLargeIcons.ToArray();
+			GameObject[] crateIcons = GameData.Current.m_lootCrateLargeIcons.ToArray();
 			if (crateType >= LootCrateType.Wood && crateType < (LootCrateType)crateIcons.Length)
 			{
 				return crateIcons[(int)crateType];
@@ -134,11 +134,11 @@ namespace RiseAndSwine.Rewards
 
 		public UnlockLootCrateSlotDialog ShowNoFreeSlotsDialog(LootCrateType crateType, TextDialog.OnConfirm onConfirm)
 		{
-			if (WPFMonoBehaviour.gameData.m_noFreeCrateSlotsPopup == null)
+			if (GameData.Current.m_noFreeCrateSlotsPopup == null)
 			{
 				return null;
 			}
-			UnlockLootCrateSlotDialog dialog = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_noFreeCrateSlotsPopup).GetComponent<UnlockLootCrateSlotDialog>();
+			UnlockLootCrateSlotDialog dialog = Instantiate<GameObject>(GameData.Current.m_noFreeCrateSlotsPopup).GetComponent<UnlockLootCrateSlotDialog>();
 			dialog.Open();
 			dialog.SetOnConfirm(onConfirm);
 			int openTime = GetOpenTimeForCrate(crateType);

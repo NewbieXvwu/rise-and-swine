@@ -25,12 +25,12 @@ namespace RiseAndSwine.Menus
 
 		private void OnEnable()
 		{
-			if (WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.ContraptionRunning)
+			if (SceneObjects.LevelManager && SceneObjects.LevelManager.ContraptionRunning)
 			{
-				SetGadgetButtonOrder(WPFMonoBehaviour.levelManager.ContraptionRunning.PartPlacements);
+				SetGadgetButtonOrder(SceneObjects.LevelManager.ContraptionRunning.PartPlacements);
 			}
-			bool isCakeRace = WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode;
-			if (!Singleton<BuildCustomizationLoader>.Instance.CheatsEnabled || WPFMonoBehaviour.levelManager.IsSandbox || isCakeRace)
+			bool isCakeRace = SceneObjects.LevelManager.CurrentGameMode is CakeRaceMode;
+			if (!Singleton<BuildCustomizationLoader>.Instance.CheatsEnabled || SceneObjects.LevelManager.IsSandbox || isCakeRace)
 			{
 				m_cheatButton1Star.SetActive(false);
 				m_cheatButton3Stars.SetActive(false);

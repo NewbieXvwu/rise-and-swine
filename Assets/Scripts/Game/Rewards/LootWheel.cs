@@ -168,7 +168,7 @@ namespace RiseAndSwine.Rewards
 			{
 				if (m_currentPrice > 0)
 				{
-					Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinUse);
+					Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(GameData.Current.commonAudioCollection.snoutCoinUse);
 				}
 				SnoutButton.Instance.UpdateAmount(false);
 				m_popup.SpinButtonEnabled = false;
@@ -550,19 +550,19 @@ namespace RiseAndSwine.Rewards
 				switch (m_rewards[0].PowerupReward)
 				{
 					case LootCrateRewards.Powerup.Magnet:
-						spriteId = WPFMonoBehaviour.gameData.m_superMagnetIcon.GetComponent<Sprite>().Id;
+						spriteId = GameData.Current.m_superMagnetIcon.GetComponent<Sprite>().Id;
 						break;
 					case LootCrateRewards.Powerup.Superglue:
-						spriteId = WPFMonoBehaviour.gameData.m_superGlueIcon.GetComponent<Sprite>().Id;
+						spriteId = GameData.Current.m_superGlueIcon.GetComponent<Sprite>().Id;
 						break;
 					case LootCrateRewards.Powerup.Turbo:
-						spriteId = WPFMonoBehaviour.gameData.m_turboChargeIcon.GetComponent<Sprite>().Id;
+						spriteId = GameData.Current.m_turboChargeIcon.GetComponent<Sprite>().Id;
 						break;
 					case LootCrateRewards.Powerup.Supermechanic:
-						spriteId = WPFMonoBehaviour.gameData.m_superMechanicIcon.GetComponent<Sprite>().Id;
+						spriteId = GameData.Current.m_superMechanicIcon.GetComponent<Sprite>().Id;
 						break;
 					case LootCrateRewards.Powerup.NightVision:
-						spriteId = WPFMonoBehaviour.gameData.m_nightVisionIcon.GetComponent<Sprite>().Id;
+						spriteId = GameData.Current.m_nightVisionIcon.GetComponent<Sprite>().Id;
 						break;
 				}
 				if (!string.IsNullOrEmpty(spriteId))
