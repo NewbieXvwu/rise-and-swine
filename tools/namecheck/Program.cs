@@ -331,13 +331,10 @@ internal static class Program
 			problems.Add("Assets/Scripts: no C# types found");
 		}
 
-		var objectData = new ObjectDataCheck(root, model, config, problems);
-		model.Check = "level data";
-		objectData.Run();
-		model.Check = "";
-		LevelInitReads.Run(root, model, config, objectData, problems, updateSnapshots || regenerateLevelInitReads, levelInitReport);
+		LevelInitReads.Run(root, model, config, problems, updateSnapshots || regenerateLevelInitReads, levelInitReport);
 		model.Check = "prefab, scene and asset YAML";
 		YamlChecks.Run(root, model, config, problems);
+		BakedLevelOverrides.Run(root, problems);
 		model.Check = "string names and save keys";
 		StringChecks.Run(root, model, config, problems, updateSnapshots);
 		PartTypeUses.Run(root, model, baseRef, updateSnapshots, problems);

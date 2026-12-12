@@ -45,7 +45,7 @@ namespace NameCheck;
 ///
 /// Not covered here: AssetBundles are built from these sources (rebuild them
 /// after the reserialization); animation curves bind the current names and
-/// ignore the attribute (AnimationChecks); level data uses [LevelDataName].
+/// ignore the attribute (AnimationChecks).
 /// </summary>
 internal static class FormerNames
 {
@@ -430,7 +430,11 @@ internal static class FormerNames
 	private static bool Declared(ITypeSymbol type) =>
 		type is INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct } named && named.Locations.Any(l => l.IsInSource);
 
-	public static Result Find(string root, CodeModel model, List<string> problems)
+	/// <summary>
+	/// Reads every Unity YAML file under Assets, or only those whose relative
+	/// path include accepts.
+	/// </summary>
+	public static Result Find(string root, CodeModel model, List<string> problems, Func<string, bool>? include = null)
 	{
 		var result = new Result();
 		problems.AddRange(model.FormerNameProblems);
@@ -447,7 +451,7 @@ internal static class FormerNames
 		var files = new List<string>();
 		foreach (var path in Directory.EnumerateFiles(assets, "*", SearchOption.AllDirectories).OrderBy(p => p, StringComparer.Ordinal))
 		{
-			if (path.EndsWith(".meta", StringComparison.Ordinal))
+			if (path.EndsWith(".meta", StringComparison.Ordinal) || (include != null && !include(CodeModel.Relative(root, path))))
 			{
 				continue;
 			}

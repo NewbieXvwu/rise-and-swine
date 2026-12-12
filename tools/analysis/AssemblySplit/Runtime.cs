@@ -73,11 +73,12 @@ internal static class Runtime
 		return 0;
 	}
 
-	// ComponentHelper maps a component's short name to the first type of that
-	// name in AppDomain.GetAssemblies() order. Today every split type is in one
-	// assembly; after the split the order of the planned assemblies among the
-	// others decides. Lists every short name that a planned assembly's
-	// component shares with a component of another assembly.
+	// ComponentHelper mapped a component's short name to the first type of that
+	// name in AppDomain.GetAssemblies() order, so the split's assembly order
+	// would have decided which type it found. It went with ObjectDeserializer in
+	// I3 step (d); the list is kept as the record of that check. Lists every
+	// short name that a planned assembly's component shares with a component of
+	// another assembly.
 	private static void Collisions(CSharpCompilation game, string root, Groups groups)
 	{
 		var component = game.GetTypeByMetadataName("UnityEngine.Component");
@@ -112,7 +113,7 @@ internal static class Runtime
 		}
 		var planned = groups.Plan.Select(p => p.Name).ToHashSet(StringComparer.Ordinal);
 		var shared = owners.Where(o => o.Value.Count > 1 && o.Value.Any(v => planned.Contains(v[..v.IndexOf(':')]))).OrderBy(o => o.Key, StringComparer.Ordinal).ToList();
-		Console.WriteLine($"Component short names a planned assembly shares with another type (ComponentHelper takes the first): {shared.Count}");
+		Console.WriteLine($"Component short names a planned assembly shares with another type (ComponentHelper used to take the first): {shared.Count}");
 		foreach (var (name, set) in shared)
 			Console.WriteLine($"  {name}: {string.Join("; ", set)}");
 	}

@@ -8,6 +8,8 @@ Status: implemented
 
 ## Decision
 
+2026-12-10 起，本篇的烘焙器、`.bytes`、`ObjectDeserializer`、两源对比和重烘检查都已随 I3 第 (d) 步删除（[删掉二进制关卡路径](2026-12-10-delete-binary-level-path.md)）；记录格式、`BakedLevelLoader`、初始化顺序和初始化审计（改为读冻结的 `level-set-members.txt`）照旧有效。下文按删除前的样子记录。
+
 ### 格式：记录表 + 只为带覆盖的记录建嵌套实例 + 原样的地形段
 
 一关烘焙成三个文件，放在 `Assets/LevelBaked/<loader 所在的目录名>/`（例如 `episode_6/episode_6_level_24.prefab`）：

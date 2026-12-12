@@ -31,7 +31,7 @@ MonoBehaviour:
   - m_value: rs:sandbox/episode_6_tower_sandbox
   - m_value: rs:sandbox/episode_6_dark_sandbox
   - m_value: rs:sandbox/episode_6_ice_sandbox
-  m_defaultBundle: Episode_Sandbox_Levels
+  m_defaultBundle: 
   m_totalLevelCount: 0
   m_showStarLevelTransition: 0
   m_inFlightMusic:

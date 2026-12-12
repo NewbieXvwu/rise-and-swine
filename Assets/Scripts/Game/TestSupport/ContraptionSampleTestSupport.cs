@@ -395,6 +395,9 @@ namespace RiseAndSwine.TestSupport
 					}
 					yield return current;
 				}
+				// The end of the script ends the transitions this test is
+				// compared on, whatever the frames until the test reads them do.
+				GameStateRecorder.Close();
 				Finished = true;
 			}
 
@@ -409,6 +412,8 @@ namespace RiseAndSwine.TestSupport
 				yield return WaitFor(() => menuLoaded && UnityEngine.Object.FindAnyObjectByType<MainMenu>() != null, "the main menu", LoadTimeoutSeconds);
 				SceneManager.sceneLoaded -= s_onSceneLoaded;
 				s_onSceneLoaded = null;
+				// The previous test's scene is gone: from here the transitions are this test's.
+				GameStateRecorder.Open();
 
 				Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel("Episode1LevelSelection", 0);
 				yield return WaitFor(() => { LevelPreviewWait.End(); return WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building; }, "the build screen of level 1-1", LoadTimeoutSeconds);

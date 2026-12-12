@@ -245,6 +245,6 @@ IL 证明看不到的、S 必须逐处决定的事（#421 审阅的 P3）：
 
 - **bundle 身份**：T0 之前，本地暂存的 bundle 与被测树的脚本身份不一致时，症状是 Play 模式里关卡物件缺组件，看起来像物理回归。T0 的键只覆盖运行时脚本身份和 bundle 资产的依赖哈希；若某个 bundle 输入不在 Unity 报告的依赖里，仍可能漏重建，任何回放差异先看本次运行是否重新暂存。
 - **跨程序集 IL2CPP 代码生成**：方法体不变，但跨程序集调用改由不同的 C++ 翻译单元生成，内联可能不同。目标平台 arm64 没有扩展精度，而 clang 默认 `-ffp-contract=on` 只在单个表达式内收缩成 FMA，跨语句内联不会引入新的收缩；最终以 IL2CPP 回放播放器的严格哈希为准。
-- **`ComponentHelper` 顺序**：今天的关卡数据不用 `Button`、`GridLayout`、`Runner`，但以后若有关卡数据名字和 Unity 组件同名，结果取决于程序集加载顺序。可在 namecheck 的关卡数据名字检查里加一条：关卡数据里的组件名必须只对应一个组件类型。
+- **`ComponentHelper` 顺序**：已不存在，`ComponentHelper` 随 `ObjectDeserializer` 在 I3 第 (d) 步删掉（[删掉二进制关卡路径](../../implemented/architecture/2026-12-10-delete-binary-level-path.md)），上文与它有关的几处只剩历史意义。
 - **未覆盖的配置**：`AssemblySplit` 只看三个配置的活动代码；Android、WebGL 等分支不编译，namespace pass 已拒绝其中任何对一方类型的提及。截图采集构建（Development、Mono）和回放播放器用 `--define` 近似，最终以 CI 构建为准。
 - **UnityLinker 与 link.xml**：删除 `Assembly-CSharp` 那一行是基于"拆分后不存在该程序集"；若 Unity 仍生成空的 `Assembly-CSharp`，保留一行也无害，iOS 和 macOS 的 CI 构建会显示。

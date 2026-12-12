@@ -14,11 +14,10 @@ namespace RiseAndSwine.Cameras
 		{
 		}
 
-		// Level data sets it on Bridge, PositionSerializer and CameraExportAction
-		// records, and ObjectDeserializer looks it up on those derived types, so it
-		// is protected: GetField does not return a base class's private fields.
+		// The baked levels override it on Bridge, PositionSerializer and
+		// CameraExportAction records. It was protected because the binary level
+		// reader looked it up on those derived types by name.
 		[FormerlySerializedAs("forceEnd")]
-		[LevelDataName("forceEnd")]
 		[SerializeField]
 		protected bool m_forceEnd;
 	}

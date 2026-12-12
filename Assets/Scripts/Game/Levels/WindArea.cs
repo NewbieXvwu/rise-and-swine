@@ -107,7 +107,6 @@ namespace RiseAndSwine.Levels
 		}
 
 		[FormerlySerializedAs("windDirectionHandle")]
-		[LevelDataName("windDirectionHandle")]
 		[SerializeField]
 		private Vector3 m_windDirectionHandle = Vector3.up;
 
