@@ -98,7 +98,7 @@ namespace RiseAndSwine.CakeRace
 
 		private int GetSeasonHandicap()
 		{
-			string currentSeasonID = CakeRaceMode.GetCurrentSeasonID();
+			string currentSeasonID = CakeRaceMode.CurrentSeasonID;
 			int wins = GameProgress.GetInt(ProgressKeys.CakeRaceSeasonWins(currentSeasonID), 0, GameProgress.Location.Local, null);
 			int losses = GameProgress.GetInt(ProgressKeys.CakeRaceSeasonLosses(currentSeasonID), 0, GameProgress.Location.Local, null);
 			return wins - losses;

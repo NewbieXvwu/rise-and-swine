@@ -274,11 +274,12 @@ namespace RiseAndSwine.Presentation
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			LightManager.EnabledLightPositions = null;
+			LightManager.s_enabledLightPositions = null;
 			LightManager.s_instance = null;
 		}
 
-		public static List<Vector3> EnabledLightPositions;
+		private static List<Vector3> s_enabledLightPositions;
+		public static List<Vector3> EnabledLightPositions { get => s_enabledLightPositions; set => s_enabledLightPositions = value; }
 
 		private static LightManager s_instance;
 

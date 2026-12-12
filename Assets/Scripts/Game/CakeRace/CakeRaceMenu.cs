@@ -238,7 +238,7 @@ namespace RiseAndSwine.CakeRace
 				// "Next race" starts matchmaking without a week fetch, so settle the
 				// week that just ended here; otherwise the next win is dropped while
 				// last week is still unpaid.
-				SettleCompletedSeason(CakeRaceMenu.GetCurrentLeaderboardCup());
+				SettleCompletedSeason(CakeRaceMenu.CurrentLeaderboardCup);
 				StartRace();
 				return;
 			}
@@ -298,7 +298,7 @@ namespace RiseAndSwine.CakeRace
 			}
 			SetLockScreen(false, string.Empty, false);
 			ClearPersonalBestsForWeek();
-			SettleCompletedSeason(CakeRaceMenu.GetCurrentLeaderboardCup());
+			SettleCompletedSeason(CakeRaceMenu.CurrentLeaderboardCup);
 			InitRaceMenu();
 		}
 

@@ -6,14 +6,14 @@ namespace RiseAndSwine.Presentation
 	{
 		private void Update()
 		{
-			Vector3 localPosition = transform.localPosition + Vector3.right * m_velocity * Time.deltaTime;
-			if (Mathf.Sign(m_velocity) * localPosition.x > transform.parent.position.x + m_limits)
+			Vector3 localPosition = transform.localPosition + Vector3.right * Velocity * Time.deltaTime;
+			if (Mathf.Sign(Velocity) * localPosition.x > transform.parent.position.x + Limits)
 			{
-				localPosition.x = -m_limits * Mathf.Sign(m_velocity);
+				localPosition.x = -Limits * Mathf.Sign(Velocity);
 			}
-			if (Mathf.Sign(m_velocity) * localPosition.x < transform.parent.position.x - m_limits)
+			if (Mathf.Sign(Velocity) * localPosition.x < transform.parent.position.x - Limits)
 			{
-				localPosition.x = m_limits * Mathf.Sign(m_velocity);
+				localPosition.x = Limits * Mathf.Sign(Velocity);
 			}
 			transform.localPosition = localPosition;
 		}

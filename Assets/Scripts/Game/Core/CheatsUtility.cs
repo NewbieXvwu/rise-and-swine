@@ -502,10 +502,10 @@ namespace RiseAndSwine.Core
 				}
 			});
 			Item cupItem = Add("cakerace", "Cup", "奖杯", null, null);
-			cupItem.status = (() => CakeRaceMenu.GetCurrentLeaderboardCup().ToString());
+			cupItem.status = (() => CakeRaceMenu.CurrentLeaderboardCup.ToString());
 			Button(cupItem, "Reset", "重置", delegate ()
 			{
-				GameProgress.SetInt(ProgressKeys.CakeRaceCurrentCup, CakeRaceMenu.GetCupIndexFromPlayerLevel(), GameProgress.Location.Local);
+				GameProgress.SetInt(ProgressKeys.CakeRaceCurrentCup, CakeRaceMenu.CupIndexFromPlayerLevel, GameProgress.Location.Local);
 			});
 			// Tutorials & popups
 			Button(Add("intros", "Workshop tutorial", "工坊教程", null, null), "Show again", "重新显示", delegate ()

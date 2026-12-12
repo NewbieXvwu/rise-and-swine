@@ -126,7 +126,7 @@ namespace RiseAndSwine.TestSupport
 		// times sorted by cake index, and the derived counts.
 		public static string Describe(CakeRaceReplay replay)
 		{
-			Dictionary<int, int> times = replay.GetAllCakeCollectedTimes();
+			Dictionary<int, int> times = replay.AllCakeCollectedTimes;
 			string sorted = times == null ? "null" : string.Join(",", times.OrderBy(p => p.Key).Select(p => p.Key + ":" + p.Value));
 			return "valid=" + replay.IsValid
 				+ " id=" + Show(replay.UniqueIdentifier)
@@ -135,13 +135,13 @@ namespace RiseAndSwine.TestSupport
 				+ " kingsFavorite=" + replay.HasKingsFavoritePart
 				+ " times=[" + sorted + "]"
 				+ " cakes=" + (times == null ? "-" : replay.CakesCollected.ToString())
-				+ " collected=" + replay.GetCollectedCakeCount();
+				+ " collected=" + replay.CollectedCakeCount;
 		}
 
 		// The collect times in the order the replay enumerates them.
 		public static string Order(CakeRaceReplay replay)
 		{
-			Dictionary<int, int> times = replay.GetAllCakeCollectedTimes();
+			Dictionary<int, int> times = replay.AllCakeCollectedTimes;
 			return times == null ? "null" : string.Join(",", times.Select(p => p.Key + ":" + p.Value));
 		}
 

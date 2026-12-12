@@ -630,7 +630,7 @@ namespace RiseAndSwine.CakeRace
 				}
 				CoroutineRunner.Instance.StartCoroutine(EndingSequence(waitToExplode));
 				int totalLosses = GameProgress.GetInt(ProgressKeys.CakeRaceTotalLosses, 0, GameProgress.Location.Local, null);
-				string currentSeasonID = CakeRaceMode.GetCurrentSeasonID();
+				string currentSeasonID = CakeRaceMode.CurrentSeasonID;
 				string seasonWinsKey = ProgressKeys.CakeRaceSeasonWins(currentSeasonID);
 				string seasonLossesKey = ProgressKeys.CakeRaceSeasonLosses(currentSeasonID);
 				int seasonWins = GameProgress.GetInt(seasonWinsKey, 0, GameProgress.Location.Local, null);
@@ -693,18 +693,21 @@ namespace RiseAndSwine.CakeRace
 			}
 		}
 
-		public static string GetCurrentSeasonID()
+		public static string CurrentSeasonID
 		{
-			int week = CakeRaceMenu.CurrentCakeRaceWeek();
-			int year = Singleton<TimeManager>.Instance.ServerTime.Year;
-			// A saved online week keeps the calendar year as before. Only the
-			// ISO week derived offline gets its matching ISO week-year, so a
-			// 2025 week can still start in December 2024.
-			if (OfflineCakeRace.CurrentWeekYear > 0 && week == OfflineCakeRace.CurrentWeek)
+			get
 			{
-				year = OfflineCakeRace.CurrentWeekYear;
+				int week = CakeRaceMenu.CurrentCakeRaceWeek();
+				int year = Singleton<TimeManager>.Instance.ServerTime.Year;
+				// A saved online week keeps the calendar year as before. Only the
+				// ISO week derived offline gets its matching ISO week-year, so a
+				// 2025 week can still start in December 2024.
+				if (OfflineCakeRace.CurrentWeekYear > 0 && week == OfflineCakeRace.CurrentWeek)
+				{
+					year = OfflineCakeRace.CurrentWeekYear;
+				}
+				return ProgressKeys.CakeRaceSeasonId(week, year);
 			}
-			return ProgressKeys.CakeRaceSeasonId(week, year);
 		}
 
 		private IEnumerator EndingSequence(bool waitToExplode)

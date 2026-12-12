@@ -129,8 +129,8 @@ namespace RiseAndSwine.Online
 			m_currentLeaderboard = null;
 			m_currentPlayerLeaderboard = null;
 			m_leaderboardFailed = false;
-			Singleton<PlayFabManager>.Instance.Leaderboard.GetLeaderboard(CakeRaceMenu.GetCurrentLeaderboardCup(), new Action<PlayFabRest.LeaderboardResult>(OnTopLeaderboardResult), new Action<string>(OnLeaderboardError), false, 0, m_topRanks);
-			Singleton<PlayFabManager>.Instance.Leaderboard.GetLeaderboardAroundPlayer(CakeRaceMenu.GetCurrentLeaderboardCup(), new Action<PlayFabRest.LeaderboardResult>(OnPlayerLeaderboardResult), new Action<string>(OnLeaderboardError), false, 1);
+			Singleton<PlayFabManager>.Instance.Leaderboard.GetLeaderboard(CakeRaceMenu.CurrentLeaderboardCup, new Action<PlayFabRest.LeaderboardResult>(OnTopLeaderboardResult), new Action<string>(OnLeaderboardError), false, 0, m_topRanks);
+			Singleton<PlayFabManager>.Instance.Leaderboard.GetLeaderboardAroundPlayer(CakeRaceMenu.CurrentLeaderboardCup, new Action<PlayFabRest.LeaderboardResult>(OnPlayerLeaderboardResult), new Action<string>(OnLeaderboardError), false, 1);
 			while (!m_leaderboardFailed && (m_currentLeaderboard == null || m_currentPlayerLeaderboard == null))
 			{
 				yield return null;
@@ -204,7 +204,7 @@ namespace RiseAndSwine.Online
 		private string GetCupAndSeasonTitle()
 		{
 			Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve("LEADERBOARDS_TITLE", null);
-			Localizer.LocaleParameters cupNameParameters = Singleton<Localizer>.Instance.Resolve(string.Format("CUP_{0:00}_NAME", (int)CakeRaceMenu.GetCurrentLeaderboardCup()), null);
+			Localizer.LocaleParameters cupNameParameters = Singleton<Localizer>.Instance.Resolve(string.Format("CUP_{0:00}_NAME", (int)CakeRaceMenu.CurrentLeaderboardCup), null);
 			return string.Format(localeParameters.translation, cupNameParameters.translation, CakeRaceMenu.CurrentCakeRaceWeek());
 		}
 
@@ -329,7 +329,7 @@ namespace RiseAndSwine.Online
 					{
 						m_leaderboardEntries[entryKey].SetInfo(string.Empty, "- empty -", 0, rankIndex);
 					}
-					m_leaderboardEntries[entryKey].SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), rankIndex + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), rankIndex + 1));
+					m_leaderboardEntries[entryKey].SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.CurrentLeaderboardCup, rankIndex + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.CurrentLeaderboardCup, rankIndex + 1));
 				}
 			}
 			for (int singleRankPosition = 0; singleRankPosition < m_singleRanks.Length; singleRankPosition++)
@@ -354,13 +354,13 @@ namespace RiseAndSwine.Online
 					{
 						playerEntry = m_leaderboardEntries[singleRankKey];
 						playerEntry.SetInfo(player[0].PlayFabId, GetEntryDisplayName(player[0]), player[0].StatValue, m_localPlayerRank);
-						playerEntry.SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), m_localPlayerRank + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), m_localPlayerRank + 1));
+						playerEntry.SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.CurrentLeaderboardCup, m_localPlayerRank + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.CurrentLeaderboardCup, m_localPlayerRank + 1));
 						break;
 					}
 					if (rank < leaderboard.Count)
 					{
 						m_leaderboardEntries[singleRankKey].SetInfo(leaderboard[rank].PlayFabId, GetEntryDisplayName(leaderboard[rank]), leaderboard[rank].StatValue, rank);
-						m_leaderboardEntries[singleRankKey].SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), rank + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), rank + 1));
+						m_leaderboardEntries[singleRankKey].SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.CurrentLeaderboardCup, rank + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.CurrentLeaderboardCup, rank + 1));
 					}
 				}
 			}
@@ -376,7 +376,7 @@ namespace RiseAndSwine.Online
 				int playerEntryKey = GetKeyFromIndex(-1);
 				playerEntry = m_leaderboardEntries[playerEntryKey];
 				playerEntry.SetInfo(player[0].PlayFabId, GetEntryDisplayName(player[0]), player[0].StatValue, m_localPlayerRank);
-				playerEntry.SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), m_localPlayerRank + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), m_localPlayerRank + 1));
+				playerEntry.SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.CurrentLeaderboardCup, m_localPlayerRank + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.CurrentLeaderboardCup, m_localPlayerRank + 1));
 			}
 			else
 			{
@@ -486,7 +486,7 @@ namespace RiseAndSwine.Online
 			ChangeView(LeaderboardDialog.LeaderboardView.Loading, nameParts[0]);
 			m_loadingView = LeaderboardDialog.LeaderboardView.PlayerInfo;
 			m_playerInfo.SetRankScoreInfo(playerRank + 1, playerScore, playfabID.Equals(HatchManager.CurrentPlayer.PlayFabID));
-			m_playerInfo.SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), playerRank + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.GetCurrentLeaderboardCup(), playerRank + 1));
+			m_playerInfo.SetRewards(CakeRaceMenu.GetSeasonCrateReward((int)CakeRaceMenu.CurrentLeaderboardCup, playerRank + 1), CakeRaceMenu.GetSeasonSnoutCoinReward((int)CakeRaceMenu.CurrentLeaderboardCup, playerRank + 1));
 			if (playfabID.Equals(HatchManager.CurrentPlayer.PlayFabID))
 			{
 				// This fork does not upload replays, so the server copy of our own

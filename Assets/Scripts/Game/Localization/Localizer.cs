@@ -6,6 +6,7 @@ using RiseAndSwine.ModLoader;
 using RiseAndSwine.Saves;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Localization
 {
@@ -54,9 +55,9 @@ namespace RiseAndSwine.Localization
 		{
 			get
 			{
-				if (allowedLocales != null && allowedLocales.Length > 0)
+				if (m_allowedLocales != null && m_allowedLocales.Length > 0)
 				{
-					return allowedLocales;
+					return m_allowedLocales;
 				}
 				return SupportedLocaleIds();
 			}
@@ -230,9 +231,9 @@ namespace RiseAndSwine.Localization
 					localeId = "es-ES";
 					break;
 			}
-			if (allowedLocales != null && allowedLocales.Length > 0)
+			if (m_allowedLocales != null && m_allowedLocales.Length > 0)
 			{
-				foreach (string x in allowedLocales)
+				foreach (string x in m_allowedLocales)
 				{
 					if (x == localeId)
 					{
@@ -454,7 +455,9 @@ namespace RiseAndSwine.Localization
 			EventManager.Send(new LocalizationReloaded(currentLocale));
 		}
 
-		public string[] allowedLocales;
+		[FormerlySerializedAs("allowedLocales")]
+		[SerializeField]
+		private string[] m_allowedLocales;
 
 		private Dictionary<string, LocaleParameters> activeTranslations = new Dictionary<string, LocaleParameters>();
 

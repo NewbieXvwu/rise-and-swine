@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using RiseAndSwine.Core;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Presentation
 {
@@ -23,7 +24,7 @@ namespace RiseAndSwine.Presentation
 
 		private void Start()
 		{
-			if (useCustomParallax)
+			if (m_useCustomParallax)
 			{
 				ParallaxManager.ParallaxCustomLayer pcl = default(ParallaxManager.ParallaxCustomLayer);
 				pcl.layer = gameObject;
@@ -44,8 +45,8 @@ namespace RiseAndSwine.Presentation
 			Transform original = m_cloudSet[UnityEngine.Random.Range(0, m_cloudSet.Count)];
 			Transform transform = Instantiate<Transform>(original, vector, Quaternion.identity);
 			CloudMover component = transform.GetComponent<CloudMover>();
-			component.m_velocity = m_cloudVelocity;
-			component.m_limits = m_cloudLimits;
+			component.Velocity = m_cloudVelocity;
+			component.Limits = m_cloudLimits;
 			m_currentClouds.Add(transform);
 			transform.parent = base.transform;
 		}
@@ -62,19 +63,34 @@ namespace RiseAndSwine.Presentation
 			Gizmos.DrawWireCube(center, size);
 		}
 
-		public List<Transform> m_cloudSet = new List<Transform>();
+		[SerializeField]
+		private List<Transform> m_cloudSet = new List<Transform>();
+		public List<Transform> CloudSet => m_cloudSet;
 
-		public int m_maxClouds = DefaultMaxClouds;
+		[SerializeField]
+		private int m_maxClouds = DefaultMaxClouds;
+		public int MaxClouds => m_maxClouds;
 
-		public float m_cloudVelocity = DefaultCloudVelocity;
+		[SerializeField]
+		private float m_cloudVelocity = DefaultCloudVelocity;
+		public float CloudVelocity => m_cloudVelocity;
 
-		public float m_cloudLimits = DefaultCloudLimits;
+		[SerializeField]
+		private float m_cloudLimits = DefaultCloudLimits;
+		public float CloudLimits => m_cloudLimits;
 
-		public float m_farPlane = DefaultFarPlane;
+		[SerializeField]
+		private float m_farPlane = DefaultFarPlane;
+		public float FarPlane => m_farPlane;
 
-		public float m_height = DefaultHeight;
+		[SerializeField]
+		private float m_height = DefaultHeight;
+		public float Height => m_height;
 
-		public bool useCustomParallax = true;
+		[FormerlySerializedAs("useCustomParallax")]
+		[SerializeField]
+		private bool m_useCustomParallax = true;
+		public bool UseCustomParallax => m_useCustomParallax;
 
 		protected List<Transform> m_currentClouds = new List<Transform>();
 	}
