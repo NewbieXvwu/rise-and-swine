@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.IO;
 using System.Reflection;
@@ -17,6 +17,7 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 	/// and the parts Contraption.ActivateOnePartOfType selects. The output of
 	/// each run is written to Library/Samples/BalloonSandbagStart.txt.
 	/// </summary>
+	[PrebuildSetup(typeof(GameStateRunStart))]
 	public sealed class BalloonSandbagSampleTests
 	{
 		private const string SampleName = "BalloonSandbagStart.txt";
@@ -41,6 +42,7 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 			Directory.CreateDirectory(m_profile);
 			try
 			{
+				GameStateTransitionLog.Begin();
 				s_begin.Invoke(null, new object[] { m_profile });
 				while (!(bool)s_finished.GetValue(null))
 				{
@@ -48,6 +50,7 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 				}
 				string failure = (string)s_failure.GetValue(null);
 				Assert.That(failure, Is.Null.Or.Empty, failure);
+				string transitions = GameStateTransitionLog.Finish(nameof(BalloonSandbagSampleTests) + "." + nameof(BalloonsAndSandbagsStartAsRecorded), false);
 				string sample = (string)s_sample.GetValue(null);
 				string library = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Library", "Samples"));
 				Directory.CreateDirectory(library);
@@ -56,6 +59,7 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 				string expected = Path.Combine(Application.dataPath, "Tests", "Samples", "Expected", SampleName);
 				Assert.That(File.Exists(expected), Is.True, "Missing sample " + expected + "; record it from the old code's output: " + actual);
 				Assert.That(sample, Is.EqualTo(File.ReadAllText(expected)), "The balloons and sandbags started differently; see " + actual);
+				Assert.That(transitions, Is.Null, transitions);
 			}
 			finally
 			{
@@ -73,6 +77,7 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 
 		private void Clean()
 		{
+			GameStateTransitionLog.Stop();
 			s_end?.Invoke(null, null);
 			if (m_profile != null && Directory.Exists(m_profile))
 			{
