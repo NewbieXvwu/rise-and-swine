@@ -1045,7 +1045,8 @@ def main():
                         help="ignore the compiler's ordinal in compiler-generated type, method and lambda cache names and the order it "
                              "puts in generated types, for a deleted method or an added field that renumbers them")
     parser.add_argument("--member-renames",
-                        help="member rename mapping (RenameMembers, H3/H4): the base is compared under the new names, the head may add the attributes it asks for")
+                        help="member rename mapping (RenameMembers, H3/H4): the base is compared under the new names, the head may add the attributes it asks for; "
+                             "entries with \"becomes\" turn methods into accessors and fields into trivial properties' backing fields (H5 step 4c, IlAccessors)")
     parser.add_argument("--namespace-map",
                         help="NamespacePass map (H3 folders and namespaces): the head compiles the moved files at their new "
                              "paths, and the base is compared under the new type names")
@@ -1145,6 +1146,14 @@ def main():
                      if name not in planned and any(s.startswith("Assets/") for s in sources))
     if unknown:
         sys.exit(f"compare_il.py: a compared revision has files under Assets in assemblies the DAG compiles from none: {', '.join(unknown)}")
+    if args.member_renames:
+        # SourceProof compares each assembly with the entries of that
+        # assembly: an entry of an assembly no job builds would go unchecked.
+        with open(args.member_renames, encoding="utf-8-sig") as f:
+            mapped = {entry.get("assembly") for entry in json.load(f)}
+        unknown = sorted(str(a) for a in mapped - {job[1] for job in jobs if job[0] == "editor"})
+        if unknown:
+            sys.exit(f"compare_il.py: --member-renames names assemblies the Editor DAG does not compile: {', '.join(unknown)}")
     if args.synthesize_split:
         refused = synthesized_asmdef_refusals(args.base, args.head, split, args.synthesize_split)
         if refused:
@@ -1223,6 +1232,9 @@ def main():
              *(["--local-names"] if args.local_names else []),
              *(["--generated-names"] if args.generated_names else []),
              *(["--member-renames", os.path.abspath(args.member_renames)] if args.member_renames else []),
+             # A mapped member compiled only for the Editor is absent from a
+             # player; the Editor's build must have every one.
+             *(["--player"] if args.member_renames and configuration != "editor" else []),
              *(["--namespace-map", os.path.abspath(args.namespace_map)] if args.namespace_map else []),
              *(["--partial-split"] if args.partial_split else []),
              *(["--member-moves", os.path.abspath(args.member_moves)] if args.member_moves else []),

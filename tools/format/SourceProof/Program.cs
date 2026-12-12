@@ -30,7 +30,9 @@ namespace SourceProof;
 // and lambda cache names and the order it puts in generated types (see
 // GeneratedNames); --member-renames renames the base's members as a
 // RenameMembers mapping says
-// and lets the head add the attributes it asks for (see IlRenames);
+// and lets the head add the attributes it asks for (see IlRenames), and
+// turns methods into accessors and fields into trivial properties' backing
+// fields where an entry says so (see IlAccessors);
 // --namespace-map compares the base under the new full names of a
 // NamespacePass map, with the MonoScript tables decoded (see IlNamespaces);
 // --partial-split compares a class split into partial files, members as sets
@@ -100,6 +102,7 @@ internal static class Program
 		List<IlSplit.StringMigration>? strings = null;
 		var stringsAtMost = false;
 		var keepOldNames = false;
+		var player = false;
 		for (var i = 1; i < args.Length; i++)
 		{
 			string Next() => i + 1 < args.Length ? args[++i] : throw new ArgumentException($"{args[i]} needs a value");
@@ -124,6 +127,7 @@ internal static class Program
 				case "--allow-member-renames": allowedMemberRenames = FormatShared.MemberRenameMapping.Load(Next()); break;
 				case "--member-renames": memberRenames = FormatShared.MemberRenameMapping.Load(Next()); break;
 				case "--local-names": localNames = true; break;
+				case "--player": player = true; break;
 				case "--generated-names": generatedNames = true; break;
 				case "--partial-split": partialSplit = true; break;
 				case "--member-moves": memberMoves = IlMoves.Load(Next()); break;
@@ -168,7 +172,8 @@ internal static class Program
 			case "il" when heads.Count > 1 || strings != null || keepOldNames:
 				return Usage();
 			case "il":
-				return IlProof.Run(baseArg, headArg, dump, search, localNames, memberRenames, skipBodies, generatedNames, namespaceMap, partialSplit, dropAttributes);
+				return IlProof.Run(baseArg, headArg, dump, search, localNames, memberRenames, skipBodies, generatedNames, namespaceMap,
+					partialSplit, dropAttributes, player);
 			case "paths":
 				return method == null ? Usage() : PathProof.Run(baseArg, headArg, method, headMethod, search, print);
 			default:
