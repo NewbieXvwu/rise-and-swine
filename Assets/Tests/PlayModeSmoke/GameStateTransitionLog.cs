@@ -46,6 +46,7 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 
 		private const BindingFlags PublicStatic = BindingFlags.Public | BindingFlags.Static;
 
+		// The recorder is #if UNITY_EDITOR, so this would throw in a test player build; PlayMode tests run only in the Editor today.
 		private static readonly Type s_recorder = Type.GetType("RiseAndSwine.TestSupport.GameStateRecorder, Assembly-CSharp", true);
 		private static readonly MethodInfo s_begin = s_recorder.GetMethod("Begin", PublicStatic);
 		private static readonly MethodInfo s_end = s_recorder.GetMethod("End", PublicStatic);
