@@ -2,7 +2,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Reflection;
 using System.Text;
 using RiseAndSwine.Audio;
 using RiseAndSwine.Construction;
@@ -243,13 +242,7 @@ namespace RiseAndSwine.TestSupport
 		/// <summary>Disables auto-save and restores Editor/login state after MainMenu smoke verification.</summary>
 		public static void EndVanillaMainMenuCheck()
 		{
-			PropertyInfo autoSave = typeof(GameProgress).GetProperty(
-				"EnableAutoSave",
-				BindingFlags.Static | BindingFlags.NonPublic);
-			if (autoSave != null)
-			{
-				autoSave.SetValue(null, false);
-			}
+			GameProgress.StopAutoSaveForTests();
 			s_vanillaPrefsScope?.Dispose();
 			s_vanillaPrefsScope = null;
 			NetworkManager.SkipNetworkChecksForTests = s_savedSkipNetworkChecks;
@@ -265,8 +258,11 @@ namespace RiseAndSwine.TestSupport
 			{
 				contraption.AddPart(index, 0, BasePartTypeOffset + index, 0, BasePart.GridRotation.Deg_0, false);
 			}
+			// Only the save folder moves, as in SaveCompatTestSupport: the game is
+			// not running here, and TestProfile.Use would rebind its progress if it
+			// were.
 			string previousProfilePath = WPFPrefs.TestProfilePath;
-			TestProfile.Use(directory);
+			WPFPrefs.TestProfilePath = Path.GetFullPath(directory);
 			try
 			{
 				WPFPrefs.SaveContraptionDataset(levelName, contraption);
