@@ -430,8 +430,9 @@ namespace RiseAndSwine.Levels
 		}
 
 		// Protected, not private: BridgeStep derives from this class and reads some of
-		// them, and ObjectDeserializer looks level data names up on a record's own
-		// type, where GetField does not return a base class's private fields.
+		// them. A baked level stores each level value as a prefab override of the
+		// serialized field, which Unity resolves on the base class whichever access
+		// the field has.
 		[FormerlySerializedAs("breakForce")]
 		[SerializeField]
 		protected float m_breakForce = float.PositiveInfinity;
