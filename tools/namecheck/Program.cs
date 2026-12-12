@@ -364,6 +364,7 @@ internal static class Program
 		TestProfileChecks.Run(root, problems);
 		HiddenMessages.Run(root, problems);
 		TestSessions.Run(root, problems);
+		AssemblyNameStrings.Run(root, baseRef, updateSnapshots, problems);
 		SingletonSpellingChecks.Run(root, problems);
 		return problems;
 	}

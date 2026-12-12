@@ -438,6 +438,14 @@ internal static class IlSplit
 		}
 	}
 
+	internal static IEnumerable<string> Strings(CustomAttributeArgument argument) => argument.Value switch
+	{
+		string text => new[] { text },
+		CustomAttributeArgument inner => Strings(inner),
+		CustomAttributeArgument[] items => items.SelectMany(Strings),
+		_ => Array.Empty<string>(),
+	};
+
 	// The strings of a head assembly that name the split assemblies (see the
 	// comment at the top): none may name the split assembly, and "X, Part"
 	// must name a type of that part.
@@ -509,15 +517,6 @@ internal static class IlSplit
 				}
 			}
 		}
-
-		// The strings of an attribute argument, in arrays too.
-		private static IEnumerable<string> Strings(CustomAttributeArgument argument) => argument.Value switch
-		{
-			string text => new[] { text },
-			CustomAttributeArgument inner => Strings(inner),
-			CustomAttributeArgument[] items => items.SelectMany(Strings),
-			_ => Array.Empty<string>(),
-		};
 
 		private void Check(string where, string text, List<string> problems)
 		{

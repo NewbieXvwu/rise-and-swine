@@ -1467,31 +1467,66 @@ without the several-files flag and that flag on a type in one file, a nested
 type moved to a part file, and a part file that sorts before
 another type's file and moves the split type's definition ahead of it.
 
-### Member moves
+## Moving static members (H3g-2)
 
-`--member-moves MAPPING` proves that members moved to another type of the same
-assembly, and maybe got new names, kept their bodies (H3g-2 moves the
-`WPFMonoBehaviour` accessors to `SceneObjects`; the X slices move private
-state into new classes). The mapping is a JSON array of documentation IDs:
+`compare_il.py --member-moves PLAN` accepts a JSON plan with one source
+(`owner`) and one or more targets in the same assembly. For a new static
+class give its new file. Omit `file` for an existing class such as `GameData`.
 
 ```json
-[ { "assembly": "Assembly-CSharp", "old": "P:WPFMonoBehaviour.levelManager", "new": "P:RiseAndSwine.Core.SceneObjects.LevelManager" },
-  { "assembly": "Assembly-CSharp", "old": "F:WPFMonoBehaviour.s_levelManager", "new": "F:RiseAndSwine.Core.SceneObjects.s_levelManager" } ]
+{ "assembly": "Assembly-CSharp", "owner": "RiseAndSwine.Core.WPFMonoBehaviour",
+  "helpers": [
+    { "type": "RiseAndSwine.Core.SceneObjects", "file": "Assets/Scripts/Game/Core/SceneObjects.cs",
+      "statics": [
+        { "kind": "field", "old": "s_levelManager", "new": "s_levelManager", "access": "private" },
+        { "kind": "property", "old": "levelManager", "new": "LevelManager" },
+        { "kind": "method", "old": "ScreenToZ0", "new": "ScreenToZ0" }
+      ] }
+  ] }
 ```
 
-`IlMoves` moves each member in the base in memory (a property or event with
-its accessors and backing field), points every reference from any assembly at
-the new type and name, makes a type the base lacks and prints the head's
-declaration of it for the reviewer (its flags, base type and attributes are
-not compared), puts moved fields in the head's order while the others keep
-theirs, and compares as `--partial-split` does. It refuses a member of a
-generic type, an indexer, a method with compiler-generated code (lambdas,
-local functions, iterators), a new member the base already has and an old one
-the head still has; a body that changed, a use the move missed or a member
-that moved outside the mapping is a difference. A static member moved from or
-to a type with a static constructor (explicit, or static field initializers)
-is refused too: using the member could run that type's initializer before
-the move and another one, or none, after it.
+`old` and `new` are simple names. Use top-level non-generic classes and
+unambiguous methods. A property moves both accessors. List cache and backing
+fields separately. Optional `access` sets private, internal or public access
+(both accessors for a property). Otherwise the original flags must match.
+Both revisions must compile. The proof checks private uses after moving all
+members and refuses explicit non-public access for external references.
+It rejects constants, virtual, abstract, synchronized and interface methods,
+and methods that use compiler-generated closures, iterators or local functions.
+Keep these plans separate from owned helpers and `ownerFields`.
+
+`IlMoves` rehomes definitions in the base and redirects client operands,
+including the element method of each generic call. It compares the full IL
+dumps, including moved bodies and type attributes. A new target must be a
+static class with no extra attributes. Targets may appear in any plan order.
+Deleting a method or splitting a reset body requires separate work.
+
+The proof refuses any string naming an old member or accessor in either
+revision of any compared assembly. This includes qualified names, backtick
+arities, `ldstr` (including `nameof`), attribute arguments and parameter
+defaults. A string alone cannot identify the type used for reflection, and
+exception parameter names can be read back. First change the source in a
+separate commit or PR. Replace reflection with direct access, use `nameof`
+on an unmoved symbol with a different name, or rename a colliding parameter.
+
+A moved method or accessor must not call `MethodBase.GetCurrentMethod`.
+The proof also refuses calls to `Type.GetMethods`, `GetFields`, `GetProperties`
+or `GetMembers` in a body that loads the owner or target type token.
+Review computed names, resource contents and indirect reflection separately.
+
+Both types must have `beforefieldinit` throughout. An explicit static
+constructor can run on a method call, so moving the call can change timing.
+The destination must start without a `.cctor` and the source must end without
+one. A source `.cctor` may move intact to one target only when every non-const
+static field moves together and the target has no prior non-const static
+fields. This preserves which field accesses require initialization. Only
+literal loads (numeric, string or null, including integer literals widened
+with `conv.i8` or `conv.u8`) stored directly to moved fields,
+then a return, are accepted. Calls and other work could expose timing.
+In two .NET console programs, reading `Old.a` on `Old : Base` and reading
+the relocated `Scene.a` both printed only `1`. Neither read ran the explicit
+static constructor on `Base`, so the proof checks the field's declaring type.
+The target must reproduce every instruction in order.
 
 ## Moving static members (H3g-2)
 
@@ -1738,9 +1773,12 @@ The plan says what moved; it is the only hand-written input:
   a reviewer checked, each as `{ "method": "Ns.Type::Method", "string": "m_name" }`
   (for example a test support that finds a field by name and whose head
   hunk is reviewed apart from the proof). Each must still be in that
-  method, and the method must be in the base or the head build: an entry
-  whose method is in neither is refused, so a stale name cannot stand in
-  for a checked one. The summary lists them.
+  method. A build checks an entry only where its declaring type is in the
+  base or the head: an Editor-only type is in neither player build, so the
+  entry does not apply there. Where the type is present, a lookup whose
+  method is in neither build is refused. `compare_il.py` refuses one whose
+  type is in no compared build at all, once at the end, so a stale lookup
+  cannot hide by never applying. The summary lists the lookups it found.
 - `ownerFields` (optional, at the top): owner fields that stay but that a
   moved method now reads through the appended owner (`"this"`), each as
   `{ "name": "m_parts", "access": "internal" }`, the access the head gives

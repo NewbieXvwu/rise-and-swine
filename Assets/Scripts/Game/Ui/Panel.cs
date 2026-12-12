@@ -208,9 +208,11 @@ namespace RiseAndSwine.Ui
 			}
 		}
 
-		public int m_width = DefaultPanelWidth;
+		[SerializeField]
+		private int m_width = DefaultPanelWidth;
 
-		public int m_height = DefaultPanelHeight;
+		[SerializeField]
+		private int m_height = DefaultPanelHeight;
 
 		public const float DefaultCameraSize = 10f;
 

@@ -93,7 +93,8 @@ namespace RiseAndSwine.Ui
 
 		public string m_animationName = "ButtonPulse";
 
-		public bool m_playAutomatically;
+		[SerializeField]
+		private bool m_playAutomatically;
 
 		private Button m_button;
 

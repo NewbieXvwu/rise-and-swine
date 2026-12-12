@@ -20,7 +20,10 @@ It makes three commits:
      compiler), the same for the C# that shell scripts send to the Editor
      (EVAL_FILES), and every asset's m_EditorClassIdentifier
      "Assembly-CSharp::T" rewritten to "<part>::T" where m_Script is T's own
-     script. No file moves and no method body changes beyond those strings;
+     script, and the name checker's list of those C# strings
+     (STRING_LIST) deleted, after checking that it counts exactly the
+     literals rewritten here. No file moves and no method body changes
+     beyond those strings;
   2. the follow-ups decided by hand (FOLLOW_UPS): the Desktop assembly in
      the static-state test's list, the game assembly's name in test
      messages, and the local check's option to keep the compile inputs of
@@ -68,6 +71,10 @@ PLAN = "tools/analysis/AssemblySplit/plan.json"
 SPLIT_TOOL = "tools/analysis/AssemblySplit/AssemblySplit.csproj"
 LINK_XML = "Assets/link.xml"
 BLAME_IGNORE = ".git-blame-ignore-revs"
+# The strings that name Assembly-CSharp, per file, which the name checker
+# lets no pull request add (tools/namecheck README, check 32). The split
+# rewrites them all and deletes the list; after it, the check wants none.
+STRING_LIST = "tools/namecheck/known-assembly-csharp-strings.txt"
 PLAYER_DAG = "200000P"
 SPLIT_MESSAGE = "Split Assembly-CSharp into RiseAndSwine.Game and RiseAndSwine.Desktop"
 FOLLOW_UP_MESSAGE = "Follow the split in the static-state test, test messages and the local check"
@@ -328,6 +335,27 @@ def asset_identifiers(types, write):
     return counts, problems
 
 
+def read_string_list():
+    """path -> count of STRING_LIST."""
+    counts = {}
+    with open(os.path.join(ROOT, STRING_LIST), encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if line and not line.startswith("#"):
+                path, count = line.rsplit("|", 1)
+                counts[path] = int(count)
+    return counts
+
+
+def string_list_problems(edits, listed):
+    """Where the name checker's list and the literals the split rewrites
+    disagree: both read strings with the same rules (AssemblyNameText), so
+    a difference is a bug in one of them, or a list not regenerated."""
+    rewritten = Counter(edit["path"] for edit in edits)
+    return [f"{path}: the split rewrites {rewritten.get(path, 0)} literals, {STRING_LIST} lists {listed.get(path, 0)}"
+            for path in sorted(set(rewritten) | set(listed)) if rewritten.get(path, 0) != listed.get(path, 0)]
+
+
 def follow_ups():
     for path, old, new in FOLLOW_UPS:
         text, bom = read_text(path)
@@ -387,12 +415,17 @@ def self_test():
         rewrite_qualified(refused, types, "t", problems)
         if len(problems) != 1:
             failures.append(f"{refused} is not refused: {problems}")
+    edits = [{"path": "A.cs"}, {"path": "A.cs"}, {"path": "B.cs"}]
+    if string_list_problems(edits, {"A.cs": 2, "B.cs": 1}):
+        failures.append("the string list that matches the rewrites is refused")
+    if len(string_list_problems(edits, {"A.cs": 1, "C.cs": 1})) != 3:
+        failures.append(f"a string list that differs is not refused: {string_list_problems(edits, {'A.cs': 1, 'C.cs': 1})}")
     for path, old, new in FOLLOW_UPS:
         if old == new or old not in new and path.endswith(".sh"):
             failures.append(f"{path}: a follow-up that keeps nothing of its anchor")
     for failure in failures:
         print("FAIL " + failure)
-    print("assembly_split self-test " + ("failed." if failures else "passed (7 cases)."))
+    print("assembly_split self-test " + ("failed." if failures else "passed (9 cases)."))
     return 1 if failures else 0
 
 
@@ -413,6 +446,11 @@ def main():
     dotnet = find_dotnet()
 
     found = sites(dotnet, inputs, os.path.join(work, "sites.json"))
+    if not os.path.exists(os.path.join(ROOT, STRING_LIST)):
+        fail(f"{STRING_LIST} is missing: the name checker's guard must list what the split rewrites")
+    problems = string_list_problems(found["edits"], read_string_list())
+    if problems:
+        fail("the split and the name checker's list disagree:\n" + "\n".join(problems))
     types = {t["name"]: t for t in found["types"]}
     asmdefs = write_asmdefs()
     rewrite_link_xml()
@@ -421,6 +459,7 @@ def main():
     counts, problems = asset_identifiers(types, write=True)
     if problems:
         fail("asset identifiers:\n" + "\n".join(problems))
+    os.remove(os.path.join(ROOT, STRING_LIST))
     strings = os.path.join(work, "strings.json")
     with open(strings, "w", encoding="utf-8") as f:
         json.dump({"strings": [{k: s[k] for k in ("assembly", "member", "old", "new")} for s in found["strings"]]}, f, indent=1)
@@ -429,6 +468,7 @@ def main():
                f"{LINK_XML}: {FROM} replaced by {', '.join(PARTS)}",
                f"C# literals: {len(found['edits'])} in {len(edited)} files; IL string changes (the proof's allowlist): {len(found['strings'])}",
                f"Editor eval names in {', '.join(EVAL_FILES)}: {evals}",
+               f"{STRING_LIST}: deleted (it listed exactly the C# literals above)",
                "Asset identifiers (new identifier: count):"]
     summary += [f"  {name}: {count}" for name, count in sorted(counts.items())]
     summary += ["Kept as they are:"] + [f"  {k}" for k in found["kept"]]
