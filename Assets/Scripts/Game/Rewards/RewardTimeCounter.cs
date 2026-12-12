@@ -42,10 +42,7 @@ namespace RiseAndSwine.Rewards
 			return gameObject.activeInHierarchy && m_isRunning;
 		}
 
-		public bool IsRunning()
-		{
-			return gameObject.activeInHierarchy && m_isRunning;
-		}
+		public bool IsRunning => gameObject.activeInHierarchy && m_isRunning;
 
 		public void GiveReward(bool activates)
 		{
@@ -177,13 +174,17 @@ namespace RiseAndSwine.Rewards
 			m_timeReward = timeAdd;
 		}
 
-		public GameObject m_timeRewardText;
+		[SerializeField]
+		private GameObject m_timeRewardText;
 
-		public GameObject m_timeRewardTextShadow;
+		[SerializeField]
+		private GameObject m_timeRewardTextShadow;
 
-		public GameObject m_rewardVideoButtonObject;
+		[SerializeField]
+		private GameObject m_rewardVideoButtonObject;
 
-		public GameObject m_timerBackground;
+		[SerializeField]
+		private GameObject m_timerBackground;
 
 		private TextMeshPro m_timeText;
 

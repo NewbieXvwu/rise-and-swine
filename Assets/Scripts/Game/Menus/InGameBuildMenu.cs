@@ -189,27 +189,27 @@ namespace RiseAndSwine.Menus
 			OnPurchaseSucceeded component = m_superGlueButton.GetComponent<OnPurchaseSucceeded>();
 			if (component != null)
 			{
-				component.buildMenu = this;
+				component.BuildMenu = this;
 			}
 			component = m_superMagnetButton.GetComponent<OnPurchaseSucceeded>();
 			if (component != null)
 			{
-				component.buildMenu = this;
+				component.BuildMenu = this;
 			}
 			component = m_turboChargeButton.GetComponent<OnPurchaseSucceeded>();
 			if (component != null)
 			{
-				component.buildMenu = this;
+				component.BuildMenu = this;
 			}
 			component = m_nightVisionButton.GetComponent<OnPurchaseSucceeded>();
 			if (component != null)
 			{
-				component.buildMenu = this;
+				component.BuildMenu = this;
 			}
 			component = m_superBlueprintButton.GetComponent<OnPurchaseSucceeded>();
 			if (component != null)
 			{
-				component.buildMenu = this;
+				component.BuildMenu = this;
 			}
 		}
 

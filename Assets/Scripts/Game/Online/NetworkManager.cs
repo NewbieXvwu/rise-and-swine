@@ -152,7 +152,7 @@ namespace RiseAndSwine.Online
 			get
 			{
 				PlayFabManager manager = Singleton<PlayFabManager>.Instance;
-				string titleId = (manager != null) ? manager.GetPlayFabTitleID() : (HatchManager.IsProductionBuild() ? "27DC" : "7988");
+				string titleId = (manager != null) ? manager.PlayFabTitleID : (HatchManager.IsProductionBuild ? "27DC" : "7988");
 				return "https://" + titleId + ".playfabapi.com/";
 			}
 		}
