@@ -21,12 +21,14 @@ internal static class PartialGroups
 {
 	/// <summary>
 	/// Each file (repository path) that shares a partial type with another
-	/// file, with the sorted list of its group's files.
+	/// file, with the sorted list of its group's files. The helpers come from
+	/// <see cref="MovePlans.Helpers"/>, which has already refused a plan whose
+	/// helper file does not declare its type.
 	/// </summary>
 	public static Dictionary<string, IReadOnlyList<string>> Of(IEnumerable<(string File, SyntaxTree Tree)> files,
-		IReadOnlyList<(string Owner, string HelperFile)>? helpers = null)
+		IReadOnlyList<(string Owner, string HelperFile, string HelperType)>? helpers = null)
 	{
-		helpers ??= Array.Empty<(string, string)>();
+		helpers ??= Array.Empty<(string, string, string)>();
 		var helperOwners = helpers.Select(helper => helper.Owner).ToHashSet(StringComparer.Ordinal);
 		var declarers = new Dictionary<string, List<string>>(StringComparer.Ordinal);
 		var known = new HashSet<string>(StringComparer.Ordinal);
@@ -66,7 +68,7 @@ internal static class PartialGroups
 			}
 		}
 		// A helper's file joins the group of every file that declares its owner.
-		foreach (var (owner, helperFile) in helpers)
+		foreach (var (owner, helperFile, _) in helpers)
 		{
 			if (!known.Contains(helperFile) || !declarers.TryGetValue(owner, out var ownerFiles))
 			{
@@ -93,7 +95,7 @@ internal static class PartialGroups
 	}
 
 	// Namespaces and containing types, with each generic type's arity.
-	private static string FullName(TypeDeclarationSyntax type) =>
+	internal static string FullName(TypeDeclarationSyntax type) =>
 		string.Join(".", type.AncestorsAndSelf().Reverse().Select(node => node switch
 		{
 			BaseNamespaceDeclarationSyntax ns => ns.Name.ToString(),
@@ -129,23 +131,38 @@ internal static class PartialGroups
 /// The member-move plans of the H5 X slices (`compare_il.py --member-moves`,
 /// tools/format/README.md "Moving members into helpers"), one JSON file each
 /// in <see cref="Folder"/>: which owner type each helper's file belongs to.
+/// A plan is read against the parsed sources, because a helper's file joins
+/// an allowance group only when it really declares the helper type and some
+/// checked file declares the owner type; otherwise a plan could hand any
+/// file a share of another file's allowance.
 /// </summary>
 internal static class MovePlans
 {
 	public const string Folder = "tools/format/moves";
 
 	/// <summary>
-	/// Each helper's file with its owner's full name. A plan that cannot be
-	/// read, or names a helper file that does not exist, is a problem.
+	/// Each valid helper with its owner's full name and its own. A plan that
+	/// cannot be read, a helper without a "type", a file that does not declare
+	/// that type, and an owner type no checked file declares are problems; a
+	/// refused helper joins no group. When problems is null the plan is still
+	/// refused, silently: the style ratchet owns the plans and reports them.
 	/// </summary>
-	public static IReadOnlyList<(string Owner, string HelperFile)> Helpers(string root, List<string>? problems)
+	public static IReadOnlyList<(string Owner, string HelperFile, string HelperType)> Helpers(string root,
+		IEnumerable<(string File, SyntaxTree Tree)> files, List<string>? problems)
 	{
-		var found = new List<(string, string)>();
+		var found = new List<(string, string, string)>();
 		var folder = Path.Combine(root, Folder);
 		if (!Directory.Exists(folder))
 		{
 			return found;
 		}
+		var trees = files.ToDictionary(entry => entry.File, entry => entry.Tree, StringComparer.Ordinal);
+		var declarers = trees
+			.SelectMany(entry => entry.Value.GetCompilationUnitRoot().DescendantNodes().OfType<TypeDeclarationSyntax>()
+				.Select(type => (Type: PartialGroups.FullName(type), File: entry.Key)))
+			.GroupBy(entry => entry.Type, StringComparer.Ordinal)
+			.ToDictionary(group => group.Key, group => group.Select(entry => entry.File).ToHashSet(StringComparer.Ordinal),
+				StringComparer.Ordinal);
 		foreach (var path in Directory.EnumerateFiles(folder, "*.json").Order(StringComparer.Ordinal))
 		{
 			var relative = Folder + "/" + Path.GetFileName(path);
@@ -160,19 +177,37 @@ internal static class MovePlans
 					problems?.Add($"{relative}: not a member-move plan (an object with \"owner\" and \"helpers\")");
 					continue;
 				}
+				if (!declarers.ContainsKey(owner.GetString()!))
+				{
+					problems?.Add($"{relative}: no checked file declares the plan's owner type {owner.GetString()}");
+					continue;
+				}
 				foreach (var helper in helpers.EnumerateArray())
 				{
-					if (helper.ValueKind != JsonValueKind.Object || !helper.TryGetProperty("file", out var file) || file.ValueKind != JsonValueKind.String)
+					if (helper.ValueKind != JsonValueKind.Object
+						|| !helper.TryGetProperty("file", out var file) || file.ValueKind != JsonValueKind.String)
 					{
 						problems?.Add($"{relative}: a helper without a \"file\"");
 						continue;
 					}
-					if (!File.Exists(Path.Combine(root, file.GetString()!)))
+					if (!helper.TryGetProperty("type", out var type) || type.ValueKind != JsonValueKind.String)
 					{
-						problems?.Add($"{relative}: the helper file {file.GetString()} does not exist");
+						problems?.Add($"{relative}: the helper {file.GetString()} has no \"type\"");
 						continue;
 					}
-					found.Add((owner.GetString()!, file.GetString()!));
+					if (!trees.ContainsKey(file.GetString()!))
+					{
+						problems?.Add(File.Exists(Path.Combine(root, file.GetString()!))
+							? $"{relative}: the helper file {file.GetString()} is not one of the checked sources"
+							: $"{relative}: the helper file {file.GetString()} does not exist");
+						continue;
+					}
+					if (!declarers.TryGetValue(type.GetString()!, out var typeFiles) || !typeFiles.Contains(file.GetString()!))
+					{
+						problems?.Add($"{relative}: {file.GetString()} does not declare the helper type {type.GetString()}");
+						continue;
+					}
+					found.Add((owner.GetString()!, file.GetString()!, type.GetString()!));
 				}
 			}
 			catch (Exception e) when (e is IOException or JsonException)
