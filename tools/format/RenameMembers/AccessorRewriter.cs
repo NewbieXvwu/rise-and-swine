@@ -21,8 +21,8 @@ namespace RenameMembers;
 //   above it; the setter method is deleted. Calls `x.GetX()` become `x.X`,
 //   `x.SetX(v);` becomes `x.X = v;`, crefs follow.
 // - A "property" field becomes `[SerializeField] private` (the attribute only
-//   where Unity serialized it), renamed with [FormerlySerializedAs] and
-//   [LevelDataName] as the entry asks, followed on the next line by
+//   where Unity serialized it), renamed with [FormerlySerializedAs] as the
+//   entry asks, followed on the next line by
 //   `public T X => field;`, or `{ get => field; set => field = value; }`
 //   when code outside the type writes it; the property has the field's old
 //   accessibility. Uses outside the type switch to the property, uses inside
@@ -677,18 +677,16 @@ public static class AccessorRewriter
 			}
 			var symbol = (IFieldSymbol)m_check.Symbols[entry];
 			// [FormerlySerializedAs] brings `using UnityEngine.Serialization;`
-			// as a rename does. The others are written with their namespace
-			// when the file does not import it: a new `using UnityEngine;` or
-			// `using RiseAndSwine.Core;` could bring extension methods that
-			// change what a call binds to.
+			// as a rename does. [SerializeField] is written with its namespace
+			// when the file does not import it: a new `using UnityEngine;`
+			// could bring extension methods that change what a call binds to.
+			// [LevelDataName] is refused with the renamed field (I3 step (d)).
 			var attributes = new List<string>();
 			if (entry.FieldName != entry.Old && entry.FormerlySerializedAs)
 			{
 				attributes.Add($"[FormerlySerializedAs(\"{entry.Old}\")]");
 				Using(tree, declaration, MemberRenameMapping.SerializationNamespace, lineBreak);
 			}
-			if (entry.FieldName != entry.Old && entry.LevelDataName)
-				attributes.Add($"[{Qualified(declaration, MemberRenameMapping.LevelDataNameNamespace)}LevelDataName(\"{entry.Old}\")]");
 			if (m_check.SerializeField.Contains(entry))
 				attributes.Add($"[{Qualified(declaration, "UnityEngine")}SerializeField]");
 			var first = declaration.Modifiers[0];

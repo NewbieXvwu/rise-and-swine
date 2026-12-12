@@ -129,17 +129,5 @@ public static class MacReplayBuild
 		PhysicsReplay.CleanupSession(session);
 		Debug.Log($"Exported a statistical replay plan of {batches} batches.");
 	}
-
-	// Writes the level source check's batch plan to PHYSICS_REPLAY_EXPORT_PLAN
-	// without replaying it (compare_macos_players.py level-source): each
-	// level selected by PHYSICS_REPLAY_FILTER (every level when it is not
-	// set), loaded from its binary data and then from its baked level, each
-	// in its own player process.
-	public static void ExportLevelSourcePlan()
-	{
-		string session = PhysicsReplay.ExportLevelSourcePlan(Environment.GetEnvironmentVariable("PHYSICS_REPLAY_FILTER"), out int batches);
-		PhysicsReplay.CleanupSession(session);
-		Debug.Log($"Exported a level source replay plan of {batches} batches.");
-	}
 }
 #endif

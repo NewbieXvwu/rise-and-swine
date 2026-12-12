@@ -169,7 +169,6 @@ namespace RiseAndSwine.Levels
 		private bool m_popOnCollect;
 
 		[FormerlySerializedAs("useTargetAltitude")]
-		[LevelDataName("useTargetAltitude")]
 		[SerializeField]
 		private bool m_useTargetAltitude;
 

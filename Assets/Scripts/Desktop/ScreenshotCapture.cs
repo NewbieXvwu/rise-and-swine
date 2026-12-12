@@ -96,9 +96,6 @@ namespace RiseAndSwine.Desktop
 	//   -rs-capture-offscreen      composite offscreen instead of reading the screen
 	//   -rs-capture-locale <id>    play in this locale (en-EN, zh-CN...) instead of
 	//                              the system's, through the settings override
-	//   -rs-capture-level-source <bytes|baked>
-	//                              (Editor) load every level from this source
-	//                              (LevelLoader.DataSource)
 	//   -rs-capture-offline        (Editor) skip login and live network checks
 	//   -rs-capture-list           write the target ids to targets.txt and quit
 	//
@@ -150,16 +147,6 @@ namespace RiseAndSwine.Desktop
 			DontDestroyOnLoad(gameObject);
 			ScreenshotCapture capture = gameObject.AddComponent<ScreenshotCapture>();
 #if UNITY_EDITOR
-			// The level baker pilot compares levels loaded from their baked
-			// prefabs with the binary loader's (LevelLoader.DataSource).
-			string levelSource = ScreenshotCapture.Argument("-rs-capture-level-source");
-			if (!string.IsNullOrEmpty(levelSource))
-			{
-				capture.m_restoresDataSource = true;
-				capture.m_previousDataSource = LevelLoader.EditorDataSourceOverride;
-				LevelLoader.EditorDataSourceOverride = (LevelLoader.DataSource)Enum.Parse(typeof(LevelLoader.DataSource), levelSource, true);
-				Debug.Log("Screenshot capture: every level loads from " + LevelLoader.EditorDataSourceOverride);
-			}
 			// Online data (leaderboards, offers) changes between runs.
 			if (ScreenshotCapture.HasFlag("-rs-capture-offline"))
 			{
@@ -308,10 +295,6 @@ namespace RiseAndSwine.Desktop
 				HatchManager.SkipOnlineLoginForTests = previous.skipLogin;
 				NetworkManager.SkipNetworkChecksForTests = previous.skipNetworkChecks;
 				InstallId.SetAutomationOverride(null);
-			}
-			if (m_restoresDataSource)
-			{
-				LevelLoader.EditorDataSourceOverride = m_previousDataSource;
 			}
 #endif
 			GameTime.CapturePinRealtime = false;
@@ -3376,10 +3359,6 @@ namespace RiseAndSwine.Desktop
 
 #if UNITY_EDITOR
 		private (bool skipLogin, bool skipNetworkChecks)? m_previousNetworkOverrides;
-
-		private bool m_restoresDataSource;
-
-		private LevelLoader.DataSource? m_previousDataSource;
 #endif
 
 		private double m_frameMilliseconds;

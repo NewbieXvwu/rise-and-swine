@@ -1,18 +1,7 @@
-# Data names that ObjectDeserializer silently skips today.
+# Serialized keys in Unity YAML that match no field the checker can see.
 #
 # Format: <type><TAB><member><TAB><reason>
 #
-# These are existing behaviour, recorded so the check can distinguish them
-# from a name that a rename broke. ObjectDeserializer silently ignores a name
-# it cannot resolve, so each line here is a real data/code mismatch that the
-# game has always had. Remove a line when its data name is fixed or the code
-# gains a matching member.
-#
-# The level data is shared by every level of an episode, so one line can cover
-# many payloads.
-LevelManager	m_currentContraptionIndex	no field or property with this name exists on LevelManager; the value never reaches the game
-UnityEngine.HingeJoint	m_ConnectedAnchor	Unity's managed Joint exposes connectedAnchor, not the native m_ConnectedAnchor name; the Value3 block is skipped
-UnityEngine.HingeJoint	m_Axis	Unity's HingeJoint exposes axis, not the native m_Axis name
-UnityEngine.HingeJoint	m_AutoConfigureConnectedAnchor	Unity's Joint exposes autoConfigureConnectedAnchor, not the native m_ name
-UnityEngine.MeshRenderer	m_Enabled	Renderer derives from Component, not Behaviour; it exposes enabled, so this boolean is skipped
+# Each line is a key the YAML checks would otherwise report as no serialized
+# field of its type. Remove a line when the key or the code changes.
 RcasRendererFeature	m_Active	serialized by its base class ScriptableRendererFeature in the URP package, whose source the checker does not read; the field exists

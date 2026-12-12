@@ -97,8 +97,8 @@ internal static class SelfTest
 	// Display → expected reach and bindings ("-x" must be absent).
 	private static readonly (string Display, Reach Reach, string[] Bindings)[] Expected =
 	{
-		("Widget.m_count", Reach.Outside, new[] { Bindings.Serialized }),
-		("Widget.Shared", Reach.Unused, new[] { "-" + Bindings.Serialized }),
+		("Widget.m_count", Reach.Outside, new[] { Bindings.Serialized, Bindings.LevelData }),
+		("Widget.Shared", Reach.Unused, new[] { "-" + Bindings.Serialized, "-" + Bindings.LevelData }),
 		("Widget.IsReady()", Reach.Game, Array.Empty<string>()),
 		("Widget.SetReady(bool)", Reach.Folder, Array.Empty<string>()),
 		("Widget.Awake()", Reach.Unused, new[] { Bindings.UnityMessage }),
@@ -149,6 +149,7 @@ internal static class SelfTest
 			Guards = new NameGuards { Lookups = new[] { (NameGuards.Animation, "Widget", "LoadLevel") }, AllowPublic = true },
 			Uses = ReflectionUses.Find(compilations, allTypes, ""),
 			LevelComponents = new HashSet<string>(StringComparer.Ordinal) { "Widget" },
+			LevelDataMembers = new HashSet<(string Type, string Name)> { ("Widget", "m_count") },
 			Root = "",
 		};
 		// The player has everything but Recorder.Run: it is Editor-only.

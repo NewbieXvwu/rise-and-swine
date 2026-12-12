@@ -20,9 +20,7 @@ internal static class SelfTest
 		+ "public sealed class SerializeField : System.Attribute { } "
 		+ "public static class JsonUtility { public static string ToJson(object o) => \"\"; public static T FromJson<T>(string s) => default; } }\n"
 		+ "namespace UnityEngine.Serialization { public sealed class FormerlySerializedAsAttribute : System.Attribute "
-		+ "{ public FormerlySerializedAsAttribute(string oldName) { } } }\n"
-		+ "namespace RiseAndSwine.Core { [System.AttributeUsage(System.AttributeTargets.Field | System.AttributeTargets.Property, AllowMultiple = true)] "
-		+ "public sealed class LevelDataNameAttribute : System.Attribute { public LevelDataNameAttribute(string name) { } } }\n";
+		+ "{ public FormerlySerializedAsAttribute(string oldName) { } } }\n";
 
 	private static readonly NameGuards Private = new();
 	private static readonly NameGuards Public = new() { AllowPublic = true };
@@ -102,21 +100,8 @@ internal static class SelfTest
 			new[] { R("F:G.speed", "velocity", serialized: true) }, null, "split it first", Private),
 		new("a serialized backing field", Behaviour + "\t[field: UnityEngine.SerializeField]\n\tint Speed { get; set; }\n}\n", "",
 			new[] { R("P:G.Speed", "Velocity") }, null, "backing field", Private),
-		new("a level data field without [LevelDataName]", Behaviour + "\tpublic float m_limit;\n}\n", "",
-			new[] { R("F:G.m_limit", "Limit", serialized: true) }, null, "levelDataName", Data(("level data", "G", "m_limit"))),
-		new("a level data field with [LevelDataName] and [FormerlySerializedAs]", "using RiseAndSwine.Core;\n" + Behaviour + "\tpublic float m_limit;\n}\n", "",
-			new[] { R("F:G.m_limit", "Limit", serialized: true, level: true) },
-			("using RiseAndSwine.Core;\nusing UnityEngine.Serialization;\n" + Behaviour + "\t[FormerlySerializedAs(\"m_limit\")]\n\t[LevelDataName(\"m_limit\")]\n\tpublic float Limit;\n}\n", ""),
-			null, Data(("level data", "G", "m_limit"))),
-		new("[LevelDataName] in a file without `using RiseAndSwine.Core;`", Behaviour + "\tpublic float m_limit;\n}\n", "",
-			new[] { R("F:G.m_limit", "Limit", serialized: true, level: true) },
-			("using RiseAndSwine.Core;\nusing UnityEngine.Serialization;\n" + Behaviour + "\t[FormerlySerializedAs(\"m_limit\")]\n\t[LevelDataName(\"m_limit\")]\n\tpublic float Limit;\n}\n", ""),
-			null, Data(("level data", "G", "m_limit"))),
-		new("[LevelDataName] inside RiseAndSwine.Core needs no using", "namespace RiseAndSwine.Core.Levels\n{\n\tpublic class W\n\t{\n\t\tpublic float m_limit;\n\t}\n}\n", "",
-			new[] { R("F:RiseAndSwine.Core.Levels.W.m_limit", "Limit", level: true) },
-			("namespace RiseAndSwine.Core.Levels\n{\n\tpublic class W\n\t{\n\t\t[LevelDataName(\"m_limit\")]\n\t\tpublic float Limit;\n\t}\n}\n", ""),
-			null, Data(("level data", "RiseAndSwine.Core.Levels.W", "m_limit"))),
-		new("[LevelDataName] that no level names", "public class W { int limit; }", "", new[] { R("F:W.limit", "maximum", level: true) }, null, "no level data names it", Public),
+		new("a mapping that asks for the deleted [LevelDataName]", Behaviour + "\tpublic float m_limit;\n}\n", "",
+			new[] { R("F:G.m_limit", "Limit", serialized: true, level: true) }, null, "I3 step (d) deleted", Public),
 		new("a method data calls on a derived type", "public class W { void Pull() { } } public class D : W { }", "",
 			new[] { R("M:W.Pull", "Drag") }, null, "prefab, scene and asset YAML", Data(("prefab, scene and asset YAML", "D", "Pull"))),
 		new("a field an animation curve animates, even with [FormerlySerializedAs]", Behaviour + "\t[UnityEngine.SerializeField]\n\tprivate float alpha;\n}\n", "",

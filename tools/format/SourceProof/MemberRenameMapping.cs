@@ -12,7 +12,10 @@ namespace FormatShared;
 // declares it; New is the new name. FormerlySerializedAs asks for
 // [FormerlySerializedAs("Old")] on a field Unity serializes, LevelDataName for
 // [LevelDataName("Old")] on a field or property level data names (H3);
-// RenameMembers inserts them and both proofs accept exactly them.
+// RenameMembers inserts them and both proofs accept exactly them. I3 step (d)
+// deleted [LevelDataName] with Rovio's binary level data: RenameMembers now
+// refuses a mapping that asks for it, and the proofs still accept it so the
+// mapping files of earlier commits prove those commits.
 //
 // Becomes turns the member into a property instead of renaming it (H5 step
 // 4c, IlAccessors): "getter" makes a method without parameters the get

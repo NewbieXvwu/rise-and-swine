@@ -9,8 +9,9 @@ namespace RenameMembers;
 
 // The H3 refusals: a member whose name is data (AGENTS.md, "Names are data")
 // is not renamed, unless the mapping asks for the attribute that keeps the
-// old name readable ([FormerlySerializedAs] for Unity's YAML,
-// [LevelDataName] for level data), and only members the batch may touch are
+// old name readable ([FormerlySerializedAs] for Unity's YAML, which baked
+// level values are too since I3 step (d) deleted Rovio's binary level data
+// and [LevelDataName]), and only members the batch may touch are
 // renamed at all. What data names is learned from tools/namecheck, which
 // reads the data: Lookups holds every member name its checks look up, by
 // type and check. Program runs namecheck again on the renamed sources before
@@ -37,7 +38,6 @@ public sealed class NameGuards
 	public IReadOnlyList<(string Member, string Call, string Reason)>? ReflectionSites { get; init; }
 
 	// namecheck's check names (tools/namecheck/Program.cs, CheckAll).
-	public const string LevelData = "level data";
 	public const string Yaml = "prefab, scene and asset YAML";
 	public const string Animation = "animation clips";
 
@@ -90,7 +90,8 @@ public sealed class NameGuards
 	// old name decides is checked.
 	public string? Check(MemberRename rename, ISymbol symbol, IReadOnlyDictionary<string, CSharpCompilation> compilations, string root, bool probe = false)
 	{
-		return Scope(symbol)
+		return Deleted(rename)
+			?? Scope(symbol)
 			?? Kind(symbol)
 			?? Unity(rename, symbol, probe)
 			?? Serialization(symbol, compilations, root)
@@ -123,13 +124,13 @@ public sealed class NameGuards
 		return null;
 	}
 
-	// Whether level data looks the member's name up on its type family, for
-	// RenameMembers list to fill in "levelDataName".
-	public bool LevelDataNames(ISymbol symbol, IReadOnlyDictionary<string, CSharpCompilation> compilations)
-	{
-		var family = Family(symbol.ContainingType, compilations);
-		return Lookups.Any(l => l.Check == LevelData && l.Name == symbol.Name && family.Contains(l.Type));
-	}
+	// The mapping files of renames made before I3 step (d) still say
+	// "levelDataName" (the proofs of those commits read them), but nothing may
+	// ask for [LevelDataName] now: the attribute and the binary level data it
+	// kept names readable for are deleted.
+	private static string? Deleted(MemberRename rename) => rename.LevelDataName
+		? "it asks for [LevelDataName], which I3 step (d) deleted with Rovio's binary level data; baked level values are prefab overrides, so ask for \"formerlySerializedAs\": true"
+		: null;
 
 	private string? Scope(ISymbol symbol)
 	{
@@ -447,21 +448,16 @@ public sealed class NameGuards
 		var checks = DataChecks(rename.Old, family);
 		foreach (var check in checks)
 		{
-			if (check == LevelData && rename.LevelDataName)
-				continue;
 			if (check == Yaml && rename.FormerlySerializedAs)
 				continue;
 			var keep = check switch
 			{
-				LevelData => "; ask for \"levelDataName\": true to keep the old name readable",
 				Yaml when symbol is IFieldSymbol => "; ask for \"formerlySerializedAs\": true to keep the old name readable",
 				Animation => " (animation curves and events bind by the current name; no attribute keeps the old one)",
 				_ => "",
 			};
 			return $"namecheck finds `{rename.Old}` on {type.Name} or a related type in {check}{keep}";
 		}
-		if (rename.LevelDataName && !checks.Contains(LevelData))
-			return "no level data names it, so [LevelDataName] would keep nothing";
 		return probe ? null : NewNameLookup(rename.New, family);
 	}
 
@@ -489,10 +485,8 @@ public sealed class NameGuards
 	// A field that becomes a property's private backing field, or private
 	// with no property, keeps its name unless the entry renames it (refused
 	// as that rename would be); it is refused when a serializer that only
-	// writes public members reaches its type, when a string names it
-	// (reflection with BindingFlags.Public would stop finding it), when level
-	// data looks it up on a type derived from its own (GetField finds no
-	// private field of a base class).
+	// writes public members reaches its type or when a string names it
+	// (reflection with BindingFlags.Public would stop finding it).
 	//
 	// For both, the property's name and its accessors' names (get_X, set_X)
 	// must not be looked up by data or by a constant string, and a call that
@@ -504,8 +498,7 @@ public sealed class NameGuards
 	// ShapeNeutral is exempt: its reason says why neither change reaches what
 	// it does. A listed call that finds one member by a name is left to its
 	// listing, which says where its names come from: a constant string that
-	// names the field is refused above, and level data searches public and
-	// non-public members alike.
+	// names the field is refused above.
 	//
 	// The checks that read the code run on the Editor's compilations and on
 	// each player's (Players). A field the replay lists by name
@@ -533,8 +526,6 @@ public sealed class NameGuards
 		if (fieldName != entry.Old
 			&& Check(new MemberRename(entry.Assembly, entry.Member, fieldName, entry.FormerlySerializedAs, entry.LevelDataName), symbol, compilations, root) is { } renamed)
 			return renamed;
-		var derived = AllTypes(compilations).Where(t => BaseTypes(t).Skip(1).Any(b => SymbolEqualityComparer.Default.Equals(b.OriginalDefinition, type.OriginalDefinition)))
-			.Select(ModelName).ToHashSet(StringComparer.Ordinal);
 		var property = entry.Becomes == MemberRename.Property;
 		string? FieldCode(ISymbol member, IReadOnlyDictionary<string, CSharpCompilation> code) =>
 			Serialization(member, code, root)
@@ -547,9 +538,6 @@ public sealed class NameGuards
 			// its renamed field's old name is not found by it.
 			?? (property ? NewNameLookup(entry.New, family, skipYaml: entry.New == entry.Old) : null)
 			?? (property ? AccessorNames(entry, family) : null)
-			?? (Lookups.FirstOrDefault(l => l.Check == LevelData && (l.Name == fieldName || l.Name == symbol.Name) && derived.Contains(l.Type)) is { Name: not null } lookup
-				? $"level data looks `{lookup.Name}` up on {lookup.Type}, a type derived from {type.Name}, and GetField finds no private field of a base class"
-				: null)
 			?? FieldCode(symbol, compilations)
 			?? InPlayers(symbol, compilations, FieldCode);
 	}

@@ -116,6 +116,7 @@ internal static class AnimationChecks
 	private static readonly HashSet<string> UnityValueTypes = new(StringComparer.Ordinal)
 	{
 		"Color", "Color32", "Vector2", "Vector3", "Vector4", "Vector2Int", "Vector3Int", "Quaternion", "Rect", "Bounds", "Matrix4x4",
+		"Keyframe",
 	};
 
 	private static void RecordPath(CodeModel model, ModelType type, string[] segments)
