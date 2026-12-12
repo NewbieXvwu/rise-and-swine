@@ -35,6 +35,7 @@ UNITY_AFFECTED_PREFIXES = (
     "tools/physics-replay/",
     "tools/ci/local-unity-check.sh",
     "tools/ci/local-unity-check-worktree.sh",
+    "tools/ci/local-unity-check-result.sh",
     "tools/ci/unity-test-run.sh",
     "tools/ci/reload_flake.py",
     "tools/ci/unity_test_plan.py",

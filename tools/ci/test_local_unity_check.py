@@ -28,6 +28,7 @@ SETTINGS = "ProjectSettings/AudioManager.asset"
 
 DIRECTORY = os.path.dirname(os.path.abspath(__file__))
 HELPER = os.path.join(DIRECTORY, "local-unity-check-worktree.sh")
+RESULT_HELPER = os.path.join(DIRECTORY, "local-unity-check-result.sh")
 AUDIO_TOOL = os.path.join(DIRECTORY, "unity_audio.py")
 
 
@@ -90,9 +91,10 @@ class WorktreeTests(unittest.TestCase):
         return sha
 
     def bash(self, script):
-        """Runs script after sourcing the helper, as the check script does."""
+        """Runs script after sourcing the helpers, as the check script does."""
         result = subprocess.run(
-            ["bash", "-c", f'set -euo pipefail; project="$1"; source "$2"; {script}', "bash", self.root, HELPER],
+            ["bash", "-c", f'set -euo pipefail; project="$1"; source "$2"; source "$3"; {script}',
+             "bash", self.root, RESULT_HELPER, HELPER],
             env=self.env, capture_output=True, text=True,
         )
         return result.returncode, result.stdout.strip(), result.stderr
@@ -383,38 +385,38 @@ class WorktreeTests(unittest.TestCase):
         tested = self.rev("HEAD^{tree}")
         code, out, _ = self.bash(f"clean_merge_tree origin/main {head}")
         self.assertEqual((code, out), (0, tested))
-        self.passed_trees(f'record_passed_tree {tested} key1 "#1 alone on 12-07 00:00"')
+        self.passed_trees(f'record_passed_tree {tested} key1 "$FULL_PHASES" "#1 alone on 12-07 00:00"')
         self.git("checkout", "-q", "--detach", head)
         self.git("merge", "-q", "--no-ff", "--no-edit", self.base)
         caught_up = self.rev("HEAD")
         self.git("checkout", "-q", "--detach", self.base)
-        self.assertEqual(self.passed_trees(f"head_passed {caught_up} key1")[:2], (0, "#1 alone on 12-07 00:00"))
+        self.assertEqual(self.passed_trees(f'head_passed {caught_up} key1 "$FULL_PHASES"')[:2], (0, "#1 alone on 12-07 00:00"))
         # The old head as well: its merge with main is the tree tested.
-        self.assertEqual(self.passed_trees(f"head_passed {head} key1")[:2], (0, "#1 alone on 12-07 00:00"))
+        self.assertEqual(self.passed_trees(f'head_passed {head} key1 "$FULL_PHASES"')[:2], (0, "#1 alone on 12-07 00:00"))
 
     def test_other_check_scripts_or_another_main_need_a_new_check(self):
         head = self.branch("pr", {"Assets/B.cs": "b\n"})
         tree = self.bash(f"clean_merge_tree origin/main {head}")[1]
-        self.passed_trees(f'record_passed_tree {tree} key1 "#1 alone"')
+        self.passed_trees(f'record_passed_tree {tree} key1 "$FULL_PHASES" "#1 alone"')
         # Other check scripts.
-        self.assertEqual(self.passed_trees(f"head_passed {head} key2")[0], 1)
+        self.assertEqual(self.passed_trees(f'head_passed {head} key2 "$FULL_PHASES"')[0], 1)
         # Main has moved: the head would now be tested on another tree, even
         # though its own tree is still the one that passed, and so would a
         # head that merges the new main.
         main = self.branch("main2", {"Assets/A.cs": "main\n"})
         self.git("update-ref", "refs/remotes/origin/main", main)
-        self.assertEqual(self.passed_trees(f"head_passed {head} key1")[0], 1)
+        self.assertEqual(self.passed_trees(f'head_passed {head} key1 "$FULL_PHASES"')[0], 1)
         self.git("checkout", "-q", "--detach", head)
         self.git("merge", "-q", "--no-ff", "--no-edit", main)
         caught_up = self.rev("HEAD")
         self.git("checkout", "-q", "--detach", self.base)
-        self.assertEqual(self.passed_trees(f"head_passed {caught_up} key1")[0], 1)
+        self.assertEqual(self.passed_trees(f'head_passed {caught_up} key1 "$FULL_PHASES"')[0], 1)
         # A head that conflicts with main has no merged tree.
         conflicting = self.branch("pr2", {"Assets/A.cs": "pr\n"})
         self.assertEqual(self.bash(f"clean_merge_tree origin/main {conflicting}")[0], 1)
-        self.assertEqual(self.passed_trees(f"head_passed {conflicting} key1")[0], 1)
+        self.assertEqual(self.passed_trees(f'head_passed {conflicting} key1 "$FULL_PHASES"')[0], 1)
         # A commit that is not there.
-        self.assertEqual(self.passed_trees(f"head_passed {'0' * 40} key1")[0], 1)
+        self.assertEqual(self.passed_trees(f'head_passed {"0" * 40} key1 "$FULL_PHASES"')[0], 1)
 
     def fake_editor(self, version, binary="/bin/bash"):
         """An Editor with the test's worktree open: a copy of a shell in an app
@@ -453,7 +455,8 @@ class WorktreeTests(unittest.TestCase):
         # name, so two custom installs of different versions shared it.
         scripts = tempfile.mkdtemp(prefix="rs-local-check-scripts-")
         self.addCleanup(shutil.rmtree, scripts)
-        for name in ("local-unity-check.sh", "local-unity-check-worktree.sh", "unity-test-run.sh", "reload_flake.py",
+        for name in ("local-unity-check.sh", "local-unity-check-worktree.sh", "local-unity-check-result.sh",
+                     "unity-test-run.sh", "reload_flake.py",
                      "unity_test_plan.py", "explicit-tests.eval", "compiled-scripts.eval", "staged_bundles.py", "affected.py",
                      "editor_reset.py",
                      "unity_audio.py"):
@@ -475,7 +478,8 @@ class WorktreeTests(unittest.TestCase):
         self.fake_editor("6000.7.0b11")
         scripts = tempfile.mkdtemp(prefix="rs-local-check-scripts-")
         self.addCleanup(shutil.rmtree, scripts)
-        for name in ("local-unity-check.sh", "local-unity-check-worktree.sh", "unity-test-run.sh", "reload_flake.py",
+        for name in ("local-unity-check.sh", "local-unity-check-worktree.sh", "local-unity-check-result.sh",
+                     "unity-test-run.sh", "reload_flake.py",
                      "unity_test_plan.py", "explicit-tests.eval", "compiled-scripts.eval", "staged_bundles.py", "affected.py",
                      "editor_reset.py",
                      "unity_audio.py"):
@@ -521,15 +525,111 @@ class WorktreeTests(unittest.TestCase):
 
     def test_no_record_means_no_pass(self):
         head = self.branch("pr", {"Assets/B.cs": "b\n"})
-        self.assertEqual(self.passed_trees(f"head_passed {head} key1")[0], 1)
+        self.assertEqual(self.passed_trees(f'head_passed {head} key1 "$FULL_PHASES"')[0], 1)
 
     def test_the_record_keeps_the_newest_entries(self):
         code, _, err = self.passed_trees(
-            'PASSED_TREES_KEEP=3; for i in 1 2 3 4 5; do record_passed_tree tree$i key "run $i"; done; '
-            'passed_tree tree5 key; passed_tree tree1 key || echo gone')
+            'PASSED_TREES_KEEP=3; for i in 1 2 3 4 5; do record_passed_tree tree$i key "$FULL_PHASES" "run $i"; done; '
+            'passed_tree tree5 key "$FULL_PHASES"; passed_tree tree1 key "$FULL_PHASES" || echo gone')
         self.assertEqual(code, 0, err)
         self.assertEqual(self.passed_trees("wc -l <\"$passed_trees\" | tr -d ' '")[1], "3")
-        self.assertEqual(self.passed_trees("passed_tree tree5 key; passed_tree tree1 key || echo gone")[1], "run 5\ngone")
+        self.assertEqual(self.passed_trees('passed_tree tree5 key "$FULL_PHASES"; passed_tree tree1 key "$FULL_PHASES" || echo gone')[1], "run 5\ngone")
+
+    def test_needed_phases_are_chosen_from_the_changed_files_before_the_shortcut(self):
+        code, out, err = self.bash('needed_phases <<<"docs/a.md"')
+        self.assertEqual((code, out), (0, "none"), err)
+        code, out, err = self.bash('needed_phases <<<"Assets/B.cs"')
+        self.assertEqual((code, out), (0, "editmode,playmode,strict-replay,smoke"), err)
+        # What cannot be read means "run everything", as in affected.py.
+        code, out, err = self.bash("needed_phases </dev/null")
+        self.assertEqual((code, out), (0, "editmode,playmode,strict-replay,smoke"), err)
+        # LOCAL_UNITY_CHECK_FORCE runs the check whatever the files say.
+        code, out, err = self.bash('LOCAL_UNITY_CHECK_FORCE=1 needed_phases <<<"docs/a.md"')
+        self.assertEqual((code, out), (0, "editmode,playmode,strict-replay,smoke"), err)
+
+    def test_a_pass_writes_one_tested_line_only_when_the_result_file_is_named(self):
+        tree, base = "a" * 40, "b" * 40
+        result = os.path.join(self.root, "result.txt")
+        code, out, err = self.bash(
+            f'unset LOCAL_UNITY_CHECK_RESULT; write_tested "none" {tree} {base} key1 7:head7; echo done')
+        self.assertEqual((code, out), (0, "done"), err)
+        self.assertFalse(os.path.exists(result))
+        code, out, err = self.bash(
+            f'LOCAL_UNITY_CHECK_RESULT="{result}"; '
+            f'write_tested "editmode,playmode" {tree} {base} key1 7:head7 8:head8; '
+            f'write_tested "none" {tree} {base} key1 9:head9; cat "$LOCAL_UNITY_CHECK_RESULT"')
+        self.assertEqual(code, 0, err)
+        self.assertEqual(out.splitlines(), [
+            f"TESTED result=pass tree={tree} base={base} key=key1 phases=editmode,playmode members=7:head7,8:head8",
+            f"TESTED result=pass tree={tree} base={base} key=key1 phases=none members=9:head9",
+        ])
+
+    def test_a_record_without_a_phase_does_not_cover_a_check_that_needs_it(self):
+        tree = "1" * 40
+        self.passed_trees(f'record_passed_tree {tree} key1 "editmode,playmode" "the quick phases"')
+        self.assertEqual(self.passed_trees(f'passed_tree {tree} key1 "editmode,playmode"')[1], "the quick phases")
+        self.assertEqual(self.passed_trees(f'passed_tree {tree} key1 "editmode,playmode,level-parity"')[0], 1)
+        self.assertEqual(self.passed_trees(f'passed_tree {tree} key1 "level-parity"')[0], 1)
+        self.assertEqual(self.passed_trees(f'passed_tree_phases {tree} key1 "editmode"')[1], "editmode,playmode")
+        self.passed_trees(f'record_passed_tree {tree} key2 "editmode,playmode,strict-replay,smoke,level-parity" "every phase"')
+        self.assertEqual(self.passed_trees(f'passed_tree {tree} key2 "$FULL_PHASES"')[1], "every phase")
+        self.assertEqual(self.passed_trees(f'passed_tree {tree} key2 "editmode,level-parity"')[1], "every phase")
+        self.assertEqual(self.passed_trees(f'passed_tree_phases {tree} key2 "level-parity"')[1],
+                         "editmode,playmode,strict-replay,smoke,level-parity")
+        # A pass that covered no phase covers no check that needs one.
+        self.passed_trees(f'record_passed_tree {tree} key3 none "no phase at all"')
+        self.assertEqual(self.passed_trees(f'passed_tree {tree} key3 editmode')[0], 1)
+        self.assertEqual(self.passed_trees(f'passed_tree {tree} key3 none')[1], "no phase at all")
+
+    def test_an_old_record_without_phases_covers_only_the_full_check(self):
+        # What a check wrote before the phases field: its description is the
+        # fourth field. It says nothing about an optional phase (the level
+        # parity and rebake of the old checks), so it cannot stand in for one.
+        tree = "2" * 40
+        self.passed_trees(f'printf \'%s\\n\' "{tree} key1 1 #1 alone on 12-07 00:00" >> "$passed_trees"')
+        self.assertEqual(self.passed_trees(f'passed_tree {tree} key1 "$FULL_PHASES"')[1], "#1 alone on 12-07 00:00")
+        self.assertEqual(self.passed_trees(f'passed_tree_phases {tree} key1 "$FULL_PHASES"')[1],
+                         "editmode,playmode,strict-replay,smoke")
+        self.assertEqual(self.passed_trees(f'passed_tree {tree} key1 "editmode,level-parity"')[0], 1)
+        self.assertEqual(self.passed_trees(f'passed_tree {tree} key1 level-parity')[0], 1)
+
+    def test_a_recorded_tree_without_the_parity_phase_does_not_shortcut_a_run_that_needs_parity(self):
+        head = self.branch("pr", {"Assets/B.cs": "b\n"})
+        tree = self.bash(f"clean_merge_tree origin/main {head}")[1]
+        self.passed_trees(f'record_passed_tree {tree} key1 "editmode,playmode" "quick phases only"')
+        self.assertEqual(self.passed_trees(f'head_passed {head} key1 "editmode,playmode"')[0], 0)
+        self.assertEqual(self.passed_trees(f'head_passed {head} key1 "editmode,playmode,level-parity"')[0], 1)
+        self.passed_trees(f'record_passed_tree {tree} key2 "editmode,playmode,strict-replay,smoke,level-parity" "all phases"')
+        self.assertEqual(self.passed_trees(f'head_passed {head} key2 "editmode,playmode,level-parity"')[0], 0)
+        self.assertEqual(self.passed_trees(f'head_passed {head} key2 "editmode,level-parity"')[1], "all phases")
+
+    def test_a_batch_tree_is_found_again_and_needs_every_recorded_phase(self):
+        first = self.branch("first", {"Assets/B.cs": "b\n"})
+        second = self.branch("second", {"Assets/C.cs": "c\n"})
+        code, tree, err = self.bash(f"batch_merge_tree {self.base} {first} {second}")
+        self.assertEqual(code, 0, err)
+        # The same tree the worktree's merge of both, in that order, makes.
+        self.git("checkout", "-q", "--detach", self.base)
+        self.git("merge", "-q", "--no-ff", "--no-edit", first)
+        self.git("merge", "-q", "--no-ff", "--no-edit", second)
+        self.assertEqual(tree, self.rev("HEAD^{tree}"))
+        self.git("checkout", "-q", "--detach", self.base)
+        self.passed_trees(f'record_passed_tree {tree} key1 "editmode,playmode" "a batch without parity"')
+        self.assertEqual(
+            self.passed_trees(f'batch_passed_entry {self.base} key1 "editmode,playmode" {first} {second}; '
+                              'printf "%s|%s|%s" "$batch_tree" "$passed_phases" "$passed_text"')[1],
+            f"{tree}|editmode,playmode|a batch without parity")
+        # A check that needs parity is not answered by that record.
+        self.assertEqual(
+            self.passed_trees(f'batch_passed_entry {self.base} key1 "editmode,level-parity" {first} {second}')[0], 1)
+        self.passed_trees(f'record_passed_tree {tree} key2 "editmode,playmode,strict-replay,smoke,level-parity" "a batch with parity"')
+        self.assertEqual(
+            self.passed_trees(f'batch_passed_entry {self.base} key2 "editmode,level-parity" {first} {second}; '
+                              'printf "%s|%s" "$batch_tree" "$passed_text"')[1],
+            f"{tree}|a batch with parity")
+        # A member that does not merge cleanly has no batch tree to look up.
+        conflicting = self.branch("conflicting", {"Assets/B.cs": "other\n"})
+        self.assertEqual(self.passed_trees(f"batch_merge_tree {self.base} {first} {conflicting}")[0], 1)
 
     def test_a_batch_status_keeps_the_retry_note_within_140_characters(self):
         note = "1 request(s) retried once after Unity's pipeline reload error"
